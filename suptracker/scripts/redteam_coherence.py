@@ -382,7 +382,13 @@ def co3(c: Ctx):
             if r["cod_aff_form"] in rows and rows[r["cod_aff_form"]].get("precision") != pb.complement_fiche(r):
                 bad.append(("layer line", r["cod_aff_form"], rows[r["cod_aff_form"]].get("precision"), pb.complement_fiche(r)))
                 break
-        if (rows.get("35341") or {}).get("precision") != "Economie et gestion - Droit":
+        import carte_ref
+        con = c.con()
+        on_map = "35341" in carte_ref.codes(con)      # PR 288: off the newest map, it leaves the lists
+        con.close()
+        if ("35341" in rows) != on_map:
+            bad.append(("35341 listed", "35341" in rows, on_map))
+        if on_map and rows["35341"].get("precision") != "Economie et gestion - Droit":
             bad.append(("35341 card line", (rows.get("35341") or {}).get("precision")))
     served = None
     if c.real:

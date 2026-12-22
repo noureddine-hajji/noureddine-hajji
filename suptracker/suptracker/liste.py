@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import re
 
+from . import carte_suivie as CS
 from . import jpo as JPO
 from . import multiples as MU
 
@@ -36,7 +37,11 @@ def concours(labels: str) -> str | None:
 
 
 def carte_session(con) -> int | None:
-    """The LATEST cartographie session (the formations Parcoursup offers now), None without the table."""
+    """The LATEST cartographie session (the formations Parcoursup offers now), None without the table. Owner, 2026-12-22
+    (carte_suivie): from the 2027 map on, the newest map's session, even while the 80 % guard holds the map back."""
+    e = CS.etat(con)
+    if e["actif"]:
+        return e["session"]
     has_carto = bool(con.execute("""SELECT count(*) FROM information_schema.tables WHERE table_schema = 'core'
                                     AND table_name = 'cartographie'""").fetchone()[0])
     return con.execute("SELECT max(carto_session) FROM core.cartographie").fetchone()[0] if has_carto else None
@@ -46,6 +51,9 @@ def dans_carte(con, cod: str, session: int | None) -> bool | None:
     """Is the code in that cartographie session? None when no session is known (never « absente » by default)."""
     if session is None:
         return None
+    e = CS.etat(con)
+    if e["actif"] and session == e["session"]:
+        return CS.dans(con, cod, e)
     return bool(con.execute("SELECT count(*) FROM core.cartographie WHERE cod_aff_form = ? AND carto_session = ?",
                             [cod, session]).fetchone()[0])
 
@@ -54,7 +62,12 @@ def presence(con, cod: str) -> dict:
     """lot 1, PR 12: the formation page says what « Avant de confirmer » says (one rule): absent from the latest map =
     « vérifiez sur Parcoursup qu'elle existe toujours », never « fermée »."""
     s = carte_session(con)
-    return {"session": s, "dans": dans_carte(con, cod, s)}
+    e = CS.etat(con)
+    dans = dans_carte(con, cod, s)
+    # owner, 2026-12-22: an initial formation off the newest map is out of the lists (« sans doute fermée ou renommée »); an
+    # apprenticeship offer of the session before is « pas encore sur la carte » while the apprenticeship rule waits
+    pe = bool(dans is False and CS.pas_encore(con, cod, e))
+    return {"session": s, "dans": dans, "retiree": bool(e["actif"] and dans is False and not pe), "pas_encore": pe}
 
 
 def absentes(con) -> dict:
@@ -62,6 +75,9 @@ def absentes(con) -> dict:
     says it, as « Avant de confirmer » does); sorted codes, no parameter. No map = no code (never « absente » by default)."""
     s = carte_session(con)
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    e = CS.etat(con)
+    if e["actif"]:              # owner, 2026-12-22: the formations off the newest map, out of the lists (carte_suivie)
+        return {"carte_session": s, "session": latest, "codes": CS.retirees(con, e), "retirees": True}
     if s is None:
         return {"carte_session": None, "session": latest, "codes": []}
     codes = [r[0] for r in con.execute("""SELECT DISTINCT f.cod_aff_form FROM core.formation_year f WHERE f.session = ?
@@ -80,11 +96,13 @@ def verifier(con, ids: list[str]) -> dict:
         r = con.execute("""SELECT session, concat_ws(' ', lib_for_voe_ins, lib_comp_voe_ins, detail_forma), apprentissage
                            FROM core.formation_year WHERE cod_aff_form = ? ORDER BY session DESC LIMIT 1""", [cod]).fetchone()
         dans = dans_carte(con, cod, carte)
-        out.append({"cod_aff_form": cod, "connu": r is not None, "session": r[0] if r else None, "dans_carte": dans,
+        pe = bool(dans is False and CS.pas_encore(con, cod))
+        out.append({"cod_aff_form": cod, "connu": r is not None, "session": r[0] if r else None, "dans_carte": dans, "pas_encore": pe,
                     "concours": concours(r[1]) if r else None, "apprentissage": bool(r[2]) if r else False,
                     "voeu_multiple": groupes.get(cod)})
     # audit PR 7: the sub-wishes of one vœu multiple the fiches name count once (multiples.py)
-    return {"session": latest, "carte_session": carte, "voeux": out, "n_voeux": MU.compte(out), "carte_suivante": carte_suivante(carte)}
+    return {"session": latest, "carte_session": carte, "voeux": out, "n_voeux": MU.compte(out), "carte_suivante": carte_suivante(carte),
+            "carte_suivie": CS.etat(con)["actif"]}
 
 
 def carte_suivante(carte: int | None) -> dict | None:

@@ -17,6 +17,7 @@ import unicodedata
 from collections import Counter
 
 from . import carte as CA
+from . import carte_suivie as CS
 from . import glossary as GL
 from . import seo as SEO
 
@@ -109,8 +110,19 @@ def accents(label: str, words: Counter) -> str:
     return WORD.sub(one, label)
 
 
+def _nouvelles(con) -> dict:
+    """{(type, group): how many new formations of the newest Parcoursup map} (PR 288): no figure yet, so counted, not listed."""
+    out: Counter = Counter()
+    for d, rows in CA.once(CA._LAYER, CA._fingerprint(con), lambda: CA._layer(con))[0].items():
+        for x in rows:
+            if x.get("nouvelle"):
+                out.update({(d, g) for g in (x["groupe"], x.get("groupe2")) if g})
+    return dict(out)
+
+
 def _build(con) -> dict:
     groups, session = _rows(con)
+    e = CS.etat(con)
     words = _words(groups)
     tslug = _unique(sorted({d for d, _ in groups}))
     pages = {}
@@ -127,7 +139,7 @@ def _build(con) -> dict:
         for x in rows:
             p = pages[by_label[(d, g)]]
             by_cod.setdefault(x["cod_aff_form"], []).append({"diplome": d, "groupe": g, "nom": p["nom"], "url": url(*p["slug"])})
-    return {"session": session, "pages": pages, "groups": groups, "figures": figures, "by_label": by_label, "by_cod": by_cod}
+    return {"session": session, "carte_annee": e["session"] if e["actif"] else None, "nouvelles": _nouvelles(con), "pages": pages, "groups": groups, "figures": figures, "by_label": by_label, "by_cod": by_cod}
 
 
 def _cat(con) -> dict:
@@ -207,6 +219,7 @@ def page(con, t: str, g: str) -> dict | None:
     rates = [r["taux"] for r in rows if r["taux"] is not None]
     places = [r["places"] for r in rows if r["places"] is not None]
     return {"diplome": d, "groupe": grp, "dnom": p["dnom"], "nom": p["nom"], "slug": [t, g], "url": url(t, g), "session": c["session"], "formations": rows,
+            "carte_annee": c["carte_annee"], "nouvelles": c["nouvelles"].get((d, grp), 0),
             "n": len(rows), "academies": len({r["academie"] for r in rows if r["academie"]}),
             "places": sum(places) if places else None, "places_n": len(places), "selectives": sum(r["selective"] for r in rows),
             "payants": sum(r["payant"] for r in rows), "taux_median": statistics.median(rates) if rates else None, "taux_n": len(rates),
@@ -254,6 +267,18 @@ def _statut_html(r: dict) -> str:
     return SEO.esc(STATUT.get(r["statut"], ""))
 
 
+def _intro(d: dict) -> str:
+    """What the page lists. From the 2027 map on (owner, 2026-12-22): the formations still on it; its new ones are counted."""
+    y, n = d.get("carte_annee"), d.get("nouvelles") or 0
+    if not y:
+        return f"<p>Toutes les formations de ce diplôme sur Parcoursup en {SEO.esc(d['session'])}, avec leurs chiffres officiels côte à côte.</p>"
+    more = "" if not n else (f"<p>{SEO.esc(SEO.num(n))} nouvelle{'s' if n > 1 else ''} formation{'s' if n > 1 else ''} de la carte {SEO.esc(y)} "
+                             f"{"ne sont" if n > 1 else "n'est"} pas dans ce tableau, faute de chiffres passés. "
+                             f"Vous {'les' if n > 1 else 'la'} trouverez sur la carte.</p>")
+    return (f"<p>Les formations de ce diplôme présentes sur la carte Parcoursup {SEO.esc(y)}, avec leurs chiffres officiels "
+            f"{SEO.esc(d['session'])} côte à côte.</p>{more}")
+
+
 def body(d: dict) -> str:
     e, num, pct = SEO.esc, SEO.num, SEO.pct
     heads = ["Formation", "Ville", "Statut", "Taux d'accès officiel", "Places", "Admis"]
@@ -298,7 +323,7 @@ def body(d: dict) -> str:
     return f"""<article class="seo dp" data-seo="diplome" data-key="{e(d['slug'][0])}/{e(d['slug'][1])}">
 <section class="card"><p class="small"><a href="/diplomes">Tous les diplômes</a> › {e(d.get('dnom', d['diplome']))}</p>
 <h1>{e(name(d))}</h1>
-<p>Toutes les formations de ce diplôme sur Parcoursup en {e(d['session'])}, avec leurs chiffres officiels côte à côte.</p>
+{_intro(d)}
 <p class="small"><strong>{e(SEO.CAVEAT)}</strong> Taux d'accès officiel : {e(GL.GLOSSARY["taux_acces"][1])}</p>
 <p><a class="btnlink primary" href="{e(d['carte'])}">Voir sur la carte et filtrer</a></p></section>
 <section class="card summary" aria-label="L'essentiel"><h2>L'essentiel · campagne {e(d['session'])}</h2><div class="sum-grid">{tiles}</div>{paid}</section>

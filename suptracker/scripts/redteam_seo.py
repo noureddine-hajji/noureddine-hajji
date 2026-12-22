@@ -235,9 +235,14 @@ def g1(c: Ctx):
     con = duckdb.connect(str(c.db), read_only=True)
     try:
         dpl = DPL.sitemap_paths(con)
+        # owner, 2026-12-22: a formation off the newest Parcoursup map leaves the sitemap (re-read in plain SQL by carte_ref; an
+        # apprenticeship formation only once the apprenticeship rule is on)
+        import carte_ref
+        partis = carte_ref.partis(con)
+        latest = [x for x in c.latest if x not in partis]
     finally:
         con.close()
-    return sitemap_ok(sm.text, rb.text, "https://supcompass.test", c.latest, c.jobs, dpl)
+    return sitemap_ok(sm.text, rb.text, "https://supcompass.test", latest, c.jobs, dpl)
 
 
 def formation_ok(html: str, url: str, pub: dict, api_rec: dict, session: int) -> tuple[bool, str]:

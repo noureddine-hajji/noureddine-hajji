@@ -345,9 +345,12 @@ def zf5(c: Ctx):
     J, CA, PB = c.mod("journey"), c.mod("carte"), c.mod("planb")
     bad, n = [], 0
     cur = c.con.cursor()
+    import carte_ref
+    partis = carte_ref.partis(cur)                         # owner, 2026-12-22: off the 2027 map, no zone in the lists
     for tk in SL.sample_types(c)[:2]:
         for serie, dkey in (("bg", "MATHS+SES"), ("bt", None)):
-            rows = [f for f in J.stage2(cur, dkey, "ab", tk, None, serie=serie)["formations"] if publie(f)][:40]
+            rows = [f for f in J.stage2(cur, dkey, "ab", tk, None, serie=serie)["formations"] if publie(f)
+                    and f["cod_aff_form"] not in partis][:40]
             if not rows:
                 continue
             cods = [f["cod_aff_form"] for f in rows]

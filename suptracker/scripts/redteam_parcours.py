@@ -409,7 +409,7 @@ HOSTILE = "<img src=x onerror=alert(1)>"
 @check("PA6 page: escaped, statuses worded, Onisep links noopener, 80 % sentence only with routes, measure from data, vouvoiement")
 def pa6(c: Ctx):
     # PR M3: a route's rows are ordered (paOrder) and drawn (paFormRow) with the vœu button; no town or list in this run
-    defs = "\n".join(top(c.js, n) for n in ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "PA_HOW", "PA_FIRST", "haversineKm",
+    defs = "\n".join(top(c.js, n) for n in ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "LPS_URL", "lpsText", "PA_HOW", "PA_FIRST", "haversineKm",
                                              "villeLabel", "villeDepart", "voeuButton", "paOrder", "tipTxt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "paPaidLine", "paFormRow", "paRoute", "parcoursCard"))
     route = {"entree": "ps:PASS", "etapes": [{"id": "FOR.1", "libelle": "DE " + HOSTILE, "niveau": "bac + 9"}], "comment": "regle",
              "regle": "sante_mmopk", "principale": True,
@@ -495,8 +495,8 @@ SOURCE_MUTANTS = [
     ("pa", "master matched the reverse way", "f\" {f} \" in f\" {mention} \"]", "f\" {mention} \" in f\" {f} \"]", "PA3"),
     ("pa", "one programme list for every paramedical profession", '[("Autre formation", r"Orthophon", None)]',
      '[("Autre formation", r"Ergoth|Psychomot|Pédicure|manipulateur|Imagerie médicale|Orthophon|Orthopt|Audioprot", None)]', "PA5"),
-    ("pa", "health rule to every licence", "[(\"PASS\", None, None), (\"Licence_Las\", None, None)],\n     \"Les études de médecine",
-     "[(\"PASS\", None, None), (\"Licence\", None, None)],\n     \"Les études de médecine", "PA3"),
+    ("pa", "health rule to every licence", "[(\"PASS\", None, None), (\"Licence_Las\", None, None)],\n     \"À la rentrée 2027, la Licence Portail Santé (LPS) remplace le PASS et les L.AS. Les études",
+     "[(\"PASS\", None, None), (\"Licence\", None, None)],\n     \"À la rentrée 2027, la Licence Portail Santé (LPS) remplace le PASS et les L.AS. Les études", "PA3"),
     ("js", "step unescaped", "<span class=\"pa-step\">${esc(s.libelle)}", "<span class=\"pa-step\">${s.libelle}", "PA6"),
     ("js", "formation row unescaped", "<a href=\"#/f/${esc(cod)}\">${esc(etab)}</a>", "<a href=\"#/f/${esc(cod)}\">${etab}</a>", "PA6"),
     ("js", "formation title unescaped", "${lib ? `${esc(lib)} · ` : \"\"}", "${lib ? `${lib} · ` : \"\"}", "PA6"),

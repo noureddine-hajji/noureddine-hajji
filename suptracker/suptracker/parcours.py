@@ -29,6 +29,7 @@ import re
 from collections import defaultdict, deque
 from pathlib import Path
 
+from . import carte_suivie as CSV
 from . import onisep as ON
 
 MAX_DEPTH = 4
@@ -41,10 +42,10 @@ CPGE_ECO = ("ECG", "ECT")
 FAMILY_RULES = [
     ("sante_mmopk", ("label", r"docteur en (?:medecine|pharmacie|chirurgie dentaire)|sage femme|maieutique"),
      [("PASS", None, None), ("Licence_Las", None, None)],
-     "Les études de médecine, pharmacie, odontologie et maïeutique commencent par une année de PASS ou de LAS, sur Parcoursup."),
+     "À la rentrée 2027, la Licence Portail Santé (LPS) remplace le PASS et les L.AS. Les études de médecine, pharmacie, odontologie et maïeutique commencent par cette première année, sur Parcoursup."),
     ("kine", ("label", r"masseur kinesitherapeute|kinesitherapie"),
      [("PASS", None, None), ("Licence_Las", None, None), ("Licence", r"STAPS|Sciences et [Tt]echniques des [Aa]ctivit", None)],
-     "Les instituts de kinésithérapie recrutent après une première année de PASS, de LAS ou de licence STAPS."),
+     "On entre en études de kinésithérapie après une première année de Licence Portail Santé (LPS), ou de licence STAPS ou biologie. Vérifiez sur la fiche Parcoursup que la licence choisie permet de candidater."),
     # one rule per paramedical profession, to ITS OWN programme only (Codex: a shared rule sent the orthophonie certificate to
     # ergotherapy, podiatry and radiography institutes as well)
     ("para_ergo", ("label", r"ergotherapeute"), [("Autre formation", r"Ergoth", None)],
@@ -443,6 +444,7 @@ def start_counts(con) -> dict:
             link[fid].add(cod)
         rows = con.execute("""SELECT cod_aff_form, fili, coalesce(fil_lib_voe_acc, ''), coalesce(form_lib_voe_acc, '')
             FROM core.formation_year WHERE session = ?""", [session]).fetchall()
+        lps, _session = _lps(con)
         by1, by2, by3 = defaultdict(set), defaultdict(set), defaultdict(set)
         for cod, fili, fil, form in rows:
             by1[fili].add(cod)
@@ -458,10 +460,26 @@ def start_counts(con) -> dict:
         for mid, statut, data in con.execute("SELECT met_id, statut, data FROM core.parcours_metier").fetchall():
             u = set()
             for r in json.loads(data)["routes"]:
-                u |= codes(r["entree"])
+                u |= lps if lps and r["entree"] in LPS_REMPLACEES else codes(r["entree"])
             out[mid] = (statut, len(u))
         return out
     return carte.once(_START, carte._fingerprint(con), build)
+
+
+# owner, 2026-12-22: from the 2027 map on, « Licence Portail Santé » replaces PASS and L.AS (Parcoursup's official page). The stored
+# routes read the latest SIES campaign (2025), where they still exist: at serve time, while the newest map leads the lists
+# (carte_suivie), a route starting by PASS or L.AS starts by the LPS of that map, first and with no figure (none is published).
+LPS_KEY = "carte:LPS"
+LPS_REMPLACEES = ("ps:PASS", "ps:Licence_Las")
+
+
+def _lps(con) -> tuple[frozenset, int | None]:
+    """(the newest map's Licence Portail Santé codes, its session); (empty, None) while that map does not lead the lists."""
+    e = CSV.etat(con)
+    if not e["actif"]:
+        return frozenset(), None
+    return frozenset(c for (c,) in con.execute("""SELECT cod_aff_form FROM core.carto_nouvelle WHERE NOT coalesce(apprentissage, false)
+        AND strip_accents(lower(nom_long)) LIKE '%licence portail sante%'""").fetchall()), e["session"]
 
 
 def for_metier(con, met_id: str) -> dict | None:
@@ -483,12 +501,23 @@ def for_metier(con, met_id: str) -> dict | None:
             ent[k] = {"libelle": lab, "kind": kind, "fili": fili, "n_formations": n, "places": places, "recherche": rech}
     session = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     codes = entry_codes(con, keys, session)
+    lps, carte_session = _lps(con)
+    if lps and any(x["entree"] in LPS_REMPLACEES for x in data["routes"]):
+        # PASS and L.AS led to the same diploma: merge_routes makes their two LPS routes one
+        data["routes"] = [dict(x, entree=LPS_KEY) if x["entree"] in LPS_REMPLACEES else x for x in data["routes"]]
+        codes = {**{k: v for k, v in codes.items() if k not in LPS_REMPLACEES}, LPS_KEY: lps}
+        ent[LPS_KEY] = {"libelle": "Licence Portail Santé (LPS)", "kind": "programme", "fili": None, "n_formations": len(lps),
+                        "places": None, "recherche": "licence portail santé", "carte_session": carte_session}
+    data["regles"] = [dict(g, texte=RULE_TEXT.get(g["id"], g["texte"])) for g in data.get("regles") or []]
     for x in data["routes"]:
         x["entree_info"] = ent.get(x["entree"])
     routes = merge_routes([generic_step(x) for x in data["routes"]], codes)
     for x in routes:
         # the entry's own formations, as counted (Codex: a search link on its label found only part of them)
-        x["formations"] = entry_formations(con, x["entree"], session)
+        x["formations"] = [] if x["entree"] == LPS_KEY else entry_formations(con, x["entree"], session)
+        if x["entree"] == LPS_KEY:
+            x["principale"] = True
+    routes.sort(key=lambda x: x["entree"] != LPS_KEY)        # no places published yet: first by the official rule, not by a count
     data["routes"] = routes
     n_depart = len(frozenset().union(*codes.values())) if codes else 0
     m = con.execute("SELECT a_besoin, couverts, couverture FROM core.parcours_mesure").fetchone()

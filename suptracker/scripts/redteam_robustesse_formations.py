@@ -1429,8 +1429,8 @@ def rf13(c: Ctx):
     if "herite: {}" not in RB.top(c.js, "robDecode"):
         bad.append("the page does not decode the inherited list")
     card = RB.top(c.js, "carteCard")
-    app = card[card.index("f.stats === false ? `<p class=\"small muted\">Pas de statistiques"):]
-    if "robCardLine(f.cod_aff_form)" not in app.split("` :")[0]:
+    app = card[card.index(": f.stats === false ? `<p class=\"small muted\">${f.pas_encore"):]   # the apprenticeship branch (carte_suivie, 2026-12-22)
+    if "robCardLine(f.cod_aff_form)" not in app[:app.index("${carteJuryMore(f)}")]:
         bad.append("no repère line on an apprenticeship card")
     if 'acc["herite"].setdefault("diplome", []).append(cod)' not in c.src["robf"]:
         bad.append("the compact payload drops the inherited list")

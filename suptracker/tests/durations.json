@@ -30,6 +30,7 @@
  "tests/test_wave1b_sc07_calibration_mention.py": 8,
  "tests/test_wave1_stats_integrity.py": 4,
  "tests/test_campagne.py": 30,
+ "tests/test_carte_suivie.py": 15,
  "tests/test_fiche_suivante.py": 20,
  "tests/test_campaign.py": 0,
  "tests/test_carte.py": 622,

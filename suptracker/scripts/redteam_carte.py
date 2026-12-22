@@ -325,8 +325,10 @@ def c4(c: Ctx):
             if f["payant"] != (f["contrat_etab"] in PB.PAID_CONTRACTS) or f["statut"] != ("public" if f["contrat_etab"] == "Public" else "prive" if f["payant"] else "contrat"):
                 bad.append((d["label"], "status", f["cod_aff_form"]))
     apart = {a for a, ys in attach(c.con).items() if not ys}
-    if sorted(seen) != sorted([r[0] for r in rows] + list(apart)) or any(v != 1 for v in seen.values()):
-        bad.append(("coverage", len(seen), len(rows)))
+    import carte_ref
+    listees = ({r[0] for r in rows} - carte_ref.partis(c.con)) | carte_ref.nouvelles(c.con) | apart
+    if sorted(seen) != sorted(listees) or any(v != 1 for v in seen.values()):
+        bad.append(("coverage", len(seen), len(listees)))
     for d in c.sample[:2]:
         men = next(x for x in c.fac["diplomes"] if x["label"] == d)["mentions"][0]
         sub = M["CA"].formations(c.con, d, men["label"])
@@ -419,9 +421,8 @@ def app_codes(con) -> set:
     """Independent: the apprenticeship offers of the latest cartographie session absent from the latest SIES campaign."""
     if not con.execute("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'core' AND table_name = 'cartographie' AND column_name = 'type_formation'").fetchone()[0]:
         return set()
-    return {r[0] for r in con.execute("""SELECT cod_aff_form FROM core.cartographie WHERE apprentissage IS TRUE
-        AND carto_session = (SELECT max(carto_session) FROM core.cartographie)
-        EXCEPT SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)""").fetchall()}
+    import carte_ref                                       # the newest map's offers, then the ones it awaits (PR 288), plain SQL
+    return {r[0] for r in carte_ref.offers(con)}
 
 
 def rt_but_names(con) -> set:
@@ -447,11 +448,14 @@ def attach(con) -> dict:
     codes = app_codes(con)
     if not codes:
         return {}
-    off = {r[0]: r[1:] for r in con.execute("SELECT cod_aff_form, etab_uai, type_formation, mention_lib FROM core.cartographie").fetchall()}
+    import carte_ref
+    off = {r[0]: r[1:] for r in carte_ref.offers(con)}
     ini = con.execute("""SELECT f.cod_aff_form, f.cod_uai, c.etab_uai, c.type_formation, c.mention_lib, f.fili, f.fil_lib_voe_acc
         FROM core.formation_year f, core.cartographie c
         WHERE c.cod_aff_form = f.cod_aff_form AND f.session = (SELECT max(session) FROM core.formation_year)
         AND f.apprentissage IS NOT TRUE""").fetchall()
+    partis = carte_ref.partis(con)                         # off the 2027 map: listed no more, so nothing attaches to it
+    ini = [r for r in ini if r[0] not in partis]
     names = rt_but_names(con)
     read = rt_reading(con)
     reading = {y: CA.diplome_of(*lab) for y, *lab in con.execute("""SELECT cod_aff_form, fili, form_lib_voe_acc, fil_lib_voe_acc,
@@ -492,7 +496,9 @@ def rt_reading(con):
             return next(iter(part[(tf, fl)]))
         parts = [x.strip() for x in (tf or "").split(",") if x.strip()]
         typ = pick(tvotes.get(tf, {})) or next((pick(tvotes[x]) for x in parts if x in tvotes), None) or (parts[0] if parts else "Autre formation")
-        return (typ, fl or "")
+        # no SIES formation carries the label: the map's words, each item without its « BTS - » code, said once (PR 288)
+        items = [re.sub(r"^(L1|BTS|BTSA|BTSM|BUT) - ", "", x).strip() for x in re.split(r",(?=(?:L1|BTS|BTSA|BTSM|BUT) - |D\.E )", fl or "")]
+        return (typ, " / ".join(dict.fromkeys(items)))
     return read
 
 
@@ -509,7 +515,7 @@ STATUT_CARTO = {"Publics": "public", "Privés en contrat avec l’Etat / EESC": 
 @check("C9 apprenticeship: layer re-derived (latest offer, not in SIES, once), no zone/rate/paid/vœu, status, vote, académie, link, card")
 def c9(c: Ctx):
     want = {a for a, ys in attach(c.con).items() if not ys}
-    rows = [a for d in c.fac["diplomes"] for a in (M["CA"].formations(c.con, d["label"]) or {"formations": []})["formations"] if not a["stats"]]
+    rows = [a for d in c.fac["diplomes"] for a in (M["CA"].formations(c.con, d["label"]) or {"formations": []})["formations"] if not a["stats"] and not a.get("nouvelle")]       # the new initial formations: redteam_carte_suivie
     got = [a["cod_aff_form"] for a in rows]
     bad = [("label", t, M["CA"].statut_carto(t), v) for t, v in STATUT_CARTO.items() if M["CA"].statut_carto(t) != v]
     labels = {t for (t,) in c.con.execute("SELECT DISTINCT types_etab FROM core.cartographie").fetchall()} if want else set()
@@ -518,8 +524,11 @@ def c9(c: Ctx):
         bad.append(("layer", len(got), len(want)))
     if c.real and len(app_codes(c.con)) < 1000:
         bad.append(("real layer too small", len(want)))
-    info = {r[0]: r[1:] for r in c.con.execute("""SELECT cod_aff_form, types_etab, type_formation, mention_lib, etab_uai, departement, fiche_url
-                                                  FROM core.cartographie""").fetchall()} if want else {}
+    import carte_ref
+    cols = "cod_aff_form, types_etab, type_formation, mention_lib, etab_uai, departement, fiche_url"
+    info = {r[0]: r[1:] for r in c.con.execute(f"SELECT {cols} FROM core.cartographie").fetchall()} if want else {}
+    if want and carte_ref._newest(c.con):                  # the newest map's own words come first
+        info.update({r[0]: r[1:] for r in c.con.execute(f"SELECT {cols} FROM core.carto_nouvelle").fetchall()})
     # the vote, written again: rt_reading (whole labels, then a part of the type list, then the type vote)
     pick = lambda d: min(d.items(), key=lambda kv: (-kv[1], kv[0]))[0] if d else None  # noqa: E731
     uai_ac, dep_ac = {}, {}
@@ -530,7 +539,7 @@ def c9(c: Ctx):
     by_label = {}
     for d in c.fac["diplomes"]:
         for a in (M["CA"].formations(c.con, d["label"]) or {"formations": []})["formations"]:
-            if not a["stats"]:
+            if not a["stats"] and not a.get("nouvelle"):
                 by_label[a["cod_aff_form"]] = (d["label"], a)
     zones_seen = set()
     for d in c.sample[:2]:
@@ -555,6 +564,29 @@ def c9(c: Ctx):
             bad.append((cod, "status/type/académie", a["statut"], st, (dl, a["mention"]), exp, a["academie"], acad))
         if a["fiche"] != (fiche if (fiche or "").startswith("https://dossierappel.parcoursup.fr/") else None):
             bad.append((cod, "link"))
+    # the SIES reading of the two labels comes first, even when its words are not the map's (the map's own words are the fallback)
+    CA_, votes = M["CA"], M["CA"].label_votes
+    CA_.label_votes = lambda con: ({("BTS - BTSA - BTSM", "BTS - Libellé de la carte"): ("BTS - BTSA - BTSM", "Libellé du ministère")}, {})
+    try:
+        lu = CA_._offres(c.con, [("1", "E", "N", "V", "D", None, None, None, "Publics", "BTS - BTSA - BTSM", "BTS - Libellé de la carte",
+                                  None, None, None, None, None, 2027, False)], app=True) if want else []
+    finally:
+        CA_.label_votes = votes
+    if [(x["diplome"], x["mention"]) for x in lu] != [("BTS - BTSA - BTSM", "Libellé du ministère")][:len(lu)]:
+        bad.append(("SIES reading not first", lu[0]["diplome"], lu[0]["mention"]))
+    # with no newer map leading the lists, the offers are the latest stored session's alone (real data now lead with the newest map)
+    if want:
+        CS_, etat = CA_.CS, CA_.CS.etat
+        CS_.etat = lambda con: {"actif": False}
+        try:
+            seuls = sorted(x["cod_aff_form"] for x in CA_._apprentissage(c.con))
+        finally:
+            CS_.etat = etat
+        ref = sorted(r[0] for r in c.con.execute("""SELECT cod_aff_form FROM core.cartographie WHERE apprentissage IS TRUE
+            AND carto_session = (SELECT max(carto_session) FROM core.cartographie) AND cod_aff_form NOT IN
+            (SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year))""").fetchall())
+        if seuls != ref:
+            bad.append(("no newer map: offers of another session", len(seuls), len(ref)))
     # the page card on hostile data
     js = carte_js(c.js)
     helpers = "\n".join(ln for ln in c.js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const pct = ", "const AUTRES_LABEL = ", "const autresBadge = ")))
@@ -646,10 +678,10 @@ PY_MUTANTS = [
     ("SIES formations listed again as apprenticeship", "AND c.cod_aff_form NOT IN (SELECT", "AND c.cod_aff_form IN (SELECT cod_aff_form FROM core.cartographie) OR c.cod_aff_form IN (SELECT"),
     ("apprenticeship private filed as paid", 'return "prive_app"\n    return None', 'return "prive"\n    return None'),
     ("outside contract read as under contract", 'if "hors contrat" in t:', 'if False:'),
-    ("attached by town, not by establishment", 'att = set(initial.get((uai, tf, fl), ())) if uai else set()', 'att = set(sorted({y for (u2, t2, f2), ys in initial.items() if (t2, f2) == (tf, fl) for y in ys})[:1]) if uai else set()'),
+    ("attached by town, not by establishment", 'att = set(initial.get((uai, tf, fl), ())) if uai and app else set()', 'att = set(sorted({y for (u2, t2, f2), ys in initial.items() if (t2, f2) == (tf, fl) for y in ys})[:1]) if uai and app else set()'),
     ("attachment ignores the mention", "initial.setdefault((u, tf, fl), set()).add(cod)\n                for p in _parts(tf):\n                    initial_part.setdefault((u, p, fl), set())",
      "initial.setdefault((u, tf, None), set()).add(cod)\n                for p in _parts(tf):\n                    initial_part.setdefault((u, p, None), set())"),
-    ("attached offers still listed apart", "    for a in apprentissage(con):\n        if not a[\"rattachee\"]:", "    for a in apprentissage(con):\n        if True:"),
+    ("attached offers still listed apart", "    for a in apprentissage(con):\n        if not set(a[\"rattachee\"]) - gone:", "    for a in apprentissage(con):\n        if True:"),
     ("vote ignores the mention", "d, m = pair.get((tf, fl)) or parts.get((tf, fl)) or", "d, m = None or"),
     ("académie by département only", "top(by_uai.get(uai)) or top(by_dep.get(_fold(dep)))", "top(by_dep.get(_fold(dep)))"),
     ("list types kept whole", 'return next((typ[x] for x in parts if x in typ), parts[0] if parts else "Autre formation")', 'return tf or "Autre formation"'),
@@ -677,7 +709,7 @@ JS_MUTANTS = [
     ("a formation offering both loses one label", 'if (g === "app") return o === "oui" ? !!f.apprentissage : !!f.initiale;', 'if (g === "app") return o === "oui" ? !!f.apprentissage : !f.apprentissage;'),
     ("both labels dropped", "const voieBadges = (f) => (f.initiale && f.apprentissage ?", "const voieBadges = (f) => (false ?"),
     ("CFA name unescaped", "return `<li>${esc(o.etablissement)}", "return `<li>${o.etablissement}"),
-    ("apprenticeship offer shown as a formation with figures", "${f.stats === false ? `<p class=\"small muted\">Pas de statistiques", "${false ? `<p class=\"small muted\">Pas de statistiques"),
+    ("apprenticeship offer shown as a formation with figures", ": f.stats === false ? `<p class=\"small muted\">${f.pas_encore", ": false ? `<p class=\"small muted\">${f.pas_encore"),
     ("free apprenticeship unticked by default", 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app", "prive"] };', 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive"] };'),
     ("unknown selectivity read as non selective", 'return f.select_form === (o === "oui" ? "formation sélective" : "formation non sélective");', 'return o === "oui" ? f.select_form === "formation sélective" : f.select_form !== "formation sélective";'),
     ("apprenticeship link unchecked", 'const carteFiche = (f) => (f.fiche && /^https:\\/\\/dossierappel\\.parcoursup\\.fr\\//.test(f.fiche) ? f.fiche : null);', "const carteFiche = (f) => f.fiche;"),

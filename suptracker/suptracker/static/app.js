@@ -27,7 +27,10 @@ const FILI_TXT = { "Licence_Las": "Licence (L.AS)", "Ecole d'Ingénieur": "Écol
   "CPGE": "Prépa (CPGE)", "IFSI": "Institut de formation en soins infirmiers", "EFTS": "École du travail social" };
 // sprint A1 (audit of 2026-12-05): the ministry gives a licence and its « accès santé » twin (L.AS) the SAME name; only the
 // type tells them apart, so every place that names such a formation says it (search card, formation page; the lists: filiTxt)
-const LAS_HELP = "Formation avec option « accès santé » (L.AS) : la formation de ce nom, plus des enseignements de santé qui permettent de candidater aux études de médecine, maïeutique, odontologie, pharmacie ou kinésithérapie. Ce n'est pas la formation classique du même nom.";
+const LAS_HELP = "Formation avec option « accès santé » (L.AS) : la formation de ce nom, plus des enseignements de santé qui permettent de candidater aux études de médecine, maïeutique, odontologie, pharmacie ou kinésithérapie. Ce n'est pas la formation classique du même nom. À la rentrée 2027, la Licence Portail Santé (LPS) remplace le PASS et les L.AS.";
+// owner, 2026-12-22: every sentence of the server that names the LPS carries Parcoursup's official page (its canonical address)
+const LPS_URL = "https://www.parcoursup.gouv.fr/trouver-une-formation/zoom-sur-des-formations-en-sante-lps-et-ifsi/comment-acceder-aux-etudes-de-5689";
+const lpsText = (t) => `${esc(t)}${/Licence Portail Santé/.test(String(t || "")) ? ` <a href="${LPS_URL}" target="_blank" rel="noopener">Ce qu'en dit Parcoursup ↗</a>` : ""}`;
 // A1 left open, 2026-12-12: a badge that explains itself only by `title` cannot be read on a phone (no hover): the badges of
 // these three rules carry the site's « i » button (`tipTxt`: tapped, it shows the same text), the title kept for a mouse
 const tipTxt = (t) => (t ? `<button type="button" class="tip" aria-label="i : ${esc(t)}" data-tip="${esc(t)}">i</button>` : "");
@@ -2782,6 +2785,15 @@ function carteActive(F) {
   return (F.zones || []).length ? ["Votre zone", ...out] : out;
 }
 const carteRestored = (F) => carteActive(F);
+// PR 288: a new formation of the newest map is no search result of the server's (no SIES row), and is kept only when its name carries
+// EVERY typed word (carteOfferMatch): it ranks as such, a place left out as the server leaves it out (api.word_groups). With a
+// keyword it stands among the formations with figures (five « Economie et gestion » of Lyon 2 changed codes and came after
+// « Droit »); without one, and for an apprenticeship offer, the formations with figures stay first.
+function carteMotsTapes(kw) {
+  const place = new Set((kw.interp || []).filter((i) => i.type === "lieu").flatMap((i) => foldText(i.value).split(/[^a-z0-9]+/)).filter(Boolean));
+  return kw.terms.filter((alts) => !alts.some((a) => a.trim().split(" ").every((w) => place.has(w)))).length;
+}
+const carteApres = (f, kw) => f.stats === false && !(kw && f.nouvelle);
 function carteFilter(rows, F, skip, kw) {
   const groups = CARTE_FGROUPS.filter((g) => g !== skip && (F[g] || []).length);
   return rows.filter((f) => groups.every((g) => F[g].some((o) => carteHas(f, g, o))) && carteCommon(f, F, kw));
@@ -3104,16 +3116,16 @@ function carteCard(f, ctx, pinned) {
     : `<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>`;
   const sel = f.select_form === "formation sélective" ? '<span class="badge sel">Sélective</span>' : f.select_form === "formation non sélective" ? '<span class="badge" title="Non sélective : le dossier ne peut pas faire refuser un candidat. Quand il y a plus de candidats que de places, la formation les classe et les appelle dans l\'ordre.">Non sélective</span>' : "";
   return `<div class="result rc carte-rc${zc ? " rc-z" : ""}${pinned ? " carte-pinned" : ""}"${zc ? ` style="--zc:${zc}"` : ""} role="listitem" data-pick="${esc(f.cod_aff_form)}" data-rdip="${esc(f.diplome || "")}" data-groupe="${esc(f.groupe || "")}"${carteUI.sel === f.cod_aff_form ? ' aria-current="true"' : ""}>
-    <div class="rc-badges">${f.stats === false ? '<span class="badge">en apprentissage</span>' : `${ctx.ok && f.zone !== undefined && !(f.zone === null && typeof ctx.ready === "function" && !ctx.ready()) ? (z === "autre" ? carteZoneBadge(f.zone, CARTE_OTHER.label, f.uncertain, f.fiabilite) : zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort, hesite: f.hesite }, true)) : ""}${voieBadges(f)}${autresBadge(f)}${absBadge(f.cod_aff_form)}`}</div>
+    <div class="rc-badges">${f.stats === false ? (f.nouvelle ? `<span class="badge">nouvelle sur la carte ${esc(f.session_offre || "")}</span>` : `<span class="badge">en apprentissage</span>${f.pas_encore ? ` <span class="badge warnb">pas encore sur la carte ${esc(ABS && ABS.session || "")}</span>` : ""}`) : `${ctx.ok && f.zone !== undefined && !(f.zone === null && typeof ctx.ready === "function" && !ctx.ready()) ? (z === "autre" ? carteZoneBadge(f.zone, CARTE_OTHER.label, f.uncertain, f.fiabilite) : zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort, hesite: f.hesite }, true)) : ""}${voieBadges(f)}${autresBadge(f)}${absBadge(f.cod_aff_form)}`}</div>
     <div class="rc-main">${title}
       <div class="rc-sub">${titreHtml(f.formation)}${f.diplome === "Licence Accès Santé (L.AS)" && !/\bL\.?AS\b/i.test(String(f.formation || "")) ? " (L.AS)" : ""}${carteMentionTail(f)}</div>${f.precision ? `<div class="small rc-prec">${esc(f.precision)}</div>` : ""}${f.stats === false && appParcours(f) ? `<div class="small">En apprentissage : ${appParcours(f)}</div>` : ""}
       <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` · académie ${acadDe(f.academie)}` : ""}</span>${f.dist != null ? `<span>${fmt(f.dist)} km${f.distDe ? ` de ${esc(f.distDe)}` : ""}</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>
       <div class="rc-tags small"><span class="badge statut st-${esc(f.statut || "")}">${esc(STATUT_LABEL[f.statut] || f.contrat_etab || "")}</span>${sel}${lasBadge(f.diplome === "Licence Accès Santé (L.AS)")}${f.stats === false ? "" : recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + fraisBadge(f.cod_aff_form)}${f.lat == null ? '<span class="badge">non localisée</span>' : ""}</div>
     </div>
-    ${f.stats === false ? `<p class="small muted">Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="i : ${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `${carteFigures(f, ctx)}
+    ${f.stats === false && f.nouvelle ? `<p class="small muted">${esc(NOUVELLE_TXT(f.session_offre || ""))} Lisez sa fiche Parcoursup.</p>` : f.stats === false ? `<p class="small muted">${f.pas_encore ? `${esc(PAS_ENCORE_TXT(ABS && ABS.session || ""))} ` : ""}Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="i : ${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `${carteFigures(f, ctx)}
     ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "")}
     ${ctx.fold ? "" : robCardLine(f.cod_aff_form)}${carteAppTool(f)}`}
-    <div class="toolbar ctools">${f.stats === false ? appVoeuButton(f.cod_aff_form) : `${voeuButton(f.cod_aff_form)}${compareButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(f.etablissement || "")}">Fiche →</a>`}${pinned ? '<button type="button" class="btn-sec" data-unpin>Fermer</button>' : ""}</div>
+    <div class="toolbar ctools">${f.stats === false && f.nouvelle ? (url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Fiche Parcoursup ↗</a>` : "") : f.stats === false ? appVoeuButton(f.cod_aff_form) : `${voeuButton(f.cod_aff_form)}${compareButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(f.etablissement || "")}">Fiche →</a>`}${pinned ? '<button type="button" class="btn-sec" data-unpin>Fermer</button>' : ""}</div>
   </div>`;
 }
 // audit 7 round 8 (Yanis typed « apprentissage » and left with four vœux in lycées: the CFA's button was folded in « Voir le
@@ -3586,6 +3598,7 @@ async function viewCarte(dArg, mArg) {
     // town the keyword names orders the list by distance to it, after the words (no radius, nothing filtered, the place field empty)
     const kt = kwTown(kw), kdist = (f) => (kt && f.lat != null ? haversineKm(kt.lat, kt.lon, f.lat, f.lon) : 1e9);
     const typed = new Set(dpWords(F.q || ""));
+    if (kw) { const n = carteMotsTapes(kw); kept.forEach((f) => { if (f.nouvelle) kw.mots.set(f.cod_aff_form, n); }); }
     // audit 8 sixth pass (Sophie, « BUT carrières sociales », académie de Rennes: IUT de Rennes 15th, 1st for the engine): with no
     // place typed, the profile's académie comes before the share of the name's words typed
     const myAcad = kw && !F.autour && !F.lieu && !kt ? storedAcad() : null;
@@ -3596,7 +3609,7 @@ async function viewCarte(dArg, mArg) {
       // distance; then the distance, the engine's relevance, the name
       // owner, 2026-12-18 (audit 8 eleventh pass): without a keyword, the formations absent from the latest Parcoursup map come last
       // (Explorer opened on a one-year FCIL with 1 admit that no longer recruits); a typed name keeps its own order
-      .sort((a, b) => (a.stats === false) - (b.stats === false) || (kw ? 0 : absLast(a) - absLast(b)) || (kw ? (kw.mots.get(b.cod_aff_form) ?? 0) - (kw.mots.get(a.cod_aff_form) ?? 0) : 0)
+      .sort((a, b) => carteApres(a, kw) - carteApres(b, kw) || (kw ? 0 : absLast(a) - absLast(b)) || (kw ? (kw.mots.get(b.cod_aff_form) ?? 0) - (kw.mots.get(a.cod_aff_form) ?? 0) : 0)
         || (myAcad ? (b.academie === myAcad) - (a.academie === myAcad) : 0)
         || (kw ? kwFit(b, typed) - kwFit(a, typed) : 0)
         || (F.autour ? (a.dist ?? 1e9) - (b.dist ?? 1e9) : kt ? kdist(a) - kdist(b) : 0)
@@ -3619,7 +3632,7 @@ async function viewCarte(dArg, mArg) {
     const paid = carteHiddenPaid(shown(), F, kw), showPaid = () => { F.statut = [...new Set([...F.statut, "prive"])]; save(); };
     setHtml(document.getElementById("cs-status"), [
       kw ? kwChips(kw, F.autour || kt) : "",
-      kw ? kw.notes.map((n) => `<div class="info">${esc(n)}</div>`).join("") : "",
+      kw ? kw.notes.map((n) => `<div class="info">${lpsText(n)}</div>`).join("") : "",
       kw && ADULT_WORDS.test(F.q || "") ? `<div class="info">${ADULT_NOTE}</div>` : "",
       carteUI.kwErr ? `<p class="warn small">La recherche par mot-clé n'a pas abouti : ${esc(carteUI.kwErr)}. La liste montre toutes les formations.</p>` : "",
       carteUI.lieuBad ? `<p class="warn small">Lieu non reconnu : « ${esc(carteUI.lieuBad)} ». Choisissez une ville, un département, une académie ou une région dans la liste.</p>` : "",
@@ -3645,8 +3658,10 @@ async function viewCarte(dArg, mArg) {
     }; });
     const counts = {}; kept.forEach((f) => { const z = carteZone(f); counts[z] = (counts[z] || 0) + 1; });
     // audit 8 ninth pass (Inès m1): « en montre 3 » above « 7 formations » counted the apprenticeship offers on one side only
-    const nNoStat = kept.filter((f) => f.stats === false).length;
-    setHtml(document.getElementById("carte-count"), `${fmt(kept.length)} formation${kept.length > 1 ? "s" : ""} correspondant à vos critères${nNoStat ? ` (${fmt(kept.length - nNoStat)} avec des chiffres d'admission, ${fmt(nNoStat)} en apprentissage sans chiffres)` : ""} · ${fmt(listed.length)} dans la partie visible de la carte${paid
+    const nNoStat = kept.filter((f) => f.stats === false).length, nNew = kept.filter((f) => f.stats === false && f.nouvelle).length;
+    // owner, 2026-12-22: the newest map's new formations are counted apart from the apprenticeship offers (neither has figures)
+    const noStat = [nNoStat - nNew ? `${fmt(nNoStat - nNew)} en apprentissage sans chiffres` : "", nNew ? `${fmt(nNew)} nouvelle${nNew > 1 ? "s" : ""} sans chiffres` : ""].filter(Boolean).join(", ");
+    setHtml(document.getElementById("carte-count"), `${fmt(kept.length)} formation${kept.length > 1 ? "s" : ""} correspondant à vos critères${nNoStat ? ` (${fmt(kept.length - nNoStat)} avec des chiffres d'admission, ${noStat})` : ""} · ${fmt(listed.length)} dans la partie visible de la carte${paid
       ? `<br><span class="cs-paid">${fmt(paid)} formation${paid > 1 ? "s" : ""} d'établissements privés payants ${paid > 1 ? "masquées" : "masquée"} — <button type="button" class="linkish" id="cs-paid" data-show-paid>les afficher</button></span>` : ""}`);
     document.querySelectorAll("[data-show-paid]").forEach((pb) => { pb.onclick = showPaid; });
     // owner, 2026-12-05: the diploma page, when the search's formations all belong to one (diplomeOfRows)
@@ -4283,7 +4298,7 @@ function bindTabs(id) {
 // de confirmer »): the search card and the formation page say « vérifiez qu'elle existe toujours », never « fermée »
 let ABS = null, ABS_P = null;
 function absLoad() {
-  if (!ABS_P) ABS_P = api("/api/carte/absentes").then((d) => { ABS = { session: d.carte_session, codes: new Set(d.codes || []) }; return ABS; })
+  if (!ABS_P) ABS_P = api("/api/carte/absentes").then((d) => { ABS = { session: d.carte_session, codes: new Set(d.codes || []), retirees: !!d.retirees }; return ABS; })
     .catch(() => { ABS_P = null; return null; });
   return ABS_P;
 }
@@ -4293,9 +4308,16 @@ function absLast(f) {
 // audit 7 round 4 (Sarah): « absente de la carte » worried without a reason: the sentence says what it may mean (never « fermée »)
 const ABSENTE_POURQUOI = "elle a pu changer de nom ou de code, être regroupée avec une autre formation ou ne plus recruter";
 const absenteText = (session) => `Absente de la carte des formations Parcoursup ${session} : ${ABSENTE_POURQUOI}. Vérifiez sur Parcoursup qu'elle existe toujours.`;
+// owner, 2026-12-22 (carte_suivie): from the 2027 map on, an initial formation off the newest map leaves the lists; its page and a
+// list that still holds it say the owner's words « sans doute fermée ou renommée »
+const RETIREE_TXT = (session) => `Absente de la carte des formations Parcoursup ${session} : formation sans doute fermée ou renommée. Elle n'apparaît plus dans les listes de SupCompass. Vérifiez sur Parcoursup.`;
+const PAS_ENCORE_TXT = (session) => `Pas encore sur la carte des formations Parcoursup ${session} : les CFA ajoutent leurs formations en apprentissage pendant la campagne. Vérifiez sur Parcoursup.`;
+const NOUVELLE_TXT = (session) => `Nouvelle sur la carte des formations Parcoursup ${session} : aucun chiffre d'admission n'est encore publié pour elle, ni zone, ni taux d'accès.`;
 function absBadge(cod) {
   // audit 7 round 8 (Sarah): the reason is readable on a phone too (tipTxt, the « i » of the other badges)
-  return ABS && ABS.session && ABS.codes.has(String(cod)) ? `<span class="badge warnb" title="${esc(absenteText(ABS.session))}">absente de la carte ${esc(ABS.session)} : vérifiez qu'elle existe toujours</span>${tipTxt(absenteText(ABS.session))}` : "";
+  if (!(ABS && ABS.session && ABS.codes.has(String(cod)))) return "";
+  return ABS.retirees ? `<span class="badge warnb" title="${esc(RETIREE_TXT(ABS.session))}">absente de la carte ${esc(ABS.session)} : sans doute fermée ou renommée</span>${tipTxt(RETIREE_TXT(ABS.session))}`
+    : `<span class="badge warnb" title="${esc(absenteText(ABS.session))}">absente de la carte ${esc(ABS.session)} : vérifiez qu'elle existe toujours</span>${tipTxt(absenteText(ABS.session))}`;
 }
 // sprint A1 (audit of 2026-12-05): a formation outside « privé payant » whose fiche prints a year's fee of at least FRAIS.seuil
 // euros says so on the lists (/api/frais, no parameter): the amount when the fiche line is a plain sum, else « à lire sur la
@@ -5740,12 +5762,12 @@ async function viewFormation(cod, session, refresh) {
     ${d.reconnaissance ? `<div class="fhead-reco">${recoPill(d.reconnaissance.categorie, d.reconnaissance.libelle, d.reconnaissance.explication)}</div>` : ""}
     <div class="muted small">${d.ville_cours ? `Cours à ${esc(d.ville_cours)} d'après la carte Parcoursup (établissement : ${esc(r.ville_etab)})` : esc(r.ville_etab)} · académie ${acadDe(r.acad_mies)} · ${esc(r.contrat_etab)} · ${esc(r.select_form)} · n° Parcoursup ${esc(r.cod_aff_form)}</div>
     <div class="toolbar" style="margin-top:8px">
-      ${voeuButton(r.cod_aff_form, true)}
+      ${d.carte && d.carte.retiree && !voeux.has(r.cod_aff_form) ? "" : `${voeuButton(r.cod_aff_form, true)}`}
       <button id="bask">${inBasket ? "Retirer du comparateur" : "Comparer"}</button>
     </div>${vmNote(d.voeu_multiple)}
   </div>
   ${d.warnings.filter((w) => w.code !== "low_n").map((w) => `<div class="warn">${ICONS.warn} ${esc(w.text)}</div>`).join("")}
-  ${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(absenteText(d.carte.session))}</div>` : ""}
+  ${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(d.carte.retiree ? RETIREE_TXT(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session) : absenteText(d.carte.session))}</div>` : ""}
   ${summaryBand(r, d)}
   <p class="small fhead-links"><label>Session <select id="sess">${years.map((y) => `<option ${y === r.session ? "selected" : ""}>${y}</option>`).join("")}</select></label>
       · <a href="#/evolution/${encodeURIComponent(r.cod_aff_form)}">Évolution 4 ans →</a>${diplomeLinks(d.diplomes)}
@@ -8031,7 +8053,7 @@ function appVoeuxCard(d, cal, adulte) {
     const url = carteFiche(v), km = kmFromHome(v.lat, v.lon);
     const ini = (v.rattachee || []).filter((x) => /^\d{1,9}$/.test(x.cod_aff_form || ""));
     return `<tr><td data-label="Formation">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(v.etablissement)} ↗</a>` : esc(v.etablissement)}
-        <div class="muted small">${titreHtml(v.formation)}${appParcours(v) ? ` · ${appParcours(v)}` : ""} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${km ? ` · ${esc(km)}` : ""}</div><span class="badge">en apprentissage</span></td>
+        <div class="muted small">${titreHtml(v.formation)}${appParcours(v) ? ` · ${appParcours(v)}` : ""} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${km ? ` · ${esc(km)}` : ""}</div><span class="badge">en apprentissage</span>${v.pas_encore ? ` <span class="badge warnb">pas encore sur la carte ${esc(d.carte_session || "")}</span>` : ""}</td>
       <td data-label="Même formation sans apprentissage">${ini.length ? ini.map((x) => `<a href="#/f/${esc(x.cod_aff_form)}">${esc(x.etablissement || x.formation || "Fiche de la formation")}</a>`).join("<br>") : '<span class="muted small">Aucune ici</span>'}</td>
       <td class="acts"><button type="button" class="small" data-appdel="${esc(v.cod_aff_form)}">Retirer</button></td></tr>`;
   }).join("");
@@ -8222,8 +8244,11 @@ function verifierCard(ids, f, cal, opts) {
   } else if (R.sous_voeux === true && !vms.length) {
     items.push(li(info, "Pour certaines formations, Parcoursup permet aussi des sous-vœux. La fiche de chaque formation le précise."));
   }
-  const gone = f.voeux.filter((v) => v.dans_carte === false);
-  if (gone.length) {
+  const gone = f.voeux.filter((v) => v.dans_carte === false && !v.pas_encore);
+  if (gone.length && f.carte_suivie) {
+    // owner, 2026-12-22 (carte_suivie): off the newest map = out of the lists, in the owner's words
+    items.push(li(look, `${gone.map((v) => nom(v.cod_aff_form)).join(", ")}&nbsp;: absente${gone.length > 1 ? "s" : ""} de la carte des formations Parcoursup ${esc(f.carte_session || "")}&nbsp;: ${gone.length > 1 ? "formations sans doute fermées ou renommées" : "formation sans doute fermée ou renommée"}. Vérifiez sur Parcoursup.`));
+  } else if (gone.length) {
     // audit 7 round 4 (Sarah): a formation gone from the map whose (older) fiche names a vœu multiple of the list is counted apart
     // (the group is the SAME fiche campaign, multiples.compte): said, with the reason, never merged by hand
     const apart = gone.filter((v) => vmKey(v.voeu_multiple) !== null && vms.some((x) => x.g.nom === v.voeu_multiple.nom && x.g.session !== v.voeu_multiple.session));
@@ -8540,7 +8565,7 @@ function paRoute(r, d, from = "") {
     <ul class="pa-flist">${rows.map((x, k) => paFormRow(x, from, k >= PA_FIRST + (mine ? 1 : 0))).join("")}</ul>
     ${rows.length > PA_FIRST + (mine ? 1 : 0) ? `<button type="button" class="btn-sec" data-pa-more>Voir les ${fmt(rows.length - PA_FIRST - (mine ? 1 : 0))} autres formations</button>` : ""}</details>` : "";
   return `<li class="pa-route"><ol class="pa-steps"><li><span class="pa-k">Après le bac</span> <strong class="pa-entry">${esc(e.libelle || "")}</strong>${vars}
-    <div class="muted small">${fmt(e.n_formations)} formation${e.n_formations > 1 ? "s" : ""} sur Parcoursup ${esc(d.session)} · ${fmt(e.places)} places · ${esc(PA_HOW[r.comment] || "")}</div>${paPaidLine(r.formations)}</li>${steps.join("")}</ol>${list}</li>`;
+    <div class="muted small">${fmt(e.n_formations)} formation${e.n_formations > 1 ? "s" : ""} ${e.carte_session ? `sur la carte Parcoursup ${esc(e.carte_session)} · nouvelle voie, aucun chiffre d'admission encore publié` : `sur Parcoursup ${esc(d.session)}${e.places != null ? ` · ${fmt(e.places)} places` : ""}`} · ${esc(PA_HOW[r.comment] || "")}</div>${e.carte_session ? `<button type="button" class="btn-sec" data-pa-q="${esc(e.recherche || "")}">Voir ces licences dans la recherche</button>` : ""}${paPaidLine(r.formations)}</li>${steps.join("")}</ol>${list}</li>`;
 }
 function parcoursCard(p, d, from = "") {
   if (!p) return "";
@@ -8568,7 +8593,7 @@ function parcoursCard(p, d, from = "") {
   const routes = open.length ? `${p.statut === "sans_postbac" ? `<h3>Pour aller plus loin après le bac</h3>` : `<h3>Les voies principales</h3>`}<ul class="pa-list">${open.map((r) => paRoute(r, d, from)).join("")}</ul>` : "";
   const more = folded.length ? `<details class="dip"><summary>Autres voies (${fmt(folded.length)})</summary><ul class="pa-list">${folded.map((r) => paRoute(r, d, from)).join("")}</ul></details>` : "";
   // audit 8 (second pass): two rules with the same sentence print it once
-  const regles = [...new Set((p.regles || []).map((g) => g.texte))].map((t) => `<li>${esc(t)}</li>`).join("");
+  const regles = [...new Set((p.regles || []).map((g) => g.texte))].map((t) => `<li>${lpsText(t)}</li>`).join("");
   const acces = p.acces ? `<details class="dip"><summary>Ce que dit l'Onisep sur l'accès au métier</summary>${p.acces.split("\n").map((x) => `<p class="small">${esc(x)}</p>`).join("")}<p class="muted small">Source : Onisep, Idéo (licence ODbL).</p></details>` : "";
   const m = p.mesure;
   return `<div class="card pa-card"><h2>Le chemin vers ce métier</h2>${head}${voisins}${routes}${more}
@@ -8728,6 +8753,7 @@ async function viewMetier(id, from = "") {
       <p class="muted small">Les « métiers associés » de la fiche Onisep (licence ODbL).</p></div>` : ""}${nextSteps("metier", /^https:\/\//.test(d.url || "") ? [{ href: d.url, text: "Lire la fiche du métier sur le site de l'Onisep" }] : [])}`;
   bindTabs("metier");
   // PR M3: the rows beyond the first PA_FIRST of a route, on demand
+  $view.querySelectorAll("[data-pa-q]").forEach((b) => { b.onclick = () => { carteUI.pendingQ = b.dataset.paQ; store.set("carteSel", { d: [], m: {} }); carteUI.sel = null; location.hash = "#/carte"; }; });
   $view.querySelectorAll("[data-pa-more]").forEach((b) => {
     b.onclick = () => { b.previousElementSibling.querySelectorAll("li[hidden]").forEach((li) => { li.hidden = false; }); b.remove(); };
   });

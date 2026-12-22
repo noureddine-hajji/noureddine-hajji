@@ -122,6 +122,12 @@ def ad2(c: Ctx):
     ks = con.execute("SELECT max(carto_session) FROM core.cartographie").fetchone()[0] if has else None
     want = sorted(set(r[0] for r in con.execute("""SELECT cod_aff_form FROM core.formation_year WHERE session = ?""", [c.latest]).fetchall())
                   - set(r[0] for r in con.execute("SELECT cod_aff_form FROM core.cartographie WHERE carto_session = ?", [ks]).fetchall())) if ks else []
+    new = suivi_new(con)
+    if new:                      # owner, 2026-12-22 (PR 288): from the 2027 map on, the codes off the newest map (re-derived here)
+        ks, on, app_on = new
+        want = sorted(set(r[0] for r in con.execute(f"""SELECT cod_aff_form FROM core.formation_year WHERE session = ?
+            {"" if app_on else "AND NOT coalesce(apprentissage, false) AND lib_for_voe_ins NOT ILIKE '%apprentissage%'"}""",
+            [c.latest]).fetchall()) - on)
     from suptracker import analytics as A
     events = []
     with CH.client(c.db) as (tc, api):
@@ -139,7 +145,7 @@ def ad2(c: Ctx):
         sample = (want[:3] + [x for x in [r[0] for r in con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = ? ORDER BY hash(cod_aff_form) LIMIT 4", [c.latest]).fetchall()] if x not in want][:3])
         for cod in sample:
             f = tc.get(f"/api/formation/{cod}").json()
-            exp = None if ks is None else (cod not in want)
+            exp = None if ks is None else (cod in new[1]) if new else (cod not in want)
             if (f.get("carte") or {}).get("dans") is not exp or (f.get("carte") or {}).get("session") != ks:
                 bad.append(("formation carte", cod, f.get("carte"), exp))
     if events:
@@ -149,6 +155,19 @@ def ad2(c: Ctx):
     if (ROOT / "suptracker" / "cache.py").read_text().count('(r"/api/carte/absentes", PUBLIC') != 1:
         bad.append("no cache policy line")
     return not bad and (ks is None or len(want) > 0), f"{len(want)} codes absent from the {ks} map; problems {bad[:4]}"
+
+
+def suivi_new(con):
+    """(newest session, its codes, apprenticeship rule on) when the 2027 map rule is in force (meta.carto_suivi and a filled
+    core.carto_nouvelle), else None; the 90 % switch re-derived from the stored counts."""
+    q = lambda t: con.execute(f"SELECT count(*) FROM information_schema.tables WHERE table_schema || '.' || table_name = '{t}'").fetchone()[0]  # noqa: E731
+    if not (q("meta.carto_suivi") and q("core.carto_nouvelle")):
+        return None
+    r = con.execute("SELECT * FROM meta.carto_suivi").fetchone()
+    on = {x[0] for x in con.execute("SELECT cod_aff_form FROM core.carto_nouvelle").fetchall()}
+    if not r or r[0] is None or not on:
+        return None
+    return r[0], on, bool(r[4] and r[5] / r[4] >= 0.90)
 
 
 # ------------------------------------------------------------------ AD3
@@ -170,7 +189,9 @@ process.stdout.write(JSON.stringify([before, absBadge('1'), absBadge('2'), absen
     if re.search(r"(?i)ferm[ée]", txt + on) or "vérifiez sur parcoursup qu'elle existe toujours" not in txt.lower():
         bad.append(("wording", txt))
     vf = top(c.js, "viewFormation")
-    if '${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(absenteText(d.carte.session))}</div>` : ""}' not in vf:
+    # owner, 2026-12-22 (carte_suivie): a formation off the 2027 map says « sans doute fermée ou renommée » (redteam_carte_suivie CV5);
+    # absent from an older map, still « vérifiez qu'elle existe toujours »
+    if '${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(d.carte.retiree ? RETIREE_TXT(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session) : absenteText(d.carte.session))}</div>` : ""}' not in vf:
         bad.append("the formation page does not warn")
     if "absBadge(f.cod_aff_form)" not in top(c.js, "carteCard") or "absLoad()]" not in c.js:
         bad.append("the search card does not draw or load the badge")
@@ -310,6 +331,7 @@ const [base, absent] = process.argv.slice(1);                  // run through no
       const heads = [...panel.querySelectorAll('h2')].map((h) => h.textContent);
       const folded = (re) => { const h = [...panel.querySelectorAll('h2')].find((x) => re.test(x.textContent)); return !!(h && h.closest('details.more-card')); };
       return { warn: [...document.querySelectorAll('.warn')].some((w) => /existe toujours/.test(w.textContent)),
+        retiree: [...document.querySelectorAll('.warn')].some((w) => /sans doute fermée ou renommée/.test(w.textContent)),
         reo: heads.findIndex((h) => /plus en terminale/.test(h)), bac: heads.findIndex((h) => /Selon (?:votre bac|le bac des candidats en terminale)/.test(h)), bacTitle: heads.find((h) => /^Selon /.test(h)) || null, reoFolded: folded(/plus en terminale/) };
     });
     if (k === 'reo') {
@@ -337,13 +359,18 @@ def ad7(c: Ctx):
     if not exe or nodefile.run([exe, "-e", "require('playwright')"], capture_output=True).returncode:
         return True, "skipped (node or playwright not installed)"
     ks = c.con.execute("SELECT max(carto_session) FROM core.cartographie").fetchone()[0]
-    row = c.con.execute("""SELECT f.cod_aff_form FROM core.formation_year f WHERE f.session = ? AND f.fili = 'IFSI'
-        AND NOT EXISTS (SELECT 1 FROM core.cartographie k WHERE k.cod_aff_form = f.cod_aff_form AND k.carto_session = ?)
+    new = suivi_new(c.con)
+    if new:                      # owner, 2026-12-22 (PR 288): an IFSI off the newest map, retired from the lists
+        ks = new[0]
+    absent_sql = ("NOT EXISTS (SELECT 1 FROM core.carto_nouvelle k WHERE k.cod_aff_form = f.cod_aff_form) AND ? IS NOT NULL" if new else
+                  "NOT EXISTS (SELECT 1 FROM core.cartographie k WHERE k.cod_aff_form = f.cod_aff_form AND k.carto_session = ?)")
+    row = c.con.execute(f"""SELECT f.cod_aff_form FROM core.formation_year f WHERE f.session = ? AND f.fili = 'IFSI'
+        AND {absent_sql}
         AND EXISTS (SELECT 1 FROM mart.reorientation r WHERE r.cod_aff_form = f.cod_aff_form) ORDER BY 1 LIMIT 1""", [c.latest, ks]).fetchone() \
         if c.con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'mart' AND table_name = 'reorientation'").fetchone()[0] else None
     if not row:
-        row = c.con.execute("""SELECT f.cod_aff_form FROM core.formation_year f WHERE f.session = ? AND f.fili = 'IFSI'
-            AND NOT EXISTS (SELECT 1 FROM core.cartographie k WHERE k.cod_aff_form = f.cod_aff_form AND k.carto_session = ?) ORDER BY 1 LIMIT 1""", [c.latest, ks]).fetchone()
+        row = c.con.execute(f"""SELECT f.cod_aff_form FROM core.formation_year f WHERE f.session = ? AND f.fili = 'IFSI'
+            AND {absent_sql} ORDER BY 1 LIMIT 1""", [c.latest, ks]).fetchone()
     if not row:
         return True, "skipped (no IFSI absent from the latest map)"
     s = socket.socket(); s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]; s.close()
@@ -362,7 +389,8 @@ def ad7(c: Ctx):
     o = json.loads(r.stdout)
     x, bad = o["out"], []
     reo, term = x.get("reo", {}), x.get("term", {})
-    if not reo.get("warn") or not term.get("warn"):
+    key = "retiree" if new else "warn"    # PR 288: off the newest map = « sans doute fermée ou renommée », and out of the search
+    if not reo.get(key) or not term.get(key):
         bad.append("no warning on the page")
     if not (0 <= reo.get("reo", -1) < reo.get("bac", -1)) or reo.get("reoFolded"):
         bad.append(("reorientation order", reo))
@@ -371,7 +399,7 @@ def ad7(c: Ctx):
         bad.append(("per-bac card title", reo.get("bacTitle"), term.get("bacTitle")))
     if term.get("reo", -1) >= 0 and not term.get("reoFolded"):
         bad.append(("terminale: the card left its fold", term))
-    if x.get("badge") is not True:
+    if x.get("badge") is not (None if new else True):
         bad.append(("search badge", x.get("badge")))
     if not x.get("aide") or not re.search(r"reprenez", x["aide"][0]):
         bad.append(("help page order", x.get("aide")))
@@ -388,10 +416,12 @@ MUTANTS = [
      '<p class="small">Calculé à partir des effectifs publiés</p><div class="pr-lead"><span class="sum-label">Propositions reçues hors terminale</span><div class="pr-lead-v">${reoCell(b)}</div></div>'),
     ("py", "AD2", "an apprenticeship-free map read as absent", "AND NOT EXISTS (SELECT 1 FROM core.cartographie k WHERE k.cod_aff_form = f.cod_aff_form AND k.carto_session = ?)",
      "AND NOT EXISTS (SELECT 1 FROM core.cartographie k WHERE k.cod_aff_form = f.cod_aff_form AND k.carto_session = ? - 1)"),
+    ("py", "AD2", "the newest map ignored (PR 288)", '    if e["actif"]:              # owner, 2026-12-22: the formations off the newest map',
+     '    if False:              # owner, 2026-12-22: the formations off the newest map'),
     ("py", "AD2", "no map = absent", "    if session is None:\n        return None\n", "    if session is None:\n        return False\n"),
     ("js", "AD3", "« fermée »", "Absente de la carte des formations Parcoursup ${session} : ${ABSENTE_POURQUOI}. Vérifiez sur Parcoursup qu'elle existe toujours.",
      "Absente de la carte des formations Parcoursup ${session} : cette formation est fermée."),
-    ("js", "AD3", "the badge's year unescaped", "absente de la carte ${esc(ABS.session)}", "absente de la carte ${ABS.session}"),
+    ("js", "AD3", "the badge's year unescaped", "absente de la carte ${esc(ABS.session)} : vérifiez", "absente de la carte ${ABS.session} : vérifiez"),
     ("js", "AD4", "the note under every fee", "(fr && (fr.lignes || []).some((l) => FC_RE.test(`${l.rubrique} ${l.texte}`))", "(true"),
     ("js", "AD4", "a condition of our own", "ces frais concernent les personnes inscrites au titre de la formation professionnelle, pas les élèves de terminale.",
      "ces frais concernent les personnes de plus de 26 ans inscrites au titre de la formation professionnelle."),
@@ -411,8 +441,13 @@ def ad8(c: Ctx):
     if base:
         return False, f"the unmutated code fails {base}: mutants not counted"
     files = {"py": ROOT / "suptracker" / "liste.py", "pyaides": ROOT / "suptracker" / "aides.py"}
-    caught, missed = 0, []
+    caught, missed, idle = 0, [], []
+    # PR 288: a seeded bug of the rule NOT in force on this warehouse cannot show; it is reported apart, never counted caught
+    state = {"an apprenticeship-free map read as absent": not suivi_new(c.con), "the newest map ignored (PR 288)": bool(suivi_new(c.con))}
     for kind, target, name, old, new in MUTANTS:
+        if not state.get(name, True):
+            idle.append(name)
+            continue
         if kind == "js":
             if c.js.count(old) != 1:
                 missed.append(f"{name} (anchor {c.js.count(old)})")
@@ -451,7 +486,8 @@ def ad8(c: Ctx):
         caught += not ok
         if ok:
             missed.append(name)
-    return not missed, f"{caught}/{len(MUTANTS)} caught; missed {missed}"
+    n = len(MUTANTS) - len(idle)
+    return not missed, f"{caught}/{n} caught; missed {missed}; not applicable on this warehouse {idle}"
 
 
 # ------------------------------------------------------------------ AD9

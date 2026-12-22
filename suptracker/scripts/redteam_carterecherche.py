@@ -118,8 +118,16 @@ def untyped(con, latest) -> list[tuple]:
 @check("CR1 zones for untyped formations: stage 2 rows (alone = with their filière), on the map, in Mes vœux and Plan B; never a national list")
 def cr1(c: Ctx):
     dk = J.doublette_key("MATHS", "SES")
-    rows = untyped(c.con, c.latest)
-    bad, n_zone = [], 0
+    rows, bad, n_zone = untyped(c.con, c.latest), [], 0
+    # owner, 2026-12-22: a formation off the newest Parcoursup map has left the lists, so it has no zone there either
+    on = {x for x, *_ in c.con.execute("SELECT cod_aff_form FROM core.carto_nouvelle").fetchall()} if c.con.execute(
+        "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'core' AND table_name = 'carto_nouvelle'").fetchone()[0] else set()
+    gone = {r[0] for r in rows if on and r[0] not in on}
+    for d in sorted({CA.diplome_of(r[2], r[3], r[1], r[4])[0] for r in rows if r[0] in gone}):
+        kept = gone & set(CA.zones(c.con, d, None, dk, "b", "bg")["zones"])
+        if kept:
+            bad.append((d, "zone on a formation off the map", sorted(kept)[:3]))
+    rows = [r for r in rows if r[0] not in gone]
     by_dip: dict = {}
     for cod, fil, fili, form, lib in rows:
         by_dip.setdefault(CA.diplome_of(fili, form, fil, lib)[0], set()).add(cod)
@@ -640,7 +648,7 @@ def cr13(c: Ctx):
                                                       and "const zonesP = avg ? coucheP.then(askZ, askZ) : askZ();" in view
                                                       and "(ok ? zonesP.catch(() => null) : Promise.resolve()).then(() => loadDetails(C))" in view
                                                       and "zonesReady" in view,
-        "sort: stats first then name": "(a.stats === false) - (b.stats === false)" in view and "|| byName(a, b));" in view and "FR_COLL.compare(sortName.get(a), sortName.get(b))" in view,
+        "sort: stats first then name": "carteApres(a, kw) - carteApres(b, kw)" in view and "|| byName(a, b));" in view and "FR_COLL.compare(sortName.get(a), sortName.get(b))" in view,
         "no figure in the sort": not re.search(r"\.sort\(\(a, b\) => [^\n]*(taux|zone|position)", view),
         "keep all with nothing ticked": "!sel.d.length ||" in sec,
         # cards a saved zone filter reveals only once the zones arrive need their figures (Codex): that redraw fetches, the

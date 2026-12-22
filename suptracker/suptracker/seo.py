@@ -30,7 +30,9 @@ import os
 import re
 import unicodedata
 
+from . import carte_suivie as CSV
 from . import config
+from .search import LPS_REMPLACE
 
 SITE = "SupCompass"
 TAGLINE = "Les chiffres officiels de l'orientation post-bac, expliqués"     # sprint Q1 (owner, 2026-11-13); legal.TAGLINE
@@ -39,6 +41,8 @@ CAVEAT = "Des résultats des campagnes passées, pas des chances d'admission."
 ROBOTS_OFF = ("/api/search", "/api/voeux", "/api/e", "/api/stats", "/api/contact")
 COD = re.compile(r"^\d{1,9}$")
 MAX_RELATED = 12
+# Parcoursup's official page on the LPS (its canonical address; app.js LPS_URL)
+LPS_URL = "https://www.parcoursup.gouv.fr/trouver-une-formation/zoom-sur-des-formations-en-sante-lps-et-ifsi/comment-acceder-aux-etudes-de-5689"
 
 
 
@@ -119,6 +123,9 @@ def formation(con, cod: str) -> dict | None:
     # bac »), read by the same function as /api/formation (profil_officiel.route), on the page of that campaign only
     rec["fiche_profil"] = fiche_profil_of(con, cod, rec["session"])
     rec["indexable"] = rec["session"] == last
+    # owner, 2026-12-22: a formation off the newest Parcoursup map says so on the page a search engine opens too, in the owner's words
+    suivi = CSV.etat(con)
+    rec["retiree"] = suivi["session"] if suivi["actif"] and cod in CSV.retirees(con, suivi) else None
     rec["metiers"] = []
     has = {t for (t,) in con.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = 'core'").fetchall()}
     rec["nom_long"] = None
@@ -219,8 +226,9 @@ def rapport_of(con, cod: str, session: int) -> dict | None:
 def sitemap_entries(con) -> list[str]:
     """Paths to index: every formation of the latest campaign, every job."""
     last = latest_session(con)
+    gone = set(CSV.retirees(con))                          # owner, 2026-12-22: off the newest map, out of the sitemap
     paths = [f"/formation/{c}" for (c,) in con.execute(
-        "SELECT DISTINCT cod_aff_form FROM core.formation_year WHERE session = ? ORDER BY 1", [last]).fetchall()]
+        "SELECT DISTINCT cod_aff_form FROM core.formation_year WHERE session = ? ORDER BY 1", [last]).fetchall() if c not in gone]
     has = con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'core' AND table_name = 'onisep_metier'").fetchone()[0]
     if has:
         paths += [f"/metier/{m}" for (m,) in con.execute("SELECT met_id FROM core.onisep_metier ORDER BY 1").fetchall()]
@@ -414,6 +422,15 @@ def formation_description(r: dict) -> str:
     return s if len(s) <= 300 else s[:299].rstrip() + "…"
 
 
+def retiree_html(r: dict) -> str:
+    """The app's sentence (RETIREE_TXT) on the server page of a formation off the newest map; PASS and L.AS name what replaces them."""
+    if not r.get("retiree"):
+        return ""
+    sante = f' {esc(LPS_REMPLACE)} <a href="{LPS_URL}">Ce qu\'en dit Parcoursup</a>' if r.get("fili") in ("PASS", "Licence_Las") else ""
+    return (f'<p class="warn">Absente de la carte des formations Parcoursup {esc(r["retiree"])} : formation sans doute fermée ou renommée. '
+            f'Vérifiez sur Parcoursup.{sante}</p>')
+
+
 def formation_body(r: dict) -> str:
     tile = lambda label, value, note: (f'<div class="sum-tile"><span class="sum-label">{label}</span>'
                                        f'<span class="sum-value">{value}</span><span class="sum-note">{note}</span></div>')
@@ -423,7 +440,7 @@ def formation_body(r: dict) -> str:
     return f"""<article class="seo" data-seo="formation">
 <div class="card"><h1>{esc(r['g_ea_lib_vx'])}</h1><div>{f'<span class="badge las-b">{esc(las(r))}</span> ' if las(r) else ""}{esc(r['lib_for_voe_ins'])}</div>
 <div class="muted small">{esc(r['ville_etab'])} · académie {_acad_de(r['acad_mies'])} · {esc(r['contrat_etab'])} · {esc(r['select_form'])} · n° Parcoursup {esc(r['cod_aff_form'])}</div>
-<p><a href="/#/f/{esc(r['cod_aff_form'])}">Voir la fiche complète</a></p></div>
+{retiree_html(r)}<p><a href="/#/f/{esc(r['cod_aff_form'])}">Voir la fiche complète</a></p></div>
 <section class="card summary" aria-label="L'essentiel"><h2>L'essentiel · campagne {esc(r['session'])}</h2><div class="sum-grid">
 {tile(f"Taux d'accès {esc(r['session'])}", esc(pct(r['taux_acces_ens'])), "indicateur officiel, phase principale")}
 {tile(f"Admis {esc(r['session'])}", esc(num(r['acc_tot'])), places)}
