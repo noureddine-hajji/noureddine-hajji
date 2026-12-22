@@ -315,7 +315,17 @@ def cr5(c: Ctx):
         keys = sorted({x["voie"] for cd in tcods for x in ((bt[cd].get("voies") or {}).get("doublettes", {}).get("bt") or []) if x.get("voie")})[:4] + ["autre"]
         for key in keys:
             ev = {v["cod_aff_form"]: v for v in V.evaluate(c.con, tcods, serie="bt", mention="ab", voie=key)["voeux"]}
+            nx = J.rates_next(c.con, tcods, c.latest, "bt", None, key)      # owner, 2026-12-22: the next campaign's figure first
             for cd in tcods:
+                if cd in nx:                           # Mes vœux prints it: its own line = the one the page picks in the next report
+                    r26 = ev[cd].get("rapport") if ev[cd]["status"] == "ok" else None
+                    if nx[cd]["source"] == "voie":
+                        block = bt[cd].get("voies_suivant")
+                        cases.append({"fn": "pickVoie", "args": [block, "bt", key]})
+                        want.append((cd, key, block, r26 and {**r26, "recoupe": (block or {}).get("recoupe")}))
+                    elif r26 is not None:
+                        bad.append((cd, key, "a report line beside the next campaign's fiche"))
+                    continue
                 block = bt[cd].get("voies")
                 cases.append({"fn": "pickVoie", "args": [block, "bt", key]})
                 want.append((cd, key, block, (ev[cd].get("rapport") if ev[cd]["status"] == "ok" else None)))
@@ -734,7 +744,7 @@ JS_MUTANTS = [
     ("series line sent to the server", "apiPatient(`/api/carte/chiffres?codes=${want.join(\",\")}&${sq}${band}`)", "apiPatient(`/api/carte/chiffres?codes=${want.join(\",\")}&${sq}${band}&voie=${encodeURIComponent(ctx.prof.voie || \"\")}`)", "CR5"),
     ("position called a chance", 'estimTag(compact ? "" : `${pos.serie ?', 'estimTag(compact ? "vos chances d\'être admis" : `${pos.serie ?', "CR7"),
     ("footnote without the caveat", "aucun taux d'accès par moyenne n'est publié", "", "CR7"),
-    ("doublette figure not Mes vœux's", "const d = dblParts({ ...ch, rapport_bac: ch.rapport_bac || (bac && { taux: bac.taux, n: bac.n }), taux_acces_ens: f.taux_acces_ens });", "const d = ch.doublette && { v: pct(ch.doublette.taux), src: \"\" };", "CR7"),
+    ("doublette figure not Mes vœux's", "const d = dblParts({ ...ch, rapport_bac: ch.rapport_bac || bac, taux_acces_ens: f.taux_acces_ens });", "const d = ch.doublette && { v: pct(ch.doublette.taux), src: \"\" };", "CR7"),
     ("marker choice never asks its figures (Codex)", "    if (f) figures([f]);", "    if (focus && f) figures([f]);", "CR7"),
     ("masked table shown as a dash", "x.masque ? '<span class=\"muted\">non publié</span>'", "x.masque ? '<span class=\"muted\">—</span>'", "CR12"),
     ("estimation not named", "'<span class=\"sr-only\"> (estimation)</span>'", "''", "CR12"),

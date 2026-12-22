@@ -153,7 +153,7 @@ def card_problems(js: str) -> list:
     t = text["bt"]
     for want in ("Campagne 2026 · fiche Parcoursup", "34 %", "1 281 sur 3 758 candidats ont pu recevoir une proposition",
                  "58 %", "7 sur 12 candidats", "moins de 20 candidats : chiffre fragile",
-                 "1 seul candidat sur 15 a pu recevoir une proposition", "chiffres 2026", "restent calculées sur 2025",
+                 "1 seul candidat sur 15 a pu recevoir une proposition", "chiffres 2026", "se lisent sur les chiffres 2026 quand ils existent pour votre profil, sinon sur ceux de 2025",
                  "La fiche fait foi", "voir la fiche"):
         if want not in t:
             bad.append(("bt", "missing", want))
@@ -274,7 +274,7 @@ JS_MUTANTS = [
     ("the phone card not folded", "if (narrow() && mine) {", "if (false) {"),
     ("the phone card folds the caveat", "${head}<ul class=\"cs-bacs\">${item(mine)}</ul>${caveat}<details", "${head}<ul class=\"cs-bacs\">${item(mine)}</ul><details"),
     ("a card without figures", "if (!f || !f.bacs || !Object.keys(f.bacs).length) return \"\";", "if (!f) return \"\";"),
-    ("the zones' campaign unsaid", "les zones de SupCompass restent calculées sur ${esc(r.session)}", "les zones de SupCompass sont à jour"),
+    ("the zones' campaign unsaid", "Les zones de SupCompass se lisent sur les chiffres ${yr} quand ils existent pour votre profil, sinon sur ceux de ${esc(r.session)}", "les zones de SupCompass sont à jour"),
 ]
 
 
