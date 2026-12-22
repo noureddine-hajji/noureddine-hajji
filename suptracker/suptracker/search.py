@@ -128,7 +128,8 @@ TAG_RULES: tuple[tuple[str, str, str], ...] = (
     ("t_gpme", "fil", r"gestion de la pme"),
     ("t_sam", "fil", r"support a l action manageriale"),
     ("t_ciel", "fil", r"cybersecurite informatique et reseaux"),
-    ("t_cg", "fil", r"^comptabilite et gestion"),
+    # « Comptabilité – Gestion » (a dash, 2027 map: eight CNAM double diplomas) is the same BTS
+    ("t_cg", "fil", r"^comptabilite et gestion|^comptabilite gestion"),
     ("t_gea", "fil", r"gestion des entreprises et des administrations"),
     ("t_tc", "fil", r"techniques de commercialisation"),
     ("t_geii", "fil", r"genie electrique et informatique industrielle"),
