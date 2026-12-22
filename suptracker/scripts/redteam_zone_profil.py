@@ -257,7 +257,11 @@ def zf2(c: Ctx):
         # audit 8 seventh pass (owner, 2026-12-16): a bac techno / pro sécurité read on the whole route's rate, not the student's own
         # series / specialty row, is « incertaine » too
         route = serie != "bg" and (f.get("taux_zone_source") or {}).get("source") != "voie"
-        if want["zone"] == "securite" and (une_of(serie, f) or route):
+        # step 3 of the plan (owner, 2026-12-22): nor is one whose next campaign is published under 70 % (re-derived by redteam_suite.py)
+        suite = f.get("suite")
+        if suite and not (suite["taux"] < 70 <= f["taux_zone"]):
+            bad.append(("next campaign's figure without a fall", f["cod_aff_form"], suite))
+        if want["zone"] == "securite" and (une_of(serie, f) or route or suite):
             want = {**want, "uncertain": True}
         if (f["zone"], f["uncertain"]) != (want["zone"], want["uncertain"]):
             bad.append((tk, dkey, serie, f["cod_aff_form"], f["zone"], want["zone"]))
