@@ -226,7 +226,7 @@ def sitemap_entries(con) -> list[str]:
         paths += [f"/metier/{m}" for (m,) in con.execute("SELECT met_id FROM core.onisep_metier ORDER BY 1").fetchall()]
     from . import legal                                   # sprint Q1: the trust and compliance pages are indexable too
     from . import diplomes                                # owner, 2026-12-05: one page per diploma (two formations or more)
-    return paths + [f"/{s}" for s in legal.SLUGS] + ["/observatoire", "/kit"] + diplomes.sitemap_paths(con)   # /kit: PR T9
+    return paths + [f"/{s}" for s in legal.SLUGS] + ["/observatoire", "/kit"] + [f"/{s}" for s in SEASONAL_PAGES] + diplomes.sitemap_paths(con)   # /kit: PR T9; seasonal: P0-10
 
 
 # ------------------------------------------------------------------------- observatoire (owner, 2026-11-20)
@@ -595,6 +595,83 @@ def home_head(canonical: str) -> str:
                      canonical, True, {"@context": "https://schema.org", "@type": "WebSite", "name": SITE, "url": canonical})
 
 
+SEASONAL_PAGES: dict[str, dict] = {
+    "calendrier": {
+        "title": f"Calendrier Parcoursup : dates clés et étapes | {SITE}",
+        "description": "Les dates officielles de la campagne Parcoursup (ouverture de la carte, vœux, confirmation, réponses et phase complémentaire) et export iCal.",
+        "h1": "Calendrier Parcoursup",
+        "intro": "Toutes les étapes officielles de la campagne Parcoursup, avec export calendrier (.ics) pour ne rater aucune échéance.",
+        "points": [
+            "Découverte des formations sur la carte Parcoursup et préparation du profil.",
+            "Formulation des vœux (jusqu'à 10 vœux et sous-vœux), puis confirmation des dossiers et projets de formation motivés.",
+            "Phase d'admission principale dès début juin, puis ouverture de la phase complémentaire.",
+        ],
+    },
+    "portes-ouvertes": {
+        "title": f"Journées portes ouvertes (JPO) post-bac | {SITE}",
+        "description": "Retrouver les dates officielles de journées portes ouvertes des formations Parcoursup par académie, ville ou liste de vœux.",
+        "h1": "Journées portes ouvertes (JPO)",
+        "intro": "Consultez les dates de journées portes ouvertes publiées par les établissements et exportez celles de votre liste de vœux.",
+        "points": [
+            "Dates publiées par les établissements sur Parcoursup et l'Onisep, filtrables par académie et par formation.",
+            "Export iCal (.ics) des JPO correspondant aux formations enregistrées dans votre liste.",
+            "Conseils pratiques pour préparer vos questions le jour de la visite.",
+        ],
+    },
+    "accompagner": {
+        "title": f"Accompagner un lycéen sur Parcoursup (parents et professeurs) | {SITE}",
+        "description": "Repères simples et données officielles Parcoursup pour aider un lycéen à construire une liste de vœux équilibrée, sans stress ni promesse.",
+        "h1": "Accompagner un lycéen sur Parcoursup",
+        "intro": "Des repères chiffrés et transparents issus des données officielles SIES et Parcoursup pour accompagner un élève pas à pas.",
+        "points": [
+            "Comprendre les taux d'accès, les mentions des admis et l'équilibre d'une liste de vœux.",
+            "Accéder au kit professeur clé en main pour animer une séance d'orientation en classe.",
+            "Respect de la vie privée : aucune inscription, aucune donnée personnelle envoyée au serveur.",
+        ],
+    },
+    "premiere": {
+        "title": f"Seconde et Première : choisir ses spécialités pour Parcoursup | {SITE}",
+        "description": "Explorer les formations accessibles selon les paires de spécialités de Terminale à partir des données officielles SIES Parcoursup.",
+        "h1": "Seconde et Première : choisir ses spécialités",
+        "intro": "Observez quelles formations recrutent chaque combinaison de spécialités de Terminale à partir des chiffres officiels Parcoursup.",
+        "points": [
+            "Comparer la part d'admis par paire de spécialités pour les licences, BUT, BTS, CPGE, PASS et écoles.",
+            "Repérer les attendus officiels avant le choix définitif des spécialités de Première et Terminale.",
+            "Consulter les taux de réussite, poursuites d'études et débouchés métiers associés.",
+        ],
+    },
+    "apres-juin": {
+        "title": f"Après le 1er juin : phase principale, listes d'attente et phase complémentaire | {SITE}",
+        "description": "Comprendre les réponses Parcoursup dès juin, le fonctionnement des listes d'attente, la phase complémentaire et la CAES.",
+        "h1": "Après le 1er juin sur Parcoursup",
+        "intro": "Repères pratiques pour lire vos réponses d'admission, suivre l'avancement des propositions et utiliser la phase complémentaire.",
+        "points": [
+            "Lire le délai des propositions d'admission et la vitesse d'appel observée lors des sessions précédentes.",
+            "Préparer des pistes de phase complémentaire dès mi-juin si besoin.",
+            "Connaître les dispositifs officiels d'accompagnement (CAES, réorientation, apprentissage).",
+        ],
+    },
+}
+
+
+def seasonal_page(slug: str, canonical: str) -> tuple[str, str]:
+    """P0-10: server-rendered head tags and crawlable HTML body for a seasonal Parcoursup guide page."""
+    spec = SEASONAL_PAGES[slug]
+    ld = {"@context": "https://schema.org", "@type": "WebPage", "name": spec["h1"],
+          "description": spec["description"], "url": canonical}
+    head = head_tags(spec["title"], spec["description"], canonical, True, ld)
+    items = "".join(f"<li>{esc(pt)}</li>" for pt in spec["points"])
+    body = (f'<article class="seo" data-seo="seasonal" data-page="{esc(slug)}">'
+            f'<section class="card"><h1>{esc(spec["h1"])}</h1>'
+            f'<p>{esc(spec["intro"])}</p>'
+            f'<ul>{items}</ul>'
+            f'<p class="small muted">{esc(CAVEAT)}</p>'
+            f'<p><a class="btnlink primary" href="/#/{esc(slug)}">Ouvrir l\'outil interactif</a> · '
+            f'<a href="/">Accueil</a> · <a href="/diplomes">Diplômes</a> · <a href="/observatoire">Observatoire</a> · <a href="/kit">Kit professeur</a></p>'
+            f'</section></article>')
+    return head, body
+
+
 def home_body() -> str:
     """Server-rendered landing summary for `/` so crawlers and slow connections see content and crawlable links immediately."""
     return f"""<article class="seo" data-seo="home">
@@ -609,7 +686,7 @@ def home_body() -> str:
 <li><a href="/nos-chiffres">Nos chiffres et sources</a> : d'où viennent les données officielles (SIES, Parcoursup, Onisep).</li>
 <li><a href="/aide">Aide et services d'orientation</a> · <a href="/a-propos">À propos de SupCompass</a></li>
 </ul>
-<p class="small muted">Outils interactifs : <a href="/#/calendrier">calendrier Parcoursup</a> · <a href="/#/apres-juin">après le 1er juin</a> · <a href="/#/reorientation">réorientation</a> · <a href="/#/premiere">seconde et première</a>.</p></section>
+<p class="small muted">Guides saisonniers : <a href="/calendrier">calendrier Parcoursup</a> · <a href="/portes-ouvertes">portes ouvertes (JPO)</a> · <a href="/accompagner">accompagner un lycéen</a> · <a href="/premiere">seconde et première</a> · <a href="/apres-juin">après le 1er juin</a>.</p></section>
 </article>"""
 
 

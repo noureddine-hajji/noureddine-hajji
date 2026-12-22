@@ -11062,6 +11062,8 @@ function pathRoute(pathname, hash) {
   if (dp) return `/diplome/${dp[1]}/${dp[2]}`;
   if (/^\/diplomes\/?$/.test(pathname)) return "/diplomes";
   if (/^\/kit\/?$/.test(pathname)) return "/kit";                                       // PR T9 (owner, 2026-12-03): the public kit
+  const sp = /^\/(calendrier|portes-ouvertes|accompagner|premiere|apres-juin)\/?$/.exec(pathname);   // P0-10: seasonal SSR guides
+  if (sp) return `/${sp[1]}`;
   const i = /^\/(a-propos|contact|mentions-legales|confidentialite|accessibilite|aide|nos-chiffres|robustesse|robustesse-technique)\/?$/.exec(pathname);   // sprint Q1, Q4
   if (i) return `/info/${i[1]}`;
   return null;
