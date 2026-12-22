@@ -472,6 +472,33 @@ def _bac_lines(con) -> dict:
     return out
 
 
+_SUIVANTS: dict = {}
+
+
+def suivants(con) -> dict:
+    """Owner, 2026-12-22 (« présenter proprement les taux 2026 »): {code: {"taux": {taux, session} | None, "bacs": {bac: {taux,
+    source, n, session}}}}, the campaign AFTER the ministry's latest one, by the ministry's own ratio (en_position / confirmes)
+    over the counts the formation's report publishes, and per bac the fiche's published rate first. Floors and order =
+    journey.rates_next. bac_lines stays the ministry's campaign: the zones' fallback reads it."""
+    return once(_SUIVANTS, _fingerprint(con), lambda: _suivants(con))
+
+
+def _suivants(con) -> dict:
+    y = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0] + 1
+    codes = [c for (c,) in con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = ?", [y - 1]).fetchall()]
+    out: dict = {}
+    for b in BACS:
+        for cod, x in J.rates_next(con, codes, y - 1, b, None, None).items():
+            out.setdefault(cod, {"taux": None, "bacs": {}})["bacs"][b] = {
+                "taux": round(x["taux"], 1), "source": "fiche" if x["source"] == "fiche" else "rapport",
+                "n": x["candidats"] if x["source"] == "fiche" else x["confirmes"], "session": y}
+    if TB.has(con, "core", "rapport"):
+        for cod, n, k in con.execute("""SELECT cod_aff_form, confirmes, en_position FROM core.rapport
+                WHERE session = ? AND confirmes > 0 AND en_position <= confirmes""", [y]).fetchall():
+            out.setdefault(cod, {"taux": None, "bacs": {}})["taux"] = {"taux": round(100 * k / n, 1), "session": y}
+    return out
+
+
 def offres_par_formation(con) -> dict:
     """{initial formation code: the apprenticeship offers attached to it (CFA, Parcoursup page)}."""
     out: dict = {}
@@ -641,7 +668,7 @@ DICT_KEYS = ("region", "dep_lib", "etablissement", "ville", "academie", "contrat
 _COUCHE: dict = {}
 
 
-DETAIL_KEYS = ("bacs", "majo", "offres_app", "fiche", "reo", "precision")   # read by the cards only: sent in a second answer, after the list
+DETAIL_KEYS = ("bacs", "majo", "offres_app", "fiche", "reo", "precision", "taux_suivant")   # read by the cards only: sent in a second answer, after the list
 
 
 def couche(con, mark=None, partie: str = "base") -> dict:
@@ -802,6 +829,7 @@ def _layer(con) -> tuple:
         ORDER BY f.g_ea_lib_vx, f.cod_aff_form""").fetchall()
     by_dip: dict = {}
     offres = offres_par_formation(con)
+    nxt = suivants(con)                       # owner, 2026-12-22: the next campaign's rates, each with its year
     lines = bac_lines(con)                    # R10: rate per bac and most represented line among the admits
     from . import reorientation as RO         # (reorientation imports this module)
     reo = RO.latest(con)                      # audit PR 6: the card's figure for a candidate outside terminale (no profile)
@@ -832,7 +860,10 @@ def _layer(con) -> tuple:
         x["payant"] = x["statut"] == "prive"
         x["offres_app"] = offres.get(x["cod_aff_form"], [])
         ln = lines.get(x["cod_aff_form"]) or {}
-        x["bacs"], x["majo"] = ln.get("bacs"), ln.get("majo")
+        sv = nxt.get(x["cod_aff_form"]) or {}
+        x["bacs"], x["majo"] = {**(ln.get("bacs") or {}), **(sv.get("bacs") or {})} or None, ln.get("majo")
+        if sv.get("taux"):
+            x["taux_suivant"] = sv["taux"]
         x["reo"] = reo.get(x["cod_aff_form"])
         x["jury"] = jw.get(x["cod_aff_form"])
         # audit 3 (Sarah): what tells two formations of one programme apart (five « Licence - Economie et gestion » of one
@@ -1018,6 +1049,10 @@ def chiffres(con, codes: list[str], serie: str, dkey: str | None, mention_bac: s
             figs[c]["voies"] = None if not b else {"session": b["session"], "recoupe": b["recoupe"],
                                                     "doublettes": {serie: b["doublettes"].get(serie) or []},
                                                     "voie_keys": {serie: (b.get("voie_keys") or {}).get(serie)}}
+            n = RP.for_formation(con, c, latest + 1, textes=False)  # owner, 2026-12-22: the next campaign's lines, read first
+            if n and n["session"] == latest + 1 and serie not in n["masques"]:
+                figs[c]["voies_suivant"] = {"session": n["session"], "doublettes": {serie: n["doublettes"].get(serie) or []},
+                                            "voie_keys": {serie: (n.get("voie_keys") or {}).get(serie)}}
     out = {"session": latest, "serie": serie, "doublette": dkey, "chiffres": figs}
     if mention_bac:
         # sprint FV (2026-11-30): the reading ingredients of THESE formations (the cards' « admis avec votre mention ou
