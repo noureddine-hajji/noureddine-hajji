@@ -178,6 +178,7 @@
  "tests/test_tension_concours.py": 5,
  "tests/test_tension_niveau.py": 6,
  "tests/test_titres.py": 10,
+ "tests/test_wave1_sc06_disambiguate.py": 4,
  "tests/test_tour4.py": 4,
  "tests/test_tour5.py": 1,
  "tests/test_tour6.py": 2,

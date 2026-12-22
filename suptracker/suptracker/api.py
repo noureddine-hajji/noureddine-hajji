@@ -1072,6 +1072,17 @@ def lineage(lineage_id: str):
             "rapports": RP.lineage_pairs(_con().cursor(), res), "contexte": EVO.contexte(_con().cursor(), res), "prudence": EVO.PRUDENCE}
 
 
+def _carto_nom(cod: str) -> str | None:
+    try:
+        r = _con().cursor().execute(
+            "SELECT nom_long FROM core.cartographie WHERE cod_aff_form = ? ORDER BY carto_session DESC LIMIT 1",
+            [cod],
+        ).fetchone()
+        return " ".join(r[0].split()) if r and isinstance(r[0], str) else None
+    except Exception:
+        return None
+
+
 COMPARE_GARDE = GD.Memo(1, 3, 4.0, 6)
 
 
@@ -1094,10 +1105,12 @@ def _compare_item(cod: str, session: int | None = None) -> dict:
                     WHERE l.lineage_id = ? ORDER BY fy.session""", [rec["lineage_id"]])
     if not hist:
         raise HTTPException(404, "lignée inconnue")
+    comp = PB.complement_fiche(rec)
     return {"record": {k: rec.get(k) for k in
                        ("session", "cod_aff_form", "g_ea_lib_vx", "ville_etab", "fil_lib_voe_acc",
-                        "lib_comp_voe_ins", "lineage_id", "lineage_confidence", "fiche_url",
+                        "lib_for_voe_ins", "lib_comp_voe_ins", "detail_forma", "lineage_id", "lineage_confidence", "fiche_url",
                         *DECOMP, *OFFER)},
+            "complement": comp, "carto_nom": _carto_nom(rec["cod_aff_form"]),
             "admis": ADM.repartition(rec), "peers": peers, "history": hist, "warnings": _warnings(rec, peers),
             # sprint V1: the State label and the cost lines the formation page shows (same answers)
             "reconnaissance": RC.for_formation(con, rec["cod_aff_form"]), "vie": vie,
@@ -1114,7 +1127,8 @@ def compare(ids: str, session: int | None = None):
         out = []
         for c in cods:
             f = _compare_item(c, session)
-            out.append({"record": f["record"], "admis": f["admis"], "peers": f["peers"], "history": f["history"],
+            out.append({"record": f["record"], "complement": f.get("complement"), "carto_nom": f.get("carto_nom"),
+                        "admis": f["admis"], "peers": f["peers"], "history": f["history"],
                         "warnings": f["warnings"], "reconnaissance": f.get("reconnaissance"), "vie": f.get("vie"),
                         "tension": f.get("tension"), "apprenti": f.get("apprenti")})
         return {"formations": out}

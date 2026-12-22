@@ -75,13 +75,15 @@ def test_compare_matches_formation_payload_and_respects_garde(monkeypatch):
 
     rec_keys = (
         "session", "cod_aff_form", "g_ea_lib_vx", "ville_etab", "fil_lib_voe_acc",
-        "lib_comp_voe_ins", "lineage_id", "lineage_confidence", "fiche_url",
+        "lib_for_voe_ins", "lib_comp_voe_ins", "detail_forma", "lineage_id", "lineage_confidence", "fiche_url",
         *api.DECOMP, *api.OFFER,
     )
     for item, cod in zip(got, cods):
         full = api.formation(cod)
         expected = {
             "record": {k: full["record"].get(k) for k in rec_keys},
+            "complement": full.get("complement"),
+            "carto_nom": api._carto_nom(cod),
             "admis": full["admis"],
             "peers": full["peers"],
             "history": full["history"],

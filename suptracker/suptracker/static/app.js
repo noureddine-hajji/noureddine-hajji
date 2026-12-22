@@ -6729,10 +6729,36 @@ async function viewCompare() {
   const cmpSessions = [...new Set(F.map((f) => Number(f.record.session)))].sort((x, y) => x - y);
   const cmpR = ruptureOf(RUPT_TAUX);
   const cmpNote = ruptureNote(cmpSessions, RUPT_TAUX, cmpR ? `dans ce tableau, un taux de ${cmpR.depuis} ne se compare pas à celui d'une session d'avant` : "");
-  const series = F.map((f) => { const by = Object.fromEntries(f.history.map((h) => [h.session, h.taux_acces_ens])); return { name: `${f.record.g_ea_lib_vx} · ${f.record.fil_lib_voe_acc}`, values: years.map((y) => by[y] ?? null) }; });
+  const cmpDetail = (f) => {
+    const r = f.record, base = String(r.lib_for_voe_ins || r.fil_lib_voe_acc || "").trim();
+    const nom = String(f.carto_nom || "").trim();
+    if (nom && base && nom.toLowerCase().startsWith(base.toLowerCase())) {
+      const suf = nom.slice(base.length).replace(/^[\s\-–—·/:]+/, "").trim();
+      if (suf) return suf;
+    }
+    if (f.complement) return f.complement;
+    return "";
+  };
+  const cmpSuffix = (f) => cmpDetail(f) || f.record.lib_comp_voe_ins || "";
+  const cmpKey = (f) => [f.record.g_ea_lib_vx, f.record.fil_lib_voe_acc, cmpSuffix(f)].join("|");
+  const cmpTag = (f) => {
+    const d = cmpSuffix(f);
+    if (F.some((other) => other !== f && cmpKey(other) === cmpKey(f)))
+      return (d ? d + " · " : "") + "n° " + f.record.cod_aff_form;
+    return d;
+  };
+  const cmpBtnLabel = (f) => {
+    const r = f.record, t = cmpTag(f);
+    return r.g_ea_lib_vx + " — " + r.fil_lib_voe_acc + (t ? " (" + t + ")" : "");
+  };
+  const series = F.map((f) => {
+    const r = f.record, by = Object.fromEntries(f.history.map((h) => [h.session, h.taux_acces_ens]));
+    const t = cmpTag(f);
+    return { name: r.g_ea_lib_vx + " · " + r.fil_lib_voe_acc + (t ? " · " + t : ""), values: years.map((y) => by[y] ?? null) };
+  });
   $view.innerHTML = `<div class="card"><h1>Comparateur</h1><p class="muted small">${narrow() && F.length > 1 ? "Faites glisser le tableau pour voir les autres formations ; la première colonne reste en place." : ""}</p><div class="scroll"><table class="cmp">
-    <tr><th><span class="sr-only">Indicateur</span></th>${F.map((f) => `<th><a href="#/f/${esc(f.record.cod_aff_form)}">${esc(f.record.g_ea_lib_vx)}</a><div class="small">${esc(f.record.fil_lib_voe_acc)}</div><div class="muted small">${esc(f.record.ville_etab)}${f.record.lib_comp_voe_ins ? " · " + esc(f.record.lib_comp_voe_ins) : ""}</div>
-      <button data-rm="${esc(f.record.cod_aff_form)}" class="small">Retirer</button></th>`).join("")}</tr>
+    <tr><th><span class="sr-only">Indicateur</span></th>${F.map((f) => { const tag = cmpTag(f); return `<th><a href="#/f/${esc(f.record.cod_aff_form)}">${esc(f.record.g_ea_lib_vx)}</a><div class="small">${esc(f.record.fil_lib_voe_acc)}</div><div class="muted small">${esc(f.record.ville_etab)}${tag ? " · " + esc(tag) : ""}</div>
+      <button data-rm="${esc(f.record.cod_aff_form)}" class="small" aria-label="Retirer ${esc(cmpBtnLabel(f))} du comparateur">Retirer</button></th>`; }).join("")}</tr>
     ${rowsDef.map(([l, fn]) => `<tr><td>${l}</td>${F.map((f) => `<td>${fn(f)}</td>`).join("")}</tr>`).join("")}
   </table></div>${cmpNote}</div>
   ${F.flatMap((f) => f.warnings.map((w) => `<div class="warn">${ICONS.warn} ${esc(f.record.g_ea_lib_vx)} : ${esc(w.text)}</div>`)).join("")}
