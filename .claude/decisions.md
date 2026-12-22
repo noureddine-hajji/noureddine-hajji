@@ -418,3 +418,9 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   20 candidates on, and the 2025 figures where 2026 is missing. The all-candidates 2026 rate is computed (the ministry has not
   published it), labelled so, and never replaces the official 2025 one. Count that day: 20 to 27 % of the formations change zone,
   depending on the profile. `journey.rates_next`, `carte.suivants`, red team `redteam_taux_suivant.py`.
+
+- **A new formation shows what existed before it (owner, 2026-12-22: « donner une indication […] taux d'accès les années précédentes etc ou
+  bien donner accès aux anciennes fiches, je te laisse évaluer la meilleure option », step 4 of the plan).** Linked only on the same
+  establishment and the same printed name, one to one, or a Licence Portail Santé to its university's L.AS of the same subject and PASS.
+  The older formations' official rates are quoted under their own name and year; nothing is derived for the new one. A diploma renamed
+  under the same code (307 BTS SAM on the 2027 map) keeps its page and figures: nothing to link. Red team `redteam_avant.py`.

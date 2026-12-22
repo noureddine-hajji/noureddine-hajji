@@ -1673,3 +1673,8 @@ a.ct-link { overflow-wrap: anywhere; }
 .qt-list li { margin: 4px 0; overflow-wrap: anywhere; }
 .qt-list li.qt-mine { font-weight: 600; }
 .qt-tag { display: inline-block; font-size: var(--fs-xs); font-weight: 600; padding: 0 6px; border-radius: var(--r-pill); border: 1px solid var(--line); }
+/* owner, 2026-12-22: « Ce qui existait avant » on a new formation's card: one rate per campaign, a dashed rule at the change of calculation */
+.av-list { list-style: none; margin: 0; padding: 0; }
+.av-list li { padding: 6px 0; border-top: 1px solid var(--line); }
+.av-taux { display: flex; flex-wrap: wrap; gap: 4px 9px; font-variant-numeric: tabular-nums; }
+.av-cut { border-left: 2px dashed currentColor; padding-left: 7px; }

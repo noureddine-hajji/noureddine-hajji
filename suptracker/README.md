@@ -9127,3 +9127,10 @@ profil » block of the fiches. Every rate and zone reads 2026 first and falls ba
 - The search layer is stored in the warehouse: a change here needs a data rebuild.
 
 `python scripts/redteam_taux_suivant.py --real`.
+
+## « Ce qui existait avant » on a new formation
+
+A formation new on the newest Parcoursup map has no figure of its own. `avant.py` links it to the older one(s) it follows, on two facts only:
+the same establishment and the same printed name, one to one (55 formations on 22 December 2026), or a Licence Portail Santé and the PASS and
+L.AS of its university (306 of 333). Its card unfolds their official access rates under their own name and year (`/api/carte/avant?cod=`); the old
+page names the new code. Never a rate, a zone or a chance for the new formation. `python scripts/redteam_avant.py --real`.

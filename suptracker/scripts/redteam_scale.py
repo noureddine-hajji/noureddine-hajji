@@ -91,7 +91,7 @@ class Ctx:
             "/api/communes": "/api/communes", "/api/frais": "/api/frais",
             "/api/transports": "/api/transports", "/api/jpo/agenda": "/api/jpo/agenda",
             "/api/jpo/liste": f"/api/jpo/liste?ids={c}", "/api/jpo/liste.ics": f"/api/jpo/liste.ics?ids={c}",
-            "/api/carte": "/api/carte", "/api/carte/couche": "/api/carte/couche", "/api/carte/absentes": "/api/carte/absentes", "/api/carte/formations": "/api/carte/formations?diplome=" + __import__("urllib.parse").parse.quote(self.diplome),
+            "/api/carte": "/api/carte", "/api/carte/couche": "/api/carte/couche", "/api/carte/absentes": "/api/carte/absentes", "/api/carte/avant": "/api/carte/avant?cod=1", "/api/carte/formations": "/api/carte/formations?diplome=" + __import__("urllib.parse").parse.quote(self.diplome),
             "/api/carte/zones": f"/api/carte/zones?{bg}&mention_bac=ab&diplome=" + __import__("urllib.parse").parse.quote(self.diplome),
             "/api/carte/chiffres": f"/api/carte/chiffres?{bg}&codes={c}",
             "/api/comprendre": "/api/comprendre",

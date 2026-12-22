@@ -1,0 +1,130 @@
+"""« Ce qui existait avant » (owner, 2026-12-22, step 4 of the plan): a formation new on the newest Parcoursup map has no figure of
+its own; this module names the older formation(s) it follows, with THEIR published rates under their old name and year.
+
+Two links, and nothing guessed beyond them:
+  * `meme`: the same establishment (UAI) and the same printed name as a formation that left the map (carte_suivie.retirees), one to one
+    on both sides. A name two formations share, or an entry month (« rentrée de février ») only one side prints, links nothing;
+  * `sante`: a « Licence Portail Santé » replaces PASS and L.AS (the owner's words, Parcoursup's page): the PASS of the same university
+    (ref.formation_etablissement's identifier), and its L.AS of the same subject; those of the same town alone when there are some.
+Never a rate, a zone or a chance FOR the new formation: the public and the places change.
+"""
+from __future__ import annotations
+
+import re
+import unicodedata
+
+from . import carte_suivie as CS
+from . import tables as TB
+
+MAX_LIGNES = 6          # older formations listed for one health licence; the rest is counted
+_CACHE: dict = {}
+
+
+def norm(s) -> str:
+    s = unicodedata.normalize("NFKD", s if isinstance(s, str) else "").encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+def _rentree(*s) -> str:
+    m = re.search(r"rentree (?:de |d |en )?(janvier|fevrier|mars|septembre|octobre)", norm(" ".join(x or "" for x in s)))
+    return m.group(1) if m else ""
+
+
+def _option(nom) -> str | None:
+    """« option Psychologie » of a PASS's full name on the map: the only thing that tells a university's PASS apart."""
+    m = re.search(r"\boption (.+)$", nom or "")
+    return m.group(1).strip() if m else None
+
+
+def _liens(con) -> dict:
+    """{"avant": {new: ("meme" | "sante", [old codes])}, "apres": {old: new}} (`meme` only for `apres`)."""
+    e = CS.etat(con)
+    out = {"avant": {}, "apres": {}}
+    if not e["actif"]:
+        return out
+    latest = CS._latest(con)
+    new = [r for r in con.execute("""SELECT cod_aff_form, etab_uai, etab_nom, nom_long, commune, type_formation, etablissement_id_paysage
+        FROM core.carto_nouvelle WHERE NOT coalesce(apprentissage, false)
+        AND cod_aff_form NOT IN (SELECT cod_aff_form FROM core.formation_year WHERE session = ?) ORDER BY 1""", [latest]).fetchall()]
+    gone = CS.retirees(con, e)
+    old = con.execute("""SELECT f.cod_aff_form, f.cod_uai, k.etab_uai, f.g_ea_lib_vx, k.etab_nom, k.nom_long, f.lib_for_voe_ins, f.detail_forma
+        FROM core.formation_year f LEFT JOIN (SELECT * FROM core.cartographie WHERE carto_session = ?) k USING (cod_aff_form)
+        WHERE f.session = ? AND list_contains(?, f.cod_aff_form) ORDER BY 1""", [e["session_precedente"], latest, gone]).fetchall()
+    a: dict = {}
+    b: dict = {}
+    ren = {}
+    for cod, uai, etab, nom, *_ in new:
+        ren[cod] = _rentree(etab, nom)
+        if uai and norm(nom):
+            a.setdefault((uai, norm(nom)), set()).add(cod)
+    for cod, uai, kuai, etab, ketab, knom, lib, det in old:
+        ren[cod] = _rentree(etab, ketab, knom, lib, det)
+        for name in {norm(knom), norm(lib), norm(f"{lib or ''} {det or ''}")} - {""}:
+            for u in {uai, kuai} - {None}:
+                b.setdefault((u, name), set()).add(cod)
+    pairs: dict = {}
+    for k in a:
+        if len(a[k]) == 1 and len(b.get(k, ())) == 1:
+            pairs[next(iter(a[k]))] = next(iter(b[k]))
+    n_old: dict = {}
+    for o in pairs.values():
+        n_old[o] = n_old.get(o, 0) + 1
+    for n, o in pairs.items():
+        if n_old[o] == 1 and ren[n] == ren[o]:
+            out["avant"][n] = ("meme", [o])
+            out["apres"][o] = n
+    if not TB.has(con, "ref", "formation_etablissement"):
+        return out
+    by: dict = {}
+    opts = {c: norm(_option(n)) for c, n in con.execute("SELECT cod_aff_form, nom_long FROM core.cartographie WHERE carto_session = ?",
+                                                        [e["session_precedente"]]).fetchall()}
+    for cod, pid, fili, fil, ville in con.execute("""SELECT f.cod_aff_form, r.id_resolu, f.fili, f.fil_lib_voe_acc, f.ville_etab FROM core.formation_year f
+            JOIN ref.formation_etablissement r USING (session, cod_aff_form)
+            WHERE f.session = ? AND f.fili IN ('PASS', 'Licence_Las') AND r.id_resolu IS NOT NULL ORDER BY 1""", [latest]).fetchall():
+        by.setdefault(pid, []).append((cod, fili, norm(fil), norm(ville)))
+    for cod, _uai, _etab, nom, ville, typ, pid in new:
+        if "LPS - Licence Portail Santé" not in (typ or ""):
+            continue
+        sujet = re.sub(r"^licence portail sante ?", "", norm(nom))
+        got = []
+        for f in ("Licence_Las", "PASS"):         # the same subject first, then the university's PASS
+            rows = [r for r in by.get(pid, []) if r[1] == f and (f == "PASS" or (r[2] and (sujet == r[2] or sujet.startswith(r[2] + " "))))]
+            here = [r for r in rows if r[3] == norm(ville)]
+            # the PASS whose option is the licence's subject comes first
+            got += [r[0] for r in sorted(here or rows, key=lambda r: f == "PASS" and not (opts.get(r[0]) and sujet == opts[r[0]]))]
+        if got:
+            out["avant"][cod] = ("sante", got)
+    return out
+
+
+def liens(con) -> dict:
+    from . import carte as CA
+    return CA.once(_CACHE, CA._fingerprint(con), lambda: _liens(con))
+
+
+def lire(con, cod: str) -> dict | None:
+    """What the card of the new formation unfolds: {"cod_aff_form", "genre", "autres", "formations": [{cod_aff_form, formation,
+    etablissement, ville, sigle, annees: [[session, official rate]]}]}; None when nothing is linked."""
+    genre, codes = liens(con)["avant"].get(cod, (None, []))
+    if not codes:
+        return None
+    rows: dict = {}
+    noms = dict(con.execute("SELECT cod_aff_form, nom_long FROM core.cartographie WHERE carto_session = ? AND list_contains(?, cod_aff_form)",
+                            [CS.etat(con)["session_precedente"], codes]).fetchall())
+    for r in con.execute("""SELECT cod_aff_form, session, g_ea_lib_vx, ville_etab, lib_for_voe_ins, detail_forma, fili, taux_acces_ens
+            FROM core.formation_year WHERE list_contains(?, cod_aff_form) ORDER BY session""", [codes]).fetchall():
+        x = rows.setdefault(r[0], {"cod_aff_form": r[0], "annees": []})
+        x.update({"etablissement": r[2], "ville": r[3], "formation": r[4], "precision": (f"option {_option(noms.get(r[0]))}" if r[6] == "PASS" and _option(noms.get(r[0])) else r[5]),
+                  "sigle": {"PASS": "PASS", "Licence_Las": "L.AS"}.get(r[6]) if genre == "sante" else None})      # the latest name wins
+        x["annees"].append([r[1], None if r[7] is None else float(r[7])])
+    fs = [rows[c] for c in codes if c in rows]
+    return {"cod_aff_form": cod, "genre": genre, "formations": fs[:MAX_LIGNES], "autres": max(0, len(fs) - MAX_LIGNES)}
+
+
+def apres(con, cod: str) -> dict | None:
+    """The new code of a formation that left the map, for its old page: {"session", "cod_aff_form", "formation", "etablissement", "fiche_url"}."""
+    n = liens(con)["apres"].get(cod)
+    if not n:
+        return None
+    r = con.execute("SELECT carto_session, cod_aff_form, nom_long, etab_nom, fiche_url FROM core.carto_nouvelle WHERE cod_aff_form = ?", [n]).fetchone()
+    return dict(zip(("session", "cod_aff_form", "formation", "etablissement", "fiche_url"), r)) if r else None

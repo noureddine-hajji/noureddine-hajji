@@ -21,6 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
 from . import admis as ADM
+from . import avant as AV
 from . import carte_suivie as CSV
 from . import analytics as A
 from . import config
@@ -1237,6 +1238,15 @@ def carte_facets():
 def carte_absentes():
     """lot 1, PR 12: formations of the latest SIES campaign absent from the latest Parcoursup map (no parameter)."""
     return LST.absentes(_con().cursor())
+
+
+@app.get("/api/carte/avant")
+def carte_avant(cod: str):
+    """Owner, 2026-12-22: « Ce qui existait avant » for a formation new on the newest Parcoursup map (no profile)."""
+    res = AV.lire(_con().cursor(), cod) if cod.isascii() and cod.isdigit() and len(cod) <= 9 else None
+    if res is None:
+        raise HTTPException(404, "aucune formation précédente connue")
+    return res
 
 
 @app.get("/api/frais")

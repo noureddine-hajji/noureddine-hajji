@@ -68,6 +68,7 @@ POLICY = [
     (r"/api/carte", PUBLIC, "map: the types of diploma and their mentions (no parameter)"),
     (r"/api/frais", PUBLIC, "sprint A1: fees of at least a threshold printed by the fiches outside the paid contracts (no parameter)"),
     (r"/api/carte/absentes", PUBLIC, "lot 1, PR 12: formations absent from the latest Parcoursup map (no parameter)"),
+    (r"/api/carte/avant", PUBLIC, "owner, 2026-12-22: the older formations a new one follows, with their published rates (one code, no profile)"),
     (r"/api/carte/couche", PUBLIC, "sprint Q3: the whole neutral layer of the map in one compact answer (no parameter)"),
     (r"/api/carte/formations", PUBLIC, "map: the neutral layer of a type of diploma (no profile, no position)"),
     (r"/api/carte/chiffres", PUBLIC, "map (R9): doublette / line figures of one page of the list for a coarse profile (no average)"),
