@@ -631,11 +631,11 @@ SEASONAL_PAGES: dict[str, dict] = {
     },
     "premiere": {
         "title": f"Seconde et Première : choisir ses spécialités pour Parcoursup | {SITE}",
-        "description": "Explorer les formations accessibles selon les doublettes de spécialités de Terminale à partir des données officielles SIES Parcoursup.",
+        "description": "Explorer les formations accessibles selon les paires de spécialités de Terminale à partir des données officielles SIES Parcoursup.",
         "h1": "Seconde et Première : choisir ses spécialités",
         "intro": "Observez quelles formations recrutent chaque combinaison de spécialités de Terminale à partir des chiffres officiels Parcoursup.",
         "points": [
-            "Comparer la part d'admis par doublette de spécialités pour les licences, BUT, BTS, CPGE, PASS et écoles.",
+            "Comparer la part d'admis par paire de spécialités pour les licences, BUT, BTS, CPGE, PASS et écoles.",
             "Repérer les attendus officiels avant le choix définitif des spécialités de Première et Terminale.",
             "Consulter les taux de réussite, poursuites d'études et débouchés métiers associés.",
         ],
