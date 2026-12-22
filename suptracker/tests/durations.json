@@ -37,6 +37,7 @@
  "tests/test_carterecherche.py": 64,
  "tests/test_cereq.py": 658,
  "tests/test_chiffres.py": 789,
+ "tests/test_wave1_analytics_fix.py": 4,
  "tests/test_clair.py": 82,
  "tests/test_coherence.py": 179,
  "tests/test_compris.py": 369,

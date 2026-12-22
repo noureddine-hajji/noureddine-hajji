@@ -7619,8 +7619,14 @@ const onJsError = () => { if (jsErrors++ < 3) track("jserr", { route: ROUTE_NAME
 window.addEventListener("error", onJsError);
 window.addEventListener("unhandledrejection", onJsError);
 document.addEventListener("click", (e) => {
-  const a = e.target.closest?.('a[href*="parcoursup.fr"]');
-  if (a) track("out", {});                 // audit 8 sixth pass: the click to Parcoursup names no formation (privacy page)
+  const a = e.target.closest?.('a[href*="parcoursup.fr"], a[href*="parcoursup.gouv.fr"]');
+  if (!a) return;
+  try {
+    const h = new URL(a.href).hostname.toLowerCase();
+    if (h === "parcoursup.fr" || h.endsWith(".parcoursup.fr") || h === "parcoursup.gouv.fr" || h.endsWith(".parcoursup.gouv.fr")) {
+      track("out", {});                 // audit 8 sixth pass: the click to Parcoursup names no formation (privacy page)
+    }
+  } catch (_) { /* invalid href */ }
 });
 
 const FB_REASONS = [["introuvable", "Je ne trouve pas ce que je cherche"], ["incomprehensible", "Les chiffres sont difficiles à comprendre"],
