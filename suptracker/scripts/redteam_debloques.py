@@ -595,6 +595,7 @@ const base = process.argv[1], P = JSON.parse(process.argv[2]);
   await p.waitForSelector('.frais-b', { timeout: 30000 }).catch(() => {});
   out.frais = { badges: await p.$$eval('.frais-b', (t) => t.map((x) => x.textContent)), w: await width(p) };
   await ctx.close();
+  if (P.lasCode) {
   [ctx, p] = await open('las', null, null, '#/s/' + encodeURIComponent(P.lasWords), '.rc');
   await p.waitForTimeout(1500);
   out.las = { cards: await p.$$eval('.rc', (t) => t.map((x) => [x.dataset.rdip, !!x.querySelector('.las-b')])), w: await width(p) };
@@ -603,6 +604,7 @@ const base = process.argv[1], P = JSON.parse(process.argv[2]);
   await p.waitForFunction(() => !/Chargement/.test(document.querySelector('.fhead').textContent), null, { timeout: 60000 }).catch(() => {});
   out.las.page = await p.$eval('.fhead-lib', (e) => !!e.querySelector('.las-b')).catch(() => false);
   await ctx.close();
+  }
   await b.close();
   process.stdout.write(JSON.stringify({ out, errs }));
 })();
@@ -621,16 +623,27 @@ def pd8(c: Ctx):
     V = c.module("vie")
     sig = V.signal(con)["frais"]
     last = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    # owner, 2026-12-22 (PR 288): from the 2027 map on, a formation off the newest map leaves the lists: the journeys pick
+    # formations still on it (core.carto_nouvelle), else nothing changes
+    newest = con.execute("""SELECT count(*) FROM information_schema.tables WHERE table_schema = 'core'
+                            AND table_name = 'carto_nouvelle'""").fetchone()[0] and con.execute("SELECT count(*) FROM core.carto_nouvelle").fetchone()[0]
+    onmap = " AND {c} IN (SELECT cod_aff_form FROM core.carto_nouvelle)" if newest else ""
     # an establishment whose every formation of the campaign is flagged, found by its own name (two distinctive words)
     fr = con.execute(f"""SELECT g_ea_lib_vx, count(*) n, count(*) FILTER (WHERE cod_aff_form IN ({",".join("?" * len(sig))})) k
-        FROM core.formation_year WHERE session = ? GROUP BY 1 HAVING n = k AND n BETWEEN 2 AND 8 ORDER BY 1 LIMIT 1""", [*sig, last]).fetchone()
+        FROM core.formation_year WHERE session = ?{onmap.format(c="cod_aff_form")} GROUP BY 1 HAVING n = k AND n BETWEEN 2 AND 8 ORDER BY 1 LIMIT 1""", [*sig, last]).fetchone()
     las = con.execute("""SELECT a.cod_aff_form, a.g_ea_lib_vx, a.fil_lib_voe_acc FROM core.formation_year a JOIN core.formation_year b
         ON a.session = b.session AND a.cod_uai = b.cod_uai AND a.lib_for_voe_ins = b.lib_for_voe_ins
-        WHERE a.session = ? AND a.fili = 'Licence_Las' AND b.fili = 'Licence' ORDER BY 1 LIMIT 1""", [last]).fetchone()
-    form = con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = ? AND fili = 'BTS' ORDER BY 1 LIMIT 1", [last]).fetchone()[0]
+        WHERE a.session = ? AND a.fili = 'Licence_Las' AND b.fili = 'Licence'""" + onmap.format(c="a.cod_aff_form")
+        + onmap.format(c="b.cod_aff_form") + " ORDER BY 1 LIMIT 1", [last]).fetchone()
+    form = con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = ? AND fili = 'BTS'" + onmap.format(c="cod_aff_form")
+                       + " ORDER BY 1 LIMIT 1", [last]).fetchone()[0]
     con.close()
     P = {"bp": {"statut": "terminale", "serie": "bp", "mention": "ab", "academie": ""}, "dead": dead, "formation": form,
-         "fraisWords": fr[0], "lasWords": f"{las[1]} {las[2]}", "lasCode": las[0]}
+         "fraisWords": fr[0], "lasWords": f"{las[1]} {las[2]}" if las else None, "lasCode": las[0] if las else None}
+    # PR 288: the 2027 map lists no L.AS (the reform's « Licence Portail Santé » replace them): the L.AS journey has nothing to
+    # open then, said in the result; the badge's code stays checked by PD5. Without the newest map, still required
+    if las is None and not newest:
+        return False, "no L.AS paired with a licence in the latest campaign"
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
     port = s.getsockname()[1]
@@ -664,6 +677,8 @@ def pd8(c: Ctx):
         bad.append(("completer", cp))
     if not v["frais"]["badges"] or any(not re.match(r"frais (: [\d\s\u202f\u00a0]+ € par an|à lire sur la fiche)$", t) for t in v["frais"]["badges"]):
         bad.append(("frais", v["frais"]["badges"][:3]))
+    if P["lasCode"] is None:
+        return not bad, f"4 journeys on a phone (no L.AS on the newest map: the L.AS journey has nothing to open); problems {bad[:4]}"
     cards = v["las"]["cards"]
     if not cards or not any(x[1] for x in cards) or any(x[1] != (x[0] == "Licence Accès Santé (L.AS)") for x in cards) or not v["las"]["page"]:
         bad.append(("las", cards[:4], v["las"]["page"]))
