@@ -485,7 +485,7 @@ MUTANTS = [
     ("journey", "bound threshold moved", '    "large_cdf_lo": 0.60,', '    "large_cdf_lo": 0.50,', "SL1"),
     ("voeux", "uncertain large counted", '    large = sum(1 for v in ok if v.get("large"))',
      '    large = sum(1 for v in voeux if v.get("large"))', "SL3"),
-    ("voeux", "a small cohort counted sure (audit 4)", 'and not v.get("uncertain") and not v.get("small_cohort")]', 'and not v.get("uncertain")]', "SL3"),
+    ("voeux", "a small cohort counted sure (audit 4)", 'and not v.get("small_cohort") and not v.get("absente_carte")]', 'and not v.get("absente_carte")]', "SL3"),
     ("voeux", "information missing", '        if sure_bg and not large:', '        if False:', "SL3"),
     ("voeux", "information for bac techno", '        if sure_bg and not large:', '        if sure and not large:', "SL3"),
     ("js", "twin information for bac techno", 'if (sureBg && !large) msgs.push', 'if (sure && !large) msgs.push', "SL3"),
