@@ -44,6 +44,7 @@ POLICY = [
     (r"/diplome/[^/]+/[^/]+", PAGE, "indexable diploma page (owner, 2026-12-05): every formation of one type + mention group, published figures"),
     (r"/diplomes", PAGE, "indexable list of the diploma pages (owner, 2026-12-05), no parameter"),
     (r"/kit", PAGE, "indexable teachers' kit (PR T9, owner 2026-12-03): the four sessions read from app.js, no parameter"),
+    (r"/(?:calendrier|portes-ouvertes|accompagner|premiere|apres-juin)", PAGE, "indexable seasonal guides (P0-10), no parameter"),
     (r"/sitemap\.xml", PAGE, "sitemap (sprint 17)"),
     (r"/robots\.txt", PAGE, "robots.txt (sprint 17)"),
     (r"/api/lycees", None, "sets its own day-long public cache"),
