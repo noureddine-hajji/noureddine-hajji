@@ -285,7 +285,11 @@ const PAGES = ["#/", "#/s/bts%20informatique", "#/f/" + cod, "#/parcours", "#/pr
     await ctx.addInitScript((c) => { localStorage.setItem("profile", JSON.stringify({ serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab", moyenne: 12.6, statut: "terminale", academie: "Paris" })); localStorage.setItem("voeux", JSON.stringify([c])); }, cod);
     const p = await ctx.newPage(); p.on("pageerror", (e) => o.errs.push(e.message));
     for (const h of PAGES) {
-      await p.goto(base + "/" + h); await p.reload(); await p.waitForTimeout(h.startsWith("#/carte") ? 4500 : 2500);
+      await p.goto(base + "/" + h); await p.reload();
+      // the page's own heading first (a slow CI runner can take more than the fixed pause to boot and route: PR 287/288's
+      // phone-light #/f/ read 0 h1), then the same settle pause as before; a page that never writes its h1 still fails below
+      await p.waitForSelector("#view h1", { timeout: 30000 }).catch(() => {});
+      await p.waitForTimeout(h.startsWith("#/carte") ? 4500 : 2500);
       await p.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
       const r = await p.evaluate(() => ({ h1: [...document.querySelectorAll("#view h1")].map((x) => (x.dataset.title || x.textContent).replace(/\s+/g, " ").trim()), t: document.title }));
       if (r.h1.length !== 1) o.h1.push([mode, h, r.h1.length]);
