@@ -306,6 +306,10 @@ def ah7(c: Ctx):
                         bad.append(("lost", v["cod_aff_form"]))
                     continue
                 f = ref.get(v["cod_aff_form"])
+                if v.get("hors_carte"):              # owner, 2026-12-22: off the newest map = no zone, its past figure kept
+                    if v.get("zone") is not None or f is None or f.get("taux_zone") != v.get("taux_zone"):
+                        bad.append(("off the map", v["cod_aff_form"]))
+                    continue
                 if f is None or (f["zone"], f.get("uncertain"), f.get("taux_zone")) != (v["zone"], v.get("uncertain"), v.get("taux_zone")):
                     bad.append(("row", v["cod_aff_form"]))
     return not bad, f"{len(lists) * 2} lists compared; problems {bad[:4]}"
