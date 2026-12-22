@@ -652,14 +652,14 @@ def pick_pair(rows: list, dkey: str | None) -> dict | None:
     return {"taux": round(100.0 * pos / conf, 6), "source": source, "confirmes": int(conf), "en_position": int(pos)}
 
 
-def pair_rates(con, codes: list[str], session: int, dkey: str | None) -> dict:
+def pair_rates(con, codes: list[str], session: int, dkey: str | None, recoupe: bool = True) -> dict:
     """{cod: pick_pair(...) + session} for the formations' own cross-checked reports of `session` (bac général tables)."""
     if not dkey or not codes:
         return {}
     try:
-        rows = con.execute("""SELECT d.cod_aff_form, d.doublette_key, d.autres, d.confirmes, d.en_position
+        rows = con.execute(f"""SELECT d.cod_aff_form, d.doublette_key, d.autres, d.confirmes, d.en_position
             FROM core.rapport_doublette d JOIN core.rapport r USING (cod_aff_form, session)
-            WHERE d.session = ? AND d.bac = 'bg' AND r.recoupe AND list_contains(?, d.cod_aff_form)""",
+            WHERE d.session = ? AND d.bac = 'bg' {'AND r.recoupe' if recoupe else ''} AND list_contains(?, d.cod_aff_form)""",
                            [session, list(codes)]).fetchall()
     except duckdb.CatalogException:                  # a warehouse built without the reports
         return {}
@@ -674,7 +674,7 @@ def pair_rates(con, codes: list[str], session: int, dkey: str | None) -> dict:
     return out
 
 
-def voie_rates(con, codes: list[str], session: int, serie: str, voie: str | None) -> dict:
+def voie_rates(con, codes: list[str], session: int, serie: str, voie: str | None, recoupe: bool = True) -> dict:
     """Audit 8 lot B (owner, 2026-12-14): {cod: the student's OWN series / specialty row} of the formations' cross-checked reports
     of `session` (bac techno / pro tables), like pair_rates for a pair: the row keyed like voies.pick_voie (voies.voie_key on its
     label), never the « Autres » bucket (the zone then reads the route's published rate), never a table holding a label no rule
@@ -683,9 +683,9 @@ def voie_rates(con, codes: list[str], session: int, serie: str, voie: str | None
         return {}
     from . import voies as VO
     try:
-        rows = con.execute("""SELECT d.cod_aff_form, d.libelle, d.autres, d.confirmes, d.en_position
+        rows = con.execute(f"""SELECT d.cod_aff_form, d.libelle, d.autres, d.confirmes, d.en_position
             FROM core.rapport_doublette d JOIN core.rapport r USING (cod_aff_form, session)
-            WHERE d.session = ? AND d.bac = ? AND r.recoupe AND list_contains(?, d.cod_aff_form)""",
+            WHERE d.session = ? AND d.bac = ? {'AND r.recoupe' if recoupe else ''} AND list_contains(?, d.cod_aff_form)""",
                            [session, serie, list(codes)]).fetchall()
     except duckdb.CatalogException:                  # a warehouse built without the reports
         return {}
@@ -707,44 +707,30 @@ def voie_rates(con, codes: list[str], session: int, serie: str, voie: str | None
     return out
 
 
-def rates_after(con, codes: list[str], session: int, serie: str, dkey: str | None, voie: str | None, sources: dict) -> dict:
-    """Owner, 2026-12-22: {cod: {"annee", "taux", "source"}}, the figure published for the campaign AFTER the ministry's latest one,
-    read only to WITHDRAW « sécurité solide » (never to give a zone). `sources`: {cod: the source the zone is read on}. The same
-    report line first (a pair's own line, « Autres », the series' own row: never one against the other), else the student's bac: the
-    fiche's rate, else the report's total. At least PAIR_MIN_CONFIRMED candidates, never a table with a masked row. These reports
-    are not yet cross-checked with the ministry (it has not published that campaign): nothing here adds a reassurance."""
-    from . import profil_officiel as PO, voies as VO
-    y, cods, out = int(session) + 1, list(codes), {}
+def rates_next(con, codes: list[str], latest: int, serie: str, dkey: str | None, voie: str | None) -> dict:
+    """Owner, 2026-12-22 (« passe les zones sur les taux 2026 »): {cod: {"taux", "source", "session", ...}}, the profile's
+    figure of the campaign AFTER the ministry's latest one, by the very chain of the latest one: the student's own report line
+    (pair_rates / voie_rates), else the route's rate printed by the fiche, else the route's total in the report. Same formula, same
+    floors (PAIR_MIN_CONFIRMED). One difference: the ministry has not published that campaign, so no report can be cross-checked
+    with it (`recoupe`); on 2025 the same ratio gave the ministry's rate within a point for 99.9 % of 12,591 reports. A formation
+    missing here keeps its figure of the ministry's latest campaign, with its year."""
+    from . import profil_officiel as PO
+    y, cods, out = int(latest) + 1, list(codes), {}
     if not cods:
         return out
-    by: dict = {}
     try:
-        for cod, key, lab, autres, conf, pos in con.execute("""SELECT cod_aff_form, doublette_key, libelle, autres, confirmes, en_position
-                FROM core.rapport_doublette WHERE session = ? AND bac = ? AND list_contains(?, cod_aff_form)""", [y, serie, cods]).fetchall():
-            by.setdefault(cod, []).append((key if serie == "bg" else VO.voie_key(serie, lab, bool(autres)), bool(autres), conf, pos))
+        for cod, n, k in con.execute("""SELECT cod_aff_form, sum(confirmes), sum(en_position) FROM core.rapport_doublette
+                WHERE session = ? AND bac = ? AND list_contains(?, cod_aff_form) GROUP BY 1
+                HAVING count(confirmes) = count(*) AND count(en_position) = count(*)""", [y, serie, cods]).fetchall():
+            if n >= PAIR_MIN_CONFIRMED and k <= n:
+                out[cod] = {"source": "rapport_bac", "taux": round(100.0 * k / n, 6), "confirmes": int(n), "session": y}
     except duckdb.CatalogException:                  # a warehouse built without the reports
         pass
-    fiche: dict = {}
     if PO._has(con):
-        fiche = {c: t for c, t in con.execute("""SELECT cod_aff_form, taux FROM core.fiche_profil WHERE annee = ? AND bac = ?
-            AND taux IS NOT NULL AND candidats >= ? AND list_contains(?, cod_aff_form)""", [y, serie, PO.MIN_CANDIDATS, cods]).fetchall()}
-    mine = dkey if serie == "bg" else voie
-    ok = lambda conf, pos: bool(conf) and conf >= PAIR_MIN_CONFIRMED and pos is not None and pos <= conf  # noqa: E731
-    for cod in cods:
-        rs, src = by.get(cod) or [], sources.get(cod)
-        line = None
-        if src in ("paire", "voie"):
-            line = next((r for r in rs if not r[1] and mine and r[0] == mine), None)
-        elif src == "autres" and not any(not r[1] and (r[0] is None or r[0] == mine) for r in rs):
-            line = next((r for r in rs if r[1]), None)
-        if line and ok(line[2], line[3]):
-            out[cod] = {"annee": y, "taux": round(100.0 * line[3] / line[2], 6), "source": src}
-        elif cod in fiche:
-            out[cod] = {"annee": y, "taux": float(fiche[cod]), "source": "fiche"}
-        elif rs and all(r[2] is not None and r[3] is not None for r in rs):
-            conf, pos = sum(r[2] for r in rs), sum(r[3] for r in rs)
-            if ok(conf, pos):
-                out[cod] = {"annee": y, "taux": round(100.0 * pos / conf, 6), "source": "rapport_bac"}
+        for cod, t, n in con.execute("""SELECT cod_aff_form, taux, candidats FROM core.fiche_profil WHERE annee = ? AND bac = ?
+                AND taux IS NOT NULL AND candidats >= ? AND list_contains(?, cod_aff_form)""", [y, serie, PO.MIN_CANDIDATS, cods]).fetchall():
+            out[cod] = {"source": "fiche", "taux": float(t), "candidats": n, "session": y}
+    out.update(pair_rates(con, cods, y, dkey, recoupe=False) if serie == "bg" and dkey else voie_rates(con, cods, y, serie, voie, recoupe=False))
     return out
 
 
@@ -1068,8 +1054,8 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
               else voie_rates(con, [r[0] for r in rows], latest, serie, voie))
     # PR 3 (owner, 2026-12-12): without a pair line, the route's PUBLISHED rate (fiche, else the report's total), every bac
     orates = profil_rates(con, [r[0] for r in rows], latest, serie)
-    pub = {**orates, **prates}
-    after = rates_after(con, [r[0] for r in rows], latest, serie, dkey, voie, {c: v["source"] for c, v in pub.items()})
+    # owner, 2026-12-22: the next campaign's figure of the same chain first, the ministry's latest campaign where it is missing
+    pub = {**orates, **prates, **rates_next(con, [r[0] for r in rows], latest, serie, dkey, voie)}
     from . import carte as CA              # sprint 1: the town of the point (and of its distance): carte.ville_cours
     # owner, 2026-12-18 (map speed): the map's zones print no town; `villes=False` skips building the towns (a fresh instance's
     # first zones answer paid for them), every other field the same (red team VT13)
@@ -1078,7 +1064,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
     for r in rows:
         x = dict(zip(cols, r))
         x["ville"] = vcours.get(x["cod_aff_form"], x["ville"])
-        pr = prates.get(x["cod_aff_form"]) or orates.get(x["cod_aff_form"])
+        pr = pub.get(x["cod_aff_form"])
         x["taux_zone"] = pr["taux"] if pr else x["taux_acces_ens"]
         x["taux_zone_source"] = pr
         n, k_top = x["n_known"] or 0, x["k_cum"] or 0
@@ -1109,7 +1095,8 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
                 rare_bg = True
             else:
                 eligible = False
-        own_spe = serie == "bp" and x["cod_aff_form"] in prates
+        own_line = bool(pr) and pr["source"] == "voie"
+        own_spe = serie == "bp" and own_line
         x.update({
             "open_to_general": eligible, "open_to_serie": eligible, "serie": serie,
             "cdf": cdf, "cdf_ci": [lo, hi], "exact_share": (x["k_exact"] / n) if n else None,
@@ -1150,18 +1137,14 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
                     "ferme": eligible is False, "rare": rare_bg,
                     # audit 8 sixth pass, owner's decision 2 (2026-12-15): a bac techno / pro sécurité is solid only when the
                     # previous campaign's access of the route also reached the sécurité threshold (two campaigns); else « incertaine »
-                    "une": serie != "bg" and not _prev_route_ok(x.get("trend"), latest),
+                    "une": serie != "bg" and not _prev_route_ok(x.get("trend"), (pr or {}).get("session") or latest),
                     # audit 8 seventh pass, owner's decision (2026-12-16): a bac techno / pro sécurité is solid only when it is read
                     # on the student's OWN series / specialty row (voie_rates); read on the whole route's rate it is « incertaine »
-                    "route": serie != "bg" and x["cod_aff_form"] not in prates,
+                    "route": serie != "bg" and not own_line,
                     # owner, 2026-12-18 (rule 3): a bac pro zone read on the student's own specialty row (see _zone)
                     "spe": own_spe,
                     "fragile": rare_bg or (serie != "bg" and (x["serie_candidates"] or 0) < MIN_SERIES_CANDIDATES)},
         })
-        # owner, 2026-12-22: a sécurité is not solid once the next campaign's published figure is under the sécurité threshold
-        nx = after.get(x["cod_aff_form"])
-        if nx and nx["taux"] < ZONE_RULES["securite_access"] and (x["taux_zone"] or 0) >= ZONE_RULES["securite_access"]:
-            x["lec"]["suite"] = x["suite"] = nx
         x.pop("s_sum")
         lo_u = lo_zone
         if moyenne is not None and w_u != w and x["zone"] not in ("non_ouvert", "indetermine") and not x["uncertain"]:
@@ -1172,7 +1155,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
         # owner, 2026-12-16 (« fiabilité : forte / moyenne / faible »): the reading itself hesitates between two zones (its
         # interval, or the two within-band hypotheses), before the two-campaign and own-series rules make a sécurité uncertain
         hesite = bool(x["uncertain"])
-        if (x["lec"]["une"] or x["lec"]["route"] or x["lec"].get("suite")) and x["zone"] == "securite":
+        if (x["lec"]["une"] or x["lec"]["route"]) and x["zone"] == "securite":
             x["uncertain"] = True
         if x["rate_fragile"] and x["zone"] != "non_ouvert":
             # 2 techno candidates, 2 proposals = "100 %": a handful of candidates cannot set a zone
