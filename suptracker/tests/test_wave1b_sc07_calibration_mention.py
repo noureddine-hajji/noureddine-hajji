@@ -45,8 +45,8 @@ def test_summary_exposes_cdf_by_mention_when_present():
     con.execute("""INSERT INTO mart.calibration_report VALUES
         ('holdout', 'taux', '*', 2024, 1000, 0.80, 5.0, -10.0, 10.0, 'derniere'),
         ('holdout', 'cdf', '*', 2025, 1000, 0.79, 0.05, -0.1, 0.1, 'derniere'),
-        ('holdout_mention', 'cdf', 'sansmention', 2025, 250, 0.74, 0.06, NULL, NULL, 'derniere'),
-        ('holdout_mention', 'cdf', 'tb', 2025, 250, 0.84, 0.02, NULL, NULL, 'derniere')""")
+        ('holdout', 'cdf_mention', 'sansmention', 2025, 250, 0.74, 0.06, NULL, NULL, 'derniere'),
+        ('holdout', 'cdf_mention', 'tb', 2025, 250, 0.84, 0.02, NULL, NULL, 'derniere')""")
     s = C.summary(con)
     assert s is not None
     assert s["cdf_by_mention"]["sansmention"] == {"coverage": 0.74, "n": 250}

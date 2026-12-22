@@ -407,7 +407,7 @@ def build_calibration(con) -> dict:
             lo, hi, _, _ = pick(rr, st)
             rows.append(("holdout", metric, st, TAUX_HOLDOUT if metric == "taux" else HOLDOUT, n, cov, err, lo, hi, predictor))
     for m, (n, cov, err) in bt.get("coverage_by_mention", {}).items():
-        rows.append(("holdout_mention", "cdf", m, HOLDOUT, n, cov, err, None, None, predictor))
+        rows.append(("holdout", "cdf_mention", m, HOLDOUT, n, cov, err, None, None, predictor))
     for p, v in mae.items():
         rows.append(("predictor", "taux", p, TAUX_CALIB[-1] if TAUX_CALIB else None, None, None,
                      None if v == float("inf") else v, None, None, predictor))
@@ -499,7 +499,7 @@ def summary(con) -> dict | None:
         rows = con.execute("""SELECT metric, coverage, n FROM mart.calibration_report
                               WHERE phase = 'holdout' AND stratum = '*'""").fetchall()
         mrows = con.execute("""SELECT stratum, coverage, n FROM mart.calibration_report
-                               WHERE phase = 'holdout_mention' AND metric = 'cdf'""").fetchall()
+                               WHERE phase = 'holdout' AND metric = 'cdf_mention'""").fetchall()
         target = con.execute("SELECT max(target) FROM mart.forecast").fetchone()[0]
     except Exception:  # noqa: BLE001 - warehouse built before sprint 5
         return None
