@@ -564,6 +564,16 @@ def c9(c: Ctx):
             bad.append((cod, "status/type/académie", a["statut"], st, (dl, a["mention"]), exp, a["academie"], acad))
         if a["fiche"] != (fiche if (fiche or "").startswith("https://dossierappel.parcoursup.fr/") else None):
             bad.append((cod, "link"))
+    # the SIES reading of the two labels comes first, even when its words are not the map's (the map's own words are the fallback)
+    CA_, votes = M["CA"], M["CA"].label_votes
+    CA_.label_votes = lambda con: ({("BTS - BTSA - BTSM", "BTS - Libellé de la carte"): ("BTS - BTSA - BTSM", "Libellé du ministère")}, {})
+    try:
+        lu = CA_._offres(c.con, [("1", "E", "N", "V", "D", None, None, None, "Publics", "BTS - BTSA - BTSM", "BTS - Libellé de la carte",
+                                  None, None, None, None, None, 2027, False)], app=True) if want else []
+    finally:
+        CA_.label_votes = votes
+    if [(x["diplome"], x["mention"]) for x in lu] != [("BTS - BTSA - BTSM", "Libellé du ministère")][:len(lu)]:
+        bad.append(("SIES reading not first", lu[0]["diplome"], lu[0]["mention"]))
     # the page card on hostile data
     js = carte_js(c.js)
     helpers = "\n".join(ln for ln in c.js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const pct = ", "const AUTRES_LABEL = ", "const autresBadge = ")))
