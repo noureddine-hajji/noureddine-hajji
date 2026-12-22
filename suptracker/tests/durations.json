@@ -122,6 +122,7 @@
  "tests/test_prevision.py": 784,
  "tests/test_prive.py": 12,
  "tests/test_wave1_api_sec_sre.py": 5,
+ "tests/test_wave1b_p1sre_readyz_and_threadpool.py": 4,
  "tests/test_probe.py": 0,
  "tests/test_profil.py": 7,
  "tests/test_profil_officiel.py": 29,
