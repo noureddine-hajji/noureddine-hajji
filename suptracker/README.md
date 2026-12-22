@@ -9134,3 +9134,9 @@ A formation new on the newest Parcoursup map has no figure of its own. `avant.py
 the same establishment and the same printed name, one to one (55 formations on 22 December 2026), or a Licence Portail Santé and the PASS and
 L.AS of its university (306 of 333). Its card unfolds their official access rates under their own name and year (`/api/carte/avant?cod=`); the old
 page names the new code. Never a rate, a zone or a chance for the new formation. `python scripts/redteam_avant.py --real`.
+
+## A blank session on a shared computer
+
+« Ordinateur partagé » (the box of « Mon profil » or the kit's `#/classe`) opens on an empty session. Data an earlier person left on the
+computer are not shown and not erased without a word: `AVANT_KEY` marks them and « Mon profil » asks first, take them back in this tab or erase
+them. `python scripts/redteam_partage.py --real --browser` plays two students in a row (PT2, PT3).

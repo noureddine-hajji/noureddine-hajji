@@ -424,3 +424,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   establishment and the same printed name, one to one, or a Licence Portail Santé to its university's L.AS of the same subject and PASS.
   The older formations' official rates are quoted under their own name and year; nothing is derived for the new one. A diploma renamed
   under the same code (307 BTS SAM on the 2027 map) keeps its page and figures: nothing to link. Red team `redteam_avant.py`.
+
+- **The shared-computer mode opens on a blank session (owner, 2026-12-22, step 6 of the plan; external audit SC-11).** It used to move the
+  data found on the computer into the new session: the next student met the previous one's. They are now neither shown nor erased without a
+  word: the page asks. This changes the mode of 2026-11-29 (« the box moves the data »). Red team `redteam_partage.py`.

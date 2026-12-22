@@ -112,7 +112,11 @@ const store = {
 const out = {};
 store.set("profile", { serie: "bg" }); store.set("voeux", ["1"]);
 out.normal = { ls: localStorage.keys(), ss: sessionStorage.keys() };
-partageSet(true);
+partageSet(true);                                        // an earlier person's data: a blank session, nothing erased, nothing shown
+out.blank = { ls: localStorage.keys(), ss: sessionStorage.keys(), profile: store.get("profile", null), avant: partageAvant() };
+partagePurge(); partageSet(false);                       // neither a reload nor the box may erase or hand it over
+out.wait = { ls: localStorage.keys(), flag: partageOn() };
+partageReprendre();
 out.on = { ls: localStorage.keys(), ss: sessionStorage.keys(), profile: store.get("profile", null) };
 store.set("villeDepart", { nom: "Lyon" });
 out.write = { ls: localStorage.keys(), ss: sessionStorage.keys() };
@@ -124,6 +128,15 @@ out.purge = localStorage.keys();
 store.set("profile", { serie: "bt" });
 partageSet(false);
 out.off = { ls: localStorage.keys(), ss: sessionStorage.keys(), profile: store.get("profile", null), flag: partageOn() };
+localStorage = mk(); sessionStorage = mk();
+store.set("voeux", ["7"]); partageSet(true); store.set("voeux", ["8"]); partageEffacerAvant();
+out.erase = { ls: localStorage.keys(), voeux: store.get("voeux", null), avant: partageAvant() };
+localStorage = mk(); sessionStorage = mk();
+store.set("voeux", []); store.set("guideVu", 1); partageSet(true);
+out.settings = { ls: localStorage.keys(), avant: partageAvant() };
+localStorage = mk(); sessionStorage = mk();
+store.set("projet", { 1: "x" }); partageSet(true); eraseAllData();
+out.all = { ls: localStorage.keys(), avant: partageAvant() };
 process.stdout.write(JSON.stringify(out));
 """
 
@@ -139,7 +152,7 @@ def node_mode(js: str):
     return json.loads(r.stdout) if r.returncode == 0 else {"error": r.stderr[-300:]}
 
 
-@check("PT2 the mode on fake storages: on = only the flag left in localStorage; a new tab finds nothing; purge; off = back")
+@check("PT2 the mode on fake storages: a blank session, the earlier data asked about, then only the flag left in localStorage; a new tab finds nothing; purge; off = back")
 def pt2(c: Ctx):
     o = node_mode(c.js)
     if o is None:
@@ -148,6 +161,11 @@ def pt2(c: Ctx):
         return False, o["error"]
     want = {
         "normal": {"ls": ["profile", "voeux"], "ss": []},
+        "blank": {"ls": ["ordiPartage", "ordiPartageAvant", "profile", "voeux"], "ss": [], "profile": None, "avant": True},
+        "wait": {"ls": ["ordiPartage", "ordiPartageAvant", "profile", "voeux"], "flag": True},
+        "erase": {"ls": ["ordiPartage"], "voeux": ["8"], "avant": False},
+        "settings": {"ls": ["ordiPartage"], "avant": False},
+        "all": {"ls": ["ordiPartage"], "avant": False},
         "on": {"ls": ["ordiPartage"], "ss": ["profile", "voeux"], "profile": {"serie": "bg"}},
         "write": {"ls": ["ordiPartage"], "ss": ["profile", "villeDepart", "voeux"]},
         "newTab": {"profile": None, "flag": True},
@@ -164,9 +182,14 @@ const { chromium, devices } = require('playwright');
 (async () => {
   const base = process.argv[process.argv.length - 2], code = process.argv[process.argv.length - 1];
   const b = await chromium.launch(); const errs = [];
-  const ctx = await b.newContext({ ...devices['Pixel 5'] }); const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
+  const ctx = await b.newContext({ ...devices['Pixel 5'] }); let p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));
   await p.goto(base + '/#/profil'); await p.waitForSelector('#pf-partage', { timeout: 60000 });
-  await p.check('#pf-partage'); await p.waitForTimeout(300);
+  await p.evaluate((c) => { store.set('profile', { statut: 'terminale', serie: 'bt', mention: 'tb' }); voeux.add(c); }, code);   // student A, normal mode
+  await p.close(); p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(e.message));                                    // A leaves; B opens the class entry
+  await p.goto(base + '/#/classe'); await p.waitForSelector('#pf-avant', { timeout: 60000 });
+  const blank = await p.evaluate(() => ({ profile: store.get('profile', null), voeux: voeux.get().length, tab: document.querySelector('#view').innerText.includes('technologique') && !!store.get('profile', null) }));
+  await p.click('#pf-avant-del'); await p.waitForTimeout(300);
+  const gone = await p.evaluate(() => !document.querySelector('#pf-avant') && Object.keys(localStorage).join() === 'ordiPartage');
   await p.evaluate((c) => { store.set('profile', { statut: 'terminale', serie: 'bg', spe1: 'MATHS', spe2: 'SES', mention: 'b' }); voeux.add(c); }, code);
   const ls = await p.evaluate(() => Object.keys(localStorage).sort());
   const ss = await p.evaluate(() => Object.keys(sessionStorage).filter((k) => !k.startsWith('fb:')).sort());
@@ -174,7 +197,7 @@ const { chromium, devices } = require('playwright');
   const p2 = await ctx.newPage(); p2.on('pageerror', (e) => errs.push(e.message));
   await p2.goto(base + '/#/voeux'); await p2.waitForSelector('#view h1', { timeout: 60000 });
   const tab2 = await p2.evaluate(() => ({ profile: store.get('profile', null), voeux: voeux.get().length }));
-  process.stdout.write(JSON.stringify({ ls, ss, info, tab2, errs }));
+  process.stdout.write(JSON.stringify({ blank, gone, ls, ss, info, tab2, errs }));
   await b.close();
 })();
 """
@@ -214,6 +237,8 @@ def pt3(c: Ctx):
         return False, r.stderr[-300:]
     o = json.loads(r.stdout)
     bad = []
+    if o["blank"] != {"profile": None, "voeux": 0, "tab": False} or not o["gone"]:
+        bad.append(("student B meets student A's data", o["blank"], o["gone"]))
     if o["ls"] != ["ordiPartage"]:
         bad.append(("localStorage", o["ls"]))
     if "profile" not in o["ss"] or "voeux" not in o["ss"]:
@@ -430,6 +455,9 @@ def pt8(c: Ctx):
 
 # ------------------------------------------------------------------ PT7
 MUTANTS = [
+    ("the earlier data imported (SC-11)", "js", "      if (!partageAvant()) SITE_KEYS.forEach((k) => localStorage.removeItem(k));\n    } else {", "      partageMove(localStorage, sessionStorage);\n    } else {", {"PT2"}),
+    ("the earlier data erased without a word", "js", "if (!partageOn() || partageAvant()) return;", "if (!partageOn()) return;", {"PT2"}),
+    ("the box hands the earlier data over", "js", "if (on === partageOn() || (!on && partageAvant())) return;", "if (on === partageOn()) return;", {"PT2"}),
     ("a direct localStorage write left", "js", 'set(k, v) { try { lsStore().setItem(k, JSON.stringify(v)); }', 'set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); }', {"PT1"}),
     ("a key missing from SITE_KEYS", "js", '"villeDepart", "projet",', '"projet",', {"PT1", "PT2"}),
     ("the flag kept in sessionStorage", "js", 'function partageOn() { try { return localStorage.getItem(PARTAGE_KEY) === "1"; }',
