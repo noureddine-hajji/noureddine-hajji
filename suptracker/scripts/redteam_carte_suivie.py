@@ -24,7 +24,6 @@ import argparse
 import json
 import re
 import shutil
-import subprocess
 import sys
 import tempfile
 import types
@@ -36,6 +35,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 import memoire  # noqa: E402
+import nodefile  # noqa: E402
 from suptracker import carte_suivie as CS  # noqa: E402
 from suptracker import harmonize as H  # noqa: E402
 
@@ -425,7 +425,7 @@ def cv10_problems(js: str) -> list:
     m = re.search(r"function carteMotsTapes\(kw\) \{.*?\n\}\nconst carteApres = [^\n]+\n", js, re.S)
     if not m:
         return ["ranking helpers not found"]
-    r = subprocess.run(["node", "-e", RANK_JS % m.group(0)], capture_output=True, text=True, timeout=30)
+    r = nodefile.run(["node", "-e", RANK_JS % m.group(0)], capture_output=True, text=True, timeout=30)
     bad = [] if r.returncode == 0 and json.loads(r.stdout) == RANK_WANT else [("helpers", (r.stdout or r.stderr)[-200:])]
     if ".sort((a, b) => carteApres(a, kw) - carteApres(b, kw) ||" not in js:
         bad.append("the list does not read carteApres first")
