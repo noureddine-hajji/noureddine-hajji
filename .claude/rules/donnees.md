@@ -4,6 +4,7 @@ paths:
   - "suptracker/tests/synthetic.py"
   - "suptracker/suptracker/ingest.py"
   - "suptracker/suptracker/harmonize.py"
+  - "suptracker/suptracker/carte_suivie.py"
   - "suptracker/suptracker/build.py"
   - "suptracker/suptracker/schema.py"
   - "suptracker/suptracker/admis.py"
