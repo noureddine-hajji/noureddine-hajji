@@ -126,6 +126,7 @@
  "tests/test_profil_officiel.py": 29,
  "tests/test_projection.py": 52,
  "tests/test_projet.py": 54,
+ "tests/test_wave1_sc14_projet_drafts.py": 4,
  "tests/test_public.py": 46,
  "tests/test_rapports.py": 791,
  "tests/test_recherche.py": 286,
