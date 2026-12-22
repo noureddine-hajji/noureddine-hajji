@@ -263,6 +263,8 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
                             "route": serie != "bg" and (f.get("taux_zone_source") or {}).get("source") != "voie",
                             # owner's rule 3 (2026-12-18): a bac pro zone read on the specialty's own row
                             "spe": serie == "bp" and (f.get("taux_zone_source") or {}).get("source") == "voie"}
+                    if f.get("suite"):                # the next campaign's fall (re-derived by redteam_suite.py): the row's own copy
+                        want["suite"] = f["suite"]
                     if jsonable(L) != jsonable(want):
                         bad.append((tk, serie, band, f["cod_aff_form"], L, want))
                     elif not (0 <= kb <= kt <= n) or any(not (0 <= a <= b_ <= g) for a, b_, *_, g in s) \
