@@ -566,9 +566,24 @@ const basket = {
 };
 
 // ---- sprint 11 "Mes vœux": the list stays in this browser (codes only) ------
+const VOEUX_PARCOURSUP_MAX = 10;
+function announceLimit(msg, near) {
+  const st = typeof document !== "undefined" ? document.getElementById("sr-status") : null;
+  if (st) st.textContent = msg;
+  if (near && typeof document !== "undefined") {
+    let el = near.parentElement && near.parentElement.querySelector(".limit-warn");
+    if (!el) {
+      el = document.createElement("p");
+      el.className = "warn small limit-warn";
+      el.setAttribute("role", "status");
+      near.after(el);
+    }
+    el.textContent = msg;
+  }
+}
 const voeux = {
-  MAX: 10,
-  // stored data is never trusted: codes only, digits, deduplicated, at most 10. The pre-sprint-11 list of
+  MAX: 30,
+  // stored data is never trusted: codes only, digits, deduplicated, at most 30 (10 vœux + up to 20 sous-vœux). The pre-sprint-11 list of
   // "Mon parcours" ("wishlist", with zones frozen at pinning time) is migrated once, codes only.
   get() {
     let v;
@@ -1283,7 +1298,7 @@ function guideHtml(G, c) {
       <a class="btnlink" href="#/profil">${st.profil === "fait" ? "Modifier mon profil" : "Créer mon profil"}</a>`,
     explorer: `<p>Cherchez une formation par son nom, sa ville ou un métier, ou parcourez la carte. Ouvrez la page d'une formation pour voir ses chiffres officiels et ce que regarde le jury.</p>
       <div class="toolbar"><a class="btnlink" href="#/">Rechercher</a><a class="btnlink" href="#/carte">La carte</a><a class="btnlink" href="#/metiers">Par métier</a></div>`,
-    voeux: `<p>Sur la page d'une formation, choisissez « Ajouter à mes vœux ». Parcoursup accepte jusqu'à ${voeux.MAX} vœux (hors sous-vœux), et ils ne sont pas classés : l'ordre de votre liste ne compte pas.</p>
+    voeux: `<p>Sur la page d'une formation, choisissez « Ajouter à mes vœux ». Parcoursup accepte jusqu'à ${VOEUX_PARCOURSUP_MAX} vœux (hors sous-vœux), et ils ne sont pas classés : l'ordre de votre liste ne compte pas.</p>
       <p class="small">${c.n ? `${fmt(c.n)} formation${c.n > 1 ? "s" : ""} dans votre liste (les sous-vœux d'un même vœu multiple comptent pour un seul vœu).` : "Votre liste est vide pour l'instant."}</p><a class="btnlink" href="#/voeux">Voir mes vœux</a>`,
     securite: c.reo
       ? `<p>Hors terminale, aucune zone n'est publiée : les chiffres officiels ne donnent ni mention ni série pour ces candidats. Comparez plutôt l'accès estimé hors terminale des formations.</p><a class="btnlink" href="#/reorientation">Je me réoriente</a>`
@@ -7405,10 +7420,10 @@ async function viewParcours() {
     ${F.length > (allPos ? 80 : 20) ? `<p class="muted small">${allPos ? 80 : 20} premières formations affichées (toutes figurent sur la matrice).</p>` : ""}
     ${p.boursier ? `<p class="small muted">Boursier : la part de boursiers parmi les admis est affichée à titre d'information. Les taux minimaux de boursiers fixés par les recteurs ne sont pas publiés formation par formation dans ces données ; aucun ajustement n'est appliqué.</p>` : ""}</div>` : s1 ? `<div class="card" id="stage3-vide"><h2>3 · Positionnement</h2><p class="muted">Choisissez une filière ci-dessus pour voir où vous vous situez dans chacune de ses formations.</p></div>` : ""}
   <div class="card"><h2>4 · Mes vœux</h2><p id="wishlist">${W.length ? `${fmt(W.length)} vœu${W.length > 1 ? "x" : ""} dans votre liste.` : "Votre liste est vide : ajoutez des formations depuis le tableau ou un plan B."} <a href="#/voeux">Voir la lecture de ma liste pour ce profil →</a></p>
-    <p class="muted small">La liste est relue pour votre profil actuel à chaque visite (${voeux.MAX} vœux au maximum sur Parcoursup).</p></div>${nextSteps("parcours")}${feedbackBox("parcours")}`;
+    <p class="muted small">La liste est relue pour votre profil actuel à chaque visite (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici).</p></div>${nextSteps("parcours")}${feedbackBox("parcours")}`;
 
   function pin(f, rerender = true) {
-    if (!voeux.add(f.cod_aff_form)) { alert(`${voeux.MAX} vœux au maximum : retirez un vœu dans « Mes vœux » d'abord.`); return; }
+    if (!voeux.add(f.cod_aff_form)) { announceLimit(`${voeux.MAX} formations au maximum : retirez-en une dans « Mes vœux » d'abord.`, document.getElementById("wishlist")); return; }
     if (rerender) viewParcours();
   }
 
@@ -7841,7 +7856,7 @@ function vxPos(v, withAverage) {
 // primary (sprint Q5): the formation page's one main action is adding the formation to Mes vœux
 function voeuButton(cod, primary) {
   const inV = voeux.has(cod), full = !inV && voeux.get().length >= voeux.MAX;
-  return `<button type="button" data-voeu="${esc(cod)}"${primary && !inV && !full ? ' class="primary"' : ""} ${full ? `disabled title="${voeux.MAX} vœux au maximum sur Parcoursup"` : ""}>${inV ? "Retirer de mes vœux" : full ? "Mes vœux : liste pleine" : "Ajouter à mes vœux"}</button>`;
+  return `<button type="button" data-voeu="${esc(cod)}"${primary && !inV && !full ? ' class="primary"' : ""} ${full ? `disabled title="${voeux.MAX} formations au maximum dans cette liste"` : ""}>${inV ? "Retirer de mes vœux" : full ? "Mes vœux : liste pleine" : "Ajouter à mes vœux"}</button>`;
 }
 function bindVoeuButton(after) {
   $view.querySelectorAll("[data-voeu]").forEach((el) => {
@@ -7862,10 +7877,11 @@ const VX_MSG = {
 const VX_PLANB = ["ambitieux", "hors_profil", "cible"];
 async function viewVoeux() {
   const ids = voeux.get();
+  const overTen = ids.length > VOEUX_PARCOURSUP_MAX ? `<p class="info small">Votre liste compte ${fmt(ids.length)} formations : Parcoursup limite à ${VOEUX_PARCOURSUP_MAX} vœux (et jusqu'à 20 sous-vœux au sein de vœux multiples). Vérifiez vos regroupements sur Parcoursup.</p>` : "";
   // audit 8 fifth pass (measures M1): without a stored profile, the list is never read for an invented one (it coloured zones
   // and raised « aucune sécurité » for a bac général Maths + SES): the page asks for the profile, as the one-page list does
   if (!store.get("profile", null)) {
-    $view.innerHTML = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1><p>${ids.length ? `Votre liste compte ${fmt(ids.length)} formation${ids.length > 1 ? "s" : ""}. ` : "Aucune formation dans votre liste pour l'instant. "}Pour la lire, SupCompass a besoin de votre profil (bac, spécialités ou voie, mention), ou de savoir que vous n'êtes plus en terminale.</p><p><a href="#/profil">Indiquer mon profil</a></p></div>${APP_SECTION}${transferCard()}`;
+    $view.innerHTML = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>${overTen}<p>${ids.length ? `Votre liste compte ${fmt(ids.length)} formation${ids.length > 1 ? "s" : ""}. ` : "Aucune formation dans votre liste pour l'instant. "}Pour la lire, SupCompass a besoin de votre profil (bac, spécialités ou voie, mention), ou de savoir que vous n'êtes plus en terminale.</p><p><a href="#/profil">Indiquer mon profil</a></p></div>${APP_SECTION}${transferCard()}`;
     $view.dataset.rendered = "voeux:noprofile";
     loadAppVoeux("voeux:noprofile");
     bindTransfer();
@@ -7873,13 +7889,13 @@ async function viewVoeux() {
   }
   const p = store.get("profile", null);
   const prof = vxProfile(p);                                             // stored profile: never trusted
-  if (isReo(prof)) return viewVoeuxReo(ids, prof);                      // sprint 21: no zone, no Plan B, no "Compléter"
+  if (isReo(prof)) return viewVoeuxReo(ids, prof, overTen);                      // sprint 21: no zone, no Plan B, no "Compléter"
   const { serie, mention } = prof;
   const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? (p.spe1 && p.spe2 ? ` ${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}` : "") : prof.voie_label ? `, ${esc(prof.voie_label)}` : ""}, ${mentionWords(p)}${p.academie ? `, académie ${acadDe(p.academie)}` : ""}`;
   // owner, 2026-12-13 (option A): on a phone the three tools fold under one line (never removed)
   const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>
-    <p class="small no-print">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p>${narrow() ? '<details class="vx-outils no-print"><summary class="small">Outils : les 5 étapes, vos projets motivés, la liste en une page</summary>' : ""}<p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p>${narrow() ? "</details>" : ""}<p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
-  const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche, « Où je me situe » ou un plan B (${voeux.MAX} vœux au maximum sur Parcoursup, hors sous-vœux). Sur Parcoursup, les vœux ne sont pas classés : l'ordre de votre liste ne compte pas.</p>`;
+    <p class="small no-print">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p>${overTen}${narrow() ? '<details class="vx-outils no-print"><summary class="small">Outils : les 5 étapes, vos projets motivés, la liste en une page</summary>' : ""}<p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p>${narrow() ? "</details>" : ""}<p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
+  const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche, « Où je me situe » ou un plan B (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici). Sur Parcoursup, les vœux ne sont pas classés : l'ordre de votre liste ne compte pas.</p>`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}${transferCard()}`;
     $view.dataset.rendered = "voeux:0";
@@ -7972,7 +7988,7 @@ async function viewVoeux() {
       track("action", { a: "planb" });
       loadPlanB(el.dataset.vxplanb, { box: row.querySelector(".planb-inline"), profile: prof, inline: true, onPin: (a) => {
         if (voeux.add(a.cod_aff_form)) viewVoeux();
-        else alert(`${voeux.MAX} vœux au maximum : retirez un vœu d'abord.`);
+        else announceLimit(`${voeux.MAX} formations au maximum : retirez-en une d'abord.`, row.querySelector(".planb-inline"));
       } });
     };
   });
@@ -8339,7 +8355,7 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   const paidBox = d.include_paid || d.hidden_paid ? `<label class="small"><input type="checkbox" id="vx-paid"${d.include_paid ? " checked" : ""}> Montrer aussi les établissements privés payants${d.include_paid ? "" : ` (${fmt(d.hidden_paid)} écartés)`}</label>` : "";
   box().innerHTML = `<h2>Compléter ma liste : ${cpHead}</h2>
     ${ailleurs}${partielNote}${groups}${paidBox}
-    <p class="muted small">Ce sont des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission ; vérifiez chaque fiche Parcoursup.${full ? ` Votre liste compte déjà ${voeux.MAX} vœux : retirez-en un pour en ajouter un autre.` : ""}</p>
+    <p class="muted small">Ce sont des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission ; vérifiez chaque fiche Parcoursup.${full ? ` Votre liste compte déjà ${voeux.MAX} formations : retirez-en une pour en ajouter une autre.` : ""}</p>
     <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p><p class="muted small">Une zone lue sur la fiche Parcoursup repose sur le taux publié pour votre bac ; sa stabilité d'une année sur l'autre n'est pas mesurée.</p></details>`;
   box().querySelectorAll("[data-vxadd]").forEach((el) => {
     el.onclick = () => { if (voeux.add(el.dataset.vxadd)) viewVoeux(); };
@@ -9496,7 +9512,7 @@ function reoListLine(ok, session) {
   // counts several), so the sentence counts formations, as the list's own count does
   const fo = (n) => `formation${n > 1 ? "s" : ""}`;
   return `<p>${low ? `Pour ${fmt(low)} de vos ${fmt(pub.length)} ${fo(pub.length)} dont la part est publiée, moins d'un candidat hors terminale sur 10 a reçu une proposition en ${esc(session)}.`
-    : `Pour ${pub.length > 1 ? `vos ${fmt(pub.length)} formations` : "votre formation"} dont la part est publiée, au moins un candidat hors terminale sur 10 a reçu une proposition en ${esc(session)}.`} Parcoursup accepte ${fmt(voeux.MAX)} vœux : <a href="#/reorientation">« Je me réoriente »</a> en propose d'autres dans votre académie.</p>`;
+    : `Pour ${pub.length > 1 ? `vos ${fmt(pub.length)} formations` : "votre formation"} dont la part est publiée, au moins un candidat hors terminale sur 10 a reçu une proposition en ${esc(session)}.`} Parcoursup accepte ${fmt(VOEUX_PARCOURSUP_MAX)} vœux : <a href="#/reorientation">« Je me réoriente »</a> en propose d'autres dans votre académie.</p>`;
 }
 function reoShare(b) {
   const ok = b && Number.isFinite(b.candidats) && Number.isFinite(b.propositions) && b.candidats >= (b.min_candidats || 20) && b.propositions <= b.candidats;
@@ -9714,10 +9730,10 @@ async function viewReorientation(dArg, mArg) {
   draw();
 }
 // Mes vœux outside terminale: the estimated access of each vœu, no zone tiles, no alert, no Plan B, no "Compléter ma liste"
-async function viewVoeuxReo(ids, prof) {
-  const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>
-    <p class="small">Lue pour votre situation : ${REO_LABEL}${prof.academie ? `, académie ${acadDe(prof.academie)}` : ""}. <a href="#/profil">Modifier dans « Mon profil »</a></p><p class="small no-print"><a href="#/une-page">Ma liste en une page, à montrer à la personne qui vous accompagne</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
-  const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche ou depuis « Je me réoriente » (${voeux.MAX} vœux au maximum sur Parcoursup, hors sous-vœux).</p>`;
+async function viewVoeuxReo(ids, prof, overTen = "") {
+  const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>${overTen}
+    <p class="small no-print">Lue pour votre situation : ${REO_LABEL}${prof.academie ? `, académie ${acadDe(prof.academie)}` : ""}. <a href="#/profil">Modifier dans « Mon profil »</a></p><p class="small no-print"><a href="#/une-page">Ma liste en une page, à montrer à la personne qui vous accompagne</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
+  const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche ou depuis « Je me réoriente » (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici).</p>`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}${transferCard()}`;
     $view.dataset.rendered = "voeux:0";
@@ -10161,9 +10177,9 @@ const SHARE_KEYS = { s: "serie", a: "spe1", b: "spe2", m: "mention", t: "statut"
 // audit 8 fourth pass: a bac pro specialty code runs up to 98 characters (14 of 62 beyond 60, 58 % of bac pro candidates);
 // the 60 cap dropped it and the reader saw the whole bac's rates. Every value a link carries is checked against a vocabulary.
 const SHARE_VAL_MAX = 120;
-function shareCodes(raw) {
+function shareCodes(raw, max = voeux.MAX) {
   const out = [];
-  for (const c0 of String(raw || "").split(",")) { const c = c0.trim(); if (/^\d{1,9}$/.test(c) && !out.includes(c) && out.length < voeux.MAX) out.push(c); }
+  for (const c0 of String(raw || "").split(",")) { const c = c0.trim(); if (/^\d{1,9}$/.test(c) && !out.includes(c) && out.length < max) out.push(c); }
   return out;
 }
 function shareProfile(raw) {
@@ -10460,9 +10476,9 @@ async function viewListe(rawCodes, rawProfile) {
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th>${zoned ? "<th>Zone pour ce profil</th>" : isReo(prof) ? `<th class="num">Propositions reçues hors terminale</th>` : ""}<th class="num">Taux d'accès officiel ${esc(d.session)}</th>${zoned ? `<th class="num">${esc(listeFigHead)}</th>` : ""}</tr>${rows}</table></div>
     <p class="muted small">Des parts d'admis des campagnes passées, pas des chances d'admission. Les vœux Parcoursup ne sont pas classés : l'ordre de la liste ne veut rien dire.</p>
     ${zoned ? tiers(zoneLegend()) : ""}
-    <div class="toolbar no-print">${fresh.length && room <= 0 ? `<span class="small muted">Votre liste contient déjà ${voeux.MAX} vœux : retirez-en un pour en ajouter.</span>` : fresh.length ? `<button type="button" id="liste-add">Ajouter ${fmt(Math.min(fresh.length, Math.max(room, 0)))} formation${Math.min(fresh.length, Math.max(room, 0)) > 1 ? "s" : ""} à ma liste</button>` : `<span class="small muted">Toutes ces formations sont déjà dans votre liste.</span>`}
+    <div class="toolbar no-print">${fresh.length && room <= 0 ? `<span class="small muted">Votre liste contient déjà ${voeux.MAX} formations : retirez-en une pour en ajouter.</span>` : fresh.length ? `<button type="button" id="liste-add">Ajouter ${fmt(Math.min(fresh.length, Math.max(room, 0)))} formation${Math.min(fresh.length, Math.max(room, 0)) > 1 ? "s" : ""} à ma liste</button>` : `<span class="small muted">Toutes ces formations sont déjà dans votre liste.</span>`}
       <button type="button" id="liste-print">Imprimer</button></div>
-    ${fresh.length && room < fresh.length ? `<p class="small muted no-print">Votre liste en contient déjà ${fmt(mine.length)} : ${voeux.MAX} vœux au maximum, ${fmt(fresh.length - Math.max(room, 0))} formation${fresh.length - Math.max(room, 0) > 1 ? "s ne seront pas ajoutées" : " ne sera pas ajoutée"}.</p>` : ""}
+    ${fresh.length && room < fresh.length ? `<p class="small muted no-print">Votre liste en contient déjà ${fmt(mine.length)} : ${voeux.MAX} formations au maximum, ${fmt(fresh.length - Math.max(room, 0))} formation${fresh.length - Math.max(room, 0) > 1 ? "s ne seront pas ajoutées" : " ne sera pas ajoutée"}.</p>` : ""}
     <p class="small muted no-print" id="liste-msg" aria-live="polite"></p></div>`;
   const add = document.getElementById("liste-add");
   if (add) add.onclick = () => {                    // adds the missing codes, never replaces the student's own list or profile
@@ -10484,7 +10500,7 @@ const LISTE_TIERS = [["vos deux spécialités", "ses deux spécialités"], ["Vos
 // average »), never the académie, the lycée, the town, the « boursier » box or the drafts. Everything after "#": never sent to a
 // server, nothing stored. The other device replaces its list and profile only after a second click; its académie, lycée and town stay.
 const TRANSFER_KEYS = { s: "serie", a: "spe1", b: "spe2", m: "mention", n: "moyenne", t: "statut", v: "voie", x: "maths_expertes" };
-const TRANSFER_MAX = 600;                                               // a longer link is not read
+const TRANSFER_MAX = 2048;                                               // a longer link is not read
 function transferLink(ids, prof, app) {
   const q = new URLSearchParams();
   if (ids.length) q.set("l", ids.join(","));
@@ -10508,7 +10524,7 @@ function transferRead(raw) {
   if (!s || s.length > TRANSFER_MAX) return null;
   const q = new URLSearchParams(s), p = {}, notes = [];
   for (const [k, f] of Object.entries(TRANSFER_KEYS)) { const v = q.get(k); if (v && v.length <= SHARE_VAL_MAX) p[f] = v; }
-  const ids = shareCodes(q.get("l") || ""), app = shareCodes(q.get("p") || "");
+  const ids = shareCodes(q.get("l") || ""), app = shareCodes(q.get("p") || "", voeuxApp.MAX);
   let prof = null;
   if (p.statut === "r") prof = vxProfile({ statut: "reorientation" });
   else if (["bg", "bt", "bp"].includes(p.serie) && (MENTION_CODES.includes(p.mention) || validMoyenne(p.moyenne) !== null)) {

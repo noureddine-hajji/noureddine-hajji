@@ -288,7 +288,7 @@ def aj3(c: Ctx):
         r = cl.get("/api/apres-juin")
         if r.status_code != 200 or "s-maxage" not in r.headers.get("cache-control", ""):
             bad.append(("public answer", r.status_code, r.headers.get("cache-control")))
-        for q, code in (("x", 422), (",".join(str(i) for i in range(1, 12)), 422), ("1<script>", 422)):
+        for q, code in (("x", 422), (",".join(str(i) for i in range(1, 32)), 422), ("1<script>", 422)):
             rr = cl.get(f"/api/apres-juin/voeux?ids={q}")
             if rr.status_code != code or "no-store" not in rr.headers.get("cache-control", ""):
                 bad.append(("list", q[:12], rr.status_code))

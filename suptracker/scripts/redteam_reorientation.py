@@ -293,7 +293,7 @@ def e3(c: Ctx):
         r = tc.get("/api/reorientation", params={"diplome": "BUT"})
         if "s-maxage" not in r.headers.get("cache-control", "") or r.headers.get("cache-control", "").startswith("no-store"):
             bad.append(("listing cache", r.headers.get("cache-control")))
-        for hostile in ("<b>", "1;DROP", ",".join(cods[:11])):
+        for hostile in ("<b>", "1;DROP", ",".join(str(i) for i in range(31))):
             if tc.get("/api/reorientation/voeux", params={"ids": hostile}).status_code != 422:
                 bad.append(("hostile or too many ids answered", hostile[:20]))
         ids = ",".join(cods[:3] + ["99999999", cods[0], " "])
@@ -356,7 +356,8 @@ const loadVerifier = () => {};   // sprint 5's list check (redteam_liste reads i
 const loadJpoListe = () => {};   // PR 16: the open days of the list (redteam_portes reads it)
 const APP_SECTION = ""; const loadAppVoeux = () => {}; const voeuxApp = { get: () => [], has: () => false, MAX: 10 };   // PR 18: the separate apprenticeship list (redteam_apprentissage_voeux reads it)
 const store = { d: {}, get(k, x) { return (k in this.d ? JSON.parse(JSON.stringify(this.d[k])) : undefined) ?? x; }, set(k, v) { this.d[k] = v; } };
-const voeux = { MAX: 10, get: () => VOEUX.slice(), has: (c) => VOEUX.includes(c), add: (c) => { VOEUX.push(c); return true; }, remove: (c) => { VOEUX = VOEUX.filter((x) => x !== c); } };
+const VOEUX_PARCOURSUP_MAX = 10;
+const voeux = { MAX: 30, get: () => VOEUX.slice(), has: (c) => VOEUX.includes(c), add: (c) => { VOEUX.push(c); return true; }, remove: (c) => { VOEUX = VOEUX.filter((x) => x !== c); } };
 const els = {};
 const node = (id) => ({ id, value: "", checked: false, onchange: null, onclick: null });
 const document = { getElementById: (id) => { const html = $view.innerHTML; return html.includes(`id="${id}"`) ? (els[id] = els[id] || node(id)) : null; } };
@@ -536,7 +537,7 @@ def e5(c: Ctx):
     if not re.search(r"^\s*if \(isReo\(store\.get\(\"profile\", null\)\)\) return viewReorientation\(", vp.split("\n")[1]):
         bad.append("Mon parcours does not delegate first")
     vv = block(js, "async function viewVoeux()", "\n}\n")
-    i = vv.find("if (isReo(prof)) return viewVoeuxReo(ids, prof);")
+    i = vv.find("if (isReo(prof)) return viewVoeuxReo(ids, prof, overTen);")
     if i < 0 or i > vv.find("api(") or i > vv.find("vxQuery("):
         bad.append("Mes vœux does not switch before the zone request")
     pf = top(js, "profileForm")
@@ -786,7 +787,7 @@ JS_MUTANTS = [
     ("profile bar zone request", "    if (isReo(prof)) {                                                   // sprint 21", "    if (false) {"),
     ("status not validated", 'statut: p.statut === "reorientation" ? "reorientation" : "terminale" };', "statut: p.statut };"),
     ("académie unescaped in the profile line", '[REO_LABEL, p.academie ? `académie ${acadDe(p.academie)}`', '[REO_LABEL, p.academie ? `académie de ${p.academie}`'),
-    ("Mes vœux reads zones", "  if (isReo(prof)) return viewVoeuxReo(ids, prof);", ""),
+    ("Mes vœux reads zones", "  if (isReo(prof)) return viewVoeuxReo(ids, prof, overTen);", ""),
     ("Mes vœux reo through the zone route", "d = await api(`/api/reorientation/voeux?${qs}`)", "d = await api(`/api/voeux?${qs}`)"),
     ("Mes vœux reo name unescaped", '${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${titreHtml(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>${v.reorientation',
      '${noms[v.cod_aff_form] || v.etablissement}</a><div class="muted small">${filiTxt(v)}${titreHtml(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>${v.reorientation'),
