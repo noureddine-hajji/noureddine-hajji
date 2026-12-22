@@ -188,7 +188,7 @@ def v3(c: Ctx):
         if [m["code"] for m in got["messages"]] != ref["codes"] or got["securite_sure"] != ref["sure"] or got["situes"] != ref["situated"]:
             bad.append(([m["code"] for m in got["messages"]], ref["codes"]))
         z = got["zones"]
-        if sum(z[k] for k in ("securite", "cible", "ambitieux", "hors_profil", "indetermine", "non_ouvert")) + z["non_situe"] != len(vs):
+        if sum(z[k] for k in ("securite", "cible", "ambitieux", "hors_profil", "indetermine", "non_ouvert", "hors_carte")) + z["non_situe"] != len(vs):
             bad.append("counts do not add up")
         if any(m["niveau"] not in ("warn", "info") for m in got["messages"]):
             bad.append("level")
