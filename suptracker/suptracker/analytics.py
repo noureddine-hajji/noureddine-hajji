@@ -214,6 +214,17 @@ def old_query_key(k: str, now: date | None = None) -> bool:
         return False
 
 
+def closed_query_key(k: str, now: date | None = None) -> bool:
+    """SC-12: True for a typed-words day key strictly before today (no more visitors can arrive for that day)."""
+    parts = k.split(":")
+    if len(parts) != 3 or parts[0] != PREFIX or parts[1] not in QUERY_KINDS:
+        return False
+    try:
+        return date.fromisoformat(parts[2]) < (now or today())
+    except ValueError:
+        return False
+
+
 class Store:
     kind = "abstract"
     persistent = True
@@ -258,11 +269,17 @@ class SqliteStore(Store):
 
     @staticmethod
     def _purge_queries(c) -> int:
-        """Typed words older than QUERY_RETENTION_DAYS are deleted, whatever expiry an earlier version wrote (Codex, PR #173)."""
-        old = [k for (k,) in c.execute("SELECT DISTINCT k FROM h WHERE k GLOB ? OR k GLOB ?",
-                                       [f"{PREFIX}:q:*", f"{PREFIX}:q0:*"]) if old_query_key(k)]
+        """Typed words older than QUERY_RETENTION_DAYS are deleted, whatever expiry an earlier version wrote (Codex, PR #173).
+        SC-12: singleton/sub-k typed queries on closed past days (< today) are also pruned so they are not kept for 62 days."""
+        qkeys = [k for (k,) in c.execute("SELECT DISTINCT k FROM h WHERE k GLOB ? OR k GLOB ?",
+                                         [f"{PREFIX}:q:*", f"{PREFIX}:q0:*"])]
+        old = [k for k in qkeys if old_query_key(k)]
         for k in old:
             c.execute("DELETE FROM h WHERE k = ?", [k])
+        old_set = set(old)
+        for k in qkeys:
+            if k not in old_set and closed_query_key(k):
+                c.execute("DELETE FROM h WHERE k = ? AND n < ?", [k, K_ANON])
         return len(old)
 
     def purge_old_queries(self):
@@ -379,18 +396,28 @@ class UpstashStore(Store):
 
     def purge_old_queries(self):
         """SCAN the typed-words day keys and DEL those past QUERY_RETENTION_DAYS (keys written before the 62-day rule kept a
-        400-day expiry: Codex, PR #173)."""
-        old = []
+        400-day expiry: Codex, PR #173). SC-12: also HDEL sub-K_ANON singletons on closed past days."""
+        old, closed = [], []
         for kind in QUERY_KINDS:
             cur = "0"
             for _ in range(1000):                       # bounded: ~800 day keys exist at most
                 res = self._call("", ["SCAN", cur, "MATCH", f"{PREFIX}:{kind}:*", "COUNT", "1000"]).get("result") or ["0", []]
                 cur, keys = str(res[0]), res[1] or []
-                old += [k for k in keys if old_query_key(k)]
+                for k in keys:
+                    if old_query_key(k):
+                        old.append(k)
+                    elif closed_query_key(k):
+                        closed.append(k)
                 if cur == "0":
                     break
         if old:
             self._call("/pipeline", [["DEL", k] for k in old])
+        if closed:
+            hashes = self.hgetall_many(closed)
+            hdels = [["HDEL", k, *drop] for k, h in zip(closed, hashes)
+                     if (drop := [f for f, v in h.items() if v < K_ANON])]
+            if hdels:
+                self._call("/pipeline", hdels)
         return len(old)
 
     def pfcount_many(self, groups):
@@ -822,7 +849,20 @@ def summarize(days: int = 30, end: date | None = None, labels=None) -> dict:
         funnel.append({"stage": lab, "visitors": uniq(cur, st)})
 
     def top(kind, n=25):
-        agg = _sum([H[K[d][kind]] for d in cur])
+        day_maps = [H[K[d][kind]] for d in cur]
+        agg = _sum(day_maps)
+        if kind in QUERY_KINDS:
+            # SC-12: 1 visitor repeating a query on 3 different days must not pass k=3;
+            # require at least K_ANON distinct visitors on at least one day.
+            peak = {}
+            for m in day_maps:
+                for f, c in m.items():
+                    if c > peak.get(f, 0):
+                        peak[f] = c
+            shown = [{"key": f, "visitor_days": c} for f, c in sorted(agg.items(), key=lambda x: (-x[1], x[0]))
+                     if c >= K_ANON and peak.get(f, 0) >= K_ANON][:n]
+            hidden = sum(1 for f, c in agg.items() if c < K_ANON or peak.get(f, 0) < K_ANON)
+            return shown, hidden
         return [{"key": f, "visitor_days": c} for f, c in sorted(agg.items(), key=lambda x: (-x[1], x[0]))
                 if c >= K_ANON][:n], sum(1 for c in agg.values() if c < K_ANON)
 
