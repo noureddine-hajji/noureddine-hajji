@@ -907,7 +907,8 @@ def _zone_types(con) -> list[dict]:
         LEFT JOIN core.taxonomy_link t ON t.cod_aff_form = f.cod_aff_form AND t.session = f.session
         LEFT JOIN core.taxonomy_rule r USING (rule_id)
         ORDER BY 1, 2""").fetchall()
-    return [{"cod_aff_form": c, "type_key": tk, "stats": True} for c, tk in rows]
+    gone = set(CS.retirees(con))              # as _layer: absent from the newest map = out of the lists, so no zone either
+    return [{"cod_aff_form": c, "type_key": tk, "stats": True} for c, tk in rows if c not in gone]
 
 
 def zone_key(con, diplome: str, mention: str | None) -> tuple | None:
