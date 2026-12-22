@@ -574,6 +574,19 @@ def c9(c: Ctx):
         CA_.label_votes = votes
     if [(x["diplome"], x["mention"]) for x in lu] != [("BTS - BTSA - BTSM", "Libellé du ministère")][:len(lu)]:
         bad.append(("SIES reading not first", lu[0]["diplome"], lu[0]["mention"]))
+    # with no newer map leading the lists, the offers are the latest stored session's alone (real data now lead with the newest map)
+    if want:
+        CS_, etat = CA_.CS, CA_.CS.etat
+        CS_.etat = lambda con: {"actif": False}
+        try:
+            seuls = sorted(x["cod_aff_form"] for x in CA_._apprentissage(c.con))
+        finally:
+            CS_.etat = etat
+        ref = sorted(r[0] for r in c.con.execute("""SELECT cod_aff_form FROM core.cartographie WHERE apprentissage IS TRUE
+            AND carto_session = (SELECT max(carto_session) FROM core.cartographie) AND cod_aff_form NOT IN
+            (SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year))""").fetchall())
+        if seuls != ref:
+            bad.append(("no newer map: offers of another session", len(seuls), len(ref)))
     # the page card on hostile data
     js = carte_js(c.js)
     helpers = "\n".join(ln for ln in c.js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const pct = ", "const AUTRES_LABEL = ", "const autresBadge = ")))
