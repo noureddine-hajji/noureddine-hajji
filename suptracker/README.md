@@ -9096,5 +9096,5 @@ disponibles depuis cette référence »), then approved the two rules below and 
 - Measured on 22 December 2026 (by code): the 2027 map lists 89.2 % of the 2026 initial formations and 53.8 % of the 2026
   apprenticeship offers; 2,090 formations of the 2025 campaign leave the lists (about 800 PASS and L.AS), 1,736 new formations
   are listed (328 Licences Portail Santé), 5,202 apprenticeship offers wait.
-- Red team `scripts/redteam_carte_suivie.py` (CV1-CV9, 24 mutants; `--real` or `--db PATH` reads a warehouse), test
+- Red team `scripts/redteam_carte_suivie.py` (CV1-CV10, 28 mutants; `--real` or `--db PATH` reads a warehouse), test
   `tests/test_carte_suivie.py`.

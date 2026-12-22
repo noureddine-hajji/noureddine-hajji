@@ -2782,6 +2782,15 @@ function carteActive(F) {
   return (F.zones || []).length ? ["Votre zone", ...out] : out;
 }
 const carteRestored = (F) => carteActive(F);
+// PR 288: a new formation of the newest map is no search result of the server's (no SIES row), and is kept only when its name carries
+// EVERY typed word (carteOfferMatch): it ranks as such, a place left out as the server leaves it out (api.word_groups). With a
+// keyword it stands among the formations with figures (five « Economie et gestion » of Lyon 2 changed codes and came after
+// « Droit »); without one, and for an apprenticeship offer, the formations with figures stay first.
+function carteMotsTapes(kw) {
+  const place = new Set((kw.interp || []).filter((i) => i.type === "lieu").flatMap((i) => foldText(i.value).split(/[^a-z0-9]+/)).filter(Boolean));
+  return kw.terms.filter((alts) => !alts.some((a) => a.trim().split(" ").every((w) => place.has(w)))).length;
+}
+const carteApres = (f, kw) => f.stats === false && !(kw && f.nouvelle);
 function carteFilter(rows, F, skip, kw) {
   const groups = CARTE_FGROUPS.filter((g) => g !== skip && (F[g] || []).length);
   return rows.filter((f) => groups.every((g) => F[g].some((o) => carteHas(f, g, o))) && carteCommon(f, F, kw));
@@ -3586,6 +3595,7 @@ async function viewCarte(dArg, mArg) {
     // town the keyword names orders the list by distance to it, after the words (no radius, nothing filtered, the place field empty)
     const kt = kwTown(kw), kdist = (f) => (kt && f.lat != null ? haversineKm(kt.lat, kt.lon, f.lat, f.lon) : 1e9);
     const typed = new Set(dpWords(F.q || ""));
+    if (kw) { const n = carteMotsTapes(kw); kept.forEach((f) => { if (f.nouvelle) kw.mots.set(f.cod_aff_form, n); }); }
     // audit 8 sixth pass (Sophie, « BUT carrières sociales », académie de Rennes: IUT de Rennes 15th, 1st for the engine): with no
     // place typed, the profile's académie comes before the share of the name's words typed
     const myAcad = kw && !F.autour && !F.lieu && !kt ? storedAcad() : null;
@@ -3596,7 +3606,7 @@ async function viewCarte(dArg, mArg) {
       // distance; then the distance, the engine's relevance, the name
       // owner, 2026-12-18 (audit 8 eleventh pass): without a keyword, the formations absent from the latest Parcoursup map come last
       // (Explorer opened on a one-year FCIL with 1 admit that no longer recruits); a typed name keeps its own order
-      .sort((a, b) => (a.stats === false) - (b.stats === false) || (kw ? 0 : absLast(a) - absLast(b)) || (kw ? (kw.mots.get(b.cod_aff_form) ?? 0) - (kw.mots.get(a.cod_aff_form) ?? 0) : 0)
+      .sort((a, b) => carteApres(a, kw) - carteApres(b, kw) || (kw ? 0 : absLast(a) - absLast(b)) || (kw ? (kw.mots.get(b.cod_aff_form) ?? 0) - (kw.mots.get(a.cod_aff_form) ?? 0) : 0)
         || (myAcad ? (b.academie === myAcad) - (a.academie === myAcad) : 0)
         || (kw ? kwFit(b, typed) - kwFit(a, typed) : 0)
         || (F.autour ? (a.dist ?? 1e9) - (b.dist ?? 1e9) : kt ? kdist(a) - kdist(b) : 0)

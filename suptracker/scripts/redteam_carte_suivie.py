@@ -21,7 +21,10 @@ dans la même PR »). carte_suivie.py, harmonize.build_carto_suivi, and the list
 from __future__ import annotations
 
 import argparse
+import json
 import re
+import shutil
+import subprocess
 import sys
 import tempfile
 import types
@@ -403,6 +406,42 @@ def cv9(c: Ctx):
     return not bad, f"problems {bad[:4]}" if bad else f"{len(LABELS)} labels, {len(READ)} readings, {n} real items"
 
 
+# ------------------------------------------------------------------ CV10: where a new formation stands in a search
+RANK_JS = """
+const foldText = (s) => String(s || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase();
+%s
+const lieu = [{ type: 'lieu', value: 'Aix-en-Provence' }, { type: 'filiere', value: 'Licence' }];
+process.stdout.write(JSON.stringify([
+  carteMotsTapes({ terms: [['licence'], ['economie'], ['gestion']], interp: [] }),
+  carteMotsTapes({ terms: [['licence'], ['aix'], ['en'], ['provence'], [' economie ', ' eco ']], interp: lieu }),
+  carteMotsTapes({ terms: [] }),
+  carteApres({ stats: false, nouvelle: true }, {}), carteApres({ stats: false, nouvelle: true }, null),
+  carteApres({ stats: false }, {}), carteApres({ stats: true }, null)]));
+"""
+RANK_WANT = [3, 2, 0, False, True, True, False]
+
+
+def cv10_problems(js: str) -> list:
+    m = re.search(r"function carteMotsTapes\(kw\) \{.*?\n\}\nconst carteApres = [^\n]+\n", js, re.S)
+    if not m:
+        return ["ranking helpers not found"]
+    r = subprocess.run(["node", "-e", RANK_JS % m.group(0)], capture_output=True, text=True, timeout=30)
+    bad = [] if r.returncode == 0 and json.loads(r.stdout) == RANK_WANT else [("helpers", (r.stdout or r.stderr)[-200:])]
+    if ".sort((a, b) => carteApres(a, kw) - carteApres(b, kw) ||" not in js:
+        bad.append("the list does not read carteApres first")
+    if "if (kw) { const n = carteMotsTapes(kw); kept.forEach((f) => { if (f.nouvelle) kw.mots.set(f.cod_aff_form, n); }); }" not in js:
+        bad.append("a new formation's typed words not counted")
+    return bad
+
+
+@check("CV10 a typed search ranks a new formation by its words, among those with figures; without a keyword it stays after them")
+def cv10(c: Ctx):
+    if not shutil.which("node"):
+        return True, "skipped (node not installed)"
+    bad = cv10_problems(APP.read_text(encoding="utf-8"))
+    return not bad, f"problems {bad}" if bad else "7 readings, the sort and the count wired"
+
+
 # ------------------------------------------------------------------ CV6: mutation test
 PY_MUTANTS = [
     ("switch below 90 %", "SUIVI_APP_SHARE = 0.90", "SUIVI_APP_SHARE = 0.80"),
@@ -440,6 +479,14 @@ JS_MUTANTS = [
     ("retired page keeps the add button", 'd.carte && d.carte.retiree && !voeux.has(r.cod_aff_form) ? "" : `${voeuButton', 'false ? "" : `${voeuButton'),
     ("new ones counted as apprenticeship", 'nNew ? `${fmt(nNew)} nouvelle', 'false ? `${fmt(nNew)} nouvelle'),
     ("flag dropped", "retirees: !!d.retirees", "retirees: false"),
+]
+
+
+CV10_MUTANTS = [
+    ("new formations always last", "f.stats === false && !(kw && f.nouvelle)", "f.stats === false"),
+    ("new formations first without a keyword", "f.stats === false && !(kw && f.nouvelle)", "f.stats === false && !f.nouvelle"),
+    ("the place's words counted", "every((w) => place.has(w))", "every((w) => false)"),
+    ("typed words not counted", "if (f.nouvelle) kw.mots.set(f.cod_aff_form, n);", "if (false) kw.mots.set(f.cod_aff_form, n);"),
 ]
 
 
@@ -481,7 +528,12 @@ def cv6(c: Ctx):
             missed.append(f"{name} (anchor)")
         elif not page_problems(js.replace(a, b)):
             missed.append(name)
-    n = len(PY_MUTANTS) + len(HZ_MUTANTS) + len(CA_MUTANTS) + len(CV9_MUTANTS) + len(JS_MUTANTS)
+    for name, a, b in CV10_MUTANTS if shutil.which("node") else []:
+        if js.count(a) != 1:
+            missed.append(f"{name} (anchor)")
+        elif not cv10_problems(js.replace(a, b)):
+            missed.append(name)
+    n = len(CV10_MUTANTS) + len(PY_MUTANTS) + len(HZ_MUTANTS) + len(CA_MUTANTS) + len(CV9_MUTANTS) + len(JS_MUTANTS)
     return not missed, f"{n} mutants, missed {missed}" if missed else f"{n}/{n} mutants caught"
 
 
