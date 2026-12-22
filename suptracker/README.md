@@ -6137,6 +6137,11 @@ Red team `redteam_enregistrement.py` (EN1-EN5):
   - a conflict fails, with origin unchanged and the clone out of the rebase;
   - endless rejection fails after the configured attempts.
 - EN3 checks the script's own guarantees, EN4 is the mutation test (9 mutants, all caught), EN5 the docs.
+- EN6 (2026-12-21): a queued run starts from the branch's latest commit. GitHub checks a workflow out at the commit of its
+  trigger. The daily harvest, queued behind a harvest started by hand, read the same profile files again from that old commit,
+  and its whole day was lost on the rebase conflict. Each checkout of a committing workflow (12 in 10 workflows) is now followed
+  by `git pull --ff-only` of the workflow's own branch; EN6 checks it, with 4 mutants (pull removed, another branch, a merge,
+  the queue cancelled).
 
 **CI: seven shards.** This PR's CI cancelled shard 4 at the 45-minute limit, while shard 2 of the same plan finished in 23
 minutes: each of the six shards planned 4.8 thousand seconds, too close to the limit on a slow runner. Seven shards plan about

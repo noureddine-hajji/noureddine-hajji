@@ -369,3 +369,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 2026-12-21: public e-mail addresses and phone numbers published by formations on Parcoursup and their websites stay visible
   and accessible (with removal on request via `/contact` and `coordonnees.RETIRES`); `DATA-LICENSE.md` (`sources.data_license_md`)
   is aligned with `/confidentialite` section 5 instead of claiming they are masked (owner).
+
+- **Queued workflow runs start from the latest commit (owner, 2026-12-22: « Corriger le conflit »).** On 2026-12-21 the daily
+  reports harvest, queued behind a profile harvest started by hand, was checked out at its trigger's commit, read the same
+  fiches again and lost its day on the rebase conflict of `git_push_retry.sh`. Every checkout of a committing workflow is now
+  followed by `git pull --ff-only` of its own branch (red team `redteam_enregistrement.py` EN6).
