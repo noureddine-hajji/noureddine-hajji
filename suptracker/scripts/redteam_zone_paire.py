@@ -174,7 +174,11 @@ def zp2(c: Ctx):
         want = JR.classify_zone(f["taux_zone"], rd["cdf_zone"], *rd["ci_zone"])
         # audit 8 seventh pass: a bac techno / pro sécurité read off the student's own series row is « incertaine »
         route = serie != "bg" and (f.get("taux_zone_source") or {}).get("source") != "voie"
-        if want["zone"] == "securite" and (une_of(serie, f) or route):
+        # step 3 of the plan (owner, 2026-12-22): nor is one whose next campaign is published under 70 % (re-derived by redteam_suite.py)
+        suite = f.get("suite")
+        if suite and not (suite["taux"] < 70 <= f["taux_zone"]):
+            bad.append(("next campaign's figure without a fall", f["cod_aff_form"], suite))
+        if want["zone"] == "securite" and (une_of(serie, f) or route or suite):
             want = {**want, "uncertain": True}
         off = JR.classify_zone(f["taux_acces_ens"], rd["cdf_zone"], *rd["ci_zone"])
         n += 1
