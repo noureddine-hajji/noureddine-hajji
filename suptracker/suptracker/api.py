@@ -1105,11 +1105,12 @@ def _compare_item(cod: str, session: int | None = None) -> dict:
                     WHERE l.lineage_id = ? ORDER BY fy.session""", [rec["lineage_id"]])
     if not hist:
         raise HTTPException(404, "lignée inconnue")
+    comp = PB.complement_fiche(rec)
     return {"record": {k: rec.get(k) for k in
                        ("session", "cod_aff_form", "g_ea_lib_vx", "ville_etab", "fil_lib_voe_acc",
                         "lib_for_voe_ins", "lib_comp_voe_ins", "detail_forma", "lineage_id", "lineage_confidence", "fiche_url",
                         *DECOMP, *OFFER)},
-            "complement": PB.complement_fiche(rec), "carto_nom": _carto_nom(rec["cod_aff_form"]),
+            "complement": comp, "carto_nom": _carto_nom(rec["cod_aff_form"]),
             "admis": ADM.repartition(rec), "peers": peers, "history": hist, "warnings": _warnings(rec, peers),
             # sprint V1: the State label and the cost lines the formation page shows (same answers)
             "reconnaissance": RC.for_formation(con, rec["cod_aff_form"]), "vie": vie,
