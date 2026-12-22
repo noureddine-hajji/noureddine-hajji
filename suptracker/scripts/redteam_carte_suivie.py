@@ -17,6 +17,10 @@ dans la même PR »). carte_suivie.py, harmonize.build_carto_suivi, and the list
       the add button hidden on a retired formation's page unless it is already listed; sentences of at most 30 words, escaped
   CV6 mutation test: seeded bugs in carte_suivie, build_carto_suivi and the page are each caught
   CV7 docs: README section, memory rule, decision, test file and its CI duration
+  CV11 the health studies (owner, 2026-12-22): « PASS », « L.AS », « LPS », « médecine », « sage-femme », « kiné » find the 2027
+      map's « Licence Portail Santé »; a job page that started by PASS or L.AS starts by the LPS, first and with no
+      figure, its other routes unchanged; the public page of a retired formation says so and leaves the sitemap; the
+      sentence carries Parcoursup's official page; --real: every LPS of the map found by every word
 """
 from __future__ import annotations
 
@@ -442,6 +446,162 @@ def cv10(c: Ctx):
     return not bad, f"problems {bad}" if bad else "7 readings, the sort and the count wired"
 
 
+# ------------------------------------------------------------------ CV11: the health studies start by the LPS from 2027
+HEALTH = ("PASS", "L.AS", "LAS", "LPS", "médecine", "pharmacie", "dentaire", "sage-femme", "kiné", "licence portail santé")
+LPS_NOMS = ("Licence Portail Santé - Droit", "Licence Portail Santé - Sciences de la vie")
+SEO_PATH, PA_PATH, SE_PATH = (ROOT / "suptracker" / f"{n}.py" for n in ("seo", "parcours", "search"))
+
+
+def _reads(S, q: str, nom: str) -> bool:
+    text = f" {S.fold(nom)} "
+    return all(any(a in text for a in g) for g in S.offer_terms(q))
+
+
+def cv11_search(S) -> list:
+    bad = [(q, n) for q in HEALTH for n in LPS_NOMS if not _reads(S, q, n)]
+    bad += [(q, "reads another licence") for q in ("PASS", "médecine", "LPS") if _reads(S, q, "Licence - Droit")]
+    if _reads(S, "PASS droit", LPS_NOMS[1]) or not _reads(S, "PASS droit", LPS_NOMS[0]):
+        bad.append("« PASS droit » does not keep the discipline")
+    for tag in ("t_pass", "t_las", "t_lps", "t_mmopk", "t_maieutique"):
+        if not S.NOTES.get(tag, "").startswith("À la rentrée 2027, la Licence Portail Santé (LPS) remplace le PASS et les L.AS."):
+            bad.append(("note", tag))
+    kine = S.NOTES.get("t_kine", "")
+    if not all(w in kine for w in ("Licence Portail Santé (LPS)", "STAPS ou biologie", "Vérifiez")) or "PASS" in kine:
+        bad.append(("note", "t_kine"))
+    return bad
+
+
+def _lps_db():
+    con = duckdb.connect()
+    con.execute("CREATE SCHEMA core; CREATE SCHEMA meta")
+    con.execute("""CREATE TABLE core.formation_year (session INTEGER, cod_aff_form VARCHAR, fili VARCHAR, fil_lib_voe_acc VARCHAR,
+        form_lib_voe_acc VARCHAR, lib_for_voe_ins VARCHAR, apprentissage BOOLEAN, capa_fin INTEGER)""")
+    con.executemany("INSERT INTO core.formation_year VALUES (2025, ?, ?, ?, NULL, ?, false, ?)", [
+        ("1", "PASS", "PASS", "PASS", 100), ("2", "Licence_Las", "Droit", "Licence - Droit", 50),
+        ("3", "Licence", "STAPS", "Licence - STAPS", 200), ("4", "Licence", "STAPS", "Licence - STAPS", 30)])
+    con.execute("CREATE TABLE core.carto_nouvelle (cod_aff_form VARCHAR, nom_long VARCHAR, apprentissage BOOLEAN, carto_session INTEGER)")
+    con.executemany("INSERT INTO core.carto_nouvelle VALUES (?, ?, ?, 2027)", [
+        ("3", "Licence - STAPS", False), ("10", "Licence Portail Santé - Droit", False), ("11", "Licence Portail Santé - Chimie", False), ("13", "Licence Portail Santé - Physique", False),
+        ("12", "Licence Portail Santé - Chimie", True)])
+    con.execute("CREATE TABLE core.cartographie AS SELECT * FROM core.carto_nouvelle WHERE false")
+    con.execute("CREATE TABLE meta.carto_suivi AS SELECT 2027 a, 2026 b, 4 c, 1 d, 10 e, 5 f")
+    con.execute("""CREATE TABLE core.parcours_entree (entree VARCHAR, libelle VARCHAR, kind VARCHAR, fili VARCHAR, n_formations INTEGER,
+        places INTEGER, recherche VARCHAR)""")
+    con.executemany("INSERT INTO core.parcours_entree VALUES (?, ?, 'programme', ?, ?, ?, ?)", [
+        ("ps:PASS", "PASS", "PASS", 1, 100, "PASS"), ("ps:Licence_Las", "LAS", "Licence_Las", 1, 50, "LAS"),
+        ("ps:Licence:STAPS", "STAPS", "Licence", 2, 230, "STAPS")])
+    step = [{"id": "D1", "libelle": "diplôme", "niveau": "bac + 5"}]
+    route = lambda k: {"entree": k, "etapes": step, "comment": "regle", "regle": "kine", "principale": True}  # noqa: E731
+    con.execute("CREATE TABLE core.parcours_metier (met_id VARCHAR, statut VARCHAR, data VARCHAR)")
+    con.execute("INSERT INTO core.parcours_metier VALUES ('MET.1', 'postbac', ?)", [json.dumps({
+        "routes": [route("ps:PASS"), route("ps:Licence_Las"), route("ps:Licence:STAPS")],
+        "regles": [{"id": "kine", "texte": "ancien texte PASS"}]})])
+    con.execute("CREATE TABLE core.onisep_link (for_id VARCHAR, cod_aff_form VARCHAR, session INTEGER)")
+    con.execute("CREATE TABLE core.parcours_mesure AS SELECT 1 a_besoin, 1 couverts, 1.0 couverture")
+    return con
+
+
+def cv11_jobs(PA) -> list:
+    con, bad = _lps_db(), []
+    PA.entry_formations = lambda _c, key, _s: [["3"], ["4"]] if "STAPS" in key else [["1"]]
+    try:
+        got = PA.for_metier(con, "MET.1")
+        rs = got["routes"]
+        if [r["entree"] for r in rs] != ["carte:LPS", "ps:Licence:STAPS"]:
+            bad.append(("routes", [r["entree"] for r in rs]))
+        else:
+            e, s = rs[0]["entree_info"], rs[1]["entree_info"]
+            if (e["n_formations"], e["places"], e["carte_session"], rs[0]["principale"], rs[0]["formations"]) != (3, None, 2027, True, []):
+                bad.append(("LPS route", e))
+            if (s["n_formations"], s["places"], rs[1]["formations"]) != (2, 230, [["3"], ["4"]]):
+                bad.append(("another route changed", s))
+        if got["n_depart"] != 5:
+            bad.append(("n_depart", got["n_depart"]))
+        if "PASS" in json.dumps(got["regles"]):
+            bad.append("the stored sentence still sends to PASS")
+        PA._START.clear()
+        if PA.start_counts(con)["MET.1"][1] != got["n_depart"]:
+            bad.append("the job list and the job page count differently")
+    finally:
+        PA._START.clear()
+        con.close()
+    return bad
+
+
+def cv11_seo(SEO) -> list:
+    pages = {f: SEO.retiree_html({"retiree": 2027, "fili": f}) for f in ("PASS", "Licence_Las", "BTS")}
+    bad = [f for f, h in pages.items() if "Absente de la carte des formations Parcoursup 2027" not in h or "sans doute fermée ou renommée" not in h]
+    bad += [(f, "LPS sentence") for f, h in pages.items() if ("remplace le PASS et les L.AS" in h and SEO.LPS_URL in h) != (f != "BTS")]
+    if SEO.retiree_html({"retiree": None, "fili": "PASS"}):
+        bad.append("a formation on the map says it left")
+    if "{retiree_html(r)}" not in Path(SEO.__file__).read_text(encoding="utf-8"):
+        bad.append("the page does not print it")
+    return bad
+
+
+def cv11_page(js: str) -> list:
+    from suptracker import seo as SEO
+    want = {"official address": f'const LPS_URL = "{SEO.LPS_URL}";', "search note": "kw.notes.map((n) => `<div class=\"info\">${lpsText(n)}</div>`)",
+            "job sentence": ".map((t) => `<li>${lpsText(t)}</li>`)", "escaped": "const lpsText = (t) => `${esc(t)}",
+            "no figure on the new route": "nouvelle voie, aucun chiffre d'admission encore publié", "search button": "carteUI.pendingQ = b.dataset.paQ"}
+    return [k for k, w in want.items() if w.replace("d'admission", "d\\'admission") not in js and w not in js]
+
+
+@check("CV11 health studies: PASS, L.AS, médecine… find the LPS, the job pages start by it, retired pages say it, official source linked")
+def cv11(c: Ctx):
+    from suptracker import parcours as PA, search as S, seo as SEO
+    saved = PA.entry_formations
+    try:
+        bad = cv11_search(S) + cv11_jobs(PA)
+    finally:
+        PA.entry_formations = saved
+    bad += cv11_seo(SEO) + cv11_page(APP.read_text(encoding="utf-8"))
+    n = 0
+    if c.real or c.db:
+        con = duckdb.connect(c.db or str(ROOT / "data" / "suptracker.duckdb"), read_only=True)
+        noms = [r[0] for r in con.execute("""SELECT nom_long FROM core.carto_nouvelle WHERE NOT coalesce(apprentissage, false)
+            AND nom_long LIKE 'Licence Portail Santé%'""").fetchall()]
+        n = len(noms)
+        bad += [(q, sum(_reads(S, q, x) for x in noms), n) for q in HEALTH if not all(_reads(S, q, x) for x in noms)]
+        gone = {f"/formation/{x}" for x in CS.retirees(con)}
+        if gone & set(SEO.sitemap_entries(con)):
+            bad.append("a retired formation in the sitemap")
+        con.close()
+    return not bad, f"problems {bad[:4]}" if bad else f"{len(HEALTH)} searches, 2 job routes, 3 public pages, {n} real LPS"
+
+
+CV11_MUTANTS = [
+    ("search", "the LPS out of the health words", '    ("t_lps t_pass t_las t_mmopk t_maieutique t_kine", "fil", r"licence portail sante"),\n', ""),
+    ("search", "« L.AS » with a dot not read", '"l as": "t_las",', ""),
+    ("search", "the old note back", '"t_pass": LPS_REMPLACE +', '"t_pass": ""  +'),
+    ("parcours", "PASS and L.AS kept", "dict(x, entree=LPS_KEY) if x[\"entree\"] in LPS_REMPLACEES else x", "x"),
+    ("parcours", "the job list counts PASS", "u |= lps if lps and r[\"entree\"] in LPS_REMPLACEES else codes(r[\"entree\"])", "u |= codes(r[\"entree\"])"),
+    ("parcours", "the LPS after the counted routes", 'routes.sort(key=lambda x: x["entree"] != LPS_KEY)', "routes.sort(key=lambda x: 0)"),
+    ("parcours", "the stored sentence kept", 'dict(g, texte=RULE_TEXT.get(g["id"], g["texte"]))', "dict(g)"),
+    ("parcours", "apprenticeship LPS counted", "WHERE NOT coalesce(apprentissage, false)\n        AND strip_accents", "WHERE true\n        AND strip_accents"),
+    ("seo", "retired public page silent", 'if not r.get("retiree"):', "if True:"),
+    ("seo", "every retired page sent to the LPS", 'if r.get("fili") in ("PASS", "Licence_Las") else ""', 'if True else ""'),
+    ("app", "note without its source", "${lpsText(n)}</div>", "${esc(n)}</div>"),
+    ("app", "note not escaped", "const lpsText = (t) => `${esc(t)}", "const lpsText = (t) => `${t}"),
+]
+
+
+def cv11_missed() -> list:
+    paths = {"search": (SE_PATH, cv11_search), "parcours": (PA_PATH, cv11_jobs), "seo": (SEO_PATH, cv11_seo)}
+    missed, js = [], APP.read_text(encoding="utf-8")
+    for where, name, a, b in CV11_MUTANTS:
+        try:
+            if where == "app":
+                caught = js.count(a) == 1 and cv11_page(js.replace(a, b))
+            else:
+                caught = paths[where][1](load(paths[where][0], a, b, f"suptracker.{where}_mut11"))
+        except RuntimeError:
+            caught, name = False, f"{name} (anchor)"
+        if not caught:
+            missed.append(name)
+    return missed
+
+
 # ------------------------------------------------------------------ CV6: mutation test
 PY_MUTANTS = [
     ("switch below 90 %", "SUIVI_APP_SHARE = 0.90", "SUIVI_APP_SHARE = 0.80"),
@@ -497,7 +657,11 @@ def load(path: Path, a: str, b: str, name: str):
     m = types.ModuleType(name)
     m.__package__ = "suptracker"
     m.__file__ = str(path)
-    exec(compile(src.replace(a, b), str(path), "exec"), m.__dict__)  # noqa: S102
+    sys.modules[name] = m                                  # a dataclass looks its module up by name
+    try:
+        exec(compile(src.replace(a, b), str(path), "exec"), m.__dict__)  # noqa: S102
+    finally:
+        del sys.modules[name]
     return m
 
 
@@ -533,7 +697,8 @@ def cv6(c: Ctx):
             missed.append(f"{name} (anchor)")
         elif not cv10_problems(js.replace(a, b)):
             missed.append(name)
-    n = len(CV10_MUTANTS) + len(PY_MUTANTS) + len(HZ_MUTANTS) + len(CA_MUTANTS) + len(CV9_MUTANTS) + len(JS_MUTANTS)
+    missed += cv11_missed()
+    n = len(CV11_MUTANTS) + len(CV10_MUTANTS) + len(PY_MUTANTS) + len(HZ_MUTANTS) + len(CA_MUTANTS) + len(CV9_MUTANTS) + len(JS_MUTANTS)
     return not missed, f"{n} mutants, missed {missed}" if missed else f"{n}/{n} mutants caught"
 
 

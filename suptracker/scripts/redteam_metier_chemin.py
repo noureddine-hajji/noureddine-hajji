@@ -124,6 +124,8 @@ def mq1(c: Ctx):
         if old - listed:
             bad.append(f"{mid}: {len(old - listed)} formations of its diplomas in no route")
         for r in routes:
+            if r["entree"] == "carte:LPS":                 # the 2027 map's LPS: no figure to list, the search opens them (CV11)
+                continue
             rows += len(r["formations"])
             if len(r["formations"]) != r["entree_info"]["n_formations"]:
                 bad.append(f"{mid} {r['entree']}: {len(r['formations'])} rows for {r['entree_info']['n_formations']}")
@@ -216,7 +218,7 @@ def mq4(c: Ctx):
     if re.search(r"\b(?:tu|ton|ta|tes|toi)\b", text) or re.search(r"(?i)chances? d'admission(?! *\.)", text.replace("pas par chances d'admission", "")):
         bad.append("tutoiement or chance wording")
     prog = "const store = { get: (k, d) => d };\nconst voeux = { has: () => false, get: () => [], MAX: 10 };\n" + \
-        defs(js, ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "PA_HOW", "PA_FIRST", "haversineKm", "villeLabel", "villeDepart",
+        defs(js, ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "LPS_URL", "lpsText", "PA_HOW", "PA_FIRST", "haversineKm", "villeLabel", "villeDepart",
                   "voeuButton", "paOrder", "tipTxt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "paPaidLine", "paFormRow", "paRoute", "parcoursCard")) + """
       const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
       process.stdout.write(JSON.stringify([parcoursCard(D.p, { session: 2025 }, D.from), parcoursCard(D.p, { session: 2025 }, "")]));"""

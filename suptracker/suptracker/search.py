@@ -97,6 +97,7 @@ PHRASES = {
     "ecole d ingenieur": "t_eing", "ecole ingenieur": "t_eing", "ingenieur post bac": "t_eing",
     "sage femme": "t_maieutique", "sages femmes": "t_maieutique", "maieutique": "t_maieutique",
     "medecine": "t_mmopk", "pharmacie": "t_mmopk", "dentaire": "t_mmopk", "odontologie": "t_mmopk",
+    "lps": "t_lps", "licence portail sante": "t_lps", "l as": "t_las",
     "kine": "t_kine", "kinesitherapie": "t_kine", "kinesitherapeute": "t_kine", "masseur kinesitherapeute": "t_kine",
     "infirmier": "t_ifsi", "infirmiere": "t_ifsi", "ifsi": "t_ifsi", "soins infirmiers": "t_ifsi",
     "info com": "t_infocom", "infocom": "t_infocom",
@@ -161,6 +162,9 @@ TAG_RULES: tuple[tuple[str, str, str], ...] = (
     ("t_ifsi", "fili", r"^ifsi$"),
     ("t_pass t_mmopk t_maieutique t_kine", "fili", r"^pass$"),
     ("t_las t_mmopk t_maieutique t_kine", "fili", r"^licence las$"),
+    # owner, 2026-12-22: from the 2027 intake the « Licence Portail Santé » replaces PASS and L.AS (Parcoursup's official page): the
+    # words of the health studies, and PASS / L.AS themselves, find it by its name (new on the 2027 map: no figure, offer_terms)
+    ("t_lps t_pass t_las t_mmopk t_maieutique t_kine", "fil", r"licence portail sante"),
     ("t_staps t_kine", "fil", r"sciences et techniques des activites physiques et sportives"),
     ("t_aes", "fil", r"^administration economique et sociale$"),
     ("t_lea", "fil", r"^langues etrangeres appliquees$"),
@@ -187,19 +191,23 @@ CONCEPTS = {"vente": "t_vente", "vendre": "t_vente", "vendeur": "t_vente", "vend
             "commercial": "t_vente", "commerciale": "t_vente", "commerciau": "t_vente"}
 CONCEPT_SAID = {"t_vente": "vente et commerce"}
 
+# owner, 2026-12-22 (« utilise le texte proposé »; source: Parcoursup, « Comment accéder aux études de santé ? La Licence Portail
+# Santé (LPS) », updated 10 December 2026, kept in data/sources)
+LPS_REMPLACE = "À la rentrée 2027, la Licence Portail Santé (LPS) remplace le PASS et les L.AS."
 # Professions entered through another programme: explained, never invented.
 NOTES = {
-    "t_mmopk": ("Médecine, pharmacie, odontologie (dentaire) et maïeutique (sage-femme) ne sont pas des "
-                "formations Parcoursup en tant que telles : on y accède après une première année PASS ou "
-                "une licence avec option accès santé (L.AS). Ce sont ces formations qui sont affichées."),
-    "t_maieutique": ("Les études de sage-femme (maïeutique) se rejoignent après une PASS ou une L.AS : ce sont "
-                     "ces formations qui sont affichées."),
+    "t_mmopk": (LPS_REMPLACE + " On candidate en médecine, pharmacie, odontologie (dentaire) ou maïeutique (sage-femme) "
+                "après cette première année. L'accès y reste sélectif."),
+    "t_maieutique": (LPS_REMPLACE + " On candidate aux études de sage-femme (maïeutique) après cette première année. "
+                     "L'accès y reste sélectif."),
+    "t_pass": LPS_REMPLACE + " Cherchez la discipline qui vous convient : chaque LPS en associe une à la santé.",
+    "t_las": LPS_REMPLACE + " Cherchez la discipline qui vous convient : chaque LPS en associe une à la santé.",
+    "t_lps": LPS_REMPLACE + " Chaque LPS associe la santé à une autre discipline.",
     "t_veto": ("Depuis 2021, les quatre écoles nationales vétérinaires recrutent une partie de leurs élèves "
                "directement après le bac (formations affichées). La voie classique reste la prépa BCPST : "
                "chercher « prépa véto »."),
-    "t_kine": ("Les instituts de masso-kinésithérapie recrutent après une première année universitaire, "
-               "selon l'institut : PASS, L.AS, licence STAPS ou licence de sciences. Ce sont ces formations "
-               "qui sont affichées."),
+    "t_kine": ("On entre en études de kinésithérapie après une première année de Licence Portail Santé (LPS), ou de licence "
+               "STAPS ou biologie. Vérifiez sur la fiche Parcoursup que la licence choisie permet de candidater."),
 }
 
 # fil = the specific discipline (fil_lib_voe_acc); comp = complements (lib_comp, detail);

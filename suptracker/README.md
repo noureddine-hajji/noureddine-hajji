@@ -9096,5 +9096,10 @@ disponibles depuis cette référence »), then approved the two rules below and 
 - Measured on 22 December 2026 (by code): the 2027 map lists 89.2 % of the 2026 initial formations and 53.8 % of the 2026
   apprenticeship offers; 2,090 formations of the 2025 campaign leave the lists (about 800 PASS and L.AS), 1,736 new formations
   are listed (328 Licences Portail Santé), 5,202 apprenticeship offers wait.
-- Red team `scripts/redteam_carte_suivie.py` (CV1-CV10, 28 mutants; `--real` or `--db PATH` reads a warehouse), test
+- **Health studies (owner, 2026-12-22, from Parcoursup's official page and its two leaflets, kept in `data/sources/`).** From the
+  2027 intake the « Licence Portail Santé » (LPS) replaces PASS and L.AS. « PASS », « L.AS », « LPS », « médecine », « pharmacie »,
+  « dentaire », « sage-femme » and « kiné » find the map's 328 LPS (`search.TAG_RULES`, a tag matched on the name), with one sentence and
+  the official link (`LPS_URL`). A job page that started by PASS or L.AS starts by the LPS, first and with no figure
+  (`parcours._lps`, at serve time); its other entries still read the 2025 campaign. Physiotherapy: LPS, or a STAPS or biology licence. The public page `/formation/<code>` of a formation off the map says so and leaves the sitemap.
+- Red team `scripts/redteam_carte_suivie.py` (CV1-CV11, 40 mutants; `--real` or `--db PATH` reads a warehouse), test
   `tests/test_carte_suivie.py`.

@@ -383,3 +383,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   words). The newest map's new formations are listed with no figure. Apprenticeship offers follow the newest map once it lists
   90 % of the session before's; until then a missing offer stays, marked « pas encore sur la carte ». `carte_suivie.py`, red team
   `redteam_carte_suivie.py`.
+
+- **Health studies follow the Licence Portail Santé (owner, 2026-12-22: « corrige la recherche santé dans la PR 288, avec les
+  documents uploader […] et si besoin utilise le texte propose »).** The owner's words on the site: « À la rentrée 2027, la Licence
+  Portail Santé (LPS) remplace le PASS et les L.AS. », always with Parcoursup's page. Found by the EdTech audit: PR 288 had left
+  « PASS » with 0 result. No figure, zone or chance is derived for an LPS from PASS or L.AS. Red team `redteam_carte_suivie.py` CV11.

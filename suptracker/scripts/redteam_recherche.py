@@ -475,7 +475,7 @@ def order_ok(js: str) -> tuple[bool, str]:
         bad.append("a superseded keyword answer can overwrite the latest")
     if "carteUI.lieuBad = lt && !L ? lt : \"\";" not in vc or "Lieu non reconnu : « ${esc(carteUI.lieuBad)} »" not in vc:
         bad.append("an unknown place is not said (or not escaped)")
-    if "${esc(INTERP_LABEL[i.type] || i.type)} : ${esc(i.value)}" not in top(js, "kwChips") or "kwChips(kw, F.autour || kt)" not in vc or "kw.notes.map((n) => `<div class=\"info\">${esc(n)}</div>`)" not in vc:
+    if "${esc(INTERP_LABEL[i.type] || i.type)} : ${esc(i.value)}" not in top(js, "kwChips") or "kwChips(kw, F.autour || kt)" not in vc or "kw.notes.map((n) => `<div class=\"info\">${lpsText(n)}</div>`)" not in vc or "const lpsText = (t) => `${esc(t)}" not in js:
         bad.append("the engine's reading is not shown escaped")
     return not bad, f"problems {bad[:4]}"
 

@@ -22,7 +22,8 @@ SUIVI_APP_SHARE = 0.90
 
 
 def _has(con, schema: str, table: str) -> bool:
-    return bool(con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = ? AND table_name = ?",
+    # the connection's own database: a red team attaches a warehouse beside a copy
+    return bool(con.execute("SELECT count(*) FROM information_schema.tables WHERE table_catalog = current_database() AND table_schema = ? AND table_name = ?",
                             [schema, table]).fetchone()[0])
 
 

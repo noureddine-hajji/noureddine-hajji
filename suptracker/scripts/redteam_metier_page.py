@@ -40,6 +40,7 @@ from suptracker import metiers as MT  # noqa: E402
 from suptracker import onisep as ON  # noqa: E402
 from suptracker import parcours as PA  # noqa: E402
 import nodefile  # noqa: E402
+import carte_ref  # noqa: E402
 
 STATIC = ROOT / "suptracker" / "static"
 CHECKS = []
@@ -61,6 +62,9 @@ def rfold(s):
 def rxml(path):
     with zipfile.ZipFile(path) as z:
         return ET.fromstring(z.read([n for n in z.namelist() if n.endswith(".xml")][0]))
+
+
+LPS = "carte:LPS"
 
 
 class Ctx:
@@ -87,7 +91,10 @@ class Ctx:
     def codes(self, key: str) -> frozenset:
         """An entry's formations, by this red team's own SQL on the stored key (onisep:<sheet> | ps:<fili>[:<fil>[:<form>]])."""
         if key not in self._codes:
-            if key.startswith("onisep:"):
+            if key == LPS:                                 # owner, 2026-12-22: the 2027 map's Licence Portail Santé, own SQL
+                rows = self.con.execute("""SELECT DISTINCT cod_aff_form FROM core.carto_nouvelle
+                    WHERE apprentissage IS NOT TRUE AND nom_long ILIKE 'licence portail santé%'""").fetchall()
+            elif key.startswith("onisep:"):
                 rows = self.con.execute("""SELECT DISTINCT l.cod_aff_form FROM core.onisep_link l JOIN core.formation_year y
                     ON y.cod_aff_form = l.cod_aff_form AND y.session = l.session WHERE l.session = ? AND l.for_id = ?""",
                                         [self.latest, key[len("onisep:"):]]).fetchall()
@@ -98,6 +105,12 @@ class Ctx:
                                         + " AND ".join(f"{c} = ?" for c in cols), [self.latest, *parts[1:]]).fetchall()
             self._codes[key] = frozenset(c for (c,) in rows)
         return self._codes[key]
+
+    def servi(self, key: str) -> str:
+        """The entry the page serves for a stored one: PASS and L.AS become the LPS once the 2027 map leads the lists."""
+        if key in ("ps:PASS", "ps:Licence_Las") and carte_ref._newest(self.con) and self.codes(LPS):
+            return LPS
+        return key
 
 
 def defs(js: str, names) -> str:
@@ -203,7 +216,7 @@ def mp3(c: Ctx):
     cat = {r[0]: r for r in MT.catalogue(c.con)["rows"]}
     bad = []
     for mid, (st, d) in c.stored.items():
-        want = len(frozenset().union(*[c.codes(r["entree"]) for r in d["routes"]])) if d["routes"] else 0
+        want = len(frozenset().union(*[c.codes(c.servi(r["entree"])) for r in d["routes"]])) if d["routes"] else 0
         row = cat.get(mid)
         if row is None or row[7] != st or row[8] != want:
             bad.append(f"{mid}: list {row and row[7:9]} vs {st} {want}")
@@ -226,9 +239,9 @@ def merged_labels_ok(info: dict, originals: list[str]) -> bool:
 def served_ok(c: Ctx, mid: str, p: dict) -> list[str]:
     st, d = c.stored[mid]
     bad = []
-    stored_keys = [r["entree"] for r in d["routes"]]
+    stored_keys = [c.servi(r["entree"]) for r in d["routes"]]
     label = dict(c.con.execute("SELECT entree, libelle FROM core.parcours_entree").fetchall()) if not hasattr(c, "_lab") else c._lab
-    c._lab = label
+    c._lab = label = {**label, LPS: "Licence Portail Santé (LPS)"}
     served_keys, seen = [], set()
     for r in p["routes"]:
         keys = r.get("entrees") or [r["entree"]]
@@ -248,14 +261,19 @@ def served_ok(c: Ctx, mid: str, p: dict) -> list[str]:
             bad.append(f"{mid}: count {r['entree_info']['n_formations']} vs {len(next(iter(codes)))}")
     if sorted(served_keys) != sorted(stored_keys):
         bad.append(f"{mid}: entries lost or added")
-    pl = [r["entree_info"]["places"] or 0 for r in p["routes"]]
+    # the LPS routes come first, open, with no places (none published); the 80 % rule reads the others
+    lps = [r for r in p["routes"] if r["entree"] == LPS]
+    if p["routes"][:len(lps)] != lps or any(not r["principale"] or r["entree_info"]["places"] is not None or r["formations"] for r in lps):
+        bad.append(f"{mid}: LPS route not first, open and without a figure")
+    comptees = p["routes"][len(lps):]
+    pl = [r["entree_info"]["places"] or 0 for r in comptees]
     if pl != sorted(pl, reverse=True):
         bad.append(f"{mid}: not by places")
     tot, cum, want = sum(pl), 0, []
     for x in pl:
         want.append(tot == 0 or cum < 0.8 * tot)
         cum += x
-    if [r["principale"] for r in p["routes"]] != want:
+    if [r["principale"] for r in comptees] != want:
         bad.append(f"{mid}: open routes are not the 80 % prefix of the served routes")
     return bad
 
@@ -321,7 +339,7 @@ def mp5(c: Ctx):
     bad, n = [], 0
     for mid in c.sample:
         st, d = c.stored[mid]
-        stored = {r["entree"]: r for r in d["routes"]}
+        stored = {c.servi(r["entree"]): r for r in d["routes"]}
         for r in PA.for_metier(c.con, mid)["routes"]:
             want = want_steps(stored[r["entree"]])
             n += any("exemple" in x for x in want)

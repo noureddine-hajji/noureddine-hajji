@@ -41,8 +41,8 @@ GLOSSARY = {
                  "par le recteur.", None),
     "selective": ("Formation sélective", "Une formation qui classe et choisit ses candidats (BUT, BTS, CPGE, écoles, "
                   "certaines licences). Une licence non sélective dit « oui » tant qu'il reste des places.", None),
-    "las_pass": ("PASS et LAS", "Les deux voies d'accès aux études de santé (médecine, maïeutique, odontologie, pharmacie, "
-                 "kinésithérapie) : le PASS (parcours d'accès spécifique santé) ou une licence avec option accès santé (LAS).", None),
+    "las_pass": ("PASS et L.AS", "Les deux anciennes voies d'accès aux études de santé, jusqu'à la campagne 2026. À la rentrée "
+                 "2027, la Licence Portail Santé (LPS) remplace le PASS et les L.AS.", None),
     "cohorte": ("Cohorte", "Un groupe de personnes suivies ensemble, par exemple les bacheliers inscrits en L1 en 2023. "
                 "Chaque chiffre du site dit de quelle cohorte il parle.", None),
     "taux_attendu": ("Taux attendu (« simulé »)", "Le taux de réussite qu'on observerait si les inscrits d'une université "

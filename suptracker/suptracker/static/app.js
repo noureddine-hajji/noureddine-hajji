@@ -27,7 +27,10 @@ const FILI_TXT = { "Licence_Las": "Licence (L.AS)", "Ecole d'Ingénieur": "Écol
   "CPGE": "Prépa (CPGE)", "IFSI": "Institut de formation en soins infirmiers", "EFTS": "École du travail social" };
 // sprint A1 (audit of 2026-12-05): the ministry gives a licence and its « accès santé » twin (L.AS) the SAME name; only the
 // type tells them apart, so every place that names such a formation says it (search card, formation page; the lists: filiTxt)
-const LAS_HELP = "Formation avec option « accès santé » (L.AS) : la formation de ce nom, plus des enseignements de santé qui permettent de candidater aux études de médecine, maïeutique, odontologie, pharmacie ou kinésithérapie. Ce n'est pas la formation classique du même nom.";
+const LAS_HELP = "Formation avec option « accès santé » (L.AS) : la formation de ce nom, plus des enseignements de santé qui permettent de candidater aux études de médecine, maïeutique, odontologie, pharmacie ou kinésithérapie. Ce n'est pas la formation classique du même nom. À la rentrée 2027, la Licence Portail Santé (LPS) remplace le PASS et les L.AS.";
+// owner, 2026-12-22: every sentence of the server that names the LPS carries Parcoursup's official page (its canonical address)
+const LPS_URL = "https://www.parcoursup.gouv.fr/trouver-une-formation/zoom-sur-des-formations-en-sante-lps-et-ifsi/comment-acceder-aux-etudes-de-5689";
+const lpsText = (t) => `${esc(t)}${/Licence Portail Santé/.test(String(t || "")) ? ` <a href="${LPS_URL}" target="_blank" rel="noopener">Ce qu'en dit Parcoursup ↗</a>` : ""}`;
 // A1 left open, 2026-12-12: a badge that explains itself only by `title` cannot be read on a phone (no hover): the badges of
 // these three rules carry the site's « i » button (`tipTxt`: tapped, it shows the same text), the title kept for a mouse
 const tipTxt = (t) => (t ? `<button type="button" class="tip" aria-label="i : ${esc(t)}" data-tip="${esc(t)}">i</button>` : "");
@@ -3629,7 +3632,7 @@ async function viewCarte(dArg, mArg) {
     const paid = carteHiddenPaid(shown(), F, kw), showPaid = () => { F.statut = [...new Set([...F.statut, "prive"])]; save(); };
     setHtml(document.getElementById("cs-status"), [
       kw ? kwChips(kw, F.autour || kt) : "",
-      kw ? kw.notes.map((n) => `<div class="info">${esc(n)}</div>`).join("") : "",
+      kw ? kw.notes.map((n) => `<div class="info">${lpsText(n)}</div>`).join("") : "",
       kw && ADULT_WORDS.test(F.q || "") ? `<div class="info">${ADULT_NOTE}</div>` : "",
       carteUI.kwErr ? `<p class="warn small">La recherche par mot-clé n'a pas abouti : ${esc(carteUI.kwErr)}. La liste montre toutes les formations.</p>` : "",
       carteUI.lieuBad ? `<p class="warn small">Lieu non reconnu : « ${esc(carteUI.lieuBad)} ». Choisissez une ville, un département, une académie ou une région dans la liste.</p>` : "",
@@ -8562,7 +8565,7 @@ function paRoute(r, d, from = "") {
     <ul class="pa-flist">${rows.map((x, k) => paFormRow(x, from, k >= PA_FIRST + (mine ? 1 : 0))).join("")}</ul>
     ${rows.length > PA_FIRST + (mine ? 1 : 0) ? `<button type="button" class="btn-sec" data-pa-more>Voir les ${fmt(rows.length - PA_FIRST - (mine ? 1 : 0))} autres formations</button>` : ""}</details>` : "";
   return `<li class="pa-route"><ol class="pa-steps"><li><span class="pa-k">Après le bac</span> <strong class="pa-entry">${esc(e.libelle || "")}</strong>${vars}
-    <div class="muted small">${fmt(e.n_formations)} formation${e.n_formations > 1 ? "s" : ""} sur Parcoursup ${esc(d.session)} · ${fmt(e.places)} places · ${esc(PA_HOW[r.comment] || "")}</div>${paPaidLine(r.formations)}</li>${steps.join("")}</ol>${list}</li>`;
+    <div class="muted small">${fmt(e.n_formations)} formation${e.n_formations > 1 ? "s" : ""} ${e.carte_session ? `sur la carte Parcoursup ${esc(e.carte_session)} · nouvelle voie, aucun chiffre d'admission encore publié` : `sur Parcoursup ${esc(d.session)}${e.places != null ? ` · ${fmt(e.places)} places` : ""}`} · ${esc(PA_HOW[r.comment] || "")}</div>${e.carte_session ? `<button type="button" class="btn-sec" data-pa-q="${esc(e.recherche || "")}">Voir ces licences dans la recherche</button>` : ""}${paPaidLine(r.formations)}</li>${steps.join("")}</ol>${list}</li>`;
 }
 function parcoursCard(p, d, from = "") {
   if (!p) return "";
@@ -8590,7 +8593,7 @@ function parcoursCard(p, d, from = "") {
   const routes = open.length ? `${p.statut === "sans_postbac" ? `<h3>Pour aller plus loin après le bac</h3>` : `<h3>Les voies principales</h3>`}<ul class="pa-list">${open.map((r) => paRoute(r, d, from)).join("")}</ul>` : "";
   const more = folded.length ? `<details class="dip"><summary>Autres voies (${fmt(folded.length)})</summary><ul class="pa-list">${folded.map((r) => paRoute(r, d, from)).join("")}</ul></details>` : "";
   // audit 8 (second pass): two rules with the same sentence print it once
-  const regles = [...new Set((p.regles || []).map((g) => g.texte))].map((t) => `<li>${esc(t)}</li>`).join("");
+  const regles = [...new Set((p.regles || []).map((g) => g.texte))].map((t) => `<li>${lpsText(t)}</li>`).join("");
   const acces = p.acces ? `<details class="dip"><summary>Ce que dit l'Onisep sur l'accès au métier</summary>${p.acces.split("\n").map((x) => `<p class="small">${esc(x)}</p>`).join("")}<p class="muted small">Source : Onisep, Idéo (licence ODbL).</p></details>` : "";
   const m = p.mesure;
   return `<div class="card pa-card"><h2>Le chemin vers ce métier</h2>${head}${voisins}${routes}${more}
@@ -8750,6 +8753,7 @@ async function viewMetier(id, from = "") {
       <p class="muted small">Les « métiers associés » de la fiche Onisep (licence ODbL).</p></div>` : ""}${nextSteps("metier", /^https:\/\//.test(d.url || "") ? [{ href: d.url, text: "Lire la fiche du métier sur le site de l'Onisep" }] : [])}`;
   bindTabs("metier");
   // PR M3: the rows beyond the first PA_FIRST of a route, on demand
+  $view.querySelectorAll("[data-pa-q]").forEach((b) => { b.onclick = () => { carteUI.pendingQ = b.dataset.paQ; store.set("carteSel", { d: [], m: {} }); carteUI.sel = null; location.hash = "#/carte"; }; });
   $view.querySelectorAll("[data-pa-more]").forEach((b) => {
     b.onclick = () => { b.previousElementSibling.querySelectorAll("li[hidden]").forEach((li) => { li.hidden = false; }); b.remove(); };
   });
