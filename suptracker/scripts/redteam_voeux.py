@@ -101,6 +101,8 @@ def ref_reading(voeux: list[dict]) -> dict:
     if voeux:
         if sure == 0:
             codes.append("aucune_securite")
+        if any(v.get("hors_carte") for v in voeux):     # owner, 2026-12-22: off the newest map = no zone, said
+            codes.append("hors_carte")
         if situated > 0 and 2 * (cnt("ambitieux") + cnt("hors_profil")) > situated:
             codes.append("majorite_ambitieuse")
         if cnt("hors_profil") > 0:
@@ -136,6 +138,10 @@ def v1(c: Ctx):
                 if full is None:
                     if v["status"] == "ok":
                         bad.append((v["cod_aff_form"], "situated without a row"))
+                    continue
+                if v.get("hors_carte"):                 # redteam_hors_carte.py owns these rows: no zone, never Plan B's
+                    if v["zone"] is not None:
+                        bad.append((v["cod_aff_form"], "off the map with a zone"))
                     continue
                 pos = full["spos"]["cdf_used"] if full.get("spos") else full.get("cdf")
                 if (v["zone"], v["uncertain"], v["taux_acces_ens"], v["position"]) != (full["zone"], full["uncertain"], full["taux_acces_ens"], pos):

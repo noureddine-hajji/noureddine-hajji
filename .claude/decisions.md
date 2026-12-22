@@ -388,3 +388,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   documents uploader […] et si besoin utilise le texte propose »).** The owner's words on the site: « À la rentrée 2027, la Licence
   Portail Santé (LPS) remplace le PASS et les L.AS. », always with Parcoursup's page. Found by the EdTech audit: PR 288 had left
   « PASS » with 0 result. No figure, zone or chance is derived for an LPS from PASS or L.AS. Red team `redteam_carte_suivie.py` CV11.
+
+- **A vœu off the newest map has no zone (owner, 2026-12-22: « oui retire la zone des formations absentes de la carte 2027 dans
+  Mes vœux »).** It has no zone nor reliability and is counted in none (alerts included); the zone's place says « sans doute fermée
+  ou renommée », with the map's year. The vœu and its past figures stay until the student removes it. One rule for Mes vœux, the
+  one-page list, the shared list and print (`voeux.evaluate`, `hors_carte`). Red team `redteam_hors_carte.py`.

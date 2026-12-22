@@ -9105,3 +9105,9 @@ disponibles depuis cette référence »), then approved the two rules below and 
   prints whole kilometres) and compressed at level 9 (690 KB).
 - Red team `scripts/redteam_carte_suivie.py` (CV1-CV11, 40 mutants; `--real` or `--db PATH` reads a warehouse), test
   `tests/test_carte_suivie.py`.
+
+## A vœu off the newest map has no zone (2026-12-22)
+
+A formation missing from the Parcoursup map that leads the lists may be closed or renamed. `voeux.evaluate` marks it `hors_carte` (the
+map's session) and removes its zone, reliability and browser reading (`lec`); `read_list` counts it apart and adds one warning. Its past
+figures stay. `zoneBadgeOf` prints the reason on every page of the list. `python scripts/redteam_hors_carte.py --real`.
