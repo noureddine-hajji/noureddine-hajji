@@ -39,6 +39,7 @@ from suptracker import harmonize as H  # noqa: E402
 APP = ROOT / "suptracker" / "static" / "app.js"
 MOD = ROOT / "suptracker" / "carte_suivie.py"
 HZ = ROOT / "suptracker" / "harmonize.py"
+CA_PATH = ROOT / "suptracker" / "carte.py"
 CHECKS: list = []
 
 
@@ -307,6 +308,48 @@ def cv5(c: Ctx):
     return not bad, "; ".join(bad) or "texts, badge, card, count, page"
 
 
+# ------------------------------------------------------------------ CV8 (Codex on PR 288)
+TYPES = [("Publics", "public", False), ("Privés en contrat avec l’Etat / EESC", "contrat", False),
+         ("Privés sous contrat d'association", "contrat", False), ("Privés", "prive", True),
+         ("Privés hors contrat", "prive", True), (None, None, False)]
+APP_STATUT = {"Publics": "public", "Privés en contrat avec l’Etat / EESC": "contrat", "Privés sous contrat d'association": "contrat",
+              "Privés": "prive_app", "Privés hors contrat": "prive_app", None: None}
+
+
+def cv8_problems(CA) -> list:
+    """A new INITIAL formation of the newest map reads its establishment as an initial formation does (a private one outside
+    State contract is the fee-charging « prive », Plan B's rule); an apprenticeship offer keeps the free « prive_app »."""
+    con = duckdb.connect()
+    con.execute("CREATE SCHEMA core")
+    con.execute("CREATE TABLE core.formation_year (cod_aff_form VARCHAR, cod_uai VARCHAR, session INT, fili VARCHAR, apprentissage BOOLEAN,"
+                " fil_lib_voe_acc VARCHAR, form_lib_voe_acc VARCHAR, lib_for_voe_ins VARCHAR, dep_lib VARCHAR, acad_mies VARCHAR)")
+    con.execute("INSERT INTO core.formation_year VALUES ('1', 'U0', 2025, 'BTS', false, 'X', 'BTS', 'BTS', 'Rhône', 'Lyon')")
+    con.execute("CREATE TABLE core.cartographie (cod_aff_form VARCHAR, etab_uai VARCHAR, type_formation VARCHAR, mention_lib VARCHAR)")
+    saved = (CA.label_votes, CA.part_votes, CA.but_specialties)
+    bad = []
+    try:
+        CA.label_votes, CA.part_votes, CA.but_specialties = (lambda _c: ({}, {})), (lambda _c: {}), (lambda _c: set())
+        for app in (False, True):
+            rows = [(f"N{i}", "E", "BTS - X", "Lyon", "Rhône", f"U{i}", 45.0, 5.0, tc, "BTS", "X", None, None, None, None, None, 2027, False)
+                    for i, (tc, _s, _p) in enumerate(TYPES)]
+            got = {r["cod_aff_form"]: (r["statut"], r["payant"], r["apprentissage"]) for r in CA._offres(con, rows, app=app)}
+            for i, (tc, st, paid) in enumerate(TYPES):
+                want = (APP_STATUT[tc], False, True) if app else (st, paid, False)
+                if got.get(f"N{i}") != want:
+                    bad.append((("apprenticeship" if app else "initial"), tc, got.get(f"N{i}"), want))
+    finally:
+        CA.label_votes, CA.part_votes, CA.but_specialties = saved
+        con.close()
+    return bad
+
+
+@check("CV8 a new initial formation's establishment reads as an initial one (« Privés » = payant); apprenticeship stays free (Codex)")
+def cv8(c: Ctx):
+    from suptracker import carte as CA
+    bad = cv8_problems(CA)
+    return not bad, f"problems {bad}" if bad else "6 kinds x initial / apprenticeship, against the oracle"
+
+
 # ------------------------------------------------------------------ CV6: mutation test
 PY_MUTANTS = [
     ("switch below 90 %", "SUIVI_APP_SHARE = 0.90", "SUIVI_APP_SHARE = 0.80"),
@@ -324,6 +367,12 @@ HZ_MUTANTS = [
      "count(DISTINCT c) FILTER (WHERE a), count(DISTINCT c) FILTER (WHERE a AND"),
     ("newest table holds every session", "f'WHERE {yr} = {int(s_new)}'", "'WHERE true'"),
     ("rule before 2027", "s_new < CARTO_GUARD_FROM:", "s_new < 2000:"),
+]
+CA_MUTANTS = [
+    ("new initial formations read as apprenticeship", '"statut": statut_carto(tc) if app else statut_initiale(tc),', '"statut": statut_carto(tc),'),
+    ("new private initial formations not paid", '"payant": not app and statut_initiale(tc) == "prive",', '"payant": False,'),
+    ("outside contract read as under contract", '    if "contrat" in t and "hors contrat" not in t:\n        return "contrat"\n    if t.startswith("Priv"):\n        return "prive"\n    return None\n\n\ndef _fold',
+     '    if t.startswith("Priv"):\n        return "contrat"\n    return None\n\n\ndef _fold'),
 ]
 JS_MUTANTS = [
     ("« fermée » softened", "formation sans doute fermée ou renommée. Elle", "elle a pu changer. Elle"),
@@ -354,13 +403,19 @@ def cv6(c: Ctx):
     for name, a, b in HZ_MUTANTS:
         if not cv1_problems(load(HZ, a, b, "suptracker.harmonize_mut")):
             missed.append(name)
+    for name, a, b in CA_MUTANTS:
+        try:
+            if not cv8_problems(load(CA_PATH, a, b, "suptracker.carte_mut")):
+                missed.append(name)
+        except RuntimeError:
+            missed.append(f"{name} (anchor)")
     js = APP.read_text(encoding="utf-8")
     for name, a, b in JS_MUTANTS:
         if js.count(a) != 1:
             missed.append(f"{name} (anchor)")
         elif not page_problems(js.replace(a, b)):
             missed.append(name)
-    n = len(PY_MUTANTS) + len(HZ_MUTANTS) + len(JS_MUTANTS)
+    n = len(PY_MUTANTS) + len(HZ_MUTANTS) + len(CA_MUTANTS) + len(JS_MUTANTS)
     return not missed, f"{n} mutants, missed {missed}" if missed else f"{n}/{n} mutants caught"
 
 

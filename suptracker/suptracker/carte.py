@@ -62,6 +62,20 @@ def statut_carto(types_etab: str | None) -> str | None:
     return None
 
 
+def statut_initiale(types_etab: str | None) -> str | None:
+    """The cartographie's kinds of establishment for an INITIAL formation (a new one of the newest map, Codex on PR 288): a private
+    establishment outside State contract is the fee-charging "prive" of Plan B's rule, as statut_of says of SIES's « Privé hors
+    contrat » and « Privé enseignement supérieur »; never the apprenticeship's free "prive_app"."""
+    t = (types_etab or "").strip()
+    if t == "Publics":
+        return "public"
+    if "contrat" in t and "hors contrat" not in t:
+        return "contrat"
+    if t.startswith("Priv"):
+        return "prive"
+    return None
+
+
 def _fold(x: str | None) -> str:
     return unicodedata.normalize("NFKD", x or "").encode("ascii", "ignore").decode().lower().strip()
 
@@ -325,7 +339,8 @@ def _offres(con, rows, app: bool) -> list[dict]:
                     "lat": None if lat is None else round(lat, 5), "lon": None if lon is None else round(lon, 5),
                     "contrat_etab": tc, "select_form": None, "internat": internat, "distance": distance, "amenag_sport": sport,
                     "amenag_art": art, "taux_acces_ens": None, "type_key": None, "diplome": d, "mention": m,
-                    "statut": statut_carto(tc), "payant": False, "apprentissage": app, "stats": False, "session_offre": sess,
+                    "statut": statut_carto(tc) if app else statut_initiale(tc),
+                    "payant": not app and statut_initiale(tc) == "prive", "apprentissage": app, "stats": False, "session_offre": sess,
                     "fiche": fiche if (fiche or "").startswith(FICHE_PREFIX) else None,
                     "parcours": bs[1] if bs else [], "rattachee": sorted(att),
                     **({"pas_encore": True} if pe else {}), **({} if app else {"nouvelle": True})})
