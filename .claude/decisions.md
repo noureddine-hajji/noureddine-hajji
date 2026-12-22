@@ -393,3 +393,12 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   Mes vœux »).** It has no zone nor reliability and is counted in none (alerts included); the zone's place says « sans doute fermée
   ou renommée », with the map's year. The vœu and its past figures stay until the student removes it. One rule for Mes vœux, the
   one-page list, the shared list and print (`voeux.evaluate`, `hors_carte`). Red team `redteam_hors_carte.py`.
+
+- **One plan, one AI on the code, merges without asking (owner, 2026-12-22: « Je suis ce plan dans cet ordre tu pourras fusionner
+  sans moi, juste pose moi des questions seulement lorsque tu as besoin de mes recommandations et point de vue »).** Order before
+  the freeze: (1) PR 288, the 2027 map; (2) no zone off the map in Mes vœux; (3) « sécurité solide » against the 2026 figures;
+  (4) renamed formations linked to the ones they replace, then LPS to PASS / L.AS; (5) failures said in French with a retry;
+  (6) a blank session on a shared computer; (7) monitoring and a realistic load test; (8) GitHub actions pinned; (9) open days
+  « no date published » apart from « site not read »; (10) keyboard, print, values under charts; (11) the « Autres » mix in the
+  statistics. This covers the PRs of this plan only, each on a green `test` with no open review finding; a real choice about what a
+  student reads still goes to the owner. The site is on Vercel's paid plan (owner, same day).
