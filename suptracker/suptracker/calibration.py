@@ -231,8 +231,10 @@ def persistence_key(z: dict) -> tuple[str, bool]:
     owner 2026-11-19) reads the rows measured with that method, prefixed « paire: »."""
     src = z.get("taux_zone_source")
     # PR 3 (owner, 2026-12-12): a zone read on the fiche's rate or the report's route total has NO measured stability (the
-    # fiche exists for one campaign): its key has no row, the page says « non mesurée », never the official-rate figure
-    p = "publie:" if src and src.get("source") in J.OFFICIEL_SOURCES else "paire:" if src else ""
+    # fiche exists for one campaign): its key has no row, the page says « non mesurée », never the official-rate figure.
+    # Wave 1 PR G (SC-08): the residual « Autres doublettes » bucket is also separated (« autres: ») from named pairs.
+    src_kind = src.get("source") if src else None
+    p = "publie:" if src_kind in J.OFFICIEL_SOURCES else "autres:" if src_kind == "autres" else "paire:" if src else ""
     return (p + "securite_large", False) if z.get("large") else (p + z["zone"], bool(z.get("uncertain")))
 
 

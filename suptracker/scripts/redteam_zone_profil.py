@@ -304,7 +304,7 @@ def zf4(c: Ctx):
         kl = K.persistence_key({"zone": "securite", "uncertain": False, "large": True, "taux_zone_source": {"source": src}})
         if k != ("publie:securite", False) or kl != ("publie:securite_large", False):
             bad.append(("key", src, k, kl))
-    if K.persistence_key({"zone": "cible", "uncertain": True, "taux_zone_source": {"source": "autres"}}) != ("paire:cible", True) \
+    if K.persistence_key({"zone": "cible", "uncertain": True, "taux_zone_source": {"source": "autres"}}) != ("autres:cible", True) \
             or K.persistence_key({"zone": "cible", "uncertain": False}) != ("cible", False):
         bad.append("the pair and official keys moved")
     stored = {z for (z,) in c.con.execute("SELECT DISTINCT zone FROM mart.zone_persistence").fetchall()}
@@ -447,10 +447,10 @@ MUTANTS = [
      '               else classify_zone(x["taux_acces_ens"], cdf_zone, lo_zone, hi_zone, own_spe)),', "ZF2"),
     ("js", "page twin on the rate of before", "const tauxZone = (f) => (isNum(f.taux_zone) ? f.taux_zone : f.taux_acces_ens);",
      "const tauxZone = (f) => f.taux_acces_ens;", "ZF3"),
-    ("calibration", "published route rate reads the pair's stability", 'p = "publie:" if src and src.get("source") in J.OFFICIEL_SOURCES else "paire:" if src else ""',
+    ("calibration", "published route rate reads the pair's stability", 'p = "publie:" if src_kind in J.OFFICIEL_SOURCES else "autres:" if src_kind == "autres" else "paire:" if src else ""',
      'p = "paire:" if src else ""', "ZF4"),
-    ("calibration", "published route rate reads the official stability", 'p = "publie:" if src and src.get("source") in J.OFFICIEL_SOURCES else "paire:" if src else ""',
-     'p = "" if src and src.get("source") in J.OFFICIEL_SOURCES else "paire:" if src else ""', "ZF4"),
+    ("calibration", "published route rate reads the official stability", 'p = "publie:" if src_kind in J.OFFICIEL_SOURCES else "autres:" if src_kind == "autres" else "paire:" if src else ""',
+     'p = "" if src_kind in J.OFFICIEL_SOURCES else "autres:" if src_kind == "autres" else "paire:" if src else ""', "ZF4"),
     ("js", "page silent on the stability", "`<div class=\"muted\">stabilité de la zone non mesurée (taux lu sur ${f.taux_zone_source.source === \"fiche\" ? \"la fiche\" : \"le rapport public\"})</div>`", "''", "ZF4"),
     ("planb", "Plan B on the rate of before", '    v = f.get("taux_zone")\n    return v if v is not None else f.get("taux_acces_ens")',
      '    return f.get("taux_acces_ens")', "ZF5"),

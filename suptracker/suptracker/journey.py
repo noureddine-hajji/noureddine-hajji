@@ -756,18 +756,29 @@ def is_large(zone: str, uncertain: bool, taux: float | None, ci_lo: float | None
             and taux >= z["large_access"] and ci_lo >= z["large_cdf_lo"])
 
 
-def classify_zone(taux: float | None, cdf: float | None, lo: float | None, hi: float | None, spe: bool = False) -> dict:
+def classify_zone(
+    taux: float | None,
+    cdf: float | None,
+    lo: float | None,
+    hi: float | None,
+    spe: bool = False,
+    taux_ci: tuple[float, float] | None = None,
+) -> dict:
     """Zone from the point estimate; 'uncertain' when another value inside the 95 % Wilson
-    interval of the CDF would put the formation in a different zone."""
+    interval of the CDF (or of taux when taux_ci is given) would put the formation in a different zone."""
+    t_probes = [taux]
+    if taux_ci is not None and taux_ci[0] is not None and taux_ci[1] is not None:
+        t_probes.extend([float(taux_ci[0]), float(taux_ci[1])])
     if spe and taux is not None and taux >= ZONE_RULES["securite_access"]:
-        return {"zone": "securite", "uncertain": False}   # rule 3: no mention data needed (Codex, PR 256)
+        t_uncertain = any(tp < ZONE_RULES["securite_access"] for tp in t_probes)
+        return {"zone": "securite", "uncertain": t_uncertain}   # rule 3: no mention data needed (Codex, PR 256)
     if cdf is None or taux is None:
         return {"zone": "indetermine", "uncertain": True}
     zone = _zone(taux, cdf, spe)
-    probes = [v for v in (lo, hi) if v is not None]
+    probes = [cdf] + [v for v in (lo, hi) if v is not None]
     probes += [c for c in (ZONE_RULES["hors_profil_cdf"], ZONE_RULES["ambitieux_cdf"], ZONE_RULES["securite_cdf"])
                if lo is not None and hi is not None and lo <= c <= hi]
-    uncertain = any(_zone(taux, v, spe) != zone for v in probes)
+    uncertain = any(_zone(tp, v, spe) != zone for tp in t_probes for v in probes)
     return {"zone": zone, "uncertain": uncertain}
 
 

@@ -280,12 +280,13 @@ def zp5(c: Ctx):
                     o = SL._zone(years, [t], m, b[0])
                     if o is None:
                         continue
-                    k = ("paire:securite_large", False) if z[2] else ("paire:" + z[0], z[1])
+                    prefix = a[1] + ":"
+                    k = (prefix + "securite_large", False) if z[2] else (prefix + z[0], z[1])
                     ref[k] += 1
                     hit[k] += o[0] == z[0]
     want = {k: (n, hit[k] / n) for k, n in ref.items()}
     diff = [k for k in set(want) | set(got) if k not in got or k not in want or got[k][0] != want[k][0] or abs(got[k][1] - want[k][1]) > 1e-12]
-    # served: a pair-read row reads its « paire: » row
+    # served: named pairs and the residual bucket each read their own rows
     cur = c.con.cursor()
     served_bad, n_served = [], 0
     try:
@@ -297,7 +298,8 @@ def zp5(c: Ctx):
                 r = f.get("repere")
                 if r and f.get("taux_zone_source") and f["taux_zone_source"]["source"] in ("paire", "autres"):
                     n_served += 1
-                    key = ("paire:securite_large", False) if f.get("large") else ("paire:" + f["zone"], bool(f["uncertain"]))
+                    prefix = f["taux_zone_source"]["source"] + ":"
+                    key = (prefix + "securite_large", False) if f.get("large") else (prefix + f["zone"], bool(f["uncertain"]))
                     if r["zone_confirmed"] != zp.get(key):
                         served_bad.append((f["cod_aff_form"], key, r["zone_confirmed"], zp.get(key)))
     except Exception as e:  # noqa: BLE001
