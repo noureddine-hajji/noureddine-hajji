@@ -155,7 +155,7 @@ def fb3(c: Ctx):
     try:
         o = node(c.js, ("esc", "ZONES", "READ_ZONES", "FIAB_ZONES", "fiabiliteOf", "FIAB_HELP", "fiabChip", "isLargeShown", "zoneMark",
                         "zoneShape", "ZONE_FILLED", "zoneHelp", "zoneSerie", "ZONE_TAUX", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP",
-                        "SMALL_COHORT_COURT", "smallCohortBadge", "ZONE_RULES", "zoneBadge", "zoneBadgeOf"),
+                        "SMALL_COHORT_COURT", "smallCohortBadge", "SUITE_SRC", "suiteOf", "suiteTxt", "suiteBadge", "ZONE_RULES", "zoneBadge", "zoneBadgeOf"),
                  "[zoneBadgeOf({zone:'securite',uncertain:true,hesite:true}), zoneBadgeOf({zone:'cible',uncertain:true}), "
                  "zoneBadgeOf({zone:'securite'}), zoneBadgeOf({zone:'ambitieux',small_cohort:true}), zoneBadgeOf({zone:'indetermine',uncertain:true})]")
         want = ["faible", "moyenne", "forte", "moyenne", None]

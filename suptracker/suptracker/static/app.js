@@ -134,7 +134,7 @@ function zoneHelp(z, serie = zoneSerie()) {
 }
 // PR T4 (owner, 2026-12-02): « sécurité solide », never « sûre », in what a student reads. A sécurité counts as solide when it is
 // read without uncertainty on at least SMALL_COHORT admits of the student's bac (voeux.read_list, planb.usable); how often such a
-// bac-général zone stayed a sécurité the next campaign is MEASURED at build (calibration.solide, META.solide), never typed here
+// bac-général zone stayed a sécurité the next campaign is measured at build (calibration.solide), no longer printed (2026-12-22)
 const SMALL_COHORT = 10;
 // audit 8 ninth pass (Yanis, Inès): a bac techno or pro read the bac général definition (« vos deux spécialités », « sinon le taux
 // d'accès de la formation ») and a measured stability: since lots B and I a techno / pro sécurité is solid only on the student's
@@ -1751,7 +1751,7 @@ function fiabiliteOf(f) {
 }
 const FIAB_HELP = {
   forte: "Fiabilité forte : la lecture est nette et assez d'admis de votre bac la soutiennent. Pour un vœu de sécurité, c'est une « sécurité solide ».",
-  moyenne: "Fiabilité moyenne : la zone repose sur peu d'admis de votre bac, sur une seule campagne, sur un chiffre qui n'est pas celui de votre propre série, ou le taux est passé sous le repère à la campagne suivante.",
+  moyenne: "Fiabilité moyenne : la zone repose sur peu d'admis de votre bac, sur une seule campagne ou sur un chiffre qui n'est pas celui de votre propre série. Ou bien le taux est passé sous le repère à la campagne suivante.",
   faible: "Fiabilité faible : les chiffres hésitent entre deux zones.",
 };
 function fiabChip(lvl) {
@@ -7077,7 +7077,7 @@ async function suggestLycee(q, marker) {
 // ---- Sprint 5: the next-campaign "repère" (calibrated ranges, back-tested, never a probability) ----
 const pct0 = (v) => `${Math.round(v)} %`;
 function repereNote(cal) {
-  if (!cal) return "";
+  if (!cal || cal.passee) return "";        // the campaign is over (prevision.passee, as the formation page)
   const c = cal.coverage || {};
   const cv = (m) => (c[m] ? `${Math.round(100 * c[m].coverage)} %` : "—");
   // PR T3 (Codex): the calibration campaigns come from the server (calibration.CALIBRATION_TARGETS), never typed
@@ -7416,13 +7416,13 @@ async function viewParcours() {
     ${zoneLegend()}
     ${repereNote(s2.calibration) ? `<details class="more-card"><summary class="small">Comment les fourchettes « Repère » ont été testées</summary>${repereNote(s2.calibration)}</details>` : ""}
     ${narrow() ? `<details class="pc-plot"><summary>Voir le nuage de points</summary>${scatter(F, (f) => pin(f))}</details>` : scatter(F, (f) => pin(f))}
-    <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone</th><th class="num">Taux lu pour votre bac ${tip("serie_offer")}</th><th class="num">${serie === "bg" ? "Bacs généraux" : serie === "bt" ? "Bacs technos" : "Bacs pros"} admis ${vp.moyenne !== null ? "sous votre moyenne (estimation)" : "avec votre mention ou moins"} ${tip("journey_bg")}</th><th class="num">Mention exacte</th><th class="num">${serie === "bg" ? "Bac général" : `Part ${SERIE_SHORT[serie]}`}</th><th class="num">${p.boursier ? "<strong>Boursiers</strong>" : "Boursiers"}</th><th>Votre groupe d'appel ${tip("journey_groups")}</th>${s2.calibration ? `<th>Repère ${esc(s2.calibration.target)} ${tip("repere")}</th>` : ""}<th>Évolution</th><th><span class="sr-only">Actions</span></th></tr>
+    <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone</th><th class="num">Taux lu pour votre bac ${tip("serie_offer")}</th><th class="num">${serie === "bg" ? "Bacs généraux" : serie === "bt" ? "Bacs technos" : "Bacs pros"} admis ${vp.moyenne !== null ? "sous votre moyenne (estimation)" : "avec votre mention ou moins"} ${tip("journey_bg")}</th><th class="num">Mention exacte</th><th class="num">${serie === "bg" ? "Bac général" : `Part ${SERIE_SHORT[serie]}`}</th><th class="num">${p.boursier ? "<strong>Boursiers</strong>" : "Boursiers"}</th><th>Votre groupe d'appel ${tip("journey_groups")}</th>${s2.calibration && !s2.calibration.passee ? `<th>Repère ${esc(s2.calibration.target)} ${tip("repere")}</th>` : ""}<th>Évolution</th><th><span class="sr-only">Actions</span></th></tr>
     ${F.slice().sort((a, b) => (b.home_academie ? 1 : 0) - (a.home_academie ? 1 : 0) || (pos(b) ?? -1) - (pos(a) ?? -1)).slice(0, allPos ? 80 : 20).map((f) => `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${esc(f.filiere)} · ${esc(f.ville)}${f.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${p.lycee && f.cod_uai === p.lycee.uai ? ` · <span class="badge exact">dans votre lycée${f.pct_etab_orig != null ? ` · ${fmt(f.pct_etab_orig)} % des admis en venaient` : ""}</span>` : ""}${f.non_selective && f.home_academie ? ` · ${fmt(f.pct_aca_orig)} % d'admis de l'académie` : ""}</div>${offerBadges(f, true)}</td>
       <td data-label="Zone">${zoneBadgeOf(f)}${zoneAxisNote(f)}${f.rate_fragile ? ' <span class="badge warnb" title="Moins de 20 candidats de votre série : taux fragile">peu de candidats</span>' : ""}${f.rare_for_serie ? ` <span class="badge warnb" title="Moins de 5 % des admis ${yearsSpan()} viennent de votre série">rare pour les ${SERIE_SHORT[serie]}</span>` : ""}${f.limited_comparability && !f.spos ? ' <span class="badge warnb" title="Moins de 50 % de bacheliers généraux parmi les admis : la distribution des mentions mêle surtout d\'autres séries">peu de bacheliers généraux parmi les admis</span>' : ""}</td>
       <td class="num" data-label="Taux lu pour votre bac">${situeTaux(f, serie)}</td><td class="num" data-label="${vp.moyenne !== null ? "Admis sous votre moyenne (estimation)" : "Admis avec votre mention ou moins"}">${bgCell(f)}${moyRange(f.position)}</td>
       <td class="num" data-label="Mention exacte">${pc1(f.exact_share)}</td><td class="num" data-label="${serie === "bg" ? "Bac général" : "Part de votre série"}">${pc1(serie === "bg" ? f.pct_bg : f.pct_serie)}</td><td class="num" data-label="Boursiers">${pc1(f.pct_boursiers)}</td>
       <td class="small" data-label="Groupe d'appel">${f.group && !f.group.ambiguous ? `${esc(String(f.group.label).replace(/\bseries\b/g, "séries"))}<div class="muted">dernier appelé : rang ${fmt(f.group.last_called_rank)}</div>` : '<span class="muted">non déterminé</span>'}</td>
-      ${s2.calibration ? `<td class="small" data-label="Repère">${repereCell(f, serie)}</td>` : ""}
+      ${s2.calibration && !s2.calibration.passee ? `<td class="small" data-label="Repère">${repereCell(f, serie)}</td>` : ""}
       <td data-label="Évolution">${spark(f.trend, "cdf")}${spark(f.trend, "taux_acces_ens", 100, RUPT_TAUX)}</td>
       <td class="acts"><button data-pin="${esc(f.cod_aff_form)}" class="small">${W.includes(f.cod_aff_form) ? "dans mes vœux" : "ajouter à mes vœux"}</button>${PLANB_ZONES.includes(f.zone) ? `<button type="button" data-planb="${esc(f.cod_aff_form)}" class="small planb-btn" aria-expanded="false">Voir un plan B</button>` : ""}</td></tr>`).join("")}
     </table></div>${F.length > 20 ? `<p><button type="button" id="allpos">${allPos ? "Afficher les 20 premières" : `Afficher ${F.length > 80 ? "les 80 premières" : `les ${fmt(F.length)}`} formations`}</button></p>` : ""}

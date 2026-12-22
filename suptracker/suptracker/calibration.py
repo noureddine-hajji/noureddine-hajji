@@ -506,7 +506,8 @@ def summary(con) -> dict | None:
     if not rows or target is None:
         return None
     cov = {m: {"coverage": c, "n": n} for m, c, n in rows}
-    out = {"level": LEVEL, "target": target, "holdout": HOLDOUT, "calibration": list(CALIBRATION_TARGETS), "coverage": cov,
+    from .prevision import passee             # owner's D3, 2026-12-14: a range for a campaign already over is not shown (one rule)
+    out = {"level": LEVEL, "target": target, "passee": passee(target), "holdout": HOLDOUT, "calibration": list(CALIBRATION_TARGETS), "coverage": cov,
            # sprint A3: the access rate is tested on its own campaigns, inside one calculation
            "taux": {"holdout": TAUX_HOLDOUT, "calibration": list(TAUX_CALIB), "ruptures": list(config.RUPTURES.get(TAUX, ()))}}
     if mrows:

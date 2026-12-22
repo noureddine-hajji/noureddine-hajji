@@ -120,9 +120,9 @@ def ag1(c: Ctx):
     bad = []
     if '"route": serie != "bg" and x["cod_aff_form"] not in prates,' not in c.journey:
         bad.append("lec.route is not « not on the student's own row »")
-    if 'if (x["lec"]["une"] or x["lec"]["route"]) and x["zone"] == "securite":\n            x["uncertain"] = True' not in c.journey:
+    if 'if (x["lec"]["une"] or x["lec"]["route"] or x["lec"].get("suite")) and x["zone"] == "securite":\n            x["uncertain"] = True' not in c.journey:
         bad.append("the server does not make a route-read sécurité uncertain")
-    if 'if ((L.une || L.route) && zone === "securite") uncertain = true;' not in top(c.js, "lire"):
+    if 'if ((L.une || L.route || L.suite) && zone === "securite") uncertain = true;' not in top(c.js, "lire"):
         bad.append("the page twin (lire) ignores lec.route")
     if 'L.route && c.zone === "securite") unc = "route"' not in top(c.js, "zoneWhyData"):
         bad.append("zoneWhyData does not name the route reading")
@@ -287,8 +287,8 @@ def mutants(c: Ctx):
         return text.replace(a, b, 1)
     js = c.js
     yield "AG1", "own row ignored", {"journey": m(c.journey, '"route": serie != "bg" and x["cod_aff_form"] not in prates,', '"route": False,')}
-    yield "AG1", "server only une", {"journey": m(c.journey, 'if (x["lec"]["une"] or x["lec"]["route"]) and', 'if x["lec"]["une"] and')}
-    yield "AG1", "page twin", {"js": m(js, '  if ((L.une || L.route) && zone === "securite") uncertain = true;', '  if (L.une && zone === "securite") uncertain = true;')}
+    yield "AG1", "server only une", {"journey": m(c.journey, 'if (x["lec"]["une"] or x["lec"]["route"] or x["lec"].get("suite")) and', 'if x["lec"]["une"] and')}
+    yield "AG1", "page twin", {"js": m(js, '  if ((L.une || L.route || L.suite) && zone === "securite") uncertain = true;', '  if (L.une && zone === "securite") uncertain = true;')}
     yield "AG1", "why silent", {"js": m(js, '  if (!unc && L.route && c.zone === "securite") unc = "route";', "")}
     yield "AG1", "no series hint", {"js": m(js, "vxSansMentionNote() + vxVoieNote()", "vxSansMentionNote()")}
     yield "AG1", "hint for everyone", {"js": m(js, 'if (!p || !["bt", "bp"].includes(p.serie) || p.voie) return "";', 'if (!p) return "";')}

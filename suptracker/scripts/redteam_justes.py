@@ -669,7 +669,7 @@ def ref_strates(c: Ctx) -> dict:
     return {k: (n, ok / n) for k, (n, ok) in out.items() if n}
 
 
-STRATE_JS = ("RUPT_TAUX", "ruptureOf", "solideDef", "solideStab", "STRATE_VOIE", "solideStrates", "solideNote")
+STRATE_JS = ("solideDef", "solideNote")
 
 
 @check("CJ5 the stability of a « sécurité solide » per bac route and selectivity is measured, served above the threshold, printed")
@@ -703,27 +703,13 @@ def cj5(c: Ctx):
     thin = [(x["serie"], x["n"]) for x in (M.solide(mem) or {}).get("strates", [])]
     if thin != [("bg", STRATE_MIN)]:
         bad.append(("thin or unmeasured stratum served", thin))
-    # the page: crafted measures, so every branch is read (the real ones may all be absent on a small fixture)
-    # another bac's strata FIRST: a filter that forgets the bac would print them for the bac général
+    # owner, 2026-12-22: the measure is withdrawn from every page (it was read on the official rate, before 2026): even a full one
     meta = {"solide": {"n": 500, "taux": 0.871, "transitions": [[2022, 2023], [2023, 2024]], "min_admis": 10, "strates": [
-        {"serie": "bt", "selective": True, "n": 150, "taux": 0.718}, {"serie": "bt", "selective": False, "n": 150, "taux": 0.655},
-        {"serie": "bg", "selective": False, "n": 300, "taux": 0.918}, {"serie": "bg", "selective": True, "n": 200, "taux": 0.792},
-        {"serie": "bp", "selective": False, "n": 0, "taux": 0.5}]}}
+        {"serie": "bg", "selective": False, "n": 300, "taux": 0.918}, {"serie": "bg", "selective": True, "n": 200, "taux": 0.792}]}}
     pre = PRE + "const ZONE_RULES = {securite_access: 70, securite_cdf: 0.5}; const SMALL_COHORT = 10;\n"
-    out = node(c.js, STRATE_JS, "[solideStrates('bg'), solideStrates('bt'), solideStrates('bp'), solideNote('bt', true), solideNote('bg', true)]", meta, pre)
-    if "92 fois sur 100 dans les formations non sélectives" not in out[0] or "79 fois sur 100 dans les formations sélectives" not in out[0]:
-        bad.append(("bac général strata", out[0]))
-    # audit 8 ninth pass: a bac techno / pro sécurité is solid on the student's own series row over two campaigns since lots B and I;
-    # the strata were measured on the old route rule, so they are NOT printed for them (solideDef says « pas encore mesurée »)
-    if out[1] != "":
-        bad.append(("bac techno strata printed (measured on the old rule)", out[1]))
-    if out[2] != "" or "72 fois sur 100" in out[3] or "92 fois sur 100" not in out[4]:
-        bad.append(("unmeasured stratum printed or note empty", out[2:]))
-    none = node(c.js, STRATE_JS, "[solideStrates('bg'), solideStrates('bt')]", {"solide": {"n": 5, "taux": 0.8, "transitions": []}}, pre)
-    if none != ["", ""]:
-        bad.append(("printed without a measure", none))
-    if re.search(r"\b\d{2} (fois )?sur 100 dans les formations", top(c.js, "solideStrates")):
-        bad.append("a typed stability")
+    out = node(c.js, STRATE_JS, "['bg', 'bt', 'bp'].map((x) => solideNote(x))", meta, pre)
+    if any(re.search(r"sur 100 dans les formations|sur 10 sont|repère mesuré", x) for x in out) or "META.solide" in c.js or not all(out):
+        bad.append(("a withdrawn stability printed", out))
     return not bad, f"strata {sorted((k, v[0], round(v[1], 3)) for k, v in ref.items())}; problems {bad[:3]}"
 
 
@@ -879,7 +865,7 @@ def cj7(c: Ctx):
     bad = []
     R = c.mod("rupture")
     texts = [R.phrase(meta_rupt()["ruptures"][TAUX]), R.phrase(meta_rupt(with_measure=False)["ruptures"][TAUX])]
-    js_parts = [top(c.js, n) for n in ("ruptureTxt", "ruptureNote", "solideStrates")] + [re.search(r"^const RUPT_WHAT = .*$", c.js, re.M).group(0),
+    js_parts = [top(c.js, n) for n in ("ruptureTxt", "ruptureNote")] + [re.search(r"^const RUPT_WHAT = .*$", c.js, re.M).group(0),
                                                                                          re.search(r"^const BASE_ACCES_BG = .*$", c.js, re.M).group(0)]
     for t in texts:
         if "nous n'avons pas trouvé d'annonce du ministère" not in t and "constat" in t:
@@ -974,8 +960,7 @@ def mutants():
         ("strata by the next campaign's selectivity", cal, 'k = (serie, bool(prev["selective"]))', 'k = (serie, bool(nxt["selective"]))', "CJ5"),
         ("techno zone without the 20-candidate rule", cal, '        if (last["candidats"][serie] or 0) < J.MIN_SERIES_CANDIDATES:\n            return None\n', "", "CJ5"),
         ("thin strata served", cal, "if n and n >= STRATE_MIN and rate is not None]", "if n and rate is not None]", "CJ5"),
-        ("stratum typed on the page", js, 'return x ? `${Math.round(100 * x.taux)} fois sur 100 dans les formations', 'return x ? `90 fois sur 100 dans les formations', "CJ5"),
-        ("another bac's stratum printed", js, "S.strates.filter((x) => x && x.serie === v && typeof", "S.strates.filter((x) => x && typeof", "CJ5"),
+        ("withdrawn stability printed again", js, 'return `<p class="muted small">${esc(solideDef(serie))}</p>`;', 'return `<p class="muted small">${esc(solideDef(serie))} 92 fois sur 100 dans les formations non sélectives</p>`;', "CJ5"),
         ("chart joins across the break", js, "      if (s.cut && i === cut) pen = false;", "      if (false) pen = false;", "CJ6"),
         ("no upright", js, 'g += `<line class="evo-cut"', 'if (false) g += `<line class="evo-cut"', "CJ6"),
         ("access chart without the cut", js, "{ band: band.values.some(Boolean) ? band : null, ranges, cut }", "{ band: band.values.some(Boolean) ? band : null, ranges }", "CJ6"),

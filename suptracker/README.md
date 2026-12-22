@@ -9111,3 +9111,11 @@ disponibles depuis cette référence »), then approved the two rules below and 
 A formation missing from the Parcoursup map that leads the lists may be closed or renamed. `voeux.evaluate` marks it `hors_carte` (the
 map's session) and removes its zone and reliability, in the browser's own reading too; `read_list` counts it apart and adds one warning. Its past
 figures stay. `zoneBadgeOf` prints the reason on every page of the list. `python scripts/redteam_hors_carte.py --real`.
+
+## « Sécurité solide » and the next campaign's figure
+
+The zones read the ministry's campaigns (latest: `config.YEARS[-1]`). Jury reports and fiches already publish a rate for the next one.
+`journey.rates_after` reads it: the same report line first (a pair's own line or « Autres », never one against the other), then the
+fiche's rate for the student's bac, then the report's total, from 20 candidates on. Under the sécurité threshold, the row carries `suite`
+({annee, taux, source}): the zone stays, its reliability becomes « moyenne », it is neither solid nor wide, and `suiteBadge` prints the figure
+with its year. It never gives a zone. `python scripts/redteam_suite.py --real`.

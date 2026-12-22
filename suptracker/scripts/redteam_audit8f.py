@@ -166,10 +166,10 @@ def af2(c: Ctx):
             bad.append(f"_prev_route_ok({trend}) != {want}")
     if '"une": serie != "bg" and not _prev_route_ok(' not in c.journey:
         bad.append("lec.une is not the techno / pro rule")
-    if 'if (x["lec"]["une"] or x["lec"]["route"]) and x["zone"] == "securite":\n            x["uncertain"] = True' not in c.journey:
+    if 'if (x["lec"]["une"] or x["lec"]["route"] or x["lec"].get("suite")) and x["zone"] == "securite":\n            x["uncertain"] = True' not in c.journey:
         bad.append("the server does not make the sécurité uncertain")
     lire = top(c.js, "lire")
-    if 'if ((L.une || L.route) && zone === "securite") uncertain = true;' not in lire:
+    if 'if ((L.une || L.route || L.suite) && zone === "securite") uncertain = true;' not in lire:
         bad.append("the page twin (lire) ignores lec.une")
     zw = top(c.js, "zoneWhyData")
     if 'L.une && c.zone === "securite") unc = "une"' not in zw or 'x.unc === "une"' not in top(c.js, "zoneWhyHtml") + c.js:
@@ -335,8 +335,8 @@ def mutants(c: Ctx):
     yield "AF1", "Compléter without it", {"js": m(js, "${placesPrioNote(vxLastRows)}", "")}
     yield "AF2", "threshold strict", {"journey": m(c.journey, 'return v is not None and v >= ZONE_RULES["securite_access"]', 'return v is not None and v > ZONE_RULES["securite_access"]')}
     yield "AF2", "any campaign", {"journey": m(c.journey, 't.get("session") == latest - 1', 't.get("session") <= latest')}
-    yield "AF2", "server ignores", {"journey": m(c.journey, 'if (x["lec"]["une"] or x["lec"]["route"]) and x["zone"] == "securite":\n            x["uncertain"] = True', 'if False:\n            pass')}
-    yield "AF2", "page ignores", {"js": m(js, '  if ((L.une || L.route) && zone === "securite") uncertain = true;', "")}
+    yield "AF2", "server ignores", {"journey": m(c.journey, 'if (x["lec"]["une"] or x["lec"]["route"] or x["lec"].get("suite")) and x["zone"] == "securite":\n            x["uncertain"] = True', 'if False:\n            pass')}
+    yield "AF2", "page ignores", {"js": m(js, '  if ((L.une || L.route || L.suite) && zone === "securite") uncertain = true;', "")}
     yield "AF2", "bac général too", {"journey": m(c.journey, '"une": serie != "bg" and not _prev_route_ok(', '"une": not _prev_route_ok(')}
     yield "AF3", "profile name back", {"js": m(js, 'pr.source === "officiel" ? "Taux d\'accès officiel" : "Pour votre profil"', '"Pour votre profil"')}
     yield "AF3", "official twice", {"js": m(js, 'duo && !(pr && pr.source === "officiel") ? offLine : ""', 'duo ? offLine : ""')}
