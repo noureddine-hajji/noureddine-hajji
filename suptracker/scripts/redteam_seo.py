@@ -238,11 +238,8 @@ def g1(c: Ctx):
         # owner, 2026-12-22: a formation off the newest Parcoursup map leaves the sitemap (re-read in plain SQL by carte_ref; an
         # apprenticeship formation only once the apprenticeship rule is on)
         import carte_ref
-        newest = carte_ref._newest(con)
-        on = carte_ref.codes(con) if newest else set()
-        app = {r[0] for r in con.execute("""SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM
-            core.formation_year) AND (coalesce(apprentissage, false) OR lib_for_voe_ins ILIKE '%apprentissage%')""").fetchall()}
-        latest = [x for x in c.latest if not newest or x in on or (x in app and not newest[2])]
+        partis = carte_ref.partis(con)
+        latest = [x for x in c.latest if x not in partis]
     finally:
         con.close()
     return sitemap_ok(sm.text, rb.text, "https://supcompass.test", latest, c.jobs, dpl)

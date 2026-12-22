@@ -39,3 +39,22 @@ def offers(con) -> list[tuple]:
         on = codes(con)
         rows += [r for r in old(e[1]) if r[0] not in on]
     return [r for r in rows if r[0] not in sies]
+
+
+def partis(con) -> set:
+    """The latest campaign's formations that left the lists: off that map (apprenticeship ones once their rule is on)."""
+    e = _newest(con)
+    if not e:
+        return set()
+    on = codes(con)
+    return {c for c, app, nom in con.execute("""SELECT cod_aff_form, apprentissage, lib_for_voe_ins FROM core.formation_year
+            WHERE session = (SELECT max(session) FROM core.formation_year)""").fetchall()
+            if c not in on and (e[2] or not (app or "apprentissage" in (nom or "").lower()))}
+
+
+def nouvelles(con) -> set:
+    """That map's initial formations the latest campaign does not know."""
+    if not _newest(con):
+        return set()
+    return {r[0] for r in con.execute("""SELECT cod_aff_form FROM core.carto_nouvelle WHERE apprentissage IS NOT TRUE EXCEPT
+        SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)""").fetchall()}

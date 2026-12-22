@@ -325,8 +325,10 @@ def c4(c: Ctx):
             if f["payant"] != (f["contrat_etab"] in PB.PAID_CONTRACTS) or f["statut"] != ("public" if f["contrat_etab"] == "Public" else "prive" if f["payant"] else "contrat"):
                 bad.append((d["label"], "status", f["cod_aff_form"]))
     apart = {a for a, ys in attach(c.con).items() if not ys}
-    if sorted(seen) != sorted([r[0] for r in rows] + list(apart)) or any(v != 1 for v in seen.values()):
-        bad.append(("coverage", len(seen), len(rows)))
+    import carte_ref
+    listees = ({r[0] for r in rows} - carte_ref.partis(c.con)) | carte_ref.nouvelles(c.con) | apart
+    if sorted(seen) != sorted(listees) or any(v != 1 for v in seen.values()):
+        bad.append(("coverage", len(seen), len(listees)))
     for d in c.sample[:2]:
         men = next(x for x in c.fac["diplomes"] if x["label"] == d)["mentions"][0]
         sub = M["CA"].formations(c.con, d, men["label"])
@@ -419,9 +421,8 @@ def app_codes(con) -> set:
     """Independent: the apprenticeship offers of the latest cartographie session absent from the latest SIES campaign."""
     if not con.execute("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'core' AND table_name = 'cartographie' AND column_name = 'type_formation'").fetchone()[0]:
         return set()
-    return {r[0] for r in con.execute("""SELECT cod_aff_form FROM core.cartographie WHERE apprentissage IS TRUE
-        AND carto_session = (SELECT max(carto_session) FROM core.cartographie)
-        EXCEPT SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)""").fetchall()}
+    import carte_ref                                       # the newest map's offers, then the ones it awaits (PR 288), plain SQL
+    return {r[0] for r in carte_ref.offers(con)}
 
 
 def rt_but_names(con) -> set:
@@ -447,11 +448,14 @@ def attach(con) -> dict:
     codes = app_codes(con)
     if not codes:
         return {}
-    off = {r[0]: r[1:] for r in con.execute("SELECT cod_aff_form, etab_uai, type_formation, mention_lib FROM core.cartographie").fetchall()}
+    import carte_ref
+    off = {r[0]: r[1:] for r in carte_ref.offers(con)}
     ini = con.execute("""SELECT f.cod_aff_form, f.cod_uai, c.etab_uai, c.type_formation, c.mention_lib, f.fili, f.fil_lib_voe_acc
         FROM core.formation_year f, core.cartographie c
         WHERE c.cod_aff_form = f.cod_aff_form AND f.session = (SELECT max(session) FROM core.formation_year)
         AND f.apprentissage IS NOT TRUE""").fetchall()
+    partis = carte_ref.partis(con)                         # off the 2027 map: listed no more, so nothing attaches to it
+    ini = [r for r in ini if r[0] not in partis]
     names = rt_but_names(con)
     read = rt_reading(con)
     reading = {y: CA.diplome_of(*lab) for y, *lab in con.execute("""SELECT cod_aff_form, fili, form_lib_voe_acc, fil_lib_voe_acc,
@@ -492,7 +496,9 @@ def rt_reading(con):
             return next(iter(part[(tf, fl)]))
         parts = [x.strip() for x in (tf or "").split(",") if x.strip()]
         typ = pick(tvotes.get(tf, {})) or next((pick(tvotes[x]) for x in parts if x in tvotes), None) or (parts[0] if parts else "Autre formation")
-        return (typ, fl or "")
+        # no SIES formation carries the label: the map's words, each item without its « BTS - » code, said once (PR 288)
+        items = [re.sub(r"^(L1|BTS|BTSA|BTSM|BUT) - ", "", x).strip() for x in re.split(r",(?=(?:L1|BTS|BTSA|BTSM|BUT) - |D\.E )", fl or "")]
+        return (typ, " / ".join(dict.fromkeys(items)))
     return read
 
 
@@ -509,7 +515,7 @@ STATUT_CARTO = {"Publics": "public", "Privés en contrat avec l’Etat / EESC": 
 @check("C9 apprenticeship: layer re-derived (latest offer, not in SIES, once), no zone/rate/paid/vœu, status, vote, académie, link, card")
 def c9(c: Ctx):
     want = {a for a, ys in attach(c.con).items() if not ys}
-    rows = [a for d in c.fac["diplomes"] for a in (M["CA"].formations(c.con, d["label"]) or {"formations": []})["formations"] if not a["stats"]]
+    rows = [a for d in c.fac["diplomes"] for a in (M["CA"].formations(c.con, d["label"]) or {"formations": []})["formations"] if not a["stats"] and not a.get("nouvelle")]       # the new initial formations: redteam_carte_suivie
     got = [a["cod_aff_form"] for a in rows]
     bad = [("label", t, M["CA"].statut_carto(t), v) for t, v in STATUT_CARTO.items() if M["CA"].statut_carto(t) != v]
     labels = {t for (t,) in c.con.execute("SELECT DISTINCT types_etab FROM core.cartographie").fetchall()} if want else set()
@@ -518,8 +524,11 @@ def c9(c: Ctx):
         bad.append(("layer", len(got), len(want)))
     if c.real and len(app_codes(c.con)) < 1000:
         bad.append(("real layer too small", len(want)))
-    info = {r[0]: r[1:] for r in c.con.execute("""SELECT cod_aff_form, types_etab, type_formation, mention_lib, etab_uai, departement, fiche_url
-                                                  FROM core.cartographie""").fetchall()} if want else {}
+    import carte_ref
+    cols = "cod_aff_form, types_etab, type_formation, mention_lib, etab_uai, departement, fiche_url"
+    info = {r[0]: r[1:] for r in c.con.execute(f"SELECT {cols} FROM core.cartographie").fetchall()} if want else {}
+    if want and carte_ref._newest(c.con):                  # the newest map's own words come first
+        info.update({r[0]: r[1:] for r in c.con.execute(f"SELECT {cols} FROM core.carto_nouvelle").fetchall()})
     # the vote, written again: rt_reading (whole labels, then a part of the type list, then the type vote)
     pick = lambda d: min(d.items(), key=lambda kv: (-kv[1], kv[0]))[0] if d else None  # noqa: E731
     uai_ac, dep_ac = {}, {}
@@ -530,7 +539,7 @@ def c9(c: Ctx):
     by_label = {}
     for d in c.fac["diplomes"]:
         for a in (M["CA"].formations(c.con, d["label"]) or {"formations": []})["formations"]:
-            if not a["stats"]:
+            if not a["stats"] and not a.get("nouvelle"):
                 by_label[a["cod_aff_form"]] = (d["label"], a)
     zones_seen = set()
     for d in c.sample[:2]:

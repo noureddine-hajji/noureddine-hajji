@@ -345,12 +345,8 @@ def zf5(c: Ctx):
     J, CA, PB = c.mod("journey"), c.mod("carte"), c.mod("planb")
     bad, n = [], 0
     cur = c.con.cursor()
-    import carte_ref                                     # owner, 2026-12-22: off the 2027 map, a formation has no zone in the lists
-    app = {r[0] for r in cur.execute("SELECT cod_aff_form FROM core.formation_year WHERE coalesce(apprentissage, false)").fetchall()}
-    newest = carte_ref._newest(cur)
-    on = carte_ref.codes(cur) if newest else None
-    partis = {r[0] for r in cur.execute("SELECT DISTINCT cod_aff_form FROM core.formation_year").fetchall()
-              if on is not None and r[0] not in on and (newest[2] or r[0] not in app)}
+    import carte_ref
+    partis = carte_ref.partis(cur)                         # owner, 2026-12-22: off the 2027 map, no zone in the lists
     for tk in SL.sample_types(c)[:2]:
         for serie, dkey in (("bg", "MATHS+SES"), ("bt", None)):
             rows = [f for f in J.stage2(cur, dkey, "ab", tk, None, serie=serie)["formations"] if publie(f)
