@@ -428,3 +428,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **The shared-computer mode opens on a blank session (owner, 2026-12-22, step 6 of the plan; external audit SC-11).** It used to move the
   data found on the computer into the new session: the next student met the previous one's. They are now neither shown nor erased without a
   word: the page asks. This changes the mode of 2026-11-29 (« the box moves the data »). Red team `redteam_partage.py`.
+
+- **2026-12-23, the comparator before the freeze** (owner: « Oui, allège aussi le comparateur avant le gel »). Its columns are kept per
+  formation and campaign, its turns go from three to eight; no figure and no wording changes. README « The comparator at the peak ».
