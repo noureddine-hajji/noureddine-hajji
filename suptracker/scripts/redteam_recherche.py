@@ -526,7 +526,7 @@ def fields_ok(c: Ctx, js: str) -> tuple[bool, str]:
     # the dropdowns themselves: every group above, the types, the mentions and the zones (with a profile)
     if 'const groups = carteGroups().filter(([gr]) => (robOk || !gr.startsWith("rob")) && !gr.startsWith("jury_")).map(([gr, title, opts]) => dd(gr, title,' not in vc \
             or 'const jury = jg.length ? dd("jury", "Ce que regarde le jury"' not in vc or 'dd("dips", "Type de formation"' not in vc \
-            or 'const mens = menDips.length ? dd("mens", "Mention ou spécialité"' not in vc or 'const zones = ok ? dd("zones"' not in vc:
+            or 'const mens = menDips.length ? dd("mens", "Mention ou spécialité"' not in vc or 'const zones = ok && !zonesKo ? dd("zones"' not in vc:
         bad.append("a dropdown of the bar")
     if "${groups[0]}${zones}${groups.slice(1).join(\"\")}" not in vc:
         bad.append("a group left out of the bar")

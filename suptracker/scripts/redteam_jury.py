@@ -312,7 +312,7 @@ def ju4(c: Ctx):
         "bars 1 to 5, hidden from screen readers (the words carry the meaning)": 'class="jbars" aria-hidden="true"' in view
                                                                                   and "JURY_LEVELS.map(([, , i]) =>" in view,
         "the level's words escaped beside its bars": "${bars(w)}<span>${esc(label)}</span>" in view,
-        "the « sans grille » count in the dropdown": "sans grille publiée sur leur fiche" in view and "carteNoGrid(base, F, kw)" in view,
+        "the « sans grille » count in the dropdown": "sans grille publiée sur leur fiche" in view and "carteNoGrid(base, Fz(), kw)" in view,
         "the « sans grille » count in the list": "noGridN ? `<p class=\"small muted cs-nogrid\">" in view,
         "a reset for the five fields": "data-clear-jury" in view,
         "placed in the bar": "${groups.slice(1).join(\"\")}${jury}" in view,
