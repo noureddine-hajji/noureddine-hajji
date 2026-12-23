@@ -355,8 +355,9 @@ def match(idx: dict, fili: str | None, programme: str | None, form: str | None =
 
 def _insert(con, table: str, rows: list[tuple]) -> None:
     """DuckDB's executemany rejects an empty list: a missing jobs file (or an empty sheet) must not abort the build."""
+    from . import rapports as RP
     if rows:
-        con.executemany(f"INSERT INTO {table} VALUES ({', '.join('?' * len(rows[0]))})", rows)
+        RP._insert(con, f"INSERT INTO {table} VALUES ({', '.join('?' * len(rows[0]))})", rows)
 
 
 def build(con, sources: dict | None = None) -> dict:

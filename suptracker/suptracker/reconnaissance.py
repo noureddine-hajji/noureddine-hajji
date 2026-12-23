@@ -29,6 +29,8 @@ import re
 import unicodedata
 from pathlib import Path
 
+from . import rapports as RP
+
 FICHES = Path(__file__).resolve().parents[1] / "data" / "fiches"
 
 # first match wins: the most specific words first (a "diplôme visé conférant grade de licence" is a grade)
@@ -133,7 +135,7 @@ def build(con, src: Path | None = FICHES) -> dict:
         if cat == "autre":
             a[1].update(textes)
     if out:
-        con.executemany("INSERT INTO core.fiche_identite VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", out)
+        RP._insert(con, "INSERT INTO core.fiche_identite VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", out)
     for cat, (n, ex) in sorted(audit.items()):
         con.execute("INSERT INTO meta.reconnaissance_audit VALUES (?, ?, ?)", [cat, n, " | ".join(sorted(ex))[:2000] or None])
     return {cat: n for cat, (n, _ex) in audit.items()}
