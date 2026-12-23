@@ -230,6 +230,9 @@ def mask_contacts(v):
 TEXT_KEYS = ("criteres", "eds", "options_citees", "eliminatoires", "modalites", "algorithme", "conseils")
 
 
+_COLS: dict = {}          # the columns of core.rapport, read once per warehouse (tables.kept)
+
+
 def _has(con, schema, table) -> bool:
     return TB.has(con, schema, table)          # audit 8 ninth pass (lot W): once per warehouse file
 
@@ -243,9 +246,9 @@ def for_formation(con, cod: str, session: int | None = None, textes: bool = True
     this code (its session is always shown). `textes=False` (lists: Mes vœux, the map) skips the jury texts."""
     if not _has(con, "core", "rapport"):
         return None
-    has = lambda col: con.execute("""SELECT count(*) FROM information_schema.columns WHERE table_schema = 'core'
-        AND table_name = 'rapport' AND column_name = ?""", [col]).fetchone()[0]  # noqa: E731
-    cols = f"{'source' if has('source') else chr(39) + 'archive' + chr(39)}, {'recoupe' if has('recoupe') else 'true'}"   # older warehouses
+    have = TB.kept(_COLS, con, "rapport", lambda: {c for (c,) in con.execute("""SELECT column_name FROM information_schema.columns
+        WHERE table_schema = 'core' AND table_name = 'rapport'""").fetchall()})
+    cols = f"{'source' if 'source' in have else chr(39) + 'archive' + chr(39)}, {'recoupe' if 'recoupe' in have else 'true'}"   # older warehouses
     r = con.execute(f"""SELECT session, digest, capture, url, confirmes, en_position, methode, n_formations, {cols} FROM core.rapport
                        WHERE cod_aff_form = ? ORDER BY (session = ?) DESC, session DESC LIMIT 1""", [cod, session]).fetchone()
     if not r:

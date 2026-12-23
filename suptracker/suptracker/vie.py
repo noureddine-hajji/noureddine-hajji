@@ -46,6 +46,7 @@ FICHES = Path(__file__).resolve().parents[1] / "data" / "fiches"
 STUDIO_M2 = 20
 RAYON_CROUS_KM = 10
 RAYON_RESTO_KM = 2
+KM_PAR_DEGRE = 111.0             # a little under a degree of latitude (111.19 km): only places surely too far are left out
 MOIS_PAR_AN = 10
 POSTES_COURANTS = ("Frais de vie quotidienne", "Frais de transport", "Frais de restauration universitaire",
                    "Communication (Internet, téléphone, etc.)")
@@ -413,7 +414,8 @@ def for_formation(con, cod: str) -> dict | None:
     if lat is not None and lon is not None:
         res = []
         for nom, zone, la, lo2, lmin, lmax, ldate, url in con.execute(
-                "SELECT nom, zone, lat, lon, loyer_min, loyer_max, loyer_date, url FROM core.vie_crous").fetchall():
+                """SELECT nom, zone, lat, lon, loyer_min, loyer_max, loyer_date, url FROM core.vie_crous
+                WHERE abs(lat - ?) <= ?""", [lat, RAYON_CROUS_KM / KM_PAR_DEGRE]).fetchall():
             d = km(lat, lon, la, lo2)
             if d <= RAYON_CROUS_KM:
                 res.append({"nom": nom, "zone": zone, "km": round(d, 1), "loyer_min": lmin, "loyer_max": lmax,
@@ -425,7 +427,8 @@ def for_formation(con, cod: str) -> dict | None:
             out["crous_loyers"] = {"min": min(x["loyer_min"] for x in priced), "max": max(x["loyer_max"] for x in priced),
                                    "n": len(priced)}
         if _has(con, "vie_resto"):
-            out["resto_n"] = sum(1 for _n, la, lo2 in con.execute("SELECT * FROM core.vie_resto").fetchall()
+            out["resto_n"] = sum(1 for _n, la, lo2 in con.execute("SELECT * FROM core.vie_resto WHERE abs(lat - ?) <= ?",
+                                                                       [lat, RAYON_RESTO_KM / KM_PAR_DEGRE]).fetchall()
                                  if km(lat, lon, la, lo2) <= RAYON_RESTO_KM)
     postes = con.execute("SELECT poste, montant, part, inclus FROM core.vie_poste").fetchall()
     order = {p: i for i, p in enumerate(POSTES_COURANTS + POSTES_SELON)}

@@ -18,6 +18,8 @@ the lists stay as before (never « absente » by default).
 """
 from __future__ import annotations
 
+from . import tables as TB
+
 SUIVI_APP_SHARE = 0.90
 
 
@@ -27,7 +29,14 @@ def _has(con, schema: str, table: str) -> bool:
                             [schema, table]).fetchone()[0])
 
 
+_KEPT: dict = {}          # the map's state and the formations off it: read once per warehouse (tables.kept)
+
+
 def etat(con) -> dict:
+    return dict(TB.kept(_KEPT, con, ("etat", SUIVI_APP_SHARE), lambda: _etat(con)))
+
+
+def _etat(con) -> dict:
     """{"actif", "session", "session_precedente", "initiales": share, "apprentissage": share, "app_actif", "seuil_app"}."""
     out = {"actif": False, "session": None, "session_precedente": None, "initiales": None, "apprentissage": None,
            "app_actif": False, "seuil_app": SUIVI_APP_SHARE}
@@ -55,6 +64,10 @@ def retirees(con, e: dict | None = None) -> list[str]:
     e = e or etat(con)
     if not e["actif"]:
         return []
+    return list(TB.kept(_KEPT, con, ("retirees", bool(e["app_actif"])), lambda: _retirees(con, e)))
+
+
+def _retirees(con, e: dict) -> list[str]:
     app = "" if e["app_actif"] else "AND NOT coalesce(f.apprentissage, false) AND f.lib_for_voe_ins NOT ILIKE '%apprentissage%'"
     return [r[0] for r in con.execute(f"""SELECT DISTINCT f.cod_aff_form FROM core.formation_year f WHERE f.session = ? {app}
         AND f.cod_aff_form NOT IN (SELECT cod_aff_form FROM core.carto_nouvelle) ORDER BY 1""", [_latest(con)]).fetchall()]

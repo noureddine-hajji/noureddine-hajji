@@ -40,6 +40,7 @@
  "tests/test_chiffres.py": 525,
  "tests/test_clair.py": 125,
  "tests/test_coherence.py": 643,
+ "tests/test_comparateur.py": 20,
  "tests/test_compris.py": 393,
  "tests/test_confiance.py": 1,
  "tests/test_conformite.py": 39,

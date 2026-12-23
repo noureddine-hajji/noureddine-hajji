@@ -144,6 +144,30 @@ class Memo:
                 self._flights.pop((stamp, key), None)
             flight.done.set()
 
+    def peek(self, stamp, key) -> bytes | None:
+        """The kept bytes of `key` for this warehouse, or None. No turn taken: what is known never waits."""
+        with self._lock:
+            v = self._kept.get(key) if stamp == self._stamp else None
+            if v is not None:
+                self._kept.move_to_end(key)
+                self.hits += 1
+            return v
+
+    def keep(self, stamp, key, value: bytes) -> None:
+        """Keep bytes built inside a `run` (an answer made of several parts, built in one turn), within the same budget."""
+        if not isinstance(value, bytes):
+            raise TypeError("Memo keeps bytes only")
+        with self._lock:
+            if stamp != self._stamp:
+                self._stamp, self._kept, self._size = stamp, OrderedDict(), 0
+            if len(value) > self.max_bytes // 4:
+                return
+            self._size += len(value) - len(self._kept.pop(key, b""))
+            self._kept[key] = value
+            while self._size > self.max_bytes:
+                _, old = self._kept.popitem(last=False)
+                self._size -= len(old)
+
     def stats(self) -> dict:
         with self._lock:
             return {"gardes": len(self._kept), "octets": self._size, "calculs": self.builds, "relus": self.hits,

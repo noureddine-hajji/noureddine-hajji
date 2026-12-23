@@ -1249,7 +1249,7 @@ def _near_tie(v: float) -> bool:
 def _round(o):
     if isinstance(o, float):
         r = round(o, PUBLIC_DECIMALS)
-        return o if _near_tie(o) else r          # guarded: the printed text never changes (red team S4)
+        return o if r == o or _near_tie(o) else r          # guarded: the printed text never changes (red team S4)
     if isinstance(o, (list, tuple)):
         return [_round(x) for x in o]
     if isinstance(o, dict):
