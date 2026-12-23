@@ -9216,3 +9216,11 @@ How often a zone was confirmed the next year is measured apart for a pair with i
 « Autres » case mixed the two: a pair named one year and inside « Autres » the other (two populations). Those transitions are left out, and
 the right case, « Autres » in both reports, is now measured once per formation (`calibration.HORS_LISTE`). On 23 December 2026: ambitieux
 82.9 % on 193 cases (was 92.9 % on 70), sécurité 70.2 % on 94 (was 90.9 % on 22). `python scripts/redteam_zone_paire.py --real` (ZP5).
+
+## Keyboard, screen reader, paper (audit 9, owner's plan step 10)
+
+After adding, removing or comparing a formation, the focus returns to the same button (else to the list's heading) and the change is said
+(« Formation ajoutée à votre liste de vœux : 4 formations »); a late answer on the search page keeps it too. A tile of « L'essentiel »
+moves the focus with the page. Each tab bar is one Tab stop, with the arrows, Home and End. Every line or stacked chart has « Voir les
+chiffres », a folded table of the values it draws. Repeated buttons carry the formation's name; the comparator has row headers. On paper
+the tiles and the zone print and the comparator is no longer cut. `python scripts/redteam_acces.py`. No real screen reader was tried yet.

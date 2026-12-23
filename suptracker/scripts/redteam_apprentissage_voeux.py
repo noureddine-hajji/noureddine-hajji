@@ -518,7 +518,7 @@ def av7(c: Ctx, js: str | None = None):
         bad.append("the transfer link not written again when it is used (copy, QR)")
     if 'box.innerHTML = ""' not in tr:
         bad.append("a QR code of an older link kept")
-    if "voeuxApp.remove(el.dataset.appdel); transferRefresh();" not in top(js, "loadAppVoeux"):
+    if "voeuxApp.remove(cod); transferRefresh();" not in top(js, "loadAppVoeux"):
         bad.append("removing an apprenticeship offer leaves the transfer link stale (Codex)")
     for v in ("viewVoeux", "viewVoeuxReo"):
         empty = top(js, v).split("if (!ids.length) {", 1)[-1].split("return;", 1)[0]
@@ -575,8 +575,8 @@ MUTANTS = [
      "  const qs = vxQuery([...ids, ...voeuxApp.get()], prof);                                        // the profile bar sends the same query"),
     ("AV7", "js", "the reorientation view forgets the list", "securite: null });\n  loadJpoListe(ids, marker);\n  loadAppVoeux(marker);",
      "securite: null });\n  loadJpoListe(ids, marker);"),
-    ("AV7", "js", "a removal leaves the transfer link stale", "voeuxApp.remove(el.dataset.appdel); transferRefresh(); loadAppVoeux(marker);",
-     "voeuxApp.remove(el.dataset.appdel); loadAppVoeux(marker);"),
+    ("AV7", "js", "a removal leaves the transfer link stale", "voeuxApp.remove(cod); transferRefresh();",
+     "voeuxApp.remove(cod);"),
     ("AV7", "js", "the copy button sends the link of the first draw", "    transferRefresh();                                                  // Codex (PR 18): the lists as they are now\n", ""),
     ("AV7", "js", "an old QR code kept", '  if (box) box.innerHTML = "";\n', ""),
     ("AV7", "js", "no transfer for an apprenticeship-only list (outside terminale)",

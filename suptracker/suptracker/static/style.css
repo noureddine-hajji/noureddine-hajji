@@ -707,7 +707,8 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
     --zone-ambitieux: #c2410c; --zone-autre: #6f6977; color-scheme: light;
     --c1: #2a2430; --c2: #4d4655; --c3: #71697a; --c4: #958d9e; --c5: #b7b0bf; --c6: #d4cedb;
     --k1: #1f2f57; --k2: #d0475f; --k3: #2b8cbe; --k4: #71697a; --m1: #2b1a10; --m2: #5e3a20; --m3: #a0703f; --m4: #dcae78; --m5: #f6e3c4; }   /* beats the dark theme's tokens (review) */
-  header, nav, .tabbar, .more-menu, #profile-bar, footer, .feedback, .no-print, .rel-jour, button { display: none !important; }
+  header, nav, .tabbar, .more-menu, #profile-bar, footer, .feedback, .no-print, .rel-jour, .chart-vals,
+  button:not(.sum-tile):not(.sum-part) { display: none !important; }   /* step 10: the tiles are figures: they print */
   .print-only { display: block; }
   body, .card { background: #fff !important; color: #000 !important; box-shadow: none !important; }
   .card { border: 1px solid #999; break-inside: avoid; }
@@ -716,6 +717,13 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
   .kit-sheet { break-before: page; border: 0; }
   /* audit 8 fourth pass: a long card flows over pages (the shared list printed its table on page 2 and a blank page 3, the kit 4 sheets) */
   .card.print-flow { break-inside: auto; }
+  .summary .sum-tile, .summary .sum-part, .zone-pill { background: #fff !important; color: #000 !important; }
+  .zone-pill { border: 1px solid #000; box-shadow: none; }
+  .card.summary { break-inside: auto; }                                /* the first page of a formation starts with its figures */
+  .summary .sum-tile { break-inside: avoid; }
+  .scroll:has(> table.cmp) { overflow: visible; }                      /* the comparator fits the sheet, no column cut */
+  table.cmp { table-layout: fixed; width: 100%; font-size: 10px; }
+  table.cmp th, table.cmp td { min-width: 0 !important; max-width: none !important; position: static !important; overflow-wrap: anywhere; }
   body.print-sheet-only #view > :not(.kit-sheet) { display: none !important; }
   body.print-sheet-only .kit-sheet { break-before: auto; }
 }
@@ -1685,3 +1693,14 @@ a.ct-link { overflow-wrap: anywhere; }
 .av-list li { padding: 6px 0; border-top: 1px solid var(--line); }
 .av-taux { display: flex; flex-wrap: wrap; gap: 4px 9px; font-variant-numeric: tabular-nums; }
 .av-cut { border-left: 2px dashed currentColor; padding-left: 7px; }
+
+/* step 10 (audit 9): the values under a chart; row headers of the comparator read like its cells; zoomed screens; forced colours */
+.chart-vals { margin-top: 8px; }
+.chart-vals > summary { min-height: 44px; padding: 11px 0; box-sizing: border-box; cursor: pointer; font-size: var(--fs-sm); font-weight: 700; }
+.chart-vals td { font-variant-numeric: tabular-nums; }
+table.cmp th[scope="row"] { font-weight: 400; text-align: left; }
+@media (max-height: 420px) and (max-width: 720px) { .tabbar { position: static; } }
+@media (forced-colors: active) {
+  .adm-bar, .tbar, .obs-bar { forced-color-adjust: none; }
+  .tabs button[aria-selected="true"], [aria-pressed="true"] { outline: 2px solid Highlight; }
+}

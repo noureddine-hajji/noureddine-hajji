@@ -437,3 +437,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 
 - **Stability of « Autres » (owner's plan of 2026-12-22, step 11; audit SC-08).** Never a transition between a named line and « Autres »;
   « Autres » both years is measured once per formation. Red team `redteam_zone_paire.py` ZP5.
+
+- **Accessibility (owner's plan of 2026-12-22, step 10; audit 9).** Focus and announcement after every list change, values under every
+  chart, tiles and zone on paper. Red team `redteam_acces.py`.

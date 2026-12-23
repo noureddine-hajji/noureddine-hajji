@@ -592,6 +592,35 @@ const basket = {
 };
 
 // ---- sprint 11 "Mes vœux": the list stays in this browser (codes only) ------
+// step 10 (audit 9, accessibility 1): a redraw removes the button just pressed; the keyboard focus goes back to the same button, else
+// to a heading, and the change is said in the live region. `done`: what the redraw returns; `sels`: where the focus may go, in order.
+function gardeFocus(done, sels, msg) {
+  return Promise.resolve(done).then(() => {
+    const st = document.getElementById("sr-status"), on = document.activeElement;
+    if (msg && st) st.textContent = msg;
+    if (on && on !== document.body && on.isConnected) return;          // the student is already somewhere else: never moved
+    const to = sels.map((q) => $view.querySelector(q)).find((x) => x && !x.disabled);
+    if (!to) return;
+    if (!/^(BUTTON|A|INPUT|SELECT|SUMMARY)$/.test(to.tagName) && !to.hasAttribute("tabindex")) to.setAttribute("tabindex", "-1");
+    to.focus({ preventScroll: true });
+  });
+}
+// the button's own formation in its accessible name, the visible words first (WCAG 2.5.3): three « Retirer » are told apart
+const nomDe = (v, mots) => `aria-label="${esc(`${mots} : ${[v.formation || v.filiere, v.complement, v.etablissement].filter(Boolean).join(", ") || `formation ${v.cod_aff_form}`}`)}"`;
+// what a list gained or lost, in words; nothing when it did not change (full list, blocked storage)
+function listeDit(avant, apres, n, ou) {
+  return avant === apres ? "" : `Formation ${apres ? "ajoutée à" : "retirée de"} ${ou} : ${fmt(n)} formation${n > 1 ? "s" : ""}`;
+}
+function basketAction(cod, redraw, sels) {
+  const avant = basket.get().includes(cod);
+  basket.toggle(cod);
+  return gardeFocus(redraw(), sels, listeDit(avant, basket.get().includes(cod), basket.get().length, "votre comparateur"));
+}
+function voeuAction(cod, redraw, sels) {
+  const avant = voeux.has(cod);
+  avant ? voeux.remove(cod) : voeux.add(cod);
+  return gardeFocus(redraw(), sels, listeDit(avant, voeux.has(cod), voeux.get().length, "votre liste de vœux"));
+}
 const VOEUX_PARCOURSUP_MAX = 10;
 function announceLimit(msg, near) {
   const st = typeof document !== "undefined" ? document.getElementById("sr-status") : null;
@@ -673,7 +702,9 @@ document.addEventListener("click", (e) => {
   if (!b || b.disabled) return;
   const cod = b.dataset.appvoeu;
   if (!/^\d{1,9}$/.test(cod || "")) return;
-  voeuxApp.has(cod) ? voeuxApp.remove(cod) : voeuxApp.add(cod);
+  const avant = voeuxApp.has(cod);
+  avant ? voeuxApp.remove(cod) : voeuxApp.add(cod);
+  gardeFocus(null, [], listeDit(avant, voeuxApp.has(cod), voeuxApp.get().length, "vos vœux en apprentissage"));
   document.querySelectorAll("[data-appvoeu]").forEach((x) => {
     const l = appVoeuLabel(x.dataset.appvoeu);
     x.textContent = l.text; x.setAttribute("aria-pressed", String(l.inV)); x.disabled = l.full;
@@ -1109,6 +1140,13 @@ const seriesDash = (s, i) => (s.dash !== undefined ? s.dash : s.color ? "" : DAS
 // every chart has an accessible name: its series and its years (role="img" alone is announced as an unnamed image)
 const chartName = (names, years) => `Graphique : ${names.filter(Boolean).join(", ")}${years && years.length ? ` (${years[0]}–${years[years.length - 1]})` : ""}`;
 
+// step 10 (audit 9, 2): the values a chart draws, in a folded table (a phone has no hover, a screen reader no picture)
+function chartTable(names, years, cell) {
+  if (!years.length || !names.length) return "";
+  return `<details class="chart-vals"><summary>Voir les chiffres<span class="sr-only"> : ${esc(names.join(", "))}</span></summary><div class="scroll"><table>
+    <tr><th scope="col">Année</th>${names.map((n) => `<th scope="col">${esc(n)}</th>`).join("")}</tr>
+    ${years.map((yr, i) => `<tr><th scope="row">${esc(yr)}</th>${names.map((_, k) => `<td>${cell(k, i)}</td>`).join("")}</tr>`).join("")}</table></div></details>`;
+}
 const PHONE_CHART = () => typeof narrow === "function" && narrow();   // a phone draws taller charts (bigger text once scaled)
 function lineChart(years, series, { yMax = 100, unit = "%", h = PHONE_CHART() ? 230 : 180, band = null, ranges = [], cut = -1 } = {}) {
   const W = 440, H = h, L = unit === "%" ? 48 : 36, R = 10, T = 10, B = 24;
@@ -1176,7 +1214,14 @@ function lineChart(years, series, { yMax = 100, unit = "%", h = PHONE_CHART() ? 
         : `<circle cx="${x(i)}" cy="${y(v)}" r="${s.mine ? 5 : 4}" fill="${fill}" stroke="${c}" stroke-width="2">${tip}</circle>`;
     });
   });
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(chartName(series.map((x) => x.name), years))}">${g}${tags}</svg>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(chartName(series.map((x) => x.name), years))}">${g}${tags}</svg>`
+    + chartTable([...series.map((x) => x.name), ...(band ? [band.name] : []), ...(ranges.length ? [ranges[0].name] : [])], years, (k, i) => {
+      const u = unit === "%" ? " %" : "", span = (b) => (b && b.lo != null && b.hi != null ? `${fmt(b.lo, 0)}–${fmt(b.hi, 0)}${u}` : "—");
+      const s = series[k];
+      if (!s) return span(band && k === series.length ? band.values[i] : ranges.find((r) => r.i === i));
+      if (s.values[i] == null) return "—";
+      return `${fmt(s.values[i], 1)}${u}${s.hollow?.[i] ? ' <span class="small">(effectif sous le seuil)</span>' : ""}${s.marks?.[i] === "est" ? ' <span class="small">(estimation)</span>' : ""}`;
+    });
 }
 
 function stackedBars(years, keys, rows, { normalize = true, h = PHONE_CHART() ? 240 : 190 } = {}) {
@@ -1205,7 +1250,11 @@ function stackedBars(years, keys, rows, { normalize = true, h = PHONE_CHART() ? 
     });
     if (r.low_n_flag) g += `<text x="${cx}" y="${y(acc) - 4}" text-anchor="middle">${LOW_N_TXT()}</text>`;
   });
-  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(chartName(keys.map((k) => k.name), years))}${normalize ? ", parts en %" : ""}">${g}</svg>`;
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(chartName(keys.map((k) => k.name), years))}${normalize ? ", parts en %" : ""}">${g}</svg>`
+    + chartTable(keys.map((k) => k.name), years, (k, i) => {
+      const v = rows[i] && totals[i] ? rows[i][keys[k].key] || 0 : null;
+      return v == null ? "—" : normalize ? `${fmt(100 * v / totals[i], 1)} %` : fmt(v);
+    });
 }
 
 const legend = (items) => `<div class="legend">${items.map((k, i) => `<span><i style="background:${k.color || COLORS[i]}"></i>${esc(k.name)}</span>`).join("")}</div>`;
@@ -3489,7 +3538,10 @@ async function viewCarte(dArg, mArg) {
   if (!window.L) { box.innerHTML = `<div class="warn">La carte n'a pas pu être chargée ; la liste reste disponible.</div>`; }
   else {
     if (carteUI.map) { carteUI.map.remove(); carteUI.map = null; }
-    carteUI.map = L.map(box, { zoomControl: true }).fitBounds(CARTE_FRANCE);
+    box.setAttribute("role", "region");
+    box.setAttribute("aria-label", "Carte des formations trouvées ; la liste les présente aussi");
+    carteUI.map = L.map(box, { zoomControl: false }).fitBounds(CARTE_FRANCE);
+    L.control.zoom({ zoomInTitle: "Zoomer", zoomOutTitle: "Dézoomer" }).addTo(carteUI.map);
     L.tileLayer(CARTE_TILES, { maxZoom: 18, attribution: CARTE_ATTRIB }).addTo(carteUI.map);
     carteUI.layer = L.layerGroup().addTo(carteUI.map);
     const type = JSON.stringify(sel);
@@ -3767,7 +3819,11 @@ async function viewCarte(dArg, mArg) {
   function drawCards() {
     if (!lastCards || seq !== carteUI.seq || $view.dataset.rendered !== "carte" || !document.getElementById("carte-items")) return;
     showSel();
-    document.getElementById("carte-items").innerHTML = carteList(lastCards.listed, ctx, lastCards.empty);
+    // step 10: a late answer (figures, zones) redraws the cards: the button or link that held the keyboard focus gets it back
+    const items = document.getElementById("carte-items"), on = items.contains(document.activeElement) ? document.activeElement : null;
+    const cle = on && ["data-voeu", "data-cmp", "data-appvoeu", "href"].find((k) => on.hasAttribute(k)), val = cle && on.getAttribute(cle);
+    items.innerHTML = carteList(lastCards.listed, ctx, lastCards.empty);
+    if (cle) { const b = [...items.querySelectorAll(`[${cle}]`)].find((x) => x.getAttribute(cle) === val); if (b) b.focus({ preventScroll: true }); }
     bindCarte();
     document.querySelectorAll("[data-cpage]").forEach((b) => { b.onclick = () => { carteUI.page = Math.max(0, carteUI.page + Number(b.dataset.cpage)); draw();
       const top = document.getElementById("carte-count"); if (top) top.scrollIntoView({ block: "start" }); }; });   // audit 5 (Yanis): the new page from its top
@@ -3786,7 +3842,7 @@ async function viewCarte(dArg, mArg) {
   }
   function bindCarte() {
     bindVoeuButton(draw);
-    $view.querySelectorAll("[data-cmp]").forEach((b) => { b.onclick = () => { basket.toggle(b.dataset.cmp); draw(false); }; });
+    $view.querySelectorAll("[data-cmp]").forEach((b) => { b.onclick = () => basketAction(b.dataset.cmp, () => draw(false), [`[data-cmp="${b.dataset.cmp}"]`, "#carte-count"]); });
     $view.querySelectorAll("[data-unpin]").forEach((b) => { b.onclick = () => { carteUI.sel = null; carteUI.pin = false; showSel(); }; });
   }
   const triEl = document.getElementById("cs-tri");
@@ -4261,7 +4317,7 @@ function fillZoneTile(target) {
 function tabbed(id, groups) {
   const kept = groups.filter(([, , html]) => html.replace(/<div id="planb"><\/div>/, "x").trim());
   return `<div class="tabs" role="tablist" aria-label="Sections" data-tabs="${id}">${kept.map(([k, label], n) =>
-      `<button type="button" role="tab" id="tab-${id}-${k}" aria-controls="panel-${id}-${k}" aria-selected="${n === 0}" data-tab-key="${k}">${label}</button>`).join("")}</div>
+      `<button type="button" role="tab" id="tab-${id}-${k}" aria-controls="panel-${id}-${k}" aria-selected="${n === 0}" tabindex="${n ? -1 : 0}" data-tab-key="${k}">${label}</button>`).join("")}</div>
     ${kept.map(([k, , html, answer], n) => `<div class="tabpanel" role="tabpanel" id="panel-${id}-${k}" aria-labelledby="tab-${id}-${k}"${n ? " hidden" : ""}>${answer ? `<p class="tab-answer">${answer}</p>` : ""}${html}</div>`).join("")}`;
 }
 // sprint A4: the answer of each tab of the formation page, from what the page already holds (never a new figure, never a chance)
@@ -4333,6 +4389,7 @@ function bindTabs(id) {
     bar.querySelectorAll("[role=tab]").forEach((b) => {
       const on = b.dataset.tabKey === k;
       b.setAttribute("aria-selected", String(on));
+      b.tabIndex = on ? 0 : -1;                              // one Tab stop for the bar; the arrows, Home and End move inside it
       const panel = document.getElementById(b.getAttribute("aria-controls"));
       if (panel) panel.hidden = !on;
       if (panel && on) shown = panel;
@@ -4343,9 +4400,10 @@ function bindTabs(id) {
   };
   bar.querySelectorAll("[role=tab]").forEach((b) => { b.onclick = () => open(b.dataset.tabKey); });
   bar.onkeydown = (e) => {
-    if (!["ArrowRight", "ArrowLeft"].includes(e.key)) return;
+    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
     const tabs = [...bar.querySelectorAll("[role=tab]")], i = tabs.findIndex((b) => b.getAttribute("aria-selected") === "true");
-    const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+    const next = e.key === "Home" ? tabs[0] : e.key === "End" ? tabs[tabs.length - 1] : tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
     open(next.dataset.tabKey); next.focus();
   };
   document.querySelectorAll("[data-goto]").forEach((t) => {
@@ -4358,6 +4416,9 @@ function bindTabs(id) {
       if (card && card.tagName === "DETAILS") card.open = true;          // a folded explanation (« Pourquoi cette zone ? ») opens
       if (card && !card.closest("[hidden]")) window.scrollBy(0, card.getBoundingClientRect().top - bar.offsetHeight - 8);
       else bar.scrollIntoView({ block: "start" });
+      // step 10 (audit 9, 3): the focus goes where the page went, else the next Tab scrolls back up to the tile
+      const vise = (card && !card.closest("[hidden]") && (card.querySelector("summary, h2, h3") || card)) || bar.querySelector('[aria-selected="true"]');
+      if (vise) { if (!/^(BUTTON|SUMMARY)$/.test(vise.tagName) && !vise.hasAttribute("tabindex")) vise.setAttribute("tabindex", "-1"); vise.focus({ preventScroll: true }); }
     };
   });
 }
@@ -6899,11 +6960,11 @@ async function viewCompare() {
   $view.innerHTML = `<div class="card"><h1>Comparateur</h1><p class="muted small">${narrow() && F.length > 1 ? "Faites glisser le tableau pour voir les autres formations ; la première colonne reste en place." : ""}</p><div class="scroll"><table class="cmp">
     <tr><th><span class="sr-only">Indicateur</span></th>${F.map((f) => { const tag = cmpTag(f); return `<th><a href="#/f/${esc(f.record.cod_aff_form)}">${esc(f.record.g_ea_lib_vx)}</a><div class="small">${esc(f.record.fil_lib_voe_acc)}</div><div class="muted small">${esc(f.record.ville_etab)}${tag ? " · " + esc(tag) : ""}</div>
       <button data-rm="${esc(f.record.cod_aff_form)}" class="small" aria-label="Retirer ${esc(cmpBtnLabel(f))} du comparateur">Retirer</button></th>`; }).join("")}</tr>
-    ${rowsDef.map(([l, fn]) => `<tr><td>${l}</td>${F.map((f) => `<td>${fn(f)}</td>`).join("")}</tr>`).join("")}
+    ${rowsDef.map(([l, fn]) => `<tr><th scope="row">${l}</th>${F.map((f) => `<td>${fn(f)}</td>`).join("")}</tr>`).join("")}
   </table></div>${cmpNote}</div>
   ${F.flatMap((f) => f.warnings.map((w) => `<div class="warn">${ICONS.warn} ${esc(f.record.g_ea_lib_vx)} : ${esc(w.text)}</div>`)).join("")}
   <div class="card"><h2>Taux d'accès ${yearsSpan()}</h2>${lineLegend(series)}${lineChart(years, series.map((x) => ({ ...x, cut: true })), { cut: ruptureCut(years) })}${ruptureNote(years)}</div>`;
-  $view.querySelectorAll("[data-rm]").forEach((b) => { b.onclick = () => { basket.toggle(b.dataset.rm); viewCompare(); }; });
+  $view.querySelectorAll("[data-rm]").forEach((b) => { b.onclick = () => basketAction(b.dataset.rm, viewCompare, ["h1"]); });
 }
 
 async function viewSpecialites(session, ftype) {
@@ -7549,7 +7610,7 @@ async function viewParcours() {
 
   function pin(f, rerender = true) {
     if (!voeux.add(f.cod_aff_form)) { announceLimit(`${voeux.MAX} formations au maximum : retirez-en une dans « Mes vœux » d'abord.`, document.getElementById("wishlist")); return; }
-    if (rerender) viewParcours();
+    if (rerender) gardeFocus(viewParcours(), [`[data-pin="${f.cod_aff_form}"]`, "h1"], listeDit(false, true, voeux.get().length, "votre liste de vœux"));
   }
 
   $view.querySelectorAll("[data-gate]").forEach((el) => { el.onchange = () => { el.checked ? show.add(el.dataset.gate) : show.delete(el.dataset.gate); store.set("gates", [...show]); viewParcours(); }; });
@@ -7994,7 +8055,7 @@ function voeuButton(cod, primary) {
 }
 function bindVoeuButton(after) {
   $view.querySelectorAll("[data-voeu]").forEach((el) => {
-    el.onclick = () => { voeux.has(el.dataset.voeu) ? voeux.remove(el.dataset.voeu) : voeux.add(el.dataset.voeu); after(); };
+    el.onclick = () => voeuAction(el.dataset.voeu, after, [`[data-voeu="${el.dataset.voeu}"]`, "h1"]);
   });
 }
 // messages: one fixed rule each, read from the server's counts (voeux.read_list); never a combined chance
@@ -8072,7 +8133,7 @@ async function viewVoeux() {
       <td class="num" data-label="Taux d'accès officiel ${esc(d.session)}">${v.status === "ok" && isNum(serie === "bg" ? v.taux_acces_ens : v.taux_acces_all) ? `${fmt(serie === "bg" ? v.taux_acces_ens : v.taux_acces_all)} %` : "—"}</td>
       <td class="num" data-label="${posHead}">${v.status === "ok" ? `${cartePosFigure(vxPos(v, avg), false, serie)}${vxPos(v, avg) ? posAmb(v.zone) : ""}` : "—"}</td>
       <td class="num vx-places" data-label="Places">${v.capa_fin != null ? fmt(v.capa_fin) : "—"}</td>
-      <td class="acts">${v.status === "ok" && VX_PLANB.includes(v.zone) ? `<button type="button" class="small planb-btn" data-vxplanb="${esc(v.cod_aff_form)}" aria-expanded="false">Voir un plan B</button>` : ""}<button type="button" class="small" data-vxdel="${esc(v.cod_aff_form)}">Retirer</button></td></tr>`;
+      <td class="acts">${v.status === "ok" && VX_PLANB.includes(v.zone) ? `<button type="button" class="small planb-btn" data-vxplanb="${esc(v.cod_aff_form)}" aria-expanded="false" ${nomDe(v, "Voir un plan B")}>Voir un plan B</button>` : ""}<button type="button" class="small" data-vxdel="${esc(v.cod_aff_form)}" ${nomDe(v, "Retirer")}>Retirer</button></td></tr>`;
   }).join("");
   $view.innerHTML = `${head}
   <section class="card summary vx-read" aria-label="Lecture de votre liste"><h2>Lecture de votre liste</h2>
@@ -8082,7 +8143,7 @@ async function viewVoeux() {
     ${vxMessages(L, phone, (vxLastRows = d.voeux))}
     <details class="vx-lire"><summary>Pas vos chances d'admission : comment lire ces repères</summary>${solideNote(serie)}
     <p class="muted small">Ces repères comptent les zones de votre liste, une par formation. Ils ne disent pas vos chances d'être admis quelque part : les zones décrivent les admis des campagnes passées, et vos vœux ne se combinent pas en une probabilité.</p></details></section>
-  <div class="card"><h2>${vxTitre(d.voeux)}</h2>
+  <div class="card"><h2 id="vx-h">${vxTitre(d.voeux)}</h2>
     <div class="scroll"><table class="stack vx-table"><tr class="stack-head"><th>Formation</th><th>Zone pour votre profil</th>${serie === "bg" ? '<th class="num">Pour votre profil</th>' : '<th class="num">Pour votre bac</th>'}<th class="num">Taux d'accès officiel ${d.session}</th><th class="num">${posHead}</th><th class="num">Places ${d.session}</th><th><span class="sr-only">Actions</span></th></tr>
     ${rows}</table></div>
     ${phone ? '<p class="muted small">Parts d\'admis des campagnes passées, pas des chances d\'admission. Vérifiez chaque fiche Parcoursup.</p><details class="vx-notes"><summary class="small">À savoir sur ces chiffres et sur votre liste</summary>' : ""}
@@ -8106,19 +8167,21 @@ async function viewVoeux() {
   track("liste", { sure: !L.messages.some((m) => m.code === "aucune_securite") });
   loadJpoListe(ids, marker);
   loadAppVoeux(marker);                                                 // PR 18: the separate apprenticeship list
-  $view.querySelectorAll("[data-vxdel]").forEach((el) => { el.onclick = () => { voeux.remove(el.dataset.vxdel); viewVoeux(); }; });
+  $view.querySelectorAll("[data-vxdel]").forEach((el) => { el.onclick = () => voeuAction(el.dataset.vxdel, viewVoeux, ["#vx-h", "h1"]); });
   bindShare(ids, store.get("profile", null) ? prof : null);             // sprint 22: never a default profile (review)
   bindTransfer();                                                       // PR 17: the same person, on another device
   $view.querySelectorAll("[data-vxplanb]").forEach((el) => {
+    const nom = (el.getAttribute("aria-label") || "").replace(/^Voir un plan B/, "");
+    const dit = (mots) => { el.textContent = mots; el.setAttribute("aria-label", mots + nom); };   // the name follows the visible words
     el.onclick = () => {
       const tr = el.closest("tr");
       const open = tr.nextElementSibling && tr.nextElementSibling.classList.contains("planb-row");
-      if (open) { tr.nextElementSibling.remove(); el.textContent = "Voir un plan B"; el.setAttribute("aria-expanded", "false"); return; }
+      if (open) { tr.nextElementSibling.remove(); dit("Voir un plan B"); el.setAttribute("aria-expanded", "false"); return; }
       const row = document.createElement("tr");
       row.className = "planb-row";
       row.innerHTML = `<td colspan="${tr.children.length}"><div class="planb-inline" aria-live="polite"></div></td>`;
       tr.after(row);
-      el.textContent = "Masquer le plan B";
+      dit("Masquer le plan B");
       el.setAttribute("aria-expanded", "true");
       track("action", { a: "planb" });
       loadPlanB(el.dataset.vxplanb, { box: row.querySelector(".planb-inline"), profile: prof, inline: true, onPin: (a) => {
@@ -8153,7 +8216,11 @@ async function loadAppVoeux(marker) {
   }
   if ($view.dataset.rendered !== marker || !box()) return;              // the student left meanwhile
   box().innerHTML = appVoeuxCard(d, cal, isReo(store.get("profile", null)));
-  box().querySelectorAll("[data-appdel]").forEach((el) => { el.onclick = () => { voeuxApp.remove(el.dataset.appdel); transferRefresh(); loadAppVoeux(marker); }; });
+  box().querySelectorAll("[data-appdel]").forEach((el) => { el.onclick = () => {
+    const cod = el.dataset.appdel, avant = voeuxApp.has(cod);
+    voeuxApp.remove(cod); transferRefresh();
+    return gardeFocus(loadAppVoeux(marker), ["#vx-app h2", "h1"], listeDit(avant, voeuxApp.has(cod), voeuxApp.get().length, "vos vœux en apprentissage"));
+  }; });
 }
 function appVoeuxCard(d, cal, adulte) {
   const R = (cal && cal.regles) || {}, n = d.voeux.length;
@@ -8162,13 +8229,13 @@ function appVoeuxCard(d, cal, adulte) {
   const rule = max !== null ? `Le calendrier officiel le dit : en plus de vos vœux, « il est également possible d'ajouter ${fmt(max)} vœux supplémentaires pour des formations en apprentissage ».${R.apprentissage_apres ? ` Pour ces formations, vous pouvez encore formuler des vœux après le dernier jour des autres vœux${fin ? ` (${esc(frDate(fin))})` : ""}.` : ""}`
     : "Le nombre de vœux en apprentissage permis par Parcoursup n'a pas pu être lu : vérifiez-le sur parcoursup.gouv.fr.";
   const rows = d.voeux.map((v) => {
-    if (v.status !== "ok") return `<tr><td data-label="Formation"><span class="muted">Formation ${esc(v.cod_aff_form)} absente de la carte des formations ${esc(d.carte_session || "")} : vérifiez sur Parcoursup qu'elle existe toujours.</span></td><td data-label="Même formation sans apprentissage">—</td><td class="acts"><button type="button" class="small" data-appdel="${esc(v.cod_aff_form)}">Retirer</button></td></tr>`;
+    if (v.status !== "ok") return `<tr><td data-label="Formation"><span class="muted">Formation ${esc(v.cod_aff_form)} absente de la carte des formations ${esc(d.carte_session || "")} : vérifiez sur Parcoursup qu'elle existe toujours.</span></td><td data-label="Même formation sans apprentissage">—</td><td class="acts"><button type="button" class="small" data-appdel="${esc(v.cod_aff_form)}" ${nomDe(v, "Retirer")}>Retirer</button></td></tr>`;
     const url = carteFiche(v), km = kmFromHome(v.lat, v.lon);
     const ini = (v.rattachee || []).filter((x) => /^\d{1,9}$/.test(x.cod_aff_form || ""));
     return `<tr><td data-label="Formation">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(v.etablissement)} ↗</a>` : esc(v.etablissement)}
         <div class="muted small">${titreHtml(v.formation)}${appParcours(v) ? ` · ${appParcours(v)}` : ""} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${km ? ` · ${esc(km)}` : ""}</div><span class="badge">en apprentissage</span>${v.pas_encore ? ` <span class="badge warnb">pas encore sur la carte ${esc(d.carte_session || "")}</span>` : ""}</td>
       <td data-label="Même formation sans apprentissage">${ini.length ? ini.map((x) => `<a href="#/f/${esc(x.cod_aff_form)}">${esc(x.etablissement || x.formation || "Fiche de la formation")}</a>`).join("<br>") : '<span class="muted small">Aucune ici</span>'}</td>
-      <td class="acts"><button type="button" class="small" data-appdel="${esc(v.cod_aff_form)}">Retirer</button></td></tr>`;
+      <td class="acts"><button type="button" class="small" data-appdel="${esc(v.cod_aff_form)}" ${nomDe(v, "Retirer")}>Retirer</button></td></tr>`;
   }).join("");
   return `<h2>Mes vœux en apprentissage (${fmt(n)})</h2>
     <p class="small">${rule}</p>
@@ -9902,14 +9969,14 @@ async function viewVoeuxReo(ids, prof, overTen = "") {
       <td class="num" data-label="Propositions reçues hors terminale">${v.status === "ok" ? reoCell(b) : "—"}</td>
       <td class="num" data-label="Taux d'accès officiel, tous candidats">${pct(b && b.taux_acces_ens)}</td>
       <td class="num" data-label="Admis hors nouveaux bacheliers">${reoAutres(b)}</td>
-      <td class="acts" data-label="Mes vœux"><button type="button" class="small" data-vxdel="${esc(v.cod_aff_form)}">Retirer</button></td></tr>`;
+      <td class="acts" data-label="Mes vœux"><button type="button" class="small" data-vxdel="${esc(v.cod_aff_form)}" ${nomDe(v, "Retirer")}>Retirer</button></td></tr>`;
   }).join("");
   $view.innerHTML = `${head}
   <section class="card summary" aria-label="Lecture de votre liste"><h2>Lecture de votre liste</h2>
     <p>${vxCompteTxt(d.voeux.length, vxCompte(d.voeux))} · ${fmt(nEst)} formation${nEst > 1 ? "s" : ""} avec un accès estimé hors terminale.</p>
     ${reoListLine(ok, d.session)}
     <p class="small">${REO_NO_ZONE} Les repères de zones, le plan B et « Compléter ma liste » reposent sur ces zones : ils ne sont pas proposés. Vos vœux ne se combinent pas en une chance d'admission.</p></section>
-  <div class="card"><h2>${vxTitre(d.voeux)}</h2>
+  <div class="card"><h2 id="vx-h">${vxTitre(d.voeux)}</h2>
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th class="num">Propositions reçues hors terminale ${esc(d.session)}</th><th class="num">Taux d'accès officiel, tous candidats</th><th class="num">Admis hors nouveaux bacheliers</th><th><span class="sr-only">Actions</span></th></tr>
     ${rows}</table></div>
     <p class="muted small">${REO_METHOD} Pas d'estimation sous ${d.min_candidats} candidats hors terminale.</p>
@@ -9917,7 +9984,7 @@ async function viewVoeuxReo(ids, prof, overTen = "") {
   loadVerifier(ids, marker, { noms: vxNoms(d.voeux.filter((v) => v.status === "ok")), securite: null });
   loadJpoListe(ids, marker);
   loadAppVoeux(marker);                                                 // PR 18: the separate apprenticeship list
-  $view.querySelectorAll("[data-vxdel]").forEach((el) => { el.onclick = () => { voeux.remove(el.dataset.vxdel); viewVoeux(); }; });
+  $view.querySelectorAll("[data-vxdel]").forEach((el) => { el.onclick = () => voeuAction(el.dataset.vxdel, viewVoeux, ["#vx-h", "h1"]); });
   bindShare(ids, store.get("profile", null) ? prof : null);             // sprint 22: never a default profile (review)
   bindTransfer();                                                       // PR 17: the same person, on another device
 }
