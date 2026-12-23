@@ -38,7 +38,9 @@ PROG = r"""
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const res = (status, body, wait = 0) => ({ ok: status < 400, status, statusText: "Bad Gateway", json: async () => { await sleep(wait); if (typeof body === "string") throw new SyntaxError("Unexpected token <"); return body; } });
 const abortable = (sig, ms, val) => new Promise((ok, ko) => { const t = setTimeout(() => ok(val), ms); sig.addEventListener("abort", () => { clearTimeout(t); const e = new Error("signal is aborted"); e.name = "AbortError"; ko(e); }); });
+const busy = (s) => ({ ...res(503, { detail: "Le site est très demandé en ce moment. Réessayez dans quelques secondes." }), headers: { get: (h) => (h === "Retry-After" ? String(s) : null) } });
 const CASES = {
+  occupe: null, occupe_longtemps: null, occupe_trop_long: null,
   coupure: () => Promise.reject(new TypeError("Failed to fetch")),
   passerelle: async () => res(502, "<html>"),
   page_html: async () => res(200, "<html>"),
@@ -53,6 +55,9 @@ const CASES = {
   const out = {};
   for (const [k, f] of Object.entries(CASES)) {
     globalThis.fetch = (p, o) => f(o && o.signal);
+    if (k === "occupe") { let n = 0; globalThis.fetch = async () => (n++ ? res(200, { n }) : busy(5)); }
+    if (k === "occupe_longtemps") { let n = 0; globalThis.fetch = async () => { n++; out.essais = { error: "la connexion", n }; return busy(5); }; }
+    if (k === "occupe_trop_long") { let n = 0; globalThis.fetch = async () => (n++ ? res(200, { n }) : busy(600)); }
     try { out[k] = { value: await api("/api/x") }; } catch (e) { out[k] = { error: e.message, status: e.status || null }; }
   }
   process.stdout.write(JSON.stringify(out));
@@ -66,17 +71,26 @@ def pn1(js: str) -> list:
     code, n = re.subn(r"const API_WAIT_MS = 15000, API_BODY_MS = 60000;", "const API_WAIT_MS = 100, API_BODY_MS = 600;", code)
     if n != 1:
         return ["the two limits (15 s to start answering, 60 s for the answer) are not the page's"]
+    code, n = re.subn(r"s \* 1000 \+ Math\.random\(\) \* API_RETRY_JITTER_MS", "s * 10 + Math.random() * 5", code)
+    if n != 1 or "const API_RETRY_MAX_S = 10, API_RETRY_JITTER_MS = 2000;" not in code:
+        return ["a busy server: the wait it asked for, spread over 2 s, is not the page's"]
     r = nodefile.run(["node", "-e", code + PROG], capture_output=True, text=True, timeout=60)
     if r.returncode:
         return [r.stderr[-300:]]
     o, bad = json.loads(r.stdout), []
     for k, v in o.items():
-        if k == "lent":
+        if k == "occupe":
+            if v.get("value") != {"n": 2}:
+                bad.append(("a busy server is not asked once more", v))
+        elif k == "essais":
+            if v["n"] != 2:
+                bad.append(("a busy server is asked", v["n"], "times, not 2"))
+        elif k == "lent":
             if v.get("value") != {"ok": 1}:
                 bad.append(("an answer still coming in is cut", v))
         elif not v.get("error") or ENGLISH.search(v["error"]) or "[object" in v["error"]:
             bad.append((k, v))
-    want = {"coupure": "connexion a échoué", "passerelle": "momentanément indisponible", "page_html": "momentanément indisponible", "erreur": "momentanément indisponible",
+    want = {"occupe_longtemps": "très demandé", "occupe_trop_long": "très demandé", "coupure": "connexion a échoué", "passerelle": "momentanément indisponible", "page_html": "momentanément indisponible", "erreur": "momentanément indisponible",
             "phrase": "Formation absente de cette campagne.", "muet": "trop de temps", "corps_muet": "trop de temps", "liste": "n'a pas pu être chargée"}
     bad += [(k, "says", o[k].get("error")) for k, w in want.items() if w not in (o[k].get("error") or "")]
     if o["phrase"].get("status") != 404:
@@ -189,6 +203,9 @@ def pn3(port: int | None = None) -> tuple[bool, str]:
 
 
 MUTANTS = [
+    ("PN1", "a busy server given up on at once", "    if (!s) return r;\n", "    return r;\n"),
+    ("PN1", "a wait of ten minutes accepted", "s > 0 && s <= API_RETRY_MAX_S ? s : 0", "s > 0 ? s : 0"),
+    ("PN1", "a class comes back in the same second", "s * 1000 + Math.random() * API_RETRY_JITTER_MS", "s * 1000"),
     ("PN1", "the network's English sentence", 'e.name === "TypeError" ? new Error(API_NET_ERR) :', 'false ? null :'),
     ("PN1", "an HTML answer's parse error", 'e.name === "SyntaxError" ? new Error(API_DOWN_ERR) : e', "false ? null : e"),
     ("PN1", "the framework's English sentence", "detail && !API_EN.test(detail)", "detail"),

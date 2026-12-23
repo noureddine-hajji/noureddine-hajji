@@ -181,6 +181,13 @@ BREAKS = {
     "the map layer is slow": lambda p, b, st, h, body, t: (st, h, body, 60.0) if p.startswith("/api/carte/couche") else (st, h, body, t),
     "the map layer has no ETag": lambda p, b, st, h, body, t: (st, {k: v for k, v in h.items() if k != "etag"}, body, t)
     if p.startswith("/api/carte/couche") else (st, h, body, t),
+    # plan step 7 (SC-22): a 200 that says nothing is a broken site
+    "Mon parcours answers {}": lambda p, b, st, h, body, t: (st, h, b"{}", t) if p.startswith("/api/journey/stage2") else (st, h, body, t),
+    "Mon parcours positions no formation": lambda p, b, st, h, body, t: (st, h, b'{"session": 2025, "formations": []}', t)
+    if p.startswith("/api/journey/stage2") else (st, h, body, t),
+    "Mon parcours lists formations without a name": lambda p, b, st, h, body, t: (st, h, b'{"formations": [{"cod_aff_form": "1"}]}', t)
+    if p.startswith("/api/journey/stage2") else (st, h, body, t),
+    "Mes voeux loses the voeu": lambda p, b, st, h, body, t: (st, h, b'{"voeux": []}', t) if p.startswith("/api/voeux") else (st, h, body, t),
 }
 
 
@@ -409,6 +416,9 @@ MUTANTS = [
     ("the peak starts on the 18th", "peak", None, ((1, 18), (4, 1)), {"PI1", "PI5"}),
     ("the POST check gone", "monitor_src", '        st2, h2, body2, dt2 = fetch(base, "/api/voeux", 30, body={"params": f"serie=bt&ids={cod}"})',
      '        st2, h2, body2, dt2 = st, h, body, dt', {"PI2"}),
+    ("an empty positioning passes", "monitor_src", "st == 200 and n > 0 and dt", "st == 200 and dt", {"PI2"}),
+    ("nameless formations pass", "monitor_src", ' and r.get("etablissement") for r', " for r", {"PI2"}),
+    ("an empty list of voeux passes", "monitor_src", "st2 == 200 and listed(body2, cod) and", "st2 == 200 and", {"PI2"}),
     ("the layer's ETag not checked", "monitor_src", ' and bool(h.get("etag")),', ",", {"PI2"}),
     ("no report when unreachable", "monitor_src", "    if a.report:\n", "    if a.report and res and res[0][0] != \"site reachable\":\n", {"PI2"}),
     ("the issue never opened", "mon", "        if: failure()\n", "        if: false\n", {"PI3"}),

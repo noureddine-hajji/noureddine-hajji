@@ -422,6 +422,11 @@ const API_DOWN_ERR = "SupCompass est momentanément indisponible. Réessayez dan
 // 15 s for the server to START answering, then 60 s for the answer to arrive: one 15 s limit for both stopped the search under
 // 300 kbit/s, on an answer that was still coming in
 const API_WAIT_MS = 15000, API_BODY_MS = 60000;
+// plan, step 7: at the peak the server refuses what it cannot compute now (503 with Retry-After, api.OCCUPE). The page waits that
+// long, plus up to 2 s drawn at random so that a class does not come back in the same second, and asks ONCE more by itself
+// (the only retry of the page: the zones and the cards' figures had their own on top of it, four requests; Codex, PR 300)
+const API_RETRY_MAX_S = 10, API_RETRY_JITTER_MS = 2000;
+const apiPause = (s) => new Promise((ok) => setTimeout(ok, s * 1000 + Math.random() * API_RETRY_JITTER_MS));
 function apiAbortErr(e) {
   if (e && (e.name === "AbortError" || e.name === "TimeoutError")) return new Error(API_TIMEOUT_ERR);
   return e && e.name === "TypeError" ? new Error(API_NET_ERR) : e && e.name === "SyntaxError" ? new Error(API_DOWN_ERR) : e;
@@ -437,7 +442,14 @@ function apiFetch(path) {
     return fetch(route, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ params: i < 0 ? "" : path.slice(i + 1) }), ...sig });
   };
+  const busy = (r) => { const s = r && r.status === 503 && r.headers && r.headers.get ? Number(r.headers.get("Retry-After")) : 0;
+    return s > 0 && s <= API_RETRY_MAX_S ? s : 0; };
   return go().then((r) => {
+    const s = busy(r);
+    if (!s) return r;
+    clear();
+    return apiPause(s).then(() => { timer = ctrl ? setTimeout(() => ctrl.abort(), API_WAIT_MS) : null; return go(); });
+  }).then((r) => {
     clear();
     if (!r) return r;
     if (ctrl) timer = setTimeout(() => ctrl.abort(), API_BODY_MS);
@@ -477,22 +489,6 @@ function apiKept(path) {
   }
   return API_KEPT.get(path);
 }
-// sprint A2 « Tenir le pic »: the map's zones are computed by few requests at a time; a request that waited too long for its
-// turn is answered 503 « réessayez ». The page asks ONCE more after API_RETRY_MS, then gives up like any failed load.
-const API_RETRY_MS = 5000;
-async function apiPatient(path) {
-  const r = await apiFetch(path);
-  if (r.ok) return r.json();
-  if (r.status !== 503) {           // any other failure is read as api() reads it, never asked twice (red team of A2)
-    let msg = "";
-    try { msg = (await r.json()).detail || ""; } catch (_) { /* non-JSON error body */ }
-    throw apiError(r, msg);
-  }
-  if (r.cancelTimeout) r.cancelTimeout();
-  await new Promise((done) => setTimeout(done, API_RETRY_MS));
-  return api(path);                 // the second ask
-}
-
 // ---- « Ordinateur partagé » (sprint 1, PR 1.2b, owner 2026-11-29) ----------------------------------------------------
 // On a CDI or library computer nothing of the student's may stay for the next one. The FLAG lives in localStorage (it says
 // nothing about the student and keeps the mode for the next user); everything the student enters lives in sessionStorage
@@ -3274,7 +3270,7 @@ async function viewCarte(dArg, mArg) {
   const sq = !ok ? "" : serie === "bg" ? `spe1=${encodeURIComponent(P.spe1)}&spe2=${encodeURIComponent(P.spe2)}` : `serie=${encodeURIComponent(serie)}`;
   const vq = ok ? voieParam(P) : "";   // audit 8 lot B: the route key reads the zones only (the figures and their ingredients do not use it)
   const avg = ok && lectureOf(VP).g !== null;
-  const loadZ = (d) => (ok ? cached(`z|${d}|${sq}${vq}|${bandParam(VP)}|${avg}`, () => apiPatient(`/api/carte/zones?diplome=${encodeURIComponent(d)}&${sq}${vq}&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=true" : ""}`)).catch(() => null) : Promise.resolve(null));
+  const loadZ = (d) => (ok ? cached(`z|${d}|${sq}${vq}|${bandParam(VP)}|${avg}`, () => api(`/api/carte/zones?diplome=${encodeURIComponent(d)}&${sq}${vq}&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=true" : ""}`)).catch(() => null) : Promise.resolve(null));
   // owner, 2026-12-18 (« corrige la vitesse de la carte sur téléphone »): the zones of every diploma do not depend on the types
   // of diploma: asked BEFORE them when nothing will be ticked (no diploma in the address, no shared search, none stored), so the
   // server's reading starts with the page instead of after /api/carte (0.8 s on slow 4G); the same cached request (loadZ's key)
@@ -3602,7 +3598,7 @@ async function viewCarte(dArg, mArg) {
     if (!want.length) return;
     want.forEach((c) => ctx.chiffres.set(c, null));
     const band = avg ? "" : `&mention_bac=${encodeURIComponent(bandParam(VP))}`;   // sprint FV: the cards' ingredients with them
-    apiPatient(`/api/carte/chiffres?codes=${want.join(",")}&${sq}${band}`).then((r) => {
+    api(`/api/carte/chiffres?codes=${want.join(",")}&${sq}${band}`).then((r) => {
       Object.entries(r.chiffres || {}).forEach(([c, x]) => ctx.chiffres.set(c, x));
       Object.entries(r.lectures || {}).forEach(([c, x]) => { lec[c] = x.lec; });      // sprint FV: the cards' ingredients
       if (!avg) want.forEach((c) => { if (lec[c] === undefined) lec[c] = null; });     // asked, none published: never asked again

@@ -7673,7 +7673,7 @@ reads changes, except one patient retry on the search page.
   more than 8 seconds for its turn gets `503` + `Retry-After: 5` (never cached), and so does a computation DuckDB's own limit
   stops. An answer read for an AVERAGE is bounded the same way and never kept. `carte.zones` reads the layer in place (no
   copy of 21,000 rows per request); its output is unchanged, byte for byte.
-- **The page.** `apiPatient` asks the zones and the cards' figures once more after 5 seconds on a 503; any other failure is
+- **The page.** `apiFetch` asks once more after the server's `Retry-After` (5 to 7 seconds) on a 503, the zones and the cards' figures included; any other failure is
   read as `api()` reads it and never asked twice.
 - **Second red team (server and load).** 407 answers byte-identical to the code before, no key collision. Fixed: at most
   `queue` (8) requests WAIT at once per guard, one more is refused at once, and a request for another's build waits 8 s, not
@@ -9157,3 +9157,18 @@ page names the new code. Never a rate, a zone or a chance for the new formation.
 « Ordinateur partagé » (the box of « Mon profil » or the kit's `#/classe`) opens on an empty session. Data an earlier person left on the
 computer are not shown and not erased without a word: `AVANT_KEY` marks them and « Mon profil » asks first, take them back in this tab or erase
 them. `python scripts/redteam_partage.py --real --browser` plays two students in a row (PT2, PT3).
+
+## A site that answers but says nothing, and the peak
+
+Step 7 of the plan (22 December 2026; external audit SC-22 and SC-24).
+
+- **The monitor reads the answers.** `scripts/monitor.py` used to accept any 200 from « Mon parcours ». It now fails when no formation is
+  positioned, when the formations have no code or no name, and when Mes vœux loses the vœu it was asked about.
+- **A production deployment checks itself.** `suptracker-deploiement.yml` asks the public address for the commit it has just deployed
+  (`monitor.py --deploiement --expected-commit`, three tries). A release that is not online turns the run red. The four-hourly monitor
+  does not compare commits: a merge under way, or a rollback, would open a false alert.
+- **The load test asks as the page asks.** `scripts/charge.py` posts the lists in the body, on Mes vœux, « Compléter ma liste », the
+  comparator and Plan B. Any answer from 400 up is an error.
+- **« Très demandé »: the page asks once more by itself.** Past a few heavy computations at once, the server answers 503 with the wait
+  it wants (`api.OCCUPE`). The page waits that long, plus up to two seconds drawn at random, and asks a second time before saying so.
+- Red teams: `redteam_pic.py` (PI2), `redteam_solidite.py` (SO6), `redteam_entrepot.py` (ET4), `redteam_pannes.py` (PN1).

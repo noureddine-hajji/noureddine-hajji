@@ -15,7 +15,7 @@
       core.formation_year (groups, reference set, interpolated quantiles, mid-rank percentile), crafted and --real.
   SO5 Vercel bundle: .vercelignore, read as Vercel reads it, drops the side file of raw rows and keeps the warehouse, the
       texts file, the code.
-  SO6 load test: scripts/charge.py's visit uses routes that exist, only GETs to 127.0.0.1, records no audience event store
+  SO6 load test: scripts/charge.py's visit uses routes that exist, GETs and the page's own list POSTs to 127.0.0.1, records no audience event store
       (no Redis variables passed), fails on any error.
   SO7 docs and wiring: README, CLAUDE.md, durations.json, the release table.
   SO8 mutation test of SO1-SO6 and SO9 (mutants built in memory).
@@ -351,7 +351,7 @@ def so5(c: Ctx):
     return out and not keep, f"side file dropped {out}; kept files dropped {keep}"
 
 
-@check("SO6 load test script: real routes only, GETs to 127.0.0.1, no analytics store, fails on any error")
+@check("SO6 load test script: real routes only, asked as the page asks them, on 127.0.0.1, no analytics store, fails on any error")
 def so6(c: Ctx):
     from fastapi.routing import APIRoute
     bad = []
@@ -366,8 +366,12 @@ def so6(c: Ctx):
     s = {"forms": [(str(100 + i), f"t{i % 3}") for i in range(12)], "mets": ["MET.1"]}
     names = set()
     for i in range(30):
-        for name, path in m.visit(random.Random(i), s):
+        for name, path, body in m.visit(random.Random(i), s):
             names.add(name)
+            # plan step 7: a list travels in the body of a POST, never in the address; nothing else is posted
+            if (path.split("?")[0] in api.PRIVE_ROUTES) != (body is not None) or (
+                    body is not None and (list(body) != ["params"] or "?" in path or "ids=" not in body["params"] and "cod=" not in body["params"])):
+                bad.append(f"not asked as the page asks it: {name}")
             tmpl = name.replace("{id}", "{met_id}")
             if tmpl not in routes:
                 bad.append(f"no route {name}")
@@ -379,10 +383,12 @@ def so6(c: Ctx):
         bad.append("the load test may reach another host")
     if '"KV_", "UPSTASH", "SUPTRACKER_STATS"' not in ch:
         bad.append("the server could inherit the analytics store")
-    if "return 1 if errs else 0" not in ch or "r.status_code >= 500" not in ch:
+    if "return 1 if errs else 0" not in ch or "r.status_code >= 400" not in ch:
         bad.append("errors do not fail the run")
-    if re.search(r"\.(post|put|delete|patch)\(", ch):
+    if re.search(r"\.(put|delete|patch)\(", ch) or ch.count(".post(") != 1:
         bad.append("the load test writes")
+    if not {"/api/voeux", "/api/voeux/completer", "/api/compare", "/api/planb"} <= names:
+        bad.append("a list route the page posts to is not tried")
     return not bad, f"{len(names)} routes per visit checked; {sorted(set(bad))[:4]}"
 
 
@@ -440,17 +446,20 @@ def so9(c: Ctx):
     inner = CA.once({}, "a", lambda: CA.once({}, "b", lambda: 3))          # re-entrant: a build may build another
     # audit 8 tenth pass: two DIFFERENT caches build at the same time (a fresh /api/meta never waits behind a zones build)
     slow_c, fast_c, order = {}, {}, []
-    started = threading.Event()
+    # a signal, never a delay: on a loaded runner the main thread was given no CPU for a second (CI of PR 300) and « fast » came
+    # second with no lock in the way. The slow build now ends when the fast one is done; only a real wait behind it times out.
+    started, fast_done = threading.Event(), threading.Event()
 
     def slow_build():
         started.set()
-        time.sleep(1.0)
+        fast_done.wait(15)
         order.append("slow")
         return 1
     t = threading.Thread(target=lambda: CA.once(slow_c, "k", slow_build))
     t.start()
-    started.wait(5)
+    started.wait(60)
     CA.once(fast_c, "k", lambda: order.append("fast") or 2)
+    fast_done.set()
     t.join()
     if order != ["fast", "slow"]:
         bad.append(f"a build waits behind another cache's build: {order}")
@@ -496,6 +505,8 @@ MUTANTS = [
     ("carte", "the layer built outside once()", "    by_dip, session, offre = once(_LAYER, _fingerprint(con), lambda: _layer(con))",
      "    _LAYER[key] = _layer(con)\n    by_dip, session, offre = once(_LAYER, _fingerprint(con), lambda: _layer(con))", "SO9"),
     ("charge", "server keeps the analytics store", 'not k.startswith(("KV_", "UPSTASH", "SUPTRACKER_STATS"))', "True", "SO6"),
+    ("charge", "a list asked in the address", '("/api/voeux", "/api/voeux", liste)', '("/api/voeux", f"/api/voeux?{bg}&ids={codes}")', "SO6"),
+    ("charge", "a refused request passes", "r.status_code >= 400", "r.status_code >= 500", "SO6"),
     ("charge", "a route that does not exist", '("/api/projet/{cod}", f"/api/projet/{cod}")', '("/api/projets/{cod}", f"/api/projets/{cod}")', "SO6"),
 ]
 

@@ -3,14 +3,17 @@
 Hundreds of virtual visitors at once, each running a real student's visit against ONE server process on the committed
 warehouse (a Vercel instance runs one such process; the CDN serves the shared-cached answers before they reach it, so this
 measures the worst case: every request reaches the server). Each visitor, after a short random pause:
-  home page -> /api/meta -> the search page's layer (/api/carte/couche) -> a keyword search -> a formation page
-  (/api/formation + its indexable page) -> its zones for a profile (/api/journey/stage2) -> Mes vœux (/api/voeux) -> the
-  motivation-letter page (/api/projet) -> a job page (/api/metier).
+  home page -> /api/meta -> the search page's layer, both parts (/api/carte/couche) -> a keyword search -> a formation page
+  (/api/formation + its indexable page + its Plan B) -> its zones for a profile (/api/journey/stage2) -> Mes vœux (/api/voeux
+  and « Compléter ma liste ») -> the comparator -> the motivation-letter page (/api/projet) -> a job page (/api/metier).
+Plan step 7 (SC-24): the routes that carry a student's list are asked as the page asks them, by POST with the list in the body
+(api.PRIVE_ROUTES); they were asked by GET, a path no browser takes. These posts read, they never write.
 Codes, profiles and words are drawn at random (seeded) among the latest campaign's formations, real specialty pairs and
 common words. Nothing is sent outside this machine: the server runs here (127.0.0.1), with no analytics store (fail-open).
 
 Prints, per route: requests, errors, median, 95th percentile and slowest time; the throughput; exits 1 on any error (an
-answer >= 500, a timeout, a refused connection). Usage:
+answer >= 400, a timeout, a refused connection). The server's own « très demandé, réessayez » (503 with Retry-After, its protection at the
+peak) is counted apart (« occupé »): the page asks once more by itself, so does the visitor here; refused twice, it is an error. Usage:
   python scripts/charge.py [--visiteurs 50] [--seed 1] [--db data/suptracker.duckdb] [--json out.json]
 """
 from __future__ import annotations
@@ -57,37 +60,48 @@ def sample(db: Path, n: int, seed: int) -> dict:
     return {"forms": rnd.sample(rows, min(n, len(rows))), "mets": rnd.sample(mets, min(n, len(mets))) if mets else []}
 
 
-def visit(rnd: random.Random, s: dict) -> list[tuple[str, str]]:
-    """One visitor's requests, in order: (route name, path)."""
+def visit(rnd: random.Random, s: dict) -> list[tuple[str, str, dict | None]]:
+    """One visitor's requests, in order: (route name, path, the JSON body of a POST or None for a GET)."""
     cod, typ = rnd.choice(s["forms"])
     codes = ",".join(c for c, _t in rnd.sample(s["forms"], rnd.randint(1, 8)))
     a, b = rnd.choice(PAIRS)
     bg = f"serie=bg&spe1={a}&spe2={b}&mention={rnd.choice(MENTIONS)}"
-    out = [("/", "/"), ("/api/meta", "/api/meta"), ("/api/carte/couche", "/api/carte/couche"),
+    liste = {"params": f"{bg}&ids={codes}"}
+    out = [("/", "/"), ("/api/meta", "/api/meta"), ("/api/carte/couche", "/api/carte/couche?partie=base"),
+           ("/api/carte/couche", "/api/carte/couche?partie=details"),
            ("/api/search/codes", "/api/search/codes?q=" + rnd.choice(WORDS).replace(" ", "+")),
            ("/api/formation/{cod}", f"/api/formation/{cod}"), ("/formation/{cod}", f"/formation/{cod}"),
            ("/api/journey/stage2", f"/api/journey/stage2?{bg}&type={typ}"),
-           ("/api/voeux", f"/api/voeux?{bg}&ids={codes}"), ("/api/projet/{cod}", f"/api/projet/{cod}")]
+           ("/api/planb", "/api/planb", {"params": f"cod={cod}&{bg}"}), ("/api/voeux", "/api/voeux", liste),
+           ("/api/voeux/completer", "/api/voeux/completer", liste),
+           ("/api/compare", "/api/compare", {"params": "ids=" + ",".join(codes.split(",")[:4]) + f"&{bg}"}),
+           ("/api/projet/{cod}", f"/api/projet/{cod}")]
     if s["mets"]:
         out.append(("/api/metier/{id}", f"/api/metier/{rnd.choice(s['mets'])}"))
-    return out
+    return [(x[0], x[1], x[2] if len(x) > 2 else None) for x in out]
 
 
 async def run(base: str, n: int, s: dict, seed: int, timeout: float) -> tuple[dict, float]:
     import httpx
     times: dict[str, list] = {}
     errors: dict[str, list] = {}
+    occupe: dict[str, int] = {}
     limits = httpx.Limits(max_connections=n, max_keepalive_connections=n)
     async with httpx.AsyncClient(base_url=base, timeout=timeout, limits=limits,
                                  headers={"user-agent": "SupCompass-charge/1.0 (test local)", "dnt": "1"}) as cl:
         async def one(i: int):
             rnd = random.Random(seed * 100_003 + i)
             await asyncio.sleep(rnd.random() * 2.0)          # visitors arrive over two seconds
-            for name, path in visit(rnd, s):
+            for name, path, body in visit(rnd, s):
                 t = time.perf_counter()
                 try:
-                    r = await cl.get(path)
-                    bad = r.status_code >= 500
+                    ask = lambda: cl.get(path) if body is None else cl.post(path, json=body)  # noqa: E731, B023
+                    r = await ask()
+                    if r.status_code == 503 and r.headers.get("retry-after"):
+                        occupe[name] = occupe.get(name, 0) + 1
+                        await asyncio.sleep(float(r.headers["retry-after"]) + 2 * rnd.random())
+                        r = await ask()
+                    bad = r.status_code >= 400
                     info = r.status_code
                 except Exception as e:  # noqa: BLE001  a timeout or a refused connection is an error
                     bad, info = True, type(e).__name__
@@ -100,7 +114,7 @@ async def run(base: str, n: int, s: dict, seed: int, timeout: float) -> tuple[di
     rep = {}
     for name, ts in times.items():
         ts = sorted(ts)
-        rep[name] = {"n": len(ts), "erreurs": len(errors.get(name, [])), "exemples_erreurs": errors.get(name, [])[:3],
+        rep[name] = {"n": len(ts), "erreurs": len(errors.get(name, [])), "occupe": occupe.get(name, 0), "exemples_erreurs": errors.get(name, [])[:3],
                      "median_s": round(statistics.median(ts), 3), "p95_s": round(ts[min(len(ts) - 1, int(0.95 * len(ts)))], 3),
                      "max_s": round(ts[-1], 3)}
     return rep, wall
@@ -141,9 +155,9 @@ def main(argv=None) -> int:
     total = sum(r["n"] for r in rep.values())
     errs = sum(r["erreurs"] for r in rep.values())
     print(f"{a.visiteurs} visiteurs simultanés, {total} requêtes en {wall:.1f} s ({total / wall:.0f} requêtes/s), {errs} erreur(s)")
-    print(f"{'route':28} {'n':>5} {'err':>4} {'médiane':>8} {'p95':>8} {'max':>8}")
+    print(f"{'route':28} {'n':>5} {'err':>4} {'occupé':>6} {'médiane':>8} {'p95':>8} {'max':>8}")
     for name, r in sorted(rep.items(), key=lambda kv: -kv[1]["p95_s"]):
-        print(f"{name:28} {r['n']:>5} {r['erreurs']:>4} {r['median_s']:>7.2f}s {r['p95_s']:>7.2f}s {r['max_s']:>7.2f}s"
+        print(f"{name:28} {r['n']:>5} {r['erreurs']:>4} {r['occupe']:>6} {r['median_s']:>7.2f}s {r['p95_s']:>7.2f}s {r['max_s']:>7.2f}s"
               + (f"  {r['exemples_erreurs']}" if r["erreurs"] else ""))
     if a.json:
         Path(a.json).write_text(json.dumps({"visiteurs": a.visiteurs, "requetes": total, "duree_s": round(wall, 1),
