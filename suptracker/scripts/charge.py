@@ -12,7 +12,8 @@ Codes, profiles and words are drawn at random (seeded) among the latest campaign
 common words. Nothing is sent outside this machine: the server runs here (127.0.0.1), with no analytics store (fail-open).
 
 Prints, per route: requests, errors, median, 95th percentile and slowest time; the throughput; exits 1 on any error (an
-answer >= 400, a timeout, a refused connection). Usage:
+answer >= 400, a timeout, a refused connection). The server's own « très demandé, réessayez » (503 with Retry-After, its protection at the
+peak) is counted apart (« occupé »): the page asks once more by itself, so does the visitor here; refused twice, it is an error. Usage:
   python scripts/charge.py [--visiteurs 50] [--seed 1] [--db data/suptracker.duckdb] [--json out.json]
 """
 from __future__ import annotations
@@ -84,6 +85,7 @@ async def run(base: str, n: int, s: dict, seed: int, timeout: float) -> tuple[di
     import httpx
     times: dict[str, list] = {}
     errors: dict[str, list] = {}
+    occupe: dict[str, int] = {}
     limits = httpx.Limits(max_connections=n, max_keepalive_connections=n)
     async with httpx.AsyncClient(base_url=base, timeout=timeout, limits=limits,
                                  headers={"user-agent": "SupCompass-charge/1.0 (test local)", "dnt": "1"}) as cl:
@@ -93,7 +95,12 @@ async def run(base: str, n: int, s: dict, seed: int, timeout: float) -> tuple[di
             for name, path, body in visit(rnd, s):
                 t = time.perf_counter()
                 try:
-                    r = await (cl.get(path) if body is None else cl.post(path, json=body))
+                    ask = lambda: cl.get(path) if body is None else cl.post(path, json=body)  # noqa: E731, B023
+                    r = await ask()
+                    if r.status_code == 503 and r.headers.get("retry-after"):
+                        occupe[name] = occupe.get(name, 0) + 1
+                        await asyncio.sleep(float(r.headers["retry-after"]) + 2 * rnd.random())
+                        r = await ask()
                     bad = r.status_code >= 400
                     info = r.status_code
                 except Exception as e:  # noqa: BLE001  a timeout or a refused connection is an error
@@ -107,7 +114,7 @@ async def run(base: str, n: int, s: dict, seed: int, timeout: float) -> tuple[di
     rep = {}
     for name, ts in times.items():
         ts = sorted(ts)
-        rep[name] = {"n": len(ts), "erreurs": len(errors.get(name, [])), "exemples_erreurs": errors.get(name, [])[:3],
+        rep[name] = {"n": len(ts), "erreurs": len(errors.get(name, [])), "occupe": occupe.get(name, 0), "exemples_erreurs": errors.get(name, [])[:3],
                      "median_s": round(statistics.median(ts), 3), "p95_s": round(ts[min(len(ts) - 1, int(0.95 * len(ts)))], 3),
                      "max_s": round(ts[-1], 3)}
     return rep, wall
@@ -148,9 +155,9 @@ def main(argv=None) -> int:
     total = sum(r["n"] for r in rep.values())
     errs = sum(r["erreurs"] for r in rep.values())
     print(f"{a.visiteurs} visiteurs simultanés, {total} requêtes en {wall:.1f} s ({total / wall:.0f} requêtes/s), {errs} erreur(s)")
-    print(f"{'route':28} {'n':>5} {'err':>4} {'médiane':>8} {'p95':>8} {'max':>8}")
+    print(f"{'route':28} {'n':>5} {'err':>4} {'occupé':>6} {'médiane':>8} {'p95':>8} {'max':>8}")
     for name, r in sorted(rep.items(), key=lambda kv: -kv[1]["p95_s"]):
-        print(f"{name:28} {r['n']:>5} {r['erreurs']:>4} {r['median_s']:>7.2f}s {r['p95_s']:>7.2f}s {r['max_s']:>7.2f}s"
+        print(f"{name:28} {r['n']:>5} {r['erreurs']:>4} {r['occupe']:>6} {r['median_s']:>7.2f}s {r['p95_s']:>7.2f}s {r['max_s']:>7.2f}s"
               + (f"  {r['exemples_erreurs']}" if r["erreurs"] else ""))
     if a.json:
         Path(a.json).write_text(json.dumps({"visiteurs": a.visiteurs, "requetes": total, "duree_s": round(wall, 1),

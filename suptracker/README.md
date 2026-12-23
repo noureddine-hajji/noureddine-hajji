@@ -9148,3 +9148,18 @@ page names the new code. Never a rate, a zone or a chance for the new formation.
 « Ordinateur partagé » (the box of « Mon profil » or the kit's `#/classe`) opens on an empty session. Data an earlier person left on the
 computer are not shown and not erased without a word: `AVANT_KEY` marks them and « Mon profil » asks first, take them back in this tab or erase
 them. `python scripts/redteam_partage.py --real --browser` plays two students in a row (PT2, PT3).
+
+## A site that answers but says nothing, and the peak
+
+Step 7 of the plan (22 December 2026; external audit SC-22 and SC-24).
+
+- **The monitor reads the answers.** `scripts/monitor.py` used to accept any 200 from « Mon parcours ». It now fails when no formation is
+  positioned, when the formations have no code or no name, and when Mes vœux loses the vœu it was asked about.
+- **A production deployment checks itself.** `suptracker-deploiement.yml` asks the public address for the commit it has just deployed
+  (`monitor.py --deploiement --expected-commit`, three tries). A release that is not online turns the run red. The four-hourly monitor
+  does not compare commits: a merge under way, or a rollback, would open a false alert.
+- **The load test asks as the page asks.** `scripts/charge.py` posts the lists in the body, on Mes vœux, « Compléter ma liste », the
+  comparator and Plan B. Any answer from 400 up is an error.
+- **« Très demandé »: the page asks once more by itself.** Past a few heavy computations at once, the server answers 503 with the wait
+  it wants (`api.OCCUPE`). The page waits that long, plus up to two seconds drawn at random, and asks a second time before saying so.
+- Red teams: `redteam_pic.py` (PI2), `redteam_solidite.py` (SO6), `redteam_entrepot.py` (ET4), `redteam_pannes.py` (PN1).

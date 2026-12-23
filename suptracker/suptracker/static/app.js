@@ -422,6 +422,10 @@ const API_DOWN_ERR = "SupCompass est momentanément indisponible. Réessayez dan
 // 15 s for the server to START answering, then 60 s for the answer to arrive: one 15 s limit for both stopped the search under
 // 300 kbit/s, on an answer that was still coming in
 const API_WAIT_MS = 15000, API_BODY_MS = 60000;
+// plan, step 7: at the peak the server refuses what it cannot compute now (503 with Retry-After, api.OCCUPE). The page waits that
+// long, plus up to 2 s drawn at random so that a class does not come back in the same second, and asks ONCE more by itself
+const API_RETRY_MAX_S = 10, API_RETRY_JITTER_MS = 2000;
+const apiPause = (s) => new Promise((ok) => setTimeout(ok, s * 1000 + Math.random() * API_RETRY_JITTER_MS));
 function apiAbortErr(e) {
   if (e && (e.name === "AbortError" || e.name === "TimeoutError")) return new Error(API_TIMEOUT_ERR);
   return e && e.name === "TypeError" ? new Error(API_NET_ERR) : e && e.name === "SyntaxError" ? new Error(API_DOWN_ERR) : e;
@@ -437,7 +441,14 @@ function apiFetch(path) {
     return fetch(route, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ params: i < 0 ? "" : path.slice(i + 1) }), ...sig });
   };
+  const busy = (r) => { const s = r && r.status === 503 && r.headers && r.headers.get ? Number(r.headers.get("Retry-After")) : 0;
+    return s > 0 && s <= API_RETRY_MAX_S ? s : 0; };
   return go().then((r) => {
+    const s = busy(r);
+    if (!s) return r;
+    clear();
+    return apiPause(s).then(() => { timer = ctrl ? setTimeout(() => ctrl.abort(), API_WAIT_MS) : null; return go(); });
+  }).then((r) => {
     clear();
     if (!r) return r;
     if (ctrl) timer = setTimeout(() => ctrl.abort(), API_BODY_MS);
