@@ -3056,7 +3056,7 @@ function carteProfil(f, ctx) {
   if (ch === undefined || ch === null) return { k, v: '<span class="muted">…</span>', src: WAIT_SRC, wait: true };
   if (ch === false) return { k, v: "—", src: '<div class="estim">indisponible pour le moment : rechargez la page plus tard</div>' };
   const pub = (r, what) => ({ k, v: pct1(r.taux), kind: "publie",
-    src: `<div class="estim">publié · rapport du jury ${esc(r.session)}${what ? `, ${what}` : ""}${r.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(r.session)}` : ""}${isNum(r.en_position) && isNum(r.confirmes) ? ` · ${fmt(r.en_position)} candidats classés assez haut sur ${fmt(r.confirmes)}` : ""}</div>` });
+    src: `<div class="estim">publié · rapport du jury ${esc(r.session)}${what ? `, ${what}` : ""}${r.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(r.session)}` : ""}${isNum(r.en_position) && isNum(r.confirmes) ? ` · ${fmt(r.en_position)}${what ? "" : ` candidat${Number(r.en_position) > 1 ? "s" : ""}`} classé${Number(r.en_position) > 1 ? "s" : ""} assez haut sur ${fmt(r.confirmes)}` : ""}</div>` });
   // audit 8 third pass (D1): the card prints the rate its zone is read on (zoneRatePick, journey.stage2's chain)
   if (f.bacs === undefined) return { k, v: '<span class="muted">…</span>', src: WAIT_SRC, wait: true };
   if (f.bacsKo) return { k, v: "—", src: '<div class="estim">indisponible pour le moment : rechargez la page plus tard</div>' };
