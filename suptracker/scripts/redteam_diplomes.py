@@ -687,7 +687,7 @@ def dp12(c: Ctx):
     here = real(c.con, "diplomes_fiche")
     if here is not None and json.loads(gzip.decompress(here["gzip"])) != want:
         bad.append("the warehouse's stored links are not the catalogue's")
-    if "diplomes_fiche" not in PC.CORPS_NAMES or "corps[diplomes.FICHE] = diplomes.fiche_json(con)" not in (ROOT / "suptracker" / "build.py").read_text():
+    if "diplomes_fiche" not in PC.CORPS_NAMES or "corps[diplomes_liens.FICHE] = diplomes_liens.fiche_json(con)" not in (ROOT / "suptracker" / "build.py").read_text():
         bad.append("not stored by the build")
     body = {"gzip": gzip.compress(c.dp.fiche_json(c.con)), "etag": '"dp12"', "json": None, "br": None}
     cat, lay = dict(c.dp._CAT), dict(CA._LAYER)
@@ -789,12 +789,15 @@ def dp8(c: Ctx):
     import redteam_seo as RS
     by = {fn.check_name.split()[0]: fn for fn in CHECKS}
     missed, na = [], []
-    path = ROOT / "suptracker" / "diplomes.py"
+    path, liens = ROOT / "suptracker" / "diplomes.py", ROOT / "suptracker" / "diplomes_liens.py"
     for name, old, new, targets, need in MUTANTS:
         if not _present(c, need):
             na.append(name)
             continue
-        m = RS.mutated("suptracker._mutdp", path, old, new)
+        if RS.mutated("suptracker._mutdl", liens, old, new) is not None:      # the page module reading the mutated groups
+            m = RS.mutated("suptracker._mutdp", path, "from .diplomes_liens import", "from ._mutdl import")
+        else:
+            m = RS.mutated("suptracker._mutdp", path, old, new)
         if m is None:
             missed.append(f"{name} (anchor gone)")
             continue
@@ -805,7 +808,7 @@ def dp8(c: Ctx):
                 missed.append(name)
         finally:
             c.dp = saved
-            sys.modules.pop("suptracker._mutdp", None)
+            sys.modules.pop("suptracker._mutdp", None), sys.modules.pop("suptracker._mutdl", None)
     if shutil.which("node"):
         saved_js = c.js
         for name, old, new in JS_MUTANTS:

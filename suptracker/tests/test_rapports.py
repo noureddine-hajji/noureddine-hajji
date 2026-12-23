@@ -140,3 +140,12 @@ def test_live_checkpoint_commits_and_pushes_only_the_harvest_files(tmp_path):
         assert git("log", "-2", "--format=%s", "origin/main", cwd=work).splitlines()[1] == "warehouse"
     finally:
         os.chdir(here)
+
+
+def test_growing_tables_never_go_in_row_by_row():
+    """The tables read from the harvests grow every day: row by row, five of them took 3 minutes of each build (2026-12-23)."""
+    import re
+    for mod, n in (("profil_officiel", 2), ("reconnaissance", 1), ("jpo", 5), ("vie", 3), ("onisep", 1)):
+        src = (ROOT / "suptracker" / f"{mod}.py").read_text()
+        assert not re.search(r"\.executemany\(", src), mod
+        assert src.count("RP._insert(") == n, mod

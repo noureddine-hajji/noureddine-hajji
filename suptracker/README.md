@@ -7592,7 +7592,8 @@ The search page shows a « Diplômes » line instead of a third tab, which would
 
 **A cold server.** A fiche links to its diploma page(s). The build stores those links beside the map layer's answers (`diplomes_fiche`,
 `precomp.CORPS_NAMES`), so the first fiche of a server just started no longer rebuilds the whole layer (about 4 s) for them. Without
-them (an older warehouse) they are built as before. Red team DP12.
+them (an older warehouse) they are built as before. Red team DP12. The groups live in `diplomes_liens.py`, apart from the pages' wording, so that a word changed on a page never asks for a
+new data build (red team tenir TP5).
 
 ## Parcours débloqués (sprint A1, owner, 5 December 2026)
 
