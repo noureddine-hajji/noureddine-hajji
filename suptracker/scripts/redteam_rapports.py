@@ -699,17 +699,39 @@ def _r10(c: Ctx) -> list:
                  FROM core.rapport_doublette WHERE session = ? AND list_contains(?, cod_aff_form)""", [nxt, latest, cods])
     for t in ("rapport", "rapport_doublette"):
         w.execute(f"DELETE FROM core.{t} WHERE session = ? AND list_contains(?, cod_aff_form)", [latest, alone])
+    # owner, 2026-12-22: the next campaign's figure comes first from 20 confirmed candidates. One formation in four keeps such a
+    # report; the others get one too small to be read, where the campaign's own report must still answer everywhere
+    small = [x for x in cods if x not in cods[3::4]]
+    w.execute("""UPDATE core.rapport_doublette SET confirmes = 1, classes = 1, en_position = 1
+                 WHERE session = ? AND list_contains(?, cod_aff_form)""", [nxt, small])
+    big = {cod: w.execute("""SELECT confirmes, en_position FROM core.rapport_doublette WHERE session = ? AND cod_aff_form = ? AND bac = 'bg'
+             AND doublette_key = ? AND NOT autres""", [nxt, cod, dkey]).fetchone() for cod, dkey, _ in pool if cod not in small}
+    w.execute(f"DELETE FROM core.fiche_profil WHERE annee = {int(nxt)}") if w.execute("""SELECT count(*) FROM information_schema.tables
+        WHERE table_name = 'fiche_profil'""").fetchone()[0] else None
     w.close()
     after = duckdb.connect(str(copy_db), read_only=True)
+    n_big = 0
     try:
         for cod, dkey, n_bt in pool:
+            conf, pos = big.get(cod) or (0, 0)
+            if conf >= 20:                                # the lists and the page's « pour votre profil » both read the newer line
+                n_big += 1
+                a = V.figures(after, [cod], {}, serie="bg", dkey=dkey)[cod].get("rapport") or {}
+                p = (RP.profil_suivant(after, cod, latest) or {}).get("rapport") or {}
+                line = next((x for x in (p.get("doublettes") or {}).get("bg") or [] if x.get("key") == dkey or x.get("doublette_key") == dkey), {})
+                if (a.get("session"), a.get("confirmes"), a.get("en_position")) != (nxt, conf, pos) \
+                        or (p.get("session"), line.get("confirmes"), line.get("en_position")) != (nxt, conf, pos):
+                    bad.append(f"{cod}: next campaign {conf}/{pos}: lists {a}, page {p.get('session')} {line}")
+                continue
+            if cod not in small:                          # a line under 20: what the lists read then is journey.rates_next's own test
+                continue
             page = RP.for_formation(after, cod, latest, textes=False)          # what /api/formation serves for the campaign's page
-            b = V.figures(base, [cod], {}, serie="bg", dkey=dkey)[cod]
+            own = RP.pick(RP.for_formation(base, cod, latest, textes=False), dkey) or {}      # the campaign's own line, before
             a = V.figures(after, [cod], {}, serie="bg", dkey=dkey)[cod]
             want = nxt if cod in alone else latest
             if page["session"] != want or (a.get("rapport") or {}).get("session") != want:
                 bad.append(f"{cod}: page reads the {page['session']} report, the lists the {(a.get('rapport') or {}).get('session')} one (expected {want})")
-            elif cod not in alone and json.dumps(a.get("rapport"), sort_keys=True, default=str) != json.dumps(b.get("rapport"), sort_keys=True, default=str):
+            elif cod not in alone and any((a.get("rapport") or {}).get(k) != own.get(k) for k in ("source", "taux", "confirmes", "en_position")):
                 bad.append(f"{cod}: the lists' report figure changed although the campaign's own report is there")
             elif cod in alone and (a["rapport"].get("recoupe") is not False):
                 bad.append(f"{cod}: a newer report read alone is not marked « pas encore recoupé »")
@@ -717,6 +739,8 @@ def _r10(c: Ctx) -> list:
                 v = CA.chiffres(after, [cod], "bt", None)["chiffres"].get(cod, {}).get("voies") or {}
                 if v.get("session") != want or (cod in alone) != (v.get("recoupe") is False):
                     bad.append(f"{cod}: the search card's bac techno lines are the {v.get('session')} report's (recoupe {v.get('recoupe')}), expected {want}")
+        if not n_big:
+            bad.append("no formation with a next campaign's line of 20 confirmed: the case is not tested")
     finally:
         after.close()
         copy_db.unlink(missing_ok=True)
@@ -726,12 +750,12 @@ def _r10(c: Ctx) -> list:
     return bad
 
 
-@check("R10 one report on every page: with a newer report not yet cross-checked, the lists read the campaign's own report like the page")
+@check("R10 one report on every page: a newer report leads from 20 confirmed on the lists as on the page, else the campaign's own report does on both")
 def r10(c: Ctx):
     """Rehearsal of the 2027 switch (2026-12-13): on 17 December the fiches link the reports of the session the ministry
     has not published. Mes vœux and the search card took a formation's most recent report, its page and its zone the
-    campaign's own: two figures for one question. Everywhere now: the campaign's own report when there is one, else the
-    most recent one, marked. Mutants: the lists reading the most recent report again (both readers)."""
+    campaign's own: two figures for one question. Owner, 2026-12-22: the next campaign's line first from 20 confirmed candidates,
+    on the lists as on the page; under it, everywhere the campaign's own report, else the most recent one, marked. Mutants: the lists reading the most recent report again (both readers)."""
     bad = _r10(c)
     if bad:
         return False, f"{bad[:3]}"
