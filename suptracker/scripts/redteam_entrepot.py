@@ -618,7 +618,12 @@ def workflows_ok(wf: dict[str, str]) -> tuple[bool, str]:
             or 'inputs: {chauffe: "true"}' not in enl:
         bad.append("deploy: a production deployment does not warm the live site (suptracker-enligne)")
     # plan step 7: the production address is asked for this very commit, before the warm-up; a mismatch turns the run red
-    sert = next((s for s in later if "scripts/monitor.py" in s), "")
+    sert = next((s for s in later if "--deploiement --expected-commit" in s), "")
+    # Codex, PR 300: the pruning deletes scripts/: nothing after it may run a script of the repository, only the copy kept before
+    i_copy = body.find('cp scripts/monitor.py "$RUNNER_TEMP/monitor.py"')
+    if re.search(r"(?:python3?|bash|sh) (?:suptracker/)?scripts/", body[i_prune + len("python scripts/bundle.py --elaguer"):]) \
+            or not 0 < i_copy < i_prune or 'python3 "$RUNNER_TEMP/monitor.py" "$SUPTRACKER_URL"' not in sert:
+        bad.append("deploy: a script the pruning has deleted is run after it")
     if not sert or "if: steps.utile.outputs.deploy == 'true' && steps.cible.outputs.production == 'true'" not in sert \
             or '--expected-commit "$SHA"' not in sert or "SHA: ${{ steps.utile.outputs.sha }}" not in sert \
             or not sert.rstrip().endswith("exit 1") or "continue-on-error" in sert or (enl and later.index(sert) > later.index(enl)):
@@ -710,6 +715,8 @@ WORKFLOW_MUTANTS = [
     ("every push deploys", "suptracker-deploiement.yml", 'VERCEL_GIT_PREVIOUS_SHA="$prev" VERCEL_ENV="$env" bash vercel_ignore.sh', "false"),
     ("no metadata for the next run", "suptracker-deploiement.yml", ' --meta commit="$SHA" --meta branche="$BRANCHE"', ""),
     ("a preview checked as production", "suptracker-deploiement.yml", "steps.cible.outputs.production != 'true'", "true"),
+    ("the check run from the pruned folder", "suptracker-deploiement.yml", 'python3 "$RUNNER_TEMP/monitor.py"', "python3 scripts/monitor.py"),
+    ("no copy kept before the pruning", "suptracker-deploiement.yml", '          cp scripts/monitor.py "$RUNNER_TEMP/monitor.py"\n', ""),
     ("the deployed commit not asked for", "suptracker-deploiement.yml", ' --expected-commit "$SHA" && exit 0', " && exit 0"),
     ("a site on an older version passes", "suptracker-deploiement.yml", "(suptracker/docs/incident.md)\"\n          exit 1", "(suptracker/docs/incident.md)\""),
     ("no warm-up after production", "suptracker-deploiement.yml", """jq -n '{ref: "main", inputs: {chauffe: "true"}}'""", """jq -n '{ref: "main"}'"""),
@@ -720,7 +727,7 @@ WORKFLOW_MUTANTS = [
     ("no secret fails", "suptracker-deploiement.yml", 'echo "ok=false" >> "$GITHUB_OUTPUT"', "exit 1"),
     ("no uv for the Python builder", "suptracker-deploiement.yml", "          pip install uv==0.13.10\n", ""),
     ("an unpinned uv", "suptracker-deploiement.yml", "pip install uv==0.13.10", "pip install uv"),
-    ("the ignored files packed", "suptracker-deploiement.yml", "        run: python scripts/bundle.py --elaguer\n", "        run: true\n"),
+    ("the ignored files packed", "suptracker-deploiement.yml", "          python scripts/bundle.py --elaguer\n", "          true\n"),
     ("the files pruned before the fetch", "suptracker-deploiement.yml",
      "      - name: Fetch the databases from their release\n", "      - name: Early prune\n        run: python scripts/bundle.py --elaguer\n      - name: Fetch the databases from their release\n"),
     ("a step without the secrets", "suptracker-deploiement.yml", "      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4\n        if: steps.secrets.outputs.ok == 'true'\n",
