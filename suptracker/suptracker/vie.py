@@ -204,6 +204,7 @@ def _write_communes(con, rows: list, textes: Path | None) -> None:
 def build(con, raw_dir: Path, fiches: Path | None = FICHES, ove: Path = OVE_CSV, textes: Path | None = None) -> dict:
     """core.vie_loyer (commune rents), core.vie_crous (residences), core.vie_resto (restaurants), core.vie_poste (national
     items), core.vie_frais (fee lines per formation, verbatim, with the amount read). Returns counts for the audit."""
+    from . import rapports as RP
     con.execute("CREATE SCHEMA IF NOT EXISTS core")
     con.execute("""CREATE OR REPLACE TABLE core.vie_loyer (insee VARCHAR, commune VARCHAR, dep VARCHAR, cle VARCHAR, m2 DOUBLE,
         bas DOUBLE, haut DOUBLE, maille BOOLEAN, nbobs INTEGER)""")
@@ -247,7 +248,7 @@ def build(con, raw_dir: Path, fiches: Path | None = FICHES, ove: Path = OVE_CSV,
                 dep = str(dep or "").strip()
                 out.append((insee, lib, dep, f"{fold(lib)}|{dep}", m2, lo, hi, (typ or "").strip().lower() != "commune",
                             int(_num(nb)) if _num(nb) is not None else None))
-            con.executemany("INSERT INTO core.vie_loyer VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", out)
+            RP._insert(con, "INSERT INTO core.vie_loyer VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", out)
             got["loyers"] = len(out)
     # Crous residences and restaurants
     for key, table in (("crous_logement", "vie_crous"), ("crous_restauration", "vie_resto")):
@@ -287,7 +288,7 @@ def build(con, raw_dir: Path, fiches: Path | None = FICHES, ove: Path = OVE_CSV,
                          url if url.startswith("https://") else None, extrait))
         if rows:
             ph = ", ".join("?" * len(rows[0]))
-            con.executemany(f"INSERT INTO core.{table} VALUES ({ph})", rows)
+            RP._insert(con, f"INSERT INTO core.{table} VALUES ({ph})", rows)
         got["crous" if table == "vie_crous" else "resto"] = len(rows)
         ex = next((repr(v)[:120] for v in (df[c_geo] if c_geo else []) if v is not None), None)
         con.execute("INSERT INTO meta.vie_audit VALUES (?, ?, ?, ?, ?)",
@@ -314,7 +315,7 @@ def build(con, raw_dir: Path, fiches: Path | None = FICHES, ove: Path = OVE_CSV,
             for i, ((rub, txt), amount) in enumerate(zip(d["lignes"], amounts)):
                 rows.append((cod, d["titre"], i + 1, rub, txt, amount, d["cvec"]))
         if rows:
-            con.executemany("INSERT INTO core.vie_frais VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
+            RP._insert(con, "INSERT INTO core.vie_frais VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
         got["frais"] = len(fees)
     return got
 
