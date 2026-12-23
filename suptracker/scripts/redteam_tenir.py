@@ -811,7 +811,7 @@ def tp8(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------- TP9 the page retries
-@check("TP9 the page asks the zones once more after a 503, and only then, through one helper")
+@check("TP9 the page asks the zones once more after a 503, and only then, through the page's one retry")
 def tp9(c: Ctx):
     import redteam_lecture as RL
     bad = []
@@ -819,38 +819,38 @@ def tp9(c: Ctx):
 const IN = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 let calls = 0, waited = [];
 const setTimeout = (fn, ms) => { waited.push(ms); fn(); };
+Math.random = () => 0.5;
 const apiErrorText = (m) => String(m);
 const API_PRIVE = [];
 const AbortController = undefined, API_WAIT_MS = 0, API_BODY_MS = 0;      // the time limits are redteam_pannes's subject
 let script = [];
-const fetch = async () => { const s = script[calls++]; return { ok: s === 200, status: s, statusText: "x", json: async () => (s === 200 ? { ok: 1 } : { detail: "d" + s }) }; };
-""" + "\n".join(RL.top(c.js, n) for n in ("apiError", "apiFetch", "api", "API_RETRY_MS", "apiPatient")) + """
+const fetch = async () => { const s = script[calls++]; return { ok: s === 200, status: s, statusText: "x", headers: { get: (h) => (s === 503 && h === "Retry-After" ? "5" : null) }, json: async () => (s === 200 ? { ok: 1 } : { detail: "d" + s }) }; };
+""" + "\n".join(RL.top(c.js, n) for n in ("API_RETRY_MAX_S", "apiPause", "apiError", "apiFetch", "api")) + """
 (async () => {
   const out = [];
   for (const sc of IN) {
     calls = 0; waited = []; script = sc;
     let res;
-    try { res = await apiPatient("/x"); } catch (e) { res = "err:" + e.message; }
+    try { res = await api("/x"); } catch (e) { res = "err:" + e.message; }
     out.push([calls, waited, res]);
   }
   process.stdout.write(JSON.stringify(out));
 })();"""
-    r = nodefile.run(["node", "-e", prog], input=json.dumps([[200], [503, 200], [503, 503], [500, 500], [422, 422]]),
+    r = nodefile.run(["node", "-e", prog], input=json.dumps([[200], [503, 200], [503] * 6, [500, 500], [422, 422]]),
                      capture_output=True, text=True, timeout=60)
     if r.returncode:
         return False, r.stderr[-300:]
     o = json.loads(r.stdout)
-    ms = re.search(r"const API_RETRY_MS = (\d+);", c.js)
-    wait = int(ms.group(1)) if ms else 0
+    wait = 6000                     # the server's « Retry-After: 5 » (api._busy) and the middle of the 0-2 s draw
     want = [[1, [], {"ok": 1}], [2, [wait], {"ok": 1}], [2, [wait], "err:d503"], [1, [], "err:d500"], [1, [], "err:d422"]]
     if o != want:
         bad.append(("retry", o))
-    if not 2000 <= wait <= 10000:
-        bad.append(("the wait before the second ask", wait))
-    if c.js.count("apiPatient(`/api/carte/zones?") != 1 or "api(`/api/carte/zones?" in c.js.replace("apiPatient(`/api/carte/zones?", ""):
-        bad.append("the zones are not asked through the helper")
-    if c.js.count("apiPatient(`/api/carte/chiffres?") != 1 or "api(`/api/carte/chiffres?" in c.js.replace("apiPatient(`/api/carte/chiffres?", ""):
-        bad.append("the cards' figures are not asked through the helper")
+    # both routes through api() itself: a helper that retries on top of it asked four times (Codex, PR 300)
+    for route, what in (("zones", "the zones"), ("chiffres", "the cards' figures")):
+        if len(re.findall(r"(?<![\w.])api\(`/api/carte/%s\?" % route, c.js)) != 1 or c.js.count("(`/api/carte/%s?" % route) != 1:
+            bad.append(f"{what} are not asked through api()")
+    if len(re.findall(r"=== 503|!== 503", c.js)) != 1:
+        bad.append("a second place of the page retries after a 503")
     return not bad, f"second ask after {wait} ms on a 503 only; problems {bad[:3]}"
 
 
@@ -939,9 +939,9 @@ def mutants(c: Ctx):
     yield "TP8", "each IPv6 address its own", dict(py={"contact": _mut(contact, "    vid = A.visitor_id(cap_address(A.client_ip(headers)), CAP_KEY, day)", "    vid = A.visitor_id(A.client_ip(headers), CAP_KEY, day)")})
     yield "TP8", "the audience pseudonym's key space", dict(py={"contact": _mut(contact, 'CAP_KEY = "\\x00contact"', 'CAP_KEY = ""')})
     yield "TP8", "mapped IPv4 another visitor", dict(py={"contact": _mut(contact, "        if a.ipv4_mapped is not None:\n            return str(a.ipv4_mapped)\n", "")})
-    yield "TP9", "no second ask", dict(js=_mut(js, "  await new Promise((done) => setTimeout(done, API_RETRY_MS));\n  return api(path);", "  throw new Error(\"d503\");"))
-    yield "TP9", "every failure asked twice", dict(js=_mut(js, "  if (r.status !== 503) {           // any other failure", "  if (false) {           // any other failure"))
-    yield "TP9", "the figures asked without the helper", dict(js=_mut(js, "    apiPatient(`/api/carte/chiffres?", "    api(`/api/carte/chiffres?"))
+    yield "TP9", "no second ask", dict(js=_mut(js, "    if (!s) return r;\n", "    return r;\n"))
+    yield "TP9", "every failure asked twice", dict(js=_mut(js, "const s = r && r.status === 503 && r.headers && r.headers.get ? Number(r.headers.get(\"Retry-After\")) : 0;", "const s = r && !r.ok ? 5 : 0;"))
+    yield "TP9", "the figures asked without the helper", dict(js=_mut(js, "    api(`/api/carte/chiffres?", "    fetch(`/api/carte/chiffres?"))
     yield "TP3", "no queue", dict(py={"garde": _mut(garde, "            if self.waiting >= self.queue:", "            if False:")})
     yield "TP3", "a shared build holds its waiters", dict(py={"garde": _mut(garde, "                done = flight.done.wait(self.wait)", "                done = flight.done.wait(self.wait + 30)")})
     yield "TP3", "waiters never leave the queue", dict(py={"garde": _mut(garde, "    def _unqueue(self) -> None:\n        with self._lock:\n            self.waiting -= 1", "    def _unqueue(self) -> None:\n        with self._lock:\n            self.waiting -= 0")})
@@ -949,8 +949,9 @@ def mutants(c: Ctx):
     yield "TP3", "the figures on the zones' turns", dict(py={"api": _mut(api, "        return CHIFFRES_GARDE.run(lambda:", "        return ZONES_MEMO.run(lambda:")})
     yield "TP3", "junk codes take a turn", dict(py={"api": _mut(api, "        cods = CA.chiffres_codes(codes.split(\",\"))        # refused before any turn is taken\n", "        cods = codes.split(\",\")\n")})
     yield "TP3", "a queue as long as the thread pool", dict(py={"api": _mut(api, "ZONES_QUEUE = 8 ", "ZONES_QUEUE = 40 ")})
-    yield "TP9", "the zones asked without the helper", dict(js=_mut(js, "() => apiPatient(`/api/carte/zones?", "() => api(`/api/carte/zones?"))
-    yield "TP9", "a second ask after a minute", dict(js=_mut(js, "const API_RETRY_MS = 5000;", "const API_RETRY_MS = 60000;"))
+    yield "TP9", "the zones asked without the helper", dict(js=_mut(js, "() => api(`/api/carte/zones?", "() => fetch(`/api/carte/zones?"))
+    yield "TP9", "a second retry on top of the first (Codex, PR 300)", dict(js=_mut(js, "async function api(path) {\n  const r = await apiFetch(path);", "async function api(path) {\n  let r = await apiFetch(path);\n  if (!r.ok && r.status > 502) r = await apiFetch(path);"))
+    yield "TP9", "a second ask after a minute", dict(js=_mut(js, "setTimeout(ok, s * 1000 +", "setTimeout(ok, s * 12000 +"))
 
 
 @check("TP11 mutation test: every seeded bug is caught by the check it targets")
