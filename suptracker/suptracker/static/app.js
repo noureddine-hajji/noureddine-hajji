@@ -244,7 +244,7 @@ function zoneStabTxt(f) {
     ? `accès de votre bac d'au moins ${fmt(ZONE_RULES.securite_access)} % aussi à la campagne précédente` : "stabilité non mesurée";
 }
 function zoneAxisNote(f, beside, court) {
-  const s = f && f.taux_zone_source;
+  const s = f && !f.hors_carte && f.taux_zone_source;
   if (!s) return "";
   // « Compléter ma liste » (court): one short line, the list's card must start within 2.5 phone screens (PC7); the
   // stability sentence is in the card's folded rules
@@ -853,6 +853,7 @@ function readList(vx) {
   const n = {};
   for (const k of [...VX_SITUATED, "indetermine", "non_ouvert"]) n[k] = cnt(k);
   n.non_situe = vx.filter((v) => v.status !== "ok").length;
+  n.hors_carte = vx.filter((v) => v.hors_carte).length;
   const ok = vx.filter((v) => v.zone === "securite" && !v.uncertain && !v.small_cohort && !v.absente_carte);   // audit 4 + SC-02: = voeux.read_list
   const sure = ok.length;
   const large = ok.filter((v) => v.large).length;
@@ -861,6 +862,7 @@ function readList(vx) {
   const msgs = [];
   if (vx.length) {
     if (!sure) msgs.push(["warn", "aucune_securite"]);
+    if (n.hors_carte) msgs.push(["warn", "hors_carte"]);
     if (situated && n.ambitieux + n.hors_profil > situated / 2) msgs.push(["warn", "majorite_ambitieuse"]);
     if (n.hors_profil) msgs.push(["warn", "hors_profil"]);
     if (n.non_ouvert) msgs.push(["warn", "non_ouvert"]);
@@ -878,7 +880,8 @@ function voeuxLocal(d, p) {
     if (v.status !== "ok" || !v.lec) return v;
     const r = relireVue(v, band, g);
     const { _pm, ...rest } = r;
-    return { ...rest, position_moyenne: _pm };
+    // owner, 2026-12-22: off the newest map, the share follows the average as on the server, never a zone
+    return { ...rest, ...(v.hors_carte ? { zone: null, uncertain: null, large: null, hesite: null, fiabilite: null } : {}), position_moyenne: _pm };
   });
   return { ...d, moyenne: given, voeux: vx, lecture: readList(vx) };
 }
@@ -1024,7 +1027,7 @@ const profileBar = {
       if (!d) list = `<span class="pb-list muted">Mes vœux : lecture…</span>`;
       else if (d.error || !d.lecture) list = `<a class="pb-link" href="#/voeux">Mes vœux : ${fmt(ids.length)}</a>`;
       else {
-        const z = d.lecture.zones, other = (z.hors_profil || 0) + (z.non_ouvert || 0) + (z.indetermine || 0) + (z.non_situe || 0);
+        const z = d.lecture.zones, other = (z.hors_profil || 0) + (z.non_ouvert || 0) + (z.indetermine || 0) + (z.non_situe || 0) + (z.hors_carte || 0);
         // audit 8 seventh pass (Yanis): « 6 sécurité » beside « dont 3 solides » in Mes vœux: the strip says how many are solid
         const sure = d.lecture.securite_sure, nsec = z.securite || 0;
         const solid = (k2) => (k2 === "securite" && typeof sure === "number" && sure < nsec ? ` (${fmt(sure)} solide${sure > 1 ? "s" : ""})` : "");
@@ -1650,7 +1653,7 @@ function zoneTiles(counts, other, large, unit = "vœu", sure = null) {
   // what it is, a sécurité with even more margin
   const lg = large > 0 && counts.securite ? (so ? ` (${large === sure ? (sure > 1 ? "toutes avec" : "avec") : `${fmt(large)} avec`} encore plus de marge : « sécurité large »)` : `, dont ${fmt(large)} « sécurité large »`) : "";   // none (or not read): the information says so
   return `<div class="sum-grid">${tile("securite", counts.securite || 0, so + lg)}${tile("cible", counts.cible || 0)}${tile("ambitieux", counts.ambitieux || 0)}
-    <div class="sum-tile"><span class="sum-label">Autres</span><span class="sum-value">${fmt(other)}</span><span class="sum-note">profil rare parmi les admis, pas ouverte ou sans adresse</span></div></div>`;
+    <div class="sum-tile"><span class="sum-label">Autres</span><span class="sum-value">${fmt(other)}</span><span class="sum-note">profil rare parmi les admis, pas ouverte${counts.hors_carte ? ", absente de la carte" : ""} ou sans adresse</span></div></div>`;
 }
 // profileLine: the stored profile read back in one line (the form folds under it once a profile exists)
 function profileLine(p, serie) {
@@ -1751,6 +1754,7 @@ const paidBadge = (x, sep = "") => (x && (x.paid === true || x.payant === true) 
   : x && x.cod_aff_form != null ? fraisBadge(String(x.cod_aff_form), sep) : "");
 // `serie`: the bac the zone was read for when it is not the stored profile's (a shared list read for its joined profile: Codex)
 function zoneBadgeOf(f, court, serie) {
+  if (f && f.hors_carte) return horsCarteHtml(f);       // owner, 2026-12-22: off the newest map = no zone, on every page of the list
   const small = !!(f && f.small_cohort && READ_ZONES.includes(f.zone));    // a reading zone only, never « indéterminé »
   // owner, 2026-12-16: the category, then its reliability (forte / moyenne / faible) beside it, never « incertaine » in the name
   return `${zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large, serie, fiabiliteOf(f))}${small ? smallCohortBadge(court, f, serie) : ""}`;
@@ -4313,6 +4317,8 @@ const absenteText = (session) => `Absente de la carte des formations Parcoursup 
 const RETIREE_TXT = (session) => `Absente de la carte des formations Parcoursup ${session} : formation sans doute fermée ou renommée. Elle n'apparaît plus dans les listes de SupCompass. Vérifiez sur Parcoursup.`;
 const PAS_ENCORE_TXT = (session) => `Pas encore sur la carte des formations Parcoursup ${session} : les CFA ajoutent leurs formations en apprentissage pendant la campagne. Vérifiez sur Parcoursup.`;
 const NOUVELLE_TXT = (session) => `Nouvelle sur la carte des formations Parcoursup ${session} : aucun chiffre d'admission n'est encore publié pour elle, ni zone, ni taux d'accès.`;
+// owner, 2026-12-22: in the student's list such a formation has no zone (voeux.evaluate) and says why in the zone's own place
+const horsCarteHtml = (v) => `<span class="badge warnb">sans doute fermée ou renommée</span><p class="small vx-hc">Absente de la carte des formations Parcoursup ${esc(v.hors_carte)} : pas de zone. Vérifiez sur Parcoursup.</p>`;
 function absBadge(cod) {
   // audit 7 round 8 (Sarah): the reason is readable on a phone too (tipTxt, the « i » of the other badges)
   if (!(ABS && ABS.session && ABS.codes.has(String(cod)))) return "";
@@ -7891,6 +7897,7 @@ const VX_MSG = {
   majorite_ambitieuse: "Plus de la moitié des vœux situés sont ambitieux ou hors-profil.",
   get hors_profil() { return `Au moins un vœu est hors-profil : moins de 2 % des admis ${yearsSpan()} avaient votre mention ou moins.`; },
   non_ouvert: "Au moins un vœu n'est pas ouvert à votre série (groupes d'appel, ou presque aucun admis de votre série) : vérifiez la fiche Parcoursup.",
+  hors_carte: "Un ou plusieurs vœux sont absents de la carte des formations Parcoursup : ils n'ont pas de zone et ne sont comptés dans aucune. Vérifiez-les sur Parcoursup avant de compter dessus.",
   non_situe: "Certains vœux ne peuvent pas être situés pour votre profil (trop peu de candidats de votre série, formation non rattachée à une filière, ou absente de la dernière campagne).",
   aucune_cible: "Aucun vœu cible pour l'instant.",
   equilibree: "Votre liste combine des vœux de sécurité et des vœux cibles ou ambitieux.",
@@ -7963,7 +7970,7 @@ async function viewVoeux() {
   }).join("");
   $view.innerHTML = `${head}
   <section class="card summary vx-read" aria-label="Lecture de votre liste"><h2>Lecture de votre liste</h2>
-    ${zoneTiles(z, z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe, L.securite_large, vxCompte(d.voeux) === d.voeux.length ? "vœu" : "formation", L.securite_sure)}
+    ${zoneTiles(z, z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe + (z.hors_carte || 0), L.securite_large, vxCompte(d.voeux) === d.voeux.length ? "vœu" : "formation", L.securite_sure)}
     ${zoneLegend()}
     ${L.securite_sure > 0 ? `<div class="info">${solideCountTxt(L.securite_sure)}</div>` : ""}
     ${vxMessages(L, phone, (vxLastRows = d.voeux))}
@@ -10286,7 +10293,7 @@ function upFig(v, prof, reo) {
 // audit 8 (M. Dubois): ONE zone summary for the one-page list and the shared list: counts, « N solide(s), M incertaine(s) » named
 // like the badges below it (a sécurité drawn « Sécurité incertaine »: uncertain or a small cohort), the « aucune sécurité » alert
 function upZonesHtml(L, vx, prof) {
-  const z = L.zones, other = z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe, sure = L.securite_sure;
+  const z = L.zones, other = z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe + (z.hors_carte || 0), sure = L.securite_sure;
   // owner, 2026-12-16: the sécurités of « fiabilité forte » (the server's sure count, securite_sure: the alert's rule); each row
   // prints its own level, so the line stays one line on paper
   // audit 8 ninth pass (Léa F5): one name for the count on every page: « solide », as Mes vœux's strip and the alert say it
@@ -10491,7 +10498,7 @@ async function viewListe(rawCodes, rawProfile) {
       : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${titreHtml(v.filiere || v.formation || "")}${v.complement ? ` · ${esc(v.complement)}` : ""} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>`;
     const b = v.reorientation;
     // audit 8 (M. Dubois): the zone says what it was read on, and the profile's figure stands beside it (the one-page list's upFig)
-    const third = zoned ? `<td data-label="Zone pour ce profil">${v.status === "ok" && v.zone && ZONES[v.zone] ? `${zoneBadgeOf(v, false, prof.serie)}${zoneShareLine(v, prof)}${zoneAxisNote(v)}` : "—"}</td>`
+    const third = zoned ? `<td data-label="Zone pour ce profil">${v.status === "ok" && (v.hors_carte || v.zone && ZONES[v.zone]) ? `${zoneBadgeOf(v, false, prof.serie)}${zoneShareLine(v, prof)}${zoneAxisNote(v)}` : "—"}</td>`
       : isReo(prof) ? `<td class="num" data-label="Propositions reçues hors terminale">${v.status === "ok" ? reoCell(b) : "—"}</td>` : "";
     const rate = v.status !== "ok" ? null : zoned ? (prof.serie === "bg" ? v.taux_acces_ens : v.taux_acces_all) : b && b.taux_acces_ens;
     const fig = zoned ? `<td class="num" data-label="${esc(listeFigHead)}">${upFig(v, prof, false)}</td>` : "";

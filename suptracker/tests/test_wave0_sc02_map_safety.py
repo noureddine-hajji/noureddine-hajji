@@ -89,7 +89,8 @@ def test_sc02_real_warehouse_4157_and_17857():
         ev = VX.evaluate(con, ["4157"], serie="bg", dkey="MATHS|SES", mention="ab")
         v = ev["voeux"][0]
         assert v["status"] == "ok"
-        assert v["zone"] == "securite"
+        # owner, 2026-12-22: once the newest map leads the lists, a formation off it has no zone at all
+        assert v["zone"] is None if LI.absentes(con).get("retirees") else v["zone"] == "securite"
         assert v["absente_carte"] is True
         assert ev["lecture"]["securite_sure"] == 0
         assert ev["lecture"]["securite_large"] == 0

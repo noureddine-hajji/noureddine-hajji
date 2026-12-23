@@ -83,7 +83,11 @@ def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None,
                           moyenne=moyenne, voie=voie, types=tks)["formations"]:
             rows[f["cod_aff_form"]] = f
     from . import liste as LI
-    absent = set(LI.absentes(con)["codes"])
+    abs_ = LI.absentes(con)
+    absent = set(abs_["codes"])
+    # owner, 2026-12-22: a formation off the newest Parcoursup map keeps its past figures but has NO zone in the student's list, is
+    # counted in none, and says why on its own row (`hors_carte` = the map's session); only while that map leads the lists
+    parti = abs_["carte_session"] if abs_.get("retirees") else None
     figs = figures(con, [c for c in cods if c in rows], {c: meta[c]["type_key"] for c in meta}, serie=serie, dkey=dkey, voie=voie)
     out = []
     for c in cods:
@@ -105,6 +109,8 @@ def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None,
                                              else f.get("position") and {**f["position"], "n": f["lec"]["n"]}),
                         "lec": f["lec"],                           # R6: the page re-reads the zone with the average it keeps
                         "type_key": meta[c]["type_key"], **figs[c]})
+            if parti and c in absent:
+                out[-1].update({"hors_carte": parti, "zone": None, "uncertain": None, "large": None, "hesite": None, "fiabilite": None})
     return {"session": latest, "serie": serie, "mention": mention, "moyenne": moyenne, "doublette": dkey, "academie": academie,
             "max": MAX_VOEUX, "voeux": out, "lecture": read_list(out)}
 
@@ -187,6 +193,7 @@ def read_list(voeux: list[dict]) -> dict:
     z = [v.get("zone") for v in voeux]
     n = {k: z.count(k) for k in (*SITUATED, "indetermine", "non_ouvert")}
     n["non_situe"] = sum(1 for v in voeux if v["status"] != "ok")
+    n["hors_carte"] = sum(1 for v in voeux if v.get("hors_carte"))
     # audit 4 (Yanis) + Wave 0 (SC-02): a safety read on <10 admits of the student's bac (small_cohort) OR absent from the
     # latest Parcoursup map (absente_carte) is never counted as « sure » or « large » while unverified
     ok = [v for v in voeux if v.get("zone") == "securite" and not v.get("uncertain")
@@ -199,6 +206,8 @@ def read_list(voeux: list[dict]) -> dict:
     if voeux:
         if not sure:
             msgs.append(("warn", "aucune_securite"))
+        if n["hors_carte"]:
+            msgs.append(("warn", "hors_carte"))
         if situated and n["ambitieux"] + n["hors_profil"] > situated / 2:
             msgs.append(("warn", "majorite_ambitieuse"))
         if n["hors_profil"]:
