@@ -590,7 +590,9 @@ const base = process.argv[2], cod = process.argv[3];
   const drill = await p.$("#view [data-type]");
   if (drill) { await drill.click(); await p.waitForTimeout(4000); }
   o.parcours = await p.evaluate(() => { const c = document.getElementById("stage3"); return c ? { rows: c.querySelectorAll("tr").length, range: /dans la mention : /.test(c.innerText) } : null; });
-  await p.goto(base + "/#/f/" + cod); await p.waitForTimeout(3500);
+  // the first fiche of a server just started takes about 4 s to compute: wait for the card itself, this check measures no speed
+  await p.goto(base + "/#/f/" + cod);
+  await p.waitForFunction(() => [...document.querySelectorAll("h2")].some((h) => h.textContent.startsWith("Votre moyenne parmi tous les admis")), null, { timeout: 20000 }).catch(() => {});
   await p.evaluate(() => document.querySelectorAll("details.more-card").forEach((d) => (d.open = true)));
   o.card = await p.evaluate(() => [...document.querySelectorAll("h2")].some((h) => h.textContent.startsWith("Votre moyenne parmi tous les admis")));
   await p.evaluate(() => localStorage.setItem("profile", JSON.stringify({ serie: "bg", spe1: "MATHS", spe2: "SES", mention: "sansmention", statut: "terminale" })));
