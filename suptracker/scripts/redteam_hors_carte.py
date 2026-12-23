@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
 import sys
 import types
 from pathlib import Path
@@ -23,6 +22,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 import duckdb  # noqa: E402
 
 import carte_ref as REF  # noqa: E402
+import nodefile  # noqa: E402
 from suptracker import liste as LI  # noqa: E402
 
 VX_PY = ROOT / "suptracker" / "voeux.py"
@@ -117,7 +117,7 @@ const zoneBadge = () => "ZONE", fiabiliteOf = () => null, smallCohortBadge = () 
 const D = JSON.parse(require("fs").readFileSync(0, "utf8")), x = {{ hors_carte: '<b onclick="x">', zone: null, lec: null, taux_zone_source: {{ source: "fiche", taux: 90 }} }};
 console.log(JSON.stringify({{ plain: readList(D.voeux), avg: voeuxLocal(D, {{ g: 12 }}), none: voeuxLocal(D, {{ g: null }}).lecture,
   badge: zoneBadgeOf(x), axis: zoneAxisNote(x), why: zoneWhyData(x, null), other: zoneBadgeOf({{ zone: "securite" }}) }}));"""
-    r = subprocess.run(["node", "-e", prog], input=json.dumps(d, default=str), capture_output=True, text=True)
+    r = nodefile.run(["node", "-e", prog], input=json.dumps(d, default=str), capture_output=True, text=True)
     if r.returncode:
         return [("node", r.stderr[-300:])]
     o = json.loads(r.stdout)
