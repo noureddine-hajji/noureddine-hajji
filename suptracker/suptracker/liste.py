@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import re
 
+from . import avant as AV
 from . import carte_suivie as CS
 from . import jpo as JPO
 from . import multiples as MU
@@ -67,7 +68,8 @@ def presence(con, cod: str) -> dict:
     # owner, 2026-12-22: an initial formation off the newest map is out of the lists (« sans doute fermée ou renommée »); an
     # apprenticeship offer of the session before is « pas encore sur la carte » while the apprenticeship rule waits
     pe = bool(dans is False and CS.pas_encore(con, cod, e))
-    return {"session": s, "dans": dans, "retiree": bool(e["actif"] and dans is False and not pe), "pas_encore": pe}
+    return {"session": s, "dans": dans, "retiree": bool(e["actif"] and dans is False and not pe), "pas_encore": pe,
+            "apres": AV.apres(con, cod) if e["actif"] and dans is False else None}
 
 
 def absentes(con) -> dict:
@@ -77,7 +79,8 @@ def absentes(con) -> dict:
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     e = CS.etat(con)
     if e["actif"]:              # owner, 2026-12-22: the formations off the newest map, out of the lists (carte_suivie)
-        return {"carte_session": s, "session": latest, "codes": CS.retirees(con, e), "retirees": True}
+        return {"carte_session": s, "session": latest, "codes": CS.retirees(con, e), "retirees": True,
+                "avant": sorted(AV.liens(con)["avant"])}         # the new formations whose card unfolds « Ce qui existait avant »
     if s is None:
         return {"carte_session": None, "session": latest, "codes": []}
     codes = [r[0] for r in con.execute("""SELECT DISTINCT f.cod_aff_form FROM core.formation_year f WHERE f.session = ?

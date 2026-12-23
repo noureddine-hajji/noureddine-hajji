@@ -146,6 +146,9 @@ def warehouse(n_app_new: int, tables=True, counts=None) -> duckdb.DuckDBPyConnec
             + [row(f"P{i}", 2027, True) for i in range(n_app_new)] + ([row("S0", 2027, True)] if n_app_new >= 10 else []))
         con.execute("""CREATE TABLE meta.carto_suivi (session_nouvelle BIGINT, session_precedente BIGINT, initiales_connues BIGINT,
                        initiales_retrouvees BIGINT, app_connues BIGINT, app_retrouvees BIGINT)""")
+        con.execute("ALTER TABLE core.carto_nouvelle ADD COLUMN etablissement_id_paysage VARCHAR")      # read by avant.py
+        for col in ("cod_uai", "g_ea_lib_vx", "detail_forma"):
+            con.execute(f"ALTER TABLE core.formation_year ADD COLUMN {col} VARCHAR")
         a_prev = 11                                    # P0..P9 and S0
         a_found = n_app_new + (1 if n_app_new >= 10 else 0)
         if counts:                                     # the switch read on given counts (exactly 90 %)
@@ -206,13 +209,13 @@ def cv3(c: Ctx):
     bad = []
     con = warehouse(9)
     a = LI.absentes(con)
-    if a != {"carte_session": 2027, "session": 2025, "codes": ["I8", "I9"], "retirees": True}:
+    if a != {"carte_session": 2027, "session": 2025, "codes": ["I8", "I9"], "retirees": True, "avant": []}:
         bad.append(f"absentes {a}")
     p = LI.presence(con, "I9")
-    if p != {"session": 2027, "dans": False, "retiree": True, "pas_encore": False}:
+    if p != {"session": 2027, "dans": False, "retiree": True, "pas_encore": False, "apres": None}:
         bad.append(f"presence I9 {p}")
     p = LI.presence(con, "P9")
-    if p != {"session": 2027, "dans": False, "retiree": False, "pas_encore": True}:
+    if p != {"session": 2027, "dans": False, "retiree": False, "pas_encore": True, "apres": None}:
         bad.append(f"presence P9 {p}")
     if LI.presence(con, "I0")["dans"] is not True:
         bad.append("presence I0")
@@ -220,7 +223,7 @@ def cv3(c: Ctx):
     a = LI.absentes(old)
     if a.get("retirees") or a["carte_session"] != 2026 or a["codes"] != []:
         bad.append(f"no rule: absentes {a}")
-    if LI.presence(old, "I9") != {"session": 2026, "dans": True, "retiree": False, "pas_encore": False}:
+    if LI.presence(old, "I9") != {"session": 2026, "dans": True, "retiree": False, "pas_encore": False, "apres": None}:
         bad.append("no rule: presence")
     api = (ROOT / "suptracker" / "api.py").read_text(encoding="utf-8")
     body = api[api.find("def journey_stage2"):][:3000]

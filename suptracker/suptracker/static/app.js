@@ -2774,9 +2774,10 @@ function carteMotsTapes(kw) {
   return kw.terms.filter((alts) => !alts.some((a) => a.trim().split(" ").every((w) => place.has(w)))).length;
 }
 const carteApres = (f, kw) => f.stats === false && !(kw && f.nouvelle);
+// 2026-12-23 (VT6's filter): with a keyword, a row with figures the engine did not answer goes before any group is read (same result, less work)
 function carteFilter(rows, F, skip, kw) {
   const groups = CARTE_FGROUPS.filter((g) => g !== skip && (F[g] || []).length);
-  return rows.filter((f) => groups.every((g) => F[g].some((o) => carteHas(f, g, o))) && carteCommon(f, F, kw));
+  return rows.filter((f) => (!kw || f.stats === false || kw.codes.has(f.cod_aff_form)) && groups.every((g) => F[g].some((o) => carteHas(f, g, o))) && carteCommon(f, F, kw));
 }
 // sprint Vitesse: every option's count in ONE pass, equal to carteFilter(rows, F, g, kw) counted option by option (red team VT9):
 // a formation every ticked group keeps counts in every group; one that a single group leaves out counts in that group only
@@ -2784,6 +2785,7 @@ function carteFacets(rows, F, kw, opts) {
   const n = {}, active = CARTE_FGROUPS.filter((g) => (F[g] || []).length);
   Object.keys(opts).forEach((g) => { n[g] = new Map(opts[g].map((o) => [o, 0])); });
   for (const f of rows) {
+    if (kw && f.stats !== false && !kw.codes.has(f.cod_aff_form)) continue;
     let miss = null, k = 0;
     for (const g of active) if (!F[g].some((o) => carteHas(f, g, o))) { miss = g; if (++k > 1) break; }
     if (k > 1 || !carteCommon(f, F, kw)) continue;
@@ -3114,7 +3116,7 @@ function carteCard(f, ctx, pinned) {
       <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` · académie ${acadDe(f.academie)}` : ""}</span>${f.dist != null ? `<span>${fmt(f.dist)} km${f.distDe ? ` de ${esc(f.distDe)}` : ""}</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>
       <div class="rc-tags small"><span class="badge statut st-${esc(f.statut || "")}">${esc(STATUT_LABEL[f.statut] || f.contrat_etab || "")}</span>${sel}${lasBadge(f.diplome === "Licence Accès Santé (L.AS)")}${f.stats === false ? "" : recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + fraisBadge(f.cod_aff_form)}${f.lat == null ? '<span class="badge">non localisée</span>' : ""}</div>
     </div>
-    ${f.stats === false && f.nouvelle ? `<p class="small muted">${esc(NOUVELLE_TXT(f.session_offre || ""))} Lisez sa fiche Parcoursup.</p>` : f.stats === false ? `<p class="small muted">${f.pas_encore ? `${esc(PAS_ENCORE_TXT(ABS && ABS.session || ""))} ` : ""}Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="i : ${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `${carteFigures(f, ctx)}
+    ${f.stats === false && f.nouvelle ? `<p class="small muted">${esc(NOUVELLE_TXT(f.session_offre || ""))} Lisez sa fiche Parcoursup.</p>${avantFold(f.cod_aff_form)}` : f.stats === false ? `<p class="small muted">${f.pas_encore ? `${esc(PAS_ENCORE_TXT(ABS && ABS.session || ""))} ` : ""}Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="i : ${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `${carteFigures(f, ctx)}
     ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "")}
     ${ctx.fold ? "" : robCardLine(f.cod_aff_form)}${carteAppTool(f)}`}
     <div class="toolbar ctools">${f.stats === false && f.nouvelle ? (url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Fiche Parcoursup ↗</a>` : "") : f.stats === false ? appVoeuButton(f.cod_aff_form) : `${voeuButton(f.cod_aff_form)}${compareButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(f.etablissement || "")}">Fiche →</a>`}${pinned ? '<button type="button" class="btn-sec" data-unpin>Fermer</button>' : ""}</div>
@@ -4312,7 +4314,7 @@ function bindTabs(id) {
 // de confirmer »): the search card and the formation page say « vérifiez qu'elle existe toujours », never « fermée »
 let ABS = null, ABS_P = null;
 function absLoad() {
-  if (!ABS_P) ABS_P = api("/api/carte/absentes").then((d) => { ABS = { session: d.carte_session, codes: new Set(d.codes || []), retirees: !!d.retirees }; return ABS; })
+  if (!ABS_P) ABS_P = api("/api/carte/absentes").then((d) => { ABS = { session: d.carte_session, codes: new Set(d.codes || []), retirees: !!d.retirees, avant: new Set(d.avant || []) }; return ABS; })
     .catch(() => { ABS_P = null; return null; });
   return ABS_P;
 }
@@ -4327,6 +4329,25 @@ const absenteText = (session) => `Absente de la carte des formations Parcoursup 
 const RETIREE_TXT = (session) => `Absente de la carte des formations Parcoursup ${session} : formation sans doute fermée ou renommée. Elle n'apparaît plus dans les listes de SupCompass. Vérifiez sur Parcoursup.`;
 const PAS_ENCORE_TXT = (session) => `Pas encore sur la carte des formations Parcoursup ${session} : les CFA ajoutent leurs formations en apprentissage pendant la campagne. Vérifiez sur Parcoursup.`;
 const NOUVELLE_TXT = (session) => `Nouvelle sur la carte des formations Parcoursup ${session} : aucun chiffre d'admission n'est encore publié pour elle, ni zone, ni taux d'accès.`;
+// owner, 2026-12-22 (step 4 of the plan): a formation new on the map unfolds the older one(s) it follows, with THEIR published rates,
+// under their own name and year (avant.py); never a rate, a zone or a chance for the new one
+const AVANT_TXT = {
+  meme: "Une formation du même nom existait dans cet établissement, sous un autre code. C'est sans doute la même : vérifiez sur les deux fiches.",
+  sante: "À la rentrée 2027, la Licence Portail Santé (LPS) remplace le PASS et les L.AS. Voici ceux de la même université.",
+};
+const avantFold = (cod) => (ABS && ABS.avant && ABS.avant.has(String(cod)) ? `<details class="cc-more cc-avant" data-avant="${esc(cod)}"><summary class="small">Ce qui existait avant</summary><div class="small" aria-live="polite">Chargement…</div></details>` : "");
+function avantHtml(d) {
+  const fs = Array.isArray(d.formations) ? d.formations : [], years = [...new Set(fs.flatMap((f) => (f.annees || []).map((a) => a[0])))].sort((a, b) => a - b);
+  const taux = (f, y) => { const a = (f.annees || []).find((x) => x[0] === y); return a && isNum(a[1]) ? pct0(a[1]) : "—"; };
+  const cut = ruptureCut(years);
+  return `<p>${lpsText(AVANT_TXT[d.genre] || "")}</p><p><strong>Taux d'accès officiel, par campagne</strong></p>
+    <ul class="av-list">${fs.map((f) => `<li>${f.sigle ? `<strong>${esc(f.sigle)}</strong> · ` : ""}<a href="#/f/${esc(f.cod_aff_form)}">${titreHtml(f.formation)}</a><div class="muted">${esc([f.precision, f.etablissement, f.ville].filter(Boolean).join(" · "))}</div>
+      <div class="av-taux">${years.map((y, i) => `<span${i === cut ? ' class="av-cut"' : ""}><span class="muted">${esc(y)}</span> ${taux(f, y)}</span>`).join("")}</div></li>`).join("")}</ul>
+    ${d.autres ? `<p class="muted">Et ${fmt(d.autres)} autre${d.autres > 1 ? "s" : ""} dans la même université.</p>` : ""}${ruptureNote(years, RUPT_TAUX)}
+    <p class="muted">Ces chiffres décrivent les anciennes formations, pas la nouvelle : ses places et son public peuvent changer.</p>`;
+}
+// the old page names the new code, when one formation of the map carries the same name in the same establishment
+const apresHtml = (a) => (a && carteFiche({ fiche: a.fiche_url }) ? `<p class="small">Sur la carte ${esc(a.session)}, une formation du même nom existe dans cet établissement : <a href="${esc(carteFiche({ fiche: a.fiche_url }))}" target="_blank" rel="noopener noreferrer">${titreHtml(a.formation)} ↗</a>. C'est sans doute la même.</p>` : "");
 // owner, 2026-12-22: in the student's list such a formation has no zone (voeux.evaluate) and says why in the zone's own place
 const horsCarteHtml = (v) => `<span class="badge warnb">sans doute fermée ou renommée</span><p class="small vx-hc">Absente de la carte des formations Parcoursup ${esc(v.hors_carte)} : pas de zone. Vérifiez sur Parcoursup.</p>`;
 function absBadge(cod) {
@@ -5783,7 +5804,7 @@ async function viewFormation(cod, session, refresh) {
     </div>${vmNote(d.voeu_multiple)}
   </div>
   ${d.warnings.filter((w) => w.code !== "low_n").map((w) => `<div class="warn">${ICONS.warn} ${esc(w.text)}</div>`).join("")}
-  ${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(d.carte.retiree ? RETIREE_TXT(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session) : absenteText(d.carte.session))}</div>` : ""}
+  ${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(d.carte.retiree ? RETIREE_TXT(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session) : absenteText(d.carte.session))}${apresHtml(d.carte.apres)}</div>` : ""}
   ${summaryBand(r, d)}
   <p class="small fhead-links"><label>Session <select id="sess">${years.map((y) => `<option ${y === r.session ? "selected" : ""}>${y}</option>`).join("")}</select></label>
       · <a href="#/evolution/${encodeURIComponent(r.cod_aff_form)}">Évolution 4 ans →</a>${diplomeLinks(d.diplomes)}
@@ -7799,6 +7820,15 @@ function trackView(routeName, cod) {
 }
 let jsErrors = 0;
 const onJsError = () => { if (jsErrors++ < 3) track("jserr", { route: ROUTE_NAME[(location.hash.split("/")[1] || "")] || "home" }); };
+// « Ce qui existait avant »: the older formations are asked for when the fold opens (avantHtml)
+document.addEventListener("toggle", (e) => {          // « toggle » does not bubble: one capturing listener for every card
+  const el = e.target;
+  if (!el || !el.matches || !el.matches("details[data-avant]") || !el.open || el.dataset.lu) return;
+  el.dataset.lu = "1";
+  const box = el.querySelector("div");
+  api(`/api/carte/avant?cod=${encodeURIComponent(el.dataset.avant)}`).then((d) => { box.innerHTML = avantHtml(d); })
+    .catch(() => { delete el.dataset.lu; box.textContent = "Ces chiffres n'ont pas pu être chargés. Refermez puis rouvrez pour réessayer."; });
+}, true);
 window.addEventListener("error", onJsError);
 window.addEventListener("unhandledrejection", onJsError);
 document.addEventListener("click", (e) => {

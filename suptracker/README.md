@@ -6157,6 +6157,10 @@ from the workflow and red team S6 checks `--shard=i/n` against the matrix.
 6,000 seconds took 40 to 45 minutes, and three pull requests in a row were cut at the limit with no failing test, a refreshed
 table no longer helping. Ten runners bring a shard to about 4,800 planned seconds (about 32 minutes).
 
+**CI: the longest files start first (2026-12-23).** xdist hands out the files with the most tests first, and always queues a second
+file behind the running one. A 15-minute file of one test began at minute 35, and shards were cut at 45 minutes with no failing
+test. `conftest.start_order` starts the longest files first, with the shortest right behind them.
+
 **CI: a shard says which test is running (2026-12-12).** With `--shard`, `tests/conftest.py` prints one line when each test starts and one when it ends (`shard-progress <seconds>s start|done <test>`, controller process only, on stderr, flushed). pytest's dots reach the CI log only with their newline, so a shard cut at its 45-minute limit had printed nothing; its log now ends with the tests that had started and not finished. `tests/test_shards.py` runs a shard as the CI does and reads these lines.
 
 ## A shorter formation page on a phone (audit PR 5, 2026-11-24)
@@ -9128,3 +9132,10 @@ profil » block of the fiches. Every rate and zone reads 2026 first and falls ba
 - The search layer is stored in the warehouse: a change here needs a data rebuild.
 
 `python scripts/redteam_taux_suivant.py --real`.
+
+## « Ce qui existait avant » on a new formation
+
+A formation new on the newest Parcoursup map has no figure of its own. `avant.py` links it to the older one(s) it follows, on two facts only:
+the same establishment and the same printed name, one to one (55 formations on 22 December 2026), or a Licence Portail Santé and the PASS and
+L.AS of its university (306 of 333). Its card unfolds their official access rates under their own name and year (`/api/carte/avant?cod=`); the old
+page names the new code. Never a rate, a zone or a chance for the new formation. `python scripts/redteam_avant.py --real`.
