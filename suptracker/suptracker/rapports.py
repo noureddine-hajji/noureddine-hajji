@@ -380,7 +380,8 @@ def profil_suivant(con, cod: str, session: int | None) -> dict | None:
     """Owner, 2026-12-22: the next campaign's published figures the page's « pour votre profil » reads by the same chain as the
     ministry's latest campaign (journey.rates_next is the zones' twin): {"session", "rapport", "fiche": {bac: {taux, annee,
     candidats}}, "bacs": {bac: {taux, source, n}}}, on the page of the ministry's latest campaign only. The report block carries
-    no `recoupe`: the ministry has no figure of that campaign yet to compare it with."""
+    no `recoupe` (the choice of a figure must not discard it) but `a_venir`: the ministry has no figure of that campaign yet to
+    compare it with, and the page says so (Codex, PR 295)."""
     if session is None or not _has(con, "core", "formation_year"):
         return None
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
@@ -392,6 +393,7 @@ def profil_suivant(con, cod: str, session: int | None) -> dict | None:
         b = for_formation(con, cod, y, textes=False)
         if b and b["session"] == y:
             rp = {k: b[k] for k in ("session", "source", "capture", "archive", "doublettes", "masques", "voie_keys", "confirmes", "en_position", "taux_global")}
+            rp["a_venir"] = True
             for bac, rows in b["doublettes"].items():
                 if bac not in b["masques"] and all(x["confirmes"] is not None and x["en_position"] is not None for x in rows):
                     n, k = sum(x["confirmes"] for x in rows), sum(x["en_position"] for x in rows)
