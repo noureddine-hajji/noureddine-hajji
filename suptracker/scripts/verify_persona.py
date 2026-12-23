@@ -114,10 +114,18 @@ def run(con, persona=PERSONA) -> Report:
         med_acc = statistics.median(f["cdf"] for f in acc if f["cdf"] is not None)
         rep.check(f"stage2 {STRATIFY}: selective half has a lower CDF than the accessible half",
                   med_sel < med_acc, {"median_cdf_selective": med_sel, "median_cdf_accessible": med_acc})
-        top = by_sel[: max(1, len(by_sel) // 10)]
+        # owner, 2026-12-22: the zone reads the 2026 rate of the profile's own line first, the 2025 official rate is another figure
+        # (Lycée Montaigne: 17 % in 2025, 397 of 574 Maths + SES candidates in 2026). The decile is taken on the rate the zone
+        # reads; and on the official rate too, no class of the most selective decile may be a « sécurité ».
+        n_top = max(1, len(by_sel) // 10)
+        off = by_sel[:n_top]
+        rep.check(f"stage2 {STRATIFY}: no « sécurité » in the official rate's most selective decile",
+                  all(f["zone"] != "securite" for f in off),
+                  [(f["etablissement"], f["taux_acces_ens"], f["zone"]) for f in off if f["zone"] == "securite"][:5])
+        top = sorted(ecg, key=lambda f: f["taux_zone"] if f.get("taux_zone") is not None else f["taux_acces_ens"])[:n_top]
         rep.check(f"stage2 {STRATIFY}: most selective decile is ambitieux / hors-profil",
                   all(f["zone"] in ("ambitieux", "hors_profil") for f in top),
-                  [(f["etablissement"], f["taux_acces_ens"], f["zone"]) for f in top[:5]])
+                  [(f["etablissement"], f.get("taux_zone"), f["zone"]) for f in top if f["zone"] not in ("ambitieux", "hors_profil")][:5])
         rep.check(f"stage2 {STRATIFY}: some classes are cible / sécurité",
                   any(f["zone"] in ("cible", "securite") for f in ecg))
     eg = [f for f in s2(MOSTLY_ACCESSIBLE) if f["zone"] != "non_ouvert"]
