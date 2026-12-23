@@ -4339,21 +4339,13 @@ function avantHtml(d) {
   const taux = (f, y) => { const a = (f.annees || []).find((x) => x[0] === y); return a && isNum(a[1]) ? pct0(a[1]) : "—"; };
   const cut = ruptureCut(years);
   return `<p>${lpsText(AVANT_TXT[d.genre] || "")}</p><p><strong>Taux d'accès officiel, par campagne</strong></p>
-    <ul class="av-list">${fs.map((f) => `<li>${f.sigle ? `<strong>${esc(f.sigle)}</strong> · ` : ""}<a href="#/f/${esc(f.cod_aff_form)}">${esc(f.formation || "")}</a><div class="muted">${esc([f.precision, f.etablissement, f.ville].filter(Boolean).join(" · "))}</div>
+    <ul class="av-list">${fs.map((f) => `<li>${f.sigle ? `<strong>${esc(f.sigle)}</strong> · ` : ""}<a href="#/f/${esc(f.cod_aff_form)}">${titreHtml(f.formation)}</a><div class="muted">${esc([f.precision, f.etablissement, f.ville].filter(Boolean).join(" · "))}</div>
       <div class="av-taux">${years.map((y, i) => `<span${i === cut ? ' class="av-cut"' : ""}><span class="muted">${esc(y)}</span> ${taux(f, y)}</span>`).join("")}</div></li>`).join("")}</ul>
     ${d.autres ? `<p class="muted">Et ${fmt(d.autres)} autre${d.autres > 1 ? "s" : ""} dans la même université.</p>` : ""}${ruptureNote(years, RUPT_TAUX)}
     <p class="muted">Ces chiffres décrivent les anciennes formations, pas la nouvelle : ses places et son public peuvent changer.</p>`;
 }
-document.addEventListener("toggle", (e) => {          // « toggle » does not bubble: one capturing listener for every card
-  const el = e.target;
-  if (!el || !el.matches || !el.matches("details[data-avant]") || !el.open || el.dataset.lu) return;
-  el.dataset.lu = "1";
-  const box = el.querySelector("div");
-  api(`/api/carte/avant?cod=${encodeURIComponent(el.dataset.avant)}`).then((d) => { box.innerHTML = avantHtml(d); })
-    .catch(() => { delete el.dataset.lu; box.textContent = "Ces chiffres n'ont pas pu être chargés. Refermez puis rouvrez pour réessayer."; });
-}, true);
 // the old page names the new code, when one formation of the map carries the same name in the same establishment
-const apresHtml = (a) => (a && carteFiche({ fiche: a.fiche_url }) ? `<p class="small">Sur la carte ${esc(a.session)}, une formation du même nom existe dans cet établissement : <a href="${esc(carteFiche({ fiche: a.fiche_url }))}" target="_blank" rel="noopener noreferrer">${esc(a.formation)} ↗</a>. C'est sans doute la même.</p>` : "");
+const apresHtml = (a) => (a && carteFiche({ fiche: a.fiche_url }) ? `<p class="small">Sur la carte ${esc(a.session)}, une formation du même nom existe dans cet établissement : <a href="${esc(carteFiche({ fiche: a.fiche_url }))}" target="_blank" rel="noopener noreferrer">${titreHtml(a.formation)} ↗</a>. C'est sans doute la même.</p>` : "");
 // owner, 2026-12-22: in the student's list such a formation has no zone (voeux.evaluate) and says why in the zone's own place
 const horsCarteHtml = (v) => `<span class="badge warnb">sans doute fermée ou renommée</span><p class="small vx-hc">Absente de la carte des formations Parcoursup ${esc(v.hors_carte)} : pas de zone. Vérifiez sur Parcoursup.</p>`;
 function absBadge(cod) {
@@ -7826,6 +7818,15 @@ function trackView(routeName, cod) {
 }
 let jsErrors = 0;
 const onJsError = () => { if (jsErrors++ < 3) track("jserr", { route: ROUTE_NAME[(location.hash.split("/")[1] || "")] || "home" }); };
+// « Ce qui existait avant »: the older formations are asked for when the fold opens (avantHtml)
+document.addEventListener("toggle", (e) => {          // « toggle » does not bubble: one capturing listener for every card
+  const el = e.target;
+  if (!el || !el.matches || !el.matches("details[data-avant]") || !el.open || el.dataset.lu) return;
+  el.dataset.lu = "1";
+  const box = el.querySelector("div");
+  api(`/api/carte/avant?cod=${encodeURIComponent(el.dataset.avant)}`).then((d) => { box.innerHTML = avantHtml(d); })
+    .catch(() => { delete el.dataset.lu; box.textContent = "Ces chiffres n'ont pas pu être chargés. Refermez puis rouvrez pour réessayer."; });
+}, true);
 window.addEventListener("error", onJsError);
 window.addEventListener("unhandledrejection", onJsError);
 document.addEventListener("click", (e) => {

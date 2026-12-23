@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 import duckdb  # noqa: E402
+import jstext  # noqa: E402
 
 from redteam_zone_unique import node, top  # noqa: E402
 
@@ -155,7 +156,7 @@ def av3(js: str) -> list:
     url = "https://dossierappel.parcoursup.fr/Candidats/public/fiches/afficherFicheFormation?g_ta_cod=9"
     out = node(js, names, f"""[avantHtml({json.dumps(d)}), avantHtml({json.dumps({**d, "genre": "meme", "autres": 0})}), avantFold("7"), avantFold("8"),
         apresHtml({json.dumps({"session": 2027, "formation": HOSTILE, "fiche_url": url})}), apresHtml({json.dumps({"session": 2027, "formation": "x", "fiche_url": "javascript:1"})}), apresHtml(null)]""",
-               meta={"ruptures": {"taux_acces_ens": {"depuis": 2025}}}, prelude='const ABS = { avant: new Set(["7"]) };\n')
+               meta={"ruptures": {"taux_acces_ens": {"depuis": 2025}}}, prelude='const ABS = { avant: new Set(["7"]) };\n' + jstext.titre_defs(js))
     a, m, f7, f8, ap, js_, nul = out
     t = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", a)).replace("\u202f", " ").replace("\xa0", " ")
     if "<img" in a + ap or "2024 40 %" not in t or "2025 —" not in t or "2025 61 %" not in t or "2024 —" not in t:
@@ -181,7 +182,7 @@ MPY = [("two old ones", "len(b.get(k, ())) == 1:", "len(b.get(k, ())) >= 1:"), (
        ("any subject", '(f == "PASS" or (r[2] and (sujet == r[2] or sujet.startswith(r[2] + " "))))', "True"),
        ("other towns too", "in sorted(here or rows,", "in sorted(rows,"),
        ("the option of the subject last", "f == \"PASS\" and not (opts", "f == \"PASS\" and bool(opts"), ("any university", "for r in by.get(pid, [])", "for v in by.values() for r in v")]
-MJS = [("name unescaped", '">${esc(f.formation || "")}</a><div', '">${f.formation || ""}</a><div'), ("a missing rate reads 0", 'pct0(a[1]) : "—"', 'pct0(a[1]) : "0 %"'),
+MJS = [("name unescaped", '">${titreHtml(f.formation)}</a><div', '">${f.formation || ""}</a><div'), ("a missing rate reads 0", 'pct0(a[1]) : "—"', 'pct0(a[1]) : "0 %"'),
        ("the break unsaid", "${ruptureNote(years, RUPT_TAUX)}\n    <p class=\"muted\">Ces chiffres", "\n    <p class=\"muted\">Ces chiffres"),
        ("whose figures unsaid", "Ces chiffres décrivent les anciennes formations, pas la nouvelle", "Ces chiffres décrivent la formation"),
        ("fold gone", "${avantFold(f.cod_aff_form)}`", "`"), ("any address", "(a && carteFiche({ fiche: a.fiche_url }) ?", "(a ?")]
