@@ -70,7 +70,7 @@ import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node progra
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
 import nodefile  # noqa: E402
 
-DETAIL = ("bacs", "majo", "offres_app", "fiche", "reo", "precision")   # written here: the keys only the cards read (audit PR 6: + reo; audit 3: + precision)
+DETAIL = ("bacs", "majo", "offres_app", "fiche", "reo", "precision", "taux_suivant")   # written here: the keys only the cards read (audit PR 6: + reo; audit 3: + precision; 2026: + taux_suivant)
 # compressed bytes of the two layer answers (real warehouse); details 500 -> 530 (audit 3, Sarah: the cards print what tells two
 # formations of one programme apart, `precision`, +11 KB measured; loaded after the list, VT6's phone budgets unchanged)
 BUDGET_KB = {"base": 700, "details": 530}
