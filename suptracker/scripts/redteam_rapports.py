@@ -374,7 +374,7 @@ JS_MUTANTS = [
     ("page uses the group bucket", "const other = rows.find((x) => x.autres);", "const other = null;"),
     ("source link dropped", "voir le rapport ↗</a>", "</a>"),
     ("mark dropped from the doublette card", "(rapport public ${esc(rp.session)})${rpPending(rp)}</h3>", "(rapport public ${esc(rp.session)})</h3>"),
-    ("mark always empty", 'const rpPending = (rp) => (rp && rp.recoupe === false ?', "const rpPending = (rp) => (false ?"),
+    ("mark always empty", 'const rpPending = (rp) => (rpNonRecoupe(rp) ?', "const rpPending = (rp) => (false ?"),
 ]
 
 
@@ -631,7 +631,7 @@ def _r8(c: Ctx):
 @check("R9 not yet cross-checked: kept only from the live fiche of an unpublished session (R2 crafted rows); the page marks it everywhere")
 def r9(c: Ctx):
     js = c.js
-    fn = "\n".join(m.group(0) for m in (re.search(r"const esc = .*", js), re.search(r"const rpPending = .*", js),
+    fn = "\n".join(m.group(0) for m in (re.search(r"const esc = .*", js), re.search(r"const rpNonRecoupe = .*", js), re.search(r"const rpPending = .*", js),
                                           re.search(r"function rapportSource\(rp\) \{.*?\n\}", js, re.S)) if m)
     o = node(fn + """
 const rp = { recoupe: false, session: 2026, capture: "20261215000000", source: "live", archive: "https://dossierappel.parcoursup.fr/x" };
