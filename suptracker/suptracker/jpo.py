@@ -839,12 +839,16 @@ def _for_formation(con, cod: str, today: date) -> dict | None:
         except Exception:  # noqa: BLE001
             label = None
     own = for_uais(con, uais + [fiche_key(cod)], today, label)
+    # SC-18: « no date » is said of a site that was READ, never of one SupCompass could not open (the formation's own, not its university's)
+    lu = bool(own and own["sites_verifies"])
+    if own:
+        own["site_lu"] = lu
     if own and own["dates"]:
         return own
     u = university(con, uais)
     ub = for_uais(con, [u[0]], today) if u else None
     if ub and (ub["dates"] or (ub["environ"] and not (own and own["environ"]))):
-        ub["universite"] = {"uai": u[0], "nom": u[1]}
+        ub["universite"], ub["site_lu"] = {"uai": u[0], "nom": u[1]}, lu
         if not ub["dates"] and own and own["environ"]:
             ub["environ"] = own["environ"]
         return ub
@@ -1085,8 +1089,12 @@ def agenda(con, today: date | None = None) -> dict:
     if c is not None:
         live = {r[0] for r in c.execute(f"SELECT DISTINCT uai FROM {p}jpo_date WHERE debut BETWEEN ? AND ?", [w0, w1]).fetchall()}
         univ = dict(c.execute(f"SELECT uai, univ_uai FROM {p}jpo_etab WHERE univ_uai IS NOT NULL").fetchall())
+        try:
+            read_ok = {r[0] for r in c.execute(f"SELECT DISTINCT uai FROM {p}jpo_site WHERE status = 'ok'").fetchall()}
+        except Exception:  # noqa: BLE001  (no site table: no site is said read)
+            read_ok = set()
     else:
-        univ = {}
+        univ, read_ok = {}, set()
     sies = dict(con.execute("""SELECT cod_aff_form, any_value(cod_uai ORDER BY session DESC) FROM core.formation_year
                                GROUP BY 1""").fetchall())
     try:
@@ -1100,7 +1108,7 @@ def agenda(con, today: date | None = None) -> dict:
     events: dict = {}
     forms: dict = {}
     concours: dict = {}
-    n_date = 0
+    n_date = n_lu = 0
     for f in rows:
         cod = f["cod_aff_form"]
         uais = [str(u).strip().upper() for u in (sies.get(cod), carto.get(cod)) if u]
@@ -1120,6 +1128,7 @@ def agenda(con, today: date | None = None) -> dict:
                 concours[k[0]]["libelles"].append(f["formation"])     # the page's « Formation » filter reads them
         dates = (b or {}).get("dates") or []
         if not dates:
+            n_lu += any(u in read_ok for u in uais)
             continue
         n_date += 1
         who = (b.get("universite") or {}).get("nom")
@@ -1149,7 +1158,7 @@ def agenda(con, today: date | None = None) -> dict:
     for v in concours.values():
         v["libelles"] = sorted(v.get("libelles", []))
     return {"aujourdhui": today.isoformat(), "saison": {"debut": w0.isoformat(), "fin": w1.isoformat(), "annees": f"{s - 1}-{s}"},
-            "n_formations": len(rows), "n_avec_date": n_date, "evenements": evs,
+            "n_formations": len(rows), "n_avec_date": n_date, "n_lu_sans_date": n_lu, "evenements": evs,
             "formations": {k: v for k, v in sorted(forms.items())},
             "concours": {k: v for k, v in sorted(concours.items())}}
 

@@ -9200,3 +9200,12 @@ Owner, 23 December 2026: « allège aussi le comparateur avant le gel ». It was
   median 15.8 s, then 5.8 s. The other routes hardly move: one process stays saturated, and the site runs several.
 - Every answer compared (163 comparisons, 27 « Mon parcours ») is the same, byte for byte, as before the change.
 - Red team `scripts/redteam_comparateur.py` (CP1-CP6), `tests/test_comparateur.py`.
+
+## Open days: dated, checked without a date, not checked (audit SC-18, owner's plan step 9)
+
+A formation without an open day was said « pas encore annoncé », and its fiche « ni par l'Onisep ni sur le site de l'établissement », even
+when SupCompass had never been able to read that site (timeout, refusal, no address). Three states now, by one rule: `site_lu` is true when
+the site of the formation's OWN establishment was read once (`jpo_site`, status ok; its university's site does not count). The fiche, « ma
+liste » and the open-days page say « no date » only then; else « SupCompass n'a pas pu vérifier le site de l'établissement ». On
+23 December 2026: 23,330 formations, 13,577 dated, 5,715 checked without a date, 4,038 not checked. The open-days page reads its counts from
+the agenda stored at build (`n_lu_sans_date`); an older agenda claims nothing. `python scripts/redteam_jpo_etats.py --real`.

@@ -4611,6 +4611,14 @@ function jpoSrc(e) {
     : e.source === "fiche_site" ? "fiche Parcoursup de la formation, date retrouvée sur le site de l'établissement"
     : `lue sur le site de l'établissement${e.lu_le ? ` le ${esc(frDate(e.lu_le))}` : ""}, à vérifier${jpoUrl(e.site) ? ` (<a href="${esc(jpoUrl(e.site))}" target="_blank" rel="noopener">voir la page de l'établissement ↗<span class="sr-only"> (nouvel onglet)</span></a>)` : ""}`;
 }
+// SC-18 (owner's plan, step 9): three states, dated / the establishment's site read without a date / site not checked. « No date » is
+// never said of a site SupCompass could not read. `site_lu` = the formation's own establishment (jpo.py)
+const JPO_NON_LU = "SupCompass n'a pas pu vérifier le site de l'établissement";
+function poSansDate(A) {
+  const lu = Number(A.n_lu_sans_date), non = A.n_formations - A.n_avec_date - lu;
+  if (A.n_lu_sans_date == null || !(lu >= 0) || !(non >= 0)) return "Les autres n'en ont pas encore, à notre connaissance.";
+  return `${lu ? `Pour ${fmt(lu)} autre${lu > 1 ? "s" : ""}, le site de l'établissement a été lu sans qu'une date y soit trouvée.` : ""}${non ? ` Pour ${fmt(non)}, ${JPO_NON_LU} : regardez la fiche Parcoursup.` : ""}`.trim();
+}
 function jpoCard(j) {
   if (!j) return "";
   const today = localIso(), dates = j.dates || [];
@@ -4625,9 +4633,10 @@ function jpoCard(j) {
   const surPlace = dates.filter((e) => !e.virtuel), enLigne = dates.filter((e) => e.virtuel);
   const body = dates.length ? `${surPlace.length ? `${enLigne.length ? "<h3>Sur place</h3>" : ""}<ul class="jpo-list">${surPlace.map(li).join("")}</ul>` : ""}
     ${enLigne.length ? `<h3>En ligne (webinaires, visites virtuelles)</h3><ul class="jpo-list">${enLigne.map(li).join("")}</ul>` : ""}`
-    : j.environ ? `<p>Aucune date n'est encore annoncée pour ${esc(j.saison.annees)}. Les années passées (${esc(j.environ.annees.join(", "))}), elles ont eu lieu <strong>${esc(j.environ.texte)}</strong>.</p>
-      <p class="small">C'est une période, pas une date : à confirmer sur le site de l'établissement.</p>`
-    : `<p class="muted">Aucune date n'est publiée pour l'instant, ni par l'Onisep ni sur le site de l'établissement.</p>`;
+    : j.environ ? `<p>${j.site_lu ? "Aucune date n'est encore annoncée" : "Aucune date trouvée"} pour ${esc(j.saison.annees)}. Les années passées (${esc(j.environ.annees.join(", "))}), elles ont eu lieu <strong>${esc(j.environ.texte)}</strong>.</p>
+      <p class="small">C'est une période, pas une date : à confirmer sur le site de l'établissement.${j.site_lu ? "" : ` ${JPO_NON_LU}.`}</p>`
+    : j.site_lu ? `<p class="muted">Aucune date n'est publiée pour l'instant, ni par l'Onisep ni sur le site de l'établissement.</p>`
+    : `<p>Aucune date trouvée chez l'Onisep. ${JPO_NON_LU} : regardez-le, ainsi que la fiche Parcoursup.</p>`;
   const links = (j.etablissements || []).filter((e) => jpoUrl(e.onisep_url))
     .map((e) => `<a href="${esc(jpoUrl(e.onisep_url))}" target="_blank" rel="noopener">fiche Onisep${noms.length > 1 && e.nom ? ` (${esc(e.nom)})` : ""} ↗</a>`);
   const sites = (j.sites_verifies || []).filter((x) => jpoUrl(x.url));
@@ -4736,8 +4745,9 @@ function jpoListeCard(L, ids) {
   const conc = Object.values(L.concours || {});
   const coming = conc.reduce((n, k) => n + (k.dates || []).filter((e) => e.date >= today).length, 0);
   const sans = without.map((f) => {
-    const env = f.jpo && f.jpo.environ;
-    return `<li>${fname(f)} : ${env ? `aucune date annoncée ; les années passées, <strong>${esc(env.texte)}</strong> (une période, à confirmer)` : (f.jpo && (f.jpo.dates || []).length ? "portes ouvertes déjà passées cette saison" : "aucune date publiée pour l'instant")}</li>`;
+    const env = f.jpo && f.jpo.environ, lu = !!(f.jpo && f.jpo.site_lu);
+    const non = lu ? "" : " (site de l'établissement non vérifié)";
+    return `<li>${fname(f)} : ${env ? `${lu ? "aucune date annoncée" : `aucune date trouvée${non}`} ; les années passées, <strong>${esc(env.texte)}</strong> (une période, à confirmer)` : (f.jpo && (f.jpo.dates || []).length ? "portes ouvertes déjà passées cette saison" : lu ? "aucune date publiée pour l'instant, site de l'établissement vérifié" : `aucune date trouvée${non}`)}</li>`;
   }).join("");
   const q = new URLSearchParams({ ids: ids.join(",") });
   return `<section class="card" id="vx-jpo"><h2>Portes ouvertes et webinaires de ma liste</h2>
@@ -5248,7 +5258,7 @@ async function viewPortesOuvertes() {
     <div id="po-list"></div>
     <p class="small muted po-icsfar no-print" id="po-ics-far"></p>
     ${phone ? `<details class="po-lirefold"><summary>Comment lire cette liste</summary><p class="small">${PO_LEAD}</p><p class="small">${PO_AVANT}</p>` : ""}<ul class="muted small po-lire">
-      <li>${A.n_formations ? `En France, ${String(pctCov).replace(".", ",")} % des formations ont déjà publié une date cette saison (${fmt(A.n_avec_date)} sur ${fmt(A.n_formations)}). Les autres n'en ont pas encore annoncé.` : "Les dates ne sont pas encore disponibles."}</li>
+      <li>${A.n_formations ? `En France, ${String(pctCov).replace(".", ",")} % des formations ont déjà publié une date cette saison (${fmt(A.n_avec_date)} sur ${fmt(A.n_formations)}). ${poSansDate(A)}` : "Les dates ne sont pas encore disponibles."}</li>
       <li>Chaque ligne regroupe les formations d'un établissement le même jour, sur place ou en ligne. Quand une formation n'a pas de date à elle, on montre les dates de son université.</li>
       <li>Les offres en apprentissage n'ont pas de page sur SupCompass : leur nom n'est pas un lien.</li>
       <li>« Ajouter à mon agenda » prépare un fichier .ics dans ce navigateur, rien n'est envoyé : sous chaque date à venir, et pour toute la liste quand elle compte ${PO_ICS_MAX} dates au plus. Les visites sur une longue période n'y sont pas ajoutées.</li>

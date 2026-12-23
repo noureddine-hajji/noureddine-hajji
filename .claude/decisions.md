@@ -431,3 +431,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 
 - **2026-12-23, the comparator before the freeze** (owner: « Oui, allège aussi le comparateur avant le gel »). Its columns are kept per
   formation and campaign, its turns go from three to eight; no figure and no wording changes. README « The comparator at the peak ».
+
+- **Open days in three states (owner's plan of 2026-12-22, step 9; audit SC-18).** « No date » is said only of an establishment's site that
+  was read; else the page says SupCompass could not check it. Red team `redteam_jpo_etats.py`.
