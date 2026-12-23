@@ -446,17 +446,20 @@ def so9(c: Ctx):
     inner = CA.once({}, "a", lambda: CA.once({}, "b", lambda: 3))          # re-entrant: a build may build another
     # audit 8 tenth pass: two DIFFERENT caches build at the same time (a fresh /api/meta never waits behind a zones build)
     slow_c, fast_c, order = {}, {}, []
-    started = threading.Event()
+    # a signal, never a delay: on a loaded runner the main thread was given no CPU for a second (CI of PR 300) and « fast » came
+    # second with no lock in the way. The slow build now ends when the fast one is done; only a real wait behind it times out.
+    started, fast_done = threading.Event(), threading.Event()
 
     def slow_build():
         started.set()
-        time.sleep(1.0)
+        fast_done.wait(15)
         order.append("slow")
         return 1
     t = threading.Thread(target=lambda: CA.once(slow_c, "k", slow_build))
     t.start()
-    started.wait(5)
+    started.wait(60)
     CA.once(fast_c, "k", lambda: order.append("fast") or 2)
+    fast_done.set()
     t.join()
     if order != ["fast", "slow"]:
         bad.append(f"a build waits behind another cache's build: {order}")
