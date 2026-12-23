@@ -144,7 +144,7 @@ def fr1(v) -> str:
 
 # ------------------------------------------------------------------------------------------------------- MC1 the card's figure
 CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "dblParts",
-            "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "BT_SERIES", "carteProfil", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct"]
+            "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "BT_SERIES", "carteProfil", "SUIV_TAG", "tauxTousLigne", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct"]
 CARD_STUBS = """
 const ZERO_RARE = "rare";
 const carteZone = (f) => f.zone || "autre";
@@ -871,8 +871,8 @@ def mutants(c: Ctx):
     yield "MC1", "a failed load shown as loading", dict(js=_mut(js, "  if (ch === false) return { k, v: \"—\"", "  if (ch === 1) return { k, v: \"—\""))
     yield "MC1", "failed details read as no figure", dict(js=_mut(js, '  if (f.bacsKo) return { k, v: "—"', '  if (false) return { k, v: "—"'))
     yield "MC1", "not loaded = the route", dict(js=_mut(js, "  if (ch === undefined || ch === null) return { k, v: '<span class=\"muted\">…</span>', src: WAIT_SRC, wait: true };", "  if (ch === undefined || ch === null) return null;"))
-    yield "MC1", "the official rate dropped", dict(js=_mut(js, "<span class=\"muted\">Taux d'accès officiel ${esc(ctx.session)} :</span> <strong>${pct(f.taux_acces_ens)}</strong>", "<span class=\"muted\">Taux d'accès officiel ${esc(ctx.session)}</span>"))
-    yield "MC1", "two big figures", dict(js=_mut(js, "${esc(ctx.session)} :</span> <strong>${pct(f.taux_acces_ens)}</strong>", "${esc(ctx.session)} :</span> <strong class=\"cf-big\">${pct(f.taux_acces_ens)}</strong>"))
+    yield "MC1", "the official rate dropped", dict(js=_mut(js, "<span class=\"muted\">Taux d'accès officiel ${esc(session)} :</span> <strong>${pct(taux)}</strong>", "<span class=\"muted\">Taux d'accès officiel ${esc(session)}</span>"))
+    yield "MC1", "two big figures", dict(js=_mut(js, "${esc(session)} :</span> <strong>${pct(taux)}</strong>", "${esc(session)} :</span> <strong class=\"cf-big\">${pct(taux)}</strong>"))
     yield "MC1", "bt line ignored", dict(js=_mut(js, '  if (pick === "ligne") return pub({ ...pv, session: ch.voies.session', '  if (false) return pub({ ...pv, session: ch.voies.session'))
     yield "MC1", "the reo estimate unlabelled", dict(js=_mut(js, ": estimTag(`accès estimé : ${pct1(b.acces_estime)}", ": String(`accès estimé : ${pct1(b.acces_estime)}"))
     yield "MC1", "a line label unescaped", dict(js=_mut(js, "`candidats « ${esc(rpRowLabel(pv, ctx.serie))} »`", "`candidats « ${rpRowLabel(pv, ctx.serie)} »`"))
@@ -920,7 +920,7 @@ def mutants(c: Ctx):
 
 
 PR_FNS = ["isReo", "profileDkey", "ownHasBg", "pickDoublette", "estimateSemblable", "pickRapport", "RP_VOIE",
-          "VOIE_WORD", "profileRate"]
+          "VOIE_WORD", "profileRate", "profileRateAn"]
 MC13_PROFILES = [{"statut": "terminale", "serie": "bg", "spe1": "MATHS", "spe2": "SES", "mention": "ab"},
                  {"statut": "terminale", "serie": "bg", "spe1": "HLP", "spe2": "LLCER", "mention": "ab"},
                  {"statut": "terminale", "serie": "bt", "mention": "ab"},
@@ -941,7 +941,7 @@ def mc13(c: Ctx):
     codes = [r[0] for r in con.execute("""SELECT cod_aff_form FROM core.formation_year WHERE session = ? AND taux_acces_ens IS NOT NULL
                                           ORDER BY hash(cod_aff_form) LIMIT 160""", [latest]).fetchall()]
     codes += [x for x in ("2731", "9397", "2474", "30785", "18604", "23496", "29105", "31687") if x not in codes]
-    lines = CA.bac_lines(con)
+    lines, newer = CA.bac_lines(con), CA.suivants(con)      # the layer: the next campaign over the ministry's (owner, 2026-12-22)
     cl = TestClient(API.app)
     forms = {}
     for cod in codes:
@@ -959,7 +959,7 @@ def mc13(c: Ctx):
             for cod, ch in r.json()["chiffres"].items():
                 d = forms[cod]
                 f = {"cod_aff_form": cod, "taux_acces_ens": d["record"]["taux_acces_ens"], "stats": True,
-                     "bacs": (lines.get(cod) or {}).get("bacs") or {}}
+                     "bacs": {**((lines.get(cod) or {}).get("bacs") or {}), **((newer.get(cod) or {}).get("bacs") or {})}}
                 cases.append([prof, cod, f, ch])
     # CI, 2026-12-06: the formation answers once (not once per profile), read from a file: a 3 x 160-answer stdin made Node
     # abort with « free(): invalid next size » on a runner

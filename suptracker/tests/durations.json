@@ -64,6 +64,7 @@
  "tests/test_guide.py": 6,
  "tests/test_handicap.py": 146,
  "tests/test_hors_carte.py": 90,
+ "tests/test_taux_suivant.py": 60,
  "tests/test_ia_exposition.py": 604,
  "tests/test_insertion.py": 1012,
  "tests/test_interets.py": 388,

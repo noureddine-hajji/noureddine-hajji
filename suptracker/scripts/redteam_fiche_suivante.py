@@ -153,7 +153,7 @@ def card_problems(js: str) -> list:
     t = text["bt"]
     for want in ("Campagne 2026 · fiche Parcoursup", "34 %", "1 281 sur 3 758 candidats ont pu recevoir une proposition",
                  "58 %", "7 sur 12 candidats", "moins de 20 candidats : chiffre fragile",
-                 "1 seul candidat sur 15 a pu recevoir une proposition", "chiffres 2026", "restent calculées sur 2025",
+                 "1 seul candidat sur 15 a pu recevoir une proposition", "chiffres 2026", "se lisent sur les chiffres 2026 quand ils existent pour votre profil, sinon sur ceux de 2025",
                  "La fiche fait foi", "voir la fiche"):
         if want not in t:
             bad.append(("bt", "missing", want))
@@ -228,7 +228,7 @@ def fs3(c: Ctx):
 
 
 READERS = ("journey.py", "voeux.py", "planb.py", "prevision.py", "calibration.py", "liste.py", "carte.py", "search.py", "seo.py")
-ZONE_FUNCS = ("zoneOf", "zoneRatePick", "profileRate", "voeuxFigures", "vxRender", "planbRender", "previsionCard", "lire")
+ZONE_FUNCS = ("zoneOf", "zoneRatePick", "profileRate", "profileRateAn", "voeuxFigures", "vxRender", "planbRender", "previsionCard", "lire")
 
 
 @check("FS4 wiring: served, shown after the next-campaign report card, read by no zone / prévision / Plan B / Mes vœux code")
@@ -266,7 +266,7 @@ JS_MUTANTS = [
     ("unescaped year", "<h2>Campagne ${yr} · fiche Parcoursup</h2>", "<h2>Campagne ${f.annee} · fiche Parcoursup</h2>"),
     ("the rate recomputed from the counts", "<strong>${esc(String(x.taux))} %</strong>", "<strong>${fmt(100 * p / n, 1)} %</strong>"),
     ("fragile not said", "return got + (n < FS_SEUIL ? ' <span class=\"muted small\">· moins de 20 candidats : chiffre fragile</span>' : \"\");", "return got;"),
-    ("no « pas des chances »", "Ce sont des résultats passés, pas des chances d'admission. Le ministère", "Le ministère"),
+    ("no « pas des chances »", "Ce sont des résultats passés, pas des chances d'admission.${narrow() && mine", "${narrow() && mine"),
     ("the student's bac not first", "const order = mine ? [mine, ...[\"bg\", \"bt\", \"bp\"].filter((b) => b !== mine)] : [\"bg\", \"bt\", \"bp\"];",
      "const order = [\"bg\", \"bt\", \"bp\"];"),
     ("any link kept", "const link = /^https:\\/\\//.test(r.fiche_url || \"\") ?", "const link = r.fiche_url ?"),
@@ -274,7 +274,7 @@ JS_MUTANTS = [
     ("the phone card not folded", "if (narrow() && mine) {", "if (false) {"),
     ("the phone card folds the caveat", "${head}<ul class=\"cs-bacs\">${item(mine)}</ul>${caveat}<details", "${head}<ul class=\"cs-bacs\">${item(mine)}</ul><details"),
     ("a card without figures", "if (!f || !f.bacs || !Object.keys(f.bacs).length) return \"\";", "if (!f) return \"\";"),
-    ("the zones' campaign unsaid", "les zones de SupCompass restent calculées sur ${esc(r.session)}", "les zones de SupCompass sont à jour"),
+    ("the zones' campaign unsaid", "Les zones de SupCompass se lisent sur les chiffres ${yr} quand ils existent pour votre profil, sinon sur ceux de ${esc(r.session)}", "les zones de SupCompass sont à jour"),
 ]
 
 

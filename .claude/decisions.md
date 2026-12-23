@@ -402,3 +402,19 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   « no date published » apart from « site not read »; (10) keyboard, print, values under charts; (11) the « Autres » mix in the
   statistics. This covers the PRs of this plan only, each on a green `test` with no open review finding; a real choice about what a
   student reads still goes to the owner. The site is on Vercel's paid plan (owner, same day).
+
+- **« Sécurité solide » is confronted with the next campaign's published figure (owner, 2026-12-22, step 3 of the plan).** When a
+  jury report or a fiche already gives the 2026 figure for the student's bac or pair and it is under 70 %, the sécurité keeps its
+  zone but is no longer « solide »: reliability « moyenne », never « large », the figure printed with its year. It only withdraws a
+  reassurance, never adds one, and stops by itself once the ministry publishes that campaign (`journey.rates_after`). Count on
+  22 December 2026: 14 to 19 % of the solid sécurités of the five bac général profiles measured. Withdrawn at the same time:
+  « environ 9 sécurités solides sur 10 » (measured on the official rate, before 2026) and the « Repère 2026 » ranges (campaign
+  over). Red team `redteam_suite.py` (removed the same day, see the next entry).
+
+- **The 2026 figures come first, zones included (owner, 2026-12-22: « Assure toi de présenter proprement les taux 2026. Pas besoin de
+  longues explications, juste appliqué la même méthode de calcul des taux officiels et taux par doublette etc a l'image de ce que
+  l'on peut analyser l'an dernier. », then « Oui, passe les zones sur les taux 2026 »).** It replaces the entry just above: no
+  reassurance is withdrawn any more, the zone itself reads the 2026 report line, then the 2026 fiche, then the 2026 report total, from
+  20 candidates on, and the 2025 figures where 2026 is missing. The all-candidates 2026 rate is computed (the ministry has not
+  published it), labelled so, and never replaces the official 2025 one. Count that day: 20 to 27 % of the formations change zone,
+  depending on the profile. `journey.rates_next`, `carte.suivants`, red team `redteam_taux_suivant.py`.

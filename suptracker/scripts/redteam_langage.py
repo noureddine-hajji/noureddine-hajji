@@ -850,7 +850,7 @@ process.stdout.write(JSON.stringify([rpLabel("Systemes d''information"), frStamp
         bad.append("a ministry group name printed raw in « Où je me situe »")
     if 'nodefile.run([node, "-e", SCAN2_JS' not in Path(__file__).read_text():         # Codex, PR #121: require from the repository
         bad.append("LA12's browser program is not run through nodefile")
-    pr = defn(c.js, "profileRate")
+    pr = defn(c.js, "profileRateAn")
     if pr.count("rpLabel(") + pr.count("rpRowLabel(") < 2:      # audit 8 third pass (D1): the pair line and the series row
         bad.append("profileRate prints a report label without rpLabel")
     return not bad, f"{len(bad)} problems {bad[:4]}"

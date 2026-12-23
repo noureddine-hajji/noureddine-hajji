@@ -144,7 +144,7 @@ PHONE = true; STORE.profile = { serie: "bt", voie: "STI2D" }; out.phone = campag
 STORE.profile = null; out.phoneNone = campagneCard(base, {});
 process.stdout.write(JSON.stringify(out));
 """
-DEFS = ("esc", "fmt", "pct", "isNum", "VOIES", "voiePill", "ESTIM_DEF", "estimTag", "rpPending", "rapportSource", "CAMPAGNE_METHODE", "narrow", "campagneCard")
+DEFS = ("esc", "fmt", "pct", "isNum", "VOIES", "voiePill", "ESTIM_DEF", "estimTag", "rpNonRecoupe", "rpPending", "rapportSource", "CAMPAGNE_METHODE", "narrow", "campagneCard")
 
 
 def card_problems(js: str) -> list:
@@ -253,7 +253,7 @@ def cs3(c: Ctx):
 
 
 READERS = ("journey.py", "voeux.py", "planb.py", "prevision.py", "calibration.py", "liste.py", "carte.py", "search.py")
-ZONE_FUNCS = ("zoneOf", "zoneRatePick", "profileRate", "voeuxFigures", "vxRender", "planbRender", "previsionCard", "lire")
+ZONE_FUNCS = ("zoneOf", "zoneRatePick", "profileRate", "profileRateAn", "voeuxFigures", "vxRender", "planbRender", "previsionCard", "lire")
 
 
 @check("CS4 wiring: served, shown under the official card, read by no zone / prévision / Plan B / Mes vœux code, listed in LA2")
@@ -265,7 +265,7 @@ def cs4(c: Ctx):
     m = re.search(r"Chiffres officiels du ministère · \$\{r\.session\}</h2>.*?</div></div>\s*\$\{campagneCard\(d\.campagne_suivante, r\)\}", c.js, re.S)
     if not m:
         bad.append("not shown right under the official card")
-    if c.js.count("campagne_suivante") != 1:
+    if c.js.count("campagne_suivante") != 2 or "const c26 = d.campagne_suivante, sv =" not in c.js:      # owner, 2026-12-22: L'essentiel's tile too
         bad.append(("the page reads campagne_suivante elsewhere", c.js.count("campagne_suivante")))
     for f in READERS:
         if "campagne_suivante" in (ROOT / "suptracker" / f).read_text(encoding="utf-8"):
@@ -293,7 +293,7 @@ JS_MUTANTS = [
     ("unescaped session", "<h2>Campagne ${esc(c.session)} · rapport du jury", "<h2>Campagne ${c.session} · rapport du jury"),
     ("no estimation label", "${estimTag(\"calculé comme le taux d'accès officiel\", true)}", ""),
     ("no pending mark", "· rapport du jury${rpPending(c)}</h2>", "· rapport du jury</h2>"),
-    ("no « pas des chances »", "Résultats passés, pas des chances d'admission. ", ""),
+    ("no « pas des chances »", "Résultats passés, pas des chances d'admission.${narrow() ? \"\" : ` ${zones}`}</p>`", "${narrow() ? \"\" : ` ${zones}`}</p>`"),
     ("the phone card not folded (owner, 2026-12-20)", "  if (narrow()) {\n    const own", "  if (false) {\n    const own"),
     ("the phone card hides the student's bac", "${head}${main}${ownHtml}${caveat}<details", "${head}${main}${caveat}<details"),
     ("the phone card folds the caveat", "${head}${main}${ownHtml}${caveat}<details class=\"more-card\"><summary>${others ? \"Les autres bacs, la méthode et la source\" : \"La méthode et la source\"}</summary>", "${head}${main}${ownHtml}<details class=\"more-card\"><summary>${others ? \"Les autres bacs, la méthode et la source\" : \"La méthode et la source\"}</summary>${caveat}"),

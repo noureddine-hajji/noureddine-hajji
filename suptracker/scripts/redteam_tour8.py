@@ -101,7 +101,7 @@ def tu1(c: Ctx):
         return False, f"does not run: {str(e)[-300:]}"
     if any(not x or not x.startswith("57") or "officiel" not in x or "estim" in x.split("|")[1].replace('class="estim"', "") for x in o):
         bad.append(("an estimate in the lists where the official rate belongs", o))
-    pr = top(c.js, "profileRate")
+    pr = top(c.js, "profileRateAn")
     if "estimateSemblable(" in pr or 'source: "officiel" }' not in pr or "estimateDoublette" in c.js:
         bad.append("profileRate prints an estimate where the official rate belongs (L'essentiel and the card would differ)")
     return not bad, f"{o}; problems {bad}"
@@ -241,7 +241,7 @@ def tu8(c: Ctx):
     for fn in ("carteProfil", "voieFigure"):
         if "ligne «" in top(c.js, fn):
             bad.append(f"{fn} says « ligne »")
-    pr = top(c.js, "profileRate")
+    pr = top(c.js, "profileRateAn")
     if "votre bac, ligne" in pr or "votre bac, candidats « ${rpRowLabel(v, serie)} »" not in pr:
         bad.append("profileRate's bac line")
     if "rapport public ${esc(rp.session)}, ligne « ${esc(rpLabel(mineV.libelle))}" in c.js:

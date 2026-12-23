@@ -533,10 +533,10 @@ def t9(c):
         return True, "real warehouse absent: skipped"
     import duckdb
     from suptracker import carte as CA
-    from suptracker import voeux as V
+    from suptracker import journey as J, voeux as V
     con = duckdb.connect(str(WAREHOUSE), read_only=True)
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
-    lines, bad, n = CA._bac_lines(con), [], 0
+    lines, bad, n, n26 = CA._bac_lines(con), [], 0, 0
     for bac in ("bg", "bt", "bp"):
         want = own_route(con, bac, latest)
         for cod, e in lines.items():
@@ -549,8 +549,20 @@ def t9(c):
         some = sorted(want)[:25] + sorted(set(lines) - set(want))[:15]
         types = dict.fromkeys(some)
         figs = V.figures(con, some, types, serie=bac, dkey="MATHS+SES" if bac == "bg" else None)
+        # owner, 2026-12-22: the next campaign's figure first; its fiche rows re-read here, straight from the table
+        nx = J.rates_next(con, some, latest, bac, "MATHS+SES" if bac == "bg" else None, None)
+        raw26 = {k: (t, n) for k, t, n in con.execute("""SELECT cod_aff_form, taux, candidats FROM core.fiche_profil
+            WHERE annee = ? AND bac = ? AND taux IS NOT NULL AND candidats >= 20""", [latest + 1, bac]).fetchall()}
+        n26 += len(nx)
         for cod in some:
             f = figs[cod].get("fiche")
+            if cod in nx:
+                src = nx[cod]["source"]
+                if (f is not None) != (src == "fiche") or (f and (f["taux"], f["candidats"], f["annee"]) != (*raw26.get(cod, (None, None)), latest + 1)):
+                    bad.append(f"figures {cod} {bac}: next campaign {f} for {raw26.get(cod)}")
+                if (figs[cod].get("rapport_bac") is not None) != (src == "rapport_bac"):
+                    bad.append(f"figures {cod} {bac}: next campaign's report total beside its {src}")
+                continue
             if (f is not None) != (cod in want) or (f and (f["taux"], f["candidats"], f["annee"]) != (*want[cod], latest)):
                 bad.append(f"figures {cod} {bac}: {f}")
             rb, b = figs[cod].get("rapport_bac"), lines[cod]["bacs"][bac]
@@ -559,7 +571,7 @@ def t9(c):
     api = (ROOT / "suptracker" / "api.py").read_text(encoding="utf-8")
     if '"fiche_profil": _fiche_profil_block(rec)' not in api or 'PO.route(con, [rec["cod_aff_form"]], b, rec["session"])' not in api:
         bad.append("/api/formation does not serve the fiche's rows of the page's own campaign")
-    return not bad and n > 20000, f"{n} usable rows are bac_lines' « fiche » rows; {len(bad)} differences {bad[:3]}"
+    return not bad and n > 20000 and n26 > 10, f"{n26} figures of the next campaign; {n} usable rows are bac_lines' « fiche » rows; {len(bad)} differences {bad[:3]}"
 
 
 def page_order(parts: dict, bg: bool) -> str:

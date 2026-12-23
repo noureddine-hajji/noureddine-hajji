@@ -118,7 +118,7 @@ def con():
 def ag1(c: Ctx):
     J = c.mod("journey")
     bad = []
-    if '"route": serie != "bg" and x["cod_aff_form"] not in prates,' not in c.journey:
+    if '"route": serie != "bg" and not own_line,' not in c.journey:
         bad.append("lec.route is not « not on the student's own row »")
     if 'if (x["lec"]["une"] or x["lec"]["route"]) and x["zone"] == "securite":\n            x["uncertain"] = True' not in c.journey:
         bad.append("the server does not make a route-read sécurité uncertain")
@@ -286,7 +286,7 @@ def mutants(c: Ctx):
         assert a in text, a
         return text.replace(a, b, 1)
     js = c.js
-    yield "AG1", "own row ignored", {"journey": m(c.journey, '"route": serie != "bg" and x["cod_aff_form"] not in prates,', '"route": False,')}
+    yield "AG1", "own row ignored", {"journey": m(c.journey, '"route": serie != "bg" and not own_line,', '"route": False,')}
     yield "AG1", "server only une", {"journey": m(c.journey, 'if (x["lec"]["une"] or x["lec"]["route"]) and', 'if x["lec"]["une"] and')}
     yield "AG1", "page twin", {"js": m(js, '  if ((L.une || L.route) && zone === "securite") uncertain = true;', '  if (L.une && zone === "securite") uncertain = true;')}
     yield "AG1", "why silent", {"js": m(js, '  if (!unc && L.route && c.zone === "securite") unc = "route";', "")}

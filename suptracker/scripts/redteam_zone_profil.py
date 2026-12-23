@@ -153,6 +153,12 @@ def zf1(c: Ctx):
     J = c.mod("journey")
     bad, kinds = [], Counter()
     for tk, dkey, serie, f in rows_of(c, J):
+        nx = ZP.lu_suivant(c, f, serie, dkey)
+        if nx is not None:                             # owner, 2026-12-22: the next campaign's figure first: this very one
+            kinds[(serie, "campagne suivante")] += 1
+            if not nx:
+                bad.append((tk, dkey, serie, f["cod_aff_form"], f.get("taux_zone_source")))
+            continue
         want = want_of(c, f, serie, dkey)
         src = f.get("taux_zone_source")
         got = (src["taux"], src["source"]) if src else None
@@ -222,7 +228,8 @@ def zf1(c: Ctx):
             suptracker.profil_officiel = pkg_po
     left = fiche_oracle(c)[1]
     need = [("bg", "paire"), ("bg", "fiche"), ("bt", "fiche"), ("bp", "fiche"), ("bg", "avant"), ("bt", "avant")]
-    vacuous = c.real and (not all(kinds[k] for k in need) or not (kinds[("bt", "rapport_bac")] + kinds[("bp", "rapport_bac")])
+    # a quick sample (the mutants') may hold no formation left on the ministry's campaign for each source
+    vacuous = c.real and not c.quick and (not all(kinds[k] for k in need) or not (kinds[("bt", "rapport_bac")] + kinds[("bp", "rapport_bac")])
                           or not all(left[k] for k in ("no rate printed", "under 20 candidates", "not the ministry's candidates")))
     return not bad and not vacuous, f"readings {dict(kinds)}; fiche rows never read {dict(left)}; problems {bad[:3]}"
 
@@ -233,7 +240,8 @@ def une_of(serie: str, f: dict) -> bool:
     tr = [t for t in (f.get("trend") or []) if t]
     if serie == "bg" or not tr:
         return serie != "bg"
-    last = max(t["session"] for t in tr)
+    # the campaign its rate is read on (owner, 2026-12-22: the next campaign first), else the latest of the ministry
+    last = (f.get("taux_zone_source") or {}).get("session") or max(t["session"] for t in tr)
     return not any(t["session"] == last - 1 and t.get("taux_acces_ens") is not None and t["taux_acces_ens"] >= 70 for t in tr)
 
 
@@ -431,10 +439,10 @@ process.stdout.write(JSON.stringify([
 
 
 MUTANTS = [
-    ("journey", "published route rate never read", '        pr = prates.get(x["cod_aff_form"]) or orates.get(x["cod_aff_form"])',
-     '        pr = prates.get(x["cod_aff_form"])', "ZF1"),
-    ("journey", "published route rate before the pair line", '        pr = prates.get(x["cod_aff_form"]) or orates.get(x["cod_aff_form"])',
-     '        pr = orates.get(x["cod_aff_form"]) or prates.get(x["cod_aff_form"])', "ZF1"),
+    ("journey", "published route rate never read", "pub = {**orates, **prates,",
+     "pub = {**prates,", "ZF1"),
+    ("journey", "published route rate before the pair line", "pub = {**orates, **prates,",
+     "pub = {**prates, **orates,", "ZF1"),
     ("journey", "report total under 20 candidates", "                    and (b.get(\"n\") or 0) >= PAIR_MIN_CONFIRMED):", "                    ):", "ZF1"),
     ("journey", "masked report table read", 'if (b and b.get("source") == "rapport" and not b.get("masque") and b.get("taux") is not None',
      'if (b and b.get("source") in ("rapport", "estimation") and b.get("taux") is not None', "ZF1"),
@@ -463,7 +471,7 @@ MUTANTS = [
     ("js", "estimate named « officiel » for a bac techno", 'return f.serie !== "bt" && f.serie !== "bp" && f.zone === "securite"', 'return f.zone === "securite"', "ZF6"),
     ("js", "legend silent on the fiche", "Sinon, c'est le taux du bac général publié sur la fiche Parcoursup, puis le taux d'accès officiel. ",
      "Sinon, c'est le taux d'accès officiel. ", "ZF6"),
-    ("js", "legend silent on the stability", "puis le taux d'accès officiel. La stabilité d'une zone lue sur la fiche n'est pas mesurée : la fiche ne publie ce taux que pour une campagne.",
+    ("js", "legend silent on the stability", "puis le taux d'accès officiel. Les chiffres les plus récents sont lus d'abord ; l'année est toujours écrite. La stabilité d'une zone lue sur la fiche n'est pas mesurée.",
      "puis le taux d'accès officiel.", "ZF6"),
     ("js", "Compléter silent on the stability", "; sa stabilité d'une année sur l'autre n'est pas mesurée.</p></details>", ".</p></details>", "ZF6"),
     ("js", "Compléter's note over two phone lines", "if (zonePublie(s) && court) return", "if (false && court) return", "ZF6"),

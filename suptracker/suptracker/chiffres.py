@@ -48,16 +48,18 @@ def nouvelle_campagne(cal: dict | None = None) -> str:
             if ev and ev.get("verifie") and ev.get("debut") else
             f"La date d'ouverture de la carte des formations {esc(camp)} est à vérifier sur parcoursup.gouv.fr.")
     newer = (f"<p>Chaque fiche donne les chiffres de la campagne précédente : celles lues le {esc(CHECKED)} montraient ceux de "
-             f"{esc(FICHE_YEAR_SEEN)}. Les fiches de la campagne {esc(camp)} devraient donc montrer ceux de {esc(camp - 1)}. Les chiffres "
-             f"de SupCompass s'arrêtent à {esc(latest)}. Ceux de {esc(camp - 1)} seront ajoutés après leur publication par le ministère.</p>"
+             f"{esc(FICHE_YEAR_SEEN)}. Les fiches de la campagne {esc(camp)} devraient donc montrer ceux de {esc(camp - 1)}. Nos zones "
+             f"lisent les chiffres du ministère, qui s'arrêtent à {esc(latest)}. Ceux de {esc(camp - 1)} seront ajoutés après leur publication "
+             f"par le ministère. Quand une fiche ou un rapport public donne déjà un chiffre de {esc(camp - 1)}, nous l'affichons avec son année. "
+             f"S'il passe sous le repère, une formation n'est plus comptée comme sécurité solide.</p>"
              if camp - 1 > latest else "")
     return f"""<h2>Les fiches de la campagne {esc(camp)}</h2>
 <p>{when}</p>
 {newer}
 <p>Sur la fiche, le bloc « selon mon profil » est un outil de Parcoursup. Il donne des chiffres pour votre type de bac, pour les
 lycéens de terminale seulement.</p>
-<p>Nos repères (sécurité, cible, ambitieux) sont calculés par SupCompass, à partir des mentions des admis publiées par le ministère.
-Ils ne reprennent pas le calcul de ce bloc. Si les deux ne disent pas la même chose, la fiche fait foi.</p>"""
+<p>Nos repères (sécurité, cible, ambitieux) sont calculés par SupCompass. Ils croisent deux chiffres : un taux d'accès et les mentions des
+admis publiées par le ministère. Pour le taux d'accès, ils lisent souvent celui que ce bloc publie pour votre type de bac. Si les deux ne disent pas la même chose, la fiche fait foi.</p>"""
 
 
 def esc(s) -> str:

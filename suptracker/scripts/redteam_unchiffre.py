@@ -231,7 +231,7 @@ def uc3(c: Ctx):
         bad.append("the per-route table is not folded under a summary naming its use when a lead is shown")
     if card.index("${lead}") > card.index("${own.html}"):
         bad.append("the lead is not first")
-    if "${doubletteCard(d.doublettes, d.rapport, d.semblables, profileRate(d, bacProfile()))}" not in c.js:
+    if "${doubletteCard(d.doublettes, (d.suivant && d.suivant.rapport) || d.rapport, d.semblables, profileRate(d, bacProfile()))}" not in c.js:
         bad.append("the formation page does not hand profileRate to the card")
     return not bad, f"{len(prs)} profile figures; problems {bad[:4]}"
 

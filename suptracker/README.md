@@ -7495,7 +7495,8 @@ what it holds. Wide screens are unchanged (every change goes through `narrow()` 
 - Red team `scripts/redteam_allege.py` (AL1-AL8, 33 mutants).
   - AL4 draws the Mes vœux messages in Node.
   - AL8 measures the phone and the wide screen in a browser, in the browser suite before each merge and nightly.
-    The formation page has two budgets since 20 December 2026: the page without its « Campagne suivante » card (9 screens) and
+    The formation page has three budgets since 23 December 2026: its plans B (1.8 screens: they unfold only when the formation is no
+    sécurité for the profile), the page without them nor its « Campagne suivante » card (8.5 screens, was 9 with them), and
     that card alone (1.8 screens; 2.3 since 21 December 2026, when « Campagne 2026 · fiche Parcoursup » is measured with it): the card appears when the day's live reports give the formation its next campaign's report.
     Mes vœux has two budgets since 8 December 2026: the page without its open-days card (10.5 screens) and that card alone
     (3.5 screens). The card's height follows the day's data (five dates, each with its establishment's whole remark: 1.8 screens
@@ -9111,3 +9112,19 @@ disponibles depuis cette référence »), then approved the two rules below and 
 A formation missing from the Parcoursup map that leads the lists may be closed or renamed. `voeux.evaluate` marks it `hors_carte` (the
 map's session) and removes its zone and reliability, in the browser's own reading too; `read_list` counts it apart and adds one warning. Its past
 figures stay. `zoneBadgeOf` prints the reason on every page of the list. `python scripts/redteam_hors_carte.py --real`.
+
+## The next campaign's figures first (2026)
+
+The ministry's files end in 2025 (`config.YEARS[-1]`), while Parcoursup already publishes the 2026 jury reports and the « selon mon
+profil » block of the fiches. Every rate and zone reads 2026 first and falls back to 2025, each figure with its year.
+
+- **The profile's figure and the zone** (`journey.rates_next`), the order of 2025: the student's own report line (series or
+  specialty; for bac général the pair, else the report's « Autres paires » line, `pick_pair`), then the fiche's rate for the student's
+  bac, then the report's total for that bac; from 20 candidates on. Without any of them, the 2025 figures apply unchanged.
+- **All candidates** (`carte.suivants`): the same ratio as the official rate (candidates ranked high enough / confirmed), computed on
+  the report's counts and labelled as an estimate; the official 2025 rate stays beside it. On 2025 the ratio is within one point of
+  the official rate for 12,583 reports out of 12,591.
+- **Not measured:** the stability of a zone read on 2026 (one campaign only).
+- The search layer is stored in the warehouse: a change here needs a data rebuild.
+
+`python scripts/redteam_taux_suivant.py --real`.

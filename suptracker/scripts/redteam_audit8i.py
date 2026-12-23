@@ -115,8 +115,8 @@ def ai1(c: Ctx):
             bad.append(f"the bac {w} definition is not its own: {t[:90]}")
     if "Pour un bac" in bg or "deux campagnes" in bg:
         bad.append("the bac général definition changed")
-    if 'if (v !== "bg" || !rows.length' not in body(js, "solideStrates"):
-        bad.append("a bac techno / pro prints a stratum measured on the old rule")
+    if "function solideStrates(" in js or "function solideStab(" in js:      # owner, 2026-12-22: withdrawn for every bac
+        bad.append("a stability measured on the old rule is printed again")
     if "${esc(solideDef(c.serie))}" not in js:
         bad.append("the guide does not read the student's own definition")
     return not bad, bad or "count, legend, conclusion and the three definitions"
@@ -318,7 +318,7 @@ def mutants(c: Ctx):
     yield "AI1", "legend without reliability", {"js": m(js, "suivi de « fiabilité : forte »", "suivi de « Sécurité »")}
     yield "AI1", "conclusion name lost", {"js": m(js, "const label = `${ZONES[x.zone].label}${fl ? ` · fiabilité : ${fl}` : \"\"}`;", "const label = ZONES[x.zone].label;")}
     yield "AI1", "techno reads the général definition", {"js": m(js, '  if (serie === "bt" || serie === "bp") return `Pour un bac', '  if (false) return `Pour un bac')}
-    yield "AI1", "old strata printed", {"js": m(js, 'if (v !== "bg" || !rows.length', "if (!rows.length")}
+    yield "AI1", "old strata printed", {"js": m(js, "function solideNote(serie) {", "function solideStrates(serie) { return ''; }\nfunction solideNote(serie) {")}
     yield "AI2", "wide never said", {"js": m(js, "pos.bornes[1] - pos.bornes[0] >= POS_WIDE", "pos.bornes[1] - pos.bornes[0] >= 9")}
     yield "AI2", "always wide", {"js": m(js, "const POS_WIDE = 0.15;", "const POS_WIDE = 0;")}
     yield "AI2", "clamped figure called all bacs (Codex)", {"js": m(js, "return `${nom}, campagnes réunies, chiffres publiés", "return `tous bacs, campagnes réunies, chiffres publiés")}

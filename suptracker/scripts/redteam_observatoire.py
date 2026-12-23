@@ -429,7 +429,7 @@ def page(c: Ctx, data):
     helpers = "\n".join(ln for ln in c.js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const fmt = ", "const pct = ", "const lineLegend = ")))
     svg = block(c.js, "const COLORS = [", "function stackedBars(")
     view = block(c.js, "// ---- Observatoire (owner, 2026-11-19)", "// the selectivity matrix:")
-    rupt = block(c.js, "const RUPT_TAUX = ", "// block: the definition too")    # sprint A3: the page asks where a calculation changed
+    rupt = block(c.js, "const RUPT_TAUX = ", "function solideNote(")    # sprint A3: the page asks where a calculation changed
     prog = helpers + "\n" + rupt + "\n" + svg + "\n" + view + """
 const data = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 global.location = { hash: "#/observatoire" };

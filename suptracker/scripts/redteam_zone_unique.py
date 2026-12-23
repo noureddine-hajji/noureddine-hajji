@@ -164,7 +164,7 @@ def ref_solide(data: dict, targets) -> tuple[int, int]:
     return n, hit
 
 
-STAB_NAMES = BASE + ("ZONE_RULES", "SMALL_COHORT", "solideDef", "solideStab", "STRATE_VOIE", "solideStrates", "solideNote")
+STAB_NAMES = BASE + ("ZONE_RULES", "SMALL_COHORT", "solideDef", "solideNote")
 
 
 @check("ZU2 the stability of a « sécurité solide » is measured (re-derived), stored, served in META and printed, never typed")
@@ -193,17 +193,10 @@ def zu2(c: Ctx):
     if "CAL.solide(" not in c.py["api.py"].split("def meta(")[1].split("\n\n\n")[0]:
         bad.append("/api/meta does not serve calibration.solide")
     meta = {"solide": {"n": 11666, "taux": 0.822, "transitions": [[2023, 2024], [2024, 2025]]}}
-    out = node(c.js, STAB_NAMES, '{bg: solideStab("bg"), bp: solideStab("bp"), bt: solideStab("bt"), def: solideDef(), note: solideNote("bg"), only: solideNote("bg", true)}', meta)
-    if "environ 8 sécurités solides sur 10" not in out["bg"] or "2023 → 2024 et 2024 → 2025" not in out["bg"] or out["bp"] or out["bt"]:
-        bad.append(("printed", out["bg"], out["bp"]))
-    if out["def"] not in out["note"].replace("&#39;", "'") or "solides sur 10" not in out["only"]:
+    # owner, 2026-12-22: stored and served, no longer printed (measured on the official rate and before 2026)
+    out = node(c.js, STAB_NAMES, '{def: solideDef(), note: solideNote("bg")}', meta)
+    if out["def"] not in out["note"].replace("&#39;", "'") or "solides sur 10" in out["note"] or "META.solide" in c.js:
         bad.append(("note", out["note"][:120]))
-    other = node(c.js, STAB_NAMES, '[solideStab("bg"), solideStab()]', {"solide": {"n": 50, "taux": 0.61, "transitions": [[2025, 2026]]}})
-    if "environ 6 sécurités solides sur 10" not in other[0] or "2025 → 2026" not in other[0] or other[0] != other[1]:
-        bad.append(("follows META", other))
-    for meta2 in (None, {}, {"solide": None}, {"solide": {"n": 0, "taux": 0.8}}, {"solide": {"n": 10, "taux": "x"}}):
-        if node(c.js, STAB_NAMES, 'solideStab("bg")', meta2):
-            bad.append(("printed without a measure", meta2))
     if re.search(r"\b[5-9] (?:sécurités solides )?sur 10\b", "\n".join(line for _, line in code_lines(c.js))):
         bad.append("a stability figure typed in app.js")
     return not bad, f"measured {n} sécurités solides, {hit} confirmed; problems {bad[:3]}"
@@ -435,8 +428,7 @@ def mutants():
         ("measure counts uncertain sécurités", ("src", "calibration"), 'z = zone_of(years, hist, m, prev["taux"])\n                if z is None or z["zone"] != "securite" or z["uncertain"]:', 'z = zone_of(years, hist, m, prev["taux"])\n                if z is None or z["zone"] != "securite":', "ZU2"),
         ("measure on the same year", ("src", "calibration"), 'o = zone_of(years, [t], m, nxt["taux"])\n                if o is None:\n                    continue\n                n += 1',
          'o = zone_of(years, hist, m, prev["taux"])\n                if o is None:\n                    continue\n                n += 1', "ZU2"),
-        ("stability printed for a bac pro", js, 'if ((serie || "bg") !== "bg" || !S || !Number', 'if (!S || !Number', "ZU2"),
-        ("stability typed", js, "const sur10 = Math.round(S.taux * 10);", "const sur10 = 8;", "ZU2"),
+        ("withdrawn stability printed again", js, 'return `<p class="muted small">${esc(solideDef(serie))}</p>`;', 'return `<p class="muted small">${esc(solideDef(serie))} environ ${Math.round(META.solide.taux * 10)} solides sur 10</p>`;', "ZU2"),
         ("META without the measure", ("py", "api.py"), '"solide": CAL.solide(_con().cursor()),', '"solide": None,', "ZU2"),
         ("map zones without petites", ("src", "carte"), "        if f.get(\"small_cohort\"):\n            petites.append(f[\"cod_aff_form\"])\n", "", "ZU3"),
         ("map zones without incertaines", ("src", "carte"), "        if f.get(\"uncertain\"):\n            incertaines.append(f[\"cod_aff_form\"])\n", "", "ZU3"),

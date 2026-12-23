@@ -645,7 +645,7 @@ MUTANTS = [
     ("js", "the scatter in circles only", "g += zoneShape(f.zone, x(tx)", 'g += zoneShape("securite", x(tx)', (vi4,)),
     ("js", "a card title unescaped", '<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>',
      '<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${f.etablissement}</a>', (vi5,)),
-    ("js", "the official rate unlabelled", "Taux d'accès officiel ${esc(ctx.session)} :</span>", "${esc(ctx.session)} :</span>", (vi5,)),
+    ("js", "the official rate unlabelled", "Taux d'accès officiel ${esc(session)} :</span>", "${esc(session)} :</span>", (vi5,)),
     ("js", "the estimate not said as one", "'<span class=\"sr-only\"> (estimation)</span>' : \"\";", "\"\" : \"\";", (vi5,)),
     ("js", "a 0 % estimate hidden", "x.taux === null || x.taux === undefined ? '<span class=\"muted\">—</span>'", "!x.taux ? '<span class=\"muted\">—</span>'", (vi5,)),
     ("js", "the zone edge in the accent", '${zc ? ` style="--zc:${zc}"` : ""} role="listitem"', '${zc ? ` style="--zc:var(--accent)"` : ""} role="listitem"', (vi5,)),

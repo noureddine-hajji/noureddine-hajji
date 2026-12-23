@@ -544,7 +544,7 @@ def z4(c: Ctx):
     lp = js[js.index("async function loadPlanB("):js.index("async function loadPlanB(") + 4000]
     if "fillZoneTile(null);" not in lp or "fillZoneTile(d.target);" not in lp:
         bad.append("Plan B leaves the zone tile waiting")
-    pr = top(js, "profileRate")
+    pr = top(js, "profileRateAn")
     # review: the figure is the card's, for the page's own campaign; never the latest campaign's Plan B estimate
     if "target" in pr or "planb" in pr.lower() or "fillProfileTile" in js:
         bad.append("the tile reads Plan B (another campaign, a figure the card does not show)")
@@ -640,7 +640,7 @@ def z5(c: Ctx):
         bad.append(("no profile", o["phone-none"]))
     # owner, 2026-12-13 (option A): a terminale profile reads its figure first, the official rate in small type in the same bubble
     if any(v["hscroll"] for v in o.values()) or not (o["phone-none"].get("first") or "").startswith("Taux d'accès") \
-            or any(o[k].get("first") != "Pour votre profil" or "Taux d'accès officiel" not in (o[k]["profil"] or "") for k in ("wide-bg", "phone-bt")):
+            or any(o[k].get("first") != "Pour votre profil" or not re.search("Taux d'accès officiel|en 20\\d\\d (?:estimation)?, .* \\(officiel\\)", o[k]["profil"] or "") for k in ("wide-bg", "phone-bt")):
         bad.append("scroll, or the official rate not first / not in the profile's bubble")
     return not bad, f"{len(bad)} problems {bad[:3]}; {o}"
 

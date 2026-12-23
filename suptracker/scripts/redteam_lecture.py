@@ -256,7 +256,7 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
                     want = {"n": n, "kt": kt, "kb": kb, "s": s, "ferme": f["zone"] == "non_ouvert", "rare": rare,
                             "fragile": bool(f.get("rate_fragile")) or rare,
                             # audit 8 sixth pass (decision 2): the previous campaign's route access >= 70 for a bac techno / pro
-                            "une": serie != "bg" and not any(t and t.get("session") == max(x["session"] for x in f["trend"] if x) - 1
+                            "une": serie != "bg" and not any(t and t.get("session") == ((f.get("taux_zone_source") or {}).get("session") or max(x["session"] for x in f["trend"] if x)) - 1
                                                              and t.get("taux_acces_ens") is not None and t["taux_acces_ens"] >= 70
                                                              for t in (f.get("trend") or [])),
                             # audit 8 seventh pass (owner, 2026-12-16): read off the student's own series / specialty row

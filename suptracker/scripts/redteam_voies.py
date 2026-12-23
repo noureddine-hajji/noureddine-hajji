@@ -287,14 +287,23 @@ def w4(c: Ctx):
         if hostile != [200, 200, 200, 422]:
             bad.append(("hostile", hostile))
         if c.real and c.has:
-            from suptracker import rapports as RP
+            from suptracker import journey as NX, rapports as RP
             cods = [x for (x,) in c.con.execute("""SELECT DISTINCT cod_aff_form FROM core.rapport_doublette WHERE session = (SELECT max(session)
                 FROM core.rapport) AND bac = 'bt' ORDER BY hash(cod_aff_form) LIMIT 8""").fetchall()]
             SHOWN = c.con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
             for serie, key in (("bt", "stmg_merc"), ("bt", None)):
                 r = cl.get("/api/voeux", params={"ids": ",".join(cods), "serie": serie, "mention": "ab", **({"voie": key} if key else {})}).json()
+                nx = NX.rates_next(c.con, cods, SHOWN, serie, None, key)     # owner, 2026-12-22: the next campaign's figure first
                 for x in r["voeux"]:
                     if x["status"] != "ok":
+                        continue
+                    if x["cod_aff_form"] in nx:
+                        w = M["VO"].pick_voie(RP.for_formation(c.con, x["cod_aff_form"], SHOWN + 1), serie, key) \
+                            if nx[x["cod_aff_form"]]["source"] == "voie" else None
+                        g = x.get("rapport")
+                        if (g is None) != (w is None) or (w and (g["session"], g["taux"], g["confirmes"], g["en_position"], g["libelle"])
+                                                          != (SHOWN + 1, w["taux"], w["confirmes"], w["en_position"], w["libelle"])):
+                            bad.append((serie, key, x["cod_aff_form"], "next campaign"))
                         continue
                     # Mes vœux reads the report of the campaign it shows (PR 217): the oracle asks for the same one
                     blk = RP.for_formation(c.con, x["cod_aff_form"], SHOWN)
@@ -341,7 +350,7 @@ def w5(c: Ctx):
     js = c.js
     try:
         lib = "\n".join(top(js, n) for n in ("narrow", "esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "pct", "VOIES", "pct1", "rateBar", "voiePill", "profileDkey", "pickRapport",
-                                             "pickVoie", "VOIE_WORD", "RP_CAVEAT", "rpPending", "rapportSource", "SPE_SHORT", "speName", "rpLabel", "rpRowLabel", "BT_SERIES", "rapportDoublettes",
+                                             "pickVoie", "VOIE_WORD", "RP_CAVEAT", "rpNonRecoupe", "rpPending", "rapportSource", "SPE_SHORT", "speName", "rpLabel", "rpRowLabel", "BT_SERIES", "rapportDoublettes",
                                              "REO_LABEL", "isReo", "profileLine", "vxQuery", "voieFigure", "ESTIM_DEF", "estimTag", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "zoneRatePick", "vxVoieFigure", "vxVoieCell", "voieFromForm",
                                              "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "mentionParams", "bandParam", "localAverage", "BAND_SIGMA", "erf", "withinBand", "ZONE_RULES", "MIN_BOUNDS_N", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lecAt", "lire", "FIAB_ZONES", "relireVue", "fiabiliteOf", "lectureOf", "readList", "voeuxLocal", "moyenneText", "MENTION_SHORT", "vxProfile"))
     except KeyError as e:
