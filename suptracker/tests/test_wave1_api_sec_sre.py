@@ -99,6 +99,8 @@ def test_compare_matches_formation_payload_and_respects_garde(monkeypatch):
         raise GD.Occupe("busy")
 
     monkeypatch.setattr(api.COMPARE_GARDE, "run", _busy)
+    assert cl.get("/api/compare", params={"ids": cods[0]}).status_code == 200      # already known: no turn needed (2026-12-23)
+    api.COMPARE_GARDE.clear()
     r_busy = cl.get("/api/compare", params={"ids": cods[0]})
     assert r_busy.status_code == 503
     assert r_busy.headers.get("retry-after") == "5"

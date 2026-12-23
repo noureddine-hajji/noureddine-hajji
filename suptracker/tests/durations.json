@@ -70,6 +70,7 @@
  "tests/test_ia_exposition.py": 604,
  "tests/test_insertion.py": 1012,
  "tests/test_interets.py": 388,
+ "tests/test_comparateur.py": 20,
  "tests/test_epingles.py": 3,
  "tests/test_journey.py": 686,
  "tests/test_jpo.py": 179,

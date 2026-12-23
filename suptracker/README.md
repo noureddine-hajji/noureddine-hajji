@@ -9174,3 +9174,20 @@ Step 8 of the plan (22 December 2026; external audit P1-Sec).
 - A value from outside (the mode asked by hand, the request file) reaches a command through the environment, never inside its text.
 - To move an action to a newer version, change its commit everywhere at once: the red team refuses two commits for one action.
 - Red team `scripts/redteam_epingles.py` (EP1-EP6), `tests/test_epingles.py`.
+
+## The comparator at the peak
+
+Owner, 23 December 2026: « allège aussi le comparateur avant le gel ». It was the first route to refuse visitors in the load test.
+
+- A column of the comparator depends on the formation and its campaign only: nothing of the student, no date. The server keeps it,
+  already serialised, until the warehouse changes (`api.COMPARE_GARDE`, 8 MB). A comparison takes one turn for the columns not known
+  yet, and none when all are known, so a popular comparison is answered even when every turn is taken.
+- Three readers shared with the formation page do less: the residences and restaurants around a place are first cut by latitude, the
+  apprenticeship offers by formation are built once per warehouse, and one column probe is remembered.
+- The refusals came less from the comparator (4 % of the server's work) than from its three turns on a busy server. It has eight now.
+- « Mon parcours » (2 MB) is sent without FastAPI's own walk through its 250,000 fields (`api._direct`). The state of the 2027 map, the
+  formations off it and the reports' columns are read once per warehouse (`tables.kept`).
+- Measured with `scripts/charge.py --visiteurs 50` on one local process: refused comparisons 12 of 50, then none; « Mon parcours »
+  median 15.8 s, then 5.8 s. The other routes hardly move: one process stays saturated, and the site runs several.
+- Every answer compared (163 comparisons, 27 « Mon parcours ») is the same, byte for byte, as before the change.
+- Red team `scripts/redteam_comparateur.py` (CP1-CP6), `tests/test_comparateur.py`.

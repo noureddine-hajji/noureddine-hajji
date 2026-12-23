@@ -157,8 +157,7 @@ def but_specialite(mention_lib: str | None, specialites: set) -> tuple[str, list
 
 
 def _has_labels(con) -> bool:
-    return bool(con.execute("""SELECT count(*) FROM information_schema.columns WHERE table_schema = 'core'
-                               AND table_name = 'cartographie' AND column_name = 'type_formation'""").fetchone()[0])
+    return TB.has_column(con, "core", "cartographie", "type_formation")
 
 
 def label_votes(con) -> tuple[dict, dict]:
@@ -499,8 +498,16 @@ def _suivants(con) -> dict:
     return out
 
 
+_PAR_FORMATION: dict = {}
+
+
 def offres_par_formation(con) -> dict:
-    """{initial formation code: the apprenticeship offers attached to it (CFA, Parcoursup page)}."""
+    """{initial formation code: the apprenticeship offers attached to it (CFA, Parcoursup page)}. Kept per warehouse, as
+    `apprentissage` is: every formation page and every column of the comparator built the whole of it again."""
+    return once(_PAR_FORMATION, _fingerprint(con), lambda: _offres_par_formation(con)) if _has_labels(con) else {}
+
+
+def _offres_par_formation(con) -> dict:
     out: dict = {}
     for a in apprentissage(con):
         for cod in a["rattachee"]:

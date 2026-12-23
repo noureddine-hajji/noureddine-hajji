@@ -15,11 +15,13 @@ from pathlib import Path
 
 import duckdb
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
 
+from . import tables as TB
 from . import admis as ADM
 from . import avant as AV
 from . import carte_suivie as CSV
@@ -1086,7 +1088,16 @@ def _carto_nom(cod: str) -> str | None:
         return None
 
 
-COMPARE_GARDE = GD.Memo(1, 3, 4.0, 6)
+# owner, 2026-12-23 « allège aussi le comparateur avant le gel »: one column of the comparator depends on the formation and its
+# campaign only (nothing of the student, no date), so it is kept, serialised, until the warehouse changes. A comparison takes
+# ONE turn for the columns not known yet, and none when all are.
+COMPARE_BYTES = 8_000_000
+COMPARE_KEYS = ("record", "complement", "carto_nom", "admis", "peers", "history", "warnings", "reconnaissance", "vie", "tension",
+                "apprenti")
+# eight turns (three refused one comparison in four at 50 visitors, for a work of 0.1 s, less than the unbounded routes beside
+# it); with the zones' and the figures' queues, at most 20 of the server's 40 threads can wait doing nothing
+COMPARE_PARALLEL, COMPARE_WAIT, COMPARE_QUEUE = 8, 8.0, 6
+COMPARE_GARDE = GD.Memo(COMPARE_BYTES, COMPARE_PARALLEL, COMPARE_WAIT, COMPARE_QUEUE)
 
 
 def _compare_item(cod: str, session: int | None = None) -> dict:
@@ -1122,24 +1133,32 @@ def _compare_item(cod: str, session: int | None = None) -> dict:
             "apprenti": APP.for_formation(con, rec["cod_aff_form"], rec["session"])}
 
 
-@app.get("/api/compare")
-def compare(ids: str, session: int | None = None):
+def _compare_answer(ids: str, session: int | None = None):
     cods = [c.strip() for c in ids.split(",") if c.strip()][:6]
+    stamp = (TB.stamp(_con().cursor()), _DUCK["epoch"])
+    known = {c: COMPARE_GARDE.peek(stamp, (c, session)) for c in cods} if stamp[0] else {}
 
     def _run():
         out = []
         for c in cods:
-            f = _compare_item(c, session)
-            out.append({"record": f["record"], "complement": f.get("complement"), "carto_nom": f.get("carto_nom"),
-                        "admis": f["admis"], "peers": f["peers"], "history": f["history"],
-                        "warnings": f["warnings"], "reconnaissance": f.get("reconnaissance"), "vie": f.get("vie"),
-                        "tension": f.get("tension"), "apprenti": f.get("apprenti")})
-        return {"formations": out}
+            if known.get(c) is None:
+                f = _compare_item(c, session)
+                known[c] = _json_bytes(jsonable_encoder({k: f.get(k) for k in COMPARE_KEYS}))
+                if stamp[0]:
+                    COMPARE_GARDE.keep(stamp, (c, session), known[c])
+            out.append(known[c])
+        return b'{"formations":[' + b",".join(out) + b"]}"
 
     try:
-        return COMPARE_GARDE.run(_run)
+        body = _run() if all(known.get(c) for c in cods) else COMPARE_GARDE.run(_run)
+        return Response(body, media_type="application/json")
     except (GD.Occupe, duckdb.OutOfMemoryException):
         return _occupe()
+
+
+@app.get("/api/compare")
+def compare(ids: str, session: int | None = None):
+    return _compare_answer(ids, session)
 
 
 @app.get("/api/specialites")
@@ -1337,6 +1356,16 @@ def _json_bytes(d) -> bytes:
     return json.dumps(d, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
 
 
+def _direct(d) -> Response:
+    """A large answer made of plain values, sent without FastAPI's own walk through every field: on « Mon parcours » (2 MB) that
+    walk took half of the route's time. Same bytes; a value JSON does not know goes through the walk, as before."""
+    try:
+        body = _json_bytes(d)
+    except TypeError:
+        body = _json_bytes(jsonable_encoder(d))
+    return Response(body, media_type="application/json")
+
+
 def _occupe() -> JSONResponse:
     return JSONResponse({"detail": OCCUPE}, status_code=503, headers={"Retry-After": "5"})
 
@@ -1488,7 +1517,7 @@ def journey_stage2(type: str, mention: str | None = Query(None, pattern=MENTION_
         res["formations"] = [f for f in res["formations"] if f.get("cod_aff_form") not in gone]
     CAL.attach(_con().cursor(), res, mention, continuous=moyenne is not None)
     res["moyenne"] = given                       # R5 (review): the student's own average, never the rattrapage's implicit 10
-    return J.public_stage2(res)
+    return _direct(J.public_stage2(res))
 
 
 LYCEE_FIELDS = ("uai", "nom", "commune", "academie", "academie_ips", "type", "secteur", "ips_etab", "ips_gt",
