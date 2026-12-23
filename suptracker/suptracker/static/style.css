@@ -722,7 +722,8 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
   .card.summary { break-inside: auto; }                                /* the first page of a formation starts with its figures */
   .summary .sum-tile { break-inside: avoid; }
   .scroll:has(> table.cmp) { overflow: visible; }                      /* the comparator fits the sheet, no column cut */
-  table.cmp { table-layout: fixed; width: 100%; font-size: 10px; }
+  .card:has(table.cmp) { --fs-xs: 10px; --fs-sm: 10px; }               /* paper only: the same tokens, scaled */
+  table.cmp { table-layout: fixed; width: 100%; font-size: var(--fs-xs); }
   table.cmp th, table.cmp td { min-width: 0 !important; max-width: none !important; position: static !important; overflow-wrap: anywhere; }
   body.print-sheet-only #view > :not(.kit-sheet) { display: none !important; }
   body.print-sheet-only .kit-sheet { break-before: auto; }
