@@ -517,7 +517,7 @@ def vp7(c: Ctx):
         bad.append("build: apprentissage.build runs before insertion.build (core.inserjeunes_bts does not exist yet: Codex)")
     for need, where, text in (("tension.build(con)", "build", build), ("apprentissage.build(con)", "build", build),
                               ('"tension": TS.for_formation(', "api", api), ('"apprenti": APP.for_formation(', "api", api),
-                              ('"tension": f.get("tension"), "apprenti": f.get("apprenti")', "api (compare)", api),
+                              ('"vie", "tension",\n                "apprenti")', "api (compare)", api),
                               ('"tension": TS.compact(con), "apprentissage": APP.codes(con)', "precomp (lists)", pc),
                               ("PC.reconnaissance_payload(con)", "api (lists)", api),
                               ('@app.get("/api/communes")', "api", api)):
