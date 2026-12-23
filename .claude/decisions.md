@@ -434,3 +434,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 
 - **Open days in three states (owner's plan of 2026-12-22, step 9; audit SC-18).** « No date » is said only of an establishment's site that
   was read; else the page says SupCompass could not check it. Red team `redteam_jpo_etats.py`.
+
+- **Stability of « Autres » (owner's plan of 2026-12-22, step 11; audit SC-08).** Never a transition between a named line and « Autres »;
+  « Autres » both years is measured once per formation. Red team `redteam_zone_paire.py` ZP5.

@@ -9209,3 +9209,10 @@ the site of the formation's OWN establishment was read once (`jpo_site`, status 
 liste » and the open-days page say « no date » only then; else « SupCompass n'a pas pu vérifier le site de l'établissement ». On
 23 December 2026: 23,330 formations, 13,577 dated, 5,715 checked without a date, 4,038 not checked. The open-days page reads its counts from
 the agenda stored at build (`n_lu_sans_date`); an older agenda claims nothing. `python scripts/redteam_jpo_etats.py --real`.
+
+## The stability of a zone read on « Autres » (audit SC-08, owner's plan step 11)
+
+How often a zone was confirmed the next year is measured apart for a pair with its own line and for the « Autres » line. Every measured
+« Autres » case mixed the two: a pair named one year and inside « Autres » the other (two populations). Those transitions are left out, and
+the right case, « Autres » in both reports, is now measured once per formation (`calibration.HORS_LISTE`). On 23 December 2026: ambitieux
+82.9 % on 193 cases (was 92.9 % on 70), sécurité 70.2 % on 94 (was 90.9 % on 22). `python scripts/redteam_zone_paire.py --real` (ZP5).
