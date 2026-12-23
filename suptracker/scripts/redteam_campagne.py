@@ -144,7 +144,7 @@ PHONE = true; STORE.profile = { serie: "bt", voie: "STI2D" }; out.phone = campag
 STORE.profile = null; out.phoneNone = campagneCard(base, {});
 process.stdout.write(JSON.stringify(out));
 """
-DEFS = ("esc", "fmt", "pct", "isNum", "VOIES", "voiePill", "ESTIM_DEF", "estimTag", "rpPending", "rapportSource", "CAMPAGNE_METHODE", "narrow", "campagneCard")
+DEFS = ("esc", "fmt", "pct", "isNum", "VOIES", "voiePill", "ESTIM_DEF", "estimTag", "rpNonRecoupe", "rpPending", "rapportSource", "CAMPAGNE_METHODE", "narrow", "campagneCard")
 
 
 def card_problems(js: str) -> list:

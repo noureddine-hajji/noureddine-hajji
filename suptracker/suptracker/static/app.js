@@ -1973,12 +1973,14 @@ function pickVoie(rp, bac, key) {
 const VOIE_WORD = { bt: "série", bp: "spécialité" };
 const RP_CAVEAT = "Part des candidats ayant confirmé ce vœu qui ont été classés assez haut pour recevoir une proposition en phase principale : le taux d'accès de la formation, détaillé par paire de spécialités, calculé à partir des effectifs publiés dans son rapport. Seuls y figurent les candidats scolarisés en terminale en France depuis 2020-2021. Ce sont des résultats passés, pas des chances d'admission.";
 // a report SIES has not published the figures of yet (owner's choice: shown, with this mark)
-const rpPending = (rp) => (rp && rp.recoupe === false ? ` <span class="badge warnb">pas encore recoupé avec les chiffres de ${esc(rp.session)}</span>` : "");
+// Codex, PR 295: the next campaign's block (`a_venir`) is chosen like the ministry's own, but never SAID to match its figures
+const rpNonRecoupe = (rp) => !!rp && (rp.recoupe === false || rp.a_venir === true);
+const rpPending = (rp) => (rpNonRecoupe(rp) ? ` <span class="badge warnb">pas encore recoupé avec les chiffres de ${esc(rp.session)}</span>` : "");
 function rapportSource(rp) {
   const d = String(rp.capture || "");
   const when = d.length >= 8 ? `${d.slice(6, 8)}/${d.slice(4, 6)}/${d.slice(0, 4)}` : "";
   const where = rp.source === "live" ? `lu le ${esc(when)} sur la fiche Parcoursup de la formation` : `copie archivée le ${esc(when)} par l'Internet Archive`;
-  return `Source : rapport public Parcoursup de la session ${esc(rp.session)} (commission d'examen des vœux de la formation), ${where} : <a href="${esc(rp.archive)}" target="_blank" rel="noopener">voir le rapport ↗</a>. ${rp.recoupe === false ? `Pas encore recoupé avec les chiffres de ${esc(rp.session)} : le ministère ne les a pas encore publiés ; le rapport sera vérifié dès leur publication.` : "Ses candidats confirmés égalent ceux publiés par le ministère pour cette formation."}`;
+  return `Source : rapport public Parcoursup de la session ${esc(rp.session)} (commission d'examen des vœux de la formation), ${where} : <a href="${esc(rp.archive)}" target="_blank" rel="noopener">voir le rapport ↗</a>. ${rpNonRecoupe(rp) ? `Pas encore recoupé avec les chiffres de ${esc(rp.session)} : le ministère ne les a pas encore publiés ; le rapport sera vérifié dès leur publication.` : "Ses candidats confirmés égalent ceux publiés par le ministère pour cette formation."}`;
 }
 // Campagne suivante (owner, 2026-12-19): the next campaign's report, read before the ministry publishes that campaign; its rates
 // computed EXACTLY as the official ones (candidats classés assez haut ÷ candidats confirmés, phase principale), shown under the

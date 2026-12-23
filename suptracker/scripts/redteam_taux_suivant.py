@@ -133,6 +133,8 @@ def ts3(con, VX, CA, RP, step: int = 90) -> tuple[list, str]:
         (SELECT cod_aff_form FROM core.fiche_profil WHERE annee = ? AND bac = 'bg' AND taux IS NOT NULL) GROUP BY 1 HAVING sum(d.confirmes) >= 20 ORDER BY 1 LIMIT 40""",
         [latest + 1, latest + 1]).fetchall()]})
     nxt, page = CA.suivants(con), {c: RP.profil_suivant(con, c, latest) for c in codes}
+    bad += [(c, "the page is not told that the ministry has no figure of that year") for c, p in page.items()
+            if p and p["rapport"] and (p["rapport"].get("a_venir") is not True or "recoupe" in p["rapport"])]
     for serie, pair, voie, _m in PROFILS:
         d = REAL.doublette_key(*pair.split("|")) if pair else None
         ref = reference(con, serie, d, voie, latest + 1)
@@ -166,7 +168,7 @@ def ts3(con, VX, CA, RP, step: int = 90) -> tuple[list, str]:
     return bad, f"{n} figures compared; the same ratio gives the official {latest} rate within a point for {off[1]} of {off[0]} reports"
 
 
-NAMES = ["esc", "fmt", "pct", "nbspPct", "bacsRecents", "SUIV_TAG", "SUIV_EXPLAIN", "tauxTousLigne"]
+NAMES = ["esc", "fmt", "pct", "nbspPct", "bacsRecents", "SUIV_TAG", "SUIV_EXPLAIN", "tauxTousLigne", "rpNonRecoupe", "rpPending", "rapportSource"]
 
 
 def ts4(js: str) -> list:
@@ -177,7 +179,11 @@ def ts4(js: str) -> list:
          "suivant": {"session": 2026, "fiche": {"bg": {"taux": 41, "candidats": 99}}, "bacs": {"bg": {"taux": 1, "n": 90, "source": "rapport"}, "bt": {"taux": 2, "n": 19, "source": "rapport"}, "bp": {"taux": 33, "n": 20, "source": "rapport"}}}}
     evil = {"taux": 30.1, "session": '2026"><img>'}
     out = node(js, NAMES, f"""[bacsRecents({json.dumps(d)}), bacsRecents({{bacs: {{bg: {{taux: 5}}}}}}), tauxTousLigne(28, 2025, {json.dumps(evil)}), tauxTousLigne(28, 2025, null),
-        SUIV_EXPLAIN('<img>')]""", prelude=pre)
+        SUIV_EXPLAIN('<img>'), [{{ session: 2026, a_venir: true }}, {{ session: 2026, recoupe: false }}, {{ session: 2025, recoupe: true }}].map((r) => rpPending(r) + rapportSource(r))]""", prelude=pre)
+    for i, pending in enumerate((True, True, False)):          # never said to equal figures the ministry has not published (Codex, PR 295)
+        t = out[5][i]
+        if ("pas encore recoupé" in t, "Pas encore recoupé" in t, "égalent ceux publiés" in t) != (pending, pending, not pending):
+            bad.append(("the report's verification status", i, t[:200]))
     r = out[0]
     if (r["bg"]["taux"], r["bg"].get("session")) != (41, 2026) or r["bt"] != d["bacs"]["bt"] or (r["bp"]["taux"], r["bp"].get("session")) != (33, 2026) or out[1] != {"bg": {"taux": 5}}:
         bad.append(("per bac", out[:2]))
@@ -200,7 +206,8 @@ def ts4(js: str) -> list:
     return bad
 
 
-MPY = [("journey", "the same campaign read twice", "y, cods, out = int(latest) + 1,", "y, cods, out = int(latest),"),
+MPY = [("rapports", "the next report not marked", 'rp["a_venir"] = True', "pass"),
+       ("journey", "the same campaign read twice", "y, cods, out = int(latest) + 1,", "y, cods, out = int(latest),"),
        ("journey", "a total from fewer than 20", "if n >= PAIR_MIN_CONFIRMED and k <= n:", "if k <= n:"),
        ("journey", "a masked table summed", "HAVING count(confirmes) = count(*) AND count(en_position) = count(*)", "HAVING count(confirmes) > 0"),
        ("journey", "a thin fiche", "y, serie, PO.MIN_CANDIDATS, cods]", "y, serie, 0, cods]"),
@@ -211,7 +218,8 @@ MPY = [("journey", "the same campaign read twice", "y, cods, out = int(latest) +
        ("voeux", "an older fiche left beside", '{"rapport": None, "fiche": None,', '{"rapport": None,'),
        ("carte", "the card's year wrong", 'x["confirmes"], "session": y}', 'x["confirmes"], "session": y - 1}'),
        ("rapports", "the page's fiche forgotten", 'fiche[bac] = {"taux": r["taux"],', 'fiche["x"] = {"taux": r["taux"],')]
-MJS = [("per-bac: the thin total", "isNum(x.taux) && x.n >= DBL_SEUIL", "isNum(x.taux)"),
+MJS = [("the next report said verified", " || rp.a_venir === true", ""),
+       ("per-bac: the thin total", "isNum(x.taux) && x.n >= DBL_SEUIL", "isNum(x.taux)"),
        ("per-bac: undated", 'n: f.candidats, session: n.session };', "n: f.candidats };"),
        ("the computed rate untagged", '<span class="muted">en ${esc(sv.session)}</span> ${estimTag("", false, true)}', '<span class="muted">en ${esc(sv.session)}</span> '),
        ("unescaped year", '<span class="muted">en ${esc(sv.session)}</span>', '<span class="muted">en ${sv.session}</span>'),
