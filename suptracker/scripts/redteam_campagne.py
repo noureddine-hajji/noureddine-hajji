@@ -293,7 +293,7 @@ JS_MUTANTS = [
     ("unescaped session", "<h2>Campagne ${esc(c.session)} · rapport du jury", "<h2>Campagne ${c.session} · rapport du jury"),
     ("no estimation label", "${estimTag(\"calculé comme le taux d'accès officiel\", true)}", ""),
     ("no pending mark", "· rapport du jury${rpPending(c)}</h2>", "· rapport du jury</h2>"),
-    ("no « pas des chances »", "Résultats passés, pas des chances d'admission. ", ""),
+    ("no « pas des chances »", "Résultats passés, pas des chances d'admission.${narrow() ? \"\" : ` ${zones}`}</p>`", "${narrow() ? \"\" : ` ${zones}`}</p>`"),
     ("the phone card not folded (owner, 2026-12-20)", "  if (narrow()) {\n    const own", "  if (false) {\n    const own"),
     ("the phone card hides the student's bac", "${head}${main}${ownHtml}${caveat}<details", "${head}${main}${caveat}<details"),
     ("the phone card folds the caveat", "${head}${main}${ownHtml}${caveat}<details class=\"more-card\"><summary>${others ? \"Les autres bacs, la méthode et la source\" : \"La méthode et la source\"}</summary>", "${head}${main}${ownHtml}<details class=\"more-card\"><summary>${others ? \"Les autres bacs, la méthode et la source\" : \"La méthode et la source\"}</summary>${caveat}"),

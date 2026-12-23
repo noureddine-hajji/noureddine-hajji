@@ -1244,9 +1244,7 @@ def carte_absentes():
 def carte_avant(cod: str):
     """Owner, 2026-12-22: « Ce qui existait avant » for a formation new on the newest Parcoursup map (no profile)."""
     res = AV.lire(_con().cursor(), cod) if cod.isascii() and cod.isdigit() and len(cod) <= 9 else None
-    if res is None:
-        raise HTTPException(404, "aucune formation précédente connue")
-    return res
+    return res or {"cod_aff_form": cod[:9], "genre": None, "formations": [], "autres": 0}     # nothing linked: an answer, not an error
 
 
 @app.get("/api/frais")
