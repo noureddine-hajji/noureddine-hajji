@@ -192,7 +192,9 @@ def ts4(js: str) -> list:
                      ("card: tag", "${estimTag(SUIV_TAG, false, true)} · officiel" in card), ("page: published only", 'now.kind !== "publie"' in prof),
                      ("card: the older line never wins", "!suiv && ch.voies" in cp), ("per-bac cards dated", "${esc(f.bacs[b].session)}" in top(js, "carteBacs")),
                      ("the cards say what the zones read", "Les zones de SupCompass se lisent sur ces chiffres" in top(js, "campagneCard") and "restent calculées sur" not in top(js, "ficheSuivanteCard")),
-                     ("page table", "acces: bacsRecents(d)" in js)):
+                     ("page table", "acces: bacsRecents(d)" in js),
+                     ("Mes vœux and the one-page list date the official rate beside a 2026 figure",
+                      js.count("""data-label="Taux d'accès officiel ${esc(d.session)}">""") >= 3 and """data-label="Taux d'accès officiel">""" not in js)):
         if not ok:
             bad.append(what)
     return bad
@@ -215,6 +217,8 @@ MJS = [("per-bac: the thin total", "isNum(x.taux) && x.n >= DBL_SEUIL", "isNum(x
        ("unescaped year", '<span class="muted">en ${esc(sv.session)}</span>', '<span class="muted">en ${sv.session}</span>'),
        ("an estimate of the next campaign wins", 'if (!now || now.kind !== "publie"', "if (!now"),
        ("the older line wins on the card", "!suiv && ch.voies", "ch.voies"),
+       ("the one-page list's official rate undated", """const offTd = `<td class="num" data-label="Taux d'accès officiel ${esc(d.session)}">""",
+        """const offTd = `<td class="num" data-label="Taux d'accès officiel">"""),
        ("table on last year", "acces: bacsRecents(d)", "acces: d.bacs")]
 FILES = {k: ROOT / "suptracker" / f"{k}.py" for k in ("journey", "voeux", "carte", "rapports")}
 

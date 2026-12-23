@@ -9117,9 +9117,9 @@ figures stay. `zoneBadgeOf` prints the reason on every page of the list. `python
 The ministry's files end in 2025 (`config.YEARS[-1]`), while Parcoursup already publishes the 2026 jury reports and the « selon mon
 profil » block of the fiches. Every rate and zone reads 2026 first and falls back to 2025, each figure with its year.
 
-- **The profile's figure and the zone** (`journey.rates_next`): the student's own report line (pair, series or specialty), then the
-  fiche's rate for the student's bac, then the report's total for that bac; from 20 candidates on, never a table with a masked row.
-  Without any of them, the 2025 order applies unchanged. The « Autres » line is not read for 2026.
+- **The profile's figure and the zone** (`journey.rates_next`), the order of 2025: the student's own report line (series or
+  specialty; for bac général the pair, else the report's « Autres paires » line, `pick_pair`), then the fiche's rate for the student's
+  bac, then the report's total for that bac; from 20 candidates on. Without any of them, the 2025 figures apply unchanged.
 - **All candidates** (`carte.suivants`): the same ratio as the official rate (candidates ranked high enough / confirmed), computed on
   the report's counts and labelled as an estimate; the official 2025 rate stays beside it. On 2025 the ratio is within one point of
   the official rate for 12,583 reports out of 12,591.
