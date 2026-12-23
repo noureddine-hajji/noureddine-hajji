@@ -7,7 +7,7 @@ exactly one shard (tests/test_shards.py checks it). Each CI shard prints a "meas
 file, every phase summed, workers together): the table is refreshed from those lines, each file's MINIMUM over several runs
 (the first file of a shard to need the shared synthetic warehouse also carries its build, a different file each run).
 With --shard the controller also prints a "shard-progress <seconds>s start|done <test>" line per test, so a shard the CI
-cuts at its time limit says which tests were running.
+cuts at its time limit says which tests were running. Inside a shard the longest files start first.
 """
 from __future__ import annotations
 
@@ -43,6 +43,8 @@ _PROGRESS = {"on": False}
 def pytest_configure(config):
     """Progress lines only on the CI's controller process (--shard, not an xdist worker, whose output is captured)."""
     _PROGRESS["on"] = bool(config.getoption("--shard", None)) and not hasattr(config, "workerinput")
+    if config.getoption("--shard", None) and hasattr(config.option, "loadscopereorder"):
+        config.option.loadscopereorder = False      # xdist hands out the files with the MOST TESTS first: our order stands instead
 
 
 def _progress(word: str, nodeid: str) -> None:
@@ -145,6 +147,9 @@ def pytest_collection_modifyitems(config, items):
     where = plan(files, n)
     keep = [it for it, f in zip(items, files) if where[f] == i - 1]
     drop = [it for it, f in zip(items, files) if where[f] != i - 1]
+    # longest file first (2026-12-23: a 15-minute file of ONE test came last, started at minute 35 and was cut at 45, PR #296)
+    w = weights()
+    keep.sort(key=lambda it: (-w.get(it.nodeid.split("::")[0], DEFAULT), it.nodeid.split("::")[0]))      # stable: a file's own order kept
     if drop:
         config.hook.pytest_deselected(items=drop)
     items[:] = keep

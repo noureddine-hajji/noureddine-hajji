@@ -107,3 +107,19 @@ def test_a_shard_says_which_test_is_running():
     assert all(i > first[x.split()[-1]] for i, x in enumerate(lines) if " done  " in x)   # a start line before its end
     quiet = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=600)
     assert quiet.returncode == 0 and "shard-progress" not in quiet.stderr + quiet.stdout
+
+
+def test_the_longest_files_of_a_shard_start_first(tmp_path):
+    """2026-12-23: xdist hands out the files with the most tests first, so a 15-minute file of one test started at minute 35 and
+    two shards of PR #296 were cut at 45 minutes. Real pytest, one worker: the start order follows the durations table."""
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "conftest.py").write_text((Path(__file__).parent / "conftest.py").read_text(encoding="utf-8"), encoding="utf-8")
+    one, many = "def test_a(): pass\n", "".join(f"def test_{c}(): pass\n" for c in "abcdef")
+    for name, body in (("z_long", one), ("m_mid", one), ("a_short", many)):
+        (tmp_path / "tests" / f"test_{name}.py").write_text(body, encoding="utf-8")
+    (tmp_path / "tests" / "durations.json").write_text(json.dumps({"tests/test_z_long.py": 900, "tests/test_m_mid.py": 300, "tests/test_a_short.py": 1}))
+    r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-n", "1", "--dist", "loadfile", "--shard=1/1", "tests"], cwd=tmp_path,
+                       capture_output=True, text=True, timeout=120)
+    started = [x.split()[-1].split("::")[0] for x in (r.stdout + r.stderr).splitlines() if x.startswith("shard-progress") and " start " in x]
+    assert r.returncode == 0, r.stdout[-500:] + r.stderr[-500:]
+    assert list(dict.fromkeys(started)) == ["tests/test_z_long.py", "tests/test_m_mid.py", "tests/test_a_short.py"], started
