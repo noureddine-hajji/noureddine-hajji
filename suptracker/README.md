@@ -7590,6 +7590,10 @@ The search page shows a « Diplômes » line instead of a third tab, which would
 - **Red team** DP10 (Node vs an independent oracle on crafted and real row sets, every page's own words, the sentences, escaping, 7
   page-code mutants) and DP11 (the accents re-derived, only accents change, links unchanged); DP9 checks the line in a browser.
 
+**A cold server.** A fiche links to its diploma page(s). The build stores those links beside the map layer's answers (`diplomes_fiche`,
+`precomp.CORPS_NAMES`), so the first fiche of a server just started no longer rebuilds the whole layer (about 4 s) for them. Without
+them (an older warehouse) they are built as before. Red team DP12.
+
 ## Parcours débloqués (sprint A1, owner, 5 December 2026)
 
 The global audit of 5 December 2026 (six independent red teams on real data) found six places where a student was stopped

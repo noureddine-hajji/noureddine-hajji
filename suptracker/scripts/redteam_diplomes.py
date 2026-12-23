@@ -41,6 +41,8 @@
       (a capital takes the accent its lowercase word carries more often than not); only accents change (folded names equal,
       lowercase letters untouched), the key, slug and map link keep the published label; h1, index and formation-page links
       print the accented name
+  DP12 a formation's links stored at build = those of the catalogue, for every formation; read without building the map layer
+      (~4 s on the first fiche of a server just started); nothing stored: built as before
 """
 from __future__ import annotations
 
@@ -675,7 +677,48 @@ def dp11(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------ DP8 mutation test
+@check("DP12 a formation's links: stored at build, equal to the catalogue's, read without the map layer; else built")
+def dp12(c: Ctx):
+    import gzip
+    from suptracker import precomp as PC
+    bad = []
+    want = c.dp._cat(c.con)["by_cod"]
+    real, layer = PC.stored, CA._layer
+    here = real(c.con, "diplomes_fiche")
+    if here is not None and json.loads(gzip.decompress(here["gzip"])) != want:
+        bad.append("the warehouse's stored links are not the catalogue's")
+    if "diplomes_fiche" not in PC.CORPS_NAMES or "corps[diplomes.FICHE] = diplomes.fiche_json(con)" not in (ROOT / "suptracker" / "build.py").read_text():
+        bad.append("not stored by the build")
+    body = {"gzip": gzip.compress(c.dp.fiche_json(c.con)), "etag": '"dp12"', "json": None, "br": None}
+    cat, lay = dict(c.dp._CAT), dict(CA._LAYER)
+
+    def refuse(con):
+        raise AssertionError("the map layer was built for a fiche's links")
+    try:
+        c.dp._CAT.clear(), CA._LAYER.clear(), c.dp._FICHE.clear()
+        CA._layer, PC.stored = refuse, (lambda con, name: body if name == "diplomes_fiche" else None)
+        n = sum(c.dp.for_formation(c.con, k) != v for k, v in want.items())
+        if n or c.dp.for_formation(c.con, "0") != []:
+            bad.append(f"{n} formation(s) with other links")
+    except AssertionError as e:
+        bad.append(str(e))
+    finally:
+        CA._layer, PC.stored = layer, real
+        c.dp._CAT.update(cat), CA._LAYER.update(lay), c.dp._FICHE.clear()
+    try:
+        PC.stored = lambda con, name: None
+        if any(c.dp.for_formation(c.con, k) != v for k, v in want.items()):
+            bad.append("nothing stored: not built as before")
+    finally:
+        PC.stored = real
+        c.dp._FICHE.clear()
+    return not bad and bool(want), f"{len(want)} formations, stored here: {here is not None}; problems {bad}"
+
+
 MUTANTS = [
+    ("stored links ignored", "    if st is None:\n        return _cat", "    if True:\n        return _cat", ["DP12"], None),
+    ("one stored link per formation", 'PC.json_bytes(_cat(con)["by_cod"], sort_keys', 'PC.json_bytes({k: v[:1] for k, v in _cat(con)["by_cod"].items()}, sort_keys', ["DP12"], "groupe2"),
+    ("no link when nothing is stored", 'return _cat(con)["by_cod"]\n    return CA', 'return {}\n    return CA', ["DP12"], None),
     ("double licence: second discipline dropped", '[x["groupe"]] + ([x["groupe2"]] if x.get("groupe2") else [])', '[x["groupe"]]', ["DP1"], "groupe2"),
     ("apprenticeship-only offers listed", 'if not x.get("stats"):\n                continue', 'if False:\n                continue', ["DP1"], "offer"),
     ("the new formations not counted", 'if x.get("nouvelle"):', 'if False:', ["DP1"], "new2027"),
@@ -741,7 +784,7 @@ def _ok(fn, c) -> bool:
         return True
 
 
-@check("DP8 mutation test: every seeded bug in DP1-DP7 is caught by the check it targets")
+@check("DP8 mutation test: every seeded bug is caught by the check it targets")
 def dp8(c: Ctx):
     import redteam_seo as RS
     by = {fn.check_name.split()[0]: fn for fn in CHECKS}

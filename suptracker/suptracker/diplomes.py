@@ -11,6 +11,8 @@ The page is rendered ONCE, here: the server's indexable page (/diplome/<type>/<m
 """
 from __future__ import annotations
 
+import gzip
+import json
 import re
 import statistics
 import unicodedata
@@ -178,9 +180,28 @@ def sitemap_paths(con) -> list[str]:
     return ["/diplomes"] + sorted(url(*k) for k, p in _cat(con)["pages"].items() if p["n"] >= INDEX_MIN)
 
 
+# The first fiche of a server just started rebuilt the whole map layer (~4 s) only to print these links: the build stores them with
+# the layer's answers, under the same stamp (precomp.CORPS). Another warehouse, or no stored links: built as before.
+FICHE = "diplomes_fiche"
+_FICHE: dict = {}
+
+
+def fiche_json(con) -> bytes:
+    from . import precomp as PC
+    return PC.json_bytes(_cat(con)["by_cod"], sort_keys=True)
+
+
+def _by_cod(con) -> dict:
+    from . import precomp as PC
+    st = PC.stored(con, FICHE)
+    if st is None:
+        return _cat(con)["by_cod"]
+    return CA.once(_FICHE, (CA._fingerprint(con), st["etag"]), lambda: json.loads(gzip.decompress(st["gzip"])))
+
+
 def for_formation(con, cod: str) -> list[dict]:
     """The page(s) a formation of the latest campaign is listed on (two for a double licence)."""
-    return [dict(x) for x in _cat(con)["by_cod"].get(cod, [])]
+    return [dict(x) for x in _by_cod(con).get(cod, [])]
 
 
 def _row_key(x: dict) -> tuple:
