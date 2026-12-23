@@ -642,7 +642,7 @@ def gr8(c: Ctx):
     bad = []
     wf = (REPO / ".github" / "workflows" / "suptracker-rapports.yml").read_text()
     for w in ("steps.req.outputs.mode == 'grilles' || steps.req.outputs.mode == 'quotidien'", "python scripts/fiches_grilles.py data/suptracker.duckdb data/fiches",
-              "\"quotidien\" if \"${{ github.event_name }}\" == \"schedule\"", "steps.req.outputs.mode == 'live' || steps.req.outputs.mode == 'quotidien'",
+              "\"quotidien\" if os.environ.get(\"EVENT\") == \"schedule\"", "steps.req.outputs.mode == 'live' || steps.req.outputs.mode == 'quotidien'",
               "data/rapports/live data/fiches"):
         if w not in wf:
             bad.append(f"rapports workflow: {w[:50]}")

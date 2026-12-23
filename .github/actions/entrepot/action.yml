@@ -10,7 +10,7 @@ runs:
   steps:
     - name: Restore the databases from the cache
       id: cache
-      uses: actions/cache/restore@v4
+      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       with:
         path: |
           suptracker/data/suptracker.duckdb
@@ -26,7 +26,7 @@ runs:
     - name: Keep them in the cache
       if: steps.cache.outputs.cache-hit != 'true'
       continue-on-error: true          # parallel jobs save the same key: the first wins, the others warn
-      uses: actions/cache/save@v4
+      uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       with:
         path: |
           suptracker/data/suptracker.duckdb

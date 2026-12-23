@@ -315,7 +315,7 @@ def fresh_ok(c: Ctx, workflows: dict | None = None) -> tuple[bool, str]:
             bad.append((name, "no queued concurrency group"))
         lines = text.splitlines()
         for i, line in enumerate(lines):
-            m = re.match(r"^(\s*)- uses: actions/checkout@v4", line)
+            m = re.match(r"^(\s*)- uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4", line)
             if not m:
                 continue
             n += 1

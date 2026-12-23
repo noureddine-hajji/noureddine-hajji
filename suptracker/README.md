@@ -9163,3 +9163,14 @@ Step 7 of the plan (22 December 2026; external audit SC-22 and SC-24).
 - **« Très demandé »: the page asks once more by itself.** Past a few heavy computations at once, the server answers 503 with the wait
   it wants (`api.OCCUPE`). The page waits that long, plus up to two seconds drawn at random, and asks a second time before saying so.
 - Red teams: `redteam_pic.py` (PI2), `redteam_solidite.py` (SO6), `redteam_entrepot.py` (ET4), `redteam_pannes.py` (PN1).
+
+## What our GitHub workflows run is pinned
+
+Step 8 of the plan (22 December 2026; external audit P1-Sec).
+
+- Every GitHub action is named by its exact commit, with its version beside it (`actions/checkout@<commit> # v4`). A tag can be moved by
+  whoever controls the action; a commit cannot. The commits are the ones our own runs were already using that day.
+- Libraries installed by name carry an exact version. `suptracker-versions` still installs the newest ones on purpose: it tries them.
+- A value from outside (the mode asked by hand, the request file) reaches a command through the environment, never inside its text.
+- To move an action to a newer version, change its commit everywhere at once: the red team refuses two commits for one action.
+- Red team `scripts/redteam_epingles.py` (EP1-EP6), `tests/test_epingles.py`.

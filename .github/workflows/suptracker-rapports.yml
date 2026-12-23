@@ -50,27 +50,32 @@ jobs:
       run:
         working-directory: suptracker
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Start from the branch's latest commit (a queued run was checked out at its trigger's commit)
         run: git pull --ff-only --quiet origin "$GITHUB_REF_NAME"
       - uses: ./.github/actions/entrepot      # sprint A5.2 step 2: the databases come from their release
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
-      - run: pip install httpx "duckdb==2.0.0" pdfplumber pikepdf
+      - run: pip install httpx==0.29.0 "duckdb==2.0.0" pdfplumber==0.11.11 pikepdf==10.18.5
       - name: Git identity (the live reading commits along the way, the last step at the end)
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: Read the request
         id: req
+        # plan step 8: a value from outside reaches a command through the environment, never written into its text
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+          DEMANDE: ${{ inputs.mode }}
+          EVENT: ${{ github.event_name }}
         run: |
           echo "DEBUT=$(date +%s)" >> "$GITHUB_ENV"
           python - <<'EOF' >> "$GITHUB_OUTPUT"
           import json, os
           r = json.load(open("data/rapports/request.json")) if os.path.exists("data/rapports/request.json") else {}
-          sched = "${{ github.event.schedule }}"
-          mode = "${{ inputs.mode }}" or ("quotidien" if "${{ github.event_name }}" == "schedule" else r.get("mode", "harvest"))
+          sched = os.environ.get("SCHEDULE", "")
+          mode = os.environ.get("DEMANDE") or ("quotidien" if os.environ.get("EVENT") == "schedule" else r.get("mode", "harvest"))
           if mode == "quotidien" and sched == "47 0 * 12,1-3 *":
               mode = "criteres"
           print(f"mode={mode}")
@@ -82,24 +87,34 @@ jobs:
           EOF
       - name: Probe
         if: steps.req.outputs.mode == 'probe'
-        run: python scripts/rapports_probe.py data/suptracker.duckdb data/rapports/probe "${{ steps.req.outputs.sample }}"
+        env:
+          SAMPLE: ${{ steps.req.outputs.sample }}
+        run: python scripts/rapports_probe.py data/suptracker.duckdb data/rapports/probe "$SAMPLE"
       - name: Harvest archived reports
         if: steps.req.outputs.mode == 'harvest'
-        run: python scripts/rapports_harvest.py data/rapports/harvest "${{ steps.req.outputs.budget }}" ${{ steps.req.outputs.enumerate }}
+        env:
+          BUDGET: ${{ steps.req.outputs.budget }}
+          ENUMERATE: ${{ steps.req.outputs.enumerate }}
+        run: python scripts/rapports_harvest.py data/rapports/harvest "$BUDGET" ${ENUMERATE:+--enumerate}
       - name: Repair unread reports
         if: steps.req.outputs.mode == 'repair'
-        run: python scripts/rapports_harvest.py data/rapports/harvest "${{ steps.req.outputs.budget }}" --repair
+        env:
+          BUDGET: ${{ steps.req.outputs.budget }}
+        run: python scripts/rapports_harvest.py data/rapports/harvest "$BUDGET" --repair
       - name: Collect reports from the live fiches
         if: steps.req.outputs.mode == 'live' || steps.req.outputs.mode == 'quotidien'
         env:
           RAPPORTS_CHECKPOINT_BRANCH: ${{ github.ref_name }}   # commit and push every 30 min (git_push_retry.sh, never forced)
-        run: python scripts/rapports_live.py data/suptracker.duckdb data/rapports/harvest data/rapports/live "${{ steps.req.outputs.budget }}"
+          BUDGET: ${{ steps.req.outputs.budget }}
+        run: python scripts/rapports_live.py data/suptracker.duckdb data/rapports/harvest data/rapports/live "$BUDGET"
       - name: Probe the live Parcoursup reports
         if: steps.req.outputs.mode == 'liveprobe'
         run: python scripts/rapports_live.py --probe data/rapports/live
       - name: Read the evaluation grids of the live fiches
         if: (steps.req.outputs.mode == 'grilles' || steps.req.outputs.mode == 'quotidien') && !cancelled()
-        run: python scripts/fiches_grilles.py data/suptracker.duckdb data/fiches "${{ steps.req.outputs.budget_grilles }}"
+        env:
+          BUDGET: ${{ steps.req.outputs.budget_grilles }}
+        run: python scripts/fiches_grilles.py data/suptracker.duckdb data/fiches "$BUDGET"
       - name: Read the « selon mon profil » block of the live fiches
         if: (steps.req.outputs.mode == 'profil' || steps.req.outputs.mode == 'quotidien') && !cancelled()
         env:
@@ -123,8 +138,10 @@ jobs:
         run: python scripts/fiches_grilles.py --echantillon data/fiches data/rapports/request.json
       - name: Commit
         if: always()
+        env:
+          MODE: ${{ steps.req.outputs.mode }}
         run: |
           git add data/rapports/probe data/rapports/harvest data/rapports/live data/fiches data/criteres 2>/dev/null || true
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "Parcoursup public reports: ${{ steps.req.outputs.mode }} ($(date -u +%Y-%m-%d))"
+          git commit -m "Parcoursup public reports: $MODE ($(date -u +%Y-%m-%d))"
           bash scripts/git_push_retry.sh "$GITHUB_REF_NAME"   # fetch, rebase, push; retried if another workflow pushed meanwhile
