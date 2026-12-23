@@ -77,6 +77,21 @@ def get(base: str, path: str, timeout: float, body: dict | None = None) -> tuple
         return e.code, {k.lower(): v for k, v in e.headers.items()}, e.read(), time.monotonic() - t
 
 
+def positioned(body: bytes | None) -> int:
+    """Plan step 7 (SC-22): how many formations « Mon parcours » positions. A 200 with an empty list, or formations without a code
+    or a name, is a broken warehouse, not a healthy site: 0."""
+    rows = (_json_obj(body) or {}).get("formations")
+    if not isinstance(rows, list) or not rows:
+        return 0
+    return len(rows) if all(isinstance(r, dict) and r.get("cod_aff_form") and r.get("etablissement") for r in rows) else 0
+
+
+def listed(body: bytes | None, cod) -> bool:
+    """Mes vœux answers with the vœu it was asked about."""
+    rows = (_json_obj(body) or {}).get("voeux")
+    return isinstance(rows, list) and any(isinstance(r, dict) and str(r.get("cod_aff_form")) == str(cod) for r in rows)
+
+
 def checks(base: str, max_s: float, fetch=get, expected_commit: str | None = None) -> list[tuple[str, bool, str]]:
     out = []
 
@@ -132,10 +147,11 @@ def checks(base: str, max_s: float, fetch=get, expected_commit: str | None = Non
             and h.get("x-vercel-cache", "").upper() not in ("HIT", "STALE"), f"{st}, {h.get('cache-control')}, x-vercel-cache {h.get('x-vercel-cache')}")
         # the page's own way since PR 1.2: the list in the body of a POST, the same answer, never cached
         st2, h2, body2, dt2 = fetch(base, "/api/voeux", 30, body={"params": f"serie=bt&ids={cod}"})
-        add("Mes vœux asked in the body (POST)", st2 == 200 and body2 == body and h2.get("cache-control") == "no-store" and dt2 < max_s,
-            f"{st2} in {dt2:.1f}s, same answer as the GET {body2 == body}, {h2.get('cache-control')}")
+        add("Mes vœux asked in the body (POST)", st2 == 200 and listed(body2, cod) and body2 == body and h2.get("cache-control") == "no-store" and dt2 < max_s,
+            f"{st2} in {dt2:.1f}s, lists the vœu {listed(body2, cod)}, same answer as the GET {body2 == body}, {h2.get('cache-control')}")
     st, h, body, dt = fetch(base, "/api/journey/stage2?spe1=MATHS&spe2=SES&mention=ab&type=licence%20sciences%20juridiques", 60)
-    add("Mon parcours positioning", st == 200 and dt < max_s * 2, f"{st} in {dt:.1f}s")
+    n = positioned(body) if st == 200 else 0
+    add("Mon parcours positioning", st == 200 and n > 0 and dt < max_s * 2, f"{st}, {n} formations in {dt:.1f}s")
     # the search page's whole layer (the heaviest answer a student's phone asks): served, in time, with its ETag
     st, h, body, dt = fetch(base, "/api/carte/couche?partie=base", 60)
     add("search page layer", st == 200 and len(body or b"") > 1000 and dt < max_s * 2 and bool(h.get("etag")),
@@ -180,11 +196,15 @@ def main(argv=None) -> int:
     ap.add_argument("--max-seconds", type=float, default=8.0)
     ap.add_argument("--report", default=None, help="write the issue's text here (French)")
     ap.add_argument("--expected-commit", default=None, help="fail if /api/version commit differs")
+    ap.add_argument("--deploiement", action="store_true",
+                    help="right after a deployment: without the speed visitors lived these two days, which says nothing of it")
     a = ap.parse_args(argv)
     try:
         res = checks(a.url, a.max_seconds, expected_commit=a.expected_commit)
     except Exception as e:  # noqa: BLE001 - an unreachable site is a failure, reported plainly
         res = [("site reachable", False, f"{type(e).__name__}: {e}")]
+    if a.deploiement:
+        res = [x for x in res if x[0] != "speed lived by visitors"]
     if a.report:
         with open(a.report, "w", encoding="utf-8") as f:
             f.write(report(res, a.url, dt_.datetime.now(dt_.timezone.utc)))

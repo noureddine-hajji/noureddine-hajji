@@ -21,9 +21,10 @@ def _fake_fetch(overrides: dict | None = None):
         "/static/app.js?v=deadbeef": (200, {"cache-control": "public, max-age=31536000, immutable"}, b"//js", 0.05),
         "/api/search?q=licence%20droit": (200, {}, json.dumps({"results": [{"cod_aff_form": "123"}]}).encode(), 0.05),
         "/api/formation/123": (200, {"x-vercel-cache": "HIT"}, json.dumps({"record": {"cod_aff_form": "123"}}).encode(), 0.05),
-        "/api/voeux?serie=bt&ids=123": (200, {"cache-control": "no-store", "x-vercel-cache": "MISS"}, b'{"ok":1}', 0.05),
-        "/api/voeux": (200, {"cache-control": "no-store", "x-vercel-cache": "MISS"}, b'{"ok":1}', 0.05),
-        "/api/journey/stage2?spe1=MATHS&spe2=SES&mention=ab&type=licence%20sciences%20juridiques": (200, {}, b"{}", 0.05),
+        "/api/voeux?serie=bt&ids=123": (200, {"cache-control": "no-store", "x-vercel-cache": "MISS"}, b'{"voeux": [{"cod_aff_form": "123"}]}', 0.05),
+        "/api/voeux": (200, {"cache-control": "no-store", "x-vercel-cache": "MISS"}, b'{"voeux": [{"cod_aff_form": "123"}]}', 0.05),
+        "/api/journey/stage2?spe1=MATHS&spe2=SES&mention=ab&type=licence%20sciences%20juridiques":
+            (200, {}, json.dumps({"formations": [{"cod_aff_form": "1", "etablissement": "U"}]}).encode(), 0.05),
         "/api/carte/couche?partie=base": (200, {"etag": '"e1"'}, b"x" * 2048, 0.05),
         "/api/sante/vitesse": (200, {}, json.dumps({"degrade": False, "mesure": True}).encode(), 0.05),
     }
@@ -88,3 +89,12 @@ def test_malformed_nested_json_marks_the_affected_check_and_continues():
         fetch = _fake_fetch({path: (200, {"x-vercel-cache": "HIT"}, json.dumps(obj).encode(), 0.05)})
         results = {name: ok for name, ok, _ in M.checks("https://x.test", 8.0, fetch=fetch)}
         assert "speed lived by visitors" in results and not results[check]
+
+
+def test_after_a_deployment_the_lived_speed_is_left_out(monkeypatch, capsys):
+    slow = {"/api/sante/vitesse": (200, {}, json.dumps({"mesure": True, "degrade": True}).encode(), 0.05)}
+    checks = M.checks
+    monkeypatch.setattr(M, "checks", lambda u, s, expected_commit=None: checks(u, s, fetch=_fake_fetch(slow), expected_commit=expected_commit))
+    assert M.main(["https://x.test"]) == 1
+    assert M.main(["https://x.test", "--deploiement", "--expected-commit", "abc1234"]) == 0
+    assert M.main(["https://x.test", "--deploiement", "--expected-commit", "9999999"]) == 1

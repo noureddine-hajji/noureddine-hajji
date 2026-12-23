@@ -617,6 +617,12 @@ def workflows_ok(wf: dict[str, str]) -> tuple[bool, str]:
     if not enl or "if: steps.utile.outputs.deploy == 'true' && steps.cible.outputs.production == 'true'" not in enl \
             or 'inputs: {chauffe: "true"}' not in enl:
         bad.append("deploy: a production deployment does not warm the live site (suptracker-enligne)")
+    # plan step 7: the production address is asked for this very commit, before the warm-up; a mismatch turns the run red
+    sert = next((s for s in later if "scripts/monitor.py" in s), "")
+    if not sert or "if: steps.utile.outputs.deploy == 'true' && steps.cible.outputs.production == 'true'" not in sert \
+            or '--expected-commit "$SHA"' not in sert or "SHA: ${{ steps.utile.outputs.sha }}" not in sert \
+            or not sert.rstrip().endswith("exit 1") or "continue-on-error" in sert or (enl and later.index(sert) > later.index(enl)):
+        bad.append("deploy: the live site is not checked for the deployed commit")
     if "inputs:" not in wf.get("suptracker-apercu.yml", "") or "url:" not in wf.get("suptracker-apercu.yml", ""):
         bad.append("suptracker-apercu no longer takes an address by hand")
     return not bad, f"problems {bad}"
@@ -704,6 +710,8 @@ WORKFLOW_MUTANTS = [
     ("every push deploys", "suptracker-deploiement.yml", 'VERCEL_GIT_PREVIOUS_SHA="$prev" VERCEL_ENV="$env" bash vercel_ignore.sh', "false"),
     ("no metadata for the next run", "suptracker-deploiement.yml", ' --meta commit="$SHA" --meta branche="$BRANCHE"', ""),
     ("a preview checked as production", "suptracker-deploiement.yml", "steps.cible.outputs.production != 'true'", "true"),
+    ("the deployed commit not asked for", "suptracker-deploiement.yml", ' --expected-commit "$SHA" && exit 0', " && exit 0"),
+    ("a site on an older version passes", "suptracker-deploiement.yml", "(suptracker/docs/incident.md)\"\n          exit 1", "(suptracker/docs/incident.md)\""),
     ("no warm-up after production", "suptracker-deploiement.yml", """jq -n '{ref: "main", inputs: {chauffe: "true"}}'""", """jq -n '{ref: "main"}'"""),
     ("the deploy step ungated", "suptracker-deploiement.yml", "        id: deploy\n        if: steps.utile.outputs.deploy == 'true'\n", "        id: deploy\n"),
     ("an unpinned CLI", "suptracker-deploiement.yml", "npm install -g vercel@66.5.0", "npm install -g vercel"),

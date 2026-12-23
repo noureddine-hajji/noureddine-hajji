@@ -171,6 +171,22 @@ jobs:
           jq -n --arg url "$URL" --arg sha "$SHA" '{ref: "main", inputs: {url: $url, sha: $sha}}' \
             | gh api "repos/$GITHUB_REPOSITORY/actions/workflows/suptracker-apercu.yml/dispatches" --input -
       # Vercel sent `vercel.deployment.success` for its git deployments only: warm the caches and check the phone speed here
+      # plan step 7 (SC-22): the address students open really serves this commit, with figures in it. Three tries, 20 s apart: the
+      # address moves to the new version a few seconds after the deployment. Red here = the release is not online (or is broken).
+      - name: The site serves this commit
+        if: steps.utile.outputs.deploy == 'true' && steps.cible.outputs.production == 'true'
+        working-directory: suptracker
+        env:
+          SUPTRACKER_URL: ${{ vars.SUPTRACKER_URL }}
+          SHA: ${{ steps.utile.outputs.sha }}
+        run: |
+          if [ -z "$SUPTRACKER_URL" ]; then echo "::warning::SUPTRACKER_URL is not set: the live version is not checked."; exit 0; fi
+          for i in 1 2 3; do
+            python3 scripts/monitor.py "$SUPTRACKER_URL" --deploiement --expected-commit "$SHA" && exit 0
+            sleep 20
+          done
+          echo "::error::le site en ligne ne sert pas la version ${SHA:0:7}, ou un contrôle échoue (suptracker/docs/incident.md)"
+          exit 1
       - name: Warm and check the live site (suptracker-enligne)
         if: steps.utile.outputs.deploy == 'true' && steps.cible.outputs.production == 'true'
         env:
