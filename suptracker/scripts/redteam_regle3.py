@@ -191,7 +191,7 @@ def r34(c: Ctx):
     if why.count("L.spe)") < 3 or "spe: !!L.spe" not in why:
         bad.append("zoneWhyData does not read lec.spe")
     j = code(c.journey)
-    if 'own_spe = serie == "bp" and x["cod_aff_form"] in prates' not in j or '"spe": own_spe,' not in j:
+    if 'own_spe = serie == "bp" and own_line' not in j or '"spe": own_spe,' not in j:
         bad.append("stage2 does not set lec.spe from the specialty row")
     return not bad, bad or "ok"
 
@@ -260,8 +260,8 @@ def mutants(c: Ctx):
     yield "R32", "page own row after the mention cutoffs", {"js": m(m(js, '  if (spe && taux >= z.securite_access) return "securite";        // before every mention cutoff (Codex, PR 256)\n', ''), "if (taux >= z.securite_access && cdf >= z.securite_cdf)", "if (taux >= z.securite_access && (spe || cdf >= z.securite_cdf))")}
     yield "R31", "own row needs mention data", {"journey": m(jy, '    if spe and taux is not None and taux >= ZONE_RULES["securite_access"]:\n        t_uncertain = any(tp < ZONE_RULES["securite_access"] for tp in t_probes)\n        return {"zone": "securite", "uncertain": t_uncertain}', '    if False:\n        return {"zone": "securite", "uncertain": False}')}
     yield "R32", "page own row needs mention data", {"js": m(js, '  if (spe && isNum(taux) && taux >= ZONE_RULES.securite_access) return { zone: "securite", uncertain: false };', '  if (false) return { zone: "securite", uncertain: false };')}
-    yield "R33", "bac techno gets the rule", {"journey": m(jy, 'own_spe = serie == "bp" and x["cod_aff_form"] in prates', 'own_spe = serie != "bg" and x["cod_aff_form"] in prates')}
-    yield "R33", "the rule never applied", {"journey": m(jy, 'own_spe = serie == "bp" and x["cod_aff_form"] in prates', 'own_spe = False')}
+    yield "R33", "bac techno gets the rule", {"journey": m(jy, 'own_spe = serie == "bp" and own_line', 'own_spe = serie != "bg" and own_line')}
+    yield "R33", "the rule never applied", {"journey": m(jy, 'own_spe = serie == "bp" and own_line', 'own_spe = False')}
     yield "R33", "classify not told", {"journey": m(jy, 'classify_zone(x["taux_zone"], cdf_zone, lo_zone, hi_zone, own_spe)', 'classify_zone(x["taux_zone"], cdf_zone, lo_zone, hi_zone)')}
     yield "R34", "bac pro definition asks the share", {"js": m(js, '${serie === "bp" ? `. La part', '${false ? `. La part')}
     yield "R34", "lire forgets lec.spe", {"js": m(js, "classifyZone(taux, r.cz, r.ciz[0], r.ciz[1], L.spe);\n  let loU", "classifyZone(taux, r.cz, r.ciz[0], r.ciz[1]);\n  let loU")}

@@ -334,7 +334,7 @@ def cr5(c: Ctx):
         out = []
     for o, (cd, key, block, w) in zip(out, want):
         mine = None if not o else {"session": block["session"], "source": o["source"], "taux": o["taux"], "confirmes": o["confirmes"],
-                                   "en_position": o["en_position"], "recoupe": block["recoupe"], "libelle": o["libelle"]}
+                                   "en_position": o["en_position"], "recoupe": block.get("recoupe"), "libelle": o["libelle"]}
         if mine != w:
             bad.append((cd, key, "bt line"))
     for wrong in ([str(i) for i in range(41)], ["12a"]):
