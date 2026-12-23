@@ -111,12 +111,17 @@ def pn2(js: str) -> list:
     if '[data-err-retry]"); if (b) (META ? route() : boot());' not in js:
         bad.append("the button does not read the page again")
     for want, why in (("if (ok && (!zs.length || zs.some((z) => !z))) { zonesKo = true; return false; }", "zones that failed are taken as read"),
-                      ("carteFilter(shown(), zonesKo ? { ...F, zones: [] } : F, undefined, kw)", "a kept zone filter empties the list when the zones fail"),
+                      ("const Fz = () => (zonesKo ? { ...F, zones: [] } : F);", "a kept zone filter empties the list when the zones fail"),
+                      ("carteFilter(shown(), Fz(), undefined, kw)", "the list does not suspend the zone filter"),
+                      ("carteFacets(base, Fz(), kw, facetOpts)", "the other filters count 0 while the zones are down (Codex, PR #297)"),
+                      ("const zones = ok && !zonesKo ? dd(", "the zone menu counts every formation « Autre ou non situé »"),
                       ("title: zonesKo ? f.etablissement :", "the map's marks say « Autre ou non situé »"),
                       ("Vos zones n'ont pas pu être chargées.", "the failure is not said"),
                       ("history.replaceState(history.state, \"\", words ?", "a pasted « ?q= » address is not repaired")):
         if want not in js:
             bad.append(why)
+    if re.search(r"(?:carteNoGrid|carteHiddenPaid)\((?:base|shown\(\)[^;]*?), F, kw\)", js):
+        bad.append("a count beside the list keeps the zone filter while the zones are down")
     return bad
 
 
@@ -144,8 +149,11 @@ const [base, cod] = [process.argv[1], process.argv[2]];
       await p.goto(base + '/#/carte'); const said = await until(p, () => !!document.querySelector('.cs-zones-ko')); const t = await txt(p);
       const cards = await p.locator('.carte-list [role=listitem], .carte-list article, .carte-list .rc').count(), autre = /Autre ou non situé/.test(t);
       const h = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+      const menu = await p.evaluate(async () => { const f = document.getElementById('dd-fold'); if (f && !f.open) f.querySelector('summary').click(); await new Promise((r) => setTimeout(r, 800));
+        const n = [...document.querySelectorAll('#cfilters input[data-g="statut"]')].map((x) => Number((x.closest('label').querySelector('.muted') || {}).textContent.replace(/\D/g, '')));
+        return { max: Math.max(0, ...n), zones: document.querySelectorAll('#cfilters input[data-g="zones"]').length }; });
       await p.unroute('**/api/carte/zones*'); if (said) await p.click('.cs-zones-ko [data-err-retry]');
-      out.zones = { said, cards, autre, h, back: await until(p, () => !document.querySelector('.cs-zones-ko') && /Vœu de sécurité|Cible|Ambitieux/i.test((document.querySelector('#carte-legend') || {}).innerText || '')) };
+      out.zones = { said, cards, autre, h, menu, back: await until(p, () => !document.querySelector('.cs-zones-ko') && /Vœu de sécurité|Cible|Ambitieux/i.test((document.querySelector('#carte-legend') || {}).innerText || '')) };
       await p.context().close(); })(),
     (async () => { // pasted addresses
       const p = await open(); await p.goto(base + '/#/carte?q=droit'); const ok = await until(p, () => !!document.querySelector('#carte-count') && document.querySelector('#carte-count').innerText.length > 5);
@@ -185,7 +193,7 @@ def pn3(port: int | None = None) -> tuple[bool, str]:
         if not o[k]["said"] or not o[k]["back"] or ENGLISH.search(o[k]["t"]):
             bad.append((k, o[k]))
     z = o["zones"]
-    if not z["said"] or not z["cards"] or z["autre"] or z["h"] or not z["back"]:
+    if not z["said"] or not z["cards"] or z["autre"] or z["h"] or not z["back"] or not z["menu"]["max"] or z["menu"]["zones"]:
         bad.append(("zones", z))
     if not o["colle"]["ok"] or o["colle"]["q"] != "droit" or not o["suivi"]:
         bad.append(("a pasted address", o["colle"], o["suivi"]))
@@ -210,6 +218,9 @@ MUTANTS = [
     ("PN2", "a dead button", "if (b) (META ? route() : boot());", "if (b) return;"),
     ("PN2", "failed zones read as « Autre »", "{ zonesKo = true; return false; }", "{ zonesKo = true; }"),
     ("PN2", "the kept filter empties the list", "zonesKo ? { ...F, zones: [] } : F", "F"),
+    ("PN2", "the other filters count 0", "carteFacets(base, Fz(), kw, facetOpts)", "carteFacets(base, F, kw, facetOpts)"),
+    ("PN2", "the hidden private schools counted with the filter", "carteHiddenPaid(shown(), Fz(), kw)", "carteHiddenPaid(shown(), F, kw)"),
+    ("PN2", "the zone menu counts « Autre »", "ok && !zonesKo ? dd(", "ok ? dd("),
     ("PN2", "the pasted address back", 'words ? `#/s/${encodeURIComponent(words)}` : bare', "location.hash"),
 ]
 
