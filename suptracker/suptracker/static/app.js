@@ -402,8 +402,11 @@ function nextSteps(kind, extra) {
 }
 
 // A FastAPI validation error carries a LIST of objects: shown raw, the page read "[object Object]" (product audit, 2026-11-10)
-function apiErrorText(detail) {
-  if (typeof detail === "string" && detail) return detail;
+// plan, step 5: our own French sentences only; the framework's and the host's English ones are replaced
+const API_EN = /^(Internal Server Error|Bad Gateway|Service Unavailable|Gateway Time-?out|Not Found|Method Not Allowed|Bad Request|Unprocessable (Entity|Content)|Too Many Requests|Forbidden|Unauthorized|Payload Too Large|Content Too Large|Request Timeout)$/i;
+function apiErrorText(detail, status) {
+  if (typeof detail === "string" && detail && !API_EN.test(detail)) return detail;
+  if (status >= 500 || status === 429) return API_DOWN_ERR;
   return "La page n'a pas pu être chargée (demande refusée par le serveur). Rechargez-la ou revenez à l'accueil.";
 }
 // Sprint 1, PR 1.2 (owner, 2026-11-29): a personal list (codes + profile) never travels in an address (the host's logs keep
@@ -413,23 +416,31 @@ const API_PRIVE = ["/api/voeux", "/api/voeux/completer", "/api/reorientation/voe
   "/api/compare", "/api/projet/liste",       // sprint A4: the comparator's basket and the projets' list too
   "/api/planb"];                              // audit 8 fifth pass: Plan B's code travels in the body too
 const API_TIMEOUT_ERR = "Le serveur met trop de temps à répondre. Vérifiez votre connexion puis réessayez.";
+// plan, step 5 (failures): what the browser or the host says in English (« Failed to fetch », « Bad Gateway ») is never shown
+const API_NET_ERR = "La connexion a échoué. Vérifiez votre connexion puis réessayez.";
+const API_DOWN_ERR = "SupCompass est momentanément indisponible. Réessayez dans un instant.";
+// 15 s for the server to START answering, then 60 s for the answer to arrive: one 15 s limit for both stopped the search under
+// 300 kbit/s, on an answer that was still coming in
+const API_WAIT_MS = 15000, API_BODY_MS = 60000;
 function apiAbortErr(e) {
-  return e && (e.name === "AbortError" || e.name === "TimeoutError") ? new Error(API_TIMEOUT_ERR) : e;
+  if (e && (e.name === "AbortError" || e.name === "TimeoutError")) return new Error(API_TIMEOUT_ERR);
+  return e && e.name === "TypeError" ? new Error(API_NET_ERR) : e && e.name === "SyntaxError" ? new Error(API_DOWN_ERR) : e;
 }
 function apiFetch(path) {
   const i = path.indexOf("?"), route = i < 0 ? path : path.slice(0, i);
-  const nativeSig = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(15000) : null;
-  const ctrl = !nativeSig && typeof AbortController === "function" ? new AbortController() : null;
-  const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
-  const clear = () => { if (timer) clearTimeout(timer); };
-  const sig = nativeSig ? { signal: nativeSig } : ctrl ? { signal: ctrl.signal } : {};
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  let timer = ctrl ? setTimeout(() => ctrl.abort(), API_WAIT_MS) : null;
+  const clear = () => { if (timer) clearTimeout(timer); timer = null; };
+  const sig = ctrl ? { signal: ctrl.signal } : {};
   const go = () => {
-    if (!API_PRIVE.includes(route)) return (nativeSig || ctrl) ? fetch(path, sig) : fetch(path);
+    if (!API_PRIVE.includes(route)) return ctrl ? fetch(path, sig) : fetch(path);
     return fetch(route, { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ params: i < 0 ? "" : path.slice(i + 1) }), ...sig });
   };
   return go().then((r) => {
-    if ((!timer && !nativeSig) || !r) return r;
+    clear();
+    if (!r) return r;
+    if (ctrl) timer = setTimeout(() => ctrl.abort(), API_BODY_MS);
     const wrap = (fn) => (...args) => Promise.resolve(fn.apply(r, args)).catch((e) => { throw apiAbortErr(e); }).finally(clear);
     return new Proxy(r, {
       get(target, prop) {
@@ -443,12 +454,12 @@ function apiFetch(path) {
 }
 // sprint A4: an error keeps its HTTP status, so a 404 (a formation, a job or a page that does not exist) draws the
 // « Page introuvable » view (showError), never a bare line of text
-function apiError(r, msg) { const e = new Error(apiErrorText(msg)); e.status = r.status; return e; }
+function apiError(r, msg) { const e = new Error(apiErrorText(msg, r.status)); e.status = r.status; return e; }
 async function api(path) {
   const r = await apiFetch(path);
   if (!r.ok) {
-    let msg = r.statusText;
-    try { msg = (await r.json()).detail || msg; } catch (_) { /* non-JSON error body */ }
+    let msg = "";
+    try { msg = (await r.json()).detail || ""; } catch (_) { /* non-JSON error body */ }
     throw apiError(r, msg);
   }
   return r.json();
@@ -473,8 +484,8 @@ async function apiPatient(path) {
   const r = await apiFetch(path);
   if (r.ok) return r.json();
   if (r.status !== 503) {           // any other failure is read as api() reads it, never asked twice (red team of A2)
-    let msg = r.statusText;
-    try { msg = (await r.json()).detail || msg; } catch (_) { /* non-JSON error body */ }
+    let msg = "";
+    try { msg = (await r.json()).detail || ""; } catch (_) { /* non-JSON error body */ }
     throw apiError(r, msg);
   }
   if (r.cancelTimeout) r.cancelTimeout();
@@ -3308,12 +3319,14 @@ async function viewCarte(dArg, mArg) {
   const lecKey = `${sq}|${ok ? bandParam(VP) : ""}`;
   if (carteUI.lecKey !== lecKey || !carteUI.lec) { carteUI.lec = {}; carteUI.lecKey = lecKey; }
   const lec = carteUI.lec;
-  let zonesReady = false;
+  let zonesReady = false, zonesKo = false;        // plan, step 5: zones that could not be read are said, never drawn « Autre ou non situé »
   const keep = new Set(dips);
   let rows = carteMerge(tous ? C.rows : C.rows.filter((f) => keep.has(f.diplome)), null, ok);
   let lastCards = null;                           // the list the cards were last drawn from (drawCards)
   // the zones, read with the average the page keeps, land on the same rows when they come (navigation race checked)
   const applyZones = (zs) => {
+    if (ok && (!zs.length || zs.some((z) => !z))) { zonesKo = true; return false; }
+    zonesKo = false;
     const zone = {}, larges = new Set(), incertaines = new Set(), petites = new Set(), hesitantes = new Set(), zeros = {};
     zs.forEach((Zraw) => {
       if (!Zraw) return;
@@ -3595,7 +3608,7 @@ async function viewCarte(dArg, mArg) {
     // audit PR 4: the map's moveend (an animated zoom ending) or a late answer may land after the visitor left the page or
     // opened it again: never draw into elements that are gone (the testers' « Cannot set properties of null »)
     if (seq !== carteUI.seq || $view.dataset.rendered !== "carte" || !document.getElementById("cs-status")) return;
-    const kw = carteUI.kw, kept = carteFilter(shown(), F, undefined, kw);
+    const kw = carteUI.kw, kept = carteFilter(shown(), zonesKo ? { ...F, zones: [] } : F, undefined, kw);   // zones not read: a kept zone filter would empty the list
     // a place to show first: the map moves and its moveend draws the list, so nothing is ranked or drawn twice (sprint A4: the
     // automatic place made the first draw rank the names, then return; red team CO6 counts full draws)
     if (carteUI.fit && carteUI.map) {
@@ -3657,7 +3670,8 @@ async function viewCarte(dArg, mArg) {
       // sprint A4 (owner, 2026-12-06): the place a first visit starts from is said, with « toute la France » in one click
       carteUI.lieuAuto && (F.lieu || F.autour) ? `<p class="small cs-auto">${carteUI.lieuAuto === "academie" ? "La recherche part de votre académie" : `La recherche part de votre ville, ${fmt(CARTE_KM_DEFAULT)} km autour`}, indiquée dans « Mon profil ». <button type="button" class="linkish" data-toute-france>Chercher dans toute la France</button></p>` : "",
       // sprint A4 (Léa: a zone filter kept from a visit hid most formations): an active zone filter is ALWAYS said, never only on entry
-      (F.zones || []).length ? `<p class="small cs-zones">Filtre « Votre zone » actif : seulement ${esc(F.zones.map((z) => (z === "autre" ? CARTE_OTHER.label : ZONES[z].label)).join(", "))}. <button type="button" class="linkish" data-clear-zones>Retirer ce filtre</button></p>` : "",
+      zonesKo ? `<div class="warn cs-zones-ko" role="alert">Vos zones n'ont pas pu être chargées. La liste et les taux restent justes${(F.zones || []).length ? " ; votre filtre par zone est suspendu" : ""}. <button type="button" data-err-retry>Réessayer</button></div>` : "",
+      !zonesKo && (F.zones || []).length ? `<p class="small cs-zones">Filtre « Votre zone » actif : seulement ${esc(F.zones.map((z) => (z === "autre" ? CARTE_OTHER.label : ZONES[z].label)).join(", "))}. <button type="button" class="linkish" data-clear-zones>Retirer ce filtre</button></p>` : "",
       (carteUI.restored || []).filter((x) => x !== "Votre zone").length ? `<p class="small cs-restored">Filtres gardés de votre dernière visite : ${esc(carteUI.restored.filter((x) => x !== "Votre zone").join(", "))}. <button type="button" class="linkish" data-reset-filters>Réinitialiser les filtres</button></p>` : "",
       // audit PR 8: nothing kept but paid formations hidden = say THAT, never « aucune formation ne correspond » beside them
       !kept.length && paid ? `<p class="info cs-paid-only">Les ${fmt(paid)} formation${paid > 1 ? "s" : ""} qui correspond${paid > 1 ? "ent" : ""} à votre recherche ${paid > 1 ? "sont" : "est"} dans des établissements privés payants, masqués par défaut. <button type="button" class="linkish" data-show-paid>Les afficher</button></p>`
@@ -3702,7 +3716,7 @@ async function viewCarte(dArg, mArg) {
         setHtml(box, diplomeHint(p, shownN, paidIn, mixed));
       });
     }
-    setHtml(document.getElementById("carte-legend"), ok && !zonesReady ? '<span class="muted">Zones en cours de chargement…</span>' : ok ? [...CARTE_ZONES, "autre"].map((z) => `<span><i class="lg-${z}" style="background:${carteColor(z)}"></i>${esc(carteLabel(z))}${z !== "autre" ? ` (${CARTE_SHAPE[z]})` : ""} : ${fmt(counts[z] || 0)}</span>`).join("") : `<span><i class="lg-autre" style="background:var(--muted)"></i>${isReo(store.get("profile", null)) ? "Formation (pas de zone hors terminale)" : "Formation (sans profil, pas de zone)"}</span>`);
+    setHtml(document.getElementById("carte-legend"), ok && !zonesReady ? `<span class="muted">${zonesKo ? "Zones indisponibles pour le moment." : "Zones en cours de chargement…"}</span>` : ok ? [...CARTE_ZONES, "autre"].map((z) => `<span><i class="lg-${z}" style="background:${carteColor(z)}"></i>${esc(carteLabel(z))}${z !== "autre" ? ` (${CARTE_SHAPE[z]})` : ""} : ${fmt(counts[z] || 0)}</span>`).join("") : `<span><i class="lg-autre" style="background:var(--muted)"></i>${isReo(store.get("profile", null)) ? "Formation (pas de zone hors terminale)" : "Formation (sans profil, pas de zone)"}</span>`);
     if (carteUI.map) {
       carteUI.layer.clearLayers();
       const map = carteUI.map, pts = kept.filter((f) => f.lat != null).map((f) => { const p = map.latLngToLayerPoint([f.lat, f.lon]); return { x: p.x, y: p.y, f }; });
@@ -3710,7 +3724,7 @@ async function viewCarte(dArg, mArg) {
       for (const gp of (map.getZoom() >= 16 ? pts.map((p) => [p]) : carteClusters(pts, map.getZoom() >= 13 ? 20 : 52))) {
         if (gp.length === 1) {
           const f = gp[0].f;
-          L.marker([f.lat, f.lon], { icon: L.divIcon({ className: "carte-pin", html: carteMarker(f), iconSize: [18, 18] }), keyboard: true, title: `${f.etablissement}, ${carteLabel(carteZone(f))}` })
+          L.marker([f.lat, f.lon], { icon: L.divIcon({ className: "carte-pin", html: carteMarker(f), iconSize: [18, 18] }), keyboard: true, title: zonesKo ? f.etablissement : `${f.etablissement}, ${carteLabel(carteZone(f))}` })
             .on("click", () => { carteUI.sel = f.cod_aff_form; showSel(true); }).addTo(carteUI.layer);
         } else {
           const lat = gp.reduce((a, p) => a + p.f.lat, 0) / gp.length, lon = gp.reduce((a, p) => a + p.f.lon, 0) / gp.length, ring = carteRing(gp);
@@ -8004,7 +8018,7 @@ async function viewVoeux() {
   // sprint Vitesse: the profile bar sent this very query a moment ago: its answer is read here, never asked twice
   const req = profileBar.key === qs.toString() && profileBar.req ? profileBar.req : api(`/api/voeux?${qs}`);
   try { d = voeuxLocal(await req, prof); } catch (e) {
-    if ($view.dataset.rendered === marker) $view.innerHTML = `${head}<div class="warn">${esc(e.message)}</div>`;
+    if ($view.dataset.rendered === marker) $view.innerHTML = `${head}${errBox(e)}`;
     return;
   }
   await recoP;
@@ -8104,7 +8118,7 @@ async function loadAppVoeux(marker) {
   try {
     [d, cal] = await Promise.all([api(`/api/apprentissage/voeux?${new URLSearchParams({ ids: ids.join(",") })}`), api("/api/calendrier").catch(() => null)]);
   } catch (e) {
-    if ($view.dataset.rendered === marker && box()) box().innerHTML = `<h2>Mes vœux en apprentissage</h2><div class="warn">${esc(e.message)}</div>`;
+    if ($view.dataset.rendered === marker && box()) box().innerHTML = `<h2>Mes vœux en apprentissage</h2>${errBox(e)}`;
     return;
   }
   if ($view.dataset.rendered !== marker || !box()) return;              // the student left meanwhile
@@ -8772,7 +8786,7 @@ async function viewMetier(id, from = "") {
   $view.dataset.rendered = marker;
   let d;
   try { d = await api(`/api/metier/${encodeURIComponent(id)}`); } catch (e) {
-    if ($view.dataset.rendered === marker) { if (e.status === 404 || e.status === 422) viewIntrouvable(nfServer || NF_WHAT.metier); else $view.innerHTML = `<h1>Métier</h1><div class="warn">${esc(e.message)}</div>`; }
+    if ($view.dataset.rendered === marker) { if (e.status === 404 || e.status === 422) viewIntrouvable(nfServer || NF_WHAT.metier); else $view.innerHTML = `<h1>Métier</h1>${errBox(e)}`; }
     return;
   }
   if ($view.dataset.rendered !== marker) return;                       // the user navigated meanwhile
@@ -9844,7 +9858,7 @@ async function viewVoeuxReo(ids, prof, overTen = "") {
   let d;
   const recoP = recoLoad();                                          // the robustesse repères of each vœu (owner, 2026-11-17)
   try { d = await api(`/api/reorientation/voeux?${qs}`); } catch (e) {
-    if ($view.dataset.rendered === marker) $view.innerHTML = `${head}<div class="warn">${esc(e.message)}</div>`;
+    if ($view.dataset.rendered === marker) $view.innerHTML = `${head}${errBox(e)}`;
     return;
   }
   await recoP;
@@ -10402,7 +10416,7 @@ async function viewUnePage() {
     : reo ? api(`/api/reorientation/voeux?${qs}`) : api(`/api/voeux?${qs}`);
   let d;
   try { d = reo ? await req : voeuxLocal(await req, prof); } catch (e) {
-    if ($view.dataset.rendered === marker) $view.innerHTML = `<div class="card">${h1}<div class="warn">${esc(e.message)}</div></div>`;
+    if ($view.dataset.rendered === marker) $view.innerHTML = `<div class="card">${h1}${errBox(e)}</div>`;
     return;
   }
   if ($view.dataset.rendered !== marker) return;
@@ -10547,7 +10561,7 @@ async function viewListe(rawCodes, rawProfile) {
   const zoned = prof && !isReo(prof);
   let d;
   try { d = zoned ? voeuxLocal(await api(`/api/voeux?${vxQuery(ids, prof)}`), prof) : await api(`/api/reorientation/voeux?${new URLSearchParams({ ids: ids.join(",") })}`); } catch (e) {
-    if ($view.dataset.rendered === marker) $view.innerHTML = `${head}<div class="warn">${esc(e.message)}</div>`;
+    if ($view.dataset.rendered === marker) $view.innerHTML = `${head}${errBox(e)}`;
     return;
   }
   if ($view.dataset.rendered !== marker) return;
@@ -11183,6 +11197,9 @@ function viewIntrouvable(what) {
 const NF_WHAT = { f: "Cette formation n'existe pas ou n'est plus publiée par le ministère.", evolution: "Cette formation n'existe pas ou n'est plus publiée par le ministère.",
   metier: "Ce métier n'est pas dans le catalogue de SupCompass.", metiers: "Ce métier n'est pas dans le catalogue de SupCompass.",
   diplome: "Ce diplôme n'a pas de page dans la dernière campagne publiée.", info: "Cette page d'information n'existe pas." };
+// plan, step 5: every page that could not be read says so with « Réessayer » (one listener: the button reads the page again)
+const errBox = (e) => `<div class="warn" role="alert">${esc(e.message)} <button type="button" data-err-retry>Réessayer</button></div>`;
+document.addEventListener("click", (ev) => { const b = ev.target.closest && ev.target.closest("[data-err-retry]"); if (b) (META ? route() : boot()); });
 let nfServer = "", routedOnce = false;
 function showError(e, a) {
   if (e && (e.status === 404 || e.status === 422) && NF_WHAT[a]) return viewIntrouvable(nfServer || NF_WHAT[a]);
@@ -11270,6 +11287,13 @@ function setTrust(a) {
 async function route() {
   const seq = ++routeSeq;
   if (location.pathname !== "/" && location.hash && location.hash !== "#") history.replaceState(null, "", "/" + location.hash);
+  // plan, step 5: « #/carte?q=droit » (typed or pasted) stayed on « Chargement… » for ever: the page's own guards read the bare
+  // address. The words after « ?q= » become a search; anything else pasted after a page's address leaves it
+  const qi = location.hash.startsWith("#/") ? location.hash.indexOf("?") : -1;
+  if (qi > 0) {
+    const bare = location.hash.slice(0, qi), words = /^#\/carte\/?$/.test(bare) ? (new URLSearchParams(location.hash.slice(qi + 1)).get("q") || "").trim().slice(0, 200) : "";
+    history.replaceState(history.state, "", words ? `#/s/${encodeURIComponent(words)}` : bare);
+  }
   const backTo = savedY();
   clearTimeout(scrollSave);
   routeBackTo = backTo;

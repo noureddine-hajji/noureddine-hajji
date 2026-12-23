@@ -212,7 +212,7 @@ def pv3(c: Ctx):
     bad = []
     m = re.search(r"const API_PRIVE = \[.*?\];", c.js, re.S)
     try:
-        src = (m.group(0) if m else "const API_PRIVE = [];") + "\n" + fn_src(c.js, "apiFetch")
+        src = (m.group(0) if m else "const API_PRIVE = [];") + "\nconst AbortController = undefined, API_WAIT_MS = 0, API_BODY_MS = 0;\n" + fn_src(c.js, "apiFetch")
     except KeyError:
         return False, "apiFetch is gone"
     paths = [f"{p}?ids=1,2&serie=bg" for p in sorted(OWN_ROUTES)] + [p for p in sorted(OWN_ROUTES)] + \
