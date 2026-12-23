@@ -249,7 +249,7 @@ process.stdout.write(JSON.stringify({ t: P.map((L) => [vxTitre(L), vxCompteTxt(L
 def co2_static(js: str) -> list[str]:
     bad = []
     v = view_src(js, "viewCarte")
-    i_paid = v.find("const paid = carteHiddenPaid(shown(), F, kw)")
+    i_paid = v.find("const paid = carteHiddenPaid(shown(), Fz(), kw)")
     i_status = v.find('setHtml(document.getElementById("cs-status"), [')
     i_only = v.find("!kept.length && paid ? `<p class=\"info cs-paid-only\">")
     i_none = v.find("Aucune formation ne correspond.")

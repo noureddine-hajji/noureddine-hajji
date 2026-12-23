@@ -533,7 +533,7 @@ def vt9(c: Ctx):
     view = c.js[c.js.index("async function viewCarte("): c.js.index("\n// ---- lot 2 (Claude design guidelines)")]
     panel = view[view.index("function panel() {"): view.index("function figures(list)")]
     wiring = {
-        "the panel counts in one pass": "const facets = carteFacets(base, F, kw, facetOpts);" in panel and "facets[gr].get(o)" in panel
+        "the panel counts in one pass": "const facets = carteFacets(base, Fz(), kw, facetOpts);" in panel and "facets[gr].get(o)" in panel
                                         and "carteFilter(base, F, gr" not in panel,
         # audit 8 tenth pass: the light zones beside the layer; the heavy ones (an average: every formation's reading
         # ingredients, ~480 KB) after it, never sharing the phone's line with it

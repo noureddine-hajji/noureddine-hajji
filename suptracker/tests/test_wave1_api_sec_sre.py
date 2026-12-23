@@ -116,7 +116,7 @@ def test_shell_caches_index_html_reads():
 
 def test_apifetch_timeout_and_showerror_retry_in_node():
     m_prive = re.search(r"const API_PRIVE\s*=\s*\[.*?\];", APP_JS, re.S)
-    m_err = re.search(r"const API_TIMEOUT_ERR\s*=\s*.*?;", APP_JS)
+    m_err = re.search(r"const API_TIMEOUT_ERR\s*=\s*.*?API_BODY_MS = \d+;", APP_JS, re.S)
     assert m_prive and m_err
     snippet = (
         m_prive.group(0)
@@ -218,9 +218,8 @@ def test_apifetch_timeout_and_showerror_retry_in_node():
     out = subprocess.check_output(["node", "-e", script], text=True).strip()
     res = json.loads(out)
     assert res["metaHasSignal"] is True
-    assert res["nativeSetTimeoutCalls"] == 0
-    assert res["clearedBeforeJson"] == 0
-    assert res["clearedAfterJson"] == 1
+    assert res["nativeSetTimeoutCalls"] == 2                 # one limit to start answering, one for the body (plan, step 5)
+    assert res["clearedAfterJson"] == res["clearedBeforeJson"] + 1    # the body's limit is cleared once it is read
     assert res["voeuxMethod"] == "POST"
     assert json.loads(res["voeuxBody"]) == {"params": "bac=G"}
     assert "trop de temps" in res["timeoutMsg"]

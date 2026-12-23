@@ -9117,6 +9117,13 @@ A formation missing from the Parcoursup map that leads the lists may be closed o
 map's session) and removes its zone and reliability, in the browser's own reading too; `read_list` counts it apart and adds one warning. Its past
 figures stay. `zoneBadgeOf` prints the reason on every page of the list. `python scripts/redteam_hors_carte.py --real`.
 
+## When something fails
+
+A network cut, a refused request or an HTML answer is said in French (`apiAbortErr`, `apiErrorText`), never with the browser's or the
+host's sentence. Every page that could not be read carries « Réessayer » (`errBox`). The server has 15 s to start answering and 60 s to
+finish, so a slow phone line is waited for. Zones that could not be read are said in the search: no card says « Autre ou non situé »
+and a kept zone filter is suspended. `#/carte?q=droit` opens the search on those words. `python scripts/redteam_pannes.py --real`.
+
 ## The next campaign's figures first (2026)
 
 The ministry's files end in 2025 (`config.YEARS[-1]`), while Parcoursup already publishes the 2026 jury reports and the « selon mon

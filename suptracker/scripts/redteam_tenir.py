@@ -821,6 +821,7 @@ let calls = 0, waited = [];
 const setTimeout = (fn, ms) => { waited.push(ms); fn(); };
 const apiErrorText = (m) => String(m);
 const API_PRIVE = [];
+const AbortController = undefined, API_WAIT_MS = 0, API_BODY_MS = 0;      // the time limits are redteam_pannes's subject
 let script = [];
 const fetch = async () => { const s = script[calls++]; return { ok: s === 200, status: s, statusText: "x", json: async () => (s === 200 ? { ok: 1 } : { detail: "d" + s }) }; };
 """ + "\n".join(RL.top(c.js, n) for n in ("apiError", "apiFetch", "api", "API_RETRY_MS", "apiPatient")) + """
