@@ -167,7 +167,7 @@ def bn4(c: Ctx):
         "both create and comment": "gh issue create" in wf and "gh issue comment" in wf,
         "closed when green": re.search(r"if: success\(\)[\s\S]*gh issue close", wf),
         "a time limit": re.search(r"timeout-minutes: (\d+)", wf) and int(re.search(r"timeout-minutes: (\d+)", wf).group(1)) >= 120,
-        "report kept": "actions/upload-artifact@v4" in wf,
+        "report kept": "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4" in wf,
         "same title both ways": wf.count("Contrôles navigateur en échec") >= 2,
         "runner pinned to a supported Ubuntu": re.search(r"(?m)^\s+runs-on: ubuntu-(22|24)\.04\s*$", wf),
     }

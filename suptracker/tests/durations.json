@@ -55,6 +55,7 @@
  "tests/test_enligne.py": 181,
  "tests/test_enregistrement.py": 7,
  "tests/test_entrepot.py": 57,
+ "tests/test_epingles.py": 3,
  "tests/test_evolution.py": 511,
  "tests/test_fiabilite.py": 9,
  "tests/test_fiche_suivante.py": 1,

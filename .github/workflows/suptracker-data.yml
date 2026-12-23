@@ -46,13 +46,13 @@ jobs:
       run:
         working-directory: suptracker
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Start from the branch's latest commit (a queued run was checked out at its trigger's commit)
         run: git pull --ff-only --quiet origin "$GITHUB_REF_NAME"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
-      - run: pip install httpx
+      - run: pip install httpx==0.29.0
       - name: Download linked files
         env:
           PAGE: ${{ inputs.probe_page }}
@@ -80,7 +80,7 @@ jobs:
       run:
         working-directory: suptracker
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Start from the branch's latest commit (a queued run was checked out at its trigger's commit)
         run: git pull --ff-only --quiet origin "$GITHUB_REF_NAME"
       - id: fp
@@ -110,12 +110,12 @@ jobs:
       run:
         working-directory: suptracker
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Start from the branch's latest commit (a queued run was checked out at its trigger's commit)
         run: git pull --ff-only --quiet origin "$GITHUB_REF_NAME"
       # sprint A5.2 step 2: the build starts, as it always did, beside the published databases (now fetched, not checked out)
       - uses: ./.github/actions/entrepot      # sprint A5.2 step 2: the databases come from their release
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - run: pip install -r requirements-pipeline.txt
@@ -135,7 +135,7 @@ jobs:
       # stops the job: the site keeps its previous warehouse and the issue « Données pas à jour » follows (suptracker-fraicheur).
       - name: Check the reports, grids and open days on the new warehouse
         run: python scripts/data_gate.py --db data/suptracker.duckdb
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: verification-report

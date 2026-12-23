@@ -730,8 +730,8 @@ WORKFLOW_MUTANTS = [
     ("the ignored files packed", "suptracker-deploiement.yml", "          python scripts/bundle.py --elaguer\n", "          true\n"),
     ("the files pruned before the fetch", "suptracker-deploiement.yml",
      "      - name: Fetch the databases from their release\n", "      - name: Early prune\n        run: python scripts/bundle.py --elaguer\n      - name: Fetch the databases from their release\n"),
-    ("a step without the secrets", "suptracker-deploiement.yml", "      - uses: actions/checkout@v4\n        if: steps.secrets.outputs.ok == 'true'\n",
-     "      - uses: actions/checkout@v4\n"),
+    ("a step without the secrets", "suptracker-deploiement.yml", "      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4\n        if: steps.secrets.outputs.ok == 'true'\n",
+     "      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4\n"),
 ]
 
 
@@ -997,8 +997,8 @@ def etape2_ok(c: Ctx, workflows=None, action=None, vercel_json=None, suivis=None
     except ValueError:
         bad.append("vercel.json unreadable")
     # the action: cache keyed by the pointer, then fetch AND check (a cached copy is checked like a download), save after
-    i_r, i_rec, i_ver, i_s = (action.find(x) for x in ("actions/cache/restore@v4", "python3 scripts/entrepot.py recuperer",
-                                                         "python3 scripts/entrepot.py verifier", "actions/cache/save@v4"))
+    i_r, i_rec, i_ver, i_s = (action.find(x) for x in ("actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4", "python3 scripts/entrepot.py recuperer",
+                                                         "python3 scripts/entrepot.py verifier", "actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4"))
     if not (0 < i_r < i_rec < i_ver < i_s) or action.count("key: entrepot-${{ hashFiles('suptracker/data/entrepot.json') }}") != 2 \
             or any(action.count(f"suptracker/data/{n}") != 2 for n in NOMS):
         bad.append("the fetch action: cache, recuperer, verifier, save, keyed by the pointer, the three files")
@@ -1013,7 +1013,7 @@ def etape2_ok(c: Ctx, workflows=None, action=None, vercel_json=None, suivis=None
             if reads and not fetch and f"{k}:{name}" not in SANS_BASE:
                 bad.append(f"{k}:{name} reads the databases without fetching them")
             if fetch and "uses: ./.github/actions/entrepot" in body:
-                i_c, i_a = body.find("uses: actions/checkout@v4"), body.find("uses: ./.github/actions/entrepot")
+                i_c, i_a = body.find("uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4"), body.find("uses: ./.github/actions/entrepot")
                 if not 0 < i_c < i_a:
                     bad.append(f"{k}:{name} calls the fetch before its checkout")
     return not bad, f"problems {bad[:5]}"
