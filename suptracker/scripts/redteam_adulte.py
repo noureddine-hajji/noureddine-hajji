@@ -191,7 +191,7 @@ process.stdout.write(JSON.stringify([before, absBadge('1'), absBadge('2'), absen
     vf = top(c.js, "viewFormation")
     # owner, 2026-12-22 (carte_suivie): a formation off the 2027 map says « sans doute fermée ou renommée » (redteam_carte_suivie CV5);
     # absent from an older map, still « vérifiez qu'elle existe toujours »
-    if '${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(d.carte.retiree ? RETIREE_TXT(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session) : absenteText(d.carte.session))}</div>` : ""}' not in vf:
+    if '${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(d.carte.retiree ? RETIREE_TXT(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session) : absenteText(d.carte.session))}${apresHtml(d.carte.apres)}</div>` : ""}' not in vf:
         bad.append("the formation page does not warn")
     if "absBadge(f.cod_aff_form)" not in top(c.js, "carteCard") or "absLoad()]" not in c.js:
         bad.append("the search card does not draw or load the badge")
