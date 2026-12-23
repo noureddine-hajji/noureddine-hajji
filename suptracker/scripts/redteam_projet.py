@@ -472,7 +472,7 @@ def pj8(c: Ctx):
             missed.append(name)
     for name, mutate in (("route records an event", lambda a: a.replace('    d = PRJ.for_formation(_con().cursor(), cod)',
                                                                          '    AN.record("projet")\n    d = PRJ.for_formation(_con().cursor(), cod)', 1)),
-                         ("the code not checked", lambda a: a.replace("cod.isascii() and cod.isdigit() and len(cod) <= 9", "cod", 1))):
+                         ("the code not checked", lambda a: a.replace("if not (cod.isascii() and cod.isdigit() and len(cod) <= 9):", "if not (cod):", 1))):
         if route_ok(c.js, mutate(c.api), c.analytics)[0]:
             missed.append(name)
     total = len(PY_MUTANTS) + len(JS_MUTANTS) + 2
