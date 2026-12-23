@@ -880,7 +880,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   refused at once: a waiter holds one of the 40 worker threads; `/api/carte/chiffres` under its own `CHIFFRES_GARDE`, nothing kept;
   DuckDB's out-of-memory the same 503); an answer for an AVERAGE goes through `run` and is never kept; the stamp is (warehouse
   fingerprint, connection epoch). A new heavy coarse route uses a `Memo`, never an unbounded build. `carte.zones` reads the layer in
-  place (never `formations()` copies). The page retries a 503 once (`apiPatient`: zones and the cards' figures; any other failure never asked twice). DuckDB: `_duck_limits` (memory
+  place (never `formations()` copies). The page retries a 503 once (`apiFetch`, the only retry: never a second one on top; any other failure never asked twice). DuckDB: `_duck_limits` (memory
   `SUPTRACKER_DUCKDB_MEMORY`, closed shape, default 512 MB; spill folder in the system temp; settings SET only when they differ).
   Data fingerprint = `scripts/build_inputs.py` (import closure of ingest + build): a module the build imports through a COMPUTED
   name would be missed (TP5 forbids one). `fraicheur.VEILLE`: every scheduled workflow has a limit or an exemption with its reason
