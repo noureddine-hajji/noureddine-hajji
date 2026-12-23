@@ -123,3 +123,10 @@ def test_the_longest_files_of_a_shard_start_first(tmp_path):
     started = [x.split()[-1].split("::")[0] for x in (r.stdout + r.stderr).splitlines() if x.startswith("shard-progress") and " start " in x]
     assert r.returncode == 0, r.stdout[-500:] + r.stderr[-500:]
     assert list(dict.fromkeys(started)) == ["tests/test_z_long.py", "tests/test_m_mid.py", "tests/test_a_short.py"], started
+
+
+def test_start_order_puts_a_short_file_behind_each_long_one():
+    w = {f"tests/test_{k}.py": float(k) for k in range(1, 13)}
+    got = [int(re.search(r"(\d+)", f).group(1)) for f in C.start_order(w, w, 4)]
+    assert got == [12, 11, 10, 9, 4, 3, 2, 1, 8, 7, 6, 5]
+    assert sorted(C.start_order(list(w)[:5], w, 4)) == sorted(list(w)[:5]) and C.start_order([], w, 4) == []

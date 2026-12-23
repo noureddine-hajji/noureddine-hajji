@@ -4,10 +4,10 @@ Files are spread by their measured duration (tests/durations.json, seconds per f
 lightest shard. A file missing from durations.json still runs: it gets DEFAULT seconds and a shard like any other.
 Every shard collects the same files (same command), so the plan is the same on every runner and each file runs in
 exactly one shard (tests/test_shards.py checks it). Each CI shard prints a "measured-durations {...}" line (seconds per
-file, every phase summed, workers together): the table is refreshed from those lines, each file's MINIMUM over several runs
+file, every phase summed, workers together): the table is refreshed from those lines, each file's MEDIAN over several green runs
 (the first file of a shard to need the shared synthetic warehouse also carries its build, a different file each run).
 With --shard the controller also prints a "shard-progress <seconds>s start|done <test>" line per test, so a shard the CI
-cuts at its time limit says which tests were running. Inside a shard the longest files start first.
+cuts at its time limit says which tests were running. Inside a shard the longest files start first (start_order).
 """
 from __future__ import annotations
 
@@ -131,6 +131,16 @@ def plan(files, n: int, w: dict[str, float] | None = None) -> dict[str, int]:
     return out
 
 
+def start_order(files, w: dict[str, float] | None = None, workers: int | None = None) -> list[str]:
+    """The order a shard starts its files in: longest first, the shortest ones right behind the first of each worker. Without it
+    xdist started the files with the most TESTS first (a 15-minute file of one test began at minute 35), and it always queues a
+    second file behind the running one: the second longest waited behind the longest. Both cut PR #296 at 45 min (2026-12-23)."""
+    w = weights() if w is None else w
+    n = workers or os.cpu_count() or 1
+    s = sorted(set(files), key=lambda f: (-w.get(f, DEFAULT), f))
+    return s[:n] + s[-n:] + s[n:-n] if len(s) > 2 * n else s
+
+
 def parse(spec: str) -> tuple[int, int]:
     i, n = (int(x) for x in spec.split("/"))
     if not 1 <= i <= n:
@@ -147,9 +157,8 @@ def pytest_collection_modifyitems(config, items):
     where = plan(files, n)
     keep = [it for it, f in zip(items, files) if where[f] == i - 1]
     drop = [it for it, f in zip(items, files) if where[f] != i - 1]
-    # longest file first (2026-12-23: a 15-minute file of ONE test came last, started at minute 35 and was cut at 45, PR #296)
-    w = weights()
-    keep.sort(key=lambda it: (-w.get(it.nodeid.split("::")[0], DEFAULT), it.nodeid.split("::")[0]))      # stable: a file's own order kept
+    rank = {f: k for k, f in enumerate(start_order(f for f in files if where[f] == i - 1))}
+    keep.sort(key=lambda it: rank[it.nodeid.split("::")[0]])      # stable: a file's own order is kept
     if drop:
         config.hook.pytest_deselected(items=drop)
     items[:] = keep
