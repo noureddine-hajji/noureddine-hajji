@@ -263,6 +263,10 @@ const READER = () => {
     await page.goto(base + '/#/f/' + cod); await page.waitForSelector('[data-tabs="fiche"]', { timeout: 60000 }); await page.waitForTimeout(500);
     const t = await page.evaluate(() => ({ top: Math.round(document.querySelector('[data-tabs="fiche"]').getBoundingClientRect().top + scrollY), vh: innerHeight }));
     seen.fiches.push([cod, t.top]);
+    const lone = await page.evaluate(() => { const g = document.querySelector('.summary .sum-grid'), l = g && g.lastElementChild; if (!l) return false;
+      const r = l.getBoundingClientRect(), p = l.previousElementSibling && l.previousElementSibling.getBoundingClientRect(), G = g.getBoundingClientRect();
+      return !!p && r.top > p.bottom - 2 && r.width < G.width * 0.9; });
+    if (lone) problems.push(`fiche ${cod}: the last tile sits alone on half a row`);
     if (t.top > 2.2 * t.vh) problems.push(`fiche ${cod}: tabs start at ${t.top} px (> 2.2 screens of ${t.vh})`);   // owner, 2026-11-22: 14 px text, 2 -> 2.2
     const { lay, rd } = await evalChecks(page);
     problems.push(...lay.p.map((x) => `fiche ${cod}: ${x}`), ...rd.map((x) => `fiche ${cod}: ${x}`));
