@@ -532,6 +532,7 @@ def build(con, d: Path = DIR, textes: Path | None = None) -> dict:
     """jpo_date (every date read, with provenance), jpo_etab (latest Onisep establishments and their university), jpo_site
     (sites checked), jpo_meta (versions and audit). Written in the file BESIDE the warehouse (rapport_textes.duckdb, like the
     communes): in the warehouse they pushed it over its 95 MB budget (2026-11-16). Tests without that file keep them in core."""
+    from . import rapports as RP
     data = read(d) if d.exists() else {"dates": [], "etabs": {}, "sites": {}, "audit": ["data/jpo missing"], "versions": []}
     rows = sorted({(r["uai"], r["debut"], r["fin"], r["heures"], r["remarque"], r["virtuel"], r["ref_url"], r["source"], r["as_of"],
                     r["latest"]) for r in data["dates"]}, key=lambda t: tuple("" if x is None else str(x) for x in t))
@@ -547,22 +548,22 @@ def build(con, d: Path = DIR, textes: Path | None = None) -> dict:
         c.execute(f"""CREATE OR REPLACE TABLE {p}jpo_date (uai VARCHAR, debut DATE, fin DATE, heures VARCHAR, remarque VARCHAR,
                       virtuel BOOLEAN, ref_url VARCHAR, source VARCHAR, as_of VARCHAR, latest BOOLEAN)""")
         if rows:
-            c.executemany(f"INSERT INTO {p}jpo_date VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [list(r) for r in rows])
+            RP._insert(c, f"INSERT INTO {p}jpo_date VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", [list(r) for r in rows])
         c.execute(f"""CREATE OR REPLACE TABLE {p}jpo_etab (uai VARCHAR, nom VARCHAR, onisep_url VARCHAR, modif VARCHAR, kind VARCHAR,
                       univ_uai VARCHAR, univ_nom VARCHAR)""")
         if erows:
-            c.executemany(f"INSERT INTO {p}jpo_etab VALUES (?, ?, ?, ?, ?, ?, ?)", erows)
+            RP._insert(c, f"INSERT INTO {p}jpo_etab VALUES (?, ?, ?, ?, ?, ?, ?)", erows)
         c.execute(f"CREATE OR REPLACE TABLE {p}jpo_site (uai VARCHAR, url VARCHAR, status VARCHAR, checked VARCHAR)")
         if srows:
-            c.executemany(f"INSERT INTO {p}jpo_site VALUES (?, ?, ?, ?)", srows)
+            RP._insert(c, f"INSERT INTO {p}jpo_site VALUES (?, ?, ?, ?)", srows)
         c.execute(f"""CREATE OR REPLACE TABLE {p}jpo_concours (concours VARCHAR, debut DATE, kind VARCHAR, ref_url VARCHAR,
                       as_of VARCHAR, latest BOOLEAN)""")
         if crows:
-            c.executemany(f"INSERT INTO {p}jpo_concours VALUES (?, ?, ?, ?, ?, ?)", [list(r) for r in crows])
+            RP._insert(c, f"INSERT INTO {p}jpo_concours VALUES (?, ?, ?, ?, ?, ?)", [list(r) for r in crows])
         c.execute(f"""CREATE OR REPLACE TABLE {p}jpo_concours_site (concours VARCHAR, url VARCHAR, status VARCHAR, checked VARCHAR,
                       nomme BOOLEAN)""")
         if csrows:
-            c.executemany(f"INSERT INTO {p}jpo_concours_site VALUES (?, ?, ?, ?, ?)", [list(r) for r in csrows])
+            RP._insert(c, f"INSERT INTO {p}jpo_concours_site VALUES (?, ?, ?, ?, ?)", [list(r) for r in csrows])
         c.execute(f"CREATE OR REPLACE TABLE {p}jpo_meta (data VARCHAR)")
         c.execute(f"INSERT INTO {p}jpo_meta VALUES (?)",
                   [json.dumps({"versions": data["versions"], "audit": data["audit"]}, ensure_ascii=False)])
@@ -571,7 +572,6 @@ def build(con, d: Path = DIR, textes: Path | None = None) -> dict:
         write(con, "core.")
     else:
         import duckdb
-        from . import rapports as RP
         for t in TABLES:
             con.execute(f"DROP TABLE IF EXISTS core.{t}")         # never a stale copy in the warehouse beside the file's
         RP._texts_con.cache_clear()                                # no read-only handle on the file while it is written
