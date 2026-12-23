@@ -2774,9 +2774,10 @@ function carteMotsTapes(kw) {
   return kw.terms.filter((alts) => !alts.some((a) => a.trim().split(" ").every((w) => place.has(w)))).length;
 }
 const carteApres = (f, kw) => f.stats === false && !(kw && f.nouvelle);
+// 2026-12-23 (VT6's filter): with a keyword, a row with figures the engine did not answer goes before any group is read (same result, less work)
 function carteFilter(rows, F, skip, kw) {
   const groups = CARTE_FGROUPS.filter((g) => g !== skip && (F[g] || []).length);
-  return rows.filter((f) => groups.every((g) => F[g].some((o) => carteHas(f, g, o))) && carteCommon(f, F, kw));
+  return rows.filter((f) => (!kw || f.stats === false || kw.codes.has(f.cod_aff_form)) && groups.every((g) => F[g].some((o) => carteHas(f, g, o))) && carteCommon(f, F, kw));
 }
 // sprint Vitesse: every option's count in ONE pass, equal to carteFilter(rows, F, g, kw) counted option by option (red team VT9):
 // a formation every ticked group keeps counts in every group; one that a single group leaves out counts in that group only
@@ -2784,6 +2785,7 @@ function carteFacets(rows, F, kw, opts) {
   const n = {}, active = CARTE_FGROUPS.filter((g) => (F[g] || []).length);
   Object.keys(opts).forEach((g) => { n[g] = new Map(opts[g].map((o) => [o, 0])); });
   for (const f of rows) {
+    if (kw && f.stats !== false && !kw.codes.has(f.cod_aff_form)) continue;
     let miss = null, k = 0;
     for (const g of active) if (!F[g].some((o) => carteHas(f, g, o))) { miss = g; if (++k > 1) break; }
     if (k > 1 || !carteCommon(f, F, kw)) continue;
