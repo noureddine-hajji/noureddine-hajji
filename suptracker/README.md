@@ -7673,7 +7673,7 @@ reads changes, except one patient retry on the search page.
   more than 8 seconds for its turn gets `503` + `Retry-After: 5` (never cached), and so does a computation DuckDB's own limit
   stops. An answer read for an AVERAGE is bounded the same way and never kept. `carte.zones` reads the layer in place (no
   copy of 21,000 rows per request); its output is unchanged, byte for byte.
-- **The page.** `apiPatient` asks the zones and the cards' figures once more after 5 seconds on a 503; any other failure is
+- **The page.** `apiFetch` asks once more after the server's `Retry-After` (5 to 7 seconds) on a 503, the zones and the cards' figures included; any other failure is
   read as `api()` reads it and never asked twice.
 - **Second red team (server and load).** 407 answers byte-identical to the code before, no key collision. Fixed: at most
   `queue` (8) requests WAIT at once per guard, one more is refused at once, and a request for another's build waits 8 s, not
