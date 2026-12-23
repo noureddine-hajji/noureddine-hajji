@@ -323,7 +323,7 @@ def av4(c: Ctx):
 
 
 # ------------------------------------------------------------------ AV5 the card (Node)
-CARD_NAMES = ("carteFiche", "appParcours", "SP_HOST", "appOfficiel", "listeDate", "appVoeuxCard")
+CARD_NAMES = ("carteFiche", "appParcours", "SP_HOST", "appOfficiel", "listeDate", "nomDe", "appVoeuxCard")
 STUB = r"""
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (v) => String(v);
