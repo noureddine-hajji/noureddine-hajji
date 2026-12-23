@@ -384,6 +384,8 @@ details.dip > summary .muted { flex: 0 1 auto; text-align: right; }
   .sum-grid > :nth-child(5):last-child { grid-column: span 2; }
   .summary .sum-grid, .summary .sum-grid:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .summary .sum-grid > :nth-child(5):last-child { grid-column: auto; }
+  /* the access tile takes a whole row: an even last tile would sit alone on half a row, its text on five lines (red team MB5) */
+  .summary .sum-grid:has(> .sum-acces:first-child) > :nth-child(even):last-child { grid-column: 1 / -1; }
   .sum-value { font-size: var(--fs-lg); }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -616,6 +618,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .more-card[open] > summary { margin-bottom: 12px; }
 .linkish { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }
 .sum-jury { margin: 8px 0 0; }
+.sum-jpo { margin: 4px 0 0; }     /* a harvested open day adds this line above the tabs: they stay within 2.2 screens (red team MB5) */
 .fhead-links { margin: 8px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 
 /* ---- sprint 22: calendar, shared list, print ---- */
