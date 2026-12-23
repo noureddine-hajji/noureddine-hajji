@@ -120,7 +120,14 @@ def test_stage1_metrics_and_gates(wh):
     assert [t["session"] for t in ecg["trend"]] == [2022, 2023, 2024, 2025]
 
 
-def test_stage2_zones(wh):
+@pytest.fixture
+def no_next_campaign(monkeypatch):
+    """The crafted codes (3006, 3007...) are also real Parcoursup codes: the build reads the committed 2026 reports of those REAL
+    formations and the zones follow them. The crafted formations have no 2026 figure of their own (that rule: redteam_taux_suivant)."""
+    monkeypatch.setattr(J, "rates_next", lambda *a, **k: {})
+
+
+def test_stage2_zones(wh, no_next_campaign):
     con, plan, _ = wh
     F = {f["cod_aff_form"]: f for f in J.stage2(con, "MATHS+SES", "ab", J.type_key("CPGE ECG"), "Paris")["formations"]}
     assert F[plan["ecg_elite"]]["zone"] == "hors_profil" and F[plan["ecg_elite"]]["cdf"] == 0
@@ -138,7 +145,7 @@ def test_stage2_zones(wh):
         J.stage2(con, "MATHS+SES", "passable", J.type_key("CPGE ECG"))
 
 
-def test_persona_verification_passes_on_fixture(wh):
+def test_persona_verification_passes_on_fixture(wh, no_next_campaign):
     con, _, _ = wh
     rep = persona.run(con)
     assert rep.passed, [c for c in rep.checks if not c["ok"]]
