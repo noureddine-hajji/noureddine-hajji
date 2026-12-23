@@ -3297,6 +3297,8 @@ async function viewCarte(dArg, mArg) {
   if (carteUI.lecKey !== lecKey || !carteUI.lec) { carteUI.lec = {}; carteUI.lecKey = lecKey; }
   const lec = carteUI.lec;
   let zonesReady = false, zonesKo = false;        // plan, step 5: zones that could not be read are said, never drawn « Autre ou non situé »
+  // zones not read: a kept zone filter is suspended, for the list AND for every count beside it (it would leave nothing; Codex, PR #297)
+  const Fz = () => (zonesKo ? { ...F, zones: [] } : F);
   const keep = new Set(dips);
   let rows = carteMerge(tous ? C.rows : C.rows.filter((f) => keep.has(f.diplome)), null, ok);
   let lastCards = null;                           // the list the cards were last drawn from (drawCards)
@@ -3493,7 +3495,7 @@ async function viewCarte(dArg, mArg) {
     const base = shown(), kw = carteUI.kw, bar = document.getElementById("cfilters");
     const facetOpts = Object.fromEntries(carteGroups().map(([gr, , opts]) => [gr, opts.map(([o]) => o)]));
     if (ok) facetOpts.zones = [...CARTE_ZONES, "autre"];
-    const facets = carteFacets(base, F, kw, facetOpts);
+    const facets = carteFacets(base, Fz(), kw, facetOpts);
     const box2 = (gr, o, label) => { const n = facets[gr].get(o);
       return `<label><input type="checkbox" data-g="${gr}" data-o="${o}" ${(F[gr] || []).includes(o) ? "checked" : ""}> <span>${label}</span> <span class="muted">${fmt(n)}</span></label>`; };
     const zoneLabel = (z) => `<i class="lg-${z}" style="background:${carteColor(z)}"></i>${esc(carteLabel(z))}`;
@@ -3517,7 +3519,7 @@ async function viewCarte(dArg, mArg) {
     const groups = carteGroups().filter(([gr]) => (robOk || !gr.startsWith("rob")) && !gr.startsWith("jury_")).map(([gr, title, opts]) => dd(gr, title, moved(gr) ? (F[gr] || []).length : 0, `${clear(gr)}${opts.map(([o, label]) => box2(gr, o, esc(label))).join("")}
       ${gr === "statut" ? `<p class="muted small">Les établissements privés payants sont montrés avec leur badge « payant » : décochez leur case pour les masquer.</p>` : ""}${FI_HELP[gr] ? `<p class="muted small">${esc(FI_HELP[gr])}</p>` : ""}${gr.startsWith("rob") ? `<p class="small">${estimTag("modèle de SupCompass")} <a href="#/info/robustesse">Comment on calcule la robustesse</a></p>` : ""}`, moved(gr)));
     // owner, 2026-11-27: « Ce que regarde le jury », the five fields in ONE dropdown, each level drawn as gradation bars (1 to 5 since 2026-11-28)
-    const jg = juryGroups(), jn = jg.reduce((a, [gr]) => a + (moved(gr) ? (F[gr] || []).length : 0), 0), noGrid = carteNoGrid(base, F, kw);
+    const jg = juryGroups(), jn = jg.reduce((a, [gr]) => a + (moved(gr) ? (F[gr] || []).length : 0), 0), noGrid = carteNoGrid(base, Fz(), kw);
     const bars = (w) => `<span class="jbars" aria-hidden="true">${JURY_LEVELS.map(([, , i]) => `<i${i <= w ? ' class="on"' : ""}></i>`).join("")}</span>`;
     const jbox = (gr, o, label, w) => { const nn = facets[gr].get(o);
       return `<label class="jlev"><input type="checkbox" data-g="${gr}" data-o="${o}" ${(F[gr] || []).includes(o) ? "checked" : ""}> ${bars(w)}<span>${esc(label)}</span> <span class="muted">${fmt(nn)}</span></label>`; };
@@ -3525,7 +3527,7 @@ async function viewCarte(dArg, mArg) {
       <p class="muted small">${esc(JURY_HELP)}</p>
       ${jg.map(([gr, title, opts]) => `<fieldset class="dd-group jury-row"><legend>${esc(title.replace(/^Jury : /, ""))}</legend>${opts.map(([o, label], i) => jbox(gr, o, label, JURY_LEVELS[i][2])).join("")}</fieldset>`).join("")}
       ${noGrid ? `<p class="muted small">${fmt(noGrid)} formation${noGrid > 1 ? "s" : ""} sans grille publiée sur leur fiche ${noGrid > 1 ? "ne sont" : "n'est"} pas retenue${noGrid > 1 ? "s" : ""}.</p>` : ""}`, jn > 0) : "";
-    const zones = ok ? dd("zones", "Votre zone", (F.zones || []).length, `${clear("zones")}${[...CARTE_ZONES, "autre"].map((z) => box2("zones", z, zoneLabel(z))).join("")}<p class="muted small">${esc(FI_HELP.zone)}</p>`) : "";
+    const zones = ok && !zonesKo ? dd("zones", "Votre zone", (F.zones || []).length, `${clear("zones")}${[...CARTE_ZONES, "autre"].map((z) => box2("zones", z, zoneLabel(z))).join("")}<p class="muted small">${esc(FI_HELP.zone)}</p>`) : "";
     // the count of active groups, said on the "Filtrer" fold that hides the dropdowns on a phone
     const active = foldActive();
     const changed = active > 0;
@@ -3585,7 +3587,7 @@ async function viewCarte(dArg, mArg) {
     // audit PR 4: the map's moveend (an animated zoom ending) or a late answer may land after the visitor left the page or
     // opened it again: never draw into elements that are gone (the testers' « Cannot set properties of null »)
     if (seq !== carteUI.seq || $view.dataset.rendered !== "carte" || !document.getElementById("cs-status")) return;
-    const kw = carteUI.kw, kept = carteFilter(shown(), zonesKo ? { ...F, zones: [] } : F, undefined, kw);   // zones not read: a kept zone filter would empty the list
+    const kw = carteUI.kw, kept = carteFilter(shown(), Fz(), undefined, kw);
     // a place to show first: the map moves and its moveend draws the list, so nothing is ranked or drawn twice (sprint A4: the
     // automatic place made the first draw rank the names, then return; red team CO6 counts full draws)
     if (carteUI.fit && carteUI.map) {
@@ -3635,8 +3637,8 @@ async function viewCarte(dArg, mArg) {
     }
     // audit PR 4 (owner, 2026-11-23): the paid private establishments stay unticked by default (Plan B's rule), and the list SAYS how
     // many of them the other criteria would show, with a button that ticks their box
-    const noGridN = carteNoGrid(shown(), F, kw);   // owner, 2026-11-27: what the jury filter leaves out for want of a grid, said
-    const paid = carteHiddenPaid(shown(), F, kw), showPaid = () => { F.statut = [...new Set([...F.statut, "prive"])]; save(); };
+    const noGridN = carteNoGrid(shown(), Fz(), kw);   // owner, 2026-11-27: what the jury filter leaves out for want of a grid, said
+    const paid = carteHiddenPaid(shown(), Fz(), kw), showPaid = () => { F.statut = [...new Set([...F.statut, "prive"])]; save(); };
     setHtml(document.getElementById("cs-status"), [
       kw ? kwChips(kw, F.autour || kt) : "",
       kw ? kw.notes.map((n) => `<div class="info">${lpsText(n)}</div>`).join("") : "",
@@ -3680,7 +3682,7 @@ async function viewCarte(dArg, mArg) {
     else {
       const has = (f, k) => f.stats !== false && carteGroupes(f).some((g) => `${f.diplome}\u0000${g}` === k);
       const shownN = kept.filter((f) => f.stats !== false).length;
-      const paidIn = dk ? carteHiddenPaid(shown().filter((f) => has(f, dk)), F, kw) : 0;
+      const paidIn = dk ? carteHiddenPaid(shown().filter((f) => has(f, dk)), Fz(), kw) : 0;
       diplomesCat().then((cat) => {
         const box = document.getElementById("carte-dip");
         if (!box || seq !== carteUI.seq || carteUI.dk !== token || $view.dataset.rendered !== "carte") return;

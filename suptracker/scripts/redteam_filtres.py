@@ -298,7 +298,7 @@ process.stdout.write(JSON.stringify({ groups: carteGroups(), pill: zonePillHtml(
     if "<img" in o["pill"] or "incertain" not in o["pill"] or "cible" not in o["pill"]:
         bad.append(("zone pill", o["pill"]))
     panel = top(js, "viewCarte")
-    if 'const zones = ok ? dd("zones"' not in panel or "FI_HELP[gr] ?" not in panel or "esc(FI_HELP.zone)" not in panel:
+    if 'const zones = ok && !zonesKo ? dd("zones"' not in panel or "FI_HELP[gr] ?" not in panel or "esc(FI_HELP.zone)" not in panel:
         bad.append("the dropdowns: zone group without a profile, or the help texts missing")
     help_ = top(js, "FI_HELP")
     if "pas une promesse" not in help_ or "pas vos chances" not in help_ or "rien n'est enregistré" not in help_:
@@ -460,7 +460,7 @@ JS_MUTANTS = [
     ("the list sorted by capacity", '|| byName(a, b));', "|| (b.capa_fin ?? 0) - (a.capa_fin ?? 0));", ("fi4",)),
     ("no help text", '  complementaire: "Des admis en phase complémentaire lors de la campagne de la formation : pas une promesse de places cette année.",',
      '  complementaire: "Des places en phase complémentaire.",', ("fi5",)),
-    ("zone group shown without a profile", '    const zones = ok ? dd("zones"', '    const zones = true ? dd("zones"', ("fi5",)),
+    ("zone group shown without a profile", '    const zones = ok && !zonesKo ? dd("zones"', '    const zones = true ? dd("zones"', ("fi5",)),
     ("help texts not in the dropdowns", '${FI_HELP[gr] ? `<p class="muted small">${esc(FI_HELP[gr])}</p>` : ""}', "", ("fi5",)),
     ("a shared group left out of the dropdowns", "...CARTE_GROUPS.slice(1),\n  ...CARTE_R3.map(", "...CARTE_GROUPS.slice(1),\n  ...CARTE_R3.slice(1).map(", ("fi5",)),
 ]
