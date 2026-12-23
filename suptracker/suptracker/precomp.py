@@ -186,7 +186,7 @@ def accepts_br(request) -> bool:
 # other case (no stamp, another side file, a test warehouse) builds the layer as before. The bodies are those the server
 # would build: same JSON bytes (checked at build: gzip and brotli decompress to them), same ETag.
 CORPS = "precomp_corps"
-CORPS_NAMES = ("carte_couche_base", "carte_couche_details")
+CORPS_NAMES = ("carte_couche_base", "carte_couche_details", "diplomes_fiche")
 _CORPS: dict = {}
 
 

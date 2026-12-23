@@ -35,6 +35,7 @@ from pathlib import Path
 
 from . import config
 from . import journey as J
+from . import rapports as RP
 
 SRC = Path(__file__).resolve().parents[1] / "data" / "fiches" / "profil"
 BACS = ("bg", "bt", "bp")
@@ -174,7 +175,7 @@ def build(con, src: Path | None = SRC) -> dict:
         out.append((r["cod_aff_form"], r["annee"], r["bac"], r["candidats"], r["classes"], r["propositions"], r["taux"],
                     r["integres"], m, concorde(r["candidats"], m)))
     if out:
-        con.executemany("INSERT INTO core.fiche_profil VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", out)
+        RP._insert(con, "INSERT INTO core.fiche_profil VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", out)
     groups: dict = {}
     for r in rows:
         groups.setdefault((r["cod_aff_form"], r["annee"]), []).append(r)
@@ -187,7 +188,7 @@ def build(con, src: Path | None = SRC) -> dict:
             continue
         bands += [(cod, annee, bac, t[0], json.dumps(t[1])) for bac, t in sorted(read) if t]
     if bands:
-        con.executemany("INSERT INTO core.fiche_moyennes VALUES (?, ?, ?, ?, ?)", bands)
+        RP._insert(con, "INSERT INTO core.fiche_moyennes VALUES (?, ?, ?, ?, ?)", bands)
     return {"lignes": len(out), "formations": len({(o[0], o[1]) for o in out}), "ecartees": drops,
             "moyennes": len(bands), "moyennes_illisibles": illisibles}
 
