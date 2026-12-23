@@ -2001,7 +2001,8 @@ function campagneCard(c, r) {
   const main = `<div class="cs-main"><div class="muted small">Taux d'accès ${esc(c.session)} (phase principale)</div><div class="big">${pct(c.taux)}</div>
       <div class="muted small">${fmt(c.en_position)} candidat${Number(c.en_position) > 1 ? "s" : ""} classé${Number(c.en_position) > 1 ? "s" : ""} assez haut pour recevoir une proposition, sur ${fmt(c.confirmes)} confirmé${Number(c.confirmes) > 1 ? "s" : ""}</div>
       ${estimTag("calculé comme le taux d'accès officiel", true)}</div>`;
-  const caveat = `<p class="muted small">Résultats passés, pas des chances d'admission. Les zones de SupCompass se lisent sur ces chiffres ${esc(c.session)} quand ils existent pour votre profil, sinon sur ceux de ${esc(r.session)}.</p>`;
+  const zones = `Les zones de SupCompass se lisent sur ces chiffres ${esc(c.session)} quand ils existent pour votre profil, sinon sur ceux de ${esc(r.session)}.`;
+  const caveat = `<p class="muted small">Résultats passés, pas des chances d'admission.${narrow() ? "" : ` ${zones}`}</p>`;   // AL8: folded on a phone
   const src = `<p class="muted small">${rapportSource(c)}</p>`;
   const perBac = (r, what) => r ? `<h3 class="small">Par bac</h3><ul class="cs-bacs">${r}</ul>${estimTag(`même calcul, pour les candidats ${what} scolarisés en terminale en France`, true)}` : "";
   const head = `<div class="card campagne"><h2>Campagne ${esc(c.session)} · rapport du jury${rpPending(c)}</h2>`;
@@ -2010,7 +2011,7 @@ function campagneCard(c, r) {
   if (narrow()) {
     const own = mine ? bac(mine) : "", others = mine ? ["bg", "bt", "bp"].filter((b) => b !== mine).map(bac).join("") : rows;
     const ownHtml = own ? `<ul class="cs-bacs">${own}</ul>${estimTag("même calcul, pour les candidats de votre bac scolarisés en terminale en France", true)}` : "";
-    return `${head}${main}${ownHtml}${caveat}<details class="more-card"><summary>${others ? "Les autres bacs, la méthode et la source" : "La méthode et la source"}</summary>${method}${prev}${perBac(others, "de chaque bac")}${src}</details></div>`;
+    return `${head}${main}${ownHtml}${caveat}<details class="more-card"><summary>${others ? "Les autres bacs, la méthode et la source" : "La méthode et la source"}</summary>${method}<p class="small">${zones}</p>${prev}${perBac(others, "de chaque bac")}${src}</details></div>`;
   }
   return `${head}
     ${method}
@@ -2037,14 +2038,15 @@ function ficheSuivanteCard(f, r) {
   const item = (b) => f.bacs[b] ? `<li class="${mine === b ? "cs-mine" : ""}">${voiePill(b)}${b === mine ? ' <span class="muted small">(votre bac)</span>' : ""} ${ficheSuivanteLine(f.bacs[b])}</li>` : "";
   const order = mine ? [mine, ...["bg", "bt", "bp"].filter((b) => b !== mine)] : ["bg", "bt", "bp"];
   const yr = esc(f.annee);
+  const zones = `Le ministère n'a pas encore publié ses chiffres ${yr}. Les zones de SupCompass se lisent sur les chiffres ${yr} quand ils existent pour votre profil, sinon sur ceux de ${esc(r.session)}.`;
   const intro = `<p class="small">La fiche Parcoursup de la formation publie déjà les chiffres ${yr} des lycéens de terminale, bac par bac. Ils sont repris tels quels.</p>`;
-  const caveat = `<p class="muted small">Ce sont des résultats passés, pas des chances d'admission. Le ministère n'a pas encore publié ses chiffres ${yr}. Les zones de SupCompass se lisent sur les chiffres ${yr} quand ils existent pour votre profil, sinon sur ceux de ${esc(r.session)}.</p>`;
+  const caveat = `<p class="muted small">Ce sont des résultats passés, pas des chances d'admission.${narrow() && mine ? "" : ` ${zones}`}</p>`;   // AL8: folded on a phone
   const link = /^https:\/\//.test(r.fiche_url || "") ? ` : <a href="${esc(r.fiche_url)}" data-cod="${esc(r.cod_aff_form)}" target="_blank" rel="noopener">voir la fiche ↗</a>` : "";
   const src = `<p class="muted small">Source : fiche Parcoursup de la formation, chiffres d'accès « selon mon profil » de ${yr} (lycéens de terminale, phase principale). La fiche fait foi${link}.</p>`;
   const head = `<div class="card campagne fiche-suivante"><h2>Campagne ${yr} · fiche Parcoursup</h2>`;
   if (narrow() && mine) {
     const others = order.slice(1).map(item).join("");
-    return `${head}<ul class="cs-bacs">${item(mine)}</ul>${caveat}<details class="more-card"><summary>${others ? "Les autres bacs et la source" : "La source"}</summary>${intro}${others ? `<ul class="cs-bacs">${others}</ul>` : ""}${src}</details></div>`;
+    return `${head}<ul class="cs-bacs">${item(mine)}</ul>${caveat}<details class="more-card"><summary>${others ? "Les autres bacs et la source" : "La source"}</summary>${intro}<p class="small">${zones}</p>${others ? `<ul class="cs-bacs">${others}</ul>` : ""}${src}</details></div>`;
   }
   return `${head}${intro}<ul class="cs-bacs">${order.map(item).join("")}</ul>${caveat}${src}</div>`;
 }
