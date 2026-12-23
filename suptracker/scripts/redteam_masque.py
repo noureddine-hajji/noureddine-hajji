@@ -390,7 +390,7 @@ def paid_ok(c: Ctx, js: str | None = None) -> tuple[bool, str]:
     if 'showPaid = () => { F.statut = [...new Set([...F.statut, "prive"])]; save(); };' not in js \
             or 'document.querySelectorAll("[data-show-paid]").forEach((pb) => { pb.onclick = showPaid; });' not in js:
         bad.append("« les afficher » does not tick the paid box")
-    if "const paid = carteHiddenPaid(shown(), F, kw)," not in js:
+    if "const paid = carteHiddenPaid(shown(), Fz(), kw)," not in js:
         bad.append("the count is not the shown rows' (the other criteria applied)")
     if 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app", "prive"] };' not in js:
         bad.append("the paid box is not ticked by default (owner, 2026-12-18)")
