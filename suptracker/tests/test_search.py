@@ -106,7 +106,7 @@ def test_stored_index_is_data_not_code(con):
     assert isinstance(json.loads(zlib.decompress(bytes(blob))), dict)      # compressed JSON, never a pickle
 
 
-@pytest.mark.parametrize("detail", [[{"type": "int_parsing", "loc": ["query", "session"]}], {"a": 1}, None, ""])
+@pytest.mark.parametrize("detail", [[{"type": "int_parsing", "loc": ["query", "session"]}], {"a": 1}, None, "", "Not Found"])
 def test_page_never_shows_a_raw_validation_error(detail):
     """The Spécialités page showed "[object Object]": a FastAPI 422 carries a list of objects."""
     import shutil
@@ -115,7 +115,7 @@ def test_page_never_shows_a_raw_validation_error(detail):
     if not node:
         pytest.skip("node not installed")
     js = (ROOT / "suptracker" / "static" / "app.js").read_text()
-    i = js.index("function apiErrorText(")
+    i = js.index("const API_EN = ")                     # the framework's English sentences, read by the function (plan, step 5)
     fn = js[i: js.index("async function api(", i)]
     out = subprocess.run([node, "-e", fn + "process.stdout.write(apiErrorText(JSON.parse(process.argv[1])));", __import__("json").dumps(detail)],
                          capture_output=True, text=True, timeout=60).stdout
