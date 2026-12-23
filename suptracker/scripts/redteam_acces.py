@@ -167,6 +167,8 @@ def ac4(c: Ctx):
         bad.append("first page or zone")
     if "table.cmp { table-layout: fixed" not in p or ".scroll:has(> table.cmp) { overflow: visible; }" not in p:
         bad.append("comparator cut")
+    if "table.cmp td * { white-space: normal !important; max-width: 100%; }" not in p:
+        bad.append("a label printed over the next column")
     if ".tabbar { position: static; }" not in media(c.css, "@media (max-height: 420px)"):
         bad.append("short screen")
     f = media(c.css, "@media (forced-colors: active)")
@@ -193,6 +195,7 @@ MUTANTS = [
     ("js", "comparator label an ordinary cell", '<tr><th scope="row">${l}</th>', "<tr><td>${l}</td>", "AC3"),
     ("css", "tiles hidden on paper", "button:not(.sum-tile):not(.sum-part) {", "button {", "AC4"),
     ("css", "comparator cut on paper", "table.cmp { table-layout: fixed;", "table.cmp {", "AC4"),
+    ("css", "a label printed over the next column", "table.cmp td * { white-space: normal !important;", "table.cmp td * {", "AC4"),
     ("css", "tab bar fixed on a short screen", "{ .tabbar { position: static; } }", "{ }", "AC4"),
 ]
 
