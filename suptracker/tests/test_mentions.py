@@ -40,7 +40,7 @@ def test_stage2_carries_the_bg_view(db):
     with_bg = [f for f in r["formations"] if f["bg"]]
     assert with_bg
     for f in with_bg:
-        lo, hi = f["bg"]["bounds"]
+        lo, hi = f["bg"]["ci"]                                          # 15 % to 58 % of the admits, both sides of a half
         assert lo <= f["bg"]["cdf_used"] <= hi and f["bg"]["ci"][0] <= lo and hi <= f["bg"]["ci"][1]
 
 
@@ -77,5 +77,13 @@ def test_review_cases_on_real_data():
                          WHERE cod_aff_form = ? LIMIT 1""", [cod]).fetchone()[0]
         return next(f for f in J.stage2(c, "MATHS+SES", m, t)["formations"] if f["cod_aff_form"] == cod)
     f = get("15987", "ab")                       # campaign bounds summed, not pooled margins
-    assert [round(v, 3) for v in f["bg"]["bounds"]] == [0.262, 0.429] and f["zone"] == "cible" and not f["uncertain"]
+    assert [round(v, 3) for v in f["bg"]["bounds"]] == [0.262, 0.429] and f["zone"] == "cible"
+    # the zone reads the newest published rate for the student's bac (owner, 2026-12-22): sure on the 2025 fiche (52 %, 138
+    # candidates), uncertain on the 2026 one (76 %, 132 candidates: a step from « sécurité »)
+    lo, hi = f["bg"]["ci"]                                          # 15 % to 58 % of the admits, both sides of a half
+    old = c.execute("SELECT taux FROM core.fiche_profil WHERE cod_aff_form = '15987' AND annee = 2025 AND bac = 'bg'").fetchone()[0]
+    assert J.classify_zone(float(old), f["cdf"], lo, hi) == {"zone": "cible", "uncertain": False}
+    want = J.classify_zone(f["taux_zone"], f["cdf"], lo, hi)
+    assert f["taux_zone_source"]["session"] == 2026 and {"zone": f["zone"], "uncertain": f["uncertain"]} == want
+    assert want == {"zone": "cible", "uncertain": True}
     assert get("29223", "sansmention")["bg"]["campaigns"] == 3     # the contradictory campaign is left out
