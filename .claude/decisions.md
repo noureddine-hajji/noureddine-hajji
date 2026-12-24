@@ -459,3 +459,9 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   (`docs/methode-securite-solide.md`). The zone never changes. Replaces, in the definition, « si le chiffre de la campagne suivante … passe
   sous 70 % »: since 22 December the newest figure already replaces the older one. No stability figure in the definition (owner, 2026-12-22):
   the reason is said only in « Pourquoi cette zone ? » and in the method help.
+- 2026-12-24, audit 10 (69 / 100 on average, 68 on 22 December): **ten PRs before the freeze, in this order, each merged when the full suite
+  is green and Codex has no open remark (owner: « Oui lance les prs et fusionne quand c'est vert »).** 1 lists of « Mon profil »; 2 new 2027
+  formations (page, Mes vœux, no zone); 3 LPS and teaching licences in the interests and jobs; 4 the 2026 rate everywhere, comparator warning;
+  5 « sécurité solide » from 5 admits of the student's bac (10 before), 70 % at the previous campaign for a bac général too, two messages;
+  6 shared computer; 7 privacy; 8 failures; 9 speed and accessibility; 10 texts. Rejected with measures: a margin of error on the rates, a
+  threshold per filière.

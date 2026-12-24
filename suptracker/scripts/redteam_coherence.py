@@ -405,7 +405,8 @@ def co3(c: Ctx):
 # ------------------------------------------------------------------ CO4 « Mon profil »
 PROFILE_ACT = '''      const act = () => {
         if (name === "moyenne" && badMoyenne()) return;
-        if (name === "statut") return setSituation(e.target.value, has, raw, new FormData(form), p, serie, lyc, form);
+        // Codex (PR 311): the STORED profile, never the copy of the last redraw: a word typed just before is already in it
+        if (name === "statut") return setSituation(e.target.value, has, has ? store.get("profile", raw) : raw, new FormData(form), p, serie, lyc, form);
         if (has) { form.requestSubmit(); return; }
         draft = { ...(draft || {}), ...readForm(new FormData(form), p, serie, lyc, form, null) }; draw(name);'''
 
@@ -851,8 +852,8 @@ JS_MUTANTS = [
     ("CO2", "the status button unbound", "    document.querySelectorAll(\"#cs-status [data-show-paid]\").forEach((b) => { b.onclick = showPaid; });\n", ""),
     ("CO3", "the card's line unescaped", '<div class="small rc-prec">${esc(f.precision)}</div>', '<div class="small rc-prec">${f.precision}</div>'),
     ("CO3", "the parcours unescaped", "<span class=\"fhead-parcours\"> · ${esc(d.complement)}</span>", "<span class=\"fhead-parcours\"> · ${d.complement}</span>"),
-    ("CO4", "the redraw inside the blur", "      if (document.activeElement === e.target) act();\n      else setTimeout(() => { if (form.isConnected) act(); }, 0);",
-     "      act();"),
+    ("CO4", "the redraw inside the blur", " if (document.activeElement === e.target) act();\n      else setTimeout(() => { if (form.isConnected) act(); }, 0);",
+     " act();"),
     ("CO4", "a gone form acted on", "      else setTimeout(() => { if (form.isConnected) act(); }, 0);", "      else setTimeout(() => { act(); }, 0);"),
     ("CO5", "the layer copied again", "  neutral.forEach((f) => { f.zone = ok ? (zones.get(f.cod_aff_form) || null) : null; f.large = false; f.uncertain = false; f.small_cohort = false; });\n  return neutral;",
      "  return neutral.map((f) => ({ ...f, zone: ok ? (zones.get(f.cod_aff_form) || null) : null, large: false, uncertain: false, small_cohort: false }));"),
