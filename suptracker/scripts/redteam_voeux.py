@@ -273,8 +273,8 @@ def ui(js: str) -> tuple[bool, str]:
     # PR T4: through zoneBadgeOf (the small-cohort badge; a small sécurité drawn incertaine), which calls zoneBadge
     zone_guard = '${vxConnue(v) ? zoneBadgeOf(v) : zoneBadge(v.zone, v.uncertain, v.large)}' in b \
         and 'zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large, serie, fiabiliteOf(f))' in js and "if (!zz) return '<span class=\"badge\">non situé</span>';" in js
-    rate_label = bool(re.search(r'const rate = serie === "bg" \? "Taux d\'accès officiel" : "Pour votre bac";', b)) \
-        and 'isNum(serie === "bg" ? f.taux_acces_ens : tauxZone(f))' in js   # the Compléter rows (past this block's end)
+    rate_label = bool(re.search(r'const rate = serie === "bg" \? TOUS_HEAD : "Pour votre bac";', b)) \
+        and 'serie === "bg" ? tauxTousCell(f.taux_acces_ens, d.session, f.taux_suivant) : isNum(tauxZone(f)) ?' in js   # audit 10, PR 4: the Compléter rows (past this block's end)
     words = all(w in b for w in ("pas des chances d'admission", "les vœux ne sont pas classés", "ne se combinent pas en une probabilité",
                                  "rien n'en est enregistré sur le serveur", "sans savoir de quelle formation il s'agit",
                                  '"Pour votre bac"'))
@@ -619,7 +619,7 @@ COMPLETER_UI_MUTANTS = [
     ("an older failed request draws its error", "if (current()) box().innerHTML", "if (box()) box().innerHTML"),
     ("caveat dropped", "pas des chances d'admission ; vérifiez", "vérifiez"),
     ("paid flag dropped", '${paidBadge(f, " · ")}${cpRemote(f)}', "${cpRemote(f)}"),
-    ("distance cell unlabelled", '<td class="num" data-label="Distance au plus proche de vos vœux, toutes filières">', '<td class="num">'),
+    ("distance cell unlabelled", '<td class="num" data-label="Vœu le plus proche">', '<td class="num">'),
     ("never loaded", "loadCompleter(qs, marker, rate, false, prof);", ""),
 ]
 

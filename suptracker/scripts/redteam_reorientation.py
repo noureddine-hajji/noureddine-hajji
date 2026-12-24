@@ -263,7 +263,7 @@ def e2(c: Ctx):
                 b = f["reorientation"]
                 if men and f.get("mention", men) != men:
                     bad.append((dip, men, "mention", f["cod_aff_form"]))
-                if set(f) - {"app"} != {"cod_aff_form", "etablissement", "formation", "ville", "academie", "payant", "reorientation"}:
+                if set(f) - {"app", "taux_suivant"} != {"cod_aff_form", "etablissement", "formation", "ville", "academie", "payant", "reorientation"}:
                     bad.append(("row keys", sorted(f)))
                 if "app" in f and not f["app"]:
                     bad.append(("empty app list", f["cod_aff_form"]))
@@ -341,6 +341,7 @@ def page_prog(c: Ctx) -> str:
               top(js, "voeuButton"), top(js, "bindVoeuButton"), top(js, "profileLine"), top(js, "appVoeuLabel"), top(js, "appVoeuButton"),
               ]
     parts += [top(js, n) for n in ("vmKey", "vmRowTag", "vxCompte", "vxCompteTxt", "vxTitre",       # audit PR 8: the list's count, one wording
+                                   "nbspPct", "SUIV_EXPLAIN", "TOUS_HEAD", "tauxTousCell", "tousNote",      # audit 10, PR 4
                                    "tipTxt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "FILI_TXT", "filiTxt")                  # PR T5: one paid badge
               if not re.search(rf"^(?:const|function) {n}\b", block(js, BLOCK_START, BLOCK_END), re.M)]
     parts.append(jstext.q4_defs(js, present="\n".join(parts)))     # sprint Q4: the estimation label, zone texts, next steps
@@ -514,7 +515,7 @@ def e4(c: Ctx):
             or "estimation" not in got.get("Propositions reçues hors terminale", "") \
             or "5 propositions pour 41 candidats" not in got.get("Propositions reçues hors terminale", "") \
             or "appliquée au taux" in got.get("Propositions reçues hors terminale", "") \
-            or got.get("Taux d'accès officiel, tous candidats", "").strip() != "77 %" \
+            or not re.search(r"(?:^\s*77.%\s*2025 \(officiel\)|2025 \(officiel\) : 77.%)\s*$", got.get("Taux d'accès, tous candidats", "")) \
             or not got.get("Admis hors nouveaux bacheliers", "").strip().startswith("61,5 %") or "8 sur 13 admis" not in got.get("Admis hors nouveaux bacheliers", ""):
         bad.append(("a figure in the wrong cell", got))
     if r["noProfile"] is not None or r["reoAcad"] != acad or not re.search(r"Ordre : l'académie d(?:e |')", r["apart"]):
@@ -636,7 +637,7 @@ def e6(c: Ctx):
     # sprint R2: the summary's "Pour votre profil" tile and the page's own helpers it calls
     r2 = "".join(top(js, n) for n in ("pickDoublette", "estimateSemblable", "ownHasBg", "pickRapport", "pickVoie",
                                        "VOIE_WORD", "RP_VOIE", "DBL_SEUIL", "profileRate", "profileRateAn", "PR_SOURCE", "PR_COUNTS", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "profileRateTile",
-                                       "ACCES_EXPLAIN", "POS_EXPLAIN", "accesDuo", "POS_HALF", "POS_AMB", "CARTE_NOT_CHANCE", "nbspPct", "reoShare", "ESTIM_SOURCES", "estimLead", "estimLeadTile", "SUIV_TAG", "SUIV_EXPLAIN", "tauxTousLigne", "accesTile", "ROB_PAS_RISQUE_COURT", "ECHELLE", "echIdx", "echelleSpan", "echelleWords", "echelleNote", "echelleJauge", "robNum", "ROB_MANQUE", "robManque", "robManqueHtml", "formationRobTile", "ROB_PAS_RISQUE",
+                                       "ACCES_EXPLAIN", "POS_EXPLAIN", "accesDuo", "POS_HALF", "POS_AMB", "CARTE_NOT_CHANCE", "reoShare", "ESTIM_SOURCES", "estimLead", "estimLeadTile", "tauxTousLigne", "accesTile", "ROB_PAS_RISQUE_COURT", "ECHELLE", "echIdx", "echelleSpan", "echelleWords", "echelleNote", "echelleJauge", "robNum", "ROB_MANQUE", "robManque", "robManqueHtml", "formationRobTile", "ROB_PAS_RISQUE",
                                        "OBS_SRC", "obsSrc", "obsLabel", "obsRange", "obsValue", "obsWhen", "obsOrigin", "OBS_PORTEE", "obsNote", "observeeTile"))
     pre = r2 + page_prog(c)
     zones = "" if re.search(r"^const ZONES = ", pre, re.M) else re.search(r"^const ZONES = \{.*?^\};", js, re.M | re.S).group(0) + "\n"

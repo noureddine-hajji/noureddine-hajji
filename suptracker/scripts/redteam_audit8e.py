@@ -278,7 +278,7 @@ def ae7(c: Ctx):
     u = top(c.js, "viewUnePage") or c.js
     if "${reo ? figTd + offTd : offTd + figTd}" not in u:
         bad.append("one-page row: the official rate before the published share outside terminale")
-    if '${reo ? `<th class="num">${esc(figHead)}</th><th class="num">Taux d\'accès officiel' not in u:
+    if '${reo ? `<th class="num">${esc(figHead)}</th><th class="num">${TOUS_HEAD}</th>` : `<th class="num">${TOUS_HEAD}</th><th class="num">${esc(figHead)}</th>`}' not in u:
         bad.append("one-page header not in the row's order")
     return not bad, "; ".join(bad) or "capped folded, published share first"
 

@@ -9311,3 +9311,22 @@ map (136: 135 the search lists as licences, and one selective French-German doub
 The search reads « professeur des écoles », « prof des écoles » and « instituteur » as that licence (`search.PHRASES`).
 
 Red teams: `redteam_carte_suivie.py` (CV11), `redteam_interets.py` (IN1), `redteam_metier_page.py` (MP3).
+
+
+## One all-candidates access rate on every page (24 December 2026)
+
+Audit 10: the DEUST of Amiens read 26.7 % (2026) on its card and 67 % (2025) on the sheet handed to the teacher. 11,400 formations of the
+map have a 2026 rate, and 1,700 of them moved by 20 points or more. « Mes vœux », the one-page list, the shared list, « Compléter ma
+liste », the two adult tables and the comparator now read the same figure as the card: the 2026 rate first, the
+ministry's 2025 rate under it, both dated. The 2026 rate reads « 2026 », without « estimation » (owner, 24 December 2026): on 300
+formations drawn at random, the counts printed on the live Parcoursup fiche give our rate for all the 292 that print them (290 to the
+tenth, two within 0.1 point; the seven others were withdrawn from Parcoursup, one prints no count). The same division gives the ministry's
+own 2025 rate within a point for 99.9 % of 12,591 formations. A sentence under each table says that the counts are Parcoursup's and the
+division ours. The per-bac figures of the report keep their label. The 292 fiches are kept in `data/fiches/verification_2026.csv` and
+compared again at every run (`redteam_taux_suivant.py`, TS6).
+One function draws the cell (`tauxTousCell`), under one name (« Taux d'accès, tous candidats »).
+
+The comparator also says when a formation is off the newest Parcoursup map (« sans doute fermée ou renommée »), as « Mes vœux » does.
+Its chart and its rank keep the ministry's campaigns only. The lists of the job pages keep the official rate, named so.
+
+Red team: `python scripts/redteam_memes_chiffres.py --real --browser` (13 seeded bugs).

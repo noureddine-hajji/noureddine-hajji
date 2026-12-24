@@ -1102,11 +1102,17 @@ def _carto_nom(cod: str) -> str | None:
 # ONE turn for the columns not known yet, and none when all are.
 COMPARE_BYTES = 8_000_000
 COMPARE_KEYS = ("record", "complement", "carto_nom", "admis", "peers", "history", "warnings", "reconnaissance", "vie", "tension",
-                "apprenti")
+                "apprenti", "taux_suivant", "hors_carte")
 # eight turns (three refused one comparison in four at 50 visitors, for a work of 0.1 s, less than the unbounded routes beside
 # it); with the zones' and the figures' queues, at most 20 of the server's 40 threads can wait doing nothing
 COMPARE_PARALLEL, COMPARE_WAIT, COMPARE_QUEUE = 8, 8.0, 6
 COMPARE_GARDE = GD.Memo(COMPARE_BYTES, COMPARE_PARALLEL, COMPARE_WAIT, COMPARE_QUEUE)
+
+
+def _hors_carte(con, cod: str) -> int | None:
+    """The newest map's session when it leads the lists and the formation is not on it (liste.absentes, Mes vœux's rule)."""
+    a = LST.absentes(con)
+    return a["carte_session"] if a.get("retirees") and cod in a["codes"] else None
 
 
 def _compare_item(cod: str, session: int | None = None) -> dict:
@@ -1135,6 +1141,9 @@ def _compare_item(cod: str, session: int | None = None) -> dict:
                         *DECOMP, *OFFER)},
             "complement": comp, "carto_nom": _carto_nom(rec["cod_aff_form"]),
             "admis": ADM.repartition(rec), "peers": peers, "history": hist, "warnings": _warnings(rec, peers),
+            # audit 10, PR 4: the 2026 rate of the page and of the card, and the map's session when the formation is off it
+            "taux_suivant": RP.taux_suivants(con, [rec["cod_aff_form"]]).get(rec["cod_aff_form"]) if rec["session"] == config.LATEST_YEAR else None,
+            "hors_carte": _hors_carte(con, rec["cod_aff_form"]),
             # sprint V1: the State label and the cost lines the formation page shows (same answers)
             "reconnaissance": RC.for_formation(con, rec["cod_aff_form"]), "vie": vie,
             # sprint V2: the demand per place and the apprenticeship block (same answers as the formation page)
@@ -1788,6 +1797,7 @@ def reorientation_voeux(ids: str = Query("", max_length=299)):
     session = rows("SELECT max(session) AS s FROM core.formation_year")[0]["s"]
     voeux = _with_groups([{"cod_aff_form": c, "status": "ok", **meta[c], "reorientation": blocks.get(c)} if c in meta
                           else NV.vue(_con().cursor(), c) or {"cod_aff_form": c, "status": "absente"} for c in cods])
+    VX.dater(_con().cursor(), voeux)                # audit 10, PR 4: the 2026 rate beside the official one, as on the search card
     return {"session": session, "min_candidats": RO.MIN_CANDIDATS, "voeux": voeux, "n_voeux": MU.compte(voeux)}
 
 

@@ -6,12 +6,16 @@ TS1 journey.rates_next on crafted tables: own report line, else the fiche, else 
 TS2 real warehouse: every zone's rate, source and campaign re-derived in plain SQL; the ministry's campaign only where 2026 is missing
 TS3 real warehouse: Mes voeux (voeux.figures), the search card (carte.suivants) and the formation page (rapports.profil_suivant) hold the
     very figure the zone reads; the ratio re-computed on the ministry's own campaign equals the official rate within a point
-TS4 the page: the figure and its year on the tile, the card, the per-bac table; a computed rate always tagged; stored text escaped
+TS4 the page: the figure and its year on the tile, the card, the per-bac table; the all-candidates rate reads « 2026 », never « estimation »
+    (owner, 2026-12-24, once TS6 had proved it), and a sentence says who counted and who divided; stored text escaped
 TS5 mutants, in memory
+TS6 real warehouse: the all-candidates 2026 rate served equals the one of the counts 292 Parcoursup fiches print (300 drawn at random, read live
+    on 24 December 2026: data/fiches/verification_2026.csv)
 Usage: python scripts/redteam_taux_suivant.py [--real] [--db path]"""
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 import re
 import sys
@@ -168,7 +172,7 @@ def ts3(con, VX, CA, RP, step: int = 90) -> tuple[list, str]:
     return bad, f"{n} figures compared; the same ratio gives the official {latest} rate within a point for {off[1]} of {off[0]} reports"
 
 
-NAMES = ["esc", "fmt", "pct", "nbspPct", "bacsRecents", "SUIV_TAG", "SUIV_EXPLAIN", "tauxTousLigne", "rpNonRecoupe", "rpPending", "rapportSource"]
+NAMES = ["esc", "fmt", "pct", "nbspPct", "bacsRecents", "SUIV_EXPLAIN", "tauxTousLigne", "rpNonRecoupe", "rpPending", "rapportSource"]
 
 
 def ts4(js: str) -> list:
@@ -188,19 +192,20 @@ def ts4(js: str) -> list:
     if (r["bg"]["taux"], r["bg"].get("session")) != (41, 2026) or r["bt"] != d["bacs"]["bt"] or (r["bp"]["taux"], r["bp"].get("session")) != (33, 2026) or out[1] != {"bg": {"taux": 5}}:
         bad.append(("per bac", out[:2]))
     line = re.sub(r"[\u202f\xa0]", " ", out[2])
-    if "30,1 %" not in line or "[ESTIM" not in line or "<img>" in line or "28 %" not in line or "en 2025 (officiel)" not in line:
+    if "30,1 %" not in line or "ESTIM" in line or "<img>" in line or "28 %" not in line or "en 2025 (officiel)" not in line:
         bad.append(("line", line))
-    if "officiel 2025" not in out[3] or "ESTIM" in out[3] or "<img>" in out[4] or "calculé" not in out[4]:
+    if "officiel 2025" not in out[3] or "ESTIM" in out[3] or "<img>" in out[4] or "calculé sur les nombres de candidats et de propositions publiés par Parcoursup" not in out[4]:
         bad.append(("line without the next campaign", out[3:]))
     tile, card, prof, cp = top(js, "accesTile"), top(js, "carteFigures"), top(js, "profileRate"), top(js, "carteProfil")
-    for what, ok in (("tile: year", "Taux d'accès ${esc(sv.session)}" in tile), ("tile: tag", "${estimTag(SUIV_TAG, false, true)}, tous candidats · officiel" in tile),
+    for what, ok in (("tile: year", "Taux d'accès ${esc(sv.session)}" in tile), ("tile: no estimate word", '<span class="sum-note">tous candidats · officiel' in tile and "estimTag" not in tile + top(js, "estimLeadTile")),
                      ("tile: last year's figure", "en ${esc(pr.avant.session)}" in tile), ("card: year", "Taux d'accès ${esc(f.taux_suivant.session)}" in card),
-                     ("card: tag", "${estimTag(SUIV_TAG, false, true)} · officiel" in card), ("page: published only", 'now.kind !== "publie"' in prof),
+                     ("card: no estimate word", '<span class="muted small">officiel ${esc(ctx.session)}' in card and "estimTag" not in card), ("page: published only", 'now.kind !== "publie"' in prof),
                      ("card: the older line never wins", "!suiv && ch.voies" in cp), ("per-bac cards dated", "${esc(f.bacs[b].session)}" in top(js, "carteBacs")),
                      ("the cards say what the zones read", "Les zones de SupCompass se lisent sur ces chiffres" in top(js, "campagneCard") and "restent calculées sur" not in top(js, "ficheSuivanteCard")),
                      ("page table", "acces: bacsRecents(d)" in js),
                      ("Mes vœux and the one-page list date the official rate beside a 2026 figure",
-                      js.count("""data-label="Taux d'accès officiel ${esc(d.session)}">""") >= 3 and """data-label="Taux d'accès officiel">""" not in js)):
+                      # audit 10, PR 4: one cell in every list, the two campaigns dated in it (redteam_memes_chiffres.py)
+                      top(js, "tauxTousCell").count("${esc(session)} (officiel)") == 2 and """data-label="Taux d'accès officiel">""" not in js)):
         if not ok:
             bad.append(what)
     return bad
@@ -221,12 +226,13 @@ MPY = [("rapports", "the next report not marked", 'rp["a_venir"] = True', "pass"
 MJS = [("the next report said verified", " || rp.a_venir === true", ""),
        ("per-bac: the thin total", "isNum(x.taux) && x.n >= DBL_SEUIL", "isNum(x.taux)"),
        ("per-bac: undated", 'n: f.candidats, session: n.session };', "n: f.candidats };"),
-       ("the computed rate untagged", '<span class="muted">en ${esc(sv.session)}</span> ${estimTag("", false, true)}', '<span class="muted">en ${esc(sv.session)}</span> '),
-       ("unescaped year", '<span class="muted">en ${esc(sv.session)}</span>', '<span class="muted">en ${sv.session}</span>'),
+       ("« estimation » back on the line", '<span class="muted">en ${esc(sv.session)}, ', '${estimTag("", false, true)} <span class="muted">en ${esc(sv.session)}, '),
+       ("« estimation » back on the tile", '<span class="sum-note">tous candidats · officiel', '<span class="sum-note">${estimTag("", false, true)}, tous candidats · officiel'),
+       ("who counted left out", "publiés par Parcoursup : le ministère", ": le ministère"),
+       ("unescaped year", '<span class="muted">en ${esc(sv.session)}, ', '<span class="muted">en ${sv.session}, '),
        ("an estimate of the next campaign wins", 'if (!now || now.kind !== "publie"', "if (!now"),
        ("the older line wins on the card", "!suiv && ch.voies", "ch.voies"),
-       ("the one-page list's official rate undated", """const offTd = `<td class="num" data-label="Taux d'accès officiel ${esc(d.session)}">""",
-        """const offTd = `<td class="num" data-label="Taux d'accès officiel">"""),
+       ("the one-page list's official rate undated", "${esc(session)} (officiel) : ", "officiel : "),
        ("table on last year", "acces: bacsRecents(d)", "acces: d.bacs")]
 FILES = {k: ROOT / "suptracker" / f"{k}.py" for k in ("journey", "voeux", "carte", "rapports")}
 
@@ -243,6 +249,28 @@ def patched(name: str, src: str):
     return m
 
 
+FICHES = ROOT / "data" / "fiches" / "verification_2026.csv"
+
+
+def ts6(con, CA) -> tuple[list, str]:
+    """The counts printed on the live fiches against the rate the site serves. A formation the warehouse lost since is left out, and said."""
+    rows = list(csv.DictReader(FICHES.open(encoding="utf-8")))
+    served = CA.suivants(con)
+    bad, n = [], 0
+    for r in rows:
+        got = (served.get(r["cod_aff_form"]) or {}).get("taux")
+        if not got or got["session"] != int(r["annee"]):
+            continue
+        n += 1
+        want = 100 * int(r["propositions"]) / int(r["candidats"])
+        if abs(got["taux"] - want) > 0.3:                  # one candidate more or less on the fiche, never another formation's figures
+            bad.append((r["cod_aff_form"], got["taux"], round(want, 1)))
+    later = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0] >= 2026      # the ministry's own 2026 is then the figure
+    if len(rows) < 290 or (n < 280 and not later):
+        bad.append(("too few fiches compared", n, len(rows)))
+    return bad, f"{n} fiches compared"
+
+
 def run(db: Path, real: bool) -> list[dict]:
     src, js = {k: p.read_text(encoding="utf-8") for k, p in FILES.items()}, APP.read_text(encoding="utf-8")
     con = duckdb.connect(str(db), read_only=True) if real else None
@@ -250,7 +278,7 @@ def run(db: Path, real: bool) -> list[dict]:
         M = {k: patched(k, s) for k, s in src.items()}
         out = [{"check": k, "ok": not v, "detail": str(v[:3])} for k, v in (("TS1", ts1(M["journey"])), ("TS4", ts4(js)))]
         if real:
-            for k, (bad, txt) in (("TS2", ts2(con, M["journey"])), ("TS3", ts3(con, M["voeux"], M["carte"], M["rapports"]))):
+            for k, (bad, txt) in (("TS2", ts2(con, M["journey"])), ("TS3", ts3(con, M["voeux"], M["carte"], M["rapports"])), ("TS6", ts6(con, M["carte"]))):
                 out.append({"check": k, "ok": not bad, "detail": f"{txt}; {bad[:3]}"})
         missed, n = [], 0
         for mod, name, a, b in MPY:

@@ -1606,7 +1606,7 @@ table.dp-table .dp-lib { display: block; }
   .up-table .badge { white-space: normal; }
   .up-table td[data-label="Zone"] > .small { display: inline; }   /* audit 8 seventh pass: the zone's notes and second figure run on, still one A4 page */
   .up-table td[data-label="Zone"] > .small + .small::before { content: " · "; }
-  .up-table td[data-label="Zone"] { width: 34%; }
+  .up-table td[data-label="Zone"] { width: 32%; }
   .up-table .zfiab { margin-left: 0; }
   .up-table .zs-line .estim { display: none; }
   .up-foot .print-only { display: inline; }   /* audit 8 eleventh pass: on paper the tag is said once, under the table (one A4 page) */   /* owner, 2026-12-16: the reliability runs on after the badge, still one A4 page */
@@ -1624,9 +1624,10 @@ table.dp-table .dp-lib { display: block; }
   .up-page .up-table td { line-height: 1.05; --fs-xs: 9px; }   /* the table's notes (.small, badges) read the scaled token */
   .up-page h2 { margin: 0 0 2px; }
   .up-page .card { margin: 0 0 3px; }
-  .up-table th:nth-child(1) { width: 31%; }
+  .up-table th:nth-child(1) { width: 28%; }
   .up-table th:nth-child(2) { width: 23%; }
   .up-table th.num { width: 9%; }
+  .up-table th:nth-child(3):not(:last-child) { width: 14.5%; } .up-table th.num:nth-child(4) { width: 12.5%; }      /* audit 10, PR 4: the rate's two years, one line each on paper */
   .up-page .up-notes { min-height: 7mm; }
   .up-talk .cal-next a { display: none; }
   /* audit 8 twelfth pass: the three official dates printed beside the QR code, tight, still one A4 page with 5 % free (UP6) */
@@ -1705,4 +1706,14 @@ table.cmp th[scope="row"] { font-weight: 400; text-align: left; }
 @media (forced-colors: active) {
   .adm-bar, .tbar, .obs-bar { forced-color-adjust: none; }
   .tabs button[aria-selected="true"], [aria-pressed="true"] { outline: 2px solid Highlight; }
+}
+/* audit 10, PR 4: the rate's year, its label in brackets and the ministry's figure, one short line each in every list and on paper */
+.tous-src .estim, table.stack td[data-label] .tous-src .estim { display: inline; clear: none; font-size: inherit; }
+.tous-src .estim-tag { display: inline; border: 0; padding: 0; font-size: inherit; line-height: inherit; }
+.tous-src .estim-tag::before { content: "("; }
+.tous-src .estim-tag::after { content: ")"; }
+/* on a phone the year stands beside its rate and the ministry's figure holds on one line: two lines per row (AL8, « Compléter ma liste ») */
+@media screen and (max-width: 720px) {
+  table.stack td[data-label] > .tous-src:first-child { display: inline; margin-left: 6px; }
+  table.stack td[data-label]:has(> .tous-src)::before { max-width: 42%; }
 }

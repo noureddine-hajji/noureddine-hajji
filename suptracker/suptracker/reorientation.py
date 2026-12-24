@@ -95,7 +95,8 @@ def listing(con, diplome: str, mention: str | None = None) -> dict | None:
     # to the formation (carte.offres_par_formation), code and establishment only, as the search card offers them
     app = lambda f: [{"cod_aff_form": o["cod_aff_form"], "etablissement": o["etablissement"]}  # noqa: E731
                      for o in (f.get("offres_app") or []) if str(o.get("cod_aff_form") or "").isdigit()]
-    rows = [{**{k: f.get(k) for k in keep}, "reorientation": slim(blocks.get(f["cod_aff_form"])), **({"app": a} if (a := app(f)) else {})}
+    rows = [{**{k: f.get(k) for k in keep}, "reorientation": slim(blocks.get(f["cod_aff_form"])), **({"app": a} if (a := app(f)) else {}),
+             **({"taux_suivant": f["taux_suivant"]} if f.get("taux_suivant") else {})}      # audit 10, PR 4: the card's 2026 rate
             for f in forms]
     # audit 8 tenth pass (Karim M2): the cartographie's apprenticeship offers attached to no formation (CFA, schools) have no
     # figure and no row here; the page says how many there are per académie and links to the search (counts only, never a row)

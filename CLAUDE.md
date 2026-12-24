@@ -18,7 +18,7 @@ When a principle and a detail seem to conflict, the principle wins and you tell 
 
 ## 2. Product principles (they protect the students: never regress them)
 1. **Official figures are quoted, never recomputed.** A computed figure is labelled as an estimate (`estimTag`), with its source
-   in words. When an official figure exists for the student's own profile, it comes first.
+   in words (one exception, checked against the fiches: the 2026 all-candidates rate reads « 2026 »). When an official figure exists for the student's own profile, it comes first.
 2. **Never a probability of admission.** Past admits' shares, not chances. Zones (sécurité / cible / ambitieux) describe past
    campaigns, with their reliability; « rare », never « closed ».
 3. **Units and denominators are honest.** Vœux are not people; a composition is not a rate; a range is shown when the source
