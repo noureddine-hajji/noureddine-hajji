@@ -144,6 +144,11 @@ const { chromium } = require('playwright'); const fs = require('fs');
       await wait(120); const held = e.isConnected; await wait(1300);
       return [held, e.isConnected, store.get('profile').mention, store.get('profile').academie];
     });
+    // a press on a button outside the form, held longer than the wait: its click arrives (Codex, PR 311)
+    await p.evaluate(() => { window.__clic = 0; const e = document.getElementById('pf-erase'); e.scrollIntoView({ block: 'center' }); e.addEventListener('click', (ev) => { window.__clic++; ev.stopImmediatePropagation(); }, true); });
+    await p.waitForTimeout(150); await p.focus(S('academie')); await p.evaluate(() => document.getElementById('pf-erase').scrollIntoView({ block: 'center' }));
+    const bx = await p.locator('#pf-erase').boundingBox(); await p.keyboard.type('Nice', { delay: 60 }); await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await p.mouse.down(); await p.waitForTimeout(1350);
+    await p.mouse.up(); await p.waitForTimeout(250); r.press = [await p.evaluate(() => window.__clic), (await prof(p)).academie];
     await type(p, 'academie', 'Lille'); await p.evaluate(() => { location.hash = '#/aide'; }); await p.waitForTimeout(1500); r.left = [(await prof(p)).academie, await p.evaluate(() => !!document.querySelector('#pf'))];
     r.errs = errs; await ctx.close(); return r;
   };
@@ -153,7 +158,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
 })().catch((e) => { console.error(e.message); process.exit(1); });
 """
 WANT = {"spe1": "Physique-Chimie", "focus": "spe1", "spe2": "Mathématiques", "stay": "SUMMARY", "none": None, "saved": ["PC", "MATHS", "b", "Lyon"],
-        "now": "Paris", "tab": ["Paris", "SUMMARY", True], "space": "La Réunion", "arrow": True, "next": [True, False, "tb", "Nantes"], "left": ["Lille", False], "errs": []}
+        "now": "Paris", "tab": ["Paris", "SUMMARY", True], "space": "La Réunion", "arrow": True, "next": [True, False, "tb", "Nantes"], "press": [1, "Nice"], "left": ["Lille", False], "errs": []}
 
 
 def browse(c: Ctx, apps: dict) -> dict:
@@ -210,6 +215,8 @@ WEB = [
     ("Tab gives the focus back to the list", "const held = focusName ? pfHold(document.getElementById(\"pf\"), document.activeElement) || { name: focusName } : null;", "const held = focusName ? { name: focusName } : null;"),
     ("the answer waits for the redraw", "validMoyenne(m.value) !== null) store.set(\"profile\", np);", "validMoyenne(m.value) !== null) void np;"),
     ("leaving the list does not redraw", 'if (later && !pointer) setTimeout(() => { if (!typedAt) flush(); }, 0);', ''),
+    ("a press outside the form loses its click", 'forEach((t) => document.addEventListener(t, press, true));', 'forEach((t) => form.addEventListener(t, press, true));'),
+    ("a long press loses its click", "if (pointer) return; const f = later;", "const f = later;"),
     ("the word begun in the next list is cut", 'setTimeout(() => { if (!typedAt) flush(); }, 0);', 'setTimeout(flush, 0);'),
 ]
 

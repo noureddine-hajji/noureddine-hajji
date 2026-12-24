@@ -7780,7 +7780,7 @@ async function viewProfil() {
       return true;
     };
     let typedAt = 0, later = null, timer = 0, pointer = false;
-    const flush = () => { const f = later; later = null; clearTimeout(timer); if (f && form.isConnected) f(); };
+    const flush = () => { clearTimeout(timer); if (pointer) return; const f = later; later = null; if (f && form.isConnected) f(); };
     const arm = () => { clearTimeout(timer); timer = setTimeout(flush, PF_TYPING); };
     form.onkeydown = (e) => {
       typedAt = pfLetter(e, Date.now() - typedAt < PF_TYPING) ? Date.now() : 0;
@@ -7792,10 +7792,13 @@ async function viewProfil() {
       typedAt = 0;
       if (later && !pointer) setTimeout(() => { if (!typedAt) flush(); }, 0);
     });
-    form.addEventListener("pointerdown", () => {
-      pointer = true;
-      window.addEventListener("pointerup", () => { pointer = false; if (later) setTimeout(flush, 0); }, { once: true });
-    });
+    // Codex (PR 311): a press ANYWHERE on the page (« Effacer mon profil » is outside the form), held as long as the student wants
+    const press = (e) => {
+      if (!form.isConnected) return ["pointerdown", "pointerup", "pointercancel"].forEach((t) => document.removeEventListener(t, press, true));
+      pointer = e.type === "pointerdown";
+      if (!pointer && later) setTimeout(flush, 0);
+    };
+    ["pointerdown", "pointerup", "pointercancel"].forEach((t) => document.addEventListener(t, press, true));
     form.onchange = (e) => {
       const name = e.target.name || "";
       if (!name || name === "lyc-q") return;
