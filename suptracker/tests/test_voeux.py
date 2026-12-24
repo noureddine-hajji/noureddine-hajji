@@ -23,15 +23,16 @@ def db(tmp_path_factory):
     make_raw(d / "raw")
     path = cached_build(d / "raw", d / "w.duckdb", success_source=None, poursuite_sources=None, cereq_source=None,
                         onisep_sources={})
-    # One MPSI and one BTS, leaving their historical peers absent.
-    add_map_safeties(path, ("1120", "1123"))
+    # One MPSI (98 %) and one BTS (87 %), solid from 80 %, leaving their historical peers absent (the MPSI 1134, 87 %, is
+    # solid but off the map: the map alone makes it « needed »; the BTS 1123 reads 76 %).
+    add_map_safeties(path, ("1120", "1130"))
     return path
 
 
 def test_completer_checks_current_map(db):
     with duckdb.connect(str(db), read_only=True) as con:
         profile = dict(serie="bg", dkey="MATHS+SES", mention="tb", include_paid=True)
-        for present, missing in (("1120", "1134"), ("1123", "1130")):
+        for present, missing in (("1120", "1134"), ("1130", "1123")):
             assert not VX.completer(con, [present], **profile)["needed"]
             result = VX.completer(con, [missing], **profile)
             assert result["needed"]
