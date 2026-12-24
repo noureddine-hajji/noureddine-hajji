@@ -275,13 +275,14 @@ def o16(con, real):
     from suptracker.api import METHODOLOGY
     js = (ROOT / "suptracker" / "static" / "app.js").read_text()
     # sprint 4 (owner, 2026-11-21): the ONLY disability text is what the live Parcoursup fiche prints (handicap.py), in its own
-    # block and its two call sites; it never reads the SIES offer attributes (amg is distance teaching or sport/art, not disability)
+    # block and its call sites; it never reads the SIES offer attributes (amg is distance teaching or sport/art, not disability)
     a = js.find("// sprint 4 (owner, 2026-11-21): « La formation me plaira-t-elle ? »")
     b = js.find("// owner, 2026-11-18: a formation recruited through a concours")
     block = js[a:b] if 0 <= a < b else ""
     rest = (js[:a] + js[b:]) if block else js
-    for call in ("${decouvrirCard(d.immersion, d.handicap)}", "${handicapCard(d.handicap)}"):
-        rest = rest.replace(call, "", 1)
+    # audit 10, PR 2: the page of a new 2027 formation draws the same card of the fiche's own text: a second call site, never a third
+    for call, sites in (("${decouvrirCard(d.immersion, d.handicap)}", 2), ("${handicapCard(d.handicap)}", 1)):
+        rest = rest.replace(call, "", sites)
     claims = re.findall(r"handicap", rest, re.I)
     from_sies = re.search(r"\bamg\b|amenag", block)
     ok = not claims and bool(block) and not from_sies and "handicap ne figurent pas" in METHODOLOGY["offer"]
