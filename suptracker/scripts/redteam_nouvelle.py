@@ -230,7 +230,16 @@ BROWSER = r"""const { chromium } = require('playwright'); (async () => {
 })().catch((e) => { console.error(e.message); process.exit(1); });"""
 
 
+def check(name: str):
+    def deco(f):
+        f.check_name = name
+        return f
+    return deco
+
+
+@check("NV6 browser: search, add, read, print")
 def nv6(con, db: Path) -> list:
+    """Skipped without --browser and the real warehouse: run() says so; the nightly and the CI's browser jobs fail on a skip."""
     cod, (etab, nom, ville) = next((c, v) for c, v in sorted(reference(con).items()) if (v[1] or "").startswith("Licence Portail Santé - Droit"))
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -287,7 +296,9 @@ def run(db: Path, real: bool, browser: bool = False) -> list[dict]:
         if real:
             out.append(("NV3 routes", nv3(db, new, {r[0] for r in con.execute("SELECT DISTINCT cod_aff_form FROM core.formation_year").fetchall()})))
         if real and browser:
-            out.append(("NV6 browser: search, add, read, print", nv6(con, db)))
+            out.append((nv6.check_name, nv6(con, db)))
+        else:
+            skip = {"check": nv6.check_name, "ok": True, "detail": "browser check skipped (--browser with the real warehouse)"}
         missed = []
         for which, lab, x, y in PY_M:
             if src[which].count(x) != 1:
@@ -305,7 +316,7 @@ def run(db: Path, real: bool, browser: bool = False) -> list[dict]:
                 missed.append(lab)
         n = len(PY_M) + len(JS_M)
         out.append((f"NV7 mutants: {n - len(missed)}/{n} caught", missed))
-        return [{"check": k, "ok": not v, "detail": str(v[:3])} for k, v in out]
+        return [{"check": k, "ok": not v, "detail": str(v[:3])} for k, v in out] + ([] if real and browser else [skip])
     finally:
         con.close()
 
