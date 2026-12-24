@@ -640,7 +640,7 @@ def z5(c: Ctx):
         bad.append(("no profile", o["phone-none"]))
     # owner, 2026-12-13 (option A): a terminale profile reads its figure first, the official rate in small type in the same bubble
     if any(v["hscroll"] for v in o.values()) or not (o["phone-none"].get("first") or "").startswith("Taux d'accès") \
-            or any(o[k].get("first") != "Pour votre profil" or not re.search("Taux d'accès officiel|en 20\\d\\d (?:estimation)?, .* \\(officiel\\)", o[k]["profil"] or "") for k in ("wide-bg", "phone-bt")):
+            or any(o[k].get("first") != "Pour votre profil" or not re.search("Taux d'accès officiel|en 20\\d\\d, .* \\(officiel\\)", o[k]["profil"] or "") for k in ("wide-bg", "phone-bt")):
         bad.append("scroll, or the official rate not first / not in the profile's bubble")
     return not bad, f"{len(bad)} problems {bad[:3]}; {o}"
 
