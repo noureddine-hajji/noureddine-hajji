@@ -405,7 +405,8 @@ def co3(c: Ctx):
 # ------------------------------------------------------------------ CO4 « Mon profil »
 PROFILE_ACT = '''      const act = () => {
         if (name === "moyenne" && badMoyenne()) return;
-        if (name === "statut") return setSituation(e.target.value, has, raw, new FormData(form), p, serie, lyc, form);
+        // Codex (PR 311): the STORED profile, never the copy of the last redraw: a word typed just before is already in it
+        if (name === "statut") return setSituation(e.target.value, has, has ? store.get("profile", raw) : raw, new FormData(form), p, serie, lyc, form);
         if (has) { form.requestSubmit(); return; }
         draft = { ...(draft || {}), ...readForm(new FormData(form), p, serie, lyc, form, null) }; draw(name);'''
 

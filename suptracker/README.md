@@ -9281,4 +9281,4 @@ once, but the page is redrawn only when the word is over (`PF_TYPING`, 1.1 s, lo
 or when the student leaves the list. The arrows, a tap and an opened list still act at once. The focus returns to the control it was on,
 « En savoir plus » included. The other lists of the site do not redraw themselves and were not affected (checked on four pages).
 
-Red team: `scripts/redteam_saisie.py` (SA4 types in Chromium; 13 seeded bugs, 5 of them in the browser). Not tested: Firefox and Safari.
+Red team: `scripts/redteam_saisie.py` (SA4 types in Chromium; 16 seeded bugs, 8 of them in the browser). Not tested: Firefox and Safari.
