@@ -265,8 +265,10 @@ def cs4(c: Ctx):
     m = re.search(r"Chiffres officiels du ministère · \$\{r\.session\}</h2>.*?</div></div>\s*\$\{campagneCard\(d\.campagne_suivante, r\)\}", c.js, re.S)
     if not m:
         bad.append("not shown right under the official card")
-    if c.js.count("campagne_suivante") != 2 or "const c26 = d.campagne_suivante, sv =" not in c.js:      # owner, 2026-12-22: L'essentiel's tile too
-        bad.append(("the page reads campagne_suivante elsewhere", c.js.count("campagne_suivante")))
+    from redteam_robustesse import top
+    ailleurs = c.js.replace(top(c.js, "viewNouvelle"), "")      # audit 10, PR 2: the page of a formation new on the map quotes it too, no zone there
+    if ailleurs.count("campagne_suivante") != 2 or "const c26 = d.campagne_suivante, sv =" not in c.js:      # owner, 2026-12-22: L'essentiel's tile too
+        bad.append(("the page reads campagne_suivante elsewhere", ailleurs.count("campagne_suivante")))
     for f in READERS:
         if "campagne_suivante" in (ROOT / "suptracker" / f).read_text(encoding="utf-8"):
             bad.append(("a figure module reads it", f))

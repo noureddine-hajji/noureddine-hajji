@@ -48,13 +48,19 @@ def for_formation(con, cod: str) -> dict | None:
     """What the page needs for one vœu, or None when the formation is unknown."""
     r = con.execute("""SELECT g_ea_lib_vx, lib_for_voe_ins, ville_etab FROM core.formation_year WHERE cod_aff_form = ?
                        ORDER BY session DESC LIMIT 1""", [cod]).fetchone()
-    if not r:
-        return None
+    if not r:                                  # audit 10, PR 2: a formation new on the newest map has a fiche to read too
+        from . import nouvelle as NV
+        n = NV.vue(con, cod)
+        if n is None:
+            return None
+        r = (n["etablissement"], n["formation"], n["ville"])
     url = None
     if _has_table(con, "cartographie"):
         u = con.execute("SELECT fiche_url FROM core.cartographie WHERE cod_aff_form = ? ORDER BY carto_session DESC LIMIT 1",
                         [cod]).fetchone()
         url = _fiche_url(u[0]) if u else None
+    if url is None and (n := NV_url(con, cod)):
+        url = _fiche_url(n)
     g = GR.for_formation(con, cod)
     fiche = None
     if g:
@@ -64,6 +70,11 @@ def for_formation(con, cod: str) -> dict | None:
                  "conseils": lignes(g.get("conseils")), "info": lignes(g.get("info")),
                  "criteres": criteres(g.get("champs") or [])}
     return {"cod": cod, "etablissement": r[0], "formation": r[1], "ville": r[2], "limite": LIMITE, "fiche": fiche, "fiche_url": url}
+
+
+def NV_url(con, cod: str) -> str | None:
+    from . import nouvelle as NV
+    return (NV.vue(con, cod) or {}).get("fiche_url")
 
 
 def _has_table(con, table: str) -> bool:

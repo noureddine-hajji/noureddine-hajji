@@ -707,6 +707,23 @@ def home_body() -> str:
 </article>"""
 
 
+def nouvelle_title(n: dict) -> str:
+    return f"{n['formation']} à {n['ville']} ({n['etablissement']}) | {SITE}"
+
+
+def nouvelle_text(n: dict) -> str:
+    return (f"{n['etablissement']} ({n['ville']}) : formation nouvelle sur la carte Parcoursup {n['session_carte']}. "
+            "Elle n'est pas dans les derniers chiffres d'admission du ministère.")
+
+
+def nouvelle_body(n: dict) -> str:
+    """Audit 10, PR 2: the server page of a formation new on the newest Parcoursup map (nouvelle.py): names, no figure, the fiche."""
+    fiche = f' · <a href="{esc(n["fiche_url"])}" rel="noopener">Fiche Parcoursup</a>' if n.get("fiche_url") else ""
+    return (f'<article class="seo" data-seo="formation"><div class="card"><h1>{esc(n["etablissement"])}</h1><div>{esc(n["formation"])}</div>'
+            f'<div class="muted small">{esc(n["ville"])} · académie {_acad_de(n["academie"])} · n° Parcoursup {esc(n["cod_aff_form"])}</div>'
+            f'<p>{esc(nouvelle_text(n))}</p><p><a href="/#/f/{esc(n["cod_aff_form"])}">Voir la page complète</a>{fiche}</p></div></article>')
+
+
 def not_found_body(what: str) -> str:
     """Sprint A4 (owner, 2026-12-06): an unknown address says so and offers the search; the app keeps this view (data-introuvable)
     and draws the same one (app.js viewIntrouvable) for an unknown route or a formation, job or page that does not exist."""

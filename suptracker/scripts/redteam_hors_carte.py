@@ -133,7 +133,7 @@ console.log(JSON.stringify({{ plain: readList(D.voeux), avg: voeuxLocal(D, {{ g:
         bad.append(("HC3", "badge", b))
     if o["axis"] != "" or o["why"] is not None or o["other"] != "ZONE":
         bad.append(("HC3", "axis / why / other", o["axis"], o["why"], o["other"]))
-    pages = {"Mes vœux": '<td data-label="Zone">${v.status === "ok" ? zoneBadgeOf(v) :', "one page": 'zoneBadgeOf(v, true) + zoneShareLine(v, prof)',
+    pages = {"Mes vœux": '<td data-label="Zone">${vxConnue(v) ? zoneBadgeOf(v) :', "one page": 'zoneBadgeOf(v, true) + zoneShareLine(v, prof)',
              "shared list": 'v.status === "ok" && (v.hors_carte || v.zone && ZONES[v.zone]) ? `${zoneBadgeOf(v, false, prof.serie)}'}
     bad += [("HC3", p, "does not draw the shared badge") for p, a in pages.items() if a not in js]
     if js.count("+ (z.hors_carte || 0)") != 3 or not re.search(r'^  hors_carte: "[^"]+"', js, re.M):

@@ -98,6 +98,10 @@ def verifier(con, ids: list[str]) -> dict:
     for cod in ids:
         r = con.execute("""SELECT session, concat_ws(' ', lib_for_voe_ins, lib_comp_voe_ins, detail_forma), apprentissage
                            FROM core.formation_year WHERE cod_aff_form = ? ORDER BY session DESC LIMIT 1""", [cod]).fetchone()
+        if r is None:                              # audit 10, PR 2: new on the newest map: its name says whether it is a concours
+            from . import nouvelle as NV
+            n = NV.vue(con, cod)
+            r = (None, n["formation"], False) if n else None
         dans = dans_carte(con, cod, carte)
         pe = bool(dans is False and CS.pas_encore(con, cod))
         out.append({"cod_aff_form": cod, "connu": r is not None, "session": r[0] if r else None, "dans_carte": dans, "pas_encore": pe,

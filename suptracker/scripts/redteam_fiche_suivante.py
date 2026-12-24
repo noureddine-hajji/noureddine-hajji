@@ -239,8 +239,10 @@ def fs4(c: Ctx):
         bad.append("the API does not serve it")
     if "${campagneCard(d.campagne_suivante, r)}${ficheSuivanteCard(d.fiche_suivante, r)}" not in c.js:
         bad.append("not shown after the next-campaign report card")
-    if c.js.count("d.fiche_suivante") != 1:
-        bad.append(("the page reads fiche_suivante elsewhere", c.js.count("d.fiche_suivante")))
+    from redteam_robustesse import top
+    ailleurs = c.js.replace(top(c.js, "viewNouvelle"), "")      # audit 10, PR 2: the page of a formation new on the map quotes it too, no zone there
+    if ailleurs.count("d.fiche_suivante") != 1:
+        bad.append(("the page reads fiche_suivante elsewhere", ailleurs.count("d.fiche_suivante")))
     for f in READERS:
         src = (ROOT / "suptracker" / f).read_text(encoding="utf-8")
         if "fiche_suivante" in src or re.search(r"\bsuivante\(", src):

@@ -90,16 +90,18 @@ def crafted_agenda(J) -> list:
     con.execute("CREATE TABLE core.formation_year AS SELECT * FROM (VALUES ('1', 'U1', 2025, 'BTS', 'X'), ('2', 'U2', 2025, 'BTS', 'Y'),"
                 " ('3', 'U3', 2025, 'Licence', 'Z'), ('4', 'U5', 2025, 'Licence', 'W')) t(cod_aff_form, cod_uai, session, lib_for_voe_ins, lib_comp_voe_ins)")
     con.execute("CREATE TABLE core.cartographie (cod_aff_form VARCHAR, etab_uai VARCHAR)")
+    con.execute("CREATE TABLE core.carto_nouvelle AS SELECT * FROM (VALUES ('5', 'u6'), ('1', 'U9')) t(cod_aff_form, etab_uai)")   # new on the newest map
     con.execute(f"CREATE TABLE jpo_date AS SELECT * FROM (VALUES ('U1', DATE '2027-01-10', false), ('U1', DATE '2027-01-10', true),"
-                f" ('{J.fiche_key('2')}', DATE '2027-02-01', false), ('U4', DATE '2027-03-01', false)) t(uai, debut, virtuel)")
+                f" ('{J.fiche_key('2')}', DATE '2027-02-01', false), ('U4', DATE '2027-03-01', false), ('U6', DATE '2027-04-01', false)) t(uai, debut, virtuel)")
     con.execute("CREATE TABLE jpo_etab AS SELECT * FROM (VALUES ('U3', 'U4'), ('U5', 'U4')) t(uai, univ_uai)")
-    rows = [{"cod_aff_form": c, "formation": f"F{c}", "etablissement": f"E{c}", "lat": 45.0, "lon": 5.0, "ville": "V"} for c in "123"]
+    rows = [{"cod_aff_form": c, "formation": f"F{c}", "etablissement": f"E{c}", "lat": 45.0, "lon": 5.0, "ville": "V"} for c in "1235"]
     rows.append({"cod_aff_form": "4", "formation": "F4", "etablissement": "E4", "lat": 45.8, "lon": 5.5, "ville": "W"})   # another campus
     d = lambda u, day, v, src="onisep": {"uai": u, "date": day, "fin": None, "virtuel": v, "source": src, "nom": f"N{u}"}  # noqa: E731
     fake = {"1": {"dates": [d("U1", "2027-01-10", False), d("U1", "2027-01-10", True)]},
             "2": {"dates": [d("U2", "2027-02-01", False, "fiche")]},
             "3": {"dates": [d("U4", "2027-03-01", False)], "universite": {"nom": "Université X"}},
-            "4": {"dates": [d("U4", "2027-03-01", False)], "universite": {"nom": "Université X"}}}
+            "4": {"dates": [d("U4", "2027-03-01", False)], "universite": {"nom": "Université X"}},
+            "5": {"dates": [d("U6", "2027-04-01", False)]}}
     saved = (J._src, J._for_formation, CA._layer)
     try:
         J._src = lambda _con: (con, "")
@@ -111,7 +113,7 @@ def crafted_agenda(J) -> list:
         con.close()
     got = sorted((e["uai"], e["date"], e["virtuel"], tuple(e["formations"])) for e in A["evenements"])
     want = [("U1", "2027-01-10", False, ("1",)), ("U1", "2027-01-10", True, ("1",)), ("U2", "2027-02-01", False, ("2",)),
-            ("U4", "2027-03-01", False, ("3", "4"))]
+            ("U4", "2027-03-01", False, ("3", "4")), ("U6", "2027-04-01", False, ("5",))]
     bad = [] if got == want else [("crafted agenda: fiche-only, university-only, online + on-site the same day", got)]
     if not any(e["universite"] and e["nom"] == "Université X" for e in A["evenements"]):
         bad.append("crafted agenda: the university's name")
@@ -551,6 +553,8 @@ def po6(c: Ctx):
 
 # ------------------------------------------------------------------ PO7
 MUTANTS = [
+    ("py", "PO1", "the formations new on the newest map forgotten", "            if not sies.get(cod) and not carto.get(cod):\n                carto[cod] = u\n",
+     "            pass\n"),
     ("py", "PO1", "the university's open days forgotten", "        keys = set(uais) | {fiche_key(cod)} | {univ[u] for u in uais if u in univ}",
      "        keys = set(uais) | {fiche_key(cod)}"),
     ("py", "PO1", "the formation's own fiche forgotten", "        keys = set(uais) | {fiche_key(cod)} | {univ[u] for u in uais if u in univ}",
@@ -588,7 +592,7 @@ def mutants_of(part: tuple | None) -> list:
     i, n = part
     costly = [m for m in MUTANTS if m[0] == "py" and m[1] in ("PO1", "PO2", "PO3")]
     cheap = [m for m in MUTANTS if m not in costly]
-    return [m for k, m in enumerate(costly) if k % n == i - 1] + [m for k, m in enumerate(cheap) if k % n == i - 1]
+    return [m for k, m in enumerate(costly + cheap) if k % n == i - 1]      # one deal over both: parts of equal size whatever their counts
 
 
 @check("PO7 mutation test: every seeded bug is caught by PO1-PO5")

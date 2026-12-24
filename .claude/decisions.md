@@ -465,3 +465,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   5 « sécurité solide » from 5 admits of the student's bac (10 before), 70 % at the previous campaign for a bac général too, two messages;
   6 shared computer; 7 privacy; 8 failures; 9 speed and accessibility; 10 texts. Rejected with measures: a margin of error on the rates, a
   threshold per filière.
+- 2026-12-24, audit 10 PR 2: a formation new on the 2027 map has a page and joins « Mes vœux », **without a zone**, counted apart from the
+  safeties. The sentence « aucun chiffre d'admission n'est encore publié » was untrue (more than 600 of the 1,760 publish 2026 figures on
+  their fiche): the site says it is not in the ministry's 2025 figures, and quotes the published 2026 one.

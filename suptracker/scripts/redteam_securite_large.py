@@ -362,13 +362,13 @@ DISPLAY_SPOTS = (
     r"zoneBadgeOf\(a\)\}\$\{zoneAxisNote\(a\)\}",                           # audit 8: Plan B through zoneBadgeOf (large, uncertain, small cohort)
     r"zoneBadgeOf\(f\)\}\$\{zoneAxisNote\(f\)\}",
     # audit 6: a safety read on fewer than 10 admits of the student's bac (small_cohort) is marked uncertain in Mes vœux
-    r"\$\{v\.status === \"ok\" \? zoneBadgeOf\(v\) : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}(?:\$\{v\.status === \"ok\" \? zoneWhyHtml\(v, prof\) : \"\"\})?\$\{v\.status === \"ok\" \? zoneAxisNote\(v, serie === \"bg\" \? v\.rapport : null\) : \"\"\}\$\{flags\}",
+    r"\$\{vxConnue\(v\) \? zoneBadgeOf\(v\) : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}(?:\$\{v\.status === \"ok\" \? zoneWhyHtml\(v, prof\) : \"\"\})?\$\{v\.status === \"ok\" \? zoneAxisNote\(v, serie === \"bg\" \? v\.rapport : null\) : \"\"\}\$\{flags\}",
     r"zoneBadge\(f && f\.zone, !!\(f && f\.uncertain\) \|\| \(small && f\.zone === \"securite\"\), f && f\.large, serie, fiabiliteOf\(f\)\)",
     r"robVoeuxCard\(d\.voeux, \(v\) => \(v\.status === \"ok\" \? zoneBadgeOf\(v\)",
     r"zoneBadge\(\"securite\", false, f\.large(\)|, null, fiabiliteOf\()",
     r"zoneBadgeOf\(\{ zone: z, uncertain: f\.uncertain, large: f\.large, small_cohort: f\.small_cohort, hesite: f\.hesite \}, true\)",
     r"f\.large = ok && f\.zone === \"securite\" && larges\.has\(f\.cod_aff_form\)",
-    r"zoneTiles\(z, z\.hors_profil \+ z\.non_ouvert \+ z\.indetermine \+ z\.non_situe \+ \(z\.hors_carte \|\| 0\), L\.securite_large[,)]",
+    r"zoneTiles\(z, z\.hors_profil \+ z\.non_ouvert \+ z\.indetermine \+ z\.non_situe \+ \(z\.hors_carte \|\| 0\) \+ \(z\.nouvelle \|\| 0\), L\.securite_large[,)]",
 )
 
 

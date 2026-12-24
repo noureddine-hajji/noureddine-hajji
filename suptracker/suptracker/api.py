@@ -25,6 +25,7 @@ from . import tables as TB
 from . import admis as ADM
 from . import avant as AV
 from . import carte_suivie as CSV
+from . import nouvelle as NV
 from . import analytics as A
 from . import config
 from . import filtres as FI
@@ -920,7 +921,13 @@ def _grouped(rec: dict) -> dict:
 
 @app.get("/api/formation/{cod}")
 def formation(cod: str, session: int | None = None):
-    rec = _record(cod, session)
+    try:
+        rec = _record(cod, session)
+    except HTTPException:
+        n = NV.page(_con().cursor(), cod)          # audit 10, PR 2: new on the newest map, no ministry record yet: its own short page
+        if n is None:
+            raise
+        return n
     vie = VIE.for_formation(_con().cursor(), rec["cod_aff_form"])
     peers = rows("""SELECT r.metric, r.value, r.in_reference, r.peer_percentile, d.n_peers, d.p10, d.p25, d.p50, d.p75, d.p90,
                            d.unstable FROM mart.peer_rank r LEFT JOIN mart.peer_distribution d
@@ -1577,6 +1584,8 @@ def planb(cod: str, mention: str | None = Query(None, pattern=MENTION_PATTERN),
                             include_paid=include_paid, moyenne=moy, pool=pool, voie=VO.valid(_con().cursor(), serie, voie)),
                 "moyenne": moyenne}   # R5 (review): the average given
     except LookupError as exc:
+        if NV.vue(_con().cursor(), cod):           # audit 10, PR 2: nothing to compare yet: an answer, never an error
+            return {"status": "non_disponible", "reason": "cette formation est nouvelle, sans zone à comparer", "target": None, "moyenne": moyenne}
         raise HTTPException(404, str(exc)) from None
 
 
@@ -1778,7 +1787,7 @@ def reorientation_voeux(ids: str = Query("", max_length=299)):
                                             "form_lib_voe_acc": r.pop("form_lib_voe_acc"), "detail_forma": r.pop("detail_forma")})
     session = rows("SELECT max(session) AS s FROM core.formation_year")[0]["s"]
     voeux = _with_groups([{"cod_aff_form": c, "status": "ok", **meta[c], "reorientation": blocks.get(c)} if c in meta
-                          else {"cod_aff_form": c, "status": "absente"} for c in cods])
+                          else NV.vue(_con().cursor(), c) or {"cod_aff_form": c, "status": "absente"} for c in cods])
     return {"session": session, "min_candidats": RO.MIN_CANDIDATS, "voeux": voeux, "n_voeux": MU.compte(voeux)}
 
 
@@ -2105,6 +2114,9 @@ def _html_404(request: Request, what: str) -> Response:
 @app.get("/formation/{cod}", include_in_schema=False)          # HEAD: the security middleware (sprint Q2)
 def formation_page(cod: str, request: Request):
     r = SEO.formation(_con().cursor(), cod)
+    if r is None and (n := NV.vue(_con().cursor(), cod)):       # audit 10, PR 2: named, with its official fiche; not indexed (no figure)
+        head = SEO.head_tags(SEO.nouvelle_title(n), SEO.nouvelle_text(n), f"{_base(request)}/formation/{cod}", False, None)
+        return Response(SEO.page(_shell(), head, SEO.nouvelle_body(n)), media_type="text/html")
     if r is None:
         return _html_404(request, f"Cette formation n'existe pas dans les données Parcoursup {config.years_span()}.")
     url = f"{_base(request)}/formation/{r['cod_aff_form']}"

@@ -89,9 +89,16 @@ def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None,
     # counted in none, and says why on its own row (`hors_carte` = the map's session); only while that map leads the lists
     parti = abs_["carte_session"] if abs_.get("retirees") else None
     figs = figures(con, [c for c in cods if c in rows], {c: meta[c]["type_key"] for c in meta}, serie=serie, dkey=dkey, voie=voie)
+    # audit 10, PR 2: a formation new on the newest map (nouvelle.py): named, NO zone, never counted as a safety; its profile figure
+    # is the one its own report or fiche publishes for the next campaign, by the same function as every row
+    from . import nouvelle as NV
+    neuves = {c: x for c in cods if c not in meta and (x := NV.vue(con, c))}
+    nfigs = figures(con, list(neuves), dict.fromkeys(neuves), serie=serie, dkey=dkey, voie=voie) if neuves else {}
     out = []
     for c in cods:
-        if c not in meta:
+        if c in neuves:
+            out.append({**neuves[c], **nfigs[c]})
+        elif c not in meta:
             out.append({"cod_aff_form": c, "status": "absente", "zone": None})
         elif c not in rows:
             out.append({"cod_aff_form": c, "status": "non_situable", "zone": None,
@@ -211,7 +218,8 @@ def read_list(voeux: list[dict]) -> dict:
     """Fixed rules over the zones (counts only, never a combined chance)."""
     z = [v.get("zone") for v in voeux]
     n = {k: z.count(k) for k in (*SITUATED, "indetermine", "non_ouvert")}
-    n["non_situe"] = sum(1 for v in voeux if v["status"] != "ok")
+    n["non_situe"] = sum(1 for v in voeux if v["status"] not in ("ok", "nouvelle"))
+    n["nouvelle"] = sum(1 for v in voeux if v["status"] == "nouvelle")      # audit 10, PR 2: new on the newest map, no zone, said apart
     n["hors_carte"] = sum(1 for v in voeux if v.get("hors_carte"))
     # audit 4 (Yanis) + Wave 0 (SC-02): a safety read on <10 admits of the student's bac (small_cohort) OR absent from the
     # latest Parcoursup map (absente_carte) is never counted as « sure » or « large » while unverified
@@ -243,6 +251,8 @@ def read_list(voeux: list[dict]) -> dict:
             # owner, 2026-11-19: a sure safety of the bac général exists, but none is « large » (information, never an alert;
             # the nuance is read for the bac général only)
             msgs.append(("info", "aucune_securite_large"))
+        if n["nouvelle"]:
+            msgs.append(("info", "nouvelle"))
     return {"n": len(voeux), "zones": n, "securite_sure": sure, "securite_large": large, "situes": situated,
             "messages": [{"niveau": a, "code": b} for a, b in msgs]}
 

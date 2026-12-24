@@ -77,7 +77,10 @@ def voeux(con, ids: list[str]) -> dict:
         r = con.execute("""SELECT session, g_ea_lib_vx, lib_for_voe_ins, ville_etab FROM core.formation_year
                            WHERE cod_aff_form = ? ORDER BY session DESC LIMIT 1""", [cod]).fetchone()
         if not r:
-            out.append({"cod_aff_form": cod, "connu": False})
+            from . import nouvelle as NV
+            n = NV.vue(con, cod)                  # audit 10, PR 2: new on the newest map: named, its list was never called yet
+            out.append({"cod_aff_form": cod, "connu": True, "session": n["session_carte"], "etablissement": n["etablissement"],
+                        "formation": n["formation"], "ville": n["ville"], "appel": None} if n else {"cod_aff_form": cod, "connu": False})
             continue
         out.append({"cod_aff_form": cod, "connu": True, "session": r[0], "etablissement": r[1], "formation": r[2], "ville": r[3],
                     "appel": max((x["session"] for x in APL.for_formation(con, cod) if x.get("groupes")), default=None)})
