@@ -7,6 +7,7 @@ written here in words:
   LN1 a town named with other words becomes the place, its circle drawn, whatever place the PAGE chose (académie or home town)
   LN2 words naming a place the circle cannot take (a town alone, a région, a formation far from the town of its name): the page's place is dropped
   LN3 never touched: a search that names no place keeps the page's place; a place the STUDENT typed always stays
+  LN5 a place opened from a shared link is a chosen one: the flag an earlier visit left is cleared before doSearch can read it
   LN4 mutation test: every seeded bug is caught
 
     python scripts/redteam_lieu_nomme.py
@@ -116,7 +117,21 @@ def ln3(c: Ctx):
     return not bad, f"{len(cases)} searches; problems {bad[:2]}"
 
 
+@check("LN5 a shared link's place is a chosen one: the page's flag from an earlier visit is cleared")
+def ln5(c: Ctx):
+    i = c.js.index("  if (share) {\n    for (const [gr] of carteGroups())")
+    bloc = c.js[i: c.js.index("\n  }\n", i) + 4]
+    got = RB.node("""const IN = JSON.parse(require('fs').readFileSync(0, 'utf8')), CARTE_DEFAULT = {}, carteGroups = () => [["types"]];
+const out = IN.map(({ auto, share }) => { const F = { auto, lieu: { t: "acad", v: "Lille" }, q: "" }, carteUI = { lieuAuto: auto };
+""" + bloc + """ return [F.auto, carteUI.lieuAuto, F.lieuTxt]; });
+process.stdout.write(JSON.stringify(out));""", [{"auto": a, "share": {"F": {}, "q": "BTS", "lieuTxt": "Nantes (44)"} if s else None}
+                                                  for a in ("academie", "ville") for s in (True, False)])
+    want = [["", "", "Nantes (44)"], ["academie", "academie", None], ["", "", "Nantes (44)"], ["ville", "ville", None]]
+    return got == want, f"{got}"
+
+
 MUTANTS = [
+    ("a shared place taken for the page's own", 'F.auto = ""; carteUI.lieuAuto = "";            // the link\'s place', "// the link's place", "LN5"),
     ("the académie of the page kept (the owner's case)", " || carteUI.lieuAuto) ? kwTownMove(", ") ? kwTownMove(", "LN1"),
     ("a typed place replaced by the words' town", "const kt = kw && (!lt || lt.startsWith(MA_VILLE) || carteUI.lieuAuto) ?", "const kt = kw ?", "LN3"),
     ("the page's place kept for a town alone or a région", "} else if (carteUI.lieuAuto && kwNommeLieu(kw)) {", "} else if (false) {", "LN2"),

@@ -3461,6 +3461,7 @@ async function viewCarte(dArg, mArg) {
   if (share) {
     for (const [gr] of carteGroups()) F[gr] = gr in share.F ? share.F[gr] : [...(CARTE_DEFAULT[gr] || [])];
     Object.assign(F, { zones: [], q: share.q, lieu: null, autour: null, lieuTxt: share.lieuTxt });
+    F.auto = ""; carteUI.lieuAuto = "";            // the link's place is chosen, never the page's own one left by an earlier visit (Codex)
   }
   // the keyword's codes, in the engine's relevance order (one answer per keyword, kept for the visit; a failure keeps the list whole)
   // owner, 2026-11-16: the académie of the stored profile (one the layer knows) goes with the keyword: the engine puts its
