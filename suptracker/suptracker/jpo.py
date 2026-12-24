@@ -746,7 +746,8 @@ def for_uais(con, uais: list[str], today: date, label: str | None = None) -> dic
            "dates": dates, "etablissements": [{"uai": u, **etabs[u]} for u in uais if u in etabs],
            "sites_verifies": [{"uai": u, **checked[u]} for u in uais if u in checked],
            "environ": None if dates else approx(past)}
-    if not dates and not out["environ"] and not out["etablissements"]:
+    # a site read without a date is an answer too, even of an establishment Onisep does not list (Codex, PR 303)
+    if not dates and not out["environ"] and not out["etablissements"] and not out["sites_verifies"]:
         return None
     return out
 

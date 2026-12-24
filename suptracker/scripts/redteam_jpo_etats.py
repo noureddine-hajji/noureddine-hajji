@@ -30,9 +30,12 @@ import redteam_seo as RS  # noqa: E402
 JPO, JS = ROOT / "suptracker" / "jpo.py", ROOT / "suptracker" / "static" / "app.js"
 TODAY = date(2026, 11, 27)
 HOSTILE = "<img src=x onerror=alert(1)>"
-FORMS = {"1": ["U1"], "2": ["U2"], "3": ["U3"], "4": ["U4"], "5": ["U5", "U6"], "7": ["U7"], "8": ["U8", "U3"], "9": ["U9"]}
+FORMS = {"1": ["U1"], "2": ["U2"], "3": ["U3"], "4": ["U4"], "5": ["U5", "U6"], "7": ["U7"], "8": ["U8", "U3"], "9": ["U9"],
+         "10": ["U10"], "11": ["U11"]}       # not listed by Onisep: U10 read, U11 not (Codex, PR 303)
 SITES = [("U2", "error ConnectTimeout"), ("U2", "http 403"), ("U3", "ok"), ("U3", "error ReadTimeout"), ("U5", "http 503"),
-         ("U7", "error ConnectError"), ("U8", "robots"), ("U9", "http 403"), ("UNI", "ok")]
+         ("U7", "error ConnectError"), ("U8", "robots"), ("U9", "http 403"), ("UNI", "ok"),
+         ("U10", "ok"), ("U11", "http 403")]
+HORS_ONISEP = {"U10", "U11"}
 DATED = {"1", "7"}
 CHECKS = []
 
@@ -71,7 +74,7 @@ def crafted(J) -> tuple[dict, dict]:
         con.execute("INSERT INTO core.jpo_date VALUES (?, ?, NULL, NULL, NULL, false, NULL, 'onisep', '2026-11-20', true)", [u, d])
     con.execute("CREATE TABLE core.jpo_etab (uai VARCHAR, nom VARCHAR, onisep_url VARCHAR, modif VARCHAR, kind VARCHAR, "
                 "univ_uai VARCHAR, univ_nom VARCHAR)")
-    for u in sorted({x for us in FORMS.values() for x in us}):
+    for u in sorted({x for us in FORMS.values() for x in us} - HORS_ONISEP):
         con.execute("INSERT INTO core.jpo_etab VALUES (?, ?, NULL, NULL, 'x', ?, ?)",
                     [u, f"E {u}", *(("UNI", "Université") if u == "U9" else (None, None))])
     con.execute("CREATE TABLE core.jpo_site (uai VARCHAR, url VARCHAR, status VARCHAR, checked VARCHAR)")
@@ -106,13 +109,13 @@ def je1(c: Ctx):
         ok = {r[0] for r in s.execute(f"SELECT uai FROM {p}jpo_site WHERE status = 'ok'").fetchall()}
         seen = 0
         for cod, uai in con.execute("""SELECT cod_aff_form, any_value(cod_uai ORDER BY session DESC) FROM core.formation_year
-                                       GROUP BY 1 ORDER BY hash(cod_aff_form) LIMIT 120""").fetchall():
+                                       GROUP BY 1 ORDER BY hash(cod_aff_form) LIMIT 200""").fetchall():
             b = c.J.for_formation(con, cod)
-            if not b or b["dates"] or seen >= 40:
+            if (b and b["dates"]) or seen >= 60:       # no block at all = « not checked » on the page: read too
                 continue
             seen += 1
             m = con.execute("SELECT etab_uai FROM core.cartographie WHERE cod_aff_form = ?", [cod]).fetchone()
-            if bool(b.get("site_lu")) != any(str(u).strip().upper() in ok for u in (uai, m and m[0]) if u):
+            if bool((b or {}).get("site_lu")) != any(str(u).strip().upper() in ok for u in (uai, m and m[0]) if u):
                 bad.append(("real", cod))
         con.close()
         if not seen:
@@ -187,6 +190,7 @@ PY = [("own read replaced by the university's", 'ub["universite"], ub["site_lu"]
       ("a refused site counted as read", "jpo_site WHERE status = 'ok'\")", 'jpo_site")'),
       ("every establishment asked for", "n_lu += any(u in read_ok", "n_lu += all(u in read_ok"),
       ("dated formations counted too", "        if not dates:\n            n_lu +=", "        if True:\n            n_lu +="),
+      ("a site read lost without an Onisep entry (Codex)", ' and not out["sites_verifies"]:', ":"),
       ("the state never sent", '        own["site_lu"] = lu\n', "        pass\n")]
 PAGES = [("the fiche's old claim", ': j.site_lu ? `<p class="muted">Aucune', ': true ? `<p class="muted">Aucune'),
          ("a period without the warning", '${j.site_lu ? "" : ` ${JPO_NON_LU}.`}', ""),
