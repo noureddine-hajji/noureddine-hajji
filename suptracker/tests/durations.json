@@ -164,6 +164,7 @@
  "tests/test_robustesse_v16.py": 240,
  "tests/test_robustesse_v8.py": 22,
  "tests/test_robustesse_vue.py": 5,
+ "tests/test_saisie.py": 2,
  "tests/test_salaires.py": 58,
  "tests/test_salaires_metier.py": 120,
  "tests/test_scale.py": 318,

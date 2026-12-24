@@ -9272,3 +9272,13 @@ not counted by the alert, nor proposed by « Compléter ma liste ». A bac techn
 - **Effect:** 16 to 22 % fewer solid sécurités for the bac général profiles measured, 24 to 30 % for the techno ones, 40 % for one bac pro.
 - **Where:** `journey.ZONE_RULES["solide_access"]`, applied in `stage2`; the page's twin in `lire` and « Pourquoi cette zone ? ».
   Red team `scripts/redteam_solide80.py`.
+
+## A word typed in a list of « Mon profil » is one answer (24 December 2026)
+
+Audit 10 found that typing « Paris » in the closed list of académies stored Reims, silently, and « Phys » stored HGGSP: the form was
+redrawn at the first letter, the list was a new one, and the browser started its search again. Now each letter's answer is kept at
+once, but the page is redrawn only when the word is over (`PF_TYPING`, 1.1 s, longer than the browser's own pause between two letters),
+or when the student leaves the list. The arrows, a tap and an opened list still act at once. The focus returns to the control it was on,
+« En savoir plus » included. The other lists of the site do not redraw themselves and were not affected (checked on four pages).
+
+Red team: `scripts/redteam_saisie.py` (SA4 types in Chromium; 13 seeded bugs, 5 of them in the browser). Not tested: Firefox and Safari.

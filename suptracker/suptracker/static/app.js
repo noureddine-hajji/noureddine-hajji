@@ -7193,6 +7193,25 @@ function profileForm(p, saved) {
   return `<form id="pf">${sit}${bac}${mention}${where}${saved ? "" : PF_SAVE}</form>`;
 }
 
+// audit 10 (2026-12-24): typing in a list (« Paris ») is ONE choice. Redrawing the form at the first letter replaced the list, the
+// browser started its search again and « Paris » became Reims, silently. The answer is kept at each letter; the page is redrawn once
+// the student has stopped typing (PF_TYPING ms, longer than the browser's own pause between two letters) or has left the list.
+const PF_TYPING = 1100;
+const pfLetter = (e, typing) => !!e.target && e.target.tagName === "SELECT" && !e.ctrlKey && !e.metaKey && !e.altKey
+  && typeof e.key === "string" && e.key.length === 1 && (e.key !== " " || typing);
+// the control that has the focus, named by its field, so that the redrawn form gives it back (a list, but also its « En savoir plus »)
+const PF_FOCUSABLE = "a[href],button,input,select,summary";
+function pfHold(form, a) {
+  if (!form || !a || a === form || !form.contains(a)) return null;
+  if (a.name) return { name: a.name };
+  const f = a.closest(".pf-field"), c = f && f.querySelector("[name]");
+  return c ? { name: c.name, i: [...f.querySelectorAll(PF_FOCUSABLE)].indexOf(a) } : null;
+}
+function pfFind(form, h) {
+  const c = form && h ? form.querySelector(`[name="${h.name}"]${h.name === "statut" ? ":checked" : ""}`) : null;
+  return c && h.i >= 0 ? c.closest(".pf-field").querySelectorAll(PF_FOCUSABLE)[h.i] || c : c;
+}
+
 // ---- Sprint 4: the student's lycée, as context only ------------------------------------------
 // The whole list is loaded once and searched here, so the chosen lycée never reaches the server.
 let LYC = null;
@@ -7701,6 +7720,7 @@ async function viewProfil() {
       draft = { lycee: { uai: l.uai, nom: l.nom, commune: l.commune }, academie: JV.academies.includes(sugg.academie) ? sugg.academie : "" };
   }
   const draw = (focusName) => {
+    const held = focusName ? pfHold(document.getElementById("pf"), document.activeElement) || { name: focusName } : null;
     const raw = store.get("profile", null);
     const has = !!raw && typeof raw === "object" && !Array.isArray(raw);
     const p = has ? vxProfile(raw) : { ...PF_DEFAULT, ...(draft || {}) };
@@ -7742,7 +7762,8 @@ async function viewProfil() {
     if (has) bindTransfer();
     bindVille(() => draw());
     bindPartage(() => draw(), () => { draft = null; justSaved = false; confirmErase = false; confirmEraseAll = false; });
-    if (focusName) { const el = document.querySelector(`#pf [name="${focusName}"]${focusName === "statut" ? ":checked" : ""}`); if (el) el.focus(); }
+    const back = pfFind(document.getElementById("pf"), held);
+    if (back) back.focus();
   };
   const bind = (p, serie, has, raw) => {
     const form = document.getElementById("pf");
@@ -7758,6 +7779,23 @@ async function viewProfil() {
       el.focus();
       return true;
     };
+    let typedAt = 0, later = null, timer = 0, pointer = false;
+    const flush = () => { const f = later; later = null; clearTimeout(timer); if (f && form.isConnected) f(); };
+    const arm = () => { clearTimeout(timer); timer = setTimeout(flush, PF_TYPING); };
+    form.onkeydown = (e) => {
+      typedAt = pfLetter(e, Date.now() - typedAt < PF_TYPING) ? Date.now() : 0;
+      if (later) arm();
+    };
+    // leaving the list redraws once the focus has moved; under a finger or a mouse, once its click is done (its target must survive)
+    // a word already begun in the next list is never cut: its own wait redraws both
+    form.addEventListener("focusout", () => {
+      typedAt = 0;
+      if (later && !pointer) setTimeout(() => { if (!typedAt) flush(); }, 0);
+    });
+    form.addEventListener("pointerdown", () => {
+      pointer = true;
+      window.addEventListener("pointerup", () => { pointer = false; if (later) setTimeout(flush, 0); }, { once: true });
+    });
     form.onchange = (e) => {
       const name = e.target.name || "";
       if (!name || name === "lyc-q") return;
@@ -7770,7 +7808,13 @@ async function viewProfil() {
       // audit PR 8: a change fired by the field LOSING focus (typed, then a tap elsewhere) is dispatched inside the browser's blur:
       // redrawing the page there threw « Failed to set the 'innerHTML' property … moved in a 'blur' event handler » (testers, twice).
       // Redraw once the blur is over, and only if the form is still the page's (a tap on « Enregistrer » has drawn it already).
-      if (document.activeElement === e.target) act();
+      if (e.target.tagName === "SELECT" && Date.now() - typedAt < PF_TYPING) {
+        const np = readForm(new FormData(form), p, serie, lyc, form, has ? raw : null), m = form.querySelector('[name="moyenne"]');
+        // kept at once, drawn when the word is over; an average that is not one is said by the redraw (badMoyenne), never dropped here
+        if (!has) draft = { ...(draft || {}), ...np };
+        else if (!m || !m.value.trim() || validMoyenne(m.value) !== null) store.set("profile", np);
+        later = act; arm();
+      } else if (document.activeElement === e.target) act();
       else setTimeout(() => { if (form.isConnected) act(); }, 0);
     };
     form.onsubmit = (e) => {
@@ -7780,7 +7824,8 @@ async function viewProfil() {
       if (np.serie !== serie || np.spe1 !== p.spe1 || np.spe2 !== p.spe2) store.set("drill", null);
       if (!np.academie) store.set("onlyHome", false);
       justSaved = !has; draft = null;
-      store.set("profile", np); draw(e.submitter ? null : document.activeElement && document.activeElement.name);
+      const at = !e.submitter && pfHold(form, document.activeElement);
+      store.set("profile", np); draw(at ? at.name : null);
       // audit 4 (Yanis): the first save is confirmed where the student is looking, not at the top of a long page
       const ok = justSaved && $view.querySelector(".pf-page .info");
       if (ok) { ok.setAttribute("tabindex", "-1"); ok.scrollIntoView({ block: "center" }); ok.focus({ preventScroll: true }); }

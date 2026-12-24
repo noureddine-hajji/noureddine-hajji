@@ -640,7 +640,8 @@ def u7(c: Ctx):
         bad.append("a situation switch stores before Enregistrer")
     if '"lycee", "boursier"' not in sit:
         bad.append("back to terminale drops the lycée")
-    if '${focusName === "statut" ? ":checked" : ""}' not in vpf:
+    # audit 10 (2026-12-24): the focus is found again by pfFind (redteam_saisie SA2 runs it)
+    if '${h.name === "statut" ? ":checked" : ""}' not in c.js or "pfFind(document.getElementById(\"pf\"), held)" not in vpf:
         bad.append("focus on the wrong situation")
     if '"mon_profil"' not in c.api.split("FEATURES = [", 1)[1].split("]", 1)[0] or '"mon_profil": ("app.js", "async function viewProfil(")' not in c.release:
         bad.append("feature or release guard")
@@ -730,7 +731,7 @@ MUTANTS = [
     ("js", "Retirer saves before Enregistrer", "      if (has) document.getElementById(\"pf\").requestSubmit();\n      else {", "      document.getElementById(\"pf\").requestSubmit();\n      if (false) {", "u7"),
     ("js", "situation switch stores at once", "    if (!has) {                                                       // no profile yet",
      "    if (false) {                                                       // no profile yet", "u7"),
-    ("js", "focus on the first situation", '${focusName === "statut" ? ":checked" : ""}', "", "u7"),
+    ("js", "focus on the first situation", '${h.name === "statut" ? ":checked" : ""}', "", "u7"),
     ("js", "privacy promise dropped", "<li>Votre lycée n'est jamais envoyé : la liste des lycées est cherchée dans ce navigateur.</li>", "", "u7"),
 ]
 
