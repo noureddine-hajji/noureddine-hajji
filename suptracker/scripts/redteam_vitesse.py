@@ -206,7 +206,7 @@ def zones_reference(con, diplome, dkey, mb, serie, moyenne):
     for f in lay["formations"]:
         if f.get("stats", True) is not False:
             by.setdefault(f["type_key"] or J.SANS_TYPE, []).append(f["cod_aff_form"])
-    out, lec, larges, incertaines, petites, hesitantes, zeros = {}, {}, [], [], [], [], {}
+    out, lec, larges, incertaines, petites, hesitantes, sans, zeros = {}, {}, [], [], [], [], [], {}
     for tk, cods in by.items():
         for f in J.stage2(con, dkey, mb, tk, None, serie=serie, only=cods, moyenne=moyenne)["formations"]:
             out[f["cod_aff_form"]] = f["zone"]
@@ -220,9 +220,12 @@ def zones_reference(con, diplome, dkey, mb, serie, moyenne):
                     zeros[f["cod_aff_form"]] = f["zero_publie"]
             if f.get("hesite"):                              # owner, 2026-12-16: « fiabilité faible »
                 hesitantes.append(f["cod_aff_form"])
+            # owner, 2026-12-24: no zone although the bac had enough candidates and admits = a figure the ministry does not publish
+            if f["zone"] == "indetermine" and not f["rate_fragile"] and not (serie == "bg" and f["rare_for_serie"]):
+                sans.append(f["cod_aff_form"])
             lec[f["cod_aff_form"]] = {"zone": f["zone"], "uncertain": f["uncertain"], "large": f["large"], "hesite": f["hesite"],
                                       "taux_acces_ens": f["taux_acces_ens"], "taux_zone": f["taux_zone"], "lec": f["lec"]}
-    return {"zones": out, "larges": sorted(larges), "incertaines": sorted(incertaines), "petites": sorted(petites), "hesitantes": sorted(hesitantes), "zeros": zeros, "lectures": lec}
+    return {"zones": out, "larges": sorted(larges), "incertaines": sorted(incertaines), "petites": sorted(petites), "hesitantes": sorted(hesitantes), "sans_chiffres": sorted(sans), "zeros": zeros, "lectures": lec}
 
 
 @check("VT2 the zones read in one query = the zones read type by type (4 profiles, every diploma), and diplome=* = their union")
@@ -482,7 +485,7 @@ def js_top(js: str, name: str) -> str:
 
 
 FACET_PARTS = ("fiOptions", "filtreBand", "CARTE_R3", "JURY_KEYS", "JURY_LEVELS", "juryMeta", "juryLevel", "juryGroups", "juryCuts", "CARTE_FGROUPS", "carteFolded", "carteHas", "carteText", "carteOfferMatch", "carteCommon",
-               "carteFilter", "carteFacets", "carteInLieu", "foldText", "haversineKm", "carteZone", "carteSortName", "FR_COLL",
+               "carteFilter", "carteFacets", "carteInLieu", "foldText", "haversineKm", "carteSorte", "carteSortName", "FR_COLL",
                "carteNameRank")
 FACET_PROG = r"""
 const CARTE_ZONES = ['securite', 'cible', 'ambitieux'];
@@ -568,7 +571,7 @@ def vt9(c: Ctx):
     vocab = FI0.vocab()
     opts = {"statut": ["public", "contrat", "prive_app", "prive"], "acad": sorted({f["academie"] for f in rows if f.get("academie")}),
             "app": ["non", "oui"], "internat": ["mixte", "filles", "garcons"], "amenag": ["presentiel", "partielle", "totale", "sport", "art"],
-            "select": ["oui", "non"], "zones": ["securite", "cible", "ambitieux", "autre"],
+            "select": ["oui", "non"], "zones": ["securite", "confirmer", "cible", "ambitieux", "hors_profil", "rare", "apprentissage", "sans"],
             **{g: [o["key"] for o in vocab[g]] for g in ("capacite", "complementaire", "taux")}}
     cod = [f["cod_aff_form"] for f in rows[:300:7]]
     cases = [({"statut": ["public", "contrat", "prive_app"]}, None),

@@ -964,7 +964,7 @@ def zone_key(con, diplome: str, mention: str | None) -> tuple | None:
 
 
 def zones_vide(lecture: bool = False) -> dict:
-    return {"zones": {}, "larges": [], "incertaines": [], "petites": [], "hesitantes": [], **({"lectures": {}} if lecture else {})}
+    return {"zones": {}, "larges": [], "incertaines": [], "petites": [], "hesitantes": [], "sans_chiffres": [], **({"lectures": {}} if lecture else {})}
 
 
 def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac: str, serie: str,
@@ -984,7 +984,7 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
         by_dip = once(_LAYER, _fingerprint(con), lambda: _layer(con))[0]
         items = [x for x in by_dip.get(diplome, []) if not mention or mention in (x["mention"], x["groupe"], x.get("groupe2"))]
         if not items:
-            return {"zones": {}, "larges": [], "incertaines": [], "petites": [], "hesitantes": []}
+            return zones_vide()
     by_type: dict = {}
     keep = set(codes) if codes is not None else None
     for f in items:
@@ -993,11 +993,11 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
     out, lec = {}, {}
     cods = [c for cs in by_type.values() for c in cs]
     if not cods:
-        return {"zones": {}, "larges": [], "incertaines": [], "petites": [], "hesitantes": [], "zeros": {}, **({"lectures": {}} if lecture else {})}
+        return {**zones_vide(lecture), "zeros": {}}
     # sprint Q3: every type of the diploma in one stage-2 query (each row is read from its own lineage, the same row)
     rows = J.stage2(con, dkey, mention_bac, next(iter(by_type)), None, serie=serie, only=cods, moyenne=moyenne,
                     types=list(by_type), limit=len(cods) + 1, voie=voie, villes=False)["formations"]
-    larges, incertaines, petites, hesitantes, zeros = [], [], [], [], {}
+    larges, incertaines, petites, hesitantes, sans, zeros = [], [], [], [], [], {}
     for f in rows:
         out[f["cod_aff_form"]] = f["zone"]
         if f.get("large"):
@@ -1014,11 +1014,16 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
                 zeros[f["cod_aff_form"]] = f["zero_publie"]
         if f.get("hesite"):        # owner, 2026-12-16: « fiabilité faible », the reading hesitates between two zones
             hesitantes.append(f["cod_aff_form"])
+        # owner, 2026-12-24: the filter tells « rare pour votre bac » (too few candidates or admits of the bac: the usual reason of
+        # an indéterminé) from a figure the ministry does not publish (no access rate, or the admits' mentions unknown): these few
+        if f["zone"] == "indetermine" and not f["lec"]["fragile"]:
+            sans.append(f["cod_aff_form"])
         if lecture:      # R6: what the page needs to read the zone with the average it keeps (journey.stage2's `lec`)
             lec[f["cod_aff_form"]] = {"zone": f["zone"], "uncertain": f["uncertain"], "large": f["large"], "hesite": f["hesite"],
                                       "taux_acces_ens": f["taux_acces_ens"], "taux_zone": f["taux_zone"], "lec": f["lec"]}
     # owner, 2026-11-19: the « sécurité large » nuance, apart (the zone map keeps its plain zone codes)
     return {"zones": out, "larges": sorted(larges), "incertaines": sorted(incertaines), "petites": sorted(petites), "hesitantes": sorted(hesitantes),
+            "sans_chiffres": sorted(sans),
             "zeros": zeros,
             **({"lectures": lec} if lecture else {})}
 

@@ -1728,7 +1728,7 @@ function profileLine(p, serie) {
 // complementary phase is a fact of a past campaign (admits), never places left this year. Nothing is ever sorted by these values.
 const FI_TITLE = { zone: "Zone pour votre profil", statut: "Type d'établissement", capacite: "Capacité", complementaire: "Phase complémentaire", taux: "Taux d'accès officiel" };
 const FI_HELP = {
-  zone: "Lue pour votre profil (bac, spécialités, mention), comme dans « Mes vœux » : rien n'est enregistré. « Vœu de sécurité » ne garde que les sécurités solides. Des repères, pas des chances.",
+  zone: "Lue pour votre profil (bac, spécialités, mention), comme dans « Mes vœux » : rien n'est enregistré. « Vœu de sécurité » ne garde que les sécurités solides ; les autres sont « à confirmer ». « Hors-profil » : très peu d'admis avec votre mention ou moins. « Rare pour votre bac » : trop peu de candidats ou d'admis de votre bac pour donner une zone. Des repères, pas des chances.",
   complementaire: "Des admis en phase complémentaire lors de la campagne de la formation : pas une promesse de places cette année.",
   taux: "Le taux d'accès officiel de la formation, tous candidats confondus : un repère, pas vos chances.",
   robn: "Cinq niveaux parmi les formations Parcoursup, de très exposée à très robuste, sur les métiers visés et leur diversité : une estimation du modèle de SupCompass. Ni une chance d'admission, ni une promesse d'emploi.",
@@ -2517,6 +2517,21 @@ const carteLabel = (z) => (z === "autre" ? CARTE_OTHER.label : ZONES[z].label);
 const carteZoneBadge = (zone, fallback, uncertain, fiab) => (zone && ZONES[zone] ? zoneBadge(zone, !!uncertain, false, undefined, fiab)
   : `<span class="badge zbadge" style="--zc:var(--zone-autre)">${zoneMark("autre")}${esc(fallback)}</span>`);
 const carteColor = (z) => (z === "autre" ? CARTE_OTHER.color : ZONES[z].color);
+// owner, 2026-12-24: « Autre ou non situé » mixed apprenticeship offers, new formations, rare ones and hors-profil (a real reading).
+// The zone filter and the legend name each; every formation is in exactly ONE box. The map keeps one ring for the last four
+const CARTE_SORTES = [["securite", "Vœu de sécurité"], ["confirmer", "Sécurité à confirmer"], ["cible", "Vœu cible"], ["ambitieux", "Vœu ambitieux"],
+  ["hors_profil", "Hors-profil"], ["rare", "Rare pour votre bac"], ["apprentissage", "En apprentissage"], ["sans", "Nouvelle ou sans chiffres publiés"]];
+const CARTE_SORTES_AUTRE = ["hors_profil", "rare", "apprentissage", "sans"];
+function carteSorte(f) {
+  if (f.stats === false) return f.nouvelle ? "sans" : "apprentissage";
+  // « Vœu de sécurité » keeps the SOLID sécurités only, the rule of voeux.read_list; the others have their own box
+  if (f.zone === "securite") return f.uncertain || f.small_cohort ? "confirmer" : "securite";
+  if (f.zone === "cible" || f.zone === "ambitieux" || f.zone === "hors_profil") return f.zone;
+  return f.zone && !f.sans_chiffres ? "rare" : "sans";
+}
+const carteSorteLabel = (k) => CARTE_SORTES.find(([x]) => x === k)[1];
+// a mark's words: nothing while its zone is not read (or without a profile), never a guess
+const carteMotZone = (f) => (f.stats !== false && !f.zone ? "" : `, ${carteSorteLabel(carteSorte(f)).toLowerCase()}`);
 // the zone of each formation is the one of "Mon parcours" (stage 2 rows), as is; none without a profile (red team C1)
 // sprint Q3: the map layer arrives as rows of values under key templates (carte.couche); this twin of carte.dec rebuilds
 // exactly the objects /api/carte/formations served (red team VT1 compares them). An object = [-(1 + template), values...]
@@ -2795,9 +2810,7 @@ function carteHas(f, g, o) {
   if (g === "internat") return f.internat === o;
   if (g === "amenag") return o === "presentiel" ? (!f.distance || f.distance === "aucune") : o === "sport" ? !!f.amenag_sport : o === "art" ? !!f.amenag_art : f.distance === o;
   if (g === "select") return f.select_form === (o === "oui" ? "formation sélective" : "formation non sélective");   // unknown: neither
-  // audit 8 seventh pass (Inès): « Vœu de sécurité » keeps the SOLID sécurités only (an uncertain one « n'en est pas une »), the rule
-  // of voeux.read_list: never one read on fewer than 10 admits of the student's bac either (Codex)
-  if (g === "zones") return carteZone(f) === o && !(o === "securite" && (f.uncertain || f.small_cohort));
+  if (g === "zones") return carteSorte(f) === o;
   if (g === "capacite") return filtreBand(f.capa_fin, fiOptions("capacite")) === o;
   if (g === "taux") return filtreBand(f.taux_acces_ens, fiOptions("taux")) === o;
   if (g.startsWith("jury_")) return Array.isArray(f.jury) && juryLevel(f.jury[JURY_KEYS.indexOf(g.slice(5))], juryCuts(g)) === o;   // no grid: no level
@@ -2887,7 +2900,7 @@ function carteMarker(f) {
   const z = carteZone(f), col = carteColor(z);
   const shape = z === "autre" ? zoneShape(z, 9, 9, 5.8, `fill="var(--surface)" stroke="${col}" stroke-width="2.5"`)     // a ring, never a disc (review)
     : zoneShape(z, 9, 9, z === "ambitieux" ? 7.2 : 6.8, `fill="${col}" stroke="var(--surface)" stroke-width="1.5"`);
-  return `<svg viewBox="0 0 18 18" width="18" height="18" role="img" aria-label="${esc(f.etablissement)}, ${esc(carteLabel(z))}${f.apprentissage ? ", en apprentissage" : ""}">${shape}</svg>`;
+  return `<svg viewBox="0 0 18 18" width="18" height="18" role="img" aria-label="${esc(f.etablissement)}${esc(carteMotZone(f))}${f.apprentissage && carteSorte(f) !== "apprentissage" ? ", aussi en apprentissage" : ""}">${shape}</svg>`;
 }
 // points closer than a cell on screen are drawn as one group: a ring split by zone, with its count
 function carteClusters(pts, cell) {
@@ -2898,6 +2911,13 @@ function carteClusters(pts, cell) {
     grid.get(k).push(p);
   }
   return [...grid.values()];
+}
+// the legend: the three zones by their shape (sécurités to confirm said beside them), then one ring for the four kinds without a zone
+function carteLegende(counts) {
+  const n = (k) => counts[k] || 0, item = (z, txt) => `<span><i class="lg-${z}" style="background:${carteColor(z)}"></i>${txt}</span>`;
+  const c = n("confirmer");
+  return CARTE_ZONES.map((z) => item(z, `${esc(carteLabel(z))} (${CARTE_SHAPE[z]}) : ${fmt(n(z) + (z === "securite" ? c : 0))}${z === "securite" && c ? `, dont ${fmt(c)} à confirmer` : ""}`)).join("")
+    + CARTE_SORTES_AUTRE.filter(n).map((k) => item("autre", `${esc(carteSorteLabel(k))} : ${fmt(n(k))}`)).join("");
 }
 function carteRing(group) {
   const n = group.length, r = 13 + Math.min(9, 3 * Math.log10(n)), size = 2 * r + 8, c = 2 * Math.PI * r, o = size / 2;
@@ -3380,7 +3400,7 @@ async function viewCarte(dArg, mArg) {
   const applyZones = (zs) => {
     if (ok && (!zs.length || zs.some((z) => !z))) { zonesKo = true; return false; }
     zonesKo = false;
-    const zone = {}, larges = new Set(), incertaines = new Set(), petites = new Set(), hesitantes = new Set(), zeros = {};
+    const zone = {}, larges = new Set(), incertaines = new Set(), petites = new Set(), hesitantes = new Set(), sans = new Set(), zeros = {};
     zs.forEach((Zraw) => {
       if (!Zraw) return;
       const Z = carteZonesLocal(Zraw, VP);
@@ -3390,12 +3410,14 @@ async function viewCarte(dArg, mArg) {
       (Z.petites || []).forEach((c) => petites.add(c));
       (Z.hesitantes || []).forEach((c) => hesitantes.add(c));
       Object.assign(zeros, Z.zeros || {});
+      (Zraw.sans_chiffres || []).forEach((c) => sans.add(c));
       Object.entries(Zraw.lectures || {}).forEach(([c, x]) => { lec[c] = x.lec; });
     });
     rows.forEach((f) => {
       f.zone = ok ? (zone[f.cod_aff_form] || null) : null; f.large = ok && f.zone === "securite" && larges.has(f.cod_aff_form);
       f.uncertain = ok && !!f.zone && incertaines.has(f.cod_aff_form); f.small_cohort = ok && !!f.zone && petites.has(f.cod_aff_form);
       f.hesite = ok && !!f.zone && hesitantes.has(f.cod_aff_form); f.fiabilite = ok ? fiabiliteOf(f) : null;
+      f.sans_chiffres = sans.has(f.cod_aff_form);
       f.zero_publie = f.small_cohort ? zeros[f.cod_aff_form] || null : null;
     });
     zonesReady = true;
@@ -3411,7 +3433,8 @@ async function viewCarte(dArg, mArg) {
   for (const [gr, , opts] of carteGroups()) F[gr] = Array.isArray(F[gr]) ? F[gr].filter((o) => opts.some(([k]) => k === o)) : [];
   // a filter stored with the former default (paid unticked, never chosen by the student) moves to the new one
   if (F.statut.length === CARTE_DEFAULT_OLD.length && CARTE_DEFAULT_OLD.every((o) => F.statut.includes(o)) && !F.statutChoisi) F.statut = [...CARTE_DEFAULT.statut];
-  F.zones = ok && Array.isArray(F.zones) ? F.zones.filter((z) => [...CARTE_ZONES, "autre"].includes(z)) : [];
+  // a filter kept from the former single box « Autre ou non situé » ticks the four that replaced it
+  F.zones = ok && Array.isArray(F.zones) ? CARTE_SORTES.map(([k]) => k).filter((k) => F.zones.includes(k) || (F.zones.includes("autre") && CARTE_SORTES_AUTRE.includes(k))) : [];
   if (F.academie && !F.lieu) { F.lieu = { t: "acad", v: String(F.academie) }; F.lieuTxt = acadLieu(String(F.academie)); }
   delete F.academie;
   F.q = typeof F.q === "string" ? F.q.slice(0, 200) : "";
@@ -3571,11 +3594,11 @@ async function viewCarte(dArg, mArg) {
     carteUI.panelDue = false;
     const base = shown(), kw = carteUI.kw, bar = document.getElementById("cfilters");
     const facetOpts = Object.fromEntries(carteGroups().map(([gr, , opts]) => [gr, opts.map(([o]) => o)]));
-    if (ok) facetOpts.zones = [...CARTE_ZONES, "autre"];
+    if (ok) facetOpts.zones = CARTE_SORTES.map(([k]) => k);
     const facets = carteFacets(base, Fz(), kw, facetOpts);
     const box2 = (gr, o, label) => { const n = facets[gr].get(o);
       return `<label><input type="checkbox" data-g="${gr}" data-o="${o}" ${(F[gr] || []).includes(o) ? "checked" : ""}> <span>${label}</span> <span class="muted">${fmt(n)}</span></label>`; };
-    const zoneLabel = (z) => `<i class="lg-${z}" style="background:${carteColor(z)}"></i>${esc(carteLabel(z))}`;
+    const zoneLabel = (k) => { const z = k === "confirmer" ? "securite" : CARTE_ZONES.includes(k) ? k : "autre"; return `<i class="lg-${z}" style="background:${carteColor(z)}"></i>${esc(carteSorteLabel(k))}`; };
     const dd = (key, title, n, body, on = n > 0) => `<details class="dd${on ? " on" : ""}" data-dd="${key}"${carteUI.open === key ? " open" : ""}><summary>${esc(title)}${n ? ` <span class="dd-n">${fmt(n)}</span>` : ""}</summary><div class="dd-panel">${body}</div></details>`;
     const clear = (gr) => ((F[gr] || []).length ? `<button type="button" class="linkish" data-clear="${gr}">Tout décocher (tout afficher)</button>` : "");
     // types and mentions counted like the other groups: among every formation the keyword, the place and the other filters keep
@@ -3604,7 +3627,7 @@ async function viewCarte(dArg, mArg) {
       <p class="muted small">${esc(JURY_HELP)}</p>
       ${jg.map(([gr, title, opts]) => `<fieldset class="dd-group jury-row"><legend>${esc(title.replace(/^Jury : /, ""))}</legend>${opts.map(([o, label], i) => jbox(gr, o, label, JURY_LEVELS[i][2])).join("")}</fieldset>`).join("")}
       ${noGrid ? `<p class="muted small">${fmt(noGrid)} formation${noGrid > 1 ? "s" : ""} sans grille publiée sur leur fiche ${noGrid > 1 ? "ne sont" : "n'est"} pas retenue${noGrid > 1 ? "s" : ""}.</p>` : ""}`, jn > 0) : "";
-    const zones = ok && !zonesKo ? dd("zones", "Votre zone", (F.zones || []).length, `${clear("zones")}${[...CARTE_ZONES, "autre"].map((z) => box2("zones", z, zoneLabel(z))).join("")}<p class="muted small">${esc(FI_HELP.zone)}</p>`) : "";
+    const zones = ok && !zonesKo ? dd("zones", "Votre zone", (F.zones || []).length, `${clear("zones")}${CARTE_SORTES.map(([k]) => box2("zones", k, zoneLabel(k))).join("")}<p class="muted small">${esc(FI_HELP.zone)}</p>`) : "";
     // the count of active groups, said on the "Filtrer" fold that hides the dropdowns on a phone
     const active = foldActive();
     const changed = active > 0;
@@ -3727,7 +3750,7 @@ async function viewCarte(dArg, mArg) {
       carteUI.lieuAuto && (F.lieu || F.autour) ? `<p class="small cs-auto">${carteUI.lieuAuto === "academie" ? "La recherche part de votre académie" : `La recherche part de votre ville, ${fmt(CARTE_KM_DEFAULT)} km autour`}, indiquée dans « Mon profil ». <button type="button" class="linkish" data-toute-france>Chercher dans toute la France</button></p>` : "",
       // sprint A4 (Léa: a zone filter kept from a visit hid most formations): an active zone filter is ALWAYS said, never only on entry
       zonesKo ? `<div class="warn cs-zones-ko" role="alert">Vos zones n'ont pas pu être chargées. La liste et les taux restent justes${(F.zones || []).length ? " ; votre filtre par zone est suspendu" : ""}. <button type="button" data-err-retry>Réessayer</button></div>` : "",
-      !zonesKo && (F.zones || []).length ? `<p class="small cs-zones">Filtre « Votre zone » actif : seulement ${esc(F.zones.map((z) => (z === "autre" ? CARTE_OTHER.label : ZONES[z].label)).join(", "))}. <button type="button" class="linkish" data-clear-zones>Retirer ce filtre</button></p>` : "",
+      !zonesKo && (F.zones || []).length ? `<p class="small cs-zones">Filtre « Votre zone » actif : seulement ${esc(F.zones.map(carteSorteLabel).join(", "))}. <button type="button" class="linkish" data-clear-zones>Retirer ce filtre</button></p>` : "",
       (carteUI.restored || []).filter((x) => x !== "Votre zone").length ? `<p class="small cs-restored">Filtres gardés de votre dernière visite : ${esc(carteUI.restored.filter((x) => x !== "Votre zone").join(", "))}. <button type="button" class="linkish" data-reset-filters>Réinitialiser les filtres</button></p>` : "",
       // audit PR 8: nothing kept but paid formations hidden = say THAT, never « aucune formation ne correspond » beside them
       !kept.length && paid ? `<p class="info cs-paid-only">Les ${fmt(paid)} formation${paid > 1 ? "s" : ""} qui correspond${paid > 1 ? "ent" : ""} à votre recherche ${paid > 1 ? "sont" : "est"} dans des établissements privés payants, masqués par défaut. <button type="button" class="linkish" data-show-paid>Les afficher</button></p>`
@@ -3743,7 +3766,7 @@ async function viewCarte(dArg, mArg) {
       // or words are left for the fit block to move it, which kept it on the académie)
       carteUI.fit = false; if (carteUI.map) carteUI.map.fitBounds(CARTE_FRANCE, { animate: false }); save();
     }; });
-    const counts = {}; kept.forEach((f) => { const z = carteZone(f); counts[z] = (counts[z] || 0) + 1; });
+    const counts = {}; kept.forEach((f) => { const k = carteSorte(f); counts[k] = (counts[k] || 0) + 1; });
     // audit 8 ninth pass (Inès m1): « en montre 3 » above « 7 formations » counted the apprenticeship offers on one side only
     const nNoStat = kept.filter((f) => f.stats === false).length, nNew = kept.filter((f) => f.stats === false && f.nouvelle).length;
     // owner, 2026-12-22: the newest map's new formations are counted apart from the apprenticeship offers (neither has figures)
@@ -3772,7 +3795,7 @@ async function viewCarte(dArg, mArg) {
         setHtml(box, diplomeHint(p, shownN, paidIn, mixed));
       });
     }
-    setHtml(document.getElementById("carte-legend"), ok && !zonesReady ? `<span class="muted">${zonesKo ? "Zones indisponibles pour le moment." : "Zones en cours de chargement…"}</span>` : ok ? [...CARTE_ZONES, "autre"].map((z) => `<span><i class="lg-${z}" style="background:${carteColor(z)}"></i>${esc(carteLabel(z))}${z !== "autre" ? ` (${CARTE_SHAPE[z]})` : ""} : ${fmt(counts[z] || 0)}</span>`).join("") : `<span><i class="lg-autre" style="background:var(--muted)"></i>${isReo(store.get("profile", null)) ? "Formation (pas de zone hors terminale)" : "Formation (sans profil, pas de zone)"}</span>`);
+    setHtml(document.getElementById("carte-legend"), ok && !zonesReady ? `<span class="muted">${zonesKo ? "Zones indisponibles pour le moment." : "Zones en cours de chargement…"}</span>` : ok ? carteLegende(counts) : `<span><i class="lg-autre" style="background:var(--muted)"></i>${isReo(store.get("profile", null)) ? "Formation (pas de zone hors terminale)" : "Formation (sans profil, pas de zone)"}</span>`);
     if (carteUI.map) {
       carteUI.layer.clearLayers();
       const map = carteUI.map, pts = kept.filter((f) => f.lat != null).map((f) => { const p = map.latLngToLayerPoint([f.lat, f.lon]); return { x: p.x, y: p.y, f }; });
@@ -3780,7 +3803,7 @@ async function viewCarte(dArg, mArg) {
       for (const gp of (map.getZoom() >= 16 ? pts.map((p) => [p]) : carteClusters(pts, map.getZoom() >= 13 ? 20 : 52))) {
         if (gp.length === 1) {
           const f = gp[0].f;
-          L.marker([f.lat, f.lon], { icon: L.divIcon({ className: "carte-pin", html: carteMarker(f), iconSize: [18, 18] }), keyboard: true, title: zonesKo ? f.etablissement : `${f.etablissement}, ${carteLabel(carteZone(f))}` })
+          L.marker([f.lat, f.lon], { icon: L.divIcon({ className: "carte-pin", html: carteMarker(f), iconSize: [18, 18] }), keyboard: true, title: zonesKo ? f.etablissement : `${f.etablissement}${carteMotZone(f)}` })
             .on("click", () => { carteUI.sel = f.cod_aff_form; showSel(true); }).addTo(carteUI.layer);
         } else {
           const lat = gp.reduce((a, p) => a + p.f.lat, 0) / gp.length, lon = gp.reduce((a, p) => a + p.f.lon, 0) / gp.length, ring = carteRing(gp);

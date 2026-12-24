@@ -440,3 +440,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 
 - **Accessibility (owner's plan of 2026-12-22, step 10; audit 9).** Focus and announcement after every list change, values under every
   chart, tiles and zone on paper. Red team `redteam_acces.py`.
+
+- **The zone filter names what « Autre ou non situé » held (owner, 2026-12-24: « Oui »).** Four boxes replace it: « Hors-profil », « Rare pour
+  votre bac », « En apprentissage », « Nouvelle ou sans chiffres publiés »; and « Sécurité à confirmer » holds the sécurités that are not
+  solid, which no box listed. No zone changes. The map keeps one grey ring for the four. Red team `redteam_filtre_zone.py`.
