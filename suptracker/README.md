@@ -9224,3 +9224,20 @@ After adding, removing or comparing a formation, the focus returns to the same b
 moves the focus with the page. Each tab bar is one Tab stop, with the arrows, Home and End. Every line or stacked chart has « Voir les
 chiffres », a folded table of the values it draws. Repeated buttons carry the formation's name; the comparator has row headers. On paper
 the tiles and the zone print and the comparator is no longer cut. `python scripts/redteam_acces.py`. No real screen reader was tried yet.
+
+## The zone filter in eight boxes (owner, 2026-12-24)
+
+The search map's « Autre ou non situé » mixed cases that share nothing: for a student with SES and HGGSP and a mention assez bien, 12,865
+formations, of which 9,394 apprenticeship offers and 1,759 formations new on the 2027 map. It also hid « Hors-profil », which is a reading,
+the hardest one. And a sécurité that is not solid was in no box at all. Every formation is now in exactly one of eight (`carteSorte`):
+
+- « Vœu de sécurité » (solid ones only), « Sécurité à confirmer », « Vœu cible », « Vœu ambitieux »;
+- « Hors-profil »: under 2 % of the admits had the student's mention or a lower one;
+- « Rare pour votre bac »: too few candidates or admits of the bac to give a zone, or no proposal to that bac (the cards marked
+  « Indéterminé » or « Non ouvert à votre série »);
+- « En apprentissage »: the ministry publishes no figure;
+- « Nouvelle ou sans chiffres publiés »: new on the map, or a figure missing (84 formations for a bac général, 8 techno, 4 pro).
+
+No zone changes: only the filter, the legend and the words read by a screen reader on the map. The map keeps one grey ring for the last four.
+The server says which few « Indéterminé » lack a published figure (`sans_chiffres` in `/api/carte/zones`). A filter kept from before ticks
+the four boxes that replace it. `python scripts/redteam_filtre_zone.py` (FS1-FS5).

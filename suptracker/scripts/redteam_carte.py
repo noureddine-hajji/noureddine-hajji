@@ -214,7 +214,7 @@ CRAFT = [craft(1, internat="mixte"), craft(2, statut="prive", zone="securite", v
          craft(8, statut="public", apprentissage=True, initiale=False, stats=False, select_form=None, zone=None, lat=None, lon=None),
          craft(9, apprentissage=True, offres_app=[{"cod_aff_form": "99", "etablissement": "CFA", "formation": "BTS X", "ville": "Lyon", "fiche": None}])]
 FILTERS = [{}, {"statut": ["public", "contrat"]}, {"statut": ["prive"]}, {"lieu": {"t": "acad", "v": "Lyon"}}, {"select": ["non"]}, {"internat": ["mixte", "filles"]},
-           {"amenag": ["presentiel"]}, {"amenag": ["totale", "sport"]}, {"amenag": ["art"]}, {"zones": ["cible", "autre"]},
+           {"amenag": ["presentiel"]}, {"amenag": ["totale", "sport"]}, {"amenag": ["art"]}, {"zones": ["cible", "sans"]}, {"zones": ["apprentissage"]}, {"zones": ["rare", "hors_profil", "securite"]},
            {"lieu": {"t": "region", "v": "Ile-de-France"}}, {"lieu": {"t": "dep", "v": "69"}}, {"lieu": {"t": "region", "v": "Bretagne"}},
            {"autour": {"lat": 45.76, "lon": 4.84, "km": 10}}, {"autour": {"lat": 45.76, "lon": 4.84, "km": 1}, "statut": ["public", "contrat", "prive"]},
            {"app": ["oui"]}, {"app": ["non"]}, {"app": ["oui", "non"]}, {"select": ["oui"]}, {"statut": ["prive_app"], "app": ["oui"]},
@@ -223,8 +223,20 @@ FILTERS = [{}, {"statut": ["public", "contrat"]}, {"statut": ["prive"]}, {"lieu"
            {"acad": ["Lyon"]}, {"acad": ["Lyon", "Paris"]}, {"acad": ["Paris"], "lieu": {"t": "region", "v": "Ile-de-France"}}, {"acad": ["Lyon"], "statut": ["public"]}]
 
 
+def sorte(f) -> str:
+    """The zone box of a formation (owner, 2026-12-24), read here apart from the page's carteSorte: exactly one of eight."""
+    if f.get("stats") is False:
+        return "sans" if f.get("nouvelle") else "apprentissage"
+    z = f["zone"]
+    if z == "securite" and (f.get("uncertain") or f.get("small_cohort")):
+        return "confirmer"
+    if z in ("securite", "cible", "ambitieux", "hors_profil"):
+        return z
+    return "sans" if z is None or f.get("sans_chiffres") else "rare"
+
+
 def has(f, g, o):
-    z = f["zone"] if f["zone"] in ("securite", "cible", "ambitieux") else "autre"
+    z = sorte(f)
     return {"statut": lambda: f["statut"] == o, "acad": lambda: f["academie"] == o, "internat": lambda: f["internat"] == o, "zones": lambda: z == o,
             "app": lambda: bool(f.get("apprentissage")) if o == "oui" else bool(f.get("initiale")),
             "select": lambda: f["select_form"] == ("formation sélective" if o == "oui" else "formation non sélective"),
@@ -269,6 +281,7 @@ def c3(c: Ctx):
                                          re.search(r"const JURY_KEYS = .*?;\n", js), re.search(r"const juryMeta = .*?;\n", js),
                                          re.search(r"const juryLevel = .*?;\n", js), re.search(r"const juryCuts = .*?;\n", js),
                                          re.search(r"const carteZone = .*?;", js),
+                                         re.search(r"function carteSorte\(f\) \{.*?\n\}", js, re.S),
                                          re.search(r"function carteHas\(f, g, o\) \{.*?\n\}", js, re.S),
                                          re.search(r"function carteFilter\(rows, F, skip, kw\) \{.*?\n\}", js, re.S),
                                          re.search(r"const carteInLieu = .*?;", js), re.search(r"const foldText = .*?;\n", js),
@@ -385,7 +398,8 @@ process.stdout.write(JSON.stringify(out));"""
         return False, o["error"]
     flat = json.dumps(o)
     raw = "<img" in flat
-    named = all(re.search(r'aria-label="[^"]*, (?:Vœu de sécurité|Vœu cible|Vœu ambitieux|Autre ou non situé)"', m) for m in o["marks"])
+    said = [re.search(r'aria-label="[^"]*?(, vœu de sécurité|, vœu cible|, vœu ambitieux)?"', m).group(1) for m in o["marks"]]
+    named = said == [", vœu de sécurité", ", vœu cible", ", vœu ambitieux", None]      # a zone not read is never guessed
     shapes = [re.search(r"<(circle|rect|path)", m).group(1) for m in o["marks"]]
     distinct = len(set(shapes[:3])) == 3
     ring = "4 formations" in o["ring"] and "Zoomer" in o["ring"]
@@ -702,7 +716,7 @@ JS_MUTANTS = [
     ("IP note dropped", "qui voient votre adresse IP", "rapides"),
     ("Leaflet from a CDN", 'src: "/static/vendor/leaflet/leaflet.js"', 'src: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"'),
     ("name unescaped", "<a class=\"rc-title\" href=\"#/f/${esc(f.cod_aff_form)}\">${esc(f.etablissement)}</a>`;", "<a class=\"rc-title\" href=\"#/f/${esc(f.cod_aff_form)}\">${f.etablissement}</a>`;"),
-    ("marker without its zone", 'aria-label="${esc(f.etablissement)}, ${esc(carteLabel(z))}${f.apprentissage', 'aria-label="${esc(f.etablissement)}${f.apprentissage'),
+    ("marker without its zone", 'aria-label="${esc(f.etablissement)}${esc(carteMotZone(f))}${f.apprentissage', 'aria-label="${esc(f.etablissement)}${f.apprentissage'),
     ("one shape for all", ': zoneShape(z, 9, 9, z === "ambitieux" ? 7.2 : 6.8,', ': zoneShape("securite", 9, 9, z === "ambitieux" ? 7.2 : 6.8,'),
     ("caveat dropped", "à partir des admis des campagnes passées : ce ne sont pas des chances d'admission", "à partir des admis des campagnes passées : voici vos résultats"),
     ("apprenticeship filter inverted", 'if (g === "app") return o === "oui" ? !!f.apprentissage : !!f.initiale;', 'if (g === "app") return o === "oui" ? !!f.initiale : !!f.apprentissage;'),

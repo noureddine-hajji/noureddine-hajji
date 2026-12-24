@@ -61,6 +61,7 @@
  "tests/test_fiabilite.py": 9,
  "tests/test_fiche_suivante.py": 1,
  "tests/test_fiche_telephone.py": 1,
+ "tests/test_filtre_zone.py": 15,
  "tests/test_filtres.py": 705,
  "tests/test_filtres_mentions.py": 43,
  "tests/test_grilles.py": 337,
