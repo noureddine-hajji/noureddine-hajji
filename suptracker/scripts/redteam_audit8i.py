@@ -328,7 +328,7 @@ def mutants(c: Ctx):
     yield "AI3", "filter Mention", {"js": m(js, "Discipline (mention du diplôme) <select id=\"rmen\">", "Mention <select id=\"rmen\">")}
     yield "AI3", "no CIO", {"js": m(js, "le service d'orientation de votre université ou un CIO", "votre université")}
     yield "AI3", "browser claim back", {"js": m(js, "sont envoyés sans identifiant pour lire les formations", "restent aussi, tout reste dans le navigateur")}
-    yield "AI4", "countdown printed", {"css": m(css, ".no-print, .rel-jour, button", ".no-print, button")}
+    yield "AI4", "countdown printed", {"css": m(css, ".no-print, .rel-jour, .chart-vals,", ".no-print, .chart-vals,")}
     yield "AI4", "countdown unmarked", {"js": m(js, '<span class="rel-jour"> (${esc(listeJours(iso, today))})</span>', ' (${esc(listeJours(iso, today))})')}
     yield "AI4", "de Amiens", {"seo": m(c.seo, 're.match(r"[AEIOUYÀÂÉÈÊÎÔ]", a, re.I)', "False")}
     yield "AI4", "run-together line", {"js": m(js, 'return ` <div class="small muted zs-line">', 'return `<div class="small muted zs-line">')}
