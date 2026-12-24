@@ -505,13 +505,17 @@ function partageOn() { try { return localStorage.getItem(PARTAGE_KEY) === "1"; }
 function lsStore() { return partageOn() ? sessionStorage : localStorage; }
 // SC-11 (owner, 2026-12-22, step 6 of the plan): the mode opens on a BLANK session. What an earlier person left in localStorage is
 // neither shown nor erased without a word: AVANT_KEY marks it, and the page asks (take it back in this tab, or erase it).
+// Audit 10, PR 6 (owner, 2026-12-24): « Ce sont les miennes » gave the next student of the computer the previous one's list in one
+// click. MOI_KEY (this tab only) marks the tab where the box was ticked over data already on its screen: only that tab may take
+// them back. Elsewhere (#/classe, a new tab) the way to them is to say the computer is one's own, which leaves the mode
 // PERSO_KEYS = what is worth asking for; the other keys are display settings
-const AVANT_KEY = "ordiPartageAvant";
+const AVANT_KEY = "ordiPartageAvant", MOI_KEY = "ordiPartageMoi", NEUF_KEY = "ordiPartageNeuf";
 const PERSO_KEYS = ["profile", "voeux", "voeuxApp", "wishlist", "basket", "villeDepart", "projet", "profilDraft"];
 const plein = (v) => v !== null && !["", "null", "[]", "{}", '""'].includes(v);
 function partageAvant() { try { return partageOn() && localStorage.getItem(AVANT_KEY) === "1"; } catch (_) { return false; } }
 function partageMove(from, to) { SITE_KEYS.forEach((k) => { const v = from.getItem(k); if (v !== null) to.setItem(k, v); from.removeItem(k); }); }
-function partageSet(on) {
+const partageMoi = () => { try { return partageAvant() && sessionStorage.getItem(MOI_KEY) === "1"; } catch (_) { return false; } };
+function partageSet(on, moi) {      // moi: the box of « Mon profil », ticked by the person whose data the tab shows
   if (on === partageOn() || (!on && partageAvant())) return;      // already so, or the earlier data's fate comes first
   try {
     if (on) {
@@ -519,12 +523,33 @@ function partageSet(on) {
       localStorage.setItem(PARTAGE_KEY, "1");
       [...SITE_KEYS, ...SESSION_ONLY_KEYS].forEach((k) => sessionStorage.removeItem(k));
       if (!partageAvant()) SITE_KEYS.forEach((k) => localStorage.removeItem(k));
+      if (moi && partageAvant()) sessionStorage.setItem(MOI_KEY, "1"); else sessionStorage.removeItem(MOI_KEY);
     } else { partageMove(sessionStorage, localStorage); localStorage.removeItem(PARTAGE_KEY); }
   } catch (_) { /* storage blocked: nothing is kept anyway */ }
 }
 function partageReprendre() {      // « ce sont les miennes »: they move to this tab, nothing stays for the next person
+  if (!partageMoi()) return;
+  try { partageMove(localStorage, sessionStorage); localStorage.removeItem(AVANT_KEY); sessionStorage.removeItem(MOI_KEY); } catch (_) { /* storage blocked */ }
+}
+// « C'est mon ordinateur personnel »: the mode is left, the computer's own data are back; what this tab added only fills the blanks
+function partageQuitter() {
   if (!partageAvant()) return;
-  try { partageMove(localStorage, sessionStorage); localStorage.removeItem(AVANT_KEY); } catch (_) { /* storage blocked */ }
+  try {
+    SITE_KEYS.forEach((k) => { const v = sessionStorage.getItem(k); if (v !== null && !plein(localStorage.getItem(k))) localStorage.setItem(k, v); sessionStorage.removeItem(k); });
+    [AVANT_KEY, PARTAGE_KEY].forEach((k) => localStorage.removeItem(k)); sessionStorage.removeItem(MOI_KEY);
+  } catch (_) { /* storage blocked */ }
+}
+// #/classe starts a session: in a tab left open, the previous student's session is erased (true when there was one). The page is then
+// loaded again: its memory (answers, filters, drafts) goes with it
+function partageClasse() {
+  if (!partageOn()) { partageSet(true); return false; }
+  try {
+    const avant = [...SITE_KEYS, ...SESSION_ONLY_KEYS].filter((k) => sessionStorage.getItem(k) !== null);
+    [...avant, MOI_KEY].forEach((k) => sessionStorage.removeItem(k));
+    if (!avant.length) return false;
+    sessionStorage.setItem(NEUF_KEY, "1");
+    return true;
+  } catch (_) { return false; }
 }
 function partageEffacerAvant() {
   if (!partageAvant()) return;
@@ -541,7 +566,7 @@ function eraseAllData() {
   try {
     SITE_KEYS.forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
     SESSION_ONLY_KEYS.forEach((k) => { sessionStorage.removeItem(k); localStorage.removeItem(k); });
-    localStorage.removeItem(AVANT_KEY);
+    localStorage.removeItem(AVANT_KEY); sessionStorage.removeItem(MOI_KEY);
   } catch (_) { /* storage blocked */ }
 }
 function partagePurge() {      // in the mode, the shared computer's own storage never holds the student's data, whatever wrote it
@@ -550,9 +575,15 @@ function partagePurge() {      // in the mode, the shared computer's own storage
 }
 partagePurge();
 // said first on « Mon profil » (the mode's entry): never what the earlier data say, only that they exist
+const partageNeufHtml = () => { try { if (sessionStorage.getItem(NEUF_KEY) !== "1") return ""; sessionStorage.removeItem(NEUF_KEY); } catch (_) { return ""; }
+  return '<div class="info" id="pf-neuf" role="status">Nouvelle séance : ce que la personne précédente avait saisi dans cet onglet est effacé.</div>'; };
 const partageAvantHtml = () => (partageAvant() ? `<div class="card warn" id="pf-avant" role="status"><h2>Des données étaient déjà sur cet ordinateur</h2>
-    <p class="small">Une personne a utilisé SupCompass ici avant vous, ou vous-même. Votre séance commence vide. Que faire de ces données ?</p>
-    <div class="toolbar"><button type="button" id="pf-avant-del">Les effacer de cet ordinateur</button><button type="button" class="btn-sec" id="pf-avant-mine">Ce sont les miennes : les reprendre</button></div></div>` : "");
+    ${partageMoi() ? `<p class="small">Votre séance commence vide. Que faire de ce que vous aviez déjà enregistré ici ?</p>
+    <div class="toolbar"><button type="button" id="pf-avant-mine">Reprendre mes données dans cet onglet</button><button type="button" class="btn-sec" id="pf-avant-del">Les effacer de cet ordinateur</button></div>`
+    : `<p class="small">Quelqu'un a déjà utilisé SupCompass ici. Ces données ne s'affichent pas, et votre séance commence vide.</p>
+    <div class="toolbar"><button type="button" id="pf-avant-del">Les effacer de cet ordinateur</button></div>
+    <details class="dip"><summary class="small">Vous êtes sur votre propre ordinateur ?</summary><p class="small">Ces données sont alors les vôtres : quittez le mode « ordinateur partagé » pour les retrouver. Dans un lycée, un CDI ou une bibliothèque, effacez-les plutôt.</p>
+    <p><button type="button" class="btn-sec" id="pf-avant-quitter">C'est mon ordinateur : quitter ce mode</button></p></details>`}</div>` : "");
 function partageCard() {
   const on = partageOn();
   return `<div class="card" id="pf-partage-card"><h2>Ordinateur partagé</h2>
@@ -563,10 +594,12 @@ function partageCard() {
 function bindPartage(redraw, onErase) {
   const el = document.getElementById("pf-partage");
   const all = () => { if (onErase) onErase(); basket.render(); voeux.render(); profileBar.render(); redraw(); };
-  if (el) el.onchange = () => { partageSet(el.checked); all(); };
+  if (el) el.onchange = () => { partageSet(el.checked, true); all(); };
   const mine = document.getElementById("pf-avant-mine"), del = document.getElementById("pf-avant-del");
   if (mine) mine.onclick = () => { partageReprendre(); all(); };
   if (del) del.onclick = () => { partageEffacerAvant(); all(); };
+  const quit = document.getElementById("pf-avant-quitter");
+  if (quit) quit.onclick = () => { partageQuitter(); all(); };
   const clr = document.getElementById("pf-partage-erase");
   if (clr) clr.onclick = () => { eraseAllData(); all(); };
 }
@@ -7772,7 +7805,7 @@ async function viewProfil() {
         <li><strong>Carte des formations</strong>chaque formation colorée selon votre zone</li>
         <li><strong>Mes vœux</strong>votre liste comptée en vœux de sécurité, cibles et ambitieux</li>
         <li><strong>Où je me situe</strong>les filières qui recrutent votre profil, formation par formation</li>`;
-    $view.innerHTML = `<div class="pf-page">${partageAvantHtml()}
+    $view.innerHTML = `<div class="pf-page">${partageNeufHtml()}${partageAvantHtml()}
     <div class="card"><h1>Mon profil</h1>
       <p>SupCompass lit les chiffres officiels de Parcoursup pour vous : vos réponses servent à placer chaque formation par rapport aux admis des années passées. Ce sont des repères, jamais des chances d'admission.</p>
       ${has ? `<p class="info">Profil ${justSaved ? "enregistré" : "en place"} : <strong>${profileLine(p, serie)}</strong>. Chaque modification est enregistrée aussitôt.${justSaved ? ` <a class="pf-next" href="${isReo(p) ? "#/reorientation" : "#/carte"}">Étape suivante : ${isReo(p) ? "voir les formations" : "chercher une formation"} →</a>` : ""}</p>`
@@ -11571,7 +11604,11 @@ async function routeView(a, b, c) {
     if (a === "qualite") return await viewQualite();
     if (a === "parcours") return await viewParcours();
     if (a === "profil") return await viewProfil();
-    if (a === "classe") { partageSet(true); basket.render(); voeux.render(); profileBar.render(); location.hash = "#/profil"; return; }
+    if (a === "classe") {
+      // never an entry of the history: « Back » from « Mon profil » must not start another session and erase this one
+      if (partageClasse()) { history.replaceState(null, "", "#/profil"); location.reload(); return; }
+      basket.render(); voeux.render(); profileBar.render(); location.replace("#/profil"); return;
+    }
     if (a === "voeux") return await viewVoeux();
     if (a === "carte") return await viewCarte(b || "", c || "");
     if (a === "chiffres") return viewChiffres();

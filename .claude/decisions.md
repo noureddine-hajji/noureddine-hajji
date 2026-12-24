@@ -477,3 +477,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 2026-12-24, audit 10 PR 5: « solide » from **5** admits of the student's bac (10 since 2 December); a bac général sécurité is not solid
   when the fiche published the previous campaign's bac général rate under 70 %; a missing figure is never held against a formation. The
   list says to aim for two solid safeties, and that our figures are missing (techno, pro) instead of blaming the list.
+- 2026-12-24, audit 10 PR 6: « Ordinateur partagé »: only the tab that ticked the box over its own data takes them back; elsewhere the
+  data are erased, or found by leaving the mode (« C'est mon ordinateur »). `#/classe` always starts blank, even in a tab left open.
