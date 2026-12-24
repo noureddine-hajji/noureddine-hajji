@@ -58,6 +58,7 @@ def test_api_e_blocks_cross_site_and_allows_same_origin(monkeypatch):
 
 
 def test_compare_matches_formation_payload_and_respects_garde(monkeypatch):
+    from suptracker import rapports as RP
     con = api._con().cursor()
     cods = [
         r[0]
@@ -88,6 +89,9 @@ def test_compare_matches_formation_payload_and_respects_garde(monkeypatch):
             "peers": full["peers"],
             "history": full["history"],
             "warnings": full["warnings"],
+            # audit 10, PR 4: the 2026 rate and « off the newest map » of the comparator (redteam_memes_chiffres MC2 re-derives them)
+            "taux_suivant": RP.taux_suivants(con, [cod]).get(cod),
+            "hors_carte": api._hors_carte(con, cod),
             "reconnaissance": full.get("reconnaissance"),
             "vie": full.get("vie"),
             "tension": full.get("tension"),

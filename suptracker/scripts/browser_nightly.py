@@ -39,6 +39,7 @@ SUITE = {
     "a11y": ("A4",),
     "saisie": ("SA4",),
     "nouvelle": ("NV6",),
+    "memes_chiffres": ("MC5",),
     "interets": ("IN11",),
     "carterecherche": ("CR8",),
     "chiffres": ("CH4",),
@@ -94,7 +95,7 @@ SECONDS = {"a11y": 207, "interets": 45, "carterecherche": 60, "chiffres": 53, "c
            "fiche_telephone": 20, "coordonnees": 10, "criteres": 60, "filtres": 34, "guide": 36, "langage": 245, "unchiffre": 50, "adulte": 30, "compris": 20,
            "jury": 18, "portes": 50, "portes_ui": 30, "transfert": 12, "prive": 30, "partage": 30, "payant": 40, "pages_courtes": 20, "unepage": 45, "allege": 45, "zone_pourquoi": 20, "debloques": 45, "ouverts": 25, "clair": 60, "reperes": 25, "pages_publiques": 30, "diplomes": 20, "apercu": 40, "vitesse_vecue": 25, "lecture": 22, "masque": 40, "reprise": 15,
            "mobile": 15, "moyenne": 23, "observee": 30, "navigation": 32, "recherche": 38, "securite": 41, "seo": 181, "tauxprofil": 35,
-           "ux": 89, "visuel": 42, "vitesse": 38, "saisie": 25, "nouvelle": 60}
+           "ux": 89, "visuel": 42, "vitesse": 38, "saisie": 25, "nouvelle": 60, "memes_chiffres": 45}
 SECONDS_DEFAULT = 40
 DETAIL_MAX = 2000  # characters of a failure kept in the report (240 until 2026-11-30 cut MB5's reason off)
 SHARDS = 3        # the pull-request job's runners (suptracker.yml); ~13 minutes of checks each

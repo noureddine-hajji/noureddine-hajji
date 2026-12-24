@@ -376,7 +376,8 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
     (the report's totals, phase principale), per bac the same ratio over every line of the bac (« Autres » included, as
     `carte.bac_lines`), masked = no figure, < 20 confirmed = fragile; the previous campaign's OFFICIAL rate « pour comparer », no
     arrow. Measured on 2025 (12,591 cross-checked reports): the ratio gives SIES's `taux_acces_ens` within 1 point for 99.94 %, its
-    numerator = ran_grp1+2+3 for 99.89 % (red team CS1 keeps it measured). Labelled by `estimTag`, with its counts. Display only:
+    numerator = ran_grp1+2+3 for 99.89 % (red team CS1 keeps it measured). The all-candidates 2026 rate reads « 2026 » alone, never
+    « estimation » (owner, 2026-12-24, after 292 live fiches out of 292 gave it: TS6); the per-bac figures keep `estimTag`. Display only:
     no zone, prévision, Plan B or Mes vœux check reads it until SIES publishes the campaign and `config.YEARS` takes it, which is
     done DURING the freeze too (decision 7 amended): when SIES publishes 2026 (`fraicheur.py` reads SIES's sessions daily and
     opens « Données pas à jour », check « nouvelle campagne SIES », red team DS2; the ingest's warning too), add 2026 to `config.YEARS` once every file the pages read for it is published, same methods, full suite, owner told.

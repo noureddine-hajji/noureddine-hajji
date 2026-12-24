@@ -381,7 +381,7 @@ const ZONES = { securite: { label: "Vœu de sécurité", color: "var(--zone-secu
 def page_prog(c: Ctx) -> str:
     js = c.js
     parts = [top(js, n) for n in ("fmt", "pct", "pct1", "pc1", "esc", "ACAD_LABEL", "acadLabel", "acadDe", "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "mentionParams", "moyenneText", "MENTION_SHORT", "SPE_SHORT", "speName", "vxProfile", "vxQuery", "REO_LABEL", "isReo", "profileLine",
-                                  "REO_NO_ZONE", "reoWhy", "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "reoCell",
+                                  "REO_NO_ZONE", "reoWhy", "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "reoCell", "SUIV_EXPLAIN", "TOUS_HEAD", "tauxTousCell", "tousNote",
                                   # R6: the list is read in the browser with the average the profile keeps
                                   "BAND_SIGMA", "erf", "withinBand", "bandParam", "localAverage", "ZONE_RULES", "MIN_BOUNDS_N",
                                   "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lecAt", "lire", "FIAB_ZONES", "relireVue", "fiabiliteOf",
@@ -601,9 +601,15 @@ def t6(c: Ctx):
     for v in vxp["voeux"]:
         if v.get("status") == "ok":
             row = re.search(rf'href="#/f/{v["cod_aff_form"]}">.*?</tr>', r["bp"], re.S)
-            cell = re.search(r'data-label="Taux d\'accès officiel[^"]*">(.*?)</td>', row.group(0), re.S) if row else None
+            cell = re.search(r'data-label="Taux d\'accès, tous candidats">(.*?)</td>', row.group(0), re.S) if row else None
             want = "—" if v.get("taux_acces_all") is None else (f"{v['taux_acces_all']:.1f}".rstrip("0").rstrip(".").replace(".", ",") + " %")
-            if not cell or H.unescape(cell.group(1)).replace("\u202f", " ").strip() != want:
+            # audit 10, PR 4: the ministry's rate, named « officiel » with its year, alone or under the 2026 one
+            got = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", H.unescape(cell.group(1)))).strip() if cell else ""
+            y = vxp["session"]
+            sv = v.get("taux_suivant")
+            sv = f"{sv['taux']:.1f}".rstrip("0").rstrip(".").replace(".", ",") + f" % {sv['session']}" if sv else None
+            exp = " ".join(filter(None, (sv, f"{y} (officiel) : {want}"))) if sv and want != "—" else sv or (f"{want} {y} (officiel)" if want != "—" else "—")
+            if got != exp:
                 bad.append(("bac pro: an estimate under the official label", v["cod_aff_form"], cell and cell.group(1), want)); break
     if "Le profil joint n'a pas pu être lu" not in r["unread"]:
         bad.append("an unreadable joined profile is said as none")

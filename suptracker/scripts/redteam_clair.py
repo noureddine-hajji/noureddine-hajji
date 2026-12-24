@@ -144,7 +144,7 @@ def fr1(v) -> str:
 
 # ------------------------------------------------------------------------------------------------------- MC1 the card's figure
 CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "dblParts",
-            "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "BT_SERIES", "carteProfil", "SUIV_TAG", "tauxTousLigne", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct"]
+            "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "BT_SERIES", "carteProfil", "tauxTousLigne", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct"]
 CARD_STUBS = """
 const ZERO_RARE = "rare";
 const carteZone = (f) => f.zone || "autre";

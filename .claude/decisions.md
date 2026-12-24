@@ -468,3 +468,9 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 2026-12-24, audit 10 PR 2: a formation new on the 2027 map has a page and joins « Mes vœux », **without a zone**, counted apart from the
   safeties. The sentence « aucun chiffre d'admission n'est encore publié » was untrue (more than 600 of the 1,760 publish 2026 figures on
   their fiche): the site says it is not in the ministry's 2025 figures, and quotes the published 2026 one.
+- 2026-12-24, audit 10 PR 4: the 2026 all-candidates rate stands first in every list, on paper and in the comparator, as on the card
+  (application of the 22 December decision); the ministry's 2025 rate stays under it, named « officiel ».
+- 2026-12-24, the owner: the 2026 rate stays the large figure, also when the student's own figure is an estimate (« mets le taux 2026 en grand,
+  ne touche à rien »); asked instead for a check of our 2026 figures against the ones the Parcoursup fiches print.
+- 2026-12-24, the owner: « remplace 2026 (estimation) par 2026 », once our 2026 all-candidates rates were checked against 292 live fiches
+  (all equal within 0.1 point). Everywhere the figure is shown; the sentence that says who counted and who divided stays.

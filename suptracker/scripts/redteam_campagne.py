@@ -7,7 +7,7 @@ respectant les méthodologies des années précédentes … les taux calculés q
   CS2 rapports.campagne_suivante on crafted warehouses, re-derived independently: the overall rate and every bac's rate from the
       published counts, a masked table = no figure, fewer than 20 confirmed = fragile, the previous campaign's OFFICIAL rate beside
       it; nothing on an older campaign's page, nothing once SIES publishes that campaign, nothing without a later report
-  CS3 the card (Node): escaped, an estimation label on every computed figure, the counts printed, « pas encore recoupé », the
+  CS3 the card (Node): escaped, the estimation label on the per-bac figures (the all-candidates rate is checked against the fiches: redteam_taux_suivant TS6), the counts printed, « pas encore recoupé », the
       student's bac marked, a masked bac said, « pas des chances », no arrow nor « hausse / baisse », vouvoiement, empty without a rate
   CS4 wiring: /api/formation serves it, the page shows it under the official card, and NO zone, prévision, Plan B, Mes vœux or
       journey code reads it (display only); red team LA2 lists the card among the estimate renderers
@@ -162,7 +162,7 @@ def card_problems(js: str) -> list:
         h, t = o[k], text[k]
         if "<img" in h:
             bad.append((k, "unescaped"))
-        if h.count('class="estim-tag"') < 2:
+        if h.count('class="estim-tag"') < 1 or 'class="estim' in h.split("Par bac")[0].split('class="big"')[-1].split("</div>")[1]:
             bad.append((k, "a computed figure without its estimation label"))
         if "pas encore recoupé" not in t:
             bad.append((k, "« pas encore recoupé » missing"))
@@ -293,7 +293,7 @@ PY_MUTANTS = [
 ]
 JS_MUTANTS = [
     ("unescaped session", "<h2>Campagne ${esc(c.session)} · rapport du jury", "<h2>Campagne ${c.session} · rapport du jury"),
-    ("no estimation label", "${estimTag(\"calculé comme le taux d'accès officiel\", true)}", ""),
+    ("no estimation label", "${estimTag(`même calcul, pour les candidats ${what} scolarisés en terminale en France`, true)}", ""),
     ("no pending mark", "· rapport du jury${rpPending(c)}</h2>", "· rapport du jury</h2>"),
     ("no « pas des chances »", "Résultats passés, pas des chances d'admission.${narrow() ? \"\" : ` ${zones}`}</p>`", "${narrow() ? \"\" : ` ${zones}`}</p>`"),
     ("the phone card not folded (owner, 2026-12-20)", "  if (narrow()) {\n    const own", "  if (false) {\n    const own"),

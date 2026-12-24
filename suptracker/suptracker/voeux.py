@@ -118,8 +118,17 @@ def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None,
                         "type_key": meta[c]["type_key"], **figs[c]})
             if parti and c in absent:
                 out[-1].update({"hors_carte": parti, "zone": None, "uncertain": None, "large": None, "hesite": None, "fiabilite": None})
+    dater(con, out)
     return {"session": latest, "serie": serie, "mention": mention, "moyenne": moyenne, "doublette": dkey, "academie": academie,
             "max": MAX_VOEUX, "voeux": out, "lecture": read_list(out)}
+
+
+def dater(con, rows: list[dict]) -> None:
+    """Audit 10, PR 4: each row of a list carries the next campaign's all-candidates rate (`taux_suivant`), as the search card."""
+    sv = RP.taux_suivants(con, [r["cod_aff_form"] for r in rows])
+    for r in rows:
+        if r["cod_aff_form"] in sv:
+            r["taux_suivant"] = sv[r["cod_aff_form"]]
 
 
 def figures(con, cods: list[str], types: dict, *, serie: str = "bg", dkey: str | None = None, voie: str | None = None) -> dict:
@@ -415,4 +424,5 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
         base["filieres"].append({"filiere": fil, "fili": fili, "type_key": tk, "pour": mine, "n_candidates": len(pool_),
                                  "formations": out})
     base["hidden_paid"] = hidden
+    dater(con, [f for g in base["filieres"] for f in g.get("formations", g.get("candidates", []))])      # `candidates`: the pool the page reads
     return base

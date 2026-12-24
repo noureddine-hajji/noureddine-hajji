@@ -408,6 +408,17 @@ def profil_suivant(con, cod: str, session: int | None) -> dict | None:
     return {"session": y, "rapport": rp, "fiche": fiche, "bacs": bacs} if rp or fiche else None
 
 
+def taux_suivants(con, cods: list[str]) -> dict[str, dict]:
+    """Audit 10, PR 4 (« une seule réponse par question »): {code: {"session", "taux"}}, the all-candidates rate of the campaign
+    after the ministry's latest one, for the lists, the printed page and the comparator: the very figure of the formation page
+    (campagne_suivante) and of the search card (carte.suivants), by the ministry's own ratio. Always computed, tagged by the page."""
+    if not cods or not _has(con, "core", "rapport") or not _has(con, "core", "formation_year"):
+        return {}
+    y = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0] + 1
+    return {c: {"session": y, "taux": rate(k, n)} for c, n, k in con.execute("""SELECT cod_aff_form, confirmes, en_position FROM core.rapport
+        WHERE session = ? AND confirmes > 0 AND en_position <= confirmes AND list_contains(?, cod_aff_form)""", [y, list(cods)]).fetchall()}
+
+
 def campagne_suivante(con, cod: str, session: int | None) -> dict | None:
     """The newest report of `cod` for a campaign after SIES's latest one, on the page of SIES's latest campaign only."""
     if session is None or not _has(con, "core", "rapport") or not _has(con, "core", "formation_year"):
