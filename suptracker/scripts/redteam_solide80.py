@@ -296,7 +296,8 @@ MUTANTS = [
     ("one solid safety is enough (server)", "voeux", "if sure == 1:", "if False:", "SO10"),
     ("one solid safety is enough (page)", A_, 'if (sure === 1) msgs.push', 'if (sure === -1) msgs.push', "SO10"),
     ("a list without its series is said unconfirmed", A_, '!["bt", "bp"].includes(p.serie) || !p.voie) return 0;', '!["bt", "bp"].includes(p.serie)) return 0;', "SO10"),
-    ("a low rate said high", A_, "&& tauxZone(v) >= ZONE_RULES.solide_access && (v.lec.route", "&& (v.lec.route", "SO10"),
+    ("a previous campaign known to be low is called a missing figure", A_, "&& !v.lec.une && (v.lec.route", "&& (v.lec.route", "SO10"),
+    ("a low rate said high", A_, "&& tauxZone(v) >= ZONE_RULES.solide_access && !v.lec.une", "&& !v.lec.une", "SO10"),
     ("the bac techno definition forgets the campaign before", A_, ", et au moins ${R.securite_access} % à la précédente", "", "SO3"),
 ]
 
@@ -400,6 +401,7 @@ def so10(c: FB.Ctx):
     cas = [([_v(uncertain=True, lec=R)], prof, 1), ([_v(small_cohort=True), _v(uncertain=True, lec=R)], prof, 2), ([_v(uncertain=True, lec=R)], {"serie": "bt"}, 0),
            ([_v(uncertain=True, lec=R, taux_zone=75.0)], prof, 0), ([_v(uncertain=True, lec=R, hesite=True)], prof, 0), ([_v(small_cohort=True, absente_carte=True)], prof, 0),
            ([_v(small_cohort=True, zone="cible")], prof, 0), ([_v(uncertain=True, lec={"route": False, "une": True})], prof, 0),
+           ([_v(small_cohort=True, uncertain=True, lec={"route": False, "une": True})], prof, 0), ([_v(uncertain=True, lec={"route": True, "une": True})], prof, 0),
            ([_v(small_cohort=True, serie="bg")], {"serie": "bg", "spe1": "MATHS", "spe2": "SES"}, 0), ([_v(small_cohort=True)], None, 0)]
     got = node(c.js, ("isNum", "isReo", "tauxZone", "ZONE_RULES", "vxPeuPublie"), "IN.map(([v, p]) => vxPeuPublie(v, p))", [x[:2] for x in cas])
     bad += [("not enough published", i, g, w[2]) for i, (g, w) in enumerate(zip(got, cas)) if g != w[2]]

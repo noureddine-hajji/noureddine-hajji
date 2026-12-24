@@ -8407,12 +8407,13 @@ function vxVoieNote(given) {
 }
 // audit 10, PR 5 (owner, 2026-12-24): a bac techno / pro sécurité whose published rate reaches the solid level, held back ONLY because
 // little is published for the student's bac (no row of their own in the jury report, or few admits): the alert says it is our
-// figures that are missing, never that the list is badly built. Nothing when the profile's series is missing (vxVoieNote asks it)
+// figures that are missing, never that the list is badly built. Nothing when the profile's series is missing (vxVoieNote asks it),
+// nor for a formation its previous campaign does not confirm (lec.une: known and low nine times in ten, Codex on PR 315)
 function vxPeuPublie(vx, given) {
   const raw = given !== undefined ? given : store.get("profile", null), p = raw && typeof raw === "object" && !Array.isArray(raw) && !isReo(raw) ? raw : null;
   if (!p || !["bt", "bp"].includes(p.serie) || !p.voie) return 0;
   return (vx || []).filter((v) => v && v.zone === "securite" && !v.absente_carte && !v.hesite && v.lec && isNum(tauxZone(v))
-    && tauxZone(v) >= ZONE_RULES.solide_access && (v.lec.route || v.small_cohort)).length;
+    && tauxZone(v) >= ZONE_RULES.solide_access && !v.lec.une && (v.lec.route || v.small_cohort)).length;
 }
 function vxSansMentionNote(given) {
   const raw = given !== undefined ? given : store.get("profile", null), p = raw && typeof raw === "object" && !Array.isArray(raw) && !isReo(raw) ? vxProfile(raw) : null;

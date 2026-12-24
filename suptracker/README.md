@@ -9339,6 +9339,7 @@ now also asked for the previous campaign: held back when the fiche published its
 stability figure is given to it (`calibration.persistence_key`). On a phone, « Compléter ma liste » says each figure in fewer words.
 
 « Mes vœux » says two more things. With one solid safety alone, aim for two (`une_seule_securite`). For a techno or pro list whose rate
-is high but whose bac has too few published figures, it says our figures are missing, never that the list is at fault (`vxPeuPublie`).
+is high, confirmed by the previous campaign, but whose bac has too few published figures, it says our figures are missing, never that
+the list is at fault (`vxPeuPublie`).
 
 Method and measures: `docs/methode-securite-solide.md`, section 4 bis. Red team: `python scripts/redteam_solide80.py` (SO8 to SO10).
