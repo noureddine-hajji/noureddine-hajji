@@ -9250,3 +9250,14 @@ and no jury weight for the filter « Ce que regarde le jury ». `rapports_live.n
 for the reports, the grids and the profile figures. The same map says which formations Parcoursup still offers: a formation off it whose
 fiche is gone is « hors campagne », not an unread fiche. Of the 3,132 the freshness check counted (12.1 %, limit 10 %), 246 are on the 2027
 map. The limit does not change. `python scripts/redteam_grilles.py` (GR5, held map).
+
+## A place named in the search words (24 December 2026)
+
+A first search starts from the profile's town or académie. That place stayed when the student named another one: « infirmière Bordeaux »
+from the académie de Lille gave 0 result. Now a place the **page** chose gives way to the place the words name (owner, 2026-12-24):
+
+- a town with other words (« BUT GEA Villeurbanne ») becomes the place, with its circle, as it already did for the home town;
+- a town alone (« Toulouse ») or a région (« BUT GEA Bretagne ») is searched in the whole of France, by its words.
+
+A search that names no place keeps the page's place, and a place the **student** typed is never replaced. Red team
+`scripts/redteam_lieu_nomme.py` (LN1-LN4): the page's own `doSearch` runs in Node, 8 seeded bugs caught.

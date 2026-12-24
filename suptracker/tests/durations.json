@@ -81,6 +81,7 @@
  "tests/test_lecture.py": 902,
  "tests/test_licence_master.py": 1132,
  "tests/test_liens.py": 4,
+ "tests/test_lieu_nomme.py": 2,
  "tests/test_lisible.py": 2,
  "tests/test_lisible2.py": 104,
  "tests/test_liste.py": 48,

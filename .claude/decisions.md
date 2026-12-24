@@ -448,3 +448,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **The texts say the one-day rule of typed searches (SC-12, owner: « Préparer SC-18 et SC-12 », 2026-12-22; texts on 2026-12-24).** The rule went
   live on 22 December: a typed search shows on the dashboard only when 3 distinct visitors typed it on one same day. The privacy page, the
   dashboard and the README still said « des jours différents ». Red team `redteam_confiance.py` (CF2 now runs the rule).
+
+- **The place named in the search words replaces the one the page chose (owner, 2026-12-24: « Oui, corrige la recherche et fusionne dès que c'est
+  vert »).** « infirmière Bordeaux » from the académie de Lille gave 0 result. A place the student typed is never replaced. Red team
+  `redteam_lieu_nomme.py`.
