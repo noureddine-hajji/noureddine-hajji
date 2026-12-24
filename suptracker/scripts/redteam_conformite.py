@@ -181,7 +181,7 @@ def qc2(c: Ctx):
         "host": HOST_NAME in t,
         "store": STORE_NAME in t,
         "analytics days": f"{A.RETENTION_DAYS} jours" in t,
-        "k-anon": f"au moins {A.K_ANON} fois, par des visiteurs différents ou des jours différents" in t,   # visitor-days (2 Dec 2026)
+        "k-anon": f"au moins {A.K_ANON} visiteurs différents les ont tapées le même jour" in " ".join(t.split()),   # SC-12 (22 Dec 2026)
         "contact months": f"{RETENTION_MONTHS} mois" in t and CT.retention_months() == RETENTION_MONTHS,
         "profile in browser": "uniquement dans votre navigateur" in t,
         "lycée never sent": "Votre lycée n'est jamais envoyé" in t and not sent(c.js, "lycee"),

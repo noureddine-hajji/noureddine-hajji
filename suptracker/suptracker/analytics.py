@@ -8,7 +8,7 @@ Design (each point is checked by scripts/redteam_analytics.py):
   de-duplicate counts.
 * Only aggregated daily counters are stored, never an event log. Free text is limited to search
   queries; they are folded, emails, URLs and digit runs are masked, and a query is only shown on
-  the dashboard once at least K_ANON distinct visitors typed it.
+  the dashboard once at least K_ANON distinct visitors typed it on one same day (SC-12).
 * Every client field is validated against a closed list: an unknown event, route, reason or
   referrer cannot create a new counter (bounded cardinality), and invalid payloads are only
   counted.
@@ -46,7 +46,7 @@ except Exception:  # noqa: BLE001 - no tz database on the host: Paris winter tim
 PREFIX = "st"
 RETENTION_DAYS = 400            # > 1 year: a full Parcoursup cycle can be compared year on year
 QUERY_RETENTION_DAYS = 62       # typed search words (sprint A4, owner 2026-12-05): two dashboard months, never a year
-K_ANON = 3                      # distinct visitor-days before a query or a fiche is shown
+K_ANON = 3                      # distinct visitor-days before a fiche is shown; for a query, distinct visitors on ONE same day
 DAILY_EVENT_BUDGET = 300        # events per pseudonym per day; the rest is counted as rate-limited
 SEEN_TTL = 172800                # seconds the day's pseudonym stays beside what it was counted for (privacy page reads it)
 HASH_FIELD_CAP = 5000           # max distinct queries / fiches per day (cardinality bound)

@@ -210,8 +210,8 @@ and server errors.
 **What is never stored.** No cookie, no identifier, no IP address, no user agent and no free text
 other than the search query. A visitor is a daily pseudonym, HMAC(salt, day | IP | browser), that
 rotates every day, so the unit is the *visitor-day*. Only aggregated daily counters are kept (400
-days). Queries are folded, and emails, URLs and digit runs are masked. A query or a fiche appears on
-the dashboard only once **k = 3** distinct visitor-days produced it. Do-Not-Track and GPC are
+days). Queries are folded, and emails, URLs and digit runs are masked. A fiche appears on
+the dashboard only once **k = 3** distinct visitor-days produced it, a query only once 3 distinct visitors typed it on one same day. Do-Not-Track and GPC are
 honoured, and bots are filtered.
 
 **Dashboard.**
@@ -6991,8 +6991,8 @@ wiring, 25 mutants) on crafted files and, with `--real`, on the committed ones; 
   policy (`securite.CSP_DOCS`, jsDelivr and Google fonts) and its cache rule are gone. The red teams still read the schema in
   memory (`api.app.openapi()`).
 - **The privacy page says what the analytics code does.** The pseudonym changes each day, so it never links two DAYS (the page
-  no longer says « deux visites », which was false within a day). A typed search appears once typed at least `K_ANON` times
-  by different visitors or on different days: the threshold counts visitor-days, as the dashboard does. For `SEEN_TTL` seconds
+  no longer says « deux visites », which was false within a day). A typed search appears once at least `K_ANON`
+  different visitors typed it on one same day (SC-12, 2026-12-22; the page said « jours différents » until 2026-12-24). For `SEEN_TTL` seconds
   (2 days, one constant now read by the Redis Lua script, its SQLite twin and the page) the day's pseudonym stays beside what
   it was counted for (fiches seen, typed searches, actions, the list answer), only so that each visitor counts once a day.
   The storage keeps that promise (Codex): the Redis `seen` set gets its expiry ONCE (its first token), never pushed back by later

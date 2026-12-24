@@ -193,8 +193,8 @@ calcul puis sont oubliés. Le pseudonyme change chaque jour : il ne permet pas d
 actions et la réponse sur la liste décrites plus bas), uniquement pour compter chaque visiteur une seule fois par jour ; il est
 ensuite effacé. Seuls des compteurs par jour sont alors conservés, {A.RETENTION_DAYS} jours au plus. Les recherches tapées sont
 normalisées (e-mails, adresses web et nombres masqués), gardées {A.QUERY_RETENTION_DAYS} jours au plus (une recherche tapée une
-seule fois disparaît donc au bout de {A.QUERY_RETENTION_DAYS} jours), et n'apparaissent dans les statistiques que si elles ont été tapées au
-moins {A.K_ANON} fois, par des visiteurs différents ou des jours différents (un visiteur compte une fois par jour).</p>
+seule fois disparaît donc au bout de {A.QUERY_RETENTION_DAYS} jours), et n'apparaissent dans les statistiques que si au moins
+{A.K_ANON} visiteurs différents les ont tapées le même jour.</p>
 <p>À la première page d'une visite, le site note aussi d'où vous arrivez (un moteur de recherche, un réseau social…), ramené à
 une courte liste fixée à l'avance : tout autre site est compté « autre ». L'adresse exacte de la page d'origine n'est pas gardée.</p>
 <p>Le site compte aussi quelques actions, sans jamais la formation concernée : un vœu ajouté à la liste, un plan B ouvert,
