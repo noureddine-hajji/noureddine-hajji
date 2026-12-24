@@ -8646,7 +8646,7 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
         <td data-label="Zone">${zoneBadge("securite", false, f.large, null, fiabiliteOf({ ...f, zone: f.zone || "securite" }))}${zoneAxisNote(f, null, true)}</td>
         <td class="num" data-label="${rate}">${serie === "bg" ? tauxTousCell(f.taux_acces_ens, d.session, f.taux_suivant) : isNum(tauxZone(f)) ? `${fmt(tauxZone(f))} %` : "—"}</td>
         <td class="num" data-label="${posHead}">${cartePosFigure(vxPos(f, local), false, serie)}${vxPos(f, local) ? posAmb(f.zone) : ""}</td>
-        <td class="num" data-label="Distance au plus proche de vos vœux, toutes filières">${f.km != null ? `${fmt(f.km)} km` : "—"}</td>
+        <td class="num" data-label="Vœu le plus proche">${f.km != null ? `${fmt(f.km)} km` : "—"}</td>
         <td class="acts"><button type="button" class="small" data-vxadd="${esc(f.cod_aff_form)}"${full ? " disabled" : ""}>ajouter à mes vœux</button></td></tr>`;
     };
     const table = (fs) => `<div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone pour votre profil</th><th class="num">${rate}${serie === "bg" ? "" : ` ${d.session}`}</th><th class="num">${posHead}</th><th class="num">Distance</th><th><span class="sr-only">Actions</span></th></tr>${fs.map(row).join("")}</table></div>`;

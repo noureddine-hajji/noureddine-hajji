@@ -619,7 +619,7 @@ COMPLETER_UI_MUTANTS = [
     ("an older failed request draws its error", "if (current()) box().innerHTML", "if (box()) box().innerHTML"),
     ("caveat dropped", "pas des chances d'admission ; vérifiez", "vérifiez"),
     ("paid flag dropped", '${paidBadge(f, " · ")}${cpRemote(f)}', "${cpRemote(f)}"),
-    ("distance cell unlabelled", '<td class="num" data-label="Distance au plus proche de vos vœux, toutes filières">', '<td class="num">'),
+    ("distance cell unlabelled", '<td class="num" data-label="Vœu le plus proche">', '<td class="num">'),
     ("never loaded", "loadCompleter(qs, marker, rate, false, prof);", ""),
 ]
 
