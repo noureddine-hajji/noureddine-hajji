@@ -161,11 +161,11 @@ def crafted():
     rows.append((R("indetermine", 80, lec(0, 0), uncertain=True), None, "indetermine", ["mentions au bac des admis ne sont pas publiées"]))
     rows.append((R("indetermine", None, lec(4000, 2400), uncertain=True), None, "indetermine", ["taux d'accès de cette formation n'est pas publié"]))
     # the pair rate, its session hostile: escaped; the official rate is not the one the zone read
-    rows.append((R("securite", 40, lec(4000, 2400), taux_zone=75, taux_zone_source={"source": "paire", "taux": 75, "session": HOSTILE}),
-                 None, "securite", ["taux de vos deux spécialités"]))
+    rows.append((R("securite", 40, lec(4000, 2400), taux_zone=75, uncertain=True, taux_zone_source={"source": "paire", "taux": 75, "session": HOSTILE}),
+                 None, "securite", ["taux de vos deux spécialités", "moins de 10 points du repère", "solide à partir de 80 %"]))   # owner, 2026-12-24
     rows.append((R("cible", 69.6, lec(4000, 2400)), None, "cible", ["Entre 30 % et 70 %"]))      # never printed « 70 % »
     rows.append((R("cible", 69.96, lec(4000, 2400)), None, "cible", ["Entre 30 % et 70 %"]))     # one decimal: never « 70,0 % »
-    rows.append((R("securite", 70, lec(4000, 2400)), None, "securite", ["70 % ou plus"]))        # the threshold itself is in
+    rows.append((R("securite", 70, lec(4000, 2400), uncertain=True), None, "securite", ["70 % ou plus"]))        # the threshold itself is in
     rows.append((R("securite", 80, lec(4000, 2400), serie="bt"), None, "securite", ["accès estimé de votre bac"]))
     return rows
 

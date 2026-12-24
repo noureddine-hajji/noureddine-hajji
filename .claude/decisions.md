@@ -452,3 +452,10 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **The place named in the search words replaces the one the page chose (owner, 2026-12-24: « Oui, corrige la recherche et fusionne dès que c'est
   vert »).** « infirmière Bordeaux » from the académie de Lille gave 0 result. A place the student typed is never replaced. Red team
   `redteam_lieu_nomme.py`.
+
+- **« Sécurité solide » from 80 % (owner, 2026-12-24: « Oui, prépare la PR sur la marge d'erreur », then « Assure toi de propose une lecture et
+  méthodologie solide digne de grand expert en économétrie et éducation »).** The margin of error was measured and rejected: at the same
+  level a rate read on 300 candidates holds no better than one read on 30. The distance to the threshold decides
+  (`docs/methode-securite-solide.md`). The zone never changes. Replaces, in the definition, « si le chiffre de la campagne suivante … passe
+  sous 70 % »: since 22 December the newest figure already replaces the older one. No stability figure in the definition (owner, 2026-12-22):
+  the reason is said only in « Pourquoi cette zone ? » and in the method help.

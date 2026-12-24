@@ -320,6 +320,9 @@ def pc4(c: Ctx):
     VX = c.mod("voeux")
     if VX.LOIN_KM != LOIN:
         bad.append(("threshold", VX.LOIN_KM))
+    # said directly: since « solide » starts at 80 % (owner, 2026-12-24) the sampled lists may meet no partly remote suggestion
+    if [bool(VX.remote({"distance": d})) for d in ("totale", "partielle", "aucune", None)] != [True, False, False, False]:
+        bad.append("remote() is not « entièrement à distance » only")
     n_cmp = remote_seen = loin_seen = 0
     for ids in sample_lists(c):
         for serie, mention, acad in PROFILES:

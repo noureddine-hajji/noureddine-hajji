@@ -423,7 +423,7 @@ def mutants():
     return [
         ("« sûr » back in the alert", js, 'href="#/voeux">Aucun vœu de sécurité solide</a>', 'href="#/voeux">Aucun vœu de sécurité sûr</a>', "ZU1"),
         ("« sûre » back on the privacy page", ("py", "legal.py"), "au moins un vœu de sécurité solide ?", "au moins un vœu de sécurité sûr ?", "ZU1"),
-        ("definition typed", js, "${R.securite_access} % et au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention", "70 % et au moins la moitié des admis avaient votre mention", "ZU1"),
+        ("definition typed", js, "${R.solide_access} % et au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention", "70 % et au moins la moitié des admis avaient votre mention", "ZU1"),
         ("measure keeps small cohorts", ("src", "calibration"), 'if (prev["margins"].get("acc_bg") or 0) < SOLIDE_MIN_ADMIS:\n                continue\n', "", "ZU2"),
         ("measure counts uncertain sécurités", ("src", "calibration"), 'z = zone_of(years, hist, m, prev["taux"])\n                if z is None or z["zone"] != "securite" or z["uncertain"]:', 'z = zone_of(years, hist, m, prev["taux"])\n                if z is None or z["zone"] != "securite":', "ZU2"),
         ("measure on the same year", ("src", "calibration"), 'o = zone_of(years, [t], m, nxt["taux"])\n                if o is None:\n                    continue\n                n += 1',

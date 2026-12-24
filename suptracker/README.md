@@ -9261,3 +9261,14 @@ from the académie de Lille gave 0 result. Now a place the **page** chose gives 
 
 A search that names no place keeps the page's place, and a place the **student** typed is never replaced. Red team
 `scripts/redteam_lieu_nomme.py` (LN1-LN4): the page's own `doSearch` runs in Node, 8 seeded bugs caught.
+
+## A « sécurité solide » starts at 80 % (24 December 2026)
+
+A rate just above the 70 % threshold is a poor safety: between 70 and 80 %, about one published rate in two was back under 70 % at the next
+campaign. A sécurité is now « solide » from 80 % (owner, 2026-12-24). Under it the zone stays « sécurité », with a « moyenne » reliability:
+not counted by the alert, nor proposed by « Compléter ma liste ». A bac techno or pro still needs its own line and at least 70 % the campaign before.
+
+- **Method:** `docs/methode-securite-solide.md` (question, data, rejected rule, out-of-sample test, limits, criterion written before the 2027 data).
+- **Effect:** 16 to 22 % fewer solid sécurités for the bac général profiles measured, 24 to 30 % for the techno ones, 40 % for one bac pro.
+- **Where:** `journey.ZONE_RULES["solide_access"]`, applied in `stage2`; the page's twin in `lire` and « Pourquoi cette zone ? ».
+  Red team `scripts/redteam_solide80.py`.

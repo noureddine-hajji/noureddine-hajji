@@ -601,6 +601,10 @@ ZONE_RULES = {
     "ambitieux_cdf": 0.15,       # expected mention in the bottom 15 % of the admitted cohort
     "securite_access": 70.0,     # taux d'accès >= 70 %
     "securite_cdf": 0.50,        # >= half the admits at or below the expected mention
+    # owner, 2026-12-24 (docs/methode-securite-solide.md): a sécurité is « solide » from 80 %, ten points above the threshold.
+    # A rate really moves by 11 to 15 points from one campaign to the next, whatever its number of candidates; between 70 and
+    # 80 % it fell back under 70 % about one time in two. The zone itself does not change (journey.stage2: `uncertain`)
+    "solide_access": 80.0,
     # owner, 2026-11-19: « sécurité large », a nuance of a SURE sécurité (never a zone of its own): a very high access rate AND,
     # even at the LOWER end of the 95 % interval of the share, a clear majority of admits at or below the student's level.
     # Chosen on the 2024-2025 back-test before use (README): 60 % of the sure safeties, 90 % still « sécurité » the next campaign
@@ -1156,6 +1160,8 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
         # interval, or the two within-band hypotheses), before the two-campaign and own-series rules make a sécurité uncertain
         hesite = bool(x["uncertain"])
         if (x["lec"]["une"] or x["lec"]["route"]) and x["zone"] == "securite":
+            x["uncertain"] = True
+        if x["zone"] == "securite" and x["taux_zone"] < ZONE_RULES["solide_access"]:   # owner, 2026-12-24: too near the threshold
             x["uncertain"] = True
         if x["rate_fragile"] and x["zone"] != "non_ouvert":
             # 2 techno candidates, 2 proposals = "100 %": a handful of candidates cannot set a zone

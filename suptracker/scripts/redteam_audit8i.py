@@ -107,13 +107,13 @@ def ai1(c: Ctx):
         out = None
     if out is None:
         # ZONE_RULES comes from META at run time: give it the shape the page reads
-        out = node("const ZONE_RULES = { securite_access: 70, securite_cdf: 0.8 };\n" + js, ["fmt", "ZONE_RULES", "SMALL_COHORT", "solideDef"],
+        out = node("const ZONE_RULES = { securite_access: 70, solide_access: 80, securite_cdf: 0.8 };\n" + js, ["fmt", "ZONE_RULES", "SMALL_COHORT", "solideDef"],
                    "['bt','bp','bg'].map(solideDef)")
     bt, bp, bg = out
     for t, w in ((bt, "technologique"), (bp, "professionnel")):
-        if f"Pour un bac {w}" not in t or "deux campagnes de suite" not in t or "n'est pas encore mesurée" not in t:
+        if f"Pour un bac {w}" not in t or "% à la précédente" not in t or "n'est pas encore mesurée" not in t:
             bad.append(f"the bac {w} definition is not its own: {t[:90]}")
-    if "Pour un bac" in bg or "deux campagnes" in bg:
+    if "Pour un bac" in bg or "à la précédente" in bg:
         bad.append("the bac général definition changed")
     if "function solideStrates(" in js or "function solideStab(" in js:      # owner, 2026-12-22: withdrawn for every bac
         bad.append("a stability measured on the old rule is printed again")

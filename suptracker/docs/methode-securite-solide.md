@@ -1,0 +1,58 @@
+# When is a « sécurité » solid? Method note (24 December 2026)
+
+Decision this note supports: a « vœu de sécurité » is called **solid from 80 %**, ten points above the 70 % threshold. Its zone does
+not change under 80 %; its reliability becomes « moyenne ». Everything here is re-measured by `scripts/redteam_solide80.py`
+(`--tableau` prints the table).
+
+## 1. The question
+The site calls a sécurité « solide » to tell a student that one vœu protects their list. The useful property is therefore not « the rate
+was at least 70 % » but « **a rate read at this level is still at least 70 % at the next campaign** ». This describes the rate of a
+formation. It is never a student's chance of admission.
+
+## 2. Data
+- Unit: one published line (a formation, a kind of bac, a pair of specialties or a series), with at least 20 candidates in both campaigns.
+- Lines of the jury reports, 2025 to 2026: 6,069 bac général, 2,246 techno and 610 pro lines at 70 % or more.
+- Rate of the fiche Parcoursup for the student's kind of bac, 2025 to 2026: 3,962, 3,046 and 2,076 formations.
+- Replication: the ministry's rate for every candidate, 2022 to 2025 (about 5,400 formations a year).
+- Lines of one formation look alike, so half-samples and intervals draw formations, never lines.
+
+## 3. What was found
+**The first idea, a 95 % margin of error, was tested and rejected.** It treats the candidates of one year as a random draw. From one
+campaign to the next a rate moves by 12 to 16 points (standard deviation); the draw explains only 5 to 7 of them. The remaining 11 to 15
+points are real movement: places, competitors, the candidates themselves. At the same level, more candidates do not help: between 70 and
+80 % (bac général), 44 % of the rates hold with 20 to 99 candidates and 40 % with 250 or more. A margin of error would have called « solid »
+a 76 % read on 300 candidates, which holds one time in two.
+
+**What decides is the distance to the threshold.** Share of the rates still at 70 % or more at the next campaign:
+
+| Published rate | 70-75 % | 75-80 % | 80-85 % | 85-90 % | 90 % and more | holds more often than not from |
+|---|---|---|---|---|---|---|
+| Report line, bac général | 38 % | 48 % | 64 % | 78 % | 94 % | 78 % |
+| Report line, bac techno | 33 % | 40 % | 55 % | 65 % | 79 % | 80 % |
+| Report line, bac pro | 27 % | 40 % | 54 % | 64 % | 80 % | 80 % |
+| Fiche, bac général | 43 % | 57 % | 67 % | 75 % | 91 % | 76 % |
+| Fiche, bac techno | 40 % | 45 % | 60 % | 69 % | 83 % | 80 % |
+| Fiche, bac pro | 41 % | 53 % | 60 % | 67 % | 82 % | 74 % |
+
+## 4. The rule, and why 80 %
+Criterion: the lowest level from which a rate holds **more often than not**, in every kind of bac. It falls between 74 and 80 %; one level
+for everybody, on the careful side, is 80 %.
+
+- **Out of sample.** The level learnt on a random half of the formations is 78 % (bac général) and 80 % (techno, pro). On the other half,
+  88 %, 71 % and 71 % of the rates hold from 80 %, against 43 %, 37 % and 32 % under it.
+- **Other years.** With the ministry's rate, 80-85 % held 77 % of the time (2022 to 2023), 78 % (2023 to 2024) and 63 % (2024 to 2025, the
+  year its calculation changed). Rates of 70-80 % held 55 to 68 % of the time in the two calm years, 43 to 54 % in the last one.
+- **Rival rules** (margin, number of candidates, a combination) do no better at the same number of vœux withdrawn; this one needs one
+  number and also applies where the number of candidates is not published.
+
+## 5. Limits
+- One full transition only for the reports and the fiches, a year when rates fell by 3 to 5 points on average. In a calm year 80 % is careful.
+- The 2026 reports and fiches have not yet been checked against the ministry's file.
+- « Solid » is not certain: for a bac techno or pro, about three rates in ten from 80 % fell under 70 %. Their other two conditions stay
+  (the student's own line, two campaigns); their joint effect cannot be measured before a third campaign.
+- The level was chosen on the data that motivated it; the half-sample test limits this, only new data can settle it.
+
+## 6. Written before the next data
+When the 2027 rates are published, `redteam_solide80.py` (SO5) measures 2026 to 2027 by itself. The level stays at 80 % if, for each group
+of 300 lines or more, the learnt level is between 72 and 84 %, at least two rates in three hold from 80 %, and the gap with the rates under
+80 % is at least 20 points. Otherwise the check fails and the owner decides again.

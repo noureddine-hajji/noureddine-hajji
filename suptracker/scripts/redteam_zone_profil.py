@@ -265,7 +265,8 @@ def zf2(c: Ctx):
         # audit 8 seventh pass (owner, 2026-12-16): a bac techno / pro sécurité read on the whole route's rate, not the student's own
         # series / specialty row, is « incertaine » too
         route = serie != "bg" and (f.get("taux_zone_source") or {}).get("source") != "voie"
-        if want["zone"] == "securite" and (une_of(serie, f) or route):
+        # owner, 2026-12-24: so is any sécurité read on a rate under the « solide » level (80 %, redteam_solide80)
+        if want["zone"] == "securite" and (une_of(serie, f) or route or f["taux_zone"] < 80):
             want = {**want, "uncertain": True}
         if (f["zone"], f["uncertain"]) != (want["zone"], want["uncertain"]):
             bad.append((tk, dkey, serie, f["cod_aff_form"], f["zone"], want["zone"]))

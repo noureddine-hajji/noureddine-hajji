@@ -398,7 +398,7 @@ def al7(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------ AL8 browser
-BUDGET = {"card": 0.95, "fiche": 8.5, "fiche_campagne": 2.3, "fiche_planb": 1.8, "voeux": 10.5, "voeux_jpo": 3.5}   # measured 2026-12-04: cards 0.65-0.75, fiche 7.2, Mes vœux 10.9 (6 vœux)
+BUDGET = {"card": 0.95, "fiche": 8.5, "fiche_campagne": 2.3, "fiche_planb": 1.8, "voeux": 10.5, "voeux_jpo": 3.5, "voeux_aide": 4.9}   # measured 2026-12-04: cards 0.65-0.75, fiche 7.2, Mes vœux 10.9 (6 vœux)
 # 2026-12-13 (option A, owner: the admits' position as a second bubble beside the profile's figure): cards 0.78-0.92 with an average
 # (the fiche's source line and the « estimation » label); a card still fits one phone screen (lot 1, PR 11), hence 0.95
 # 2026-12-06 (sprint A4): Mes vœux 11.45 = 11.19 + 0.26 for « D'où viennent ces chiffres ? » (#trust, owner); the open days card
@@ -413,6 +413,9 @@ BUDGET = {"card": 0.95, "fiche": 8.5, "fiche_campagne": 2.3, "fiche_planb": 1.8,
 # cards are measured together, budget 2.3.
 # 2026-12-23: the plans B are measured APART too. On the 2026 rates the sample formation went from 80 % to 24.7 % for this profile: no
 # longer a sécurité, it now unfolds two plans B (1.62 screen, was 0.4). The rest of the page measures 8.27: its budget goes down from 9 to 8.5.
+# 2026-12-24: a solid sécurité starts at 80 % (owner): the sample list no longer holds one, so the page shows what it always showed to such
+# a list, the alert (0.52) and « Compléter ma liste » (4.23 screens, four filières). Both are measured APART (« voeux_aide », 4.75), and the
+# rest of the page keeps its budget of 10.5 (9.96 measured).
 BROWSER = r"""
 const { chromium, devices } = require('playwright');
 (async () => {
@@ -467,6 +470,7 @@ const { chromium, devices } = require('playwright');
   await page.evaluate(() => window.scrollTo(0, 0));
   out.voeux = await H();
   out.voeux.jpo = await page.evaluate(() => { const s = document.getElementById('vx-jpo'); return s ? s.getBoundingClientRect().height / innerHeight : 0; });
+  out.voeux.aide = await page.evaluate(() => [...document.querySelectorAll('#vx-completer, .vx-alert')].reduce((n, e) => n + e.getBoundingClientRect().height / innerHeight, 0));
   out.vx = await page.evaluate(() => ({ alertFolded: [...document.querySelectorAll('.vx-alert, .vx-read .warn')].some((a) => a.closest('details:not([open])')),
     tiles: [...document.querySelectorAll('.vx-read .sum-tile')].filter((t) => !t.closest('details')).length,
     places: [...document.querySelectorAll('.vx-table td.vx-places')].every((t) => getComputedStyle(t).display === 'none'),
@@ -507,7 +511,7 @@ def sample(db: Path) -> tuple[list[str], str]:
         con.close()
 
 
-@check("AL8 phone (--browser): tagline hidden, card <= 0.95 screen with its figures first, fiche <= 8.5 screens + its next-campaign cards <= 2.3 + its plans B <= 1.8, Mes vœux <= 10.5 + its open days card <= 3.5; wide unchanged")
+@check("AL8 phone (--browser): tagline hidden, card <= 0.95 screen with its figures first, fiche <= 8.5 screens + its next-campaign cards <= 2.3 + its plans B <= 1.8, Mes vœux <= 10.5 + its open days card <= 3.5 + its alert and « Compléter » <= 4.9; wide unchanged")
 def al8(c: Ctx):
     node_ = shutil.which("node")
     if not c.browser or not node_:
@@ -553,7 +557,7 @@ def al8(c: Ctx):
     if m["fiche"]["s"] - m["fiche"]["campagne"] - m["fiche"]["planb"] > BUDGET["fiche"] or m["fiche"]["planb"] > BUDGET["fiche_planb"] or m["fiche"]["campagne"] > BUDGET["fiche_campagne"] or m["tabs"]["rows"] > 2 or m["tabs"]["minH"] < 44 or m["tabs"]["over"] or any(m["sumWhy"]):
         bad.append(("fiche", m["fiche"], m["tabs"], m["sumWhy"]))
     vx = m["vx"]
-    if m["voeux"]["s"] - m["voeux"]["jpo"] > BUDGET["voeux"] or m["voeux"]["jpo"] > BUDGET["voeux_jpo"] or vx["alertFolded"] or vx["tiles"] < 3 or not vx["places"] or not vx["pl"]:
+    if m["voeux"]["s"] - m["voeux"]["jpo"] - m["voeux"]["aide"] > BUDGET["voeux"] or m["voeux"]["aide"] > BUDGET["voeux_aide"] or m["voeux"]["jpo"] > BUDGET["voeux_jpo"] or vx["alertFolded"] or vx["tiles"] < 3 or not vx["places"] or not vx["pl"]:
         bad.append(("voeux", m["voeux"], vx))
     if not m["po"]["fold"] or m["po"]["srcHidden"]:
         bad.append(("portes", m["po"]))
@@ -562,7 +566,7 @@ def al8(c: Ctx):
     if m["errs"] or any(m[k]["h"] for k in ("search", "fiche", "voeux", "portes")):
         bad.append(("errors / sideways scroll", m["errs"][:2]))
     return not bad, (f"{len(bad)} problems {bad[:3]}; card max {max((k['h'] for k in m['cards']), default=None)} screen, fiche "
-                     f"{m['fiche']['s']:.1f} (next campaign card {m['fiche']['campagne']:.1f}, plans B {m['fiche']['planb']:.2f}), Mes vœux {m['voeux']['s']:.1f} (open days card {m['voeux']['jpo']:.1f}), portes {m['portes']['s']:.1f} screens ({m['po']['rows']} lines)")
+                     f"{m['fiche']['s']:.1f} (next campaign card {m['fiche']['campagne']:.1f}, plans B {m['fiche']['planb']:.2f}), Mes vœux {m['voeux']['s']:.1f} (open days card {m['voeux']['jpo']:.1f}, alert and « Compléter » {m['voeux']['aide']:.2f}), portes {m['portes']['s']:.1f} screens ({m['po']['rows']} lines)")
 
 
 def run(db: Path | None = None, real: bool = False, checks: set | None = None, browser: bool = False) -> list[dict]:
