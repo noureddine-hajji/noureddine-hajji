@@ -9241,3 +9241,12 @@ the hardest one. And a sécurité that is not solid was in no box at all. Every 
 No zone changes: only the filter, the legend and the words read by a screen reader on the map. The map keeps one grey ring for the last four.
 The server says which few « Indéterminé » lack a published figure (`sans_chiffres` in `/api/carte/zones`). A filter kept from before ticks
 the four boxes that replace it. `python scripts/redteam_filtre_zone.py` (FS1-FS5).
+
+## The fiches of the newest map are read, even while it is held (2026-12-24)
+
+The 2027 map guard keeps `core.cartographie` at 2026 until 80 % of the known formations are found again. The fiche harvests read their list
+there, so 1,573 formations of the 2027 map, 334 « Licence Portail Santé » among them, were never asked for: no open day read on their fiche,
+and no jury weight for the filter « Ce que regarde le jury ». `rapports_live.newest_map` reads the newest session (`core.carto_nouvelle`)
+for the reports, the grids and the profile figures. The same map says which formations Parcoursup still offers: a formation off it whose
+fiche is gone is « hors campagne », not an unread fiche. Of the 3,132 the freshness check counted (12.1 %, limit 10 %), 246 are on the 2027
+map. The limit does not change. `python scripts/redteam_grilles.py` (GR5, held map).
