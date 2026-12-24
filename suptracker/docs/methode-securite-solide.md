@@ -19,7 +19,8 @@ formation. It is never a student's chance of admission.
 ## 3. What was found
 **The first idea, a 95 % margin of error, was tested and rejected.** It treats the candidates of one year as a random draw. From one
 campaign to the next a rate moves by 12 to 16 points (standard deviation); the draw explains only 5 to 7 of them. The remaining 11 to 15
-points are real movement: places, competitors, the candidates themselves. At the same level, more candidates do not help: between 70 and
+points are real movement: places, competitors, the candidates themselves. At the same level, more candidates do not help (measured
+between 70 and 80 %, where the question was asked): between 70 and
 80 % (bac général), 44 % of the rates hold with 20 to 99 candidates and 40 % with 250 or more. A margin of error would have called « solid »
 a 76 % read on 300 candidates, which holds one time in two.
 
@@ -44,6 +45,27 @@ for everybody, on the careful side, is 80 %.
   year its calculation changed). Rates of 70-80 % held 55 to 68 % of the time in the two calm years, 43 to 54 % in the last one.
 - **Rival rules** (margin, number of candidates, a combination) do no better at the same number of vœux withdrawn; this one needs one
   number and also applies where the number of candidates is not published.
+
+## 4 bis. Two adjustments (audit 10, 24 December 2026)
+Measured by check SO9, on rates of 80 % or more.
+
+**Five admits of the student's bac, no longer ten.** The old floor withheld « solid » from every small BTS. Rates that still reach 70 % at
+the next campaign (fiche, 2025 to 2026):
+
+| Admits of the bac | bac général | bac techno | bac pro |
+|---|---|---|---|
+| 5 to 9 | 85 % (539) | 76 % (825) | 74 % (725) |
+| 10 to 19 | 87 % (572) | 77 % (451) | 78 % (416) |
+
+Under 5 admits the share of admits at the student's level has no meaning: the floor stays there.
+
+**A bac général is asked for the previous campaign too,** as a techno and a pro already were. On the ministry's rates, a rate of 80 % or
+more whose previous campaign was under 70 % held 64 % (2023) and 60 % (2024) of the time, against 93 % and 83 % for the others. The rule
+reads the bac général rate the fiche Parcoursup published for that campaign. When it published none, nothing is held against the
+formation: no figure is not a low figure.
+
+**One solid safety is not enough.** Among solid safeties, one rate in 10 to 25 falls under 50 % at the next campaign; two at once, less
+than one time in a hundred. The list says to aim for two. This counts formations, never a student's chances.
 
 ## 5. Limits
 - One full transition only for the reports and the fiches, a year when rates fell by 3 to 5 points on average. In a calm year 80 % is careful.

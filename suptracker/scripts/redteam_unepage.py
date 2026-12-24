@@ -427,7 +427,7 @@ def mutants():
         ("no analytics route", "analytics", ', "unepage"', "", "UP4"),
         ("check lines hidden everywhere", "css", "  .up-page .vf-list li:has(.vf-ok), .up-page .vf-list li:has(.vf-info) { display: none; }",
          "  .vf-list li:has(.vf-ok), .vf-list li:has(.vf-info) { display: none; }", "UP4"),
-        ("the alert's text in two columns", "js", '<div class="warn vx-alert"><span>Aucun vœu de sécurité solide', '<div class="warn vx-alert">Aucun vœu de sécurité solide', "UP4"),
+        ("the alert's text in two columns", "js", '<div class="warn vx-alert"><span>${vxPeuPublie(vx, prof || null) ?', '<div class="warn vx-alert">${vxPeuPublie(vx, prof || null) ?', "UP4"),
         ("« Compléter » on this page", "js", "loadVerifier(ids, marker, { noms, unePage: true,", "loadVerifier(ids, marker, { noms,", "UP4"),
     ]
 

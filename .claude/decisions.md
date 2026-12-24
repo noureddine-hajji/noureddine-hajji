@@ -474,3 +474,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   ne touche à rien »); asked instead for a check of our 2026 figures against the ones the Parcoursup fiches print.
 - 2026-12-24, the owner: « remplace 2026 (estimation) par 2026 », once our 2026 all-candidates rates were checked against 292 live fiches
   (all equal within 0.1 point). Everywhere the figure is shown; the sentence that says who counted and who divided stays.
+- 2026-12-24, audit 10 PR 5: « solide » from **5** admits of the student's bac (10 since 2 December); a bac général sécurité is not solid
+  when the fiche published the previous campaign's bac général rate under 70 %; a missing figure is never held against a formation. The
+  list says to aim for two solid safeties, and that our figures are missing (techno, pro) instead of blaming the list.

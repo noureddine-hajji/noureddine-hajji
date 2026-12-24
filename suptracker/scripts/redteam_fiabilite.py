@@ -47,6 +47,7 @@ class Ctx:
         self.carte = over.get("carte", (PKG / "carte.py").read_text())
         self.planb = over.get("planb", (PKG / "planb.py").read_text())
         self.voeux = over.get("voeux", (PKG / "voeux.py").read_text())
+        self.calibration = over.get("calibration", (PKG / "calibration.py").read_text())
 
     def mod(self, name: str):
         import importlib

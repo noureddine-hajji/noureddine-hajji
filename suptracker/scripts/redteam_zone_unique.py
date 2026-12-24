@@ -6,10 +6,10 @@
       string (method texts, privacy page, messages); the alert, the guide, « Avant de confirmer » and the privacy page say
       « solide »; the definition reads ZONE_RULES and SMALL_COHORT (no typed 70 % or « la moitié »)
   ZU2 the stability of a « sécurité solide » is MEASURED: an independent re-derivation (bac-général sécurités, not uncertain, at
-      least 10 bac général admits the campaign before, still a sécurité the next campaign alone) equals
+      least 5 bac général admits the campaign before, still a sécurité the next campaign alone) equals
       calibration.solide_persistence and mart.solide_persistence; /api/meta serves it (calibration.solide); the page prints
       round(rate x 10) sur 10 with the transitions, nothing for a bac techno / pro or without a measure, no typed figure
-  ZU3 the small-cohort badge everywhere a zone is drawn: /api/carte/zones carries `petites` (= latest acc of the route < 10,
+  ZU3 the small-cohort badge everywhere a zone is drawn: /api/carte/zones carries `petites` (= latest acc of the route < 5,
       re-read in SQL) and `incertaines` (= the rows' uncertain flags); the search cards, « Où je me situe », Mes vœux and
       L'essentiel draw the zone through zoneBadgeOf / SMALL_COHORT_TXT; a small-cohort sécurité is drawn uncertain, never
       « large »; Plan B's target carries small_cohort; the page's SMALL_COHORT = journey.SMALL_COHORT = calibration's
@@ -43,7 +43,7 @@ from suptracker import journey as JR  # noqa: E402  the REAL journey: oracles ne
 CHECKS = []
 STATIC = ROOT / "suptracker" / "static"
 MODS = {"calibration": "calibration.py", "carte": "carte.py", "journey": "journey.py", "planb": "planb.py", "voeux": "voeux.py"}
-SMALL = 10                       # the stated rule (« moins de 10 admis de votre bac »), typed here on purpose: the oracle's own
+SMALL = 5                        # the stated rule (« moins de 5 admis de votre bac »), typed here on purpose: the oracle's own
 SURE = re.compile(r"sécurités?\s+sûre?s?\b", re.I)
 
 
@@ -247,11 +247,11 @@ def zu3(c: Ctx):
       plain: zoneBadgeOf({ zone: "securite", large: true }), none: zoneBadgeOf({ zone: null, small_cohort: true }),
       ind: zoneBadgeOf({ zone: "indetermine", small_cohort: true }), n: SMALL_COHORT }""")
     # owner, 2026-12-16: the small sécurité is drawn uncertain (dashed) and its reliability says « moyenne »
-    if "z-unc" not in out["s"] or "fiabilité&nbsp;: moyenne" not in out["s"] or " large" in out["s"] or "moins de 10 élèves de votre bac y sont finalement entrés" not in out["s"]:
+    if "z-unc" not in out["s"] or "fiabilité&nbsp;: moyenne" not in out["s"] or " large" in out["s"] or "moins de 5 élèves de votre bac y sont finalement entrés" not in out["s"]:
         bad.append(("small sécurité", out["s"][-160:]))
-    if "incertain" in out["c"] or "moins de 10 élèves de votre bac y sont finalement entrés" not in out["c"]:
+    if "incertain" in out["c"] or "moins de 5 élèves de votre bac y sont finalement entrés" not in out["c"]:
         bad.append(("small cible", out["c"][-160:]))
-    if "moins de 10" in out["plain"] or " large" not in out["plain"] or "moins de 10" in out["none"] or "moins de 10" in out["ind"]:
+    if "moins de 5" in out["plain"] or " large" not in out["plain"] or "moins de 5" in out["none"] or "moins de 5" in out["ind"]:
         bad.append(("plain", out["plain"][-120:], out["none"]))
     if out["n"] != JR.SMALL_COHORT or JR.SMALL_COHORT != SMALL or c.mod("calibration").SOLIDE_MIN_ADMIS != JR.SMALL_COHORT:
         bad.append(("threshold", out["n"], JR.SMALL_COHORT))
@@ -262,7 +262,7 @@ def zu3(c: Ctx):
                  "map rows": (c.js, "f.small_cohort = ok && !!f.zone && petites.has(f.cod_aff_form)"),
                  "average reading keeps the list": (top(c.js, "carteZonesLocal"), "petites: z.petites || []")}
     bad += [f"{k}: no small-cohort badge" for k, (where, s) in renderers.items() if s not in where]
-    if re.search(r"moins de 10 admis (?:en bac|de votre bac : lecture)", c.js):
+    if re.search(r"moins de 5 admis (?:en bac|de votre bac : lecture)", c.js):
         bad.append("a hand-written small-cohort badge left")
     tile = node(c.js, PAGE_NAMES + ("zonePublie", "zonePillHtml", "fillZoneTile"), """[
       { zone: "securite", large: true, small_cohort: true }, { zone: "cible", small_cohort: true, uncertain: true },
@@ -272,8 +272,8 @@ const document = { getElementById: () => ({ querySelector: (q) => (q === ".sum-v
 const fillPosHalf = () => {};   // option A (2026-12-13): L'essentiel's second bubble, red team bulles BB3
 """)
     (s_pill, s_note), (c_pill, c_note), (l_pill, l_note) = tile
-    if "moins de 10 élèves de votre bac y sont finalement entrés" not in s_note or " large" in s_pill or "moins de 10 élèves de votre bac y sont finalement entrés" not in c_note \
-            or "incertaine" not in c_note or " large" not in l_pill or "moins de 10" in l_note:
+    if "moins de 5 élèves de votre bac y sont finalement entrés" not in s_note or " large" in s_pill or "moins de 5 élèves de votre bac y sont finalement entrés" not in c_note \
+            or "incertaine" not in c_note or " large" not in l_pill or "moins de 5" in l_note:
         bad.append(("L'essentiel", tile))
     return not bad, f"problems {bad[:4]}"
 
@@ -440,7 +440,7 @@ def mutants():
         ("shared list reads the reader's bac", js, "zoneBadgeOf(v, false, prof.serie)", "zoneBadgeOf(v)", "ZU4"),
         ("L'essentiel silent", js, "if (small) el.querySelector(\".sum-note\").textContent", "if (false) el.querySelector(\".sum-note\").textContent", "ZU3"),
         ("Plan B target drops it", ("src", "planb"), '    v["small_cohort"] = bool(f.get("small_cohort"))', "    pass", "ZU3"),
-        ("page threshold typed apart", js, "const SMALL_COHORT = 10;", "const SMALL_COHORT = 20;", "ZU3"),
+        ("page threshold typed apart", js, "const SMALL_COHORT = 5;", "const SMALL_COHORT = 20;", "ZU3"),
         ("pair sentence for every bac", js, 'tx = serie === "bt" || serie === "bp" ? ZONE_TAUX.voie : ZONE_TAUX.general', "tx = ZONE_TAUX.general", "ZU4"),
         ("axis for every bac", js, '(serie === "bt" || serie === "bp" ? ZONE_AXIS_VOIE : ZONE_AXIS)', "ZONE_AXIS", "ZU4"),
         ("legend typed", js, '<p class="small muted">${esc(zoneAxis())}</p>', '<p class="small muted">${esc(ZONE_AXIS)}</p>', "ZU4"),

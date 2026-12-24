@@ -11,6 +11,10 @@ A sécurité is solid from 80 %, ten points above the 70 % threshold. The zone n
       threshold more often than not, learnt on half of the formations and tested on the other half
   SO6 the rejected rule stays rejected: at the same level, more candidates do not make a rate hold better
   SO7 mutation test: every seeded bug is caught
+  SO8 audit 10, PR 5: a cohort is small under 5 admits of the bac (10 before); a bac général sécurité whose previous campaign's bac
+      général rate is PUBLISHED under 70 % is not solid; no published figure is not a low one; « Pourquoi » says it
+  SO9 the evidence of SO8, re-measured on the warehouse
+  SO10 the two messages: one solid safety alone (aim for two); a techno / pro list our figures cannot confirm is not blamed
 
     python scripts/redteam_solide80.py [--checks SO1,SO2] [--tableau]
 """
@@ -148,13 +152,13 @@ def so3(c: FB.Ctx):
 
 @check("SO4 one answer: the map, Mes vœux, Plan B, the measured stability")
 def so4(c: FB.Ctx):
-    from suptracker import calibration as CR, voeux
+    from suptracker import voeux
     import suptracker.carte as CA
-    CAL, k, bad = CR, con(), []
+    CAL, k, bad = c.mod("calibration"), con(), []
     if k is None:
         return True, "no warehouse"
     try:
-        rs = [f for _, f in rows(c.mod("journey"), k, PROFILS[:1]) if sous_solide(f) and nette(f)]
+        rs = [f for _, f in rows(c.mod("journey"), k, PROFILS[:1]) if (sous_solide(f) and nette(f)) or (f["zone"] == "securite" and f["lec"]["une"] and not f["hesite"])]
         cods = [f["cod_aff_form"] for f in rs]
         pub = {(z, bool(u)) for z, u in k.execute("SELECT zone, uncertain FROM mart.zone_persistence").fetchall()}
         if any(CAL.persistence_key(f) in pub for f in rs):
@@ -282,8 +286,133 @@ MUTANTS = [
     ("the page's level differs", A_, "solide_access: 80.0", "solide_access: 75.0", "SO3"),
     ("the panel does not print the reason", A_, 'if (x.unc === "proche") more.push(', 'if (x.unc === "proche") void (', "SO3"),
     ("the definition keeps 70 %", A_, "le taux retenu pour votre profil atteignait au moins ${R.solide_access} %", "le taux retenu pour votre profil atteignait au moins ${R.securite_access} %", "SO3"),
+    ("a stability given to a sécurité its previous campaign holds back", "calibration", ' or (z.get("lec") or {}).get("une")', "", "SO4"),
+    ("ten admits again in the server", J_, "SMALL_COHORT = 5", "SMALL_COHORT = 10", "SO8"),
+    ("ten admits again in the page", A_, "const SMALL_COHORT = 5;", "const SMALL_COHORT = 10;", "SO8"),
+    ("the bac général's campaign before forgotten", J_, 'avant.get(x["cod_aff_form"], 100.0) < ZONE_RULES["securite_access"]', "False", "SO8"),
+    ("no published figure read as a low one", J_, 'avant.get(x["cod_aff_form"], 100.0)', 'avant.get(x["cod_aff_form"], 0.0)', "SO8"),
+    ("the same campaign read twice", J_, '.get("session") or latest) - 1, []).append(c)', '.get("session") or latest), []).append(c)', "SO8"),
+    ("a bac général reads the techno reason", A_, 'if (x.unc === "une" && x.serie === "bg") more.push(', 'if (x.unc === "une" && x.serie === "zz") void (', "SO8"),
+    ("one solid safety is enough (server)", "voeux", "if sure == 1:", "if False:", "SO10"),
+    ("one solid safety is enough (page)", A_, 'if (sure === 1) msgs.push', 'if (sure === -1) msgs.push', "SO10"),
+    ("a list without its series is said unconfirmed", A_, '!["bt", "bp"].includes(p.serie) || !p.voie) return 0;', '!["bt", "bp"].includes(p.serie)) return 0;', "SO10"),
+    ("a previous campaign known to be low is called a missing figure", A_, "&& !v.lec.une && (v.lec.route", "&& (v.lec.route", "SO10"),
+    ("a low rate said high", A_, "&& tauxZone(v) >= ZONE_RULES.solide_access && !v.lec.une", "&& !v.lec.une", "SO10"),
     ("the bac techno definition forgets the campaign before", A_, ", et au moins ${R.securite_access} % à la précédente", "", "SO3"),
 ]
+
+
+@check("SO8 five admits, and the bac général's previous campaign: re-derived, and said")
+def so8(c: FB.Ctx):
+    J, k, bad = c.mod("journey"), con(), []
+    if J.SMALL_COHORT != 5 or node(c.js, ("SMALL_COHORT",), "SMALL_COHORT") != 5:
+        bad.append(("small cohort", J.SMALL_COHORT))
+    if k is None:
+        return not bad, f"rule only; {bad}"
+    try:
+        y = k.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+        # its own reading: the fiche's row as printed, agreeing with the ministry's candidates, 20 of them, a proposal at least
+        avant = {(a + 1, cod): t for a, cod, t in k.execute("""SELECT f.annee, f.cod_aff_form, f.taux FROM core.fiche_profil f JOIN core.formation_year m
+            ON m.cod_aff_form = f.cod_aff_form AND m.session = f.annee WHERE f.bac = 'bg' AND f.taux IS NOT NULL AND f.concorde
+              AND f.candidats >= 20 AND m.prop_tot_bg IS DISTINCT FROM 0""").fetchall()}
+        adm = {b: dict(k.execute(f"SELECT cod_aff_form, acc_{b} FROM core.formation_year WHERE session = ?", [y]).fetchall()) for b in ("bg", "bt", "bp")}
+        cases, n = [], {"held back": 0, "no figure": 0, "5 to 9": 0}
+        for p, f in rows(J, k):
+            cod, a = f["cod_aff_form"], adm[p[0]].get(f["cod_aff_form"]) or 0
+            if f["small_cohort"] != (a < 5):
+                bad.append(("small", cod, a, f["small_cohort"]))
+            n["5 to 9"] += 5 <= a < 10 and f["fiabilite"] == "forte" and f["zone"] == "securite"
+            if p[0] != "bg":
+                continue
+            t = avant.get(((f["taux_zone_source"] or {}).get("session") or y, cod))
+            if bool(f["lec"]["une"]) != (t is not None and t < REPERE):
+                bad.append(("previous campaign", cod, t, f["lec"]["une"]))
+            if f["zone"] == "securite" and f["taux_zone"] >= SOLIDE and not f["hesite"]:
+                n["no figure"] += t is None and f["fiabilite"] == "forte"
+                if t is not None and t < REPERE:
+                    n["held back"] += 1
+                    if f["fiabilite"] != "moyenne" or f["large"]:
+                        bad.append(("still solid", cod, t, f["fiabilite"]))
+                    cases.append({**{x: f[x] for x in ("zone", "uncertain", "large", "hesite", "small_cohort", "taux_zone", "taux_acces_ens", "taux_zone_source", "lec")}, "serie": "bg"})
+    finally:
+        k.close()
+    why = node(c.js, WHY, "IN.map((b) => (zoneWhyData(b, null) || {}).unc)", cases)
+    if set(why) != {"une"}:
+        bad.append(("why", set(why)))
+    line = next((x for x in c.js.splitlines() if 'x.unc === "une" && x.serie === "bg") more.push(' in x), "")
+    m = re.search(r"more\.push\((`.*`)\)", line)
+    t = node(c.js, ("fmt", "ZONE_RULES"), f"((R) => {m.group(1)})(ZONE_RULES)") if m else ""
+    d = node(c.js, ("ZONE_RULES", "SMALL_COHORT", "solideDef"), "solideDef('bg')")
+    if "était sous 70 %" not in t or "au moins 5 admis de votre bac" not in d or "campagne précédente, il doit atteindre au moins 70 %" not in d:
+        bad.append(("words", t, d))
+    if any(len(s.split()) > 30 for s in re.split(r"(?<=\.)\s", t)) or re.search(r"chances? d|probabilit|\btu\b", t):
+        bad.append(("sentence", t))
+    return not bad and all(n.values()), f"sécurités {n}; problems {bad[:3]}"
+
+
+@check("SO9 the evidence of five admits and of the campaign before, re-measured")
+def so9(c: FB.Ctx):
+    k = con()
+    if k is None:
+        return True, "no warehouse"
+    try:
+        out, bad = {}, []
+        # the ministry's rates, three campaigns in a row: 80 % or more at t, still 70 % or more at t + 1, by the rate at t - 1
+        for t in (r[0] for r in k.execute("SELECT DISTINCT session FROM core.formation_year ORDER BY 1").fetchall()[1:-1]):
+            q = k.execute("""SELECT a.taux_acces_ens < 70, avg((n.taux_acces_ens >= 70)::INT) * 100, count(*) FROM core.formation_year a
+                JOIN core.formation_year b ON a.cod_aff_form = b.cod_aff_form AND b.session = a.session + 1
+                JOIN core.formation_year n ON a.cod_aff_form = n.cod_aff_form AND n.session = a.session + 2
+                WHERE a.session = ? AND b.taux_acces_ens >= 80 AND a.taux_acces_ens IS NOT NULL AND n.taux_acces_ens IS NOT NULL GROUP BY 1""", [t - 1]).fetchall()
+            r = {bool(x): (round(h), m) for x, h, m in q}
+            out[t] = {"under 70 before": r[True], "70 or more": r[False]}
+            if r[True][0] > r[False][0] - 10 or r[True][1] < 100:
+                bad.append(("the campaign before", t, r))
+        # the student's own bac, 80 % or more on the fiche: 5 to 9 admits hold like 10 to 19 (never 10 points worse)
+        for bac in ("bg", "bt", "bp"):
+            adm = dict(k.execute(f"SELECT cod_aff_form, acc_{bac} FROM core.formation_year WHERE session = (SELECT max(annee) - 1 FROM core.fiche_profil)").fetchall())
+            rs = [r for r in paires(k, "fiche", bac) if r[1] >= SOLIDE]
+            peu, plus = [r for r in rs if 5 <= (adm.get(r[0]) or 0) < 10], [r for r in rs if 10 <= (adm.get(r[0]) or 0) < 20]
+            out[bac] = {"5-9": (round(tient(peu)), len(peu)), "10-19": (round(tient(plus)), len(plus))}
+            if len(peu) < 100 or tient(peu) < tient(plus) - 10:
+                bad.append((bac, out[bac]))
+        return not bad, f"{out}; to revise {bad}"
+    finally:
+        k.close()
+
+
+def _v(**kw) -> dict:
+    return {"status": "ok", "serie": "bt", "zone": "securite", "uncertain": False, "small_cohort": False, "large": False, "hesite": False,
+            "taux_zone": 88.0, "taux_acces_ens": 88.0, "taux_zone_source": None, "lec": {"route": False, "une": False}, **kw}
+
+
+@check("SO10 the messages: two solid safeties, and a list our figures cannot confirm is not blamed")
+def so10(c: FB.Ctx):
+    V, bad = c.mod("voeux"), []
+    lists = {"one": [_v()], "two": [_v(), _v()], "none": [_v(uncertain=True)], "one of two": [_v(), _v(small_cohort=True)], "cible": [_v(zone="cible")], "empty": []}
+    py = {n: [(m["niveau"], m["code"]) for m in V.read_list(x)["messages"]] for n, x in lists.items()}
+    js = node(c.js, ("VX_SITUATED", "readList"), "Object.fromEntries(Object.entries(IN).map(([n, x]) => [n, readList(x).messages.map((m) => [m.niveau, m.code])]))", lists)
+    for n, got in py.items():
+        if [list(x) for x in got] != js[n] or (("info", "une_seule_securite") in got) != n.startswith("one"):
+            bad.append((n, got, js[n]))
+        if ("info", "equilibree") in got and n.startswith("one"):
+            bad.append((n, "said balanced with one solid safety"))
+    prof = {"serie": "bt", "voie": "sti2d"}
+    R = {"route": True, "une": False}
+    cas = [([_v(uncertain=True, lec=R)], prof, 1), ([_v(small_cohort=True), _v(uncertain=True, lec=R)], prof, 2), ([_v(uncertain=True, lec=R)], {"serie": "bt"}, 0),
+           ([_v(uncertain=True, lec=R, taux_zone=75.0)], prof, 0), ([_v(uncertain=True, lec=R, hesite=True)], prof, 0), ([_v(small_cohort=True, absente_carte=True)], prof, 0),
+           ([_v(small_cohort=True, zone="cible")], prof, 0), ([_v(uncertain=True, lec={"route": False, "une": True})], prof, 0),
+           ([_v(small_cohort=True, uncertain=True, lec={"route": False, "une": True})], prof, 0), ([_v(uncertain=True, lec={"route": True, "une": True})], prof, 0),
+           ([_v(small_cohort=True, serie="bg")], {"serie": "bg", "spe1": "MATHS", "spe2": "SES"}, 0), ([_v(small_cohort=True)], None, 0)]
+    got = node(c.js, ("isNum", "isReo", "tauxZone", "ZONE_RULES", "vxPeuPublie"), "IN.map(([v, p]) => vxPeuPublie(v, p))", [x[:2] for x in cas])
+    bad += [("not enough published", i, g, w[2]) for i, (g, w) in enumerate(zip(got, cas)) if g != w[2]]
+    txt = [*node(c.js, ("fmt", "vxPeuTxt"), "[1, 2].map(vxPeuTxt)"), re.search(r'une_seule_securite: "([^"]+)"', c.js).group(1)]
+    if any(len(s.split()) > 30 for t in txt for s in re.split(r"(?<=[.:])\s", t)) or any(re.search(r"chances? d|probabilit|\btu\b|garanti", t) for t in txt):
+        bad.append(("sentence", txt))
+    if not all("nous n'avons pas assez de chiffres publiés" in t and "Votre liste n'est pas en cause" in t for t in txt[:2]) or "au moins deux" not in txt[2]:
+        bad.append(("words", txt))
+    if 'm.code === "aucune_securite" && peu ?' not in c.js or "vxPeuPublie(vx, prof || null) ?" not in c.js:
+        bad.append("a page does not say it")
+    return not bad, f"{len(lists)} lists, {len(cas)} cases; problems {bad[:3]}"
 
 
 @check("SO7 mutation test: every seeded bug is caught")

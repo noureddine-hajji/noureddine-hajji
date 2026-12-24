@@ -230,7 +230,7 @@ def read_list(voeux: list[dict]) -> dict:
     n["non_situe"] = sum(1 for v in voeux if v["status"] not in ("ok", "nouvelle"))
     n["nouvelle"] = sum(1 for v in voeux if v["status"] == "nouvelle")      # audit 10, PR 2: new on the newest map, no zone, said apart
     n["hors_carte"] = sum(1 for v in voeux if v.get("hors_carte"))
-    # audit 4 (Yanis) + Wave 0 (SC-02): a safety read on <10 admits of the student's bac (small_cohort) OR absent from the
+    # audit 4 (Yanis) + Wave 0 (SC-02): a safety read on fewer than SMALL_COHORT admits of the student's bac (small_cohort) OR absent from the
     # latest Parcoursup map (absente_carte) is never counted as « sure » or « large » while unverified
     ok = [v for v in voeux if v.get("zone") == "securite" and not v.get("uncertain")
           and not v.get("small_cohort") and not v.get("absente_carte")]
@@ -254,6 +254,10 @@ def read_list(voeux: list[dict]) -> dict:
             msgs.append(("info", "non_situe"))
         if situated and not n["cible"]:
             msgs.append(("info", "aucune_cible"))
+        # audit 10, PR 5 (owner, 2026-12-24): ONE solid safety is not enough: its rate falls under 50 % at the next campaign 4 to
+        # 10 times in 100, two at once less than once in 100
+        if sure == 1:
+            msgs.append(("info", "une_seule_securite"))
         if not msgs:
             msgs.append(("info", "equilibree"))
         if sure_bg and not large:

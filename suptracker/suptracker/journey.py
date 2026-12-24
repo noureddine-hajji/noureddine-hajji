@@ -771,6 +771,23 @@ def profil_rates(con, codes: list[str], session: int, serie: str) -> dict:
     return out
 
 
+def prev_bg(con, pub: dict, codes: list[str], latest: int) -> dict:
+    """Audit 10, PR 5 (owner, 2026-12-24): {cod: taux}, the bac général rate the fiche Parcoursup published for the campaign BEFORE
+    the one the zone is read on. Measured on the ministry's rates (redteam_solide80 SO9): a rate of 80 % or more whose previous
+    campaign was under 70 % stays at 70 % or more clearly less often than the others. A formation missing here is not judged (no figure is not a low one)."""
+    from . import profil_officiel as PO
+    par = {}
+    for c in codes:
+        par.setdefault(int((pub.get(c) or {}).get("session") or latest) - 1, []).append(c)
+    out = {}
+    try:
+        for y, cs in par.items():
+            out.update({c: float(f["taux"]) for c, f in PO.route(con, cs, "bg", y).items()})
+    except duckdb.CatalogException:                  # a warehouse built without the fiches' figures
+        pass
+    return out
+
+
 def _prev_route_ok(trend: list | None, latest: int) -> bool:
     """Audit 8 sixth pass, owner's decision 2: the campaign before the latest one published an access for the student's route (the
     route's estimate of the trend) at or above the sécurité threshold. False when that campaign is missing or below it."""
@@ -817,9 +834,11 @@ def classify_zone(
 # closed to bac général in practice, whatever its group labels say.
 MIN_GENERAL_SHARE = 0.05
 
-# A zone read on fewer admits of the student's bac in the latest campaign is flagged `small_cohort` ("moins de 10 admis de
-# votre bac") everywhere it shows (PR T4), and is never a « sécurité solide » (voeux.read_list, planb.usable)
-SMALL_COHORT = 10
+# A zone read on fewer admits of the student's bac in the latest campaign is flagged `small_cohort` ("moins de 5 admis de
+# votre bac") everywhere it shows (PR T4), and is never a « sécurité solide » (voeux.read_list, planb.usable). Owner, 2026-12-24
+# (audit 10, PR 5): 5 and no longer 10. The rates of formations with 5 to 9 admits of the bac hold as often as with 10 to 19
+# (84 / 84 %, 70 / 72 %, 71 / 69 %), and 10 withheld « solide » from every small BTS (docs/methode-securite-solide.md)
+SMALL_COHORT = 5
 
 # Stage-1 gates
 GATE_RULES = {"atypique_share": 0.02, "predilection_lift": 1.5, "min_candidates": 100}
@@ -966,7 +985,7 @@ def fiabilite(zone: str | None, hesite: bool, uncertain: bool, small_cohort: boo
     """Owner, 2026-12-16: the zone's reliability, apart from its category. « forte » = the reading is sure and the cohort is
     not small (for a sécurité: exactly « sécurité solide », the alert's rule, unchanged); « faible » = the reading itself
     hesitates between two zones; « moyenne » = every other uncertain or small-cohort zone (one campaign, the route's rate
-    instead of the student's own series row, fewer than 10 admits of the student's bac). None outside a reading zone."""
+    instead of the student's own series row, fewer than SMALL_COHORT admits of the student's bac). None outside a reading zone."""
     if zone not in RELIABILITY_ZONES:
         return None
     if hesite:
@@ -1060,6 +1079,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
     orates = profil_rates(con, [r[0] for r in rows], latest, serie)
     # owner, 2026-12-22: the next campaign's figure of the same chain first, the ministry's latest campaign where it is missing
     pub = {**orates, **prates, **rates_next(con, [r[0] for r in rows], latest, serie, dkey, voie)}
+    avant = prev_bg(con, pub, [r[0] for r in rows], latest) if serie == "bg" else {}
     from . import carte as CA              # sprint 1: the town of the point (and of its distance): carte.ville_cours
     # owner, 2026-12-18 (map speed): the map's zones print no town; `villes=False` skips building the towns (a fresh instance's
     # first zones answer paid for them), every other field the same (red team VT13)
@@ -1141,7 +1161,9 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
                     "ferme": eligible is False, "rare": rare_bg,
                     # audit 8 sixth pass, owner's decision 2 (2026-12-15): a bac techno / pro sécurité is solid only when the
                     # previous campaign's access of the route also reached the sécurité threshold (two campaigns); else « incertaine »
-                    "une": serie != "bg" and not _prev_route_ok(x.get("trend"), (pr or {}).get("session") or latest),
+                    # audit 10, PR 5: a bac général sécurité too, when the previous campaign's bac général rate is PUBLISHED under it
+                    "une": (avant.get(x["cod_aff_form"], 100.0) < ZONE_RULES["securite_access"] if serie == "bg"
+                            else not _prev_route_ok(x.get("trend"), (pr or {}).get("session") or latest)),
                     # audit 8 seventh pass, owner's decision (2026-12-16): a bac techno / pro sécurité is solid only when it is read
                     # on the student's OWN series / specialty row (voie_rates); read on the whole route's rate it is « incertaine »
                     "route": serie != "bg" and not own_line,
