@@ -97,6 +97,10 @@ PHRASES = {
     "ecole d ingenieur": "t_eing", "ecole ingenieur": "t_eing", "ingenieur post bac": "t_eing",
     "sage femme": "t_maieutique", "sages femmes": "t_maieutique", "maieutique": "t_maieutique",
     "medecine": "t_mmopk", "pharmacie": "t_mmopk", "dentaire": "t_mmopk", "odontologie": "t_mmopk",
+    # audit 10, PR 3: the job's usual names lead to the licence that prepares it (« Licence - Professorat des Ecoles »)
+    "professeur des ecoles": "professorat ecoles", "professeure des ecoles": "professorat ecoles", "prof des ecoles": "professorat ecoles",
+    "professeur d ecole": "professorat ecoles", "instituteur": "professorat ecoles", "institutrice": "professorat ecoles",
+    "instit": "professorat ecoles", "maitre d ecole": "professorat ecoles", "maitresse d ecole": "professorat ecoles",
     "lps": "t_lps", "licence portail sante": "t_lps", "l as": "t_las",
     "kine": "t_kine", "kinesitherapie": "t_kine", "kinesitherapeute": "t_kine", "masseur kinesitherapeute": "t_kine",
     "infirmier": "t_ifsi", "infirmiere": "t_ifsi", "ifsi": "t_ifsi", "soins infirmiers": "t_ifsi",

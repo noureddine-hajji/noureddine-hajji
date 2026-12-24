@@ -444,7 +444,7 @@ def start_counts(con) -> dict:
             link[fid].add(cod)
         rows = con.execute("""SELECT cod_aff_form, fili, coalesce(fil_lib_voe_acc, ''), coalesce(form_lib_voe_acc, '')
             FROM core.formation_year WHERE session = ?""", [session]).fetchall()
-        lps, _session = _lps(con)
+        neuves, _session = carte_codes(con)
         by1, by2, by3 = defaultdict(set), defaultdict(set), defaultdict(set)
         for cod, fili, fil, form in rows:
             by1[fili].add(cod)
@@ -452,6 +452,8 @@ def start_counts(con) -> dict:
             by3[(fili, fil, form)].add(cod)
 
         def codes(k):
+            if k in neuves:
+                return neuves[k]
             if k.startswith("onisep:"):
                 return link.get(k.split(":", 1)[1], set())
             parts = k.split(":", 3)
@@ -459,8 +461,9 @@ def start_counts(con) -> dict:
         out = {}
         for mid, statut, data in con.execute("SELECT met_id, statut, data FROM core.parcours_metier").fetchall():
             u = set()
-            for r in json.loads(data)["routes"]:
-                u |= lps if lps and r["entree"] in LPS_REMPLACEES else codes(r["entree"])
+            statut, routes = servies(statut, json.loads(data), neuves)
+            for r in routes:
+                u |= codes(r["entree"])
             out[mid] = (statut, len(u))
         return out
     return carte.once(_START, carte._fingerprint(con), build)
@@ -471,15 +474,40 @@ def start_counts(con) -> dict:
 # (carte_suivie), a route starting by PASS or L.AS starts by the LPS of that map, first and with no figure (none is published).
 LPS_KEY = "carte:LPS"
 LPS_REMPLACEES = ("ps:PASS", "ps:Licence_Las")
+# audit 10, PR 3 (2026-12-24): the « licence professorat des écoles » opened in 2026, SIES knows none yet: a job whose own Onisep access
+# text names it starts by the ones of the newest map
+LPE_KEY = "carte:LPE"
+LPE_TEXTE = r"\blicences? (?:de )?professorat des ecoles\b"
+CARTE_ENTREES = {
+    LPS_KEY: {"libelle": "Licence Portail Santé (LPS)", "recherche": "licence portail santé", "diplome": "Licence Portail Santé (LPS)", "groupe": None},
+    LPE_KEY: {"libelle": "Licence Professorat des Écoles (LPE)", "recherche": "licence professorat des écoles", "diplome": "Licence",
+              "groupe": "Professorat des Ecoles"},
+}
 
 
-def _lps(con) -> tuple[frozenset, int | None]:
-    """(the newest map's Licence Portail Santé codes, its session); (empty, None) while that map does not lead the lists."""
+def carte_codes(con) -> tuple[dict, int | None]:
+    """({entry of the newest map: its codes}, that map's session); an entry without a formation is left out; ({}, None) while that
+    map does not lead the lists."""
     e = CSV.etat(con)
     if not e["actif"]:
-        return frozenset(), None
-    return frozenset(c for (c,) in con.execute("""SELECT cod_aff_form FROM core.carto_nouvelle WHERE NOT coalesce(apprentissage, false)
-        AND strip_accents(lower(nom_long)) LIKE '%licence portail sante%'""").fetchall()), e["session"]
+        return {}, None
+    out = {k: frozenset(c for (c,) in con.execute(f"""SELECT cod_aff_form FROM core.carto_nouvelle WHERE NOT coalesce(apprentissage, false)
+        AND regexp_matches(strip_accents(lower(nom_long)), '{rx}')""").fetchall())
+           for k, rx in ((LPS_KEY, "licence portail sante"), (LPE_KEY, "^licence - (.* - licence )?professorat des ecoles"))}
+    return {k: v for k, v in out.items() if v}, e["session"]
+
+
+def servies(statut: str, data: dict, neuves: dict) -> tuple[str, list[dict]]:
+    """(status, routes) of a job as served: the stored ones, PASS and L.AS replaced by the LPS, the teaching licence first when the
+    job's own access text names it. `neuves` = carte_codes(con)[0]: empty, the stored ones as they are."""
+    routes = data["routes"]
+    if LPS_KEY in neuves:
+        routes = [dict(x, entree=LPS_KEY) if x["entree"] in LPS_REMPLACEES else x for x in routes]
+    if LPE_KEY in neuves and re.search(LPE_TEXTE, _fold(data.get("acces"))):
+        routes = [{"entree": LPE_KEY, "etapes": [{"libelle": c["libelle"], "niveau": c.get("niveau")} for c in (data.get("cibles") or [])[:1]],
+                   "comment": "acces", "principale": True}] + routes
+        statut = "postbac"
+    return statut, routes
 
 
 def for_metier(con, met_id: str) -> dict | None:
@@ -491,8 +519,10 @@ def for_metier(con, met_id: str) -> dict | None:
     r = con.execute("SELECT statut, data FROM core.parcours_metier WHERE met_id = ?", [met_id]).fetchone()
     if not r:
         return None
-    statut, data = r[0], json.loads(r[1])
-    keys = sorted({x["entree"] for x in data["routes"]})
+    neuves, carte_session = carte_codes(con)
+    data = json.loads(r[1])
+    statut, data["routes"] = servies(r[0], data, neuves)
+    keys = sorted({x["entree"] for x in data["routes"]} - neuves.keys())
     ent = {}
     if keys:
         q = ", ".join("?" * len(keys))
@@ -501,23 +531,20 @@ def for_metier(con, met_id: str) -> dict | None:
             ent[k] = {"libelle": lab, "kind": kind, "fili": fili, "n_formations": n, "places": places, "recherche": rech}
     session = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     codes = entry_codes(con, keys, session)
-    lps, carte_session = _lps(con)
-    if lps and any(x["entree"] in LPS_REMPLACEES for x in data["routes"]):
-        # PASS and L.AS led to the same diploma: merge_routes makes their two LPS routes one
-        data["routes"] = [dict(x, entree=LPS_KEY) if x["entree"] in LPS_REMPLACEES else x for x in data["routes"]]
-        codes = {**{k: v for k, v in codes.items() if k not in LPS_REMPLACEES}, LPS_KEY: lps}
-        ent[LPS_KEY] = {"libelle": "Licence Portail Santé (LPS)", "kind": "programme", "fili": None, "n_formations": len(lps),
-                        "places": None, "recherche": "licence portail santé", "carte_session": carte_session}
+    for k in {x["entree"] for x in data["routes"]} & neuves.keys():      # PASS and L.AS led to the same diploma: merge_routes makes their two routes one
+        codes[k] = neuves[k]
+        ent[k] = {"libelle": CARTE_ENTREES[k]["libelle"], "kind": "programme", "fili": None, "n_formations": len(neuves[k]),
+                  "places": None, "recherche": CARTE_ENTREES[k]["recherche"], "carte_session": carte_session}
     data["regles"] = [dict(g, texte=RULE_TEXT.get(g["id"], g["texte"])) for g in data.get("regles") or []]
     for x in data["routes"]:
         x["entree_info"] = ent.get(x["entree"])
     routes = merge_routes([generic_step(x) for x in data["routes"]], codes)
     for x in routes:
         # the entry's own formations, as counted (Codex: a search link on its label found only part of them)
-        x["formations"] = [] if x["entree"] == LPS_KEY else entry_formations(con, x["entree"], session)
-        if x["entree"] == LPS_KEY:
+        x["formations"] = [] if x["entree"] in neuves else entry_formations(con, x["entree"], session)
+        if x["entree"] in neuves:
             x["principale"] = True
-    routes.sort(key=lambda x: x["entree"] != LPS_KEY)        # no places published yet: first by the official rule, not by a count
+    routes.sort(key=lambda x: x["entree"] not in neuves)        # no places published yet: first by the official rule, not by a count
     data["routes"] = routes
     n_depart = len(frozenset().union(*codes.values())) if codes else 0
     m = con.execute("SELECT a_besoin, couverts, couverture FROM core.parcours_mesure").fetchone()

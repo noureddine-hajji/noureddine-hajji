@@ -107,6 +107,21 @@ def ref_codes(con, session: int, entree: str) -> list[str]:
     return out
 
 
+def ref_neuves(con) -> dict:
+    """Audit 10, PR 3: the two new licences of the newest map, from its names alone (never parcours.carte_codes): {key: (type, group, codes)}."""
+    import carte_ref
+    if not carte_ref._newest(con):
+        return {}
+    out = {"LPS": ("Licence Portail Santé (LPS)", None, set()), "LPE": ("Licence", "Professorat des Ecoles", set())}
+    for cod, nom in con.execute("SELECT cod_aff_form, nom_long FROM core.carto_nouvelle WHERE apprentissage IS NOT TRUE").fetchall():
+        t = ref_plat(nom)
+        if "licence portail sante" in t:
+            out["LPS"][2].add(cod)
+        elif "licence professorat des ecoles" in t and t.startswith("licence "):
+            out["LPE"][2].add(cod)
+    return {k: v for k, v in out.items() if v[2]}
+
+
 REF_ECOLES = {"ingenieur": ("diplome d ingenieur", False, "diplôme d'ingénieur"),            # rule: (start of the folded
               "commerce": ("diplome", False, "diplôme d'école de commerce"),                  # step, generic name)
               "iep": ("diplome de l institut d etudes politiques", False, "diplôme d'institut d'études politiques (IEP)")}
@@ -180,10 +195,18 @@ def ref_payload(con) -> dict:
         if e not in ecodes:
             ecodes[e] = frozenset(ref_codes(con, session, e))
         return ecodes[e]
+    neuves = ref_neuves(con)
     for mid, data in con.execute("SELECT met_id, data FROM core.parcours_metier").fetchall():
-        fams = set()
+        fams, d_ = set(), json.loads(data)
+        rs = d_["routes"]
+        if "LPE" in neuves and "licence professorat des ecoles" in ref_plat(d_.get("acces")):
+            statut[mid] = "postbac"
+            fams.add(neuves["LPE"][:2])
+        if "LPS" in neuves and any(r["entree"] in ("ps:PASS", "ps:Licence_Las") for r in rs):
+            fams.add(neuves["LPS"][:2])                       # always open on the job page; the 80 % rule reads the counted routes
+            rs = [r for r in rs if r["entree"] not in ("ps:PASS", "ps:Licence_Las")]
         if statut[mid] == "postbac":
-            for e in sorted(ref_ouvertes(json.loads(data)["routes"], info, codes_of)):
+            for e in sorted(ref_ouvertes(rs, info, codes_of)):
                 if e not in cache:
                     cods = sorted(codes_of(e))
                     if e.startswith("ps:") and e.count(":") == 1:
@@ -202,7 +225,8 @@ def ref_payload(con) -> dict:
             base[f] = base.get(f, 0) + 1
     n = sum(1 for s in statut.values() if s == "postbac")
     return {"fam_of": fam_of, "labels": labels, "base": base, "n": n, "statut": statut,
-            "n_formations": {**{k: len(v) for k, v in members.items()}, **{(d, None): len(v) for d, v in type_codes.items()}}}
+            "n_formations": {**{k: len(v) for k, v in members.items()}, **{(d, None): len(v) for d, v in type_codes.items()},
+                             **{v[:2]: len(v[2]) for v in neuves.values()}}}
 
 
 @check("IN1 the answer re-derived independently: interests, families, counts of jobs and formations, the general flag")
@@ -406,9 +430,10 @@ def in4(c: Ctx):
     if c.has():
         cat = D._cat(c.con)
         urls = {D.url(*k) for k in cat["pages"]}
-        types_ = {d for d, _g in cat["groups"]}
+        neufs = {v[:2] for v in ref_neuves(c.con).values()}                       # no diploma page yet (audit 10, PR 3): their search only
+        types_ = {d for d, _g in cat["groups"]} | {d for d, _g in neufs}
         for f in c.p["familles"]:
-            if not ((f[1] is None and f[3] == "/diplomes") or f[3] in urls):
+            if not ((f[1] is None and f[3] == "/diplomes") or f[3] in urls or ((f[0], f[1]) in neufs and f[3] == "/diplomes")):
                 bad.append(f"{f[2]}: page {f[3]}")
             if not f[4].startswith("/#/recherche/"):
                 bad.append(f"{f[2]}: search link")
@@ -478,11 +503,12 @@ MUTANTS = [
     ("best tier is the last job's", "            if k > c[1]:\n                c[1], c[2] = k, 1\n            elif k == c[1]:\n                c[2] += 1\n",
      "            c[1], c[2] = k, c[2] + 1\n"),
     ("variants served as families", "if d not in VARIANTES]", "]", "real"),
-    ("closed routes read too", "PA.open_entries(json.loads(data)[\"routes\"], info, codes)", "[r[\"entree\"] for r in json.loads(data)[\"routes\"]]", "real"),
-    ("the flags stored before the merge read", "PA.open_entries(json.loads(data)[\"routes\"], info, codes)",
-     "[r[\"entree\"] for r in json.loads(data)[\"routes\"] if r.get(\"principale\")]", "real"),
-    ("routes ranked without being merged", "PA.open_entries(json.loads(data)[\"routes\"], info, codes)",
-     "PA.open_entries(json.loads(data)[\"routes\"], info, {})", "real"),
+    ("closed routes read too", "PA.open_entries(rs, info, codes)", "[r[\"entree\"] for r in rs]", "real"),
+    ("the flags stored before the merge read", "PA.open_entries(rs, info, codes)",
+     "[r[\"entree\"] for r in rs if r.get(\"principale\")]", "real"),
+    ("routes ranked without being merged", "PA.open_entries(rs, info, codes)",
+     "PA.open_entries(rs, info, {})", "real"),
+    ("the new licences no family", "for entree, cods in PA.carte_codes(con)[0].items():", "for entree, cods in ():", "real"),
     ("general threshold halved", "base[i] >= GENERALE * n", "base[i] >= GENERALE * n * 4", "real"),
     ("families no job starts from served", "if statut.get(mid) == \"postbac\" for k in keys}", "for k in keys}", "real"),
 ]

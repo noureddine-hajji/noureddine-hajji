@@ -8802,7 +8802,7 @@ async function viewMetiers(id, from = "") {
 // ones that gather 80 % of them are open, the others folded. Places are a proxy: no open data counts who reached a job by which
 // route. A job that needs no higher studies says so and links the Onisep sheet of its diploma (outside Parcoursup).
 const PA_HOW = { direct: "le diplôme se prépare directement sur Parcoursup", graphe: "chaîne des poursuites d'études de l'Onisep",
-  regle: "voie d'accès officielle de ce type de diplôme", nom: "voie d'accès officielle, d'après le nom du métier", voisin: "voie d'un métier proche (Onisep)" };
+  regle: "voie d'accès officielle de ce type de diplôme", nom: "voie d'accès officielle, d'après le nom du métier", voisin: "voie d'un métier proche (Onisep)", acces: "licence citée par l'Onisep pour ce métier" };
 // PR M3 (owner, 2026-12-01): ONE list of formations per route, the route drawn as steps. The rows are the entry's own
 // formations (the group its count sums), each with its official access rate and places as published and the vœu button; the
 // formation the student came from first, then the nearest to the town of « Mon profil » (computed here, the town never sent),
@@ -8843,7 +8843,7 @@ function paRoute(r, d, from = "") {
     <ul class="pa-flist">${rows.map((x, k) => paFormRow(x, from, k >= PA_FIRST + (mine ? 1 : 0))).join("")}</ul>
     ${rows.length > PA_FIRST + (mine ? 1 : 0) ? `<button type="button" class="btn-sec" data-pa-more>Voir les ${fmt(rows.length - PA_FIRST - (mine ? 1 : 0))} autres formations</button>` : ""}</details>` : "";
   return `<li class="pa-route"><ol class="pa-steps"><li><span class="pa-k">Après le bac</span> <strong class="pa-entry">${esc(e.libelle || "")}</strong>${vars}
-    <div class="muted small">${fmt(e.n_formations)} formation${e.n_formations > 1 ? "s" : ""} ${e.carte_session ? `sur la carte Parcoursup ${esc(e.carte_session)} · nouvelle voie, aucun chiffre d'admission encore publié` : `sur Parcoursup ${esc(d.session)}${e.places != null ? ` · ${fmt(e.places)} places` : ""}`} · ${esc(PA_HOW[r.comment] || "")}</div>${e.carte_session ? `<button type="button" class="btn-sec" data-pa-q="${esc(e.recherche || "")}">Voir ces licences dans la recherche</button>` : ""}${paPaidLine(r.formations)}</li>${steps.join("")}</ol>${list}</li>`;
+    <div class="muted small">${fmt(e.n_formations)} formation${e.n_formations > 1 ? "s" : ""} ${e.carte_session ? `sur la carte Parcoursup ${esc(e.carte_session)} · nouvelle voie, pas encore dans les chiffres du ministère` : `sur Parcoursup ${esc(d.session)}${e.places != null ? ` · ${fmt(e.places)} places` : ""}`} · ${esc(PA_HOW[r.comment] || "")}</div>${e.carte_session ? `<button type="button" class="btn-sec" data-pa-q="${esc(e.recherche || "")}">Voir ces licences dans la recherche</button>` : ""}${paPaidLine(r.formations)}</li>${steps.join("")}</ol>${list}</li>`;
 }
 function parcoursCard(p, d, from = "") {
   if (!p) return "";
