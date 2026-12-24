@@ -78422,3 +78422,9 @@ cod_aff_form,annee,bac,candidats,classes,tous_classes,propositions,taux,integres
 53641,2026,bg,14,13,,13,92,2,non,non,,,
 53641,2026,bt,3,3,oui,3,100,0,non,non,,,
 53641,2026,bp,5,5,oui,5,100,2,non,non,,,
+54931,2026,bg,463,196,,153,33,68,non,oui,3,"[[1, 14.0, 15.0], [8, 15.0, 18.99], [1, 19.0, 20.0]]","[[""Mathématiques"", ""Physique-Chimie""], [""Mathématiques"", ""SES""], [""Mathématiques"", ""NSI""], [""Mathématiques"", ""HGGSP""], [""Mathématiques"", ""LLCER""], [""Mathématiques"", ""SI""], [""Mathématiques"", ""SVT""], [""SES"", ""LLCER""]]"
+54931,2026,bt,4,0,,0,,0,non,non,,,
+54931,2026,bp,0,,,,,,,,,,
+55145,2026,bg,64,32,,32,50,14,non,oui,3,"[[1, 12.0, 13.0], [8, 13.0, 16.99], [1, 17.0, 19.0]]","[[""Mathématiques"", ""Physique-Chimie""], [""Mathématiques"", ""Arts Plastiques""], [""Physique-Chimie"", ""SVT""], [""Mathématiques"", ""SVT""], [""SVT"", ""Arts Plastiques""], [""Arts Plastiques"", ""HGGSP""], [""Mathématiques"", ""HGGSP""], [""SVT"", ""SES""], [""Arts Plastiques"", ""HLP""], [""Biologie/Ecologie"", ""Mathématiques""], [""Mathématiques"", ""LLCER""], [""Mathématiques"", ""SES""], [""SVT"", ""LLCER""], [""SVT"", ""HGGSP""], [""Arts Plastiques"", ""LLCER""], [""Mathématiques"", ""SI""], [""Mathématiques"", ""Histoire des Arts""], [""SES"", ""LLCER""], [""SVT"", ""Théâtre-Expression dramatique""]]"
+55145,2026,bt,13,8,,8,61,4,non,non,,,
+55145,2026,bp,5,0,,0,,0,non,non,,,
