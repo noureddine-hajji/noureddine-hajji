@@ -170,7 +170,8 @@ def rq3(c: Ctx):
     for fn in ("viewListe", "viewApresJuin"):
         if "vxNoms(" not in top(c.js, fn) or "<a href=\"#/f/${esc(v.cod_aff_form)}\">${esc(v.etablissement)}</a>" in top(c.js, fn):
             bad.append(f"{fn}: a list row not named by vxNoms")
-    if c.js.count("loadVerifier(ids, marker, { noms: vxNoms(") < 2:
+    # out of terminale the names are read once for the rows and for this card (audit 10, PR 2: a new formation is named too)
+    if "loadVerifier(ids, marker, { noms: vxNoms(" not in c.js or "loadVerifier(ids, marker, { noms, securite: null });" not in c.js or "noms = vxNoms(d.voeux.filter(vxConnue))" not in c.js:
         bad.append("« Avant de confirmer » not named by vxNoms in both situations")
     # « Avant de confirmer »: the absence says why; an absent formation whose older fiche names a listed vœu multiple is apart
     f = {"carte_session": "2026", "voeux": [

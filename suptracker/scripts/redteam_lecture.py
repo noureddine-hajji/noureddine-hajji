@@ -492,7 +492,7 @@ def voeux_ok(c: Ctx, js: str, evaluate=VX.evaluate) -> tuple[bool, str]:
     rng = random.Random(11)
     zl = []
     for _ in range(200):
-        vx = [{"status": rng.choice(["ok", "ok", "ok", "absente"]), "zone": rng.choice([*VX.SITUATED, "indetermine", "non_ouvert", None]),
+        vx = [{"status": rng.choice(["ok", "ok", "ok", "absente", "nouvelle"]), "zone": rng.choice([*VX.SITUATED, "indetermine", "non_ouvert", None]),
                "uncertain": rng.random() < 0.3, "large": rng.random() < 0.5, "serie": rng.choice(["bg", "bg", "bt"])}
               for _ in range(rng.randint(0, 10))]
         zl.append(vx)

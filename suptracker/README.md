@@ -9282,3 +9282,18 @@ or when the student leaves the list. The arrows, a tap and an opened list still 
 « En savoir plus » included. The other lists of the site do not redraw themselves and were not affected (checked on four pages).
 
 Red team: `scripts/redteam_saisie.py` (SA4 types in Chromium; 16 seeded bugs, 8 of them in the browser). Not tested: Firefox and Safari.
+
+## A formation new on the 2027 map has a page and joins « Mes vœux » (24 December 2026)
+
+Audit 10: 1,760 initial formations of the 2027 map (337 Licences Portail Santé, 135 teaching licences...) could be found, but had no page
+and could not join the list. They now have both (`suptracker/nouvelle.py`). The page (`#/f/<code>`) carries what Parcoursup already
+publishes: the jury's criteria, open days, reserved places, and the formation it replaces with its past figures.
+
+Many are not new to Parcoursup: 836 were already on the 2026 map and more than 600 publish 2026 figures per bac. The site used to say
+« aucun chiffre d'admission n'est encore publié », which was untrue for them. It now says that the formation is not in the ministry's 2025
+figures, and quotes the 2026 figure of the fiche or of the report, with its year.
+
+A new formation has **no zone**: it is counted apart, never among the safeties, and « Mes vœux » says so. It cannot join the comparator
+(four campaigns side by side) nor start a Plan B. Its public address answers, but asks search engines not to index it yet.
+
+Red team: `python scripts/redteam_nouvelle.py --real --browser` (14 seeded bugs).

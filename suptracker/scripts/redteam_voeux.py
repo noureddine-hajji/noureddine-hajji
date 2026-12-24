@@ -109,7 +109,7 @@ def ref_reading(voeux: list[dict]) -> dict:
             codes.append("hors_profil")
         if cnt("non_ouvert") > 0:
             codes.append("non_ouvert")
-        if cnt("indetermine") + len([v for v in voeux if v["status"] != "ok"]) > 0:
+        if cnt("indetermine") + len([v for v in voeux if v["status"] not in ("ok", "nouvelle")]) > 0:
             codes.append("non_situe")
         if situated > 0 and cnt("cible") == 0:
             codes.append("aucune_cible")
@@ -118,6 +118,8 @@ def ref_reading(voeux: list[dict]) -> dict:
         sure_bg = [v for v in voeux if v["zone"] == "securite" and v["uncertain"] is False and not v.get("small_cohort") and not v.get("absente_carte") and v.get("serie") == "bg"]
         if sure_bg and not any(v.get("large") for v in sure_bg):
             codes.append("aucune_securite_large")
+        if any(v["status"] == "nouvelle" for v in voeux):       # audit 10, PR 2: a formation new on the map, said last
+            codes.append("nouvelle")
     return {"codes": codes, "sure": sure, "situated": situated}
 
 
@@ -178,7 +180,7 @@ def v3(c: Ctx):
     for _ in range(400):         # synthetic lists: every combination of zones, uncertainty and status
         k = rng.randint(1, 10)
         cases.append([{"zone": (z := rng.choice(zs)), "uncertain": rng.random() < .3,
-                       "status": "ok" if z else rng.choice(["absente", "non_situable"])} for _ in range(k)])
+                       "status": "ok" if z else rng.choice(["absente", "non_situable", "nouvelle"])} for _ in range(k)])
     for serie, dkey, mention in c.profiles[:2]:
         for L in c.lists:
             cases.append(VX.evaluate(c.con, L, serie=serie, dkey=dkey, mention=mention)["voeux"])
@@ -188,7 +190,7 @@ def v3(c: Ctx):
         if [m["code"] for m in got["messages"]] != ref["codes"] or got["securite_sure"] != ref["sure"] or got["situes"] != ref["situated"]:
             bad.append(([m["code"] for m in got["messages"]], ref["codes"]))
         z = got["zones"]
-        if sum(z[k] for k in ("securite", "cible", "ambitieux", "hors_profil", "indetermine", "non_ouvert", "hors_carte")) + z["non_situe"] != len(vs):
+        if sum(z[k] for k in ("securite", "cible", "ambitieux", "hors_profil", "indetermine", "non_ouvert", "hors_carte", "nouvelle")) + z["non_situe"] != len(vs):
             bad.append("counts do not add up")
         if any(m["niveau"] not in ("warn", "info") for m in got["messages"]):
             bad.append("level")
@@ -269,7 +271,7 @@ def ui(js: str) -> tuple[bool, str]:
     race = "if ($view.dataset.rendered !== marker) return;" in b
     # R4: the zone is drawn by zoneBadge, which guards an unknown zone ("non situé")
     # PR T4: through zoneBadgeOf (the small-cohort badge; a small sécurité drawn incertaine), which calls zoneBadge
-    zone_guard = '${v.status === "ok" ? zoneBadgeOf(v) : zoneBadge(v.zone, v.uncertain, v.large)}' in b \
+    zone_guard = '${vxConnue(v) ? zoneBadgeOf(v) : zoneBadge(v.zone, v.uncertain, v.large)}' in b \
         and 'zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large, serie, fiabiliteOf(f))' in js and "if (!zz) return '<span class=\"badge\">non situé</span>';" in js
     rate_label = bool(re.search(r'const rate = serie === "bg" \? "Taux d\'accès officiel" : "Pour votre bac";', b)) \
         and 'isNum(serie === "bg" ? f.taux_acces_ens : tauxZone(f))' in js   # the Compléter rows (past this block's end)
@@ -278,7 +280,7 @@ def ui(js: str) -> tuple[bool, str]:
                                  '"Pour votre bac"'))
     msg = re.search(r"const VX_MSG = \{(.*?)\n\};", b, re.S)
     codes_ok = bool(msg) and all(f"{k}:" in msg.group(1) or f"get {k}()" in msg.group(1) for k in ("aucune_securite", "majorite_ambitieuse", "hors_profil", "non_ouvert",
-                                                                  "non_situe", "aucune_cible", "equilibree", "aucune_securite_large"))
+                                                                  "non_situe", "aucune_cible", "equilibree", "aucune_securite_large", "nouvelle"))
     no_chance = bool(msg) and not re.search(r"(?i)\bchances? de\b|probabilit|\d+\s*% de chances", msg.group(1))
     wired = all(x in js for x in ('if (a === "voeux") return await viewVoeux()', "${voeuButton(r.cod_aff_form, true)}", "voeux.render(); route();"))
     ok = not raw and trusted and race and zone_guard and rate_label and words and codes_ok and no_chance and wired

@@ -122,8 +122,9 @@ def mb3(c: Ctx):
     if re.search(r'id="bask"[^>]*primary', head) or head.count("primary") != 0:
         probs.append("'Comparer' (or another control) is primary in the header")
     other_calls = [m.group(0) for m in re.finditer(r"voeuButton\([^)]*,\s*true\)", js)]
-    if len(other_calls) != 1:
-        probs.append(f"{len(other_calls)} primary vœu buttons in the page code (only the formation page's header)")
+    # audit 10, PR 2: the page of a formation new on the map has the same header button (one per page)
+    if len(other_calls) != 2 or top(js, "viewNouvelle").count("voeuButton(n.cod_aff_form, true)") != 1:
+        probs.append(f"{len(other_calls)} primary vœu buttons in the page code (only the header of the two formation pages)")
     return not probs, f"{probs}"
 
 

@@ -622,7 +622,17 @@ def _uais(con, cod: str) -> list[str]:
         c = None
     if c and c[0] and str(c[0]).strip().upper() not in out:
         out.append(str(c[0]).strip().upper())
+    if not out and (u := _carte_neuve(con, cod, "etab_uai")) and u[0]:        # audit 10, PR 2: a formation new on the newest map
+        out.append(str(u[0]).strip().upper())
     return out
+
+
+def _carte_neuve(con, cod: str, cols: str) -> tuple | None:
+    """`cols` of the newest map's row of a code (core.carto_nouvelle), None without that table (an older warehouse)."""
+    try:
+        return con.execute(f"SELECT {cols} FROM core.carto_nouvelle WHERE cod_aff_form = ?", [cod]).fetchone()
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def _has(con) -> bool:
@@ -839,6 +849,8 @@ def _for_formation(con, cod: str, today: date) -> dict | None:
             label = " ".join(str(v) for v in r.iloc[0].tolist()) if len(r) else None
         except Exception:  # noqa: BLE001
             label = None
+    if label is None and (n := _carte_neuve(con, cod, "nom_long, mention_lib")):
+        label = " ".join(str(v) for v in n if v) or None
     own = for_uais(con, uais + [fiche_key(cod)], today, label)
     # SC-18: « no date » is said of a site that was READ, never of one SupCompass could not open (the formation's own, not its university's)
     lu = bool(own and own["sites_verifies"])
@@ -900,6 +912,10 @@ def _names(con, codes: list[str]) -> dict:
                 out[c] = (e, f)
         except Exception:  # noqa: BLE001  (a cartographie without those columns: the page has the names)
             pass
+    for c in (c for c in codes if c not in out):
+        if n := _carte_neuve(con, c, "etab_nom, nom_long"):
+            from .nouvelle import nom
+            out[c] = (nom(n[0]), n[1])
     return out
 
 
