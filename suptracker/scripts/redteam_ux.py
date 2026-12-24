@@ -220,7 +220,8 @@ def filters_ui(js: str, css: str = "") -> tuple[bool, str]:
     one = 'bar.querySelectorAll("details.dd[open]").forEach((o) => { if (o !== d) o.open = false; })' in vc
     remove = 'data-clear="${gr}">Tout décocher' in vc and 'id="dd-reset">Réinitialiser les filtres</button>' in vc and "data-clear-dips" in vc
     escaped = "box2(gr, o, esc(label))" in vc and 'data-dip="${esc(d.label)}"' in vc and "<span>${esc(d.label)}</span>" in vc \
-        and "<span>${esc(m.label)}</span>" in vc and "${esc(carteLabel(z))}" in vc
+        and "<span>${esc(m.label)}</span>" in vc \
+        and "${esc(carteSorteLabel(k))}`; };" in vc     # the zone boxes (eight since 2026-12-24)
     shut = "Escape" in vc and "carteUI.ddBound" in vc
     css_ok = ".dd-panel" in css and re.search(r"\.dd\s*>\s*summary", css) is not None \
         and "@media (min-width: 721px) { .dd-fold > summary { display: none; }" in css
@@ -376,6 +377,7 @@ UI_MUTANTS = [
     ("'i' zone too small", ".tip::before { content: \"\"; position: absolute; inset: -14px; }", ".tip::before { content: \"\"; position: absolute; inset: -4px; }", ("css", (x4,))),
     ("filters always open", '${carteUI.open === key ? " open" : ""}', '" open"', ("js", (x5,))),
     ("a filter option unescaped", "box2(gr, o, esc(label))", "box2(gr, o, label)", ("js", (x5,))),
+    ("a zone box unescaped", "${esc(carteSorteLabel(k))}`; };", "${carteSorteLabel(k)}`; };", ("js", (x5,))),
     ("filters unfolded on a phone", '${!narrow() || carteUI.fold ? " open" : ""}><summary>${ICONS.filter}Filtrer', '" open"><summary>${ICONS.filter}Filtrer', ("js", (x5,))),
     ("several dropdowns open at once", 'bar.querySelectorAll("details.dd[open]").forEach((o) => { if (o !== d) o.open = false; })', "0", ("js", (x5,))),
     ("a search bar back on the home", '  ${homeProfile()}\n', '  <form role="search"><input type="search"></form>${homeProfile()}\n', ("js", (x6,))),
