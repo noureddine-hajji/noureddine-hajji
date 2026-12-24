@@ -2672,6 +2672,8 @@ function autoTownStep(F, place, q) {
   F.autoTown = ""; F.autoQ = "";
   return true;
 }
+// the search engine read a place in the words (a town, a département, a région, an académie)
+const kwNommeLieu = (kw) => !!kw && (kw.interp || []).some((i) => i.type === "lieu");
 function kwTownMove(kw, q, lieux, rows, km) {
   const it = (kw.interp || []).find((i) => i.type === "lieu" && carteLieu(lieux, i.value) && carteLieu(lieux, i.value).t === "ville");
   if (!it) return null;
@@ -3459,6 +3461,7 @@ async function viewCarte(dArg, mArg) {
   if (share) {
     for (const [gr] of carteGroups()) F[gr] = gr in share.F ? share.F[gr] : [...(CARTE_DEFAULT[gr] || [])];
     Object.assign(F, { zones: [], q: share.q, lieu: null, autour: null, lieuTxt: share.lieuTxt });
+    F.auto = ""; carteUI.lieuAuto = "";            // the link's place is chosen, never the page's own one left by an earlier visit (Codex)
   }
   // the keyword's codes, in the engine's relevance order (one answer per keyword, kept for the visit; a failure keeps the list whole)
   // owner, 2026-11-16: the académie of the stored profile (one the layer knows) goes with the keyword: the engine puts its
@@ -3881,15 +3884,20 @@ async function viewCarte(dArg, mArg) {
     try { kw = q ? await kwLoad(q) : null; } catch (e) { err = apiErrorText(e); }
     if (mine !== carteUI.kwTok || seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
     // audit 8 fifth pass (Léa « licence économie Grenoble » = 0, Inès « Marseille » = 3 of 7): a town the keyword names, while
-    // the place field is empty or the student's own town, BECOMES the place (its circle, the radius kept) and leaves the words
+    // the place field is empty, the student's own town or the place the page chose, BECOMES the place (its circle, the radius
+    // kept) and leaves the words
     const ktKm = Number(kmEl.value) || CARTE_KM_DEFAULT;
-    const kt = kw && (!lt || lt.startsWith(MA_VILLE)) ? kwTownMove(kw, q, lieux, C.rows, ktKm) : null;
+    const kt = kw && (!lt || lt.startsWith(MA_VILLE) || carteUI.lieuAuto) ? kwTownMove(kw, q, lieux, C.rows, ktKm) : null;
     if (kt) {
       F.q = kt.q; F.lieuTxt = kt.label; F.lieu = null; carteUI.lieuAuto = ""; F.auto = ""; F.autoTown = kt.label; F.autoQ = kt.q;
       F.autour = { lat: kt.L.lat, lon: kt.L.lon, km: Number(kmEl.value) || CARTE_KM_DEFAULT, ville: carteLieuNom(lieux, kt.L) || kt.label };
       qEl.value = kt.q; lieuEl.value = kt.label; kmBox.hidden = false;
       try { kw = kt.q ? await kwLoad(kt.q) : null; } catch (e) { err = apiErrorText(e); }
       if (mine !== carteUI.kwTok || seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
+    } else if (carteUI.lieuAuto && kwNommeLieu(kw)) {
+      // owner, 2026-12-24 (« infirmière Bordeaux » from Lille = 0): the words name a place the circle cannot take (« Toulouse »
+      // alone, a région): the place the PAGE chose gives way; one the student typed never does
+      carteUI.lieuAuto = ""; F.auto = ""; F.lieu = null; F.autour = null; F.lieuTxt = ""; lieuEl.value = ""; kmBox.hidden = true;
     }
     carteUI.kw = kw; carteUI.kwErr = err;
     carteUI.fit = true;
