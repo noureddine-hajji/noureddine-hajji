@@ -174,11 +174,12 @@ def so4(c: FB.Ctx):
 
 # ------------------------------------------------------------------ the evidence
 def paires(k, source: str, bac: str) -> list[tuple]:
-    """(formation, rate, next campaign's rate, candidates) of the same published line, at 70 % or more, 20 candidates in both."""
+    """(formation, rate, next campaign's rate, candidates) of the same published line, at 70 % or more, 20 candidates in both.
+    The LATEST transition only, for both sources: an older one never hides what the new campaign says (Codex, PR 310)."""
     if source == "fiche":
         q = k.execute("""SELECT a.cod_aff_form, a.taux, b.taux, a.candidats FROM core.fiche_profil a JOIN core.fiche_profil b
             ON a.cod_aff_form = b.cod_aff_form AND a.bac = b.bac AND b.annee = a.annee + 1
-            WHERE a.bac = ? AND a.candidats >= 20 AND b.candidats >= 20 AND a.taux IS NOT NULL AND b.taux IS NOT NULL""", [bac]).fetchall()
+            WHERE a.bac = ? AND a.annee = (SELECT max(annee) - 1 FROM core.fiche_profil) AND a.candidats >= 20 AND b.candidats >= 20 AND a.taux IS NOT NULL AND b.taux IS NOT NULL""", [bac]).fetchall()
     else:
         q = k.execute("""SELECT a.cod_aff_form, 100.0 * a.en_position / a.confirmes, 100.0 * b.en_position / b.confirmes, a.confirmes
             FROM core.rapport_doublette a JOIN core.rapport_doublette b ON a.cod_aff_form = b.cod_aff_form AND b.session = a.session + 1
@@ -209,8 +210,27 @@ def bascule(rs) -> float | None:
     return next((lvl for lvl, s, n in o if 2 * s >= n), None)
 
 
+def derniere_transition() -> list:
+    """Three campaigns by hand (85, 85, then 40 %): each source must give the last transition alone."""
+    import duckdb
+    k, bad = duckdb.connect(), []
+    k.execute("CREATE SCHEMA core")
+    k.execute("CREATE TABLE core.fiche_profil AS SELECT 'F' cod_aff_form, 'bg' bac, a annee, 100 candidats, t taux FROM (VALUES (2025, 85.0), (2026, 85.0), (2027, 40.0)) v(a, t)")
+    k.execute("""CREATE TABLE core.rapport_doublette AS SELECT 'F' cod_aff_form, 'bg' bac, 'L' libelle, false autres, a session, 100 confirmes, t en_position
+        FROM (VALUES (2025, 85), (2026, 85), (2027, 40)) v(a, t)""")
+    for src in ("ligne", "fiche"):
+        got = [tuple(float(x) for x in r[1:3]) for r in paires(k, src, "bg")]
+        if got != [(85.0, 40.0)]:
+            bad.append((src, got))
+    k.close()
+    return bad
+
+
 @check("SO5 the evidence: the level learnt on half of the formations, tested on the other half")
 def so5(c: FB.Ctx):
+    melange = derniere_transition()
+    if melange:
+        return False, f"an older transition is mixed with the last one: {melange}"
     k = con()
     if k is None:
         return True, "no warehouse"
