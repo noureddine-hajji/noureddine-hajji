@@ -260,9 +260,13 @@ def persistence_key(z: dict) -> tuple[str, bool]:
 PAIR_TARGETS = tuple(t for t in config.YEARS[-2:] if t - 1 in config.YEARS)
 
 
+HORS_LISTE = "(aucune ligne)"          # never a pair key: journey.pick_pair falls to the « Autres » line
+
+
 def pair_persistence(con, data: dict, targets=PAIR_TARGETS) -> dict:
     """The same next-campaign confirmation for zones read on a pair rate: per lineage with the formation's own cross-checked
-    reports in both campaigns, per pair detailed in either (journey.pick_pair: its line, else the « Autres » line), the zone of
+    reports in both campaigns, per pair detailed in either (journey.pick_pair: its line, else the « Autres » line; the SAME
+    kind of line both years), the zone of
     the campaigns before (the pair rate of the campaign before) against the next campaign's alone (its pair rate)."""
     try:
         rows = con.execute("""SELECT d.cod_aff_form, d.session, d.doublette_key, d.autres, d.confirmes, d.en_position
@@ -281,9 +285,11 @@ def pair_persistence(con, data: dict, targets=PAIR_TARGETS) -> dict:
             if not r0 or not r1:
                 continue
             hist = [s for s in sorted(years) if s < t]
-            for key in sorted({k for k, a, _, _ in r0 + r1 if k and not a}):
+            # HORS_LISTE: a pair named in neither report reads the « Autres » line both years: counted once per formation
+            for key in [*sorted({k for k, a, _, _ in r0 + r1 if k and not a}), HORS_LISTE]:
                 p0, p1 = J.pick_pair(r0, key), J.pick_pair(r1, key)
-                if p0 is None or p1 is None:
+                if p0 is None or p1 is None or p0["source"] != p1["source"]:
+                    # SC-08: a pair named one year and inside « Autres » the other is two populations, not one confirmed zone
                     continue
                 for m in MENTIONS:
                     z = zone_of(years, hist, m, p0["taux"])

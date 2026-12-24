@@ -297,9 +297,9 @@ def zp5(c: Ctx):
             if not r0 or not r1:
                 continue
             hist = [s for s in sorted(years) if s < t]
-            for key in sorted({k for k, a, _, _ in r0 + r1 if k and not a}):
+            for key in sorted({k for k, a, _, _ in r0 + r1 if k and not a} | {"no pair at all"}):
                 a, b = oracle_rate(r0, key), oracle_rate(r1, key)
-                if a is None or b is None:
+                if a is None or b is None or a[1] != b[1]:       # SC-08: the same kind of line in both campaigns
                     continue
                 for m in CR.MENTIONS:
                     z = SL._zone(years, hist, m, a[0])
@@ -454,6 +454,8 @@ MUTANTS = [
     ("journey", "uncross-checked reports read", "d.bac = 'bg' {'AND r.recoupe' if recoupe else ''} AND", "d.bac = 'bg' AND", "ZP1"),
     ("journey", "rate not rounded at the source", '    return {"taux": round(100.0 * pos / conf, 6), "source": source,', '    return {"taux": 100.0 * pos / conf, "source": source,', "ZP1"),
     ("planb", "Plan B on the official rate", '    v = f.get("taux_zone")\n    return v if v is not None else f.get("taux_acces_ens")', '    return f.get("taux_acces_ens")', "ZP4"),
+    ("calibration", "a pair named one year, in « Autres » the other", ' or p0["source"] != p1["source"]:', ":", "ZP5"),
+    ("calibration", "« Autres » both years never measured", "if k and not a}), HORS_LISTE]:", "if k and not a})]:", "ZP5"),
     ("calibration", "pair stability on the official prefix", 'else "paire:" if src else ""', 'else ""', "ZP5"),
     ("calibration", "pair stability read on the official rate", '                    z = zone_of(years, hist, m, p0["taux"])', '                    z = zone_of(years, hist, m, years[t - 1]["taux"])', "ZP5"),
     ("rapports", "report card claims the bucket", '    if any(x["key"] is None and not x["autres"] for x in rows):\n        return None', '    if False:\n        return None', "ZP6"),

@@ -71,6 +71,7 @@
  "tests/test_insertion.py": 1070,
  "tests/test_interets.py": 631,
  "tests/test_journey.py": 722,
+ "tests/test_jpo_etats.py": 10,
  "tests/test_jpo.py": 273,
  "tests/test_jury.py": 685,
  "tests/test_justes.py": 858,
