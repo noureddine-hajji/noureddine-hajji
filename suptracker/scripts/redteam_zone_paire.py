@@ -202,7 +202,8 @@ def zp2(c: Ctx):
         want = JR.classify_zone(f["taux_zone"], rd["cdf_zone"], *rd["ci_zone"])
         # audit 8 seventh pass: a bac techno / pro sécurité read off the student's own series row is « incertaine »
         route = serie != "bg" and (f.get("taux_zone_source") or {}).get("source") != "voie"
-        if want["zone"] == "securite" and (une_of(serie, f) or route):
+        # owner, 2026-12-24: nor a sécurité read on a rate under the « solide » level (80 %, redteam_solide80)
+        if want["zone"] == "securite" and (une_of(serie, f) or route or f["taux_zone"] < 80):
             want = {**want, "uncertain": True}
         off = JR.classify_zone(f["taux_acces_ens"], rd["cdf_zone"], *rd["ci_zone"])
         n += 1
@@ -328,7 +329,9 @@ def zp5(c: Ctx):
                     n_served += 1
                     prefix = f["taux_zone_source"]["source"] + ":"
                     key = (prefix + "securite_large", False) if f.get("large") else (prefix + f["zone"], bool(f["uncertain"]))
-                    if r["zone_confirmed"] != zp.get(key):
+                    # owner, 2026-12-24: a net sécurité under the « solide » level has no measured stability of its own
+                    sous = f["zone"] == "securite" and f["taux_zone"] < 80 and not f["hesite"]
+                    if r["zone_confirmed"] != (None if sous else zp.get(key)):
                         served_bad.append((f["cod_aff_form"], key, r["zone_confirmed"], zp.get(key)))
     except Exception as e:  # noqa: BLE001
         served_bad.append(str(e)[:80])

@@ -173,6 +173,7 @@
  "tests/test_seo.py": 765,
  "tests/test_series.py": 551,
  "tests/test_shards.py": 86,
+ "tests/test_solide80.py": 80,
  "tests/test_solidite.py": 108,
  "tests/test_stock_lisse.py": 56,
  "tests/test_success.py": 576,

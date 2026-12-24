@@ -252,6 +252,9 @@ def persistence_key(z: dict) -> tuple[str, bool]:
     # Wave 1 PR G (SC-08): the residual « Autres doublettes » bucket is also separated (« autres: ») from named pairs.
     src_kind = src.get("source") if src else None
     p = "publie:" if src_kind in J.OFFICIEL_SOURCES else "autres:" if src_kind == "autres" else "paire:" if src else ""
+    # owner, 2026-12-24: a net sécurité under the « solide » level has no measured row: the back-test counts it with the net ones
+    if z["zone"] == "securite" and z.get("uncertain") and not z.get("hesite") and (J.ZONE_RULES["solide_access"] > (z.get("taux_zone") or 100.0)):
+        p = "sous_solide:"
     return (p + "securite_large", False) if z.get("large") else (p + z["zone"], bool(z.get("uncertain")))
 
 

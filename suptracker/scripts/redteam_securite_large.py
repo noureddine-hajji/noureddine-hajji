@@ -510,7 +510,7 @@ MUTANTS = [
     ("js", "legend without the nuance", '<li>${zonePillHtml("securite", false, true)} ${esc(zoneHelp("securite_large"))}</li>', "", "SL5"),
     ("js", "typed threshold in the help", "taux d'accès d'au moins ${R.large_access} %.", "taux d'accès d'au moins 85 %.", "SL5"),
     ("js", "a spot without the flag", "zoneBadge(\"securite\", false, f.large, null, fiabiliteOf", "zoneBadge(\"securite\", false, false, null, fiabiliteOf", "SL5"),
-    ("js", "JS rules differ", "securite_cdf: 0.50, large_access: 85.0, large_cdf_lo: 0.60 };", "securite_cdf: 0.50, large_access: 85.0, large_cdf_lo: 0.55 };", "SL6"),
+    ("js", "JS rules differ", "securite_cdf: 0.50, solide_access: 80.0, large_access: 85.0, large_cdf_lo: 0.60 };", "securite_cdf: 0.50, solide_access: 80.0, large_access: 85.0, large_cdf_lo: 0.55 };", "SL6"),
 ]
 
 

@@ -255,6 +255,11 @@ def k5(c: Ctx):
                                                       f"{sure_lt_unsure}; sécurité large measured and more stable {large_ok}")
 
 
+def sous_solide(x: dict) -> bool:
+    """Owner, 2026-12-24: a sécurité read on a rate under 80 % is not solid (redteam_solide80)."""
+    return x["zone"] == "securite" and x["taux_zone"] < 80
+
+
 def own_key(x: dict) -> tuple:
     """The stability row of a displayed zone: « sécurité large » apart, and a zone read on the pair rate (owner, 2026-11-19)
     on the rows measured with that method (« paire: » for a named pair, « autres: » for the residual bucket). A zone read on the route's published rate (fiche, report total;
@@ -283,7 +288,7 @@ def k6(c: Ctx):
             continue
         n += 1
         row = f.loc[x["cod_aff_form"]]
-        if abs(r["taux_lo"] - row.taux_lo) > 1e-9 or abs(r["cdf_hi"] - row.cdf_hi) > 1e-9 or r["zone_confirmed"] != pub.get(own_key(x)):
+        if abs(r["taux_lo"] - row.taux_lo) > 1e-9 or abs(r["cdf_hi"] - row.cdf_hi) > 1e-9 or r["zone_confirmed"] != (None if sous_solide(x) and not x["hesite"] else pub.get(own_key(x))):
             bad.append(x["cod_aff_form"])
     head = res.get("calibration") or {}
     con.close()
@@ -434,7 +439,8 @@ def k9(c: Ctx):
                 src = x.get("taux_zone_source")
                 z = C.zone_of(years, sorted(years), m, src["taux"] if src else years[latest]["taux"])
                 n += 1
-                if z is None or (z["zone"], z["uncertain"]) != (x["zone"], x["uncertain"]):
+                # owner, 2026-12-24: the page never calls a sécurité under the « solide » level sure
+                if z is None or (z["zone"], z["uncertain"] or sous_solide(x)) != (x["zone"], x["uncertain"]):
                     bad.append((x["cod_aff_form"], m, x["zone"], z and z["zone"]))
     con.close()
     return n > 0 and not bad, f"{n} displayed zones re-read by the back-test classifier, {len(bad)} differ {bad[:3]}"
