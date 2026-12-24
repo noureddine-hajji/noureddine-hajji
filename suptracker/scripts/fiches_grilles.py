@@ -43,7 +43,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from fiche_parse import VERSION, mask, parse  # noqa: E402
 import fiche_parse as FP  # noqa: E402
 from rapports_harvest import UA, write  # noqa: E402
-from rapports_live import FICHE, FICHE_HOSTS, codes  # noqa: E402
+from rapports_live import FICHE, FICHE_HOSTS, codes, newest_map  # noqa: E402
 from rapports_harvest import call  # noqa: E402
 
 REFRESH_DAYS = 20
@@ -133,13 +133,13 @@ def fetch_fiche(http, cod: str, pause: float):
 
 
 def carto_codes(db: str) -> set[str] | None:
-    """The codes of the latest cartographie session (the formations Parcoursup offers now); None when unknown."""
+    """The codes of the NEWEST cartographie session, held back or not (the formations Parcoursup offers now); None when unknown. A
+    formation off it whose fiche no longer answers is « hors_campagne », never an unread fiche of the freshness check."""
     try:
         import duckdb
         con = duckdb.connect(db, read_only=True)
         try:
-            return {c for (c,) in con.execute("""SELECT cod_aff_form FROM core.cartographie
-                WHERE carto_session = (SELECT max(carto_session) FROM core.cartographie)""").fetchall()}
+            return newest_map(con)
         finally:
             con.close()
     except Exception:  # noqa: BLE001  (no warehouse: every code counts as offered)

@@ -92,7 +92,7 @@ class Ctx:
     def __init__(self, real: bool = False, db: Path | None = None):
         self.real, self.db = real, db
         self.src = {"fp": (ROOT / "scripts" / "fiche_parse.py").read_text(), "fg": (ROOT / "scripts" / "fiches_grilles.py").read_text(),
-                    "gr": (ROOT / "suptracker" / "grilles.py").read_text()}
+                    "gr": (ROOT / "suptracker" / "grilles.py").read_text(), "rl": (ROOT / "scripts" / "rapports_live.py").read_text()}
         self.js = (ROOT / "suptracker" / "static" / "app.js").read_text()
         self.pages = {p.stem: p.read_text(encoding="utf-8") for p in sorted(PAGES.glob("*.html"))}
         # edge cases met in the first harvest (2026-11-14), masked: a one-field grid without "Au total" (Geipi Polytech,
@@ -106,6 +106,8 @@ class Ctx:
             m = load(ROOT / "scripts" / "fiches_grilles.py", "fiches_grilles_rt", self.src["fg"])
             m.parse = self.mod("fp").parse                          # the harvest reads with the (possibly mutated) reader
             return m
+        if k == "rl":
+            return load(ROOT / "scripts" / "rapports_live.py", "rapports_live_rt", self.src["rl"])
         return load(ROOT / "suptracker" / "grilles.py", "suptracker.grilles_rt", self.src["gr"], package="suptracker")
 
 
@@ -448,7 +450,32 @@ def gr5(c: Ctx):
         etat = {r["cod_aff_form"]: r for r in csv.DictReader(open(out / "etat.csv", encoding="utf-8"))}
         if etat["888888"]["status"] != "hors_campagne" or etat["777777"]["status"] != "failed":
             bad.append(f"no longer offered -> {etat['888888']['status']}, offered and gone -> {etat['777777']['status']}")
-    return not bad, f"closed, open, rerun, refresh, error page, older reader, retry, hors campagne; {bad[:4]}"
+    bad += _held_map(c)
+    return not bad, f"closed, open, rerun, refresh, error page, older reader, retry, hors campagne, held map; {bad[:4]}"
+
+
+def _held_map(c: Ctx) -> list:
+    """A 2027 map held back by the guard (2026-12-24): its new formations are asked for, and it says which ones are still offered.
+    1 = SIES only, 2 = the served 2026 map only, 3 = both maps, 4 = new in 2027. Without the newest map's table: as before."""
+    import duckdb
+    bad, fg, rl = [], c.mod("fg"), c.mod("rl")
+    fg.newest_map = rl.newest_map
+    for nouvelle, codes, offered in (([(3, 2027), (4, 2027)], {"1", "2", "3", "4"}, {"3", "4"}), ([], {"1", "2", "3"}, {"2", "3"}),
+                                     (None, {"1", "2", "3"}, {"2", "3"})):
+        with tempfile.TemporaryDirectory() as d:
+            db = str(Path(d) / "w.duckdb")
+            con = duckdb.connect(db)
+            con.execute("CREATE SCHEMA core")
+            con.execute("CREATE TABLE core.formation_year AS SELECT * FROM (VALUES ('1', 2025), ('9', 2024)) t(cod_aff_form, session)")
+            con.execute("CREATE TABLE core.cartographie AS SELECT * FROM (VALUES ('2', 2026), ('3', 2026)) t(cod_aff_form, carto_session)")
+            if nouvelle is not None:
+                con.execute("CREATE TABLE core.carto_nouvelle (cod_aff_form VARCHAR, carto_session INTEGER)")
+                for k, y in nouvelle:
+                    con.execute("INSERT INTO core.carto_nouvelle VALUES (?, ?)", [str(k), y])
+            con.close()
+            if set(rl.codes(db)) != codes or fg.carto_codes(db) != offered:
+                bad.append(f"held map {nouvelle}: asked {sorted(rl.codes(db))}, offered {fg.carto_codes(db)}")
+    return bad
 
 
 def _built(c: Ctx, out: Path, gr=None):
@@ -1056,6 +1083,9 @@ SOURCE_MUTANTS = [
     ("fg", "error page stored as no grid", 'if url is None or p["reason"] == "pas une fiche":', "if url is None:", "GR5"),
     ("fg", "failed fiches wait for the refresh", 'first += [etat[c] for c in order if etat[c]["status"] == "failed" and etat[c]["lu_le"] < yesterday]', "pass", "GR5"),
     ("fg", "a gone formation counted as failed", "if offered is not None and c not in offered:", "if False:", "GR5"),
+    ("fg", "the served map says what is offered", "return newest_map(con)", "return {c for (c,) in con.execute('SELECT cod_aff_form FROM core.cartographie').fetchall()}", "GR5"),
+    ("rl", "the new map's formations never asked", " | newest_map(con)\n", "\n", "GR5"),
+    ("rl", "an empty new map empties the offer", ' and con.execute("SELECT count(*) FROM core.carto_nouvelle").fetchone()[0] else', " else", "GR5"),
     ("fg", "closed words refuse a real fiche", 'return resp is not None and resp.status_code == 200 and bool(', 'return resp is not None and resp.status_code == 200 and "indisponible" not in resp.text.lower() and bool(', "GR5"),
     ("fg", "older reader's fiches never read again", 'and etat[c].get("version") != str(VERSION)\n', "and False\n", "GR5"),
     ("gr", "grid JSON kept in the warehouse", '    if textes is None or not textes.exists():\n        write(con, "core.")', '    if True:\n        write(con, "core.")', "GR6"),

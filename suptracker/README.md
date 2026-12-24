@@ -9224,3 +9224,12 @@ After adding, removing or comparing a formation, the focus returns to the same b
 moves the focus with the page. Each tab bar is one Tab stop, with the arrows, Home and End. Every line or stacked chart has « Voir les
 chiffres », a folded table of the values it draws. Repeated buttons carry the formation's name; the comparator has row headers. On paper
 the tiles and the zone print and the comparator is no longer cut. `python scripts/redteam_acces.py`. No real screen reader was tried yet.
+
+## The fiches of the newest map are read, even while it is held (2026-12-24)
+
+The 2027 map guard keeps `core.cartographie` at 2026 until 80 % of the known formations are found again. The fiche harvests read their list
+there, so 1,573 formations of the 2027 map, 334 « Licence Portail Santé » among them, were never asked for: no open day read on their fiche,
+and no jury weight for the filter « Ce que regarde le jury ». `rapports_live.newest_map` reads the newest session (`core.carto_nouvelle`)
+for the reports, the grids and the profile figures. The same map says which formations Parcoursup still offers: a formation off it whose
+fiche is gone is « hors campagne », not an unread fiche. Of the 3,132 the freshness check counted (12.1 %, limit 10 %), 246 are on the 2027
+map. The limit does not change. `python scripts/redteam_grilles.py` (GR5, held map).

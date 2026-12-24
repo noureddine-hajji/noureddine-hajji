@@ -77,8 +77,19 @@ def is_closed(resp) -> bool:
     return resp is None or resp.status_code == 404 or any(k in resp.text.lower() for k in CLOSED_MARKS) and not LINK_RE.search(resp.text)
 
 
+def newest_map(con) -> set[str]:
+    """The formations of the NEWEST cartographie session. core.cartographie stays at the previous session while the 2027 map guard
+    holds the new one back; core.carto_nouvelle is the new one even then (2026-12-24: 1,573 formations of the 2027 map, 334
+    « Licence Portail Santé » among them, were never asked for)."""
+    has = con.execute("""SELECT count(*) FROM information_schema.tables WHERE table_schema = 'core'
+                         AND table_name = 'carto_nouvelle'""").fetchone()[0]
+    table = "carto_nouvelle" if has and con.execute("SELECT count(*) FROM core.carto_nouvelle").fetchone()[0] else "cartographie"
+    return {c for (c,) in con.execute(f"""SELECT cod_aff_form FROM core.{table}
+        WHERE carto_session = (SELECT max(carto_session) FROM core.{table})""").fetchall()}
+
+
 def codes(db: str) -> list[str]:
-    """Every formation of the latest SIES campaign and of the latest cartographie session: first those with no report of
+    """Every formation of the latest SIES campaign and of the latest cartographie sessions (the one served and the newest): first those with no report of
     the NEWEST report session already read (the owner's priority), then the others (refreshed). Campaign 2027: the fiches
     then link the 2026 reports, SIES still stops at 2025, so the newest session read is the one to complete."""
     import duckdb
@@ -89,7 +100,7 @@ def codes(db: str) -> list[str]:
         done = {c for (c,) in con.execute("""SELECT cod_aff_form FROM core.rapport
             WHERE session = (SELECT max(session) FROM core.rapport)""").fetchall()} if has_rap else set()
         allc = {c for (c,) in con.execute("""SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)
-            UNION SELECT cod_aff_form FROM core.cartographie WHERE carto_session = (SELECT max(carto_session) FROM core.cartographie)""").fetchall()}
+            UNION SELECT cod_aff_form FROM core.cartographie WHERE carto_session = (SELECT max(carto_session) FROM core.cartographie)""").fetchall()} | newest_map(con)
         return sorted(allc - done, key=_num) + sorted(allc & done, key=_num)
     finally:
         con.close()
