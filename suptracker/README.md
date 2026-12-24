@@ -9285,7 +9285,7 @@ Red team: `scripts/redteam_saisie.py` (SA4 types in Chromium; 16 seeded bugs, 8 
 
 ## A formation new on the 2027 map has a page and joins « Mes vœux » (24 December 2026)
 
-Audit 10: 1,760 initial formations of the 2027 map (337 Licences Portail Santé, 135 teaching licences...) could be found, but had no page
+Audit 10: 1,760 initial formations of the 2027 map (337 Licences Portail Santé, 136 teaching licences...) could be found, but had no page
 and could not join the list. They now have both (`suptracker/nouvelle.py`). The page (`#/f/<code>`) carries what Parcoursup already
 publishes: the jury's criteria, open days, reserved places, and the formation it replaces with its past figures.
 
@@ -9297,3 +9297,17 @@ A new formation has **no zone**: it is counted apart, never among the safeties, 
 (four campaigns side by side) nor start a Plan B. Its public address answers, but asks search engines not to index it yet.
 
 Red team: `python scripts/redteam_nouvelle.py --real --browser` (14 seeded bugs).
+
+## « Je ne sais pas quoi faire » and the job pages know the two new licences (24 December 2026)
+
+Audit 10: ticking « Ma vocation est de soigner » named nursing, then engineering prépas. The 38 jobs whose studies started by a PASS or an
+L.AS had lost every diploma when those left the map. The **Licence Portail Santé** is now a family of `#/interets` like any other: it comes
+first for « soigner » (23 of its jobs).
+
+« Professeur des écoles » said « pas de voie Parcoursup », while its own Onisep text names the licence opened in 2026. A job whose Onisep
+access text names the **licence professorat des écoles** now starts by it (`parcours.servies`, one job today), with the count of the newest
+map (136: 135 the search lists as licences, and one selective French-German double degree). No word of ours decides it: a text that only speaks of the « professorat des écoles » opens nothing.
+
+The search reads « professeur des écoles », « prof des écoles » and « instituteur » as that licence (`search.PHRASES`).
+
+Red teams: `redteam_carte_suivie.py` (CV11), `redteam_interets.py` (IN1), `redteam_metier_page.py` (MP3).

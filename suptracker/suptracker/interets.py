@@ -74,6 +74,14 @@ def _familles(con) -> tuple[dict, dict]:
             of[entree] = [fam(ds[0], None)] if len(ds) == 1 else []
         else:
             of[entree] = [fam(d, g) for d, g in dict.fromkeys(pages) if d not in VARIANTES]
+    # audit 10, PR 3: a route of the newest map (Licence Portail Santé, licence professorat des écoles) is a family too: 38 health jobs
+    # had none since PASS and L.AS left the map
+    for entree, cods in PA.carte_codes(con)[0].items():
+        e = PA.CARTE_ENTREES[entree]
+        d, g = e["diplome"], e["groupe"]
+        rows[(d, g)] = {"diplome": d, "groupe": g, "nom": e["libelle"], "url": "/diplomes",
+                        "recherche": type_link(d) if g is None else D.carte_link(d, g), "n_formations": len(cods)}
+        of[entree], info[entree], codes[entree] = [(d, g)], {"libelle": e["libelle"], "places": None}, cods
     return of, rows, info, codes
 
 
@@ -82,10 +90,13 @@ def _build(con) -> dict:
     if not cat.get("rows") or not PA.ON._has(con, "parcours_metier"):
         return {"interets": [], "familles": [], "metiers": [], "n_parcours": 0, "regles": regles()}
     of, frows, info, codes = _familles(con)
-    routes = {}
-    for mid, data in con.execute("SELECT met_id, data FROM core.parcours_metier").fetchall():
-        # the routes the job page shows open (merged first, then the main ones), never the flags stored before the merge
-        keys = [k for e in PA.open_entries(json.loads(data)["routes"], info, codes) for k in of.get(e, [])]
+    routes, neuves = {}, PA.carte_codes(con)[0]
+    for mid, st, data in con.execute("SELECT met_id, statut, data FROM core.parcours_metier").fetchall():
+        # the routes the job page shows open (merged first, then the main ones), never the flags stored before the merge; a route of the
+        # newest map is always open there
+        rs = PA.servies(st, json.loads(data), neuves)[1]
+        ouvertes = [e for e in dict.fromkeys(r["entree"] for r in rs) if e in neuves] + [e for e in PA.open_entries(rs, info, codes) if e not in neuves]
+        keys = [k for e in ouvertes for k in of.get(e, [])]
         routes[mid] = list(dict.fromkeys(keys))
     statut = {r[0]: r[7] for r in cat["rows"]}
     used = {k for mid, keys in routes.items() if statut.get(mid) == "postbac" for k in keys}   # a family no job starts from is not served

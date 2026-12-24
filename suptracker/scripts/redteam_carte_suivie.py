@@ -486,7 +486,11 @@ def _lps_db():
     con.execute("CREATE TABLE core.carto_nouvelle (cod_aff_form VARCHAR, nom_long VARCHAR, apprentissage BOOLEAN, carto_session INTEGER)")
     con.executemany("INSERT INTO core.carto_nouvelle VALUES (?, ?, ?, 2027)", [
         ("3", "Licence - STAPS", False), ("10", "Licence Portail Santé - Droit", False), ("11", "Licence Portail Santé - Chimie", False), ("13", "Licence Portail Santé - Physique", False),
-        ("12", "Licence Portail Santé - Chimie", True)])
+        ("12", "Licence Portail Santé - Chimie", True),
+        # audit 10, PR 3: the teaching licence, a bilingual one, one more of its double diplomas, an apprenticeship one, a licence that only prepares it
+        ("20", "Licence - Professorat des Ecoles", False), ("21", "Licence - Professorat des Ecoles - Bilingue Breton", False),
+        ("22", "Licence - Double diplôme - Licence Professorat des Ecoles - DU Langue", False), ("23", "Licence - Professorat des Ecoles", True),
+        ("24", "Licence - Lettres - Parcours Professorat des écoles", False), ("25", "CUPGE - Licence Professorat des Ecoles", False)])
     con.execute("CREATE TABLE core.cartographie AS SELECT * FROM core.carto_nouvelle WHERE false")
     con.execute("CREATE TABLE meta.carto_suivi AS SELECT 2027 a, 2026 b, 4 c, 1 d, 10 e, 5 f")
     con.execute("""CREATE TABLE core.parcours_entree (entree VARCHAR, libelle VARCHAR, kind VARCHAR, fili VARCHAR, n_formations INTEGER,
@@ -500,6 +504,9 @@ def _lps_db():
     con.execute("INSERT INTO core.parcours_metier VALUES ('MET.1', 'postbac', ?)", [json.dumps({
         "routes": [route("ps:PASS"), route("ps:Licence_Las"), route("ps:Licence:STAPS")],
         "regles": [{"id": "kine", "texte": "ancien texte PASS"}]})])
+    cible = [{"id": "F1", "libelle": "master", "niveau": "bac + 5", "url": "https://x"}]
+    for mid, acces in (("MET.2", "La licence professorat des écoles (ouverture rentrée 2026) prépare au métier."), ("MET.3", "Un master, puis le professorat des écoles.")):
+        con.execute("INSERT INTO core.parcours_metier VALUES (?, 'hors_parcoursup', ?)", [mid, json.dumps({"routes": [], "cibles": cible, "acces": acces})])
     con.execute("CREATE TABLE core.onisep_link (for_id VARCHAR, cod_aff_form VARCHAR, session INTEGER)")
     con.execute("CREATE TABLE core.parcours_mesure AS SELECT 1 a_besoin, 1 couverts, 1.0 couverture")
     return con
@@ -524,8 +531,15 @@ def cv11_jobs(PA) -> list:
         if "PASS" in json.dumps(got["regles"]):
             bad.append("the stored sentence still sends to PASS")
         PA._START.clear()
-        if PA.start_counts(con)["MET.1"][1] != got["n_depart"]:
+        starts = PA.start_counts(con)
+        if starts["MET.1"][1] != got["n_depart"]:
             bad.append("the job list and the job page count differently")
+        pe, autre = PA.for_metier(con, "MET.2"), PA.for_metier(con, "MET.3")
+        r = (pe["routes"] or [{}])[0]
+        if (pe["statut"], pe["n_depart"], r.get("entree"), r.get("comment")) != ("postbac", 3, "carte:LPE", "acces") or [x["libelle"] for x in r["etapes"]] != ["master"]:
+            bad.append(("teaching licence route", pe["statut"], pe["n_depart"], r.get("entree")))
+        if (autre["statut"], autre["routes"]) != ("hors_parcoursup", []) or starts["MET.2"] != ("postbac", 3) or starts["MET.3"] != ("hors_parcoursup", 0):
+            bad.append(("a job whose text does not name the licence", autre["statut"], starts))
     finally:
         PA._START.clear()
         con.close()
@@ -547,7 +561,7 @@ def cv11_page(js: str) -> list:
     from suptracker import seo as SEO
     want = {"official address": f'const LPS_URL = "{SEO.LPS_URL}";', "search note": "kw.notes.map((n) => `<div class=\"info\">${lpsText(n)}</div>`)",
             "job sentence": ".map((t) => `<li>${lpsText(t)}</li>`)", "escaped": "const lpsText = (t) => `${esc(t)}",
-            "no figure on the new route": "nouvelle voie, aucun chiffre d'admission encore publié", "search button": "carteUI.pendingQ = b.dataset.paQ"}
+            "no figure on the new route": "nouvelle voie, pas encore dans les chiffres du ministère", "search button": "carteUI.pendingQ = b.dataset.paQ"}
     return [k for k, w in want.items() if w.replace("d'admission", "d\\'admission") not in js and w not in js]
 
 
@@ -579,10 +593,12 @@ CV11_MUTANTS = [
     ("search", "« L.AS » with a dot not read", '"l as": "t_las",', ""),
     ("search", "the old note back", '"t_pass": LPS_REMPLACE +', '"t_pass": ""  +'),
     ("parcours", "PASS and L.AS kept", "dict(x, entree=LPS_KEY) if x[\"entree\"] in LPS_REMPLACEES else x", "x"),
-    ("parcours", "the job list counts PASS", "u |= lps if lps and r[\"entree\"] in LPS_REMPLACEES else codes(r[\"entree\"])", "u |= codes(r[\"entree\"])"),
-    ("parcours", "the LPS after the counted routes", 'routes.sort(key=lambda x: x["entree"] != LPS_KEY)', "routes.sort(key=lambda x: 0)"),
+    ("parcours", "the job list counts PASS", "statut, routes = servies(statut, json.loads(data), neuves)", 'routes = json.loads(data)["routes"]'),
+    ("parcours", "the LPS after the counted routes", 'routes.sort(key=lambda x: x["entree"] not in neuves)', "routes.sort(key=lambda x: 0)"),
+    ("parcours", "every teaching word opens the licence", 'r"\\blicences? (?:de )?professorat des ecoles\\b"', 'r"professorat des ecoles"'),
+    ("parcours", "the teaching licence never served", 'if LPE_KEY in neuves and', 'if False and'),
+    ("parcours", "apprenticeship licences counted", "WHERE NOT coalesce(apprentissage, false)\n        AND regexp", "WHERE true\n        AND regexp"),
     ("parcours", "the stored sentence kept", 'dict(g, texte=RULE_TEXT.get(g["id"], g["texte"]))', "dict(g)"),
-    ("parcours", "apprenticeship LPS counted", "WHERE NOT coalesce(apprentissage, false)\n        AND strip_accents", "WHERE true\n        AND strip_accents"),
     ("seo", "retired public page silent", 'if not r.get("retiree"):', "if True:"),
     ("seo", "every retired page sent to the LPS", 'if r.get("fili") in ("PASS", "Licence_Las") else ""', 'if True else ""'),
     ("app", "note without its source", "${lpsText(n)}</div>", "${esc(n)}</div>"),

@@ -106,6 +106,13 @@ class Ctx:
             self._codes[key] = frozenset(c for (c,) in rows)
         return self._codes[key]
 
+    def lpe(self) -> frozenset:
+        """The newest map's initial « licence professorat des écoles », own reading of its names."""
+        if not carte_ref._newest(self.con):
+            return frozenset()
+        return frozenset(c for c, n in self.con.execute("SELECT cod_aff_form, nom_long FROM core.carto_nouvelle WHERE apprentissage IS NOT TRUE").fetchall()
+                         if "licence professorat des ecoles" in rfold(n) and rfold(n).startswith("licence "))
+
     def servi(self, key: str) -> str:
         """The entry the page serves for a stored one: PASS and L.AS become the LPS once the 2027 map leads the lists."""
         if key in ("ps:PASS", "ps:Licence_Las") and carte_ref._newest(self.con) and self.codes(LPS):
@@ -216,7 +223,9 @@ def mp3(c: Ctx):
     cat = {r[0]: r for r in MT.catalogue(c.con)["rows"]}
     bad = []
     for mid, (st, d) in c.stored.items():
-        want = len(frozenset().union(*[c.codes(c.servi(r["entree"])) for r in d["routes"]])) if d["routes"] else 0
+        lpe = c.lpe() if "licence professorat des ecoles" in rfold(d.get("acces") or "") else frozenset()      # audit 10, PR 3
+        want = len(lpe.union(*[c.codes(c.servi(r["entree"])) for r in d["routes"]]))
+        st = "postbac" if lpe else st
         row = cat.get(mid)
         if row is None or row[7] != st or row[8] != want:
             bad.append(f"{mid}: list {row and row[7:9]} vs {st} {want}")
