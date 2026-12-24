@@ -6,8 +6,8 @@
       404 with the site's ordinary security policy, never Swagger or ReDoc; the app declares none of them; no wider CSP and
       no cache rule is kept for them
   CF2 the privacy page says what the analytics code does, read from the code, never typed: the pseudonym changes each day
-      (it never says « relier deux visites », which is false within a day); the threshold of a typed search is counted in
-      VISITOR-DAYS (re-derived here: the dashboard's `top` sums per-day distinct tokens and compares that sum to K_ANON); the
+      (it never says « relier deux visites », which is false within a day); a typed search is shown only when K_ANON distinct
+      visitors typed it on ONE same day (run here on a real local store; a fiche keeps the visitor-days sum); the
       day's pseudonym stays beside what it was counted for for SEEN_TTL seconds, the number of days printed being
       SEEN_TTL / 86400 and the store's Lua script (Redis) and its SQLite twin both using SEEN_TTL
       (Codex, PR #151): the Redis `seen` set's expiry is set once, never pushed back by later events; the SQLite store, run
@@ -148,14 +148,32 @@ def sqlite_forgets(ttl: int) -> tuple[bool, str]:
         A.time.time = real
 
 
-def k_anon_counts_visitor_days() -> bool:
-    """Re-derived from the dashboard's code: the threshold compares a SUM over days of per-day distinct counts."""
-    src = inspect.getsource(A)
-    m = re.search(r"def top\(kind.*?\n(?:.*\n){0,4}", src)
-    return bool(m) and "_sum(" in m.group(0) and "c >= K_ANON" in m.group(0) and "for d in cur" in m.group(0)
+def one_day_rule() -> tuple:
+    """Behaviour, on a real local store (SC-12): (one visitor typing a search on K days is shown, K visitors on one day are shown,
+    a fiche seen by one visitor on K days is shown)."""
+    import tempfile
+    from datetime import date, timedelta
+    saved, today = A._STORE, A.today
+    d0 = date(2026, 12, 10)
+    h = lambda ip: {"x-real-ip": ip, "user-agent": "Mozilla/5.0 Chrome/120.0"}  # noqa: E731
+    with tempfile.TemporaryDirectory() as tmp:
+        A.reset_store(A.SqliteStore(Path(tmp) / "k.sqlite"))
+        try:
+            for i in range(A.K_ANON):
+                A.today = lambda d=d0 + timedelta(days=i): d
+                A.record("search", {"q": "une personne plusieurs jours", "total": 5, "partial": False}, h("192.0.2.9"))
+                A.record("view", {"route": "fiche", "device": "mobile", "cod": "12345"}, h("192.0.2.9"))
+            for i in range(A.K_ANON):
+                A.record("search", {"q": "plusieurs personnes un jour", "total": 5, "partial": False}, h(f"192.0.2.{20 + i}"))
+            s = A.summarize(days=7, end=d0 + timedelta(days=A.K_ANON - 1))
+        finally:
+            A.today = today
+            A.reset_store(saved)
+    q, f = {x["key"] for x in s["top_queries"]}, {x["key"] for x in s["top_fiches"]}
+    return "une personne plusieurs jours" in q, "plusieurs personnes un jour" in q, "12345" in f
 
 
-@check("CF2 privacy page: daily pseudonym, threshold in visitor-days, the 48-hour link, all read from the analytics code")
+@check("CF2 privacy page: daily pseudonym, a typed search at K visitors on one same day, the 48-hour link, all read from the analytics code")
 def cf2(c: Ctx):
     t = text_of(LG.page("confidentialite")["html"])
     days = A.SEEN_TTL // 86400
@@ -165,9 +183,9 @@ def cf2(c: Ctx):
     facts = {
         "no false 'two visits' claim": "relier deux visites" not in t,
         "changes each day": "change chaque jour" in t and "relier deux jours" in t,
-        "visitor-days said": f"au moins {A.K_ANON} fois, par des visiteurs différents ou des jours différents" in t,
-        "no 'K distinct visitors' claim": f"au moins {A.K_ANON} visiteurs différents" not in t,
-        "threshold is visitor-days in the code": k_anon_counts_visitor_days(),
+        "one-day threshold said (SC-12)": f"au moins {A.K_ANON} visiteurs différents les ont tapées le même jour" in t,
+        "the old sentence is gone": "jours différents" not in t,
+        "the dashboard does what the page says": one_day_rule() == (False, True, True),
         "link duration said": f"Pendant {days} jours au plus" in t and "uniquement pour compter chaque visiteur une seule fois" in t,
         "whole days": A.SEEN_TTL % 86400 == 0 and days >= 1,
         "Lua uses SEEN_TTL": len(ttls) == 2 and set(ttls) == {A.SEEN_TTL},
@@ -296,9 +314,10 @@ def mutants():
         return lambda f: (lambda slug: {**real_page(slug), "html": re.sub(r"\s+", " ", real_page(slug)["html"]).replace(old, new)})
 
     attr("the old 'two visits' sentence", LG, "page", page_with("relier deux jours de visite", "relier deux visites"), {"CF2"})
-    attr("threshold said in visitors", LG, "page",
-         page_with(f"au moins {A.K_ANON} fois, par des visiteurs différents ou des jours différents",
-                   f"au moins {A.K_ANON} visiteurs différents"), {"CF2"})
+    attr("the old threshold sentence", LG, "page",
+         page_with(f"au moins {A.K_ANON} visiteurs différents les ont tapées le même jour",
+                   f"au moins {A.K_ANON} fois, par des visiteurs différents ou des jours différents"), {"CF2"})
+    attr("typed searches read on visitor-days (SC-12)", A, "QUERY_KINDS", lambda _v: (), {"CF2"})
     attr("the 48-hour link not said", LG, "page", page_with("Pendant ", "Après "), {"CF2"})
     text("the unpublished claim back", "js", "Ces fourchettes ne remplacent aucun chiffre officiel",
          "Les chiffres officiels ne sont pas encore publiés : ces fourchettes en tiennent lieu", {"CF3"})

@@ -212,7 +212,7 @@ function insightList(list) {
 }
 
 function queryTable(rows, { zero = false, k }) {
-  if (!rows.length) return `<p class="muted small">Aucune requête tapée par au moins ${k} visiteurs-jours sur la période.</p>`;
+  if (!rows.length) return `<p class="muted small">Aucune requête tapée par au moins ${k} visiteurs le même jour sur la période.</p>`;
   return `<table><tr><th>Requête (normalisée)</th><th class="num">Visiteurs-jours</th><th></th></tr>
     ${rows.map((r) => `<tr><td>${esc(r.key)}</td><td class="num">${fmt(r.visitor_days)}</td>
       <td><a href="#/s/${encodeURIComponent(r.key)}">${zero ? "reproduire →" : "voir →"}</a></td></tr>`).join("")}</table>`;
@@ -293,7 +293,7 @@ async function viewStats(daysArg) {
       ${Object.values(d.reasons).every((v) => !v) ? `<p class="muted small">Aucun motif sur la période.</p>` : ""}</div>
   </div>
   <div class="card"><h2>Ce que les élèves ne trouvent pas</h2>
-    <p class="muted small">Recherches sans aucun résultat, tapées par au moins ${d.k_anon} visiteurs-jours. Chaque ligne est un cas de test à ajouter au gold set de la recherche (scripts/eval_search.py) avant de corriger. ${q.hidden_zero_queries ? `${fmt(q.hidden_zero_queries)} requête(s) plus rares masquée(s) (anonymat).` : ""}</p>
+    <p class="muted small">Recherches sans aucun résultat, tapées par au moins ${d.k_anon} visiteurs le même jour. Chaque ligne est un cas de test à ajouter au gold set de la recherche (scripts/eval_search.py) avant de corriger. ${q.hidden_zero_queries ? `${fmt(q.hidden_zero_queries)} requête(s) plus rares masquée(s) (anonymat).` : ""}</p>
     <div class="scroll">${queryTable(d.zero_queries, { zero: true, k: d.k_anon })}</div></div>
   <div class="charts">
     <div class="card"><h2>Recherches les plus fréquentes</h2>${d.query_retention_days ? `<p class="muted small">Les mots tapés sont gardés ${fmt(d.query_retention_days)} jours : au-delà, une période plus longue n'en montre plus.</p>` : ""}<div class="scroll">${queryTable(d.top_queries.slice(0, 15), { k: d.k_anon })}</div></div>
@@ -320,8 +320,8 @@ async function viewStats(daysArg) {
   <div class="card"><h2>Méthode</h2><p class="small muted">Aucun cookie, aucun identifiant, aucune adresse IP ni user agent n'est enregistré. Trois actions sont comptées (vœu ajouté, plan B ouvert, onglet de fiche) sans jamais la formation concernée. L'indicateur de réussite compte, une fois par visiteur et par jour, si la liste lue dans Mes vœux a au moins une sécurité solide (oui ou non), jamais la liste. La vitesse vécue est envoyée une fois par chargement de page, en tranches avec la page d'arrivée et le type d'appareil.
     Un visiteur est un pseudonyme quotidien (HMAC du jour, de l'IP et du navigateur) qui change chaque jour : on compte donc des
     <strong>visiteurs-jours</strong>, et deux jours ne peuvent pas être reliés. Seuls des compteurs agrégés par jour sont conservés
-    (400 jours). Les recherches sont normalisées, les e-mails, URL et nombres sont masqués, et une requête n'apparaît qu'à partir de
-    ${d.k_anon} visiteurs-jours. Les variations sont testées (test exact approché pour les volumes, test z de deux proportions pour
+    (400 jours). Les recherches sont normalisées, les e-mails, URL et nombres sont masqués, et une requête n'apparaît que si au moins
+    ${d.k_anon} visiteurs l'ont tapée le même jour. Les variations sont testées (test exact approché pour les volumes, test z de deux proportions pour
     les taux), avec une correction de Holm pour les ${d.kpis.length} indicateurs testés ensemble ; « non significatif » veut dire que l'écart peut être du bruit. Les intervalles sont des intervalles de Wilson à 95 %.</p></div>
   <div id="ttip" class="ttip" role="status" hidden></div>`;
   bindCrosshair("ch-v", d.daily, (r) => `${fmt(r.visitors)} visiteurs`);

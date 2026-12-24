@@ -444,3 +444,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **The zone filter names what « Autre ou non situé » held (owner, 2026-12-24: « Oui »).** Four boxes replace it: « Hors-profil », « Rare pour
   votre bac », « En apprentissage », « Nouvelle ou sans chiffres publiés »; and « Sécurité à confirmer » holds the sécurités that are not
   solid, which no box listed. No zone changes. The map keeps one grey ring for the four. Red team `redteam_filtre_zone.py`.
+
+- **The texts say the one-day rule of typed searches (SC-12, owner: « Préparer SC-18 et SC-12 », 2026-12-22; texts on 2026-12-24).** The rule went
+  live on 22 December: a typed search shows on the dashboard only when 3 distinct visitors typed it on one same day. The privacy page, the
+  dashboard and the README still said « des jours différents ». Red team `redteam_confiance.py` (CF2 now runs the rule).
