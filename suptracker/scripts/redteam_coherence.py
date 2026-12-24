@@ -176,7 +176,7 @@ def crafted_lists():
 def co1_static(js: str, api: str) -> list[str]:
     bad = []
     vx, reo = view_src(js, "viewVoeux"), js
-    if any("<h2>${vxTitre(d.voeux)}</h2>" not in view_src(js, n) for n in ("viewVoeux", "viewVoeuxReo")):
+    if any('<h2 id="vx-h">${vxTitre(d.voeux)}</h2>' not in view_src(js, n) for n in ("viewVoeux", "viewVoeuxReo")):
         bad.append("both Mes vœux views title the list with vxTitre")
     if re.search(r"Mes \$\{fmt\(d\.voeux\.length\)\} vœu", js):
         bad.append("a « Mes N vœux » from the list's length is left")
@@ -838,7 +838,7 @@ JS_MUTANTS = [
      "  return true ? `Mes ${fmt(n)} vœu${n > 1 ? \"x\" : \"\"}` : `Mes ${fmt(n)} formation"),
     ("CO1", "the wording counts formations", "  return nVx === n ? `${fmt(n)} vœu${n > 1 ? \"x\" : \"\"}` : `${fmt(n)} formation${Number(n) > 1 ? \"s\" : \"\"}, soit ${fmt(nVx)}",
      "  return nVx === n ? `${fmt(n)} vœu${n > 1 ? \"x\" : \"\"}` : `${fmt(n)} formation${Number(n) > 1 ? \"s\" : \"\"}, soit ${fmt(n)}"),
-    ("CO1", "the reorientation heading from the length", "  <div class=\"card\"><h2>${vxTitre(d.voeux)}</h2>\n    <div class=\"scroll\"><table class=\"stack\"><tr class=\"stack-head\"><th>Formation</th><th class=\"num\">Propositions reçues",
+    ("CO1", "the reorientation heading from the length", "  <div class=\"card\"><h2 id=\"vx-h\">${vxTitre(d.voeux)}</h2>\n    <div class=\"scroll\"><table class=\"stack\"><tr class=\"stack-head\"><th>Formation</th><th class=\"num\">Propositions reçues",
      "  <div class=\"card\"><h2>Mes ${fmt(d.voeux.length)} vœux</h2>\n    <div class=\"scroll\"><table class=\"stack\"><tr class=\"stack-head\"><th>Formation</th><th class=\"num\">Propositions reçues"),
     ("CO1", "the reading outside terminale in vœux", "${vxCompteTxt(d.voeux.length, vxCompte(d.voeux))} · ${fmt(nEst)}",
      "${fmt(d.voeux.length)} vœux · ${fmt(nEst)}"),

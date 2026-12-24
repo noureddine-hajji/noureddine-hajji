@@ -239,7 +239,7 @@ def node(prog: str, payload=None):
 
 NAMES = ("esc", "fmt", "pc1", "RUPT_TAUX", "ruptureOf", "ruptureCut", "ruptureTxt", "RUPT_WHAT", "ruptureNote", "ESTIM_DEF", "estimTag", "validMoyenne", "BANDS", "BAND_SIGMA", "MENTION_CODES", "bandOf", "erf",
          "withinBand", "LADDER", "positionMoyenne", "moyenneText", "MENTION_SHORT", "isReo", "bacProfile", "vxProfile", "COLORS",
-         "DASHES", "seriesDash", "chartName", "PHONE_CHART", "lineChart", "stackedBars", "legend", "lineLegend", "markKey", "EVO", "MENTIONS",
+         "DASHES", "seriesDash", "chartName", "chartTable", "PHONE_CHART", "lineChart", "stackedBars", "legend", "lineLegend", "markKey", "EVO", "MENTIONS",
          "mentionYears", "mentionEvolutionCard", "VOIES", "DBL_SEUIL", "DBL_CAVEAT", "ownHasBg", "pickRapport", "profileDkey",
          "pickDoublette", "estimateSemblable", "pairByYear", "doubletteCharts", "bandKey", "rangeKey",
          "accesEvolutionCard", "VOIE_WORD", "pickVoie", "voieYears", "voieEvolutionCard", "demandeEvolutionCard", "APPEL_NOTE",

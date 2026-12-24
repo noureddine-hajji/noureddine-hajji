@@ -733,7 +733,7 @@ def cj6(c: Ctx):
     bad = []
     meta = meta_rupt()
     ys = meta["years"]
-    names = RUPT_NAMES + ("lineChart", "evoTakeaway", "spark")
+    names = RUPT_NAMES + ("chartTable", "lineChart", "evoTakeaway", "spark")
     out = node(c.js, names, f"""(() => {{
       const ys = {json.dumps(ys)}, vals = [60, 62, 61, 50];
       const path = (svg) => (svg.match(/<path d="([^"]*)"/g) || []);
