@@ -9343,3 +9343,16 @@ is high, confirmed by the previous campaign, but whose bac has too few published
 the list is at fault (`vxPeuPublie`).
 
 Method and measures: `docs/methode-securite-solide.md`, section 4 bis. Red team: `python scripts/redteam_solide80.py` (SO8 to SO10).
+
+## A shared computer never hands the previous list over (24 December 2026)
+
+Audit 10: in « Ordinateur partagé », the next student got the previous one's list in one click (« Ce sont les miennes »), or by opening
+`#/classe` again in a tab left open. Now only the tab where the box was ticked over its own data may take them back. `#/classe` always
+starts a blank session: it erases what the tab still holds, loads the page again and says so. It leaves no entry in the history, so
+« Back » never erases a student's work.
+
+Data written before the mode, outside it, are erased with one button. Their owner, on a personal computer, leaves the mode to find them
+(a folded answer). Limit: the site cannot tell a personal computer from a school one, so a student who says « C'est mon ordinateur » on
+a school computer still reads data left there outside the mode, as anyone opening the site would. The kit tells teachers to erase.
+
+Red team: `python scripts/redteam_partage.py --real --browser` (PT2, PT3).

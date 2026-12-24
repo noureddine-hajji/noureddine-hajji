@@ -90,7 +90,7 @@ def test_kit_sessions_cover_shared_mode_erase_all_and_returning_learners():
         assert "hors terminale" in joined.lower(), f"{key} missing hors-terminale branch"
 
     js = APP_JS.read_text(encoding="utf-8")
-    assert 'if (a === "classe") { partageSet(true);' in js
+    assert 'if (a === "classe") {' in js and "if (partageClasse()) {" in js
     assert 'id="pf-erase"' in js and 'id="pf-erase-all"' in js
     assert 'id="pf-partage-erase"' in js
     assert "bindPartage(() => draw(), () => { draft = null;" in js
