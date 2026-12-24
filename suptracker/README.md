@@ -9330,3 +9330,15 @@ The comparator also says when a formation is off the newest Parcoursup map (« s
 Its chart and its rank keep the ministry's campaigns only. The lists of the job pages keep the official rate, named so.
 
 Red team: `python scripts/redteam_memes_chiffres.py --real --browser` (13 seeded bugs).
+
+## « Sécurité solide »: five admits, two campaigns, two vœux (24 December 2026)
+
+Audit 10 and the study of the zones: almost no bac pro could ever have a solid safety, and the site then blamed the list. The zones do
+not change. A sécurité is solid when its rate reaches 80 %, on at least **5** admits of the student's bac (10 before). A bac général is
+now also asked for the previous campaign: held back when the fiche published its rate under 70 % (`journey.prev_bg`), and then no
+stability figure is given to it (`calibration.persistence_key`). On a phone, « Compléter ma liste » says each figure in fewer words.
+
+« Mes vœux » says two more things. With one solid safety alone, aim for two (`une_seule_securite`). For a techno or pro list whose rate
+is high but whose bac has too few published figures, it says our figures are missing, never that the list is at fault (`vxPeuPublie`).
+
+Method and measures: `docs/methode-securite-solide.md`, section 4 bis. Red team: `python scripts/redteam_solide80.py` (SO8 to SO10).

@@ -237,6 +237,8 @@ def zf1(c: Ctx):
 def une_of(serie: str, f: dict) -> bool:
     """Audit 8 sixth pass (owner's decision 2), re-derived from the row's trend: a bac techno / pro sécurité needs the previous
     campaign's route access >= 70 too."""
+    if serie == "bg":          # audit 10, PR 5: the bac général rate the fiche published before, under 70 (re-derived by redteam_lecture LE1)
+        return bool(f["lec"]["une"])
     tr = [t for t in (f.get("trend") or []) if t]
     if serie == "bg" or not tr:
         return serie != "bg"

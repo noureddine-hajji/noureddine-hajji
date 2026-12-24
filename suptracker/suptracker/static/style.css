@@ -1716,4 +1716,6 @@ table.cmp th[scope="row"] { font-weight: 400; text-align: left; }
 @media screen and (max-width: 720px) {
   table.stack td[data-label] > .tous-src:first-child { display: inline; margin-left: 6px; }
   table.stack td[data-label]:has(> .tous-src)::before { max-width: 42%; }
+  /* « Compléter ma liste » (audit 10, PR 5): the label « estimation » beside its figure, never on a line of its own */
+  #vx-completer table.stack td[data-label] > .estim { display: inline; clear: none; margin-left: 6px; }
 }

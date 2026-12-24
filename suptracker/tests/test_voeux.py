@@ -51,8 +51,9 @@ def test_reading_rules():
     codes = lambda vs: [m["code"] for m in VX.read_list(vs)["messages"]]  # noqa: E731
     assert codes([]) == []
     assert codes([v("securite", True), v("cible")]) == ["aucune_securite"]               # an uncertain safety is not sure
-    assert codes([v("securite"), v("cible"), v("ambitieux")]) == ["equilibree"]
-    assert codes([v("securite"), v("ambitieux")]) == ["aucune_cible"]                   # half is not "more than half"
+    assert codes([v("securite"), v("securite"), v("cible"), v("ambitieux")]) == ["equilibree"]
+    assert codes([v("securite"), v("cible"), v("ambitieux")]) == ["une_seule_securite"]     # audit 10, PR 5: aim for two solid ones
+    assert codes([v("securite"), v("securite"), v("ambitieux")]) == ["aucune_cible"]                   # half is not "more than half"
     assert "majorite_ambitieuse" in codes([v("securite"), v("ambitieux"), v("hors_profil")])
     assert "non_ouvert" in codes([v("securite"), v("cible"), v("non_ouvert")])
     assert "non_situe" in codes([v("securite"), v("cible"), v(None, s="absente")])

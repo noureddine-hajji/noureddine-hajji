@@ -135,14 +135,14 @@ function zoneHelp(z, serie = zoneSerie()) {
 // PR T4 (owner, 2026-12-02): « sécurité solide », never « sûre », in what a student reads. A sécurité counts as solide when it is
 // read without uncertainty on at least SMALL_COHORT admits of the student's bac (voeux.read_list, planb.usable); how often such a
 // bac-général zone stayed a sécurité the next campaign is measured at build (calibration.solide), no longer printed (2026-12-22)
-const SMALL_COHORT = 10;
+const SMALL_COHORT = 5;   // journey.SMALL_COHORT (owner, 2026-12-24; 10 before)
 // audit 8 ninth pass (Yanis, Inès): a bac techno or pro read the bac général definition (« vos deux spécialités », « sinon le taux
 // d'accès de la formation ») and a measured stability: since lots B and I a techno / pro sécurité is solid only on the student's
 // OWN series row of the jury report (lec.route), on two campaigns (lec.une), and that rule's stability is not measured
 function solideDef(serie) {
   const R = ZONE_RULES;
   if (serie === "bt" || serie === "bp") return `Pour un bac ${serie === "bt" ? "technologique" : "professionnel"}, un vœu de sécurité solide est une formation où le taux publié pour votre ${serie === "bt" ? "série" : "spécialité de bac pro"} dans le rapport du jury atteignait au moins ${R.solide_access} % à la dernière campagne publiée, et au moins ${R.securite_access} % à la précédente${serie === "bp" ? `. La part des admis avec votre mention n'est alors pas demandée : la ligne de votre spécialité dit déjà jusqu'où les candidats comme vous ont été appelés` : `, et où au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins`}. La stabilité de ces sécurités d'une année sur l'autre n'est pas encore mesurée.`;
-  return `Un vœu de sécurité solide est une formation où, les années passées, le taux retenu pour votre profil atteignait au moins ${R.solide_access} % et au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins, sans incertitude et sur au moins ${SMALL_COHORT} admis de votre bac. Le taux retenu est celui de vos deux spécialités ou de votre bac quand le rapport ou la fiche Parcoursup le publie, sinon le taux d'accès de la formation. C'est ${R.solide_access - R.securite_access} points de plus que le repère de la sécurité, parce qu'un taux bouge d'une campagne à l'autre.`;
+  return `Un vœu de sécurité solide est une formation où, les années passées, le taux retenu pour votre profil atteignait au moins ${R.solide_access} % et au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins, sans incertitude et sur au moins ${SMALL_COHORT} admis de votre bac. Quand la fiche Parcoursup publie aussi le taux du bac général de la campagne précédente, il doit atteindre au moins ${R.securite_access} %. Le taux retenu est celui de vos deux spécialités ou de votre bac quand le rapport ou la fiche Parcoursup le publie, sinon le taux d'accès de la formation. C'est ${R.solide_access - R.securite_access} points de plus que le repère de la sécurité, parce qu'un taux bouge d'une campagne à l'autre.`;
 }
 // ---- Sprint A3 « Chiffres justes » (owner, 2026-12-05): an indicator whose calculation changed (config.RUPTURES, served with
 // what rupture.py measured at build as META.ruptures). No curve joins the two sides, no sentence compares them, and every
@@ -352,7 +352,8 @@ function zoneWhyHtml(f, p, id) {
   if (x.unc === "moyenne") more.push(`Incertaine : votre moyenne peut se placer plus haut ou plus bas dans votre mention. L'autre lecture donne ${S(x.altShare)}, soit « ${ZONES[x.alt].label} ».`);
   if (x.unc === "route" && p && ["bt", "bp"].includes(p.serie) && !p.voie) more.push(`Incertaine : indiquez votre ${p.serie === "bt" ? "série" : "spécialité de bac pro"} dans « Mon profil ». Une sécurité est comptée solide seulement si elle est lue sur la ligne de votre série dans le rapport du jury.`);
   else if (x.unc === "route") more.push(`Incertaine : le rapport de la formation ne publie pas de ligne d'au moins 20 candidats pour votre série ou votre spécialité. La zone est lue sur tous les bacs ${zoneSerie() === "bp" ? "professionnels" : "technologiques"}. Une sécurité est comptée solide seulement si elle est lue sur votre propre série.`);
-  if (x.unc === "une") more.push(`Incertaine : à la campagne précédente, l'accès de votre bac n'atteignait pas ${fmt(R.securite_access)} % (ou n'est pas publié). Une sécurité d'un bac technologique ou professionnel est comptée solide seulement si elle tient deux campagnes de suite.`);
+  if (x.unc === "une" && x.serie === "bg") more.push(`Incertaine : à la campagne précédente, le taux du bac général publié sur la fiche Parcoursup était sous ${fmt(R.securite_access)} %. Un taux qui vient de monter redescend plus souvent.`);
+  else if (x.unc === "une") more.push(`Incertaine : à la campagne précédente, l'accès de votre bac n'atteignait pas ${fmt(R.securite_access)} % (ou n'est pas publié). Une sécurité d'un bac technologique ou professionnel est comptée solide seulement si elle tient deux campagnes de suite.`);
   if (x.unc === "proche") more.push(`Incertaine : ce taux est à moins de ${fmt(R.solide_access - R.securite_access)} points du repère de ${fmt(R.securite_access)} %. Entre ${fmt(R.securite_access)} et ${fmt(R.solide_access)} %, un taux est repassé sous ce repère environ une fois sur deux à la campagne suivante. Une sécurité est comptée solide à partir de ${fmt(R.solide_access)} %.`);
   if (x.small) more.push(`Lecture moins solide : ${x.zero ? smallCohortTxt({ zero_publie: x.zero }) : `${SMALL_COHORT_TXT} lors de la dernière campagne`}. Elle n'est jamais comptée comme sécurité solide.`);
   if (x.prevOk) more.push(`Tenue sur deux campagnes : à la campagne précédente aussi, l'accès de votre bac atteignait ${fmt(R.securite_access)} %. C'est ce qui permet de la compter comme sécurité solide pour un bac technologique ou professionnel.`);
@@ -841,7 +842,7 @@ function lire(L, taux, band, g, bg) {
     loU = u.ciz[0];
   }
   const hesite0 = uncertain;   // journey.stage2: the reading itself hesitates (« fiabilité faible »)
-  if ((L.une || L.route) && zone === "securite") uncertain = true;   // journey: two campaigns, and the student's own series row           // journey: a bac techno / pro sécurité needs two campaigns
+  if ((L.une || L.route) && zone === "securite") uncertain = true;   // journey: two campaigns, and the student's own series row           // journey: two campaigns (a bac général one: only when the fiche publishes the previous rate under the threshold)
   if (zone === "securite" && taux < ZONE_RULES.solide_access) uncertain = true;   // journey, owner 2026-12-24: too near the threshold
   if (L.fragile && zone !== "non_ouvert") { zone = "indetermine"; uncertain = true; }
   const large = !!bg && isLarge(zone, uncertain, taux, r.ciz[0]) && isLarge(zone, uncertain, taux, loU);   // both hypotheses, like « incertain »
@@ -911,6 +912,7 @@ function readList(vx) {
     if (n.non_ouvert) msgs.push(["warn", "non_ouvert"]);
     if (n.indetermine + n.non_situe) msgs.push(["info", "non_situe"]);
     if (situated && !n.cible) msgs.push(["info", "aucune_cible"]);
+    if (sure === 1) msgs.push(["info", "une_seule_securite"]);
     if (!msgs.length) msgs.push(["info", "equilibree"]);
     if (sureBg && !large) msgs.push(["info", "aucune_securite_large"]);
     if (n.nouvelle) msgs.push(["info", "nouvelle"]);
@@ -8173,6 +8175,7 @@ const VX_MSG = {
   non_situe: "Certains vœux ne peuvent pas être situés pour votre profil (trop peu de candidats de votre série, formation non rattachée à une filière, ou absente de la dernière campagne).",
   aucune_cible: "Aucun vœu cible pour l'instant.",
   nouvelle: "Votre liste compte au moins une formation nouvelle : elle n'a pas de zone et ne compte pas comme un vœu de sécurité. Lisez sa fiche Parcoursup.",
+  une_seule_securite: "Un seul vœu de sécurité solide : visez-en au moins deux. Un taux d'accès peut baisser d'une campagne à l'autre.",
   equilibree: "Votre liste combine des vœux de sécurité et des vœux cibles ou ambitieux.",
   aucune_securite_large: `Aucun de vos vœux de sécurité n'est une « sécurité large ». Pour un vœu de secours très solide, ajoutez une formation au taux d'accès d'au moins ${ZONE_RULES.large_access} % où la plupart des admis avaient votre niveau ou moins.`,
 };
@@ -8402,6 +8405,15 @@ function vxVoieNote(given) {
   if (!p || !["bt", "bp"].includes(p.serie) || p.voie) return "";
   return ` Indiquez votre ${p.serie === "bt" ? "série" : "spécialité de bac pro"} dans « Mon profil » : une sécurité n'est comptée solide que lue sur la ligne de votre ${p.serie === "bt" ? "série" : "spécialité"} dans le rapport du jury.`;
 }
+// audit 10, PR 5 (owner, 2026-12-24): a bac techno / pro sécurité whose published rate reaches the solid level, held back ONLY because
+// little is published for the student's bac (no row of their own in the jury report, or few admits): the alert says it is our
+// figures that are missing, never that the list is badly built. Nothing when the profile's series is missing (vxVoieNote asks it)
+function vxPeuPublie(vx, given) {
+  const raw = given !== undefined ? given : store.get("profile", null), p = raw && typeof raw === "object" && !Array.isArray(raw) && !isReo(raw) ? raw : null;
+  if (!p || !["bt", "bp"].includes(p.serie) || !p.voie) return 0;
+  return (vx || []).filter((v) => v && v.zone === "securite" && !v.absente_carte && !v.hesite && v.lec && isNum(tauxZone(v))
+    && tauxZone(v) >= ZONE_RULES.solide_access && (v.lec.route || v.small_cohort)).length;
+}
 function vxSansMentionNote(given) {
   const raw = given !== undefined ? given : store.get("profile", null), p = raw && typeof raw === "object" && !Array.isArray(raw) && !isReo(raw) ? vxProfile(raw) : null;
   if (!p || !["sansmention", "rattrapage"].includes(p.mention)) return "";
@@ -8454,10 +8466,13 @@ function placesPrioNote(vx, given, court) {
   if (court) return `<span class="no-print"> Fiches Parcoursup : « ${esc(P.txt)} »</span>`;
   return ` Les fiches Parcoursup le disent : « ${esc(P.txt)} » Le pourcentage fixé pour chaque ${esc(P.fili)} est écrit sur sa fiche, par exemple <a href="${esc(v.fiche_url)}" target="_blank" rel="noopener">${esc(v.etablissement || "la fiche")} ↗</a>.`;
 }
+const vxPeuTxt = (n) => `Votre liste compte ${fmt(n)} vœu${n > 1 ? "x" : ""} de sécurité au taux élevé, mais nous n'avons pas assez de chiffres publiés pour votre bac pour ${n > 1 ? "les" : "le"} dire solide${n > 1 ? "s" : ""}. Votre liste n'est pas en cause. Par prudence, ajoutez-en ${n > 1 ? "d'autres" : "un autre"} : la carte « Compléter ma liste », juste en dessous, en cherche dans vos filières.`;
 function vxMessages(L, phone, vx) {
   // audit 8 eighth pass (Inès M1): the alert is a flex box (its « ! » mark): its words sit in ONE span, so a quote's link never
   // becomes a column of its own; its reason names the reliability the rows show (Inès M2), never only « moins de 10 admis »
-  const one = (m) => `<div class="${m.niveau === "warn" ? "warn" : "info"}${m.code === "aucune_securite" ? " vx-alert" : ""}"><span>${esc(VX_MSG[m.code] || "")}${m.code === "aucune_securite" ? placesPrioNote(vx) : ""}${m.code === "aucune_securite" && (L.zones.securite || 0) > 0 ? " Vos vœux de sécurité ont une fiabilité moyenne ou faible : peu d'admis de votre bac, une seule campagne, un chiffre qui n'est pas celui de votre propre série, ou des chiffres qui hésitent. Ils ne comptent donc pas comme solides." : ""}${m.code === "aucune_securite" ? vxSansMentionNote() + vxVoieNote() : ""}</span></div>`;
+  const peu = vxPeuPublie(vx);
+  const one = (m) => m.code === "aucune_securite" && peu ? `<div class="warn vx-alert"><span>${esc(vxPeuTxt(peu))}${placesPrioNote(vx)}</span></div>`
+    : `<div class="${m.niveau === "warn" ? "warn" : "info"}${m.code === "aucune_securite" ? " vx-alert" : ""}"><span>${esc(VX_MSG[m.code] || "")}${m.code === "aucune_securite" ? placesPrioNote(vx) : ""}${m.code === "aucune_securite" && (L.zones.securite || 0) > 0 ? " Vos vœux de sécurité ont une fiabilité moyenne ou faible : peu d'admis de votre bac, une seule campagne, un chiffre qui n'est pas celui de votre propre série, ou des chiffres qui hésitent. Ils ne comptent donc pas comme solides." : ""}${m.code === "aucune_securite" ? vxSansMentionNote() + vxVoieNote() : ""}</span></div>`;
   const open = L.messages.filter((m) => m.niveau === "warn" || m.code === "aucune_securite"), info = L.messages.filter((m) => !open.includes(m));
   if (!phone || info.length < 2) return L.messages.map(one).join("");
   return `${open.map(one).join("")}<details class="vx-infos"><summary class="small">${fmt(info.length)} remarques sur votre liste</summary>${info.map(one).join("")}</details>`;
@@ -8645,7 +8660,7 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
       return `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>${own}<div class="muted small">${f.complement ? `${esc(f.complement)} · ` : ""}${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}${paidBadge(f, " · ")}${cpRemote(f)}${cpLoin(f)}</div></td>
         <td data-label="Zone">${zoneBadge("securite", false, f.large, null, fiabiliteOf({ ...f, zone: f.zone || "securite" }))}${zoneAxisNote(f, null, true)}</td>
         <td class="num" data-label="${rate}">${serie === "bg" ? tauxTousCell(f.taux_acces_ens, d.session, f.taux_suivant) : isNum(tauxZone(f)) ? `${fmt(tauxZone(f))} %` : "—"}</td>
-        <td class="num" data-label="${posHead}">${cartePosFigure(vxPos(f, local), false, serie)}${vxPos(f, local) ? posAmb(f.zone) : ""}</td>
+        <td class="num" data-label="${posHead}">${cartePosFigure(vxPos(f, local), true, serie)}${vxPos(f, local) ? posAmb(f.zone) : ""}</td>
         <td class="num" data-label="Vœu le plus proche">${f.km != null ? `${fmt(f.km)} km` : "—"}</td>
         <td class="acts"><button type="button" class="small" data-vxadd="${esc(f.cod_aff_form)}"${full ? " disabled" : ""}>ajouter à mes vœux</button></td></tr>`;
     };
@@ -10581,7 +10596,7 @@ function upZonesHtml(L, vx, prof) {
     // audit 8 sixth pass (M1, the printout and the shared list): the same « why » as Mes vœux for a bac without a mention, and the
     // reserved places of the fiches for a bac pro / techno list holding BTS / BUT
     // 2026-12-19 (class test): ONE text block beside the « ! » (the alert is a flex row: bare text and the quote became two columns)
-    ? `<div class="warn vx-alert"><span>Aucun vœu de sécurité solide dans cette liste : à en parler en premier.${esc(vxSansMentionNote(prof || null))}${placesPrioNote(vx, prof, true)}</span></div>` : "";
+    ? `<div class="warn vx-alert"><span>${vxPeuPublie(vx, prof || null) ? "Vœu de sécurité à confirmer : trop peu de chiffres sont publiés pour ce bac. À en parler en premier." : "Aucun vœu de sécurité solide dans cette liste : à en parler en premier."}${esc(vxSansMentionNote(prof || null))}${placesPrioNote(vx, prof, true)}</span></div>` : "";
   return `<section class="card up-zones" aria-label="Zones de la liste"><p class="up-zline"><strong>Zones pour ce profil :</strong> ${zoneBadge("securite")} ${fmt(z.securite || 0)}${so} · ${zoneBadge("cible")} ${fmt(z.cible || 0)} · ${zoneBadge("ambitieux")} ${fmt(z.ambitieux || 0)} · autres ${fmt(other)}</p>${alert}
       <p class="muted small">Une zone dit où se situe ce profil parmi les admis des campagnes ${yearsSpan()}, pas une chance d'admission.</p></section>`;
 }

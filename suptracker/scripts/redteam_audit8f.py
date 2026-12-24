@@ -143,7 +143,7 @@ def af1(c: Ctx):
             bad.append(f"wrong note for {out}")
     except Exception as e:  # noqa: BLE001
         bad.append(f"node: {e}")
-    if "placesPrioNote(vx)" not in top(c.js, "vxMessages"):
+    if top(c.js, "vxMessages").count("placesPrioNote(vx)") != 2:      # the alert has two wordings (audit 10, PR 5)
         bad.append("Mes vœux's alert does not quote it")
     if "placesPrioNote(vx, prof, true)" not in top(c.js, "upZonesHtml"):
         bad.append("the one-page / shared list alert does not quote it")
@@ -153,6 +153,10 @@ def af1(c: Ctx):
 
 
 # ------------------------------------------------------------------ AF2
+UNE_SERVEUR = '''"une": (avant.get(x["cod_aff_form"], 100.0) < ZONE_RULES["securite_access"] if serie == "bg"
+                            else not _prev_route_ok('''
+
+
 @check("AF2 decision 2: a bac techno / pro sécurité needs two campaigns (server and page twin)")
 def af2(c: Ctx):
     J = c.mod("journey")
@@ -164,8 +168,9 @@ def af2(c: Ctx):
                         ([{"session": 2024, "taux_acces_ens": None}], False), (None, False)):
         if f(trend, 2025) != want:
             bad.append(f"_prev_route_ok({trend}) != {want}")
-    if '"une": serie != "bg" and not _prev_route_ok(' not in c.journey:
-        bad.append("lec.une is not the techno / pro rule")
+    # owner, 2026-12-24 (audit 10, PR 5): bac général too, on the campaign before its fiche publishes (redteam_solide80 SO8)
+    if UNE_SERVEUR not in c.journey:
+        bad.append("lec.une is not the two-campaign rule")
     if 'if (x["lec"]["une"] or x["lec"]["route"]) and x["zone"] == "securite":\n            x["uncertain"] = True' not in c.journey:
         bad.append("the server does not make the sécurité uncertain")
     lire = top(c.js, "lire")
@@ -337,7 +342,7 @@ def mutants(c: Ctx):
     yield "AF2", "any campaign", {"journey": m(c.journey, 't.get("session") == latest - 1', 't.get("session") <= latest')}
     yield "AF2", "server ignores", {"journey": m(c.journey, 'if (x["lec"]["une"] or x["lec"]["route"]) and x["zone"] == "securite":\n            x["uncertain"] = True', 'if False:\n            pass')}
     yield "AF2", "page ignores", {"js": m(js, '  if ((L.une || L.route) && zone === "securite") uncertain = true;', "")}
-    yield "AF2", "bac général too", {"journey": m(c.journey, '"une": serie != "bg" and not _prev_route_ok(', '"une": not _prev_route_ok(')}
+    yield "AF2", "techno and pro no longer judged", {"journey": m(c.journey, UNE_SERVEUR, UNE_SERVEUR.replace("else not _prev_route_ok(", "else False and _prev_route_ok("))}
     yield "AF3", "profile name back", {"js": m(js, 'pr.source === "officiel" ? "Taux d\'accès officiel" : "Pour votre profil"', '"Pour votre profil"')}
     yield "AF3", "official twice", {"js": m(js, 'duo && !(pr && pr.source === "officiel") ? offLine : ""', 'duo ? offLine : ""')}
     yield "AF3", "hors-profil sure", {"js": m(js, 'unc: "Hors-profil incertain", ', "")}

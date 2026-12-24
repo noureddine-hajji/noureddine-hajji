@@ -92,7 +92,7 @@ def rq1(c: Ctx):
     mv = re.search(r"const posHead = avg \? (\"[^\"]*\") : (\"[^\"]*\")", vv)
     if not mv or (m and mv.groups() != m.groups()):
         bad.append(("Mes vœux's heads differ", mv and mv.groups()))
-    if '<td class="num" data-label="${posHead}">${cartePosFigure(vxPos(f, local), false, serie)}${vxPos(f, local) ? posAmb(f.zone) : ""}</td>' not in lc:
+    if '<td class="num" data-label="${posHead}">${cartePosFigure(vxPos(f, local), true, serie)}${vxPos(f, local) ? posAmb(f.zone) : ""}</td>' not in lc:
         bad.append("the cell is not cartePosFigure over vxPos with its label")
     if '<th class="num">${posHead}</th>' not in lc:
         bad.append("the column head is not posHead")
@@ -368,7 +368,7 @@ def _mut(s: str, old: str, new: str) -> str:
 def mutants(js: str, css: str):
     yield "RQ1", "average's position dropped", dict(js=_mut(js, "map((c) => ({ ...unpool(c), position_moyenne: c._pm }))", "map(unpool)"))
     yield "RQ1", "Compléter's own head", dict(js=_mut(js, 'const posHead = local ? "Admis sous votre moyenne"', 'const posHead = local ? "Position de votre moyenne"'))
-    yield "RQ1", "cell without the average", dict(js=_mut(js, "${cartePosFigure(vxPos(f, local), false, serie)}", "${cartePosFigure(vxPos(f, false), false, serie)}"))
+    yield "RQ1", "cell without the average", dict(js=_mut(js, "${cartePosFigure(vxPos(f, local), true, serie)}", "${cartePosFigure(vxPos(f, false), false, serie)}"))
     yield "RQ1", "cell unlabelled", dict(js=_mut(js, '<td class="num" data-label="${posHead}">${cartePosFigure(', '<td class="num">${cartePosFigure('))
     yield "RQ2", "« admis » bare", dict(js=_mut(js, "élèves de votre bac y sont finalement entrés`;", "admis de votre bac`;"))
     yield "RQ2", "short badge bare", dict(js=_mut(js, "de votre bac (toutes séries) y sont entrés`;", "admis de votre bac`;"))

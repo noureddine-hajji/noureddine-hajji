@@ -113,6 +113,8 @@ def ref_reading(voeux: list[dict]) -> dict:
             codes.append("non_situe")
         if situated > 0 and cnt("cible") == 0:
             codes.append("aucune_cible")
+        if sure == 1:                        # owner, 2026-12-24 (audit 10, PR 5): one solid safety alone is said
+            codes.append("une_seule_securite")
         codes = codes or ["equilibree"]
         # owner, 2026-11-19: a sure safety of the bac général and none « large » -> an information, after the others
         sure_bg = [v for v in voeux if v["zone"] == "securite" and v["uncertain"] is False and not v.get("small_cohort") and not v.get("absente_carte") and v.get("serie") == "bg"]
