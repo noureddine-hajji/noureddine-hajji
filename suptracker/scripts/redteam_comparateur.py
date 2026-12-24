@@ -27,7 +27,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
-NAMES = ("record", "complement", "carto_nom", "admis", "peers", "history", "warnings", "reconnaissance", "vie", "tension", "apprenti")
+NAMES = ("record", "complement", "carto_nom", "admis", "peers", "history", "warnings", "reconnaissance", "vie", "tension", "apprenti",
+         "taux_suivant", "hors_carte")
 
 
 def ask(tc, ids, extra=""):

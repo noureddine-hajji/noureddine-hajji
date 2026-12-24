@@ -1712,3 +1712,8 @@ table.cmp th[scope="row"] { font-weight: 400; text-align: left; }
 .tous-src .estim-tag { display: inline; border: 0; padding: 0; font-size: inherit; line-height: inherit; }
 .tous-src .estim-tag::before { content: "("; }
 .tous-src .estim-tag::after { content: ")"; }
+/* on a phone the year stands beside its rate and the ministry's figure holds on one line: two lines per row (AL8, « Compléter ma liste ») */
+@media screen and (max-width: 720px) {
+  table.stack td[data-label] > .tous-src:first-child { display: inline; margin-left: 6px; }
+  table.stack td[data-label]:has(> .tous-src)::before { max-width: 42%; }
+}
