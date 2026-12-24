@@ -735,6 +735,7 @@ def vitals_health(end: date | None = None) -> dict:
     if not enabled():
         return {"mesure": False}
     s = store()
+    _purge_queries_daily(s)
     end = end or today()
     recent = [end - timedelta(days=i) for i in range(HEALTH_RECENT)]
     ref = [end - timedelta(days=HEALTH_RECENT + i) for i in range(HEALTH_REF)]
@@ -759,7 +760,8 @@ _PURGED_ON: list = []
 
 
 def _purge_queries_daily(s: Store) -> None:
-    """The dashboard's read deletes the typed words past their retention, once a day per process (fail-open)."""
+    """The typed words past their retention are deleted, once a day per process (fail-open): on the dashboard's read, and on the
+    speed check the monitor asks every four hours (health): never only when the owner opens the dashboard (audit 10, PR 7)."""
     if _PURGED_ON == [today(), id(s)]:
         return
     try:

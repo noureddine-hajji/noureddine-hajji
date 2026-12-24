@@ -9356,3 +9356,14 @@ Data written before the mode, outside it, are erased with one button. Their owne
 a school computer still reads data left there outside the mode, as anyone opening the site would. The kit tells teachers to erase.
 
 Red team: `python scripts/redteam_partage.py --real --browser` (PT2, PT3).
+
+## What the student gives stays theirs: three small leaks closed (24 December 2026, audit 10)
+
+- **The town cannot be guessed any more.** The search page asked the figures of the cards in the order of distance: the first codes, in the
+  address of the request, were the formations of the student's town. They are now asked by number, and in the body of the request, like
+  the words of a search (they may hold a name). Neither is left in the host's list of addresses beside the IP.
+- **Typed searches are erased every day**, even when nobody opens the statistics: the monitoring call, every four hours, does it.
+- **The sentences say what happens.** « Accompagner » said that no personal data reached the server; the profile and the list are read to
+  answer, and never kept. The shared link says when apprenticeship vœux are not in it. The one-page sheet no longer prints the académie.
+
+Red team: `python scripts/redteam_prive.py --real` (PV9).

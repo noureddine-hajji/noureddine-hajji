@@ -479,3 +479,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   list says to aim for two solid safeties, and that our figures are missing (techno, pro) instead of blaming the list.
 - 2026-12-24, audit 10 PR 6: « Ordinateur partagé »: only the tab that ticked the box over its own data takes them back; elsewhere the
   data are erased, or found by leaving the mode (« C'est mon ordinateur »). `#/classe` always starts blank, even in a tab left open.
+- 2026-12-24, audit 10 PR 7: the codes of the search page's cards and the typed words travel in the body, codes sorted by number; typed
+  searches purged daily by the monitoring call; the one-page sheet prints no académie; the shared link names what it leaves out.

@@ -27,6 +27,9 @@ zones, Plan B) keep their GET and the privacy page says so.
       does not name fails) and has its section on the contacts the formations publish (sources, as printed, the legal basis,
       removal through the contact form, coordonnees.RETIRES behind it); owner's choices: no per-contact removal link in the
       page, no opt-out button (Do Not Track and Global Privacy Control stay the way out)
+  PV9 audit 10, PR 7: the map's cards ask their figures by number, never by distance (the nearest formations tell the town); the
+      typed words past their retention are deleted by the monitor's speed reading, not only when the owner opens the dashboard;
+      the privacy page and /accompagner say nothing false on what is sent or counted
 """
 from __future__ import annotations
 
@@ -54,7 +57,8 @@ NODE = shutil.which("node")
 OWN_ROUTES = {"/api/voeux", "/api/voeux/completer", "/api/reorientation/voeux", "/api/apres-juin/voeux",
               "/api/apprentissage/voeux", "/api/liste/verifier", "/api/jpo/liste", "/api/jpo/liste.ics",
               "/api/compare", "/api/projet/liste",                  # sprint A4: the comparator's basket, the projets' list
-              "/api/planb"}                                         # audit 8 fifth pass: a vœu's code beside the profile
+              "/api/planb",                                         # audit 8 fifth pass: a vœu's code beside the profile
+              "/api/carte/chiffres", "/api/search/codes"}           # audit 10: the nearest formations tell the town; typed words
 
 
 def check(name):
@@ -70,7 +74,7 @@ class Ctx:
         self.db = db if db and Path(db).exists() else None
         self.real, self.browser = real and self.db is not None, browser
         self.js = (STATIC / "app.js").read_text()
-        self.src = {k: (ROOT / "suptracker" / f"{k}.py").read_text() for k in ("api", "cache", "legal", "analytics")}
+        self.src = {k: (ROOT / "suptracker" / f"{k}.py").read_text() for k in ("api", "cache", "legal", "analytics", "seo")}
         self.readme = (ROOT / "README.md").read_text()
         self.claude = memoire.texte() if bool(memoire.fichiers()) else ""
         self.prive = None            # a mutant may replace the server's list
@@ -175,7 +179,7 @@ def pv2(c: Ctx):
                 for k, (r, want) in cases.items():
                     if r.status_code != want or "content-security-policy" not in r.headers:
                         bad.append((p, k, r.status_code))
-            for p in ("/api/journey/stage2", "/api/formation/1", "/api/carte/zones", "/api/search/codes"):
+            for p in ("/api/journey/stage2", "/api/formation/1", "/api/carte/zones", "/api/search"):
                 r = tc.post(p, json={"params": "serie=bg"})
                 if r.status_code != 405:
                     bad.append(("POST accepted on a public route", p, r.status_code))
@@ -456,7 +460,62 @@ def mutants():
         ("no removal path", "legal", "vous souhaitez le voir retiré ? Écrivez avec le", "vous souhaitez le voir retiré ? Tant pis, voir le", {"PV8"}),
         ("a per-contact removal link", "js", '    a.className = "ct-link";',
          '    a.className = "ct-link"; a.title = "Demander le retrait";', {"PV8"}),
+        ("the cards' codes by distance", "js", ".slice(0, 40).sort((a, b) => a - b);", ".slice(0, 40);", {"PV9"}),
+        ("the cards' codes back in the address", "js", '"/api/carte/chiffres", "/api/search/codes"];', '"/api/search/codes"];', {"PV1", "PV3"}),
+        ("the typed words back in the address", "js", '"/api/carte/chiffres", "/api/search/codes"];', '"/api/carte/chiffres"];', {"PV1", "PV3"}),
+        ("the purge waits for the dashboard", "analytics", "    s = store()\n    _purge_queries_daily(s)\n", "    s = store()\n", {"PV9"}),
+        ("a purge at every reading", "analytics", "    if _PURGED_ON == [today(), id(s)]:\n        return\n", "", {"PV9"}),
+        ("the false sentence back", "seo", "Vie privée : aucune inscription. ", "aucune donnée personnelle envoyée au serveur. ", {"PV9"}),
+        ("searches said not counted", "legal", "Il compte les recherches tapées", "Elles ne sont ni enregistrées ni reliées à vous", {"PV9"}),
+        ("the tiles not said", "legal", "ces serveurs voient donc la région", "ces serveurs ne voient rien de la région", {"PV9"}),
     ]
+
+
+# ------------------------------------------------------------------ PV9 (audit 10, PR 7)
+@check("PV9 audit 10: the cards' codes by number (never by distance), typed words purged without the dashboard, true sentences")
+def pv9(c: Ctx):
+    import importlib
+    bad = []
+    # the page: the 40 codes asked are sorted by number, so the body itself never says which formation is nearest
+    i = c.js.find("function figures(list) {")
+    fig = c.js[i: c.js.find("\n  }\n", i)]
+    if ".slice(0, 40).sort((a, b) => a - b);" not in fig or "api(`/api/carte/chiffres?codes=${want.join(\",\")}" not in fig:
+        bad.append("the cards' codes are not sorted by number")
+    # the server: the monitor's speed reading deletes the typed words past their retention, once a day per process
+    src = fn_src_py(c.src["analytics"], "vitals_health")
+    if "_purge_queries_daily(s)" not in src:
+        bad.append("the speed reading never purges")
+    A = importlib.import_module("suptracker.analytics")
+    ns = {**A.__dict__, "_PURGED_ON": []}
+    exec(compile(fn_src_py(c.src["analytics"], "_purge_queries_daily") + "\n" + src, "analytics", "exec"), ns)
+
+    class Faux:
+        n = 0
+
+        def purge_old_queries(self):
+            self.n += 1
+
+        def hgetall_many(self, keys):
+            return [{} for _ in keys]
+    f = Faux()
+    ns["enabled"], ns["store"] = (lambda: True), (lambda: f)
+    ns["vitals_health"](), ns["vitals_health"]()
+    if f.n != 1:
+        bad.append(("purges in a day", f.n))
+    if '"/api/sante/vitesse"' not in (ROOT / "scripts" / "monitor.py").read_text():
+        bad.append("the monitor does not ask the speed reading")
+    # the sentences: nothing false on what is sent or counted
+    from suptracker import legal as LG
+    t = text_of(LG.confidentialite())
+    seo = c.src["seo"]
+    for k, ok in {"« aucune donnée personnelle envoyée » is gone": "aucune donnée personnelle envoyée" not in seo,
+                  "searches are counted, said": "ni enregistrées ni reliées" not in t and "Il compte les recherches tapées" in t,
+                  "typed words out of the address": "Ces mots sont dans le corps de la demande, jamais dans son adresse" in t,
+                  "the map's cards out of the address": "celles que la carte affiche sont envoyées dans le corps de la demande" in t,
+                  "the map tiles tell the region": "ces serveurs voient donc la région que vous regardez" in t}.items():
+        if not ok:
+            bad.append(k)
+    return not bad, f"problems {bad}"
 
 
 @check("PV7 mutation test: each seeded defect is caught by its check")
@@ -475,11 +534,11 @@ def pv7(c: Ctx):
                     missed.append(f"{name} (anchor gone)")
                     continue
                 c.js = c.js.replace(old, new, 1)
-            elif where == "api":
-                if old not in c.src["api"]:
+            elif where in ("api", "analytics", "seo"):
+                if old not in c.src[where]:
                     missed.append(f"{name} (anchor gone)")
                     continue
-                c.src["api"] = c.src["api"].replace(old, new, 1)
+                c.src[where] = c.src[where].replace(old, new, 1)
             elif where == "legal":
                 page = saved_page()
                 if old not in page:

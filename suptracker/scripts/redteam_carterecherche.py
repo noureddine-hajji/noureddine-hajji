@@ -350,7 +350,7 @@ def cr5(c: Ctx):
     sig = "voie" not in api.carte_chiffres.__code__.co_varnames and "moyenne" not in api.carte_chiffres.__code__.co_varnames
     call = re.search(r"\bapi\(`/api/carte/chiffres\?([^`]*)`\)", c.js)
     sent = call and "voie" not in call.group(1) and "moyenne" not in call.group(1)
-    ok = not bad and r.status_code == 200 and r422 == 422 and sig and bool(sent) and pol is not None and pol[0] == cache.PUBLIC
+    ok = not bad and r.status_code == 200 and r422 == 422 and sig and bool(sent) and pol is not None and pol[0] == cache.NO_STORE   # audit 10: asked with POST, never in an address
     return ok, (f"{len(cods)} bac général figures, {len(want)} bac techno lines; problems {bad[:3]}; API {r.status_code}/{r422}; "
                 f"no series line or average in the endpoint {sig}, nor in the page's call {bool(sent)}; cache {pol}")
 

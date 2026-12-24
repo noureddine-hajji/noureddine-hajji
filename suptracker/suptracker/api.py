@@ -577,7 +577,10 @@ class _HeadOnly(Response):
 PRIVE_ROUTES = ("/api/voeux", "/api/voeux/completer", "/api/reorientation/voeux", "/api/apres-juin/voeux",
                 "/api/apprentissage/voeux", "/api/liste/verifier", "/api/jpo/liste", "/api/jpo/liste.ics",
                 "/api/compare", "/api/projet/liste",      # sprint A4: the comparator's basket and the projets' list too
-                "/api/planb")                             # audit 8 fifth pass: a vœu's code beside the profile, never in an address
+                "/api/planb",                             # audit 8 fifth pass: a vœu's code beside the profile, never in an address
+                # audit 10, PR 7: the cards' codes are the formations NEAREST the town the student gave, the first ones being in it,
+                # and the typed words may hold a name: neither is left in the host's log of addresses beside the IP
+                "/api/carte/chiffres", "/api/search/codes")
 PRIVE_MAX = 2000
 
 
@@ -1363,9 +1366,10 @@ ZONES_BYTES, ZONES_PARALLEL, ZONES_WAIT = 24_000_000, 2, 8.0
 ZONES_QUEUE = 8                  # requests waiting at once; one more is refused at once (each holds a worker thread, 40 in all)
 ZONES_MEMO = GD.Memo(ZONES_BYTES, ZONES_PARALLEL, ZONES_WAIT, ZONES_QUEUE)
 # /api/carte/chiffres reads the same rows for 40 codes at most (1 to 2 s, any set of codes a new address): bounded apart, so
-# the cards' figures never take the zones' turns; nothing kept (red team of A2: 40 such requests held every route 11 s).
+# the cards' figures never take the zones' turns (red team of A2: 40 such requests held every route 11 s). Asked with POST since
+# audit 10, so no shared cache answers any more: the lists many students open first (no town) are kept here instead, 6 MB.
 CHIFFRES_PARALLEL, CHIFFRES_WAIT, CHIFFRES_QUEUE = 3, 4.0, 6
-CHIFFRES_GARDE = GD.Memo(1, CHIFFRES_PARALLEL, CHIFFRES_WAIT, CHIFFRES_QUEUE)
+CHIFFRES_GARDE = GD.Memo(6_000_000, CHIFFRES_PARALLEL, CHIFFRES_WAIT, CHIFFRES_QUEUE)
 OCCUPE = "Le site est très demandé en ce moment. Réessayez dans quelques secondes."
 
 
@@ -1447,7 +1451,10 @@ def carte_chiffres(codes: str = Query(..., max_length=600), serie: str = Query("
     try:
         # sprint FV: with the mention band, also the cards' reading ingredients for these codes (no average: a coarse profile)
         cods = CA.chiffres_codes(codes.split(","))        # refused before any turn is taken
-        return CHIFFRES_GARDE.run(lambda: CA.chiffres(_con().cursor(), cods, serie, dkey, mention_bac))
+        con = _con()
+        body = CHIFFRES_GARDE.get((CA._fingerprint(con.cursor()), _DUCK["epoch"]), (tuple(cods), serie, dkey, mention_bac),
+                                  lambda: _json_bytes(CA.chiffres(con.cursor(), cods, serie, dkey, mention_bac)))
+        return Response(body, media_type="application/json")
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
     except GD.Occupe:

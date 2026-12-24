@@ -39,6 +39,7 @@ STATIC = PKG / "static"
 PRE = """const JV = { specialties: [{ code: "maths" }, { code: "pc" }, { code: "ses" }],
   voies: { bt: [{ code: "STI2D", label: "STI2D" }], bp: [{ code: "MELEC", label: "Métiers de l'électricité" }] } };
 const location = { origin: "https://x.example", pathname: "/" };
+const voeuxApp = { get: () => [] }, partageAppHtml = () => "";   // audit 10, PR 7: the apprenticeship vœux left out of the link (PV9)
 const voeux = { MAX: 10 };
 let STORED = null;
 const store = { get: (k, d) => k === "profile" ? STORED : d };

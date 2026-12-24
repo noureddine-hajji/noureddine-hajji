@@ -417,7 +417,8 @@ function apiErrorText(detail, status) {
 const API_PRIVE = ["/api/voeux", "/api/voeux/completer", "/api/reorientation/voeux", "/api/apres-juin/voeux",
   "/api/apprentissage/voeux", "/api/liste/verifier", "/api/jpo/liste", "/api/jpo/liste.ics",
   "/api/compare", "/api/projet/liste",       // sprint A4: the comparator's basket and the projets' list too
-  "/api/planb"];                              // audit 8 fifth pass: Plan B's code travels in the body too
+  "/api/planb",                               // audit 8 fifth pass: Plan B's code travels in the body too
+  "/api/carte/chiffres", "/api/search/codes"];     // audit 10: the cards' codes gave the student's town away; the typed words
 const API_TIMEOUT_ERR = "Le serveur met trop de temps à répondre. Vérifiez votre connexion puis réessayez.";
 // plan, step 5 (failures): what the browser or the host says in English (« Failed to fetch », « Bad Gateway ») is never shown
 const API_NET_ERR = "La connexion a échoué. Vérifiez votre connexion puis réessayez.";
@@ -3719,7 +3720,7 @@ async function viewCarte(dArg, mArg) {
     if (!ok) return;
     // a figure not yet asked, or (no average) its reading ingredients missing (Codex, PR #140: a figure kept from another band)
     const want = list.filter((f) => f.stats !== false && (!ctx.chiffres.has(f.cod_aff_form) || (!avg && lec[f.cod_aff_form] === undefined && ctx.chiffres.get(f.cod_aff_form) !== null && ctx.chiffres.get(f.cod_aff_form) !== false)))
-      .map((f) => f.cod_aff_form).slice(0, 40);
+      .map((f) => f.cod_aff_form).slice(0, 40).sort((a, b) => a - b);      // by number: the order never says which one is nearest
     if (!want.length) return;
     want.forEach((c) => ctx.chiffres.set(c, null));
     const band = avg ? "" : `&mention_bac=${encodeURIComponent(bandParam(VP))}`;   // sprint FV: the cards' ingredients with them
@@ -10674,7 +10675,7 @@ async function viewUnePage() {
   if ($view.dataset.rendered !== marker) return;
   const serie = prof.serie, moy = !reo && validMoyenne(prof.moyenne) !== null;
   // audit 8 ninth pass (M. Dubois m5): with the average hidden, the sheet still says the zones were read with it
-  const who = (withMoy) => profileLine(withMoy ? prof : { ...prof, moyenne: null }, serie)
+  const who = (withMoy) => profileLine({ ...prof, academie: null, ...(withMoy ? {} : { moyenne: null }) }, serie)
     + (!withMoy && isNum(prof.moyenne) && !reo ? " · zones lues avec la moyenne (non affichée)" : "");
   const okRows = d.voeux.filter((v) => v.status !== "absente"), noms = vxNoms(okRows);
   const L = reo ? null : d.lecture;
@@ -10760,6 +10761,8 @@ function shareLink(ids, prof, withAvg) {
   }
   return `${base}/${q.toString()}`;
 }
+// audit 10, PR 7: the link carries the main list only; whoever receives it must not think the apprenticeship vœux do not exist
+const partageAppHtml = (n) => n ? `<p class="small">${n > 1 ? `Vos ${fmt(n)} vœux en apprentissage ne sont pas dans ce lien. Ils figurent` : "Votre vœu en apprentissage n'est pas dans ce lien. Il figure"} sur la page à imprimer.</p>` : "";
 function shareCard(ids, withProfile) {
   const sp = store.get("profile", null), avg = withProfile && !isReo(sp) && validMoyenne(sp && sp.moyenne) !== null;
   return `<details class="card no-print vx-fold" id="vx-share"><summary><h2>Partager ou imprimer ma liste</h2></summary>
@@ -10768,6 +10771,7 @@ function shareCard(ids, withProfile) {
     ${avg ? `<label class="small"><input type="checkbox" id="share-moy" disabled> Joindre aussi ma moyenne : la personne verra les mêmes zones que vous. Sans elle, les zones sont lues avec la mention seule.</label>` : ""}
     <div class="share-row"><input id="share-url" type="text" readonly aria-label="Lien de ma liste" value="${esc(shareLink(ids, null))}">
       <button type="button" id="share-copy">Copier le lien</button><button type="button" id="share-print">Imprimer sur une page</button></div>
+    ${partageAppHtml(voeuxApp.get().length)}
     <p class="small muted" id="share-msg" aria-live="polite"></p>
     <p class="small"><a href="#/une-page">Ma liste en une page, à imprimer</a> · <a href="#/accompagner">Ce que l'adulte qui vous accompagne trouvera sur SupCompass</a></p></details>`;
 }

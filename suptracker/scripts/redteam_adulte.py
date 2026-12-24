@@ -287,6 +287,7 @@ def ad6(c: Ctx):
     data = {**data, "a": {**data["a"], "merite": data["a"].get("merite") or {"par_mois": 100}, "mobilite": data["a"].get("mobilite") or {"montant": 500}}}
     names = ("REO_LABEL", "isReo", "bacProfile", "euros", "eurosRange", "euroMois", "aidesHint", "FR_MOIS", "frDerniereDate", "dseDemande", "aidesCard", "shareLink", "shareCard")
     body = """
+const voeuxApp = { get: () => [] }, partageAppHtml = () => "";   // audit 10, PR 7: the apprenticeship vœux left out of the link (PV9)
 const voeux = { MAX: 10 }; const STORE = {}; const store = { get: (k, d) => (k in STORE ? STORE[k] : d), set: (k, v) => { STORE[k] = v; } };
 global.location = { origin: 'https://x.fr', pathname: '/' };
 const out = {};

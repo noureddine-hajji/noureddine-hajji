@@ -434,7 +434,7 @@ def tp3(c: Ctx):
         saved = api.ZONES_MEMO
         api.ZONES_MEMO = memo = api.GD.Memo(api.ZONES_BYTES, api.ZONES_PARALLEL, 0.05)
         savedc = api.CHIFFRES_GARDE
-        api.CHIFFRES_GARDE = gc = api.GD.Memo(1, api.CHIFFRES_PARALLEL, 0.05)
+        api.CHIFFRES_GARDE = gc = api.GD.Memo(1, api.CHIFFRES_PARALLEL, 0.05)      # 1 byte: nothing kept, every ask is a turn
         try:
             # the cards' figures (same rows, any 40 codes a new address): bounded apart, 503 when busy, junk refused first
             import duckdb
@@ -945,8 +945,8 @@ def mutants(c: Ctx):
     yield "TP3", "no queue", dict(py={"garde": _mut(garde, "            if self.waiting >= self.queue:", "            if False:")})
     yield "TP3", "a shared build holds its waiters", dict(py={"garde": _mut(garde, "                done = flight.done.wait(self.wait)", "                done = flight.done.wait(self.wait + 30)")})
     yield "TP3", "waiters never leave the queue", dict(py={"garde": _mut(garde, "    def _unqueue(self) -> None:\n        with self._lock:\n            self.waiting -= 1", "    def _unqueue(self) -> None:\n        with self._lock:\n            self.waiting -= 0")})
-    yield "TP3", "the figures unbounded", dict(py={"api": _mut(api, "        return CHIFFRES_GARDE.run(lambda: CA.chiffres(_con().cursor(), cods, serie, dkey, mention_bac))", "        return CA.chiffres(_con().cursor(), cods, serie, dkey, mention_bac)")})
-    yield "TP3", "the figures on the zones' turns", dict(py={"api": _mut(api, "        return CHIFFRES_GARDE.run(lambda:", "        return ZONES_MEMO.run(lambda:")})
+    yield "TP3", "the figures unbounded", dict(py={"api": _mut(api, '        body = CHIFFRES_GARDE.get((CA._fingerprint(con.cursor()), _DUCK["epoch"]), (tuple(cods), serie, dkey, mention_bac),\n                                  lambda: _json_bytes(CA.chiffres(con.cursor(), cods, serie, dkey, mention_bac)))', '        body = _json_bytes(CA.chiffres(con.cursor(), cods, serie, dkey, mention_bac))')})
+    yield "TP3", "the figures on the zones' turns", dict(py={"api": _mut(api, "        body = CHIFFRES_GARDE.get(", "        body = ZONES_MEMO.get(")})
     yield "TP3", "junk codes take a turn", dict(py={"api": _mut(api, "        cods = CA.chiffres_codes(codes.split(\",\"))        # refused before any turn is taken\n", "        cods = codes.split(\",\")\n")})
     yield "TP3", "a queue as long as the thread pool", dict(py={"api": _mut(api, "ZONES_QUEUE = 8 ", "ZONES_QUEUE = 40 ")})
     yield "TP9", "the zones asked without the helper", dict(js=_mut(js, "() => api(`/api/carte/zones?", "() => fetch(`/api/carte/zones?"))
