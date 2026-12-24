@@ -55,7 +55,7 @@ MODS = {"calibration": "calibration.py", "rupture": "rupture.py", "doublettes": 
         "prevision": "prevision.py", "seo": "seo.py", "chiffres": "chiffres.py"}
 TAUX, RANGS = "taux_acces_ens", "rang_dernier_appele"
 TOL = 1.0                        # the stated rule (« le taux est publié en nombre entier »), typed here on purpose
-SMALL, FRAGILE_N, STRATE_MIN = 10, 20, 100
+SMALL, FRAGILE_N, STRATE_MIN = 5, 20, 100        # SMALL: owner, 2026-12-24 (audit 10, PR 5), five admits instead of ten
 
 
 def check(name):
