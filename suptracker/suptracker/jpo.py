@@ -1118,6 +1118,12 @@ def agenda(con, today: date | None = None) -> dict:
         carto = dict(con.execute("SELECT cod_aff_form, etab_uai FROM core.cartographie").fetchall())
     except Exception:  # noqa: BLE001
         carto = {}
+    try:                       # audit 10, PR 2: the formations new on the newest map, read as `_uais` reads them (their page has the dates)
+        for cod, u in con.execute("SELECT cod_aff_form, etab_uai FROM core.carto_nouvelle").fetchall():
+            if not sies.get(cod) and not carto.get(cod):
+                carto[cod] = u
+    except Exception:  # noqa: BLE001  (an older warehouse)
+        pass
     # the concours of a formation: the SAME labels as for_concours (its latest campaign's lib_for_voe_ins + lib_comp_voe_ins)
     labels = {cod: " ".join(x or "" for x in (a, b)) for cod, a, b in con.execute(
         """SELECT cod_aff_form, any_value(lib_for_voe_ins ORDER BY session DESC), any_value(lib_comp_voe_ins ORDER BY session DESC)
