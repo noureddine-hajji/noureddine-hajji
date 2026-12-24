@@ -25466,8 +25466,24 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 34719,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 34734,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 34735,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34757,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34778,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34804,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34805,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34810,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34830,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34842,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34846,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34855,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34856,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34867,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34868,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34869,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34876,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34878,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 34893,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 34893,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+34907,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 34909,2026,1,Frais de scolarité,Par année,41c2bc40d14c959d
 34909,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,41c2bc40d14c959d
 34923,2026,1,Frais de scolarité,Par année,0122d41205f50c71
@@ -25482,16 +25498,22 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 34953,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 34956,2026,1,Frais de scolarité,Par année,5033ec10ac9e3640
 34956,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,5033ec10ac9e3640
+34959,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 34966,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 34966,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 34979,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 34979,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 34988,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 34988,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+34990,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34993,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+34995,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 34996,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 34996,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 34997,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 34997,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+34998,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+34998,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 35008,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 35008,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 35009,2026,1,Frais de scolarité,Par année,de0f1639750360ae
@@ -25500,12 +25522,16 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 35010,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 35012,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 35012,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+35039,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 35060,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35060,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35060,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 35062,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35062,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35062,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35071,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+35071,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+35071,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 35072,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35072,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35072,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -25524,6 +25550,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 35109,2026,1,Frais de scolarité,Par année,8aa36b0b45b4d516
 35109,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,8aa36b0b45b4d516
 35109,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35111,2026,1,Frais de scolarité,Par année,1709ff7899d4c4c0
+35111,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,1709ff7899d4c4c0
+35111,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 35116,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 35116,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 35117,2026,1,Frais de scolarité,Par année,a090130444db2447
@@ -25619,6 +25648,12 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 35187,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35187,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35187,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35188,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+35188,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+35188,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35189,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+35189,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+35189,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 35193,2026,1,Frais de scolarité,Par année,1e8e5410b7a0de6c
 35193,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,77472d22394c1911
 35193,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -25661,6 +25696,10 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 35319,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35319,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35319,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35360,2026,1,Frais de scolarité,Par année,ed546c06f637c1e7
+35360,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,80456dda8b3ef298
+35360,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,31eb82a12de317ed
+35360,2026,4,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 35361,2026,1,Frais de scolarité,Par année,84ff8d675cf65dac
 35361,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,9945fbf0d935277b
 35361,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,73fb87f1d0d68fed
@@ -25670,12 +25709,17 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 35363,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 35367,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 35367,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+35368,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+35368,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 35369,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35369,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35369,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 35373,2026,1,Frais de scolarité,Par année,9862e2fb8a008254
 35373,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,80456dda8b3ef298
 35373,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35385,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+35385,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+35385,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 35386,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35386,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35386,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -25818,6 +25862,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 35577,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35577,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35577,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35578,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+35578,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+35578,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 35589,2026,1,Frais de scolarité,Par année,ed546c06f637c1e7
 35589,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,80456dda8b3ef298
 35589,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -25828,9 +25875,15 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 35593,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,ec41fedadc9f8278
 35593,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,310a0f84a85e9266
 35593,2026,4,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35594,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+35594,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+35594,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 35595,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35595,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35595,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35597,2026,1,Frais de scolarité,Par année,b098efa543add36c
+35597,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+35597,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 35602,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35602,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35602,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -25848,6 +25901,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 35615,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35615,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35615,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35616,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+35616,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+35616,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 35617,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35617,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35617,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -25869,6 +25925,7 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 35644,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35644,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35644,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35665,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 35686,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 35686,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 35692,2026,1,Frais de scolarité,Par année,5a52a44a67e84a2a
@@ -25926,6 +25983,21 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 35747,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,b9444d71180b2401
 35747,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,051f8bd228efcbf2
 35747,2026,4,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35748,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+35748,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35749,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+35749,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35751,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+35751,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35752,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+35752,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35753,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+35753,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35754,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+35754,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35758,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+35758,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+35758,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 35761,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 35761,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 35763,2026,1,Frais de scolarité,Par année,de0f1639750360ae
@@ -25962,6 +26034,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 35794,2026,1,Frais de scolarité,Par année,a476d8d75bcd0271
 35794,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,b231279eba3bfa36
 35794,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35795,2026,1,Frais de scolarité,Par année,c8e2ee81f2d1d2d1
+35795,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,fc2b8a9e8fca4cc4
+35795,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 35796,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 35796,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 35797,2026,1,Frais de scolarité,Par année,74edd156523eedd2
@@ -25982,6 +26057,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 35807,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35807,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35807,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35810,2026,1,Frais de scolarité,Par année,5e22853e2e767ca9
+35810,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,ff5732243f738fde
+35810,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 35815,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35815,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35815,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -25997,6 +26075,7 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 35823,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35823,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35823,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35836,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 35837,2026,1,Frais de scolarité,Par année,31dce55a33a8bdd8
 35837,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,807ca67456887b70
 35837,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26021,9 +26100,11 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 35853,2026,1,Frais de scolarité,Par année,f2751822ef236fa5
 35853,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35853,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35857,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 35858,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 35858,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 35858,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35862,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 35875,2026,1,Frais de scolarité,Par année,9862e2fb8a008254
 35875,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,80456dda8b3ef298
 35875,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26039,11 +26120,15 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 35888,2026,1,Frais de scolarité,Par année,9862e2fb8a008254
 35888,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,80456dda8b3ef298
 35888,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35896,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 35901,2026,1,Frais de scolarité,Par année,cca29f61ebeb5317
 35901,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,cca29f61ebeb5317
+35904,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+35906,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 35910,2026,1,Frais de scolarité,Par année,de1bac59cbc4b85d
 35910,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de1bac59cbc4b85d
 35910,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35915,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 35920,2026,1,Frais de scolarité,Par année,9521e2bcc9c0de94
 35920,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,9521e2bcc9c0de94
 35921,2026,1,Frais de scolarité,Par année,172a351ef59553c9
@@ -26055,6 +26140,7 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 35926,2026,1,Frais de scolarité,Par année,32391b64e1bbbd59
 35926,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,25d578d89f5f7581
 35926,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+35929,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 35946,2026,1,Frais de scolarité,Par année,00e0a6ee4bc1a54e
 35946,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,b7d41ccfdaeaaf84
 35946,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26118,6 +26204,7 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 36019,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 36020,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 36020,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+36024,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 36027,2026,1,Frais de scolarité,Par année,4381521689dcbb1c
 36027,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,0ae9df35af65edc1
 36027,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26160,9 +26247,15 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 36114,2026,1,Frais de scolarité,Par année,f2751822ef236fa5
 36114,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 36114,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+36119,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 36123,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 36123,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 36123,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+36150,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+36150,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+36150,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+36155,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+36155,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 36157,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 36157,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 36157,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26180,6 +26273,8 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 36195,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 36197,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 36197,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+36211,2026,1,Frais de scolarité,Par année,a3f507a88e78c799
+36211,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,a3f507a88e78c799
 36213,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 36213,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 36214,2026,1,Frais de scolarité,Par année,97bb6b2cdfe174de
@@ -26248,11 +26343,17 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 36299,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,d28b4bd8316233f2
 36300,2026,1,Frais de scolarité,Par année,3c427ece85434863
 36300,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,3c427ece85434863
+36301,2026,1,Frais de scolarité,Par année,bf21dbbe94d8f206
+36301,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,80456dda8b3ef298
+36301,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,35f84d9d0866bb8d
+36301,2026,4,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 36307,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 36307,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 36307,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 36333,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 36333,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+36337,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+36337,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 36338,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 36338,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 36345,2026,1,Frais de scolarité,Par année,74edd156523eedd2
@@ -26269,6 +26370,8 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 36351,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 36356,2026,1,Frais de scolarité,Par année,e4497982b0078a66
 36356,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,e4497982b0078a66
+36357,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+36357,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 36361,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 36361,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 36361,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26294,8 +26397,11 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 36430,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 36431,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 36431,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+36432,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+36432,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 36434,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 36434,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+36435,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 36436,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 36436,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 36436,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26315,6 +26421,8 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 36449,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 36450,2026,1,Frais de scolarité,Par année,4a8c45e8b90fe820
 36450,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,bbe37d6dc9aba064
+36451,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+36451,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 36458,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 36458,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 36458,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26347,12 +26455,15 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 36473,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,6e4d50bb395bf0f6
 36476,2026,1,Frais de scolarité,Par année,c5d8802a4662b7e1
 36476,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,c5d8802a4662b7e1
+36478,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 36479,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 36479,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 36480,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 36480,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 36481,2026,1,Frais de scolarité,Par année,72484775e7590f61
 36481,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,52ecc0d81b98e9e3
+36482,2026,1,Frais de scolarité,Par année,65609286cc04ece8
+36482,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,65609286cc04ece8
 36483,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 36483,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 36484,2026,1,Frais de scolarité,Par année,974d0ca0c7878a79
@@ -26368,6 +26479,8 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 36495,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 36496,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 36496,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+36499,2026,1,Frais de scolarité,Par année,733022f466304b21
+36499,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,9ee55e44503ddb39
 36511,2026,1,Frais de scolarité,Par année,d45f9c53bd36191b
 36511,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,b6589fc6ab0dc82c
 36511,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26378,6 +26491,48 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 36525,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 36539,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 36539,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+36542,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36543,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36546,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36547,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36548,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36549,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36550,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36551,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36552,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36574,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36576,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36580,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36581,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36583,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36588,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36589,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36598,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36615,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36617,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36619,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36620,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36630,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36642,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36653,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36654,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36655,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36656,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36661,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36673,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36678,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36688,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36692,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36694,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36695,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36696,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36697,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36698,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36700,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36702,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36704,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36705,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36712,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 36716,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 36716,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 36722,2026,1,Frais de scolarité,Par année,74edd156523eedd2
@@ -26386,6 +26541,52 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 36724,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 36724,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 36724,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+36741,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36745,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36748,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36749,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36756,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36757,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36759,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36768,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36773,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36790,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36791,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36799,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36803,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36804,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36808,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36816,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36817,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36829,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36830,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36831,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36832,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36849,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36851,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36862,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36867,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36871,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36875,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36884,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36890,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36895,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36896,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36899,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36900,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36905,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36908,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36910,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36920,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36922,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36944,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36965,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36980,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36982,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36985,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36986,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+36991,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37002,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 37012,2026,1,Frais de scolarité,Par année,49d00c55c1d4c298
 37012,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,49d00c55c1d4c298
 37013,2026,1,Frais de scolarité,Par année,49d00c55c1d4c298
@@ -26394,33 +26595,208 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 37019,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,9e7c4c83523f8114
 37020,2026,1,Frais de scolarité,Par année,150b9a16c3c20365
 37020,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,150b9a16c3c20365
+37021,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37027,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37030,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37031,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37032,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 37059,2026,1,Frais de scolarité,Par année,7e54cdb6acee9fe4
 37059,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,cb77864851de8e47
+37095,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37103,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37110,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37121,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37127,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37130,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37132,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37134,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37135,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37136,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37137,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37140,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37141,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37142,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37143,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37161,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37197,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37198,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37207,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37215,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37218,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37223,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37225,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37226,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37228,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37236,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37239,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37251,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37252,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37256,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37266,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37274,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37275,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37275,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+37278,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 37288,2026,1,Frais de scolarité,Par année,28cc2209b234d918
 37288,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,28cc2209b234d918
 37289,2026,1,Frais de scolarité,Par année,46c69dbf6c9548d1
 37289,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,1fb372ab578e93a9
+37319,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37320,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37321,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37340,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37341,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37346,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37349,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37352,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37354,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37355,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37358,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37361,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37362,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37381,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37401,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37406,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37407,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37408,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37414,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37415,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37416,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37418,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37421,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37423,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37428,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37431,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37434,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37445,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37461,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37462,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37463,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37464,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37466,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37467,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37472,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37473,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37474,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37475,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37476,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37478,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37480,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37483,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37486,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37487,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37488,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37491,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37492,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37499,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37500,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37502,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37504,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37505,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37508,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37510,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 37511,2026,1,Frais de scolarité,Par année,8d9471879b015a57
 37511,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,8d9471879b015a57
+37528,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37530,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37534,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37536,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37541,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37543,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37552,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37555,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37556,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 37559,2026,1,Frais de scolarité,Par année,f6d089188ebac820
 37559,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,1305a8885d030696
 37559,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,2de371389a525f7f
 37559,2026,4,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+37595,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37598,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37599,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37601,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37602,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37603,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37604,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37605,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37607,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37608,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37609,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37610,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37611,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37612,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37613,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37614,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37615,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37616,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37618,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37619,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37620,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37622,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37623,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37630,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37631,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37632,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37656,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 37658,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 37658,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+37669,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37678,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37689,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37698,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37708,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 37710,2026,1,Frais de scolarité,Par année,bc32e36a03412328
 37710,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,bc32e36a03412328
+37720,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37722,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37737,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37739,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37775,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37779,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37780,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37799,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37813,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37826,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37836,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37849,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37850,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37851,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37855,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37859,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37883,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37886,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37890,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37891,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37892,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37908,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37916,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37918,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37919,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 37941,2026,1,Frais de scolarité,Par année,9129c9d2c63e02b3
 37941,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,9129c9d2c63e02b3
 37942,2026,1,Frais de scolarité,Par année,9129c9d2c63e02b3
 37942,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,9129c9d2c63e02b3
 37943,2026,1,Frais de scolarité,Par année,9129c9d2c63e02b3
 37943,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,9129c9d2c63e02b3
+37944,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37949,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37952,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37953,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37954,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37956,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37958,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37959,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37963,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37963,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+37964,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37967,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37970,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 37972,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 37972,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 37972,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 37973,2026,1,Frais de scolarité,Par année,6734302b435def08
 37973,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,6734302b435def08
+37976,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+37984,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 37994,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 37994,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 37994,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26430,11 +26806,90 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 38001,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 38001,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 38001,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+38007,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38010,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38011,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38012,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38013,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38014,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38020,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38024,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38025,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38029,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38033,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38042,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38051,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38054,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38057,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38060,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38061,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38062,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38065,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38068,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38069,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38080,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38088,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38093,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38098,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38112,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38113,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38116,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38125,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38126,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38129,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38133,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38140,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38141,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38151,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38154,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38167,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38178,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38179,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38181,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38182,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38183,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38184,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38186,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38188,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38191,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38192,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38195,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38196,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38198,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38200,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38202,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38208,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38229,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38230,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38250,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38252,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38256,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38274,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38275,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38278,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38302,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38303,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38309,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38310,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38317,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38318,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38321,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38336,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38358,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38359,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38361,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38368,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 38385,2026,1,Frais de scolarité,Par année,4c41adb68010d21b
 38385,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,4c41adb68010d21b
+38390,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38390,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+38399,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38400,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38411,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 38418,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 38418,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 38418,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+38426,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 38427,2026,1,Frais de scolarité,Par année,2336581d82bc6f78
 38427,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,6ccd250dafd309ef
 38427,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26444,11 +26899,29 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 38428,2026,4,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 38437,2026,1,Frais de scolarité,Par année,fc2ed9c27636ac1c
 38437,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,fc2ed9c27636ac1c
+38441,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38446,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 38448,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 38448,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+38454,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38455,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38464,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38467,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 38480,2026,1,Frais de scolarité,Par année,e3e1296b3207599c
 38480,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,0e038f1a0ea8e3af
 38480,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+38488,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38497,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38499,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38500,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38504,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38515,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38516,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38529,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38531,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38533,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38542,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38550,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 38556,2026,1,Frais de scolarité,Par année,e442e2814858f4f0
 38556,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,fa502ebc7d3e05bc
 38556,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,42032a62a73f8338
@@ -26457,9 +26930,73 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 38557,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,ac76a8942e8cb31c
 38557,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,1517ec57f71bb920
 38557,2026,4,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+38564,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38580,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38589,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38593,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38594,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38601,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38615,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38635,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38648,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38651,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38652,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38655,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38656,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38657,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38658,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38665,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38676,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38679,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38695,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38696,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38715,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38726,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38727,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38727,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+38744,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38751,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38752,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38759,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38760,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38765,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38777,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38778,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38790,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38794,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38795,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38796,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38797,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38798,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38800,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38801,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38805,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38808,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38809,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38814,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38815,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38843,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38860,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38861,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38862,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38863,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38866,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38868,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38892,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38893,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38907,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38918,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38930,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38933,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38939,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38956,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38957,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 38962,2026,1,Frais de scolarité,Par année,6060e82b8171c0f7
 38962,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,6060e82b8171c0f7
 38962,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,6060e82b8171c0f7
+38963,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38985,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+38987,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 39000,2026,1,Frais de scolarité,Par année,d0085ef5746f0c19
 39000,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,a511bb0b424e24e1
 39000,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26555,6 +27092,8 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39092,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 39110,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39110,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+39119,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+39119,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 39122,2026,1,Frais de scolarité,Par année,e5005de46d5a0160
 39122,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,e5005de46d5a0160
 39122,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26643,6 +27182,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39197,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 39197,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39197,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39199,2026,1,Frais de scolarité,Par année,1709ff7899d4c4c0
+39199,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,1709ff7899d4c4c0
+39199,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 39201,2026,1,Frais de scolarité,Par année,3ccde6678103d6ed
 39201,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,9d314053980d5b62
 39201,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26697,6 +27239,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39241,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 39241,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39241,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39242,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+39242,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+39242,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 39243,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 39243,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39243,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26786,6 +27331,7 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39340,2026,1,Frais de scolarité,Par année,beea5311f605a24d
 39340,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,a8d292bed0e87c30
 39340,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39343,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 39345,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 39345,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39345,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26812,6 +27358,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39361,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 39362,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39362,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+39364,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39364,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39367,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 39374,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39374,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 39375,2026,1,Frais de scolarité,Par année,74edd156523eedd2
@@ -26824,6 +27373,7 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39381,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 39381,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39381,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39384,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 39385,2026,1,Frais de scolarité,Par année,8d6d5152689ad729
 39385,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,8d6d5152689ad729
 39385,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26849,6 +27399,8 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39399,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 39399,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39399,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39404,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39427,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 39435,2026,1,Frais de scolarité,Par année,1a9c0a6182ce3dc3
 39435,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,7b978362d921292f
 39435,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26860,6 +27412,13 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39440,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 39441,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39441,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+39442,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39446,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39452,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39453,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39454,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39464,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+39464,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 39465,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 39465,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39465,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26879,12 +27438,17 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39470,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 39476,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39476,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+39478,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+39478,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 39479,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39479,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 39480,2026,1,Frais de scolarité,Par année,8a7496436da1e01d
 39480,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,77472d22394c1911
 39480,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,25293f2761d658cc
 39480,2026,4,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39484,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+39484,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+39484,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 39487,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 39487,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39487,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26894,9 +27458,27 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39489,2026,1,Frais de scolarité,Par année,f2751822ef236fa5
 39489,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39489,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39491,2026,1,Frais de scolarité,Par année,19a97003adda3a71
+39491,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,b0e45d851cdaa981
 39492,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 39492,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39492,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39510,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39516,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39517,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39523,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39524,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39525,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39526,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39527,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39529,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39530,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39535,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39536,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39537,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39538,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39539,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39547,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 39549,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 39549,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39549,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26906,6 +27488,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39553,2026,1,Frais de scolarité au titre de la double inscription en Licence,Par année,74edd156523eedd2
 39553,2026,2,Frais de scolarité au titre de la double inscription en Licence,Par année pour les étudiants boursiers,de0f1639750360ae
 39553,2026,3,Frais de scolarité au titre de la double inscription en Licence,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39554,2026,1,Frais de scolarité au titre de la double inscription en Licence,Par année,74edd156523eedd2
+39554,2026,2,Frais de scolarité au titre de la double inscription en Licence,Par année pour les étudiants boursiers,de0f1639750360ae
+39554,2026,3,Frais de scolarité au titre de la double inscription en Licence,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 39555,2026,1,Frais de scolarité au titre de la double inscription en Licence,Par année,74edd156523eedd2
 39555,2026,2,Frais de scolarité au titre de la double inscription en Licence,Par année pour les étudiants boursiers,de0f1639750360ae
 39555,2026,3,Frais de scolarité au titre de la double inscription en Licence,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26915,6 +27500,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39560,2026,1,Frais de scolarité au titre de la double inscription en Licence,Par année,74edd156523eedd2
 39560,2026,2,Frais de scolarité au titre de la double inscription en Licence,Par année pour les étudiants boursiers,de0f1639750360ae
 39560,2026,3,Frais de scolarité au titre de la double inscription en Licence,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39561,2026,1,Frais de scolarité au titre de la double inscription en Licence,Par année,74edd156523eedd2
+39561,2026,2,Frais de scolarité au titre de la double inscription en Licence,Par année pour les étudiants boursiers,de0f1639750360ae
+39561,2026,3,Frais de scolarité au titre de la double inscription en Licence,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 39562,2026,1,Frais de scolarité,Par année,3eaa2cafa42bc325
 39562,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,3eaa2cafa42bc325
 39562,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -26931,6 +27519,8 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39571,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 39571,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39571,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39578,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39579,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 39585,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39585,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 39586,2026,1,Frais de scolarité,Par année,74edd156523eedd2
@@ -26953,17 +27543,29 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39598,2026,1,Frais de scolarité,Par année,67d926aa2c4f3e5a
 39598,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,41eb521600a782cc
 39598,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39599,2026,1,Frais de scolarité,Par année,fcfa6bf43aa16303
+39599,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,fcfa6bf43aa16303
+39599,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39601,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39602,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 39604,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39604,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+39608,2026,1,Frais de scolarité,Par année,d5658ea32276fcbb
+39608,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,351d06b8eaaee803
+39612,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 39613,2026,1,Frais de scolarité,Par année,8f8851c80cee00de
 39613,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,8f8851c80cee00de
 39614,2026,1,Frais de scolarité,Par année,1f9f84b4249298db
 39614,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,1f9f84b4249298db
+39615,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39615,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 39616,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 39616,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39616,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 39617,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39617,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+39618,2026,1,Frais de scolarité,Par année,95be4dea2647d6de
+39618,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,5b8da1988e40ea21
 39619,2026,1,Frais de scolarité,Par année,2dd1ad61d69697d0
 39619,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2dd1ad61d69697d0
 39621,2026,1,Frais de scolarité,Par année,de0f1639750360ae
@@ -26976,11 +27578,19 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39629,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,cdf50a79962e68e7
 39636,2026,1,Frais de scolarité,Par année,adffd00b6fa8e49f
 39636,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,adffd00b6fa8e49f
+39638,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 39646,2026,1,Frais de scolarité,Par année,adffd00b6fa8e49f
 39646,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,adffd00b6fa8e49f
+39652,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+39652,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+39652,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 39653,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 39653,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39653,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39660,2026,1,Frais de scolarité,Par année,2e7d2e513a32f4f3
+39660,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,80456dda8b3ef298
+39660,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,921b5c0faad9354c
+39660,2026,4,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 39661,2026,1,Frais de scolarité,Par année,9bdb974cb4df8531
 39661,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,9bdb974cb4df8531
 39661,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27000,6 +27610,8 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39673,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 39675,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39675,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+39676,2026,1,Frais de scolarité,Par année,f46c6d13c7be4c5b
+39676,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,80b17541e8bf095c
 39677,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 39677,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39677,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27014,8 +27626,34 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39688,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 39691,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39691,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+39692,2026,1,Frais de scolarité,Par année,5b620cd577e53984
+39692,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,ce77d2fc755dee9b
 39693,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39693,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+39697,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39702,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39705,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39710,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39722,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39723,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39725,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39726,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39734,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39735,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39736,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39737,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39739,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39742,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39745,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39752,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39753,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39756,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39760,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39768,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39771,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39781,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39786,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39795,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 39799,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39799,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 39801,2026,1,Frais de scolarité,Par année,74edd156523eedd2
@@ -27028,6 +27666,7 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39810,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 39811,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39811,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+39813,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 39817,2026,1,Frais de scolarité au titre de la double inscription en Licence,Par année,74edd156523eedd2
 39817,2026,2,Frais de scolarité au titre de la double inscription en Licence,Par année pour les étudiants boursiers,de0f1639750360ae
 39817,2026,3,Frais de scolarité au titre de la double inscription en Licence,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27083,10 +27722,17 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39845,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 39846,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39846,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+39848,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+39848,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+39849,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+39849,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 39850,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39850,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 39851,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39851,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+39853,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+39853,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+39853,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 39854,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39854,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 39855,2026,1,Frais de scolarité,Par année,06be19ff5cbfb5db
@@ -27104,10 +27750,13 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39871,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 39871,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39871,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39875,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39883,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 39884,2026,1,Frais de scolarité,Par année,1bfe1e4c15ce7599
 39884,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,1bfe1e4c15ce7599
 39900,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39900,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+39901,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 39902,2026,1,Frais de scolarité,Par année,17e4826603869e4b
 39902,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,17e4826603869e4b
 39902,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27132,9 +27781,13 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39918,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 39920,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39920,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+39922,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+39922,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 39923,2026,1,Frais de scolarité,Par année,5cb4b4b32f15604f
 39923,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,80456dda8b3ef298
 39923,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39929,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39929,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 39932,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 39932,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 39933,2026,1,Frais de scolarité,Par année,de0f1639750360ae
@@ -27178,6 +27831,8 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 39970,2026,1,Frais de scolarité,Par année,9d974088b45ba67c
 39970,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,9d974088b45ba67c
 39970,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+39975,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+39981,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 39998,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 39998,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 39998,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27187,11 +27842,26 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 40005,2026,1,Frais de scolarité,Par année,75449dbd7854aa55
 40005,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,793d1bd62f70997a
 40005,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+40017,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40018,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40026,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40027,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40029,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40030,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40035,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40044,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40045,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40046,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40047,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40048,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40050,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 40058,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 40058,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 40059,2026,1,Frais de scolarité,Par année,36c48c70a6a0d2c1
 40059,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,36c48c70a6a0d2c1
 40059,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+40069,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40075,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 40079,2026,1,Frais de scolarité,Par année,2707e2be377ebd31
 40079,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2707e2be377ebd31
 40080,2026,1,Frais de scolarité,Par année,8c93ce1d07259934
@@ -27204,20 +27874,117 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 40083,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2707e2be377ebd31
 40084,2026,1,Frais de scolarité,Par année,2707e2be377ebd31
 40084,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2707e2be377ebd31
+40086,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40091,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40092,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40094,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40097,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40102,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40103,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40104,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40110,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40112,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40115,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 40123,2026,1,Frais de scolarité,Par année,c80cb2fdb0d06c9d
 40123,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,abce3ac8c0a8c4c0
+40126,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40127,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40134,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40143,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40146,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40149,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40152,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40153,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40155,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40160,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40162,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40174,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40179,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40185,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40187,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40190,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40191,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40208,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40235,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40257,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40261,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40264,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40267,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40277,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40308,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40314,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40320,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40323,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40325,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40332,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40333,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40334,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40335,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40339,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40340,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40341,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40343,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40344,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40347,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40351,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40360,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40361,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40362,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40363,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40371,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40372,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40373,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40375,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40376,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40383,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 40399,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 40399,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+40410,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40433,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40434,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40441,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40443,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40443,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+40444,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40447,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40448,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40449,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40457,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 40463,2026,1,Frais de scolarité,Par année,2239078df3325fc6
 40463,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2239078df3325fc6
+40465,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40468,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40471,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40476,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40478,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40481,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40488,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40490,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 40509,2026,1,Frais de scolarité,Par année,d28b4bd8316233f2
 40509,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,d28b4bd8316233f2
 40510,2026,1,Frais de scolarité,Par année,d28b4bd8316233f2
 40510,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,d28b4bd8316233f2
+40536,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40543,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40545,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40546,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40564,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40584,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40601,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40608,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40609,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40614,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40617,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40629,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40630,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40632,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40647,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40652,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 40653,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 40653,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 40654,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 40654,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+40655,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 40656,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 40656,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 40658,2026,1,Frais de scolarité,Par année,9fc0e18a77b3f9f4
@@ -27228,6 +27995,65 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 40661,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,1de2acecb7aaa7cc
 40661,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,138ec0445d1be876
 40661,2026,4,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+40662,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40668,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40675,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40702,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40705,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40706,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40715,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40719,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40720,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40743,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40744,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40745,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40775,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40777,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40784,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40793,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40795,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40808,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40809,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40812,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40813,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40826,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40827,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40828,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40861,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40878,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40879,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40888,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40896,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40897,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40898,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40899,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40907,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40909,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40912,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40919,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40922,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40925,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40928,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40929,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40930,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40937,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40938,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40942,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40944,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40947,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40948,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40949,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40950,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40953,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40954,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40956,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40958,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40959,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40960,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40978,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+40981,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+40981,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+40989,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 40991,2026,1,Frais de scolarité,Par année,38c60b22df35cb93
 40991,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,38c60b22df35cb93
 40993,2026,1,Frais de scolarité,Par année,a7e4bf256b26bfc0
@@ -27238,6 +28064,19 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 40994,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,9ad8d405e5858516
 40995,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 40995,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+40996,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41008,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41014,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41015,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41016,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41017,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41021,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41022,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41028,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41029,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41037,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41040,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41046,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 41053,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 41053,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 41053,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27245,6 +28084,8 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 41054,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,310013b5248f914a
 41054,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,03b428666c5d9779
 41054,2026,4,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+41059,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41072,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 41077,2026,1,Frais de scolarité,Par année,bfaa602fa28bdecb
 41077,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,bfaa602fa28bdecb
 41077,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27256,10 +28097,14 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 41089,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 41090,2026,1,Frais de scolarité,Par année,76a826db862813c2
 41090,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,f076dc466ec88474
+41099,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41108,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41112,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 41124,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 41124,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 41125,2026,1,Frais de scolarité,Par année,9567b8f52245e6fd
 41125,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,9567b8f52245e6fd
+41126,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 41129,2026,1,Frais de scolarité,Par année,b1265fb108d6bcba
 41129,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,80456dda8b3ef298
 41129,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27267,6 +28112,17 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 41130,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 41136,2026,1,Frais de scolarité,Par année,1f9f84b4249298db
 41136,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,9f3d1a8616f8bcda
+41141,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41142,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41143,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41144,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41146,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41155,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41156,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41159,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41160,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41161,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41167,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 41200,2026,1,Frais de scolarité,Par année,95be758f1db6dcdb
 41200,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,95be758f1db6dcdb
 41201,2026,1,Frais de scolarité,Par année,309db2196e2ce308
@@ -27277,6 +28133,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 41218,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 41221,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 41221,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+41243,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41244,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41248,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 41253,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 41253,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 41254,2026,1,Frais de scolarité,Par année,de0f1639750360ae
@@ -27287,11 +28146,25 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 41259,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 41260,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 41260,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+41264,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 41268,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 41268,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 41268,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 41273,2026,1,Frais de scolarité,Par année,9c2a374f2baa221d
 41273,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,9c2a374f2baa221d
+41281,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41286,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41296,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41297,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41299,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41300,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41301,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41304,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41309,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41310,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41314,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41338,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41349,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 41355,2026,1,Frais de scolarité,Par année,80886f901232edf4
 41355,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,80886f901232edf4
 41378,2026,1,Frais de scolarité,Par année,faa6f10f16a04cb6
@@ -27300,24 +28173,225 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 41380,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 41381,2026,1,Frais de scolarité,Par année,e7f2d65e658d2673
 41381,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2a2598417e509736
+41383,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41384,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41391,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41392,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41395,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41401,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41402,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41405,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41406,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41409,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41410,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41412,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41422,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41423,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41424,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41426,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41427,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41428,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41431,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41432,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41433,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41434,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41435,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41436,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41459,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41460,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41470,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41531,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41532,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41547,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41556,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 41562,2026,1,Frais de scolarité,Par année,5f2026705af6f950
 41562,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,5f2026705af6f950
+41565,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41574,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41584,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41589,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41595,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41604,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41606,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41608,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41615,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41616,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41617,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41619,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41621,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41623,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41626,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41628,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41629,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41630,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41640,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41642,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41643,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41644,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41647,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41647,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+41650,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41651,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41652,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41657,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41663,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41669,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41682,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41689,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41712,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41728,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41732,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41734,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 41740,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 41740,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+41749,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41751,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41760,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41768,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41777,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41783,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41783,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+41787,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41792,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41798,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41801,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41822,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41824,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41826,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41827,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41828,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41830,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41832,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41833,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41838,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41839,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41840,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41841,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41848,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41849,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41850,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 41855,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 41855,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 41856,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 41856,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+41862,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41867,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41868,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41873,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41876,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41879,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41888,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41891,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41898,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41906,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 41911,2026,1,Frais de scolarité,Par année,a4c02c3c548d3d68
 41911,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,3c8347fd3a6d9191
+41924,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 41956,2026,1,Frais de scolarité,Par année,4c41adb68010d21b
 41956,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,4c41adb68010d21b
+41963,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41963,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+41964,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41965,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41965,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+41966,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41966,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+41973,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41987,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41988,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41988,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+41990,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+41992,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42001,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42026,2026,1,Frais de scolarité,Par année,57d0c659588e4065
+42026,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,57d0c659588e4065
+42028,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42031,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42032,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 42043,2026,1,Frais de scolarité,Par année,b2713689a4782d32
 42043,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,b2713689a4782d32
+42046,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42063,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 42070,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 42070,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+42114,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42118,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42124,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42147,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42149,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42153,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42188,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42189,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42193,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42195,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42196,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42197,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42202,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42204,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42210,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42215,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42217,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42223,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42224,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42235,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42236,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42242,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42262,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42274,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42280,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42281,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42284,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42285,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42286,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42295,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42303,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42304,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42310,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42311,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42315,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42333,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42347,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42353,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42353,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+42356,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42358,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42358,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+42359,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42359,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+42360,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42360,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+42361,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42361,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+42362,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42362,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+42374,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42405,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42412,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42413,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42414,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42417,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42421,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42446,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42448,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42452,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42456,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42466,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42478,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42504,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42506,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42522,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42544,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42551,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42551,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+42552,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42552,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+42616,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42622,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+42622,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 42630,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 42630,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+42634,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42645,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 42669,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 42669,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 42670,2026,1,Frais de scolarité,Par année,de0f1639750360ae
@@ -27336,12 +28410,17 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 42709,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 42710,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 42710,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+42715,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 42720,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 42720,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 42722,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 42722,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 42726,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 42726,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+42731,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42733,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42734,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+42757,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 42775,2026,1,Frais de scolarité,Par année,287ba76742cba25e
 42775,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,287ba76742cba25e
 42775,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27375,6 +28454,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 42803,2026,1,Frais de scolarité,Par année,99bf3ea7c91fc5b3
 42803,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,99bf3ea7c91fc5b3
 42803,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+42807,2026,1,Frais de scolarité,Par année,c6a1dd337e901ed7
+42807,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,03c1ccd470cb2cef
+42807,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 42808,2026,1,Frais de scolarité,Par année,b02f94a68a467a0b
 42808,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,61675651ebf8247c
 42808,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27411,6 +28493,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 42834,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 42834,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 42834,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+42835,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+42835,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+42835,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 42839,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 42839,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 42839,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27471,6 +28556,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 42887,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 42887,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 42887,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+42889,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+42889,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+42889,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 42890,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 42890,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 42890,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27570,6 +28658,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 42986,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 42986,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 42986,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+42987,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+42987,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+42987,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 42988,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 42988,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 42988,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27599,6 +28690,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 43007,2026,1,Frais de scolarité au titre de la double inscription en Licence,Par année,74edd156523eedd2
 43007,2026,2,Frais de scolarité au titre de la double inscription en Licence,Par année pour les étudiants boursiers,de0f1639750360ae
 43007,2026,3,Frais de scolarité au titre de la double inscription en Licence,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+43008,2026,1,Frais de scolarité au titre de la double inscription en Licence,Par année,74edd156523eedd2
+43008,2026,2,Frais de scolarité au titre de la double inscription en Licence,Par année pour les étudiants boursiers,de0f1639750360ae
+43008,2026,3,Frais de scolarité au titre de la double inscription en Licence,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 43009,2026,1,Frais de scolarité au titre de la double inscription en Licence,Par année,74edd156523eedd2
 43009,2026,2,Frais de scolarité au titre de la double inscription en Licence,Par année pour les étudiants boursiers,de0f1639750360ae
 43009,2026,3,Frais de scolarité au titre de la double inscription en Licence,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27655,6 +28749,10 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 43117,2026,1,Frais de scolarité,Par année,0fd8ad6a4b33c1f6
 43117,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,6389ea014c511e96
 43117,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+43121,2026,1,Frais de scolarité,Par année,80fd88ea50fbb524
+43121,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,80fd88ea50fbb524
+43121,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,c853d46db4f1981e
+43121,2026,4,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 43122,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 43122,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 43126,2026,1,Frais de scolarité,Par année,a4ca2842d6b2dcf2
@@ -27816,6 +28914,8 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 43262,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 43262,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 43262,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+43270,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+43270,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 43271,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 43271,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 43280,2026,1,Frais de scolarité,Par année,74edd156523eedd2
@@ -27835,6 +28935,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 43303,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 43303,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 43303,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+43305,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+43305,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+43305,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 43317,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 43317,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 43317,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27844,6 +28947,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 43319,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 43319,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 43319,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+43320,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+43320,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+43320,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 43321,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 43321,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 43321,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27862,9 +28968,13 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 43326,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 43326,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 43326,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+43330,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+43330,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+43330,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 43332,2026,1,Frais de scolarité,Par année,6acc94953011069e
 43332,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,4b9705aed7380c7b
 43332,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+43334,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 43341,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 43341,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 43344,2026,1,Frais de scolarité,Par année,647d703bfb69b772
@@ -27988,6 +29098,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 43423,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 43423,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 43423,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+43425,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+43425,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+43425,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 43432,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 43432,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 43432,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -27996,12 +29109,17 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 43450,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 43450,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 43450,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+43451,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+43451,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+43451,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 43454,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 43454,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 43454,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 43457,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 43457,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 43457,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+43458,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+43458,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 43459,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 43459,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 43459,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -28013,6 +29131,12 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 43463,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 43468,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 43468,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+43474,2026,1,Frais de scolarité,Par année,13cc029bbb04343c
+43474,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,6f475c19bdd780e7
+43475,2026,1,Frais de scolarité,Par année,b6589fc6ab0dc82c
+43475,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,b6589fc6ab0dc82c
+43476,2026,1,Frais de scolarité,Par année,4d6b56c983a08a1e
+43476,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,afcd0fd02e1c99e2
 43478,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 43478,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 43489,2026,1,Frais de scolarité,Par année,85d2893971556fd3
@@ -28064,6 +29188,8 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 43539,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 43540,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 43540,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+43541,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+43541,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 43552,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 43552,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 43553,2026,1,Frais de scolarité,Par année,de0f1639750360ae
@@ -28102,11 +29228,101 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 43582,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 43583,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 43583,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+43604,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43606,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43611,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43613,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43634,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43636,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43639,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43640,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43677,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43678,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43680,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43702,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43704,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43706,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43724,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43725,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43726,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43727,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43728,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43731,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43732,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43735,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43753,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43759,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43769,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43770,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43771,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43775,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43789,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43794,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43813,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43819,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43820,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43824,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43844,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43849,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43850,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43862,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43866,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43868,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43874,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43898,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43924,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43942,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43944,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43945,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43965,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43970,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43979,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43988,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43989,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43991,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43994,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+43995,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44000,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44002,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44006,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44008,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44009,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44010,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44014,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44015,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44019,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44029,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44036,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44042,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44045,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44047,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44053,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44054,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44064,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44070,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44071,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44072,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44075,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44076,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44089,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44092,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44093,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44101,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44102,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44125,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44129,2026,1,Frais de scolarité,Par année,ed546c06f637c1e7
+44129,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,80456dda8b3ef298
+44129,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 44130,2026,1,Frais de scolarité,Par année,f2751822ef236fa5
 44130,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 44130,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+44138,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+44138,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 44139,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 44139,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+44145,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+44145,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+44145,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 44146,2026,1,Frais de scolarité,Par année,9efb539eb7284e42
 44146,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,f57105493f2cd9b3
 44146,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,9efb539eb7284e42
@@ -28119,6 +29335,13 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 44150,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 44150,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 44150,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+44154,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44164,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44169,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44173,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44185,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44186,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44197,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 44213,2026,1,Frais de scolarité,Par année,786e6daa881d50bf
 44213,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,80456dda8b3ef298
 44213,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -28139,6 +29362,23 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 44226,2026,1,Frais de scolarité,Par année,7a7d5d4c757251cb
 44226,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,7a7d5d4c757251cb
 44226,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+44241,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44242,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44243,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44247,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44273,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44274,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44276,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44277,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44297,2026,1,Frais de scolarité,Par année,951ee2fb9b973fd3
+44297,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,cda6183127cfcc77
+44297,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+44299,2026,1,Frais de scolarité,Par année,951ee2fb9b973fd3
+44299,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,cda6183127cfcc77
+44299,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+44300,2026,1,Frais de scolarité,Par année,951ee2fb9b973fd3
+44300,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,cda6183127cfcc77
+44300,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 44307,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 44307,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 44307,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -28153,6 +29393,8 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 44312,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 44314,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 44314,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+44315,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+44315,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 44320,2026,1,Frais de scolarité,Par année,32cc8b912c44ec0c
 44320,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,32cc8b912c44ec0c
 44320,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -28165,10 +29407,20 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 44327,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,57ec03f72179422b
 44327,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,788bf85ac71b9373
 44327,2026,4,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+44332,2026,1,Frais de scolarité,Par année,b91e095b112b7a64
+44332,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,e60de0492b8cd3a3
 44335,2026,1,Frais de scolarité,Par année,309db2196e2ce308
 44335,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,a696fffd4c014e1a
 44335,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,3e0ea4041e629ed6
 44335,2026,4,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+44349,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44350,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44354,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44355,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44376,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44392,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44394,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44403,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 44406,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 44406,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 44406,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -28190,6 +29442,9 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 44425,2026,1,Frais de scolarité,Par année,5507075ca5d1f160
 44425,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,d449837452a11e46
 44425,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+44426,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+44426,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+44426,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 44427,2026,1,Frais de scolarité,Par année,5507075ca5d1f160
 44427,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,d449837452a11e46
 44427,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -28209,6 +29464,14 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 44442,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 44442,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 44442,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+44444,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44448,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44456,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44475,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44476,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44481,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44482,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44513,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 44516,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 44516,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 44518,2026,1,Frais de scolarité,Par année,cead91cfbe088603
@@ -28226,13 +29489,33 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 44537,2026,1,Frais de scolarité,Par année,5507075ca5d1f160
 44537,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,d449837452a11e46
 44537,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+44539,2026,1,Frais de scolarité,Par année,74edd156523eedd2
+44539,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
+44539,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 44540,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 44540,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 44540,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+44542,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44559,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44560,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44563,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44565,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44567,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44568,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44582,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44584,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44596,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 44599,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 44599,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 44601,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 44601,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+44602,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44603,2026,1,Frais de scolarité,Par année,9165bdb1610cefb4
+44603,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,9165bdb1610cefb4
+44605,2026,1,Frais de scolarité,Par année,9165bdb1610cefb4
+44605,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,9165bdb1610cefb4
+44606,2026,1,Frais de scolarité,Par année,4d6ba5f4d85f6f72
+44606,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,54f8c2d0957bfd59
 44611,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 44611,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 44611,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -28247,6 +29530,13 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 44626,2026,1,Frais de scolarité,Par année,636939a2f655d7a9
 44626,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,636939a2f655d7a9
 44626,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,6a52f5a7e7c3d835
+44636,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44638,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44639,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44647,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44667,2026,1,Frais de scolarité,Par année,f5bca2b0d1ef373b
+44667,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,c743011448323c18
+44667,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 44668,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 44668,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 44668,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -28265,8 +29555,31 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 44679,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,58ed572fb128e619
 44680,2026,1,Frais de scolarité,Par année,c3d9083a53c18a53
 44680,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,c3d9083a53c18a53
+44702,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44702,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+44703,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44705,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44706,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44707,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44710,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44720,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44729,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44734,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44736,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44737,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44744,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44766,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44775,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44783,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44795,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44796,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44805,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44807,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44809,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 44812,2026,1,Frais de scolarité,Par année,5d6662f206234564
 44812,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,5d6662f206234564
+44813,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+44813,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 44816,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 44816,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 44817,2026,1,Frais de scolarité,Par année,de0f1639750360ae
@@ -28279,6 +29592,14 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 44823,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 44823,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 44823,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+44824,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44827,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44829,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44830,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44831,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44844,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44852,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44853,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 44884,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 44884,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 44885,2026,1,Frais de scolarité,Par année,de0f1639750360ae
@@ -28307,6 +29628,32 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 44913,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 44913,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 44913,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+44921,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44922,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44925,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44929,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44933,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44934,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44935,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44936,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44937,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44938,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44939,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44941,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44945,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44947,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44951,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44954,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44958,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44959,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44960,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44961,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44962,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44965,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44979,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44980,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44983,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44986,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 44987,2026,1,Frais de scolarité,Par année,14b49768962f1a5b
 44987,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,14b49768962f1a5b
 44988,2026,1,Frais de scolarité,Par année,14b49768962f1a5b
@@ -28319,8 +29666,19 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 44991,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,0460503e88aff53b
 44991,2026,3,Frais de scolarité,Frais pour les inscrits de la formation continue,e178f8b062239b26
 44991,2026,4,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+44992,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+44994,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45003,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45007,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45010,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45013,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45015,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45016,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45020,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45037,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 45074,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 45074,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+45075,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 45077,2026,1,Frais de scolarité,Par année,8335ab0bd979bb08
 45077,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,8335ab0bd979bb08
 45077,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -28329,11 +29687,84 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 45078,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 45079,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 45079,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+45083,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45095,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45096,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45105,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45108,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45120,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45128,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45134,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45165,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45166,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45167,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45168,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45169,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45175,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45176,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45192,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45204,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 45233,2026,1,Frais de scolarité,Par année,d7aa3083c3fe9099
 45233,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2496b1110641841b
+45239,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45240,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45240,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+45241,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45245,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45251,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45257,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45261,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45264,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45265,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45266,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45267,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45268,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45269,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45284,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45289,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45295,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45295,2026,2,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+45316,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45322,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45328,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45330,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45332,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45333,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45341,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45357,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45361,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45363,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45367,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45370,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 45377,2026,1,Frais de scolarité,Par année,74edd156523eedd2
 45377,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,2502e620d8e7caec
 45377,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+45385,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45390,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45392,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45393,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45394,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45395,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45396,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45404,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45415,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45422,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45423,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45424,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45425,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45426,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45470,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45472,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45473,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45474,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45475,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45476,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45478,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45479,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45480,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45482,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45483,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45486,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 45494,2026,1,Frais de scolarité,Par année,60fb70e3d965c548
 45494,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,60fb70e3d965c548
 45494,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
@@ -28372,14 +29803,25 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 45507,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,ef2533b1faf604a3
 45511,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 45511,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+45513,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45518,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45519,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 45536,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 45536,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+45546,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 45549,2026,1,Frais de scolarité,Par année,c6112b926e36a592
 45549,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,c6112b926e36a592
 45549,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 45550,2026,1,Frais de scolarité,Par année,f60d5922a549752b
 45550,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,441b353649304466
 45550,2026,3,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
+45554,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45558,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45571,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45576,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45578,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45579,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45580,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 45590,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 45590,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 45599,2026,1,Frais de scolarité,Par année,de0f1639750360ae
@@ -28392,14 +29834,28 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 45601,2026,4,Frais de scolarité,Contribution Vie Etudiante et de Campus (CVEC),70642c04c971d509
 45602,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 45602,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+45603,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+45603,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 45604,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 45604,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 45605,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 45605,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 45606,2026,1,Frais de scolarité,Par année,a73427b35185f4fc
 45606,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,0b21a2bf83ba1c49
+45607,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+45607,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+45608,2026,1,Frais de scolarité,Par année,de0f1639750360ae
+45608,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 45609,2026,1,Frais de scolarité,Par année,c01e33e6ad292909
 45609,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,c01e33e6ad292909
+45614,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45617,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45619,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45622,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45625,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45626,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45642,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45643,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 45658,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 45658,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 45659,2026,1,Frais de scolarité,Par année,de0f1639750360ae
@@ -28412,6 +29868,16 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 45664,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,3ffc8fa0297d56eb
 45665,2026,1,Frais de scolarité,Par année,739406efdb6080d1
 45665,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,739406efdb6080d1
+45666,2026,1,Frais de scolarité,Par année,6341e003520bc779
+45666,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,6341e003520bc779
+45669,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45670,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45680,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45682,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45683,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45685,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45694,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45696,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 45702,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 45702,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 45706,2026,1,Frais de scolarité,Par année,23f1c18ff07533d4
@@ -28429,6 +29895,8 @@ cod_aff_form,session,rang,titre,rubrique,texte_id
 45739,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 45746,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 45746,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
+45753,2026,1,Frais de scolarité,Par année,035d931d27f3036d
+45765,2026,1,Frais de scolarité,Par année,035d931d27f3036d
 45791,2026,1,Frais de scolarité,Par année,de0f1639750360ae
 45791,2026,2,Frais de scolarité,Par année pour les étudiants boursiers,de0f1639750360ae
 45799,2026,1,Frais de scolarité,Par année,de0f1639750360ae
