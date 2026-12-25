@@ -492,3 +492,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   labelled as computed; a re-coded licence lists the older ones of its mention (a list, never « the same formation »).
 - 2026-12-24, audit 10 PR 13: a hanging statistics store is dropped, never waited for; the monitor says it, and says the visitors' errors
   when they triple; completer and stage2 are bounded; the cards' figures are kept per formation.
+- 2026-12-24, audit 10 PR 14: a production version is checked on its own address before the site serves it; the pipeline's packages are locked
+  with their digests; the build job gives the repository's key to its last step only (a package installed there could still read it at that step).

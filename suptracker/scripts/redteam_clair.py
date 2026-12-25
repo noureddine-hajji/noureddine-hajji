@@ -744,7 +744,8 @@ const base = process.argv[1], P = JSON.parse(process.argv[2]);
   const width = (p) => p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
   // 1. the search card for a bac général profile (académie by default), then « toute la France »
   let [ctx, p] = await open('carte', P.bg, '/#/carte', '.rc');
-  await p.waitForFunction(() => [...document.querySelectorAll('.rc .cprof .cf-big')].some((e) => !/…/.test(e.textContent)), null, { timeout: 90000 }).catch(() => {});
+  // the figure of the very card read below: another card's (read off the zones) comes before the per-bac answer (PR 324)
+  await p.waitForFunction(() => { const e = document.querySelector('.rc .cprof .cf-big'); return !!e && !/…/.test(e.textContent); }, null, { timeout: 90000 }).catch(() => {});
   out.carte = await p.evaluate(() => { const c = [...document.querySelectorAll('.rc')].find((x) => x.querySelector('.cprof')) || document.querySelector('.rc');
     return { bigs: c ? c.querySelectorAll('.cf-big').length : -1, big: c && c.querySelector('.cf-big') ? c.querySelector('.cf-big').textContent : '', small: !!(c && c.querySelector('.cof-petit')),
       posOut: c ? [...c.querySelectorAll('.cpos')].filter((e) => !e.closest('details')).length : -1, auto: (document.querySelector('.cs-auto') || { textContent: '' }).textContent,

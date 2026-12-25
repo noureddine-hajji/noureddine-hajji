@@ -12,6 +12,9 @@ surtout pendant le pic des vœux, du 15 janvier au 1er avril. Gel des mises en l
   de retard. Il ouvre un ticket « Site en panne ou dégradé » dans l'onglet *Issues* du dépôt.
   GitHub vous envoie un e-mail. Le ticket dit quels contrôles ont échoué. Il se ferme tout seul au premier contrôle vert.
 
+- **Un ticket « Mise en ligne en échec »** : une nouvelle version n'a pas passé ses contrôles. Dans presque tous les cas, le site garde la
+  version précédente et marche normalement : le ticket dit comment le savoir. Rien d'urgent, demandez la cause à Claude.
+
 ## Étape 1 — Regarder (2 minutes)
 
 1. Ouvrez le ticket : lisez les lignes **ÉCHEC**.
@@ -31,15 +34,16 @@ surtout pendant le pic des vœux, du 15 janvier au 1er avril. Gel des mises en l
 
 Le retour arrière de Vercel (« Instant Rollback ») remet en ligne la version précédente sans rien reconstruire.
 
-1. Dans l'onglet **Deployments**, repérez le déploiement de production **juste avant** le dernier.
-2. Cliquez sur le menu **⋯** de sa ligne, puis sur **Instant Rollback** (ou **Rollback**). Confirmez.
-3. Rechargez le site : le code du commit en bas de page doit être celui de la version précédente.
+1. **Arrêtez d'abord les mises en ligne** : sur GitHub, onglet **Actions**, workflow `suptracker-deploiement`, menu **⋯**,
+   puis **Disable workflow**. Sans cela, la prochaine mise à jour des données remettrait la version en panne : chaque mise en ligne prend l'adresse du site.
+2. Dans Vercel, onglet **Deployments**, repérez le déploiement de production **juste avant** le dernier.
+3. Cliquez sur le menu **⋯** de sa ligne, puis sur **Instant Rollback** (ou **Rollback**). Confirmez.
+4. Rechargez le site : le code du commit en bas de page doit être celui de la version précédente.
 
 À savoir :
 
 - Si la version précédente est elle aussi en panne, essayez une version plus ancienne de la même liste.
-- **Arrêtez ensuite les mises en ligne**, sinon la prochaine mise à jour des données pourrait remettre la version en panne :
-  sur GitHub, onglet **Actions**, workflow `suptracker-deploiement`, menu **⋯**, puis **Disable workflow**.
+- Les mises en ligne restent arrêtées jusqu'à l'étape 4.
 
 ## Étape 4 — Corriger, puis reprendre les mises en ligne
 

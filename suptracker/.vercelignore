@@ -6,6 +6,7 @@ Dockerfile
 docker-entrypoint.sh
 Makefile
 requirements-pipeline.txt
+requirements-pipeline.lock
 **/data/analytics/
 **/data/probe/
 **/data/sources/

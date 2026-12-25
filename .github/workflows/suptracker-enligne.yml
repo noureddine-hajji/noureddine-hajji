@@ -42,11 +42,11 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: suptracker/requirements-pipeline.txt
+          cache-dependency-path: suptracker/requirements-pipeline.lock
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
-      - run: pip install -r requirements-pipeline.txt
+      - run: pip install --require-hashes -r requirements-pipeline.lock
       - name: Install Playwright and Chromium
         run: |
           npm install -g playwright@1.56.1

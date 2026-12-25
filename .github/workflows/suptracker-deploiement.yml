@@ -38,6 +38,7 @@ env:
 permissions:
   contents: read
   actions: write          # starts suptracker-apercu on a preview, suptracker-enligne after a production deployment
+  issues: write           # a production version refused or not served: said in an issue, e-mailed to the owner
 concurrency:
   group: suptracker-deploiement-${{ github.event.workflow_run.head_branch || github.ref_name }}
   cancel-in-progress: false
@@ -132,7 +133,16 @@ jobs:
         # it deletes scripts/ too: the check of the live site, after the deployment, runs from this copy (Codex, PR 300)
         run: |
           cp scripts/monitor.py "$RUNNER_TEMP/monitor.py"
+          cp scripts/apercu.py "$RUNNER_TEMP/apercu.py"
+          cp scripts/nodefile.py "$RUNNER_TEMP/nodefile.py"          # apercu.py imports it
           python scripts/bundle.py --elaguer
+      # audit 10 PR 14: installed in a step of its own, which holds no secret
+      - name: Install the deployment tools
+        if: steps.utile.outputs.deploy == 'true'
+        run: |
+          # the Python builder installs the serving libraries with uv (first run: « uv is required but was not found »)
+          pip install uv==0.13.10
+          npm install -g vercel@66.5.0
       - name: Build and deploy
         id: deploy
         if: steps.utile.outputs.deploy == 'true'
@@ -142,10 +152,10 @@ jobs:
           BRANCHE: ${{ steps.cible.outputs.branche }}
           SHA: ${{ steps.utile.outputs.sha }}
         run: |
-          # the Python builder installs the serving libraries with uv (first run: « uv is required but was not found »)
-          pip install uv==0.13.10
-          npm install -g vercel@66.5.0
           if [ "$PRODUCTION" = "true" ]; then env=production; flag=--prod; else env=preview; flag=; fi
+          # audit 10 PR 14: a production version is first deployed WITHOUT the site's address (--skip-domain), checked on its own address,
+          # then put online (vercel promote, which rebuilds nothing). A version that fails its check never reaches a student.
+          if [ "$PRODUCTION" = "true" ]; then attente=--skip-domain; else attente=; fi
           # the project's settings (root directory suptracker, FastAPI preset) come from Vercel; run from the repository root
           vercel pull --yes --environment="$env" --token="$VERCEL_TOKEN"
           vercel build $flag --token="$VERCEL_TOKEN"
@@ -160,7 +170,7 @@ jobs:
               print("Taille de la fonction %s : %.1f Mo (dossier %.1f Mo + fichiers listés %.1f Mo, %d) ; limite de Vercel 250 Mo" % (os.path.basename(f), (own+ext)/1e6, own/1e6, ext/1e6, len(m)))' | tee -a "$GITHUB_STEP_SUMMARY" || true
           # the footer and /api/version read SUPTRACKER_COMMIT when Vercel's git variables are absent (a CLI deployment);
           # the metadata commit + branche are what the next run compares with (scripts/deploiement.py precedent)
-          url=$(vercel deploy --prebuilt $flag --env SUPTRACKER_COMMIT="$SHA" --meta commit="$SHA" --meta branche="$BRANCHE" --token="$VERCEL_TOKEN")
+          url=$(vercel deploy --prebuilt $flag $attente --env SUPTRACKER_COMMIT="$SHA" --meta commit="$SHA" --meta branche="$BRANCHE" --token="$VERCEL_TOKEN")
           echo "$url" | grep -Eq '^https://[a-z0-9.-]+\.vercel\.app$' || { echo "::error::adresse de déploiement inattendue : $url"; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Déployé ($env, $BRANCHE, ${SHA:0:7}) : $url" >> "$GITHUB_STEP_SUMMARY"
@@ -173,6 +183,31 @@ jobs:
         run: |
           jq -n --arg url "$URL" --arg sha "$SHA" '{ref: "main", inputs: {url: $url, sha: $sha}}' \
             | gh api "repos/$GITHUB_REPOSITORY/actions/workflows/suptracker-apercu.yml/dispatches" --input -
+      # three tries, 20 s apart (a first start takes a few seconds). A protected address without its key (apercu.py: 3) cannot be
+      # checked: it stops too (audit 11: a check that cannot look is not a green one), except on a run started by hand, for an urgent fix.
+      - name: Check the new version before students see it
+        if: steps.utile.outputs.deploy == 'true' && steps.cible.outputs.production == 'true'
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+          SHA: ${{ steps.utile.outputs.sha }}
+          FORCE: ${{ steps.cible.outputs.force }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          for i in 1 2 3; do
+            code=0; python3 "$RUNNER_TEMP/apercu.py" "$URL" --sha "$SHA" --no-browser || code=$?
+            if [ "$code" = 0 ]; then exit 0; fi
+            if [ "$code" = 3 ] && [ "$FORCE" = "true" ]; then echo "::warning::version non contrôlée avant sa mise en ligne (lancée à la main) : son adresse est protégée"; exit 0; fi
+            if [ "$code" = 3 ]; then echo "::error::version non contrôlée : son adresse est protégée et la clé VERCEL_AUTOMATION_BYPASS_SECRET manque ou ne marche plus. Le site garde la version précédente"; exit 1; fi
+            sleep 20
+          done
+          echo "::error::la nouvelle version ${SHA:0:7} échoue à ses contrôles : elle n'est pas mise en ligne, le site garde la version précédente"
+          exit 1
+      - name: Put the version online
+        if: steps.utile.outputs.deploy == 'true' && steps.cible.outputs.production == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          URL: ${{ steps.deploy.outputs.url }}
+        run: vercel promote "$URL" --yes --timeout 5m --token="$VERCEL_TOKEN"
       # Vercel sent `vercel.deployment.success` for its git deployments only: warm the caches and check the phone speed here
       # plan step 7 (SC-22): the address students open really serves this commit, with figures in it. Three tries, 20 s apart: the
       # address moves to the new version a few seconds after the deployment. Red here = the release is not online (or is broken).
@@ -197,3 +232,17 @@ jobs:
         run: |
           jq -n '{ref: "main", inputs: {chauffe: "true"}}' \
             | gh api "repos/$GITHUB_REPOSITORY/actions/workflows/suptracker-enligne.yml/dispatches" --input -
+      - name: Say that a production version did not go online
+        if: failure() && steps.utile.outputs.deploy == 'true' && steps.cible.outputs.production == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.utile.outputs.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Mise en ligne en échec"
+          printf '%s\n\n%s\n\n%s\n' "La version ${SHA:0:7} n'a pas été mise en ligne correctement." \
+            "Ouvrez $RUN_URL : si l'étape rouge est « Check the new version before students see it », le site garde la version précédente et marche normalement. Si c'est « The site serves this commit », suivez suptracker/docs/incident.md." \
+            "Demandez à Claude d'en chercher la cause." > "$RUNNER_TEMP/issue.md"
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -n "$num" ]; then gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/issue.md"
+          else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$RUNNER_TEMP/issue.md"; fi

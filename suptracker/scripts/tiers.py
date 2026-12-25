@@ -48,7 +48,7 @@ BROAD = (
     re.compile(r"^suptracker/tests/(conftest|synthetic)\.py$"),
     re.compile(r"^suptracker/tests/durations\.json$"),
     re.compile(r"^suptracker/scripts/(tiers|blast|nodefile|jstext|browser_nightly)\.py$"),
-    re.compile(r"^suptracker/(requirements[^/]*\.txt|pyproject\.toml)$"),
+    re.compile(r"^suptracker/(requirements[^/]*\.(?:txt|lock)|pyproject\.toml)$"),
     re.compile(r"^suptracker/data/entrepot\.json$"),           # sprint A5.2 step 2: a new pointer = new databases
     re.compile(r"^\.github/actions/entrepot/"),                # how every job fetches them
     re.compile(r"^\.github/workflows/suptracker\.yml$"),

@@ -54,7 +54,9 @@ def cible(event: str, ref: str, branche_run: str = "", production: str = "") -> 
 
 def precedent(deployments: list, branche: str, target: str) -> str:
     """The commit of the newest READY deployment of `branche` for `target` ("production" or "preview"), or "".
-    Only the metadata this workflow writes count (a git deployment of the past carries none: it is not « ours »)."""
+    Only the metadata this workflow writes count (a git deployment of the past carries none: it is not « ours »). Audit 10 PR 14: a
+    production version that failed its check stays STAGED (Vercel's `readySubstate`: production does not serve it): never « previous »,
+    else the next run would find nothing to deploy and the site would keep the older one."""
     best = None
     for d in deployments if isinstance(deployments, list) else []:
         if not isinstance(d, dict):
@@ -63,6 +65,8 @@ def precedent(deployments: list, branche: str, target: str) -> str:
         tgt = d.get("target") or "preview"
         meta = d.get("meta") if isinstance(d.get("meta"), dict) else {}
         commit, br = meta.get("commit"), meta.get("branche")
+        if target == "production" and d.get("readySubstate") == "STAGED":
+            continue
         if state != "READY" or tgt != target or br != branche or not isinstance(commit, str) or not SHA_RE.fullmatch(commit):
             continue
         created = d.get("created") or d.get("createdAt") or 0
