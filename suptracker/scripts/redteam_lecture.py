@@ -762,7 +762,7 @@ def le8(c: Ctx):
         bad.append(("a request carries the average", leaked[:2]))
     if not d["o"]["voeux"]:
         bad.append("Mes vœux does not read the average")
-    if not any("/api/voeux" in u for u in d["reqs"]) or not any("lecture=true" in u for u in d["reqs"]):
+    if not any("/api/voeux" in u for u in d["reqs"]) or not any("lecture=colonnes" in u for u in d["reqs"]):
         bad.append(("the pages did not ask", d["reqs"][:5]))
     return not bad, f"{len(d['reqs'])} API requests, none with the average; {d['o']}; problems {bad[:3]}"
 
@@ -801,7 +801,7 @@ def js_mutants():
          '  qs.set("mention", bandParam(p));\n  if (p.moyenne !== null && p.moyenne !== undefined) qs.set("moyenne", String(p.moyenne));\n  return qs;', "wire"),
         ("the raw rattrapage sent", 'function bandParam(p) { return p.mention === "rattrapage" ? "sansmention" : p.mention; }',
          "function bandParam(p) { return p.mention; }", "wire"),
-        ("the map asks the server with the average", '&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=true" : ""}`', '&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=true" : ""}&moyenne=${VP.moyenne}`', "wire"),
+        ("the map asks the server with the average", '&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=colonnes" : ""}`', '&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=colonnes" : ""}&moyenne=${VP.moyenne}`', "wire"),
         ("the profile bar shows a reading of an older average (review)", "const d = this.data && !this.data.error ? voeuxLocal(this.data, prof) : this.data;",
          "const d = this.data;", "wire"),
         ("Mes vœux shown as the server read the band", "try { d = voeuxLocal(await req, prof); }", "try { d = await req; }", "wire"),

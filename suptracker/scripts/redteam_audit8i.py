@@ -333,7 +333,7 @@ def mutants(c: Ctx):
     yield "AI4", "de Amiens", {"seo": m(c.seo, 're.match(r"[AEIOUYÀÂÉÈÊÎÔ]", a, re.I)', "False")}
     yield "AI4", "run-together line", {"js": m(js, 'return ` <div class="small muted zs-line">', 'return `<div class="small muted zs-line">')}
     yield "AI4", "unit rounding", {"js": m(js, "const T = (v) => zwNum(v, thrT, 1)", "const T = (v) => zwNum(v, thrT)")}
-    yield "AI4", "tip without i", {"js": m(js, 'class="tip" aria-label="i : Méthodologie', 'class="tip" aria-label="Méthodologie')}
+    yield "AI4", "tip without i", {"js": m(js, 'class="tip" aria-label="i : explication" aria-description="Méthodologie', 'class="tip" aria-label="explication" aria-description="Méthodologie')}
     yield "AI4", "search counts mixed", {"js": m(js, "nNoStat ? ` (", "false ? ` (")}
     yield "AI4", "hidden average unsaid", {"js": m(js, " · zones lues avec la moyenne (non affichée)", "")}
     yield "AI5", "stale copy served", {"api": m(c.api, '        if (STATIC / f"{name}.br.sha256").read_text().strip() != sha:\n            return None\n', "")}

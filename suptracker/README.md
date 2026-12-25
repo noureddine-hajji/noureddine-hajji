@@ -6440,7 +6440,7 @@ The fee rules are in red team V3/V4/V6 (`redteam_vie.py`), the travel ranges in 
   - the actions are tighter, and « des admis sous votre moyenne » is no longer repeated under its own label.
 
   On a Pixel 5, every card measured is now at most the visible screen: 488–651 px for 655 px, down from 516–736 px.
-- **Search, after « Rechercher »:** the page goes down to the count of results on a phone, and the count is said in the status line. The focus stays in the field. On a wide screen the page does not move.
+- **Search, after « Rechercher »:** the page goes down to the count of results on a phone, and the count is said in the status line. The focus goes to the count (audit 10; it stayed in the field before). On a wide screen the page does not move.
 - **Prévision:** the range under the published access rate and admits is folded (« Prévision 2026 »). The prévision card opens no group.
 - **Shared list:** a bac techno / pro route rides the link (`v=`, checked against the vocabulary, dropped when it cannot be checked). The list says that its zones are read with the mention alone, since the link never carries the average.
 
@@ -9378,3 +9378,19 @@ Red team: `python scripts/redteam_prive.py --real` (PV9).
 - **Two tabs**: a list or a profile changed in one tab is read at once in the other. A page being typed in is never drawn again.
 
 Red team: `python scripts/redteam_pannes.py --real` (PN5, PN6).
+
+## The search page with a keyboard, a screen reader and a slow phone (24 December 2026, audit 10)
+
+- **The zones of a student who gave an average** arrive with the ingredients of all 14,000 formations. They now travel as one list per
+  figure instead of one object per formation: about 240 KB compressed instead of 440. The page rebuilds the same objects. VT6 measures
+  this student too (budget unchanged: 11 s); before, it only measured a student without an average. A server that
+  has not read this profile yet takes about 4 s: the page now tells it to start at once (`lecture=prete`, an empty answer), while the list
+  downloads; the zones still come after the list, which is never slowed down (measured too, 9 s).
+  That empty answer is kept five minutes at most (`cache.AMORCE`): kept a day, it could outlive the zones and stop telling the server.
+- **A tap on « Ajouter à mes vœux », « Comparer » or « Suivantes »** redraws the cards alone. It filtered, sorted and drew the whole map again.
+- **The keyboard stays where the student is**: on the box just ticked, on the menu when the zones arrive late, on the count after a search or
+  a new page, and on the screen after « Retirer ».
+- **A screen reader hears the new count** after a filter, an order or a type, and « Page 2 : formations 41 à 80 sur … ».
+- **Help buttons** are named « i : explication »; their text is their description. A heading was read with up to 1,053 characters of method.
+
+Red teams: `python scripts/redteam_carte_clavier.py --real --browser` (CK1-CK4), `python scripts/redteam_vitesse.py --real --browser` (VT6, VT14).

@@ -481,3 +481,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   data are erased, or found by leaving the mode (« C'est mon ordinateur »). `#/classe` always starts blank, even in a tab left open.
 - 2026-12-24, audit 10 PR 7: the codes of the search page's cards and the typed words travel in the body, codes sorted by number; typed
   searches purged daily by the monitoring call; the one-page sheet prints no académie; the shared link names what it leaves out.
+- 2026-12-24, audit 10 PR 9: a help button's name is « i : explication » and its text its description (the text was its name since the ninth
+  pass of audit 8); after a search the focus goes to the count (it stayed in the field since lot 1 PR 11).

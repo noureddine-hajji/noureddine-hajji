@@ -586,7 +586,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   card's (`vxPos` + `cartePosFigure`). « Selon votre bac » opens on L'essentiel's figure (`profileLead`), the per-route table folded « pour
   comparer ». Call history says « rang ». A search card fits the visible phone screen: per-bac rates, most represented line and
   apprenticeship offers in ONE `<details>` (`carteMore`); « Rechercher » scrolls to the count on a phone (`carteJump`, status line, focus
-  kept). Prévision headlines folded. Shared list: `v=` route (checked), « zones lues sans la moyenne ». Red team `redteam_unchiffre.py` (UC1-UC10).
+  on the count since audit 10, PR 9). Prévision headlines folded. Shared list: `v=` route (checked), « zones lues sans la moyenne ». Red team `redteam_unchiffre.py` (UC1-UC10).
 - **The adult path, finished (lot 1, PR 12, owner 2026-11-26).** Outside terminale « Y entrer » opens on the estimate (reoCard, its counts under
   it), before « Selon votre bac »; in terminale it stays folded. Absent from the latest map = `liste.presence` / `liste.absentes` (THE rule of
   « Avant de confirmer »): page warning and search badge « vérifiez qu'elle existe toujours », never « fermée », `/api/carte/absentes` (no

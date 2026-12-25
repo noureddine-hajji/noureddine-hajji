@@ -31,6 +31,7 @@
  "tests/test_calibration.py": 523,
  "tests/test_campagne.py": 1,
  "tests/test_campaign.py": 1,
+ "tests/test_carte_clavier.py": 5,
  "tests/test_carte.py": 313,
  "tests/test_carte_mutants_1.py": 318,
  "tests/test_carte_mutants_2.py": 401,

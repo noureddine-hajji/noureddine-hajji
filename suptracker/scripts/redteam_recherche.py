@@ -383,6 +383,13 @@ def rs2(c: Ctx):
 
 
 # ------------------------------------------------------------------ RS3 privacy
+# audit 10, PR 9: the one plain fetch of the page, the zones' early reading (its answer is empty). It is the zones' own request
+# (loadZ) with every diploma, so it tells the server nothing the zones do not already send: never the average, nor a place
+EARLY = ("fetch(`/api/carte/zones?diplome=${encodeURIComponent(CARTE_TOUS)}&${sq}${vq}&mention_bac=${encodeURIComponent(bandParam(VP))}"
+         "&lecture=prete`).catch(() => null);")
+ZONES_ASK = "api(`/api/carte/zones?diplome=${encodeURIComponent(d)}&${sq}${vq}&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "
+
+
 def privacy_ok(js: str, privacy: str) -> tuple[bool, str]:
     vc = js[js.index("async function viewCarte("):js.index("\n// ---- ", js.index("async function viewCarte("))]
     calls = re.findall(r"api\(`([^`]*)`", vc) + re.findall(r'api\("([^"]*)"', vc)
@@ -398,7 +405,10 @@ def privacy_ok(js: str, privacy: str) -> tuple[bool, str]:
     for u in calls:
         if re.search(r"lieu|autour|lat\b|lon\b|ville|km|moyenne|F\.", u, re.I):
             bad.append(("a place or a filter in a request", u))
-    if "fetch(" in vc or "navigator.sendBeacon" in vc or "track(\"search\"" in vc:
+    early = vc.count(EARLY)
+    if early > 1 or (early and vc.count(ZONES_ASK) != 1):
+        bad.append("the zones' early reading is not the zones' own request, once")
+    if "fetch(" in vc.replace(EARLY, "") or "navigator.sendBeacon" in vc or "track(\"search\"" in vc:
         bad.append("another channel")
     t = re.sub(r"<[^>]+>", " ", privacy)
     t = re.sub(r"\s+", " ", t)
@@ -819,6 +829,9 @@ KW_MUTANTS = [
     ("words not trimmed", "    q = q.strip()\n    if not q:", "    if not q.strip():", None),
 ]
 JS_MUTANTS = [
+    ("the early reading sends the average", "&lecture=prete`)", "&lecture=prete&moyenne=${P.moyenne}`)", "rs3"),
+    ("the early reading sends the place typed", "else if (rienCoche) fetch(`/api/carte/zones?", "else if (rienCoche) fetch(`/api/carte/zones?lieu=${carteUI.lieu}&", "rs3"),
+    ("a second plain request beside the early reading", "else if (rienCoche) fetch(", "else if (rienCoche) fetch(`/api/x`), fetch(", "rs3"),
     ("places: accents kept", "if (lieuKey(label) === k || ", "if (label.toLowerCase() === k || ", "rs2"),
     ("places: a code alone ignored", ' || (x.t === "dep" && x.v === s.toUpperCase())', "", "rs2"),
     ("places: suffix not dropped", 'lieuKey(label.replace(/ \\((?:région|ancienne région|[0-9][0-9AB]?[0-9]?)\\)$/, "")) === k', "false", "rs2"),

@@ -1028,6 +1028,25 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
             **({"lectures": lec} if lecture else {})}
 
 
+# audit 10, PR 9: with an average a phone received 3.7 MB of zones (441 KB on the line), nine tenths of it the same key names
+# written 12,185 times, and the zones came after 11 s for the first student of a pair. The same ingredients, one list per key:
+# LEC_NOMBRES and `s` as they are, the six yes / no of `lec` as one number. The page reads every zone from them (carteZonesLocal),
+# so the served zones and their lists, which it recomputes, are not sent. `lecturesDe` (app.js) gives the answer back, value for value.
+LEC_NOMBRES = ("n", "kt", "kb")
+LEC_DRAPEAUX = ("ferme", "rare", "une", "route", "spe", "fragile")          # bit 1, 2, 4, 8, 16, 32
+
+
+def colonnes(d: dict) -> dict:
+    L = d["lectures"]
+    cods = sorted(L, key=int)
+    lec = [L[c]["lec"] for c in cods]
+    return {"petites": d["petites"], "sans_chiffres": d["sans_chiffres"], "zeros": d.get("zeros") or {},
+            "col": {"c": [int(c) - int(p) for p, c in zip(["0", *cods], cods)],                # each code minus the one before
+                    "acces": [L[c]["taux_acces_ens"] for c in cods], "tz": [L[c]["taux_zone"] for c in cods],
+                    **{k: [x[k] for x in lec] for k in LEC_NOMBRES}, "s": [x["s"] for x in lec],
+                    "o": [sum(1 << i for i, k in enumerate(LEC_DRAPEAUX) if x[k]) for x in lec]}}
+
+
 CHIFFRES_MAX = 40          # one page of the map's list (searchPage: 20 on a phone, 40 on a wide screen)
 
 

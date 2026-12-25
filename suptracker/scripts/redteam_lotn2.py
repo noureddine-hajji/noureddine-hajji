@@ -268,7 +268,7 @@ def q6(c: Ctx):
         bad.append("figures first is not the first key of a chosen order")
     if 'const tri = carteUI.tri === "distance" && !ref ? "pertinence" : carteUI.tri;' not in js:
         bad.append("a distance without a point")
-    if "carteUI.page = 0; draw(); };" not in js:      # a fetching redraw: the new first page's profile figures are requested (Codex)
+    if "carteUI.page = 0; carteUI.dit = true; draw(); };" not in js:      # a fetching redraw: the new first page's profile figures are requested (Codex)
         bad.append("a sort change does not fetch the figures of the newly shown cards")
     if 'carteUI.tri = CARTE_TRIS.some(([k]) => k === triEl.value) ? triEl.value : "pertinence";' not in js:
         bad.append("an unknown value is not refused")
@@ -512,7 +512,7 @@ def mutants(c: Ctx):
     yield "Q9", "any zone trusted", {"jpo": m(jp, 'return x["tz"] if x.get("tz") in ICS_TZ.values() else', 'return x["tz"] if x.get("tz") else')}
     yield "Q9", "agenda drops the zone", {"jpo": m(jp, '\n                                        "tz": e.get("tz"),', "")}
     yield "Q9", "page drops the zone", {"js": m(js, "(Object.values(PO_TZ).includes(x.tz) && x.tz) || PO_TZ[", "PO_TZ[")}
-    yield "Q6", "no figures after a sort", {"js": m(js, 'carteUI.page = 0; draw(); };', 'carteUI.page = 0; draw(false); };')}
+    yield "Q6", "no figures after a sort", {"js": m(js, 'carteUI.page = 0; carteUI.dit = true; draw(); };', 'carteUI.page = 0; carteUI.dit = true; draw(false); };')}
     yield "Q9", "details lost", {"jpo": m(jp, '            fill_details(e, f)\n', "")}
     yield "Q10", "calendar keeps the first copy", {"jpo": m(jp, '            fill_details(x["e"], e)\n', "")}
     yield "Q10", "calendar edits the list", {"jpo": m(jp, '{"e": dict(e), "nom"', '{"e": e, "nom"')}

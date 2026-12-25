@@ -33,7 +33,9 @@ const LPS_URL = "https://www.parcoursup.gouv.fr/trouver-une-formation/zoom-sur-d
 const lpsText = (t) => `${esc(t)}${/Licence Portail Santé/.test(String(t || "")) ? ` <a href="${LPS_URL}" target="_blank" rel="noopener">Ce qu'en dit Parcoursup ↗</a>` : ""}`;
 // A1 left open, 2026-12-12: a badge that explains itself only by `title` cannot be read on a phone (no hover): the badges of
 // these three rules carry the site's « i » button (`tipTxt`: tapped, it shows the same text), the title kept for a mouse
-const tipTxt = (t) => (t ? `<button type="button" class="tip" aria-label="i : ${esc(t)}" data-tip="${esc(t)}">i</button>` : "");
+// audit 10, PR 9: the text was the button's NAME, so a heading that holds one was read with its whole method (up to 1,053
+// characters at each jump from heading to heading): a short name, the text in its description
+const tipTxt = (t) => (t ? `<button type="button" class="tip" aria-label="i : explication" aria-description="${esc(t)}" data-tip="${esc(t)}">i</button>` : "");
 const lasBadge = (isLas) => (isLas ? `<span class="badge las-b" title="${esc(LAS_HELP)}">L.AS · option accès santé</span>${tipTxt(LAS_HELP)}` : "");
 // audit 8 eleventh pass (Karim): « BUT · BUT - Carrières sociales »: the type is not repeated when the label already starts with it
 const filiTxt = (v) => {
@@ -91,7 +93,7 @@ const fmt = ((nf) => (v, d = 0) => (v === null || v === undefined || Number.isNa
 const pct = (v) => (v === null || v === undefined) ? "—" : `${fmt(v, 1)} %`;
 const tip = (key) => {
   const t = META?.methodology?.[key];
-  return t ? `<button type="button" class="tip" aria-label="i : Méthodologie : ${esc(t)}" data-tip="${esc(t)}">i</button>` : "";
+  return t ? `<button type="button" class="tip" aria-label="i : explication" aria-description="Méthodologie : ${esc(t)}" data-tip="${esc(t)}">i</button>` : "";
 };
 const label = (f) => META?.fields?.[f]?.label || f;
 // Sprint 1 (owner, 2026-11-29): the official composition share of the student's OWN route (a bac pro read « part des élèves de
@@ -110,7 +112,7 @@ const ESTIM_DEF = "Estimation : un chiffre calculé par SupCompass à partir de 
 // block: a line under the figure (div); plain: inside a button (a summary tile), where a second button cannot sit
 function estimTag(detail, block, plain) {
   const t = block ? "div" : "span";
-  const tipBtn = plain ? "" : `<button type="button" class="tip" aria-label="i : ${esc(ESTIM_DEF)}" data-tip="${esc(ESTIM_DEF)}">i</button>`;
+  const tipBtn = plain ? "" : `<button type="button" class="tip" aria-label="i : explication" aria-description="${esc(ESTIM_DEF)}" data-tip="${esc(ESTIM_DEF)}">i</button>`;
   return `<${t} class="estim"><span class="estim-tag">estimation</span>${tipBtn}${detail ? ` · ${detail}` : ""}</${t}>`;
 }
 // what each zone means, in words, from the zone rules themselves (journey.py constants, mirrored in ZONE_RULES)
@@ -176,7 +178,7 @@ const RUPT_WHAT = { [RUPT_TAUX]: "le taux d'accès n'est plus calculé comme ava
 function ruptureNote(years, ind, extra) {
   if (ruptureCut(years, ind) < 0) return "";
   const r = ruptureOf(ind), t = ruptureTxt();
-  return `<p class="small rupt-note"><span class="rupt-mark" aria-hidden="true"></span> À partir de ${esc(r.depuis)}, ${RUPT_WHAT[ind || RUPT_TAUX]} : ${esc(extra || `les chiffres de ${r.depuis} ne se comparent pas à ceux d'avant`)}.${t ? ` <button type="button" class="tip" aria-label="i : ${esc(t)}" data-tip="${esc(t)}">i</button>` : ""}</p>`;
+  return `<p class="small rupt-note"><span class="rupt-mark" aria-hidden="true"></span> À partir de ${esc(r.depuis)}, ${RUPT_WHAT[ind || RUPT_TAUX]} : ${esc(extra || `les chiffres de ${r.depuis} ne se comparent pas à ceux d'avant`)}.${t ? ` <button type="button" class="tip" aria-label="i : explication" aria-description="${esc(t)}" data-tip="${esc(t)}">i</button>` : ""}</p>`;
 }
 // owner, 2026-12-22: « environ 9 sécurités solides sur 10 » is withdrawn: it was measured on the official rate, which almost no zone
 // reads any more, and on campaigns before 2026; calibration.solide stays built, no page prints it
@@ -305,7 +307,7 @@ function zoneShareLine(f, p) {
 function zoneWhyHtml(f, p, id) {
   const x = zoneWhyData(f, p);
   if (!x) return "";
-  const R = ZONE_RULES, open = (body) => `<details class="zwhy"${id ? ` id="${esc(id)}"` : ""}><summary>Pourquoi<span class="zw-long">&nbsp;cette zone</span>&nbsp;?</summary>${body}<p class="muted small">${esc(ZONE_NOT_CHANCE)}</p></details>`;
+  const R = ZONE_RULES, open = (body) => `<details class="zwhy"${id ? ` id="${esc(id)}"` : ""}><summary><span>Pourquoi<span class="zw-long">&nbsp;cette zone</span>&nbsp;?</span></summary>${body}<p class="muted small">${esc(ZONE_NOT_CHANCE)}</p></details>`;
   if (x.zone === "non_ouvert") return open(`<p class="small">${esc(x.serie === "bg"
     ? "Pas de zone : presque aucun admis n'a le bac général (moins de 5 sur 100), ou la formation ne l'accepte pas."
     : "Pas de zone : d'après ses groupes d'appel publiés, la formation n'accepte pas votre bac.")}</p>`);
@@ -639,6 +641,9 @@ function gardeFocus(done, sels, msg) {
     if (!to) return;
     if (!/^(BUTTON|A|INPUT|SELECT|SUMMARY)$/.test(to.tagName) && !to.hasAttribute("tabindex")) to.setAttribute("tabindex", "-1");
     to.focus({ preventScroll: true });
+    // audit 10, PR 9: after « Retirer » the focused heading was above the screen: brought back only when it is out of it
+    const r = to.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > window.innerHeight) to.scrollIntoView({ block: "center" });
   });
 }
 // the button's own formation in its accessible name, the visible words first (WCAG 2.5.3): three « Retirer » are told apart
@@ -1088,6 +1093,19 @@ function completerLocal(d, p, academie) {
   return { ...base, filieres, hidden_paid: hidden };
 }
 // the map: the zones read here from the answer's `lectures` (asked only when the profile has an average)
+// audit 10, PR 9: the ingredients come as one list per key (carte.colonnes): the plain answer again, value for value
+const LEC_DRAPEAUX = ["ferme", "rare", "une", "route", "spe", "fragile"];
+function lecturesDe(z) {
+  if (!z || !z.col) return z;
+  const { c, acces, tz, n, kt, kb, s, o } = z.col, lectures = {};
+  for (let i = 0, cod = 0; i < c.length; i++) {
+    cod += c[i];
+    const f = o[i];
+    lectures[cod] = { taux_acces_ens: acces[i], taux_zone: tz[i],
+      lec: { n: n[i], kt: kt[i], kb: kb[i], s: s[i], ferme: !!(f & 1), rare: !!(f & 2), une: !!(f & 4), route: !!(f & 8), spe: !!(f & 16), fragile: !!(f & 32) } };
+  }
+  return { zones: {}, petites: z.petites, sans_chiffres: z.sans_chiffres, zeros: z.zeros, lectures };
+}
 function carteZonesLocal(z, p) {
   const { band, g } = lectureOf(p);
   if (!z || g === null || !z.lectures) return z;
@@ -3123,10 +3141,15 @@ function carteBacs(f) {
 }
 // lot 1, PR 11: a result card fits one phone screen: the rates per bac route and the most represented line among the admits
 // are folded under one summary (the profile's own figures and the official rate stay in sight), never removed
+const dire = (txt) => { const st = document.getElementById("sr-status"); if (st) st.textContent = txt; };
+const resultatsTxt = (n) => `Résultats : ${fmt(n)} formation${n > 1 ? "s" : ""} correspondant à vos critères`;
+// the keyboard goes where the page goes, without moving it a second time
+function focusLa(el) { if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1"); el.focus({ preventScroll: true }); }
 function carteJump(n) {
-  const st = document.getElementById("sr-status");
-  if (st) st.textContent = `Résultats : ${fmt(n)} formation${n > 1 ? "s" : ""} correspondant à vos critères`;
+  dire(resultatsTxt(n));
   const el = document.getElementById("carte-count");
+  // audit 10, PR 9: after « Rechercher » the focus stayed in the field, half a screen above the results it had just scrolled to
+  if (el) focusLa(el);
   // audit 7 round 6 (Sarah, 1366x768): on a laptop the twelve filters filled the first screen and no result showed: the page also
   // scrolls there when the count is below the screen's lower half (a wide screen that already shows it does not move)
   if (el && (narrow() || el.getBoundingClientRect().top > window.innerHeight * 0.5)) el.scrollIntoView({ block: "start" });
@@ -3306,7 +3329,7 @@ function carteCard(f, ctx, pinned) {
       <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` · académie ${acadDe(f.academie)}` : ""}</span>${f.dist != null ? `<span>${fmt(f.dist)} km${f.distDe ? ` de ${esc(f.distDe)}` : ""}</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>
       <div class="rc-tags small"><span class="badge statut st-${esc(f.statut || "")}">${esc(STATUT_LABEL[f.statut] || f.contrat_etab || "")}</span>${sel}${lasBadge(f.diplome === "Licence Accès Santé (L.AS)")}${f.stats === false ? "" : recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + fraisBadge(f.cod_aff_form)}${f.lat == null ? '<span class="badge">non localisée</span>' : ""}</div>
     </div>
-    ${f.stats === false && f.nouvelle ? `<p class="small muted">${esc(NOUVELLE_TXT(lastYear()))}</p>${avantFold(f.cod_aff_form)}` : f.stats === false ? `<p class="small muted">${f.pas_encore ? `${esc(PAS_ENCORE_TXT(ABS && ABS.session || ""))} ` : ""}Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="i : ${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `${carteFigures(f, ctx)}
+    ${f.stats === false && f.nouvelle ? `<p class="small muted">${esc(NOUVELLE_TXT(lastYear()))}</p>${avantFold(f.cod_aff_form)}` : f.stats === false ? `<p class="small muted">${f.pas_encore ? `${esc(PAS_ENCORE_TXT(ABS && ABS.session || ""))} ` : ""}Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="i : explication" aria-description="${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `${carteFigures(f, ctx)}
     ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "")}
     ${ctx.fold ? "" : robCardLine(f.cod_aff_form)}${carteAppTool(f)}`}
     <div class="toolbar ctools">${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(f.etablissement || "")}">Fiche →</a>` : f.stats === false ? appVoeuButton(f.cod_aff_form) : `${voeuButton(f.cod_aff_form)}${compareButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(f.etablissement || "")}">Fiche →</a>`}${pinned ? '<button type="button" class="btn-sec" data-unpin>Fermer</button>' : ""}</div>
@@ -3424,12 +3447,17 @@ async function viewCarte(dArg, mArg) {
   const sq = !ok ? "" : serie === "bg" ? `spe1=${encodeURIComponent(P.spe1)}&spe2=${encodeURIComponent(P.spe2)}` : `serie=${encodeURIComponent(serie)}`;
   const vq = ok ? voieParam(P) : "";   // audit 8 lot B: the route key reads the zones only (the figures and their ingredients do not use it)
   const avg = ok && lectureOf(VP).g !== null;
-  const loadZ = (d) => (ok ? cached(`z|${d}|${sq}${vq}|${bandParam(VP)}|${avg}`, () => api(`/api/carte/zones?diplome=${encodeURIComponent(d)}&${sq}${vq}&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=true" : ""}`)).catch(() => null) : Promise.resolve(null));
+  const loadZ = (d) => (ok ? cached(`z|${d}|${sq}${vq}|${bandParam(VP)}|${avg}`, () => api(`/api/carte/zones?diplome=${encodeURIComponent(d)}&${sq}${vq}&mention_bac=${encodeURIComponent(bandParam(VP))}${avg ? "&lecture=colonnes" : ""}`).then(lecturesDe)).catch(() => null) : Promise.resolve(null));
   // owner, 2026-12-18 (« corrige la vitesse de la carte sur téléphone »): the zones of every diploma do not depend on the types
   // of diploma: asked BEFORE them when nothing will be ticked (no diploma in the address, no shared search, none stored), so the
   // server's reading starts with the page instead of after /api/carte (0.8 s on slow 4G); the same cached request (loadZ's key)
   const stored0 = store.get("carteSel", null);
-  if (ok && !avg && !dArg && carteUI.pendingShare == null && !(stored0 && Array.isArray(stored0.d) && stored0.d.length)) loadZ(CARTE_TOUS);
+  const rienCoche = ok && !dArg && carteUI.pendingShare == null && !(stored0 && Array.isArray(stored0.d) && stored0.d.length);
+  if (rienCoche && !avg) loadZ(CARTE_TOUS);
+  // audit 10, PR 9: with an average, a server that has not read this profile yet takes ~4 s. An empty answer (`lecture=prete`) makes it
+  // read now, while the layer downloads; the zones themselves still come after the layer. A failure changes nothing: never awaited,
+  // and never asked twice (a plain fetch: a busy server is left alone, the zones' own request has the page's one retry)
+  else if (rienCoche) fetch(`/api/carte/zones?diplome=${encodeURIComponent(CARTE_TOUS)}&${sq}${vq}&mention_bac=${encodeURIComponent(bandParam(VP))}&lecture=prete`).catch(() => null);
   const FAC = await api("/api/carte");
   // "#/carte/t/<type_key>" comes from Mon parcours: its most frequent type of diploma
   if (dArg === "t") { const d = FAC.types[mArg]; location.replace(`#/carte/${encodeURIComponent(d || "")}`); return; }
@@ -3459,9 +3487,9 @@ async function viewCarte(dArg, mArg) {
   const coucheP = loadCouche();
   // sprint Vitesse: the zones are asked at once, beside the layer: the server's reading (seconds for a new profile) runs while
   // the layer downloads; the cards' details wait for the zones instead (below)
-  // audit 8 tenth pass (lot X): WITH an average the zones carry every formation's reading ingredients (~480 KB): asked beside the
-  // layer they shared a phone's slow line with it and the list came at 8.9 s (budget 9 s); they are asked once the layer is in
-  // (the list never reads them). Without an average the light zones are still asked at once.
+  // audit 8 tenth pass (lot X): WITH an average the zones carry every formation's reading ingredients (~240 KB in columns): asked
+  // beside the layer they share a phone's slow line with it and the list comes later; they are asked once the layer is in (the list
+  // never reads them). Without an average the light zones are still asked at once.
   const askZ = () => Promise.all(tous ? [loadZ(CARTE_TOUS)] : dips.map(loadZ));
   const zonesP = avg ? coucheP.then(askZ, askZ) : askZ();
   let zonesEarly;                                 // audit PR 8: set as soon as the zones are here (read before the first draw if so)
@@ -3558,7 +3586,7 @@ async function viewCarte(dArg, mArg) {
     terms: Array.isArray(d.terms) ? d.terms : kwWords(q).map((w) => [w]), app: !!d.apprentissage, internat: !!d.internat, interp: d.interpretation || [], notes: d.notes || [] })));
   carteUI.kw = F.q ? await kwLoad(F.q).catch(() => null) : null;
   if (!/^#\/carte(\/|$)/.test(location.hash) || seq !== carteUI.seq) return;
-  const reselect = () => { store.set("carteSel", sel); carteUI.sel = null; carteUI.page = 0; history.replaceState(null, "", carteHash(sel)); viewCarte("", ""); };
+  const reselect = () => { carteUI.dit = true; store.set("carteSel", sel); carteUI.sel = null; carteUI.page = 0; history.replaceState(null, "", carteHash(sel)); viewCarte("", ""); };
   const home = villeDepart(), lieux = carteLieux(C.rows, home);          // the place list: every formation, whatever the type ticked
   const kwTown = (k) => (k && !F.autour ? k.interp.filter((i) => i.type === "lieu").map((i) => carteLieu(lieux, i.value)).find((L) => L && L.t === "ville") || null : null);
   // sprint A4 (owner, 2026-12-06): a first visit (no filter ever stored, no shared link, no old « #/s/ » link) starts from the
@@ -3716,6 +3744,10 @@ async function viewCarte(dArg, mArg) {
     const zones = ok && !zonesKo ? dd("zones", "Votre zone", (F.zones || []).length, `${clear("zones")}${CARTE_SORTES.map(([k]) => box2("zones", k, zoneLabel(k))).join("")}<p class="muted small">${esc(FI_HELP.zone)}</p>`) : "";
     // the count of active groups, said on the "Filtrer" fold that hides the dropdowns on a phone
     const active = foldActive();
+    // audit 10, PR 9: the zones that arrive a second later draw the panel again: the control that held the keyboard gets it back
+    const on = bar.contains(document.activeElement) ? document.activeElement : null;
+    if (on && !carteUI.focus) carteUI.focus = ["data-dip", "data-men", "data-g"].filter((k) => on.hasAttribute(k)).map((k) => [k, "data-mdip", "data-o"].filter((x) => on.hasAttribute(x))
+      .map((x) => `[${x}="${CSS.escape(on.getAttribute(x))}"]`).join(""))[0] || (on.tagName === "SUMMARY" && on.closest("[data-dd]") ? `[data-dd="${on.closest("[data-dd]").dataset.dd}"] > summary` : null);
     const changed = active > 0;
     document.getElementById("dd-fold-n").textContent = active ? `(${active} actif${active > 1 ? "s" : ""})` : "";
     bar.innerHTML = `${dips}${mens}${groups[0]}${zones}${groups.slice(1).join("")}${jury}${changed ? '<button type="button" class="linkish dd-reset" id="dd-reset">Réinitialiser les filtres</button>' : ""}
@@ -3738,11 +3770,12 @@ async function viewCarte(dArg, mArg) {
       const picked = [...bar.querySelectorAll("[data-dip]:checked")].map((x) => x.dataset.dip);
       sel.d = FAC.diplomes.map((d) => d.label).filter((d) => picked.includes(d));
       sel.m = Object.fromEntries(sel.d.map((d) => [d, sel.m[d] || []]));
+      carteUI.focus = `[data-dip="${CSS.escape(el.dataset.dip)}"]`;        // audit 10, PR 9: the box just ticked keeps the keyboard
       reselect(); }; });
     bar.querySelectorAll("[data-men]").forEach((el) => { el.onchange = () => {
       const d = el.dataset.mdip;
       sel.m[d] = [...bar.querySelectorAll("[data-men]:checked")].filter((x) => x.dataset.mdip === d).map((x) => x.dataset.men);
-      carteUI.focus = null; store.set("carteSel", sel); history.replaceState(null, "", carteHash(sel)); carteUI.page = 0; panel(); draw(); }; });
+      carteUI.focus = `[data-men="${CSS.escape(el.dataset.men)}"][data-mdip="${CSS.escape(d)}"]`; carteUI.dit = true; store.set("carteSel", sel); history.replaceState(null, "", carteHash(sel)); carteUI.page = 0; panel(); draw(); }; });
     bar.querySelectorAll(".cmen-q").forEach((el) => { el.oninput = () => {
       const q = foldText(el.value.trim());
       el.closest("fieldset").querySelectorAll("[data-men-label]").forEach((lab) => { lab.hidden = !!q && !lab.dataset.menLabel.includes(q); }); }; });
@@ -3904,9 +3937,16 @@ async function viewCarte(dArg, mArg) {
       : !kept.length && lieuDit ? `Aucune formation ne correspond à ces filtres autour de « ${lieuDit} ». Videz le champ « Ville, département, région » pour chercher partout.` : null };
     drawCards();
     // lot 1, PR 11: after « Rechercher » the page goes down to the results on a phone (the first one was about two screens
-    // lower: Yanis), and the count is said in the status line; the focus stays in the search field
+    // lower: Yanis), and the count is said in the status line and takes the focus (audit 10, PR 9)
     if (carteUI.jump) { carteUI.jump = false; carteJump(kept.length); }
-    if (fetch) figures(listed.slice(carteUI.page * cartePage(), (carteUI.page + 1) * cartePage()).concat(rows.filter((f) => f.cod_aff_form === carteUI.sel)));
+    if (fetch) figuresPage();
+    // audit 10, PR 9: a filter, an order or a type ticked says its new count (a blind student did not know the list was empty)
+    if (carteUI.dit && !carteUI.jump) dire(resultatsTxt(kept.length));
+    carteUI.dit = false;
+  }
+  function figuresPage() {
+    const l = lastCards.listed;
+    figures(l.slice(carteUI.page * cartePage(), (carteUI.page + 1) * cartePage()).concat(rows.filter((f) => f.cod_aff_form === carteUI.sel)));
   }
   // audit PR 8: the cards alone, drawn again from the last list (the cards' details or the profile figures arrived): no filter
   // count, sort or map marker is redone for an answer that changes none of them (each full draw blocked a phone ~0.3 s)
@@ -3919,8 +3959,10 @@ async function viewCarte(dArg, mArg) {
     items.innerHTML = carteList(lastCards.listed, ctx, lastCards.empty);
     if (cle) { const b = [...items.querySelectorAll(`[${cle}]`)].find((x) => x.getAttribute(cle) === val); if (b) b.focus({ preventScroll: true }); }
     bindCarte();
-    document.querySelectorAll("[data-cpage]").forEach((b) => { b.onclick = () => { carteUI.page = Math.max(0, carteUI.page + Number(b.dataset.cpage)); draw();
-      const top = document.getElementById("carte-count"); if (top) top.scrollIntoView({ block: "start" }); }; });   // audit 5 (Yanis): the new page from its top
+    document.querySelectorAll("[data-cpage]").forEach((b) => { b.onclick = () => { carteUI.page = Math.max(0, carteUI.page + Number(b.dataset.cpage)); drawCards(); figuresPage();
+      const top = document.getElementById("carte-count"), un = cartePage(), de = carteUI.page * un + 1;
+      dire(`Page ${fmt(carteUI.page + 1)} : formations ${fmt(de)} à ${fmt(Math.min(de + un - 1, lastCards.listed.length))} sur ${fmt(lastCards.listed.length)}`);
+      if (top) { focusLa(top); top.scrollIntoView({ block: "start" }); } }; });   // audit 5 (Yanis): the new page from its top
     document.querySelectorAll("[data-pick]").forEach((el) => { el.onclick = (e) => { if (e.target.closest("a,button")) return; carteUI.sel = el.dataset.pick; showSel(false); }; });
   }
   // R10: a formation chosen on the MAP is pinned at the top of the list (its card, with a close button); one chosen in the
@@ -3935,13 +3977,14 @@ async function viewCarte(dArg, mArg) {
     if (fromMap && f) document.getElementById("carte-sel").scrollIntoView({ block: "nearest" });
   }
   function bindCarte() {
-    bindVoeuButton(draw);
-    $view.querySelectorAll("[data-cmp]").forEach((b) => { b.onclick = () => basketAction(b.dataset.cmp, () => draw(false), [`[data-cmp="${b.dataset.cmp}"]`, "#carte-count"]); });
+    // audit 10, PR 9: a vœu or a comparator tap changes no filter, count, order or marker: the cards alone (0.57 s before, on a phone)
+    bindVoeuButton(drawCards);
+    $view.querySelectorAll("[data-cmp]").forEach((b) => { b.onclick = () => basketAction(b.dataset.cmp, drawCards, [`[data-cmp="${b.dataset.cmp}"]`, "#carte-count"]); });
     $view.querySelectorAll("[data-unpin]").forEach((b) => { b.onclick = () => { carteUI.sel = null; carteUI.pin = false; showSel(); }; });
   }
   const triEl = document.getElementById("cs-tri");
-  if (triEl) triEl.onchange = () => { carteUI.tri = CARTE_TRIS.some(([k]) => k === triEl.value) ? triEl.value : "pertinence"; carteUI.page = 0; draw(); };
-  function save(repanel = true) { carteUI.restored = []; store.set("carteFiltres2", F); carteUI.page = 0; if (repanel) panel(); draw(); }
+  if (triEl) triEl.onchange = () => { carteUI.tri = CARTE_TRIS.some(([k]) => k === triEl.value) ? triEl.value : "pertinence"; carteUI.page = 0; carteUI.dit = true; draw(); };
+  function save(repanel = true) { carteUI.dit = true; carteUI.restored = []; store.set("carteFiltres2", F); carteUI.page = 0; if (repanel) panel(); draw(); }
   const resetFilters = () => { for (const [gr] of carteGroups()) F[gr] = [...(CARTE_DEFAULT[gr] || [])]; F.zones = []; carteUI.open = null; carteUI.restored = [];
     store.set("carteFiltres2", F); sel.d = []; sel.m = {}; reselect(); };
   const form = document.getElementById("cs-form"), qEl = document.getElementById("cs-q"), lieuEl = document.getElementById("cs-lieu");

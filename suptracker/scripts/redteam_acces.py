@@ -52,7 +52,8 @@ FOCUS = """
 const D = JSON.parse(require("fs").readFileSync(0, "utf8"));
 const body = { tagName: "BODY", isConnected: true };
 const mk = (tagName, disabled) => ({ tagName, disabled: !!disabled, isConnected: true, at: {}, hasAttribute(k) { return k in this.at; },
-  setAttribute(k, v) { this.at[k] = v; }, focus() { document.activeElement = this; } });
+  setAttribute(k, v) { this.at[k] = v; }, focus() { document.activeElement = this; }, getBoundingClientRect() { return { top: this.y || 0, bottom: (this.y || 0) + 40 }; }, scrollIntoView() { this.y = 300; } });
+const window = { innerHeight: 800 };
 const st = { textContent: "avant" };
 const document = { body, activeElement: body, getElementById: () => st };
 let page = {};
@@ -125,7 +126,7 @@ def ac2(c: Ctx):
 def ac3(c: Ctx):
     js, bad = c.js, []
     for what, n in (("voeuAction(el.dataset.vxdel, viewVoeux", 2), ("voeuAction(el.dataset.voeu, after", 1), ("basketAction(b.dataset.rm, viewCompare", 1),
-                    ("basketAction(b.dataset.cmp, () => draw(false)", 1), ("gardeFocus(loadAppVoeux(marker)", 1), ('gardeFocus(viewParcours(), [`[data-pin=', 1),
+                    ("basketAction(b.dataset.cmp, drawCards", 1), ("gardeFocus(loadAppVoeux(marker)", 1), ('gardeFocus(viewParcours(), [`[data-pin=', 1),
                     ('${nomDe(v, "Retirer")}>Retirer', 4), ('${nomDe(v, "Voir un plan B")}>Voir un plan B', 1), ('<h2 id="vx-h">', 2)):
         if js.count(what) != n:
             bad.append((what, js.count(what)))

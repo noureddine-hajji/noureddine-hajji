@@ -102,8 +102,8 @@ def code_ok(js: str) -> tuple[bool, str]:
     if not re.search(r'<form id="cs-form"[^>]*role="search" aria-label="[^"]+"', js):
         bad.append("the search page's form is not a named search landmark")
     tip = re.search(r"const tip = \(key\) => \{.*?\n\};", js, re.S)
-    if not tip or 'aria-label="i : Méthodologie : ${esc(t)}"' not in tip.group(0):
-        bad.append("the tooltip's text is not its accessible name")
+    if not tip or 'aria-label="i : explication" aria-description="Méthodologie : ${esc(t)}"' not in tip.group(0):
+        bad.append("the tooltip has no short name, or its text is not its description")
     if 'if (e.key === "Escape") document.querySelectorAll(".tip:hover, .tip:focus").forEach((t) => t.classList.add("tip-off"));' not in js:
         bad.append("Escape does not hide a tooltip")
     route = top(js, "route")
@@ -330,7 +330,7 @@ const PAGES = ["#/", "#/s/bts%20informatique", "#/f/" + cod, "#/parcours", "#/pr
   const tip = await p.$(".tip");
   if (tip) {
     await tip.focus();
-    o.tipName = await tip.getAttribute("aria-label");
+    o.tipName = `${await tip.getAttribute("aria-label")} | ${await tip.getAttribute("aria-description")}`;
     o.tipShown = await p.evaluate(() => getComputedStyle(document.activeElement, "::after").display);
     await p.keyboard.press("Escape");
     o.tipHidden = await p.evaluate(() => getComputedStyle(document.activeElement, "::after").display);
@@ -395,7 +395,7 @@ def a4(c: Ctx):
         bad.append(("focus after a navigation", nav))
     if o.get("menuOpen") != ["true", False] or o.get("menuClosed") != ["false", True, "comp-btn"]:
         bad.append(("menu with the keyboard", o.get("menuOpen"), o.get("menuClosed")))
-    if "tipName" in o and (not o["tipName"].startswith("i : Méthodologie : ") or len(o["tipName"]) < 40 or o["tipShown"] == "none" or o["tipHidden"] != "none"):
+    if "tipName" in o and (not o["tipName"].startswith("i : explication | Méthodologie : ") or len(o["tipName"]) < 40 or o["tipShown"] == "none" or o["tipHidden"] != "none"):
         bad.append(("tooltip", o.get("tipName", "")[:40], o.get("tipShown"), o.get("tipHidden")))
     stale = o.get("stale") or {}
     if stale.get("id") != "mq" or not stale.get("same"):
@@ -420,7 +420,7 @@ MUTANTS = [
     ("js", "no search landmark", ' role="search" aria-label="Rechercher une formation"', ' aria-label="Rechercher une formation"'),
     ("html", "the 'Plus' menu not a landmark", '<nav id="more-menu" class="more-menu" aria-label="Plus de pages" hidden>', '<div id="more-menu" class="more-menu" hidden>'),
     ("html", "no page language", '<html lang="fr">', "<html>"),
-    ("js", "the tooltip's text hidden from screen readers", 'aria-label="i : Méthodologie : ${esc(t)}"', 'aria-label="i : Méthodologie"'),
+    ("js", "the tooltip's text hidden from screen readers", 'aria-label="i : explication" aria-description="Méthodologie : ${esc(t)}"', 'aria-label="i : explication"'),
     ("js", "Escape keeps the tooltip", 'forEach((t) => t.classList.add("tip-off"));', "forEach((t) => t);"),
     ("js", "no announcement after a failed page", "  } catch (e) {\n    if (seq === routeSeq) showError(e, a);\n  }\n  // a page that does not exist shows no source block\n  if (seq === routeSeq && $view.dataset.rendered === \"introuvable\") { setTrust(\"\"); markTab(\"\"); }\n  nfServer = \"\";\n  if (seq === routeSeq) a11yAfterRoute();", "    if (seq === routeSeq) a11yAfterRoute();\n  } catch (e) {\n    if (seq === routeSeq) showError(e, a);\n  }\n  nfServer = \"\";"),
     ("js", "a page left early takes the focus (Codex)", "  if (seq === routeSeq) a11yAfterRoute();", "  a11yAfterRoute();"),
