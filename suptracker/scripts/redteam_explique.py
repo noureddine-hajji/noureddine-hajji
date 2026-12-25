@@ -227,12 +227,15 @@ def ex5(c: Ctx):
         bad.append("wording")
     if 'd.genre === "mention" && fs.length === 1 && !d.autres' not in c.js or 'une ? "mention1" : d.genre' not in c.js:
         bad.append("the singular is not wired")
-    # the closest subject first, never a name that only shares « et » or the mention's own words
+    # the closest subject first, then the plainest name: re-derived, « et » and the mention's own words count for nothing
+    lib = {r[0]: set(A.norm(f"{r[1] or ''} {r[2] or ''}").split()) for r in con.execute(
+        "SELECT cod_aff_form, lib_for_voe_ins, detail_forma FROM core.formation_year WHERE session = ?", [latest]).fetchall()}
+    vides = {"et", "de", "des", "la", "les", "licence", "portail", "parcours", "option"}
     for n, olds in k.items():
-        sujet = set(A.norm(new[n][0]).split()) - set(A._mention(new[n][0]).split()) - A.VIDES
-        vu = [len(sujet & set(A.norm(old[o][1]).split())) for o in olds]
-        if sujet and max(vu) and vu[0] < max(vu):
-            bad.append((n, "order", vu[:6]))
+        sujet = set(A.norm(new[n][0]).split()) - set(A.norm(re.split(r"\s+-\s+", new[n][0])[1]).split()) - vides - A.VIDES
+        cle = [(-len(sujet & lib[o]), len(lib[o] - sujet), o) for o in olds]
+        if cle != sorted(cle):
+            bad.append((n, "order", cle[:4]))
     return not bad, bad[:4] or f"{len(k)} licences"
 
 
