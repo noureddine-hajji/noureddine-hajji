@@ -5223,8 +5223,8 @@ within the hour when it does not.
   report (failed checks first, the procedure named); GitHub e-mails the owner. The first green run closes it; a run that checked
   nothing (address not set) never does.
 - **A written procedure**, `docs/incident.md`, for the owner, click by click: Vercel's status page, the Deployments tab, Instant
-  Rollback (on Hobby, only to the previous production deployment), auto-assignment stopped after a rollback and resumed with
-  Promote, the GitHub Revert of the faulty pull request, what an Upstash, data or GitHub outage means, and an external probe to
+  Rollback (on Hobby, only to the previous production deployment), the deploy workflow disabled first (since audit 10 PR 14 every
+  production run promotes its version, so a rollback alone would not hold), the GitHub Revert of the faulty pull request, what an Upstash, data or GitHub outage means, and an external probe to
   install once (a free uptime service on `/readyz` every 5 minutes: GitHub's schedules can be late and stop when GitHub is down).
 - **A monthly mirror** (`suptracker-miroir.yml`, the 3rd of every month and by hand): one GitHub release `miroir-YYYY-MM-DD` with
   `suptracker/data` minus the warehouses (owner uploads, harvested fiches and reports, official pages read) and the three
@@ -9464,3 +9464,17 @@ Red team: `python scripts/redteam_explique.py` (EX1-EX6). The lists' levels are 
   four things to check before 18 January.
 
 Red team: `python scripts/redteam_janvier.py` (JA1-JA11).
+
+## Publish more safely (24 December 2026, audit 10)
+
+- **Checked before it is online**: a production version is deployed without the site's address (`vercel deploy --prod --skip-domain`), checked
+  on its own address (`scripts/apercu.py`, three tries), then put online (`vercel promote`). A version that fails stays aside: the site keeps
+  the previous one, and the issue « Mise en ligne en échec » is opened. A version whose address cannot be read (key missing) stays aside too,
+  except on a run started by hand. A refused version is never « the previous deployment »
+  (`deploiement.precedent`), so the next run deploys again.
+- **The same tools everywhere**: `requirements-pipeline.lock` holds one version and the SHA-256 of every package the data build and the tests
+  install (`pip install --require-hashes`). Made from `requirements-pipeline.txt`; its first lines say how to refresh it.
+- **The key stays out of reach**: the warehouse build checks out without keeping the key that writes to the repository; only the commit step
+  has it (`GIT_PUSH_TOKEN`, read by `git_push_retry.sh`). The deployment tools are installed in a step without a secret.
+
+Red team: `python scripts/redteam_publier.py` (PU1-PU8).

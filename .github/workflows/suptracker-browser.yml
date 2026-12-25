@@ -30,11 +30,11 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: suptracker/requirements-pipeline.txt
+          cache-dependency-path: suptracker/requirements-pipeline.lock
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
-      - run: pip install -r requirements-pipeline.txt
+      - run: pip install --require-hashes -r requirements-pipeline.lock
       # the red teams run `node -e "require('playwright')"` from any folder: a global install, found through NODE_PATH;
       # the version is the one the checks were written with. axe-core (global, read by red team A4) audits every page (WCAG 2.1 AA)
       - name: Install Playwright and Chromium

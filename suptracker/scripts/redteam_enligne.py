@@ -255,7 +255,7 @@ def el4(c: Ctx):
         "no address = nothing opened or closed": wf.count("steps.url.outputs.skipped != 'true'") >= 4,
         "pinned Playwright": f"npm install -g playwright@{PW_VERSION}" in wf and f"playwright@{PW_VERSION} install --with-deps chromium" in wf,
         "runner pinned": re.search(r"(?m)^\s+runs-on: ubuntu-(22|24)\.04\s*$", wf) is not None,
-        "the pipeline's packages": "pip install -r requirements-pipeline.txt" in wf,
+        "the pipeline's packages": "pip install --require-hashes -r requirements-pipeline.lock" in wf,
     }
     bad = [k for k, v in need.items() if not v]
     return not bad, f"missing {bad}"

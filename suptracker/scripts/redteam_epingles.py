@@ -60,7 +60,7 @@ def ep2(wf: dict) -> list:
         for s in steps(t):
             for line in re.findall(r"pip install (.*)", s.get("run", "")):
                 n += 1
-                if line.startswith("-r ") or f.split("/")[-1] in NEWEST_ON_PURPOSE:
+                if re.match(r"(--require-hashes )?-r ", line) or f.split("/")[-1] in NEWEST_ON_PURPOSE:
                     continue
                 bad += [(f, w) for w in line.replace('"', "").split() if not w.startswith("-") and not re.match(r"^[\w.-]+==[\w.]+$", w)]
             bad += [(f, w) for w in re.findall(r"npm install -g (\S+)", s.get("run", "")) if not re.search(r"@\d+\.\d+\.\d+$", w)]

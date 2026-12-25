@@ -604,7 +604,7 @@ def tp5(c: Ctx):
     if 'inputs=$(python scripts/build_inputs.py)\n          [ -n "$inputs" ]\n' not in wf or "-- $inputs " not in line \
             or "'suptracker/*.py'" in line or re.search(r"\sscripts\s", line) or "--outside" in wf \
             or "scripts/verify_ground_truth.py scripts/verify_persona.py" not in line \
-            or "'requirements*.txt' pyproject.toml" not in line or "data/rapports/harvest" not in line:
+            or "'requirements*' pyproject.toml" not in line or "data/rapports/harvest" not in line:
         bad.append(("the workflow's fingerprint", line[:120]))
     return not bad, f"{len(got)} modules of {len(got) + len(out)} are build inputs; problems {bad[:3]}"
 
@@ -915,8 +915,8 @@ def mutants(c: Ctx):
     yield "TP5", "function-level imports missed", dict(py={"build_inputs": _mut(bi, "    for node in ast.walk(ast.parse(path.read_text(encoding=\"utf-8\"))):", "    for node in ast.parse(path.read_text(encoding=\"utf-8\")).body:")})
     # (the build imports the ingestion: dropping "ingest" from ENTRY changes nothing, so the seeded bug drops the build)
     yield "TP5", "the build forgotten", dict(py={"build_inputs": _mut(bi, 'ENTRY = ("ingest", "build")', 'ENTRY = ("ingest",)')})
-    yield "TP5", "every file again", dict(py={"workflow": _mut(wf, "git ls-files -s -- $inputs scripts/verify_ground_truth.py scripts/verify_persona.py 'requirements*.txt'", "git ls-files -s -- 'suptracker/*.py' scripts 'requirements*.txt'")})
-    yield "TP5", "the requirements out of the fingerprint", dict(py={"workflow": _mut(wf, "scripts/verify_persona.py 'requirements*.txt' pyproject.toml data/sources", "scripts/verify_persona.py data/sources")})
+    yield "TP5", "every file again", dict(py={"workflow": _mut(wf, "git ls-files -s -- $inputs scripts/verify_ground_truth.py scripts/verify_persona.py 'requirements*'", "git ls-files -s -- 'suptracker/*.py' scripts 'requirements*'")})
+    yield "TP5", "the requirements out of the fingerprint", dict(py={"workflow": _mut(wf, "scripts/verify_persona.py 'requirements*' pyproject.toml data/sources", "scripts/verify_persona.py data/sources")})
     yield "TP6", "the monitor not watched", dict(py={"fraicheur": _mut(fr, '    "suptracker-monitor.yml": ("surveillance du site", 30 * H),\n', "")})
     yield "TP6", "a limit under the schedule", dict(py={"fraicheur": _mut(fr, '("récolte des portes ouvertes", 4 * D)', '("récolte des portes ouvertes", 2 * D)')})
     yield "TP6", "a limit of a year", dict(py={"fraicheur": _mut(fr, '("récolte des aides officielles", 9 * D)', '("récolte des aides officielles", 365 * D)')})

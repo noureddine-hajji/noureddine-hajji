@@ -172,7 +172,7 @@ def run(url: str, sha: str | None, bypass: str, browser: bool, fetch=None) -> tu
     if sha:
         res.append(("commit déployé = commit de la PR", st == 200 and bool(ver.get("commit")) and sha.lower().startswith(str(ver.get("commit")).lower()),
                     f"déployé {ver.get('commit')}, attendu {sha[:7]}"))
-    res += [(f"contrôle du site : {n}", ok, d) for n, ok, d in monitor.checks(url, 12.0, fetch=fetch)]
+    res += [(f"contrôle du site : {n}", ok, d) for n, ok, d in monitor.checks(url, 12.0, fetch=fetch) if n not in monitor.VECU]
     if browser:
         st, h, body, _ = fetch(url, "/api/search?q=licence%20droit", 60)
         hits = json.loads(body).get("results", []) if st == 200 else []

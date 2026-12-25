@@ -10,7 +10,16 @@
 #     hides a conflict. Workflows write disjoint paths, so this only happens if two runs of the same workflow overlap.
 #
 # Usage: bash scripts/git_push_retry.sh [branch]   (default: the current branch)
+#
+# Audit 10 PR 14: a job that installs packages checks out without keeping its key (persist-credentials: false) and gives it to this
+# script alone, as GIT_PUSH_TOKEN: in this process' environment, never written in .git/config.
 set -u
+if [ -n "${GIT_PUSH_TOKEN:-}" ]; then
+  export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+  GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GIT_PUSH_TOKEN" | base64 -w0)"
+  export GIT_CONFIG_VALUE_0
+  unset GIT_PUSH_TOKEN
+fi
 branch="${1:-$(git rev-parse --abbrev-ref HEAD)}"
 attempts="${GIT_PUSH_ATTEMPTS:-5}"
 for i in $(seq 1 "$attempts"); do
