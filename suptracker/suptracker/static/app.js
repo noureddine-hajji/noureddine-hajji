@@ -4395,6 +4395,8 @@ function fillZoneTile(target, panne) {
   if (mini && z) { mini.querySelector(".szm-v").innerHTML = zonePillHtml(target.zone, weak, target.large && !weak, fiab); mini.hidden = false; }
   fillPosHalf(target, panne);
   if (panne) { el.querySelector(".sum-note").textContent = PANNE_TXT; return; }
+  // the server is back (Codex, PR 318): the failure's sentence goes, even when the answer has no note of its own
+  el.querySelector(".sum-note").textContent = "selon votre profil, d'après les admis passés";
   if (target && target.zone === "securite" && target.lec && target.lec.spe && !document.getElementById("sum-spe-ax")) {
     const p0 = bacProfile(), ax = speAxisTxt(target, target.zone, !!p0 && isNum(lectureOf(p0).g), true), axAt = mini && !mini.hidden ? mini : document.getElementById("sum-pos");
     if (ax && axAt) axAt.insertAdjacentHTML("afterend", `<p class="small zaxis zaxis-spe" id="sum-spe-ax">${esc(ax)}</p>`);

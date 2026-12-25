@@ -230,6 +230,15 @@ const [base, cod] = [process.argv[1], process.argv[2]];
     const tiles = await p.evaluate(() => [...document.querySelectorAll('.sum-note, #planb')].map((x) => x.textContent));
     await p.unroute('**/api/planb*'); await p.evaluate(() => document.querySelector('#planb [data-panne]').click());
     out.planb = { said, tiles, back: await until(p, () => !document.querySelector('#planb [data-panne]') && !/indisponible/.test([...document.querySelectorAll('.sum-note')].map((x) => x.textContent).join())) };
+    // Codex (PR 318): the server is back with no zone to read: the tile no longer says a failure
+    await p.goto(base + '/#/voeux'); await p.route('**/api/planb*', ko); await p.goto(base + '/#/f/' + cod);
+    await until(p, () => !!document.querySelector('#planb [data-panne]'));
+    await p.unroute('**/api/planb*');
+    await p.route('**/api/planb*', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'non_disponible', reason: 'formation absente du positionnement', target: null, alternatives: [] }) }));
+    await p.evaluate(() => document.querySelector('#planb [data-panne]').click());
+    await until(p, () => !document.querySelector('#planb [data-panne]') && /Plan B indisponible/.test(document.querySelector('#planb').textContent));
+    out.sansZone = await p.evaluate(() => [...document.querySelectorAll('.sum-note')].map((x) => x.textContent).join(' | '));
+    await p.unroute('**/api/planb*');
     await p.route('**/api/liste/verifier*', ko); await p.goto(base + '/#/voeux');
     const v = await until(p, () => !!document.querySelector('#vx-verifier [data-panne]'));
     await p.unroute('**/api/liste/verifier*'); if (v) await p.click('#vx-verifier [data-panne]');
@@ -274,6 +283,8 @@ def pn5(port: int | None = None) -> tuple[bool, str]:
     notes = " | ".join(o["planb"]["tiles"])
     if not o["planb"]["said"] or not o["planb"]["back"] or notes.count("indisponible pour le moment") != 2 or "non publié pour votre profil" in notes:
         bad.append(("the zone and Plan B", o["planb"]))
+    if "indisponible pour le moment" in o["sansZone"] or "selon votre profil" not in o["sansZone"]:
+        bad.append(("the zone tile keeps the failure once the server is back", o["sansZone"]))
     if not o["verifier"]["said"] or not o["verifier"]["back"]:
         bad.append(("« Avant de confirmer »", o["verifier"]))
     k = o["stock"]
@@ -301,6 +312,8 @@ def pn6(js: str) -> list:
                       ("panneBind(box, () => loadVerifier(ids, marker, opts));", "« Avant de confirmer » vanishes"),
                       ("panneBind(box, () => loadJpoListe(ids, marker));", "the list's open days vanish"),
                       ("panneBind(box, () => loadPlanB(cod, { ...opts, early: false }));", "Plan B has no « Réessayer »"),
+                      ("textContent = PANNE_TXT; return; }\n  // the server is back (Codex, PR 318): the failure's sentence goes, even when the answer has no note of its own\n"
+                       "  el.querySelector(\".sum-note\").textContent = \"selon votre profil, d'après les admis passés\";", "the tile keeps the failure's note"),
                       ("catch (_) { stockageKo(); return false; }", "a refused write is silent"),
                       ("if (PERSO_KEYS.includes(k)) stockageKo();", "a refused profile is silent"),
                       ('if (!store.set("profile", np)) { justSaved = false; draft = np; }', "« Profil enregistré » though refused"),
@@ -354,6 +367,7 @@ MUTANTS = [
     ("PN6", "the damaged comparator list back", 'return codesPropres(JSON.parse(lsStore().getItem("basket")), 6);', 'return JSON.parse(lsStore().getItem("basket") || "[]");'),
     ("PN6", "the comparator under a name nobody knows", 'basket: ["compare"]', 'basket: ["comparer"]'),
     ("PN6", "a page opened by its address forgotten", '(pathRoute(location.pathname, location.hash) || location.hash.slice(1)).split(/[/?]/)[1] || "", pages', 'location.hash.replace(/^#\\//, "").split(/[/?]/)[0], pages'),
+    ("PN6", "the failure's note kept after the retry", '  el.querySelector(".sum-note").textContent = "selon votre profil, d\'après les admis passés";\n', ""),
     ("PN6", "the second tab deaf", "autreOnglet(e.key);", ";"),
     ("PN6", "the profile form drawn again", 'profile: ["voeux",', 'profile: ["profil", "voeux",'),
 ]
