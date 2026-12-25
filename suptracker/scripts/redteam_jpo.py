@@ -586,7 +586,9 @@ def j7(c: Ctx):
         bad.append(f"links followed {links}")
     cl = _Client({"https://s.fr/robots.txt": ("User-agent: *\nDisallow: /prive/",), "https://s.fr/ok": ("<p>Portes ouvertes le 12/03/2027</p>",),
                   "https://s.fr/vide": ("<p>Nos formations</p>",)})
-    F.time.sleep = lambda s: None
+    # the reader's own clock, never time.sleep itself: replaced there, every check after this one in the same process lost its pauses
+    # (redteam_criteres CR10 saw one fiche read at a time, PR 322)
+    F.time = types.SimpleNamespace(**{**vars(time), "sleep": lambda s: None})
     cr = F.Crawler(cl)
     if cr.get("https://s.fr/prive/jpo")[0] != "robots" or "https://s.fr/prive/jpo" in cl.calls:
         bad.append("robots.txt not honoured")

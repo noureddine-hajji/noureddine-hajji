@@ -786,7 +786,11 @@ def rf9(c: Ctx):
             # owner, 2026-12-09: a bachelor names its school's engineering cycle, a fiche read through its successor says so
             "10": {"score": {"median": 66.0}, "repere": None, "repere_national": None, "voisine": {"regle": "bachelor_cycle_ingenieur"}},
             "11": {"score": {"median": 50.0}, "repere": None, "repere_national": None, "voisine": {"regle": "cmi_licence"}},
-            "12": {"score": {"median": 52.0}, "repere": None, "repere_national": None, "certification": {"fiches": ["R2"], "via": "succession", "sies": True}}}
+            "12": {"score": {"median": 52.0}, "repere": None, "repere_national": None, "certification": {"fiches": ["R2"], "via": "succession", "sies": True}},
+            # audit 10, PR 12: one job only: no level of its own, listed under its job's level (unknown here: no scale in this base)
+            "13": {"score": {"median": 40.0}, "repere": {"niveau": "bas"}, "repere_national": {"niveau": "bas", "apres_etudes": None},
+                   "echelle": {"niveaux": ["exposee"]}, "metiers": {"n": 1, "principaux": [["MET.765", 1.0]]}},
+            "14": {"score": {"median": 40.0}, "repere": None, "repere_national": None, "metiers": {"n": 2, "principaux": [["MET.765", 1.0]]}}}
     con = duckdb.connect()
     con.execute("CREATE SCHEMA core")
     con.execute("CREATE TABLE core.r35_formation (cod_aff_form VARCHAR, data VARCHAR)")
@@ -795,7 +799,7 @@ def rf9(c: Ctx):
     exp = {"filiere": {"haut": "1", "moyen": "5,6"}, "national": {"bas": "1,7", "haut": "2,6", "moyen": "5"},
            "raison": {"memes_debouches": "2", "trop_peu": "3"}, "apres": {"autres": "2", "master": "1"}, "herite": {"diplome": "6"},
            "voisine": {"emprunte": "11", "ingenieur": "10"}, "certification": {"rncp": "7", "succession": "12"},
-           "echelle": {"moyenne": "2", "robuste": "1,2"}, "manque": {"demande_desaccord": "8"}}
+           "echelle": {"moyenne": "2", "robuste": "1,2"}, "manque": {"demande_desaccord": "8"}, "seul": {"inconnu": "13"}}
     if got != exp:
         bad.append(f"compact {got} != {exp}")
     pc_src = (ROOT / "suptracker" / "precomp.py").read_text()
@@ -1169,7 +1173,7 @@ def rf12(c: Ctx):
 
 SOURCE_MUTANTS = [
     ("js", "Mes vœux hidden when no vœu has a level (Codex, PR #135)",
-     'const any = rows.some((v) => R.echelle[v.cod_aff_form] || (R.manque && robManque(R.manque[v.cod_aff_form], "formation")));',
+     'const any = rows.some((v) => R.echelle[v.cod_aff_form] || seul(v.cod_aff_form) || (R.manque && robManque(R.manque[v.cod_aff_form], "formation")));',
      "const any = rows.some((v) => R.echelle[v.cod_aff_form]);", "RF19"),
     ("robf", "one reason for mixed jobs", 'return {"cle": next(iter(n)) if len(n) == 1 else "plusieurs"', 'return {"cle": next(iter(n))', "RF19"),
     ("robf", "components read in another order", 'MANQUE_COMPOSANTE = (("couverture", "peu_estimes"), ("donnees_observees", "liens_indirects"),',
@@ -1182,7 +1186,7 @@ SOURCE_MUTANTS = [
     ("js", "Mes vœux without the reason", 'if (x) return `<span class="muted small">données insuffisantes : ${esc(x.court)}</span>`;', "", "RF19"),
     ("js", "formation card without the reason", 'nous préférons ne pas situer cette formation.</p>${robManqueHtml(robManque(r.manque, "formation"))}`',
      'nous préférons ne pas situer cette formation.</p>`', "RF19"),
-    ("js", "payload reasons not decoded", "certification: {}, manque: {} };", "certification: {} };", "RF19"),
+    ("js", "payload reasons not decoded", "certification: {}, manque: {}, seul: {} };", "certification: {} };", "RF19"),
     ("js", "level without its estimation label", '${esc(echelleNote(niv))} ${estimTag("", false, true)}`;', '${esc(echelleNote(niv))}`;', "RF12"),
     ("js", "gauge dropped from the tile", '    : `${echelleJauge(niv)}<span class="sr-only">', '    : `<span class="sr-only">', "RF12"),
     ("js", "a level with no score", '  const words = s ? echelleWords(niv) : "";', '  const words = echelleWords(niv);', "RF12"),
@@ -1281,7 +1285,7 @@ SOURCE_MUTANTS = [
     ("js", "groups not offered", "fiOptions(g).map((o) => [o.key, o.label])]), ...CARTE_ROB, ...juryGroups()];", "fiOptions(g).map((o) => [o.key, o.label])]), ...juryGroups()];", "RF11"),
     ("js", "groups offered without repères", '.filter(([gr]) => (robOk || !gr.startsWith("rob"))', '.filter(([gr]) => (true', "RF11"),
     ("js", "dropdown without its estimation label", '${gr.startsWith("rob") ? `<p class="small">${estimTag("modèle de SupCompass")} ', '${gr.startsWith("rob") ? `<p class="small"> ', "RF11"),
-    ("js", "card line reads unknown levels", "const w = R && R.echelle && echelleWords(R.echelle[cod]);", "const w = R && R.echelle && (echelleWords(R.echelle[cod]) || (R.echelle[cod] || []).join(\" \"));", "RF11"),
+    ("js", "card line reads unknown levels", "const w = !seul && R && R.echelle && echelleWords(R.echelle[cod]);", "const w = !seul && R && R.echelle && (echelleWords(R.echelle[cod]) || (R.echelle[cod] || []).join(\" \"));", "RF11"),
     ("robf", "ties counted below", "    below = bisect.bisect_left(ref, v) / n\n    above = (n - bisect.bisect_right(ref, v)) / n\n    for i, part in enumerate(ECHELLE_PARTS):",
      "    below = bisect.bisect_right(ref, v) / n\n    above = (n - bisect.bisect_right(ref, v)) / n\n    for i, part in enumerate(ECHELLE_PARTS):", "RF18"),
     ("robf", "the top 20 % called very robust", "ECHELLE_PARTS = (0.10, 0.30)", "ECHELLE_PARTS = (0.20, 0.30)", "RF18"),
