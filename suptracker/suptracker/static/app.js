@@ -723,7 +723,7 @@ function appVoeuBoutons() {
 // audit 10, PR 8: two tabs, one list. A change made in another tab was not seen here: the button said « Retirer » for a formation
 // already removed there, and the click put it back. The other tab's change is read at once: counters, buttons, and the pages that
 // draw the list or read the profile are drawn again. A page being typed in (profil, projet) is never drawn again.
-const AUTRE_ONGLET = { voeux: ["voeux", "une-page"], voeuxApp: ["voeux", "une-page"], basket: ["comparer"], profile: ["voeux", "une-page", "f", "carte", "parcours", "comparer"] };
+const AUTRE_ONGLET = { voeux: ["voeux", "une-page"], voeuxApp: ["voeux", "une-page"], basket: ["compare"], profile: ["voeux", "une-page", "f", "carte", "parcours", "compare"] };
 function autreOnglet(k) {
   if (k !== null && !(k in AUTRE_ONGLET)) return;                       // null: everything was erased there
   voeux.render(); basket.render(); appVoeuBoutons();
@@ -733,7 +733,8 @@ function autreOnglet(k) {
     x.textContent = neuf.textContent; x.disabled = neuf.disabled;
     if (neuf.hasAttribute("aria-pressed")) x.setAttribute("aria-pressed", neuf.getAttribute("aria-pressed"));
   });
-  const page = location.hash.replace(/^#\//, "").split(/[/?]/)[0], pages = k === null ? AUTRE_ONGLET.profile : AUTRE_ONGLET[k];
+  // the page as route() reads it: « /formation/123 » opened from a search engine has no hash (Codex, PR 318)
+  const page = (pathRoute(location.pathname, location.hash) || location.hash.slice(1)).split(/[/?]/)[1] || "", pages = k === null ? AUTRE_ONGLET.profile : AUTRE_ONGLET[k];
   if (META && pages.includes(page)) route();
 }
 if (typeof window !== "undefined") window.addEventListener("storage", (e) => { if (e.storageArea === localStorage && !partageOn()) autreOnglet(e.key); });

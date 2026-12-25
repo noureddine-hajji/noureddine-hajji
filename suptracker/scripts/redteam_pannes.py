@@ -253,7 +253,14 @@ const [base, cod] = [process.argv[1], process.argv[2]];
     await z.goto(base + '/#/f/' + cod); await until(z, () => /Retirer/.test((document.querySelector('[data-voeu]') || {}).textContent || ''));
     await a.goto(base + '/#/voeux'); await until(a, () => !!document.querySelector('[data-vxdel]')); await a.click('[data-vxdel]');
     out.onglet = await until(z, () => /Ajouter/.test(document.querySelector('[data-voeu]').textContent));
-    await z.click('[data-voeu]'); out.retour = await until(a, (k) => !!document.querySelector(`[data-vxdel="${k}"]`), cod); await c.close(); }
+    await z.click('[data-voeu]'); out.retour = await until(a, (k) => !!document.querySelector(`[data-vxdel="${k}"]`), cod);
+    // Codex (PR 318): the page opened by its own address, then the comparator, are drawn again too
+    const pose = (k, v) => a.evaluate(([x, y]) => localStorage.setItem(x, JSON.stringify(y)), [k, v]);
+    const neuf = async (sel) => { await until(z, (s) => !!document.querySelector(s), sel); await z.evaluate(() => { document.querySelector('#view').firstElementChild.dataset.vieux = '1'; }); };
+    const redit = () => until(z, () => !document.querySelector('[data-vieux]') && document.querySelector('#view').children.length > 0, null, 10000);
+    await z.goto(base + '/formation/' + cod); await neuf('#view .sum-tile'); await pose('profile', { ...prof, mention: 'tb', moyenne: 17 }); out.adresse = await redit();
+    await pose('basket', [cod]); await z.goto(base + '/#/compare'); await neuf('#view h1'); await pose('basket', []); out.compare = await redit();
+    await c.close(); }
   process.stdout.write(JSON.stringify({ out, errs })); await b.close();
 })();
 """
@@ -278,6 +285,8 @@ def pn5(port: int | None = None) -> tuple[bool, str]:
         bad.append(("a damaged comparator list stops the page", o["abime"]))
     if not o["onglet"] or not o["retour"]:
         bad.append(("the second tab", o["onglet"], o["retour"]))
+    if not o["adresse"] or not o["compare"]:
+        bad.append(("the second tab: a page by its address, the comparator", o["adresse"], o["compare"]))
     if d["errs"]:
         bad.append(("JS errors", d["errs"][:3]))
     return not bad, f"parts of a page, storage, damaged value, two tabs; {len(bad)} problems {bad[:3]}"
@@ -303,6 +312,11 @@ def pn6(js: str) -> list:
         if f'garder("{k}", v)' not in js or f'setItem("{k}"' in js:
             bad.append(f"{k} written apart")
     pages = js[js.index("const AUTRE_ONGLET = "): js.index("function autreOnglet")]
+    dites = js[js.index("async function routeView("):]
+    if inconnues := [x for x in re.findall(r'"([a-z-]+)"', pages) if f'if (a === "{x}")' not in dites]:
+        bad.append(("a page name the app does not know", inconnues))
+    if "(pathRoute(location.pathname, location.hash) || location.hash.slice(1))" not in js[js.index("function autreOnglet"):][:1600]:
+        bad.append("a page opened by its own address is not known")
     if '"profil"' in pages or '"projet"' in pages:
         bad.append("a page being typed in is drawn again")
     if js.count("return this.has(cod); }") != 2:
@@ -338,6 +352,8 @@ MUTANTS = [
     ("PN6", "a refused vœu told as added", "return this.has(cod); }", "return v.includes(cod); }"),
     ("PN6", "a refused profile said saved", '{ justSaved = false; draft = np; }', "{ draft = np; }"),
     ("PN6", "the damaged comparator list back", 'return codesPropres(JSON.parse(lsStore().getItem("basket")), 6);', 'return JSON.parse(lsStore().getItem("basket") || "[]");'),
+    ("PN6", "the comparator under a name nobody knows", 'basket: ["compare"]', 'basket: ["comparer"]'),
+    ("PN6", "a page opened by its address forgotten", '(pathRoute(location.pathname, location.hash) || location.hash.slice(1)).split(/[/?]/)[1] || "", pages', 'location.hash.replace(/^#\\//, "").split(/[/?]/)[0], pages'),
     ("PN6", "the second tab deaf", "autreOnglet(e.key);", ";"),
     ("PN6", "the profile form drawn again", 'profile: ["voeux",', 'profile: ["profil", "voeux",'),
 ]
