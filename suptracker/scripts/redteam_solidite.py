@@ -370,7 +370,7 @@ def so6(c: Ctx):
             names.add(name)
             # plan step 7: a list travels in the body of a POST, never in the address; nothing else is posted
             if (path.split("?")[0] in api.PRIVE_ROUTES) != (body is not None) or (
-                    body is not None and (list(body) != ["params"] or "?" in path or "ids=" not in body["params"] and "cod=" not in body["params"])):
+                    body is not None and (list(body) != ["params"] or "?" in path or not re.search(r"(?:^|&)(?:ids|cod|q)=", body["params"]))):
                 bad.append(f"not asked as the page asks it: {name}")
             tmpl = name.replace("{id}", "{met_id}")
             if tmpl not in routes:

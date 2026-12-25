@@ -643,7 +643,7 @@ SEASONAL_PAGES: dict[str, dict] = {
         "points": [
             "Comprendre les taux d'accès, les mentions des admis et l'équilibre d'une liste de vœux.",
             "Accéder au kit professeur clé en main pour animer une séance d'orientation en classe.",
-            "Respect de la vie privée : aucune inscription, aucune donnée personnelle envoyée au serveur.",
+            f"Vie privée : aucune inscription. Le profil et la liste sont lus pour répondre, et {SITE} ne les conserve pas.",
         ],
     },
     "premiere": {

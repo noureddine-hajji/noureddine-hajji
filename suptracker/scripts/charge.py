@@ -69,7 +69,7 @@ def visit(rnd: random.Random, s: dict) -> list[tuple[str, str, dict | None]]:
     liste = {"params": f"{bg}&ids={codes}"}
     out = [("/", "/"), ("/api/meta", "/api/meta"), ("/api/carte/couche", "/api/carte/couche?partie=base"),
            ("/api/carte/couche", "/api/carte/couche?partie=details"),
-           ("/api/search/codes", "/api/search/codes?q=" + rnd.choice(WORDS).replace(" ", "+")),
+           ("/api/search/codes", "/api/search/codes", {"params": "q=" + rnd.choice(WORDS).replace(" ", "+")}),
            ("/api/formation/{cod}", f"/api/formation/{cod}"), ("/formation/{cod}", f"/formation/{cod}"),
            ("/api/journey/stage2", f"/api/journey/stage2?{bg}&type={typ}"),
            ("/api/planb", "/api/planb", {"params": f"cod={cod}&{bg}"}), ("/api/voeux", "/api/voeux", liste),

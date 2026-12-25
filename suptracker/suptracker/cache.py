@@ -71,7 +71,7 @@ POLICY = [
     (r"/api/carte/avant", PUBLIC, "owner, 2026-12-22: the older formations a new one follows, with their published rates (one code, no profile)"),
     (r"/api/carte/couche", PUBLIC, "sprint Q3: the whole neutral layer of the map in one compact answer (no parameter)"),
     (r"/api/carte/formations", PUBLIC, "map: the neutral layer of a type of diploma (no profile, no position)"),
-    (r"/api/carte/chiffres", PUBLIC, "map (R9): doublette / line figures of one page of the list for a coarse profile (no average)"),
+    (r"/api/carte/chiffres", NO_STORE, "map (R9): the figures of the cards on screen; their codes tell the student's town (audit 10): POST, never kept"),
     (r"/api/carte/zones", PUBLIC, "map: zones of Mon parcours for a coarse profile (the audience count is sent by the page)"),
     (r"/api/comprendre", PUBLIC, "how far the lists were called and when the offers came, per type of diploma (no parameter)"),
     (r"/api/diplome/[^/]+/[^/]+", PUBLIC, "diploma page for the app (owner, 2026-12-05): the indexable page's html, no profile"),

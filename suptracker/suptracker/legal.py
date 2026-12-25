@@ -159,14 +159,15 @@ formations, pour présenter d'abord les formations de votre académie (pour « J
 <li>les codes des formations de votre liste de vœux, pour la lire, et ceux de votre liste à part de vœux en apprentissage ;</li>
 <li>les codes des formations que vous comparez (comparateur) et ceux de votre liste quand vous préparez vos projets de formation motivés.</li>
 </ul>
-<p><strong>Votre liste de vœux</strong> (les codes de ses formations, avec votre profil), les formations du comparateur et
-celles de la page « Préparer mes projets » sont envoyées dans le corps de la demande, jamais dans son adresse : elles ne
+<p><strong>Votre liste de vœux</strong> (les codes de ses formations, avec votre profil), les formations du comparateur,
+celles de la page « Préparer mes projets » et celles que la carte affiche sont envoyées dans le corps de la demande, jamais dans son adresse : elles ne
 figurent donc pas dans les journaux techniques de l'hébergeur. Pour situer les
 formations (« Où je me situe », la carte, le plan B), la page met dans l'adresse votre série, vos spécialités, votre tranche
 de mention et votre académie si vous l'avez indiquée ; pour un bac technologique ou professionnel, aussi votre série ou votre spécialité. Ces adresses ne contiennent aucune formation de votre liste. Les
 réponses sont les mêmes pour tous les élèves du même profil : l'hébergeur peut les garder en mémoire, et le site reste rapide. Il
 peut aussi garder ces adresses, avec l'adresse IP, brièvement dans ses journaux techniques.</p>
-<p>La recherche de formations envoie les mots que vous tapez et, si vous l'avez indiquée dans votre profil, votre académie :
+<p>La recherche de formations envoie les mots que vous tapez et, si vous l'avez indiquée dans votre profil, votre académie.
+Ces mots sont dans le corps de la demande, jamais dans son adresse :
 entre deux formations aussi proches de vos mots, celle de votre académie passe en premier ; elle ne retire aucune formation. Le lieu choisi (ville, département, région ou
 académie), votre moyenne et les filtres restent dans votre navigateur. Un lien de recherche partagé porte, après le
 « # », vos mots, le lieu tapé et vos filtres : votre navigateur ne l'envoie pas au site, et il ne contient ni votre profil,
@@ -174,7 +175,7 @@ ni « Ma ville », ni vos zones. Votre lycée n'est jamais envoyé. Le lien « T
 formations de votre liste et votre profil, moyenne comprise, jamais votre académie, votre lycée ni votre ville : il n'est pas
 envoyé au site et sert à vous seul. Le lien de partage de votre liste porte, après le « # », les numéros des formations,
 votre profil si vous cochez la case et votre moyenne seulement si vous cochez aussi « Joindre aussi ma moyenne » : il n'est pas
-envoyé au site, mais la personne à qui vous le donnez la lit ; la page qui l'ouvre garde la moyenne dans le navigateur. Ces demandes ne sont ni enregistrées ni reliées à vous par {SITE}. Vous pouvez tout effacer depuis « Mon profil » ou en vidant les données du site dans votre navigateur.</p>
+envoyé au site, mais la personne à qui vous le donnez la lit ; la page qui l'ouvre garde la moyenne dans le navigateur. {SITE} ne relie aucune de ces demandes à votre identité. Il compte les recherches tapées, comme l'explique la partie 2. Vous pouvez tout effacer depuis « Mon profil » ou en vidant les données du site dans votre navigateur.</p>
 <p><strong>Sur un ordinateur partagé</strong> (CDI, salle informatique, bibliothèque), cochez dans « Mon profil » la case
 « Ordinateur partagé » : votre profil et votre liste ne sont alors gardés que dans l'onglet ouvert et s'effacent quand vous
 le fermez. Rien ne reste pour la personne suivante.</p>
@@ -221,7 +222,8 @@ abus, un compteur anonyme du nombre de messages envoyés dans la journée est ga
 <p>Quand vous ouvrez la carte, votre navigateur télécharge le fond de carte auprès des serveurs de
 {esc(TILES['name'])} ({esc(TILES['country'])}), qui voient alors votre adresse IP, selon
 {_link(TILES['policy'], 'leur politique de confidentialité')}. La liste des formations fonctionne sans la carte. La
-recherche par lieu (ville, département, région) se fait dans votre navigateur : ce lieu n'est jamais envoyé.</p>
+recherche par lieu (ville, département, région) se fait dans votre navigateur : ce lieu n'est jamais envoyé à {SITE}. Les images de la carte demandées à
+{esc(TILES['name'])} sont celles de la zone affichée : ces serveurs voient donc la région que vous regardez.</p>
 <h2>5. Coordonnées publiées par les formations</h2>
 <p>Les fiches des formations sur Parcoursup, les rapports des jurys, les critères de classement et les pages des journées
 portes ouvertes publient des adresses e-mail et des numéros de téléphone. Ce sont ceux d'un service, et parfois ceux d'une personne, par exemple un

@@ -362,6 +362,7 @@ let JV = null, CALLS = [], VOEUX = [], NOW = "2026-11-11";
 const RealDate = Date;
 globalThis.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(`${NOW}T10:00:00`); } static now() { return new RealDate(`${NOW}T10:00:00`).getTime(); } };
 const store = { d: {}, get(k, x) { return (k in this.d ? JSON.parse(JSON.stringify(this.d[k])) : undefined) ?? x; }, set(k, v) { this.d[k] = v; } };
+const voeuxApp = { get: () => [] };   // audit 10, PR 7: the apprenticeship vœux left out of the link (PV9)
 const voeux = { MAX: 10, get: () => VOEUX.slice(), has: (c) => VOEUX.includes(c), add: (c) => { if (VOEUX.includes(c) || VOEUX.length >= 10) return false; VOEUX.push(c); return true; }, render() {} };
 const els = {};
 const node = (id) => ({ id, value: "", checked: false, onchange: null, onclick: null, textContent: "", innerHTML: "", disabled: false, focus() {}, select() {} });
