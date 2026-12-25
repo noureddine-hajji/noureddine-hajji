@@ -231,8 +231,8 @@ def ab1(c: Ctx):
     bad, n_seen = [], 0
     api = (PKG / "api.py").read_text()
     for s_ in ("voie=VO.valid(_con().cursor(), serie, voie))        # audit 8 lot B",
-               "voie=VO.valid(_con().cursor(), serie, voie)),", "(*key, dkey, band, serie, bool(lecture), vk), build)",
-               "lecture=lecture, voie=vk))", '"lecture", "voie"))'):
+               "voie=VO.valid(_con().cursor(), serie, voie)),", "(*key, dkey, band, serie, lecture, vk), build)",
+               "lecture=bool(lecture), voie=vk)", '"lecture", "voie"))'):
         if s_ not in api:
             bad.append(("route", s_[:50]))
     # the figures endpoint stays a coarse profile (no route key): the cards read only `lec` from its ingredients

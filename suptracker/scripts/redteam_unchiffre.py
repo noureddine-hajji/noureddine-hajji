@@ -406,7 +406,7 @@ const QUERIES = ['licence economie', 'bts commerce', 'infirmier'];
 """
 
 
-@check("UC8 browser: every result card fits the visible phone screen; « Rechercher » goes down to the results, said, focus kept; wide screen moves only when the results are below")
+@check("UC8 browser: every result card fits the visible phone screen; « Rechercher » goes down to the results, said, focus on their count (audit 10, PR 9); wide screen moves only when the results are below")
 def uc8(c: Ctx):
     if not c.browser:
         return True, "skipped (run with --browser or --real)"
@@ -438,13 +438,13 @@ def uc8(c: Ctx):
         if not x["h"]:
             bad.append((x["pk"], x["q"], "no card"))
     ph, wd = o["jump"].get("phone", {}), o["jump"].get("wide", {})
-    if not (0 <= ph.get("top", -1) <= 80 and "Résultats" in ph.get("st", "") and ph.get("active") == "cs-q"):
+    if not (0 <= ph.get("top", -1) <= 80 and "Résultats" in ph.get("st", "") and ph.get("active") == "carte-count"):
         bad.append(("phone jump", ph))
     # audit 7 round 6 (Sarah, 1366x768): a wide screen moves to the results only when their count sat below the screen's lower half
     # before « Rechercher »; one that already showed it does not move
     pre = wd.get("pre") or {}
     below = pre.get("top") is not None and pre["top"] > pre.get("h", 0) * 0.5
-    if "Résultats" not in wd.get("st", "") or wd.get("active") != "cs-q":
+    if "Résultats" not in wd.get("st", "") or wd.get("active") != "carte-count":
         bad.append(("wide screen: nothing said or focus moved", wd))
     elif below and not (0 <= wd.get("top", -1) <= 80):
         bad.append(("wide screen: results below and not reached", wd))

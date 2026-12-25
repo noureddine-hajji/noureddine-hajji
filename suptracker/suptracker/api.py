@@ -1397,13 +1397,17 @@ def carte_zones(request: Request, diplome: str = Query(..., min_length=1, max_le
                 mention_bac: str = Query(..., alias="mention_bac", pattern="^(sm|rattrapage|sansmention|ab|b|tb|tbf)$"),
                 mention: str | None = Query(None, max_length=300), spe1: str | None = Query(None, max_length=40),
                 spe2: str | None = Query(None, max_length=40),
-                serie: str = Query("bg", pattern="^(bg|bt|bp)$"), moyenne: float | None = MOYENNE, lecture: bool = False,
-                voie: str | None = Query(None, max_length=120)):
+                serie: str = Query("bg", pattern="^(bg|bt|bp)$"), moyenne: float | None = MOYENNE,
+                lecture: str | None = Query(None, pattern="^(true|false|colonnes|prete)$"), voie: str | None = Query(None, max_length=120)):
     """Sprint "Carte": the zones of "Mon parcours" for these formations (journey.stage2 on their own types).
-    R6 `lecture`: each zone with its reading ingredients, so the page reads it with the average it keeps."""
+    R6 `lecture`: each zone with its reading ingredients, so the page reads it with the average it keeps
+    (`colonnes`: the compact form the page asks, CA.colonnes; `true`: the plain one, for scripts; `prete`: the compact form is built
+    and kept, and nothing is sent: the page asks it while the list downloads)."""
     qp = request.query_params
     if set(qp.keys()) - ZONES_PARAMS or len(qp.multi_items()) != len(set(qp.keys())):
         raise HTTPException(422, "paramètre inconnu ou répété")
+    prete = lecture == "prete"
+    lecture = None if lecture == "false" else "colonnes" if prete else lecture
     _journey_ready()
     dkey = None
     if serie == "bg":
@@ -1416,22 +1420,23 @@ def carte_zones(request: Request, diplome: str = Query(..., min_length=1, max_le
     vk = VO.valid(con.cursor(), serie, voie)              # audit 8 lot B: bac techno / pro zones read the student's own row
     key = CA.zone_key(con.cursor(), diplome, mention or None)
     if key is None:                  # no formation of this type (and mention): the empty answer, nothing computed or kept
-        return CA.zones_vide(lecture)
+        return CA.colonnes(CA.zones_vide(True)) if lecture == "colonnes" else CA.zones_vide(bool(lecture))
 
     def build() -> bytes:
-        return _json_bytes(CA.zones(con.cursor(), key[0], key[1], dkey, band, serie, moy, lecture=lecture, voie=vk))
+        d = CA.zones(con.cursor(), key[0], key[1], dkey, band, serie, moy, lecture=bool(lecture), voie=vk)
+        return _json_bytes(CA.colonnes(d) if lecture == "colonnes" else d)
 
     try:
         if moy is not None:
             body = ZONES_MEMO.run(build)
         else:
-            body = ZONES_MEMO.get((CA._fingerprint(con.cursor()), _DUCK["epoch"]), (*key, dkey, band, serie, bool(lecture), vk), build)
+            body = ZONES_MEMO.get((CA._fingerprint(con.cursor()), _DUCK["epoch"]), (*key, dkey, band, serie, lecture, vk), build)
     except GD.Occupe:                                     # no turn in time: ask again
         return _occupe()
     except duckdb.OutOfMemoryException:                   # DuckDB's own limit reached: ask again, and say it in the logs
         logging.getLogger("suptracker").error("zones: DuckDB memory limit %s reached", DUCK_MEMORY)
         return _occupe()
-    return Response(body, media_type="application/json")
+    return Response(b"{}" if prete else body, media_type="application/json")
 
 
 @app.get("/api/carte/chiffres")

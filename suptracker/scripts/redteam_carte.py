@@ -408,7 +408,7 @@ process.stdout.write(JSON.stringify(out));"""
     chance = [t[:60] for t in texts if CHANCE.search(t)]
     tu = [t[:60] for t in texts if FORMAL.search(re.sub(r"\$\{[^}]*\}", "", t))]
     calls = re.findall(r"api\(`([^`]*)`\)", block(js, "async function viewCarte(", "\n  $view.innerHTML"))
-    leak = [u for u in calls if re.search(r"autour|ctown|lat|lon|ville|F\.", u)]
+    leak = [u for u in calls if re.search(r"autour|ctown|(?<![a-z])(?:lat|lon)(?![a-z])|ville|F\.", u)]
     caveat = "ce ne sont pas des chances d'admission" in js and "jamais par chances" in js
     ok = not raw and named and distinct and ring and detail and not chance and not tu and not leak and calls and caveat
     return ok, (f"raw tag {raw}; every marker names its zone {named}; shapes {shapes}; cluster labelled {ring}; detail wording {detail}; "

@@ -633,7 +633,7 @@ process.stdout.write(JSON.stringify(out));"""
         "sort ignores punctuation": o["sort"] == ["Alpha", "(CFA b)", "« Zeta »"],
         "card shows statut, selectivity, rates, line, actions": all(x in card for x in ("STATUT_LABEL[f.statut]", "Sélective", "Non sélective", "carteMore(f, ctx.reo, ", "compareButton(f.cod_aff_form)", "voeuButton(f.cod_aff_form)"))
             and all(x in RL.top(c.js, "carteMore") for x in ("carteBacs(f)", "carteMajo(f)")),       # lot 1, PR 11: folded in ONE <details>
-        "compare wired": "basketAction(b.dataset.cmp, () => draw(false)" in sec,
+        "compare wired": "basketAction(b.dataset.cmp, drawCards" in sec,
         "footnote says both sources": "le taux publié sur la fiche Parcoursup de la formation (lycéens de terminale)" in sec and "rapport du jury (candidats de terminale en France)" in sec and "* = ni l'un ni l'autre, accès estimé" in sec,
     }
     bad = [k for k, v in checks.items() if not v]
@@ -748,7 +748,7 @@ JS_MUTANTS = [
     ("marker choice never asks its figures (Codex)", "    if (f) figures([f]);", "    if (focus && f) figures([f]);", "CR7"),
     ("masked table shown as a dash", "x.masque ? '<span class=\"muted\">non publié</span>'", "x.masque ? '<span class=\"muted\">—</span>'", "CR12"),
     ("estimation not named", "'<span class=\"sr-only\"> (estimation)</span>'", "''", "CR12"),
-    ("compare button never wired", "basketAction(b.dataset.cmp, () => draw(false)", "((c, d) => d())(b.dataset.cmp, () => draw(false)", "CR12"),
+    ("compare button never wired", "basketAction(b.dataset.cmp, drawCards", "((c, d) => d())(b.dataset.cmp, drawCards", "CR12"),
     ("payant not said", 'prive: "Privé hors contrat (payant)"', 'prive: "Privé"', "CR12"),
     ("one diploma when none ticked", "carteMerge(tous ? C.rows : C.rows.filter((f) => keep.has(f.diplome)), null, ok)", "carteMerge(C.rows.filter((f) => f.diplome === dips[0]), null, ok)", "CR13"),
     ("cards revealed by the zones never get their figures", "panel(); draw();          // a saved zone filter", "panel(); draw(false);          // a saved zone filter", "CR13"),

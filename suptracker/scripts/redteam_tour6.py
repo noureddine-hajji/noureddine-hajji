@@ -99,7 +99,7 @@ def sx1(c: Ctx):
 @check("SX2 « Pourquoi cette zone ? » keeps its space")
 def sx2(c: Ctx):
     zw = top(c.js, "zoneWhyHtml")
-    m = re.search(r'<summary>Pourquoi(<span class="zw-long">([^<]*)</span>)?(&nbsp;| )?\?</summary>|<summary>Pourquoi<span class="zw-long">([^<]*)</span>&nbsp;\?</summary>', zw)
+    m = re.search(r'<summary><span>Pourquoi(<span class="zw-long">([^<]*)</span>)?(&nbsp;| )?\?</span></summary>|<summary><span>Pourquoi<span class="zw-long">([^<]*)</span>&nbsp;\?</span></summary>', zw)
     if not m:
         return False, "summary not found"
     inner = m.group(2) if m.group(2) is not None else m.group(4)

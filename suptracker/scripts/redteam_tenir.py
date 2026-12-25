@@ -847,8 +847,13 @@ const fetch = async () => { const s = script[calls++]; return { ok: s === 200, s
         bad.append(("retry", o))
     # both routes through api() itself: a helper that retries on top of it asked four times (Codex, PR 300)
     for route, what in (("zones", "the zones"), ("chiffres", "the cards' figures")):
-        if len(re.findall(r"(?<![\w.])api\(`/api/carte/%s\?" % route, c.js)) != 1 or c.js.count("(`/api/carte/%s?" % route) != 1:
+        # audit 10, PR 9: one more address for the zones, the empty answer that makes the server read them early: a plain fetch,
+        # so that a busy server is never asked twice for it
+        prete = len(re.findall(r"(?<![\w.])fetch\(`/api/carte/zones\?[^\n]*&lecture=prete`\)\.catch\(\(\) => null\);", c.js)) if route == "zones" else 0
+        if len(re.findall(r"(?<![\w.])api\(`/api/carte/%s\?" % route, c.js)) != 1 or c.js.count("(`/api/carte/%s?" % route) != 1 + prete:
             bad.append(f"{what} are not asked through api()")
+        if prete > 1 or (route == "zones" and "lecture=prete" in c.js and prete != 1):
+            bad.append("the early reading of the zones is asked with a retry")
     if len(re.findall(r"=== 503|!== 503", c.js)) != 1:
         bad.append("a second place of the page retries after a 503")
     return not bad, f"second ask after {wait} ms on a 503 only; problems {bad[:3]}"
@@ -888,10 +893,10 @@ def mutants(c: Ctx):
     yield "TP1", "an unknown type computed and kept", dict(py={"carte": _mut(carte, "    if diplome not in known or (mention and mention not in known[diplome]):\n        return None\n", "")})
     yield "TP1", "the mention dropped from the key", dict(py={"carte": _mut(carte, "    return (diplome, mention or None)\n\n\ndef zones_vide", "    return (diplome, None)\n\n\ndef zones_vide")})
     yield "TP1", "the layer's rows of another type", dict(py={"carte": _mut(carte, "        items = [x for x in by_dip.get(diplome, []) if not mention or mention in (x[\"mention\"], x[\"groupe\"], x.get(\"groupe2\"))]\n        if not items:", "        items = [x for x in by_dip.get(diplome, [])]\n        if not items:")})
-    yield "TP2", "the band out of the key", dict(py={"api": _mut(api, "(*key, dkey, band, serie, bool(lecture), vk), build)", "(*key, dkey, serie, bool(lecture), vk), build)")})
-    yield "TP2", "the reading out of the key", dict(py={"api": _mut(api, "(*key, dkey, band, serie, bool(lecture), vk), build)", "(*key, dkey, band, serie, vk), build)")})
+    yield "TP2", "the band out of the key", dict(py={"api": _mut(api, "(*key, dkey, band, serie, lecture, vk), build)", "(*key, dkey, serie, lecture, vk), build)")})
+    yield "TP2", "the reading out of the key", dict(py={"api": _mut(api, "(*key, dkey, band, serie, lecture, vk), build)", "(*key, dkey, band, serie, vk), build)")})
     yield "TP2", "an average kept", dict(py={"api": _mut(api, "        if moy is not None:\n            body = ZONES_MEMO.run(build)\n        else:\n", "        if False:\n            body = ZONES_MEMO.run(build)\n        else:\n")})
-    yield "TP2", "no memo", dict(py={"api": _mut(api, "            body = ZONES_MEMO.get((CA._fingerprint(con.cursor()), _DUCK[\"epoch\"]), (*key, dkey, band, serie, bool(lecture), vk), build)", "            body = ZONES_MEMO.run(build)")})
+    yield "TP2", "no memo", dict(py={"api": _mut(api, "            body = ZONES_MEMO.get((CA._fingerprint(con.cursor()), _DUCK[\"epoch\"]), (*key, dkey, band, serie, lecture, vk), build)", "            body = ZONES_MEMO.run(build)")})
     yield "TP2", "kept across connections", dict(py={"api": _mut(api, "ZONES_MEMO.get((CA._fingerprint(con.cursor()), _DUCK[\"epoch\"]),", "ZONES_MEMO.get((CA._fingerprint(con.cursor()), 0),")})
     yield "TP3", "no bound on the builds", dict(py={"garde": _mut(garde, "        if not self._turn.acquire(blocking=False):         # a free turn is taken without queueing", "        if False:")})
     yield "TP3", "one build per request", dict(py={"garde": _mut(garde, "            mine = flight is None\n", "            mine = True\n")})
@@ -949,6 +954,7 @@ def mutants(c: Ctx):
     yield "TP3", "the figures on the zones' turns", dict(py={"api": _mut(api, "        body = CHIFFRES_GARDE.get(", "        body = ZONES_MEMO.get(")})
     yield "TP3", "junk codes take a turn", dict(py={"api": _mut(api, "        cods = CA.chiffres_codes(codes.split(\",\"))        # refused before any turn is taken\n", "        cods = codes.split(\",\")\n")})
     yield "TP3", "a queue as long as the thread pool", dict(py={"api": _mut(api, "ZONES_QUEUE = 8 ", "ZONES_QUEUE = 40 ")})
+    yield "TP9", "the early reading asked again by a busy server", dict(js=_mut(js, "else if (rienCoche) fetch(", "else if (rienCoche) api("))
     yield "TP9", "the zones asked without the helper", dict(js=_mut(js, "() => api(`/api/carte/zones?", "() => fetch(`/api/carte/zones?"))
     yield "TP9", "a second retry on top of the first (Codex, PR 300)", dict(js=_mut(js, "async function api(path) {\n  const r = await apiFetch(path);", "async function api(path) {\n  let r = await apiFetch(path);\n  if (!r.ok && r.status > 502) r = await apiFetch(path);"))
     yield "TP9", "a second ask after a minute", dict(js=_mut(js, "setTimeout(ok, s * 1000 +", "setTimeout(ok, s * 12000 +"))

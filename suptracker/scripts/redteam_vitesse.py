@@ -74,7 +74,7 @@ DETAIL = ("bacs", "majo", "offres_app", "fiche", "reo", "precision", "taux_suiva
 # compressed bytes of the two layer answers (real warehouse); details 500 -> 530 (audit 3, Sarah: the cards print what tells two
 # formations of one programme apart, `precision`, +11 KB measured; loaded after the list, VT6's phone budgets unchanged)
 BUDGET_KB = {"base": 700, "details": 530}
-PHONE_BUDGET_MS = {"list": 9000, "zones": 11000, "home": 4000, "formation": 5000, "keyword": 2500, "filter": 1000,
+PHONE_BUDGET_MS = {"list": 9000, "zones": 11000, "zones_moyenne": 11000, "liste_moyenne": 9000, "liste_moyenne_chaud": 9000, "home": 4000, "formation": 5000, "keyword": 2500, "filter": 1000,
                    # owner, 2026-11-16: « Où je me situe » and the jobs pages, measured at 2.7 s, 0.2 s and 2.2 s
                    "parcours": 5000, "metiers_results": 1000, "metier": 5000}
 PROFILES = [("MATHS+SES", "ab", "bg", None), ("PC+SVT", "tb", "bg", 16.4), (None, "b", "bt", None), (None, "sansmention", "bp", None)]
@@ -399,6 +399,9 @@ const { chromium, devices } = require('playwright');
   const page = async (profile) => {
     const ctx = await b.newContext({ ...devices['Pixel 5'] });
     if (profile) await ctx.addInitScript(() => localStorage.setItem("profile", JSON.stringify({ serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab", statut: "terminale" })));
+    // audit 10, PR 9: a student who gave the average (every reading ingredient is sent), first to ask for this pair: missed the budget
+    // in 3 runs of 3 while this test, without an average, stayed green
+    if (profile === 'moyenne') await ctx.addInitScript(() => localStorage.setItem("profile", JSON.stringify({ serie: "bg", spe1: "SVT", spe2: "HGGSP", mention: "b", moyenne: 14.2, statut: "terminale" })));
     const p = await ctx.newPage(); const cdp = await ctx.newCDPSession(p);
     await cdp.send('Network.enable');
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6e6 / 8, uploadThroughput: 750e3 / 8 });
@@ -431,6 +434,21 @@ const { chromium, devices } = require('playwright');
   await p.evaluate(() => { const b = document.querySelectorAll('#cfilters details.dd input[data-g]'); b[b.length - 1].click(); });
   await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
   out.filter = Date.now() - t0;
+  await ctx.close();
+  ({ ctx, p } = await page('moyenne'));
+  t0 = Date.now();
+  await p.goto('__BASE__/#/carte');
+  await p.waitForFunction(() => document.querySelector('#carte-items [data-pick]'), null, { timeout: 60000 }).catch(() => {});
+  out.liste_moyenne = Date.now() - t0;
+  await p.waitForFunction(() => { const l = document.getElementById('carte-legend'); return l && !/chargement/.test(l.textContent) && /\d/.test(l.textContent); }, null, { timeout: 60000 }).catch(() => {});
+  out.zones_moyenne = Date.now() - t0;
+  await ctx.close();
+  // the same student once the server knows the profile: the zones answer at once and share the line with the list
+  ({ ctx, p } = await page('moyenne'));
+  t0 = Date.now();
+  await p.goto('__BASE__/#/carte');
+  await p.waitForFunction(() => document.querySelector('#carte-items [data-pick]'), null, { timeout: 60000 }).catch(() => {});
+  out.liste_moyenne_chaud = Date.now() - t0;
   await ctx.close();
   // Mes vœux reads the profile bar's own answer: one request for the list
   ({ ctx, p } = await page(true));
@@ -539,7 +557,8 @@ def vt9(c: Ctx):
         "the panel counts in one pass": "const facets = carteFacets(base, Fz(), kw, facetOpts);" in panel and "facets[gr].get(o)" in panel
                                         and "carteFilter(base, F, gr" not in panel,
         # audit 8 tenth pass: the light zones beside the layer; the heavy ones (an average: every formation's reading
-        # ingredients, ~480 KB) after it, never sharing the phone's line with it
+        # ingredients) after it, never sharing the phone's line with it; audit 10, PR 9: the server is told to read them at once
+        "the server reads an average's zones at once": "else if (rienCoche) fetch(`/api/carte/zones?" in view and "&lecture=prete`).catch(() => null);" in view,
         "zones beside the layer": "const zonesP = avg ? coucheP.then(askZ, askZ) : askZ();" in view
                                   and "coucheP.then(() => Promise.all(" not in view,
         "details after the zones with a profile": "(ok ? zonesP.catch(() => null) : Promise.resolve()).then(() => loadDetails(C))" in view,
@@ -696,6 +715,44 @@ def vt11(c: Ctx):
     return not bad, f"problems {bad}"
 
 
+# ------------------------------------------------------------------ VT14 (audit 10, PR 9)
+@check("VT14 the ingredients in columns: the page's decoder gives the plain answer back, value for value, in half the bytes at most")
+def vt14(c: Ctx):
+    import gzip
+    bad, sizes = [], []
+    con = c.con()
+    try:
+        cas = [CA.zones(con, CA.TOUS, None, dkey, mb, serie, None, lecture=True) for dkey, mb, serie, _m in PROFILES]
+    finally:
+        con.close()
+    cas.append(CA.zones_vide(True))
+    plats = [json.loads(json.dumps(d)) for d in cas]
+    cols = [json.loads(json.dumps(CA.colonnes(d))) for d in cas]
+    node = shutil.which("node")
+    if node:
+        src = c.js[c.js.index("function lecturesDe(z) {"): c.js.index("function carteZonesLocal(z, p) {")]
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "c.json"
+            f.write_text(json.dumps(cols))
+            r = nodefile.run([node, "-e", src + "\nprocess.stdout.write(JSON.stringify(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).map(lecturesDe)));", str(f)],
+                             capture_output=True, text=True, timeout=120)
+        if r.returncode:
+            return False, r.stderr[-400:]
+        for d, lu in zip(plats, json.loads(r.stdout)):
+            want = {k: {a: x[a] for a in ("taux_acces_ens", "taux_zone", "lec")} for k, x in d["lectures"].items()}
+            if lu["lectures"] != want:
+                k = next((k for k in want if lu["lectures"].get(k) != want[k]), "?")
+                bad.append(("decoded", k, lu["lectures"].get(k), want.get(k)))
+            if (lu["petites"], lu["sans_chiffres"], lu["zeros"]) != (d["petites"], d["sans_chiffres"], d.get("zeros") or {}):
+                bad.append("the lists that do not depend on the average")
+    for d, k in zip(plats[:-1], cols):
+        a, b = (len(gzip.compress(json.dumps(x, separators=(",", ":")).encode(), 6)) for x in (d, k))
+        sizes.append((a, b))
+        if c.real and b > 0.62 * a:
+            bad.append(("not lighter", a, b))
+    return not bad, f"{len(cas)} answers, gzip before / after {sizes}; problems {bad[:3]}"
+
+
 # ------------------------------------------------------------------ VT7
 @check("VT12 lighter zones: every formation's reading ingredients only with an average; a page's cards get theirs with their figures, the same")
 def vt12(c: Ctx):
@@ -740,7 +797,8 @@ def vt12(c: Ctx):
     fig = js[js.find("  function figures(list) {"): js.find("\n  }\n", js.find("  function figures(list) {"))]
     page = {
         "average decides": "const avg = ok && lectureOf(VP).g !== null;" in js,
-        "ingredients only with an average": '${avg ? "&lecture=true" : ""}' in loadz and "&lecture=true`" not in loadz,
+        "ingredients only with an average": '${avg ? "&lecture=colonnes" : ""}' in loadz and "&lecture=colonnes`" not in loadz,
+        "the columns read back": ".then(lecturesDe)" in loadz,
         "the band with the figures without an average": 'const band = avg ? "" : `&mention_bac=${encodeURIComponent(bandParam(VP))}`;' in fig
                                                          and "&${sq}${band}`" in fig,
         "the cards' ingredients kept": "Object.entries(r.lectures || {}).forEach(([c, x]) => { lec[c] = x.lec; });" in fig,
@@ -878,7 +936,8 @@ def vt13(c: Ctx):
             break
     # the page: the zones of every diploma asked before the types of diploma when nothing will be ticked, the same request
     v = c.js[c.js.find("async function viewCarte("):]
-    pre = "if (ok && !avg && !dArg && carteUI.pendingShare == null && !(stored0 && Array.isArray(stored0.d) && stored0.d.length)) loadZ(CARTE_TOUS);"
+    pre = ("const rienCoche = ok && !dArg && carteUI.pendingShare == null && !(stored0 && Array.isArray(stored0.d) && stored0.d.length);\n"
+           "  if (rienCoche && !avg) loadZ(CARTE_TOUS);")
     i_pre, i_fac = v.find(pre), v.find('const FAC = await api("/api/carte");')
     if i_pre < 0 or i_fac < 0 or i_pre > i_fac or v.find("const loadZ = (d) =>") > i_pre:
         bad.append("the zones of every diploma not asked before /api/carte")
@@ -942,12 +1001,15 @@ def mutants():
         out.append((name, apply, lambda c: c.reload(), checks))
 
     page_mut("the zones of every diploma asked after the types of diploma",
-             "loadZ(CARTE_TOUS);\n  const FAC = await api(\"/api/carte\");", "\n  const FAC = await api(\"/api/carte\"); loadZ(CARTE_TOUS);", {"VT13"})
+             "  if (rienCoche && !avg) loadZ(CARTE_TOUS);\n", "  setTimeout(() => { if (rienCoche && !avg) loadZ(CARTE_TOUS); }, 3000);\n", {"VT13"})
     page_mut("an offer's match kept for every keyword", "m = kw.om || (kw.om = new Map())", "m = carteFolded", {"VT9"})
     page_mut("an offer's match kept per formation, not per name", "x = m.get(n); if (x !== undefined) return x; const t = ` ${n} `, r = kw.terms.every((alts) => alts.some((a) => t.includes(a))); m.set(n, r);",
              "x = m.get(f.cod_aff_form); if (x !== undefined) return x; const t = ` ${n} `, r = kw.terms.every((alts) => alts.some((a) => t.includes(a))); m.set(f.cod_aff_form, r);", {"VT9"})
-    page_mut("the zones of every diploma not asked early", "&& stored0.d.length)) loadZ(CARTE_TOUS);", "&& stored0.d.length)) void 0;", {"VT13"})
-    page_mut("every formation's ingredients asked again without an average", '${avg ? "&lecture=true" : ""}`', '&lecture=true`', {"VT12"})
+    page_mut("the zones of every diploma not asked early", "if (rienCoche && !avg) loadZ(CARTE_TOUS);", "if (rienCoche && !avg) void 0;", {"VT13"})
+    page_mut("every formation's ingredients asked again without an average", '${avg ? "&lecture=colonnes" : ""}`', '&lecture=colonnes`', {"VT12"})
+    page_mut("a flag read on the wrong bit", "une: !!(f & 4)", "une: !!(f & 2)", {"VT14"})
+    page_mut("the codes read without the one before", "    cod += c[i];", "    cod = c[i];", {"VT14"})
+    page_mut("the zone's own rate lost", "taux_zone: tz[i]", "taux_zone: acces[i]", {"VT14"})
     page_mut("the cards' ingredients lost on every visit (Codex)", "  const lec = carteUI.lec;\n", "  const lec = {};\n", {"VT12"})
     page_mut("a kept figure never asks its ingredients (Codex)", " || (!avg && lec[f.cod_aff_form] === undefined && ctx.chiffres.get(f.cod_aff_form) !== null && ctx.chiffres.get(f.cod_aff_form) !== false)", "", {"VT12"})
     page_mut("the cards' ingredients dropped", "      Object.entries(r.lectures || {}).forEach(([c, x]) => { lec[c] = x.lec; });      // sprint FV: the cards' ingredients\n", "", {"VT12"})
@@ -976,6 +1038,7 @@ def mutants():
              "const zonesP = coucheP.then(askZ, askZ);", {"VT9"})
     page_mut("the heavy zones share the layer's line again", "const zonesP = avg ? coucheP.then(askZ, askZ) : askZ();",
              "const zonesP = askZ();", {"VT9"})
+    page_mut("the server not told to read an average's zones", "else if (rienCoche) fetch(", "else if (false) fetch(", {"VT9"})
     page_mut("the details race the zones", "(ok ? zonesP.catch(() => null) : Promise.resolve()).then(() => loadDetails(C))", "loadDetails(C)", {"VT9"})
     page_mut("the badges delay the heading again", '  const FAC = await api("/api/carte");\n', '  const FAC = await api("/api/carte");\n  await recoLoad();\n', {"VT9"})
     page_mut("the badges awaited with the layer again", "const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), absLoad()]);",
