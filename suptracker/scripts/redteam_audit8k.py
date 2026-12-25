@@ -113,7 +113,7 @@ def ak1(c: Ctx):
     src = code(body(c.search, "build_index"))
     if "communes.get(d[\"cod_aff_form\"])" not in src or "_carto_communes(cur)" not in src:
         bad.append("the cartographie's commune is not indexed")
-    if "_arr_key(d[\"ville_etab\"])" not in src:
+    if "(_arr_key(v), 1.0) for v in (d[\"ville_etab\"], *lieu[\"villes\"])" not in src:
         bad.append("the arrondissement is not indexed")
     if "_extract_place(idx, _arr_tokens(" not in code(c.search):
         bad.append("the query's arrondissement is not read")

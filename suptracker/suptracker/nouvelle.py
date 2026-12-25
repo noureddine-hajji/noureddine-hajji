@@ -7,7 +7,6 @@ renamed diplomas, openings). They were listed by the search and « n'existe pas 
 * a figure only when the formation's own report or fiche publishes one for the campaign after the ministry's (a formation that
   recruited for the first time in 2026): the very blocks of the other pages, quoted with their year;
 * how it came to the map (`arrivee`, `depuis`; owner, 2026-12-25): « nouvelle » only when the newest map lists it first;
-* a second place of a formation (`carte_suivie.lieux`: a code with no page on Parcoursup) names its formation, nothing else;
 * what the fiche says (criteria, reserved places, open days), by the same readers, by code.
 
 Names and places come from the map (carte.nouvelles), the source the search card already prints. Red team redteam_nouvelle.py."""
@@ -33,23 +32,12 @@ def par_code(con) -> dict:
     return CA.once(_PAR, CA._fingerprint(con), lambda: {x["cod_aff_form"]: x for x in CA.nouvelles(con)})
 
 
-def lieux(con) -> dict:
-    """{second place: its map record}, never listed, still opened by a kept link."""
-    if not CS.etat(con)["actif"]:
-        return {}
-    return CA.once(_LIEUX, CA._fingerprint(con), lambda: {x["cod_aff_form"]: x for x in CA.lieux(con)})
-
-
-_LIEUX: dict = {}
-
-
 def vue(con, cod: str) -> dict | None:
     """The names and the place of one new formation, None for any other code."""
-    x = par_code(con).get(cod) or lieux(con).get(cod)
+    x = par_code(con).get(cod)
     if not x:
         return None
-    main = CS.lieux(con).get(cod)
-    return {"arrivee": "lieu" if main else x.get("arrivee", "nouvelle"), "depuis": x.get("depuis"), "principal": main, "lieux": x.get("lieux"),
+    return {"arrivee": x.get("arrivee", "nouvelle"), "depuis": x.get("depuis"), "lieux": x.get("lieux"),
             "taux_suivant": x.get("taux_suivant"),
             "cod_aff_form": cod, "status": "nouvelle", "zone": None, "etablissement": nom(x["etablissement"]), "formation": x["formation"],
             "filiere": x["formation"], "complement": "", "ville": x["ville"], "academie": x["academie"], "lat": x["lat"], "lon": x["lon"],
@@ -61,8 +49,6 @@ def page(con, cod: str) -> dict | None:
     n = vue(con, cod)
     if n is None:
         return None
-    if n["principal"]:                     # Parcoursup has no page for this code: everything is on the formation's own
-        return {"nouvelle": {**n, "session": CS._latest(con)}}
     from . import avant as AV
     from . import criteres as CRT
     from . import grilles as GR

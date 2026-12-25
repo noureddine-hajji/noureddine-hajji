@@ -750,6 +750,7 @@ def meta():
         "solide": CAL.solide(_con().cursor()),
         # sprint A3 (owner, 2026-12-05): the indicators whose calculation changed, with what was measured at build
         "ruptures": RUPT.served(_con().cursor()),
+        "fusions": CSV.lieux(_con().cursor()),   # owner, 2026-12-25: {another Parcoursup number of a formation: the formation's}
         "recente": _recente(),      # audit 10, PR 10: the campaign the fiches publish before the ministry's files
     }
 
@@ -951,6 +952,7 @@ def _grouped(rec: dict) -> dict:
 
 @app.get("/api/formation/{cod}")
 def formation(cod: str, session: int | None = None):
+    cod = CSV.principal(_con().cursor(), cod)
     try:
         rec = _record(cod, session)
     except HTTPException:
@@ -1673,6 +1675,7 @@ def planb(cod: str, mention: str | None = Query(None, pattern=MENTION_PATTERN),
     _journey_ready()
     if not cod.isdigit() or len(cod) > 9:
         raise HTTPException(422, "code formation invalide")
+    cod = CSV.principal(_con().cursor(), cod)
     if serie == "bg" and (not spe1 or not spe2):
         raise HTTPException(422, "Choisir deux enseignements de spécialité distincts")
     dkey = _dkey(spe1, spe2) if serie == "bg" else None
@@ -1709,6 +1712,7 @@ def projet(cod: str):
     The same answer for everyone (one code, no profile, no audience event): the draft never leaves the browser."""
     if not (cod.isascii() and cod.isdigit() and len(cod) <= 9):
         raise HTTPException(422, "code de formation invalide")
+    cod = CSV.principal(_con().cursor(), cod)
     d = PRJ.for_formation(_con().cursor(), cod)
     if d is None:
         raise HTTPException(404, f"formation {cod} introuvable")
@@ -2222,6 +2226,8 @@ def _html_404(request: Request, what: str) -> Response:
 
 @app.get("/formation/{cod}", include_in_schema=False)          # HEAD: the security middleware (sprint Q2)
 def formation_page(cod: str, request: Request):
+    if (main := CSV.principal(_con().cursor(), cod)) != cod:      # owner, 2026-12-25: two numbers, one formation, one address
+        return Response(status_code=301, headers={"Location": f"/formation/{main}"})
     r = SEO.formation(_con().cursor(), cod)
     if r is None and (n := NV.vue(_con().cursor(), cod)):       # audit 10, PR 2: named, with its official fiche; not indexed (no figure)
         head = SEO.head_tags(SEO.nouvelle_title(n), SEO.nouvelle_text(n), f"{_base(request)}/formation/{cod}", False, None)

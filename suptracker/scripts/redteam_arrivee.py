@@ -5,17 +5,20 @@ AR1 the build, on crafted exports: the first session of each code and Parcoursup
     column, with an apprenticeship, before the 2027 map
 AR2 the rules, on a crafted warehouse: a second place has no page AND shares group, school and title with ONE formation that has one;
     « nouvelle » only when the newest map is the first to list a code; no table = nothing changes
-AR3 the page: each badge and sentence, the 2026 rate, the other places, the page of a second place (no vœu button, no dead link);
+AR3 the page: each badge and sentence, the 2026 rate, the other places; two numbers are one formation in every list, link and draft;
     hostile text escaped; 30 words at most, never « fermée », never a chance
 AR4 --real: every listed formation has a page on Parcoursup or a reason; the owner's examples; the search; the rates recounted
+AR6 --real: the other number answers with the formation itself (page, Plan B, projet), its address moves to it
 AR5 mutants, in memory
 Usage: python scripts/redteam_arrivee.py [--real] [--db path]"""
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import types
@@ -115,8 +118,8 @@ def ar2(CS) -> list:
     want = {c for c, *_, app, sies in CASES if not app and not sies} - set(SITES)
     if set(listed) != want or len(listed) != len(want) or REF.nouvelles(con) != want:
         bad.append(("listed", sorted(set(listed) ^ want)))
-    if {r[0] for r in CS.lieux_rows(con)} != set(SITES):
-        bad.append(("a kept link", CS.lieux_rows(con)))
+    if [CS.principal(con, c) for c in ("11", "12", "10", "21", "nope")] != ["10", "10", "10", "21", "nope"]:
+        bad.append(("a number opens its formation",))
     first = {c: y for c, _, _, _, _, y, *_ in CASES}
     kind = {c: "nouvelle" if y in (None, 2027) else "ouverte" if y == 2026 else "deja" for c, y in first.items()}
     if CS.arrivees(con, list(first)) != {c: (kind[c], first[c]) for c in first}:
@@ -124,7 +127,7 @@ def ar2(CS) -> list:
     if CS.autres_lieux(con) != {"10": {"avec": "Lycée du Parc", "villes": ["Ici 6e"], "codes": ["11", "12"]}}:
         bad.append(("other places", CS.autres_lieux(con)))
     old = warehouse(origine=False)
-    if CS.lieux(old) or CS.autres_lieux(old) or CS.arrivees(old, ["11"]) != {"11": ("nouvelle", None)} or "11" not in {r[0] for r in CS.nouvelles_rows(old)}:
+    if CS.lieux(old) or CS.autres_lieux(old) or CS.principal(old, "11") != "11" or CS.arrivees(old, ["11"]) != {"11": ("nouvelle", None)} or "11" not in {r[0] for r in CS.nouvelles_rows(old)}:
         bad.append(("a warehouse built before",))
     return bad
 
@@ -136,7 +139,7 @@ def cut(js: str, a: str, b: str) -> str:
 
 
 X = '<b onclick="x">'
-PROG = """const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"), metaYears = () => [2024, 2025], pct = (x) => `${x} %`, fmt = String;
+PROG = """let META = null; const PROJET_MAX = 99; const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"), metaYears = () => [2024, 2025], pct = (x) => `${x} %`, fmt = String;
 const titreHtml = esc, acadDe = esc, narrow = () => false, STATUT_LABEL = {}, paidBadge = () => "", vmNote = () => "", ICONS = { places: "" };
 const campagneCard = (c) => c ? "C26" : "", ficheSuivanteCard = () => "", quotasCard = () => "", grilleCard = () => "", criteresCard = () => "", jpoCard = () => "", decouvrirCard = () => "", feedbackBox = () => "", reportLink = () => "", avantHtml = () => "";
 const carteFiche = (o) => o.fiche || null, voeuButton = (c) => `[ADD ${esc(c)}]`, bindCriteres = () => {}, bindVoeuButton = () => {}, $view = { innerHTML: "" };
@@ -147,12 +150,19 @@ const page = (d) => { viewNouvelle(d); return $view.innerHTML; }, card = (o) => 
 const out = { txt: {}, nu: arriveeTxt({}, 2025) };
 for (const a of ks) for (const t of [0, 1]) { const o = { ...(a === "nouvelle" ? {} : { arrivee: a, depuis: a === "deja" ? 2022 : 2026 }), ...(t ? { taux_suivant: { taux: 62.5, session: 2026 } } : {}) };
   out.txt[a + t] = { badge: arriveeBadge(o), txt: arriveeTxt(o, 2025), row: nouvelleHtml(o), page: page({ nouvelle: mk(o) }), card: card(o) }; }
-const L = { arrivee: "lieu", principal: "10" };
-out.lieu = { row: nouvelleHtml(L), page: page({ nouvelle: mk(L) }) };
+META = { fusions: { 11: "10", 12: "10" } };
+const S = {}, garder = (k, v) => { S[k] = JSON.stringify(v); }, lsStore = () => ({ getItem: (k) => S[k] ?? null }), document = { querySelectorAll: () => [] }, profileBar = { render() {} }, track = () => {}, store = { get: (k, d) => (S[k] ? JSON.parse(S[k]) : d) };
+//LISTES//
+garder("voeux", ["11", "5", "12", "10", "constructor"]); garder("basket", ["12", "5"]);
+out.fusion = [voeux.get(), voeux.has("10"), basket.get(), shareCodes("11,10,5"), (voeux.remove("10"), voeux.get()), fusion("constructor"), fusion("5"), (voeux.set([]), voeux.add("11"), voeux.get())];
+const br = (t) => ({ coches: [], brouillon: t });
+garder("projet", { 11: br("a") }); out.brouillons = [projetLoad()]; garder("projet", { 11: br("a"), 10: br("b") }); out.brouillons.push(projetLoad());
+META = {}; garder("voeux", ["11"]); out.fusion.push(voeux.get());
 out.lieux = [lieuxTxt(null), lieuxTxt({ avec: null, villes: [] }), lieuxTxt({ avec: "Lycée du Parc", villes: ["Lyon 6e"] }), lieuxTxt({ avec: null, villes: ["Paris 5e", "Paris 12e"] })];
+out.nums = [numerosTxt("5", null), numerosTxt("10", { codes: ["11", "12"] })];
 out.dedans = [card({ lieux: { avec: "Lycée du Parc", villes: [] } }), page({ nouvelle: mk({ lieux: { avec: "Lycée du Parc", villes: [] } }) })];
-const H = '<b onclick="x">', h = { depuis: H, taux_suivant: { taux: 1, session: H }, lieux: { avec: H, villes: [H] }, principal: H };
-out.hostile = [...ks, "lieu", H, "constructor"].map((a) => { try { return page({ nouvelle: mk({ ...h, arrivee: a }) }) + (a === "lieu" ? "" : card({ ...h, arrivee: a })) + nouvelleHtml({ ...h, arrivee: a }); } catch (e) { return "<b THROW " + e.message; } }).join("");
+const H = '<b onclick="x">', h = { depuis: H, taux_suivant: { taux: 1, session: H }, lieux: { avec: H, villes: [H] }, codes: [H] };
+out.hostile = [...ks, H, "constructor"].map((a) => { try { return page({ nouvelle: mk({ ...h, lieux: { ...h.lieux, codes: [H] }, arrivee: a }) }) + card({ ...h, arrivee: a }) + nouvelleHtml({ ...h, arrivee: a }); } catch (e) { return "<b THROW " + e.message; } }).join("");
 process.stdout.write(JSON.stringify(out));"""
 BADGE = {"nouvelle": "nouvelle", "ouverte": "ouverte en 2026", "deja": "sans chiffres 2025", "code": "nouveau code"}
 WORD = {"nouvelle": "Formation nouvelle", "ouverte": "Formation ouverte en 2026", "deja": "Formation déjà sur Parcoursup", "code": "Formation sous un nouveau code"}
@@ -162,7 +172,8 @@ bare = lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h)).strip()  # noqa
 def ar3(js: str) -> list:
     code = "\n".join((cut(js, "const NOUVELLE_TXT = ", "// owner, 2026-12-22 (step 4 of the plan)"), cut(js, "function carteCard(f, ctx, pinned)", "\n}\n") + "\n}\n",
                       cut(js, "function viewNouvelle(d) {", "async function viewFormation(")))
-    r = nodefile.run(["node", "-e", PROG.replace("//CODE//", code)], capture_output=True, text=True, timeout=60)
+    lists = "\n".join((cut(js, "const fusion = ", "// ---- sprint 11"), cut(js, "const voeux = {", "// ---- PR 18"), cut(js, "function projetLoad()", "function projetSave("), cut(js, "function shareCodes(", "\n}\n") + "\n}\n"))
+    r = nodefile.run(["node", "-e", PROG.replace("//CODE//", code).replace("//LISTES//", lists)], capture_output=True, text=True, timeout=60)
     if r.returncode:
         return [("node", re.sub(r"\s+at .*", "", r.stderr)[-300:])]
     o, bad = json.loads(r.stdout), []
@@ -181,18 +192,21 @@ def ar3(js: str) -> list:
             bad.append((k, "the 2026 rate on the card", bare(v["card"])))
         if BADGE[a] not in v["row"] or "Pas de zone" not in v["row"]:
             bad.append((k, "row", v["row"]))
-    li = o["lieu"]
-    if "#/f/10" not in li["row"] or "#/f/10" not in li["page"] or "[ADD" in li["page"] or "https://f" in li["page"] or "Pas encore de zone" in li["page"] or "autre lieu" not in li["page"]:
-        bad.append(("the page of a second place", bare(li["page"])))
+    if o["fusion"] != [["10", "5"], True, ["10", "5"], ["10", "5"], ["5"], "constructor", "5", ["10"], ["11"]]:
+        bad.append(("two numbers, one formation", o["fusion"]))
+    if o["brouillons"] != [{"10": {"coches": [], "brouillon": "a"}}, {"10": {"coches": [], "brouillon": "b"}}]:
+        bad.append(("a draft lost", o["brouillons"]))
+    if o["nums"] != ["n° Parcoursup 5", "n° Parcoursup 10 et 11 et 12"]:
+        bad.append(("both numbers", o["nums"]))
     if o["lieux"] != ["", "", " · avec Lycée du Parc, aussi à Lyon 6e", " · aussi à Paris 5e et Paris 12e"] or not all("avec Lycée du Parc" in x for x in o["dedans"]):
         bad.append(("other places", o["lieux"]))
     if "<b" in o["hostile"]:
         bad.append(("escape", o["hostile"][max(0, o["hostile"].index("<b") - 80):][:200]))
-    words = " ".join(re.sub(r"<(?!/?a\b)[^>]+>", " . ", t) for t in [v[w] for v in o["txt"].values() for w in ("txt", "row")] + [li["row"], li["page"]])
+    words = " ".join(re.sub(r"<(?!/?a\b)[^>]+>", " . ", t) for t in [v[w] for v in o["txt"].values() for w in ("txt", "row")])
     words = re.sub(r"<[^>]+>", "", words)
     if re.search(r"fermée|chance|probab|\b(tu|ton|ta|tes)\b", words) or any(len(s.split()) > 30 for s in re.split(r"(?<=[.!?])\s+", words)):
         bad.append(("words", words[:300]))
-    wires = {"formation page": "${lieuxTxt(d.lieux)}", "second answer": '"taux_suivant", "lieux"];', "count": "`${fmt(nNew)} sans chiffres du ministère`",
+    wires = {"an address": 'if (a === "f" && fusion(b) !== b) return location.replace(`#/f/${fusion(b)}`);', "numbers": "${numerosTxt(r.cod_aff_form, d.lieux)}", "formation page": "${lieuxTxt(d.lieux)}", "second answer": '"taux_suivant", "lieux"];', "count": "`${fmt(nNew)} sans chiffres du ministère`",
              "Mes vœux message": "au moins une formation sans chiffres du ministère", "shared list": 'v.status === "nouvelle" ? nouvelleHtml(v) :', "badge of a row": "return nouvelleHtml(f);"}
     bad += [("wiring", k) for k, a in wires.items() if a not in js]
     if re.search(r"formation est nouvelle|<span class=\"badge\">nouvelle</span>", js):
@@ -204,11 +218,17 @@ def ar3(js: str) -> list:
 def ar4(con) -> list:
     from suptracker import carte as CA
     from suptracker import carte_suivie as CS
-    from suptracker import nouvelle as NV
     from suptracker import search as SE
     bad, sec = [], REF.seconds(con)
     if CS.lieux(con) != sec or {k: sec.get(k) for k in OWNER} != OWNER:
         bad.append(("second places", len(sec), {k: sec.get(k) for k in OWNER}))
+    # owner, 2026-12-25: « attention de ne pas mélanger les formations entre elles »: the CPES of Montpellier are three (économie, matière, vie)
+    name = {c: (e, t) for c, e, t in con.execute("SELECT cod_aff_form, etab_nom, nom_long FROM core.carto_nouvelle").fetchall()}
+    if mixed := [(a, b) for a, b in CS.lieux(con).items() if name[a] != name[b] or None in name[a]]:
+        bad.append(("two formations merged", mixed[:4]))
+    for school, cods in (("Montpellier", ("38002", "38003", "38004")), ("ENS de Lyon", ("36775", "36776"))):      # « pareil pour ENS entre ses 2 variantes »
+        if len({name[CS.principal(con, c)] for c in cods}) != len(cods):
+            bad.append((school, "its CPES merged with one another"))
     rows = {x["cod_aff_form"]: x for x in CA.nouvelles(con)}
     if set(rows) != REF.nouvelles(con):
         bad.append(("listed", len(rows)))
@@ -229,16 +249,41 @@ def ar4(con) -> list:
         want = round(100 * k / t, 1) if t and t >= 20 and k is not None and k <= t else None
         if (x.get("taux_suivant") or {}).get("taux") != want:
             bad.append((c, "rate", x.get("taux_suivant"), want))
-    for c, main in OWNER.items():
-        v = NV.vue(con, c)
-        if not v or (v["arrivee"], v["principal"]) != ("lieu", main) or set(NV.page(con, c)) != {"nouvelle"}:
-            bad.append((c, "a kept link", v))
     for q, want in (("cpes lycée du parc", {"36722", "36724"}), ("cpes lyon 6e", {"36722", "36724"}), ("cpes joffre", {"37972", "38000", "38001"})):
         got = [r["cod_aff_form"] for r in SE.search(con, q)["results"]]
         if set(got) != want:                                     # « parc » matched « Parcours : … »: 14 formations, not one of Lyon
             bad.append((q, got[:6]))
     print("  " + ", ".join(f"{k} {v}" for k, v in Counter(x.get("arrivee", "nouvelle") for x in rows.values()).items()) + f", second places {len(sec)}")
     return bad
+
+
+# ------------------------------------------------------------------ AR6
+def ar6(db: Path) -> list:
+    """In a process of its own: the API opens the warehouse named by its environment."""
+    prog = f"""import json, sys
+sys.path[:0] = [{str(ROOT)!r}]
+from fastapi.testclient import TestClient
+from suptracker.api import app
+c, out, q = TestClient(app, follow_redirects=False), {{}}, "mention=ab&spe1=MATHS&spe2=PC"
+strip = lambda d: {{k: v for k, v in d.items() if k != "moyenne"}}
+for t, m in {OWNER!r}.items():
+    a, b, h = c.get(f"/api/formation/{{t}}"), c.get(f"/api/formation/{{m}}"), c.get(f"/formation/{{t}}")
+    out[t] = [a.status_code, a.json() == b.json(), a.json()["record"]["cod_aff_form"], t in a.json()["lieux"]["codes"], h.status_code, h.headers.get("location"),
+              c.get(f"/api/planb/{{t}}?{{q}}").json() == c.get(f"/api/planb/{{m}}?{{q}}").json(), c.get(f"/api/projet/{{t}}").json() == c.get(f"/api/projet/{{m}}").json()]
+f = c.get("/api/meta").json()["fusions"]
+print(json.dumps([out, f, [c.get("/api/formation/99999998").status_code, c.get("/formation/99999998").status_code]]))"""
+    r = subprocess.run([sys.executable, "-c", prog], capture_output=True, text=True, timeout=240, env={**os.environ, "SUPTRACKER_DB": str(db), "SUPTRACKER_ANALYTICS": "off"})
+    if r.returncode:
+        return [("api", r.stderr[-400:])]
+    out, f, unknown = json.loads(r.stdout.strip().splitlines()[-1])
+    bad = [(t, out[t]) for t, m in OWNER.items() if out[t] != [200, True, m, True, 301, f"/formation/{m}", True, True]]
+    con = duckdb.connect(str(db), read_only=True)
+    try:
+        if f != REF.seconds(con):
+            bad.append(("meta", len(f)))
+    finally:
+        con.close()
+    return bad + ([("an unknown number", unknown)] if unknown != [404, 404] else [])
 
 
 # ------------------------------------------------------------------ AR5
@@ -259,11 +304,14 @@ PY_M = [("harmonize", "the last session, not the first", "min(s)\n        FROM (
 JS_M = [("everything new again", "const arriveeBadge = (x) => `<span class=\"badge\">${esc((ARRIVEE_BADGE[(x || {}).arrivee] ||", "const arriveeBadge = (x) => `<span class=\"badge\">${esc((ARRIVEE_BADGE[\"\"] ||"),
         ("the rate denied", 'x.taux_suivant ? "Elle n\'a donc pas de zone."', 'false ? "Elle n\'a donc pas de zone."'),
         ("the rate not shown", '${f.taux_suivant ? `<div class="crates">', '${false ? `<div class="crates">'),
-        ("a vœu on a second place", '${lieu ? "" : voeuButton', '${false ? "" : voeuButton'),
-        ("a dead link", "const url = lieu ? null :", "const url ="),
+        ("the other number stays another formation", "return Object.hasOwn(f, c) ? f[c] : c; };", "return c; };"),
+        ("a prototype's word read as a number", "Object.hasOwn(f, c) ? f[c] : c", "f[c] ? f[c] : c"),
+        ("its address opens nothing", 'if (a === "f" && fusion(b) !== b)', "if (false)"),
+        ("a draft overwritten", "(k === fusion(k) || !Object.hasOwn(raw, fusion(k)))", "true"),
+        ("one number printed", "[cod, ...((l && l.codes) || [])]", "[cod]"),
         ("partner unescaped", "` · ${esc([l.avec", "` · ${String([l.avec"),
         ("badge unescaped", '`<span class="badge">${esc((ARRIVEE_BADGE', '`<span class="badge">${String((ARRIVEE_BADGE'),
-        ("the main formation unescaped", '#/f/${esc(x.principal)}">voir', '#/f/${x.principal}">voir'),
+        ("a number unescaped", "`n° Parcoursup ${esc([cod", "`n° Parcoursup ${String([cod"),
         ("other places dropped from the card", "${lieuxTxt(f.lieux)}", ""),
         ("other places dropped from the page", "${lieuxTxt(d.lieux)}", "")]
 
@@ -277,6 +325,7 @@ def run(db: Path, real: bool) -> list[dict]:
         con = duckdb.connect(str(db), read_only=True)
         try:
             built = con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'core' AND table_name = 'carto_origine'").fetchone()[0]
+            out.append(("AR6 the routes: the other number answers with the formation, its address moves to it" if built else "AR6 the routes: nothing to read", ar6(db) if built else []))
             out.append(("AR4 the real map" if built else "AR4 the real map: this warehouse was built before core.carto_origine, nothing to read", ar4(con) if built else []))
         finally:
             con.close()

@@ -150,7 +150,7 @@ def dp1(c: Ctx):
         for r in p["formations"]:
             got.setdefault(r["cod"], []).append((p["diplome"], p["groupe"]))
         k, intro = new_want.get((p["diplome"], p["groupe"]), 0), text_of(c.dp.body(p)).split("L'essentiel")[0]
-        said = f"{k} nouvelle{'s' if k > 1 else ''} formation{'s' if k > 1 else ''} de la carte {year}"
+        said = f"{k} autre{'s' if k > 1 else ''} formation{'s' if k > 1 else ''} de la carte {year}"
         if (p["nouvelles"], p["carte_annee"]) != (k, year) or (said in intro.replace("\u202f", "").replace("\xa0", "")) != bool(year and k) \
                 or ("Toutes les formations de ce diplôme" in intro) == bool(year) or bool(year) != (f"sur la carte Parcoursup {year}" in intro):
             bad.append((p["url"], "what the page lists", p["nouvelles"], k))

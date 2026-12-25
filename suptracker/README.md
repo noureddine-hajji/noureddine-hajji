@@ -9492,13 +9492,16 @@ absent from the ministry's 2025 figures: 1,762, of which 837 were already on an 
   listed it (`core.carto_origine`, from the official file, every session since 2020). « Nouvelle »: the newest map is the first (885).
   « Ouverte en 2026 »: a session after the ministry's (736). « Sans chiffres 2025 »: already listed before, never in the ministry's 2025 figures
   (32). « Nouveau code »: the same name in the same establishment as a formation that left the map (55, `avant.py`).
-- **A second place is not a formation** (`carte_suivie.lieux`, 54): a CPES taught at the ENS and at the lycée du Parc has two codes on the map
+- **Two numbers, one formation** (`carte_suivie.lieux`, 54; owner: « je souhaite que les fiches fusionnent »): a CPES taught at the ENS and at the lycée du Parc has two codes on the map
   and one page on Parcoursup (the second code's page answers « Erreur 404 »). It has no line of its own: its formation says « avec Lycée du
   Parc, aussi à Lyon 6e » on its card and its page, and the search finds it by both. The rule asks two things at once: no page read, and one
   formation of the same Parcoursup group (`gti`), school and title that has one. So a page missed by the harvest hides nothing.
-- **A kept link still opens**: a second place's page, and its row in Mes vœux, name the formation to read instead, with no vœu button.
+- **Never two different formations**: the full title, parcours included, must be the same word for word. Montpellier's three CPES (économie,
+  sciences de la matière, sciences de la vie) stay three, the two of the ENS de Lyon (sciences, économie et société) two. On the official file the 54 pairs differ only by number, link and place.
+- **The other number opens the formation itself**: page, search, Mes vœux, comparator, shared list and draft (`fusion` in the page, from
+  `/api/meta`), API, Plan B, projet; `/formation/<other>` answers 301. The page prints « n° Parcoursup 36722 et 36775 ».
 - **The 2026 rate** of the formations that publish one is on their card, from 20 candidates on; still no zone.
 - **« Lycée du Parc » no longer finds « Parcours : … »**: the word that heads one option in six is a boost, never asked (2,690 results before, 36 now).
 - A warehouse built before this table shows the badge « nouvelle » as before.
 
-Red team: `python scripts/redteam_arrivee.py --real` (AR1-AR5, 24 seeded bugs).
+Red team: `python scripts/redteam_arrivee.py --real` (AR1-AR6, 27 seeded bugs).

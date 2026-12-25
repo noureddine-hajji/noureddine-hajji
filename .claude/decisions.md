@@ -496,5 +496,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   with their digests; the build job gives the repository's key to its last step only (a package installed there could still read it at that step).
 - 2026-12-25, owner: « je trouve bizarre le classement des formations » (CPES of the ENS de Lyon and of Montpellier called « nouvelle »), then
   « Corriger en premier »: « nouvelle » is said only of a formation the newest map lists first (it was said of every formation absent from the
-  ministry's figures since 22 December); « ouverte en 2026 », « sans chiffres 2025 » and « nouveau code » otherwise. A second place of a
-  formation, with no page on Parcoursup, has no line of its own. Before the ten pull requests of audit 11.
+  ministry's figures since 22 December); « ouverte en 2026 », « sans chiffres 2025 » and « nouveau code » otherwise. Before the ten pull
+  requests of audit 11. Then: « je souhaite que les fiches fusionnent [...] la différence est liée au n° Parcoursup seulement »: a second number
+  with no page on Parcoursup opens its formation everywhere, both numbers printed. And « attention de ne pas mélanger les formations entre
+  elles »: merged only when the group, the school and the full title are the same (Montpellier's three CPES stay three, the ENS de Lyon's two stay two).

@@ -14,7 +14,7 @@ guard holds the map back) decides what the lists show:
     ministry's figures is not « nouvelle ». `arrivee` says which it is: first listed by N (« nouvelle »), by a session after the
     ministry's (« ouverte »), earlier (« deja »).
   * `lieux`: a second place of a formation (the CPES of Lyon at the lycée du Parc, of Montpellier at the lycée Joffre) has a code
-    on the map and no page on Parcoursup: never listed on its own, named on its formation.
+    on the map and no page on Parcoursup. The two numbers are ONE formation: one line, one page (`principal`), both numbers printed.
   * apprenticeship: the CFA add their offers through the campaign (on 2026-12-22, N listed 54 % of the previous session's).
     Until N lists SUIVI_APP_SHARE of them (`app_actif`), an offer of the session before that N does not list stays, marked
     « pas encore sur la carte N »; from then on the apprenticeship offers follow N like the initial formations.
@@ -120,6 +120,11 @@ def lieux(con) -> dict:
     return TB.kept(_KEPT, con, "lieux", lambda: _lieux(con))
 
 
+def principal(con, cod: str) -> str:
+    """The formation a number opens (owner, 2026-12-25: « les fiches fusionnent [...] la différence est liée au n° Parcoursup seulement »)."""
+    return lieux(con).get(cod, cod)
+
+
 def _lieux(con) -> dict:
     return dict(con.execute("""
         WITH m AS (SELECT c.cod_aff_form AS cod, o.groupe, c.etab_nom, c.nom_long, c.apprentissage,
@@ -166,12 +171,6 @@ def nouvelles_rows(con, e: dict | None = None) -> list[tuple]:
         return []
     seconds = lieux(con)
     return [r for r in _hors_sies(con) if r[0] not in seconds]
-
-
-def lieux_rows(con) -> list[tuple]:
-    """The map rows of the second places (`lieux`), for the page a kept link still opens."""
-    seconds = lieux(con)
-    return [r for r in _hors_sies(con) if r[0] in seconds] if seconds else []
 
 
 def _hors_sies(con) -> list[tuple]:

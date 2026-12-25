@@ -622,7 +622,10 @@ function stockageKo() {
   document.body.appendChild(el);
 }
 function garder(k, v) { try { lsStore().setItem(k, JSON.stringify(v)); return true; } catch (_) { stockageKo(); return false; } }
-const codesPropres = (v, max) => [...new Set((Array.isArray(v) ? v : []).filter((c) => typeof c === "string" && /^\d{1,9}$/.test(c)))].slice(0, max);
+// owner, 2026-12-25 (« je souhaite que les fiches fusionnent »): two numbers of one formation are one formation. Every number read from the
+// browser's lists, a link or an address goes through `fusion` (META.fusions: {other number: the formation's}, carte_suivie.lieux)
+const fusion = (c) => { const f = (META && META.fusions) || {}; return Object.hasOwn(f, c) ? f[c] : c; };
+const codesPropres = (v, max) => [...new Set((Array.isArray(v) ? v : []).filter((c) => typeof c === "string" && /^\d{1,9}$/.test(c)).map(fusion))].slice(0, max);
 const basket = {
   // audit 10, PR 8: stored data is never trusted (one damaged value stopped every page)
   get() { try { return codesPropres(JSON.parse(lsStore().getItem("basket")), 6); } catch (_) { return []; } },
@@ -690,7 +693,7 @@ const voeux = {
       try { v = (JSON.parse(lsStore().getItem("wishlist")) || []).map((w) => w && w.cod_aff_form); } catch (_) { v = []; }
       if (!Array.isArray(v)) v = [];
     }
-    return [...new Set(v.filter((c) => typeof c === "string" && /^\d{1,9}$/.test(c)))].slice(0, this.MAX);
+    return codesPropres(v, this.MAX);
   },
   set(v) { garder("voeux", v); this.render(); },
   has(cod) { return this.get().includes(cod); },
@@ -1538,7 +1541,8 @@ function projetLoad() {
     if (!/^\d{1,9}$/.test(k) || !v || typeof v !== "object" || Array.isArray(v)) continue;
     const coches = Array.isArray(v.coches) ? [...new Set(v.coches.filter((i) => Number.isInteger(i) && i >= 0 && i < 200))].sort((a, b) => a - b) : [];
     const brouillon = typeof v.brouillon === "string" ? v.brouillon.slice(0, PROJET_MAX) : "";
-    if (coches.length || brouillon) out[k] = { coches, brouillon };
+    // a draft written under the other number is found under the formation's, unless one is already there
+    if ((coches.length || brouillon) && (k === fusion(k) || !Object.hasOwn(raw, fusion(k)))) out[fusion(k)] = { coches, brouillon };
   }
   return out;
 }
@@ -4658,7 +4662,7 @@ const lastYear = () => { const y = metaYears(); return y.length ? Math.max(...y)
 const vxConnue = (v) => !!v && (v.status === "ok" || v.status === "nouvelle");          // a row with a name and a page
 // owner, 2026-12-25 (« je trouve bizarre le classement des formations »): « nouvelle » is said of a formation the newest map lists first,
 // never of one that is only missing from the ministry's figures (a CPES on Parcoursup since 2022). `arrivee`, `depuis`: carte.nouvelles
-const ARRIVEE_BADGE = { ouverte: (x) => `ouverte en ${x.depuis}`, deja: () => `sans chiffres ${lastYear()}`, code: () => "nouveau code", lieu: () => "autre lieu" };
+const ARRIVEE_BADGE = { ouverte: (x) => `ouverte en ${x.depuis}`, deja: () => `sans chiffres ${lastYear()}`, code: () => "nouveau code" };
 const arriveeBadge = (x) => `<span class="badge">${esc((ARRIVEE_BADGE[(x || {}).arrivee] || (() => "nouvelle"))(x))}</span>`;
 const ARRIVEE_TXT = {
   ouverte: (x, session) => `Formation ouverte en ${x.depuis} sur Parcoursup : elle n'est pas dans les chiffres ${session} du ministère.`,
@@ -4671,8 +4675,8 @@ const arriveeTxt = (x, session) => {
 };
 // a formation taught in several places has one page on Parcoursup: the partner and the other towns are said on it
 const lieuxTxt = (l) => (l && (l.avec || (l.villes || []).length) ? ` · ${esc([l.avec ? `avec ${l.avec}` : "", (l.villes || []).length ? `aussi à ${l.villes.join(" et ")}` : ""].filter(Boolean).join(", "))}` : "");
-const lieuDe = (x) => `C'est un autre lieu d'une formation, qui n'a qu'une page sur Parcoursup : <a href="#/f/${esc(x.principal)}">voir cette formation</a>.`;
-const nouvelleHtml = (v) => (v && v.arrivee === "lieu" ? `${arriveeBadge(v)}<p class="small vx-hc">${lieuDe(v)} Ajoutez-la plutôt à vos vœux.</p>` : `${arriveeBadge(v)}<p class="small vx-hc">Pas de zone : elle n'est pas dans les derniers chiffres du ministère. Elle ne compte pas comme un vœu de sécurité.</p>`);
+const numerosTxt = (cod, l) => `n° Parcoursup ${esc([cod, ...((l && l.codes) || [])].join(" et "))}`;
+const nouvelleHtml = (v) => `${arriveeBadge(v)}<p class="small vx-hc">Pas de zone : elle n'est pas dans les derniers chiffres du ministère. Elle ne compte pas comme un vœu de sécurité.</p>`;
 // owner, 2026-12-22 (step 4 of the plan): a formation new on the map unfolds the older one(s) it follows, with THEIR published rates,
 // under their own name and year (avant.py); never a rate, a zone or a chance for the new one
 const AVANT_TXT = {
@@ -6113,18 +6117,18 @@ function apprentiInsertionCard(a) {
 // audit 10, PR 2: the page of a formation new on the newest Parcoursup map (nouvelle.py). Named, addable to Mes vœux, NO zone; the
 // figures of its first campaign only as its report or fiche publishes them (the cards of the other pages), then what the fiche says
 function viewNouvelle(d) {
-  const n = d.nouvelle, lieu = n.arrivee === "lieu", r = { cod_aff_form: n.cod_aff_form, session: n.session, fiche_url: n.fiche_url || "", nouvelle: true };
-  const url = lieu ? null : carteFiche({ fiche: n.fiche_url }), chiffres = campagneCard(d.campagne_suivante, r) + ficheSuivanteCard(d.fiche_suivante, r);
+  const n = d.nouvelle, r = { cod_aff_form: n.cod_aff_form, session: n.session, fiche_url: n.fiche_url || "", nouvelle: true };
+  const url = carteFiche({ fiche: n.fiche_url }), chiffres = campagneCard(d.campagne_suivante, r) + ficheSuivanteCard(d.fiche_suivante, r);
   const an = (d.campagne_suivante || {}).session || (d.fiche_suivante || {}).annee;
   $view.innerHTML = `<div class="card fhead">
     <h1 data-title="${esc(`${n.formation} · ${n.etablissement}`)}">${esc(n.etablissement)}</h1>
     <div class="fhead-lib">${titreHtml(n.formation)} ${arriveeBadge(n)}</div>
-    <div class="muted small">${esc(n.ville)}${n.academie ? ` · académie ${acadDe(n.academie)}` : ""} · ${esc(STATUT_LABEL[n.statut] || "")}${paidBadge(n, " · ")}${lieuxTxt(n.lieux)} · n° Parcoursup ${esc(n.cod_aff_form)}</div>
-    <div class="toolbar" style="margin-top:8px">${lieu ? "" : voeuButton(n.cod_aff_form, true)}${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Fiche Parcoursup ↗</a>` : ""}</div>${d.voeu_multiple ? vmNote(d.voeu_multiple) : ""}
-  </div>${lieu ? `<div class="card" id="nv-txt"><h2>Une formation, plusieurs lieux</h2><p>${lieuDe(n)} Ses chiffres et sa fiche sont sur cette page.</p></div>` : `
+    <div class="muted small">${esc(n.ville)}${n.academie ? ` · académie ${acadDe(n.academie)}` : ""} · ${esc(STATUT_LABEL[n.statut] || "")}${paidBadge(n, " · ")}${lieuxTxt(n.lieux)} · ${numerosTxt(n.cod_aff_form, n.lieux)}</div>
+    <div class="toolbar" style="margin-top:8px">${voeuButton(n.cod_aff_form, true)}${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Fiche Parcoursup ↗</a>` : ""}</div>${d.voeu_multiple ? vmNote(d.voeu_multiple) : ""}
+  </div>
   <div class="card" id="nv-txt"><h2>Pas encore de zone</h2><p>${esc(arriveeTxt(n, n.session))} ${chiffres && an ? `Elle publie déjà ses chiffres ${esc(an)} : les voici, juste en dessous.` : "Elle ne publie encore aucun chiffre d'admission lu par SupCompass."}</p>
     <p class="small">Vous pouvez l'ajouter à vos vœux. Elle n'y compte pas comme un vœu de sécurité : gardez aussi des vœux de sécurité dans votre liste.</p>
-    ${d.avant ? `<details class="more-card"${narrow() ? "" : " open"}><summary><strong>Ce qui existait avant</strong></summary>${avantHtml(d.avant)}</details>` : ""}</div>`}
+    ${d.avant ? `<details class="more-card"${narrow() ? "" : " open"}><summary><strong>Ce qui existait avant</strong></summary>${avantHtml(d.avant)}</details>` : ""}</div>
   ${chiffres}${quotasCard(d.quotas)}${grilleCard(d.grille)}${criteresCard(d.criteres, r.fiche_url)}${jpoCard(d.jpo)}${decouvrirCard(d.immersion, d.handicap)}${feedbackBox("fiche")}${reportLink(n.cod_aff_form)}`;
   bindCriteres(d.criteres);
   bindVoeuButton(() => { viewNouvelle(d); const el = $view.querySelector("[data-voeu]"); if (el) el.focus(); });
@@ -6179,7 +6183,7 @@ async function viewFormation(cod, session, refresh) {
     <div class="fhead-lib">${lasBadge(r.fili === "Licence_Las")}${r.fili === "Licence_Las" ? " " : ""}${esc(titreCourt(r.lib_for_voe_ins))}${d.complement ? `<span class="fhead-parcours"> · ${esc(d.complement)}</span>` : ""}${d.apprentissage && d.apprentissage.length ? ` ${voieBadges({ initiale: r.apprentissage !== true, apprentissage: true })}` : ""}</div>${titreCourt(r.lib_for_voe_ins) !== String(r.lib_for_voe_ins || "").replace(/\s+/g, " ").trim() ? `<details class="small fhead-off"><summary>Voir l'intitulé officiel</summary><span class="muted">Intitulé officiel : ${esc(r.lib_for_voe_ins)}</span></details>` : ""}
     ${oldSession ? `<p class="info small fhead-old">Ce lien visait la campagne ${esc(String(oldSession))}, qui n'est plus publiée : voici la dernière campagne de cette formation.</p>` : ""}
     ${d.reconnaissance ? `<div class="fhead-reco">${recoPill(d.reconnaissance.categorie, d.reconnaissance.libelle, d.reconnaissance.explication)}</div>` : ""}
-    <div class="muted small">${d.ville_cours ? `Cours à ${esc(d.ville_cours)} d'après la carte Parcoursup (établissement : ${esc(r.ville_etab)})` : esc(r.ville_etab)}${lieuxTxt(d.lieux)} · académie ${acadDe(r.acad_mies)} · ${esc(r.contrat_etab)} · ${esc(r.select_form)} · n° Parcoursup ${esc(r.cod_aff_form)}</div>
+    <div class="muted small">${d.ville_cours ? `Cours à ${esc(d.ville_cours)} d'après la carte Parcoursup (établissement : ${esc(r.ville_etab)})` : esc(r.ville_etab)}${lieuxTxt(d.lieux)} · académie ${acadDe(r.acad_mies)} · ${esc(r.contrat_etab)} · ${esc(r.select_form)} · ${numerosTxt(r.cod_aff_form, d.lieux)}</div>
     <div class="toolbar" style="margin-top:8px">
       ${d.carte && d.carte.retiree && !voeux.has(r.cod_aff_form) ? "" : `${voeuButton(r.cod_aff_form, true)}`}
       <button id="bask">${inBasket ? "Retirer du comparateur" : "Comparer"}</button>
@@ -10320,7 +10324,7 @@ async function viewVoeuxReo(ids, prof, overTen = "") {
   const ok = d.voeux.filter((v) => v.status === "ok"), nEst = ok.filter((v) => v.reorientation && v.reorientation.acces_estime != null).length, noms = vxNoms(d.voeux.filter(vxConnue));
   const rows = d.voeux.map((v) => {
     const name = !vxConnue(v) ? `<span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${esc(d.session)}</span>`
-      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${titreHtml(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>${v.reorientation ? autresBadge(v.reorientation) : ""}${v.status === "nouvelle" ? `<div class="small muted">${v.arrivee === "lieu" ? lieuDe(v) : esc(arriveeTxt(v, lastYear()))}</div>` : ""}`;
+      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${titreHtml(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>${v.reorientation ? autresBadge(v.reorientation) : ""}${v.status === "nouvelle" ? `<div class="small muted">${esc(arriveeTxt(v, lastYear()))}</div>` : ""}`;
     const b = v.status === "ok" ? v.reorientation : null;
     return `<tr><td data-label="Formation">${name}${vmRowTag(v, d.voeux)}</td>
       <td class="num" data-label="Propositions reçues hors terminale">${v.status === "ok" ? reoCell(b) : "—"}</td>
@@ -10754,7 +10758,7 @@ const SHARE_KEYS = { s: "serie", a: "spe1", b: "spe2", m: "mention", t: "statut"
 const SHARE_VAL_MAX = 120;
 function shareCodes(raw, max = voeux.MAX) {
   const out = [];
-  for (const c0 of String(raw || "").split(",")) { const c = c0.trim(); if (/^\d{1,9}$/.test(c) && !out.includes(c) && out.length < max) out.push(c); }
+  for (const c0 of String(raw || "").split(",")) { const c = fusion(c0.trim()); if (/^\d{1,9}$/.test(c) && !out.includes(c) && out.length < max) out.push(c); }
   return out;
 }
 function shareProfile(raw) {
@@ -11814,6 +11818,7 @@ async function routeView(a, b, c) {
     if (a === "s") return await viewSearch(b || "", c || "");
     if (a === "recherche") return viewRecherche(b || "");
     // audit 8 eighth pass: a formation code is digits; anything else is « Page introuvable » at once, never an API call
+    if (a === "f" && fusion(b) !== b) return location.replace(`#/f/${fusion(b)}`);          // the other number of a formation opens it
     if (a === "f") return /^\d{1,9}$/.test(b || "") ? await viewFormation(b, c) : viewIntrouvable();
     if (a === "evolution") return await viewEvolution(b);
     if (a === "compare") return await viewCompare();

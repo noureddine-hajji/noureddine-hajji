@@ -311,22 +311,13 @@ FRAGILE = 20          # CLAUDE.md, product principle 3: under 20 candidates a ra
 
 
 def lieu_dit(p: dict | None, etablissement: str | None) -> dict | None:
-    """What the card adds for a formation taught in several places: the partner its printed name leaves out, the other towns."""
+    """What the card and the page add for a formation with several numbers on Parcoursup: the partner its printed name leaves out,
+    the other towns, the other numbers."""
     if not p:
         return None
     mots = lambda t: " ".join(re.findall(r"[a-z0-9]+", _fold(t)))  # noqa: E731 - « CY - Ecole de Design » is « CY Ecole de Design »
     avec = p["avec"] if p["avec"] and mots(p["avec"]) not in mots(etablissement) else None
-    return {"avec": avec, "villes": p["villes"]} if avec or p["villes"] else None
-
-
-def lieux(con) -> list[dict]:
-    """The second places' own records (carte_suivie.lieux), never listed: the page a kept link or list still opens."""
-    if not _has_labels(con):
-        return []
-    return once(_LIEUX, _fingerprint(con), lambda: _offres(con, [(*r, False) for r in CS.lieux_rows(con)], app=False))
-
-
-_LIEUX: dict = {}
+    return {"avec": avec, "villes": p["villes"], "codes": p["codes"]}
 _NOUV: dict = {}
 # owner, 2026-12-22: the 2027 map's « Licence Portail Santé » (LPS), which replaces PASS and L.AS, is a type no SIES campaign
 # knows: listed under its own name (the first known part of its type list, « Etudes de santé », would file it with the State
