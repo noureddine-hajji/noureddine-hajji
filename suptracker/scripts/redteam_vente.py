@@ -347,7 +347,7 @@ def mutant(old: str, new: str):
         return None
     name = f"_search_mutant_{abs(hash(old)) % 10 ** 8}"
     mod = types.ModuleType(name)
-    mod.__file__ = S.__file__
+    mod.__file__, mod.__package__ = S.__file__, "suptracker"        # its relative imports (carte_suivie)
     sys.modules[name] = mod
     exec(compile(src.replace(old, new), S.__file__, "exec"), mod.__dict__)
     mod.INDEX_VERSION = "mutant"        # never the stored index: the mutant's own rules build it
