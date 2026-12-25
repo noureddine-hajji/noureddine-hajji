@@ -747,8 +747,12 @@ def nouvelle_title(n: dict) -> str:
 
 
 def nouvelle_text(n: dict) -> str:
-    return (f"{n['etablissement']} ({n['ville']}) : formation nouvelle sur la carte Parcoursup {n['session_carte']}. "
-            "Elle n'est pas dans les derniers chiffres d'admission du ministère.")
+    lieu = f"{n['etablissement']} ({n['ville']}) : "
+    if n.get("arrivee") == "lieu":
+        return f"{lieu}autre lieu d'une formation déjà présente sur Parcoursup. Ses chiffres sont sur la page de cette formation."
+    quoi = {"ouverte": f"formation ouverte en {n.get('depuis')} sur Parcoursup", "deja": "formation déjà sur Parcoursup",
+            "code": "formation sous un nouveau code"}.get(n.get("arrivee"), f"formation nouvelle sur la carte Parcoursup {n['session_carte']}")
+    return f"{lieu}{quoi}. Elle n'est pas dans les derniers chiffres d'admission du ministère."
 
 
 def nouvelle_body(n: dict) -> str:
@@ -756,7 +760,7 @@ def nouvelle_body(n: dict) -> str:
     fiche = f' · <a href="{esc(n["fiche_url"])}" rel="noopener">Fiche Parcoursup</a>' if n.get("fiche_url") else ""
     return (f'<article class="seo" data-seo="formation"><div class="card"><h1>{esc(n["etablissement"])}</h1><div>{esc(n["formation"])}</div>'
             f'<div class="muted small">{esc(n["ville"])} · académie {_acad_de(n["academie"])} · n° Parcoursup {esc(n["cod_aff_form"])}</div>'
-            f'<p>{esc(nouvelle_text(n))}</p><p><a href="/#/f/{esc(n["cod_aff_form"])}">Voir la page complète</a>{fiche}</p></div></article>')
+            f'<p>{esc(nouvelle_text(n))}</p><p><a href="/#/f/{esc(n.get("principal") or n["cod_aff_form"])}">Voir la page complète</a>{fiche}</p></div></article>')
 
 
 def occupe_body(what: str) -> str:

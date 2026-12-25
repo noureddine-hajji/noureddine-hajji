@@ -38,6 +38,8 @@ from functools import lru_cache
 
 import duckdb
 
+from . import carte_suivie as CS
+
 MAX_QUERY_CHARS = 200
 MAX_TERMS = 12
 
@@ -46,7 +48,8 @@ STOP = {"de", "la", "le", "les", "des", "du", "d", "l", "en", "et", "a", "au", "
         "sur", "un", "une", "avec", "dans", "ou", "je", "j", "veux", "voudrais", "faire", "aller",
         "post", "bac", "apres", "the", "of", "in", "or", "and", "to", "for"}
 SOFT = {"formation", "ecole", "universite", "lycee", "etude", "cursus", "diplome", "filiere",
-        "campus", "site", "institut", "faculte", "fac", "school", "university", "college"}   # boost only
+        "campus", "site", "institut", "faculte", "fac", "school", "university", "college",
+        "parcour"}   # boost only; « Parcours : … » heads the options of 1 formation in 6, never its subject
 TOKEN_SYNONYMS = {"st": "saint", "ste": "sainte", "inge": "ingenieur", "ingenieurs": "ingenieur",
                   "fac": "universite", "univ": "universite", "psy": "psycho", "eco": "economie",
                   "infos": "informatique", "idf": "ile de france"}
@@ -341,6 +344,8 @@ def _carto_communes(cur) -> dict:
 def build_index(con: duckdb.DuckDBPyConnection) -> Index:
     cur = con.cursor()
     communes = _carto_communes(cur)
+    lieux = CS.autres_lieux(cur)
+    last = cur.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     have = {r[0] for r in cur.execute("""SELECT column_name FROM information_schema.columns
                                          WHERE table_schema = 'core' AND table_name = 'formation_year'""").fetchall()}
 
@@ -364,7 +369,7 @@ def build_index(con: duckdb.DuckDBPyConnection) -> Index:
         fil_f = fold(d["fil_lib_voe_acc"])
         for fld, keys in (("fil", ("fil_lib_voe_acc",)), ("family", ("fili", "form_lib_voe_acc")),
                           ("comp", ("lib_comp_voe_ins", "detail_forma"))):
-            ftoks = set(tokens(" ".join(str(d[k] or "") for k in keys))) - STOP
+            ftoks = set(tokens(" ".join(str(d[k] or "") for k in keys))) - STOP - {"parcour"}     # « lycée du Parc » is no « Parcours »
             if fld == "comp" and re.search(r"^langues litteratures et civilisations|^langues etrangeres appliquees", fil_f):
                 # LLCER / LEA: the language ("Anglais") is the discipline itself, and only the language
                 for t in ftoks & LANGUAGES_STEM:
@@ -375,13 +380,15 @@ def build_index(con: duckdb.DuckDBPyConnection) -> Index:
                 label_df.update(ftoks)
         if "/" in str(d["fil_lib_voe_acc"] or ""):
             double.add(i)
-        for t in set(tokens(d["g_ea_lib_vx"])) - STOP:
+        lieu = (lieux.get(d["cod_aff_form"]) if d["session"] == last else None) or {"avec": None, "villes": []}
+        for t in set(tokens(f"{d['g_ea_lib_vx']} {lieu['avec'] or ''}")) - STOP:
             postings["etab"][t].add(i)
         names = [(d[k], lvl) for k, lvl in (("ville_etab", 1.0), ("dep_lib", 0.6), ("acad_mies", 0.5), ("region_etab_aff", 0.3))]
         names += [(n, 0.3) for n, codes in ANCIENNES_REGIONS.items() if d.get("dep") in codes]
         names.append((communes.get(d["cod_aff_form"]), 1.0))
+        names += [(v, 1.0) for v in lieu["villes"]]          # owner, 2026-12-25: « CPES Lyon 6e » finds the CPES of the ENS and the lycée du Parc
         keys = [(_place_key(name), lvl) for name, lvl in names]
-        keys += [(_arr_key(d["ville_etab"]), 1.0)]
+        keys += [(_arr_key(v), 1.0) for v in (d["ville_etab"], *lieu["villes"])]
         for key, lvl in keys:
             if key:
                 places[key][i] = max(places[key].get(i, 0.0), lvl)

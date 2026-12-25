@@ -276,9 +276,57 @@ def nouvelles(con) -> list[dict]:
     like the apprenticeship offers (labels, place, fiche) and listed with no figure. Cached per warehouse."""
     if not _has_labels(con):
         return []
-    return once(_NOUV, _fingerprint(con), lambda: _offres(con, [(*r, False) for r in CS.nouvelles_rows(con)], app=False))
+    return once(_NOUV, _fingerprint(con), lambda: _nouvelles(con))
 
 
+def _nouvelles(con) -> list[dict]:
+    """Each with how it came to the map (owner, 2026-12-25: a CPES open since 2022 was called « nouvelle »): `arrivee` = « nouvelle »
+    (first listed by the newest map), « code » (the same formation under another code, avant.py), « ouverte » (a session after the
+    ministry's) or « deja » (listed before); `depuis` = its first session; and its rate of the campaign after the ministry's, from
+    FRAGILE candidates on."""
+    from . import avant as AV
+    out = _offres(con, [(*r, False) for r in CS.nouvelles_rows(con)], app=False)
+    liens, places = AV.liens(con)["avant"], CS.autres_lieux(con)
+    arr = CS.arrivees(con, [x["cod_aff_form"] for x in out])
+    rates = {}
+    if TB.has(con, "core", "rapport"):
+        y = CS._latest(con) + 1
+        rates = {c: {"taux": round(100 * k / n, 1), "session": y} for c, n, k in con.execute("""SELECT cod_aff_form, confirmes, en_position
+            FROM core.rapport WHERE session = ? AND confirmes >= ? AND en_position <= confirmes""", [y, FRAGILE]).fetchall()}
+    for x in out:
+        c = x["cod_aff_form"]
+        kind, y = arr[c]
+        if kind != "deja" and liens.get(c, ("",))[0] == "meme":
+            kind = "code"
+        if kind != "nouvelle":                # « nouvelle » is what the page says by default: the list travels lighter
+            x["arrivee"], x["depuis"] = kind, y
+        if c in rates:
+            x["taux_suivant"] = rates[c]
+        if ln := lieu_dit(places.get(c), x["etablissement"]):
+            x["lieux"] = ln
+    return out
+
+
+FRAGILE = 20          # CLAUDE.md, product principle 3: under 20 candidates a rate is withheld or said fragile; the card withholds it
+
+
+def lieu_dit(p: dict | None, etablissement: str | None) -> dict | None:
+    """What the card adds for a formation taught in several places: the partner its printed name leaves out, the other towns."""
+    if not p:
+        return None
+    mots = lambda t: " ".join(re.findall(r"[a-z0-9]+", _fold(t)))  # noqa: E731 - « CY - Ecole de Design » is « CY Ecole de Design »
+    avec = p["avec"] if p["avec"] and mots(p["avec"]) not in mots(etablissement) else None
+    return {"avec": avec, "villes": p["villes"]} if avec or p["villes"] else None
+
+
+def lieux(con) -> list[dict]:
+    """The second places' own records (carte_suivie.lieux), never listed: the page a kept link or list still opens."""
+    if not _has_labels(con):
+        return []
+    return once(_LIEUX, _fingerprint(con), lambda: _offres(con, [(*r, False) for r in CS.lieux_rows(con)], app=False))
+
+
+_LIEUX: dict = {}
 _NOUV: dict = {}
 # owner, 2026-12-22: the 2027 map's « Licence Portail Santé » (LPS), which replaces PASS and L.AS, is a type no SIES campaign
 # knows: listed under its own name (the first known part of its type list, « Etudes de santé », would file it with the State
@@ -677,7 +725,7 @@ DICT_KEYS = ("region", "dep_lib", "etablissement", "ville", "academie", "contrat
 _COUCHE: dict = {}
 
 
-DETAIL_KEYS = ("bacs", "majo", "offres_app", "fiche", "reo", "precision", "taux_suivant")   # read by the cards only: sent in a second answer, after the list
+DETAIL_KEYS = ("bacs", "majo", "offres_app", "fiche", "reo", "precision", "taux_suivant", "lieux")   # read by the cards only: sent in a second answer, after the list
 
 
 def couche(con, mark=None, partie: str = "base") -> dict:
@@ -849,6 +897,7 @@ def _layer(con) -> tuple:
     jw = JU.weights(con)
     vcours = ville_cours(con)
     gone = set(CS.retirees(con))              # owner, 2026-12-22: absent from the newest map = out of the lists
+    places = CS.autres_lieux(con)             # owner, 2026-12-25: its other places have no line of their own
     for r in rows:
         if r[0] in gone:
             continue
@@ -875,6 +924,8 @@ def _layer(con) -> tuple:
         x["bacs"], x["majo"] = {**(ln.get("bacs") or {}), **(sv.get("bacs") or {})} or None, ln.get("majo")
         if sv.get("taux"):
             x["taux_suivant"] = sv["taux"]
+        if lieu := lieu_dit(places.get(x["cod_aff_form"]), x["etablissement"]):
+            x["lieux"] = lieu
         x["reo"] = reo.get(x["cod_aff_form"])
         x["jury"] = jw.get(x["cod_aff_form"])
         # audit 3 (Sarah): what tells two formations of one programme apart (five « Licence - Economie et gestion » of one

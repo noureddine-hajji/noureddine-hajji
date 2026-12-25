@@ -1005,6 +1005,7 @@ def formation(cod: str, session: int | None = None):
             "voeu_multiple": MU.for_formation(_con().cursor(), rec["cod_aff_form"]),
             # audit PR 8: what tells this formation apart (its parcours), by THE rule Plan B and Mes vœux show it with
             "complement": PB.complement_fiche(rec),
+            "lieux": CA.lieu_dit(CSV.autres_lieux(_con().cursor()).get(rec["cod_aff_form"]), rec["g_ea_lib_vx"]),   # owner, 2026-12-25: taught elsewhere too
             # sprint 1: the cartographie's commune when the formation is taught far from the ministry's town (carte.ville_cours)
             "ville_cours": CA.ville_cours(_con().cursor()).get(rec["cod_aff_form"]),
             # lot 1, PR 12: in the latest Parcoursup map or not (liste.presence: the rule « Avant de confirmer » uses)
@@ -1685,7 +1686,7 @@ def planb(cod: str, mention: str | None = Query(None, pattern=MENTION_PATTERN),
         return _occupe()
     except LookupError as exc:
         if NV.vue(_con().cursor(), cod):           # audit 10, PR 2: nothing to compare yet: an answer, never an error
-            return {"status": "non_disponible", "reason": "cette formation est nouvelle, sans zone à comparer", "target": None, "moyenne": moyenne}
+            return {"status": "non_disponible", "reason": "cette formation n'a pas de chiffres du ministère, sans zone à comparer", "target": None, "moyenne": moyenne}
         raise HTTPException(404, str(exc)) from None
 
 

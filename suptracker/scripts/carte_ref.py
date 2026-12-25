@@ -52,9 +52,35 @@ def partis(con) -> set:
             if c not in on and (e[2] or not (app or "apprentissage" in (nom or "").lower()))}
 
 
+def _tables(con) -> set:
+    return {f"{s}.{t}" for s, t in con.execute("SELECT table_schema, table_name FROM information_schema.tables").fetchall()}
+
+
+def seconds(con) -> dict:
+    """{second place: its formation} (owner, 2026-12-25), read here row by row: a code of that map with no page read, unknown to
+    the latest campaign, whose Parcoursup group holds exactly one formation of the same school and title that has a page."""
+    if not _newest(con) or not {"core.carto_origine", "core.fiche_identite"} <= _tables(con):
+        return {}
+    pages = {r[0] for r in con.execute("SELECT cod_aff_form FROM core.fiche_identite").fetchall()}
+    sies = {r[0] for r in con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)").fetchall()}
+    group = dict(con.execute("SELECT cod_aff_form, groupe FROM core.carto_origine").fetchall())
+    names = {c: (e, n) for c, e, n, a in con.execute("SELECT cod_aff_form, etab_nom, nom_long, apprentissage FROM core.carto_nouvelle").fetchall()
+             if e and n and not a and group.get(c)}
+    alike: dict = {}
+    for c in names:
+        if c in pages:
+            alike.setdefault((group[c], *names[c]), []).append(c)
+    out = {}
+    for c in names:
+        same = alike.get((group[c], *names[c]), [])
+        if c not in pages and c not in sies and len(same) == 1:
+            out[c] = same[0]
+    return out
+
+
 def nouvelles(con) -> set:
-    """That map's initial formations the latest campaign does not know."""
+    """That map's initial formations the latest campaign does not know, a second place of a formation left out."""
     if not _newest(con):
         return set()
     return {r[0] for r in con.execute("""SELECT cod_aff_form FROM core.carto_nouvelle WHERE apprentissage IS NOT TRUE EXCEPT
-        SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)""").fetchall()}
+        SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)""").fetchall()} - set(seconds(con))
