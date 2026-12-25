@@ -370,7 +370,7 @@ def t3(c: Ctx):
 
 # ---------------------------------------------------------------- Node harness for the pages
 HARNESS = r"""
-let JV = null, CALLS = [], VOEUX = [], NOW = "2026-11-11";
+let JV = null, META = null, CALLS = [], VOEUX = [], NOW = "2026-11-11";
 const RealDate = Date;
 globalThis.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(`${NOW}T10:00:00`); } static now() { return new RealDate(`${NOW}T10:00:00`).getTime(); } };
 const store = { d: {}, get(k, x) { return (k in this.d ? JSON.parse(JSON.stringify(this.d[k])) : undefined) ?? x; }, set(k, v) { this.d[k] = v; } };
@@ -393,7 +393,7 @@ const ZONES = { securite: { label: "Vœu de sécurité", color: "var(--zone-secu
 
 def page_prog(c: Ctx) -> str:
     js = c.js
-    parts = [top(js, n) for n in ("fmt", "pct", "pct1", "pc1", "esc", "ACAD_LABEL", "acadLabel", "acadDe", "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "mentionParams", "moyenneText", "MENTION_SHORT", "SPE_SHORT", "speName", "vxProfile", "vxQuery", "REO_LABEL", "isReo", "profileLine",
+    parts = [top(js, n) for n in ("fmt", "pct", "pct1", "pc1", "esc", "fusion", "ACAD_LABEL", "acadLabel", "acadDe", "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "mentionParams", "moyenneText", "MENTION_SHORT", "SPE_SHORT", "speName", "vxProfile", "vxQuery", "REO_LABEL", "isReo", "profileLine",
                                   "REO_NO_ZONE", "reoWhy", "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "reoCell", "SUIV_EXPLAIN", "TOUS_HEAD", "tauxTousCell", "tousNote",
                                   # R6: the list is read in the browser with the average the profile keeps
                                   "BAND_SIGMA", "erf", "withinBand", "bandParam", "localAverage", "ZONE_RULES", "MIN_BOUNDS_N",
@@ -802,7 +802,7 @@ JS_MUTANTS += [
      '  JV = JV || await api("/api/journey/vocab").catch(() => null);'),
     ("premiere race", '  JV = JV || await api("/api/journey/vocab");\n  if ($view.dataset.rendered !== first) return;', '  JV = JV || await api("/api/journey/vocab");'),
     ("failure said absent", '/absente/i.test(e.message) ? "absente" : "indisponible"', '"absente"'),
-    ("codes not trimmed", "const c = c0.trim();", "const c = c0;"),
+    ("codes not trimmed", "const c = fusion(c0.trim());", "const c = fusion(c0);"),
     # lot 1, PR 11 (owner): a CHECKED route rides the link (redteam_unchiffre UC7); « autre » (not in the vocabulary) never does
     ("the route « autre » in the link", '    else if (prof.voie && prof.voie !== "autre") q.set("v", prof.voie);', '    else if (prof.voie) q.set("v", prof.voie);'),
     ("unsafe decoding", "function safeDecode(x) { try { return decodeURIComponent(x); } catch (_) { return x; } }", "function safeDecode(x) { return decodeURIComponent(x); }"),

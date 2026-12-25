@@ -369,7 +369,7 @@ def build_index(con: duckdb.DuckDBPyConnection) -> Index:
         fil_f = fold(d["fil_lib_voe_acc"])
         for fld, keys in (("fil", ("fil_lib_voe_acc",)), ("family", ("fili", "form_lib_voe_acc")),
                           ("comp", ("lib_comp_voe_ins", "detail_forma"))):
-            ftoks = set(tokens(" ".join(str(d[k] or "") for k in keys))) - STOP - {"parcour"}     # « lycée du Parc » is no « Parcours »
+            ftoks = set(tokens(" ".join(str(d[k] or "") for k in keys))) - STOP
             if fld == "comp" and re.search(r"^langues litteratures et civilisations|^langues etrangeres appliquees", fil_f):
                 # LLCER / LEA: the language ("Anglais") is the discipline itself, and only the language
                 for t in ftoks & LANGUAGES_STEM:
@@ -381,7 +381,8 @@ def build_index(con: duckdb.DuckDBPyConnection) -> Index:
         if "/" in str(d["fil_lib_voe_acc"] or ""):
             double.add(i)
         lieu = (lieux.get(d["cod_aff_form"]) if d["session"] == last else None) or {"avec": None, "villes": []}
-        for t in set(tokens(f"{d['g_ea_lib_vx']} {lieu['avec'] or ''}")) - STOP:
+        # a formation with several numbers: found by the map's own names too (« emlyon », which the ministry calls Ecole de management de Lyon)
+        for t in set(tokens(f"{d['g_ea_lib_vx']} {lieu['avec'] or ''} {lieu.get('noms') or ''}")) - STOP:
             postings["etab"][t].add(i)
         names = [(d[k], lvl) for k, lvl in (("ville_etab", 1.0), ("dep_lib", 0.6), ("acad_mies", 0.5), ("region_etab_aff", 0.3))]
         names += [(n, 0.3) for n, codes in ANCIENNES_REGIONS.items() if d.get("dep") in codes]
@@ -400,6 +401,8 @@ def build_index(con: duckdb.DuckDBPyConnection) -> Index:
         for tagstr, fld, rx in TAG_RULES:
             if re.search(rx, folded[fld]):
                 tags.update(tagstr.split())
+        if fold(lieu.get("noms")).startswith("sciences po "):      # its double degrees are licences for the ministry (« Sciences Po Reims »)
+            tags.add("t_scpo")
         for t in tags:
             postings["tag"][t].add(i)
         if d["cod_uai"]:
@@ -416,9 +419,9 @@ def build_index(con: duckdb.DuckDBPyConnection) -> Index:
 # ---- the index, stored in the warehouse at build time (product audit, 2026-11-10) ---------------------------------
 # Building it takes ~2 s (4 s measured for the first search on the live site, on every new serverless instance: the
 # background warm-up gets no CPU between requests). The build stores it in mart.search_index as compressed JSON (never
-# pickle: a warehouse must not be able to run code); loading takes ~0.25 s. INDEX_VERSION is the digest of this module:
+# pickle: a warehouse must not be able to run code); loading takes ~0.25 s. INDEX_VERSION is the digest of this module and of carte_suivie (the other places):
 # an index stored by another version of the code is ignored and rebuilt on the spot, so a stale index is never served.
-INDEX_VERSION = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:16]
+INDEX_VERSION = hashlib.sha256(Path(__file__).read_bytes() + Path(CS.__file__).read_bytes()).hexdigest()[:16]
 
 
 def dump_index(ix: Index) -> bytes:
@@ -562,13 +565,15 @@ def offer_terms(q: str) -> list[list[str]]:
     raw = _INTERNAT.sub(" ", _APPRENTI.sub(" ", raw))
     typed = _typed_phrases(raw)
     toks = [t for t in dict.fromkeys(_apply_phrases(" ".join(raw.split())).split()) if t not in STOP and len(t) > 1]
-    if any(t not in SOFT for t in toks):
-        toks = [t for t in toks if t not in SOFT]
+    mou = lambda t: t in SOFT or stem(t) in SOFT  # noqa: E731 - « parcours » is « parcour » for the engine
+    if any(not mou(t) for t in toks):
+        toks = [t for t in toks if not mou(t)]
     # an acronym or a tag's phrase is a whole word (padded: « sio » never inside « profession »); a free word keeps matching the
     # start or the middle of a word, as before (« info » in « informatique »)
     out = [[f" {a} " for a in dict.fromkeys([*typed.get(t, []), *_TAG_TEXT.get(t, [])]) or [t[2:]]] if t.startswith("t_")
            # PR T6: a concept word (« vente ») also matches its concept's label phrases, as the engine does
-           else [t, *(f" {a} " for a in _TAG_TEXT.get(CONCEPTS[stem(t)], []))] if stem(t) in CONCEPTS else [t]
+           else [t, *(f" {a} " for a in _TAG_TEXT.get(CONCEPTS[stem(t)], []))] if stem(t) in CONCEPTS
+           else [" parc ", " parcs "] if t == "parc" else [t]       # a whole word: never inside « parcours »
            for t in toks]
     return out[:MAX_TERMS]
 
@@ -638,7 +643,8 @@ def _term_matches(idx: Index, t: str, base: set[int] | None = None) -> tuple[dic
                 j = bisect.bisect_left(v, t)
                 cands = []
                 while j < len(v) and v[j].startswith(t) and len(cands) < 60:
-                    cands.append(v[j])
+                    if not (t == "parc" and v[j].startswith("parcour")):      # « lycée du Parc » is no « Parcours : … »
+                        cands.append(v[j])
                     j += 1
             else:
                 if len(t) < 5 or t.startswith("t_") or fld == "tag":

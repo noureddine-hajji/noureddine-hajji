@@ -231,7 +231,7 @@ def rt7(c: Ctx):
     vc = top(c.js, "viewCarte")
     if 'const kwTown = (k) => (k && !F.autour ? k.interp.filter((i) => i.type === "lieu").map((i) => carteLieu(lieux, i.value)).find((L) => L && L.t === "ville") || null : null);' not in vc:
         bad.append("kwTown: a typed-place guard, lieu interpretations, towns only")
-    if "const kt = kwTown(kw), kdist = (f) => (kt && f.lat != null ? haversineKm(kt.lat, kt.lon, f.lat, f.lon) : 1e9);" not in vc:
+    if "const kt = kwTown(kw), kdist = (f) => (kt && f.lat != null ? carteKm(kt, f) : 1e9);" not in vc:
         bad.append("kdist")
     m = re.search(r"\.sort\(\(a, b\) => carteApres\(a, kw\) - carteApres\(b, kw\) \|\| (?:\(kw \? 0 : absLast\(a\) - absLast\(b\)\) \|\| )?(?:\(F\.q \|\| F\.autour \? 0 : \(a\.statut === \x22prive\x22\) - \(b\.statut === \x22prive\x22\)\)\s*\|\| )?\(kw \? \(kw\.mots[^\n]*\n(?:\s*\|\| \(myAcad \? \(b\.academie === myAcad\) - \(a\.academie === myAcad\) : 0\)\n)?(?:\s*\|\| \(kw \? kwFit\(b, typed\) - kwFit\(a, typed\) : 0\)\n)?\s*\|\| \(F\.autour \? \(a\.dist \?\? 1e9\) - \(b\.dist \?\? 1e9\) : kt \? kdist\(a\) - kdist\(b\) : 0\)\n\s*\|\| \(kw \? \(kw\.rank", vc)
     if not m:

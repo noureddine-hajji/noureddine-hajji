@@ -74,7 +74,7 @@ class Ctx:
 
 
 # ------------------------------------------------------------------ the Node harness
-NAMES = ("MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "vxProfile", "isReo", "shareCodes", "TRANSFER_KEYS", "TRANSFER_MAX",
+NAMES = ("MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "vxProfile", "isReo", "fusion", "shareCodes", "TRANSFER_KEYS", "TRANSFER_MAX",
          "voeuxApp", "transferLink", "transferRead", "SHARE_VAL_MAX", "transferProfile", "transferApply", "qrMatrix", "KIT_SESSIONS", "KIT_STEPS", "KIT_CHECK")
 STUB = r"""
 const location = { origin: "%s", pathname: "/" };
@@ -86,7 +86,7 @@ const _ls = {}; const localStorage = { getItem: (k) => (k in _ls ? _ls[k] : null
 const lsStore = () => localStorage;   // PR 1.2b: the page's one storage door (normal mode)
 const store = { get: (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (_) { return d; } },
   set: (k, v) => localStorage.setItem(k, JSON.stringify(v)) };
-let JV = null;
+let JV = null, META = null;
 const voeux = { MAX: 30,
   get() { let v; try { v = JSON.parse(localStorage.getItem("voeux")); } catch (_) { v = null; } if (!Array.isArray(v)) v = [];
     return [...new Set(v.filter((c) => typeof c === "string" && /^\d{1,9}$/.test(c)))].slice(0, this.MAX); },

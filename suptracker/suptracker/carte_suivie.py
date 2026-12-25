@@ -143,19 +143,22 @@ _PARTENAIRE = re.compile(r"^(.*?)\s+/\s+(.*?)\s*(?:\([^()]*\)\s*)*$")
 
 
 def autres_lieux(con) -> dict:
-    """{formation: {"avec": the partner its name on the map adds (« Lycée du Parc ») | None, "villes": [other towns], "codes": [...]}}."""
+    """{formation: {"avec": the partner its name on the map adds (« Lycée du Parc ») | None, "villes": [other towns], "codes": [...],
+    "noms": the map's own names, "points": [(lat, lon, département)]}}."""
     par = lieux(con)
     if not par:
         return {}
 
     def build():
-        r = {c: (e, v) for c, e, v in con.execute("SELECT cod_aff_form, etab_nom, commune FROM core.carto_nouvelle WHERE list_contains(?, cod_aff_form)",
+        r = {c: x for c, *x in con.execute("SELECT cod_aff_form, etab_nom, commune, nom_long, lat, lon, departement FROM core.carto_nouvelle WHERE list_contains(?, cod_aff_form)",
                                                   [sorted(set(par) | set(par.values()))]).fetchall()}
         out: dict = {}
         for site, cod in sorted(par.items()):
             p = _PARTENAIRE.match(r[cod][0] or "")
-            x = out.setdefault(cod, {"avec": re.sub(r"\s+", " ", p.group(2)) if p else None, "villes": [], "codes": []})
+            x = out.setdefault(cod, {"avec": re.sub(r"\s+", " ", p.group(2)) if p else None, "villes": [], "codes": [], "noms": f"{r[cod][0]} {r[cod][2]}", "points": []})
             x["codes"].append(site)
+            if r[site][3] is not None and r[site][4] is not None:
+                x["points"].append((round(r[site][3], 4), round(r[site][4], 4), r[site][5]))
             v = r[site][1]
             if v and v != r[cod][1] and v not in x["villes"]:
                 x["villes"].append(v)

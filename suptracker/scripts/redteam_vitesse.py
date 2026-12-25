@@ -513,7 +513,7 @@ def js_top(js: str, name: str) -> str:
 
 
 FACET_PARTS = ("fiOptions", "filtreBand", "CARTE_R3", "JURY_KEYS", "JURY_LEVELS", "juryMeta", "juryLevel", "juryGroups", "juryCuts", "CARTE_FGROUPS", "carteFolded", "carteHas", "carteText", "carteOfferMatch", "carteCommon",
-               "carteFilter", "carteFacets", "carteInLieu", "foldText", "haversineKm", "carteSorte", "carteSortName", "FR_COLL",
+               "carteFilter", "carteFacets", "autresLieux", "lieuTient", "carteKm", "carteInLieu", "foldText", "haversineKm", "carteSorte", "carteSortName", "FR_COLL",
                "carteNameRank")
 FACET_PROG = r"""
 const CARTE_ZONES = ['securite', 'cible', 'ambitieux'];

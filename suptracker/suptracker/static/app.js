@@ -2638,7 +2638,7 @@ const carteMotZone = (f) => (f.stats !== false && !f.zone ? "" : `, ${carteSorte
 // sprint Q3: the map layer arrives as rows of values under key templates (carte.couche); this twin of carte.dec rebuilds
 // exactly the objects /api/carte/formations served (red team VT1 compares them). An object = [-(1 + template), values...]
 const CARTE_TOUS = "*";
-const CARTE_DETAIL_KEYS = ["bacs", "majo", "offres_app", "fiche", "reo", "precision", "taux_suivant", "lieux"];      // carte.DETAIL_KEYS
+const CARTE_DETAIL_KEYS = ["bacs", "majo", "offres_app", "fiche", "reo", "precision", "taux_suivant"];      // carte.DETAIL_KEYS
 function coucheDec(v, K, S, top) {
   if (Array.isArray(v)) {
     if (v.length && Number.isInteger(v[0]) && v[0] < 0) {
@@ -2850,7 +2850,12 @@ function carteShareRead(raw, FAC) {
   return { q: (qs.get("q") || "").trim().slice(0, 200), lieuTxt: lieuTxt.startsWith(MA_VILLE) ? "" : lieuTxt,
     km: CARTE_KMS.includes(Number(qs.get("km"))) ? Number(qs.get("km")) : CARTE_KM_DEFAULT, sel: carteSelection(FAC, "", "", { d: qs.getAll("d"), m }), F };
 }
-const carteInLieu = (f, L) => !L || (L.t === "region" ? f.region === L.v : L.t === "anc" ? (Object.prototype.hasOwnProperty.call(ANCIENNES_REGIONS, L.v) ? ANCIENNES_REGIONS[L.v] : []).includes(f.dep) : L.t === "dep" ? f.dep === L.v : L.t === "acad" ? f.academie === L.v : true);
+const lieuTient = (f, L) => (L.t === "region" ? f.region === L.v : L.t === "anc" ? (Object.prototype.hasOwnProperty.call(ANCIENNES_REGIONS, L.v) ? ANCIENNES_REGIONS[L.v] : []).includes(f.dep) : L.t === "dep" ? f.dep === L.v : L.t === "acad" ? f.academie === L.v : true);
+// owner, 2026-12-25 (two numbers, one formation): its other campuses, [lat, lon, département, région, académie], count for the place and the
+// distance as its own (Sciences Po Paris / Reims is found from Reims)
+const autresLieux = (f) => (f.lieux && f.lieux.points) || [];
+const carteInLieu = (f, L) => !L || lieuTient(f, L) || autresLieux(f).some((p) => lieuTient({ dep: p[2], region: p[3], academie: p[4] }, L));
+const carteKm = (o, f) => autresLieux(f).reduce((k, p) => Math.min(k, haversineKm(o.lat, o.lon, p[0], p[1])), haversineKm(o.lat, o.lon, f.lat, f.lon));
 // an apprenticeship offer is not in the search engine's index (no SIES statistics): it is kept when its own name has every word
 const kwWords = (q) => foldText(q).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
 // R3 (owner, 2026-11-12): the search's capacity, complementary phase and official-rate bands, the same limits (META.filtres)
@@ -2923,7 +2928,7 @@ const carteGroups = () => [CARTE_GROUPS[0], ["acad", "Académie", CARTE_ACADS.ma
 // does a formation carry an option of a group (one pure function, re-derived by red team C3)
 function carteHas(f, g, o) {
   if (g === "statut") return f.statut === o;
-  if (g === "acad") return f.academie === o;
+  if (g === "acad") return f.academie === o || autresLieux(f).some((p) => p[4] === o);
   if (g === "app") return o === "oui" ? !!f.apprentissage : !!f.initiale;   // a formation offering both has both labels
   if (g === "internat") return f.internat === o;
   if (g === "amenag") return o === "presentiel" ? (!f.distance || f.distance === "aucune") : o === "sport" ? !!f.amenag_sport : o === "art" ? !!f.amenag_art : f.distance === o;
@@ -2952,7 +2957,7 @@ const carteFolded = new Map();
 function carteText(f) {
   const x = carteFolded.get(f.cod_aff_form);
   if (x && x[0] === f.etablissement && x[1] === f.formation && x[2] === f.ville) return x[3];
-  const t = foldText(`${f.etablissement} ${f.formation} ${f.ville}`).replace(/[^a-z0-9]+/g, " ");   // punctuation as the engine folds it (« l'internet » -> « l internet »)
+  const t = foldText(`${f.etablissement} ${f.formation} ${f.ville}${f.lieux ? ` ${f.lieux.avec || ""} ${f.lieux.villes.join(" ")}` : ""}`).replace(/[^a-z0-9]+/g, " ");   // punctuation as the engine folds it (« l'internet » -> « l internet »)
   carteFolded.set(f.cod_aff_form, [f.etablissement, f.formation, f.ville, t]);
   return t;
 }
@@ -2968,7 +2973,7 @@ const carteCommon = (f, F, kw) => carteInLieu(f, F.lieu)
   && (!kw || kw.codes.has(f.cod_aff_form) || (f.stats === false && carteOfferMatch(f, kw)))
   && (!kw || !kw.app || !!f.apprentissage)
   && (!kw || !kw.internat || KW_INTERNAT.includes(f.internat))
-  && (!F.autour || (f.lat != null && haversineKm(F.autour.lat, F.autour.lon, f.lat, f.lon) <= F.autour.km));
+  && (!F.autour || (f.lat != null && carteKm(F.autour, f) <= F.autour.km));
 // audit PR 4: the paid private formations the other criteria keep, hidden only because their box is unticked (none when the
 // statut group is empty, which shows everything, or already has the box)
 function carteHiddenPaid(rows, F, kw) {
@@ -3855,15 +3860,15 @@ async function viewCarte(dArg, mArg) {
       if ((kw || F.lieu) && pts.length) { carteUI.map.fitBounds(pts, { maxZoom: 12, padding: [24, 24] }); return; }   // moveend draws again
     }
     const vb = carteUI.map && carteUI.map.getBounds();
-    const inView = (f) => !vb || !vb.isValid() || (f.lat != null && vb.contains([f.lat, f.lon]));
+    const inView = (f) => !vb || !vb.isValid() || (f.lat != null && (vb.contains([f.lat, f.lon]) || autresLieux(f).some((p) => vb.contains([p[0], p[1]]))));
     const rank = carteNameRank(C), sortName = new Map(kept.map((f) => [f, carteSortName(f)]));
     const byName = (a, b) => { const x = rank.get(sortName.get(a)), y = rank.get(sortName.get(b));
       return x !== undefined && y !== undefined ? x - y : FR_COLL.compare(sortName.get(a), sortName.get(b)); };
-    kept.forEach((f) => { f.dist = F.autour && f.lat != null ? Math.round(haversineKm(F.autour.lat, F.autour.lon, f.lat, f.lon)) : null;
+    kept.forEach((f) => { f.dist = F.autour && f.lat != null ? Math.round(carteKm(F.autour, f)) : null;
       f.distDe = f.dist != null ? F.autour.ville || "" : ""; });
     // audit 7 round 5 (Dubois): « BUT informatique Nantes » read « Nantes » as a place (its académie), and IUT Laval came first: a
     // town the keyword names orders the list by distance to it, after the words (no radius, nothing filtered, the place field empty)
-    const kt = kwTown(kw), kdist = (f) => (kt && f.lat != null ? haversineKm(kt.lat, kt.lon, f.lat, f.lon) : 1e9);
+    const kt = kwTown(kw), kdist = (f) => (kt && f.lat != null ? carteKm(kt, f) : 1e9);
     const typed = new Set(dpWords(F.q || ""));
     if (kw) { const n = carteMotsTapes(kw); kept.forEach((f) => { if (f.nouvelle) kw.mots.set(f.cod_aff_form, n); }); }
     // audit 8 sixth pass (Sophie, « BUT carrières sociales », académie de Rennes: IUT de Rennes 15th, 1st for the engine): with no
@@ -3886,7 +3891,7 @@ async function viewCarte(dArg, mArg) {
     // lot N part 2: a chosen order comes right after « figures first »; the default keeps the order above. Distance needs a point
     // (the place typed, the town the keyword names, else the profile's town); without one the default order stays
     const ref = F.autour || kt || (home && isNum(home.lat) ? home : null);
-    const kmOf = (f) => (ref && f.lat != null ? haversineKm(ref.lat, ref.lon, f.lat, f.lon) : 1e9);
+    const kmOf = (f) => (ref && f.lat != null ? carteKm(ref, f) : 1e9);
     const tri = carteUI.tri === "distance" && !ref ? "pertinence" : carteUI.tri;
     if (tri !== "pertinence") {
       const key = tri === "taux" ? (a, b) => (isNum(b.taux_acces_ens) ? b.taux_acces_ens : -1) - (isNum(a.taux_acces_ens) ? a.taux_acces_ens : -1)
@@ -3957,15 +3962,16 @@ async function viewCarte(dArg, mArg) {
     setHtml(document.getElementById("carte-legend"), ok && !zonesReady ? `<span class="muted">${zonesKo ? "Zones indisponibles pour le moment." : "Zones en cours de chargement…"}</span>` : ok ? carteLegende(counts) : `<span><i class="lg-autre" style="background:var(--muted)"></i>${isReo(store.get("profile", null)) ? "Formation (pas de zone hors terminale)" : "Formation (sans profil, pas de zone)"}</span>`);
     if (carteUI.map) {
       carteUI.layer.clearLayers();
-      const map = carteUI.map, pts = kept.filter((f) => f.lat != null).map((f) => { const p = map.latLngToLayerPoint([f.lat, f.lon]); return { x: p.x, y: p.y, f }; });
+      const map = carteUI.map, un = (gp) => { const vus = new Set(); return gp.filter((p) => !vus.has(p.f) && vus.add(p.f)); },      // one formation counted once in a circle
+        pts = kept.filter((f) => f.lat != null).flatMap((f) => [[f.lat, f.lon], ...autresLieux(f)].map(([lat, lon]) => { const p = map.latLngToLayerPoint([lat, lon]); return { x: p.x, y: p.y, f, lat, lon }; }));
       // from zoom 16 every formation is drawn on its own (several in one building would never split otherwise)
-      for (const gp of (map.getZoom() >= 16 ? pts.map((p) => [p]) : carteClusters(pts, map.getZoom() >= 13 ? 20 : 52))) {
+      for (const gp of (map.getZoom() >= 16 ? pts.map((p) => [p]) : carteClusters(pts, map.getZoom() >= 13 ? 20 : 52).map(un))) {
         if (gp.length === 1) {
           const f = gp[0].f;
-          L.marker([f.lat, f.lon], { icon: L.divIcon({ className: "carte-pin", html: carteMarker(f), iconSize: [18, 18] }), keyboard: true, title: zonesKo ? f.etablissement : `${f.etablissement}${carteMotZone(f)}` })
+          L.marker([gp[0].lat, gp[0].lon], { icon: L.divIcon({ className: "carte-pin", html: carteMarker(f), iconSize: [18, 18] }), keyboard: true, title: zonesKo ? f.etablissement : `${f.etablissement}${carteMotZone(f)}` })
             .on("click", () => { carteUI.sel = f.cod_aff_form; showSel(true); }).addTo(carteUI.layer);
         } else {
-          const lat = gp.reduce((a, p) => a + p.f.lat, 0) / gp.length, lon = gp.reduce((a, p) => a + p.f.lon, 0) / gp.length, ring = carteRing(gp);
+          const lat = gp.reduce((a, p) => a + p.lat, 0) / gp.length, lon = gp.reduce((a, p) => a + p.lon, 0) / gp.length, ring = carteRing(gp);
           L.marker([lat, lon], { icon: L.divIcon({ className: "carte-pin", html: ring.html, iconSize: [ring.size, ring.size] }), keyboard: true, title: `${gp.length} formations` })
             .on("click", () => map.setView([lat, lon], Math.min(map.getZoom() + 2, 18))).addTo(carteUI.layer);
         }
@@ -6126,7 +6132,7 @@ function viewNouvelle(d) {
     <div class="muted small">${esc(n.ville)}${n.academie ? ` · académie ${acadDe(n.academie)}` : ""} · ${esc(STATUT_LABEL[n.statut] || "")}${paidBadge(n, " · ")}${lieuxTxt(n.lieux)} · ${numerosTxt(n.cod_aff_form, n.lieux)}</div>
     <div class="toolbar" style="margin-top:8px">${voeuButton(n.cod_aff_form, true)}${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Fiche Parcoursup ↗</a>` : ""}</div>${d.voeu_multiple ? vmNote(d.voeu_multiple) : ""}
   </div>
-  <div class="card" id="nv-txt"><h2>Pas encore de zone</h2><p>${esc(arriveeTxt(n, n.session))} ${chiffres && an ? `Elle publie déjà ses chiffres ${esc(an)} : les voici, juste en dessous.` : "Elle ne publie encore aucun chiffre d'admission lu par SupCompass."}</p>
+  <div class="card" id="nv-txt"><h2>Pas encore de zone</h2><p>${esc(arriveeTxt({ ...n, taux_suivant: n.taux_suivant || (chiffres ? {} : null) }, n.session))} ${chiffres && an ? `Elle publie déjà ses chiffres ${esc(an)} : les voici, juste en dessous.` : "Elle ne publie encore aucun chiffre d'admission lu par SupCompass."}</p>
     <p class="small">Vous pouvez l'ajouter à vos vœux. Elle n'y compte pas comme un vœu de sécurité : gardez aussi des vœux de sécurité dans votre liste.</p>
     ${d.avant ? `<details class="more-card"${narrow() ? "" : " open"}><summary><strong>Ce qui existait avant</strong></summary>${avantHtml(d.avant)}</details>` : ""}</div>
   ${chiffres}${quotasCard(d.quotas)}${grilleCard(d.grille)}${criteresCard(d.criteres, r.fiche_url)}${jpoCard(d.jpo)}${decouvrirCard(d.immersion, d.handicap)}${feedbackBox("fiche")}${reportLink(n.cod_aff_form)}`;

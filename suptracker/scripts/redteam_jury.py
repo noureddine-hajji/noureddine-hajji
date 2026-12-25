@@ -219,7 +219,7 @@ def ju2(c: Ctx):
 
 # ------------------------------------------------------------------ JU3
 FILTER_NAMES = ("JURY_KEYS", "JURY_LEVELS", "juryMeta", "juryLevel", "juryGroups", "juryCuts", "CARTE_FGROUPS", "carteHas",
-                "carteFilter", "carteFacets", "carteCommon", "carteNoGrid", "carteInLieu")
+                "carteFilter", "carteFacets", "carteCommon", "carteNoGrid", "autresLieux", "lieuTient", "carteKm", "carteInLieu")
 FILTER_STUB = """
 const CARTE_R3 = [], fiOptions = () => [], filtreBand = () => null, carteZone = () => "autre", carteText = () => "", haversineKm = () => 0;
 const robReady = () => false, robLevel = () => ["sans"];

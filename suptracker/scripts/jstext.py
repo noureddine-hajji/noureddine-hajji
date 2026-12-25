@@ -167,7 +167,21 @@ def q4_defs(js: str, rules: bool = False, present: str = "") -> str:
     return "\n" + "\n".join(out) + "\n" + years_defs(js, present) + titre_defs(js, present)
 
 
+LIEUX_HELPERS = ("lieuxTxt", "numerosTxt", "ARRIVEE_BADGE", "arriveeBadge")      # one line each
+
+
+def lieux_defs(js: str, present: str = "") -> str:
+    """2026-12-25: what a card says of its other places and of how it came to the map; a definition already held is not repeated."""
+    return "".join("\n" + re.search(rf"^const {n} = .*$", js, re.M).group(0) for n in LIEUX_HELPERS
+                   if not re.search(rf"^const {n}\b", present, re.M) and re.search(rf"^const {n} = ", js, re.M))
+
+
 def titre_defs(js: str, present: str = "") -> str:
+    """The short titles and the other places: what every card and list of the page prints beside a formation."""
+    return lieux_defs(js, present) + _titre_defs(js, present)
+
+
+def _titre_defs(js: str, present: str = "") -> str:
     """2026-12-19: the short formation title (`titreCourt`, `titreHtml` and their constants, one block of app.js) that every list
     now prints, for the red teams that run parts of the page in Node; nothing when the harness already holds it."""
     if re.search(r"^const titreHtml\b", present, re.M):

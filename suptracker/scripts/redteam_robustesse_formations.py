@@ -979,7 +979,7 @@ def rf10(c: Ctx):
 
 # ------------------------------------------------------------------------- RF11: insertion beside the score, search filters
 FILTER_NAMES = ECH_NAMES + ("CARTE_ROB", "robReady", "robLevel", "CARTE_FGROUPS", "carteHas", "carteFilter", "carteFacets", "carteCommon",
-                             "carteInLieu", "robCardLine")
+                             "autresLieux", "lieuTient", "carteKm", "carteInLieu", "robCardLine")
 FILTER_STUB = """
 const CARTE_R3 = [], fiOptions = () => [], filtreBand = () => null, carteZone = () => "autre", carteText = () => "", haversineKm = () => 0;
 const JURY_KEYS = ["res", "eng", "mot", "se", "met"], juryLevel = () => null, juryCuts = () => null;

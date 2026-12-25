@@ -302,7 +302,7 @@ def _nouvelles(con) -> list[dict]:
             x["arrivee"], x["depuis"] = kind, y
         if c in rates:
             x["taux_suivant"] = rates[c]
-        if ln := lieu_dit(places.get(c), x["etablissement"]):
+        if ln := lieu_dit(places.get(c), x["etablissement"], x["ville"]):
             x["lieux"] = ln
     return out
 
@@ -310,14 +310,17 @@ def _nouvelles(con) -> list[dict]:
 FRAGILE = 20          # CLAUDE.md, product principle 3: under 20 candidates a rate is withheld or said fragile; the card withholds it
 
 
-def lieu_dit(p: dict | None, etablissement: str | None) -> dict | None:
+def lieu_dit(p: dict | None, etablissement: str | None, *villes: str | None) -> dict | None:
     """What the card and the page add for a formation with several numbers on Parcoursup: the partner its printed name leaves out,
-    the other towns, the other numbers."""
+    the towns it does not show yet (`villes`: those printed beside it), the other numbers."""
     if not p:
         return None
     mots = lambda t: " ".join(re.findall(r"[a-z0-9]+", _fold(t)))  # noqa: E731 - « CY - Ecole de Design » is « CY Ecole de Design »
     avec = p["avec"] if p["avec"] and mots(p["avec"]) not in mots(etablissement) else None
-    return {"avec": avec, "villes": p["villes"], "codes": p["codes"]}
+    dites = {re.sub(r"\s+arrondissement$", "", mots(v)) for v in villes if v}         # « Paris 5e  Arrondissement » is « Paris 5e »
+    return {"avec": avec, "villes": [v for v in p["villes"] if mots(v) not in dites], "codes": p["codes"]}
+
+
 _NOUV: dict = {}
 # owner, 2026-12-22: the 2027 map's « Licence Portail Santé » (LPS), which replaces PASS and L.AS, is a type no SIES campaign
 # knows: listed under its own name (the first known part of its type list, « Etudes de santé », would file it with the State
@@ -716,7 +719,7 @@ DICT_KEYS = ("region", "dep_lib", "etablissement", "ville", "academie", "contrat
 _COUCHE: dict = {}
 
 
-DETAIL_KEYS = ("bacs", "majo", "offres_app", "fiche", "reo", "precision", "taux_suivant", "lieux")   # read by the cards only: sent in a second answer, after the list
+DETAIL_KEYS = ("bacs", "majo", "offres_app", "fiche", "reo", "precision", "taux_suivant")   # read by the cards only: sent in a second answer, after the list
 
 
 def couche(con, mark=None, partie: str = "base") -> dict:
@@ -915,7 +918,7 @@ def _layer(con) -> tuple:
         x["bacs"], x["majo"] = {**(ln.get("bacs") or {}), **(sv.get("bacs") or {})} or None, ln.get("majo")
         if sv.get("taux"):
             x["taux_suivant"] = sv["taux"]
-        if lieu := lieu_dit(places.get(x["cod_aff_form"]), x["etablissement"]):
+        if lieu := lieu_dit(places.get(x["cod_aff_form"]), x["etablissement"], x["ville"]):
             x["lieux"] = lieu
         x["reo"] = reo.get(x["cod_aff_form"])
         x["jury"] = jw.get(x["cod_aff_form"])
@@ -952,6 +955,21 @@ def _layer(con) -> tuple:
         a = {**a, "region": acad_region.get(a.get("academie")), "dep": dep, "dep_lib": dep_lib, "jury": jw.get(a["cod_aff_form"])}
         by_dip.setdefault(a["diplome"], []).append({**{k: v for k, v in a.items() if k not in ("diplome", "rattachee")},
                                                     **_groupes(a["diplome"], a["mention"], dom), "initiale": True, "offres_app": []})
+    # owner, 2026-12-25: a formation with several numbers is found from each of its campuses (Sciences Po Paris / Reims): every other
+    # place with its département, région and académie, read like the SIES formations of that département
+    dep_acad: dict = {}
+    for r in rows:
+        if r[22] and r[4]:
+            dep_acad.setdefault(r[22], Counter())[r[4]] += 1
+    for xs in by_dip.values():
+        for x in xs:
+            if x.get("lieux"):
+                pts = []
+                for lat, lon, lib in places[x["cod_aff_form"]]["points"]:
+                    dep = dep_code.get(_fold(lib or ""), (None,))[0]
+                    acad = max(dep_acad[dep].items(), key=lambda kv: (kv[1], kv[0]))[0] if dep in dep_acad else None
+                    pts.append([lat, lon, dep, acad_region.get(acad), acad])
+                x["lieux"] = {**x["lieux"], "points": pts}
     session = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     return by_dip, session, _offer_session(con)
 

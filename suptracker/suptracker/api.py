@@ -1007,7 +1007,8 @@ def formation(cod: str, session: int | None = None):
             "voeu_multiple": MU.for_formation(_con().cursor(), rec["cod_aff_form"]),
             # audit PR 8: what tells this formation apart (its parcours), by THE rule Plan B and Mes vœux show it with
             "complement": PB.complement_fiche(rec),
-            "lieux": CA.lieu_dit(CSV.autres_lieux(_con().cursor()).get(rec["cod_aff_form"]), rec["g_ea_lib_vx"]),   # owner, 2026-12-25: taught elsewhere too
+            "lieux": CA.lieu_dit(CSV.autres_lieux(_con().cursor()).get(rec["cod_aff_form"]), rec["g_ea_lib_vx"], rec["ville_etab"],
+                                 CA.ville_cours(_con().cursor()).get(rec["cod_aff_form"])),   # owner, 2026-12-25: taught elsewhere too
             # sprint 1: the cartographie's commune when the formation is taught far from the ministry's town (carte.ville_cours)
             "ville_cours": CA.ville_cours(_con().cursor()).get(rec["cod_aff_form"]),
             # lot 1, PR 12: in the latest Parcoursup map or not (liste.presence: the rule « Avant de confirmer » uses)

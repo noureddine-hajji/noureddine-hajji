@@ -206,7 +206,7 @@ STUBS = """const CARTE_R3 = [], fiOptions = () => [], filtreBand = () => null, r
   haversineKm = () => 0, carteZone = (f) => f.zone || "autre", FI_TITLE = {}, CARTE_ROB = [];
 """
 NAMES = ("ACAD_LABEL", "acadLabel", "acadDe", "foldText", "CARTE_DEFAULT", "CARTE_GROUPS", "CARTE_ACADS", "JURY_KEYS", "JURY_LEVELS", "juryMeta", "juryLevel", "juryGroups", "juryCuts", "carteGroups", "CARTE_FGROUPS", "carteHas",
-         "carteFolded", "carteText", "carteOfferMatch", "KW_INTERNAT", "carteInLieu", "carteCommon", "carteFilter", "carteHiddenPaid", "carteActive")
+         "carteFolded", "carteText", "carteOfferMatch", "KW_INTERNAT", "autresLieux", "lieuTient", "carteKm", "carteInLieu", "carteCommon", "carteFilter", "carteHiddenPaid", "carteActive")
 
 
 def harness(js: str) -> str:

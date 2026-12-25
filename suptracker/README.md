@@ -9501,7 +9501,10 @@ absent from the ministry's 2025 figures: 1,762, of which 837 were already on an 
 - **The other number opens the formation itself**: page, search, Mes vœux, comparator, shared list and draft (`fusion` in the page, from
   `/api/meta`), API, Plan B, projet; `/formation/<other>` answers 301. The page prints « n° Parcoursup 36722 et 36775 ».
 - **The 2026 rate** of the formations that publish one is on their card, from 20 candidates on; still no zone.
-- **« Lycée du Parc » no longer finds « Parcours : … »**: the word that heads one option in six is a boost, never asked (2,690 results before, 36 now).
+- **Found from each campus**: the map's own names (« emlyon », « Sciences Po Reims »), the partner, the other towns, and the place filter, the
+  distance and the pins of every campus (`lieux.points`); a circle counts the formation once.
+- **« Lycée du Parc » no longer finds « Parcours : … »**: « parc » is a whole word (2,690 results before, 36 now), and « parcours », which heads one
+  option in six, is a boost, never asked beside another word.
 - A warehouse built before this table shows the badge « nouvelle » as before.
 
-Red team: `python scripts/redteam_arrivee.py --real` (AR1-AR6, 27 seeded bugs).
+Red team: `python scripts/redteam_arrivee.py --real` (AR1-AR6, 30 seeded bugs).
