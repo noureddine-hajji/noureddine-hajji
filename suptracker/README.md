@@ -9367,3 +9367,14 @@ Red team: `python scripts/redteam_partage.py --real --browser` (PT2, PT3).
   answer, and never kept. The shared link says when apprenticeship vœux are not in it. The one-page sheet no longer prints the académie.
 
 Red team: `python scripts/redteam_prive.py --real` (PV9).
+
+## A failure is told as a failure (24 December 2026, audit 10)
+
+- **A part of a page that could not be read** (the zone and Plan B on a formation page, « Avant de confirmer », the list's open days) says
+  so, with « Réessayer » for that part alone. The tiles say « indisponible pour le moment », never « non publié pour votre profil ».
+- **A browser that refuses to store** (private window, locked school computer): one message, above the phone's tab bar. A refused vœu is
+  never told as added, a refused profile never as « enregistré ».
+- **A damaged comparator list** no longer stops every page: it is cleaned like the list of vœux.
+- **Two tabs**: a list or a profile changed in one tab is read at once in the other. A page being typed in is never drawn again.
+
+Red team: `python scripts/redteam_pannes.py --real` (PN5, PN6).

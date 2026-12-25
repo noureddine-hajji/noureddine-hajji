@@ -3,6 +3,8 @@
 PN1 the page's own network code, run in Node on simulated failures: no English sentence, a slow answer that is coming in is waited for
 PN2 wiring: every page that could not be read offers « Réessayer »; an unread zone is never drawn « Autre ou non situé »; pasted addresses
 PN3 --real: the pages in a browser while the server fails, then answers again
+PN5 --real, audit 10 PR 8: a failed part of a page (zone, Plan B, « Avant de confirmer »), a browser that refuses to store, a damaged value, two tabs
+PN6 the same wiring in the code
 PN4 mutation test: every seeded bug is caught by the check it targets
 """
 from __future__ import annotations
@@ -166,7 +168,8 @@ const [base, cod] = [process.argv[1], process.argv[2]];
 """
 
 
-def pn3(port: int | None = None) -> tuple[bool, str]:
+def jouer(prog: str, port: int | None = None):
+    """The browser program on a real page: its answer, or (ok, why) when it could not run."""
     node = shutil.which("node")
     if not node or nodefile.run([node, "-e", "require('playwright')"], capture_output=True).returncode:
         return True, "skipped (node or playwright not installed)"
@@ -182,13 +185,20 @@ def pn3(port: int | None = None) -> tuple[bool, str]:
                                env={**os.environ, "SUPTRACKER_ANALYTICS_DIR": tempfile.mkdtemp()}, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(8)
     try:
-        r = nodefile.run([node, "-e", BROWSER, f"http://127.0.0.1:{port}", str(cod)], capture_output=True, text=True, timeout=400, cwd=str(ROOT))
+        r = nodefile.run([node, "-e", prog, f"http://127.0.0.1:{port}", str(cod)], capture_output=True, text=True, timeout=400, cwd=str(ROOT))
     finally:
         if srv:
             srv.terminate()
     if r.returncode:
         return False, r.stderr[-500:]
-    d = json.loads(r.stdout); o, bad = d["out"], []
+    return json.loads(r.stdout)
+
+
+def pn3(port: int | None = None) -> tuple[bool, str]:
+    d = jouer(BROWSER, port)
+    if isinstance(d, tuple):
+        return d
+    o, bad = d["out"], []
     for k in ("voeux", "unepage"):
         if not o[k]["said"] or not o[k]["back"] or ENGLISH.search(o[k]["t"]):
             bad.append((k, o[k]))
@@ -200,6 +210,104 @@ def pn3(port: int | None = None) -> tuple[bool, str]:
     if d["errs"]:
         bad.append(("JS errors", d["errs"][:3]))
     return not bad, f"4 failures, then the server back; {len(bad)} problems {bad[:3]}"
+
+
+# audit 10, PR 8: a failed PART of a page, a browser that refuses to store, a damaged value, a second tab
+PARTIES = r"""
+const { chromium, devices } = require('playwright');
+const [base, cod] = [process.argv[1], process.argv[2]];
+(async () => {
+  const b = await chromium.launch(); const out = {}, errs = [];
+  const prof = { statut: 'terminale', serie: 'bg', spe1: 'MATHS', spe2: 'SES', mention: 'ab', moyenne: 13 };
+  const ctx0 = async (store) => { const c = await b.newContext({ ...devices['Pixel 5'] });
+    await c.addInitScript((s) => { if (!localStorage.getItem('init')) { localStorage.setItem('init', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); } }, store); return c; };
+  const pg = async (c) => { const p = await c.newPage(); p.on('pageerror', (e) => errs.push(e.message)); return p; };
+  const until = async (p, f, a, ms = 20000) => { try { await p.waitForFunction(f, a, { timeout: ms }); return true; } catch (_) { return false; } };
+  const ko = (r) => r.fulfill({ status: 500, contentType: 'text/html', body: '<html>' });
+  { const c = await ctx0({ profile: prof, voeux: [cod] }), p = await pg(c);
+    await p.route('**/api/planb*', ko); await p.goto(base + '/#/f/' + cod);
+    const said = await until(p, () => !!document.querySelector('#planb [data-panne]'));
+    const tiles = await p.evaluate(() => [...document.querySelectorAll('.sum-note, #planb')].map((x) => x.textContent));
+    await p.unroute('**/api/planb*'); await p.evaluate(() => document.querySelector('#planb [data-panne]').click());
+    out.planb = { said, tiles, back: await until(p, () => !document.querySelector('#planb [data-panne]') && !/indisponible/.test([...document.querySelectorAll('.sum-note')].map((x) => x.textContent).join())) };
+    await p.route('**/api/liste/verifier*', ko); await p.goto(base + '/#/voeux');
+    const v = await until(p, () => !!document.querySelector('#vx-verifier [data-panne]'));
+    await p.unroute('**/api/liste/verifier*'); if (v) await p.click('#vx-verifier [data-panne]');
+    out.verifier = { said: v, back: await until(p, () => { const x = document.querySelector('#vx-verifier'); return x && !x.querySelector('[data-panne]') && /Avant de confirmer/.test(x.textContent); }) };
+    await c.close(); }
+  { const c = await ctx0({ profile: prof }), p = await pg(c);           // storage refused
+    await p.goto(base + '/#/f/' + cod); await until(p, () => !!document.querySelector('[data-voeu]'));
+    await p.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('QuotaExceededError'); }; document.querySelector('[data-voeu]').click(); });
+    const said = await until(p, () => !!document.querySelector('#stock-ko'));
+    out.stock = { said, box: await p.evaluate(() => { const r = document.querySelector('#stock-ko').getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(); return { over: r.bottom > t.top, h: document.querySelector('#stock-ko button').getBoundingClientRect().height, sx: document.documentElement.scrollWidth > innerWidth + 1 }; }) };
+    await p.click('#stock-ko button'); out.stock.ferme = await p.evaluate(() => !document.querySelector('#stock-ko')); await c.close();
+    const c2 = await ctx0({}), q = await pg(c2); await q.goto(base + '/#/profil'); await until(q, () => !!document.querySelector('.pf-page form'));
+    await q.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('QuotaExceededError'); }; });
+    for (const [n, v] of [['spe1', 'MATHS'], ['spe2', 'SES'], ['mention', 'ab']]) { await q.selectOption(`.pf-page form [name="${n}"]`, v); await q.waitForTimeout(300); }
+    await q.evaluate(() => document.querySelector('.pf-page form').requestSubmit()); await q.waitForTimeout(1200);
+    out.prof = await q.evaluate(() => ({ faux: /Profil enregistré/.test(document.querySelector('#view').innerText), said: !!document.querySelector('#stock-ko') })); await c2.close(); }
+  for (const bad of ['null', '{"a":1}', '"x"', '[1,null,"abc"]']) {
+    const c = await ctx0({ basket: bad }), p = await pg(c); await p.goto(base + '/#/carte');
+    (out.abime = out.abime || []).push(await until(p, () => { const x = document.querySelector('#carte-count'); return x && x.innerText.length > 5; })); await c.close(); }
+  { const c = await ctx0({ profile: prof, voeux: [cod] }), a = await pg(c), z = await pg(c);     // two tabs
+    await z.goto(base + '/#/f/' + cod); await until(z, () => /Retirer/.test((document.querySelector('[data-voeu]') || {}).textContent || ''));
+    await a.goto(base + '/#/voeux'); await until(a, () => !!document.querySelector('[data-vxdel]')); await a.click('[data-vxdel]');
+    out.onglet = await until(z, () => /Ajouter/.test(document.querySelector('[data-voeu]').textContent));
+    await z.click('[data-voeu]'); out.retour = await until(a, (k) => !!document.querySelector(`[data-vxdel="${k}"]`), cod); await c.close(); }
+  process.stdout.write(JSON.stringify({ out, errs })); await b.close();
+})();
+"""
+
+
+def pn5(port: int | None = None) -> tuple[bool, str]:
+    d = jouer(PARTIES, port)
+    if isinstance(d, tuple):
+        return d
+    o, bad = d["out"], []
+    notes = " | ".join(o["planb"]["tiles"])
+    if not o["planb"]["said"] or not o["planb"]["back"] or notes.count("indisponible pour le moment") != 2 or "non publié pour votre profil" in notes:
+        bad.append(("the zone and Plan B", o["planb"]))
+    if not o["verifier"]["said"] or not o["verifier"]["back"]:
+        bad.append(("« Avant de confirmer »", o["verifier"]))
+    k = o["stock"]
+    if not k["said"] or k["box"]["over"] or k["box"]["h"] < 44 or k["box"]["sx"] or not k["ferme"]:
+        bad.append(("storage refused", k))
+    if o["prof"]["faux"] or not o["prof"]["said"]:
+        bad.append(("a profile said saved", o["prof"]))
+    if not all(o["abime"]):
+        bad.append(("a damaged comparator list stops the page", o["abime"]))
+    if not o["onglet"] or not o["retour"]:
+        bad.append(("the second tab", o["onglet"], o["retour"]))
+    if d["errs"]:
+        bad.append(("JS errors", d["errs"][:3]))
+    return not bad, f"parts of a page, storage, damaged value, two tabs; {len(bad)} problems {bad[:3]}"
+
+
+def pn6(js: str) -> list:
+    """Audit 10, PR 8, in the code: a failed part has its sentence and button; one writer that says a refusal; the other tab is read."""
+    bad = []
+    for want, why in (('fillZoneTile(null, true);', "the tiles do not know it is a failure"),
+                      ('panne ? PANNE_TXT : !pos ? "non publié pour votre profil"', "a failure told as « non publié »"),
+                      ('if (panne) { el.querySelector(".sum-note").textContent = PANNE_TXT; return; }', "the zone tile stays empty"),
+                      ("panneBind(box, () => loadVerifier(ids, marker, opts));", "« Avant de confirmer » vanishes"),
+                      ("panneBind(box, () => loadJpoListe(ids, marker));", "the list's open days vanish"),
+                      ("panneBind(box, () => loadPlanB(cod, { ...opts, early: false }));", "Plan B has no « Réessayer »"),
+                      ("catch (_) { stockageKo(); return false; }", "a refused write is silent"),
+                      ("if (PERSO_KEYS.includes(k)) stockageKo();", "a refused profile is silent"),
+                      ('if (!store.set("profile", np)) { justSaved = false; draft = np; }', "« Profil enregistré » though refused"),
+                      ('return codesPropres(JSON.parse(lsStore().getItem("basket")), 6);', "the comparator list is trusted as stored"),
+                      ('if (e.storageArea === localStorage && !partageOn()) autreOnglet(e.key);', "another tab's change is not read")):
+        if want not in js:
+            bad.append(why)
+    for k in ("voeux", "voeuxApp", "basket"):
+        if f'garder("{k}", v)' not in js or f'setItem("{k}"' in js:
+            bad.append(f"{k} written apart")
+    pages = js[js.index("const AUTRE_ONGLET = "): js.index("function autreOnglet")]
+    if '"profil"' in pages or '"projet"' in pages:
+        bad.append("a page being typed in is drawn again")
+    if js.count("return this.has(cod); }") != 2:
+        bad.append("a refused vœu is told as added")
+    return bad
 
 
 MUTANTS = [
@@ -222,11 +330,21 @@ MUTANTS = [
     ("PN2", "the hidden private schools counted with the filter", "carteHiddenPaid(shown(), Fz(), kw)", "carteHiddenPaid(shown(), F, kw)"),
     ("PN2", "the zone menu counts « Autre »", "ok && !zonesKo ? dd(", "ok ? dd("),
     ("PN2", "the pasted address back", 'words ? `#/s/${encodeURIComponent(words)}` : bare', "location.hash"),
+    ("PN6", "a failure told as not published", "panne ? PANNE_TXT : !pos ?", "!pos ?"),
+    ("PN6", "the zone tile empty", "fillZoneTile(null, true);", "fillZoneTile(null);"),
+    ("PN6", "« Avant de confirmer » vanishes", "panneBind(box, () => loadVerifier(ids, marker, opts));", "box.remove();"),
+    ("PN6", "the open days vanish", "panneBind(box, () => loadJpoListe(ids, marker));", "box.remove();"),
+    ("PN6", "a refused write is silent", "catch (_) { stockageKo(); return false; }", "catch (_) { return false; }"),
+    ("PN6", "a refused vœu told as added", "return this.has(cod); }", "return v.includes(cod); }"),
+    ("PN6", "a refused profile said saved", '{ justSaved = false; draft = np; }', "{ draft = np; }"),
+    ("PN6", "the damaged comparator list back", 'return codesPropres(JSON.parse(lsStore().getItem("basket")), 6);', 'return JSON.parse(lsStore().getItem("basket") || "[]");'),
+    ("PN6", "the second tab deaf", "autreOnglet(e.key);", ";"),
+    ("PN6", "the profile form drawn again", 'profile: ["voeux",', 'profile: ["profil", "voeux",'),
 ]
 
 
 def pn4() -> tuple[bool, str]:
-    fns, missed = {"PN1": pn1, "PN2": pn2}, []
+    fns, missed = {"PN1": pn1, "PN2": pn2, "PN6": pn6}, []
     for target, name, a, b in MUTANTS:
         if a not in JS:
             missed.append(f"{name} (anchor missing)")
@@ -245,6 +363,8 @@ def run(real: bool = False, port: int | None = None) -> list[dict]:
     for name, fn in (("PN1 network code: French, and a slow answer is waited for", lambda: (lambda b: (not b, str(b[:4])))(pn1(JS))),
                      ("PN2 wiring: retry, zones, pasted addresses", lambda: (lambda b: (not b, str(b[:4])))(pn2(JS))),
                      ("PN3 browser: failures then the server back", (lambda: pn3(port)) if real else (lambda: (True, "skipped (--real)"))),
+                     ("PN5 browser: a failed part, storage refused, damaged value, two tabs", (lambda: pn5(port)) if real else (lambda: (True, "skipped (--real)"))),
+                     ("PN6 wiring of the parts, the storage and the second tab", lambda: (lambda b: (not b, str(b[:4])))(pn6(JS))),
                      ("PN4 mutants", pn4)):
         t = time.time()
         try:

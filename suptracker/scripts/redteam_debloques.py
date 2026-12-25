@@ -134,6 +134,7 @@ const isReo = (p) => !!p && p.statut === "reorientation";
 const tip = () => "";
 const esc = (s) => String(s ?? "");
 const REO_NO_ZONE = "";
+const panneHtml = (t) => t, panneBind = () => {};   // audit 10, PR 8: the failed part and its « Réessayer »
 const MENTION_CODES = ["sansmention", "ab", "b", "tb", "tbf", "rattrapage"];
 const vxProfile = (p) => ({ ...p, serie: ["bg", "bt", "bp"].includes(p.serie) ? p.serie : "bg", moyenne: typeof p.moyenne === "number" ? p.moyenne : null }), mentionParams = (q) => q, lectureOf = () => ({ g: null }), fillZoneTile = () => {};
 let planbSeq = 0;

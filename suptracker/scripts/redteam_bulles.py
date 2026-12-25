@@ -222,8 +222,8 @@ def bb3(c: Ctx):
         if v["value"] != "—" or "…" in v["value"] + v["note"]:
             bad.append((k, v))
     zt = top(c.js, "fillZoneTile")
-    if "fillPosHalf(target);" not in zt or zt.find("fillPosHalf(target);") > zt.find('const el = document.getElementById("sum-zone");') \
-            and zt.count("fillPosHalf(target);") < 2:
+    if "fillPosHalf(target, panne);" not in zt or zt.find("fillPosHalf(target, panne);") > zt.find('const el = document.getElementById("sum-zone");') \
+            and zt.count("fillPosHalf(target, panne);") < 2:
         bad.append("fillZoneTile does not fill the second bubble (errors included)")
     return not bad, f"{len(bad)} problems {bad[:3]}"
 
@@ -278,7 +278,7 @@ def mutants(js: str, css: str):
     yield "BB3", "another row read", dict(js=_mut(js, "cartePosition(target.lec, target.taux_acces_ens, band, g)", "cartePosition(target.lec, target.taux_zone, band, g)"))
     yield "BB3", "average ignored", dict(js=_mut(js, "cartePosition(target.lec, target.taux_acces_ens, band, g)", "cartePosition(target.lec, target.taux_acces_ens, band, null)"))
     yield "BB3", "ambitious note dropped", dict(js=_mut(js, '${target.zone === "ambitieux" ? ` · ${POS_AMB}` : ""}', ""))
-    yield "BB3", "left waiting on failure", dict(js=_mut(js, '  if (!document.getElementById("sum-zone")) fillPosHalf(target);\n', "")
+    yield "BB3", "left waiting on failure", dict(js=_mut(js, '  if (!document.getElementById("sum-zone")) fillPosHalf(target, panne);\n', "")
                                                  .replace('  el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, weak, target.large && !weak, fiab) : "—";\n  const mini = document.getElementById("sum-zone-mini");',
                                                           '  el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, weak, target.large && !weak, fiab) : "—";'))
     yield "BB4", "fees back in the badge row", dict(js=_mut(js, "recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + fraisBadge(f.cod_aff_form)}${f.lat == null",

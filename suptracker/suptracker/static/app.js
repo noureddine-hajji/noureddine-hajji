@@ -606,9 +606,23 @@ function bindPartage(redraw, onErase) {
 }
 
 // ---- comparator basket (per-viewer convenience only) -----------------------
+// audit 10, PR 8: a browser that refuses to store (private window, locked school computer, full storage) made « Ajouter à mes vœux »
+// do nothing and say nothing: one message, said at once, closed by the student
+const STOCKAGE_KO = "Votre navigateur empêche SupCompass d'enregistrer : votre liste et votre profil ne seront pas gardés. Sortez de la navigation privée, ou essayez un autre navigateur.";
+function stockageKo() {
+  if (typeof document === "undefined" || document.getElementById("stock-ko")) return;
+  const el = document.createElement("div");
+  el.id = "stock-ko"; el.className = "warn stock-ko no-print"; el.setAttribute("role", "alert");
+  el.innerHTML = `<span>${esc(STOCKAGE_KO)}</span> <button type="button">Fermer</button>`;
+  el.querySelector("button").onclick = () => el.remove();
+  document.body.appendChild(el);
+}
+function garder(k, v) { try { lsStore().setItem(k, JSON.stringify(v)); return true; } catch (_) { stockageKo(); return false; } }
+const codesPropres = (v, max) => [...new Set((Array.isArray(v) ? v : []).filter((c) => typeof c === "string" && /^\d{1,9}$/.test(c)))].slice(0, max);
 const basket = {
-  get() { try { return JSON.parse(lsStore().getItem("basket") || "[]"); } catch (_) { return []; } },
-  set(v) { try { lsStore().setItem("basket", JSON.stringify(v)); } catch (_) { /* storage blocked */ } this.render(); },
+  // audit 10, PR 8: stored data is never trusted (one damaged value stopped every page)
+  get() { try { return codesPropres(JSON.parse(lsStore().getItem("basket")), 6); } catch (_) { return []; } },
+  set(v) { garder("basket", v); this.render(); },
   toggle(cod) { const b = this.get(); const i = b.indexOf(cod); i >= 0 ? b.splice(i, 1) : b.length < 6 && b.push(cod); this.set(b); },
   render() { const n = this.get().length; document.querySelectorAll('[data-count="basket"]').forEach((el) => { el.textContent = n; el.hidden = n === 0 && !!el.closest(".tabbar"); }); },
 };
@@ -671,9 +685,9 @@ const voeux = {
     }
     return [...new Set(v.filter((c) => typeof c === "string" && /^\d{1,9}$/.test(c)))].slice(0, this.MAX);
   },
-  set(v) { try { lsStore().setItem("voeux", JSON.stringify(v)); } catch (_) { /* storage blocked */ } this.render(); },
+  set(v) { garder("voeux", v); this.render(); },
   has(cod) { return this.get().includes(cod); },
-  add(cod) { const v = this.get(); if (!v.includes(cod) && v.length < this.MAX) { v.push(cod); this.set(v); track("action", { a: "voeu" }); } return v.includes(cod); },   // sprint 18: counted, never which formation
+  add(cod) { const v = this.get(); if (!v.includes(cod) && v.length < this.MAX) { v.push(cod); this.set(v); if (this.has(cod)) track("action", { a: "voeu" }); } return this.has(cod); },   // sprint 18: counted, never which formation
   remove(cod) { this.set(this.get().filter((c) => c !== cod)); },
   render() { const n = this.get().length; document.querySelectorAll('[data-count="voeux"]').forEach((el) => { el.textContent = n; el.hidden = n === 0 && !!el.closest(".tabbar"); }); profileBar.render(); },
 };
@@ -690,15 +704,39 @@ const voeuxApp = {
     if (!Array.isArray(v)) v = [];
     return [...new Set(v.filter((c) => typeof c === "string" && /^\d{1,9}$/.test(c)))].slice(0, this.MAX);
   },
-  set(v) { try { lsStore().setItem("voeuxApp", JSON.stringify(v)); } catch (_) { /* storage blocked */ } },
+  set(v) { garder("voeuxApp", v); },
   has(cod) { return this.get().includes(cod); },
-  add(cod) { const v = this.get(); if (!v.includes(cod) && v.length < this.MAX) { v.push(cod); this.set(v); } return v.includes(cod); },
+  add(cod) { const v = this.get(); if (!v.includes(cod) && v.length < this.MAX) { v.push(cod); this.set(v); } return this.has(cod); },
   remove(cod) { this.set(this.get().filter((c) => c !== cod)); },
 };
 function appVoeuLabel(cod) {
   const inV = voeuxApp.has(cod), full = !inV && voeuxApp.get().length >= voeuxApp.MAX;
   return { inV, full, text: inV ? "Retirer de mes vœux en apprentissage" : full ? "Vœux en apprentissage : liste pleine" : "Ajouter à mes vœux en apprentissage" };
 }
+function appVoeuBoutons() {
+  document.querySelectorAll("[data-appvoeu]").forEach((x) => {
+    const l = appVoeuLabel(x.dataset.appvoeu);
+    x.textContent = l.text; x.setAttribute("aria-pressed", String(l.inV)); x.disabled = l.full;
+    if (l.full) x.title = `${voeuxApp.MAX} vœux en apprentissage au maximum dans cette liste`; else x.removeAttribute("title");
+  });
+}
+// audit 10, PR 8: two tabs, one list. A change made in another tab was not seen here: the button said « Retirer » for a formation
+// already removed there, and the click put it back. The other tab's change is read at once: counters, buttons, and the pages that
+// draw the list or read the profile are drawn again. A page being typed in (profil, projet) is never drawn again.
+const AUTRE_ONGLET = { voeux: ["voeux", "une-page"], voeuxApp: ["voeux", "une-page"], basket: ["comparer"], profile: ["voeux", "une-page", "f", "carte", "parcours", "comparer"] };
+function autreOnglet(k) {
+  if (k !== null && !(k in AUTRE_ONGLET)) return;                       // null: everything was erased there
+  voeux.render(); basket.render(); appVoeuBoutons();
+  // the page's own buttons say it: the same words and the same limit, the click already bound is kept
+  for (const [sel, bouton] of [["data-voeu", voeuButton], ["data-cmp", compareButton]]) document.querySelectorAll(`[${sel}]`).forEach((x) => {
+    const t = document.createElement("template"); t.innerHTML = bouton(x.getAttribute(sel)); const neuf = t.content.firstElementChild;
+    x.textContent = neuf.textContent; x.disabled = neuf.disabled;
+    if (neuf.hasAttribute("aria-pressed")) x.setAttribute("aria-pressed", neuf.getAttribute("aria-pressed"));
+  });
+  const page = location.hash.replace(/^#\//, "").split(/[/?]/)[0], pages = k === null ? AUTRE_ONGLET.profile : AUTRE_ONGLET[k];
+  if (META && pages.includes(page)) route();
+}
+if (typeof window !== "undefined") window.addEventListener("storage", (e) => { if (e.storageArea === localStorage && !partageOn()) autreOnglet(e.key); });
 function appVoeuButton(cod) {
   const l = appVoeuLabel(cod);
   return `<button type="button" class="small" data-appvoeu="${esc(cod)}" aria-pressed="${l.inV}"${l.full ? ` disabled title="${voeuxApp.MAX} vœux en apprentissage au maximum dans cette liste"` : ""}>${l.text}</button>`;
@@ -727,11 +765,7 @@ document.addEventListener("click", (e) => {
   const avant = voeuxApp.has(cod);
   avant ? voeuxApp.remove(cod) : voeuxApp.add(cod);
   gardeFocus(null, [], listeDit(avant, voeuxApp.has(cod), voeuxApp.get().length, "vos vœux en apprentissage"));
-  document.querySelectorAll("[data-appvoeu]").forEach((x) => {
-    const l = appVoeuLabel(x.dataset.appvoeu);
-    x.textContent = l.text; x.setAttribute("aria-pressed", String(l.inV)); x.disabled = l.full;
-    if (l.full) x.title = `${voeuxApp.MAX} vœux en apprentissage au maximum dans cette liste`; else x.removeAttribute("title");
-  });
+  appVoeuBoutons();
 });
 
 // ---- point 4 of the UI brief: the profile and the zones of "Mes vœux", at the top of every page ----
@@ -4332,20 +4366,21 @@ function tensionCard(t, session) {
 }
 // owner, 2026-12-13 (option A): L'essentiel's second bubble, the admits at or below the student's level, read from the SAME row as the
 // zone (Plan B's target and its lec) with the search card's functions (cartePosition, mentionShareTxt): one figure on every page
-function fillPosHalf(target) {
+const PANNE_TXT = "indisponible pour le moment";                          // the server did not answer: never told as « non publié »
+function fillPosHalf(target, panne) {
   const el = document.getElementById("sum-pos");
   if (!el) return;
   const p = bacProfile(), v = p ? vxProfile(p) : null, { band, g } = p ? lectureOf(p) : { band: null, g: null };
   const pos = target && v ? cartePosition(target.lec, target.taux_acces_ens, band, g) : null;
   el.querySelector(".sum-label").textContent = g !== null && g !== undefined ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins";
   el.querySelector(".sum-value").innerHTML = pos ? nbspPct(pos.moyenne ? posMainTxt(pos) : mentionShareTxt(pos.lo, pos.hi)) : "—";
-  el.querySelector(".sum-note").innerHTML = !pos ? "non publié pour votre profil"
+  el.querySelector(".sum-note").innerHTML = panne ? PANNE_TXT : !pos ? "non publié pour votre profil"
     : `${pos.moyenne ? `${esc(posWhoTxt(pos, v.serie))} ${estimTag("", false, true)}${posFragile(pos)}` : esc(mentionWho(pos.serie, v.serie))}${target.zone === "ambitieux" ? ` · ${POS_AMB}` : ""}`;
 }
 // audit 8 (Yanis, Inès): the tile names the RATE the zone was read on, which may differ from « Pour votre profil » beside it
 const zoneTauxTxt = (t) => pct1(t.taux_zone_source.taux).replace(/<[^>]*>/g, "").replace(/\s/g, "\u00a0");
-function fillZoneTile(target) {
-  if (!document.getElementById("sum-zone")) fillPosHalf(target);
+function fillZoneTile(target, panne) {
+  if (!document.getElementById("sum-zone")) fillPosHalf(target, panne);
   const el = document.getElementById("sum-zone");
   if (!el) return;
   const z = target && ZONES[target.zone];
@@ -4357,7 +4392,8 @@ function fillZoneTile(target) {
   el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, weak, target.large && !weak, fiab) : "—";
   const mini = document.getElementById("sum-zone-mini");
   if (mini && z) { mini.querySelector(".szm-v").innerHTML = zonePillHtml(target.zone, weak, target.large && !weak, fiab); mini.hidden = false; }
-  fillPosHalf(target);
+  fillPosHalf(target, panne);
+  if (panne) { el.querySelector(".sum-note").textContent = PANNE_TXT; return; }
   if (target && target.zone === "securite" && target.lec && target.lec.spe && !document.getElementById("sum-spe-ax")) {
     const p0 = bacProfile(), ax = speAxisTxt(target, target.zone, !!p0 && isNum(lectureOf(p0).g), true), axAt = mini && !mini.hidden ? mini : document.getElementById("sum-pos");
     if (ax && axAt) axAt.insertAdjacentHTML("afterend", `<p class="small zaxis zaxis-spe" id="sum-spe-ax">${esc(ax)}</p>`);
@@ -4895,7 +4931,10 @@ async function loadJpoListe(ids, marker) {
   try {
     L = await apiKept(`/api/jpo/liste?${new URLSearchParams({ ids: ids.join(",") })}`);
   } catch (e) {
-    if ($view.dataset.rendered === marker && box && box.isConnected) box.remove();
+    if ($view.dataset.rendered === marker && box && box.isConnected) {      // audit 10, PR 8: the card vanished without a word
+      box.innerHTML = panneHtml("Les portes ouvertes de votre liste n'ont pas pu être chargées.");
+      panneBind(box, () => loadJpoListe(ids, marker));
+    }
     return;
   }
   if ($view.dataset.rendered !== marker || !box || !box.isConnected) return;   // the student left or changed the list meanwhile
@@ -6121,6 +6160,9 @@ const PB_PHONE = 2;
 // L'essentiel no longer waits for the fiche, then Plan B (about 0.8 s on a phone). Nothing else changes: the card, its checks and
 // its count are drawn as before, when the card is drawn
 let planbEarly = null;
+// audit 10, PR 8: a part of a page that could not be read: its sentence and a button that asks for that part again, not the page
+const panneHtml = (txt) => `<div class="warn small" role="alert">${esc(txt)} <button type="button" data-panne>Réessayer</button></div>`;
+function panneBind(box, again) { const b = box.querySelector("[data-panne]"); if (b) b.onclick = () => { b.disabled = true; again(); }; }
 function planbAsk(path, early = false) {
   if (early) { const p = api(path); p.catch(() => null); planbEarly = { path, p }; return p; }
   if (planbEarly && planbEarly.path === path) { const { p } = planbEarly; planbEarly = null; return p; }
@@ -6170,8 +6212,11 @@ async function loadPlanB(cod, opts = {}) {
   qs.set("cod", cod);
   try { d = await planbAsk(`/api/planb?${qs}`); if (local) d = planBLocal(d, pbProf, prof.academie || null); } catch (e) {
     if (box.isConnected && box.dataset.req === req) {
-      box.innerHTML = opts.inline ? `<p class="muted small">Plan B indisponible pour le moment.</p>` : "";
-      if (!opts.inline && p) fillZoneTile(null);                      // no zone tile left on "…"
+      // audit 10, PR 8: a failure is said, with its button; the tiles say it too, never « non publié pour votre profil »
+      box.innerHTML = opts.inline ? panneHtml("Plan B indisponible pour le moment.")
+        : `<div class="card"><h2>Votre zone et votre plan B</h2>${panneHtml("Votre zone et votre plan B n'ont pas pu être lus.")}</div>`;
+      panneBind(box, () => loadPlanB(cod, { ...opts, early: false }));
+      if (!opts.inline && p) fillZoneTile(null, true);                 // no zone tile left on "…"
     }
     return;
   }
@@ -7156,7 +7201,7 @@ const store = {
       return k === "profile" && v !== d && !profileOk(v) ? d : v;
     } catch (_) { return d; }
   },
-  set(k, v) { try { lsStore().setItem(k, JSON.stringify(v)); } catch (_) { if (k === "profile") profileBar.render(); return false; } if (k === "profile") profileBar.render(); return true; },
+  set(k, v) { try { lsStore().setItem(k, JSON.stringify(v)); } catch (_) { if (PERSO_KEYS.includes(k)) stockageKo(); if (k === "profile") profileBar.render(); return false; } if (k === "profile") profileBar.render(); return true; },
 };
 const pc1 = (v) => (v === null || v === undefined) ? "—" : `${fmt(100 * v, 1)} %`;
 // audit 7 round 3 (Yanis, Dubois): « Vœu de sécurité » and « incertain » in two badges read as « sécurité »; an uncertain zone is ONE
@@ -7720,7 +7765,7 @@ async function viewParcours() {
     <p class="muted small">La liste est relue pour votre profil actuel à chaque visite (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici).</p></div>${nextSteps("parcours")}${feedbackBox("parcours")}`;
 
   function pin(f, rerender = true) {
-    if (!voeux.add(f.cod_aff_form)) { announceLimit(`${voeux.MAX} formations au maximum : retirez-en une dans « Mes vœux » d'abord.`, document.getElementById("wishlist")); return; }
+    if (!voeux.add(f.cod_aff_form)) { if (voeux.get().length >= voeux.MAX) announceLimit(`${voeux.MAX} formations au maximum : retirez-en une dans « Mes vœux » d'abord.`, document.getElementById("wishlist")); return; }
     if (rerender) gardeFocus(viewParcours(), [`[data-pin="${f.cod_aff_form}"]`, "h1"], listeDit(false, true, voeux.get().length, "votre liste de vœux"));
   }
 
@@ -7902,7 +7947,8 @@ async function viewProfil() {
       if (!np.academie) store.set("onlyHome", false);
       justSaved = !has; draft = null;
       const at = !e.submitter && pfHold(form, document.activeElement);
-      store.set("profile", np); draw(at ? at.name : null);
+      if (!store.set("profile", np)) { justSaved = false; draft = np; }  // audit 10, PR 8: the browser refused: never « enregistré », what was typed stays
+      draw(at ? at.name : null);
       // audit 4 (Yanis): the first save is confirmed where the student is looking, not at the top of a long page
       const ok = justSaved && $view.querySelector(".pf-page .info");
       if (ok) { ok.setAttribute("tabindex", "-1"); ok.scrollIntoView({ block: "center" }); ok.focus({ preventScroll: true }); }
@@ -8329,7 +8375,7 @@ async function viewVoeux() {
       track("action", { a: "planb" });
       loadPlanB(el.dataset.vxplanb, { box: row.querySelector(".planb-inline"), profile: prof, inline: true, onPin: (a) => {
         if (voeux.add(a.cod_aff_form)) viewVoeux();
-        else announceLimit(`${voeux.MAX} formations au maximum : retirez-en une d'abord.`, row.querySelector(".planb-inline"));
+        else if (voeux.get().length >= voeux.MAX) announceLimit(`${voeux.MAX} formations au maximum : retirez-en une d'abord.`, row.querySelector(".planb-inline"));
       } });
     };
   });
@@ -8617,7 +8663,10 @@ async function loadVerifier(ids, marker, opts) {
   try {
     [f, cal] = await Promise.all([apiKept(`/api/liste/verifier?${new URLSearchParams({ ids: ids.join(",") })}`), calLoad().catch(() => null)]);
   } catch (e) {
-    if ($view.dataset.rendered === marker && box && box.isConnected) box.remove();
+    if ($view.dataset.rendered === marker && box && box.isConnected) {      // audit 10, PR 8: the card vanished without a word
+      box.innerHTML = panneHtml("La vérification avant de confirmer n'a pas pu être chargée.");
+      panneBind(box, () => loadVerifier(ids, marker, opts));
+    }
     return;
   }
   if ($view.dataset.rendered !== marker || !box || !box.isConnected) return;   // the student left or changed the list meanwhile

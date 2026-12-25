@@ -110,7 +110,7 @@
  "tests/test_pages_courtes.py": 1,
  "tests/test_pages_publiques.py": 69,
  "tests/test_paliers.py": 1,
- "tests/test_pannes.py": 26,
+ "tests/test_pannes.py": 30,
  "tests/test_parcours.py": 109,
  "tests/test_partage.py": 1,
  "tests/test_passerelles.py": 416,

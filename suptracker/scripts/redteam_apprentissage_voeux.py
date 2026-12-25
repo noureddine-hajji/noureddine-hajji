@@ -444,7 +444,8 @@ out.cap = voeuxApp.get(); out.keys = Object.keys(_ls);
 out.full = appVoeuButton("99"); out.has = appVoeuButton("1");
 voeuxApp.remove("1"); out.removed = voeuxApp.get();
 process.stdout.write(JSON.stringify(out));"""
-ALLOWED = {"shareCard",      # audit 10, PR 7: their number alone, to say that the shared link leaves them out
+ALLOWED = {"AUTRE_ONGLET", "appVoeuBoutons",      # audit 10, PR 8: another tab's change redraws the buttons, no zone read
+           "shareCard",      # audit 10, PR 7: their number alone, to say that the shared link leaves them out
            "voeuxApp", "appVoeuLabel", "appVoeuButton", "loadAppVoeux", "transferLink", "transferRead", "transferApply", "transferCard", "bindTransfer",
            "transferRefresh", "viewTransfert",
            # audit 8 third pass (Karim): the one-page list names the apprenticeship vœux through their own route, no zone or rate
@@ -468,7 +469,8 @@ def enclosing(js: str) -> set:
 @check("AV6 the store: hostile values cleaned, 10 at most, its own key, « liste pleine »; no zone or list reading touches it")
 def av6(c: Ctx, js: str | None = None):
     js = js if js is not None else c.js
-    src = "\n".join(top(js, n) for n in ("voeuxApp", "appVoeuLabel", "appVoeuButton"))
+    src = "\n".join(top(js, n) for n in ("voeuxApp", "garder", "appVoeuLabel", "appVoeuButton"))
+    src = "const stockageKo = () => {};\n" + src            # audit 10, PR 8: a refused write says so (redteam_pannes PN5)
     o = RB.node(STORE_PROG % src, {})
     if o is None:
         return True, "node absent: not run"
@@ -569,9 +571,9 @@ MUTANTS = [
     ("AV5", "js", "the fiche link unchecked", "    const url = carteFiche(v), km = kmFromHome(v.lat, v.lon);", "    const url = v.fiche, km = kmFromHome(v.lat, v.lon);"),
     ("AV5", "js", "« fermée » for an absent offer", "vérifiez sur Parcoursup qu'elle existe toujours.</span>", "elle est fermée.</span>"),
     ("AV5", "js", "a zone drawn", '${esc(d.carte_session || "")}</span>` : ""}</td>', '${esc(d.carte_session || "")}</span>` : ""}<span class="zone-pill">sécurité</span></td>'),
-    ("AV6", "js", "no cap", "    return [...new Set(v.filter((c) => typeof c === \"string\" && /^\\d{1,9}$/.test(c)))].slice(0, this.MAX);\n  },\n  set(v) { try { lsStore().setItem(\"voeuxApp\"",
-     "    return [...new Set(v.filter((c) => typeof c === \"string\" && /^\\d{1,9}$/.test(c)))];\n  },\n  set(v) { try { lsStore().setItem(\"voeuxApp\""),
-    ("AV6", "js", "the main list's key", 'try { lsStore().setItem("voeuxApp", JSON.stringify(v)); }', 'try { lsStore().setItem("voeux", JSON.stringify(v)); }'),
+    ("AV6", "js", "no cap", "    return [...new Set(v.filter((c) => typeof c === \"string\" && /^\\d{1,9}$/.test(c)))].slice(0, this.MAX);\n  },\n  set(v) { garder(\"voeuxApp\"",
+     "    return [...new Set(v.filter((c) => typeof c === \"string\" && /^\\d{1,9}$/.test(c)))];\n  },\n  set(v) { garder(\"voeuxApp\""),
+    ("AV6", "js", "the main list's key", 'garder("voeuxApp", v)', 'garder("voeux", v)'),
     ("AV6", "js", "the zones read the apprenticeship list", "  const qs = vxQuery(ids, prof);                                        // the profile bar sends the same query",
      "  const qs = vxQuery([...ids, ...voeuxApp.get()], prof);                                        // the profile bar sends the same query"),
     ("AV7", "js", "the reorientation view forgets the list", "securite: null });\n  loadJpoListe(ids, marker);\n  loadAppVoeux(marker);",
