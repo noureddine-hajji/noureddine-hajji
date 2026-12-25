@@ -90,7 +90,7 @@ def sx1(c: Ctx):
     vp = top(c.js, "viewProfil")
     if '<a class="btnlink" href="#/carte">Explorer les formations</a>' not in vp or 'href="#/">Explorer' in vp:
         bad.append("Mon profil's Explorer link")
-    if not re.search(r'\$\{justSaved \? ` <a class="pf-next" href="\$\{isReo\(p\) \? "#/reorientation" : "#/carte"\}">Étape suivante', vp):
+    if not re.search(r'\$\{justSaved \? ` <a class="pf-next" href="\$\{isReo\(p\) \? "#/reorientation" : "#/parcours"\}">Étape suivante', vp):
         bad.append("no next step after the first save")
     return not bad, f"{len(bad)} problems {bad}"
 

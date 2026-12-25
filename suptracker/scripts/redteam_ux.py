@@ -247,6 +247,8 @@ const $view = { innerHTML: "", dataset: {} };
 const document = { getElementById: () => null };
 const guideCard = () => '<div class="card guide-card"><a class="btnlink" href="#/guide">Suivre les étapes</a></div>';   // R7, own red team
 const calFill = () => {};   // PR T8: the countdown fills itself after the home (red team RC3)
+const META = { years: [2022, 2023, 2024, 2025] };   // audit 10, PR 10: the years counted under the title
+const recentTxt = () => "";
 """ + blk.replace('const HOME_EXAMPLES = [', 'const HOME_EXAMPLES = ["<b>x</b>", ') + """
 viewHome(); process.stdout.write(JSON.stringify([$view.innerHTML, $view.dataset.rendered]));"""
     r = node_run(prog, ["1", "2"])
