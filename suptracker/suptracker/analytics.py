@@ -361,28 +361,68 @@ class SqliteStore(Store):
             return "\n".join(" ".join(map(str, r)) for t in ("h", "s", "c") for r in c.execute(f"SELECT * FROM {t}"))
 
 
+class Coupe(Exception):
+    """The counting is paused: the store did not answer, or too many counts are already waiting for it."""
+
+
+# Audit 10, PR 13 (ingénierie 5): each count is sent from one of the server's 40 threads, the pages' own. A store that accepts the call and
+# never answers held one for 1.5 s: at 35 counts a second every page waited. Now at most COMPTE_MAX counts are on their way at once (one
+# more is dropped), and after COUPE_APRES failures in a row nothing is sent for COUPE_S seconds, then ONE count tries again.
+COMPTE_MAX, COUPE_APRES, COUPE_S = 8, 3, 60.0
+
+
 class UpstashStore(Store):
     kind = "upstash"
 
     def __init__(self, url: str, token: str, timeout: float = 1.5):
         self.url, self.token, self.timeout = url.rstrip("/"), token, timeout
+        self._places, self._lock = threading.BoundedSemaphore(COMPTE_MAX), threading.Lock()
+        self._echecs, self._reprise = 0, 0.0
+
+    def _compte(self, path: str, body) -> list:
+        """`_call` for a count of a visitor's page: never waits its turn. The dashboard and the monitor call `_call` itself."""
+        now = time.monotonic()
+        with self._lock:
+            if self._echecs >= COUPE_APRES:
+                if now < self._reprise:
+                    raise Coupe()
+                self._reprise = now + COUPE_S              # this count is the trial; the others keep waiting for its result
+        if not self._places.acquire(blocking=False):
+            raise Coupe()
+        try:
+            res = self._call(path, body)
+        except Exception:
+            with self._lock:
+                self._echecs += 1
+                self._reprise = time.monotonic() + COUPE_S
+            raise
+        finally:
+            self._places.release()
+        with self._lock:
+            self._echecs = 0
+        return res
 
     def _call(self, path: str, body) -> list:
         req = urllib.request.Request(f"{self.url}{path}", data=json.dumps(body).encode(), method="POST",
                                      headers={"Authorization": f"Bearer {self.token}",
                                               "Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=self.timeout) as r:  # noqa: S310 - configured https URL
-            return json.loads(r.read())
+            res = json.loads(r.read())
+        # a refused command may come inside a 200 (one item per command): a store that refuses everything must not read as healthy
+        faux = next((x["error"] for x in (res if isinstance(res, list) else [res]) if isinstance(x, dict) and x.get("error")), None)
+        if faux:
+            raise RuntimeError(f"store refused a command: {str(faux)[:120]}")
+        return res
 
     def apply(self, rl_key, day_key, ops):
         argv = [rl_key, str(DAILY_EVENT_BUDGET), str(RETENTION_DAYS * 86400), day_key]
         for op in ops:
             argv += list(op) + [""] * (5 - len(op))
-        res = self._call("", ["EVAL", lua_script(), "0", *argv])
+        res = self._compte("", ["EVAL", lua_script(), "0", *argv])
         return res.get("result") == 1
 
     def bump(self, key, field):
-        self._call("/pipeline", [["HINCRBY", key, field, "1"], ["EXPIRE", key, str(RETENTION_DAYS * 86400)]])
+        self._compte("/pipeline", [["HINCRBY", key, field, "1"], ["EXPIRE", key, str(RETENTION_DAYS * 86400)]])
 
     def hgetall_many(self, keys):
         if not keys:
@@ -614,10 +654,11 @@ def record_invalid(headers) -> None:
         pass
 
 
-def record_server_error() -> None:
+def record_server_error(occupe: bool = False) -> None:
+    """`occupe`: the site's own « très demandé, réessayez » (503 with Retry-After), counted apart from a real failure."""
     try:
         if enabled():
-            store().bump(_day_keys(today())["d"], "err:server")
+            store().bump(_day_keys(today())["d"], "err:occupe" if occupe else "err:server")
     except Exception:  # noqa: BLE001
         pass
 
@@ -753,6 +794,25 @@ def vitals_health(end: date | None = None) -> dict:
             row[m] = {"recent": a, "reference": b_, "degrade": worse}
             out["degrade"] = out["degrade"] or worse
         out["appareils"][d] = row
+    out["erreurs"] = _erreurs(got[:len(recent)], got[len(recent):])
+    return out
+
+
+OCCUPE_PART = 0.03                      # audit 11: « très demandé » in more than 3 answers per 100 pages seen, from 20 in two days
+ERR_MIN, ERR_FOIS = 20, 3               # an alarm needs 20 errors in two days, three times as often per page seen as the week before
+
+
+def _erreurs(recent: list[dict], ref: list[dict]) -> dict:
+    """{"serveur": bool, "js": bool}: are failures clearly more frequent than in the seven days before? Yes or no only, never a count
+    (audit 10, PR 13, ingénierie 8: they were read on the owner's dashboard alone). `occupe` (audit 11): the site turned visitors away
+    often enough to say it is too small for its peak; its own share, no week before needed."""
+    out = {}
+    for nom, k in (("serveur", "err:server"), ("js", "err:js")):
+        a, va = (sum(h.get(x, 0) for h in recent) for x in (k, "pv"))
+        b, vb = (sum(h.get(x, 0) for h in ref) for x in (k, "pv"))
+        out[nom] = a >= ERR_MIN and a * max(vb, 1) > ERR_FOIS * b * max(va, 1)
+    refus, vues = (sum(h.get(x, 0) for h in recent) for x in ("err:occupe", "pv"))
+    out["occupe"] = refus >= ERR_MIN and refus > OCCUPE_PART * vues
     return out
 
 
@@ -884,7 +944,7 @@ def summarize(days: int = 30, end: date | None = None, labels=None) -> dict:
              if oui + non >= K_ANON else {"oui": None, "non": None, "share": None, "ci": None, "hidden": oui + non > 0})
     quality = {"bots_filtered": C.get("q:bot", 0), "opt_out": C.get("q:optout", 0),
                "invalid": C.get("q:invalid", 0), "rate_limited": C.get("q:ratelimited", 0),
-               "js_errors": C.get("err:js", 0), "server_errors": C.get("err:server", 0),
+               "js_errors": C.get("err:js", 0), "server_errors": C.get("err:server", 0), "occupe": C.get("err:occupe", 0),
                "hidden_queries": tq_hidden, "hidden_zero_queries": zq_hidden, "hidden_fiches": tf_hidden}
     res = {
         "period": {"start": cur[0].isoformat(), "end": end.isoformat(), "days": days,

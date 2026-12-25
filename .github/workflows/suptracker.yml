@@ -91,7 +91,7 @@ jobs:
       # the red teams are independent: one worker per core, a test file per worker; the synthetic warehouse is built
       # once per set of inputs and shared (tests/synthetic.py cached_build). Red teams that MEASURE TIME
       # (analytics R16, Plan B B11, search R12) run in the "timed" job, never next to busy workers.
-      - run: python -m pytest -q -n auto --dist loadfile --ignore=tests/test_analytics.py --ignore=tests/test_planb.py --ignore=tests/test_search.py --shard=${{ matrix.shard }}/10
+      - run: python -m pytest -q -n auto --dist loadfile --ignore=tests/test_analytics.py --ignore=tests/test_janvier.py --ignore=tests/test_planb.py --ignore=tests/test_search.py --shard=${{ matrix.shard }}/10
   timed:
     needs: [plan, rapide-gate]
     # complet, after the ready push's rapide pre-check when the plan asked for one (`first`): skipped when it failed, so
@@ -114,7 +114,7 @@ jobs:
           cache-dependency-path: suptracker/requirements-pipeline.txt
       - uses: ./.github/actions/entrepot      # sprint A5.2 step 2: the databases come from their release
       - run: pip install -r requirements-pipeline.txt
-      - run: python -m pytest -q tests/test_analytics.py tests/test_planb.py tests/test_search.py
+      - run: python -m pytest -q tests/test_analytics.py tests/test_janvier.py tests/test_planb.py tests/test_search.py
   browser:
     # sprint « fiabilité et vitesse », PR A (owner, 2026-11-30): the nightly browser checks (suptracker-browser.yml) BEFORE the
     # merge too, on the pull request's own code and committed warehouse, split over 3 runners (browser_nightly.py --shard);

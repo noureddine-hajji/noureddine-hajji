@@ -15,6 +15,8 @@ Red team `redteam_jury.py` (JU1-JU8).
 """
 from __future__ import annotations
 
+import duckdb
+
 # (key, the field as the fiche prints it, the page's words)
 CHAMPS = (("res", "Résultats scolaires", "Résultats scolaires"),
           ("eng", "Engagement et activités", "Engagement et activités"),
@@ -34,6 +36,8 @@ def weights(con, codes: list[str] | None = None) -> dict[str, list[int]]:
     try:
         rows = con.execute("""SELECT c.cod_aff_form, c.champ, c.poids FROM core.fiche_champ c
             JOIN core.fiche_grille g ON g.cod_aff_form = c.cod_aff_form AND g.grille""" + where, params).fetchall()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - a warehouse built without the fiches: no grid, no filter
         return {}
     idx = {name: i for i, (_, name, _) in enumerate(CHAMPS)}
@@ -104,6 +108,8 @@ def meta(con) -> dict:
     w = weights(con)
     try:
         session = con.execute("SELECT max(session) FROM core.fiche_grille WHERE grille").fetchone()[0]
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         session = None
     champs = []

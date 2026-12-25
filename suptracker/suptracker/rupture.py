@@ -25,6 +25,8 @@ the two sides and no sentence compares them.
 """
 from __future__ import annotations
 
+import duckdb
+
 from . import config
 
 TAUX = "taux_acces_ens"
@@ -140,6 +142,8 @@ def served(con) -> dict:
                 (ms if st == "toutes" else par.setdefault(st, [])).append({"session": s, "n": n, "egal": e, "ecart": d})
             r = con.execute("SELECT n, rapport, officiel FROM mart.rupture_memes WHERE indicator = ? AND depuis = ?", [ind, depuis]).fetchone()
             mm = {"n": r[0], "rapport": r[1], "officiel": r[2]} if r else None
+        except duckdb.OutOfMemoryException:
+            raise
         except Exception:  # noqa: BLE001 - warehouse built before sprint A3: the break is said without its measure
             pass
         apres, avant = _cotes(ms, depuis)

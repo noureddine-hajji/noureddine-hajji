@@ -244,32 +244,56 @@ def rate(pos, conf):
 def for_formation(con, cod: str, session: int | None = None, textes: bool = True) -> dict | None:
     """The report block of a formation page: the report of this session when there is one, else the most recent one of
     this code (its session is always shown). `textes=False` (lists: Mes vœux, the map) skips the jury texts."""
-    if not _has(con, "core", "rapport"):
+    got = _blocs(con, [cod], session).get(cod)
+    if not got:
         return None
+    b, dig = got
+    t = texte(con, dig) if textes else None
+    return {**b, "textes": json.loads(t) if t else None}
+
+
+def for_formations(con, cods: list[str], session: int | None = None) -> dict:
+    """{code: the block `for_formation(textes=False)` gives} for the codes that have a report, in four reads for all of them (audit 10,
+    PR 13: five reads per card before)."""
+    return {c: b for c, (b, _dig) in _blocs(con, cods, session).items()}
+
+
+def _blocs(con, cods: list[str], session: int | None) -> dict:
+    """{code: (block, digest of its texts)}."""
+    if not cods or not _has(con, "core", "rapport"):
+        return {}
     have = TB.kept(_COLS, con, "rapport", lambda: {c for (c,) in con.execute("""SELECT column_name FROM information_schema.columns
         WHERE table_schema = 'core' AND table_name = 'rapport'""").fetchall()})
     cols = f"{'source' if 'source' in have else chr(39) + 'archive' + chr(39)}, {'recoupe' if 'recoupe' in have else 'true'}"   # older warehouses
-    r = con.execute(f"""SELECT session, digest, capture, url, confirmes, en_position, methode, n_formations, {cols} FROM core.rapport
-                       WHERE cod_aff_form = ? ORDER BY (session = ?) DESC, session DESC LIMIT 1""", [cod, session]).fetchone()
-    if not r:
-        return None
-    s, dig, cap, url, conf, pos, how, nf, src, recoupe = r
-    voies = {}
-    for bac, rang, lib, dkey, autres, c, cl, p, a in con.execute("""SELECT bac, rang, libelle, doublette_key, autres, confirmes,
-            classes, en_position, acceptes FROM core.rapport_doublette WHERE cod_aff_form = ? AND session = ? ORDER BY bac, rang""",
-                                                                  [cod, s]).fetchall():
-        voies.setdefault(bac, []).append({"libelle": lib, "key": dkey, "voie": VO.voie_key(bac, lib, autres), "autres": autres,
-                                          "confirmes": c, "classes": cl, "en_position": p, "acceptes": a, "taux": rate(p, c)})
-    masked = [b for (b,) in con.execute("SELECT bac FROM core.rapport_masque WHERE cod_aff_form = ? AND session = ? ORDER BY bac",
-                                        [cod, s]).fetchall()]
-    t = texte(con, dig) if textes else None
-    textes = json.loads(t) if t else None
-    sessions = [x for (x,) in con.execute("SELECT session FROM core.rapport WHERE cod_aff_form = ? ORDER BY session", [cod]).fetchall()]
-    live = src == "live"                  # read on the Parcoursup fiche itself: the link is Parcoursup's (until the next campaign)
-    return {"session": s, "sessions": sessions, "capture": cap, "source": "live" if live else "archive", "recoupe": bool(recoupe),
-            "archive": url if live else f"https://web.archive.org/web/{cap}/{url}",
-            "confirmes": conf, "en_position": pos, "taux_global": rate(pos, conf), "methode": how, "concours": nf > 1,
-            "doublettes": voies, "masques": masked, "textes": textes, "voie_keys": VO.session_keys(con, s)}
+    q = ", ".join("?" * len(cods))
+    chef, sessions = {}, {}
+    for c, *r in con.execute(f"""SELECT cod_aff_form, session, digest, capture, url, confirmes, en_position, methode, n_formations, {cols}
+            FROM core.rapport WHERE cod_aff_form IN ({q}) ORDER BY cod_aff_form, session""", cods).fetchall():
+        sessions.setdefault(c, []).append(r[0])
+        if c not in chef or chef[c][0] != session:        # the asked session wins, else the most recent one (sessions ascend)
+            chef[c] = r
+    if not chef:
+        return {}
+    voies, masked = {}, {}
+    for c, s, bac, rang, lib, dkey, autres, n, cl, p, a in con.execute(f"""SELECT cod_aff_form, session, bac, rang, libelle, doublette_key,
+            autres, confirmes, classes, en_position, acceptes FROM core.rapport_doublette WHERE cod_aff_form IN ({q})
+            ORDER BY bac, rang""", cods).fetchall():
+        if c in chef and chef[c][0] == s:
+            voies.setdefault(c, {}).setdefault(bac, []).append(
+                {"libelle": lib, "key": dkey, "voie": VO.voie_key(bac, lib, autres), "autres": autres,
+                 "confirmes": n, "classes": cl, "en_position": p, "acceptes": a, "taux": rate(p, n)})
+    for c, s, bac in con.execute(f"SELECT cod_aff_form, session, bac FROM core.rapport_masque WHERE cod_aff_form IN ({q}) ORDER BY bac", cods).fetchall():
+        if c in chef and chef[c][0] == s:
+            masked.setdefault(c, []).append(bac)
+    keys = {s: VO.session_keys(con, s) for s in {r[0] for r in chef.values()}}
+    out = {}
+    for c, (s, dig, cap, url, conf, pos, how, nf, src, recoupe) in chef.items():
+        live = src == "live"              # read on the Parcoursup fiche itself: the link is Parcoursup's (until the next campaign)
+        out[c] = ({"session": s, "sessions": sessions[c], "capture": cap, "source": "live" if live else "archive", "recoupe": bool(recoupe),
+                   "archive": url if live else f"https://web.archive.org/web/{cap}/{url}",
+                   "confirmes": conf, "en_position": pos, "taux_global": rate(pos, conf), "methode": how, "concours": nf > 1,
+                   "doublettes": voies.get(c, {}), "masques": masked.get(c, []), "textes": None, "voie_keys": keys[s]}, dig)
+    return out
 
 
 def lineage_pairs(con, years: list[dict]) -> list[dict]:

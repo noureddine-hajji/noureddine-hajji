@@ -27,6 +27,8 @@ import zlib
 from datetime import date, timedelta
 from pathlib import Path
 
+import duckdb
+
 DIR = Path(__file__).resolve().parent.parent / "data" / "transports"
 CLASSE, PROFIL = "2", "tarif normal"
 PROFIL_ETUDIANT = "tarif eleve - etudiant - apprenti"     # folded: the SNCF's « Tarif Elève - Etudiant - Apprenti »
@@ -189,6 +191,8 @@ def payload(con) -> dict:
     r = None
     try:
         r = con.execute("SELECT data FROM core.transports_data LIMIT 1").fetchone()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         try:
             from . import rapports as RP
@@ -197,6 +201,8 @@ def payload(con) -> dict:
             if f is not None and f.exists():
                 c = RP._texts_con(str(f), f.stat().st_mtime_ns).cursor()
                 r = c.execute("SELECT data FROM transports_data LIMIT 1").fetchone()
+        except duckdb.OutOfMemoryException:
+            raise
         except Exception:  # noqa: BLE001  (a file built before the transports)
             r = None
     if not r or r[0] is None:

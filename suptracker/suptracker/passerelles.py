@@ -32,6 +32,8 @@ import json
 import re
 from pathlib import Path
 
+import duckdb
+
 from . import config
 from . import evidence as E
 from . import success as SU
@@ -201,6 +203,8 @@ def build_monmaster(con) -> int:
 def _ready(con, table) -> bool:
     try:
         return con.execute(f"SELECT count(*) FROM {table}").fetchone()[0] > 0
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - warehouse built before sprint 7
         return False
 
@@ -256,6 +260,8 @@ def for_licence(con, cod: str, fili: str | None, contrat: str | None, paysage: d
     try:
         link = con.execute("""SELECT etab, discipline, lien FROM core.licence_success_link
                               WHERE cod_aff_form = ? ORDER BY session DESC LIMIT 1""", [cod]).fetchone()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         link = None
     etab, disc, lien = link if link else (None, None, None)

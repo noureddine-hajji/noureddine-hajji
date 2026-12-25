@@ -19,6 +19,8 @@ from __future__ import annotations
 import re
 import unicodedata
 
+import duckdb
+
 # (key, series, specialties as a student names them, the report label(s) normalised by `norm`)
 BT_RULES = [
     ("stmg_merc", "STMG", "Mercatique", ["msgn mercatique droit et economie"]),
@@ -112,6 +114,8 @@ def choices(con) -> dict:
         rows = con.execute("""SELECT d.bac, d.libelle, count(DISTINCT d.cod_aff_form) FROM core.rapport_doublette d
             WHERE d.bac IN ('bt', 'bp') AND NOT d.autres AND d.session = (SELECT max(session) FROM core.rapport)
             GROUP BY 1, 2""").fetchall()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - a warehouse built before the reports
         rows = []
     bt: dict[str, int] = {}

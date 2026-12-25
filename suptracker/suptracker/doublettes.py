@@ -94,12 +94,27 @@ def _pack(rows: list[tuple]) -> dict:
 
 def for_group(con, type_key: str | None) -> dict | None:
     """Every doublette of one group (pooled + trend), the rare ones flagged, the 'Autres doublettes' bucket and all candidates."""
-    if not type_key or not _has(con, "mart", "spe_group"):
-        return None
-    rows = con.execute("""SELECT doublette_key, session, candidats, propositions, acceptations, rare, type_label
-                          FROM mart.spe_group WHERE type_key = ? ORDER BY doublette_key, session""", [type_key]).fetchall()
-    if not rows:
-        return None
+    return for_groups(con, [type_key]).get(type_key) if type_key else None
+
+
+def for_groups(con, type_keys) -> dict:
+    """{type_key: its group} for several groups, in one read (audit 10, PR 13: one read per group and per card before)."""
+    keys = sorted(set(type_keys) - {None, ""})
+    if not keys or not _has(con, "mart", "spe_group"):
+        return {}
+    q = ", ".join("?" * len(keys))
+    par: dict = {}
+    for t, *r in con.execute(f"""SELECT type_key, doublette_key, session, candidats, propositions, acceptations, rare, type_label
+                                 FROM mart.spe_group WHERE type_key IN ({q}) ORDER BY type_key, doublette_key, session""", keys).fetchall():
+        par.setdefault(t, []).append(r)
+    breaks: dict = {}
+    if par and _has(con, "mart", "spe_break"):
+        for t, s in con.execute(f"SELECT type_key, session FROM mart.spe_break WHERE type_key IN ({q}) ORDER BY 1, 2", keys).fetchall():
+            breaks.setdefault(t, []).append(s)
+    return {t: _groupe(t, rows, breaks.get(t, [])) for t, rows in par.items()}
+
+
+def _groupe(type_key: str, rows: list, breaks: list) -> dict:
     per, rare = {}, {}
     for d, s, c, p, a, r, _lab in rows:
         per.setdefault(d, []).append((s, c, p, a))
@@ -111,8 +126,6 @@ def for_group(con, type_key: str | None) -> dict | None:
     doubl.sort(key=lambda x: (-x["candidats"], x["key"]))
     autres = _pack([r for d, rs in per.items() if rare[d] for r in rs])
     autres["n_doublettes"] = sum(1 for d in per if rare[d])
-    breaks = [s for (s,) in con.execute("SELECT session FROM mart.spe_break WHERE type_key = ? ORDER BY 1", [type_key]).fetchall()] \
-        if _has(con, "mart", "spe_break") else []
     return {"type_key": type_key, "label": rows[0][6], "seuil": THRESHOLD, "campagnes_ecartees": breaks,
             "tous": _pack([r for rs in per.values() for r in rs]), "autres": autres, "doublettes": doubl}
 
@@ -145,17 +158,31 @@ def type_of(con, cod: str, session: int | None = None) -> str | None:
 def series(con, cod: str, session: int | None = None) -> dict:
     """Per-route proposal rate of THIS formation, each campaign of its lineage (the sprint-B4 indicator). A code can belong to
     several lineages over the campaigns (812 codes do): the lineage is the one of (cod, session), the record the page shows (Codex)."""
-    lin = con.execute("""SELECT lineage_id FROM core.lineage WHERE cod_aff_form = ? AND (? IS NULL OR session = ?)
-                         ORDER BY session DESC LIMIT 1""", [cod, session, session]).fetchone()
-    where = "l.lineage_id = ?" if lin else "fy.cod_aff_form = ?"
-    arg = lin[0] if lin else cod
+    return series_many(con, [cod], session)[cod]
+
+
+def series_many(con, cods: list[str], session: int | None = None) -> dict:
+    """{code: `series`} for several formations, in two reads (audit 10, PR 13: two reads per card before)."""
+    if not cods:
+        return {}
+    lin = dict(con.execute(f"""SELECT cod_aff_form, lineage_id FROM core.lineage WHERE cod_aff_form IN ({', '.join('?' * len(cods))})
+        AND (? IS NULL OR session = ?) QUALIFY row_number() OVER (PARTITION BY cod_aff_form ORDER BY session DESC) = 1""",
+                           [*cods, session, session]).fetchall())
     # sprint A3 (owner, 2026-12-05): beside the route's PROPOSAL rate (proposals sent, every phase), its ESTIMATED ACCESS
     # (journey.series_access_sql: the official access rate scaled to the route, the figure the zones and the search card read).
     # The estimates per pair start from the access scale: started from the proposal rate they stood 11 points under the
     # report figures they stand in for (measured on the 2025 reports, red team CJ3)
     cols = ", ".join(f"{J.series_candidates_sql(s)} AS c_{s}, fy.prop_tot_{s} AS p_{s}, {J.series_access_sql(s)} AS a_{s}" for s in VOIES)
-    rows = con.execute(f"""SELECT fy.session, {cols} FROM core.formation_year fy JOIN core.lineage l USING (session, cod_aff_form)
-                           WHERE {where} ORDER BY fy.session""", [arg]).fetchall()
+    par: dict = {}
+    for col, args in (("l.lineage_id", sorted({x for x in lin.values() if x is not None})), ("fy.cod_aff_form", [c for c in cods if c not in lin])):
+        if args:
+            for k, *r in con.execute(f"""SELECT {col}, fy.session, {cols} FROM core.formation_year fy JOIN core.lineage l USING (session, cod_aff_form)
+                                         WHERE {col} IN ({', '.join('?' * len(args))}) ORDER BY fy.session""", args).fetchall():
+                par.setdefault((col, k), []).append(r)
+    return {c: _voies(par.get(("l.lineage_id", lin[c]) if c in lin else ("fy.cod_aff_form", c), [])) for c in cods}
+
+
+def _voies(rows: list) -> dict:
     out = {}
     for i, s in enumerate(VOIES):
         trend = [{"session": r[0], "candidats": r[1 + 3 * i], "taux": rate(r[2 + 3 * i], r[1 + 3 * i]),

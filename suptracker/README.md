@@ -9438,3 +9438,29 @@ Red team: `python scripts/redteam_bloque.py` (BL1-BL9).
   the same mention at the same establishment that left the map, with their own rates (`avant.py`, genre `mention`): 146 on 24 December.
 
 Red team: `python scripts/redteam_explique.py` (EX1-EX6). The lists' levels are precomputed: a warehouse build carries them.
+
+## Hold in January (24 December 2026, audit 10)
+
+- **A statistics store that hangs** no longer slows the pages. Counts are sent by the pages' own 40 threads: at most 8 at once, and after 3
+  failures in a row none for 60 seconds, then one trial (`analytics.UpstashStore._compte`). The dashboard and the monitor still ask the store.
+- **It is said**: `/api/sante/vitesse` answers `magasin: injoignable`, and the monitor's « statistics and contact store » turns red.
+- **Errors met by visitors** turn the monitor red when they are three times more frequent per page seen than the week before, from 20 in two
+  days (`_erreurs`: yes or no, never a count). The site's own « très demandé, réessayez » (503 with Retry-After) is counted apart, and
+  turns the monitor red above 3 answers per 100 pages seen, from 20 in two days.
+- **« Mes vœux » and « Plan B »** run under one bound (`VOEUX_GARDE`: 12 at once, 5 waiting), and DuckDB's memory limit answers « très demandé »
+  on every route. Measured on one processor, 30 students at once: up to 15 errors (500) before, none after; those turned away are served by the
+  page's own second request.
+- **« Compléter ma liste » and « Où je me situe »** run under one bound (`LISTE_GARDE`: 2 at once, 6 waiting; six at once answered
+  after the page's 15 s for the same number of answers a minute). Nothing of a student is kept.
+- **A full memory is never an older warehouse**: the reads that fall back on `except Exception` first let `duckdb.OutOfMemoryException`
+  through (JA11 reads every serving module; `search.py`, whose stored index is keyed on the file, changes with a data build). Before,
+  a formation page could be answered with parts missing and kept a day by the CDN. A page opened by its address gets a readable 503.
+- **The statistics store** is asked twice before the alarm, and a refusal inside a 200 is an error. Made-up codes are never kept in memory.
+- **The cards' figures** are kept per formation for one coarse profile (`_chiffres_body`, 18 MB): a list computes only what is missing.
+- **One read for all the cards**: the base was asked 7 times per card; now a few times per list (`rapports.for_formations`,
+  `doublettes.series_many`, `semblables.pooled`). 40 cards: 0.25 s instead of 2.5 s measured here, the same answers.
+- **The load test** also asks the map's zones and the figures of 40 cards.
+- **The runbook** (`docs/incident.md`) covers a blocked Vercel account (402), the paid plan, the pause of the deployments after a rollback, and
+  four things to check before 18 January.
+
+Red team: `python scripts/redteam_janvier.py` (JA1-JA11).

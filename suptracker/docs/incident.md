@@ -1,19 +1,23 @@
 # Incident pendant le pic : que faire
 
-Procédure de SupCompass pour le propriétaire du site (sprint 1, PR 1.3, 29 novembre 2026). Elle sert surtout pendant le pic des
-vœux, du 15 janvier au 1er avril, quand le site est contrôlé toutes les heures. Gel des mises en ligne du 18 janvier au 11 mars
+Procédure de SupCompass pour le propriétaire du site (sprint 1, PR 1.3, 29 novembre 2026 ; revue le 24 décembre 2026). Elle sert
+surtout pendant le pic des vœux, du 15 janvier au 1er avril. Gel des mises en ligne du 18 janvier au 11 mars
 2027 : seules des corrections partent en ligne.
 
 ## Comment vous êtes prévenu
 
-- **Le contrôle de GitHub** (`suptracker-monitor`) ouvre un ticket « Site en panne ou dégradé » dans l'onglet *Issues* du dépôt.
+- **La sonde externe UptimeRobot** interroge l'adresse `/readyz` toutes les 5 minutes et vous écrit si elle ne répond plus. C'est
+  elle qui vous prévient vite. Une fois avant le 18 janvier, vérifiez qu'une alerte d'essai vous arrive bien.
+- **Le contrôle de GitHub** (`suptracker-monitor`) vérifie davantage de choses, mais GitHub le lance souvent avec plusieurs heures
+  de retard. Il ouvre un ticket « Site en panne ou dégradé » dans l'onglet *Issues* du dépôt.
   GitHub vous envoie un e-mail. Le ticket dit quels contrôles ont échoué. Il se ferme tout seul au premier contrôle vert.
-- **La sonde externe** (voir plus bas) vous envoie un e-mail si l'adresse `/readyz` ne répond plus.
 
 ## Étape 1 — Regarder (2 minutes)
 
 1. Ouvrez le ticket : lisez les lignes **ÉCHEC**.
 2. Ouvrez le site sur votre téléphone. En bas de page, notez le code du commit affiché.
+   Si vous voyez un message de Vercel avec **402**, ou un site « en pause », passez à « Le compte Vercel est bloqué » plus bas :
+   un retour arrière n'y changerait rien.
 3. Ouvrez la page d'état de Vercel, <https://www.vercel-status.com>. Si Vercel a un incident en cours, attendez : vous ne
    pouvez rien y faire, et un retour arrière ne servirait à rien.
 
@@ -33,39 +37,56 @@ Le retour arrière de Vercel (« Instant Rollback ») remet en ligne la version 
 
 À savoir :
 
-- Avec l'offre gratuite (Hobby), Vercel ne permet de revenir **qu'au déploiement de production précédent**, pas plus loin.
-- Après un retour arrière, Vercel **ne met plus en ligne automatiquement** les nouvelles fusions. C'est voulu : rien ne
-  remplace la version saine tant que vous ne l'avez pas décidé. L'étape 4 explique comment reprendre.
+- Si la version précédente est elle aussi en panne, essayez une version plus ancienne de la même liste.
+- **Arrêtez ensuite les mises en ligne**, sinon la prochaine mise à jour des données pourrait remettre la version en panne :
+  sur GitHub, onglet **Actions**, workflow `suptracker-deploiement`, menu **⋯**, puis **Disable workflow**.
 
 ## Étape 4 — Corriger, puis reprendre les mises en ligne
 
 1. Sur GitHub, ouvrez la pull request fusionnée en dernier (onglet **Pull requests**, filtre **Closed**).
 2. Cliquez sur le bouton **Revert** en bas de la page. GitHub crée une pull request qui annule la fusion.
 3. Attendez que la CI soit verte, puis fusionnez-la (bouton **Merge pull request**).
-4. Dans Vercel, onglet **Deployments**, attendez le nouveau déploiement de production (GitHub l'envoie 5 à 10 minutes après
-   la fusion : workflow `suptracker-deploiement`). Ouvrez son menu **⋯**, puis **Promote** (promouvoir en production).
-   Les mises en ligne automatiques reprennent.
-5. Vous pouvez aussi demander à Claude : « le site est en panne depuis la PR n° …, annule-la ». Il fera les étapes 1 à 3.
+4. Sur GitHub, onglet **Actions**, workflow `suptracker-deploiement`, cliquez sur **Enable workflow**, puis sur **Run workflow**
+   (branche `main`). Le site est remis en ligne 5 à 10 minutes plus tard.
+5. Rechargez le site et regardez le code du commit en bas de page. S'il n'a pas changé, ouvrez dans Vercel le menu **⋯** du
+   nouveau déploiement de production, puis **Promote** (promouvoir en production).
+6. Vous pouvez aussi demander à Claude : « le site est en panne depuis la PR n° …, annule-la ». Il fera les étapes 1 à 3.
 
 ## Cas particuliers
+
+- **Le compte Vercel est bloqué** (toutes les pages répondent **402**, ou le site est « en pause »). C'est arrivé le 7 décembre 2026,
+  avant le passage à l'offre payante. Dans Vercel, ouvrez **Settings**, puis **Billing** : vérifiez la carte bancaire et la facture.
+  Ouvrez ensuite **Spend Management** : si un plafond de dépenses met le site en pause, relevez-le ou retirez la pause.
+- **Beaucoup de pages disent « très demandé, réessayez ».** Le site se protège : il refuse quelques demandes lourdes pour que les
+  autres pages répondent. La page redemande toute seule. Si cela dure plus d'une heure, prévenez Claude.
 
 - **Le site répond mais il est lent.** Regardez l'onglet **Observability** ou **Logs** du projet Vercel. Si une seule page est
   lente, ce n'est pas urgent : ouvrez un ticket pour Claude.
 - **Le tableau d'audience ou le formulaire de contact ne marche plus.** Le service Upstash est peut-être en panne. Le reste du
-  site marche : l'audience ne compte rien pendant la panne, le formulaire dit « non envoyé ». Rien à faire, sinon attendre.
+  site marche : l'audience ne compte rien pendant la panne, le formulaire dit « non envoyé ». Le ticket le dit (« statistics and
+  contact store »). Regardez sur <https://console.upstash.com> si la limite de l'offre est atteinte. Pour couper les mesures en
+  attendant : dans Vercel, **Settings**, **Environment Variables**, ajoutez `SUPTRACKER_ANALYTICS` avec la valeur `off`, puis
+  relancez `suptracker-deploiement`.
+- **Le ticket dit « errors met by visitors ».** Des élèves rencontrent trois fois plus d'erreurs que la semaine d'avant. Regardez si
+  une mise en ligne a eu lieu juste avant (étape 2), sinon demandez à Claude d'en chercher la cause.
+  Si le ticket dit « occupe », rien n'est cassé : le site refuse trop souvent des élèves (« très demandé »). Il est trop petit pour
+  l'affluence : regardez l'offre Vercel (mémoire et nombre d'instances), puis relancez `scripts/charge.py` sur un aperçu.
 - **Des chiffres sont faux après la mise à jour des données** (commit « Refresh SIES warehouse »). Faites d'abord le retour
   arrière de l'étape 3, puis demandez à Claude d'annuler ce commit de données.
 - **GitHub est en panne.** Le site n'est pas touché : seuls les contrôles et les mises à jour de données attendent.
 
-## La sonde externe (à installer une fois)
+## À vérifier une fois avant le 18 janvier
 
-Les contrôles de GitHub peuvent partir avec du retard aux heures chargées. Ils ne partent pas du tout si GitHub est en panne.
-Une sonde externe gratuite vérifie le site toutes les 5 minutes, depuis ailleurs.
+1. **Vercel, Settings, Billing :** la carte bancaire est valable au moins jusqu'en avril.
+2. **Vercel, Spend Management :** les alertes par e-mail sont actives. La pause automatique du site est désactivée, ou son plafond est
+   très au-dessus de votre facture habituelle.
+3. **Upstash :** la limite de l'offre laisse de la marge pour le pic.
+4. **UptimeRobot :** mettez une fausse adresse dans le moniteur pendant dix minutes. L'e-mail d'alerte doit arriver. Remettez la bonne.
 
-1. Créez un compte gratuit sur un service de surveillance, par exemple UptimeRobot (<https://uptimerobot.com>).
-2. Ajoutez un moniteur de type **HTTP(s)**.
-3. Adresse : celle du site suivie de `/readyz` (par exemple `https://votre-site.fr/readyz`). Intervalle : **5 minutes**.
-4. Contact d'alerte : votre adresse e-mail.
+## La sonde externe
+
+Elle est en place sur UptimeRobot depuis décembre 2026. Si vous devez la recréer : un moniteur de type **HTTP(s)**, l'adresse du
+site suivie de `/readyz`, un intervalle de **5 minutes**, et votre adresse e-mail comme contact d'alerte.
 
 L'adresse `/readyz` ne compte aucune visite et n'envoie aucune donnée personnelle : la sonde ne fausse pas l'audience.
 

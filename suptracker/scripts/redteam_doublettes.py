@@ -574,8 +574,7 @@ PY_MUTANTS = [
 ]
 # only meaningful when the warehouse has codes in several lineages (the real one has 812; the synthetic fixture none)
 LINEAGE_MUTANTS = [
-    ("route figures from the code's latest lineage", "WHERE cod_aff_form = ? AND (? IS NULL OR session = ?)\n                         ORDER BY session DESC LIMIT 1\"\"\", [cod, session, session]",
-     "WHERE cod_aff_form = ? AND (? IS NULL OR TRUE)\n                         ORDER BY session DESC LIMIT 1\"\"\", [cod, session]"),
+    ("route figures from the code's latest lineage", "        AND (? IS NULL OR session = ?) QUALIFY", "        AND (? IS NULL OR coalesce(session = ?, true) IS NOT NULL) QUALIFY"),
     ("page block ignores the session", '    return {"series": series(con, cod, session), "groupe": g,', '    return {"series": series(con, cod), "groupe": g,'),
 ]
 JOURNEY_MUTANTS = [

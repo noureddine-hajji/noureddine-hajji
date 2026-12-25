@@ -478,12 +478,16 @@ def solide(con) -> dict | None:
     """PR T4: the measured stability of a « sécurité solide » (bac général), for the page (META.solide). None when not built."""
     try:
         r = con.execute("SELECT n, rate, transitions FROM mart.solide_persistence").fetchone()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - warehouse built before PR T4
         return None
     if not r or not r[0] or r[1] is None:
         return None
     try:
         st = con.execute("SELECT serie, selective, n, rate FROM mart.solide_strate ORDER BY 1, 2").fetchall()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - warehouse built before sprint A3
         st = []
     return {"n": int(r[0]), "taux": float(r[1]), "transitions": json.loads(r[2] or "[]"), "min_admis": SOLIDE_MIN_ADMIS,
@@ -512,6 +516,8 @@ def summary(con) -> dict | None:
         mrows = con.execute("""SELECT stratum, coverage, n FROM mart.calibration_report
                                WHERE phase = 'holdout' AND metric = 'cdf_mention'""").fetchall()
         target = con.execute("SELECT max(target) FROM mart.forecast").fetchone()[0]
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - warehouse built before sprint 5
         return None
     if not rows or target is None:

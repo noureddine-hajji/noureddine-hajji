@@ -92,6 +92,10 @@ def listed(body: bytes | None, cod) -> bool:
     return isinstance(rows, list) and any(isinstance(r, dict) and str(r.get("cod_aff_form")) == str(cod) for r in rows)
 
 
+# read of the last two days or of a service beside the site: they say nothing of the version just put online
+VECU = ("speed lived by visitors", "statistics and contact store", "errors met by visitors")
+
+
 def checks(base: str, max_s: float, fetch=get, expected_commit: str | None = None) -> list[tuple[str, bool, str]]:
     out = []
 
@@ -162,6 +166,9 @@ def checks(base: str, max_s: float, fetch=get, expected_commit: str | None = Non
     v = _json_obj(body) if st == 200 else None
     worse = []
     devices = (v or {}).get("appareils", {})
+    # audit 10, PR 13: « store off » by choice is green, a store that does not answer is not: visits and contact messages are lost meanwhile
+    perdu = v is not None and v.get("magasin") == "injoignable"
+    err = [k for k, x in ((v or {}).get("erreurs") or {}).items() if x is True] if isinstance((v or {}).get("erreurs"), dict) else []
     valid_vitesse = v is not None and (v.get("mesure") is False or
                                       (v.get("mesure") is True and isinstance(v.get("degrade"), bool)))
     if not isinstance(devices, dict):
@@ -178,6 +185,8 @@ def checks(base: str, max_s: float, fetch=get, expected_commit: str | None = Non
                     worse.append(f"{dev} {metric} {x.get('reference')} → {x.get('recent')}")
     add("speed lived by visitors", st == 200 and valid_vitesse and not v.get("degrade") and not worse,
         f"{st}, " + ("invalid JSON payload" if not valid_vitesse else "no measure (audience store off)" if v.get("mesure") is False else f"degraded {worse}" if v.get("degrade") or worse else "not degraded"))
+    add("statistics and contact store", not perdu, "the store (Upstash) does not answer: visits not counted, contact form closed" if perdu else "answers, or off by choice")
+    add("errors met by visitors", not err, f"three times the week before, or many visitors turned away (occupe): {', '.join(err)}" if err else "not more than the week before")
     return out
 
 
@@ -204,7 +213,7 @@ def main(argv=None) -> int:
     except Exception as e:  # noqa: BLE001 - an unreachable site is a failure, reported plainly
         res = [("site reachable", False, f"{type(e).__name__}: {e}")]
     if a.deploiement:
-        res = [x for x in res if x[0] != "speed lived by visitors"]
+        res = [x for x in res if x[0] not in VECU]
     if a.report:
         with open(a.report, "w", encoding="utf-8") as f:
             f.write(report(res, a.url, dt_.datetime.now(dt_.timezone.utc)))

@@ -34,6 +34,8 @@ import unicodedata
 from datetime import date, datetime
 from pathlib import Path
 
+import duckdb
+
 DIR = Path(__file__).resolve().parent.parent / "data" / "jpo"
 MAX_PAST_SEASONS = 3
 MONTHS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre",
@@ -589,6 +591,8 @@ def _src(con):
     try:
         con.execute("SELECT 1 FROM core.jpo_date LIMIT 0")
         return con, "core."
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         pass
     try:
@@ -600,6 +604,8 @@ def _src(con):
         c = RP._texts_con(str(f), f.stat().st_mtime_ns).cursor()
         c.execute("SELECT 1 FROM jpo_date LIMIT 0")
         return c, ""
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001  (a file built before the open days)
         return None, None
 
@@ -618,6 +624,8 @@ def _uais(con, cod: str) -> list[str]:
         out.append(str(r[0]).strip().upper())
     try:
         c = con.execute("SELECT etab_uai FROM core.cartographie WHERE cod_aff_form = ?", [cod]).fetchone()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001  (a warehouse without the cartographie table)
         c = None
     if c and c[0] and str(c[0]).strip().upper() not in out:
@@ -631,6 +639,8 @@ def _carte_neuve(con, cod: str, cols: str) -> tuple | None:
     """`cols` of the newest map's row of a code (core.carto_nouvelle), None without that table (an older warehouse)."""
     try:
         return con.execute(f"SELECT {cols} FROM core.carto_nouvelle WHERE cod_aff_form = ?", [cod]).fetchone()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         return None
 
@@ -773,6 +783,8 @@ def university(con, uais: list[str]) -> tuple[str, str] | None:
     try:
         ph = ", ".join("?" * len(uais))
         rows = c.execute(f"SELECT uai, univ_uai, univ_nom FROM {p}jpo_etab WHERE uai IN ({ph})", uais).fetchall()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001  (a file before the university link)
         return None
     by = {u: (uu, un) for u, uu, un in rows}
@@ -790,6 +802,8 @@ def for_concours(con, cod: str, today: date) -> dict | None:
     try:
         r = con.execute("""SELECT lib_for_voe_ins, lib_comp_voe_ins FROM core.formation_year WHERE cod_aff_form = ?
                            ORDER BY session DESC LIMIT 1""", [cod]).fetchone()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001  (a warehouse without the labels)
         return None
     k = concours_of(" ".join(x or "" for x in r)) if r else None
@@ -802,6 +816,8 @@ def for_concours(con, cod: str, today: date) -> dict | None:
     try:
         sites = c.execute(f"SELECT url, status, checked, nomme FROM {p}jpo_concours_site WHERE concours = ?", [k[0]]).fetchall()
         rows = c.execute(f"SELECT debut, kind, ref_url, as_of FROM {p}jpo_concours WHERE concours = ? AND latest", [k[0]]).fetchall()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001  (a file built before the concours)
         return out
     ok = sorted((s for s in sites if s[1] == "ok" and s[3]), key=lambda s: s[2], reverse=True)
@@ -840,6 +856,8 @@ def _for_formation(con, cod: str, today: date) -> dict | None:
     try:   # a warehouse without the published label (crafted tests) reads no label: nothing is dropped then
         r = con.execute("SELECT fil_lib_voe_acc FROM core.formation_year WHERE cod_aff_form = ? ORDER BY session DESC LIMIT 1",
                         [cod]).fetchone()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         r = None
     label = r[0] if r else None
@@ -847,6 +865,8 @@ def _for_formation(con, cod: str, today: date) -> dict | None:
         try:
             r = con.execute("SELECT * FROM core.cartographie WHERE cod_aff_form = ? LIMIT 1", [cod]).fetchdf()
             label = " ".join(str(v) for v in r.iloc[0].tolist()) if len(r) else None
+        except duckdb.OutOfMemoryException:
+            raise
         except Exception:  # noqa: BLE001
             label = None
     if label is None and (n := _carte_neuve(con, cod, "nom_long, mention_lib")):
@@ -872,6 +892,8 @@ def meta(con) -> dict:
     c, p = _src(con)
     try:
         r = c.execute(f"SELECT data FROM {p}jpo_meta").fetchone() if c is not None else None
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         return {}
     return json.loads(r[0]) if r else {}
@@ -910,6 +932,8 @@ def _names(con, codes: list[str]) -> dict:
             for c, e, f in con.execute(f"""SELECT cod_aff_form, etab_nom, nom_long FROM core.cartographie
                                           WHERE cod_aff_form IN ({ph})""", missing).fetchall():
                 out[c] = (e, f)
+        except duckdb.OutOfMemoryException:
+            raise
         except Exception:  # noqa: BLE001  (a cartographie without those columns: the page has the names)
             pass
     for c in (c for c in codes if c not in out):
@@ -1108,6 +1132,8 @@ def agenda(con, today: date | None = None) -> dict:
         univ = dict(c.execute(f"SELECT uai, univ_uai FROM {p}jpo_etab WHERE univ_uai IS NOT NULL").fetchall())
         try:
             read_ok = {r[0] for r in c.execute(f"SELECT DISTINCT uai FROM {p}jpo_site WHERE status = 'ok'").fetchall()}
+        except duckdb.OutOfMemoryException:
+            raise
         except Exception:  # noqa: BLE001  (no site table: no site is said read)
             read_ok = set()
     else:
@@ -1116,12 +1142,16 @@ def agenda(con, today: date | None = None) -> dict:
                                GROUP BY 1""").fetchall())
     try:
         carto = dict(con.execute("SELECT cod_aff_form, etab_uai FROM core.cartographie").fetchall())
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         carto = {}
     try:                       # audit 10, PR 2: the formations new on the newest map, read as `_uais` reads them (their page has the dates)
         for cod, u in con.execute("SELECT cod_aff_form, etab_uai FROM core.carto_nouvelle").fetchall():
             if not sies.get(cod) and not carto.get(cod):
                 carto[cod] = u
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001  (an older warehouse)
         pass
     # the concours of a formation: the SAME labels as for_concours (its latest campaign's lib_for_voe_ins + lib_comp_voe_ins)
@@ -1143,6 +1173,8 @@ def agenda(con, today: date | None = None) -> dict:
                 cb = None
                 try:
                     cb = for_concours(con, cod, today)
+                except duckdb.OutOfMemoryException:
+                    raise
                 except Exception:  # noqa: BLE001
                     cb = None
                 concours[k[0]] = {**(cb or {"cle": k[0], "nom": k[1], "site": None, "lu_le": None, "dates": []}), "formations": []}
@@ -1283,6 +1315,8 @@ def departements(con) -> dict:
         rows = con.execute("""SELECT dep, any_value(dep_lib) FROM core.formation_year
                               WHERE session = (SELECT max(session) FROM core.formation_year) AND dep IS NOT NULL
                               AND dep_lib IS NOT NULL AND dep <> '99' GROUP BY dep""").fetchall()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         return {}
     return {str(d): lib for d, lib in rows}
@@ -1298,6 +1332,8 @@ def agenda_payload(con) -> dict | None:
             continue
         try:
             r = cur.execute(f"SELECT data FROM {pre}jpo_agenda LIMIT 1").fetchone()
+        except duckdb.OutOfMemoryException:
+            raise
         except Exception:  # noqa: BLE001
             r = None
         if r:

@@ -42,7 +42,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import blast  # noqa: E402
 
 ALWAYS = ("tests/test_release.py", "tests/test_shards.py")
-TIMED = ("tests/test_analytics.py", "tests/test_planb.py", "tests/test_search.py")
+TIMED = ("tests/test_analytics.py", "tests/test_janvier.py", "tests/test_planb.py", "tests/test_search.py")
 BROAD = (
     re.compile(r"^suptracker/suptracker/(build|harmonize|ingest|config|schema|crosswalk|staging|precomp)\.py$"),
     re.compile(r"^suptracker/tests/(conftest|synthetic)\.py$"),

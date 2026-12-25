@@ -35,6 +35,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import types
 import urllib.request
@@ -96,7 +97,8 @@ class Ctx:
 
 @contextlib.contextmanager
 def app_fetch(db: Path, commit: str | None = None):
-    """monitor.get's signature, answered by the app itself (TestClient) on the given warehouse."""
+    """monitor.get's signature, answered by the app itself (TestClient) on the given warehouse, with a statistics store of its own:
+    the monitor also reads the errors visitors met, and the crashes another test seeds in the shared one are not that (PR 323's CI)."""
     from fastapi.testclient import TestClient
 
     from suptracker import analytics as A
@@ -109,6 +111,8 @@ def app_fetch(db: Path, commit: str | None = None):
         os.environ.pop("SUPTRACKER_COMMIT", None)
     api._con.cache_clear()
     rec, A.record = A.record, (lambda *a, **k: "ok")
+    own = tempfile.TemporaryDirectory()
+    A.reset_store(A.SqliteStore(Path(own.name) / "apercu.sqlite"))
     cl = TestClient(api.app)
 
     def fetch(base, path, timeout, body=None):
@@ -119,6 +123,8 @@ def app_fetch(db: Path, commit: str | None = None):
         yield fetch
     finally:
         A.record = rec
+        A.reset_store()
+        own.cleanup()
         for k, v in saved.items():
             if v is None:
                 os.environ.pop(k, None)

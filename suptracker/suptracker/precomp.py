@@ -15,6 +15,8 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
+import duckdb
+
 TABLE = "precomp_br"
 
 
@@ -122,6 +124,8 @@ def lookup_digest(con, d: str) -> bytes | None:
             c = _side(con)
             r = c.execute(f"SELECT data FROM {TABLE} WHERE digest = ?", [d]).fetchone() if c is not None and _has(c, TABLE) else None
         out = bytes(r[0]) if r and r[0] is not None else None
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:                                      # a missing or unreadable side file: gzip, as before
         out = None
     if len(_LOOKUP) > 16:
@@ -239,6 +243,8 @@ def stamp_of(con) -> str | None:
             return None
         r = con.execute("SELECT value FROM meta.build WHERE key = 'corps_stamp'").fetchone()
         return r[0] if r and r[0] else None
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:
         return None
 
@@ -262,6 +268,8 @@ def stored(con, name: str) -> dict | None:
         r = c.execute(f"SELECT etag, gz, digest FROM {t} WHERE stamp = ? AND name = ?", [st, name]).fetchone() if c is not None else None
         if r and r[1] is not None:
             out = {"json": None, "gzip": bytes(r[1]), "br": lookup_digest(con, r[2]) if r[2] else None, "etag": r[0]}
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:                                      # an unreadable side file: built as before
         out = None
     if len(_CORPS) > 8:

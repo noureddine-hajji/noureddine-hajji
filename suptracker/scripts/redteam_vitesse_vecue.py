@@ -318,7 +318,7 @@ def vv4(c: Ctx):
     RA.vitals_health = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("store down"))
     try:
         r = TestClient(api.app).get("/api/sante/vitesse")
-        down = r.status_code == 200 and r.json() == {"mesure": False}
+        down = r.status_code == 200 and r.json() == {"mesure": False, "magasin": "injoignable"}   # audit 10 PR 13: said
     finally:
         RA.vitals_health = real
     pol = re.search(r'\(r"/api/sante/vitesse", "([^"]+)"', c.cache)

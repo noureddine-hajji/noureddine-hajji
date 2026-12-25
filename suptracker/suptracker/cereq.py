@@ -35,6 +35,8 @@ from . import tables as TB
 import re
 from pathlib import Path
 
+import duckdb
+
 from . import config
 from .insertion import bts_key
 from .success import fold
@@ -170,11 +172,15 @@ def build_links(con) -> int:
             n = nsf_of(code)
             if n is not None:
                 nsf_by_key.setdefault(bts_key(lib), set()).add(n)
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - warehouse without the insertion tables
         pass
     try:
         disc = dict(con.execute("""SELECT cod_aff_form, arg_max(discipline, session) FROM core.licence_success_link
                                    GROUP BY 1""").fetchall())
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         disc = {}
     rows = []

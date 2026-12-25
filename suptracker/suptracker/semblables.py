@@ -184,6 +184,21 @@ def for_formation(con, cod: str, session: int | None = None) -> dict | None:
             "min_rapports": MIN_REPORTS, "min_candidats": MIN_CANDIDATS}
 
 
+def pooled(con, cods: list[str], dkey: str) -> dict:
+    """{code: {"doublettes": [the pair's row]}}: what `estimate` reads of `for_formation`, for several formations in one read (audit 10,
+    PR 13). The codes whose similar formations publish the pair only."""
+    if not cods or not _has(con, "mart", "semblable_dbl"):
+        return {}
+    rows = con.execute(f"""SELECT r.cod_aff_form, d.n_rapports, d.confirmes, d.en_position, d.tous_confirmes, d.tous_en_position
+        FROM (SELECT cod_aff_form, session, fili, fil_lib_voe_acc AS fil FROM core.formation_year WHERE cod_aff_form IN ({', '.join('?' * len(cods))})
+              QUALIFY row_number() OVER (PARTITION BY cod_aff_form ORDER BY session DESC) = 1) r
+        JOIN mart.semblable_dbl d ON d.session = r.session AND d.fili = r.fili AND d.filiere = r.fil
+        WHERE d.doublette_key = ? AND d.n_rapports >= ? AND d.confirmes >= ?
+          AND NOT list_contains(?, r.fil)""", [*cods, dkey, MIN_REPORTS, MIN_CANDIDATS, sorted(GENERIC)]).fetchall()
+    return {cod: {"doublettes": [{"key": dkey, "label": DBL.label(dkey), "n_rapports": n, "confirmes": c, "en_position": p, "taux": rate(p, c),
+                                  "tous_confirmes": tc, "tous_en_position": tp, "tous_taux": rate(tp, tc)}]} for cod, n, c, p, tc, tp in rows}
+
+
 def pick(sem: dict | None, dkey: str | None) -> dict | None:
     if not sem or not dkey:
         return None

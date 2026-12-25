@@ -29,6 +29,8 @@ import re
 import unicodedata
 from pathlib import Path
 
+import duckdb
+
 from . import rapports as RP
 
 FICHES = Path(__file__).resolve().parents[1] / "data" / "fiches"
@@ -112,6 +114,8 @@ def build(con, src: Path | None = FICHES) -> dict:
         try:
             titles = {c: t for c, t in con.execute("""SELECT cod_aff_form, any_value(lib_for_voe_ins) FROM core.formation_year
                 GROUP BY cod_aff_form""").fetchall()}
+        except duckdb.OutOfMemoryException:
+            raise
         except Exception:  # noqa: BLE001  (a test warehouse without formations)
             titles = {}
     out, audit = [], {}

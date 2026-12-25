@@ -19,6 +19,8 @@ import json
 import re
 from pathlib import Path
 
+import duckdb
+
 from . import robustesse_socle as S
 
 VERSION = "obs-1"
@@ -372,6 +374,8 @@ def for_formation(con, cod: str, fili: str | None, titre: str | None = None) -> 
     """The block the formation page reads (tile + card), or None when the ladder has no line for it."""
     try:
         lad, cells = _details(con)
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - older warehouse without the ladder
         return None
     e = lad.get(str(cod))

@@ -40,6 +40,8 @@ import json
 import re
 from pathlib import Path
 
+import duckdb
+
 from . import config
 from . import evidence as E
 from . import success as SU
@@ -535,6 +537,8 @@ def _national(con, kind, table):
 def _tables_ready(con, *tables) -> bool:
     try:
         return all(con.execute(f"SELECT count(*) FROM {t}").fetchone()[0] > 0 for t in tables)
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - warehouse built before sprint 6
         return False
 
@@ -591,6 +595,8 @@ def master_for_formation(con, cod: str, fili: str | None, contrat: str | None) -
     try:
         link = con.execute("""SELECT etab, discipline, lien FROM core.licence_success_link
                               WHERE cod_aff_form = ? ORDER BY session DESC LIMIT 1""", [cod]).fetchone()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - no B1 link table
         link = None
     disc = link[1] if link else None

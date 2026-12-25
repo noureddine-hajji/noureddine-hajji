@@ -28,6 +28,8 @@ import io
 import re
 from pathlib import Path
 
+import duckdb
+
 MEASURE = "SALAIRE_NET_EQTP_MENSUEL_MOYENNE"
 HEADCOUNT = "EFFECTIFS_EQTP"
 FAP2009_XLS = "Table de correspondance PCS-2003, Rome-V3 vers Fap-2009.xls"
@@ -139,6 +141,8 @@ def build(con, d: Path | None = None, sources: Path | None = None) -> dict:
 def _ready(con) -> bool:
     try:
         return con.execute("SELECT count(*) FROM core.salaire_pcs").fetchone()[0] > 0
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - warehouse built before PR S2
         return False
 
@@ -158,6 +162,8 @@ def for_codes(con, codes: list[dict]) -> dict | None:
         con.execute("SELECT 1 FROM core.salaire_pcs_split LIMIT 1")
         split = "LEFT JOIN core.salaire_pcs_split x ON x.pcs2003 = l.pcs"
         eff, via = "coalesce(x.pcs, l.pcs)", "CASE WHEN x.pcs IS NULL THEN NULL ELSE l.pcs END"
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - warehouse built before PR S4
         split, eff, via = "", "l.pcs", "NULL"
     # Codex, PR #150: a warehouse built before PR S3 has no label column on the FAP -> PCS table
@@ -183,6 +189,8 @@ def for_codes(con, codes: list[dict]) -> dict | None:
     # PR S3: the professions of the families mostly exercised on one's own account: the figures count only their employees
     try:
         compte = con.execute(f"""SELECT DISTINCT pcs, libelle FROM core.salaire_fap_pcs WHERE fap2009 IN ({q})""", faps).fetchall()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - warehouse built before PR S3 (no label column)
         compte = []
     a_son_compte = sorted(({"pcs": c, "libelle": lib} for c, lib in compte if non_salarie(c)), key=lambda x: (x["libelle"] or "", x["pcs"]))

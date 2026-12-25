@@ -30,6 +30,8 @@ import threading
 import unicodedata
 from collections import Counter
 
+import duckdb
+
 from . import carte_suivie as CS
 from . import domaines as DOM
 from . import journey as J
@@ -810,6 +812,8 @@ def ville_cours(con) -> dict:
         try:
             for nom, dep, la, lo in VI.communes(con):
                 centres.setdefault((_ville_key(nom), dep), (la, lo))
+        except duckdb.OutOfMemoryException:
+            raise
         except Exception:  # noqa: BLE001 - no communes table: no town is changed
             return {}
         rows = con.execute("""
@@ -1075,12 +1079,13 @@ def chiffres(con, codes: list[str], serie: str, dkey: str | None, mention_bac: s
     figs = V.figures(con, known, types, serie=serie, dkey=dkey)
     # the route's estimated access of the latest campaign is voeux.figures' `route` (one function for Mes vœux and the card)
     if serie in ("bt", "bp"):
+        propres, suivants = RP.for_formations(con, known, latest), RP.for_formations(con, known, latest + 1)
         for c in known:
-            b = RP.for_formation(con, c, latest, textes=False)      # the campaign's own report first, as the page (voeux.figures)
+            b = propres.get(c)                                      # the campaign's own report first, as the page (voeux.figures)
             figs[c]["voies"] = None if not b else {"session": b["session"], "recoupe": b["recoupe"],
                                                     "doublettes": {serie: b["doublettes"].get(serie) or []},
                                                     "voie_keys": {serie: (b.get("voie_keys") or {}).get(serie)}}
-            n = RP.for_formation(con, c, latest + 1, textes=False)  # owner, 2026-12-22: the next campaign's lines, read first
+            n = suivants.get(c)                                     # owner, 2026-12-22: the next campaign's lines, read first
             if n and n["session"] == latest + 1 and serie not in n["masques"]:
                 figs[c]["voies_suivant"] = {"session": n["session"], "doublettes": {serie: n["doublettes"].get(serie) or []},
                                             "voie_keys": {serie: (n.get("voie_keys") or {}).get(serie)}}
