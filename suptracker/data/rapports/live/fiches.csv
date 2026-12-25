@@ -3704,7 +3704,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 19798,ok,20261220093437,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0592967E&g_ti_cod=19798&c_ja_cod=15737,N7GZT5AE7CB2JN6PCILKEHPSEBB7DU4R,
 19800,failed,20261109205035,,,fiche 404
 19808,sans_rapport,20261220093440,,7JUREIQ2HHL6SFQWEILXBSPY222LBK2H,
-19810,retry,20261224112647,,,fiche 200
+19810,failed,20261225112928,,,fiche 200
 19814,sans_rapport,20261220200806,,,
 19816,ok,20261220123240,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0451463W&g_ti_cod=19816&c_ja_cod=15858,KWGYDSBXDCS4CXLMWLS2ROUY5V75DWB4,
 19820,ok,20261220093441,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0100025Y&g_ti_cod=19820&c_ja_cod=15854,LNT3DXHA3YKQO5LH6V53EXJTA6YEZVNT,
@@ -5120,7 +5120,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 23333,ok,20261220124255,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0331766R&g_ti_cod=23333&c_ja_cod=18392,LRJ7ARBUKRJKCR6A4FZCG3YG65HF2R5Y,
 23335,sans_rapport,20261220201003,,,
 23336,sans_rapport,20261220124259,,,
-23337,retry,20261224112649,,,fiche 200
+23337,failed,20261225112929,,,fiche 200
 23339,ok,20261220101930,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0561486L&g_ti_cod=23339&c_ja_cod=18398,RXDWOFUNCRDZOB73JNL5TYS5NUSGDPKZ,
 2334,ok,20261220232410,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0070029U&g_ti_cod=2334&c_ja_cod=1247,2IVNVDNWAPAV372X6QTUJGQU6O6W47BH,
 23346,ok,20261220101933,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0511296G&g_ti_cod=23345&c_ja_cod=18404,53D2MIHSLTGUCWYT76TORUJYQWS6KDH4,
@@ -5194,7 +5194,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 23466,ok,20261220102155,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0632001H&g_ti_cod=23466&c_ja_cod=18501,ABZDYRQJ2QEAJYL5LGZV2HTG4ILZ4FUR,
 23467,ok,20261220102158,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0632001H&g_ti_cod=23467&c_ja_cod=18502,A2GLOJGJV7VCTXZTHJ47UNIMIGWJO7QT,
 2347,ok,20261220112036,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0071126L&g_ti_cod=2347&c_ja_cod=1258,D2CI4PY4C3VZJHRKPHCJKF7YO5A2ZIF3,
-23470,retry,20261224112649,,,fiche 200
+23470,failed,20261225112930,,,fiche 200
 23471,ok,20261220102201,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0632084Y&g_ti_cod=23471&c_ja_cod=18506,D6UOJMCJYVZYXVNTT42TWPBSOGOWTCTD,
 23473,ok,20261219221321,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0630109B&g_ti_cod=23473&c_ja_cod=27750,FXNOSN4HILC5ZX7EOBRLYFWTED7NMQEB,
 23474,ok,20261220102205,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0756305W&g_ti_cod=23474&c_ja_cod=18508,CS77RXKWNUP4ZL5KYJQ4EP3Z7OMIPYO2,
@@ -5676,7 +5676,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 24419,sans_rapport,20261220103323,,R4FFTRWASKU45I4UGWMFI56ZZVKUCHZB,
 24420,ok,20261220124827,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0292009B&g_ti_cod=24420&c_ja_cod=19357,6N2NVDNDR3MZTH66DI6ZICKNOXR7EFDT,
 24424,ok,20261220103324,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=9711066G&g_ti_cod=24424&c_ja_cod=19361,4CUBVVIJCZKH5FVWZFKH4DX55GTRAHPT,
-24426,retry,20261224112651,,,fiche 200
+24426,failed,20261225112930,,,fiche 200
 2443,sans_rapport,20261220112105,,,
 24432,sans_rapport,20261220124830,,,
 24434,ok,20261220124831,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0632052N&g_ti_cod=24434&c_ja_cod=19371,CUDQDJDCRRN32TXP6ZPMQ3KCNSMXLR7E,
@@ -6432,7 +6432,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 25635,sans_rapport,20261220125604,,,
 25638,sans_rapport,20261220125605,,,
 2564,ok,20261220233224,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0130049H&g_ti_cod=2564&c_ja_cod=1468,MGQGJXBB5ZANC5GQS3OE2S67TNEPYER6,
-25640,retry,20261224112652,,,fiche 200
+25640,failed,20261225112930,,,fiche 200
 25641,sans_rapport,20261220125606,,,
 25642,sans_rapport,20261220125607,,UVMZYHIN5ZODNU6AQYUFLIIWITFL3WJA,
 25643,ok,20261220201147,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0570087K&g_ti_cod=25643&c_ja_cod=20440,A7THUKOEGWDED77QJIYCHWAMO5HUSFJK,
@@ -8084,7 +8084,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 28912,sans_rapport,20261220131807,,4O6HFFNMIH43SQ5P6JP4OLALD6P5RXTA,
 28913,sans_rapport,20261220131808,,,
 2892,ok,20261220112207,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0141408E&g_ti_cod=2892&c_ja_cod=1741,DVRFCM7WIUWJKIN27PTAL3K5NBVMSCNP,
-28928,retry,20261224112654,,,fiche 200
+28928,failed,20261225112932,,,fiche 200
 2893,ok,20261220234408,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0141408E&g_ti_cod=2893&c_ja_cod=1742,WCDSRMH4OZ24SYYKZVSGK74BRGMCDT54,
 28930,sans_rapport,20261220131809,,BKORD4IMOS4QEKMRELTOARJ2KMIRTUYY,
 28932,sans_rapport,20261220131810,,,
@@ -8849,7 +8849,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 30280,sans_rapport,20261220133112,,,
 30281,sans_rapport,20261220133113,,,
 30282,sans_rapport,20261220133115,,,
-30283,retry,20261224112655,,,fiche 200
+30283,failed,20261225112932,,,fiche 200
 30284,ok,20261220133116,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0682016X&g_ti_cod=30284&c_ja_cod=23293,WOWFKIFDIZPAPZTN3BRZQIZMH5PEACXW,
 30285,ok,20261220133118,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0682016X&g_ti_cod=30285&c_ja_cod=23294,E6BJNX5GBGUQBK6N76UC64FSBXEAOZXT,
 30287,sans_rapport,20261220133121,,LFRI63PMIM72VSRZPK5MVGJOE4SZ53VV,
@@ -10112,7 +10112,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 32548,sans_rapport,20261220134609,,,
 32549,sans_rapport,20261220134610,,,
 32550,sans_rapport,20261220134611,,,
-32551,retry,20261224112657,,,fiche 200
+32551,failed,20261225112932,,,fiche 200
 32552,ok,20261219225136,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0753431X&g_ti_cod=32552&c_ja_cod=25056,52MPIOFLVQ4RAB7YFFUG5QEANMCFVWMR,
 32553,sans_rapport,20261220134612,,,
 32554,ok,20261219225139,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0753431X&g_ti_cod=32554&c_ja_cod=25057,LEWQRWVNQABVRPTG5YUVHZNPRA3OPPKC,
@@ -10350,7 +10350,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 3293,ok,20261220112305,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0212001L&g_ti_cod=3293&c_ja_cod=2123,N6ORH6YEZ55GB6FPZ337Q4PKCUJPP6OC,
 32940,failed,20261109210620,,,fiche 404
 3295,ok,20261220112307,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0212001L&g_ti_cod=3295&c_ja_cod=2125,Y3CFZLIWYFGZHMNJYIDPPMEVKBYF7PPE,
-32953,retry,20261224112658,,,fiche 200
+32953,failed,20261225112933,,,fiche 200
 32965,ok,20261220201746,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0922455U&g_ti_cod=32965&c_ja_cod=25673,SBA565TRAC7QSFYNSO7BHFSRWDSFC7HW,
 3297,ok,20261220002306,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0212015B&g_ti_cod=3297&c_ja_cod=2127,Y634RFTNWCXWXT2UXVCTXEOOIOMURIBK,
 32970,sans_rapport,20261220135030,,,
@@ -10370,7 +10370,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 33014,sans_rapport,20261220135039,,,
 33015,ok,20261219225334,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0760166T&g_ti_cod=33015&c_ja_cod=25723,GM2SLXWRSUY3LXJTZBOSJV664MTKXZ76,
 33016,ok,20261219225337,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0760166T&g_ti_cod=33016&c_ja_cod=25724,2VV7UN343NZPGPUGFACE3LUSMMAICHHR,
-33017,retry,20261224112658,,,fiche 200
+33017,failed,20261225112934,,,fiche 200
 33038,sans_rapport,20261220201757,,,
 3304,ok,20261220002316,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0210096R&g_ti_cod=3304&c_ja_cod=2134,5HNIEFE5CPDDQ5X2O3BVDIHNNAW67S6A,
 33042,ok,20261220201758,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0922455U&g_ti_cod=33042&c_ja_cod=25750,Q2EULMBAOOBNGK3476AZFVNY6OFB75X3,
@@ -10763,8 +10763,8 @@ cod_aff_form,status,fetched_at,links,digests,error
 3374,ok,20261220112316,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0221804S&g_ti_cod=3374&c_ja_cod=2201,XSANTEUKSF7655TFKTRC6QUD7NSCVCPK,
 33742,sans_rapport,20261220135654,,,
 33743,sans_rapport,20261220135655,,,
-33748,retry,20261224112700,,,fiche 200
-33749,retry,20261224112701,,,fiche 200
+33748,failed,20261225112934,,,fiche 200
+33749,failed,20261225112934,,,fiche 200
 3375,ok,20261220112318,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0221804S&g_ti_cod=3375&c_ja_cod=2202,PVUK7WGCBGIRZ2XBONRNY3KIAD2QX4PE,
 33750,ok,20261220135656,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0801888T&g_ti_cod=33750&c_ja_cod=26390,RKMANIQET5PNDAVIHC3VZTNOELHE2WCS,
 33751,ok,20261220135658,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0600013N&g_ti_cod=33751&c_ja_cod=26391,XLXITIPMLM5IX25XJAIDMFJAAPVKCGD7,
@@ -11253,7 +11253,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 34506,failed,20261109210928,,,fiche 404
 34509,ok,20261220140726,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0442770X&g_ti_cod=34509&c_ja_cod=27144,4YI6GPSC22OXQMBKEN5K42BMCREXNWPG,
 3451,ok,20261219100411,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0250007X&g_ti_cod=3451&c_ja_cod=2272,CELTMCA6N23AJBZREQLPU5GPRKZ5MA5Z,
-34510,retry,20261224112703,,,fiche 200
+34510,failed,20261225112935,,,fiche 200
 34513,failed,20261109210931,,,fiche 404
 34515,sans_rapport,20261220140729,,,
 34517,sans_rapport,20261220140730,,,
@@ -11881,7 +11881,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 35686,ok,20261219230549,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0331882S&g_ti_cod=35686&c_ja_cod=28356,ZQ7CINKACNSQKWCYGHAYCEKJFNFO7ZC5,
 35689,sans_rapport,20261224112703,,,
 3569,ok,20261220112413,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0251643A&g_ti_cod=3569&c_ja_cod=2380,6IYEEA7U4VQRFY5BRZ5HN6EKUYPXXMTQ,
-35690,retry,20261224112705,,,fiche 200
+35690,failed,20261225112936,,,fiche 200
 35692,ok,20261219230552,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=C383098L&g_ti_cod=1&c_ja_cod=906,DXXDOXGDEOZMGGYRN2Y6DUCPVZVX3X32,
 35694,ok,20261219230555,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0690173N&g_ti_cod=35693&c_ja_cod=28362,WTR3JHQPJAED576FZGPVRIK5GZPSCUZG,
 35695,ok,20261219230558,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0690173N&g_ti_cod=35693&c_ja_cod=28363,QC7WJLB2HMAI7YIL5XSR4MLGP4T4WX2V,
@@ -12211,7 +12211,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 36361,ok,20261219231309,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0561718N&g_ti_cod=36386&c_ja_cod=28909,Y6VTSNEAMBRSNXEY6YSL6XJSCSB3AFZV,
 36367,ok,20261219231312,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0220186H&g_ti_cod=36367&c_ja_cod=28914,W5ZII7VENHOD37SFYBCMA4HZOSJAVCES,
 3637,ok,20261219100928,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0260113G&g_ti_cod=3637&c_ja_cod=2443,LBZVRN4DHURPYKU2SLKAHHX3KPKOHABJ,
-36370,retry,20261224112705,,,fiche 200
+36370,failed,20261225112936,,,fiche 200
 36372,sans_rapport,20261220192301,,,
 36375,sans_rapport,20261220192302,,,
 3638,ok,20261219100931,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0260113G&g_ti_cod=3638&c_ja_cod=2444,U6YZWWFKWDYLXH3I5A7UOGBCWLP4KJVD,
@@ -13078,7 +13078,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 37728,sans_rapport,20261220193958,,,
 37729,sans_rapport,20261220202137,,,
 37730,sans_rapport,20261220202139,,,
-37731,retry,20261224112709,,,fiche 200
+37731,failed,20261225112937,,,fiche 200
 37732,sans_rapport,20261220194000,,,
 37733,sans_rapport,20261220194001,,,
 37734,sans_rapport,20261220194002,,,
@@ -13087,7 +13087,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 37737,ok,20261220194004,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0755732Y&g_ti_cod=37737&c_ja_cod=30222,X6MS7JLQEH7FJTV37DZCBRUF25MYQHFO,
 37739,ok,20261220202143,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0593027V&g_ti_cod=37739&c_ja_cod=30224,JM2XSYBQTUPGPTEWZ66OJMXPZBWWI4OA,
 3774,ok,20261219101358,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0290013G&g_ti_cod=3774&c_ja_cod=2577,URIH4U5IPEYCNT2PJ22YNTKCYA4BO4F5,
-37740,retry,20261224112709,,,fiche 200
+37740,failed,20261225112937,,,fiche 200
 37741,sans_rapport,20261220194007,,,
 37742,sans_rapport,20261220194008,,,
 37743,sans_rapport,20261220194009,,,
@@ -13742,7 +13742,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 38778,ok,20261220195318,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0190071Z&g_ti_cod=38778&c_ja_cod=31245,IPZMOBULASHTBF7OVCOLOXAW6VS3IZHR,
 3878,ok,20261219101801,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0292473F&g_ti_cod=3878&c_ja_cod=2679,KYBD2NETFRIMXDA2ZOZNT47XFPT2IWUC,
 38782,sans_rapport,20261224112710,,,
-38783,retry,20261224112712,,,fiche 200
+38783,failed,20261225112939,,,fiche 200
 38784,sans_rapport,20261220195320,,,
 38785,sans_rapport,20261220195321,,,
 38786,sans_rapport,20261220195322,,,
@@ -15263,7 +15263,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 41300,ok,20261220203904,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0062362K&g_ti_cod=41300&c_ja_cod=33600,MFPYPXAV65R55A56DXQUCKDY7B7OGHLZ,
 41301,ok,20261220235151,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0750553U&g_ti_cod=41301&c_ja_cod=33601,AF2W3FH5HQGEU64M2NBQZTZDKBKA5KMQ,
 41302,sans_rapport,20261220203906,,,
-41303,retry,20261224112714,,,fiche 200
+41303,failed,20261225112939,,,fiche 200
 41304,ok,20261220203907,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0756413N&g_ti_cod=41304&c_ja_cod=33604,UN5CMUGFCPLWG57WLNERCNPGF4WOSZZK,
 41306,sans_rapport,20261220203910,,,
 41307,sans_rapport,20261220203911,,,
@@ -15406,7 +15406,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 41543,sans_rapport,20261220204158,,,
 41544,sans_rapport,20261220204159,,,
 41545,sans_rapport,20261220204200,,,
-41546,retry,20261224112715,,,fiche 200
+41546,failed,20261225112939,,,fiche 200
 41547,ok,20261220204201,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0542551E&g_ti_cod=41547&c_ja_cod=33844,NQL7QGIUFOKF5XAPI6MVPCI5MTDREOEE,
 4155,sans_rapport,20261220112634,,,
 41555,sans_rapport,20261220204204,,,
@@ -15933,7 +15933,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 42521,sans_rapport,20261220235305,,,
 42522,ok,20261220205238,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0381805F&g_ti_cod=42522&c_ja_cod=34834,5UQUGUA6BOESOCZY3FOO4ZFKEHH7SA6T,
 42523,sans_rapport,20261220205240,,,
-42525,retry,20261224112717,,,fiche 200
+42525,failed,20261225112940,,,fiche 200
 42526,sans_rapport,20261220235306,,,
 42527,sans_rapport,20261220205242,,,
 4253,ok,20261219102935,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0320039U&g_ti_cod=4253&c_ja_cod=3033,H6BCMFYDBDYR7R4MN4KCNAC7CHDN353A,
@@ -15942,7 +15942,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 42539,sans_rapport,20261220205245,,,
 4254,ok,20261219102938,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0320067Z&g_ti_cod=4254&c_ja_cod=3034,7VCPC2CSELUEK2OHWL3ERWZD4E24FMGD,
 42540,sans_rapport,20261220235307,,,
-42542,retry,20261224112717,,,fiche 200
+42542,failed,20261225112941,,,fiche 200
 42543,sans_rapport,20261220205246,,,
 42544,ok,20261220205247,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0750677D&g_ti_cod=42544&c_ja_cod=34856,D47RLGVUJWUQTGOTLDZABWMOXTRJG5B4,
 42545,sans_rapport,20261220205250,,,
@@ -17433,7 +17433,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 4516,ok,20261219103822,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0340076Y&g_ti_cod=4516&c_ja_cod=3278,N5BN6J2K2UZ45AUTDMQ4GMPSU2JK3DRH,
 45160,sans_rapport,20261220211321,,I7EERPW3U75WYCFZLPNJ2NUC74YF3TBF,
 45161,sans_rapport,20261220211323,,,
-45164,retry,20261224112721,,,fiche 200
+45164,failed,20261225112941,,,fiche 200
 45165,ok,20261220211324,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0371384D&g_ti_cod=45165&c_ja_cod=37299,6SEDJOP5NP6ED2WZNDVCC4S4WAJGKUFT,
 45166,ok,20261220211326,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0371384D&g_ti_cod=45166&c_ja_cod=37300,B6BDGFZDDYP7AJVYA4YHAD24QAMLXJZF,
 45167,ok,20261220211330,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0371384D&g_ti_cod=45167&c_ja_cod=37301,UWUIUJLKAD5JFJOGCCO2JSJHJOJX2BIS,
@@ -18440,7 +18440,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 47086,sans_rapport,20261220213015,,,
 47087,failed,20261110022511,,,fiche 404
 47088,sans_rapport,20261220213016,,,
-47089,retry,20261224112727,,,fiche 200
+47089,failed,20261225112943,,,fiche 200
 47091,failed,20261110022514,,,fiche 404
 47094,sans_rapport,20261220213017,,,
 47097,sans_rapport,20261220235738,,,
@@ -19029,7 +19029,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 47943,sans_rapport,20261220213708,,,
 47944,sans_rapport,20261220213709,,,
 47945,ok,20261220213710,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0860774Z&g_ti_cod=47945&c_ja_cod=39899,E22I4PJ2RO5YSPDOJWUG4OVV7FCP3VHM,
-47946,retry,20261224112729,,,fiche 200
+47946,failed,20261225112943,,,fiche 200
 47947,sans_rapport,20261220235822,,,
 47948,ok,20261220213713,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0851637T&g_ti_cod=47948&c_ja_cod=39902,YCD4ORUFUQJWDOU3RMUGSFGPRPLBWZPP,
 47949,ok,20261220213716,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0561810N&g_ti_cod=47949&c_ja_cod=39903,KHILEWLX7UAMDWBCIAV25ZNQ2SY5RPQE,
@@ -19125,7 +19125,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 48087,sans_rapport,20261220213822,,EIOOQF3CZF3EFU6BXZEP77RHKXHUKVJZ,
 48089,ok,20261220000913,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=9730309Y&g_ti_cod=48089&c_ja_cod=40006,BETA2I5VYCKS7XT7JMZUCH2PPTGISTXI,
 4809,sans_rapport,20261220112920,,,
-48091,retry,20261224112730,,,fiche 200
+48091,failed,20261225112943,,,fiche 200
 48092,sans_rapport,20261220213823,,,
 48093,ok,20261220213824,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0170100S&g_ti_cod=48093&c_ja_cod=40010,36RFOJBQZMIGTDS7VJPUJ5UP5GTSUCRC,
 48094,failed,20261110022637,,,fiche 404
@@ -20274,7 +20274,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 49687,ok,20261220215919,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0763237F&g_ti_cod=49687&c_ja_cod=41537,G5OPTE7UU2G26PQMXGOZBEALLCWYV5KI,
 49688,sans_rapport,20261221000127,,,
 4969,ok,20261220113006,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0381516S&g_ti_cod=4969&c_ja_cod=3704,XTQ57CRX3EEDD36RE6KILZTH7EPHQGT5,
-49693,retry,20261224112736,,,fiche 200
+49693,failed,20261225112943,,,fiche 200
 49694,sans_rapport,20261220215921,,IFMC3XOMJXTPIN63APGNZHXU4KC3KIXU,
 49696,sans_rapport,20261220215922,,,
 4970,ok,20261219105420,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0381516S&g_ti_cod=4970&c_ja_cod=3705,5VH6L2E77MZQZWVT7YQQXE6URCJKUUQA,
@@ -21301,7 +21301,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 51342,sans_rapport,20261220222424,,,
 51343,sans_rapport,20261220222426,,,
 51344,sans_rapport,20261220222427,,,
-51346,retry,20261224112738,,,fiche 200
+51346,failed,20261225112944,,,fiche 200
 51347,ok,20261220222428,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0756024R&g_ti_cod=51347&c_ja_cod=42857,C2FKGBC4QRFKEWNUC7FLSIO3AMRBLR3A,
 51349,sans_rapport,20261221000912,,,
 5135,ok,20261219105804,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0381678T&g_ti_cod=5135&c_ja_cod=3856,QYKWKTATZHPQRILEBLUEGZXWYGL3XLTY,
@@ -21706,7 +21706,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 51869,sans_rapport,20261220223620,,,
 5187,sans_rapport,20261220113046,,,
 51873,sans_rapport,20261224112738,,,
-51874,retry,20261224112740,,,fiche 200
+51874,failed,20261225112945,,,fiche 200
 51875,ok,20261220223623,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0351953H&g_ti_cod=51875&c_ja_cod=43271,R6DJR4TYUBO4HCUFE7XJXALTRS72VOHD,
 5188,sans_rapport,20261220113048,,,
 51880,ok,20261221055306,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0131391S&g_ti_cod=51880&c_ja_cod=43276,AY2PWNAN5A2XSXRMISNRHGSYMKU7LQA3,
@@ -22453,7 +22453,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 52831,sans_rapport,20261220225439,,,
 52832,sans_rapport,20261224112740,,,
 52833,ok,20261221055539,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0081059H&g_ti_cod=52833&c_ja_cod=44096,M7DBVWG3MBOEUZW5ORRHVNO2AMUBUK4K,
-52834,retry,20261224112742,,,fiche 200
+52834,failed,20261225112945,,,fiche 200
 52835,sans_rapport,20261220225440,,,
 52836,failed,20261110024504,,,fiche 404
 52837,ok,20261220225441,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0441823T&g_ti_cod=52837&c_ja_cod=44100,OJWLL6GP5KNLFTQ45BNHPN6L6TEWR6N5,
@@ -22661,7 +22661,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 53051,sans_rapport,20261224112742,,,
 53052,ok,20261220225827,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0781578S&g_ti_cod=53052&c_ja_cod=44310,EA6OE6RSTIN62ZBNVKIQACC5EKPC4KVE,
 53053,ok,20261220225829,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0801344B&g_ti_cod=53053&c_ja_cod=44311,JCRQH7YN3MO4SSDOYHU6YX552QCDHPTZ,
-53054,retry,20261224112742,,,fiche 200
+53054,failed,20261225112946,,,fiche 200
 53055,sans_rapport,20261220225833,,,
 53056,ok,20261221055624,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0443077F&g_ti_cod=53056&c_ja_cod=44314,VZV37AFJDIHKHNDZBESU6YMJ5D32HCGX,
 53057,ok,20261220225834,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0753636V&g_ti_cod=53057&c_ja_cod=44315,FXJRKBW2ZSYHD2J47V2WWBEQCZ6JBYBQ,
@@ -22944,7 +22944,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 53353,ok,20261220230448,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0930138V&g_ti_cod=53353&c_ja_cod=44603,VW242ZZ5OIB7TCNQUDXFZYE45V6AQ5I6,
 53354,sans_rapport,20261220230451,,,
 53356,sans_rapport,20261220230452,,,
-53357,retry,20261224112745,,,fiche 200
+53357,failed,20261225112946,,,fiche 200
 53358,sans_rapport,20261220230453,,,
 5336,ok,20261219110505,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0422388T&g_ti_cod=5336&c_ja_cod=4049,EUVQASUHS6NKGM2RWLXGQ62OWTB6SK5C,
 53360,sans_rapport,20261220230454,,,
@@ -23205,7 +23205,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 53695,sans_rapport,20261221055843,,,
 53696,sans_rapport,20261220230938,,,
 53697,ok,20261220230940,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0921229L&g_ti_cod=53697&c_ja_cod=44946,6XWFBADPJZHHTFY6TUCFFCR43WEICX7K,
-53698,retry,20261224112747,,,fiche 200
+53698,failed,20261225112947,,,fiche 200
 53699,sans_rapport,20261220230942,,,
 5370,ok,20261219110543,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0421976V&g_ti_cod=5370&c_ja_cod=4083,AHKTCPUYAUMUI7WNCWQVQYYZIB237VVP,
 53700,sans_rapport,20261221055844,,,
@@ -23337,19 +23337,19 @@ cod_aff_form,status,fetched_at,links,digests,error
 53893,failed,20261110024952,,,fiche 404
 53894,sans_rapport,20261224112747,,,
 5390,ok,20261220113153,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0430020N&g_ti_cod=5390&c_ja_cod=4103,KYX2E5SSMA4LFTQLYG5RQ7KMXEIBZXK3,
-53902,retry,20261224112749,,,fiche 200
+53902,failed,20261225112948,,,fiche 200
 53903,sans_rapport,20261224112749,,,
-53904,retry,20261224112749,,,fiche 200
+53904,failed,20261225112948,,,fiche 200
 53905,sans_rapport,20261224112749,,,
-53906,retry,20261224112750,,,fiche 200
+53906,failed,20261225112949,,,fiche 200
 53907,sans_rapport,20261224112750,,,
 53908,sans_rapport,20261224112750,,,
 53909,sans_rapport,20261224112750,,,
 5391,ok,20261220113156,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0430020N&g_ti_cod=5391&c_ja_cod=4104,JETH5P7EXUPAGS4KI5LZSHTCTUVLJAOS,
 53911,sans_rapport,20261224112750,,,
-53912,retry,20261224112752,,,fiche 200
+53912,failed,20261225112949,,,fiche 200
 53913,sans_rapport,20261224112752,,,
-53914,retry,20261224112752,,,fiche 200
+53914,failed,20261225112950,,,fiche 200
 53915,sans_rapport,20261224112752,,,
 53916,sans_rapport,20261224112752,,,
 53917,sans_rapport,20261224112753,,,
@@ -23357,9 +23357,9 @@ cod_aff_form,status,fetched_at,links,digests,error
 53919,sans_rapport,20261224112754,,,
 5392,ok,20261220113158,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0430020N&g_ti_cod=5392&c_ja_cod=4105,SNELIJJGMJVBEUHCCWNJRJESDYCT6N6X,
 53920,sans_rapport,20261224112754,,,
-53921,retry,20261224112755,,,fiche 200
+53921,failed,20261225112950,,,fiche 200
 53922,sans_rapport,20261224112755,,,
-53923,retry,20261224112756,,,fiche 200
+53923,failed,20261225112951,,,fiche 200
 53924,sans_rapport,20261224112756,,,
 53925,ok,20261224112758,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0752824M&g_ti_cod=26071&c_ja_cod=20887,2J5VHZFVJOZVD2APNOQWUL3UOQMEMVWI,
 53926,sans_rapport,20261224112758,,,
@@ -23499,12 +23499,12 @@ cod_aff_form,status,fetched_at,links,digests,error
 54095,sans_rapport,20261224112831,,,
 54096,sans_rapport,20261224112831,,,
 54097,sans_rapport,20261224112832,,,
-54098,retry,20261224112834,,,fiche 200
+54098,failed,20261225112952,,,fiche 200
 54099,sans_rapport,20261224112834,,,
 5410,ok,20261219110712,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0632085Z&g_ti_cod=5410&c_ja_cod=4123,WXWM2V3S43HPJVDKY5SD6KYORZTOT5WG,
 54100,sans_rapport,20261224112834,,,
 54101,sans_rapport,20261224112834,,,
-54102,retry,20261224112834,,,fiche 200
+54102,failed,20261225112952,,,fiche 200
 54103,sans_rapport,20261224112834,,,
 54104,sans_rapport,20261224112834,,,
 54105,sans_rapport,20261224112835,,,
@@ -23534,17 +23534,17 @@ cod_aff_form,status,fetched_at,links,digests,error
 54129,sans_rapport,20261224112841,,,
 5413,ok,20261219110722,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0430953C&g_ti_cod=5413&c_ja_cod=4126,AR4ACU4EIG4UWN5DIIS4JRR2YV453CQU,
 54130,sans_rapport,20261224112842,,,
-54131,retry,20261224112844,,,fiche 200
+54131,failed,20261225112953,,,fiche 200
 54132,sans_rapport,20261224112844,,,
 54133,sans_rapport,20261224112844,,,
-54134,retry,20261224112844,,,fiche 200
-54136,retry,20261224112845,,,fiche 200
+54134,failed,20261225112954,,,fiche 200
+54136,failed,20261225112954,,,fiche 200
 54137,sans_rapport,20261224112845,,,
 5414,ok,20261220113201,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0430953C&g_ti_cod=5414&c_ja_cod=4127,IFRMBHO62CVPDG4Y7SFYPKETEYRH5O5D,
 54140,sans_rapport,20261224112845,,,
 54141,sans_rapport,20261224112845,,,
 54142,sans_rapport,20261224112845,,,
-54143,retry,20261224112847,,,fiche 200
+54143,failed,20261225112955,,,fiche 200
 54144,sans_rapport,20261224112847,,,
 54145,sans_rapport,20261224112847,,,
 54146,sans_rapport,20261224112847,,,
@@ -23573,10 +23573,10 @@ cod_aff_form,status,fetched_at,links,digests,error
 54176,sans_rapport,20261224112853,,,
 54177,sans_rapport,20261224112853,,,
 54178,sans_rapport,20261224112853,,,
-54180,retry,20261224112855,,,fiche 200
-54181,retry,20261224112855,,,fiche 200
+54180,failed,20261225112955,,,fiche 200
+54181,failed,20261225112956,,,fiche 200
 54184,sans_rapport,20261224112855,,,
-54185,retry,20261224112855,,,fiche 200
+54185,failed,20261225112956,,,fiche 200
 54186,sans_rapport,20261224112855,,,
 5419,ok,20261219110728,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440005S&g_ti_cod=5419&c_ja_cod=4132,OVSEUJFIMFN5O2BW4BJWU52FWTE3JT67,
 54192,sans_rapport,20261224112856,,,
@@ -23615,7 +23615,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 54227,ok,20261224112907,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=I350098S&g_ti_cod=23369&c_ja_cod=18425,LRVVUPGUJNYXVOQGMUM46LP2IELDIR7E,
 5423,ok,20261219110741,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440021J&g_ti_cod=5423&c_ja_cod=4136,3ROWNSP3BSHY5IPMTAIDQGLPUP5WE4H2,
 54230,sans_rapport,20261224112907,,,
-54231,retry,20261224112907,,,fiche 200
+54231,failed,20261225112957,,,fiche 200
 54232,sans_rapport,20261224112908,,,
 54233,sans_rapport,20261224112908,,,
 54234,sans_rapport,20261224112908,,,
@@ -23623,7 +23623,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 54236,sans_rapport,20261224112909,,,
 54239,sans_rapport,20261224112909,,,
 54241,sans_rapport,20261224112909,,,
-54243,retry,20261224112911,,,fiche 200
+54243,failed,20261225112957,,,fiche 200
 54244,sans_rapport,20261224112911,,,
 54245,sans_rapport,20261224112911,,,
 5425,ok,20261219110744,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440021J&g_ti_cod=5425&c_ja_cod=4138,5GPJ4MM4ZOH5ZWP4T57HNI7I2N66BPVW,
@@ -23638,9 +23638,9 @@ cod_aff_form,status,fetched_at,links,digests,error
 54313,sans_rapport,20261224112913,,,
 54317,sans_rapport,20261224112913,,,
 54318,sans_rapport,20261224112913,,,
-54319,retry,20261224112915,,,fiche 200
+54319,failed,20261225112958,,,fiche 200
 5432,ok,20261220113207,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440029T&g_ti_cod=5432&c_ja_cod=4145,VSVQ2TDLBNGMENFADETETQ2TXVWJB7IN,
-54327,retry,20261224112916,,,fiche 200
+54327,failed,20261225112959,,,fiche 200
 54329,sans_rapport,20261224112916,,,
 5433,ok,20261220113210,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440029T&g_ti_cod=5433&c_ja_cod=4146,OZNTSFOKATUCRDQ64KVYJJLCWIQDMNJF,
 54330,sans_rapport,20261224112916,,,
@@ -23705,7 +23705,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 54463,sans_rapport,20261224112930,,,
 54464,sans_rapport,20261224112930,,,
 54465,sans_rapport,20261224112930,,,
-54466,retry,20261224112933,,,fiche 200
+54466,failed,20261225112959,,,fiche 200
 54467,sans_rapport,20261224112933,,,
 54469,sans_rapport,20261224112933,,,
 5447,ok,20261219110817,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0442765S&g_ti_cod=5447&c_ja_cod=4159,TGIW6XWNZGMF3N5BRW35BYJHPT44EA6S,
@@ -23740,8 +23740,8 @@ cod_aff_form,status,fetched_at,links,digests,error
 54519,sans_rapport,20261224112941,,,
 5452,ok,20261219110830,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440062D&g_ti_cod=5452&c_ja_cod=4164,ONWEVTO42G4OSHIBF74FYBALOMZFDMFU,
 54520,sans_rapport,20261224112941,,,
-54523,retry,20261224112943,,,fiche 200
-54524,retry,20261224112943,,,fiche 200
+54523,failed,20261225112959,,,fiche 200
+54524,failed,20261225113000,,,fiche 200
 54525,sans_rapport,20261224112943,,,
 54526,sans_rapport,20261224112943,,,
 54527,sans_rapport,20261224112943,,,
@@ -23804,20 +23804,20 @@ cod_aff_form,status,fetched_at,links,digests,error
 54602,sans_rapport,20261224112958,,,
 54603,sans_rapport,20261224112958,,,
 54604,sans_rapport,20261224112958,,,
-54607,retry,20261224113000,,,fiche 200
+54607,failed,20261225113001,,,fiche 200
 54608,sans_rapport,20261224113000,,,
 54609,sans_rapport,20261224113000,,,
 5461,ok,20261219110856,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440069L&g_ti_cod=5461&c_ja_cod=4173,EIYEEFC3PRFXJ5T66RW4DHEJQPDJ3CX5,
 54610,sans_rapport,20261224113000,,,
 54611,sans_rapport,20261224113000,,,
-54612,retry,20261224113001,,,fiche 200
+54612,failed,20261225113001,,,fiche 200
 54614,sans_rapport,20261224113001,,,
 54616,sans_rapport,20261224113001,,,
 54617,sans_rapport,20261224113002,,,
 54618,sans_rapport,20261224113002,,,
 54619,sans_rapport,20261224113002,,,
 5462,ok,20261219110859,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440069L&g_ti_cod=5462&c_ja_cod=4174,MMC22IBME3WIKRM7LXOF2EYROO4FY6YP,
-54620,retry,20261224113003,,,fiche 200
+54620,failed,20261225113002,,,fiche 200
 54621,sans_rapport,20261224113003,,,
 54622,sans_rapport,20261224113003,,,
 54623,sans_rapport,20261224113003,,,
@@ -23836,18 +23836,18 @@ cod_aff_form,status,fetched_at,links,digests,error
 54654,sans_rapport,20261224113006,,,
 54655,sans_rapport,20261224113007,,,
 5466,ok,20261219110909,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440069L&g_ti_cod=5466&c_ja_cod=4178,M7RMBO3KLMBIFFZ7A4JTZTJTKIKHUFSM,
-54681,retry,20261224113008,,,fiche 200
+54681,failed,20261225113003,,,fiche 200
 54682,ok,20261224113009,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=C540130Y&g_ti_cod=226&c_ja_cod=941,QJURKZCURXZJ3ZX3AOGSNJPXZYFY627T,
 54683,ok,20261224113010,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=C540130Y&g_ti_cod=226&c_ja_cod=941,QJURKZCURXZJ3ZX3AOGSNJPXZYFY627T,
 5469,ok,20261219110912,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440086E&g_ti_cod=5469&c_ja_cod=4181,3GG5TALORGVDAHA6IXKHCUHKXEKAWUWU,
 54695,sans_rapport,20261224113010,,,
 54701,sans_rapport,20261224113010,,,
 54708,sans_rapport,20261224113010,,,
-54709,retry,20261224113012,,,fiche 200
+54709,failed,20261225113003,,,fiche 200
 5471,failed,20261109151049,,,fiche 404
-54715,retry,20261224113012,,,fiche 200
+54715,failed,20261225113004,,,fiche 200
 54716,sans_rapport,20261224113012,,,
-54717,retry,20261224113013,,,fiche 200
+54717,failed,20261225113004,,,fiche 200
 54718,sans_rapport,20261224113013,,,
 54719,sans_rapport,20261224113013,,,
 5472,sans_rapport,20261220113217,,,
@@ -23855,13 +23855,13 @@ cod_aff_form,status,fetched_at,links,digests,error
 54721,sans_rapport,20261224113013,,,
 54722,sans_rapport,20261224113014,,,
 54723,sans_rapport,20261224113014,,,
-54724,retry,20261224113015,,,fiche 200
+54724,failed,20261225113005,,,fiche 200
 54725,sans_rapport,20261224113015,,,
 54728,sans_rapport,20261224113015,,,
 54729,sans_rapport,20261224113015,,,
 5473,sans_rapport,20261220113218,,,
 54730,sans_rapport,20261224113015,,,
-54732,retry,20261224113017,,,fiche 200
+54732,failed,20261225113006,,,fiche 200
 54734,sans_rapport,20261224113017,,,
 54736,sans_rapport,20261224113017,,,
 5474,sans_rapport,20261220113219,,PGOGFKIJ4ZRHFIGAUCPGXSPQCEQXCPBV,
@@ -23869,17 +23869,17 @@ cod_aff_form,status,fetched_at,links,digests,error
 5476,ok,20261219110920,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440119R&g_ti_cod=5476&c_ja_cod=4188,Z7NGNQWWSUI7ZHRUFPJTXILKTR3CP4HP,
 5477,ok,20261219110924,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440119R&g_ti_cod=5477&c_ja_cod=4189,RXOZ2RA7LHWZFSZVUCVQZVPH7B4RBVFZ,
 5478,ok,20261219110927,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440119R&g_ti_cod=5478&c_ja_cod=4190,YXXHKDDJRUCU2B4ZFY4IR22PAZKP3KQY,
-54784,retry,20261224113018,,,fiche 200
+54784,failed,20261225113006,,,fiche 200
 5479,ok,20261219110930,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440139M&g_ti_cod=5479&c_ja_cod=4191,KIJHIPQLD74RKX6JBA7EBOMBMAJO6C23,
 54792,sans_rapport,20261224113018,,,
-54793,retry,20261224113019,,,fiche 200
+54793,failed,20261225113006,,,fiche 200
 54794,sans_rapport,20261224113019,,,
 54795,sans_rapport,20261224113019,,,
-54797,retry,20261224113020,,,fiche 200
+54797,failed,20261225113007,,,fiche 200
 54799,sans_rapport,20261224113020,,,
 5480,ok,20261219110933,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440139M&g_ti_cod=5480&c_ja_cod=4192,XD7LESFXAXKTJPSCQRA7E5UNLQJXYVP3,
 54800,sans_rapport,20261224113020,,,
-54801,retry,20261224113021,,,fiche 200
+54801,failed,20261225113008,,,fiche 200
 54802,sans_rapport,20261224113021,,,
 54803,sans_rapport,20261224113021,,,
 54805,sans_rapport,20261224113021,,,
@@ -23934,7 +23934,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 54901,sans_rapport,20261224113038,,,
 54902,sans_rapport,20261224113038,,,
 54903,sans_rapport,20261224113039,,,
-54904,retry,20261224113041,,,fiche 200
+54904,failed,20261225113008,,,fiche 200
 54906,sans_rapport,20261224113041,,,
 54907,sans_rapport,20261224113041,,,
 54908,sans_rapport,20261224113041,,,
@@ -23955,28 +23955,28 @@ cod_aff_form,status,fetched_at,links,digests,error
 54943,sans_rapport,20261224113044,,,
 54944,sans_rapport,20261224113045,,,
 54945,sans_rapport,20261224113045,,,
-54946,retry,20261224113048,,,fiche 200
+54946,failed,20261225113009,,,fiche 200
 54947,sans_rapport,20261224113048,,,
 54948,sans_rapport,20261224113048,,,
 54949,sans_rapport,20261224113048,,,
 5495,ok,20261219111009,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440172Y&g_ti_cod=5495&c_ja_cod=4206,XOIV3LACDUSNZSBX2Q6S3IYLR2NMHNCL,
 54950,sans_rapport,20261224113048,,,
-54951,retry,20261224113048,,,fiche 200
+54951,failed,20261225113010,,,fiche 200
 54953,sans_rapport,20261224113048,,,
 54954,sans_rapport,20261224113048,,,
 54956,sans_rapport,20261224113049,,,
-54957,retry,20261224113050,,,fiche 200
+54957,failed,20261225113010,,,fiche 200
 54958,sans_rapport,20261224113050,,,
-54959,retry,20261224113050,,,fiche 200
-54960,retry,20261224113051,,,fiche 200
-54961,retry,20261224113052,,,fiche 200
-54962,retry,20261224113052,,,fiche 200
+54959,failed,20261225113011,,,fiche 200
+54960,failed,20261225113011,,,fiche 200
+54961,failed,20261225113012,,,fiche 200
+54962,failed,20261225113012,,,fiche 200
 54963,sans_rapport,20261224113052,,,
 54964,sans_rapport,20261224113052,,,
-54965,retry,20261224113054,,,fiche 200
+54965,failed,20261225113013,,,fiche 200
 54966,sans_rapport,20261224113054,,,
-54967,retry,20261224113054,,,fiche 200
-54968,retry,20261224113055,,,fiche 200
+54967,failed,20261225113013,,,fiche 200
+54968,failed,20261225113014,,,fiche 200
 54969,sans_rapport,20261224113055,,,
 5497,ok,20261219111012,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440178E&g_ti_cod=5497&c_ja_cod=4208,MJCSR6GWW2SMXHQSSKMBNUAM6R7G7GQ3,
 54971,sans_rapport,20261224113055,,,
@@ -24013,7 +24013,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 55049,sans_rapport,20261224113102,,,
 5505,ok,20261219111032,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440246D&g_ti_cod=5505&c_ja_cod=4215,SZQFRM2D4NU23SVRWSNZXSREH2OUY63S,
 55051,sans_rapport,20261224113102,,,
-55052,retry,20261224113104,,,fiche 200
+55052,failed,20261225113015,,,fiche 200
 55053,sans_rapport,20261224113104,,,
 55054,sans_rapport,20261224113104,,,
 55055,sans_rapport,20261224113104,,,
@@ -24039,10 +24039,10 @@ cod_aff_form,status,fetched_at,links,digests,error
 55079,sans_rapport,20261224113109,,,
 5508,ok,20261219111041,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0442774B&g_ti_cod=5508&c_ja_cod=4218,U7TKVYKEOH6UU6GV3W63TMBNBZGCDLOT,
 5509,ok,20261219111045,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0442725Y&g_ti_cod=5509&c_ja_cod=4219,ZA26JWCYKCTNUJQEOSWCNMKZ7HPXH4OR,
-55090,retry,20261224113111,,,fiche 200
+55090,failed,20261225113015,,,fiche 200
 55099,sans_rapport,20261224113111,,,
 5510,ok,20261219111048,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0442725Y&g_ti_cod=5510&c_ja_cod=4220,OK3SEWWN67CHAIW3WI5TZMAHUO3O6YEQ,
-55105,retry,20261224113112,,,fiche 200
+55105,failed,20261225113015,,,fiche 200
 55108,sans_rapport,20261224113112,,,
 55109,sans_rapport,20261224113112,,,
 5511,ok,20261219111051,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0442725Y&g_ti_cod=5511&c_ja_cod=4221,6BCD6NGSR2S4WLDL2LRAYOPA4FSPXCLU,
@@ -24052,7 +24052,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 55113,sans_rapport,20261224113113,,,
 55114,sans_rapport,20261224113113,,,
 55115,sans_rapport,20261224113114,,,
-55116,retry,20261224113115,,,fiche 200
+55116,failed,20261225113016,,,fiche 200
 55117,sans_rapport,20261224113115,,,
 55118,sans_rapport,20261224113115,,,
 55119,sans_rapport,20261224113115,,,
@@ -24092,7 +24092,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 55168,sans_rapport,20261224113124,,,
 55169,sans_rapport,20261224113124,,,
 5517,ok,20261219111104,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440254M&g_ti_cod=5517&c_ja_cod=4227,4S5P55HWI3KTTR46TGTQS5RW7GDVMQKQ,
-55170,retry,20261224113126,,,fiche 200
+55170,failed,20261225113017,,,fiche 200
 55171,sans_rapport,20261224113126,,,
 55172,ok,20261224113126,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0252044L&g_ti_cod=50906&c_ja_cod=42528,N7EF4B3RS5XUGHPGG6DSJV2WCLYTWYAQ,
 55173,sans_rapport,20261224113126,,,
@@ -24120,7 +24120,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 55212,sans_rapport,20261224113132,,,
 55216,sans_rapport,20261224113132,,,
 55218,sans_rapport,20261224113133,,,
-55219,retry,20261224113135,,,fiche 200
+55219,failed,20261225113017,,,fiche 200
 5522,ok,20261219111121,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440254M&g_ti_cod=5522&c_ja_cod=4232,ENISFOOAFYPRRPYVT6FXCV4N6VX6HMIL,
 55220,sans_rapport,20261224113135,,,
 55221,sans_rapport,20261224113135,,,
@@ -24138,14 +24138,14 @@ cod_aff_form,status,fetched_at,links,digests,error
 55241,sans_rapport,20261224113137,,,
 55242,sans_rapport,20261224113138,,,
 55243,sans_rapport,20261224113138,,,
-55244,retry,20261224113139,,,fiche 200
+55244,failed,20261225113018,,,fiche 200
 55246,sans_rapport,20261224113139,,,
 55247,sans_rapport,20261224113139,,,
 55248,sans_rapport,20261224113139,,,
 55249,sans_rapport,20261224113139,,,
 5525,ok,20261109110750,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440256P&g_ti_cod=5525&c_ja_cod=4235,6QK6BPH65VLCEWISBPJM5VYFCFUAJALB,
 55251,sans_rapport,20261224113140,,,
-55252,retry,20261224113141,,,fiche 200
+55252,failed,20261225113019,,,fiche 200
 55253,sans_rapport,20261224113141,,,
 55254,sans_rapport,20261224113141,,,
 55255,sans_rapport,20261224113141,,,
@@ -24205,13 +24205,13 @@ cod_aff_form,status,fetched_at,links,digests,error
 55352,sans_rapport,20261224113157,,,
 55353,sans_rapport,20261224113157,,,
 55354,sans_rapport,20261224113157,,,
-55355,retry,20261224113200,,,fiche 200
+55355,failed,20261225113019,,,fiche 200
 55356,sans_rapport,20261224113200,,,
 55357,sans_rapport,20261224113200,,,
 55359,sans_rapport,20261224113200,,,
 5536,ok,20261219111151,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440288Z&g_ti_cod=5536&c_ja_cod=4244,2PTWDQOAI7I54OAR545HOLPP3HJSKUPB,
 55360,sans_rapport,20261224113200,,,
-55362,retry,20261224113201,,,fiche 200
+55362,failed,20261225113020,,,fiche 200
 55367,sans_rapport,20261224113201,,,
 5537,ok,20261219111155,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440288Z&g_ti_cod=5537&c_ja_cod=4245,RZ3KATYAFCPSCRGDOZDOJQEJPFKZF6VK,
 55370,sans_rapport,20261224113201,,,
@@ -24240,7 +24240,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 55405,sans_rapport,20261224113208,,,
 55406,sans_rapport,20261224113208,,,
 55407,sans_rapport,20261224113208,,,
-55408,retry,20261224113210,,,fiche 200
+55408,failed,20261225113020,,,fiche 200
 55409,sans_rapport,20261224113210,,,
 5541,ok,20261220113230,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440342H&g_ti_cod=5541&c_ja_cod=4249,KIZMY3STHLSVCLWD24IZ4NDPHMZ4XWSM,
 5542,failed,20261109151053,,,fiche 404
@@ -24258,12 +24258,12 @@ cod_aff_form,status,fetched_at,links,digests,error
 55511,sans_rapport,20261224113210,,,
 5552,ok,20261219111213,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440980B&g_ti_cod=5552&c_ja_cod=4259,IXDL443INGWLHH7PQBINTYW2CNCRYF6P,
 5554,ok,20261219111216,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440982D&g_ti_cod=5554&c_ja_cod=4261,MX7OTM5OAH3RUUMI7HPPVNHVXR7AWVHE,
-55543,retry,20261224113212,,,fiche 200
-55544,retry,20261224113213,,,fiche 200
+55543,failed,20261225113021,,,fiche 200
+55544,failed,20261225113022,,,fiche 200
 55545,sans_rapport,20261224113213,,,
 55546,sans_rapport,20261224113213,,,
 55547,sans_rapport,20261224113213,,,
-55549,retry,20261224113214,,,fiche 200
+55549,failed,20261225113022,,,fiche 200
 5555,ok,20261219111219,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440982D&g_ti_cod=5555&c_ja_cod=4262,OIYPQMJ7PVTBHIM7BE6GTVW7CTCYOSR2,
 55551,sans_rapport,20261224113214,,,
 55552,sans_rapport,20261224113214,,,
@@ -24271,14 +24271,14 @@ cod_aff_form,status,fetched_at,links,digests,error
 55554,sans_rapport,20261224113215,,,
 55555,sans_rapport,20261224113215,,,
 55556,sans_rapport,20261224113215,,,
-55557,retry,20261224113217,,,fiche 200
+55557,failed,20261225113022,,,fiche 200
 55558,sans_rapport,20261224113217,,,
 55559,sans_rapport,20261224113217,,,
 5556,ok,20261219111223,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440982D&g_ti_cod=5556&c_ja_cod=4263,HXCHJK63JBMUAWEKNCJCHWBQKI3R22XD,
 55560,sans_rapport,20261224113217,,,
 55561,sans_rapport,20261224113217,,,
 55562,sans_rapport,20261224113217,,,
-55563,retry,20261224113218,,,fiche 200
+55563,failed,20261225113023,,,fiche 200
 55565,sans_rapport,20261224113218,,,
 55569,sans_rapport,20261224113218,,,
 5557,ok,20261219111226,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0440982D&g_ti_cod=5557&c_ja_cod=4264,52YBWX3UOARZNIQQLMYVHJBMGPXDY3DV,
@@ -24341,10 +24341,10 @@ cod_aff_form,status,fetched_at,links,digests,error
 55658,sans_rapport,20261224113234,,,
 55659,sans_rapport,20261224113234,,,
 55661,sans_rapport,20261224113234,,,
-55663,retry,20261224113236,,,fiche 200
+55663,failed,20261225113024,,,fiche 200
 55664,sans_rapport,20261224113236,,,
 55665,sans_rapport,20261224113236,,,
-55668,retry,20261224113236,,,fiche 200
+55668,failed,20261225113024,,,fiche 200
 55669,sans_rapport,20261224113236,,,
 5567,ok,20261219111237,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0442953W&g_ti_cod=5567&c_ja_cod=4272,FEBBSM6IK7DGU5O2POLTBYBVGJJDQT7N,
 55670,sans_rapport,20261224113236,,,
@@ -24357,7 +24357,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 55680,sans_rapport,20261224113239,,,
 55681,sans_rapport,20261224113239,,,
 55683,sans_rapport,20261224113239,,,
-55684,retry,20261224113241,,,fiche 200
+55684,failed,20261225113025,,,fiche 200
 55685,sans_rapport,20261224113241,,,
 55686,sans_rapport,20261224113241,,,
 55687,sans_rapport,20261224113241,,,
@@ -24379,7 +24379,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 55706,sans_rapport,20261224113245,,,
 55707,sans_rapport,20261224113245,,,
 55711,sans_rapport,20261224113245,,,
-55712,retry,20261224113247,,,fiche 200
+55712,failed,20261225113026,,,fiche 200
 55713,sans_rapport,20261224113247,,,
 55718,sans_rapport,20261224113247,,,
 55723,sans_rapport,20261224113247,,,
@@ -24432,13 +24432,13 @@ cod_aff_form,status,fetched_at,links,digests,error
 55779,sans_rapport,20261224113300,,,
 5578,ok,20261219111245,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0442953W&g_ti_cod=5578&c_ja_cod=4278,7K343UXQEDSD3E6ODLS4BIQN7KVLIFVY,
 55780,sans_rapport,20261224113301,,,
-55781,retry,20261224113304,,,fiche 200
+55781,failed,20261225113026,,,fiche 200
 55782,sans_rapport,20261224113304,,,
 55785,sans_rapport,20261224113304,,,
-55787,retry,20261224113304,,,fiche 200
+55787,failed,20261225113027,,,fiche 200
 55788,sans_rapport,20261224113304,,,
 5579,sans_rapport,20261220113248,,,
-55790,retry,20261224113305,,,fiche 200
+55790,failed,20261225113027,,,fiche 200
 55791,sans_rapport,20261224113305,,,
 55799,sans_rapport,20261224113305,,,
 5580,ok,20261219111248,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0442953W&g_ti_cod=27007&c_ja_cod=4280,ELGTJY7FLMUUR7KSHHK7PW4JI6VBTNAX,
@@ -24462,13 +24462,13 @@ cod_aff_form,status,fetched_at,links,digests,error
 55823,sans_rapport,20261224113310,,,
 55824,sans_rapport,20261224113310,,,
 55825,sans_rapport,20261224113311,,,
-55826,retry,20261224113313,,,fiche 200
+55826,failed,20261225113028,,,fiche 200
 55829,sans_rapport,20261224113313,,,
 5583,ok,20261219111252,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0442953W&g_ti_cod=5583&c_ja_cod=4282,G7O2HVXU3LR4B5NBZJHZQOQPBFUSCUWD,
 55830,sans_rapport,20261224113313,,,
 55832,sans_rapport,20261224113313,,,
 55834,sans_rapport,20261224113313,,,
-55837,retry,20261224113314,,,fiche 200
+55837,failed,20261225113029,,,fiche 200
 55838,sans_rapport,20261224113314,,,
 55839,sans_rapport,20261224113314,,,
 5584,ok,20261219111255,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0442953W&g_ti_cod=27002&c_ja_cod=4283,HOH6PEWS634WCMCRWYKOCH42HE6D2EXF,
@@ -24497,7 +24497,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 55898,sans_rapport,20261224113323,,,
 5590,ok,20261219111305,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0441552Y&g_ti_cod=5590&c_ja_cod=4288,VRT7E5Z7DXTPQMUBX6743KXAGBEAZFVT,
 55901,sans_rapport,20261224113323,,,
-55902,retry,20261224113326,,,fiche 200
+55902,failed,20261225113031,,,fiche 200
 55903,sans_rapport,20261224113326,,,
 55904,sans_rapport,20261224113326,,,
 55905,sans_rapport,20261224113326,,,
@@ -24523,21 +24523,21 @@ cod_aff_form,status,fetched_at,links,digests,error
 55933,sans_rapport,20261224113331,,,
 55934,sans_rapport,20261224113331,,,
 55937,sans_rapport,20261224113331,,,
-55938,retry,20261224113334,,,fiche 200
-55939,retry,20261224113334,,,fiche 200
+55938,failed,20261225113031,,,fiche 200
+55939,failed,20261225113031,,,fiche 200
 5594,ok,20261219111315,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0442674T&g_ti_cod=5594&c_ja_cod=4292,ATPI6NS64MSP37XZQRIPF7G6NC2WOB7K,
-55940,retry,20261224113334,,,fiche 200
-55941,retry,20261224113334,,,fiche 200
-55942,retry,20261224113336,,,fiche 200
+55940,failed,20261225113032,,,fiche 200
+55941,failed,20261225113032,,,fiche 200
+55942,failed,20261225113034,,,fiche 200
 55944,sans_rapport,20261224113336,,,
 55946,sans_rapport,20261224113336,,,
 55947,sans_rapport,20261224113336,,,
 55948,sans_rapport,20261224113336,,,
 55949,sans_rapport,20261224113336,,,
 5595,ok,20261219111318,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0441782Y&g_ti_cod=5595&c_ja_cod=4293,3IJIR4GV72VTU3BIE5RYEEQDVWK6T56F,
-55950,retry,20261224113337,,,fiche 200
-55952,retry,20261224113338,,,fiche 200
-55953,retry,20261224113338,,,fiche 200
+55950,failed,20261225113034,,,fiche 200
+55952,failed,20261225113034,,,fiche 200
+55953,failed,20261225113035,,,fiche 200
 55954,sans_rapport,20261224113338,,,
 55956,sans_rapport,20261224113338,,,
 55957,sans_rapport,20261224113339,,,
@@ -24565,26 +24565,26 @@ cod_aff_form,status,fetched_at,links,digests,error
 56,ok,20261220231159,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=C601223D&g_ti_cod=53&c_ja_cod=13343,RPKIAEQGXYKPGZ6FSHKF23LOVAFKJFYQ,
 5600,ok,20261219111335,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0441946B&g_ti_cod=5600&c_ja_cod=4298,A3D5GXK4A2PHP5J5HPEQU3BFANMXK2YK,
 56001,sans_rapport,20261224113344,,,
-56004,retry,20261224113346,,,fiche 200
+56004,failed,20261225113036,,,fiche 200
 56006,sans_rapport,20261224113346,,,
-56008,retry,20261224113346,,,fiche 200
+56008,failed,20261225113036,,,fiche 200
 56009,sans_rapport,20261224113346,,,
 5601,ok,20261219111338,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0441972E&g_ti_cod=5601&c_ja_cod=4299,6BNXTDEWBLY7XPR2AUZRNQ5BJOEUBLKL,
-56010,retry,20261224113347,,,fiche 200
-56011,retry,20261224113347,,,fiche 200
+56010,failed,20261225113037,,,fiche 200
+56011,failed,20261225113037,,,fiche 200
 56012,sans_rapport,20261224113347,,,
 56013,sans_rapport,20261224113347,,,
 56015,sans_rapport,20261224113348,,,
 56016,sans_rapport,20261224113348,,,
 56017,sans_rapport,20261224113348,,,
-56018,retry,20261224113350,,,fiche 200
+56018,failed,20261225113038,,,fiche 200
 5602,ok,20261219111341,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0441993C&g_ti_cod=5602&c_ja_cod=4300,DWSBJSIA74HGCVKJ5HUWZWUBHYKZ4OKR,
 56020,sans_rapport,20261224113350,,,
-56021,retry,20261224113350,,,fiche 200
+56021,failed,20261225113038,,,fiche 200
 56022,sans_rapport,20261224113350,,,
 56023,sans_rapport,20261224113350,,,
 56025,sans_rapport,20261224113351,,,
-56026,retry,20261224113352,,,fiche 200
+56026,failed,20261225113039,,,fiche 200
 56027,sans_rapport,20261224113352,,,
 56028,sans_rapport,20261224113352,,,
 5603,ok,20261219111344,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0441993C&g_ti_cod=5603&c_ja_cod=4301,VD4VRWIJA7VH72BDP6VHSFWGTL3CJRJ7,
@@ -24598,17 +24598,17 @@ cod_aff_form,status,fetched_at,links,digests,error
 56038,sans_rapport,20261224113354,,,
 56039,sans_rapport,20261224113354,,,
 5604,ok,20261219111348,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0441993C&g_ti_cod=5604&c_ja_cod=4302,B6PPBXPFOLKPIHZJMD66HPJCFMVHHNS3,
-56040,retry,20261224113356,,,fiche 200
+56040,failed,20261225113039,,,fiche 200
 56041,sans_rapport,20261224113356,,,
 56043,sans_rapport,20261224113356,,,
 56044,sans_rapport,20261224113356,,,
 56045,sans_rapport,20261224113356,,,
 56046,sans_rapport,20261224113356,,,
 56047,sans_rapport,20261224113356,,,
-56048,retry,20261224113358,,,fiche 200
+56048,failed,20261225113041,,,fiche 200
 5605,ok,20261219111351,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0441993C&g_ti_cod=5605&c_ja_cod=4303,B2HG57RAZ3ZIBR2KUPSJRQT3CD6D5BF5,
 56052,sans_rapport,20261224113358,,,
-56053,retry,20261224113359,,,fiche 200
+56053,failed,20261225113041,,,fiche 200
 56054,sans_rapport,20261224113359,,,
 56057,sans_rapport,20261224113359,,,
 5606,ok,20261219111355,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0441993C&g_ti_cod=5606&c_ja_cod=4304,QJUMRZRSFRX7E4YB2RZFGJOJTGOPQXGK,
@@ -24654,8 +24654,8 @@ cod_aff_form,status,fetched_at,links,digests,error
 56160,sans_rapport,20261224113413,,,
 56161,sans_rapport,20261224113413,,,
 56162,sans_rapport,20261224113413,,,
-56163,retry,20261224113416,,,fiche 200
-56164,retry,20261224113416,,,fiche 200
+56163,failed,20261225113041,,,fiche 200
+56164,failed,20261225113042,,,fiche 200
 56167,sans_rapport,20261224113416,,,
 5617,ok,20261220113251,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0442096P&g_ti_cod=5617&c_ja_cod=4314,UQXG2KVJTVUE7DZJDYPH5A6EE37ZSS5N,
 56170,sans_rapport,20261224113416,,,
@@ -24664,7 +24664,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 56173,sans_rapport,20261224113416,,,
 56174,sans_rapport,20261224113416,,,
 56176,sans_rapport,20261224113417,,,
-56177,retry,20261224113419,,,fiche 200
+56177,failed,20261225113043,,,fiche 200
 56179,sans_rapport,20261224113419,,,
 5618,sans_rapport,20261220113253,,7LUVJA76FZ6AGX57HLUONFKPA3AIMXKE,
 56181,sans_rapport,20261224113419,,,
@@ -24751,7 +24751,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 56288,sans_rapport,20261224113441,,,
 56289,sans_rapport,20261224113441,,,
 5629,sans_rapport,20261220113302,,Y7NFLJPKF5N2BNWNO7IC4NBWYLF6LSVH,
-56290,retry,20261224113443,,,fiche 200
+56290,failed,20261225113043,,,fiche 200
 56291,sans_rapport,20261224113443,,,
 56292,sans_rapport,20261224113443,,,
 56296,ok,20261224113443,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0753547Y&g_ti_cod=26206&c_ja_cod=21004,6AVTP6CCY32MEZZJ3ZWBEYBMNE7JNWHJ,
@@ -24787,8 +24787,8 @@ cod_aff_form,status,fetched_at,links,digests,error
 5635,sans_rapport,20261220113313,,7Q2QHMPQZIX46LFNQ6SVVXNADF2WEG4X,
 56368,sans_rapport,20261224113451,,,
 56370,sans_rapport,20261224113452,,,
-56371,retry,20261224113453,,,fiche 200
-56372,retry,20261224113453,,,fiche 200
+56371,failed,20261225113043,,,fiche 200
+56372,failed,20261225113044,,,fiche 200
 56375,sans_rapport,20261224113453,,,
 56376,sans_rapport,20261224113453,,,
 56377,sans_rapport,20261224113453,,,
@@ -24802,6 +24802,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 56385,sans_rapport,20261224113456,,,
 56387,sans_rapport,20261224113456,,,
 56388,sans_rapport,20261224113457,,,
+56389,sans_rapport,20261225113044,,,
 5639,sans_rapport,20261220113314,,,
 56391,sans_rapport,20261224113457,,,
 5640,ok,20261220113315,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0442632X&g_ti_cod=5640&c_ja_cod=4336,VFUI75SWRN7TY45U7JJHGN7IN7KLO7DP,
@@ -24830,19 +24831,19 @@ cod_aff_form,status,fetched_at,links,digests,error
 56429,sans_rapport,20261224113503,,,
 5643,ok,20261219111446,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0450040Z&g_ti_cod=5643&c_ja_cod=4339,SVU44TXCU2IUZZIM2G326VFB2HIX5HXX,
 56430,sans_rapport,20261224113503,,,
-56431,retry,20261224113505,,,fiche 200
+56431,failed,20261225113045,,,fiche 200
 56433,sans_rapport,20261224113505,,,
 56434,sans_rapport,20261224113505,,,
 56435,sans_rapport,20261224113505,,,
 56436,sans_rapport,20261224113505,,,
-56437,retry,20261224113506,,,fiche 200
+56437,failed,20261225113046,,,fiche 200
 5644,ok,20261219111449,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0450040Z&g_ti_cod=5644&c_ja_cod=4340,FES2OTWETE75SVJUQAVFTX7S2BF7FDDI,
 56441,sans_rapport,20261224113506,,,
 56443,sans_rapport,20261224113506,,,
 56444,sans_rapport,20261224113506,,,
 56445,sans_rapport,20261224113507,,,
 56448,sans_rapport,20261224113507,,,
-56449,retry,20261224113508,,,fiche 200
+56449,failed,20261225113046,,,fiche 200
 5645,ok,20261219111453,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0450040Z&g_ti_cod=5645&c_ja_cod=4341,SVWQR4576H42FXZTZ2RPBTFCJWZW73NL,
 56450,sans_rapport,20261224113508,,,
 56451,sans_rapport,20261224113508,,,
@@ -24856,7 +24857,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 56466,sans_rapport,20261224113510,,,
 5647,ok,20261219111501,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0450042B&g_ti_cod=5647&c_ja_cod=4343,D7AOW3VXZKVJGMJSI3DLKQN6TPB27OFL,
 56470,ok,20261224113512,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=C752887F&g_ti_cod=31691&c_ja_cod=24453,4NEOCNO4TWY6CSUN6HTNRPQHZSJUVM64,
-56472,retry,20261224113512,,,fiche 200
+56472,failed,20261225113047,,,fiche 200
 56475,sans_rapport,20261224113512,,,
 56477,sans_rapport,20261224113512,,,
 56478,sans_rapport,20261224113512,,,
@@ -24875,10 +24876,12 @@ cod_aff_form,status,fetched_at,links,digests,error
 56499,sans_rapport,20261224113515,,,
 5650,ok,20261219111507,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0450049J&g_ti_cod=5650&c_ja_cod=4346,2I3OOQAB4GNJ3R4YGJJ2652G7FSWOEAH,
 56503,sans_rapport,20261224113516,,,
+56506,sans_rapport,20261225113047,,,
+56507,retry,20261225113048,,,fiche 200
 5651,ok,20261219111510,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0450049J&g_ti_cod=5651&c_ja_cod=4347,CRCO5YBCHFMJW77Z4PNVBERAW37QJ7PL,
 56510,sans_rapport,20261224113516,,,
 56511,sans_rapport,20261224113517,,,
-56512,retry,20261224113519,,,fiche 200
+56512,failed,20261225113049,,,fiche 200
 56516,sans_rapport,20261224113519,,,
 56518,sans_rapport,20261224113519,,,
 56520,sans_rapport,20261224113519,,,
@@ -24942,7 +24945,7 @@ cod_aff_form,status,fetched_at,links,digests,error
 56624,sans_rapport,20261224113534,,,
 56625,sans_rapport,20261224113534,,,
 5663,ok,20261219111543,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0450051L&g_ti_cod=5663&c_ja_cod=4359,EQVJBWIHXR44URDHFTDYJQXGGYQNKBXP,
-56631,retry,20261224113536,,,fiche 200
+56631,failed,20261225113049,,,fiche 200
 56632,sans_rapport,20261224113536,,,
 56633,sans_rapport,20261224113536,,,
 5664,ok,20261219111547,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0450051L&g_ti_cod=5664&c_ja_cod=4360,QM5H4Q4P5HUFS7PCA47T4IYPWOPMZ5RY,
@@ -24958,6 +24961,8 @@ cod_aff_form,status,fetched_at,links,digests,error
 56684,sans_rapport,20261224113537,,,
 56689,sans_rapport,20261224113537,,,
 5669,ok,20261220113326,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0450064A&g_ti_cod=5669&c_ja_cod=4365,TI7FA3MDUS7V2FXNRARFLVP2DMNAQAJP,
+56694,sans_rapport,20261225113049,,,
+56695,sans_rapport,20261225113049,,,
 5670,ok,20261219111603,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0450066C&g_ti_cod=5670&c_ja_cod=4366,2FGWXIMTMPOYU6T6YR52JCBKB5EZO3QO,
 56701,sans_rapport,20261224113538,,,
 5671,ok,20261219111606,https://dossier.parcoursup.fr/Candidats/public/fiches/telechargerRapportPublic?g_ea_cod=0450092F&g_ti_cod=5671&c_ja_cod=4367,NGFQBSUVDVLYSVPAONIM4ZGT72XGQDFH,
