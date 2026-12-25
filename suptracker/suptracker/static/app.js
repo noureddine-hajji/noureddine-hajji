@@ -6,6 +6,8 @@ let META = null;
 // PR T3 (owner, 2026-12-02): the campaigns' span read from the served years (/api/meta, config.YEARS), never typed in a page:
 // adding a campaign to config.YEARS moves every « 2022–2025 » of the site with no edit here (tests/test_rehearsal.py)
 function metaYears() { return (typeof META !== "undefined" && META && Array.isArray(META.years) ? META.years : []).filter((y) => Number.isInteger(y)); }
+// audit 10, PR 10: the home said 2022–2025 alone while the pages lead with the 2026 figures the fiches publish
+const recentTxt = () => (META && META.recente ? `, et ceux de ${esc(META.recente)} quand les fiches les publient` : "");
 function yearsSpan() { const y = metaYears(); return y.length ? `${Math.min(...y)}–${Math.max(...y)}` : ""; }
 function yearsA() { const y = metaYears(); return y.length ? `${Math.min(...y)} à ${Math.max(...y)}` : ""; }
 const HOME_TITLE = "SupCompass — Les chiffres officiels de l'orientation post-bac, expliqués";   // sprint Q1 (owner): legal.TAGLINE
@@ -1757,7 +1759,8 @@ function homeProfile() {
 function viewHome() {
   const n = voeux.get().length;
   $view.innerHTML = `<section class="hero"><h1>Trouvez votre voie après le bac</h1>
-    <p>Les chiffres officiels de Parcoursup ${yearsSpan()}, expliqués simplement. Des repères pour choisir, jamais des pronostics.</p>
+    <p>Les chiffres officiels de Parcoursup ${yearsSpan()}${recentTxt()}. Des repères pour choisir, jamais des pronostics.</p>
+    <p class="small hero-plus"><strong>En plus de Parcoursup :</strong> ${fmt(metaYears().length)} ans d'historique, votre liste entière lue pour votre profil, un plan B et ce que deviennent les diplômés.</p>
     ${homeCta()}${homeReo()}</section>
   <p class="cal-next small home-cal" data-cal-next hidden></p>
   ${homeProfile()}
@@ -3707,6 +3710,8 @@ async function viewCarte(dArg, mArg) {
     }
     carteUI.panelDue = false;
     const base = shown(), kw = carteUI.kw, bar = document.getElementById("cfilters");
+    // the menu open on the screen stays open, even when its « toggle » event has not come yet (a slow phone)
+    if (bar.querySelector("details.dd")) { const o = [...bar.querySelectorAll("details.dd[open]")].map((d) => d.dataset.dd); carteUI.open = o.find((k) => k !== carteUI.open) || o[0] || null; }
     const facetOpts = Object.fromEntries(carteGroups().map(([gr, , opts]) => [gr, opts.map(([o]) => o)]));
     if (ok) facetOpts.zones = CARTE_SORTES.map(([k]) => k);
     const facets = carteFacets(base, Fz(), kw, facetOpts);
@@ -3753,6 +3758,7 @@ async function viewCarte(dArg, mArg) {
     bar.innerHTML = `${dips}${mens}${groups[0]}${zones}${groups.slice(1).join("")}${jury}${changed ? '<button type="button" class="linkish dd-reset" id="dd-reset">Réinitialiser les filtres</button>' : ""}
       <p class="muted small dd-note">Les offres en apprentissage listées à part viennent de la cartographie Parcoursup ${esc(offre || "")}. Les statistiques officielles ne les couvrent plus depuis 2022 : elles n'ont ni zone, ni taux d'accès.</p>`;
     bar.querySelectorAll("details.dd").forEach((d) => d.addEventListener("toggle", () => {
+      if (!d.isConnected) return;      // the event comes a little later: a menu already replaced never closes the one that replaced it
       if (d.open) { carteUI.open = d.dataset.dd; bar.querySelectorAll("details.dd[open]").forEach((o) => { if (o !== d) o.open = false; }); }
       // audit 8 eleventh pass (mesures A-M1): a right-hand filter's panel ran past the screen at 800-1280 px (sideways scroll):
       // it opens towards the left when its right edge would leave the window
@@ -7900,7 +7906,7 @@ async function viewProfil() {
     $view.innerHTML = `<div class="pf-page">${partageNeufHtml()}${partageAvantHtml()}
     <div class="card"><h1>Mon profil</h1>
       <p>SupCompass lit les chiffres officiels de Parcoursup pour vous : vos réponses servent à placer chaque formation par rapport aux admis des années passées. Ce sont des repères, jamais des chances d'admission.</p>
-      ${has ? `<p class="info">Profil ${justSaved ? "enregistré" : "en place"} : <strong>${profileLine(p, serie)}</strong>. Chaque modification est enregistrée aussitôt.${justSaved ? ` <a class="pf-next" href="${isReo(p) ? "#/reorientation" : "#/carte"}">Étape suivante : ${isReo(p) ? "voir les formations" : "chercher une formation"} →</a>` : ""}</p>`
+      ${has ? `<p class="info">Profil ${justSaved ? "enregistré" : "en place"} : <strong>${profileLine(p, serie)}</strong>. Chaque modification est enregistrée aussitôt.${justSaved ? ` <a class="pf-next" href="${isReo(p) ? "#/reorientation" : "#/parcours"}">Étape suivante : ${isReo(p) ? "voir les formations" : "voir où vous vous situez"} →</a>` : ""}</p>`
         : `<p class="info">Pas encore de profil : les pages affichent des chiffres généraux. Remplissez les champs ci-dessous puis enregistrez.</p>`}</div>
     ${profileForm(p, has)}
     ${has ? `<div class="card"><h2>Ce que votre profil change</h2><ul class="pf-uses">${uses}</ul>
@@ -10527,8 +10533,12 @@ function viewAccompagner() {
   $view.innerHTML = `<div class="card"><h1>Accompagner un élève</h1>
     <p>Cette page s'adresse aux parents, aux professeurs principaux et à tout adulte qui aide un élève à préparer ses vœux Parcoursup. Elle explique ce que montre SupCompass, et surtout ce qu'il ne montre pas.</p>
     <div class="toolbar no-print"><button type="button" id="acc-print">Imprimer cette page</button></div></div>
+  <section class="card"><h2>Quel site pour quoi faire ?</h2><ul>
+    <li><strong>Trouver des idées :</strong> <a href="https://app.avenirs.onisep.fr/" target="_blank" rel="noopener">MonProjetSup, sur la plateforme publique Avenir(s) de l'Onisep ↗</a>. L'élève part de ses goûts et découvre des formations.</li>
+    <li><strong>Relire sa liste :</strong> SupCompass. Il montre plusieurs années de chiffres, lit la liste entière pour le profil de l'élève et propose un plan B.</li>
+    <li><strong>Candidater :</strong> <a href="https://www.parcoursup.gouv.fr/" target="_blank" rel="noopener">Parcoursup ↗</a>. Sa fiche fait foi, et tous les vœux se font là.</li></ul></section>
   <section class="card"><h2>Ce que montre SupCompass</h2><ul>
-    <li>Les chiffres officiels des campagnes Parcoursup ${yearsA()}, publiés par le ministère (SIES), formation par formation : candidats, propositions, admis, taux d'accès.</li>
+    <li>Les chiffres officiels des campagnes Parcoursup ${yearsA()}, publiés par le ministère (SIES), formation par formation : candidats, propositions, admis, taux d'accès${recentTxt()}.</li>
     <li>Pour un profil (bac, spécialités, mention), une <strong>zone</strong> : sécurité, cible ou ambitieux. Elle dit où se situaient les admis des années passées par rapport à ce profil. <strong>Ce n'est jamais une chance d'admission</strong> : le jury lit tout le dossier, et chaque année est différente.</li>
     <li>Quand il existe, le rapport public du jury de la formation : ce que les jurys ont regardé, et les résultats publiés par type de bac.</li>
     <li>Des repères après la formation (réussite, poursuite d'études, insertion, métiers), toujours avec leur source.</li></ul></section>
@@ -11152,7 +11162,7 @@ async function viewTransfert(raw) {
 // students' sheet = the site's address as a QR code, the session's THREE actions and a short check list, on one printed page.
 // PR T9: the public /kit page (kit.py) reads KIT_INTRO, KIT_SESSIONS and KIT_ORDER from THIS file: keep them plain literals
 // (objects, arrays, double-quoted strings, bare keys), the one source of the app's kit and of the server page
-const KIT_INTRO = "Ce kit propose une séance d'une heure pour aider une classe à préparer ses vœux Parcoursup avec SupCompass. Il suffit d'une salle informatique ou des téléphones des élèves, et d'un vidéoprojecteur pour vous.";
+const KIT_INTRO = "Ce kit propose une séance d'une heure pour aider une classe à préparer ses vœux Parcoursup avec SupCompass. Il suffit d'une salle informatique ou des téléphones des élèves, et d'un vidéoprojecteur pour vous. MonProjetSup aide à trouver des idées, SupCompass à relire sa liste, et Parcoursup sert à candidater.";
 const KIT_SESSIONS = {
   decouvrir: {
     titre: "Avant l'ouverture des vœux", quand: "de l'ouverture de la carte des formations à l'inscription sur Parcoursup",

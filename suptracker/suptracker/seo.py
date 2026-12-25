@@ -31,6 +31,7 @@ import re
 import unicodedata
 
 from . import carte_suivie as CSV
+from . import calendrier as CALR
 from . import config
 from .search import LPS_REMPLACE
 
@@ -604,10 +605,15 @@ def page(shell: str, head: str, body: str) -> str:
     return out
 
 
-def home_head(canonical: str) -> str:
+def annees_txt(recente: int | None = None) -> str:
+    """« 2022–2025, et ceux de 2026 quand les fiches les publient »: audit 10, PR 10: the home said 2022-2025 alone, as if the site were a year late."""
+    return config.years_span() + (f", et ceux de {recente} quand les fiches les publient" if recente else "")
+
+
+def home_head(canonical: str, recente: int | None = None) -> str:
     return head_tags(f"{SITE} — {TAGLINE}",
                      "Taux d'accès, admis, profils des admis, réussite, poursuite d'études et métiers de chaque formation Parcoursup, "
-                     f"à partir des données officielles {config.years_span()}, expliqués simplement. Des résultats des campagnes passées, "
+                     f"à partir des chiffres officiels {annees_txt(recente)}. Expliqués simplement : des résultats des campagnes passées, "
                      "pas des chances d'admission.",
                      canonical, True, {"@context": "https://schema.org", "@type": "WebSite", "name": SITE, "url": canonical})
 
@@ -664,11 +670,31 @@ SEASONAL_PAGES: dict[str, dict] = {
         "intro": "Repères pratiques pour lire vos réponses d'admission, suivre l'avancement des propositions et utiliser la phase complémentaire.",
         "points": [
             "Lire le délai des propositions d'admission et la vitesse d'appel observée lors des sessions précédentes.",
-            "Préparer des pistes de phase complémentaire dès mi-juin si besoin.",
+            "Préparer des pistes de phase complémentaire dès son ouverture, en juin, si besoin.",
             "Connaître les dispositifs officiels d'accompagnement (CAES, réorientation, apprentissage).",
         ],
     },
 }
+
+
+MOIS = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre")
+
+
+def _jour(iso: str) -> str:
+    a, m, j = (int(x) for x in iso.split("-"))
+    return f"{'1er' if j == 1 else j} {MOIS[m - 1]} {a}"
+
+
+def calendrier_dates() -> str:
+    """The official dates as a list, with the ministry's document linked; "" when none could be read."""
+    cal = CALR.calendar()
+    evs = [e for e in cal["evenements"] if e["verifie"]]
+    if not evs:
+        return ""
+    li = "".join(f"<li><strong>{esc('Du ' + _jour(e['debut']) + ' au ' + _jour(e['fin']) if e['fin'] else _jour(e['debut']))}</strong> : {esc(e['libelle'])}</li>" for e in evs)
+    src = cal["sources"][-1]["url"] if cal["sources"] else "https://www.parcoursup.gouv.fr/"
+    return (f'<h2>Les dates officielles de la campagne {cal["campagne"]}</h2><ul>{li}</ul>'
+            f'<p class="small muted">Source : <a href="{esc(src)}" rel="noopener">calendrier officiel de Parcoursup</a>. Vérifiez chaque date sur parcoursup.gouv.fr.</p>')
 
 
 def seasonal_page(slug: str, canonical: str) -> tuple[str, str]:
@@ -678,10 +704,14 @@ def seasonal_page(slug: str, canonical: str) -> tuple[str, str]:
           "description": spec["description"], "url": canonical}
     head = head_tags(spec["title"], spec["description"], canonical, True, ld)
     items = "".join(f"<li>{esc(pt)}</li>" for pt in spec["points"])
+    # audit 10, PR 10: the page families look for held no date; the official calendar's own, only where every version agrees
+    if dates := calendrier_dates() if slug == "calendrier" else "":
+        spec = {**spec, "title": spec["title"].replace("Calendrier Parcoursup", f"Calendrier Parcoursup {CALR.CAMPAGNE}", 1)}
+        head = head_tags(spec["title"], spec["description"], canonical, True, ld)
     body = (f'<article class="seo" data-seo="seasonal" data-page="{esc(slug)}">'
             f'<section class="card"><h1>{esc(spec["h1"])}</h1>'
             f'<p>{esc(spec["intro"])}</p>'
-            f'<ul>{items}</ul>'
+            f'{dates}<ul>{items}</ul>'
             f'<p class="small muted">{esc(CAVEAT)}</p>'
             f'<p><a class="btnlink primary" href="/#/{esc(slug)}">Ouvrir l\'outil interactif</a> · '
             f'<a href="/">Accueil</a> · <a href="/diplomes">Diplômes</a> · <a href="/observatoire">Observatoire</a> · <a href="/kit">Kit professeur</a></p>'
@@ -689,11 +719,12 @@ def seasonal_page(slug: str, canonical: str) -> tuple[str, str]:
     return head, body
 
 
-def home_body() -> str:
+def home_body(recente: int | None = None) -> str:
     """Server-rendered landing summary for `/` so crawlers and slow connections see content and crawlable links immediately."""
     return f"""<article class="seo" data-seo="home">
 <section class="hero"><div class="hero-title" role="heading" aria-level="1">Trouvez votre voie après le bac</div>
-<p>Les chiffres officiels de Parcoursup {esc(config.years_span())}, expliqués simplement. {esc(CAVEAT)}</p>
+<p>Les chiffres officiels de Parcoursup {esc(annees_txt(recente))}. {esc(CAVEAT)}</p>
+<p><strong>En plus de Parcoursup :</strong> {len(config.YEARS)} ans d'historique, votre liste entière lue pour votre profil, un plan B et ce que deviennent les diplômés.</p>
 <p><a class="btnlink primary" href="/#/profil">Créer mon profil</a> · <a href="/#/carte">Chercher une formation</a> · <a href="/#/metiers">Partir d'un métier</a></p></section>
 <section class="card"><h2>Pages de référence (données officielles)</h2>
 <ul>

@@ -81,7 +81,7 @@ def mb1(c: Ctx):
     cta, home, prof = top(js, "homeCta"), top(js, "viewHome"), top(js, "homeProfile")
     probs = []
     # audit PR 6: the hero may end with the « Je me réoriente » LINK (homeReo), after the main action
-    if not re.search(r'<h1>[^<]*</h1>\s*<p>[^<]*</p>\s*\$\{homeCta\(\)\}(?:\$\{homeReo\(\)\})?</section>', home):
+    if not re.search(r'<h1>[^<]*</h1>\s*<p>[^<]*</p>\s*(?:<p class="small hero-plus">(?:(?!</p>).){1,260}</p>\s*)?\$\{homeCta\(\)\}(?:\$\{homeReo\(\)\})?</section>', home):
         probs.append("homeCta is not right after the hero's title and lead sentence")
     if not ('["#/profil", "Créer mon profil"' in cta and '["#/parcours", "Voir où je me situe"' in cta and 'class="btnlink primary"' in cta):
         probs.append("homeCta does not lead to the profile (none) and to where I stand (profile) as the primary button")

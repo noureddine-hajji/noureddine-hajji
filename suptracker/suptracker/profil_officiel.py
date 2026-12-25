@@ -222,6 +222,14 @@ def usable(row: dict | None) -> bool:
                 and (row.get("candidats") or 0) >= MIN_CANDIDATS)
 
 
+def recente(con) -> int | None:
+    """The campaign the fiches already publish AFTER the ministry's latest one (2026 today), None when there is none: the home, the
+    search pages and « À propos » say it, never a typed year (audit 10, PR 10)."""
+    if not _has(con):
+        return None
+    return con.execute("SELECT max(annee) FROM core.fiche_profil WHERE annee > (SELECT max(session) FROM core.formation_year)").fetchone()[0]
+
+
 def suivante(con, cod: str, session: int | None) -> dict | None:
     """Rule 6 (owner, 2026-12-18): the « selon mon profil » figures the formation's Parcoursup fiche publishes for a campaign
     AFTER the ministry's latest one, quoted as printed, on the page of the ministry's latest campaign only; None elsewhere.

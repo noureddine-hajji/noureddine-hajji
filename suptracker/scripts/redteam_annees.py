@@ -152,6 +152,7 @@ def an2(c: Ctx, extra: str = ""):
     last = max(y)
     years_ok = (d["holdout"] == last and d["calib"] == [last - 2, last - 1] and d["persist"] == taux_transitions(y)[-2:]
                 and d["prev_calib"] == last - 1 and d["prev_holdout"] == last)
+    fresh.pop("calendrier", None)                         # audit 10, PR 10: the calendar's own text names no year any more (stale still read)
     ok = not stale and all(fresh.values()) and years_ok
     return ok, (f"years {y}; stale {stale}; new span present {fresh}; hold-out {d['holdout']}, calib {d['calib']}, "
                 f"persistence {d['persist']}, prévision {d['prev_calib']}/{d['prev_holdout']}")

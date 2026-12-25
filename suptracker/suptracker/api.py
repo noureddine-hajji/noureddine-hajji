@@ -699,6 +699,16 @@ def sources_register():
     return SRC.public_view()
 
 
+def _recente() -> int | None:
+    """The campaign the fiches publish before the ministry's files (profil_officiel.recente); None when it cannot be read: the home
+    opens without the warehouse."""
+    from . import profil_officiel as POF
+    try:
+        return POF.recente(_con().cursor())
+    except Exception:  # noqa: BLE001  one sentence of the home, never the home itself
+        return None
+
+
 @app.get("/api/meta")
 def meta():
     _warm_search_index()
@@ -725,6 +735,7 @@ def meta():
         "solide": CAL.solide(_con().cursor()),
         # sprint A3 (owner, 2026-12-05): the indicators whose calculation changed, with what was measured at build
         "ruptures": RUPT.served(_con().cursor()),
+        "recente": _recente(),      # audit 10, PR 10: the campaign the fiches publish before the ministry's files
     }
 
 
@@ -2122,8 +2133,8 @@ def _base(request: Request) -> str:
 
 @app.get("/")
 def index(request: Request):
-    base = _base(request)
-    html = SEO.page(_shell(), SEO.home_head(base + "/"), SEO.home_body())
+    base, recente = _base(request), _recente()
+    html = SEO.page(_shell(), SEO.home_head(base + "/", recente), SEO.home_body(recente))
     # the page itself must never be cached: it is what points to the current asset fingerprint
     return Response(html, media_type="text/html", headers={"Cache-Control": "no-cache"})
 

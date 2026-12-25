@@ -9390,7 +9390,21 @@ Red team: `python scripts/redteam_pannes.py --real` (PN5, PN6).
 - **A tap on « Ajouter à mes vœux », « Comparer » or « Suivantes »** redraws the cards alone. It filtered, sorted and drew the whole map again.
 - **The keyboard stays where the student is**: on the box just ticked, on the menu when the zones arrive late, on the count after a search or
   a new page, and on the screen after « Retirer ».
+  A menu that is open stays open when the panel is drawn again, even before the browser has said « toggle »: on a slow machine it
+  closed by itself (found by CK3 on GitHub, PR 320).
 - **A screen reader hears the new count** after a filter, an order or a type, and « Page 2 : formations 41 à 80 sur … ».
 - **Help buttons** are named « i : explication »; their text is their description. A heading was read with up to 1,053 characters of method.
 
 Red teams: `python scripts/redteam_carte_clavier.py --real --browser` (CK1-CK4), `python scripts/redteam_vitesse.py --real --browser` (VT6, VT14).
+
+## What SupCompass adds, and which years it holds (24 December 2026, audit 10)
+
+- **The home** says what the site adds to Parcoursup: years of history, the whole list read for the profile, a Plan B, what graduates become.
+- **The years**: « 2022–2025, et ceux de 2026 quand les fiches les publient ». The newer campaign is read from the warehouse
+  (`profil_officiel.recente`), never typed: the sentence goes away the day the ministry's files catch up.
+- **Three sites, three uses**, for parents, teachers and the class: MonProjetSup (Avenir(s), Onisep) to find ideas, SupCompass to read a list
+  again, Parcoursup to apply.
+- **After « Profil enregistré »** the next step is « Où je me situe » (the bare search list opened on names starting with a digit).
+- **`/calendrier`** prints the official dates, only those every version of the ministry's document agrees on, with its link.
+
+Red team: `python scripts/redteam_apport.py` (AP1-AP6).

@@ -750,7 +750,7 @@ PY_MUTANTS = [
     ("ics not folded", 'if len((cur + ch).encode()) > (75 if not out else 74):', "if False:"),
     ("ics commas not escaped", '.replace(",", "\\\\,")', ""),
     ("ics unverified dates", '        if not e["verifie"]:\n            continue\n        d1', "        d1"),
-    ("tutoiement in the calendar", "Vérifiez sur parcoursup.gouv.fr que les formations", "Vérifie sur parcoursup.gouv.fr que tes formations"),
+    ("tutoiement in the calendar", "lisez aussi la fiche de chaque formation", "lis aussi la fiche de ta formation"),
     ("ics stamp from the clock", 'stamp = (cal.get("lu_le") or "2026-01-01").replace("-", "") + "T000000Z"',
      'import time as _t; stamp = _t.strftime("%Y%m%dT%H%M%SZ", _t.gmtime(_t.time() + __import__("random").random() * 1e6))'),
 ]
