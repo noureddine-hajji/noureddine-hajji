@@ -59731,6 +59731,7 @@ cod_aff_form,g_ti_cod,jury,typ,classe,format,serie,manuel,total,traites,calcules
 52112,52112,43471,1,STI2D,oad,Sciences et Technologies de l'Industrie et du Développement Durable,oui,,,,,,,,,1a12746ed6fe29b0,2026
 52112,52112,43471,1,STMG,oad,Sciences et Technologies du Management et de la Gestion,oui,,,,,,,,,99f7ad1df0563b87,2026
 52112,52112,43471,1,,oad,autres séries,oui,,,,,,,,,b18a57ead6627d4b,2026
+52113,52113,43472,0,,libre,,,,,,,,,,,08d2b45c6d47a292,
 52115,52115,43474,1,Generale,oad,Générale,non,12,20,17,3,,20,0,0,a5d3e08261ecd9ad,2026
 52115,52115,43474,1,STI2D,oad,Sciences et Technologies de l'Industrie et du Développement Durable,non,12,24,20,4,,24,0,0,4c3d96ac4f603866,2026
 52115,52115,43474,1,STL,oad,Sciences et Technologies de Laboratoire,non,12,2,2,0,,2,0,0,f6a7291e0ef04b17,2026
@@ -60520,3 +60521,4 @@ cod_aff_form,g_ti_cod,jury,typ,classe,format,serie,manuel,total,traites,calcules
 53641,53641,44890,1,Generale,oad,Générale,non,10,19,19,0,,17,2,8,023dade187bad391,2026
 53641,53641,44890,1,STMG,oad,Sciences et Technologies du Management et de la Gestion,non,10,4,4,0,,4,0,10,45cd3019be390a99,2026
 53641,53641,44890,1,P,oad,Professionnelle,non,10,6,6,0,,5,0,9,9025ae62d918fbed,2026
+53925,26071,20887,0,,libre,,,,,,,,,,,e0c4f3549469073f,
