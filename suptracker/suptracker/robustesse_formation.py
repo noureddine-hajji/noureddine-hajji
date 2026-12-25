@@ -1088,19 +1088,31 @@ def _src(con):
         return None, None
 
 
+def metier_seul(d: dict) -> str | None:
+    """The only job a formation leads to (audit 10, PR 12). The formation scale weighs the DIVERSITY of the jobs: a diploma that opens one
+    protected profession has none, lost a fifth of its score and read « Plus exposée » beside a job « robuste » (orthophoniste). Such a
+    formation gets no level of its own: its job's level is shown. The stored score, its calculation and the ranking do not move."""
+    m = d.get("metiers") or {}
+    return m["principaux"][0][0] if d.get("score") and m.get("n") == 1 and m.get("principaux") else None
+
+
 def compact(con) -> dict:
     """Both repères of every formation, for the lists (sent inside /api/reconnaissance, no parameter, shared-cached):
     {"filiere": {niveau: "cod,cod"}, "national": {niveau: ...}, "raison": {raison: ...}, "apres": {"master" | "autres": ...}}.
     Mes vœux shows them BESIDE each vœu's zone, never merged with it (owner, 2026-11-17)."""
     c, p = _src(con)
     out: dict = {"filiere": {}, "national": {}, "raison": {}, "apres": {}, "herite": {}, "voisine": {}, "certification": {},
-                 "echelle": {}, "manque": {}}
+                 "echelle": {}, "manque": {}, "seul": {}}
     if c is None:
         return out
+    ech = RJ.echelles(con)
     acc = {k: {} for k in out}
     for cod, data in c.execute(f"SELECT cod_aff_form, data FROM {p}r35_formation").fetchall():
         d = json.loads(data)
         q, n = d.get("repere") or {}, d.get("repere_national") or {}
+        if (m := metier_seul(d)):
+            acc["seul"].setdefault((ech.get(m) or {}).get("central") or "inconnu", []).append(cod)
+            q, n, d["echelle"] = {}, {}, None
         if q.get("niveau"):
             acc["filiere"].setdefault(q["niveau"], []).append(cod)
         elif q.get("raison"):
@@ -1130,6 +1142,7 @@ def for_formation(con, cod: str) -> dict | None:
     if not r:
         return None
     out = json.loads(r[0])
+    seul = metier_seul(out)
     ids = [m for m, _ in out["metiers"]["principaux"]]
     names = dict(con.execute(f"SELECT met_id, nom FROM core.onisep_metier WHERE met_id IN ({','.join('?' * len(ids))})", ids).fetchall()) if ids else {}
     jc, jp = RJ._src(con)
@@ -1144,6 +1157,9 @@ def for_formation(con, cod: str) -> dict | None:
     out["metiers"]["principaux"] = [{"id": m, "nom": names.get(m), "poids": w, "repere": lv.get(m),
                                      "niveau": (ech.get(m) or {}).get("central"), "confiance_reduite": m in arb}
                                     for m, w in out["metiers"]["principaux"]]
+    if seul:
+        out["metier_seul"] = out["metiers"]["principaux"][0]
+        out["echelle"] = out["repere"] = out["repere_national"] = None
     if out.get("rncp") and out["rncp"].get("fiche"):
         f = c.execute(f"SELECT data FROM {p}r35_rncp WHERE fiche = ?", [out["rncp"]["fiche"]]).fetchone()
         if f:

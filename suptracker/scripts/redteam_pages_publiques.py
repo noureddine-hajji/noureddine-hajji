@@ -123,8 +123,8 @@ def pp1(c: Ctx):
                 or "Depuis le 17 décembre 2000, la carte des formations 2027 est ouverte sur Parcoursup." not in past:
             bad.append("the opening sentence's tense does not follow the date")
         t = text_of(a)
-        for w in ("ceux de 2026", "s'arrêtent à 2025", "Ceux de 2026 seront ajoutés", "« selon mon profil » est un outil de Parcoursup",
-                  "lycéens de terminale seulement", "nous l'affichons avec son année", "celui que ce bloc publie pour votre type de bac", "Si les deux ne disent pas la même chose, la fiche fait foi."):
+        for w in ("ceux de 2026", "s'arrêtent à 2025", "Nos zones lisent d'abord le taux d'accès de 2026", "Sinon, elles lisent celui de 2025", "« selon mon profil » est un outil de Parcoursup",
+                  "lycéens de terminale seulement", "Chaque chiffre est affiché avec son année", "celui que ce bloc publie pour votre type de bac", "Si les deux ne disent pas la même chose, la fiche fait foi."):
             if w not in t:
                 bad.append(f"missing « {w} »")
         if "Le 1er janvier 2027" not in CH.nouvelle_campagne(cal(2027, "2027-01-01")):

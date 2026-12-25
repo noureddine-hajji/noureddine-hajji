@@ -62,6 +62,7 @@
  "tests/test_entrepot.py": 56,
  "tests/test_epingles.py": 1,
  "tests/test_evolution.py": 17,
+ "tests/test_explique.py": 12,
  "tests/test_fiabilite.py": 10,
  "tests/test_fiche_suivante.py": 1,
  "tests/test_fiche_telephone.py": 1,

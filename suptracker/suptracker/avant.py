@@ -1,11 +1,13 @@
 """« Ce qui existait avant » (owner, 2026-12-22, step 4 of the plan): a formation new on the newest Parcoursup map has no figure of
 its own; this module names the older formation(s) it follows, with THEIR published rates under their old name and year.
 
-Two links, and nothing guessed beyond them:
+Three links, and nothing guessed beyond them:
   * `meme`: the same establishment (UAI) and the same printed name as a formation that left the map (carte_suivie.retirees), one to one
     on both sides. A name two formations share, or an entry month (« rentrée de février ») only one side prints, links nothing;
   * `sante`: a « Licence Portail Santé » replaces PASS and L.AS (the owner's words, Parcoursup's page): the PASS of the same university
     (ref.formation_etablissement's identifier), and its L.AS of the same subject; those of the same town alone when there are some.
+  * `mention` (audit 10, PR 12): a licence whose code changed with its name (« Licence - Histoire » became « Licence - Histoire - Histoire »):
+    the licences of the same mention, at the same establishment, that left the map. A list to read, never « the same formation ».
 Never a rate, a zone or a chance FOR the new formation: the public and the places change.
 """
 from __future__ import annotations
@@ -36,8 +38,15 @@ def _option(nom) -> str | None:
     return m.group(1).strip() if m else None
 
 
+def _mention(nom) -> str:
+    """« Licence - Histoire - Histoire » → « histoire »; nothing for another diploma, an L.AS or a Licence Portail Santé."""
+    p = [x.strip() for x in re.split(r"\s+-\s+", nom or "")]
+    m = norm(p[1]) if len(p) > 1 and norm(p[0]) == "licence" else ""
+    return "" if m.startswith("double ") else m         # « Double diplôme » is not a mention
+
+
 def _liens(con) -> dict:
-    """{"avant": {new: ("meme" | "sante", [old codes])}, "apres": {old: new}} (`meme` only for `apres`)."""
+    """{"avant": {new: ("meme" | "mention" | "sante", [old codes])}, "apres": {old: new}} (`meme` only for `apres`)."""
     e = CS.etat(con)
     out = {"avant": {}, "apres": {}}
     if not e["actif"]:
@@ -73,6 +82,19 @@ def _liens(con) -> dict:
         if n_old[o] == 1 and ren[n] == ren[o]:
             out["avant"][n] = ("meme", [o])
             out["apres"][o] = n
+    lic: dict = {}
+    noms = {r[0]: set(norm(f"{r[6] or ''} {r[7] or ''}").split()) for r in old}
+    fili = dict(con.execute("SELECT cod_aff_form, fili FROM core.formation_year WHERE session = ?", [latest]).fetchall())
+    for cod, uai, kuai, _etab, _ketab, _knom, lib, _det in old:
+        if fili.get(cod) == "Licence" and cod not in out["apres"] and _mention(lib):
+            for u in {uai, kuai} - {None}:
+                lic.setdefault((u, _mention(lib)), []).append(cod)
+    for cod, uai, _etab, nom, _ville, typ, _pid in new:
+        if cod not in out["avant"] and "Licence" in re.split(r"[,;]", typ or ""):
+            got = [o for o in lic.get((uai, _mention(nom)), []) if ren[o] == ren[cod]] if _mention(nom) else []
+            if got:                      # the closest names first (the card shows MAX_LIGNES of them)
+                mots = set(norm(nom).split())
+                out["avant"][cod] = ("mention", sorted(got, key=lambda o: (-len(mots & noms[o]), o)))
     if not TB.has(con, "ref", "formation_etablissement"):
         return out
     by: dict = {}

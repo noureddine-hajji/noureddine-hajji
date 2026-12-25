@@ -147,7 +147,7 @@ def warehouse(n_app_new: int, tables=True, counts=None) -> duckdb.DuckDBPyConnec
         con.execute("""CREATE TABLE meta.carto_suivi (session_nouvelle BIGINT, session_precedente BIGINT, initiales_connues BIGINT,
                        initiales_retrouvees BIGINT, app_connues BIGINT, app_retrouvees BIGINT)""")
         con.execute("ALTER TABLE core.carto_nouvelle ADD COLUMN etablissement_id_paysage VARCHAR")      # read by avant.py
-        for col in ("cod_uai", "g_ea_lib_vx", "detail_forma"):
+        for col in ("fili", "cod_uai", "g_ea_lib_vx", "detail_forma"):
             con.execute(f"ALTER TABLE core.formation_year ADD COLUMN {col} VARCHAR")
         a_prev = 11                                    # P0..P9 and S0
         a_found = n_app_new + (1 if n_app_new >= 10 else 0)

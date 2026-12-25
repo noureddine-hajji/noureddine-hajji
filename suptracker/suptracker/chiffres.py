@@ -48,10 +48,11 @@ def nouvelle_campagne(cal: dict | None = None) -> str:
             if ev and ev.get("verifie") and ev.get("debut") else
             f"La date d'ouverture de la carte des formations {esc(camp)} est à vérifier sur parcoursup.gouv.fr.")
     newer = (f"<p>Chaque fiche donne les chiffres de la campagne précédente : celles lues le {esc(CHECKED)} montraient ceux de "
-             f"{esc(FICHE_YEAR_SEEN)}. Les fiches de la campagne {esc(camp)} devraient donc montrer ceux de {esc(camp - 1)}. Nos zones "
-             f"lisent les chiffres du ministère, qui s'arrêtent à {esc(latest)}. Ceux de {esc(camp - 1)} seront ajoutés après leur publication "
-             f"par le ministère. Quand une fiche ou un rapport public donne déjà un chiffre de {esc(camp - 1)}, nous l'affichons avec son année. "
-             f"S'il passe sous le repère, une formation n'est plus comptée comme sécurité solide.</p>"
+             f"{esc(FICHE_YEAR_SEEN)}. Les fiches de la campagne {esc(camp)} montrent donc ceux de {esc(camp - 1)}.</p>"
+             # audit 10, PR 12 (données F7): since 22 December the zones read the {camp - 1} rate first (journey.rates_next)
+             f"<p>Nos zones lisent d'abord le taux d'accès de {esc(camp - 1)}, quand la fiche ou le rapport public de la formation le donne. "
+             f"Sinon, elles lisent celui de {esc(latest)}, la dernière année publiée par le ministère. Les mentions des admis viennent toujours "
+             f"du ministère : elles s'arrêtent à {esc(latest)}. Chaque chiffre est affiché avec son année.</p>"
              if camp - 1 > latest else "")
     return f"""<h2>Les fiches de la campagne {esc(camp)}</h2>
 <p>{when}</p>
