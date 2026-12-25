@@ -14,7 +14,7 @@
       crafted data folder (every file but the warehouses in one archive, every warehouse the site serves in the other,
       SHA-256 that verify); its keep step RUN with a fake gh: the three latest « miroir-* » kept, nothing else deleted
   PI5 the procedure (docs/incident.md): French, vouvoiement; the steps (Vercel status, Deployments, Instant Rollback and its
-      Hobby limit, auto-assignment stopped then Promote, GitHub Revert), the issue title and the release names = the
+      choice of version, the deploy workflow disabled then enabled, Promote, GitHub Revert; paid plan since December 2026), the issue title and the release names = the
       workflows', the peak dates = monitor.PEAK, the freeze dates, the external probe on /readyz, which records no audience
   PI6 wiring and docs: README section, CLAUDE.md rule, test file and its CI duration
   PI7 mutation test of PI1-PI6 (mutants built in memory)
@@ -193,6 +193,17 @@ BREAKS = {
 
 @check("PI2 monitor: passes on the app (GET and POST), catches a lost POST, a different or cached POST, a missing / slow layer")
 def pi2(c: Ctx):
+    """On a statistics store of its own: the monitor also reads the errors visitors met, and another test's seeded crashes are not that."""
+    from suptracker import analytics as A
+    with tempfile.TemporaryDirectory() as d:
+        A.reset_store(A.SqliteStore(Path(d) / "pi2.sqlite"))
+        try:
+            return _pi2(c)
+        finally:
+            A.reset_store(None)
+
+
+def _pi2(c: Ctx):
     m = monitor_mod(c)
     bad = []
     if not c.db:
@@ -363,8 +374,8 @@ TU = re.compile(r"\b(tu|ton|ta|tes|toi)\b", re.I)
 
 def doc_problems(doc: str, mon: str, mir: str, m) -> list:
     bad = []
-    need = ["vercel-status.com", "**Deployments**", "**Instant Rollback**", "qu'au déploiement de production précédent",
-            "ne met plus en ligne automatiquement", "**Promote**", "**Revert**", "/readyz", "5 minutes",
+    need = ["vercel-status.com", "**Deployments**", "**Instant Rollback**", "une version plus ancienne", "402",
+            "**Disable workflow**", "**Enable workflow**", "**Promote**", "**Revert**", "/readyz", "5 minutes",
             "du 18 janvier au 11 mars", f"« {ISSUE} »", "`miroir-AAAA-MM-JJ`", "SHA256SUMS", "trois dernières"]
     bad += [("missing", x) for x in need if x not in doc]
     (m1, d1), (m2, d2) = m.PEAK
@@ -389,7 +400,7 @@ def doc_problems(doc: str, mon: str, mir: str, m) -> list:
     return bad
 
 
-@check("PI5 procedure: French, vouvoiement, rollback steps and Hobby limit, Promote, Revert, same names as the workflows, probe")
+@check("PI5 procedure: French, vouvoiement, rollback steps, deployments paused then resumed, a blocked account (402), Promote, Revert, same names as the workflows, probe")
 def pi5(c: Ctx):
     bad = doc_problems(c.doc, c.mon, c.mir, monitor_mod(c))
     return not bad, f"{len(c.doc.split())} words; problems {bad[:4]}"
@@ -429,7 +440,7 @@ MUTANTS = [
     ("every release deleted", "mir", "grep '^miroir-' | sort -r | tail -n +4", "sort -r | tail -n +4", {"PI4"}),
     ("two mirrors kept", "mir", "tail -n +4", "tail -n +3", {"PI4", "PI5"}),
     ("the mirror on every push", "mir", "  workflow_dispatch:\n", "  workflow_dispatch:\n  push:\n", {"PI4"}),
-    ("the rollback's Hobby limit not said", "doc", "qu'au déploiement de production précédent", "à n'importe quel déploiement", {"PI5"}),
+    ("the deployments not paused after a rollback", "doc", "**Disable workflow**", "rien", {"PI5"}),
     ("Promote not said", "doc", "**Promote**", "Promouvoir", {"PI5"}),
     ("tutoiement", "doc", "Ouvrez le ticket", "Ouvre ton ticket", {"PI5"}),
 ]

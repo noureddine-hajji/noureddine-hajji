@@ -67,8 +67,13 @@ def visit(rnd: random.Random, s: dict) -> list[tuple[str, str, dict | None]]:
     a, b = rnd.choice(PAIRS)
     bg = f"serie=bg&spe1={a}&spe2={b}&mention={rnd.choice(MENTIONS)}"
     liste = {"params": f"{bg}&ids={codes}"}
+    # audit 10, PR 13: what the search page asks for a profile: the zones of one type of formation, and the figures of one page of cards
+    band = rnd.choice(MENTIONS)
+    page = ",".join(c for c, _t in rnd.sample(s["forms"], min(40, len(s["forms"]))))
     out = [("/", "/"), ("/api/meta", "/api/meta"), ("/api/carte/couche", "/api/carte/couche?partie=base"),
            ("/api/carte/couche", "/api/carte/couche?partie=details"),
+           ("/api/carte/zones", f"/api/carte/zones?diplome=*&mention_bac={band}&serie=bg&spe1={a}&spe2={b}&lecture=colonnes"),
+           ("/api/carte/chiffres", "/api/carte/chiffres", {"params": f"codes={page}&serie=bg&spe1={a}&spe2={b}&mention_bac={band}"}),
            ("/api/search/codes", "/api/search/codes", {"params": "q=" + rnd.choice(WORDS).replace(" ", "+")}),
            ("/api/formation/{cod}", f"/api/formation/{cod}"), ("/formation/{cod}", f"/formation/{cod}"),
            ("/api/journey/stage2", f"/api/journey/stage2?{bg}&type={typ}"),

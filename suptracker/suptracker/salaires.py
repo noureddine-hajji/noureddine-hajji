@@ -27,6 +27,8 @@ from __future__ import annotations
 
 import json
 
+import duckdb
+
 from . import success as SU
 
 HORIZON = 18
@@ -44,6 +46,8 @@ MAX_MASTERS = 10
 def _ready(con) -> bool:
     try:
         return con.execute("SELECT count(*) FROM core.insersup").fetchone()[0] > 0
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - warehouse built before sprint 8
         return False
 
@@ -101,6 +105,8 @@ def _paysage(con, cod: str) -> str | None:
     try:
         r = con.execute("""SELECT id_resolu FROM ref.formation_etablissement WHERE cod_aff_form = ? AND id_resolu IS NOT NULL
                            ORDER BY session DESC LIMIT 1""", [cod]).fetchone()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - no register
         r = None
     return r[0] if r else None
@@ -110,6 +116,8 @@ def for_licence(con, cod: str, contrat: str | None, paysage: dict | None = None)
     try:
         link = con.execute("""SELECT etab, discipline FROM core.licence_success_link WHERE cod_aff_form = ?
                               ORDER BY session DESC LIMIT 1""", [cod]).fetchone()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         link = None
     etab, disc = link if link else (None, None)

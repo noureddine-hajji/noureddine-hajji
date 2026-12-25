@@ -314,6 +314,7 @@ async function viewStats(daysArg) {
     <tr><td>Événements au-delà du quota quotidien par visiteur</td><td class="num">${fmt(q.rate_limited)}</td></tr>
     <tr><td>Erreurs JavaScript (visiteurs-pages distincts)</td><td class="num">${fmt(q.js_errors)}</td></tr>
     <tr><td>Erreurs serveur (5xx)</td><td class="num">${fmt(q.server_errors)}</td></tr>
+    <tr><td>Réponses « très demandé, réessayez »</td><td class="num">${fmt(q.occupe || 0)}</td></tr>
     <tr><td>Recherches / fiches masquées sous le seuil d'anonymat</td><td class="num">${fmt(q.hidden_queries)} / ${fmt(q.hidden_fiches)}</td></tr>
     </table>${d.store.salt_configured ? "" : `<div class="warn" style="margin-top:8px">SUPTRACKER_ANALYTICS_SALT n'est pas défini : les visiteurs uniques peuvent être surestimés.</div>`}</div>
   <div class="card" id="msgs"><h2>Messages reçus</h2><p class="muted small">Chargement…</p></div>

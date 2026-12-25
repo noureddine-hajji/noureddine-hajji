@@ -26,6 +26,8 @@ import re
 import unicodedata
 from pathlib import Path
 
+import duckdb
+
 from . import config
 from . import evidence as E
 
@@ -514,6 +516,8 @@ def for_formation(con, cod: str, fili: str | None, contrat: str | None) -> dict 
         link = con.execute("""SELECT etab, discipline, programme, lien FROM core.licence_success_link
                               WHERE cod_aff_form = ? ORDER BY session DESC LIMIT 1""", [cod]).fetchone()
         n_rows = con.execute("SELECT count(*) FROM core.licence_success").fetchone()[0]
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - older warehouse without the B1 tables
         return None
     if not n_rows:

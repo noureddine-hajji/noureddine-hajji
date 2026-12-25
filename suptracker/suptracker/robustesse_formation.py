@@ -52,6 +52,8 @@ import unicodedata
 import zipfile
 from pathlib import Path
 
+import duckdb
+
 from . import robustesse as RJ
 
 MODEL_VERSION = "2027.12-f"
@@ -469,12 +471,16 @@ def _jobs(con, textes: Path | None) -> dict:
         tc = duckdb.connect(str(textes), read_only=True)
         try:
             return {m: json.loads(v) for m, v in tc.execute("SELECT met_id, data FROM r35_metier").fetchall()}
+        except duckdb.OutOfMemoryException:
+            raise
         except Exception:  # noqa: BLE001
             return {}
         finally:
             tc.close()
     try:
         return {m: json.loads(v) for m, v in con.execute("SELECT met_id, data FROM core.r35_metier").fetchall()}
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         return {}
 
@@ -835,6 +841,8 @@ def offer_list(con, rows: dict) -> list[tuple]:
     from . import carte as CA
     try:
         return [(a["cod_aff_form"], a["mention"]) for a in CA.apprentissage(con) if not a["rattachee"] and a["cod_aff_form"] not in rows]
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         return []
 
@@ -1058,6 +1066,8 @@ def inherit(con, rows: dict, session: int) -> dict:
     from . import carte as CA
     try:
         offers = [(a["cod_aff_form"], a["diplome"], a["mention"]) for a in CA.apprentissage(con) if not a["rattachee"]]
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - no cartographie: nothing to inherit
         return {}
     if not offers:
@@ -1073,6 +1083,8 @@ def _src(con):
     try:
         con.execute("SELECT 1 FROM core.r35_formation LIMIT 0")
         return con, "core."
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         pass
     try:
@@ -1084,6 +1096,8 @@ def _src(con):
         c = RP._texts_con(str(f), f.stat().st_mtime_ns).cursor()
         c.execute("SELECT 1 FROM r35_formation LIMIT 0")
         return c, ""
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         return None, None
 

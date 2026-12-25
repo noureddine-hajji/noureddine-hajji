@@ -362,6 +362,19 @@ def fake_site(c: Ctx, break_=None):
 
 @check("S6 CI runs once per change, cancels stale runs and keeps the timing check serial; the monitor is scheduled and fails on a broken site")
 def s6(c: Ctx):
+    """On a statistics store of its own: the monitor also reads the errors visitors met, and another test's seeded crashes are not that."""
+    import tempfile
+
+    from suptracker import analytics as A
+    with tempfile.TemporaryDirectory() as d:
+        A.reset_store(A.SqliteStore(Path(d) / "s6.sqlite"))
+        try:
+            return _s6(c)
+        finally:
+            A.reset_store(None)
+
+
+def _s6(c: Ctx):
     import monitor as M
     ok, d = ci_ok(CI.read_text(), MON.read_text())
     good = M.checks("http://x", 8, fetch=fake_site(c))
@@ -443,8 +456,8 @@ def s7(c: Ctx):
             raise A.Rejected("journey")
         return saved_val(e)
 
-    def cache_errors(method, path, v, status, cur):
-        return saved_header(method, path, v, 200, cur)
+    def cache_errors(method, path, v, status, cur, fine=False):
+        return saved_header(method, path, v, 200, cur, fine)
 
     mutants = [
         ("search shared-cached (its count lost)", lambda: swap(r"/api/search", CACHE.PUBLIC), (s2,)),

@@ -877,7 +877,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
 - **Tenir le pic (sprint A2, owner 2026-12-05).** `/api/carte/zones`: closed parameter list (unknown or repeated = 422), `_dkey`
   specialties, `carte.zone_key` (unknown type or mention = the empty answer, never computed); answers kept as BYTES by
   `garde.Memo` (`ZONES_MEMO`: 24 MB, one build per coarse key, 2 builds at once, 8 s wait then 503 + Retry-After 5, never cached; at most `queue` (8) requests WAIT at once, one more
-  refused at once: a waiter holds one of the 40 worker threads; `/api/carte/chiffres` under its own `CHIFFRES_GARDE`, nothing kept;
+  refused at once: a waiter holds one of the 40 worker threads; `/api/carte/chiffres` under its own `CHIFFRES_GARDE`,
+  kept per formation (audit 10 PR 13: `_chiffres_body`); completer and stage2 under `LISTE_GARDE`, nothing kept;
   DuckDB's out-of-memory the same 503); an answer for an AVERAGE goes through `run` and is never kept; the stamp is (warehouse
   fingerprint, connection epoch). A new heavy coarse route uses a `Memo`, never an unbounded build. `carte.zones` reads the layer in
   place (never `formations()` copies). The page retries a 503 once (`apiFetch`, the only retry: never a second one on top; any other failure never asked twice). DuckDB: `_duck_limits` (memory

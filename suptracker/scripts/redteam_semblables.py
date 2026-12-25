@@ -307,7 +307,7 @@ def k5(c: Ctx):
     dp = js[js.index("function dblParts(v) {"):js.index("\n}", js.index("function dblParts(v) {"))]
     vx = "v.semblable" not in dp and 'source: "officiel"' in dp
     py = (ROOT / "suptracker" / "voeux.py").read_text()
-    vx_py = 'if b and (b["doublettes"].get("bg") or []):\n            return None' in py and "SB.estimate(DB.series(con, cod)[\"bg\"], SB.for_formation(con, cod), dkey)" in py
+    vx_py = 'if b and (b["doublettes"].get("bg") or []):\n            return None' in py and "SB.estimate(voies[cod][\"bg\"], proches.get(cod), dkey)" in py and "proches = SB.pooled(con, cods, dkey)" in py
     api = '"semblables": SB.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"])' in (ROOT / "suptracker" / "api.py").read_text()
     ok = card and evo and vx and vx_py and api
     return ok, f"formation card {card}; evolution {evo}; Mes vœux page {vx} and server {vx_py}; API {api}"

@@ -23,6 +23,8 @@ from __future__ import annotations
 import math
 from collections import defaultdict
 
+import duckdb
+
 from . import calibration as CAL
 
 LEVEL = CAL.LEVEL
@@ -262,6 +264,8 @@ def for_formation(con, cod: str, session: int | None) -> dict | None:
                                      r.coverage, r.n AS holdout_n, r.holdout
                               FROM mart.prevision p JOIN mart.prevision_report r USING (indicator)
                               WHERE p.cod_aff_form = ?""", [cod]).fetchall()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - warehouse built before this feature
         return None
     if not rows or (session is not None and session != rows[0][2]):

@@ -542,7 +542,7 @@ async def _count_server_errors(request: Request, call_next):
         await run_in_threadpool(A.record_server_error)
         raise
     if resp.status_code >= 500:
-        await run_in_threadpool(A.record_server_error)
+        await run_in_threadpool(A.record_server_error, resp.status_code == 503 and "retry-after" in resp.headers)
     return resp
 
 
@@ -641,6 +641,18 @@ def _warehouse_missing(_: Request, exc: WarehouseMissing):
                          "Réessayez dans quelques minutes."}, status_code=503)
 
 
+@app.exception_handler(duckdb.OutOfMemoryException)
+def _memoire_pleine(request: Request, exc: duckdb.OutOfMemoryException):
+    """Audit 11 (24 to 30 lists read at once on one instance): DuckDB's own memory limit is a full site, not a broken one. On every
+    route, the « très demandé » answer the page asks again by itself, never a 500; a page opened from a search engine gets a readable
+    one. The reads that treat an error as « an older warehouse » let this one through (redteam_janvier JA11)."""
+    logging.getLogger("suptracker").error("%s: DuckDB memory limit %s reached", request.url.path, DUCK_MEMORY)
+    if request.url.path.startswith(("/api/", "/static/", "/readyz")):
+        return _occupe()
+    head = SEO.head_tags(f"Site très demandé | {SEO.SITE}", OCCUPE, _base(request) + "/", False, None)
+    return Response(SEO.page(_shell(), head, SEO.occupe_body(OCCUPE)), status_code=503, media_type="text/html", headers={"Retry-After": "5"})
+
+
 @app.api_route("/healthz", methods=["GET", "HEAD"])
 def healthz():
     """Liveness: the process is up. `ready` tells whether the warehouse is queryable."""
@@ -659,9 +671,12 @@ def sante_vitesse():
     insuffisant) of the last two days against the seven before, per device class: no count, no page, no visitor. Read by the
     monitor (scripts/monitor.py), which opens the « Site en panne ou dégradé » issue on a degradation. Fails open."""
     try:
-        return A.vitals_health()
-    except Exception:  # noqa: BLE001 - the store is down: no reading, never an error page
-        return {"mesure": False}
+        try:
+            return A.vitals_health()
+        except Exception:  # noqa: BLE001 - one slow answer of the store is not an outage: asked once more before the alarm
+            return A.vitals_health()
+    except Exception:  # noqa: BLE001 - never an error page; audit 10, PR 13: said, so the monitor turns red (it read « store off »)
+        return {"mesure": False, "magasin": "injoignable"}
 
 SUMMARY_COLS = """fy.session, fy.cod_aff_form, fy.cod_uai, fy.g_ea_lib_vx, fy.ville_etab, fy.fili,
   fy.form_lib_voe_acc, fy.fil_lib_voe_acc, fy.lib_for_voe_ins, fy.lib_comp_voe_ins, fy.acc_tot,
@@ -1108,6 +1123,8 @@ def _carto_nom(cod: str) -> str | None:
             [cod],
         ).fetchone()
         return " ".join(r[0].split()) if r and isinstance(r[0], str) else None
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:
         return None
 
@@ -1379,9 +1396,21 @@ ZONES_QUEUE = 8                  # requests waiting at once; one more is refused
 ZONES_MEMO = GD.Memo(ZONES_BYTES, ZONES_PARALLEL, ZONES_WAIT, ZONES_QUEUE)
 # /api/carte/chiffres reads the same rows for 40 codes at most (1 to 2 s, any set of codes a new address): bounded apart, so
 # the cards' figures never take the zones' turns (red team of A2: 40 such requests held every route 11 s). Asked with POST since
-# audit 10, so no shared cache answers any more: the lists many students open first (no town) are kept here instead, 6 MB.
+# audit 10, so no shared cache answers any more: each formation's figures are kept here instead (`_chiffres_body`), 18 MB.
 CHIFFRES_PARALLEL, CHIFFRES_WAIT, CHIFFRES_QUEUE = 3, 4.0, 6
-CHIFFRES_GARDE = GD.Memo(6_000_000, CHIFFRES_PARALLEL, CHIFFRES_WAIT, CHIFFRES_QUEUE)
+CHIFFRES_GARDE = GD.Memo(18_000_000, CHIFFRES_PARALLEL, CHIFFRES_WAIT, CHIFFRES_QUEUE)
+# Audit 10, PR 13 (sécurité 6): « Compléter ma liste » (up to 3 s) and « Où je me situe » (6 MB) ran without a bound. Answers of one
+# student's list or average: bounded, never kept. With the zones', the figures' and the comparator's queues, at most 26 of the
+# server's 40 threads can wait.
+# Two at once (review of PR 13, measured on one processor): « Compléter » costs 2 s of it alone, so six at once took 21 s each, after
+# the page had given up (15 s, API_WAIT_MS), for the same number of answers a minute. Keep wait + at once x cost under those 15 s.
+LISTE_PARALLEL, LISTE_WAIT, LISTE_QUEUE = 2, 8.0, 6
+LISTE_GARDE = GD.Memo(1, LISTE_PARALLEL, LISTE_WAIT, LISTE_QUEUE)
+# Audit 11: « Mes vœux » and « Plan B » (0.1 to 0.2 s each) had no bound: 30 at once on one processor went over DuckDB's memory (up to
+# 15 in 30 answered 500). One bound for both, never kept; whoever is refused is served by the page's own second request. With the
+# other queues, at most 31 of the server's 40 threads can wait.
+VOEUX_PARALLEL, VOEUX_WAIT, VOEUX_QUEUE = 12, 8.0, 5
+VOEUX_GARDE = GD.Memo(1, VOEUX_PARALLEL, VOEUX_WAIT, VOEUX_QUEUE)
 OCCUPE = "Le site est très demandé en ce moment. Réessayez dans quelques secondes."
 
 
@@ -1451,6 +1480,36 @@ def carte_zones(request: Request, diplome: str = Query(..., min_length=1, max_le
     return Response(b"{}" if prete else body, media_type="application/json")
 
 
+def _chiffres_body(cods: list[str], serie: str, dkey: str | None, band: str | None) -> bytes:
+    """Audit 10, PR 13 (ingénierie 4): the figures of 40 cards took 1.5 s, and each set of codes was a new answer. They are kept PER
+    formation (figure, reading ingredients) for one coarse profile, as the comparator's columns: a request computes the missing ones only,
+    in one turn, and takes none when all are known. A code of no formation is never kept: made-up codes would fill the memory."""
+    con, stamp = _con(), (CA._fingerprint(_con().cursor()), _DUCK["epoch"])
+
+    def lus() -> dict:
+        return {c: CHIFFRES_GARDE.peek(stamp, (c, serie, dkey, band)) for c in cods}
+
+    def calcule() -> dict:
+        got = lus()                                   # another request may have read them while this one waited its turn
+        if manque := [c for c in cods if got[c] is None]:
+            d = CA.chiffres(con.cursor(), manque, serie, dkey, band)
+            lec = d.get("lectures") or {}
+            for c in manque:
+                got[c] = b"\0".join(_json_bytes(x[c]) if c in x else b"" for x in (d["chiffres"], lec))
+                if got[c] != b"\0":
+                    CHIFFRES_GARDE.keep(stamp, (c, serie, dkey, band), got[c])
+        return got
+
+    got = lus()
+    if any(v is None for v in got.values()):
+        got = CHIFFRES_GARDE.run(calcule)
+
+    def bloc(i: int) -> bytes:
+        return b"{" + b",".join(b'"%s":%s' % (c.encode(), p) for c in cods if (p := got[c].split(b"\0")[i])) + b"}"
+    tete = _json_bytes({"session": CSV._latest(con.cursor()), "serie": serie, "doublette": dkey})[:-1]
+    return tete + b',"chiffres":' + bloc(0) + (b',"lectures":' + bloc(1) if band else b"") + b"}"
+
+
 @app.get("/api/carte/chiffres")
 def carte_chiffres(codes: str = Query(..., max_length=600), serie: str = Query("bg", pattern="^(bg|bt|bp)$"),
                    spe1: str | None = None, spe2: str | None = None,
@@ -1468,10 +1527,7 @@ def carte_chiffres(codes: str = Query(..., max_length=600), serie: str = Query("
     try:
         # sprint FV: with the mention band, also the cards' reading ingredients for these codes (no average: a coarse profile)
         cods = CA.chiffres_codes(codes.split(","))        # refused before any turn is taken
-        con = _con()
-        body = CHIFFRES_GARDE.get((CA._fingerprint(con.cursor()), _DUCK["epoch"]), (tuple(cods), serie, dkey, mention_bac),
-                                  lambda: _json_bytes(CA.chiffres(con.cursor(), cods, serie, dkey, mention_bac)))
-        return Response(body, media_type="application/json")
+        return Response(_chiffres_body(cods, serie, dkey, mention_bac), media_type="application/json")
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
     except GD.Occupe:
@@ -1549,10 +1605,16 @@ def journey_stage2(type: str, mention: str | None = Query(None, pattern=MENTION_
     given = moyenne
     mention, moyenne = _mention(mention, moyenne, default=None)
     try:
-        res = J.stage2(_con().cursor(), dkey, mention, type, academie, sex, serie=serie, moyenne=moyenne,
-                       voie=VO.valid(_con().cursor(), serie, voie))        # audit 8 lot B: the zone reads the student's own row
+        return LISTE_GARDE.run(lambda: _stage2(dkey, mention, type, academie, sex, serie, moyenne, voie, given))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    except GD.Occupe:
+        return _occupe()
+
+
+def _stage2(dkey, mention, type, academie, sex, serie, moyenne, voie, given) -> Response:
+    res = J.stage2(_con().cursor(), dkey, mention, type, academie, sex, serie=serie, moyenne=moyenne,
+                   voie=VO.valid(_con().cursor(), serie, voie))        # audit 8 lot B: the zone reads the student's own row
     # owner, 2026-12-22 (carte_suivie): the formations off the newest Parcoursup map leave the list (their page stays reachable)
     gone = set(CSV.retirees(_con().cursor()))
     if gone and isinstance(res.get("formations"), list):
@@ -1575,6 +1637,8 @@ def lycees():
     try:
         rows = _con().cursor().execute(f"SELECT {', '.join(LYCEE_FIELDS)} FROM ref.lycee ORDER BY uai").fetchall()
         ival = _con().cursor().execute(f"SELECT uai, {', '.join(IVAL_FIELDS)} FROM ref.lycee_ival ORDER BY uai, session DESC").fetchall()
+    except duckdb.OutOfMemoryException:
+        raise
     except duckdb.Error:   # warehouse built before sprint 4
         rows, ival = [], []
     by = {}
@@ -1613,9 +1677,12 @@ def planb(cod: str, mention: str | None = Query(None, pattern=MENTION_PATTERN),
     dkey = _dkey(spe1, spe2) if serie == "bg" else None
     try:
         band, moy = _mention(mention, moyenne)
-        return {**PB.plan_b(_con().cursor(), cod, serie=serie, dkey=dkey, mention=band, academie=academie or None,
-                            include_paid=include_paid, moyenne=moy, pool=pool, voie=VO.valid(_con().cursor(), serie, voie)),
+        return {**VOEUX_GARDE.run(lambda: PB.plan_b(_con().cursor(), cod, serie=serie, dkey=dkey, mention=band, academie=academie or None,
+                                                    include_paid=include_paid, moyenne=moy, pool=pool,
+                                                    voie=VO.valid(_con().cursor(), serie, voie))),
                 "moyenne": moyenne}   # R5 (review): the average given
+    except GD.Occupe:
+        return _occupe()
     except LookupError as exc:
         if NV.vue(_con().cursor(), cod):           # audit 10, PR 2: nothing to compare yet: an answer, never an error
             return {"status": "non_disponible", "reason": "cette formation est nouvelle, sans zone à comparer", "target": None, "moyenne": moyenne}
@@ -1660,10 +1727,12 @@ def voeux(ids: str = Query("", max_length=299), mention: str | None = Query(None
     dkey = _dkey(spe1, spe2) if serie == "bg" else None
     try:
         band, moy = _mention(mention, moyenne)
-        res = VX.evaluate(_con().cursor(), ids.split(","), serie=serie, dkey=dkey, mention=band,
-                          academie=academie or None, voie=VO.valid(_con().cursor(), serie, voie), moyenne=moy)
+        res = VOEUX_GARDE.run(lambda: VX.evaluate(_con().cursor(), ids.split(","), serie=serie, dkey=dkey, mention=band,
+                                                  academie=academie or None, voie=VO.valid(_con().cursor(), serie, voie), moyenne=moy))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
+    except GD.Occupe:
+        return _occupe()
     marked = _with_groups(ADM.mark(_con().cursor(), res["voeux"], session=res["session"], only=lambda v: v["status"] == "ok"))
     return {**res, "moyenne": moyenne,                  # R5 (review): the average given, never the rattrapage's implicit 10
             "voeux": marked, "n_voeux": MU.compte(marked)}
@@ -1843,11 +1912,13 @@ def voeux_completer(ids: str = Query("", max_length=299), mention: str | None = 
     dkey = _dkey(spe1, spe2) if serie == "bg" else None
     try:
         band, moy = _mention(mention, moyenne)
-        return VX.completer(_con().cursor(), ids.split(","), serie=serie, dkey=dkey, mention=band,
-                            academie=academie or None, include_paid=bool(paid), moyenne=moy, pool=pool,
-                            voie=VO.valid(_con().cursor(), serie, voie), plus=plus)
+        return LISTE_GARDE.run(lambda: VX.completer(_con().cursor(), ids.split(","), serie=serie, dkey=dkey, mention=band,
+                                                    academie=academie or None, include_paid=bool(paid), moyenne=moy, pool=pool,
+                                                    voie=VO.valid(_con().cursor(), serie, voie), plus=plus))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
+    except GD.Occupe:
+        return _occupe()
 
 
 _COMMUNES: dict = {}

@@ -759,17 +759,17 @@ def r10(c: Ctx):
     bad = _r10(c)
     if bad:
         return False, f"{bad[:3]}"
-    real_fn, missed = RP.for_formation, []
-    for name, caller in (("Mes vœux reads the newest report", "report"), ("the search card's lines read the newest report", "chiffres")):
-        def mutant(con, cod, session=None, textes=True, _caller=caller):
+    real_fn, missed = RP.for_formations, []           # audit 10 PR 13: the lists read all their reports in one call
+    for name, caller in (("Mes vœux reads the newest report", "figures"), ("the search card's lines read the newest report", "chiffres")):
+        def mutant(con, cods, session=None, _caller=caller):
             # the reader named `_caller` forgets the campaign (the code before the fix); every other caller is untouched
-            return real_fn(con, cod, None if sys._getframe(1).f_code.co_name == _caller else session, textes=textes)
-        RP.for_formation = mutant
+            return real_fn(con, cods, None if sys._getframe(1).f_code.co_name == _caller else session)
+        RP.for_formations = mutant
         try:
             if not _r10(c):
                 missed.append(name)
         finally:
-            RP.for_formation = real_fn
+            RP.for_formations = real_fn
     return not missed, f"formations given a newer report, one in four left with it alone (crafted reports on the fixture); 2 mutants, missed {missed}"
 
 

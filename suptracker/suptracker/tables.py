@@ -15,6 +15,8 @@ from __future__ import annotations
 import os
 import threading
 
+import duckdb
+
 _LOCK = threading.Lock()
 _SEEN: dict = {}          # stamp -> set of (schema, table) seen to exist
 _FP: dict = {}            # stamp -> fingerprint
@@ -23,6 +25,8 @@ _FP: dict = {}            # stamp -> fingerprint
 def stamp(con):
     try:
         files = [r[2] for r in con.execute("PRAGMA database_list").fetchall()]
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - no stamp: nothing kept
         return None
     out = []

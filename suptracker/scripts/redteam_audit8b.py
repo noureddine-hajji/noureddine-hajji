@@ -231,7 +231,7 @@ def ab1(c: Ctx):
     bad, n_seen = [], 0
     api = (PKG / "api.py").read_text()
     for s_ in ("voie=VO.valid(_con().cursor(), serie, voie))        # audit 8 lot B",
-               "voie=VO.valid(_con().cursor(), serie, voie)),", "(*key, dkey, band, serie, lecture, vk), build)",
+               "voie=VO.valid(_con().cursor(), serie, voie), moyenne=moy))", "voie=VO.valid(_con().cursor(), serie, voie))),", "(*key, dkey, band, serie, lecture, vk), build)",
                "lecture=bool(lecture), voie=vk)", '"lecture", "voie"))'):
         if s_ not in api:
             bad.append(("route", s_[:50]))

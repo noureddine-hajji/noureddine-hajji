@@ -29,6 +29,8 @@ import re
 import unicodedata
 from pathlib import Path
 
+import duckdb
+
 from . import config
 
 QUALIF_COUNT = 10
@@ -479,6 +481,8 @@ def for_metier(con, met_id: str, romes: list[str]) -> list[dict]:
     try:
         links = con.execute("SELECT rome, methode, motif FROM core.nomen_metier_rome_titre WHERE met_id = ? ORDER BY rome", [met_id]).fetchall()
         check = {m: (n, ok) for m, n, ok in con.execute("SELECT * FROM core.nomen_titre_controle").fetchall()}
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001 - a warehouse built before the title links
         return codes
     how = {r: (m, why) for r, m, why in links}

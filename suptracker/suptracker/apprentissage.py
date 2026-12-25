@@ -24,6 +24,8 @@ the initial formation it is attached to (same establishment, same diploma); a co
 """
 from __future__ import annotations
 
+import duckdb
+
 from . import tables as TB
 
 from . import aides as AID
@@ -62,6 +64,8 @@ def build(con) -> int:
         n_emploi INTEGER, emploi_med DOUBLE, emploi_q1 DOUBLE, emploi_q3 DOUBLE, n_poursuite INTEGER, poursuite_med DOUBLE)""")
     try:
         n = con.execute("SELECT count(*) FROM core.inserjeunes_bts").fetchone()[0]
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001  (a warehouse without Inserjeunes)
         return 0
     if not n:

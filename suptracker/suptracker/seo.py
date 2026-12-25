@@ -30,6 +30,8 @@ import os
 import re
 import unicodedata
 
+import duckdb
+
 from . import carte_suivie as CSV
 from . import calendrier as CALR
 from . import config
@@ -199,6 +201,8 @@ def fiche_profil_of(con, cod: str, session: int) -> dict | None:
     from . import profil_officiel as PO
     try:
         out = {b: PO.route(con, [cod], b, session).get(cod) for b in PO.BACS}
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:                                    # a warehouse without the fiche tables: the page reads as before
         return None
     return out if any(out.values()) else None
@@ -753,6 +757,11 @@ def nouvelle_body(n: dict) -> str:
     return (f'<article class="seo" data-seo="formation"><div class="card"><h1>{esc(n["etablissement"])}</h1><div>{esc(n["formation"])}</div>'
             f'<div class="muted small">{esc(n["ville"])} · académie {_acad_de(n["academie"])} · n° Parcoursup {esc(n["cod_aff_form"])}</div>'
             f'<p>{esc(nouvelle_text(n))}</p><p><a href="/#/f/{esc(n["cod_aff_form"])}">Voir la page complète</a>{fiche}</p></div></article>')
+
+
+def occupe_body(what: str) -> str:
+    """Review of PR 13: a page opened while the site is full says so in words, never the API's raw answer."""
+    return f'<div class="card nf-card"><h1>Le site est très demandé</h1><p>{esc(what)}</p><p><a href="/">Retour à l’accueil</a></p></div>'
 
 
 def not_found_body(what: str) -> str:

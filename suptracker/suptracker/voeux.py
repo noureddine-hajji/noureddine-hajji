@@ -136,17 +136,15 @@ def figures(con, cods: list[str], types: dict, *, serie: str = "bg", dkey: str |
     pro) in each formation, as Mes vœux shows it. R9: the map's list reads the SAME function (one figure everywhere).
     `types`: {code: SIES type key or None}."""
     tks = {types.get(c) for c in cods} - {None}
-    groups = {tk: DB.for_group(con, tk) for tk in tks} if serie == "bg" and dkey else {}
-    reports: dict = {}
+    groups = DB.for_groups(con, tks) if serie == "bg" and dkey else {}
     # the report of the campaign the site serves when the formation has one, as its page reads it (rehearsal of the 2027
     # switch, 2026-12-13: with no session the lists took a newer, not yet cross-checked report while the page and the zone
     # read the campaign's own: two figures for one question); else its most recent one, its session always said
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
 
-    def report(cod):                                   # one read per code, without the jury texts
-        if cod not in reports:
-            reports[cod] = RP.for_formation(con, cod, latest, textes=False)
-        return reports[cod]
+    report = RP.for_formations(con, cods, latest).get  # without the jury texts; every read below is one for all the codes (PR 13)
+    voies = DB.series_many(con, cods)
+    proches = SB.pooled(con, cods, dkey) if serie == "bg" and dkey else {}
 
     def dbl(tk, cod=None):
         """The student's doublette in the formation's NATIONAL group, as a national figure; no trend here. Owner, 2026-12-13:
@@ -158,7 +156,7 @@ def figures(con, cods: list[str], types: dict, *, serie: str = "bg", dkey: str |
     def route(cod):
         """The route's estimated access of the latest campaign (doublettes.series, the figure L'essentiel and the search card
         read when nothing is published for the route), with its candidates and proposal rate."""
-        t = next((x for x in (DB.series(con, cod).get(serie) or {}).get("trend") or [] if x["session"] == latest), {})
+        t = next((x for x in (voies[cod].get(serie) or {}).get("trend") or [] if x["session"] == latest), {})
         return {"acces": t.get("acces"), "candidats": t.get("candidats"), "taux": t.get("taux")}
     def rapport(cod):
         if serie in ("bt", "bp"):                      # sprint 20: the student's series / specialty row (or the formation's bucket)
@@ -179,7 +177,7 @@ def figures(con, cods: list[str], types: dict, *, serie: str = "bg", dkey: str |
         b = report(cod)
         if b and (b["doublettes"].get("bg") or []):
             return None
-        est = SB.estimate(DB.series(con, cod)["bg"], SB.for_formation(con, cod), dkey)
+        est = SB.estimate(voies[cod]["bg"], proches.get(cod), dkey)
         return {k: v for k, v in est.items() if k != "trend"} if est else None
     def bg_table(cod):
         """Sprint A4 (elite red team): the session of the formation's own report when it prints a bac général table, the rule
@@ -193,16 +191,19 @@ def figures(con, cods: list[str], types: dict, *, serie: str = "bg", dkey: str |
     from . import profil_officiel as PO
     fiche = PO.route(con, cods, serie)
     from . import carte as CA
+    lignes = CA.bac_lines(con)
 
     def rapport_bac(cod):
         """The route's total in the formation's own cross-checked report of the latest campaign (carte.bac_lines, the search
         card's « taux d'accès de ce bac »): published, never the estimate, never a masked table."""
-        b = ((CA.bac_lines(con).get(cod) or {}).get("bacs") or {}).get(serie)
+        b = ((lignes.get(cod) or {}).get("bacs") or {}).get(serie)
         return {"taux": b["taux"], "n": b.get("n")} if b and b.get("source") == "rapport" and not b.get("masque") \
             and b.get("taux") is not None else None
     # owner, 2026-12-22: the next campaign's figure first, the very one the zone reads (journey.rates_next); the ministry's latest
     # campaign stays where it is missing. No `recoupe` key: there is nothing to compare it with yet
     nx = J.rates_next(con, cods, latest, serie, dkey, voie)
+    de_voie = [(c, x["session"]) for c, x in nx.items() if x and x["source"] == "voie"]
+    rapport_suivant = {c: b for s in {s for _c, s in de_voie} for c, b in RP.for_formations(con, [c for c, y in de_voie if y == s], s).items()}
 
     def suivant(cod):
         x = nx.get(cod)
@@ -215,7 +216,7 @@ def figures(con, cods: list[str], types: dict, *, serie: str = "bg", dkey: str |
             return {**out, "rapport_bac": {"taux": round(x["taux"], 1), "n": x["confirmes"], "session": s}, "bg_table": s if serie == "bg" else None}
         lib = None
         if x["source"] == "voie":
-            lib = (VO.pick_voie(RP.for_formation(con, cod, s, textes=False), serie, voie) or {}).get("libelle")
+            lib = (VO.pick_voie(rapport_suivant.get(cod), serie, voie) or {}).get("libelle")
         return {**out, "bg_table": s if serie == "bg" else None,
                 "rapport": {"session": s, "source": "doublette" if x["source"] == "paire" else x["source"], "taux": RP.rate(x["en_position"], x["confirmes"]),
                             "confirmes": x["confirmes"], "en_position": x["en_position"], **({"libelle": lib} if lib else {})}}

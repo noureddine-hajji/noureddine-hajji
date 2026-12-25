@@ -23,6 +23,8 @@ import json
 import re
 from pathlib import Path
 
+import duckdb
+
 DIR = Path(__file__).resolve().parents[1] / "data" / "aides"
 SANITAIRE_SOCIAL = ("IFSI", "EFTS")
 OUTRE_MER = ("97", "98")
@@ -450,6 +452,8 @@ def build(con, d: Path = DIR) -> dict:
 def national(con) -> dict | None:
     try:
         r = con.execute("SELECT data FROM core.aides").fetchone()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001  (a warehouse built before sprint F)
         return None
     return json.loads(r[0]) if r else None

@@ -41,6 +41,8 @@ import statistics
 import zipfile
 from pathlib import Path
 
+import duckdb
+
 MODEL_VERSION = "2027.4"
 DIR = Path(__file__).resolve().parent.parent / "data" / "sources"
 CEDEFOP_ZIP = "cedefopskillsforecast2026.zip"
@@ -420,6 +422,8 @@ def etudes(con=None) -> list[dict]:
                 return []
         rows = c.execute(f"""SELECT date, organisme, titre, zone, type, url, apport FROM {p}r35_etudes
                              WHERE date_verifiee = 'oui' AND date <> '' ORDER BY date DESC, organisme, titre""").fetchall()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         return []
     keys = ("date", "organisme", "titre", "zone", "type", "url", "apport")
@@ -541,6 +545,8 @@ def validation(con=None, cle: str = "lift_embauches") -> dict | None:
             if c is None:
                 return None
         r = c.execute(f"SELECT data FROM {p}r35_validation WHERE cle = ?", [cle]).fetchone()
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         return None
     return json.loads(r[0]) if r else None
@@ -1001,6 +1007,8 @@ def _src(con):
     try:
         con.execute("SELECT 1 FROM core.r35_metier LIMIT 0")
         return con, "core."
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         pass
     try:
@@ -1012,6 +1020,8 @@ def _src(con):
         c = RP._texts_con(str(f), f.stat().st_mtime_ns).cursor()
         c.execute("SELECT 1 FROM r35_metier LIMIT 0")
         return c, ""
+    except duckdb.OutOfMemoryException:
+        raise
     except Exception:  # noqa: BLE001
         return None, None
 
