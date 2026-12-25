@@ -9426,11 +9426,13 @@ Red team: `python scripts/redteam_bloque.py` (BL1-BL9).
 
 ## Figures better explained (24 December 2026, audit 10)
 
-- **A diploma that opens one job** (orthophoniste, ergothérapeute) has no Robustesse 2035 level of its own. The scale of the formations counts
+- **A diploma made for one profession** (orthophoniste, ergothérapeute: 17 professions, `METIERS_DIPLOME`) has no Robustesse 2035 level of its own. The scale of the formations counts
   the diversity of the jobs, so such a diploma read « Plus exposée » beside a job « robuste ». The page shows the job's level instead
   (`robustesse_formation.metier_seul`). The stored scores and the ranking do not move; the search filter lists it under « Pas de niveau ».
+  Onisep listing one job is not enough: it lists « écrivain » alone for the licences of languages, which keep the formation's level.
 - **« Emploi stable »** is worked out from the rates InserSup publishes (share in salaried work, stable share among them, self-employed): said as
-  computed, no longer « publié ». Who works abroad is counted among the leavers, so the figure is lower: said too.
+  computed, no longer « publié ». InserSup counts who works abroad among the leavers without
+  a job in France; the Céreq survey (level D) counts their job: each figure says its own rule (`obsAbroad`).
 - **The method page** says that the zones read the 2026 rate first, else the ministry's 2025 one (`journey.rates_next`).
 - **A re-coded licence** (« Licence - Histoire » became « Licence - Histoire - Histoire ») lists, under « Ce qui existait avant », the licences of
   the same mention at the same establishment that left the map, with their own rates (`avant.py`, genre `mention`): 146 on 24 December.

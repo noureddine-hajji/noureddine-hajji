@@ -105,7 +105,7 @@ def av2(con, A) -> tuple[list, str]:
     olds = {c for _, cs in L["avant"].values() for c in cs}
     if olds & onmap:
         bad.append(("an older formation still on the map", sorted(olds & onmap)[:3]))
-    n = {"meme": 0, "sante": 0}
+    n = {"meme": 0, "sante": 0, "mention": 0}
     ids = dict(con.execute("SELECT cod_aff_form, id_resolu FROM ref.formation_etablissement WHERE session = ?", [latest]).fetchall())
     pid = dict(con.execute("SELECT cod_aff_form, etablissement_id_paysage FROM core.carto_nouvelle").fetchall())
     for c, (g, cs) in L["avant"].items():
@@ -120,6 +120,12 @@ def av2(con, A) -> tuple[list, str]:
             twins = [x for x in new.values() if x[1] == new[c][1] and fold(x[2]) == fold(new[c][2])]
             if len(cs) != 1 or fold(new[c][2]) not in names or new[c][1] not in (o[1], k[1]) or len(twins) != 1 or L["apres"].get(cs[0]) != c:
                 bad.append((c, cs, "same name"))
+        elif g == "mention":        # audit 10, PR 12: the licences of the same mention there (names re-read with this file's own fold)
+            ment = [fold(x) for x in re.split(r"\s+-\s+", new[c][2])]
+            for x in cs:
+                om = [fold(y) for y in re.split(r"\s+-\s+", sies[x][2])]
+                if new[c][1] not in (sies[x][1], k26.get(x, (0, None))[1]) or sies[x][4] != "Licence" or "LPS" in new[c][3] or ment[:2] != om[:2] or ment[0] != "licence":
+                    bad.append((c, x, "mention"))
         else:
             sujet = fold(new[c][2]).replace("licence portail sante", "", 1).strip()
             for x in cs:
@@ -141,7 +147,7 @@ def av2(con, A) -> tuple[list, str]:
                 bad.append((c, f["cod_aff_form"], "rates"))
         if len(d["formations"]) + d["autres"] != len(L["avant"][c][1]) or len(d["formations"]) > 6 or set(d) != {"cod_aff_form", "genre", "formations", "autres"}:
             bad.append((c, "count or an extra field", list(d)))
-    if not n["meme"] or not n["sante"] or A.lire(con, "0") is not None:
+    if not n["meme"] or not n["sante"] or not n["mention"] or A.lire(con, "0") is not None:
         bad.append(n)
     return bad, str(n)
 

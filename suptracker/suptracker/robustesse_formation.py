@@ -1088,12 +1088,26 @@ def _src(con):
         return None, None
 
 
+# The professions a diploma is made for: the job's exercise or title asks for that very diploma, or the diploma bears the job's name.
+# A closed list (review of PR 322): Onisep listing ONE job is not enough. It lists « écrivain » alone for the licences of languages and
+# « animateur du patrimoine » alone for Histoire, which open many others.
+METIERS_DIPLOME = {
+    "MET.64": "assistant/e de service social", "MET.276": "orthoprothésiste", "MET.280": "ergothérapeute", "MET.281": "opticien/ne-lunetier/ère",
+    "MET.282": "podo-orthésiste", "MET.411": "prothésiste dentaire", "MET.416": "manipulateur/trice d'électroradiologie médicale",
+    "MET.668": "éducateur/trice de jeunes enfants", "MET.672": "diététicien/ne", "MET.676": "audioprothésiste",
+    "MET.711": "éducateur/trice technique spécialisé/e", "MET.765": "orthophoniste", "MET.771": "technicien/ne d'analyses biomédicales",
+    "MET.868": "préparateur/trice en pharmacie", "MET.875": "pédicure-podologue", "MET.876": "psychomotricien/ne", "MET.877": "orthoptiste",
+}
+
+
 def metier_seul(d: dict) -> str | None:
-    """The only job a formation leads to (audit 10, PR 12). The formation scale weighs the DIVERSITY of the jobs: a diploma that opens one
-    protected profession has none, lost a fifth of its score and read « Plus exposée » beside a job « robuste » (orthophoniste). Such a
-    formation gets no level of its own: its job's level is shown. The stored score, its calculation and the ranking do not move."""
+    """The one profession a formation's diploma is made for (audit 10, PR 12). The formation scale weighs the DIVERSITY of the jobs: such a
+    diploma has none, lost a fifth of its score and read « Plus exposée » beside a job « robuste » (orthophoniste). It gets no level of its
+    own: its job's level is shown. The stored score, its calculation and the ranking do not move. Every other formation keeps its level,
+    also when Onisep lists a single job for it, and also when that job comes after other studies (« poursuite »)."""
     m = d.get("metiers") or {}
-    return m["principaux"][0][0] if d.get("score") and m.get("n") == 1 and m.get("principaux") else None
+    un = m["principaux"][0][0] if d.get("score") and m.get("n") == 1 and m.get("principaux") else None
+    return un if un in METIERS_DIPLOME and d.get("methode") != "poursuite" else None
 
 
 def compact(con) -> dict:

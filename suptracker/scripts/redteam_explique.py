@@ -2,9 +2,10 @@
 
     python scripts/redteam_explique.py [--real] [--checks EX1,EX2]
 
-  EX1 a diploma that opens one job has no Robustesse 2035 level of its own (the scale counts the diversity of the jobs): its job's level
+  EX1 a diploma made for one profession (closed list) has no Robustesse 2035 level of its own: its job's level; a licence keeps its own
   EX2 the page says it on the search card, the tile, « Mes vœux » and the formation's card, escaped
-  EX3 « Emploi stable » is worked out from InserSup's rates: said as computed; who works abroad is counted among the leavers
+  EX3 « Emploi stable » is worked out from InserSup's rates: said as computed; who works abroad: InserSup counts them without a job,
+      the Céreq survey counts their job; each figure says its own source's rule
   EX4 « Nos chiffres et ceux de Parcoursup » says which year the zones read, tied to journey.rates_next
   EX5 a re-coded licence lists the licences of the same mention, at the same establishment, that left the map (re-derived on real data)
   EX6 mutation test: every seeded defect is caught
@@ -75,37 +76,57 @@ def node(c: Ctx, names, expr: str, pre: str = ""):
 @check("EX1 a diploma that opens ONE job has no level of its own: its job's level, everywhere the level is read")
 def ex1(c: Ctx):
     R, bad = c.module("robf", ROBF), []
-    one = {"score": {"median": 58}, "metiers": {"n": 1, "principaux": [["MET.1", 1.0]]}}
-    cases = [(one, "MET.1"), ({**one, "score": None}, None), ({**one, "metiers": {"n": 2, "principaux": [["MET.1", .5], ["MET.2", .5]]}}, None),
-             ({"score": {"median": 1}, "metiers": {"n": 1, "principaux": []}}, None), ({}, None)]
+    one = {"score": {"median": 58}, "metiers": {"n": 1, "principaux": [["MET.765", 1.0]]}}
+    # review of PR 322: one job LISTED is not one job OPENED (languages → « écrivain », Histoire → « animateur du patrimoine »)
+    lone = {**one, "metiers": {"n": 1, "principaux": [["MET.463", 1.0]]}}
+    cases = [(one, "MET.765"), ({**one, "score": None}, None), ({**one, "metiers": {"n": 2, "principaux": [["MET.765", .5], ["MET.2", .5]]}}, None),
+             ({"score": {"median": 1}, "metiers": {"n": 1, "principaux": []}}, None), ({}, None), (lone, None), ({**one, "methode": "poursuite"}, None)]
     bad += [(d, R.metier_seul(d)) for d, w in cases if R.metier_seul(d) != w]
     con = duckdb.connect()
     con.execute("CREATE SCHEMA core")
     con.execute("CREATE TABLE core.r35_formation (cod_aff_form VARCHAR, data VARCHAR)")
     con.execute("CREATE TABLE core.onisep_metier (met_id VARCHAR, nom VARCHAR)")
-    con.execute("INSERT INTO core.onisep_metier VALUES ('MET.1', 'orthophoniste'), ('MET.2', 'autre')")
+    con.execute("INSERT INTO core.onisep_metier VALUES ('MET.765', 'orthophoniste'), ('MET.2', 'autre')")
     base = {"echelle": {"niveaux": ["plus_exposee"], "n_formations": 9}, "repere": {"niveau": "bas"}, "repere_national": {"niveau": "bas", "apres_etudes": "autres"}, "manque": None}
-    two = {**base, "score": {"median": 58}, "metiers": {"n": 2, "principaux": [["MET.1", .5], ["MET.2", .5]]}}
-    con.executemany("INSERT INTO core.r35_formation VALUES (?, ?)", [["1", json.dumps({**base, **one})], ["2", json.dumps(two)]])
+    two = {**base, "score": {"median": 58}, "metiers": {"n": 2, "principaux": [["MET.765", .5], ["MET.2", .5]]}}
+    con.executemany("INSERT INTO core.r35_formation VALUES (?, ?)", [["1", json.dumps({**base, **one})], ["2", json.dumps(two)], ["3", json.dumps({**base, **lone})]])
 
     class Fake:
         @staticmethod
         def echelles(_c):
-            return {"MET.1": {"central": "robuste"}}
+            return {"MET.765": {"central": "robuste"}, "MET.463": {"central": "tres_exposee"}}
 
         @staticmethod
         def _src(_c):
             return None, None
     R.RJ = Fake
     k = R.compact(con)
-    if k["seul"] != {"robuste": "1"} or k["echelle"] != {"plus_exposee": "2"} or k["national"] != {"bas": "2"} or k["filiere"] != {"bas": "2"}:
+    if k["seul"] != {"robuste": "1"} or k["echelle"] != {"plus_exposee": "2,3"} or k["national"] != {"bas": "2,3"} or k["filiere"] != {"bas": "2,3"}:
         bad.append(("lists", k))
     a, b = R.for_formation(con, "1"), R.for_formation(con, "2")
     if a["echelle"] or a["repere"] or a["repere_national"] or a["metier_seul"]["nom"] != "orthophoniste" or a["metier_seul"]["niveau"] != "robuste":
         bad.append(("page", a))
     if b.get("metier_seul") or b["echelle"]["niveaux"] != ["plus_exposee"]:
         bad.append(("two jobs", b))
-    return not bad, bad or "one job: its level; two: the formation's"
+    note = "one job: its level; two: the formation's"
+    if DB.exists():
+        db = duckdb.connect(str(DB), read_only=True)
+        noms = dict(db.execute("SELECT met_id, nom FROM core.onisep_metier").fetchall())
+        bad += [("another job under this id", k, noms.get(k)) for k, v in R.METIERS_DIPLOME.items() if (noms.get(k) or "").strip() != v]
+        src, pre = _src_reel(db)
+        if src is not None:
+            fili = dict(db.execute("SELECT cod_aff_form, any_value(fili) FROM core.formation_year GROUP BY 1").fetchall())
+            got = [c_ for c_, x in src.execute(f"SELECT cod_aff_form, data FROM {pre}r35_formation").fetchall() if R.metier_seul(json.loads(x))]
+            bad += [("a licence", x) for x in got if str(fili.get(x) or "").startswith(("Licence", "PASS", "CPGE", "BUT"))][:4]
+            if not 300 <= len(got) <= 1200:
+                bad.append(("formations", len(got)))
+            note += f"; {len(got)} formations"
+    return not bad, bad or note
+
+
+def _src_reel(con):
+    from suptracker import robustesse_formation as RF
+    return RF._src(con)
 
 
 @check("EX2 the page says it in the four places, escaped, and never a formation level beside")
@@ -114,11 +135,14 @@ def ex2(c: Ctx):
     pre = m + "\nconst estimTag = () => '[estimation]', echelleWords = () => 'MOT', echelleJauge = () => '', echelleNote = () => '', ROBF_ABSENT = {}, robManque = () => null, metierNiveau = null;"
     o = node(c, ["robSeulMot", "robSeulTxt", "robCardLine", "formationRobTile"], f"""[robCardLine('1'), robCardLine('2'),
         formationRobTile({{score: {{}}, metier_seul: {{nom: {json.dumps(HOSTILE)}, niveau: 'robuste'}}, echelle: null}}), formationRobTile({{score: {{}}, metier_seul: {{nom: 'x', niveau: null}}}}),
-        formationRobTile({{score: {{}}, echelle: {{niveaux: ['robuste']}}}})]""",
-             pre + "\nconst RECO = {rob: {seul: {1: 'robuste', 2: 'inconnu'}, echelle: {}, manque: {}, herite: {}, voisine: {}, certification: {}}};")
+        formationRobTile({{score: {{}}, echelle: {{niveaux: ['robuste']}}}}), robCardLine('3'), robCardLine('4')]""",
+             pre + "\nconst RECO = {rob: {seul: {1: 'robuste', 2: 'inconnu', 3: 'robuste', 4: 'robuste'}, echelle: {}, manque: {}, herite: {3: 'diplome'}, voisine: {}, certification: {4: 'rncp'}}};")
     bad = []
     if "un seul métier, <strong>robuste</strong>" not in o[0] or "pas de niveau propre" not in o[1] or "MOT" in "".join(o[:4]) or "MOT" not in o[4]:
         bad.append(o)
+    # the warnings on a borrowed or a less sure reading stay on the card of a one-job diploma (.claude/rules/robustesse.md)
+    if "Repères du diplôme" not in o[5] or "lien moins sûr" not in o[6] or "un seul métier" not in o[5] or "un seul métier" not in o[6]:
+        bad.append(("warning lost", o[5:]))
     if "<img" in o[2] or ">Robuste<" not in o[2] or "niveau du seul métier visé" not in o[2] or any("[estimation]" not in x for x in o[:4]):
         bad.append(("tile", o[2:4]))
     for w in ("Un seul métier visé : ${esc(ms.nom || \"\")}", "robSeulTxt(seul(cod))", "manque: {}, seul: {} };", '${ms ? "" : head}${nat}${score}'):
@@ -137,8 +161,14 @@ def ex3(c: Ctx):
         bad.append(o[:2])
     if o[2] != "publié, promotion 2023" or "[calcul]" in o[3]:
         bad.append(("a published rate relabelled", o[2:]))
-    if "Ceux qui travaillent à l'étranger ne sont pas comptés" in c.js or "comptent comme sans emploi en France" not in c.js:
-        bad.append("abroad")
+    # review of PR 322: InserSup counts them without a job in France, the Céreq survey counts their job, the others say nothing of it
+    ab = node(c, ["obsAbroad"], "[['A', true], ['C', true], ['D', true], ['E', true], ['A', false], ['C', false], ['D', false]].map(([niveau, stable]) => obsAbroad({niveau, stable}))")
+    if [("sans emploi en France" in x, "Céreq comptent aussi" in x) for x in ab] != [(True, False), (True, False), (False, True), (False, False), (False, False), (False, False), (False, True)]:
+        bad.append(("abroad", ab))
+    if "${obsAbroad(e)}" not in c.js or c.js.count("comptent comme sans emploi en France") != 1:
+        bad.append("abroad not wired")
+    if 'masters de la discipline)` : ""} ${estimTag("calculé à partir des taux publiés par InserSup"' not in c.js:
+        bad.append("the masters' figure not said computed")
     v16 = (ROOT / "suptracker" / "robustesse_v16.py").read_text()
     if "return tx_sal * tx_stable / 100.0 + tx_ns" not in v16:
         bad.append("the figure is no longer a product of published rates: read this wording again")
@@ -192,9 +222,17 @@ def ex5(c: Ctx):
         bad.append(("only", len(k)))
     if "sante" not in {g for g, _ in L["avant"].values()} and CS.etat(con)["actif"]:
         bad.append("the health licences lost their list")
-    t = re.search(r'^  mention: "(.*)",$', c.js, re.M)
-    if not t or re.search(r"c'est sans doute la même|chance", t.group(1), re.I):
+    t, t1 = (re.search(rf'^  {x}: "(.*)",$', c.js, re.M) for x in ("mention", "mention1"))
+    if not t or not t1 or re.search(r"c'est sans doute la même|chance", t.group(1) + t1.group(1), re.I) or "une licence" not in t1.group(1):
         bad.append("wording")
+    if 'd.genre === "mention" && fs.length === 1 && !d.autres' not in c.js or 'une ? "mention1" : d.genre' not in c.js:
+        bad.append("the singular is not wired")
+    # the closest subject first, never a name that only shares « et » or the mention's own words
+    for n, olds in k.items():
+        sujet = set(A.norm(new[n][0]).split()) - set(A._mention(new[n][0]).split()) - A.VIDES
+        vu = [len(sujet & set(A.norm(old[o][1]).split())) for o in olds]
+        if sujet and max(vu) and vu[0] < max(vu):
+            bad.append((n, "order", vu[:6]))
     return not bad, bad[:4] or f"{len(k)} licences"
 
 
@@ -204,10 +242,17 @@ MUTANTS = (
     ("robf", "the formation's level kept beside", 'out["echelle"] = out["repere"] = out["repere_national"] = None', "pass", "EX1"),
     ("robf", "the lists keep it", 'q, n, d["echelle"] = {}, {}, None', "pass", "EX1"),
     ("js", "the job's name printed raw", 'niveau du seul métier visé, ${esc(ms.nom || "")}', 'niveau du seul métier visé, ${ms.nom || ""}', "EX2"),
-    ("js", "the search card silent", "if (R && R.seul && R.seul[cod]) return", "if (false) return", "EX2"),
+    ("js", "the search card silent", "const seul = R && R.seul && R.seul[cod];", "const seul = null;", "EX2"),
     ("js", "« publié » again", '${e.stable ? "calculé par SupCompass à partir des taux publiés par InserSup" : "publié"}', "publié", "EX3"),
     ("js", "a published rate said computed", '${e.stable ? "calculé par SupCompass', '${true ? "calculé par SupCompass', "EX3"),
     ("js", "abroad not counted again", "comptent comme sans emploi en France", "ne comptent pas", "EX3"),
+    ("js", "InserSup's rule said of the Céreq survey", '(e.niveau === "A" || e.niveau === "C")', "true", "EX3"),
+    ("js", "the masters' figure said published", 'masters de la discipline)` : ""} ${estimTag("calculé à partir des taux publiés par InserSup", false, true)}', 'masters de la discipline)` : ""}', "EX3"),
+    ("robf", "one job listed read as one job opened", "un in METIERS_DIPLOME and", "un and", "EX1"),
+    ("robf", "a job after other studies", ' and d.get("methode") != "poursuite"', "", "EX1"),
+    ("js", "the warning lost on a one-job card", '${robSeulTxt(seul)}.${dip ? `<br>${esc(dip.trim())}` : ""}</p>`', "${robSeulTxt(seul)}.</p>`", "EX2"),
+    ("avant", "sorted on « et »", " - set(_mention(nom).split()) - VIDES", "", "EX5"),
+    ("js", "the plural for one licence", 'une ? "mention1" : d.genre', "d.genre", "EX5"),
     ("chiffres", "the zones stop at the last ministry year", "Nos zones lisent d'abord le taux d'accès de {esc(camp - 1)}", "Nos zones lisent le taux d'accès de {esc(latest)}", "EX4"),
     ("avant", "another mention listed", "lic.get((uai, _mention(nom)), [])", "[x for (u, _m), v in lic.items() if u == uai for x in v]", "EX5"),
     ("avant", "a L.AS listed", 'fili.get(cod) == "Licence" and', "True and", "EX5"),

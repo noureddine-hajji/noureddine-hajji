@@ -2508,6 +2508,8 @@ leur diversité.</p>
 <p>Chacun des trois scénarios place la formation. Quand ils ne la placent pas au même niveau, la page donne les deux niveaux,
 par exemple « entre robuste et dans la moyenne ». Le score, le repère dans la filière et le repère parmi toutes les formations
 restent dans « Détail du calcul ».</p>
+<p>Certains diplômes préparent à une seule profession, comme orthophoniste ou opticien. Notre échelle compte la diversité des
+métiers : ils y perdraient des points sans raison. La page montre alors le niveau de ce métier, et pas de niveau pour la formation.</p>
 <p>Quand les formations d'une filière mènent toutes aux mêmes métiers, elles ne sont pas classées entre elles. Quand les métiers
 comptés arrivent après d'autres études, la page le dit.</p>
 <h2>La confiance</h2>
@@ -2585,7 +2587,7 @@ def observee_html() -> str:
     ij = r.get("inserjeunes") or {}
     return f"""<h2>Sur la fiche formation : ce que les anciens élèves sont devenus</h2>
 <p>La fiche formation montre, sans aucune classe, la part des sortants en emploi stable (en emploi salarié pour un BTS) et la
-part qui va au bout. Un chiffre publié n'est affiché seul que si son groupe a passé le test S1 du pré-enregistrement 48. Le
+part qui va au bout. L'emploi stable est calculé par SupCompass à partir des taux publiés par InserSup. Un chiffre publié n'est affiché seul que si son groupe a passé le test S1 du pré-enregistrement 48. Le
 test compare chaque chiffre à celui de la promotion publiée juste avant, avec les mêmes règles et le même horizon. Au moins
 {pct(OBV.S1_PART_PROCHE)} des formations doivent bouger de {fr(OBV.S1_PROCHE, 0)} points au plus. Au plus
 {pct(OBV.S1_PART_LOIN)} peuvent bouger de plus de {fr(OBV.S1_LOIN, 0)} points. Il faut au moins {nb(OBV.S1_MIN)} formations

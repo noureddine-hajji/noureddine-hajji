@@ -38,6 +38,10 @@ def _option(nom) -> str | None:
     return m.group(1).strip() if m else None
 
 
+# words that say nothing of a licence's subject
+VIDES = set("licence portail parcours option et des de du la le les l d en a au aux ou pour".split())
+
+
 def _mention(nom) -> str:
     """« Licence - Histoire - Histoire » → « histoire »; nothing for another diploma, an L.AS or a Licence Portail Santé."""
     p = [x.strip() for x in re.split(r"\s+-\s+", nom or "")]
@@ -93,8 +97,8 @@ def _liens(con) -> dict:
         if cod not in out["avant"] and "Licence" in re.split(r"[,;]", typ or ""):
             got = [o for o in lic.get((uai, _mention(nom)), []) if ren[o] == ren[cod]] if _mention(nom) else []
             if got:                      # the closest names first (the card shows MAX_LIGNES of them)
-                mots = set(norm(nom).split())
-                out["avant"][cod] = ("mention", sorted(got, key=lambda o: (-len(mots & noms[o]), o)))
+                mots = set(norm(nom).split()) - set(_mention(nom).split()) - VIDES      # the mention's own words are in every name
+                out["avant"][cod] = ("mention", sorted(got, key=lambda o: (-len(mots & noms[o]), len(noms[o] - mots), o)))      # then the plainest name
     if not TB.has(con, "ref", "formation_etablissement"):
         return out
     by: dict = {}

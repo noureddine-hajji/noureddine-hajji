@@ -1285,7 +1285,7 @@ SOURCE_MUTANTS = [
     ("js", "groups not offered", "fiOptions(g).map((o) => [o.key, o.label])]), ...CARTE_ROB, ...juryGroups()];", "fiOptions(g).map((o) => [o.key, o.label])]), ...juryGroups()];", "RF11"),
     ("js", "groups offered without repères", '.filter(([gr]) => (robOk || !gr.startsWith("rob"))', '.filter(([gr]) => (true', "RF11"),
     ("js", "dropdown without its estimation label", '${gr.startsWith("rob") ? `<p class="small">${estimTag("modèle de SupCompass")} ', '${gr.startsWith("rob") ? `<p class="small"> ', "RF11"),
-    ("js", "card line reads unknown levels", "const w = R && R.echelle && echelleWords(R.echelle[cod]);", "const w = R && R.echelle && (echelleWords(R.echelle[cod]) || (R.echelle[cod] || []).join(\" \"));", "RF11"),
+    ("js", "card line reads unknown levels", "const w = !seul && R && R.echelle && echelleWords(R.echelle[cod]);", "const w = !seul && R && R.echelle && (echelleWords(R.echelle[cod]) || (R.echelle[cod] || []).join(\" \"));", "RF11"),
     ("robf", "ties counted below", "    below = bisect.bisect_left(ref, v) / n\n    above = (n - bisect.bisect_right(ref, v)) / n\n    for i, part in enumerate(ECHELLE_PARTS):",
      "    below = bisect.bisect_right(ref, v) / n\n    above = (n - bisect.bisect_right(ref, v)) / n\n    for i, part in enumerate(ECHELLE_PARTS):", "RF18"),
     ("robf", "the top 20 % called very robust", "ECHELLE_PARTS = (0.10, 0.30)", "ECHELLE_PARTS = (0.20, 0.30)", "RF18"),

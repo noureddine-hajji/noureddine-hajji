@@ -3368,9 +3368,9 @@ const robSeulMot = (lv) => (ECHELLE_M[lv] ? ECHELLE_M[lv][0].toLowerCase() : "")
 const robSeulTxt = (lv) => `cette formation mène à un seul métier${robSeulMot(lv) ? `, <strong>${esc(robSeulMot(lv))}</strong> parmi les métiers` : ". Elle n'a pas de niveau propre"}`;
 function robCardLine(cod) {
   const R = RECO && RECO.rob;
-  if (R && R.seul && R.seul[cod]) return `<p class="small rc-rob">Robustesse 2035 ${estimTag("", false, true)} : ${robSeulTxt(R.seul[cod])}.</p>`;
-  const w = R && R.echelle && echelleWords(R.echelle[cod]);                         // owner, 2026-11-22: the level, a known one only
-  if (!w) {
+  const seul = R && R.seul && R.seul[cod];
+  const w = !seul && R && R.echelle && echelleWords(R.echelle[cod]);                         // owner, 2026-11-22: the level, a known one only
+  if (!w && !seul) {
     const x = R && R.manque && robManque(R.manque[cod], "formation");                  // owner, 2026-11-29: why there is none
     return x ? `<p class="small rc-rob muted">Robustesse 2035 : données insuffisantes, ${esc(x.court)}.</p>` : "";
   }
@@ -3384,6 +3384,7 @@ function robCardLine(cod) {
     // owner, 2026-11-20: an offer read through the RNCP certification of the same title says so (a less sure link)
     : R.certification && R.certification[cod] === "succession" ? " Métiers lus par les codes de la certification qui remplace celle de cet intitulé (France Compétences) : lien moins sûr."
     : R.certification && R.certification[cod] ? " Métiers lus par les codes de la certification du même intitulé (France Compétences) : lien moins sûr." : "";
+  if (seul) return `<p class="small rc-rob">Robustesse 2035 ${estimTag("", false, true)} : ${robSeulTxt(seul)}.${dip ? `<br>${esc(dip.trim())}` : ""}</p>`;
   return `<p class="small rc-rob">Robustesse 2035 des métiers visés ${estimTag("", false, true)} : <strong>${esc(w)}</strong> ${echelleJauge(R.echelle[cod])}${dip ? `<br>${esc(dip.trim())}` : ""}</p>`;
 }
 // audit PR 8: an element of the search page is written again only when its content changes (each rewrite of an unchanged
@@ -4382,6 +4383,9 @@ function observeeTile(o) {
   const extra = m ? ` · ${m.plage ? obsRange(m.plage[0], m.plage[1]) : nbspPct(`${fmt(m.valeur)} %`)} avec un master` : "";
   return `<button type="button" class="sum-tile sum-obs" data-goto="emploi" data-goto-card="apres"><span class="sum-label">${obsLabel(e)}</span><span class="sum-value">${obsValue(e)}</span><span class="sum-note">${obsNote(e)}${extra}</span></button>`;
 }
+// who works abroad (review of PR 322): InserSup counts them among the leavers without a job in France; the Céreq survey counts their job
+const obsAbroad = (e) => (e.stable && (e.niveau === "A" || e.niveau === "C") ? "Ceux qui travaillent à l'étranger comptent comme sans emploi en France : le chiffre baisse quand ils sont nombreux. "
+  : e.niveau === "D" ? "Les enquêtes du Céreq comptent aussi l'emploi à l'étranger. " : "");
 // the card « Après la formation »: three lines (go to the end, find a job, the jobs aimed at in 2035) + what the figures are not
 function apresCard(o, rb) {
   if (!o || !o.emploi) return "";
@@ -4397,7 +4401,7 @@ function apresCard(o, rb) {
     : e.portee ? `Le ministère ne publie pas ce chiffre pour cette formation seule : il vaut pour ${e.portee === "universite" ? "toute l'université" : "toute l'école"}. ` : "";
   const bout = b ? `<p><strong>${nbspPct(`${fmt(b.taux)} %`)}</strong> ${esc(b.texte)}.${b.petit ? " Petite promotion : chiffre fragile." : ""}</p>`
     : `<p class="muted small">Aucun chiffre public ne dit quelle part des inscrits va au bout de cette formation.</p>`;
-  const lic = m ? `<p class="small">Si vous obtenez ensuite un master de cette université : <strong>${m.plage ? obsRange(m.plage[0], m.plage[1]) : nbspPct(`${fmt(m.valeur)} %`)}</strong> en emploi stable${m.n_masters ? ` (moyenne de ses ${fmt(m.n_masters)} masters de la discipline)` : ""}.</p>` : "";
+  const lic = m ? `<p class="small">Si vous obtenez ensuite un master de cette université : <strong>${m.plage ? obsRange(m.plage[0], m.plage[1]) : nbspPct(`${fmt(m.valeur)} %`)}</strong> en emploi stable${m.n_masters ? ` (moyenne de ses ${fmt(m.n_masters)} masters de la discipline)` : ""} ${estimTag("calculé à partir des taux publiés par InserSup", false, true)}.</p>` : "";
   const orig = obsOrigin(e);
   const job = `<p><strong>${obsValue(e)}</strong> ${who}, ${esc(obsWhen(e))}.</p><p class="small muted">${esc(orig.charAt(0).toUpperCase() + orig.slice(1))}.${e.kind === "estime" ? ` ${estimTag("", false, false)}` : ""}</p>${lic}`;
   const rob = rb && rb.score ? `<p class="small"><button type="button" class="linkish" data-goto="emploi" data-goto-card="robustesse">Voir la robustesse 2035 des métiers visés →</button></p>`
@@ -4406,7 +4410,7 @@ function apresCard(o, rb) {
     <h3 class="small">Aller au bout</h3>${bout}
     <h3 class="small">Trouver un emploi</h3>${job}
     <h3 class="small">Les métiers visés en 2035</h3>${rob}
-    <p class="muted small">${esc(scope)}Ces chiffres décrivent d'anciens élèves, pas ce que la formation vous apportera à vous. ${e.kind === "publie" && !e.stable ? "" : "Ceux qui travaillent à l'étranger comptent comme sans emploi en France : le chiffre baisse quand ils sont nombreux. "} Ce sont des promotions passées, pas une promesse d'emploi.</p>
+    <p class="muted small">${esc(scope)}Ces chiffres décrivent d'anciens élèves, pas ce que la formation vous apportera à vous. ${obsAbroad(e)} Ce sont des promotions passées, pas une promesse d'emploi.</p>
     <p class="muted small">Sources : InserSup (ministère de l'Enseignement supérieur), Inserjeunes (ministère de l'Éducation nationale), Céreq ; la méthode est sur la page <a href="/robustesse">Comment on calcule la robustesse 2035</a>.</p></div>`;
 }
 // owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel: its score (median of the three scenarios) and its two
@@ -4658,13 +4662,15 @@ const AVANT_TXT = {
   meme: "Une formation du même nom existait dans cet établissement, sous un autre code. C'est sans doute la même : vérifiez sur les deux fiches.",
   sante: "À la rentrée 2027, la Licence Portail Santé (LPS) remplace le PASS et les L.AS. Voici ceux de la même université.",
   mention: "Cet établissement proposait des licences de la même mention, sous d'autres codes. Elles ne sont plus sur la carte Parcoursup.",
+  mention1: "Cet établissement proposait une licence de la même mention, sous un autre code. Elle n'est plus sur la carte Parcoursup.",
 };
 const avantFold = (cod) => (ABS && ABS.avant && ABS.avant.has(String(cod)) ? `<details class="cc-more cc-avant" data-avant="${esc(cod)}"><summary class="small">Ce qui existait avant</summary><div class="small" aria-live="polite">Chargement…</div></details>` : "");
 function avantHtml(d) {
   const fs = Array.isArray(d.formations) ? d.formations : [], years = [...new Set(fs.flatMap((f) => (f.annees || []).map((a) => a[0])))].sort((a, b) => a - b);
   const taux = (f, y) => { const a = (f.annees || []).find((x) => x[0] === y); return a && isNum(a[1]) ? pct0(a[1]) : "—"; };
   const cut = ruptureCut(years);
-  return `<p>${lpsText(AVANT_TXT[d.genre] || "")}</p><p><strong>Taux d'accès officiel, par campagne</strong></p>
+  const une = d.genre === "mention" && fs.length === 1 && !d.autres;
+  return `<p>${lpsText(AVANT_TXT[une ? "mention1" : d.genre] || "")}</p><p><strong>Taux d'accès officiel, par campagne</strong></p>
     <ul class="av-list">${fs.map((f) => `<li>${f.sigle ? `<strong>${esc(f.sigle)}</strong> · ` : ""}<a href="#/f/${esc(f.cod_aff_form)}">${titreHtml(f.formation)}</a><div class="muted">${esc([f.precision, f.etablissement, f.ville].filter(Boolean).join(" · "))}</div>
       <div class="av-taux">${years.map((y, i) => `<span${i === cut ? ' class="av-cut"' : ""}><span class="muted">${esc(y)}</span> ${taux(f, y)}</span>`).join("")}</div></li>`).join("")}</ul>
     ${d.autres ? `<p class="muted">Et ${fmt(d.autres)} autre${d.autres > 1 ? "s" : ""} ${d.genre === "mention" ? "de la même mention" : "dans la même université"}.</p>` : ""}${ruptureNote(years, RUPT_TAUX)}

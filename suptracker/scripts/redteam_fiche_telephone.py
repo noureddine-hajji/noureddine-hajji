@@ -107,6 +107,9 @@ def landing_ok(js: str) -> tuple[bool, str]:
     bad = [k for k, v in LANDING.items() if v not in js]
     if js.count('<div class="card" id="robustesse"><h2>Robustesse 2035 de la formation</h2>') < 2:
         bad.append("one robustesse branch without the id")
+    # audit 10, PR 12: a one-profession diploma has its own tile: both land on the card
+    if js.count('class="sum-tile sum-rob" data-goto="emploi"') != js.count(LANDING["robustesse tile"]):
+        bad.append("one robustesse tile lands on the tab's start")
     return not bad, f"problems {bad}"
 
 
