@@ -9386,6 +9386,7 @@ Red team: `python scripts/redteam_pannes.py --real` (PN5, PN6).
   this student too (budget unchanged: 11 s); before, it only measured a student without an average. A server that
   has not read this profile yet takes about 4 s: the page now tells it to start at once (`lecture=prete`, an empty answer), while the list
   downloads; the zones still come after the list, which is never slowed down (measured too, 9 s).
+  That empty answer is kept five minutes at most (`cache.AMORCE`): kept a day, it could outlive the zones and stop telling the server.
 - **A tap on « Ajouter à mes vœux », « Comparer » or « Suivantes »** redraws the cards alone. It filtered, sorted and drew the whole map again.
 - **The keyboard stays where the student is**: on the box just ticked, on the menu when the zones arrive late, on the count after a search or
   a new page, and on the screen after « Retirer ».

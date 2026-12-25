@@ -52,6 +52,7 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -283,6 +284,15 @@ def vt3(c: Ctx):
             bad.append("unknown part accepted")
         if CA.couche(api._con().cursor(), ADM.mark) is not CA.couche(api._con().cursor(), ADM.mark):
             bad.append("built again for the same warehouse")
+        # audit 10, PR 9 (Codex): the empty early answer never outlives the zones it asks for, nor makes every visit a reading
+        z = "/api/carte/zones?diplome=" + quote(CA.TOUS) + "&serie=bt&mention_bac=b&lecture="
+        early, zones = cl.get(z + "prete"), cl.get(z + "colonnes")
+        if (early.status_code, early.json(), early.headers.get("cache-control")) != (200, {}, "public, max-age=300, s-maxage=300"):
+            bad.append(("the early answer", early.status_code, early.headers.get("cache-control")))
+        if zones.status_code != 200 or not zones.json() or zones.headers.get("cache-control") != CACHE.PUBLIC:
+            bad.append(("the zones beside it", zones.status_code, zones.headers.get("cache-control")))
+        if cl.get(z + "prete&moyenne=14").headers.get("cache-control") != CACHE.NO_STORE:
+            bad.append("an early answer with an average is kept")
     if CACHE.header("GET", "/api/carte/couche", None, 304, "v") != CACHE.PUBLIC:
         bad.append("a 304 loses the policy")
     return not bad, f"compressed KB {sizes}; problems {bad}"
@@ -989,7 +999,11 @@ def mutants():
     py("an ETag per request", CA, "couche",
        lambda f: (lambda con, mark=None, partie="base": {**f(con, mark, partie), "etag": f'"{os.urandom(4).hex()}"'}), {"VT3"})
     py("a 304 loses the cache policy", CACHE, "header",
-       lambda f: (lambda m, p, v, st, cur, fine=False: CACHE.NO_STORE if st == 304 else f(m, p, v, st, cur, fine)), {"VT3"})
+       lambda f: (lambda m, p, v, st, cur, fine=False, amorce=False: CACHE.NO_STORE if st == 304 else f(m, p, v, st, cur, fine, amorce)), {"VT3"})
+    py("the early answer kept a day like the zones", CACHE, "header",
+       lambda f: (lambda m, p, v, st, cur, fine=False, amorce=False: f(m, p, v, st, cur, fine)), {"VT3"})
+    py("the zones kept five minutes like the early answer", CACHE, "header",
+       lambda f: (lambda m, p, v, st, cur, fine=False, amorce=False: f(m, p, v, st, cur, fine, p == "/api/carte/zones")), {"VT3"})
     py("the memo ignores the series", J, "group_applies",
        lambda f: (lambda label, spe, sex=None, serie="bg": J._group_applies(label, tuple(spe) if spe else None, sex, "bg")), {"VT5"})
 

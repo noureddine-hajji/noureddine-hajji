@@ -18,6 +18,10 @@ from __future__ import annotations
 import re
 
 PUBLIC = "public, max-age=300, s-maxage=86400, stale-while-revalidate=86400"
+# audit 10, PR 9: the map's empty early answer (`lecture=prete`: « read these zones now »). Kept a day like the zones, it could outlive
+# them and the server would no longer be told; never kept, a page opened at the peak would make the server read zones the CDN already
+# holds. Five minutes: one reading at most per profile and per five minutes, and no old answer in the way
+AMORCE = "public, max-age=300, s-maxage=300"
 IMMUTABLE = "public, max-age=31536000, immutable"
 SHORT = "public, max-age=300"
 NO_STORE = "no-store"
@@ -113,8 +117,10 @@ def policy(path: str) -> tuple[str | None, str] | None:
     return None
 
 
-def header(method: str, path: str, query_v: str | None, status: int, current_version: str, fine: bool = False) -> str | None:
-    """The Cache-Control to set, or None to leave the response as it is. `fine`: the query carries the student's average."""
+def header(method: str, path: str, query_v: str | None, status: int, current_version: str, fine: bool = False,
+           amorce: bool = False) -> str | None:
+    """The Cache-Control to set, or None to leave the response as it is. `fine`: the query carries the student's average;
+    `amorce`: the map's empty early answer (AMORCE)."""
     if method not in ("GET", "HEAD"):
         return NO_STORE
     p = policy(path)
@@ -127,4 +133,4 @@ def header(method: str, path: str, query_v: str | None, status: int, current_ver
         return NO_STORE
     if pol == "asset":
         return IMMUTABLE if query_v and query_v == current_version else SHORT
-    return pol
+    return AMORCE if amorce and pol == PUBLIC else pol
