@@ -4383,8 +4383,9 @@ function observeeTile(o) {
   const extra = m ? ` · ${m.plage ? obsRange(m.plage[0], m.plage[1]) : nbspPct(`${fmt(m.valeur)} %`)} avec un master` : "";
   return `<button type="button" class="sum-tile sum-obs" data-goto="emploi" data-goto-card="apres"><span class="sum-label">${obsLabel(e)}</span><span class="sum-value">${obsValue(e)}</span><span class="sum-note">${obsNote(e)}${extra}</span></button>`;
 }
-// who works abroad (review of PR 322): InserSup counts them among the leavers without a job in France; the Céreq survey counts their job
-const obsAbroad = (e) => (e.stable && (e.niveau === "A" || e.niveau === "C") ? "Ceux qui travaillent à l'étranger comptent comme sans emploi en France : le chiffre baisse quand ils sont nombreux. "
+// who works abroad (review of PR 322): InserSup counts them among the leavers without a job in France; the Céreq survey counts their job.
+// Level E with a track is a prépa, computed from InserSup's rates of the schools it leads to; without one, a BPJEPS (INJEP)
+const obsAbroad = (e) => (e.stable && (e.niveau === "A" || e.niveau === "C" || (e.niveau === "E" && e.voie)) ? "Ceux qui travaillent à l'étranger comptent comme sans emploi en France : le chiffre baisse quand ils sont nombreux. "
   : e.niveau === "D" ? "Les enquêtes du Céreq comptent aussi l'emploi à l'étranger. " : "");
 // the card « Après la formation »: three lines (go to the end, find a job, the jobs aimed at in 2035) + what the figures are not
 function apresCard(o, rb) {

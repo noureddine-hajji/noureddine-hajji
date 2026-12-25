@@ -9432,7 +9432,7 @@ Red team: `python scripts/redteam_bloque.py` (BL1-BL9).
   Onisep listing one job is not enough: it lists « écrivain » alone for the licences of languages, which keep the formation's level.
 - **« Emploi stable »** is worked out from the rates InserSup publishes (share in salaried work, stable share among them, self-employed): said as
   computed, no longer « publié ». InserSup counts who works abroad among the leavers without
-  a job in France; the Céreq survey (level D) counts their job: each figure says its own rule (`obsAbroad`).
+  a job in France; the Céreq survey (level D) counts their job; a prépa (level E) is computed from InserSup's rates: each figure says its own rule (`obsAbroad`).
 - **The method page** says that the zones read the 2026 rate first, else the ministry's 2025 one (`journey.rates_next`).
 - **A re-coded licence** (« Licence - Histoire » became « Licence - Histoire - Histoire ») lists, under « Ce qui existait avant », the licences of
   the same mention at the same establishment that left the map, with their own rates (`avant.py`, genre `mention`): 146 on 24 December.

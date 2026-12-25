@@ -161,9 +161,10 @@ def ex3(c: Ctx):
         bad.append(o[:2])
     if o[2] != "publié, promotion 2023" or "[calcul]" in o[3]:
         bad.append(("a published rate relabelled", o[2:]))
-    # review of PR 322: InserSup counts them without a job in France, the Céreq survey counts their job, the others say nothing of it
-    ab = node(c, ["obsAbroad"], "[['A', true], ['C', true], ['D', true], ['E', true], ['A', false], ['C', false], ['D', false]].map(([niveau, stable]) => obsAbroad({niveau, stable}))")
-    if [("sans emploi en France" in x, "Céreq comptent aussi" in x) for x in ab] != [(True, False), (True, False), (False, True), (False, False), (False, False), (False, False), (False, True)]:
+    # review of PR 322: InserSup counts them without a job in France, the Céreq survey counts their job, a prépa (E with a
+    # track) is computed from InserSup's rates alone, a BPJEPS (E without one) says nothing of it
+    ab = node(c, ["obsAbroad"], "[['A', true], ['C', true], ['D', true], ['E', true], ['A', false], ['C', false], ['D', false], ['E', true, 'MPSI']].map(([niveau, stable, voie]) => obsAbroad({niveau, stable, voie}))")
+    if [("sans emploi en France" in x, "Céreq comptent aussi" in x) for x in ab] != [(True, False), (True, False), (False, True), (False, False), (False, False), (False, False), (False, True), (True, False)]:
         bad.append(("abroad", ab))
     if "${obsAbroad(e)}" not in c.js or c.js.count("comptent comme sans emploi en France") != 1:
         bad.append("abroad not wired")
@@ -249,7 +250,9 @@ MUTANTS = (
     ("js", "« publié » again", '${e.stable ? "calculé par SupCompass à partir des taux publiés par InserSup" : "publié"}', "publié", "EX3"),
     ("js", "a published rate said computed", '${e.stable ? "calculé par SupCompass', '${true ? "calculé par SupCompass', "EX3"),
     ("js", "abroad not counted again", "comptent comme sans emploi en France", "ne comptent pas", "EX3"),
-    ("js", "InserSup's rule said of the Céreq survey", '(e.niveau === "A" || e.niveau === "C")', "true", "EX3"),
+    ("js", "InserSup's rule said of the Céreq survey", '(e.niveau === "A" || e.niveau === "C" || (e.niveau === "E" && e.voie))', "true", "EX3"),
+    ("js", "the prépas say nothing of who works abroad", ' || (e.niveau === "E" && e.voie)', "", "EX3"),
+    ("js", "InserSup's rule said of a BPJEPS", '(e.niveau === "E" && e.voie)', 'e.niveau === "E"', "EX3"),
     ("js", "the masters' figure said published", 'masters de la discipline)` : ""} ${estimTag("calculé à partir des taux publiés par InserSup", false, true)}', 'masters de la discipline)` : ""}', "EX3"),
     ("robf", "one job listed read as one job opened", "un in METIERS_DIPLOME and", "un and", "EX1"),
     ("robf", "a job after other studies", ' and d.get("methode") != "poursuite"', "", "EX1"),
