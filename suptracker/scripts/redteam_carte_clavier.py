@@ -136,6 +136,13 @@ const { chromium, devices } = require('playwright'); const fs = require('fs');
       await p2.waitForFunction(() => !window.__e.isConnected, null, { timeout: 30000 }).catch(() => {}); await p2.waitForTimeout(300);
       r.tard.push(await p2.evaluate((q) => !window.__e.isConnected && document.activeElement === document.querySelector(q), q)); await p2.close();
     }
+    // the browser says « toggle » a little after a menu opens or is drawn: two redraws at once, then a redraw before the event
+    { const p3 = await ctx.newPage(), S = '#cfilters [data-g=statut]'; await p3.goto(base + '/#/carte'); await p3.waitForSelector('#carte-items [data-pick]', { timeout: 60000 }); await p3.waitForSelector(S, { state: 'attached' }); await p3.waitForTimeout(1500);
+      const etat = async () => { await p3.waitForTimeout(400); return p3.evaluate((S) => { const x = document.querySelector(S); return x.closest('details.dd').open && document.activeElement === x; }, S); };
+      const menus = (v) => p3.evaluate(([S, v]) => { if (v) document.querySelector(S).closest('details.dd').open = true; else document.querySelectorAll('#cfilters details.dd').forEach((d) => { d.open = false; }); }, [S, v]);
+      await menus(true); await p3.waitForTimeout(300); await p3.evaluate((S) => { document.querySelector(S).focus(); document.querySelector(S).click(); document.querySelector(S).click(); }, S); r.ouvert = [await etat()];
+      await menus(false); await p3.waitForTimeout(300); await p3.evaluate((S) => { const x = document.querySelector(S); x.closest('details.dd').open = true; x.focus(); x.click(); }, S); r.ouvert.push(await etat());
+      await p3.close(); }
     r.errs = errs; await ctx.close(); return r;
   };
   const names = Object.keys(apps);
@@ -144,7 +151,7 @@ const { chromium, devices } = require('playwright'); const fs = require('fs');
 })().catch((e) => { console.error(e.message); process.exit(1); });
 """
 WANT = {"type": ["INPUT", True, True], "filtre": ["INPUT", "statut", True], "ordre": True, "page": ["carte-count", True, True, True], "voeu": [True, True, True],
-        "compare": [True, True, True], "cherche": ["carte-count", True, True], "retirer": [True, True], "titres": True, "tard": [True, True], "errs": []}
+        "compare": [True, True, True], "cherche": ["carte-count", True, True], "retirer": [True, True], "titres": True, "tard": [True, True], "ouvert": [True, True], "errs": []}
 
 
 def browse(c: Ctx, apps: dict) -> dict:
@@ -194,6 +201,8 @@ MUTANTS = [
     ("the whole method back in the heading", 'aria-label="i : explication" aria-description="Méthodologie : ${esc(t)}"', 'aria-label="i : Méthodologie : ${esc(t)}"', "CK2"),
 ]
 WEB = [
+    ("a menu already replaced closes the one that replaced it", "      if (!d.isConnected) return; ", "      "),
+    ("a redraw closes the menu whose event has not come yet", 'if (bar.querySelector("details.dd")) {', "if (false) {"),
     ("the type just ticked loses the keyboard", 'carteUI.focus = `[data-dip="${CSS.escape(el.dataset.dip)}"]`;', "carteUI.focus = null;"),
     ("the next page throws the keyboard to the top", "if (top) { focusLa(top);", "if (top) {"),
     ("a search leaves the focus half a screen above", "if (el) focusLa(el);", ""),

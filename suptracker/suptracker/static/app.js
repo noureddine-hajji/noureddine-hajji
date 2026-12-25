@@ -3710,6 +3710,8 @@ async function viewCarte(dArg, mArg) {
     }
     carteUI.panelDue = false;
     const base = shown(), kw = carteUI.kw, bar = document.getElementById("cfilters");
+    // the menu open on the screen stays open, even when its « toggle » event has not come yet (a slow phone)
+    if (bar.querySelector("details.dd")) { const o = [...bar.querySelectorAll("details.dd[open]")].map((d) => d.dataset.dd); carteUI.open = o.find((k) => k !== carteUI.open) || o[0] || null; }
     const facetOpts = Object.fromEntries(carteGroups().map(([gr, , opts]) => [gr, opts.map(([o]) => o)]));
     if (ok) facetOpts.zones = CARTE_SORTES.map(([k]) => k);
     const facets = carteFacets(base, Fz(), kw, facetOpts);
@@ -3756,6 +3758,7 @@ async function viewCarte(dArg, mArg) {
     bar.innerHTML = `${dips}${mens}${groups[0]}${zones}${groups.slice(1).join("")}${jury}${changed ? '<button type="button" class="linkish dd-reset" id="dd-reset">Réinitialiser les filtres</button>' : ""}
       <p class="muted small dd-note">Les offres en apprentissage listées à part viennent de la cartographie Parcoursup ${esc(offre || "")}. Les statistiques officielles ne les couvrent plus depuis 2022 : elles n'ont ni zone, ni taux d'accès.</p>`;
     bar.querySelectorAll("details.dd").forEach((d) => d.addEventListener("toggle", () => {
+      if (!d.isConnected) return;      // the event comes a little later: a menu already replaced never closes the one that replaced it
       if (d.open) { carteUI.open = d.dataset.dd; bar.querySelectorAll("details.dd[open]").forEach((o) => { if (o !== d) o.open = false; }); }
       // audit 8 eleventh pass (mesures A-M1): a right-hand filter's panel ran past the screen at 800-1280 px (sideways scroll):
       // it opens towards the left when its right edge would leave the window

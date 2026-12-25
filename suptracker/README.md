@@ -9390,6 +9390,8 @@ Red team: `python scripts/redteam_pannes.py --real` (PN5, PN6).
 - **A tap on « Ajouter à mes vœux », « Comparer » or « Suivantes »** redraws the cards alone. It filtered, sorted and drew the whole map again.
 - **The keyboard stays where the student is**: on the box just ticked, on the menu when the zones arrive late, on the count after a search or
   a new page, and on the screen after « Retirer ».
+  A menu that is open stays open when the panel is drawn again, even before the browser has said « toggle »: on a slow machine it
+  closed by itself (found by CK3 on GitHub, PR 320).
 - **A screen reader hears the new count** after a filter, an order or a type, and « Page 2 : formations 41 à 80 sur … ».
 - **Help buttons** are named « i : explication »; their text is their description. A heading was read with up to 1,053 characters of method.
 
