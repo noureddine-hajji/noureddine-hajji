@@ -909,7 +909,7 @@ carte"):**
     is drawn on its own.
   - Clicking a formation opens a short card: zone, official access rate, "Ajouter à mes vœux", the full page.
 - **Filters, inspired by the Parcoursup map** (each option with its count among what the other filters keep): types
-  of establishment (public; private under contract / EESC; private, i.e. fee-charging, unticked by default: Plan B's rule),
+  of establishment (public; private under contract / EESC; private, i.e. fee-charging, shown with its « payant » badge since 18 December 2026),
   boarding (mixed, girls, boys), arrangements (on site, partly or fully at a distance, top-level athletes, confirmed
   artists), others (selective or not), the student's zone; plus name or town, académie and around a town (10 to 200 km;
   the map centres on it); and **Apprentissage** (hors apprentissage / en apprentissage), as on Parcoursup.
@@ -6070,7 +6070,7 @@ The language red team gains two checks:
 ## Nothing hidden without saying so (audit PR 4, 2026-11-24)
 
 The audit found four silent gaps on the search page. Measured on the real warehouse before the change:
-- **Paid private formations.** Their box is unticked by default (Plan B's rule), and the list did not say so. « école de commerce
+- **Paid private formations.** Their box was unticked by default until 18 December 2026 (shown since, with a « payant » badge), and the list did not say so. « école de commerce
   Lyon » found 24 formations, all paid, and showed none of them.
 - **Acronyms and apprenticeship offers.** The offers listed apart are matched on their names in the browser. « BTS MCO » found
   none of the 988 offers its full title finds.
@@ -6080,7 +6080,7 @@ The audit found four silent gaps on the search page. Measured on the real wareho
 
 What changed:
 - Under the count, the list says « N formations d'établissements privés payants masquées — les afficher ». The count is the paid
-  formations the other criteria keep (`carteHiddenPaid`). The button ticks their box. They stay unticked by default.
+  formations the other criteria keep (`carteHiddenPaid`). The button ticks their box again once the student has unticked it.
 - `search.offer_terms` gives, for each word of the keyword, the typed word or, for an acronym or a known phrase, its tag's label
   phrases (`TAG_RULES` literals only, never fuzzy). `/api/search/codes` serves them as `terms`, and the page matches the offers'
   folded names on them (`carteOfferMatch`). « BTS MCO » and its full title now list the same 1,338 formations.
@@ -9408,3 +9408,18 @@ Red teams: `python scripts/redteam_carte_clavier.py --real --browser` (CK1-CK4),
 - **`/calendrier`** prints the official dates, only those every version of the ministry's document agrees on, with its link.
 
 Red team: `python scripts/redteam_apport.py` (AP1-AP6).
+
+## No student left stuck (24 December 2026, audit 10)
+
+- **IFSI**: the formation's page and « Avant de confirmer » quote two official sentences: the self-positioning test is compulsory to confirm a
+  vœu, and the vœux are limited to 5 by type. Read from the stored Parcoursup pages (`aides.r_ifsi_test`, `r_ifsi_max`); a page that
+  changes prints nothing.
+- **Scholarship**: `#/calendrier` prints the window of the request (`dseDemande`, as on the cost card) with the official links.
+- **« Compléter ma liste » finds nothing near**: one button opens the search on « Vœu de sécurité » and « Sécurité à confirmer », within 50 km of
+  the student's town, else in the académie. It names no school.
+- **No result**: the search offers the same words in the whole country (with their count), the jobs, and « Je ne sais pas quoi faire ».
+- **« je ne sais pas quoi faire »** typed in the search opens that page.
+- **The student's town or académie** comes back at the next search, after a town typed in the words had replaced it.
+- **Without a word or a town**, the paid private schools come after the others, and the order sentence says so. They all stay in the list.
+
+Red team: `python scripts/redteam_bloque.py` (BL1-BL9).

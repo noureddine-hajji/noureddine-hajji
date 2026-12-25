@@ -205,7 +205,7 @@ def tu5(c: Ctx):
 def tu6(c: Ctx):
     bad = []
     v = top(c.js, "viewCarte")
-    i = v.find("if (fresh && !share && !fromOldLink && !firstStore && !F.lieu && !F.autour) {")
+    i = v.find("if ((proche || (fresh && !share && !fromOldLink && !firstStore)) && !F.lieu && !F.autour) {")
     blk = v[i:i + 1400] if i >= 0 else ""
     a, b = blk.find('carteUI.lieuAuto = "ville"'), blk.find('carteUI.lieuAuto = "academie"')
     first = "const a = carteNear(CARTE_ACADS);\n    if (home && Number.isFinite(home.lat) && Number.isFinite(home.lon)) {"

@@ -109,7 +109,17 @@ def verifier(con, ids: list[str]) -> dict:
                     "voeu_multiple": groupes.get(cod)})
     # audit PR 7: the sub-wishes of one vœu multiple the fiches name count once (multiples.py)
     return {"session": latest, "carte_session": carte, "voeux": out, "n_voeux": MU.compte(out), "carte_suivante": carte_suivante(carte),
-            "carte_suivie": CS.etat(con)["actif"]}
+            "carte_suivie": CS.etat(con)["actif"], "ifsi": _ifsi(con, ids)}
+
+
+def _ifsi(con, ids: list[str]) -> dict | None:
+    """Audit 10, PR 11: a list holding an IFSI gets the two official sentences on them (aides: the compulsory test, the limit of vœux)."""
+    if not ids or not con.execute(f"SELECT 1 FROM core.formation_year WHERE fili = 'IFSI' AND cod_aff_form IN ({','.join('?' * len(ids))}) LIMIT 1",
+                                  list(ids)).fetchone():
+        return None
+    from . import aides as AI
+    a = AI.national(con) or {}
+    return {"test": a.get("ifsi_test"), "max": a.get("ifsi_max")} if a.get("ifsi_test") or a.get("ifsi_max") else None
 
 
 def carte_suivante(carte: int | None) -> dict | None:

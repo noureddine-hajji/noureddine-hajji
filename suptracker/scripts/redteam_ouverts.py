@@ -196,7 +196,7 @@ def ov3(c: Ctx):
             bad.append("sentence over 30 words")
     fn = top(c.js, "loadCompleter")
     if "const { head: cpHead, note: partielNote } = cpPartiel(d.filieres);" not in fn or "<h2>Compléter ma liste : ${cpHead}</h2>" not in fn \
-            or "${ailleurs}${partielNote}${groups}" not in fn:
+            or "${ailleurs}${autour}${partielNote}${groups}" not in fn:
         bad.append("the card does not print cpPartiel")
     return not bad, f"6 cases; problems {bad[:4]}"
 
@@ -391,7 +391,7 @@ def mutants(c: Ctx):
     yield "OV2", "the badge cannot wrap", dict(css=_mut(css, ".toolbar .badge { white-space: normal; max-width: 100%; }", ".toolbar .badge { max-width: 100%; }"))
     yield "OV3", "the plain heading above an empty filière", dict(js=_mut(js, "  if (!vides) return { head: \"des vœux de sécurité possibles\", note: \"\" };", "  return { head: \"des vœux de sécurité possibles\", note: \"\" };"))
     yield "OV3", "counts the empty filières", dict(js=_mut(js, "possibles dans ${fmt(n - vides)} des ${fmt(n)}", "possibles dans ${fmt(vides)} des ${fmt(n)}"))
-    yield "OV3", "the note not printed", dict(js=_mut(js, "${ailleurs}${partielNote}${groups}", "${ailleurs}${groups}"))
+    yield "OV3", "the note not printed", dict(js=_mut(js, "${ailleurs}${autour}${partielNote}${groups}", "${ailleurs}${groups}"))
     yield "OV3", "no way out", dict(js=_mut(js, 'plus bas. Pour en trouver ailleurs, <a href="#/parcours">« Où je me situe »</a> montre les filières qui recrutent le plus votre bac.</p>`', 'plus bas.</p>`'))
     yield "OV3", "the all-empty heading lost", dict(js=_mut(js, '  if (n && vides === n) return { head: "pas de sécurité solide dans ces filières", note: "" };\n', ""))
     yield "OV4", "the route without fili", dict(py={"api": _mut(api_src, "contrat_etab, fili,\n        form_lib_voe_acc", "contrat_etab,\n        form_lib_voe_acc")})

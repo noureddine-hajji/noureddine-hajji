@@ -26,6 +26,7 @@
  "tests/test_audit8l.py": 1,
  "tests/test_avant.py": 4,
  "tests/test_barriere.py": 5,
+ "tests/test_bloque.py": 8,
  "tests/test_bmo.py": 683,
  "tests/test_bulles.py": 3,
  "tests/test_but.py": 12,

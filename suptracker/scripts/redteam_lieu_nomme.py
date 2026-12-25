@@ -26,7 +26,7 @@ import redteam_robustesse as RB  # noqa: E402
 
 JS = ROOT / "suptracker" / "static" / "app.js"
 CHECKS: list = []
-TOPS = ("foldText", "foldTxt", "lieuKey", "carteLieu", "autoTownStep", "kwNommeLieu", "kwTownMove", "MA_VILLE")
+TOPS = ("foldText", "foldTxt", "mfold", "neSaitPas", "lieuKey", "carteLieu", "lieuAvant", "lieuRendu", "autoTownStep", "kwNommeLieu", "kwTownMove", "MA_VILLE")
 ACAD, HOME, TYPED, EMPTY = "Académie de Lille", "Ma ville : Lille (59)", "Nantes (44)", ""
 KM = 50
 
@@ -40,7 +40,7 @@ RUN = """
 (async () => { const out = [];
   for (const t of D.cases) {
     const F = { q: "", ...t.F }, carteUI = { seq: 1, lieuAuto: t.auto }; F.auto = t.auto;
-    const qEl = { value: t.q }, lieuEl = { value: t.field }, kmEl = { value: String(D.km) }, kmBox = { hidden: !t.F.autour };
+    const qEl = { value: t.q }, lieuEl = { value: t.field }, kmEl = { value: String(D.km), options: [] }, kmBox = { hidden: !t.F.autour };
     const kwLoad = async (q) => ({ q, interp: t.interp, rank: new Map((t.best || []).map((c, i) => [c, i])) });
     %s
     await doSearch();
@@ -138,7 +138,7 @@ MUTANTS = [
     ("a typed place dropped", "} else if (carteUI.lieuAuto && kwNommeLieu(kw)) {", "} else if (kwNommeLieu(kw)) {", "LN3"),
     ("the page's place dropped without a place named", "} else if (carteUI.lieuAuto && kwNommeLieu(kw)) {", "} else if (carteUI.lieuAuto) {", "LN3"),
     ("any word read as a place", '.some((i) => i.type === "lieu");', ".length > 0;", "LN3"),
-    ("the académie forgotten in the filters", 'typed never does\n      carteUI.lieuAuto = ""; F.auto = ""; F.lieu = null;', 'typed never does\n      carteUI.lieuAuto = ""; F.auto = "";', "LN2"),
+    ("the académie forgotten in the filters", 'typed never does\n      lieuAvant(F, lt, carteUI.lieuAuto, kmEl.value); F.autoTown = ""; F.autoVide = q;\n      carteUI.lieuAuto = ""; F.auto = ""; F.lieu = null;', 'typed never does\n      lieuAvant(F, lt, carteUI.lieuAuto, kmEl.value); F.autoTown = ""; F.autoVide = q;\n      carteUI.lieuAuto = ""; F.auto = "";', "LN2"),
     ("the field still names the dropped place", 'F.lieuTxt = ""; lieuEl.value = ""; kmBox.hidden = true;\n    }\n    carteUI.kw', 'F.lieuTxt = ""; kmBox.hidden = true;\n    }\n    carteUI.kw', "LN2"),
 ]
 

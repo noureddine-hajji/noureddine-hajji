@@ -351,7 +351,7 @@ def mc4(c: Ctx):
     if re.search(r"km: 25\b|\|\| 25\b|: 25\)", js):
         bad.append("a 25 km default left")
     vc = top(js, "viewCarte")
-    cond = re.search(r"if \(fresh && !share && !fromOldLink && !firstStore && !F\.lieu && !F\.autour\)", vc)
+    cond = re.search(r"if \(\(proche \|\| \(fresh && !share && !fromOldLink && !firstStore\)\) && !F\.lieu && !F\.autour\)", vc)
     if not cond:
         bad.append("the default is not limited to a first visit with no link and no saved filters")
     if 'store.get("carteFiltres2", null) !== null' not in vc or "carteUI.pendingQ != null" not in vc:
@@ -887,7 +887,7 @@ def mutants(c: Ctx):
     yield "MC3", "the answer after the cards", dict(js=_mut(js, '${answer ? `<p class="tab-answer">${answer}</p>` : ""}${html}</div>`', '${html}${answer ? `<p class="tab-answer">${answer}</p>` : ""}</div>`'))
     yield "MC3", "the official rate dropped with a profile", dict(js=_mut(js, " Pour tous les candidats, ${off}.${places}`;", "${places}`;"))
     yield "MC4", "25 km again", dict(js=js.replace("const CARTE_KM_DEFAULT = 50;", "const CARTE_KM_DEFAULT = 25;", 1))
-    yield "MC4", "overrides a shared link", dict(js=_mut(js, "if (fresh && !share && !fromOldLink && !firstStore && !F.lieu && !F.autour)", "if (fresh && !F.lieu && !F.autour)"))
+    yield "MC4", "overrides a shared link", dict(js=_mut(js, "if ((proche || (fresh && !share && !fromOldLink && !firstStore)) && !F.lieu && !F.autour)", "if (fresh && !F.lieu && !F.autour)"))
     yield "MC4", "silent default", dict(js=_mut(js, "data-toute-france>Chercher dans toute la France</button>", ">Chercher dans toute la France</button>"))
     yield "MC4", "map left on the académie (Codex)", dict(js=_mut(js, "carteUI.fit = false; if (carteUI.map) carteUI.map.fitBounds(CARTE_FRANCE, { animate: false }); save();", "carteUI.fit = true; save();"))
     yield "MC4", "the zone filter unsaid", dict(js=js.replace("data-clear-zones", "data-x-zones"))

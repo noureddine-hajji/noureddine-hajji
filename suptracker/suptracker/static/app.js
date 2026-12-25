@@ -1952,6 +1952,7 @@ function viewRecherche(raw) {
 // a shared link) opens it with its keyword
 async function viewSearch(q) {
   if (!q) return viewHome();
+  if (neSaitPas(q)) { location.replace("#/interets"); return; }
   carteUI.pendingQ = q;
   location.replace("#/carte");
 }
@@ -2762,7 +2763,21 @@ function carteLieuNom(lieux, L) {
 // audit 8 twelfth pass (M1, Codex): the town the page moved from the words into the place field is remembered while the field still
 // holds it and the words are the same (a search sent again keeps it); new words drop it (true: empty the field); a place the student
 // typed ends the memory without touching the field
+// audit 10, PR 11 (pédagogie m6): « je ne sais pas quoi faire » typed in the search was read as words (0 result, or one certificate
+// in pipework): the whole phrase, and nothing else, opens « Je ne sais pas quoi faire »
+const neSaitPas = (q) => /^(?:(?:je |j )?(?:ne |n )?sais (?:vraiment |toujours |plus )?pas(?: encore| trop| du tout)?(?: (?:quoi|que) (?:faire|choisir)(?: (?:plus tard|apres le bac|comme etudes))?)?|jsp|(?:je n ai )?aucune idee)$/.test(mfold(q));
+// audit 10, PR 11 (produit M5): the place the page gave way with (the student's town, the académie) is kept beside the town moved
+// out of the words, and comes back with the next words: « gea lyon » then « bts comptabilité » searched the whole country. Only
+// what stood in the field comes back: a field the student had emptied stays empty
+const lieuAvant = (F, place, auto, km) => { F.autoAvant = place ? { txt: String(place).slice(0, 120), auto: auto || "", km: Number(km) || CARTE_KM_DEFAULT } : null; };
+function lieuRendu(F, lieux) {
+  const x = F.autoAvant, L = x && typeof x === "object" && typeof x.txt === "string" ? carteLieu(lieux, x.txt) : null;
+  F.autoAvant = null;
+  return L ? { txt: x.txt, auto: ["ville", "academie"].includes(x.auto) ? x.auto : "", km: L.t === "ville" ? x.km : 0 } : null;
+}
 function autoTownStep(F, place, q) {
+  // the words named a place the field cannot hold (« infirmière Toulouse »): the field was emptied, other words give it back
+  if (F.autoVide) { const back = !place && q !== F.autoVide; if (place || back) F.autoVide = ""; if (back) return true; }
   if (!F.autoTown) return false;
   if (place !== F.autoTown) { F.autoTown = ""; F.autoQ = ""; return false; }
   if (q === F.autoQ) return false;
@@ -3571,6 +3586,15 @@ async function viewCarte(dArg, mArg) {
   // CI of A4: the place is dropped, the automatic one too, and the map is fitted to the words (it stayed on the académie the
   // page had chosen: « 0 dans la partie visible de la carte »)
   if (carteUI.pendingQ != null) { F.q = carteUI.pendingQ.slice(0, 200); F.lieu = null; F.autour = null; F.lieuTxt = ""; F.auto = ""; carteUI.lieuAuto = ""; carteUI.fit = true; carteUI.pendingQ = null; store.set("carteFiltres2", F); }
+  // audit 10, PR 11: « Voir les vœux de sécurité à moins de 50 km de ma ville » (Mes vœux): the filters start again from their
+  // default, with the two sécurité boxes (solid ones only gave 0 to a bac techno: another dead end), and the place is the first visit's own (below)
+  const proche = carteUI.pendingProche === true && shareRaw == null;
+  carteUI.pendingProche = false;
+  if (proche) {
+    for (const [gr] of carteGroups()) F[gr] = [...(CARTE_DEFAULT[gr] || [])];
+    Object.assign(F, { zones: ["securite", "confirmer"], q: "", lieu: null, autour: null, lieuTxt: "", auto: "", autoTown: "", autoQ: "", autoVide: "", autoAvant: null });
+    carteUI.lieuAuto = ""; carteUI.tri = "pertinence"; store.set("carteFiltres2", F);
+  }
   const share = shareRaw != null ? carteShareRead(shareRaw, FAC) : null;   // CARTE_ACADS is filled: the académies are checked too
   if (share) {
     for (const [gr] of carteGroups()) F[gr] = gr in share.F ? share.F[gr] : [...(CARTE_DEFAULT[gr] || [])];
@@ -3597,7 +3621,7 @@ async function viewCarte(dArg, mArg) {
   // « toute la France »; stored at once, so it never comes back once the student changes or clears it. Nothing is sent.
   // Audit 7 round 8 (Yanis, Roubaix: the académie put Valenciennes and Calais first, two BTS 1 km away came later): the town
   // first when « Mon profil » has one, the académie only without a town.
-  if (fresh && !share && !fromOldLink && !firstStore && !F.lieu && !F.autour) {
+  if ((proche || (fresh && !share && !fromOldLink && !firstStore)) && !F.lieu && !F.autour) {
     const a = carteNear(CARTE_ACADS);
     if (home && Number.isFinite(home.lat) && Number.isFinite(home.lon)) {
       F.lieuTxt = `Ma ville : ${villeLabel(home)}`;
@@ -3843,7 +3867,8 @@ async function viewCarte(dArg, mArg) {
       // distance; then the distance, the engine's relevance, the name
       // owner, 2026-12-18 (audit 8 eleventh pass): without a keyword, the formations absent from the latest Parcoursup map come last
       // (Explorer opened on a one-year FCIL with 1 admit that no longer recruits); a typed name keeps its own order
-      .sort((a, b) => carteApres(a, kw) - carteApres(b, kw) || (kw ? 0 : absLast(a) - absLast(b)) || (kw ? (kw.mots.get(b.cod_aff_form) ?? 0) - (kw.mots.get(a.cod_aff_form) ?? 0) : 0)
+      .sort((a, b) => carteApres(a, kw) - carteApres(b, kw) || (kw ? 0 : absLast(a) - absLast(b)) || (F.q || F.autour ? 0 : (a.statut === "prive") - (b.statut === "prive"))
+        || (kw ? (kw.mots.get(b.cod_aff_form) ?? 0) - (kw.mots.get(a.cod_aff_form) ?? 0) : 0)
         || (myAcad ? (b.academie === myAcad) - (a.academie === myAcad) : 0)
         || (kw ? kwFit(b, typed) - kwFit(a, typed) : 0)
         || (F.autour ? (a.dist ?? 1e9) - (b.dist ?? 1e9) : kt ? kdist(a) - kdist(b) : 0)
@@ -3860,7 +3885,7 @@ async function viewCarte(dArg, mArg) {
       const pos = new Map(listed.map((f, i) => [f, i]));
       listed.sort((a, b) => (a.stats === false) - (b.stats === false) || key(a, b) || (tri === "nom" ? byName(a, b) : pos.get(a) - pos.get(b)));
     }
-    // audit PR 4 (owner, 2026-11-23): the paid private establishments stay unticked by default (Plan B's rule), and the list SAYS how
+    // audit PR 4 (owner, 2026-11-23): once the student unticks the paid private establishments (shown since 2026-12-18), the list SAYS how
     // many of them the other criteria would show, with a button that ticks their box
     const noGridN = carteNoGrid(shown(), Fz(), kw);   // owner, 2026-11-27: what the jury filter leaves out for want of a grid, said
     const paid = carteHiddenPaid(shown(), Fz(), kw), showPaid = () => { F.statut = [...new Set([...F.statut, "prive"])]; save(); };
@@ -3879,7 +3904,7 @@ async function viewCarte(dArg, mArg) {
       (carteUI.restored || []).filter((x) => x !== "Votre zone").length ? `<p class="small cs-restored">Filtres gardés de votre dernière visite : ${esc(carteUI.restored.filter((x) => x !== "Votre zone").join(", "))}. <button type="button" class="linkish" data-reset-filters>Réinitialiser les filtres</button></p>` : "",
       // audit PR 8: nothing kept but paid formations hidden = say THAT, never « aucune formation ne correspond » beside them
       !kept.length && paid ? `<p class="info cs-paid-only">Les ${fmt(paid)} formation${paid > 1 ? "s" : ""} qui correspond${paid > 1 ? "ent" : ""} à votre recherche ${paid > 1 ? "sont" : "est"} dans des établissements privés payants, masqués par défaut. <button type="button" class="linkish" data-show-paid>Les afficher</button></p>`
-      : !kept.length && (kw || F.lieu || F.autour || carteActive(F).length || sel.d.length) ? `<p class="muted">Aucune formation ne correspond.${carteActive(F).length || sel.d.length ? ` Filtres actifs : ${esc([...typesTxt(), ...carteActive(F)].join(", "))}. <button type="button" class="linkish" data-reset-filters>Réinitialiser les filtres</button>` : ""} Essayez un sigle (BTS, BUT, MPSI…), un intitulé (droit, psychologie…) ou un autre lieu.</p>` : "",
+      : !kept.length && (kw || F.lieu || F.autour || carteActive(F).length || sel.d.length) ? `<p class="muted">Aucune formation ne correspond.${carteActive(F).length || sel.d.length ? ` Filtres actifs : ${esc([...typesTxt(), ...carteActive(F)].join(", "))}. <button type="button" class="linkish" data-reset-filters>Réinitialiser les filtres</button>` : ""} Essayez un sigle (BTS, BUT, MPSI…), un intitulé (droit, psychologie…) ou un autre lieu.</p>${carteSuite(F, F.lieu || F.autour ? carteFilter(shown(), { ...Fz(), lieu: null, autour: null }, undefined, kw).length : 0)}` : "",
     ].join(""));
     const ordre = document.getElementById("cs-ordre"); if (ordre) ordre.textContent = carteOrdreTxt(tri, F);
     document.querySelectorAll("#cs-status [data-reset-filters]").forEach((b) => { b.onclick = resetFilters; });
@@ -3940,8 +3965,10 @@ async function viewCarte(dArg, mArg) {
     const lieuDit = (F.lieu || F.autour) && F.lieuTxt ? F.lieuTxt.replace(MA_VILLE, "") : "";
     lastCards = { listed, empty: !kept.length && paid
       ? `Aucune formation publique ou privée sous contrat ne correspond : ${paid > 1 ? `les ${fmt(paid)} trouvées sont` : "la seule trouvée est"} dans des établissements privés payants (voir ci-dessus).`
-      : !kept.length && lieuDit ? `Aucune formation ne correspond à ces filtres autour de « ${lieuDit} ». Videz le champ « Ville, département, région » pour chercher partout.` : null };
+      : !kept.length && lieuDit ? `Aucune formation ne correspond à ces filtres autour de « ${lieuDit} ». ` : null };
     drawCards();
+    // audit 10, PR 11 (produit M6): nothing found = the ways on only; no sort, legend or link to share for an empty list
+    ["#cs-ordre", ".cs-tri", ".cs-lire", "#carte-legend", ".cs-share-card"].forEach((s) => { const e = $view.querySelector(s); if (e) e.hidden = !kept.length; });
     // lot 1, PR 11: after « Rechercher » the page goes down to the results on a phone (the first one was about two screens
     // lower: Yanis), and the count is said in the status line and takes the focus (audit 10, PR 9)
     if (carteUI.jump) { carteUI.jump = false; carteJump(kept.length); }
@@ -4002,7 +4029,12 @@ async function viewCarte(dArg, mArg) {
   async function doSearch() {
     const q = qEl.value.trim().slice(0, 200);
     // audit 8 twelfth pass (mesures M1): a town the page moved out of the words is dropped at the next search whose words changed
-    if (autoTownStep(F, lieuEl.value.trim(), q)) { lieuEl.value = ""; kmBox.hidden = true; }
+    if (neSaitPas(q)) { location.hash = "#/interets"; return; }
+    if (autoTownStep(F, lieuEl.value.trim(), q)) {
+      const V = lieuRendu(F, lieux);
+      lieuEl.value = V ? V.txt : ""; kmBox.hidden = !(V && V.km);
+      if (V) { F.lieuTxt = V.txt; carteUI.lieuAuto = F.auto = V.auto; if (V.km && [...kmEl.options].some((o) => Number(o.value) === V.km)) kmEl.value = String(V.km); }
+    }
     const lt = lieuEl.value.trim(), L = carteLieu(lieux, lt);
     if (lt !== F.lieuTxt) { carteUI.lieuAuto = ""; F.auto = ""; }     // sprint A4: the place the page chose is said until the student changes it
     F.q = q;
@@ -4021,6 +4053,7 @@ async function viewCarte(dArg, mArg) {
     const ktKm = Number(kmEl.value) || CARTE_KM_DEFAULT;
     const kt = kw && (!lt || lt.startsWith(MA_VILLE) || carteUI.lieuAuto) ? kwTownMove(kw, q, lieux, C.rows, ktKm) : null;
     if (kt) {
+      lieuAvant(F, lt, carteUI.lieuAuto, kmEl.value);
       F.q = kt.q; F.lieuTxt = kt.label; F.lieu = null; carteUI.lieuAuto = ""; F.auto = ""; F.autoTown = kt.label; F.autoQ = kt.q;
       F.autour = { lat: kt.L.lat, lon: kt.L.lon, km: Number(kmEl.value) || CARTE_KM_DEFAULT, ville: carteLieuNom(lieux, kt.L) || kt.label };
       qEl.value = kt.q; lieuEl.value = kt.label; kmBox.hidden = false;
@@ -4029,6 +4062,7 @@ async function viewCarte(dArg, mArg) {
     } else if (carteUI.lieuAuto && kwNommeLieu(kw)) {
       // owner, 2026-12-24 (« infirmière Bordeaux » from Lille = 0): the words name a place the circle cannot take (« Toulouse »
       // alone, a région): the place the PAGE chose gives way; one the student typed never does
+      lieuAvant(F, lt, carteUI.lieuAuto, kmEl.value); F.autoTown = ""; F.autoVide = q;
       carteUI.lieuAuto = ""; F.auto = ""; F.lieu = null; F.autour = null; F.lieuTxt = ""; lieuEl.value = ""; kmBox.hidden = true;
     }
     carteUI.kw = kw; carteUI.kwErr = err;
@@ -4103,11 +4137,18 @@ async function viewCarte(dArg, mArg) {
   });
 }
 // lot N part 2: the sentence under the list says the order chosen (« Trier par »); the official rate is never the chances
+// audit 10, PR 11 (produit M6): the ways on from a search without a result: the same words without the place (with their count,
+// only when there are some), the jobs, the interests
+const carteSuite = (F, partout) => `<ul class="cs-suite">${partout ? `<li><button type="button" class="linkish" data-toute-france>${F.q ? `Chercher « ${esc(F.q)} » dans toute la France` : "Chercher dans toute la France"} (${fmt(partout)})</button></li>` : ""}
+      <li><a href="#/metiers">Partir d'un métier</a></li><li><a href="#/interets">Je ne sais pas quoi faire</a></li></ul>`;
 function carteOrdreTxt(tri, F) {
   const first = "Liste : les formations avec des chiffres publiés d'abord";
   if (tri === "taux") return `${first}, puis par taux d'accès officiel, du plus élevé au plus bas. Ce taux n'est pas vos chances d'admission.`;
   if (tri === "distance") return `${first}, puis les plus proches d'abord.`;
   if (tri === "nom") return `${first}, puis par nom.`;
+  // audit 10, PR 11 (croissance 1): with no word and no town the name alone ordered the list, and nine of the ten first formations
+  // were « privé payant » (« 3iL », « 3IS »): they come after the others there, and the sentence says so
+  if (!(F && (F.q || F.autour))) return `${first}, puis par nom, les établissements privés payants après les autres, jamais par chances.`;
   return `${first}, puis${F && F.autour ? " par distance," : ""} par pertinence de votre recherche s'il y a un mot-clé, puis par nom, jamais par chances.`;
 }
 // ---- lot 2 (Claude design guidelines): the summary comes before the detail; details live in tabs ----
@@ -6129,6 +6170,7 @@ async function viewFormation(cod, session, refresh) {
       <div><div class="muted small">Admis (toute la campagne)</div><div class="big">${fmt(r.acc_tot)}</div><div class="muted small">capacité ${fmt(r.capa_fin)}</div>${pvLine(d.prevision, "acc_tot")}</div>
     </div></div>
   ${campagneCard(d.campagne_suivante, r)}${ficheSuivanteCard(d.fiche_suivante, r)}
+  ${ifsiTestCard(d.aides)}
   ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + (ifsiFpcCard(d.aides) ? "" : reoVaeCard()) : (store.get("profile", null) ? "" : ifsiFpcCard(d.aides))}
   ${doubletteCard(d.doublettes, (d.suivant && d.suivant.rapport) || d.rapport, d.semblables, profileRate(d, bacProfile()))}${quotasCard(d.quotas) || placesPrioFiche(r)}
   ${appelCard(d.appel)}
@@ -8695,6 +8737,7 @@ function verifierCard(ids, f, cal, opts) {
   }
   if (opts.securite === "aucune") items.push(li(look, `Aucun vœu de votre liste n'est une sécurité solide pour votre profil. ${opts.unePage ? 'La carte « Compléter ma liste » de <a href="#/voeux">Mes vœux</a> en cherche.' : "Voyez « Compléter ma liste » sur cette page."}`));
   else if (opts.securite === "ok") items.push(li(ok, "Votre liste contient au moins une sécurité solide pour votre profil : un repère tiré des admis passés, pas une promesse d'admission."));
+  if (f.ifsi) ifsiRegles(f.ifsi.test, f.ifsi.max).forEach((x) => items.push(li(look, `Vœu en IFSI&nbsp;: ${x}`)));
   const P = projetLoad(), nDraft = ids.filter((c) => P[c] && P[c].brouillon).length;
   const unit = nVx === n ? ["vœu", "vœux"] : ["formation", "formations"];   // audit PR 7: a list with sub-wishes counts formations here
   items.push(li(nDraft === n ? ok : look, `${fmt(nDraft)} ${unit[nDraft > 1 ? 1 : 0]} sur ${fmt(n)} ${nDraft > 1 ? "ont" : "a"} un brouillon de projet de formation motivé. <a href="#/projet">Préparer mes projets</a>`));
@@ -8764,6 +8807,12 @@ function cpDedup(filieres) {
 }
 // audit 8 lot B: the suggestions near the student's vœux (or in the académie), then the far ones, each in the order served
 const cpSplit = (fs) => ({ proches: fs.filter((f) => !f.loin), loin: fs.filter((f) => f.loin) });
+const carteAcadDe = (p) => (p && typeof p.academie === "string" && p.academie && p.academie !== "Etranger" ? p.academie : "");
+function cpAutour(filieres, home, acad) {
+  if (filieres.some((g) => cpSplit(g.formations).proches.length)) return "";
+  const ou = home && isNum(home.lat) && isNum(home.lon) ? `à moins de ${fmt(CARTE_KM_DEFAULT)} km de ma ville` : acad ? "de mon académie" : "";
+  return ou ? `<p class="cp-autour"><button type="button" class="btn-sec" data-cp-autour>Voir les vœux de sécurité ${ou}</button> <span class="small muted">Dans toutes les filières, solides ou à confirmer.</span></p>` : "";
+}
 async function loadCompleter(qs, marker, rate, paid, prof) {
   const box = () => document.getElementById("vx-completer");
   // Codex (PR #44): the paid toggle can fire twice before the first answer; only the LATEST request may draw the card
@@ -8814,14 +8863,19 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   const ailleurs = none ? `<div class="info" id="cp-aucune"><p>Dans ${d.filieres.length > 1 ? "les filières de vos vœux" : "la filière de vos vœux"}, aucune autre formation à vous suggérer n'est une sécurité solide pour votre profil${d.hidden_paid && !d.include_paid ? " parmi les établissements publics ou sous contrat" : ""}. Ce n'est pas un jugement sur votre dossier. Soit l'accès y est trop sélectif pour une sécurité, soit trop peu ${serie === "bg" ? "d'admis avaient votre profil" : `de ${SERIE_SHORT[serie]} y ont été admis`} pour une lecture solide.</p>
     <p>Pour trouver une sécurité, regardez d'autres filières. <a href="#/parcours">« Où je me situe »</a> montre celles qui recrutent le plus votre bac. Dans la <a href="#/carte">recherche</a>, ouvrez « Filtrer », puis « Votre zone », et cochez « ${esc(carteLabel("securite"))} » pour ne garder que les sécurités. Votre professeur principal peut aussi vous aider à choisir.${placesPrioNote(vxLastRows)}</p></div>` : "";
   const { head: cpHead, note: partielNote } = cpPartiel(d.filieres);
+  // audit 10, PR 11 (produit M2): no suggestion near the student in ANY filière of the list = one button to the search, with the
+  // two sécurité boxes ticked around the profile's town (else in the académie). It names no formation and no school
+  const autour = cpAutour(fsCp, villeDepart(), carteAcadDe(prof));
   const paidBox = d.include_paid || d.hidden_paid ? `<label class="small"><input type="checkbox" id="vx-paid"${d.include_paid ? " checked" : ""}> Montrer aussi les établissements privés payants${d.include_paid ? "" : ` (${fmt(d.hidden_paid)} écartés)`}</label>` : "";
   box().innerHTML = `<h2>Compléter ma liste : ${cpHead}</h2>
-    ${ailleurs}${partielNote}${groups}${paidBox}
+    ${ailleurs}${autour}${partielNote}${groups}${paidBox}
     <p class="muted small">Ce sont des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission ; vérifiez chaque fiche Parcoursup.${full ? ` Votre liste compte déjà ${voeux.MAX} formations : retirez-en une pour en ajouter une autre.` : ""}</p>
     <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p><p class="muted small">Une zone lue sur la fiche Parcoursup repose sur le taux publié pour votre bac ; sa stabilité d'une année sur l'autre n'est pas mesurée.</p></details>`;
   box().querySelectorAll("[data-vxadd]").forEach((el) => {
     el.onclick = () => { if (voeux.add(el.dataset.vxadd)) viewVoeux(); };
   });
+  const pr = box().querySelector("[data-cp-autour]");
+  if (pr) pr.onclick = () => { carteUI.pendingProche = true; store.set("carteSel", { d: [], m: {} }); carteUI.sel = null; location.hash = "#/carte"; };
   const cb = document.getElementById("vx-paid");
   if (cb) cb.onchange = () => loadCompleter(qs, marker, rate, cb.checked, prof);
 }
@@ -10031,6 +10085,17 @@ function ifsi3ansQuote(a) {
   return `<blockquote class="small ifsi-3ans">« ${esc(y.texte)} »</blockquote>
     <p class="small"><a href="${esc(y.source)}" target="_blank" rel="noopener">Lire la question dans la FAQ officielle de Parcoursup ↗</a></p>`;
 }
+// audit 10, PR 11 (pédagogie M3): the self-positioning test is COMPULSORY to confirm an IFSI vœu, and the vœux are limited by type:
+// two official sentences, quoted with their pages; nothing while they are not read
+const pcsLien = (u) => /^https:\/\/www\.parcoursup\.gouv\.fr\//.test(u || "");
+function ifsiRegles(t, m) {
+  const q = (x) => `« ${esc(x.texte)} » <a href="${esc(x.source)}" target="_blank" rel="noopener">Page officielle ↗</a>`;
+  return [t, m].filter((x) => x && typeof x.texte === "string" && x.texte && pcsLien(x.source)).map(q);
+}
+function ifsiTestCard(a) {
+  const L = ifsiRegles(a && a.ifsi_test, a && a.ifsi_max);
+  return L.length ? `<div class="card" id="ifsi-test"><h2>Un vœu en IFSI : ce que Parcoursup demande</h2>${L.map((x) => `<p class="small">${x}</p>`).join("")}</div>` : "";
+}
 function ifsiFpcCard(a) {
   const x = a && a.ifsi_fpc;
   if (!x || !/^https:\/\/www\.parcoursup\.gouv\.fr\//.test(x.source || "")) return "";
@@ -10324,6 +10389,14 @@ async function calFill(marker) {
   const line = calLine(d, localIso());
   $view.querySelectorAll("[data-cal-next]").forEach((el) => { el.innerHTML = line; el.hidden = !line; });
 }
+// audit 10, PR 11 (pédagogie m3): the scholarship request has its own window, printed by Service-public and said nowhere on the
+// calendar: the cost card's sentence (dseDemande: past or present by its last date), its page and the official online file
+function calBourse(b, today) {
+  const l = (u, t) => (/^https:\/\/[a-z0-9.-]+\.gouv\.fr\//.test(u || "") ? `<a href="${esc(u)}" target="_blank" rel="noopener">${t} ↗</a>` : "");
+  if (!b || typeof b.demande !== "string" || !b.demande) return "";
+  return `<section class="card" id="cal-bourse"><h2>Demander une bourse</h2><p>La demande se fait à part, en ligne, dans le dossier social étudiant (DSE). ${esc(dseDemande(b.annee, b.demande, today))}</p>
+    <p class="small">${[l(b.dse, "Faire la demande"), l(b.source, "Service-public : la bourse sur critères sociaux")].filter(Boolean).join(" · ")}</p></section>`;
+}
 async function viewCalendrier() {
   const marker = "calendrier";
   $view.dataset.rendered = marker;
@@ -10348,7 +10421,7 @@ async function viewCalendrier() {
     <p>${head}</p>
     <div class="toolbar no-print">${nOk ? `<a class="btnlink" href="/api/calendrier.ics">Ajouter ces dates à mon agenda (.ics)</a>` : ""}<button type="button" id="cal-print">Imprimer</button><a href="#/portes-ouvertes">Portes ouvertes et webinaires près de chez moi</a><a href="#/apres-juin">Après le 1er juin : les réponses</a></div>
     <p class="muted small">Source : calendrier officiel Parcoursup ${esc(d.campagne - 1)}-${esc(d.campagne)} publié sur parcoursup.gouv.fr${d.lu_le ? `, lu le ${esc(frDate(d.lu_le))}` : ""}. Une date n'est affichée que si toutes les versions du document la donnent à l'identique. En cas de différence, le calendrier officiel fait foi.</p></div>
-  ${steps.map((k) => `<section class="card"><h2>Étape ${k} · ${esc(d.etapes[k])}</h2><ol class="cal-list">${d.evenements.filter((e) => e.etape === k).map(item).join("")}</ol></section>`).join("")}`;
+  ${steps.map((k) => `<section class="card"><h2>Étape ${k} · ${esc(d.etapes[k])}</h2><ol class="cal-list">${d.evenements.filter((e) => e.etape === k).map(item).join("")}</ol></section>`).join("")}${calBourse(d.bourse, new Date())}`;
   const pr = document.getElementById("cal-print");
   if (pr) pr.onclick = () => window.print();
 }
