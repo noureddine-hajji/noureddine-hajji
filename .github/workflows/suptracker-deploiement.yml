@@ -244,7 +244,7 @@ jobs:
         run: |
           title="Mise en ligne en échec"
           printf '%s\n\n%s\n\n%s\n' "La version ${SHA:0:7} n'a pas été mise en ligne correctement." \
-            "Ouvrez $RUN_URL : si l'étape rouge est « Check the new version before students see it » ou « Put the version online », le site garde la version précédente et marche normalement. Si c'est « The site serves this commit », suivez suptracker/docs/incident.md." \
+            "Ouvrez $RUN_URL : si l'étape rouge est « Check the new version before students see it », le site garde la version précédente et marche normalement. Si c'est « Put the version online », il la garde aussi, sauf si le message de cette étape dit de vérifier. Si c'est « The site serves this commit », suivez suptracker/docs/incident.md." \
             "Demandez à Claude d'en chercher la cause." > "$RUNNER_TEMP/issue.md"
           num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
           if [ -n "$num" ]; then gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/issue.md"

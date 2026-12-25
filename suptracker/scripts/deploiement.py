@@ -14,7 +14,7 @@ replay them (scripts/redteam_entrepot.py):
     python scripts/deploiement.py promouvoir --url https://….vercel.app --sha <commit>
         -> gives the site's address to that checked version (POST /v10/projects/…/promote/…, the call `vercel promote` makes). The
            command itself also asks who the user is, which a key limited to the project cannot answer (« User not found », first
-           run, 2026-12-25). Refuses a version that is not this commit's production one; exit 1 = the site keeps the version it serves
+           run, 2026-12-25). Refuses a version that is not this commit's production one; exit 1 = not put online (the sentence printed says why)
 
 The workflow then runs vercel_ignore.sh with that commit as VERCEL_GIT_PREVIOUS_SHA: the SAME rule as the git deployments
 had (a production deploys when a deployed file changed, the pointer data/entrepot.json included; a preview only for code).
@@ -94,7 +94,7 @@ def lire_api(target: str, token: str, project: str, team: str, timeout: float = 
 
 def appel(method: str, chemin: str, token: str, team: str, timeout: float = 30.0) -> tuple[int, dict]:
     """(HTTP status, JSON body) of one call to Vercel's API; an error answer is returned, never raised."""
-    req = urllib.request.Request(f"{HOTE}{chemin}?{urllib.parse.urlencode({'teamId': team})}", method=method,
+    req = urllib.request.Request(f"{HOTE}{chemin}{'&' if '?' in chemin else '?'}{urllib.parse.urlencode({'teamId': team})}", method=method,
                                  data=b"{}" if method == "POST" else None,
                                  headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
     try:
@@ -121,22 +121,31 @@ def promouvoir(url: str, sha: str, project: str, demander, attendre=time.sleep, 
         return False, f"version illisible chez Vercel (HTTP {code})"
     if meta.get("commit") != sha or d.get("target") != "production" or d.get("readyState") != "READY":
         return False, "cette version n'est pas celle de ce commit, prête et construite pour la production"
-    code, r = demander("POST", f"/v10/projects/{project}/promote/{ident}")
+    suite = "le contrôle du site qui suit décide"
+    try:
+        code, r = demander("POST", f"/v10/projects/{project}/promote/{ident}")
+    except OSError as e:                       # the request may have arrived: only the live site can tell
+        return True, f"demande envoyée, réponse perdue ({type(e).__name__}) : {suite}"
     if not 200 <= code < 300:
         err = r.get("error") if isinstance(r.get("error"), dict) else {}
         return False, f"Vercel refuse la mise en ligne (HTTP {code}, {str(err.get('code') or 'sans code')[:60]})"
     if code == 202:
         return False, "Vercel a mis la demande en attente d'une autre mise en ligne"
     for _ in range(essais):
-        code, p = demander("GET", f"/v9/projects/{project}")
+        try:                                   # rollbackInfo: without it Vercel leaves `lastAliasRequest` empty
+            code, p = demander("GET", f"/v9/projects/{project}?rollbackInfo=true")
+        except OSError:                        # a passing network trouble: asked again
+            code, p = 0, {}
         etat = p.get("lastAliasRequest") if isinstance(p.get("lastAliasRequest"), dict) else {}
         if code == 200 and etat.get("toDeploymentId") == ident:
             if etat.get("jobStatus") == "succeeded":
                 return True, f"version {sha[:7]} mise en ligne"
-            if etat.get("jobStatus") in ("failed", "skipped"):
-                return False, f"la mise en ligne a échoué chez Vercel ({etat['jobStatus']})"
+            if etat.get("jobStatus") == "skipped":           # Vercel: the address already serves it
+                return True, f"rien à déplacer selon Vercel : {suite}"
+            if etat.get("jobStatus") == "failed":
+                return False, "la mise en ligne a échoué chez Vercel : vérifiez quelle version le site sert (/api/version)"
         attendre(5)
-    return True, "demande acceptée par Vercel, sans confirmation lue : le contrôle du site qui suit décide"
+    return True, "demande acceptée par Vercel, sans confirmation lue : " + suite
 
 
 def main(argv=None) -> int:

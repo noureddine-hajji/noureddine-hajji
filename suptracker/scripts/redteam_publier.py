@@ -195,13 +195,22 @@ def pu9(c: Ctx):
             if ch.startswith("/v13/"):
                 return dep
             if m == "POST":
+                if isinstance(post, Exception):
+                    raise post
                 return post
+            if ch != "/v9/projects/prj_1?rollbackInfo=true":      # Vercel: null in every other answer
+                return 200, {"lastAliasRequest": None}
             e = reste.pop(0) if len(reste) > 1 else reste[0]
+            if e == "coupure":
+                raise TimeoutError("lent")
             return (200, {"lastAliasRequest": {"toDeploymentId": cible, "jobStatus": e}}) if e else (403, {})
-        ok, dit = D.promouvoir(u, sha, "prj_1", demander, attendre=lambda s: None)
+        try:
+            ok, dit = D.promouvoir(u, sha, "prj_1", demander, attendre=lambda s: None)
+        except OSError as e:
+            ok, dit = None, repr(e)
         return ok, dit, vus
-    ok, dit, vus = joue(etats=("pending", "in-progress", "succeeded"))
-    if not ok or vus[:2] != [("GET", "/v13/deployments/site-abc-equipe.vercel.app"), ("POST", "/v10/projects/prj_1/promote/dpl_X1")] or len(vus) != 5:
+    ok, dit, vus = joue(etats=("pending", "coupure", "succeeded"))
+    if not ok or "mise en ligne" not in dit or vus[:2] != [("GET", "/v13/deployments/site-abc-equipe.vercel.app"), ("POST", "/v10/projects/prj_1/promote/dpl_X1")] or len(vus) != 5:
         bad.append(("the good version", ok, dit, vus[:3]))
     for nom, kw, mot in (("another commit", {"dep": (200, {**bonne, "meta": {"commit": "b" * 40}})}, "ce commit"), ("a preview", {"dep": (200, {**bonne, "target": None})}, "production"),
                          ("not ready", {"dep": (200, {**bonne, "readyState": "ERROR"})}, "prête"), ("unreadable", {"dep": (404, {})}, "404"),
@@ -211,11 +220,12 @@ def pu9(c: Ctx):
         if ok or mot not in dit or any(m == "POST" for m, _ in vus):
             bad.append((nom, ok, dit))
     for nom, kw, mot in (("refused", {"post": (403, {"error": {"code": "forbidden"}})}, "forbidden"), ("queued", {"post": (202, {})}, "attente"),
-                         ("failed", {"etats": ("failed",)}, "échoué"), ("skipped", {"etats": ("skipped",)}, "échoué")):
+                         ("failed", {"etats": ("pending", "failed")}, "échoué")):
         ok, dit, _ = joue(**kw)
         if ok or mot not in dit:
             bad.append((nom, ok, dit))
-    for nom, kw in (("another move read", {"cible": "dpl_Y"}), ("state unreadable", {"etats": (None,)})):
+    for nom, kw in (("another move read", {"cible": "dpl_Y"}), ("state unreadable", {"etats": (None,)}), ("network down", {"etats": ("coupure",)}),
+                    ("the answer lost", {"post": TimeoutError("lent")}), ("nothing to move", {"etats": ("skipped",)})):
         ok, dit, vus = joue(**kw)
         if not ok or "contrôle du site" not in dit or len(vus) > 30:
             bad.append((nom, ok, dit, len(vus)))
@@ -241,12 +251,13 @@ def pu9(c: Ctx):
         D.HOTE = f"http://127.0.0.1:{srv.server_port}"
         try:
             r = D.appel("POST", "/v10/x", "cle-secrete", "team_1")
+            D.appel("POST", "/v9/y?a=1", "cle-secrete", "team_1")
         except OSError as e:
             r = repr(e)
     finally:
         srv.shutdown()
         srv.server_close()
-    if r != (403, {"error": {"code": "forbidden"}}) or recu != [("POST", "/v10/x?teamId=team_1", "Bearer cle-secrete", b"{}")]:
+    if r != (403, {"error": {"code": "forbidden"}}) or recu != [("POST", "/v10/x?teamId=team_1", "Bearer cle-secrete", b"{}"), ("POST", "/v9/y?a=1&teamId=team_1", "Bearer cle-secrete", b"{}")]:
         bad.append(("the call", r, recu))
     # the command: a crash or a refusal is exit 1, and the key is never in the output
     env = {**os.environ, "VERCEL_TOKEN": "cle-secrete", "VERCEL_PROJECT_ID": "prj_1", "VERCEL_ORG_ID": "team_1", "PYTHONDONTWRITEBYTECODE": "1"}
@@ -256,7 +267,7 @@ def pu9(c: Ctx):
         p = subprocess.run([sys.executable, str(f), "promouvoir", "--url", url, "--sha", sha], env=env, capture_output=True, text=True, timeout=60)
     if p.returncode != 1 or "::error::Vercel ne répond pas" not in p.stdout or "cle-secrete" in p.stdout + p.stderr:
         bad.append(("no answer", p.returncode, (p.stdout + p.stderr)[-160:]))
-    return not bad, f"15 situations; problems {bad[:3]}"
+    return not bad, f"18 situations; problems {bad[:3]}"
 
 
 def _paquets(txt: str) -> dict:
@@ -372,11 +383,13 @@ def mutants(c: Ctx):
     yield "PU9", "a preview put online", {"deploiement": _mut(de, 'd.get("target") != "production" or ', "")}
     yield "PU9", "a refusal passed over", {"deploiement": _mut(de, "if not 200 <= code < 300:", "if False:")}
     yield "PU9", "a queued request called online", {"deploiement": _mut(de, "if code == 202:", "if code == 999:")}
-    yield "PU9", "a failed move called online", {"deploiement": _mut(de, 'in ("failed", "skipped")', 'in ("skipped",)')}
+    yield "PU9", "a failed move called online", {"deploiement": _mut(de, 'etat.get("jobStatus") == "failed"', "False")}
+    yield "PU9", "Vercel's result never read", {"deploiement": _mut(de, "?rollbackInfo=true", "")}
+    yield "PU9", "a passing trouble called a failure", {"deploiement": _mut(de, "        except OSError:                        # a", "        except KeyError:                       # a")}
     yield "PU9", "another version's move read", {"deploiement": _mut(de, 'etat.get("toDeploymentId") == ident', "True")}
     yield "PU9", "the wrong project call", {"deploiement": _mut(de, "/promote/{ident}", "/rollback/{ident}")}
     yield "PU9", "an error answer raised", {"deploiement": _mut(de, "code, brut = e.code, e.read()", "raise")}
-    yield "PU9", "the team left out", {"deploiement": _mut(de, "{'teamId': team}", "{}")}
+    yield "PU9", "the team left out", {"deploiement": _mut(de, "urllib.parse.urlencode({'teamId': team})", "''")}
     yield "PU2", "a failure goes on", {"deploy": _mut(d, "le site garde la version précédente\"\n          exit 1", "le site garde la version précédente\"\n          exit 0")}
     yield "PU2", "one try only", {"deploy": _mut(d, "for i in 1 2 3; do\n            code=0;", "for i in 1; do\n            code=0;")}
     yield "PU2", "an unchecked version put online", {"deploy": _mut(d, 'if [ "$code" = 3 ] && [ "$FORCE" = "true" ]', 'if [ "$code" = 3 ]')}
