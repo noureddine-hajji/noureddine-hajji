@@ -432,7 +432,7 @@ def r24(H):
 def r25(H):
     js, st, api = _src(H, "static/app.js"), _src(H, "static/stats.js"), _src(H, "api.py")
     add = re.search(r"  add\(cod\) \{.*?\n", js).group(0)
-    voeu = "v.push(cod); this.set(v); track(\"action\", { a: \"voeu\" }); }" in add
+    voeu = "v.push(cod); this.set(v); if (this.has(cod)) track(\"action\", { a: \"voeu\" }); }" in add   # audit 10, PR 8: a refused vœu is not counted
     calls = re.findall(r'track\("action", \{[^}]*\}\)', js)
     no_code = calls and all("cod" not in c for c in calls)
     tab = 'if (id === "fiche") track("action", { a: "onglet", tab: k });' in js
@@ -455,7 +455,7 @@ AN_MUTANTS = [
     ("Mes vœux feedback refused", 'FEEDBACK_PAGES = ("fiche", "parcours", "search", "voeux", "reorientation")', 'FEEDBACK_PAGES = ("fiche", "parcours", "search", "reorientation")'),
 ]
 JS_AN_MUTANTS = [
-    ("static/app.js", "attempts counted, not additions", 'v.push(cod); this.set(v); track("action", { a: "voeu" }); }', 'v.push(cod); this.set(v); } track("action", { a: "voeu" });'),
+    ("static/app.js", "attempts counted, not additions", 'v.push(cod); this.set(v); if (this.has(cod)) track("action", { a: "voeu" }); }', 'v.push(cod); this.set(v); } track("action", { a: "voeu" });'),
     ("static/app.js", "the formation sent", 'track("action", { a: "voeu" })', 'track("action", { a: "voeu", cod })'),
     ("static/app.js", "every tab bar counted", 'if (id === "fiche") track("action", { a: "onglet", tab: k });', 'track("action", { a: "onglet", tab: k });'),
     ("static/app.js", "Mes vœux feedback dropped", '${feedbackBox("voeux")}', ""),

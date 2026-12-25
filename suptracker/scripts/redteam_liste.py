@@ -348,7 +348,7 @@ def li5(c: Ctx):
         bad.append("requests")
     if "if ($view.dataset.rendered !== marker || !box || !box.isConnected) return;" not in lv:
         bad.append("race guard")
-    if "box.remove()" not in lv:
+    if "panneBind(box, () => loadVerifier(ids, marker, opts));" not in lv:      # audit 10, PR 8: the failure said, with « Réessayer »
         bad.append("a failed check leaves the placeholder")
     if re.search(r"profile|spe1|mention|academie|projet", lv):
         bad.append("the request carries more than the codes")

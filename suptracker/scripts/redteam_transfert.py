@@ -93,6 +93,7 @@ const voeux = { MAX: 30,
   set(v) { localStorage.setItem("voeux", JSON.stringify(v)); },
   add(cod) { const v = this.get(); if (!v.includes(cod) && v.length < this.MAX) { v.push(cod); this.set(v); } return v.includes(cod); },
   render() {} };
+const stockageKo = () => {}; const garder = (k, v) => { lsStore().setItem(k, JSON.stringify(v)); return true; };   // audit 10, PR 8
 const qrcode = require(%s);
 """ % (ORIGIN, json.dumps(str(VENDOR)))
 

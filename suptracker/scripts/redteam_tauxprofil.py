@@ -541,8 +541,8 @@ def z4(c: Ctx):
     if "const pr = profileRate(d, bacProfile());" not in sb or "${accesTile(r, d, prof, pr)}" not in sb \
             or ': profileRateTile(pr, duo && !(pr && pr.source === "officiel") ? offLine : "", duo);' not in top(js, "accesTile"):
         bad.append("the tile does not read the validated profile")
-    lp = js[js.index("async function loadPlanB("):js.index("async function loadPlanB(") + 4000]
-    if "fillZoneTile(null);" not in lp or "fillZoneTile(d.target);" not in lp:
+    lp = js[js.index("async function loadPlanB("):js.index("async function loadPlanB(") + 5000]
+    if "fillZoneTile(null, true);" not in lp or "fillZoneTile(d.target);" not in lp:
         bad.append("Plan B leaves the zone tile waiting")
     pr = top(js, "profileRateAn")
     # review: the figure is the card's, for the page's own campaign; never the latest campaign's Plan B estimate

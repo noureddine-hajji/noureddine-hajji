@@ -124,7 +124,7 @@ def mq1(c: Ctx):
         if old - listed:
             bad.append(f"{mid}: {len(old - listed)} formations of its diplomas in no route")
         for r in routes:
-            if r["entree"] == "carte:LPS":                 # the 2027 map's LPS: no figure to list, the search opens them (CV11)
+            if r["entree"] in ("carte:LPS", "carte:LPE"):  # the newest map's LPS and teaching licence: no figure to list, the search opens them (CV11)
                 continue
             rows += len(r["formations"])
             if len(r["formations"]) != r["entree_info"]["n_formations"]:

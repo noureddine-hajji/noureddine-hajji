@@ -65,6 +65,7 @@ def rxml(path):
 
 
 LPS = "carte:LPS"
+LPE = "carte:LPE"      # audit 10, PR 3: the teaching licence of the newest map, first for a job whose own access text names it
 
 
 class Ctx:
@@ -94,6 +95,8 @@ class Ctx:
             if key == LPS:                                 # owner, 2026-12-22: the 2027 map's Licence Portail Santé, own SQL
                 rows = self.con.execute("""SELECT DISTINCT cod_aff_form FROM core.carto_nouvelle
                     WHERE apprentissage IS NOT TRUE AND nom_long ILIKE 'licence portail santé%'""").fetchall()
+            elif key == LPE:
+                rows = [(x,) for x in self.lpe()]
             elif key.startswith("onisep:"):
                 rows = self.con.execute("""SELECT DISTINCT l.cod_aff_form FROM core.onisep_link l JOIN core.formation_year y
                     ON y.cod_aff_form = l.cod_aff_form AND y.session = l.session WHERE l.session = ? AND l.for_id = ?""",
@@ -112,6 +115,12 @@ class Ctx:
             return frozenset()
         return frozenset(c for c, n in self.con.execute("SELECT cod_aff_form, nom_long FROM core.carto_nouvelle WHERE apprentissage IS NOT TRUE").fetchall()
                          if "licence professorat des ecoles" in rfold(n) and rfold(n).startswith("licence "))
+
+    def attendues(self, d: dict) -> list[str]:
+        """The entries the page must serve for a job's stored routes."""
+        acces = rfold(d.get("acces") or "")
+        lpe = any(f"{li} {de}professorat des ecoles" in acces for li in ("licence", "licences") for de in ("", "de ")) and bool(self.lpe())
+        return ([LPE] if lpe else []) + [self.servi(r["entree"]) for r in d["routes"]]
 
     def servi(self, key: str) -> str:
         """The entry the page serves for a stored one: PASS and L.AS become the LPS once the 2027 map leads the lists."""
@@ -248,9 +257,9 @@ def merged_labels_ok(info: dict, originals: list[str]) -> bool:
 def served_ok(c: Ctx, mid: str, p: dict) -> list[str]:
     st, d = c.stored[mid]
     bad = []
-    stored_keys = [c.servi(r["entree"]) for r in d["routes"]]
+    stored_keys = c.attendues(d)
     label = dict(c.con.execute("SELECT entree, libelle FROM core.parcours_entree").fetchall()) if not hasattr(c, "_lab") else c._lab
-    c._lab = label = {**label, LPS: "Licence Portail Santé (LPS)"}
+    c._lab = label = {**label, LPS: "Licence Portail Santé (LPS)", LPE: "Licence Professorat des Écoles (LPE)"}
     served_keys, seen = [], set()
     for r in p["routes"]:
         keys = r.get("entrees") or [r["entree"]]
@@ -270,8 +279,8 @@ def served_ok(c: Ctx, mid: str, p: dict) -> list[str]:
             bad.append(f"{mid}: count {r['entree_info']['n_formations']} vs {len(next(iter(codes)))}")
     if sorted(served_keys) != sorted(stored_keys):
         bad.append(f"{mid}: entries lost or added")
-    # the LPS routes come first, open, with no places (none published); the 80 % rule reads the others
-    lps = [r for r in p["routes"] if r["entree"] == LPS]
+    # the newest map's routes come first, open, with no places (none published); the 80 % rule reads the others
+    lps = [r for r in p["routes"] if r["entree"] in (LPS, LPE)]
     if p["routes"][:len(lps)] != lps or any(not r["principale"] or r["entree_info"]["places"] is not None or r["formations"] for r in lps):
         bad.append(f"{mid}: LPS route not first, open and without a figure")
     comptees = p["routes"][len(lps):]
@@ -350,7 +359,10 @@ def mp5(c: Ctx):
         st, d = c.stored[mid]
         stored = {c.servi(r["entree"]): r for r in d["routes"]}
         for r in PA.for_metier(c.con, mid)["routes"]:
-            want = want_steps(stored[r["entree"]])
+            if r["entree"] == LPE:                         # not a stored route: its one step is the job's first diploma
+                want = [{"libelle": x["libelle"], "niveau": x.get("niveau")} for x in d["cibles"][:1]]
+            else:
+                want = want_steps(stored[r["entree"]])
             n += any("exemple" in x for x in want)
             if r["etapes"] != want:
                 bad.append(f"{mid} {r['entree']}: {[x['libelle'] for x in r['etapes']]}")
