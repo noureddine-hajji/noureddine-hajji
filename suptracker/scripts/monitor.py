@@ -186,7 +186,7 @@ def checks(base: str, max_s: float, fetch=get, expected_commit: str | None = Non
     add("speed lived by visitors", st == 200 and valid_vitesse and not v.get("degrade") and not worse,
         f"{st}, " + ("invalid JSON payload" if not valid_vitesse else "no measure (audience store off)" if v.get("mesure") is False else f"degraded {worse}" if v.get("degrade") or worse else "not degraded"))
     add("statistics and contact store", not perdu, "the store (Upstash) does not answer: visits not counted, contact form closed" if perdu else "answers, or off by choice")
-    add("errors met by visitors", not err, f"three times the week before: {', '.join(err)}" if err else "not more than the week before")
+    add("errors met by visitors", not err, f"three times the week before, or many visitors turned away (occupe): {', '.join(err)}" if err else "not more than the week before")
     return out
 
 
