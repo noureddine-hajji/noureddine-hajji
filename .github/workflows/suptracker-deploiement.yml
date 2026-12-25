@@ -134,6 +134,7 @@ jobs:
         run: |
           cp scripts/monitor.py "$RUNNER_TEMP/monitor.py"
           cp scripts/apercu.py "$RUNNER_TEMP/apercu.py"
+          cp scripts/deploiement.py "$RUNNER_TEMP/deploiement.py"
           cp scripts/nodefile.py "$RUNNER_TEMP/nodefile.py"          # apercu.py imports it
           python scripts/bundle.py --elaguer
       # audit 10 PR 14: installed in a step of its own, which holds no secret
@@ -154,7 +155,7 @@ jobs:
         run: |
           if [ "$PRODUCTION" = "true" ]; then env=production; flag=--prod; else env=preview; flag=; fi
           # audit 10 PR 14: a production version is first deployed WITHOUT the site's address (--skip-domain), checked on its own address,
-          # then put online (vercel promote, which rebuilds nothing). A version that fails its check never reaches a student.
+          # then put online (deploiement.py promouvoir, which rebuilds nothing). A version that fails its check never reaches a student.
           if [ "$PRODUCTION" = "true" ]; then attente=--skip-domain; else attente=; fi
           # the project's settings (root directory suptracker, FastAPI preset) come from Vercel; run from the repository root
           vercel pull --yes --environment="$env" --token="$VERCEL_TOKEN"
@@ -202,12 +203,14 @@ jobs:
           done
           echo "::error::la nouvelle version ${SHA:0:7} échoue à ses contrôles : elle n'est pas mise en ligne, le site garde la version précédente"
           exit 1
+      # not `vercel promote`: it also asks Vercel who the user is, and the key limited to this project is nobody (404, 2026-12-25)
       - name: Put the version online
         if: steps.utile.outputs.deploy == 'true' && steps.cible.outputs.production == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           URL: ${{ steps.deploy.outputs.url }}
-        run: vercel promote "$URL" --yes --timeout 5m --token="$VERCEL_TOKEN"
+          SHA: ${{ steps.utile.outputs.sha }}
+        run: python3 "$RUNNER_TEMP/deploiement.py" promouvoir --url "$URL" --sha "$SHA"
       # Vercel sent `vercel.deployment.success` for its git deployments only: warm the caches and check the phone speed here
       # plan step 7 (SC-22): the address students open really serves this commit, with figures in it. Three tries, 20 s apart: the
       # address moves to the new version a few seconds after the deployment. Red here = the release is not online (or is broken).
@@ -241,7 +244,7 @@ jobs:
         run: |
           title="Mise en ligne en échec"
           printf '%s\n\n%s\n\n%s\n' "La version ${SHA:0:7} n'a pas été mise en ligne correctement." \
-            "Ouvrez $RUN_URL : si l'étape rouge est « Check the new version before students see it », le site garde la version précédente et marche normalement. Si c'est « The site serves this commit », suivez suptracker/docs/incident.md." \
+            "Ouvrez $RUN_URL : si l'étape rouge est « Check the new version before students see it » ou « Put the version online », le site garde la version précédente et marche normalement. Si c'est « The site serves this commit », suivez suptracker/docs/incident.md." \
             "Demandez à Claude d'en chercher la cause." > "$RUNNER_TEMP/issue.md"
           num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
           if [ -n "$num" ]; then gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/issue.md"

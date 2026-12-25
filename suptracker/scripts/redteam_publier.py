@@ -14,6 +14,8 @@ ones that were tested, without the key that writes to the repository.
   PU6 the installed packages never see the key: the build job checks out without keeping it, the key is given to the commit step alone;
       no deployment tool is installed in a step that holds a secret
   PU7 git_push_retry.sh replayed with a key: it pushes, git sees the key, .git/config and the output never hold it; without a key as before
+  PU9 the put-online call replayed with a false Vercel: this commit's production version only, the right address asked, a refusal, a failure
+      or a queue is red, an unread confirmation leaves the verdict to the check of the live site; the key is in the header, never printed
   PU8 wiring (test file, CI duration, README, runbook) and mutation test: every seeded bug is caught by the check it targets
 """
 from __future__ import annotations
@@ -76,7 +78,7 @@ def pu1(c: Ctx):
     wf = c.src("deploy")
     ets, bad = etapes(wf, "deploy"), []
     i = {k: next((n for n, e in enumerate(ets) if cle in (e.get("run") or "")), None)
-         for k, cle in (("deploy", "vercel deploy --prebuilt"), ("verif", "apercu.py\" \"$URL\""), ("ligne", 'vercel promote "$URL"'),
+         for k, cle in (("deploy", "vercel deploy --prebuilt"), ("verif", "apercu.py\" \"$URL\""), ("ligne", 'deploiement.py" promouvoir'),
                         ("site", "--expected-commit"), ("ticket", "gh issue create"))}
     if None in i.values():
         return False, f"missing steps {[k for k, v in i.items() if v is None]}"
@@ -99,8 +101,12 @@ def pu1(c: Ctx):
             bad.append((k, "not this deployment's address"))
     if ets[i["verif"]]["env"].get("SHA") != "${{ steps.utile.outputs.sha }}" or '--sha "$SHA"' not in ets[i["verif"]]["run"]:
         bad.append("the checked version is not asked for its commit")
-    if not re.search(r'vercel promote "\$URL" --yes ', ets[i["ligne"]]["run"]):
-        bad.append("the put-online step would wait for an answer, or take another address")
+    if ets[i["ligne"]]["run"].strip() != 'python3 "$RUNNER_TEMP/deploiement.py" promouvoir --url "$URL" --sha "$SHA"' or \
+            ets[i["ligne"]]["env"].get("SHA") != "${{ steps.utile.outputs.sha }}" or "VERCEL_TOKEN" not in ets[i["ligne"]]["env"]:
+        bad.append("the put-online step takes another version, or has no key")
+    # 2026-12-25: `vercel promote` asks who the user is; the key limited to the project is nobody (404), the first version stayed aside
+    if any(re.search(r"^\s*vercel (promote|alias|rollback|whoami)\b", e.get("run") or "", re.M) for e in ets):
+        bad.append("a Vercel command that needs a user")
     if 'cp scripts/apercu.py "$RUNNER_TEMP/apercu.py"' not in wf or wf.index("cp scripts/apercu.py") > wf.index("bundle.py --elaguer"):
         bad.append("the check's script is pruned before it is kept")
     # independent review: apercu.py imports nodefile.py, which was not kept: every check crashed, and no version would have gone online.
@@ -110,9 +116,10 @@ def pu1(c: Ctx):
         for f in garde:
             (Path(d) / f).write_bytes((ROOT / "scripts" / f).read_bytes())
         env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-        for f, args in (("apercu.py", ["https://example.org", "--sha", "abc1234", "--no-browser"]), ("monitor.py", ["--help"])):
+        for f, args in (("apercu.py", ["https://example.org", "--sha", "abc1234", "--no-browser"]), ("monitor.py", ["--help"]),
+                        ("deploiement.py", ["promouvoir", "--url", "https://example.org", "--sha", "abc1234"])):
             r = subprocess.run([sys.executable, str(Path(d) / f), *args], cwd=d, env=env, capture_output=True, text=True, timeout=60)
-            if "Traceback" in r.stderr or r.returncode not in (0, 1, 2) or (f == "apercu.py" and "example.org" not in r.stdout + r.stderr):
+            if f not in garde or "Traceback" in r.stderr or r.returncode not in (0, 1, 2) or (f == "apercu.py" and "example.org" not in r.stdout + r.stderr):
                 bad.append((f, "does not start from the kept files", (r.stderr or r.stdout)[-160:]))
     return not bad, f"{len(ets)} steps; problems {bad[:3]}"
 
@@ -172,6 +179,84 @@ def pu4(c: Ctx):
     A.monitor.ONLY_SAME_ORIGIN = False
     ok = code == 0 and len(res) == 1 and len(M.VECU) == 3
     return ok, f"code {code}, {len(res)} check(s) kept of {1 + len(M.VECU)}"
+
+
+@check("PU9 the put-online call: this commit's production version, a refusal is red, the key never printed")
+def pu9(c: Ctx):
+    D, bad = c.mod("deploiement"), []
+    sha, url = "a" * 40, "https://site-abc-equipe.vercel.app"
+    bonne = {"id": "dpl_X1", "target": "production", "readyState": "READY", "meta": {"commit": sha}}
+
+    def joue(dep=(200, bonne), post=(201, {}), etats=("succeeded",), u=url, cible="dpl_X1"):
+        vus, reste = [], list(etats)
+
+        def demander(m, ch):
+            vus.append((m, ch))
+            if ch.startswith("/v13/"):
+                return dep
+            if m == "POST":
+                return post
+            e = reste.pop(0) if len(reste) > 1 else reste[0]
+            return (200, {"lastAliasRequest": {"toDeploymentId": cible, "jobStatus": e}}) if e else (403, {})
+        ok, dit = D.promouvoir(u, sha, "prj_1", demander, attendre=lambda s: None)
+        return ok, dit, vus
+    ok, dit, vus = joue(etats=("pending", "in-progress", "succeeded"))
+    if not ok or vus[:2] != [("GET", "/v13/deployments/site-abc-equipe.vercel.app"), ("POST", "/v10/projects/prj_1/promote/dpl_X1")] or len(vus) != 5:
+        bad.append(("the good version", ok, dit, vus[:3]))
+    for nom, kw, mot in (("another commit", {"dep": (200, {**bonne, "meta": {"commit": "b" * 40}})}, "ce commit"), ("a preview", {"dep": (200, {**bonne, "target": None})}, "production"),
+                         ("not ready", {"dep": (200, {**bonne, "readyState": "ERROR"})}, "prête"), ("unreadable", {"dep": (404, {})}, "404"),
+                         ("a strange id", {"dep": (200, {**bonne, "id": "../x"})}, "illisible"), ("a foreign address", {"u": "https://example.org"}, "inattendu"),
+                         ("an address with a path", {"u": url + "/x"}, "inattendu")):
+        ok, dit, vus = joue(**kw)
+        if ok or mot not in dit or any(m == "POST" for m, _ in vus):
+            bad.append((nom, ok, dit))
+    for nom, kw, mot in (("refused", {"post": (403, {"error": {"code": "forbidden"}})}, "forbidden"), ("queued", {"post": (202, {})}, "attente"),
+                         ("failed", {"etats": ("failed",)}, "échoué"), ("skipped", {"etats": ("skipped",)}, "échoué")):
+        ok, dit, _ = joue(**kw)
+        if ok or mot not in dit:
+            bad.append((nom, ok, dit))
+    for nom, kw in (("another move read", {"cible": "dpl_Y"}), ("state unreadable", {"etats": (None,)})):
+        ok, dit, vus = joue(**kw)
+        if not ok or "contrôle du site" not in dit or len(vus) > 30:
+            bad.append((nom, ok, dit, len(vus)))
+    # the real call, on a false server: method, address, team, key in the header, an error answer returned
+    import http.server
+    import threading
+    recu = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            recu.append((self.command, self.path, self.headers.get("Authorization"), self.rfile.read(int(self.headers.get("Content-Length") or 0))))
+            self.send_response(403)
+            self.end_headers()
+            self.wfile.write(b'{"error":{"code":"forbidden"}}')
+
+        def log_message(self, *a):
+            pass
+    srv = http.server.HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        if D.HOTE != "https://api.vercel.com":
+            bad.append(("the key goes elsewhere", D.HOTE))
+        D.HOTE = f"http://127.0.0.1:{srv.server_port}"
+        try:
+            r = D.appel("POST", "/v10/x", "cle-secrete", "team_1")
+        except OSError as e:
+            r = repr(e)
+    finally:
+        srv.shutdown()
+        srv.server_close()
+    if r != (403, {"error": {"code": "forbidden"}}) or recu != [("POST", "/v10/x?teamId=team_1", "Bearer cle-secrete", b"{}")]:
+        bad.append(("the call", r, recu))
+    # the command: a crash or a refusal is exit 1, and the key is never in the output
+    env = {**os.environ, "VERCEL_TOKEN": "cle-secrete", "VERCEL_PROJECT_ID": "prj_1", "VERCEL_ORG_ID": "team_1", "PYTHONDONTWRITEBYTECODE": "1"}
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "deploiement.py"
+        f.write_text(c.src("deploiement").replace("https://api.vercel.com", "http://127.0.0.1:9"), encoding="utf-8")
+        p = subprocess.run([sys.executable, str(f), "promouvoir", "--url", url, "--sha", sha], env=env, capture_output=True, text=True, timeout=60)
+    if p.returncode != 1 or "::error::Vercel ne répond pas" not in p.stdout or "cle-secrete" in p.stdout + p.stderr:
+        bad.append(("no answer", p.returncode, (p.stdout + p.stderr)[-160:]))
+    return not bad, f"15 situations; problems {bad[:3]}"
 
 
 def _paquets(txt: str) -> dict:
@@ -281,7 +366,17 @@ def mutants(c: Ctx):
     yield "PU1", "another commit accepted", {"deploy": _mut(d, 'apercu.py" "$URL" --sha "$SHA"', 'apercu.py" "$URL"')}
     yield "PU1", "no right to open the issue", {"deploy": _mut(d, "  issues: write ", "  issues: read ")}
     yield "PU1", "the script pruned", {"deploy": _mut(d, '          cp scripts/apercu.py "$RUNNER_TEMP/apercu.py"\n', "")}
-    yield "PU1", "the promotion waits for a yes", {"deploy": _mut(d, 'vercel promote "$URL" --yes ', 'vercel promote "$URL" ')}
+    yield "PU1", "the promotion asks for a user", {"deploy": _mut(d, '        run: python3 "$RUNNER_TEMP/deploiement.py" promouvoir', '        run: vercel promote "$URL" # deploiement.py" promouvoir')}
+    yield "PU1", "the promotion script pruned", {"deploy": _mut(d, '          cp scripts/deploiement.py "$RUNNER_TEMP/deploiement.py"\n', "")}
+    yield "PU9", "another commit's version put online", {"deploiement": _mut(de, 'meta.get("commit") != sha or ', "")}
+    yield "PU9", "a preview put online", {"deploiement": _mut(de, 'd.get("target") != "production" or ', "")}
+    yield "PU9", "a refusal passed over", {"deploiement": _mut(de, "if not 200 <= code < 300:", "if False:")}
+    yield "PU9", "a queued request called online", {"deploiement": _mut(de, "if code == 202:", "if code == 999:")}
+    yield "PU9", "a failed move called online", {"deploiement": _mut(de, 'in ("failed", "skipped")', 'in ("skipped",)')}
+    yield "PU9", "another version's move read", {"deploiement": _mut(de, 'etat.get("toDeploymentId") == ident', "True")}
+    yield "PU9", "the wrong project call", {"deploiement": _mut(de, "/promote/{ident}", "/rollback/{ident}")}
+    yield "PU9", "an error answer raised", {"deploiement": _mut(de, "code, brut = e.code, e.read()", "raise")}
+    yield "PU9", "the team left out", {"deploiement": _mut(de, "{'teamId': team}", "{}")}
     yield "PU2", "a failure goes on", {"deploy": _mut(d, "le site garde la version précédente\"\n          exit 1", "le site garde la version précédente\"\n          exit 0")}
     yield "PU2", "one try only", {"deploy": _mut(d, "for i in 1 2 3; do\n            code=0;", "for i in 1; do\n            code=0;")}
     yield "PU2", "an unchecked version put online", {"deploy": _mut(d, 'if [ "$code" = 3 ] && [ "$FORCE" = "true" ]', 'if [ "$code" = 3 ]')}

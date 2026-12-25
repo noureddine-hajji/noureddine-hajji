@@ -11,6 +11,11 @@ replay them (scripts/redteam_entrepot.py):
         -> the commit of the newest READY deployment of that branch and target, read from Vercel's API (the `commit` and
            `branche` metadata the workflow writes on every deployment), or nothing when none is found or the API fails
 
+    python scripts/deploiement.py promouvoir --url https://….vercel.app --sha <commit>
+        -> gives the site's address to that checked version (POST /v10/projects/…/promote/…, the call `vercel promote` makes). The
+           command itself also asks who the user is, which a key limited to the project cannot answer (« User not found », first
+           run, 2026-12-25). Refuses a version that is not this commit's production one; exit 1 = the site keeps the version it serves
+
 The workflow then runs vercel_ignore.sh with that commit as VERCEL_GIT_PREVIOUS_SHA: the SAME rule as the git deployments
 had (a production deploys when a deployed file changed, the pointer data/entrepot.json included; a preview only for code).
 Any doubt deploys: no previous deployment, an API error, a commit missing from the clone.
@@ -24,11 +29,14 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 
 API = "https://api.vercel.com/v6/deployments"
+HOTE = "https://api.vercel.com"
+URL_RE = re.compile(r"^https://([a-z0-9-]+\.vercel\.app)$")
 BRANCHE_RE = re.compile(r"^(main|claude/[A-Za-z0-9._-]+)$")     # the only branches ever deployed
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 EVENTS = {"push", "workflow_run", "workflow_dispatch"}
@@ -84,6 +92,53 @@ def lire_api(target: str, token: str, project: str, team: str, timeout: float = 
         return json.loads(r.read().decode("utf-8")).get("deployments") or []
 
 
+def appel(method: str, chemin: str, token: str, team: str, timeout: float = 30.0) -> tuple[int, dict]:
+    """(HTTP status, JSON body) of one call to Vercel's API; an error answer is returned, never raised."""
+    req = urllib.request.Request(f"{HOTE}{chemin}?{urllib.parse.urlencode({'teamId': team})}", method=method,
+                                 data=b"{}" if method == "POST" else None,
+                                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            code, brut = r.status, r.read()
+    except urllib.error.HTTPError as e:
+        code, brut = e.code, e.read()
+    try:
+        corps = json.loads(brut.decode("utf-8") or "{}")
+    except ValueError:
+        corps = {}
+    return code, corps if isinstance(corps, dict) else {}
+
+
+def promouvoir(url: str, sha: str, project: str, demander, attendre=time.sleep, essais: int = 24) -> tuple[bool, str]:
+    """(online?, sentence). `demander(method, path)` calls Vercel. The version is read back first: it must be this commit's, ready, and
+    built for production (Vercel would rebuild another one). Then the address is moved, and the move is followed to its end."""
+    m = URL_RE.fullmatch(url or "")
+    if not m or not SHA_RE.fullmatch(sha or ""):
+        return False, "adresse ou commit inattendu"
+    code, d = demander("GET", f"/v13/deployments/{m.group(1)}")
+    ident, meta = d.get("id"), d.get("meta") if isinstance(d.get("meta"), dict) else {}
+    if code != 200 or not re.fullmatch(r"dpl_[A-Za-z0-9]+", ident if isinstance(ident, str) else ""):
+        return False, f"version illisible chez Vercel (HTTP {code})"
+    if meta.get("commit") != sha or d.get("target") != "production" or d.get("readyState") != "READY":
+        return False, "cette version n'est pas celle de ce commit, prête et construite pour la production"
+    code, r = demander("POST", f"/v10/projects/{project}/promote/{ident}")
+    if not 200 <= code < 300:
+        err = r.get("error") if isinstance(r.get("error"), dict) else {}
+        return False, f"Vercel refuse la mise en ligne (HTTP {code}, {str(err.get('code') or 'sans code')[:60]})"
+    if code == 202:
+        return False, "Vercel a mis la demande en attente d'une autre mise en ligne"
+    for _ in range(essais):
+        code, p = demander("GET", f"/v9/projects/{project}")
+        etat = p.get("lastAliasRequest") if isinstance(p.get("lastAliasRequest"), dict) else {}
+        if code == 200 and etat.get("toDeploymentId") == ident:
+            if etat.get("jobStatus") == "succeeded":
+                return True, f"version {sha[:7]} mise en ligne"
+            if etat.get("jobStatus") in ("failed", "skipped"):
+                return False, f"la mise en ligne a échoué chez Vercel ({etat['jobStatus']})"
+        attendre(5)
+    return True, "demande acceptée par Vercel, sans confirmation lue : le contrôle du site qui suit décide"
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -95,6 +150,9 @@ def main(argv=None) -> int:
     p = sub.add_parser("precedent")
     p.add_argument("--branche", required=True)
     p.add_argument("--cible", choices=("production", "preview"), required=True)
+    m = sub.add_parser("promouvoir")
+    m.add_argument("--url", required=True)
+    m.add_argument("--sha", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "cible":
         try:
@@ -106,6 +164,14 @@ def main(argv=None) -> int:
             print(f"{k}={v}")
         return 0
     token, project, team = (os.environ.get(k, "") for k in ("VERCEL_TOKEN", "VERCEL_PROJECT_ID", "VERCEL_ORG_ID"))
+    if a.cmd == "promouvoir":
+        try:
+            ok, dit = promouvoir(a.url, a.sha, project, lambda methode, chemin: appel(methode, chemin, token, team)) if token and project and team \
+                else (False, "jeton ou identifiant Vercel absent")
+        except (urllib.error.URLError, OSError) as e:
+            ok, dit = False, f"Vercel ne répond pas ({type(e).__name__})"
+        print(dit if ok else f"::error::{dit}")
+        return 0 if ok else 1
     if not (token and project and team):
         print("deploiement: pas de jeton ou d'identifiant Vercel : déploiement (dans le doute, on déploie)", file=sys.stderr)
         return 0

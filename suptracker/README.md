@@ -9468,7 +9468,7 @@ Red team: `python scripts/redteam_janvier.py` (JA1-JA11).
 ## Publish more safely (24 December 2026, audit 10)
 
 - **Checked before it is online**: a production version is deployed without the site's address (`vercel deploy --prod --skip-domain`), checked
-  on its own address (`scripts/apercu.py`, three tries), then put online (`vercel promote`). A version that fails stays aside: the site keeps
+  on its own address (`scripts/apercu.py`, three tries), then put online (`scripts/deploiement.py promouvoir`). A version that fails stays aside: the site keeps
   the previous one, and the issue « Mise en ligne en échec » is opened. A version whose address cannot be read (key missing) stays aside too,
   except on a run started by hand. A refused version is never « the previous deployment »
   (`deploiement.precedent`), so the next run deploys again.
@@ -9477,4 +9477,8 @@ Red team: `python scripts/redteam_janvier.py` (JA1-JA11).
 - **The key stays out of reach**: the warehouse build checks out without keeping the key that writes to the repository; only the commit step
   has it (`GIT_PUSH_TOKEN`, read by `git_push_retry.sh`). The deployment tools are installed in a step without a secret.
 
-Red team: `python scripts/redteam_publier.py` (PU1-PU8).
+- **Put online by the API**, not by `vercel promote` (25 December 2026): that command also asks who the user is, and the key limited to this
+  project is nobody (« User not found », first run). `deploiement.py promouvoir` reads the version back (this commit, ready, built for
+  production), moves the address, and follows the move; the check of the live site then decides.
+
+Red team: `python scripts/redteam_publier.py` (PU1-PU9).
