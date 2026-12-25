@@ -485,3 +485,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   pass of audit 8); after a search the focus goes to the count (it stayed in the field since lot 1 PR 11).
 - 2026-12-24, audit 10 PR 10: the home says what SupCompass adds and that 2026 figures are shown when the fiches publish them; the step after
   the profile is « Où je me situe » (`#/carte` before); MonProjetSup is named and linked as the official site for ideas.
+- 2026-12-24, owner: « Ajoute les PR 11 à 14 après la dixième, avec la même règle de fusion » (no student stuck; figures explained; hold in
+  January; publish more safely): merged on a green full suite with no open Codex finding. PR 11: without a word or a town the fee-charging
+  private schools are listed after the others (shown and counted as before); typed « je ne sais pas » opens `#/interets`.

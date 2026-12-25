@@ -1693,7 +1693,10 @@ def reorientation(diplome: str, mention: str | None = None):
 @app.get("/api/calendrier")
 def calendrier():
     """Sprint 22: the official Parcoursup calendar, read from the fetched PDFs (dates only where every version agrees)."""
-    return CALR.calendar()
+    # audit 10, PR 11: the scholarship request's own window, as the cost card says it (aides.r_bourse, Service-public)
+    b = (AID.national(_con().cursor()) or {}).get("bourse") or {}
+    return {**CALR.calendar(), "bourse": {"annee": b["annee"], "demande": b["demande"], "source": b["source"], "dse": b["liens"]["dse"]}
+            if b.get("demande") else None}
 
 
 @app.get("/api/calendrier.ics")

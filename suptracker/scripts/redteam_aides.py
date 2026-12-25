@@ -133,7 +133,7 @@ def ai1(c: Ctx):
     # an item whose host refuses robots may wait for its page (EN_ATTENTE: the two parcoursup.gouv.fr pages, their page absent); every other must be read
     waiting = [k for k in ai.EN_ATTENTE if not (DIR / ai._file(ai.PAGES[k])).exists()]
     bad = [x for x in A["audit"] if not any(x == f"{k}: waiting ({ai.EN_ATTENTE[k]})" for k in waiting)]
-    if not set(ai.EN_ATTENTE) <= {"ifsi_fpc", "ifsi_3ans"}:          # rule 8: Parcoursup's FAQ is refused to robots too
+    if not set(ai.EN_ATTENTE) <= {"ifsi_fpc", "ifsi_3ans", "ifsi_test", "ifsi_max"}:          # rule 8: Parcoursup's FAQ is refused to robots too
         bad.append(f"waiting items {sorted(ai.EN_ATTENTE)}: only the two parcoursup.gouv.fr pages are refused to robots")
     try:
         R = reread()

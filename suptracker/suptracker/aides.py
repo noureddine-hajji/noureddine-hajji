@@ -43,6 +43,8 @@ PAGES = {
     # rule 8 (owner, 2026-12-19): the three years of contributions that open the continuing-education route into an IFSI, as
     # Parcoursup's own FAQ writes it (no IFSI fiche writes it: 0 of 339 stored, 0 of 38 live ones read on 2026-12-19)
     "ifsi_3ans": "https://www.parcoursup.gouv.fr/faq/thematiques/fonctionnement-de-parcoursup/formuler-ses-voeux",
+    "ifsi_test": "https://www.parcoursup.gouv.fr/trouver-une-formation/zoom-sur-des-formations-en-sante-pass-las-et-ifsi/les-formations-en-soins-1652",
+    "ifsi_max": "https://www.parcoursup.gouv.fr/faq/thematiques/fonctionnement-de-parcoursup/formuler-ses-voeux",
     # PR 18 (owner, 2026-11-28): the apprentice's contract and minimum pay, as the official page states them
     "apprenti": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2918",
     "reponses": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2861",
@@ -363,6 +365,27 @@ def r_reponses(text: str, links: list) -> dict | None:
             "verifie": _verifie(text), "source": PAGES["reponses"]}
 
 
+def r_ifsi_test(text: str, links: list) -> dict | None:
+    """Audit 10, PR 11: the page's own sentence saying that the self-positioning test is compulsory to confirm an IFSI vœu, after the
+    one that names the test; verbatim, nothing when either is gone."""
+    flat = re.sub(r"\s+", " ", text)
+    nom = re.search(r"[^.!?]*\btest d['’]auto-?positionnement\b[^.!?]*\.", flat)
+    oblige = re.search(r"[^.!?]*\bobligatoirement effectuer ce test\b[^.!?]*\bIFSI\b[^.!?]*\.", flat)
+    if not nom or not oblige or not nom.end() <= oblige.start() <= nom.end() + 2:
+        return None
+    return {"texte": f"{nom.group(0).strip()} {oblige.group(0).strip()}", "source": PAGES["ifsi_test"]}
+
+
+def r_ifsi_max(text: str, links: list) -> dict | None:
+    """The FAQ's sentence limiting the vœux in IFSI and the three schools of the same rule, verbatim; None when the page's copies
+    print different numbers."""
+    flat = re.sub(r"\s+", " ", text)
+    s = [m.group(0).strip() for m in re.finditer(r"[^.!?]*\bvous êtes limité à (\d+) vœux par (?:type|catégorie) de formation\.", flat) if "IFSI" in m.group(0)]
+    if not s or len({re.search(r"limité à (\d+)", x).group(1) for x in s}) != 1:
+        return None
+    return {"texte": next((x for x in s if "par type" in x), s[0]), "source": PAGES["ifsi_max"]}
+
+
 THREE_YEARS = re.compile(r"\b(?:trois|3) ans\b", re.I)
 
 
@@ -381,10 +404,12 @@ def r_ifsi_3ans(text: str, links: list) -> dict | None:
 # copy, no other host); the item stays out and its card hidden until the page is read (the fetcher keeps asking it, or the owner
 # commits it). A WAITING item whose page exists is read by its rule like any other: a page that no longer matches is said.
 EN_ATTENTE = {"ifsi_fpc": "parcoursup.gouv.fr refuse les robots : la carte attend la page officielle",
-              "ifsi_3ans": "parcoursup.gouv.fr refuse les robots : la phrase des trois ans attend la copie de la page de la FAQ"}
+              "ifsi_3ans": "parcoursup.gouv.fr refuse les robots : la phrase des trois ans attend la copie de la page de la FAQ",
+              "ifsi_test": "parcoursup.gouv.fr refuse les robots : le test des IFSI attend la page officielle",
+              "ifsi_max": "parcoursup.gouv.fr refuse les robots : la limite de vœux en IFSI attend la copie de la page de la FAQ"}
 
 RULES = {"bourse": r_bourse, "merite": r_merite, "mobilite": r_mobilite, "mobilite_mesr": r_mobilite_mesr, "droits": r_droits, "cvec": r_cvec,
-         "repas": r_repas, "regions": r_regions, "logement": r_logement, "ifsi_fpc": r_ifsi_fpc, "ifsi_3ans": r_ifsi_3ans,
+         "repas": r_repas, "regions": r_regions, "logement": r_logement, "ifsi_fpc": r_ifsi_fpc, "ifsi_3ans": r_ifsi_3ans, "ifsi_test": r_ifsi_test, "ifsi_max": r_ifsi_max,
          "apprenti": r_apprenti, "reponses": r_reponses}
 
 
@@ -460,6 +485,8 @@ def for_formation(con, cod: str, vie: dict | None) -> dict | None:
                 "outre_mer": bool(dep and str(dep).startswith(OUTRE_MER)), "droits_exoneres": None, "annuel_boursier": None})
     out["ifsi_fpc"] = A.get("ifsi_fpc") if fili == "IFSI" else None       # lot 1, PR 12: the official route for professionals
     out["ifsi_3ans"] = A.get("ifsi_3ans") if fili == "IFSI" else None     # rule 8: the FAQ's three years, verbatim
+    for k in ("ifsi_test", "ifsi_max"):                                   # audit 10, PR 11: the compulsory test, the limit of vœux
+        out[k] = A.get(k) if fili == "IFSI" else None
     if fili in SANITAIRE_SOCIAL:
         out["sanitaire_social"] = A.get("regions")      # the Region, not the Crous: no Crous table
     elif A.get("bourse"):

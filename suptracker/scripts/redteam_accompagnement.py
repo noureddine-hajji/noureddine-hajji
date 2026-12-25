@@ -36,6 +36,8 @@ from contextlib import contextmanager
 from datetime import date, timedelta
 from pathlib import Path
 
+import duckdb
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
@@ -297,8 +299,18 @@ def t3(c: Ctx):
         cc = r.headers.get("cache-control", "")
         if r.status_code != 200 or "s-maxage" not in cc or cc.startswith("no-store"):
             bad.append(("calendar", r.status_code, cc))
-        if r.json() != json.loads(json.dumps(M["CAL"].calendar())):
+        # audit 10, PR 11: beside the calendar, the window of the scholarship request, word for word as core.aides holds it, or nothing
+        got = r.json()
+        dse = got.pop("bourse", "absent")
+        if got != json.loads(json.dumps(M["CAL"].calendar())):
             bad.append("the route is not calendrier.calendar()")
+        try:
+            with duckdb.connect(str(c.db), read_only=True) as con:
+                a = json.loads(con.execute("SELECT data FROM core.aides").fetchone()[0]).get("bourse") or {}
+        except (duckdb.Error, TypeError):
+            a = {}
+        if dse != ({"annee": a["annee"], "demande": a["demande"], "source": a["source"], "dse": a["liens"]["dse"]} if a.get("demande") else None):
+            bad.append(("the scholarship window is not core.aides' own", dse))
         r2 = tc.get("/api/calendrier.ics")
         if r2.status_code != 200 or not r2.headers.get("content-type", "").startswith("text/calendar") \
                 or "attachment" not in r2.headers.get("content-disposition", "") or "s-maxage" not in r2.headers.get("cache-control", ""):

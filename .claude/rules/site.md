@@ -547,7 +547,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   hidden, which clipped the « i » buttons' 44 px zone) and a stacked table's `.scroll` shows overflow. Red team
   `redteam_fiche_telephone.py` (FT1-FT6; FT4 taps every « i » button on an emulated phone).
 - **Nothing hidden without saying so (audit PR 4, owner 2026-11-24).** The search page never hides a formation silently.
-  - Paid private formations stay unticked by default; the list says « N formations d'établissements privés payants masquées — les
+  - Paid private formations are shown with their badge (owner, 2026-12-18); when the student unticks them, the list says « N formations d'établissements privés payants masquées — les
     afficher » (`carteHiddenPaid`: the paid ones the other criteria keep), and the button ticks their box.
   - Apprenticeship offers listed apart match the engine's `terms` (`search.offer_terms`: the typed word, or an acronym's
     `TAG_RULES` label phrases, never fuzzy), so an acronym finds what its full title finds (`carteOfferMatch`).

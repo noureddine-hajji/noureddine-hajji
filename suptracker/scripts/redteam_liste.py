@@ -153,6 +153,8 @@ def _crafted():
         (2025, '33', 'BTS - Services', NULL, NULL, TRUE),
         (2025, '44', 'Ecole de commerce', 'Concours SESAME', 'concours commun', FALSE),
         (2025, '55', 'Ecole', 'Recrutement sur concours commun', NULL, FALSE)""")
+    # audit 10, PR 11: a list with an IFSI also gets the official sentences on them (redteam_bloque BL2); none here
+    con.execute("ALTER TABLE core.formation_year ADD COLUMN fili VARCHAR")
     con.execute("CREATE TABLE core.cartographie (cod_aff_form VARCHAR, carto_session INTEGER)")
     con.execute("INSERT INTO core.cartographie VALUES ('11', 2026), ('22', 2025), ('33', 2026), ('44', 2026), ('55', 2026)")
     return con

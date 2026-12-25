@@ -177,7 +177,7 @@ def mutants(c: Ctx):
     yield "R81", "no word bounds", {"aides": m(ai, 'THREE_YEARS = re.compile(r"\\b(?:trois|3) ans\\b", re.I)', 'THREE_YEARS = re.compile(r"(?:trois|3) ans", re.I)')}
     yield "R81", "any subject", {"aides": m(ai, ' and re.search(r"infirmi|IFSI|soins", flat, re.I):', ":")}
     yield "R81", "rewritten", {"aides": m(ai, 'return {"texte": s, "source": PAGES["ifsi_3ans"]}', 'return {"texte": s.replace("relèvent", "peuvent relever"), "source": PAGES["ifsi_3ans"]}')}
-    yield "R82", "not waiting", {"aides": m(ai, '''              "ifsi_3ans": "parcoursup.gouv.fr refuse les robots : la phrase des trois ans attend la copie de la page de la FAQ"}''', "}")}
+    yield "R82", "not waiting", {"aides": m(ai, '''              "ifsi_3ans": "parcoursup.gouv.fr refuse les robots : la phrase des trois ans attend la copie de la page de la FAQ",\n''', "")}
     yield "R82", "every formation", {"aides": m(ai, 'out["ifsi_3ans"] = A.get("ifsi_3ans") if fili == "IFSI" else None', 'out["ifsi_3ans"] = A.get("ifsi_3ans")')}
     yield "R82", "not fetched", {"request": c.request.replace('"' + FAQ + '",', "").replace('"' + FAQ + '"', '""')}
     yield "R83", "any source", {"js": m(js, '!/^https:\\/\\/www\\.parcoursup\\.gouv\\.fr\\/faq\\//.test(y.source || "")', "false")}

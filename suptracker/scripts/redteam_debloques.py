@@ -216,7 +216,7 @@ def pd3(c: Ctx):
         bad.append("heading")
     m = re.search(r'const ailleurs = none \? `(.*?)` : "";', fn, re.S)
     txt = m.group(1) if m else ""
-    if not m or 'href="#/parcours"' not in txt or 'href="#/carte"' not in txt or "${ailleurs}${partielNote}${groups}" not in fn:
+    if not m or 'href="#/parcours"' not in txt or 'href="#/carte"' not in txt or "${ailleurs}${autour}${partielNote}${groups}" not in fn:
         bad.append("way out")
     plain = re.sub(r"\$\{[^{}]*(\{[^{}]*\}[^{}]*)*\}", " x ", re.sub(r"<[^>]+>", " ", txt))
     if re.search(r"\d", plain) or re.search(r"\b(chance|probabilit)", plain, re.I):
@@ -703,7 +703,7 @@ def mutants(c: Ctx):
     yield "PD2", "says « pour votre profil » with none", dict(js=_mut(js, "Sans profil, il n'y a rien à comparer : aucun plan B n'est affiché.", "Pour votre profil, aucun plan B."))
     yield "PD3", "the alert promises", dict(js=_mut(js, "juste en dessous, en cherche dans les filières de vos vœux.", "juste en dessous, en propose dans les filières de vos vœux."))
     yield "PD3", "heading always promises", dict(js=_mut(js, '  if (n && vides === n) return { head: "pas de sécurité solide dans ces filières", note: "" };', '  if (n && vides === n) return { head: "des vœux de sécurité possibles", note: "" };'))
-    yield "PD3", "no way out", dict(js=_mut(js, "${ailleurs}${partielNote}${groups}${paidBox}", "${partielNote}${groups}${paidBox}"))
+    yield "PD3", "no way out", dict(js=_mut(js, "${ailleurs}${autour}${partielNote}${groups}${paidBox}", "${autour}${partielNote}${groups}${paidBox}"))
     yield "PD3", "a chance in the message", dict(js=_mut(js, "Ce n'est pas un jugement sur votre dossier.", "Vos chances y sont faibles."))
     yield "PD4", "the largest amount shown as the fee", dict(py={"vie": _mut(vie, '                out["frais"][cod] = 0\n', '                out["frais"][cod] = plus_grand_montant(texte)\n')})
     yield "PD4", "the fee of students outside the EU read", dict(py={"vie": _mut(vie, "    amounts = [a for a, hors in montants_cites(texte) if not hors]", "    amounts = [a for a, hors in montants_cites(texte)]")})
