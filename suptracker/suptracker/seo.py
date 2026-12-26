@@ -846,11 +846,14 @@ def home_body(recente: int | None = None) -> str:
 
 
 def nouvelle_title(n: dict, niveau: int = 1) -> str:
-    """`niveau`: 0 the name and the town, 1 the establishment too, 2 its number (nouvelle_niveau)."""
+    """`niveau`: 0 the name and the town, 1 the establishment too, 2 its number (nouvelle_niveau). « nouveauté » only for a formation the
+    newest map lists first, as in nouvelle_text (`arrivee`, owner 2026-12-25)."""
     s = f"{joli(n['formation'])} à {ville_courte(n['ville'])}"
     s += f" ({n['etablissement']})" if niveau >= 1 else ""
     s += f", n° {n['cod_aff_form']}" if niveau >= 2 else ""
-    return f"{s} : nouveauté {n['session_carte']} | {SITE}"
+    quoi = {"ouverte": f"ouverte en {n.get('depuis')}", "deja": f"formation Parcoursup {n['session_carte']}",
+            "code": f"formation Parcoursup {n['session_carte']}"}.get(n.get("arrivee"), f"nouveauté {n['session_carte']}")
+    return f"{s} : {quoi} | {SITE}"
 
 
 _NIVEAUX: dict = {}

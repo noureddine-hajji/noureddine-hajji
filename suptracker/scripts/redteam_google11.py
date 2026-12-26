@@ -119,9 +119,27 @@ def go1(c: Ctx):
             bad.append(("the rate starts too late", statistics.median(n)))
         N = c.mod("nouvelle")
         neuf = [S.nouvelle_title(N.vue(c.con, x), S.nouvelle_niveau(c.con, x)).lower() for x in N.par_code(c.con)]
+        # how each came to the map, re-read in the export's own first sessions: a title never calls « nouveauté » a formation an
+        # earlier map listed, nor one whose description says otherwise (Codex, PR 335: 823 titles did)
+        une = dict(c.con.execute("SELECT cod_aff_form, premiere_session FROM core.carto_origine").fetchall())
+        carte = max(une.values())
+        dits = {"nouveauté": 0, "ouverte en": 0, "formation Parcoursup": 0}
+        for x in N.par_code(c.con):
+            v = N.vue(c.con, x)
+            fin, texte = S.nouvelle_title(v).rsplit(" : ", 1)[1].split(" | ")[0], S.nouvelle_text(v)
+            mot = next((k for k in dits if fin.startswith(k)), None)
+            vrai = {"nouveauté": une[x] == carte and "formation nouvelle" in texte and fin == f"nouveauté {carte}",
+                    "ouverte en": une[x] < carte and fin == f"ouverte en {une[x]}" and f"ouverte en {une[x]}" in texte,
+                    "formation Parcoursup": fin == f"formation Parcoursup {carte}" and ("déjà sur Parcoursup" in texte or "nouveau code" in texte)}.get(mot)
+            if not vrai:
+                bad.append((x, fin, une[x], texte[-110:]))
+            else:
+                dits[mot] += 1
+        if min(dits.values()) == 0:
+            bad.append(("a kind never met", dits))
         if len(set(neuf)) != len(neuf):
             bad.append(("new formations alike", len(neuf) - len(set(neuf))))
-        return not bad, f"{len(vus)} titles of {len(pick)} towns, {len(neuf)} new ones; the rate starts at {statistics.median(n)}; {bad[:4]}"
+        return not bad, f"{len(vus)} titles of {len(pick)} towns, {len(neuf)} new ones; {dits}; the rate starts at {statistics.median(n)}; {bad[:4]}"
     return not bad, str(bad[:4] or "names")
 
 
@@ -355,6 +373,8 @@ def mutants(c):
     if not c.real:
         return
     yield "GO1", "the town's twins ignored", {"seo": m_(seo, "    if not autres:\n        return 0", "    return 0")}
+    yield "GO1", "every new page called a novelty", {"seo": m_(seo, '"ouverte": f"ouverte en {n.get(\'depuis\')}", ', "")}
+    yield "GO1", "a former one called a novelty", {"seo": m_(seo, '"deja": f"formation Parcoursup {n[\'session_carte\']}"', '"deja": f"nouveauté {n[\'session_carte\']}"')}
     yield "GO1", "new twins ignored", {"seo": m_(seo, "lambda: _niveaux(con)).get(cod, 2)", "lambda: _niveaux(con)).get(cod, 2) * 0")}
     yield "GO2", "the year without the figure", {"seo": m_(seo, 'return r["suivant"]["session"] if r.get("suivant") else r["session"]', 'return r["session"] + 1')}
     yield "GO2", "the ministry's rate replaced", {"seo": m_(seo, '{tile(f"Taux d\'accès {esc(r[\'session\'])}"', '{"" and tile(f"Taux d\'accès {esc(r[\'session\'])}"')}

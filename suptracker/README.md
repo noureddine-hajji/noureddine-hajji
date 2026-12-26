@@ -9641,4 +9641,4 @@ Removals: none so far.
 - **In the app**, the title of the page a search engine opened stays until the student moves (`a11yAfterRoute`).
 - **Google Search Console.** The owner's proof file answers at the root (`/google5a62cea0cce6a333.html`, `api.GOOGLE_PREUVE`), byte for byte;
   removing it ends the declaration. Then submit `/sitemap.xml` there.
-- Red team `scripts/redteam_google11.py` (GO1-GO9, 21 mutants, `--real`, `--browser`), `tests/test_google11.py`.
+- Red team `scripts/redteam_google11.py` (GO1-GO9, 23 mutants, `--real`, `--browser`), `tests/test_google11.py`.
