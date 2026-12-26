@@ -9707,6 +9707,9 @@ compromised package could have used the key their job held to change the site's 
 - **Limit.** Measured on one local process. Vercel keeps some answers and adds servers; its guide reserves load tests to its Enterprise
   offer, so nothing was run there.
 - Red team `scripts/redteam_classe.py` (CL1-CL8, 20 mutants, `--real`), `tests/test_classe.py`.
+- **Size of the published function.** The prepared answers added 1.8 MB and took the function to 230.5 MB, over the 230 MB alert
+  (`tests/test_wave0_bundle_headroom.py`). The final copy of the warehouse (`staging.compact`) now writes `core.formation_year.search_text` in ZSTD:
+  4.5 MB less, all 112 tables identical row by row. No page reads that column. Red team `redteam_solidite.py` SO2.
 
 ## Solid sécurités for a bac techno or pro without a line of their own (26 December 2026)
 
