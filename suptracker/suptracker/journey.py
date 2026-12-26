@@ -1012,16 +1012,17 @@ def untyped_codes(con, filieres: list[str] | None = None) -> list[str]:
 RELIABILITY_ZONES = ("securite", "cible", "ambitieux", "hors_profil")
 
 
-def fiabilite(zone: str | None, hesite: bool, uncertain: bool, small_cohort: bool) -> str | None:
+def fiabilite(zone: str | None, hesite: bool, uncertain: bool, small_cohort: bool, hors_secteur: bool = False) -> str | None:
     """Owner, 2026-12-16: the zone's reliability, apart from its category. « forte » = the reading is sure and the cohort is
     not small (for a sécurité: exactly « sécurité solide », the alert's rule, unchanged); « faible » = the reading itself
     hesitates between two zones; « moyenne » = every other uncertain or small-cohort zone (one campaign, the route's rate
-    instead of the student's own series row, fewer than SMALL_COHORT admits of the student's bac). None outside a reading zone."""
+    instead of the student's own series row, fewer than SMALL_COHORT admits of the student's bac, or a fiche that caps the
+    candidates of another sector when the student lives in another académie). None outside a reading zone."""
     if zone not in RELIABILITY_ZONES:
         return None
     if hesite:
         return "faible"
-    return "moyenne" if uncertain or small_cohort else "forte"
+    return "moyenne" if uncertain or small_cohort or hors_secteur else "forte"
 
 
 def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | None = None,
@@ -1112,6 +1113,8 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
     pub = {**orates, **prates, **rates_next(con, [r[0] for r in rows], latest, serie, dkey, voie)}
     avant = prev_bg(con, pub, [r[0] for r in rows], latest) if serie == "bg" else {}
     tous = tous_next(con, [r[0] for r in rows], latest)
+    from . import quotas as QU             # audit 11, PR 2: the fiche's cap on candidates from another sector
+    caps = QU.plafonds(con, [r[0] for r in rows])
     from . import carte as CA              # sprint 1: the town of the point (and of its distance): carte.ville_cours
     # owner, 2026-12-18 (map speed): the map's zones print no town; `villes=False` skips building the towns (a fresh instance's
     # first zones answer paid for them), every other field the same (red team VT13)
@@ -1124,6 +1127,8 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
         lu = zone_rate(pr, x["taux_acces_ens"], tous.get(x["cod_aff_form"]), serie != "bg" and x["taux_acces_ens"] != x["taux_acces_all"])      # the profile's figure stays `pr` below (rare, own line)
         x["taux_zone"] = lu["taux"] if lu else x["taux_acces_ens"]
         x["taux_zone_source"] = lu
+        x["plafond"] = caps.get(x["cod_aff_form"])
+        x["hors_secteur"] = bool(x["plafond"]) and QU.ailleurs(x["academie"], academie)
         n, k_top = x["n_known"] or 0, x["k_cum"] or 0
         k_band = x["k_exact"] or 0
         k = k_top - (1.0 - w) * k_band                      # R5: the average inside its band (w = 1: the band's top)
@@ -1202,6 +1207,9 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
                     "route": serie != "bg" and not own_line,
                     # owner, 2026-12-18 (rule 3): a bac pro zone read on the student's own specialty row (see _zone)
                     "spe": own_spe,
+                    # audit 11, PR 2: the fiche caps the candidates of another sector and the student lives in another académie: the
+                    # rate read mixes both, so a sécurité is never solid
+                    "sect": x["hors_secteur"],
                     "fragile": rare_bg or (serie != "bg" and (x["serie_candidates"] or 0) < MIN_SERIES_CANDIDATES)},
         })
         x.pop("s_sum")
@@ -1214,7 +1222,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
         # owner, 2026-12-16 (« fiabilité : forte / moyenne / faible »): the reading itself hesitates between two zones (its
         # interval, or the two within-band hypotheses), before the two-campaign and own-series rules make a sécurité uncertain
         hesite = bool(x["uncertain"])
-        if (x["lec"]["une"] or x["lec"]["route"]) and x["zone"] == "securite":
+        if (x["lec"]["une"] or x["lec"]["route"] or x["hors_secteur"]) and x["zone"] == "securite":
             x["uncertain"] = True
         if x["zone"] == "securite" and x["taux_zone"] < ZONE_RULES["solide_access"]:   # owner, 2026-12-24: too near the threshold
             x["uncertain"] = True
@@ -1222,7 +1230,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             # 2 techno candidates, 2 proposals = "100 %": a handful of candidates cannot set a zone
             x["zone"], x["uncertain"] = "indetermine", True
         x["hesite"] = hesite and x["zone"] in RELIABILITY_ZONES
-        x["fiabilite"] = fiabilite(x["zone"], x["hesite"], x["uncertain"], x["small_cohort"])
+        x["fiabilite"] = fiabilite(x["zone"], x["hesite"], x["uncertain"], x["small_cohort"], x["hors_secteur"])
         # « sécurité large » (owner, 2026-11-19): read under BOTH within-band hypotheses, like « incertain »; bac général only
         # (its thresholds were chosen on the bac général back-test; bac techno / pro read an ESTIMATED access rate)
         x["large"] = (serie == "bg" and is_large(x["zone"], x["uncertain"], x["taux_zone"], lo_zone)

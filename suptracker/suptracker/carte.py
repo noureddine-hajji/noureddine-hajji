@@ -891,6 +891,8 @@ def _layer(con) -> tuple:
     from . import jury as JU                  # owner, 2026-11-27: the jury's published field weights (the « jury » filter)
     jw = JU.weights(con)
     vcours = ville_cours(con)
+    from . import quotas as QU                # audit 11, PR 2: the page compares the académies (never sent with the zones)
+    caps = QU.plafonds(con, [r[0] for r in rows])
     gone = set(CS.retirees(con))              # owner, 2026-12-22: absent from the newest map = out of the lists
     places = CS.autres_lieux(con)             # owner, 2026-12-25: its other places have no line of their own
     for r in rows:
@@ -919,6 +921,8 @@ def _layer(con) -> tuple:
         x["bacs"], x["majo"] = {**(ln.get("bacs") or {}), **(sv.get("bacs") or {})} or None, ln.get("majo")
         if sv.get("taux"):
             x["taux_suivant"] = sv["taux"]
+        if x["cod_aff_form"] in caps:
+            x["plafond"] = caps[x["cod_aff_form"]]
         if lieu := lieu_dit(places.get(x["cod_aff_form"]), x["etablissement"], x["ville"]):
             x["lieux"] = lieu
         x["reo"] = reo.get(x["cod_aff_form"])

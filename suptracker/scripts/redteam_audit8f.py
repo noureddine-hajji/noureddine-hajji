@@ -171,10 +171,10 @@ def af2(c: Ctx):
     # owner, 2026-12-24 (audit 10, PR 5): bac général too, on the campaign before its fiche publishes (redteam_solide80 SO8)
     if UNE_SERVEUR not in c.journey:
         bad.append("lec.une is not the two-campaign rule")
-    if 'if (x["lec"]["une"] or x["lec"]["route"]) and x["zone"] == "securite":\n            x["uncertain"] = True' not in c.journey:
+    if 'if (x["lec"]["une"] or x["lec"]["route"] or x["hors_secteur"]) and x["zone"] == "securite":\n            x["uncertain"] = True' not in c.journey:
         bad.append("the server does not make the sécurité uncertain")
     lire = top(c.js, "lire")
-    if 'if ((L.une || L.route) && zone === "securite") uncertain = true;' not in lire:
+    if 'if ((L.une || L.route || L.sect) && zone === "securite") uncertain = true;' not in lire:
         bad.append("the page twin (lire) ignores lec.une")
     zw = top(c.js, "zoneWhyData")
     if 'L.une && c.zone === "securite") unc = "une"' not in zw or 'x.unc === "une"' not in top(c.js, "zoneWhyHtml") + c.js:
@@ -290,7 +290,7 @@ def af7(c: Ctx):
         return not bad, "; ".join(bad) or "parser only (no warehouse)"
     try:
         r = V.completer(k, ["36114"], serie="bg", dkey="MATHS+SES", mention="ab", academie="Lyon")
-        noms = [f.get("complement") or "" for g in r["filieres"] for f in g["formations"]]
+        noms = [f"{f.get('filiere') or ''} {f.get('complement') or ''}" for g in r["filieres"] for f in g["formations"]]
         if not any("conomie" in x for x in noms):
             bad.append(f"no economics suggestion for the Lyon 1 maths / economics double licence: {noms[:4]}")
         return not bad, "; ".join(bad) or f"{len(noms)} suggestions, economics among them"
@@ -340,8 +340,8 @@ def mutants(c: Ctx):
     yield "AF1", "Compléter without it", {"js": m(js, "${placesPrioNote(vxLastRows)}", "")}
     yield "AF2", "threshold strict", {"journey": m(c.journey, 'return v is not None and v >= ZONE_RULES["securite_access"]', 'return v is not None and v > ZONE_RULES["securite_access"]')}
     yield "AF2", "any campaign", {"journey": m(c.journey, 't.get("session") == latest - 1', 't.get("session") <= latest')}
-    yield "AF2", "server ignores", {"journey": m(c.journey, 'if (x["lec"]["une"] or x["lec"]["route"]) and x["zone"] == "securite":\n            x["uncertain"] = True', 'if False:\n            pass')}
-    yield "AF2", "page ignores", {"js": m(js, '  if ((L.une || L.route) && zone === "securite") uncertain = true;', "")}
+    yield "AF2", "server ignores", {"journey": m(c.journey, 'if (x["lec"]["une"] or x["lec"]["route"] or x["hors_secteur"]) and x["zone"] == "securite":\n            x["uncertain"] = True', 'if False:\n            pass')}
+    yield "AF2", "page ignores", {"js": m(js, '  if ((L.une || L.route || L.sect) && zone === "securite") uncertain = true;', "")}
     yield "AF2", "techno and pro no longer judged", {"journey": m(c.journey, UNE_SERVEUR, UNE_SERVEUR.replace("else not _prev_route_ok(", "else False and _prev_route_ok("))}
     yield "AF3", "profile name back", {"js": m(js, 'pr.source === "officiel" ? "Taux d\'accès officiel" : "Pour votre profil"', '"Pour votre profil"')}
     yield "AF3", "official twice", {"js": m(js, 'duo && !(pr && pr.source === "officiel") ? offLine : ""', 'duo ? offLine : ""')}
