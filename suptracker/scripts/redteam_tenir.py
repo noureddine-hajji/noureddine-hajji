@@ -516,6 +516,13 @@ def tp4(c: Ctx):
             bad.append(("memory limit not set", mem, shown))
         if not tmp.startswith(tempfile.gettempdir()) or str(c.db.parent) in tmp:
             bad.append(("spill folder beside the database", tmp))
+        # the server's instance may be one another test of this process left open, its folder already moved: a database of our own too
+        own = duckdb.connect()
+        api._duck_limits(own)
+        mine = own.execute("SELECT current_setting('temp_directory')").fetchone()[0]
+        own.close()
+        if not mine.startswith(tempfile.gettempdir()):
+            bad.append(("spill folder not moved on a new database", mine))
         if c.real:
             dip, men, a, b, dk = profile(c)
             saved = api.DUCK_MEMORY
