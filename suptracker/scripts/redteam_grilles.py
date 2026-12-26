@@ -668,8 +668,9 @@ process.stdout.write(JSON.stringify(data.map((g) => grilleCard(g))));"""
 def gr8(c: Ctx):
     bad = []
     wf = (REPO / ".github" / "workflows" / "suptracker-rapports.yml").read_text()
-    for w in ("steps.req.outputs.mode == 'grilles' || steps.req.outputs.mode == 'quotidien'", "python scripts/fiches_grilles.py data/suptracker.duckdb data/fiches",
-              "\"quotidien\" if os.environ.get(\"EVENT\") == \"schedule\"", "steps.req.outputs.mode == 'live' || steps.req.outputs.mode == 'quotidien'",
+    wf += (REPO / ".github" / "workflows" / "suptracker-lecture.yml").read_text()        # audit 11, PR 9: the readings, called by the former
+    for w in ("needs.demande.outputs.mode == 'grilles' || needs.demande.outputs.mode == 'quotidien'", "python scripts/fiches_grilles.py data/suptracker.duckdb data/fiches",
+              "\"quotidien\" if os.environ.get(\"EVENT\") == \"schedule\"", "needs.demande.outputs.mode == 'live' || needs.demande.outputs.mode == 'quotidien'",
               "data/rapports/live data/fiches"):
         if w not in wf:
             bad.append(f"rapports workflow: {w[:50]}")

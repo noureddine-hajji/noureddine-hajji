@@ -1,0 +1,125 @@
+# Audit 11, PR 9: one reading of suptracker-rapports, in two jobs. « lire » opens the reports and the live fiches with no key to the repository;
+# « ecrire », which installs nothing and opens no outside file, commits what scripts/moisson.py accepts. Called only (no trigger of its own),
+# one call at a time under the caller's concurrency group.
+name: suptracker-lecture
+on:
+  workflow_call:
+    inputs:
+      mode: {required: true, type: string}
+      budget: {required: false, type: string, default: "300"}
+      sample: {required: false, type: string, default: "12"}
+      enumerate: {required: false, type: string, default: ""}
+      debut: {required: false, type: string, default: ""}          # epoch of the daily run's start: « profil » takes the time left
+      partie: {required: false, type: string, default: "1"}
+    secrets:
+      SUPTRACKER_RETIRES_CLE: {required: false}
+permissions:
+  contents: read
+env:
+  # the key of the removed contacts' digests (suptracker/coordonnees.py): empty until a removal is asked for
+  SUPTRACKER_RETIRES_CLE: ${{ secrets.SUPTRACKER_RETIRES_CLE }}
+jobs:
+  lire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    defaults:
+      run:
+        working-directory: suptracker
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false          # audit 11, PR 9: outside files are opened here, without a key to the repository
+      - name: Start from the branch's latest commit (a queued run was checked out at its trigger's commit)
+        run: git pull --ff-only --quiet origin "$GITHUB_REF_NAME"
+      - uses: ./.github/actions/entrepot      # sprint A5.2 step 2: the databases come from their release
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes -r requirements-pipeline.lock
+      - name: Probe
+        if: inputs.mode == 'probe'
+        env:
+          SAMPLE: ${{ inputs.sample }}
+        run: python scripts/rapports_probe.py data/suptracker.duckdb data/rapports/probe "$SAMPLE"
+      - name: Harvest archived reports
+        if: inputs.mode == 'harvest'
+        env:
+          BUDGET: ${{ inputs.budget }}
+          ENUMERATE: ${{ inputs.enumerate }}
+        run: python scripts/rapports_harvest.py data/rapports/harvest "$BUDGET" ${ENUMERATE:+--enumerate}
+      - name: Repair unread reports
+        if: inputs.mode == 'repair'
+        env:
+          BUDGET: ${{ inputs.budget }}
+        run: python scripts/rapports_harvest.py data/rapports/harvest "$BUDGET" --repair
+      - name: Collect reports from the live fiches
+        if: inputs.mode == 'live'
+        env:
+          BUDGET: ${{ inputs.budget }}
+        run: python scripts/rapports_live.py data/suptracker.duckdb data/rapports/harvest data/rapports/live "$BUDGET"
+      - name: Probe the live Parcoursup reports
+        if: inputs.mode == 'liveprobe'
+        run: python scripts/rapports_live.py --probe data/rapports/live
+      - name: Read the evaluation grids of the live fiches
+        if: inputs.mode == 'grilles'
+        env:
+          BUDGET: ${{ inputs.budget }}
+        run: python scripts/fiches_grilles.py data/suptracker.duckdb data/fiches "$BUDGET"
+      - name: Read the « selon mon profil » block of the live fiches
+        if: inputs.mode == 'profil'
+        env:
+          DEBUT: ${{ inputs.debut }}
+          BUDGET: ${{ inputs.budget }}
+        run: |
+          # by hand: the requested budget; daily: what is left before minute 310 of the run (the job that writes comes after; the data workflow checks at 10:37)
+          if [ -n "$DEBUT" ]; then BUDGET=$(( 310 - ( $(date +%s) - DEBUT ) / 60 )); fi
+          python scripts/fiches_profil.py data/suptracker.duckdb data/fiches/profil "$BUDGET"
+      - name: Probe the ranking-criteria descriptions of the live fiches
+        if: inputs.mode == 'criteresprobe'
+        run: python scripts/criteres_classement.py --probe data/criteres/probe
+      - name: Save masked samples of the fiches without a usable grid
+        if: inputs.mode == 'grilles_echantillon'
+        run: python scripts/fiches_grilles.py --echantillon data/fiches data/rapports/request.json
+      - name: Keep what was read for the job that writes
+        if: always()
+        run: python3 scripts/moisson.py emballer "$RUNNER_TEMP/moisson.zip" data/rapports/probe data/rapports/harvest data/rapports/live data/fiches data/criteres
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: moisson-${{ inputs.mode }}-${{ inputs.partie }}
+          path: ${{ runner.temp }}/moisson.zip
+          overwrite: true
+          retention-days: 7
+  # audit 11, PR 9: the only job that can write in the repository. It installs nothing and opens no outside file: scripts/moisson.py checks the
+  # archive (these folders only, data files only) before one byte is written
+  ecrire:
+    needs: lire
+    if: always()          # what was read before a stop is kept
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: suptracker
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Start from the branch's latest commit (a queued run was checked out at its trigger's commit)
+        run: git pull --ff-only --quiet origin "$GITHUB_REF_NAME"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true          # nothing was read: nothing to write
+        with:
+          name: moisson-${{ inputs.mode }}-${{ inputs.partie }}
+          path: ${{ runner.temp }}
+      - name: Commit
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [ ! -f "$RUNNER_TEMP/moisson.zip" ]; then echo "nothing was read"; exit 0; fi
+          python3 scripts/moisson.py deballer "$RUNNER_TEMP/moisson.zip" data/rapports/probe data/rapports/harvest data/rapports/live data/fiches data/criteres
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/rapports/probe data/rapports/harvest data/rapports/live data/fiches data/criteres
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
+          git commit -m "Parcoursup public reports: $MODE ($(date -u +%Y-%m-%d))"
+          bash scripts/git_push_retry.sh "$GITHUB_REF_NAME"   # fetch, rebase, push; retried if another workflow pushed meanwhile

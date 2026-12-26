@@ -808,7 +808,7 @@ def r8(c: Ctx):
 
 
 def _r11(c: Ctx):
-    """Four at once = one at a time, re-derived; the checkpoints see whole files; the workflow alone commits."""
+    """Four at once = one at a time, re-derived; the reading never commits; the workflow cuts it in five parts."""
     import threading
     L = M["L"]
     pdfs = [q.read_bytes() for q in sorted(PROBE.glob("*.pdf"))] if PROBE.exists() else []
@@ -836,11 +836,10 @@ def _r11(c: Ctx):
             return _Resp(200, text="".join(f'<a href="{u.replace("&", "&amp;")}">r</a>' for u in links[k]))
         return _Resp(200, body[url]) if url in body else _Resp(404, text="")
 
-    def run(d, workers, checkpoint=None, cp_s=0):
+    def run(d, workers):
         shutil.rmtree(d, ignore_errors=True)
         (d / "h").mkdir(parents=True)
-        res = L.harvest(None, str(c.db), d / "h", d / "st", 600, pause=0, probe_codes=0, workers=workers,
-                        checkpoint=checkpoint, checkpoint_s=cp_s)
+        res = L.harvest(None, str(c.db), d / "h", d / "st", 600, pause=0, probe_codes=0, workers=workers)
         st = sorted((r["cod_aff_form"], r["status"], r["links"], r["digests"], r["error"])
                     for r in csv.DictReader(open(d / "st" / "fiches.csv", encoding="utf-8")))
         ix = sorted((r["original"], r["digest"], r["length"], r["status"], r["source"])
@@ -853,19 +852,8 @@ def _r11(c: Ctx):
         L.call, L.codes = fake, (lambda db: list(codes))
         _, st1, ix1 = run(c.tmp / "w1", 1)
         live["max"] = 0
-        seen_cp = []
-
-        def cp():
-            d = c.tmp / "w4"
-            st = list(csv.DictReader(open(d / "st" / "fiches.csv", encoding="utf-8")))
-            ix = {r["digest"] for r in csv.DictReader(open(d / "h" / "pdf_index.csv", encoding="utf-8"))} if (d / "h" / "pdf_index.csv").exists() else set()
-            named = {g for r in st for g in r["digests"].split(";") if g}
-            seen_cp.append((sum(r["status"] != "todo" for r in st), named <= ix))
-            return True
-        _, st4, ix4 = run(c.tmp / "w4", 4, cp)
+        _, st4, ix4 = run(c.tmp / "w4", 4)
         par = live["max"]
-        refused = []
-        run(c.tmp / "wr", 4, lambda: refused.append(1) or False)
     finally:
         L.call, L.codes = saved
     # independent re-derivation of what one fiche at a time must give
@@ -891,49 +879,33 @@ def _r11(c: Ctx):
         bad.append(("four at once differs", [a for a, b in zip(st4, st1) if a != b][:2], len(ix4), len(ix1)))
     if par < 2:
         bad.append(("not in parallel", par))
-    if len(seen_cp) < 3 or not all(ok for _, ok in seen_cp) or [n for n, _ in seen_cp] != sorted(n for n, _ in seen_cp):
-        bad.append(("checkpoints", seen_cp))
-    if len(refused) != 1:
-        bad.append(("pushed again after a refused push", len(refused)))
-    # main: the workflow alone commits (its env), with WORKERS fiches at once
+    # main: WORKERS fiches at once, and no commit from the job that opens outside files (audit 11, PR 9)
     kw = {}
     real_h = L.harvest
     try:
         L.harvest = lambda *a, **k: kw.update(k) or {}
-        for env in ("", "claude/x"):
-            old = os.environ.pop("RAPPORTS_CHECKPOINT_BRANCH", None)
-            if env:
-                os.environ["RAPPORTS_CHECKPOINT_BRANCH"] = env
-            try:
-                L.main(str(c.db), str(c.tmp / "m" / "h"), str(c.tmp / "m" / "st"), 1)
-            finally:
-                os.environ.pop("RAPPORTS_CHECKPOINT_BRANCH", None)
-                if old is not None:
-                    os.environ["RAPPORTS_CHECKPOINT_BRANCH"] = old
-            if (kw.get("checkpoint") is not None) != bool(env) or kw.get("workers") != 4:
-                bad.append(("main", env, kw.get("workers"), kw.get("checkpoint")))
+        L.main(str(c.db), str(c.tmp / "m" / "h"), str(c.tmp / "m" / "st"), 1)
+        if kw != {"pause": 1.0, "workers": 4}:
+            bad.append(("main", kw))
     finally:
         L.harvest = real_h
+    if re.search(r"\bgit\b|subprocess", Path(L.__file__).read_text(encoding="utf-8").split('"""', 2)[2]):
+        bad.append("the reading runs a command")
     wf = (ROOT.parent / ".github" / "workflows" / "suptracker-rapports.yml").read_text(encoding="utf-8")
-    step = wf.split("- name: Collect reports from the live fiches", 1)[-1].split("- name:", 1)[0]
-    if "RAPPORTS_CHECKPOINT_BRANCH: ${{ github.ref_name }}" not in step or wf.index("git config user.name") > wf.index("Collect reports from the live fiches"):
-        bad.append(("workflow: no env or no git identity before the reading",))
-    return not bad, f"{bad[:3]}" if bad else f"9 fiches, {len(ix1)} PDFs: four at once = one at a time, up to {par} in flight; {len(seen_cp)} checkpoints whole; a refused push stops them"
+    live_job = wf.split("\n  live:\n", 1)[-1].split("\n  grilles:\n", 1)[0]
+    if any(x not in live_job for x in ("max-parallel: 1", "fail-fast: false", 'partie: ["1", "2", "3", "4", "5"]', "budget_part }}")) or "// 5)}" not in wf:
+        bad.append("workflow: the live reading is not cut in five parts of 30 minutes, one after the other")
+    return not bad, f"{bad[:3]}" if bad else f"9 fiches, {len(ix1)} PDFs: four at once = one at a time, up to {par} in flight; no commit from the reading, five parts in the workflow"
 
 
-@check("R11 live harvest, four at once, saved along the way: same result as one at a time, whole checkpoints, workflow only")
+@check("R11 live harvest, four at once, saved along the way: same result as one at a time, five parts, each committed apart")
 def r11(c: Ctx):
     ok, detail = _r11(c)
     missed = []
     LP = ROOT / "scripts" / "rapports_live.py"
     for name, old, new in [
             ("workers ignored", "ThreadPoolExecutor(max_workers=max(1, workers))", "ThreadPoolExecutor(max_workers=1)"),
-            ("never saved along the way", "if checkpoint is not None and time.time() - last_cp >= checkpoint_s:", "if False:"),
-            ("checkpoint before the files are saved", "            if checkpoint is not None and time.time() - last_cp >= checkpoint_s:\n                _save(out, live, idx, state)\n",
-             "            if checkpoint is not None and time.time() - last_cp >= checkpoint_s:\n"),
-            ("pushes again after a refused push", "                    checkpoint = None\n", "                    pass\n"),
-            ("a laptop run commits", 'cp = git_checkpoint(branch, [out, live]) if branch else None', 'cp = git_checkpoint(branch, [out, live])'),
-            ("one fiche at a time in the workflow", "workers=WORKERS, checkpoint=cp)", "workers=1, checkpoint=cp)"),
+            ("one fiche at a time in the workflow", "workers=WORKERS)", "workers=1)"),
             ("a shared PDF stored twice (race)", "            if dg in known:\n                continue\n", ""),
             ("merged out of order", "            r, fut = queue.pop(0)", "            r, fut = queue.pop()")]:
         m = mutated(LP, old, new, "suptracker._mut11_L")

@@ -9,10 +9,10 @@
 #                   (resumable: each run stops after `budget` minutes and commits; push request.json again to continue)
 #   mode "grilles": the evaluation grids (field weights, criteria and importance) and the expected skills printed on the
 #                   LIVE fiches (scripts/fiches_grilles.py) into data/fiches/; resumable, each fiche read again after 20 days
-#   mode "quotidien" (the daily schedule): "live" (150 min at most), then "grilles" (140 min: a slow fiche can overrun by ~30 min, the job stops at 355)
+#   mode "quotidien" (the daily schedule): "live" (150 min at most), then "grilles" (140 min), then "profil"
 #   mode "profil":  the « selon mon profil » block of the LIVE fiches (scripts/fiches_profil.py: per type of bac, the access
 #                   rate, the averages of those who joined, their specialties) into data/fiches/profil/; resumable. The daily
-#                   schedule also gives it whatever time is left before minute 320 of the job
+#                   schedule also gives it whatever time is left before minute 310 of the job
 # Triggered by workflow_dispatch, or by a push of data/rapports/request.json on a claude/ branch (a new workflow can only be
 # dispatched once it is on the default branch).
 name: suptracker-rapports
@@ -37,18 +37,23 @@ on:
     branches: ["claude/**"]
     paths: ["suptracker/data/rapports/request.json"]
 permissions:
-  contents: write
-  actions: write          # mode "criteres" starts suptracker-criteres.yml
+  contents: read
 concurrency:
   group: suptracker-rapports
   cancel-in-progress: false
-env:
-  # the key of the removed contacts' digests (suptracker/coordonnees.py): empty until a removal is asked for
-  SUPTRACKER_RETIRES_CLE: ${{ secrets.SUPTRACKER_RETIRES_CLE }}
 jobs:
-  rapports:
+  demande:
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 5
+    outputs:
+      mode: ${{ steps.req.outputs.mode }}
+      sample: ${{ steps.req.outputs.sample }}
+      budget: ${{ steps.req.outputs.budget }}
+      budget_part: ${{ steps.req.outputs.budget_part }}
+      budget_grilles: ${{ steps.req.outputs.budget_grilles }}
+      budget_profil: ${{ steps.req.outputs.budget_profil }}
+      enumerate: ${{ steps.req.outputs.enumerate }}
+      debut: ${{ steps.req.outputs.debut }}
     defaults:
       run:
         working-directory: suptracker
@@ -56,15 +61,6 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Start from the branch's latest commit (a queued run was checked out at its trigger's commit)
         run: git pull --ff-only --quiet origin "$GITHUB_REF_NAME"
-      - uses: ./.github/actions/entrepot      # sprint A5.2 step 2: the databases come from their release
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: "3.12"
-      - run: pip install httpx==0.29.0 "duckdb==2.0.0" pdfplumber==0.11.11 pikepdf==10.18.5
-      - name: Git identity (the live reading commits along the way, the last step at the end)
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: Read the request
         id: req
         # plan step 8: a value from outside reaches a command through the environment, never written into its text
@@ -73,8 +69,8 @@ jobs:
           DEMANDE: ${{ inputs.mode }}
           EVENT: ${{ github.event_name }}
         run: |
-          echo "DEBUT=$(date +%s)" >> "$GITHUB_ENV"
-          python - <<'EOF' >> "$GITHUB_OUTPUT"
+          echo "debut=$(date +%s)" >> "$GITHUB_OUTPUT"
+          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
           import json, os
           r = json.load(open("data/rapports/request.json")) if os.path.exists("data/rapports/request.json") else {}
           sched = os.environ.get("SCHEDULE", "")
@@ -83,68 +79,76 @@ jobs:
               mode = "criteres"
           print(f"mode={mode}")
           print(f"sample={r.get('sample', 12)}")
+          print(f"budget_part={max(1, (150 if mode == 'quotidien' else r.get('budget_min', 300)) // 5)}")
           print(f"budget={150 if mode == 'quotidien' else r.get('budget_min', 300)}")
           print(f"budget_grilles={140 if mode == 'quotidien' else r.get('budget_min', 300)}")
           print(f"budget_profil={r.get('budget_min', 300)}")
           print(f"enumerate={'--enumerate' if r.get('enumerate') else ''}")
           EOF
-      - name: Probe
-        if: steps.req.outputs.mode == 'probe'
-        env:
-          SAMPLE: ${{ steps.req.outputs.sample }}
-        run: python scripts/rapports_probe.py data/suptracker.duckdb data/rapports/probe "$SAMPLE"
-      - name: Harvest archived reports
-        if: steps.req.outputs.mode == 'harvest'
-        env:
-          BUDGET: ${{ steps.req.outputs.budget }}
-          ENUMERATE: ${{ steps.req.outputs.enumerate }}
-        run: python scripts/rapports_harvest.py data/rapports/harvest "$BUDGET" ${ENUMERATE:+--enumerate}
-      - name: Repair unread reports
-        if: steps.req.outputs.mode == 'repair'
-        env:
-          BUDGET: ${{ steps.req.outputs.budget }}
-        run: python scripts/rapports_harvest.py data/rapports/harvest "$BUDGET" --repair
-      - name: Collect reports from the live fiches
-        if: steps.req.outputs.mode == 'live' || steps.req.outputs.mode == 'quotidien'
-        env:
-          RAPPORTS_CHECKPOINT_BRANCH: ${{ github.ref_name }}   # commit and push every 30 min (git_push_retry.sh, never forced)
-          BUDGET: ${{ steps.req.outputs.budget }}
-        run: python scripts/rapports_live.py data/suptracker.duckdb data/rapports/harvest data/rapports/live "$BUDGET"
-      - name: Probe the live Parcoursup reports
-        if: steps.req.outputs.mode == 'liveprobe'
-        run: python scripts/rapports_live.py --probe data/rapports/live
-      - name: Read the evaluation grids of the live fiches
-        if: (steps.req.outputs.mode == 'grilles' || steps.req.outputs.mode == 'quotidien') && !cancelled()
-        env:
-          BUDGET: ${{ steps.req.outputs.budget_grilles }}
-        run: python scripts/fiches_grilles.py data/suptracker.duckdb data/fiches "$BUDGET"
-      - name: Read the « selon mon profil » block of the live fiches
-        if: (steps.req.outputs.mode == 'profil' || steps.req.outputs.mode == 'quotidien') && !cancelled()
-        env:
-          MODE: ${{ steps.req.outputs.mode }}
-          BUDGET: ${{ steps.req.outputs.budget_profil }}
-        run: |
-          # by hand: the requested budget; daily: what is left before minute 320 of the job (the commit needs the rest of 355)
-          if [ "$MODE" = "quotidien" ]; then BUDGET=$(( 320 - ( $(date +%s) - DEBUT ) / 60 )); fi
-          python scripts/fiches_profil.py data/suptracker.duckdb data/fiches/profil "$BUDGET"
+  # owner, 2026-12-20: the live reading is committed and pushed every 30 minutes: five readings, one after the other, each pushed at its end
+  live:
+    needs: demande
+    if: needs.demande.outputs.mode == 'live' || needs.demande.outputs.mode == 'quotidien'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        partie: ["1", "2", "3", "4", "5"]
+    permissions:
+      contents: write          # given to the job « ecrire » of the called workflow only; « lire » keeps contents: read
+    uses: ./.github/workflows/suptracker-lecture.yml
+    with:
+      mode: live
+      budget: ${{ needs.demande.outputs.budget_part }}
+      partie: ${{ matrix.partie }}
+    secrets:
+      SUPTRACKER_RETIRES_CLE: ${{ secrets.SUPTRACKER_RETIRES_CLE }}
+  grilles:
+    needs: [demande, live]
+    if: ${{ !cancelled() && needs.demande.result == 'success' && (needs.demande.outputs.mode == 'grilles' || needs.demande.outputs.mode == 'quotidien') }}
+    permissions:
+      contents: write          # given to the job « ecrire » of the called workflow only; « lire » keeps contents: read
+    uses: ./.github/workflows/suptracker-lecture.yml
+    with:
+      mode: grilles
+      budget: ${{ needs.demande.outputs.budget_grilles }}
+    secrets:
+      SUPTRACKER_RETIRES_CLE: ${{ secrets.SUPTRACKER_RETIRES_CLE }}
+  profil:
+    needs: [demande, grilles]
+    if: ${{ !cancelled() && needs.demande.result == 'success' && (needs.demande.outputs.mode == 'profil' || needs.demande.outputs.mode == 'quotidien') }}
+    permissions:
+      contents: write          # given to the job « ecrire » of the called workflow only; « lire » keeps contents: read
+    uses: ./.github/workflows/suptracker-lecture.yml
+    with:
+      mode: profil
+      budget: ${{ needs.demande.outputs.budget_profil }}
+      debut: ${{ needs.demande.outputs.mode == 'quotidien' && needs.demande.outputs.debut || '' }}
+    secrets:
+      SUPTRACKER_RETIRES_CLE: ${{ secrets.SUPTRACKER_RETIRES_CLE }}
+  autres:
+    needs: demande
+    if: contains(fromJSON('["probe", "harvest", "repair", "liveprobe", "criteresprobe", "grilles_echantillon"]'), needs.demande.outputs.mode)
+    permissions:
+      contents: write          # given to the job « ecrire » of the called workflow only; « lire » keeps contents: read
+    uses: ./.github/workflows/suptracker-lecture.yml
+    with:
+      mode: ${{ needs.demande.outputs.mode }}
+      budget: ${{ needs.demande.outputs.budget }}
+      sample: ${{ needs.demande.outputs.sample }}
+      enumerate: ${{ needs.demande.outputs.enumerate }}
+    secrets:
+      SUPTRACKER_RETIRES_CLE: ${{ secrets.SUPTRACKER_RETIRES_CLE }}
+  lancer:
+    needs: demande
+    if: needs.demande.outputs.mode == 'criteres'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write          # mode "criteres" starts suptracker-criteres.yml
+    steps:
       - name: Start the reading of the ranking-criteria descriptions (suptracker-criteres)
-        if: steps.req.outputs.mode == 'criteres'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           jq -n '{ref: "main"}' | gh api "repos/$GITHUB_REPOSITORY/actions/workflows/suptracker-criteres.yml/dispatches" --input -
-      - name: Probe the ranking-criteria descriptions of the live fiches
-        if: steps.req.outputs.mode == 'criteresprobe'
-        run: python scripts/criteres_classement.py --probe data/criteres/probe
-      - name: Save masked samples of the fiches without a usable grid
-        if: steps.req.outputs.mode == 'grilles_echantillon'
-        run: python scripts/fiches_grilles.py --echantillon data/fiches data/rapports/request.json
-      - name: Commit
-        if: always()
-        env:
-          MODE: ${{ steps.req.outputs.mode }}
-        run: |
-          git add data/rapports/probe data/rapports/harvest data/rapports/live data/fiches data/criteres 2>/dev/null || true
-          if git diff --cached --quiet; then echo "no change"; exit 0; fi
-          git commit -m "Parcoursup public reports: $MODE ($(date -u +%Y-%m-%d))"
-          bash scripts/git_push_retry.sh "$GITHUB_REF_NAME"   # fetch, rebase, push; retried if another workflow pushed meanwhile

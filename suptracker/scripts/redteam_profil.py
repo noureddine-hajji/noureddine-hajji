@@ -484,9 +484,10 @@ def pr4(c):
 def wiring(c) -> list[str]:
     bad = []
     wf = (REPO / ".github" / "workflows" / "suptracker-rapports.yml").read_text(encoding="utf-8")
+    wf += (REPO / ".github" / "workflows" / "suptracker-lecture.yml").read_text(encoding="utf-8")      # audit 11, PR 9
     if "scripts/fiches_profil.py data/suptracker.duckdb data/fiches/profil" not in wf:
         bad.append("the workflow does not run the harvest")
-    if not re.search(r"mode == 'profil' \|\| steps\.req\.outputs\.mode == 'quotidien'", wf):
+    if not re.search(r"mode == 'profil' \|\| needs\.demande\.outputs\.mode == 'quotidien'", wf):
         bad.append("the workflow has no « profil » mode beside the daily one")
     if "git add" not in wf or "data/fiches" not in wf.split("git add", 1)[1].split("\n", 1)[0] or 'git_push_retry.sh "$GITHUB_REF_NAME"' not in wf:
         bad.append("the workflow does not commit data/fiches through git_push_retry.sh")

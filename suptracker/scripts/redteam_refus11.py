@@ -201,7 +201,7 @@ def re4(c: Ctx):
             bad.append("no removal, no key: nothing should stop")
     finally:
         os.environ.pop(CO.CLE, None) if old is None else os.environ.__setitem__(CO.CLE, old)
-    lit = "\n".join((WF.parent / f"suptracker-{w}.yml").read_text(encoding="utf-8") for w in ("data", "rapports", "jpo", "criteres"))
+    lit = "\n".join((WF.parent / f"suptracker-{w}.yml").read_text(encoding="utf-8") for w in ("data", "lecture", "jpo", "criteres"))
     if lit.count("SUPTRACKER_RETIRES_CLE: ${{ secrets.SUPTRACKER_RETIRES_CLE }}") != 4:
         bad.append("a workflow that reads contacts has not the key")
     return not bad, str(bad or "never readable, found in every form, a stop without the key")
