@@ -13,6 +13,7 @@ GO5 hostile names are escaped on the pages this PR writes
 GO6 the app keeps the title of the page a search engine opened, then names the next ones; it knows /lps
 GO7 browser: the title after loading, the LPS page on a phone
 GO8 mutants, in memory
+GO9 the owner's proof for Google Search Console is served at the root exactly as Google gave it, and is not a page of the sitemap
 """
 from __future__ import annotations
 
@@ -311,6 +312,29 @@ def go7(c: Ctx):
     return ok, str(o)[:600]
 
 
+@check("GO9 the proof for Google Search Console, exactly as Google gave it")
+def go9(c: Ctx):
+    # the owner's file of 26 December 2026, 53 bytes, no line end: Google refuses the declaration when one character differs
+    nom, texte = "google5a62cea0cce6a333.html", b"google-site-verification: google5a62cea0cce6a333.html"
+    api, routes = c.src["api"], {}
+    i = api.index("GOOGLE_PREUVE = ")
+    bout = api[i:api.index("\n\n\n", api.index("def google_preuve", i))] if "\n\n\n" in api[api.index("def google_preuve", i):] else api[i:]
+    app = types.SimpleNamespace(api_route=lambda chemin, methods, **_: lambda f: routes.setdefault(chemin, (methods, f)) and f)
+    from starlette.responses import Response
+    exec(bout, {"app": app, "Response": Response})  # noqa: S102  (this repository's own source, cut out)
+    methods, f = routes.get("/" + nom, ([], None))
+    r = f() if f else None
+    bad = []
+    if r is None or r.body != texte or r.status_code != 200 or not r.media_type.startswith("text/html") or not {"GET", "HEAD"} <= set(methods):
+        bad.append(("the file", r and r.body, methods))
+    from suptracker import cache as CACHE
+    if (CACHE.policy("/" + nom) or ("",))[0] != CACHE.PAGE:
+        bad.append("no cache policy")
+    if c.real and any("google" in x for x in c.mod("seo").sitemap_entries(c.con)):
+        bad.append("in the sitemap")
+    return not bad, str(bad or "53 bytes, at the root")
+
+
 def mutants(c):
     def m_(s, a, b):
         assert s.count(a) >= 1, a
@@ -325,6 +349,9 @@ def mutants(c):
     yield "GO5", "a neighbour unescaped", {"seo": m_(seo, '{esc(x["etablissement"])} · {esc(x["formation"])}</a>', '{x["etablissement"]}</a>')}
     yield "GO6", "the title replaced on landing", {"js": m_(js, "if (!(a11yFirst && pathRoute(location.pathname, location.hash))) document.title", "document.title")}
     yield "GO6", "/lps unknown", {"js": m_(js, 'if (/^\\/lps\\/?$/.test(pathname)) return "/lps";', "")}
+    api = c.src["api"]
+    yield "GO9", "a line end added", {"api": m_(api, '"google-site-verification: " + GOOGLE_PREUVE', '"google-site-verification: " + GOOGLE_PREUVE + "\\n"')}
+    yield "GO9", "another address", {"api": m_(api, '"/" + GOOGLE_PREUVE', '"/verif/" + GOOGLE_PREUVE')}
     if not c.real:
         return
     yield "GO1", "the town's twins ignored", {"seo": m_(seo, "    if not autres:\n        return 0", "    return 0")}

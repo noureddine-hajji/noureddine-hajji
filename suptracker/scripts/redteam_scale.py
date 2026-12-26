@@ -105,7 +105,7 @@ class Ctx:
             "/api/calendrier": "/api/calendrier", "/api/calendrier.ics": "/api/calendrier.ics",
             "/api/stats": "/api/stats", "/api/version": "/api/version", "/": "/",
             "/formation/{cod}": f"/formation/{c}", "/metier/{met_id}": f"/metier/{self.met_id}",
-            "/sitemap.xml": "/sitemap.xml", "/robots.txt": "/robots.txt",
+            "/sitemap.xml": "/sitemap.xml", "/robots.txt": "/robots.txt", "/google5a62cea0cce6a333.html": "/google5a62cea0cce6a333.html",
             # sprint Q1: the trust and compliance pages, their app twin and the owner's message list (token: not 200 here)
             "/api/page/{slug}": "/api/page/a-propos", "/api/contact/messages": "/api/contact/messages",
             "/a-propos": "/a-propos", "/contact": "/contact", "/mentions-legales": "/mentions-legales",

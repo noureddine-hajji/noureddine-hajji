@@ -2379,3 +2379,13 @@ def sitemap_xml(request: Request):
 @app.api_route("/robots.txt", methods=["GET", "HEAD"], include_in_schema=False)
 def robots_txt(request: Request):
     return Response(SEO.robots(_base(request)), media_type="text/plain")
+
+
+# the owner's proof for Google Search Console (their file, 26 December 2026): public by nature, served as Google gave it, for as long
+# as the site stays declared there. Removing it ends the declaration
+GOOGLE_PREUVE = "google5a62cea0cce6a333.html"
+
+
+@app.api_route("/" + GOOGLE_PREUVE, methods=["GET", "HEAD"], include_in_schema=False)
+def google_preuve():
+    return Response("google-site-verification: " + GOOGLE_PREUVE, media_type="text/html")

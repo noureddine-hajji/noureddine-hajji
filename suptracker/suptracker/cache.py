@@ -53,6 +53,7 @@ POLICY = [
     (r"/(?:calendrier|portes-ouvertes|accompagner|premiere|apres-juin)", PAGE, "indexable seasonal guides (P0-10), no parameter"),
     (r"/sitemap\.xml", PAGE, "sitemap (sprint 17)"),
     (r"/robots\.txt", PAGE, "robots.txt (sprint 17)"),
+    (r"/google5a62cea0cce6a333\.html", PAGE, "the proof for Google Search Console (owner, 2026-12-26), a constant"),
     (r"/api/lycees", None, "sets its own day-long public cache"),
     (r"/api/meta", PUBLIC, "warehouse metadata"),
     (r"/api/sources", PUBLIC, "RM5: the source register the glossary lists (no parameter), apart from META"),
