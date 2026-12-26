@@ -523,7 +523,8 @@ const { chromium } = require('playwright');
 def py_count(c: Ctx, q: str, acad=None, statut=("public", "contrat", "prive_app")) -> int:
     from suptracker import api
     d = api.keyword_codes(c.con.cursor(), q)
-    rows = [f for f in c.rows if f.get("statut") in statut and (not acad or f.get("academie") == acad)]
+    rows = [f for f in c.rows if f.get("statut") in statut and (not acad or f.get("academie") == acad
+            or any(p[4] == acad for p in (f.get("lieux") or {}).get("points", ())))]       # or one of its campuses (ISIT, Paris and Saint-Étienne)
     return len(offer_hits(rows, d["terms"], d["apprentissage"], set(d["codes"]), d["internat"]))
 
 

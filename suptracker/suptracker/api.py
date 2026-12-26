@@ -1189,7 +1189,7 @@ def _compare_item(cod: str, session: int | None = None) -> dict:
 
 
 def _compare_answer(ids: str, session: int | None = None):
-    cods = CSV.principaux(_con().cursor(), [c.strip() for c in ids.split(",") if c.strip()][:6])
+    cods = [CSV.principal(_con().cursor(), c.strip()) for c in ids.split(",") if c.strip()][:6]
     stamp = (TB.stamp(_con().cursor()), _DUCK["epoch"])
     known = {c: COMPARE_GARDE.peek(stamp, (c, session)) for c in cods} if stamp[0] else {}
 
