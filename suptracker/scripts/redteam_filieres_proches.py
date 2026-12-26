@@ -113,7 +113,7 @@ def fp3(c):
     load, bad = top(c.js, "loadCompleter"), []
     h = load[load.index("const sansProche"):load.index("const sansFil")] + load[load.index("const chercher = async"):load.index("if (bp) bp.onclick")]
     dits = re.sub(r"\$\{[^{}]*\}", " 150 ", re.sub(r"<[^>]*>", " ", h))
-    phrases = [p.strip() for p in re.findall(r"[A-ZÉ][^`<>{}]*?[.](?=[ `<$])", dits) if len(p.split()) > 4]
+    phrases = [p.strip() for p in re.findall(r"[A-ZÉ][^`<>{}]*?[.](?=[ `<$])", dits) if len(p.split()) > 3]
     if len(phrases) < 6:
         bad.append(("sentences read", phrases))
     bad += [p for p in phrases if len(p.split()) > 30 or re.search(r"(?i)chances? (de|d')|probabilit|garanti|\btu\b", p)]

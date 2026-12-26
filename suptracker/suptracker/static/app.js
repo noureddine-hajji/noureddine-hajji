@@ -9111,7 +9111,7 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   };
   const groups = fsCp.map(groupe).join("");
   const sansProche = fsCp.filter((g) => !cpSplit(g.formations).proches.length && !g.deja).flatMap((g) => g.pour || []);
-  const proches = sansProche.length ? `<div id="cp-proches" role="status"><p class="cp-autour"><button type="button" class="btn-sec" data-cp-proches>Chercher dans des filières proches</button> <span class="small muted">Des filières qui mènent aux mêmes métiers, selon l'Onisep.</span></p></div>` : "";
+  const proches = sansProche.length ? `<div id="cp-proches" role="status"><p class="cp-autour"><button type="button" class="btn-sec" data-cp-proches>Chercher dans des filières proches</button> <span class="small muted">Mêmes métiers, selon l'Onisep.</span></p></div>` : "";
   // audit of 2026-12-05 (sprint A1): for a bac techno or pro most filières have no solid sécurité; the card then says so in its
   // heading (never « des vœux de sécurité possibles » above nothing) and where to look next; no figure, no other rule
   const sansFil = d.sans_filiere || [];
