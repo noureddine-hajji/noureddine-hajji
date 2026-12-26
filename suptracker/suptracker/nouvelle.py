@@ -85,6 +85,23 @@ def vue(con, cod: str) -> dict | None:
             "statut": x["statut"], "paid": bool(x["payant"]), "capa_fin": None, "session_carte": x["session_offre"], "fiche_url": x["fiche"]}
 
 
+
+
+VOISINES_MAX = 12
+
+
+def voisines(con, cod: str) -> tuple[list[dict], bool]:
+    """(the other new formations of the same diploma and mention in the académie, else of the same diploma; is it an LPS): server page links."""
+    p = par_code(con)
+    x = p.get(cod)
+    if not x:
+        return [], False
+    meme = [y for c, y in p.items() if c != cod and y["diplome"] == x["diplome"] and y["academie"] == x["academie"]]
+    proches = [y for y in meme if y["mention"] == x["mention"]] or meme
+    proches.sort(key=lambda y: (CA.sort_key(y["ville"] or ""), CA.sort_key(y["etablissement"] or ""), y["cod_aff_form"]))
+    return [vue(con, y["cod_aff_form"]) for y in proches[:VOISINES_MAX]], x["diplome"] == LPS
+
+
 def page(con, cod: str) -> dict | None:
     """What the formation's page shows; every block is read by code by the function the other pages use. None = not a new formation."""
     n = vue(con, cod)

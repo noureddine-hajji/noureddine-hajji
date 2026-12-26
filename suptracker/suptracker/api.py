@@ -28,6 +28,7 @@ from . import admis as ADM
 from . import avant as AV
 from . import carte_suivie as CSV
 from . import nouvelle as NV
+from . import lps as LPSP
 from . import analytics as A
 from . import config
 from . import filtres as FI
@@ -2252,9 +2253,10 @@ def formation_page(cod: str, request: Request):
     if (main := CSV.principal(_con().cursor(), cod)) != cod:      # owner, 2026-12-25: two numbers, one formation, one address
         return Response(status_code=301, headers={"Location": f"/formation/{main}"})
     r = SEO.formation(_con().cursor(), cod)
-    if r is None and (n := NV.vue(_con().cursor(), cod)):       # audit 10, PR 2: named, with its official fiche; not indexed (no figure)
-        head = SEO.head_tags(SEO.nouvelle_title(n), SEO.nouvelle_text(n), f"{_base(request)}/formation/{cod}", False, None)
-        return Response(SEO.page(_shell(), head, SEO.nouvelle_body(n)), media_type="text/html")
+    if r is None and (n := NV.vue(_con().cursor(), cod)):       # audit 10, PR 2: named, with its official fiche; audit 11, PR 8: indexed
+        head = SEO.head_tags(SEO.nouvelle_title(n, SEO.nouvelle_niveau(_con().cursor(), cod)), SEO.nouvelle_text(n), f"{_base(request)}/formation/{cod}", True, None)
+        voisines, est_lps = NV.voisines(_con().cursor(), cod)
+        return Response(SEO.page(_shell(), head, SEO.nouvelle_body(n, voisines, est_lps)), media_type="text/html")
     if r is None:
         return _html_404(request, f"Cette formation n'existe pas dans les données Parcoursup {config.years_span()}.")
     url = f"{_base(request)}/formation/{r['cod_aff_form']}"
@@ -2270,6 +2272,26 @@ def metier_page(met_id: str, request: Request):
     url = f"{_base(request)}/metier/{d['id']}"
     head = SEO.head_tags(SEO.metier_title(d), SEO.metier_description(d), url, True, SEO.metier_ld(d, url))
     return Response(SEO.page(_shell(), head, SEO.metier_body(d)), media_type="text/html")
+
+
+@app.api_route("/lps", methods=["GET", "HEAD"], include_in_schema=False)
+def lps_page(request: Request):
+    """Audit 11, PR 8: the Licences Portail Santé of the newest map, by académie, with Parcoursup's own rules (lps.py)."""
+    ls = LPSP.lignes(_con().cursor())
+    if not ls:
+        return _html_404(request, "La carte Parcoursup lue par ce site ne contient pas de Licence Portail Santé.")
+    base = _base(request)
+    head = SEO.head_tags(LPSP.title(ls), LPSP.description(ls), base + "/lps", True, LPSP.ld(ls, base + "/lps", base))
+    return Response(SEO.page(_shell(), head, LPSP.body(ls)), media_type="text/html")
+
+
+@app.get("/api/lps")
+def lps_api():
+    """The app's #/lps view: the same html as the indexable page."""
+    ls = LPSP.lignes(_con().cursor())
+    if not ls:
+        raise HTTPException(404, "La carte Parcoursup lue par ce site ne contient pas de Licence Portail Santé.")
+    return {"html": LPSP.body(ls)}
 
 
 def _legal_route(slug: str):
@@ -2357,3 +2379,13 @@ def sitemap_xml(request: Request):
 @app.api_route("/robots.txt", methods=["GET", "HEAD"], include_in_schema=False)
 def robots_txt(request: Request):
     return Response(SEO.robots(_base(request)), media_type="text/plain")
+
+
+# the owner's proof for Google Search Console (their file, 26 December 2026): public by nature, served as Google gave it, for as long
+# as the site stays declared there. Removing it ends the declaration
+GOOGLE_PREUVE = "google5a62cea0cce6a333.html"
+
+
+@app.api_route("/" + GOOGLE_PREUVE, methods=["GET", "HEAD"], include_in_schema=False)
+def google_preuve():
+    return Response("google-site-verification: " + GOOGLE_PREUVE, media_type="text/html")

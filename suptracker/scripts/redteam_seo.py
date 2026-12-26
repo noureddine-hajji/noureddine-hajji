@@ -197,7 +197,7 @@ def fr_pct(x) -> str:
 
 
 # ---------------------------------------------------------------- checks
-def sitemap_ok(xml_text: str, robots: str, base: str, latest: list[str], jobs: list[str], diplomes: list[str] = ()) -> tuple[bool, str]:
+def sitemap_ok(xml_text: str, robots: str, base: str, latest: list[str], jobs: list[str], diplomes: list[str] = (), lps: bool = True) -> tuple[bool, str]:
     try:
         root = ET.fromstring(xml_text.encode())
     except ET.ParseError as e:
@@ -210,6 +210,7 @@ def sitemap_ok(xml_text: str, robots: str, base: str, latest: list[str], jobs: l
             | {f"{base}/{s}" for s in ("a-propos", "contact", "mentions-legales", "confidentialite", "accessibilite", "aide", "nos-chiffres",
                                       "robustesse", "robustesse-technique", "observatoire", "kit",
                                       "calendrier", "portes-ouvertes", "accompagner", "premiere", "apres-juin")}
+            | {f"{base}/"} | ({f"{base}/lps"} if lps else set())   # audit 11, PR 8: the home page; the LPS page when the map has some
             | {f"{base}{p}" for p in diplomes})      # owner, 2026-12-05: /diplomes and the diploma pages (red team DP3 re-derives them)
     got = set(locs)
     ok = (root.tag == f"{ns}urlset" and len(locs) == len(got) and got == want and len(locs) <= 50000
@@ -239,13 +240,15 @@ def g1(c: Ctx):
         # apprenticeship formation only once the apprenticeship rule is on)
         import carte_ref
         partis = carte_ref.partis(con)
-        latest = [x for x in c.latest if x not in partis]
+        # audit 11, PR 8: and the newest map's new formations enter it
+        latest = [x for x in c.latest if x not in partis] + sorted(carte_ref.nouvelles(con))
+        lps = bool(carte_ref.lps(con))
     finally:
         con.close()
-    return sitemap_ok(sm.text, rb.text, "https://supcompass.test", latest, c.jobs, dpl)
+    return sitemap_ok(sm.text, rb.text, "https://supcompass.test", latest, c.jobs, dpl, lps)
 
 
-def formation_ok(html: str, url: str, pub: dict, api_rec: dict, session: int) -> tuple[bool, str]:
+def formation_ok(html: str, url: str, pub: dict, api_rec: dict, session: int, retiree: bool = False) -> tuple[bool, str]:
     h = parse(html)
     title = h.titles[0] if len(h.titles) == 1 else ""
     desc = h.meta.get("description") or ""
@@ -258,10 +261,12 @@ def formation_ok(html: str, url: str, pub: dict, api_rec: dict, session: int) ->
         (pub["capa"] is None or fr_num(pub["capa"]) in desc)
     same = (api_rec["taux_acces_ens"] == pub["taux"] and api_rec["acc_tot"] == pub["acc"] and api_rec["capa_fin"] == pub["capa"])
     sp = lambda x: " ".join(str(x).split())  # noqa: E731  PR T9: names are printed without their double spaces
-    names = (sp(pub["etab"]) in title and sp(pub["ville"]) in title and str(session) in title and title.endswith("| SupCompass")
+    # audit 11, PR 8: the short title: town, the newest year shown (or the map it left), the establishment in the heading
+    ville = re.sub(r"\s+Arrondissement\b", "", sp(pub["ville"]))
+    names = (sp(pub["etab"]) in h.text and ville in title and re.search(rf": (taux d'accès ({session}|{session + 1})|absente de la carte Parcoursup {session + 2}) \|", title) and title.endswith("| SupCompass")
              and "  " not in title)
-    head = (h.links.get("canonical") == url and h.meta.get("og:url") == url and h.meta.get("robots") == "index, follow"
-            and bool(desc) and 50 <= len(desc) <= 320)
+    head = (h.links.get("canonical") == url and h.meta.get("og:url") == url and h.meta.get("robots") == ("noindex, follow" if retiree else "index, follow")
+            and bool(desc) and 50 <= len(desc) <= 320 and ("absente de la carte" in title) == retiree)
     ld_ok = bool(ld) and ld[0].get("@type") == "EducationalOccupationalProgram" and ld[0].get("url") == url \
         and ld[0]["provider"]["name"] == pub["etab"]
     words = "pas des chances d'admission" in desc and "pas des chances d'admission" in h.text and not CHANCE.search(h.text + desc)
@@ -273,7 +278,10 @@ def formation_ok(html: str, url: str, pub: dict, api_rec: dict, session: int) ->
 
 @check("G2 formation pages: head tags, canonical, JSON-LD, PUBLISHED figures (equal to /api/formation), caveat, app shell")
 def g2(c: Ctx):
-    bad = []
+    import carte_ref
+    con, bad = duckdb.connect(str(c.db), read_only=True), []
+    partis = carte_ref.partis(con)                          # audit 11, PR 8: these say so and leave the results
+    con.close()
     with client(c.db) as (cl, _):
         for cod in c.sample:
             url = f"https://supcompass.test/formation/{cod}"
@@ -281,7 +289,7 @@ def g2(c: Ctx):
             if r.status_code != 200:
                 bad.append((cod, r.status_code))
                 continue
-            ok, d = formation_ok(r.text, url, c.published[cod], cl.get(f"/api/formation/{cod}").json()["record"], c.last)
+            ok, d = formation_ok(r.text, url, c.published[cod], cl.get(f"/api/formation/{cod}").json()["record"], c.last, cod in partis)
             if not ok:
                 bad.append((cod, d))
     return not bad, f"{len(c.sample)} formations; problems {bad[:2]}"
@@ -508,12 +516,12 @@ MUTANTS = [
     ("title unescaped", "out = [f\"<title>{esc(title)}</title>\",", "out = [f\"<title>{title}</title>\","),
     ("description unescaped", "f'<meta name=\"description\" content=\"{esc(description)}\">',", "f'<meta name=\"description\" content=\"{description}\">',"),
     ("JSON-LD can close the script", 'return s.replace("<", "\\\\u003c").replace(">", "\\\\u003e").replace("&", "\\\\u0026")', "return s"),
-    ("body name unescaped", "<div class=\"card\"><h1>{esc(r['g_ea_lib_vx'])}</h1>", "<div class=\"card\"><h1>{r['g_ea_lib_vx']}</h1>"),
+    ("body name unescaped", "· {esc(r['g_ea_lib_vx'])}</h1>", "· {r['g_ea_lib_vx']}</h1>"),
     ("rate recomputed from admits", "{tile(f\"Taux d'accès {esc(r['session'])}\", esc(pct(r['taux_acces_ens']))",
      "{tile(f\"Taux d'accès {esc(r['session'])}\", esc(pct(100 * r['acc_tot'] / max(1, r['capa_fin'] or 1)))"),
     ("caveat dropped", "Ce ne sont pas des chances d'admission. \"", "\""),
     ("description too long to show the figures", "    return s if len(s) <= 300 else s[:299].rstrip() + \"…\"", "    return s + \" \" + s"),
-    ("older formations indexable", 'rec["indexable"] = rec["session"] == last', 'rec["indexable"] = True'),
+    ("older formations indexable", 'rec["indexable"] = (rec["session"] == last or cod in NV.par_code(con)) and', 'rec["indexable"] = True or'),
     ("preview indexed", 'robots = "index, follow" if indexable and not is_preview() else "noindex, follow"',
      'robots = "index, follow" if indexable else "noindex, follow"'),
     ("preview robots open", '    if is_preview():\n        return "User-agent: *\\nDisallow: /\\n"\n', ""),

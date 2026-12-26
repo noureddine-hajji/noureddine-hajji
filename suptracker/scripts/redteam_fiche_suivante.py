@@ -227,7 +227,7 @@ def fs3(c: Ctx):
     return not bad, f"problems {bad[:4]}"
 
 
-READERS = ("journey.py", "voeux.py", "planb.py", "prevision.py", "calibration.py", "liste.py", "carte.py", "search.py", "seo.py")
+READERS = ("journey.py", "voeux.py", "planb.py", "prevision.py", "calibration.py", "liste.py", "carte.py", "search.py")      # audit 11, PR 8: the indexable page quotes them (seo.py), no figure is made of them
 ZONE_FUNCS = ("zoneOf", "zoneRatePick", "profileRate", "profileRateAn", "voeuxFigures", "vxRender", "planbRender", "previsionCard", "lire")
 
 

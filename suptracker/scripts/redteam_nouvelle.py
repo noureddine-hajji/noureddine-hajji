@@ -156,7 +156,7 @@ def nv3(db: Path, new, anciennes: set) -> list:
         if (j := c.get(f"/api/projet/{cod}")).status_code != 200 or not j.json()["etablissement"]:
             bad.append((cod, "projet"))
         h = c.get(f"/formation/{cod}")
-        if h.status_code != 200 or not re.search(r'<meta name="robots" content="noindex', h.text) or "existe pas" in h.text:
+        if h.status_code != 200 or not re.search(r'<meta name="robots" content="index', h.text) or "existe pas" in h.text:
             bad.append((cod, "server page", h.status_code))
     if all(x in anciennes for x in new):
         bad.append("no formation without a past campaign in the sample")

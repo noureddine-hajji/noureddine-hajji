@@ -733,7 +733,7 @@ def mutants(c: Ctx):
     yield "PD4", "paid rows get the fee badge too", dict(js=_mut(js, "\n  : x && x.cod_aff_form != null ? fraisBadge(String(x.cod_aff_form), sep) : \"\");", " + (x && x.cod_aff_form != null ? fraisBadge(String(x.cod_aff_form), sep) : \"\"));").replace('<span class="badge warnb" title="${esc(PAID_HELP)}">${PAID_TXT}</span>${tipTxt(PAID_HELP)}`\n', '<span class="badge warnb" title="${esc(PAID_HELP)}">${PAID_TXT}</span>${tipTxt(PAID_HELP)}` : "")\n', 1))
     yield "PD5", "badge on every licence", dict(js=_mut(js, 'lasBadge(f.diplome === "Licence Accès Santé (L.AS)")', "lasBadge(/Licence/.test(f.diplome))"))
     yield "PD5", "formation page silent", dict(js=_mut(js, '${lasBadge(r.fili === "Licence_Las")}', ""))
-    yield "PD5", "same title for the twin", dict(py={"seo": _mut(seo, '    kind = f" ({las(r)})" if las(r) else ""\n', '    kind = ""\n')})
+    yield "PD5", "same title for the twin", dict(py={"seo": _mut(seo, '        return "L.AS " + re.sub(', '        return re.sub(')})
     yield "PD5", "L.AS on a licence", dict(py={"seo": _mut(seo, 'return LAS if r.get("fili") == "Licence_Las" else ""', 'return LAS if (r.get("fili") or "").startswith("Licence") else ""')})
     yield "PD6", "the diplomas' count again", dict(py={"seo": _mut(seo, '    return (p.get("n_depart") or 0, p.get("routes") or []) if p.get("routes") else (0, [])', '    return (d.get("n_formations") or 0, p.get("routes") or []) if p.get("routes") else (0, [])')})
     yield "PD6", "postbac jobs only", dict(py={"seo": _mut(seo, '    return (p.get("n_depart") or 0, p.get("routes") or []) if p.get("routes") else (0, [])', '    return (p.get("n_depart") or 0, p.get("routes") or []) if p.get("statut") == "postbac" else (0, [])')})

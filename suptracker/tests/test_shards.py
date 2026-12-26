@@ -130,3 +130,15 @@ def test_start_order_puts_a_short_file_behind_each_long_one():
     got = [int(re.search(r"(\d+)", f).group(1)) for f in C.start_order(w, w, 4)]
     assert got == [12, 11, 10, 9, 4, 3, 2, 1, 8, 7, 6, 5]
     assert sorted(C.start_order(list(w)[:5], w, 4)) == sorted(list(w)[:5]) and C.start_order([], w, 4) == []
+
+
+def test_settings_are_put_back_after_a_file(monkeypatch):
+    """redteam_offer switches the audience count off for its whole process: the next file must not inherit it."""
+    import os
+    monkeypatch.setenv("SUPTRACKER_AVANT", "1")
+    monkeypatch.delenv("SUPTRACKER_LAISSE", raising=False)
+    g = C.reglages_rendus()
+    next(g)
+    os.environ["SUPTRACKER_LAISSE"], os.environ["SUPTRACKER_AVANT"] = "off", "2"
+    assert next(g, "fini") == "fini"
+    assert "SUPTRACKER_LAISSE" not in os.environ and os.environ["SUPTRACKER_AVANT"] == "1"

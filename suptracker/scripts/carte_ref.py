@@ -78,6 +78,13 @@ def seconds(con) -> dict:
     return out
 
 
+def lps(con) -> set:
+    """That map's Licences Portail Santé, by their official name (none in a warehouse without the 2027 map)."""
+    if not _newest(con):
+        return set()
+    return {r[0] for r in con.execute("""SELECT cod_aff_form FROM core.carto_nouvelle WHERE nom_long ILIKE 'Licence Portail Santé%'""").fetchall()}
+
+
 def nouvelles(con) -> set:
     """That map's initial formations the latest campaign does not know, a second place of a formation left out."""
     if not _newest(con):

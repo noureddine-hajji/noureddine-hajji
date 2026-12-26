@@ -6248,7 +6248,7 @@ async function viewFormation(cod, session, refresh) {
   // « Ajouter à mes vœux ») keeps the fiche on screen until the new one is ready (Codex, PR #88)
   if (!refresh && !$view.querySelector("[data-seo]")) {
     $view.innerHTML = `<div class="card fhead"><h1>Fiche formation</h1><p class="small muted" role="status">Chargement de la fiche…</p></div>`;
-    document.title = "Fiche formation — SupCompass";               // the tab names the page while it loads (R8 rule)
+    if (!pathRoute(location.pathname, location.hash)) document.title = "Fiche formation — SupCompass";               // the tab names the page while it loads (R8 rule)
   }
   const seq = routeSeq;                                               // audit 8 fourth pass: a tap on another page while the fiche
   // audit 8 tenth pass (mesures m2): no early Plan B for a code no formation can carry (a 404 sent for « 999999999 »)
@@ -11717,6 +11717,16 @@ async function viewDiplome(t, g) {
   }
   $view.dataset.rendered = "diplome";
 }
+async function viewLps() {                        // one html, the server's (lps.py), as for the diploma pages
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
+  if (!$view.querySelector('[data-seo="lps"]')) {
+    $view.innerHTML = `<h1>Licence Portail Santé (LPS)</h1><p class="muted">chargement…</p>`;
+    const p = await api("/api/lps");
+    if (typeof routeSeq === "number" && seq !== routeSeq) return;
+    $view.innerHTML = p.html;
+  }
+  $view.dataset.rendered = "lps";
+}
 async function viewDiplomes() {
   const seq = typeof routeSeq === "number" ? routeSeq : 0;
   if (!$view.querySelector('[data-seo="diplomes"]')) {
@@ -11798,7 +11808,7 @@ const TAB_OF = { info: "info", s: "home", recherche: "home", f: "home", evolutio
   carte: "home", compare: "compare", specialites: "chiffres", qualite: "chiffres", glossaire: "glossaire", stats: "stats",
   comprendre: "chiffres", selectivite: "chiffres", observatoire: "chiffres", reorientation: "profil", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "profil", liste: "liste", guide: "voeux", projet: "voeux",
-  "portes-ouvertes": "calendrier", transfert: "voeux", kit: "accompagner", "apres-juin": "calendrier", diplome: "home", diplomes: "home", "une-page": "voeux", interets: "home" };
+  "portes-ouvertes": "calendrier", transfert: "voeux", kit: "accompagner", "apres-juin": "calendrier", diplome: "home", lps: "home", diplomes: "home", "une-page": "voeux", interets: "home" };
 const COMP_TABS = ["compare", "chiffres", "glossaire"];   // "Comprendre" on a wide screen (PR T7: the five pages behind « chiffres »)
 const MORE_TABS = [...COMP_TABS, "accompagner", "aide"];                                                   // "Plus" on a phone
 function markTab(tab) {
@@ -11821,7 +11831,7 @@ for (const [b, m] of [["more-btn", "more-menu"], ["comp-btn", "comp-menu"]]) {
 }
 
 // ---- router ----------------------------------------------------------------
-const ROUTE_NAME = { info: "info", s: "search", recherche: "search", f: "fiche", evolution: "evolution", compare: "compare", specialites: "specialites",
+const ROUTE_NAME = { lps: "diplome", info: "info", s: "search", recherche: "search", f: "fiche", evolution: "evolution", compare: "compare", specialites: "specialites",
   qualite: "qualite", parcours: "parcours", stats: "stats", glossaire: "glossaire", voeux: "voeux", metiers: "metiers", carte: "carte",
   comprendre: "comprendre", selectivite: "selectivite", observatoire: "observatoire", reorientation: "reorientation", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "premiere", liste: "liste", profil: "profil", guide: "guide", projet: "projet",
@@ -11838,6 +11848,7 @@ function pathRoute(pathname, hash) {
   const dp = /^\/diplome\/([a-z0-9-]{1,120})\/([a-z0-9-]{1,120})\/?$/.exec(pathname);       // owner, 2026-12-05: one page per diploma
   if (dp) return `/diplome/${dp[1]}/${dp[2]}`;
   if (/^\/diplomes\/?$/.test(pathname)) return "/diplomes";
+  if (/^\/lps\/?$/.test(pathname)) return "/lps";                                             // audit 11, PR 8: every LPS, by académie
   if (/^\/kit\/?$/.test(pathname)) return "/kit";                                       // PR T9 (owner, 2026-12-03): the public kit
   const sp = /^\/(calendrier|portes-ouvertes|accompagner|premiere|apres-juin)\/?$/.exec(pathname);   // P0-10: seasonal SSR guides
   if (sp) return `/${sp[1]}`;
@@ -11891,7 +11902,8 @@ function a11yAfterRoute() {
   const h = $view.querySelector("h1");
   // audit 8 (second pass): a heading may name the page more fully for the tab (a formation page: the formation, then the lycée)
   const name = h ? (h.dataset.title || h.textContent).replace(/\s+/g, " ").trim() : "";
-  document.title = name ? `${name} — SupCompass` : HOME_TITLE;
+  // audit 11, PR 8: on the page a search engine opened, the server's title stays (the app's own dropped the town and the rate)
+  if (!(a11yFirst && pathRoute(location.pathname, location.hash))) document.title = name ? `${name} — SupCompass` : HOME_TITLE;
   if (a11yFirst) { a11yFirst = false; return; }
   const st = document.getElementById("sr-status");
   if (st) st.textContent = name ? `Page : ${name}` : "Page chargée";
@@ -12042,6 +12054,7 @@ async function routeView(a, b, c) {
     if (a === "kit") return await viewKit();
     if (a === "diplome") return await viewDiplome(b || "", c || "");
     if (a === "diplomes") return await viewDiplomes();
+    if (a === "lps") return await viewLps();
     if (a === "guide") return await viewGuide();
     if (a === "projet") return await viewProjet(b || "");
     if (a === "une-page") return await viewUnePage();

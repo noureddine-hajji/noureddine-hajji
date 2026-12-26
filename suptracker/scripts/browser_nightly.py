@@ -63,6 +63,7 @@ SUITE = {
     "vitesse_vecue": ("VV7",),
     "partage": ("PT3",),
     "refus11": ("RE6",),
+    "google11": ("GO7",),
     "payant": ("PC7",),
     "pages_courtes": ("PG6",),
     "unepage": ("UP6",),
@@ -96,7 +97,7 @@ SKIP_WORDS = ("skipped", "skip (", "not installed", "non installé")
 # plan only, never a budget. A red team missing here counts SECONDS_DEFAULT
 SECONDS = {"a11y": 207, "interets": 45, "carterecherche": 60, "chiffres": 53, "coherence": 43, "conformite": 28, "design": 68, "evolution": 22,
            "fiche_telephone": 20, "coordonnees": 10, "criteres": 60, "filtres": 34, "guide": 36, "langage": 245, "unchiffre": 50, "adulte": 30, "compris": 20,
-           "jury": 18, "portes": 50, "portes_ui": 30, "transfert": 12, "prive": 30, "partage": 30, "refus11": 25, "payant": 40, "pages_courtes": 20, "unepage": 45, "allege": 45, "zone_pourquoi": 20, "debloques": 45, "ouverts": 25, "clair": 60, "reperes": 25, "pages_publiques": 30, "diplomes": 20, "apercu": 40, "vitesse_vecue": 25, "lecture": 22, "masque": 40, "reprise": 15,
+           "jury": 18, "portes": 50, "portes_ui": 30, "transfert": 12, "prive": 30, "partage": 30, "refus11": 25, "google11": 25, "payant": 40, "pages_courtes": 20, "unepage": 45, "allege": 45, "zone_pourquoi": 20, "debloques": 45, "ouverts": 25, "clair": 60, "reperes": 25, "pages_publiques": 30, "diplomes": 20, "apercu": 40, "vitesse_vecue": 25, "lecture": 22, "masque": 40, "reprise": 15,
            "mobile": 15, "moyenne": 23, "observee": 30, "navigation": 32, "recherche": 38, "securite": 41, "seo": 181, "tauxprofil": 35,
            "ux": 89, "visuel": 42, "vitesse": 38, "saisie": 25, "carte_clavier": 40, "comparer_moi": 60, "nouvelle": 60, "memes_chiffres": 45}
 SECONDS_DEFAULT = 40

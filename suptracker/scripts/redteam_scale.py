@@ -60,6 +60,8 @@ class Ctx:
             "SELECT count(*) FROM information_schema.tables WHERE table_name = 'onisep_metier'").fetchone()[0] else None
         self.met_id = (row and row[0]) or "MET.1"
         self.has_jobs = bool(row and row[0])
+        import carte_ref
+        self.has_lps = bool(carte_ref.lps(con))              # audit 11, PR 8: a warehouse without the 2027 map has no LPS page
         self.lineage = con.execute("SELECT lineage_id FROM core.lineage WHERE cod_aff_form = ? LIMIT 1", [self.cod]).fetchone()[0]
         big = con.execute("""SELECT r.spe_type_key, count(*) n FROM core.taxonomy_link t JOIN core.taxonomy_rule r USING (rule_id)
             WHERE t.session = ? GROUP BY 1 ORDER BY n DESC""", [latest]).fetchall()
@@ -103,7 +105,7 @@ class Ctx:
             "/api/calendrier": "/api/calendrier", "/api/calendrier.ics": "/api/calendrier.ics",
             "/api/stats": "/api/stats", "/api/version": "/api/version", "/": "/",
             "/formation/{cod}": f"/formation/{c}", "/metier/{met_id}": f"/metier/{self.met_id}",
-            "/sitemap.xml": "/sitemap.xml", "/robots.txt": "/robots.txt",
+            "/sitemap.xml": "/sitemap.xml", "/robots.txt": "/robots.txt", "/google5a62cea0cce6a333.html": "/google5a62cea0cce6a333.html",
             # sprint Q1: the trust and compliance pages, their app twin and the owner's message list (token: not 200 here)
             "/api/page/{slug}": "/api/page/a-propos", "/api/contact/messages": "/api/contact/messages",
             "/a-propos": "/a-propos", "/contact": "/contact", "/mentions-legales": "/mentions-legales",
@@ -116,7 +118,7 @@ class Ctx:
             "/kit": "/kit",                                                         # PR T9 (owner, 2026-12-03): the public kit
             "/calendrier": "/calendrier", "/portes-ouvertes": "/portes-ouvertes",   # P0-10: seasonal SSR guides
             "/accompagner": "/accompagner", "/premiere": "/premiere", "/apres-juin": "/apres-juin",
-            "/diplome/{t}/{g}": self.diplome_page, "/diplomes": "/diplomes",       # owner, 2026-12-05: one page per diploma
+            "/diplome/{t}/{g}": self.diplome_page, "/diplomes": "/diplomes", "/lps": "/lps", "/api/lps": "/api/lps",       # owner, 2026-12-05: one page per diploma
             "/api/diplome/{t}/{g}": "/api" + self.diplome_page, "/api/diplomes": "/api/diplomes",
         }
 
@@ -159,6 +161,7 @@ def s1(c: Ctx):
         # persona and verification reports are produced for the real warehouse only (404 by design elsewhere)
         # persona / verification reports exist for the real warehouse only; a job page needs the Onisep jobs (sprint 12)
         ok_codes = lambda r: ({200, 404} if r in ("/api/metier/{met_id}", "/metier/{met_id}") and not c.has_jobs else  # noqa: E731
+                              {200 if c.has_lps else 404} if r in ("/lps", "/api/lps") else
                               {200} if c.real or r not in ("/api/journey/persona", "/api/verification") else {200, 404})
         bad = [(r, cl.get(samples[r]).status_code) for r in routes if r in samples and r not in ("/api/stats", "/api/contact/messages")
                and cl.get(samples[r]).status_code not in ok_codes(r)]
