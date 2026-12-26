@@ -167,6 +167,40 @@ def cp5() -> tuple[list, str]:
     return bad, "documented and timed"
 
 
+def cp7(X) -> tuple[list, str]:
+    """A long list (audit 12): six codes are kept before any is resolved, and an address over the bound is refused."""
+    api, tc, cods, bad = X.api, X.tc, X.cods, []
+    api.COMPARE_GARDE.clear()
+    real, seen = api.CSV.principal, []
+
+    def counted(con, c):
+        seen.append(c)
+        return real(con, c)
+
+    api.CSV.principal = counted
+    try:
+        want = ask(tc, cods[:6])[1]
+        for label, ids in (("seven formations", cods[:7]), ("six formations then unknown codes", cods[:6] + ["9%05d" % i for i in range(20)])):
+            del seen[:]
+            st, d, _ = ask(tc, ids)
+            if st != 200 or d != want:
+                bad.append((label, "not the first six", st))
+            if len(seen) > 6:
+                bad.append((label, f"{len(seen)} codes resolved"))
+        del seen[:]
+        long = ",".join("9%05d" % i for i in range(60))                 # 419 characters: over the bound of every list route
+        for how, r in (("GET", tc.get("/api/compare", params={"ids": long})), ("POST", tc.post("/api/compare", json={"params": "ids=" + long}))):
+            if r.status_code != 422:
+                bad.append((how, "an address over the bound is answered", r.status_code))
+        if seen:
+            bad.append(("a refused address resolved codes", len(seen)))
+        if tc.get("/api/compare").status_code != 422:
+            bad.append("no list at all is not refused")
+    finally:
+        api.CSV.principal = real
+    return bad, "six codes kept before they are resolved; 60 codes in one address refused, none resolved"
+
+
 class X:
     """What the checks read: the app on the warehouse, and some formations."""
 
@@ -209,6 +243,8 @@ MUTANTS = [
     ("the codes sorted", "route", "for c in cods:\n            if", "for c in sorted(cods):\n            if", None, None, cp1),
     ("nothing kept", "route", "if stamp[0]:\n", "if False:\n", None, None, cp2),
     ("a turn taken for what is known", "route", "_run() if all(known.get(c) for c in cods) else COMPARE_GARDE.run(_run)", "COMPARE_GARDE.run(_run)", None, None, cp2),
+    ("every code resolved before six are kept", "route", "[c.strip() for c in ids.split(\",\") if c.strip()][:COMPARE_MAX]]", "[c.strip() for c in ids.split(\",\") if c.strip()]][:COMPARE_MAX]", None, None, cp7),
+    ("seven formations kept", "route", "[:COMPARE_MAX]]", "[:COMPARE_MAX + 1]]", None, None, cp7),
     ("the former warehouse served", "route", '_DUCK["epoch"])', "0)", None, None, cp3),
     ("no budget", "garde", "            self._kept[key] = value\n            while self._size > self.max_bytes:", "            self._kept[key] = value\n            while False:", None, None, cp3),
     ("counted twice", "garde", 'len(value) - len(self._kept.pop(key, b""))', "len(value)", None, None, cp3),
@@ -264,7 +300,8 @@ def run(db: Path, real: bool = False) -> list[dict]:
     try:
         x = X(real)
         for name, fn in (("CP1 the same answer", lambda: cp1(x)), ("CP2 the peak", lambda: cp2(x)), ("CP3 what is kept", lambda: cp3(x)),
-                         ("CP4 the lightened readers", lambda: cp4(x)), ("CP5 wiring", cp5), ("CP6 mutation test", lambda: cp6(x))):
+                         ("CP4 the lightened readers", lambda: cp4(x)), ("CP5 wiring", cp5), ("CP7 a long list", lambda: cp7(x)),
+                         ("CP6 mutation test", lambda: cp6(x))):
             try:
                 bad, detail = fn()
             except Exception as exc:  # noqa: BLE001

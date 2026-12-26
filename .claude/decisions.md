@@ -522,3 +522,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **26 December 2026 (owner: « Oui, ajoute ces règles dans CLAUDE.md après l'audit »)**, after asking whether several sessions can work on the
   site at once: yes, two at most before the freeze (CLAUDE.md, section 3). 41 of the last 60 PRs changed `app.js`, GitHub keeps one data
   build waiting and cancels the others, and every merge makes the open PRs take main in again.
+- **26 December 2026, audit 12 (owner: « Commencer le lot 1. Et prépare tout le reste en autonome [...] Consulte moi pour des recommandations
+  clés et nécessaire »)**: seven independent reviewers (product, data, security, engineering, accessibility, growth, guidance) scored the
+  site 74/100 on average. Lot 1 (five small PRs): the comparator's list bounded; no « Hors-profil » on an open licence of the student's
+  sector; the « emploi stable » estimate withheld where it does not hold; « chiffre fragile » on a 2026 rate under 20 candidates; the count
+  of vœux for BTS, BUT and CPGE once the official rule is confirmed. Each PR that changes what a student reads waits for the owner's yes.
