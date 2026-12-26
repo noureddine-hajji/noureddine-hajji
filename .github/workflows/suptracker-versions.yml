@@ -43,7 +43,7 @@ jobs:
           title="Bibliothèques : une mise à jour casserait le site"
           body="$RUNNER_TEMP/body.md"
           { echo "Contrôle hebdomadaire des bibliothèques : $RUN_URL"; echo; cat "$RUNNER_TEMP/report.md" 2>/dev/null || echo "(pas de rapport : l'installation a échoué)"; } > "$body"
-          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "author:app/github-actions in:title \"$title\"" --json number --jq '.[0].number')
           if [ -n "$num" ]; then gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body-file "$body"; else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$body"; fi
       - name: Close the issue and list the tested updates
         if: success()
@@ -51,10 +51,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"Bibliothèques : une mise à jour casserait le site\"" --json number --jq '.[0].number')
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "author:app/github-actions in:title \"Bibliothèques : une mise à jour casserait le site\"" --json number --jq '.[0].number')
           if [ -n "$num" ]; then gh issue close "$num" --repo "$GITHUB_REPOSITORY" --comment "Les dernières versions fonctionnent de nouveau : $RUN_URL"; fi
           title="Bibliothèques : mises à jour testées"
-          upd=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          upd=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "author:app/github-actions in:title \"$title\"" --json number --jq '.[0].number')
           if [ -s "$RUNNER_TEMP/report.md" ]; then
             body="$RUNNER_TEMP/body.md"
             { echo "Contrôle hebdomadaire des bibliothèques : $RUN_URL"; echo; cat "$RUNNER_TEMP/report.md"; } > "$body"

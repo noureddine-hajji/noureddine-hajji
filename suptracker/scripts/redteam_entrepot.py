@@ -582,11 +582,12 @@ def workflows_ok(wf: dict[str, str]) -> tuple[bool, str]:
             or 'VERCEL_GIT_PREVIOUS_SHA="$prev" VERCEL_ENV="$env" bash vercel_ignore.sh' not in dep \
             or '--meta commit="$SHA" --meta branche="$BRANCHE"' not in dep or "fetch-depth: 0" not in dep:
         bad.append("deploy: not the git deployments' rule (previous deployment, vercel_ignore.sh, metadata, history)")
-    if not re.search(r"npm install -g vercel@\d+\.\d+\.\d+\n", dep):
+    # audit 12, lot 6: the CLI and what it installs come from the lock file (digests checked by EP7 of redteam_epingles)
+    if "npm ci --prefix .github/outils " not in dep or '.github/outils/node_modules/.bin" >> "$GITHUB_PATH"' not in dep or re.search(r"npm (install|i) ", dep):
         bad.append("deploy: the Vercel CLI is not pinned to an exact version")
     # the Python builder needs uv on the PATH (first run, 2026-12-08: « uv is required but was not found in PATH »)
-    i_uv = body.find("pip install uv==")
-    if not re.search(r"pip install uv==\d+\.\d+\.\d+\n", dep) or not (0 < i_uv < body.find("vercel build $flag")):
+    i_uv = body.find("pip install --require-hashes -r ../.github/outils/requirements.txt")
+    if not re.search(r"(?m)^uv==\d+\.\d+\.\d+ ", (REPO / ".github" / "outils" / "requirements.txt").read_text()) or not (0 < i_uv < body.find("vercel build $flag")):
         bad.append("deploy: uv is not installed, pinned, before the build")
     # `vercel build` packs every file of the folder: what .vercelignore drops is deleted first (first run: 521.88 MB)
     i_prune = body.find("python scripts/bundle.py --elaguer")
@@ -721,12 +722,12 @@ WORKFLOW_MUTANTS = [
     ("a site on an older version passes", "suptracker-deploiement.yml", "(suptracker/docs/incident.md)\"\n          exit 1", "(suptracker/docs/incident.md)\""),
     ("no warm-up after production", "suptracker-deploiement.yml", """jq -n '{ref: "main", inputs: {chauffe: "true"}}'""", """jq -n '{ref: "main"}'"""),
     ("the deploy step ungated", "suptracker-deploiement.yml", "        id: deploy\n        if: steps.utile.outputs.deploy == 'true'\n", "        id: deploy\n"),
-    ("an unpinned CLI", "suptracker-deploiement.yml", "npm install -g vercel@66.5.0", "npm install -g vercel"),
+    ("an unpinned CLI", "suptracker-deploiement.yml", "npm ci --prefix .github/outils ", "npm install -g vercel "),
     ("no fetch before the build", "suptracker-deploiement.yml", "python scripts/entrepot.py recuperer\n", ""),
     ("Vercel builds", "suptracker-deploiement.yml", "url=$(vercel deploy --prebuilt", "url=$(vercel deploy"),
     ("no secret fails", "suptracker-deploiement.yml", 'echo "ok=false" >> "$GITHUB_OUTPUT"', "exit 1"),
-    ("no uv for the Python builder", "suptracker-deploiement.yml", "          pip install uv==0.13.10\n", ""),
-    ("an unpinned uv", "suptracker-deploiement.yml", "pip install uv==0.13.10", "pip install uv"),
+    ("no uv for the Python builder", "suptracker-deploiement.yml", "          pip install --require-hashes -r ../.github/outils/requirements.txt", "          true"),
+    ("an unpinned uv", "suptracker-deploiement.yml", "pip install --require-hashes -r ../.github/outils/requirements.txt", "pip install uv brotli"),
     ("the ignored files packed", "suptracker-deploiement.yml", "          python scripts/bundle.py --elaguer\n", "          true\n"),
     ("the files pruned before the fetch", "suptracker-deploiement.yml",
      "      - name: Fetch the databases from their release\n", "      - name: Early prune\n        run: python scripts/bundle.py --elaguer\n      - name: Fetch the databases from their release\n"),

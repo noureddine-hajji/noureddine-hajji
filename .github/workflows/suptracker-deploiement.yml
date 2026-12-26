@@ -124,7 +124,7 @@ jobs:
         if: steps.utile.outputs.deploy == 'true'
         working-directory: suptracker
         run: |
-          pip install brotli==1.2.1
+          pip install --require-hashes -r ../.github/outils/requirements.txt      # brotli, and uv for the build
           python scripts/assets_br.py
           python scripts/assets_br.py --verifier
       - name: Leave out what .vercelignore drops
@@ -142,8 +142,10 @@ jobs:
         if: steps.utile.outputs.deploy == 'true'
         run: |
           # the Python builder installs the serving libraries with uv (first run: « uv is required but was not found »)
-          pip install uv==0.13.10
-          npm install -g vercel@66.5.0
+          # audit 12, lot 6: uv came with the brotli step, by digest; the Vercel CLI and what it installs by the lock file's digests
+          uv --version
+          npm ci --prefix .github/outils --no-audit --no-fund
+          echo "$GITHUB_WORKSPACE/.github/outils/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Build and deploy
         id: deploy
         if: steps.utile.outputs.deploy == 'true'
@@ -246,6 +248,6 @@ jobs:
           printf '%s\n\n%s\n\n%s\n' "La version ${SHA:0:7} n'a pas été mise en ligne correctement." \
             "Ouvrez $RUN_URL : si l'étape rouge est « Check the new version before students see it », le site garde la version précédente et marche normalement. Si c'est « Put the version online », il la garde aussi, sauf si le message de cette étape dit de vérifier. Si c'est « The site serves this commit », suivez suptracker/docs/incident.md." \
             "Demandez à Claude d'en chercher la cause." > "$RUNNER_TEMP/issue.md"
-          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "author:app/github-actions in:title \"$title\"" --json number --jq '.[0].number')
           if [ -n "$num" ]; then gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/issue.md"
           else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$RUNNER_TEMP/issue.md"; fi
