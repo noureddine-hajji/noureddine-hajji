@@ -519,3 +519,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   figure), the withdrawn ones no longer are; the indexable page quotes the 2026 figures (rule 6 of 18 December kept them out of it).
 - 26 December 2026 (owner: « Assure toi que les nouvelles formations soient accessibles sur Google »): confirmed, for every new formation of the
   2027 map, in the sitemap and indexable.
+- **26 December 2026 (owner: « Oui, ajoute ces règles dans CLAUDE.md après l'audit »)**, after asking whether several sessions can work on the
+  site at once: yes, two at most before the freeze (CLAUDE.md, section 3). 41 of the last 60 PRs changed `app.js`, GitHub keeps one data
+  build waiting and cancels the others, and every merge makes the open PRs take main in again.

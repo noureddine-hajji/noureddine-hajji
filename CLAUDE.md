@@ -35,8 +35,11 @@ When a principle and a detail seem to conflict, the principle wins and you tell 
 10. **Neutral.** No paid placement; fee-charging private schools are flagged; Plan B never pushes a school.
 
 ## 3. How we work
-- **One work branch** (the session's assigned `claude/...` branch), never a side branch; after each merge,
+- **One work branch per session** (its assigned `claude/...` branch), never a side branch nor another session's; after each merge,
   `git merge --ff-only origin/main`.
+- **Parallel sessions:** at most two before the freeze, on distant subjects. One session leads: it alone merges and rebuilds the
+  data. The other stops at a draft PR. Before editing a page, read the open PRs; tell the owner when one touches the same page.
+  After a merge, the open PRs merge main in and pass their tests again.
 - **One PR = one subject.** Small PRs; a new subject found during a PR becomes the next PR, not a widening of this one.
 - **Check the data first.** Before coding a figure, check on real data what the source publishes (units, denominators, coverage).
 - **Implement, then prove it:** a red team `scripts/redteam_<feature>.py` (independent re-derivation, invariants, hostile input,
