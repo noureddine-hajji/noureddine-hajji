@@ -172,6 +172,7 @@ const PA = { etablissement: "SP", formation: "Licence", ville: "Paris 7e", dep: 
 const RE = { lat: 49.26, lon: 4.04, km: 25 }, vu = (f, F) => !!carteCommon(f, F, null);
 out.campus = [PA, P0].map((f) => [vu(f, { autour: RE }), vu(f, { lieu: { t: "dep", v: "51" } }), vu(f, { lieu: { t: "acad", v: "Reims" } }), vu(f, { lieu: { t: "region", v: "IDF" } }),
   carteHas(f, "acad", "Reims"), carteHas(f, "acad", "Paris"), Math.round(carteKm({ lat: 48.85, lon: 2.33 }, f)), carteOfferMatch(f, { terms: [["reims"], [" fac u "]] }), vu(f, { lieu: { t: "dep", v: "13" } })]);
+out.vise = [carteVise(PA, { t: "dep", v: "51" }), carteVise(PA, { t: "region", v: "IDF" }), carteVise(PA, null), carteVise(P0, { t: "dep", v: "75" })];
 out.nums = [numerosTxt("5", null), numerosTxt("10", { codes: ["11", "12"] })];
 out.dedans = [card({ lieux: { avec: "Lycée du Parc", villes: [] } }), page({ nouvelle: mk({ lieux: { avec: "Lycée du Parc", villes: [] } }) })];
 const H = '<b onclick="x">', h = { depuis: H, taux_suivant: { taux: 1, session: H }, lieux: { avec: H, villes: [H] }, codes: [H] };
@@ -214,6 +215,8 @@ def ar3(js: str) -> list:
         bad.append(("a draft lost", o["brouillons"]))
     if o["campus"] != [[True, True, True, True, True, True, 0, True, False], [False, False, False, True, False, True, 0, False, False]]:
         bad.append(("found from its other campus", o["campus"]))
+    if o["vise"] != [[[49.26, 4.04]], [[48.85, 2.33]], [[48.85, 2.33]], [[48.85, 2.33]]]:
+        bad.append(("the map moved to the campus outside the place", o["vise"]))
     if o["nums"] != ["n° Parcoursup 5", "n° Parcoursup 10 et 11 et 12"]:
         bad.append(("both numbers", o["nums"]))
     if o["lieux"] != ["", "", " · avec Lycée du Parc, aussi à Lyon 6e", " · aussi à Paris 5e et Paris 12e"] or not all("avec Lycée du Parc" in x for x in o["dedans"]):
@@ -224,7 +227,7 @@ def ar3(js: str) -> list:
     words = re.sub(r"<[^>]+>", "", words)
     if re.search(r"fermée|chance|probab|\b(tu|ton|ta|tes)\b", words) or any(len(s.split()) > 30 for s in re.split(r"(?<=[.!?])\s+", words)):
         bad.append(("words", words[:300]))
-    wires = {"an address": 'if (a === "f" && fusion(b) !== b) return location.replace(`#/f/${fusion(b)}`);', "numbers": "${numerosTxt(r.cod_aff_form, d.lieux)}", "formation page": "${lieuxTxt(d.lieux)}", "first answer": '"precision", "taux_suivant"];', "count": "`${fmt(nNew)} sans chiffres du ministère`",
+    wires = {"an address": 'if (a === "f" && fusion(b) !== b) return location.replace(`#/f/${fusion(b)}`);', "numbers": "${numerosTxt(r.cod_aff_form, d.lieux)}", "the map's move": "flatMap((f) => carteVise(f, F.lieu));", "formation page": "${lieuxTxt(d.lieux)}", "first answer": '"precision", "taux_suivant"];', "count": "`${fmt(nNew)} sans chiffres du ministère`",
              "Mes vœux message": "au moins une formation sans chiffres du ministère", "shared list": 'v.status === "nouvelle" ? nouvelleHtml(v) :', "badge of a row": "return nouvelleHtml(f);"}
     bad += [("wiring", k) for k, a in wires.items() if a not in js]
     if re.search(r"formation est nouvelle|<span class=\"badge\">nouvelle</span>", js):
@@ -338,6 +341,7 @@ JS_M = [("everything new again", "const arriveeBadge = (x) => `<span class=\"bad
         ("partner unescaped", "` · ${esc([l.avec", "` · ${String([l.avec"),
         ("badge unescaped", '`<span class="badge">${esc((ARRIVEE_BADGE', '`<span class="badge">${String((ARRIVEE_BADGE'),
         ("the distance to its first campus only", "Math.min(k, haversineKm(o.lat, o.lon, p[0], p[1]))", "k"),
+        ("the map moved to the first campus only", "const carteVise = (f, L) => [...(!L || lieuTient(f, L) ? [[f.lat, f.lon]] : [])", "const carteVise = (f, L) => [...[[f.lat, f.lon]]"),
         ("not in its other département", "lieuTient(f, L) || autresLieux(f).some(", "lieuTient(f, L) || [].some("),
         ("its other town not in its name", "${f.lieux.villes.join(\" \")}", ""),
         ("a number unescaped", "`n° Parcoursup ${esc([cod", "`n° Parcoursup ${String([cod"),

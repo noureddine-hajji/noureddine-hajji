@@ -9507,4 +9507,4 @@ absent from the ministry's 2025 figures: 1,762, of which 837 were already on an 
   option in six, is a boost, never asked beside another word.
 - A warehouse built before this table shows the badge « nouvelle » as before.
 
-Red team: `python scripts/redteam_arrivee.py --real` (AR1-AR6, 30 seeded bugs).
+Red team: `python scripts/redteam_arrivee.py --real` (AR1-AR6, 31 seeded bugs).

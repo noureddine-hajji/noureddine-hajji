@@ -2855,6 +2855,8 @@ const lieuTient = (f, L) => (L.t === "region" ? f.region === L.v : L.t === "anc"
 // distance as its own (Sciences Po Paris / Reims is found from Reims)
 const autresLieux = (f) => (f.lieux && f.lieux.points) || [];
 const carteInLieu = (f, L) => !L || lieuTient(f, L) || autresLieux(f).some((p) => lieuTient({ dep: p[2], region: p[3], academie: p[4] }, L));
+// the points a place moves the map to: with a place, only the campuses that are in it (Codex, PR 327: « Marne » centred on Paris)
+const carteVise = (f, L) => [...(!L || lieuTient(f, L) ? [[f.lat, f.lon]] : []), ...(L ? autresLieux(f).filter((p) => lieuTient({ dep: p[2], region: p[3], academie: p[4] }, L)).map((p) => [p[0], p[1]]) : [])];
 const carteKm = (o, f) => autresLieux(f).reduce((k, p) => Math.min(k, haversineKm(o.lat, o.lon, p[0], p[1])), haversineKm(o.lat, o.lon, f.lat, f.lon));
 // an apprenticeship offer is not in the search engine's index (no SIES statistics): it is kept when its own name has every word
 const kwWords = (q) => foldText(q).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
@@ -3855,7 +3857,7 @@ async function viewCarte(dArg, mArg) {
     // automatic place made the first draw rank the names, then return; red team CO6 counts full draws)
     if (carteUI.fit && carteUI.map) {
       carteUI.fit = false;
-      const pts = kept.filter((f) => f.lat != null).map((f) => [f.lat, f.lon]);
+      const pts = kept.filter((f) => f.lat != null).flatMap((f) => carteVise(f, F.lieu));
       if (F.autour) { carteUI.map.setView([F.autour.lat, F.autour.lon], F.autour.km <= 10 ? 11 : F.autour.km <= 25 ? 10 : F.autour.km <= 50 ? 9 : F.autour.km <= 100 ? 8 : 7); return; }
       if ((kw || F.lieu) && pts.length) { carteUI.map.fitBounds(pts, { maxZoom: 12, padding: [24, 24] }); return; }   // moveend draws again
     }
