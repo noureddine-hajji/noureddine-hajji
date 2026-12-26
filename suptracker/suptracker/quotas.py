@@ -21,6 +21,11 @@ from . import rapports as RP
 
 FICHES = GR.FICHES
 SENS = ("minimum", "maximum")
+# audit 11, PR 2: the cap on candidates from elsewhere, and the académies that count as one for it (a candidate of Créteil is no
+# outsider in Paris: the three Île-de-France académies recruit together on Parcoursup)
+PLAFOND_LARGE = 50      # a cap this wide rarely bites: in 2025 the admits from elsewhere came within a fifth of it in fewer than one formation in five
+#                         outside Île-de-France, against more than half of the formations for the caps under it (measured 25 December 2026)
+ILE_DE_FRANCE = ("Paris", "Créteil", "Versailles")
 
 
 def assemble(src: Path) -> list[tuple]:
@@ -57,6 +62,32 @@ def build(con, src: Path | None = FICHES) -> dict:
     rows = assemble(src) if src is not None and (src / "quotas.csv").exists() and (src / "etat.csv").exists() else []
     RP._insert(con, "INSERT INTO core.fiche_quota VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
     return {"lignes": len(rows), "formations": len({r[0] for r in rows})}
+
+
+def plafonds(con, cods: list[str]) -> dict:
+    """{cod: {"taux", "annee", "qui"}}: the maximum share of candidates from another sector ("secteur") or académie ("academie")
+    the fiche prints, when it is under PLAFOND_LARGE. Left out when the newest all-candidates rate is 100 %: everyone was called, whatever the place they live in."""
+    if not cods or not RP._has(con, "core", "fiche_quota"):
+        return {}
+    from . import journey as J
+    y = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    tous = J.tous_next(con, list(cods), y)
+    out = {}
+    for cod, taux, annee, qui, off in con.execute("""SELECT q.cod_aff_form, q.taux, q.annee, q.qui, f.taux_acces_ens FROM core.fiche_quota q
+            LEFT JOIN core.formation_year f ON f.cod_aff_form = q.cod_aff_form AND f.session = ?
+            WHERE q.sens = 'maximum' AND q.taux < ? AND list_contains(?, q.cod_aff_form) AND (q.qui ILIKE '%hors du secteur%' OR q.qui ILIKE '%dans l''académie%')
+            ORDER BY q.cod_aff_form, q.taux DESC""", [y, PLAFOND_LARGE, list(cods)]).fetchall():
+        dernier = tous[cod]["taux"] if cod in tous else off
+        if dernier is None or dernier < 100:
+            out[cod] = {"taux": taux, "annee": annee, "qui": "secteur" if "secteur" in qui.lower() else "academie"}      # the lowest cap when two are printed
+    return out
+
+
+def ailleurs(formation: str | None, eleve: str | None) -> bool:
+    """The student's académie is known, and is not the formation's (Île-de-France counts as one; a lycée abroad has no sector)."""
+    if not formation or not eleve or eleve == "Etranger":
+        return False
+    return formation != eleve and not (formation in ILE_DE_FRANCE and eleve in ILE_DE_FRANCE)
 
 
 def for_formation(con, cod: str) -> dict | None:

@@ -166,7 +166,7 @@ def fb3(c: Ctx):
                 bad.append((w, html[:160]))
     except RuntimeError as e:
         bad.append(f"node: {str(e)[:200]}")
-    card = re.search(r"zoneBadgeOf\(\{ zone: z, uncertain: f\.uncertain, large: f\.large, small_cohort: f\.small_cohort(, hesite: f\.hesite)? \}, true\)", c.js)
+    card = re.search(r"zoneBadgeOf\(\{ zone: z, uncertain: f\.uncertain, large: f\.large, small_cohort: f\.small_cohort(, hesite: f\.hesite)?, hors_secteur: f\.hors_secteur, plafond: f\.plafond \}, true\)", c.js)
     if not card or not card.group(1):
         bad.append("the search card does not carry hesite")
     if "carteZoneBadge(f.zone, CARTE_OTHER.label, f.uncertain, f.fiabilite)" not in c.js:
@@ -215,14 +215,14 @@ def mutants(c: Ctx):
         return text.replace(a, b, 1)
     js, jy = c.js, c.journey
     yield "FB1", "faible swapped", {"journey": m(jy, '        return "faible"\n    return "moyenne" if', '        return "moyenne"\n    return "moyenne" if')}
-    yield "FB1", "small cohort ignored", {"journey": m(jy, 'return "moyenne" if uncertain or small_cohort else "forte"', 'return "moyenne" if uncertain else "forte"')}
+    yield "FB1", "small cohort ignored", {"journey": m(jy, 'return "moyenne" if uncertain or small_cohort or hors_secteur else "forte"', 'return "moyenne" if uncertain else "forte"')}
     yield "FB1", "hesite after the route rule", {"journey": m(jy, 'x["hesite"] = hesite and', 'x["hesite"] = x["uncertain"] and')}
     yield "FB1", "level outside zones", {"journey": m(jy, "    if zone not in RELIABILITY_ZONES:\n        return None\n", "")}
     yield "FB2", "page ignores hesite", {"js": m(js, '  if (f.hesite) return "faible";\n', "")}
     yield "FB2", "page hesite after route", {"js": m(js, "hesite: hesite0 && FIAB_ZONES.includes(zone),", "hesite: uncertain && FIAB_ZONES.includes(zone),")}
     yield "FB3", "badge keeps incertaine", {"js": m(js, "const name = fiab ? zz.label : (uncertain && zz.unc) || zz.label;", "const name = (uncertain && zz.unc) || zz.label;")}
     yield "FB3", "badge without chip", {"js": m(js, 'style="--zc:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc(name)}${L ? " large" : ""}</span>${fiabChip(fiab)}`;', 'style="--zc:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc(name)}${L ? " large" : ""}</span>`;')}
-    yield "FB3", "card loses hesite", {"js": m(js, "small_cohort: f.small_cohort, hesite: f.hesite }, true)", "small_cohort: f.small_cohort }, true)")}
+    yield "FB3", "card loses hesite", {"js": m(js, "small_cohort: f.small_cohort, hesite: f.hesite, hors_secteur", "small_cohort: f.small_cohort, hors_secteur")}
     yield "FB3", "map list dropped", {"carte": m(c.carte, '"hesitantes": sorted(hesitantes),', "")}
     yield "FB3", "Plan B view", {"planb": m(c.planb, '"hesite", "fiabilite",', "")}
     yield "FB3", "Mes vœux rows", {"voeux": m(c.voeux, '"hesite", "fiabilite",', "")}

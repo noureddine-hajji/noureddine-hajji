@@ -176,6 +176,7 @@
  "tests/test_salaires.py": 58,
  "tests/test_salaires_metier.py": 120,
  "tests/test_scale.py": 318,
+ "tests/test_secteur.py": 60,
  "tests/test_securite.py": 552,
  "tests/test_securite_large.py": 31,
  "tests/test_semblables.py": 528,

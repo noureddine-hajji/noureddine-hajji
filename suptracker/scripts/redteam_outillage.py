@@ -21,6 +21,9 @@
   OU8 every browser program a red team keeps as a module constant (`require('playwright')`) PARSES (`node --check`, its
       __PLACEHOLDERS__ set to 0): CI has no browser, so a syntax error there skipped silently until the nightly run (Codex,
       PR #137: a `//` comment swallowed VT6's `});`); mutants: that comment, an unclosed template, a stray brace
+  OU9 no plain string of the page scripts holds a « ${…} »: between simple or double quotes it is never computed, so the
+      student reads the code itself (Codex, PR #329: « un taux sous ${fmt(…)} % »); mutants: both sentences found that day
+      put back between double quotes, and one between simple quotes
 """
 from __future__ import annotations
 
@@ -40,6 +43,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import jstext  # noqa: E402
 import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 CHECKS = []
@@ -448,6 +452,29 @@ def ou8(c: Ctx):
                ("a stray brace", src + "\n}")]
     missed = [n for n, m in mutants if m == src or not unparsed({key: m})]
     return not missed, f"{len(progs)} browser programs parse; mutants missed {missed}"
+
+
+# ------------------------------------------------------------------ OU9
+def raw_placeholders(page: dict) -> list:
+    """[(file, line, text)] for every string literal whose « ${ » a student would read as such."""
+    return [(n, src.count("\n", 0, i) + 1, t[:90]) for n, src in sorted(page.items())
+            for i, t in jstext.strings(src) if "${" in t]
+
+
+@check("OU9 no plain string of the page scripts holds a « ${…} »: a student never reads the code instead of the figure")
+def ou9(c: Ctx):
+    bad = raw_placeholders(c.page)
+    if bad:
+        return False, f"never computed: {bad}"
+    app = c.page["app.js"]
+    mutants = []
+    for start in (" Vos vœux de sécurité ont une fiabilité moyenne ou faible", " ou parce que les bacheliers généraux y représentent"):
+        i = app.find("`" + start)
+        j = app.find("`", i + 1)
+        mutants.append((start[:40], app[:i] + '"' + app[i + 1:j] + '"' + app[j + 1:] if i > 0 else app))
+    mutants.append(("simple quotes", app + "\nconst zz9 = 'sous ${1 + 1} %';\n"))
+    missed = [n for n, m in mutants if m == app or not raw_placeholders({"app.js": m})]
+    return not missed, f"0 raw placeholder in {len(c.page)} scripts; mutants missed {missed}"
 
 
 def run(checks: set | None = None) -> list[dict]:

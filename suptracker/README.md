@@ -6379,6 +6379,7 @@ The fee rules are in red team V3/V4/V6 (`redteam_vie.py`), the travel ranges in 
   - Its 3 seeded bugs are each caught: a removed declaration, an unknown name called inside a template, a name kept only as an object key.
   - The helper is back: under the bac général figure, the page again shows the range between the two estimates of where an average falls within its mention band, marked « estimation ».
 - **OU8 (2026-11-30, Codex on PR #137):** every browser program a red team keeps as a module constant must parse (`node --check`).
+- **OU9 (2026-12-26, Codex on PR #329):** no plain string of the page scripts holds a `${…}`: between simple or double quotes it is never computed, and the student read « un taux sous ${fmt(…)} % ». The scan found a second sentence, on the profile's map of points, already online.
   - A `//` comment had swallowed the `});` of a one-line callback in VT6: CI has no browser, so only the nightly run would have seen it.
   - Its 3 seeded bugs are each caught: that comment, an unclosed template, a stray brace.
 
@@ -9527,3 +9528,21 @@ The zone reads the newest figure of the student's profile. Three cases still sho
 - **A formation off the newest map** still had a zone on its own page and in Plan B: it has none now (`status: hors_carte`), as in Mes vœux.
 
 Red team: `python scripts/redteam_taux_suivant.py --real` (TS1, TS2, TS7, mutants).
+
+### The cap on candidates from another sector, beside the zone (25 December 2026, audit 11)
+
+Some fiches cap the share of candidates called from outside the formation's sector or académie. It was on the formation page
+only: a student of Lille read « Vœu de sécurité, fiabilité forte » on a Paris licence that keeps 95 % of its calls for its own sector.
+
+- **Which caps count** (`quotas.plafonds`): the printed maximum, when it is **under 50 %** and the newest all-candidates rate is
+  under 100 % (everyone called: no cap was felt). Measured outside Île-de-France on formations with 20 néo-bacheliers admitted or
+  more: under 50 %, the admits from another académie come within a fifth of the cap in 78 % of the formations; at 50 %, in 18 %.
+- **Who is concerned** (`quotas.ailleurs`): the student's académie is known and is not the formation's. Paris, Créteil and Versailles
+  count as one. A lycée abroad has no sector: nothing is said.
+- **What changes**: never the category. A « sécurité » is no longer solid (Mes vœux, « Compléter », Plan B and the search filter follow), and
+  the reliability is « moyenne » at best. The cap is written beside the zone, with its figure, and in « Pourquoi cette zone ? ».
+  Without an académie in the profile, « Pourquoi cette zone ? » alone says the cap exists and how to know if it matters.
+- **What it cannot say**: the fiche does not publish the rate of the candidates from another sector, so none is given.
+- The search page sends no académie with the zones: the map carries the cap and the page compares.
+
+Red team: `scripts/redteam_secteur.py` (SE1-SE6), `tests/test_secteur.py`.

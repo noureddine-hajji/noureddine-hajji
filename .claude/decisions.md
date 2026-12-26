@@ -503,3 +503,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 2026-12-25, owner: « lance les dix PR de l'audit dans cet ordre, après les PR 12 à 14, avec la même règle de fusion » (audit 11). PR 1:
   a fiche's 0 or 1 proposal is read and said in words; a sécurité read on last year's figure falls when this year's all-candidates rate is
   under 70 % (it never raises a zone; one rate for every mention, so a cible whose new rate is under 30 % becomes ambitieux); a formation off the newest map has no zone on its own page either.
+- **25 December 2026 (owner: « lance les dix PR de l'audit dans cet ordre »), audit 11, PR 2**: a fiche that caps the candidates of another
+  sector under 50 % lowers the reliability to « moyenne » for a student of another académie, and a sécurité there is not solid. The category
+  never moves. At 50 % the cap rarely bites (18 % of the formations against 78 % under it): it stays on the formation page only.

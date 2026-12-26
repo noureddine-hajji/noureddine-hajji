@@ -126,7 +126,7 @@ def aj1(c: Ctx):
         bad.append("« Pourquoi » does not say the published zero")
     if js.count(".zero_publie)") < 2 or "zeroPublieTxt(f.zero_publie.candidats, f.zero_publie.session, f.zero_publie)" not in js:
         bad.append("the pages do not pass the campaigns to the zero text")
-    if '"zero_publie")' not in code(c.planb):
+    if '"zero_publie", "plafond", "hors_secteur")' not in code(c.planb):
         bad.append("Plan B's view drops the published zero (the formation page then calls it an estimate)")
     j = code(c.journey)
     if '"campagnes": int(x["s_camps"] or 0), "sans": int(x["s_zero_camps"] or 0)' not in j \
@@ -333,7 +333,7 @@ def mutants(c: Ctx):
     yield "AJ1", "campaigns never counted", {"js": m(js, "  return !z || !isNum(z.campagnes) || z.campagnes < 2 ? \"\"", "  return true ? \"\"")}
     yield "AJ1", "one campaign counted", {"js": m(js, "z.campagnes < 2 ? \"\"", "z.campagnes < 1 ? \"\"")}
     yield "AJ1", "tile says moins de 10", {"js": m(js, "${smallCohortTxt(target)} : lecture moins solide", "${SMALL_COHORT_TXT} : lecture moins solide")}
-    yield "AJ1", "Plan B drops the zero", {"planb": m(c.planb, '            "zero_publie")', '            )')}
+    yield "AJ1", "Plan B drops the zero", {"planb": m(c.planb, '            "zero_publie", "plafond", "hors_secteur")', '            )')}
     yield "AJ1", "journey counts every campaign", {"journey": m(c.journey, 'AND fy.prop_tot_{serie} = 0 THEN 1 END)"} AS s_zero_camps', 'THEN 1 END)"} AS s_zero_camps')}
     yield "AJ2", "bac général said stable", {"js": m(js, '  return (f.serie === "bt" || f.serie === "bp") && f.zone === "securite" && L && L.une === false', '  return f.zone === "securite" && L && L.une === false')}
     yield "AJ2", "an uncertain one said stable", {"js": m(js, "L.une === false && !f.uncertain && !f.small_cohort", "L.une === false && !f.small_cohort")}

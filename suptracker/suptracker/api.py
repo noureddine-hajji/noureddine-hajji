@@ -386,7 +386,7 @@ METHODOLOGY = {
         "zones avec des règles fixes (par exemple : aucun vœu de sécurité solide, plus de la moitié ambitieux, un vœu fermé à "
         "votre série). Elle ne combine jamais les vœux en une chance d'être admis quelque part : les zones décrivent les admis "
         "des campagnes passées et les vœux ne sont pas indépendants. Une sécurité « incertaine », ou lue sur moins de 5 admis de votre bac, ne compte pas comme "
-        "solide. "
+        "solide. Une formation qui limite les candidats d'un autre secteur non plus, si votre académie n'est pas la sienne. "
         "Sur Parcoursup, les vœux ne sont pas classés. Votre liste reste dans votre navigateur ; la page envoie les codes et votre "
         "profil pour la lire, rien n'en est enregistré sur le serveur. Le site compte seulement, sans savoir de quelle formation "
         "il s'agit, qu'un vœu a été ajouté (mesure d'audience par un pseudonyme qui change chaque jour, sans cookie, désactivée si votre navigateur demande de ne pas être suivi)."),
