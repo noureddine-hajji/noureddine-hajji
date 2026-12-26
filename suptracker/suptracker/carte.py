@@ -527,6 +527,7 @@ def suivants(con) -> dict:
 
 
 def _suivants(con) -> dict:
+    from . import rapports as RP
     y = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0] + 1
     codes = [c for (c,) in con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = ?", [y - 1]).fetchall()]
     out: dict = {}
@@ -539,7 +540,7 @@ def _suivants(con) -> dict:
     if TB.has(con, "core", "rapport"):
         for cod, n, k in con.execute("""SELECT cod_aff_form, confirmes, en_position FROM core.rapport
                 WHERE session = ? AND confirmes > 0 AND en_position <= confirmes""", [y]).fetchall():
-            out.setdefault(cod, {"taux": None, "bacs": {}})["taux"] = {"taux": round(100 * k / n, 1), "session": y}
+            out.setdefault(cod, {"taux": None, "bacs": {}})["taux"] = {"taux": round(100 * k / n, 1), "session": y, **RP.peu(n)}
     return out
 
 

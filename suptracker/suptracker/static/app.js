@@ -2230,7 +2230,7 @@ function campagneCard(c, r) {
   const rows = ["bg", "bt", "bp"].map(bac).join("");
   const method = `<p class="small">Le ministère n'a pas encore publié les chiffres ${esc(c.session)}. Le rapport du jury de cette formation donne déjà ses effectifs. ${esc(CAMPAGNE_METHODE)}</p>`;
   const main = `<div class="cs-main"><div class="muted small">Taux d'accès ${esc(c.session)} (phase principale)</div><div class="big">${pct(c.taux)}</div>
-      <div class="muted small">${fmt(c.en_position)} candidat${Number(c.en_position) > 1 ? "s" : ""} classé${Number(c.en_position) > 1 ? "s" : ""} assez haut pour recevoir une proposition, sur ${fmt(c.confirmes)} confirmé${Number(c.confirmes) > 1 ? "s" : ""}</div></div>`;
+      <div class="muted small">${fmt(c.en_position)} candidat${Number(c.en_position) > 1 ? "s" : ""} classé${Number(c.en_position) > 1 ? "s" : ""} assez haut pour recevoir une proposition, sur ${fmt(c.confirmes)} confirmé${Number(c.confirmes) > 1 ? "s" : ""}${isNum(c.peu) ? " · moins de 20 candidats : chiffre fragile" : ""}</div></div>`;
   const zones = r.nouvelle ? `Cette formation n'est pas dans les chiffres ${esc(r.session)} du ministère : SupCompass ne lui donne pas de zone.` : `Les zones de SupCompass se lisent sur ces chiffres ${esc(c.session)} quand ils existent pour votre profil, sinon sur ceux de ${esc(r.session)}. Un ancien chiffre ne donne pas de vœu de sécurité si le taux de tous les candidats est passé sous ${fmt(ZONE_RULES.securite_access)} %.`;
   const caveat = `<p class="muted small">Résultats passés, pas des chances d'admission.${narrow() ? "" : ` ${zones}`}</p>`;   // AL8: folded on a phone
   const src = `<p class="muted small">${rapportSource(c)}</p>`;
@@ -3352,15 +3352,17 @@ function cartePosLine(f, ctx) {
 // owner, 2026-12-22: the rate of the campaign the ministry has not published yet, by the ministry's own ratio over the counts of the
 // formation's report (carte.suivants): a computed figure, always tagged and with its year
 const SUIV_EXPLAIN = (y) => ` Le taux ${esc(y)} de tous les candidats est calculé sur les nombres de candidats et de propositions publiés par Parcoursup : le ministère n'a pas encore publié le sien.`;
+// audit 12: a rate of the next campaign read on fewer than 20 candidates says so wherever it is printed (rapports.peu; twin: seo.suivant_peu)
+const suivPeu = (sv) => (sv && isNum(sv.peu) ? ` · ${fmt(sv.peu)} candidat${sv.peu > 1 ? "s" : ""} seulement : chiffre fragile` : "");
 function tauxTousLigne(taux, session, sv) {
-  return sv && isNum(sv.taux) ? `<span class="muted">Tous candidats :</span> <strong>${pct(sv.taux)}</strong> <span class="muted">en ${esc(sv.session)}, ${pct(taux)} en ${esc(session)} (officiel)</span>`
+  return sv && isNum(sv.taux) ? `<span class="muted">Tous candidats :</span> <strong>${pct(sv.taux)}</strong> <span class="muted">en ${esc(sv.session)}, ${pct(taux)} en ${esc(session)} (officiel)${suivPeu(sv)}</span>`
     : `<span class="muted">Taux d'accès officiel ${esc(session)} :</span> <strong>${pct(taux)}</strong>`;
 }
 // audit 10, PR 4 (24 December 2026: 26,7 % on the card, 67 % on the sheet handed to the teacher): the all-candidates rate reads the
 // same in every list, on paper and in the comparator: the newest campaign first, tagged, the ministry's own under it, both dated
 const TOUS_HEAD = "Taux d'accès, tous candidats";
 function tauxTousCell(taux, session, sv) {
-  if (sv && isNum(sv.taux)) return `${nbspPct(pct(sv.taux))}<div class="muted small tous-src">${esc(sv.session)}</div>${isNum(taux) ? `<div class="muted small tous-src">${esc(session)} (officiel) : ${nbspPct(pct(taux))}</div>` : ""}`;
+  if (sv && isNum(sv.taux)) return `${nbspPct(pct(sv.taux))}<div class="muted small tous-src">${esc(sv.session)}${suivPeu(sv)}</div>${isNum(taux) ? `<div class="muted small tous-src">${esc(session)} (officiel) : ${nbspPct(pct(taux))}</div>` : ""}`;
   return isNum(taux) ? `${nbspPct(pct(taux))}<div class="muted small tous-src">${esc(session)} (officiel)</div>` : "—";
 }
 const tousNote = (rows, tag = "p") => { const v = rows.find((x) => x.taux_suivant); return v ? `<${tag} class="muted small tous-note">${SUIV_EXPLAIN(v.taux_suivant.session)}</${tag}>` : ""; };
@@ -3371,7 +3373,7 @@ function carteFigures(f, ctx) {
   const nonSel = f.select_form === "formation non sélective" && f.taux_acces_ens != null && f.taux_acces_ens < 100 ? " · non sélective, mais plus de candidats que de places" : "";
   const P = carteProfil(f, ctx);
   if (!P) {
-    return `<div class="crates"><div class="cofficiel">${f.taux_suivant ? `<span class="cf-k">Taux d'accès ${esc(f.taux_suivant.session)}</span> <strong class="cf-big">${pct(f.taux_suivant.taux)}</strong> <span class="muted small">officiel ${esc(ctx.session)} : ${pct(f.taux_acces_ens)}${nonSel}</span>`
+    return `<div class="crates"><div class="cofficiel">${f.taux_suivant ? `<span class="cf-k">Taux d'accès ${esc(f.taux_suivant.session)}</span> <strong class="cf-big">${pct(f.taux_suivant.taux)}</strong> <span class="muted small">officiel ${esc(ctx.session)} : ${pct(f.taux_acces_ens)}${nonSel}${suivPeu(f.taux_suivant)}</span>`
       : `<span class="cf-k">Taux d'accès ${esc(ctx.session)}</span> <strong class="cf-big">${pct(f.taux_acces_ens)}</strong> <span class="muted small">officiel${nonSel}</span>`}</div></div>
     <p class="small muted"><a href="#/profil">Indiquez votre profil</a> : le taux de votre bac ou de vos deux spécialités, votre zone et votre moyenne parmi les admis.</p>`;
   }
@@ -3420,7 +3422,7 @@ function carteCard(f, ctx, pinned) {
       <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` · académie ${acadDe(f.academie)}` : ""}${lieuxTxt(f.lieux)}</span>${f.dist != null ? `<span>${fmt(f.dist)} km${f.distDe ? ` de ${esc(f.distDe)}` : ""}</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>
       <div class="rc-tags small"><span class="badge statut st-${esc(f.statut || "")}">${esc(STATUT_LABEL[f.statut] || f.contrat_etab || "")}</span>${sel}${lasBadge(f.diplome === "Licence Accès Santé (L.AS)")}${f.stats === false ? "" : recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + fraisBadge(f.cod_aff_form)}${f.lat == null ? '<span class="badge">non localisée</span>' : ""}</div>
     </div>
-    ${f.stats === false && f.nouvelle ? `${f.taux_suivant ? `<div class="crates"><div class="cofficiel"><span class="cf-k">Taux d'accès ${esc(f.taux_suivant.session)}</span> <strong class="cf-big">${pct(f.taux_suivant.taux)}</strong> <span class="muted small">tous candidats</span></div></div>` : ""}<p class="small muted">${esc(arriveeTxt(f, lastYear()))}</p>${avantFold(f.cod_aff_form)}` : f.stats === false ? `<p class="small muted">${f.pas_encore ? `${esc(PAS_ENCORE_TXT(ABS && ABS.session || ""))} ` : ""}Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="i : explication" aria-description="${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `${carteFigures(f, ctx)}
+    ${f.stats === false && f.nouvelle ? `${f.taux_suivant ? `<div class="crates"><div class="cofficiel"><span class="cf-k">Taux d'accès ${esc(f.taux_suivant.session)}</span> <strong class="cf-big">${pct(f.taux_suivant.taux)}</strong> <span class="muted small">tous candidats${suivPeu(f.taux_suivant)}</span></div></div>` : ""}<p class="small muted">${esc(arriveeTxt(f, lastYear()))}</p>${avantFold(f.cod_aff_form)}` : f.stats === false ? `<p class="small muted">${f.pas_encore ? `${esc(PAS_ENCORE_TXT(ABS && ABS.session || ""))} ` : ""}Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="i : explication" aria-description="${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `${carteFigures(f, ctx)}
     ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "")}
     ${ctx.fold ? "" : robCardLine(f.cod_aff_form)}${carteAppTool(f)}`}
     <div class="toolbar ctools">${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(f.etablissement || "")}">Fiche →</a>` : f.stats === false ? appVoeuButton(f.cod_aff_form) : `${voeuButton(f.cod_aff_form)}${compareButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(f.etablissement || "")}">Fiche →</a>`}${pinned ? '<button type="button" class="btn-sec" data-unpin>Fermer</button>' : ""}</div>
@@ -4419,12 +4421,12 @@ const ZONE_MINI = '<div class="sum-zone-mini small" id="sum-zone-mini" hidden><s
 const ESTIM_SOURCES = ["semblables", "voie"];
 const estimLead = (pr, duo) => duo && !!pr && ESTIM_SOURCES.includes(pr.source) && isNum(pr.taux) && pr.taux > 0;
 function estimLeadTile(r, pr, sv) {
-  return `<div class="sum-part sum-profil sum-estlead"><span class="sum-label">Taux d'accès ${sv ? esc(sv.session) : `officiel ${esc(r.session)}`}</span><span class="sum-value">${pct(sv ? sv.taux : r.taux_acces_ens)}</span><span class="sum-note">${sv ? `officiel ${esc(r.session)} : ${nbspPct(pct(r.taux_acces_ens))} · ` : ""}tous candidats, phase principale : aucun chiffre publié pour ${esc(pr.what)}</span>
+  return `<div class="sum-part sum-profil sum-estlead"><span class="sum-label">Taux d'accès ${sv ? esc(sv.session) : `officiel ${esc(r.session)}`}</span><span class="sum-value">${pct(sv ? sv.taux : r.taux_acces_ens)}</span><span class="sum-note">${sv ? `officiel ${esc(r.session)} : ${nbspPct(pct(r.taux_acces_ens))} · ` : ""}tous candidats, phase principale : aucun chiffre publié pour ${esc(pr.what)}${suivPeu(sv)}</span>
     <details class="sum-est small"><summary>Estimation pour votre profil</summary><p>${pct1(pr.taux)} · ${PR_SOURCE[pr.source](pr)}.${sv && sv.taux < ZONE_RULES.securite_access && pr.taux >= ZONE_RULES.securite_access ? "" : " Votre zone se lit sur ce chiffre."}</p></details></div>`;
 }
 function accesTile(r, d, prof, pr) {
   const c26 = d.campagne_suivante, sv = c26 && isNum(c26.taux) ? c26 : null;
-  const off = sv ? `<button type="button" class="sum-part" data-goto="admission"><span class="sum-label">Taux d'accès ${esc(sv.session)}</span><span class="sum-value">${pct(sv.taux)}</span><span class="sum-note">tous candidats · officiel ${esc(r.session)} : ${nbspPct(pct(r.taux_acces_ens))}</span></button>`
+  const off = sv ? `<button type="button" class="sum-part" data-goto="admission"><span class="sum-label">Taux d'accès ${esc(sv.session)}</span><span class="sum-value">${pct(sv.taux)}</span><span class="sum-note">tous candidats · officiel ${esc(r.session)} : ${nbspPct(pct(r.taux_acces_ens))}${suivPeu(sv)}</span></button>`
     : `<button type="button" class="sum-part" data-goto="admission"><span class="sum-label">Taux d'accès ${r.session}</span><span class="sum-value">${pct(r.taux_acces_ens)}</span><span class="sum-note">officiel, tous candidats, phase principale</span></button>`;
   const reo = isReo(prof), duo = accesDuo(prof, pr);
   const avant = pr && pr.avant ? `<span class="sum-note">${nbspPct(pct1(pr.avant.taux))} en ${esc(pr.avant.session)}</span>` : "";
@@ -7324,7 +7326,7 @@ async function viewCompare() {
   const rowsDef = [
     ["Session", (f) => f.record.session], ["Filière", (f) => esc(f.record.fil_lib_voe_acc)],
     // audit 10, PR 4 (31899: 26,7 % in 2026 on its card, 67 % here): the newest campaign's rate first, tagged, as on the card
-    ...(cmpSv ? [[`Taux d'accès ${esc(cmpSv.session)}, tous candidats`, (f) => (f.taux_suivant ? pct(f.taux_suivant.taux) : "—")]] : []),
+    ...(cmpSv ? [[`Taux d'accès ${esc(cmpSv.session)}, tous candidats`, (f) => (f.taux_suivant ? `${pct(f.taux_suivant.taux)}${suivPeu(f.taux_suivant) ? `<div class="muted small">${suivPeu(f.taux_suivant).slice(3)}</div>` : ""}` : "—")]] : []),
     ["Taux d'accès officiel " + tip("taux_acces_ens"), (f) => cmpTauxCell(f, F)],
     // audit 8 fifth pass (measures m10, adults: « percentile filière P82 » read as a code): the same rank in words
     ["… place parmi les formations de la même filière", (f) => metric(f, "taux_acces_ens").peer_percentile != null ? `plus accessible que ${fmt(metric(f, "taux_acces_ens").peer_percentile)} % d'entre elles` : "—"],
