@@ -506,3 +506,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **25 December 2026 (owner: « lance les dix PR de l'audit dans cet ordre »), audit 11, PR 2**: a fiche that caps the candidates of another
   sector under 50 % lowers the reliability to « moyenne » for a student of another académie, and a sécurité there is not solid. The category
   never moves. At 50 % the cap rarely bites (18 % of the formations against 78 % under it): it stays on the formation page only.
+- 25 December 2026, audit 11, PR 3 (same owner sentence): « Je ne sais pas quoi faire » lists the own diplomas of a job left without one, and
+  the routes of the jobs without studies after the bac in a block of their own. The owner's order of 11 December (three interests, two, one) is unchanged.

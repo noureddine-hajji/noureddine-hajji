@@ -385,7 +385,7 @@ def mutants(c: Ctx):
     yield "AD7", "save bar sticky", {"css": m(css, "  .pf-saved { position: static; }", "")}
     yield "AD9", "académie not first", {"js": m(js, "(b.home_academie ? 1 : 0) - (a.home_academie ? 1 : 0) || (pos(b)", "(pos(b)")}
     yield "AD9", "no step 3 placeholder", {"js": m(js, ': s1 ? `<div class="card" id="stage3-vide">', ': false ? `<div class="card" id="stage3-vide">')}
-    yield "AD9", "share unsaid", {"js": m(js, "${fam[6] > n ? `, sur les ${fmt(fam[6])} auxquels ce diplôme mène` : \"\"}", "")}
+    yield "AD9", "share unsaid", {"js": m(js, "${!suite && fam[6] > n ? `, sur les ${fmt(fam[6])} auxquels ce diplôme mène` : \"\"}", "")}
 
 
 @check("AD8 mutation test: every seeded bug is caught by the check it targets")

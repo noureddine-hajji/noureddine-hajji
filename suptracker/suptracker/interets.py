@@ -13,6 +13,10 @@ reading of a selection, the oracle of the page's twin:
   that start there against the share of all jobs that do (compared as integers, n / base: no rounding, no float);
 - a family nearly every job can start from (>= GENERALE of the jobs with a Parcoursup route: engineering schools and their
   prépas) is listed apart, never first;
+- audit 11, PR 3: MIN_METIERS keeps the list short and drops the diploma made for ONE job (éducateur de jeunes enfants, orthophoniste).
+  The families of a job none of whose families is named are listed too, after the others (`precis`): no job with its own route is silent;
+- a job that needs no studies after the bac (`sans_postbac`) has routes too, to go further: listed apart (`apres`), never counted among
+  the jobs that start by a Parcoursup diploma;
 - a selection whose jobs mostly need no higher studies, or studies outside Parcoursup, says so (`peu`).
 
 Counts of jobs only: never an admission figure, a chance or an advice. National lists (Onisep, ODbL)."""
@@ -99,23 +103,26 @@ def _build(con) -> dict:
         keys = [k for e in ouvertes for k in of.get(e, [])]
         routes[mid] = list(dict.fromkeys(keys))
     statut = {r[0]: r[7] for r in cat["rows"]}
-    used = {k for mid, keys in routes.items() if statut.get(mid) == "postbac" for k in keys}   # a family no job starts from is not served
+    used = {k for mid, keys in routes.items() if statut.get(mid) in ("postbac", "sans_postbac") for k in keys}   # a family no job leads to is not served
     order = sorted(used, key=lambda k: (CA.sort_key(frows[k]["nom"]), frows[k]["nom"], k[0], k[1] or ""))
     pos = {k: i for i, k in enumerate(order)}
-    metiers, base = [], [0] * len(order)
+    metiers, base, base_apres = [], [0] * len(order), [0] * len(order)
     for r in sorted(cat["rows"], key=lambda r: (fold(r[6]), r[0])):   # the reading's own order of equal jobs: the page sorts by index
         mid, statut = r[0], r[7]
         fams = sorted(pos[k] for k in routes.get(mid, [])) if statut == "postbac" else []
+        apres = sorted(pos[k] for k in routes.get(mid, [])) if statut == "sans_postbac" else []
         for i in fams:
             base[i] += 1
-        metiers.append([mid, r[6], statut, list(r[10]), fams])
+        for i in apres:
+            base_apres[i] += 1
+        metiers.append([mid, r[6], statut, list(r[10]), fams, apres])
     n = sum(1 for m in metiers if m[2] == "postbac")
     familles = [[frows[k]["diplome"], frows[k]["groupe"], frows[k]["nom"], frows[k]["url"], frows[k]["recherche"],
-                 frows[k]["n_formations"], base[i], bool(n) and base[i] >= GENERALE * n] for i, k in enumerate(order)]
+                 frows[k]["n_formations"], base[i], bool(n) and base[i] >= GENERALE * n, base_apres[i]] for i, k in enumerate(order)]
     return {"interets": [[lab, cnt] for _i, lab, cnt in cat["interets"]], "familles": familles, "metiers": metiers,
             "n_parcours": n, "regles": regles(),
-            "champs": {"familles": ["diplome", "groupe", "nom", "url", "recherche", "n_formations", "n_metiers", "generale"],
-                       "metiers": ["id", "titre", "statut", "interets", "familles"]}}
+            "champs": {"familles": ["diplome", "groupe", "nom", "url", "recherche", "n_formations", "n_metiers", "generale", "n_apres"],
+                       "metiers": ["id", "titre", "statut", "interets", "familles", "apres"]}}
 
 
 def regles() -> dict:
@@ -140,7 +147,7 @@ def choix_ok(p: dict, choix) -> list[int] | None:
 def lire(p: dict, choix) -> dict | None:
     """The reading of a selection (see the module's rules): {"metiers": [[index, tier]], "familles": [[index, best tier,
     jobs at that tier, jobs]],
-    "generales": [[index, n]], "n": jobs carrying a ticked interest, "n_parcours": those with a Parcoursup route,
+    "generales": [[index, n]], "precis" and "apres" (as "familles"), "n_apres": jobs behind "apres", "n_sans": jobs without compulsory studies after the bac, "n": jobs carrying a ticked interest, "n_parcours": those with a Parcoursup route,
     "par_niveau": {tier: jobs}, "peu": bool}. None for an invalid selection."""
     sel = choix_ok(p, choix)
     if sel is None:
@@ -151,15 +158,20 @@ def lire(p: dict, choix) -> dict | None:
     hits.sort(key=lambda x: (-x[1], fold(p["metiers"][x[0]][1]), p["metiers"][x[0]][0]))
     avec = [(i, k) for i, k in hits if p["metiers"][i][2] == "postbac"]
     n_sel = len(avec)
-    cnt: dict = {}                              # family -> [jobs of the selection, best tier, jobs at that tier]
-    for i, k in avec:
-        for f in p["metiers"][i][4]:
-            c = cnt.setdefault(f, [0, 0, 0])
-            c[0] += 1
-            if k > c[1]:
-                c[1], c[2] = k, 1
-            elif k == c[1]:
-                c[2] += 1
+
+    def compte(jobs, col):                      # family -> [jobs of the selection, best tier, jobs at that tier]
+        cnt: dict = {}
+        for i, k in jobs:
+            for f in p["metiers"][i][col]:
+                c = cnt.setdefault(f, [0, 0, 0])
+                c[0] += 1
+                if k > c[1]:
+                    c[1], c[2] = k, 1
+                elif k == c[1]:
+                    c[2] += 1
+        return cnt
+
+    cnt = compte(avec, 4)
     familles, generales = [], []
     for f, (n, tier, n_tier) in cnt.items():
         fam = p["familles"][f]
@@ -170,16 +182,24 @@ def lire(p: dict, choix) -> dict | None:
 
     # the most ticked interests first; then the jobs of that tier against all the jobs that start there, smoothed
     # (n_tier / (base + LISSAGE), compared as a product of integers: exact, the same in the page); then the served order
-    def cmp(a, b):
-        if a[1] != b[1]:
-            return b[1] - a[1]
-        x, y = a[2] * (p["familles"][b[0]][6] + LISSAGE), b[2] * (p["familles"][a[0]][6] + LISSAGE)
-        return (y > x) - (y < x) or a[0] - b[0]
+    def trie(rows, col):
+        def cmp(a, b):
+            if a[1] != b[1]:
+                return b[1] - a[1]
+            x, y = a[2] * (p["familles"][b[0]][col] + LISSAGE), b[2] * (p["familles"][a[0]][col] + LISSAGE)
+            return (y > x) - (y < x) or a[0] - b[0]
+        return sorted(rows, key=functools.cmp_to_key(cmp))
 
-    familles.sort(key=functools.cmp_to_key(cmp))
+    familles = trie(familles, 6)
+    nommees = {x[0] for x in familles}
+    muets = {f for i, _k in avec if not nommees & set(p["metiers"][i][4]) for f in p["metiers"][i][4] if not p["familles"][f][7]}
+    precis = trie([[f, cnt[f][1], cnt[f][2], cnt[f][0]] for f in muets], 6)
+    suite = [(i, k) for i, k in hits if p["metiers"][i][5]]
+    apres = trie([[f, c[1], c[2], c[0]] for f, c in compte(suite, 5).items()], 8)
     generales.sort(key=lambda x: x[0])
     par = {}
     for _i, k in hits:
         par[k] = par.get(k, 0) + 1
-    return {"metiers": [[i, k] for i, k in hits], "familles": familles, "generales": generales, "n": len(hits),
+    return {"metiers": [[i, k] for i, k in hits], "familles": familles, "generales": generales, "precis": precis, "apres": apres,
+            "n_apres": len(suite), "n_sans": sum(1 for i, _k in hits if p["metiers"][i][2] == "sans_postbac"), "n": len(hits),
             "n_parcours": n_sel, "par_niveau": par, "peu": bool(hits) and n_sel < PEU * len(hits)}
