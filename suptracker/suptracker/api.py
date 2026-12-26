@@ -980,6 +980,11 @@ def _grouped(rec: dict) -> dict:
 
 @app.get("/api/formation/{cod}")
 def formation(cod: str, session: int | None = None):
+    with TB.une_reponse():          # audit 12, lot 2: the blocks below ask the warehouse the same things many times over
+        return _formation(cod, session)
+
+
+def _formation(cod: str, session: int | None):
     cod = CSV.principal(_con().cursor(), cod)
     try:
         rec = _record(cod, session)
@@ -998,7 +1003,7 @@ def formation(cod: str, session: int | None = None):
     peers.sort(key=lambda p: order.index(p["metric"]))
     return {"record": rec, "stages": _grouped(rec), "peers": peers, "admis": ADM.repartition(rec),
             "reorientation": RO.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"]),
-            "history": lineage(rec["lineage_id"])["years"], "warnings": _warnings(rec, peers),
+            "history": _annees(rec["lineage_id"]), "warnings": _warnings(rec, peers),
             "success": SU.for_formation(_con().cursor(), rec["cod_aff_form"], rec.get("fili"), rec.get("contrat_etab")),
             "but": _but_block(rec),
             "master": PO.master_for_formation(_con().cursor(), rec["cod_aff_form"], rec.get("fili"), rec.get("contrat_etab")),
@@ -1127,8 +1132,9 @@ DECOMP = ("series_sum_mismatch", "mention_sum_mismatch", "acc_tot", "acc_term", 
           "acc_pp", "acc_pc", "pct_acc_debutpp", "pct_acc_datebac", "pct_acc_finpp", "acc_internat")
 
 
-@app.get("/api/lineage/{lineage_id}")
-def lineage(lineage_id: str):
+def _annees(lineage_id: str) -> list[dict]:
+    """The campaigns of a lineage: all that the formation page shows of it (audit 12, lot 2: it also computed the evolution page's
+    links, reports and quartiles, then dropped them)."""
     cols = ", ".join(f"fy.{c}" for c in DECOMP)
     res = rows(f"""SELECT fy.session, fy.cod_aff_form, fy.cod_uai, fy.lib_for_voe_ins, l.link_to_next,
                           l.lineage_confidence, {cols}
@@ -1136,6 +1142,12 @@ def lineage(lineage_id: str):
                    WHERE l.lineage_id = ? ORDER BY fy.session""", [lineage_id])
     if not res:
         raise HTTPException(404, "lignée inconnue")
+    return res
+
+
+@app.get("/api/lineage/{lineage_id}")
+def lineage(lineage_id: str):
+    res = _annees(lineage_id)
     # Links joining consecutive campaigns of this lineage, with match type and score.
     links = rows("""SELECT k.session_from, k.cod_aff_form_from, k.session_to, k.cod_aff_form_to,
                            k.link_type, k.score

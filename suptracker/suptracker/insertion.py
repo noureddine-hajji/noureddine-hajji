@@ -308,8 +308,7 @@ def for_licence(con, cod: str, fili: str | None, contrat: str | None, paysage: d
     if fili not in SU.LICENCE_FILI or not _ready(con, "core.insersup"):
         return None
     try:
-        link = con.execute("""SELECT etab, discipline, lien FROM core.licence_success_link WHERE cod_aff_form = ?
-                              ORDER BY session DESC LIMIT 1""", [cod]).fetchone()
+        link = SU.lien(con, cod)
     except duckdb.OutOfMemoryException:
         raise
     except Exception:  # noqa: BLE001

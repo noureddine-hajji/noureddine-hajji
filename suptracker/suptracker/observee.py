@@ -342,8 +342,7 @@ def reset() -> None:
 def _bout(con, cod: str, fili: str, titre: str | None) -> dict | None:
     from . import success as SU
     if fili in S.FILI_LICENCE:
-        link = con.execute("""SELECT etab, discipline FROM core.licence_success_link WHERE cod_aff_form = ?
-                              ORDER BY session DESC LIMIT 1""", [cod]).fetchone()
+        link = SU.lien(con, cod)
         if link and link[0] and link[1]:
             r = SU._row(con, "reussite34", link[0], link[1])
             if r and r.get("inscrits") and r.get("n_reussite") is not None:

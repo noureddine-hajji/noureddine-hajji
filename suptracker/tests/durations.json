@@ -157,6 +157,7 @@
  "tests/test_release.py": 1,
  "tests/test_reorientation.py": 609,
  "tests/test_reperes.py": 23,
+ "tests/test_reponse.py": 120,
  "tests/test_reprise.py": 343,
  "tests/test_robustesse.py": 308,
  "tests/test_robustesse_diagnostics.py": 10,

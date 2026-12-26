@@ -31,6 +31,7 @@ from pathlib import Path
 
 from . import coordonnees as CO
 from . import rapports as RP
+from . import tables as TB
 
 CRITERES = Path(__file__).resolve().parents[1] / "data" / "criteres"
 # the 2027 fiches link the descriptions « utilisés en 2026 »; a row read before the harvest stored the session (2026-12-18/19)
@@ -236,7 +237,7 @@ def _side(con):
     """The cursor that holds the blocks: the warehouse itself (tests), else the file beside it."""
     if RP._has(con, "core", "criteres_index"):
         return con, "core."
-    db = con.execute("SELECT path FROM duckdb_databases() WHERE database_name = current_database()").fetchone()
+    db = next(iter(TB.lire(con, "SELECT path FROM duckdb_databases() WHERE database_name = current_database()")), None)
     f = RP.textes_path(Path(db[0])) if db and db[0] else None
     if f is None or not f.exists():
         return None, ""

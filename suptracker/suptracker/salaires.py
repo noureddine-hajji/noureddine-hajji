@@ -114,13 +114,12 @@ def _paysage(con, cod: str) -> str | None:
 
 def for_licence(con, cod: str, contrat: str | None, paysage: dict | None = None) -> dict:
     try:
-        link = con.execute("""SELECT etab, discipline FROM core.licence_success_link WHERE cod_aff_form = ?
-                              ORDER BY session DESC LIMIT 1""", [cod]).fetchone()
+        link = SU.lien(con, cod)
     except duckdb.OutOfMemoryException:
         raise
     except Exception:  # noqa: BLE001
         link = None
-    etab, disc = link if link else (None, None)
+    etab, disc = link[:2] if link else (None, None)
     year = salary_year(con, MASTER)
     out = {"kind": "licence", "annee": year, "etab_label": SU.UNIVERSITY_LABEL.get(etab, etab) if etab else None,
            "discipline_label": SU.DISCIPLINES[disc][1] if disc else None, "masters": [], "sans_salaire": 0, "en_parties": [],

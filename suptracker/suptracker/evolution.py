@@ -17,13 +17,21 @@ rows out). The next-campaign range of the access rate is prevision.py's (sprint 
 from __future__ import annotations
 
 from . import appel as AP
+from . import tables as TB
 from . import tension as TS
 
 MIN_FILIERE = 20
 PRUDENCE = TS.PRUDENCE          # the demand card's caution, the formation page's own words
 
 
+_QUANTILES: dict = {}          # a filière's spread in one campaign is a fact of the warehouse: read once (tables.kept)
+
+
 def _quantiles(con, session: int, col: str, where: str, params: list) -> tuple:
+    return TB.kept(_QUANTILES, con, (session, col, where, *params), lambda: _lus(con, session, col, where, params), maxi=2000)
+
+
+def _lus(con, session: int, col: str, where: str, params: list) -> tuple:
     return con.execute(f"""SELECT count({col}), quantile_cont({col}, 0.25), quantile_cont({col}, 0.5), quantile_cont({col}, 0.75),
                                   quantile_cont({col}, 0.9)
                            FROM core.formation_year WHERE session = ? AND {where}""", [session, *params]).fetchone()

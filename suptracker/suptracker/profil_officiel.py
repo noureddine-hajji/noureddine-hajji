@@ -237,7 +237,7 @@ def suivante(con, cod: str, session: int | None) -> dict | None:
     Display only: no zone, estimate or check reads it (they keep the ministry's campaign)."""
     if session is None or not _has(con):
         return None
-    latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    latest = TB.lire(con, "SELECT max(session) FROM core.formation_year")[0][0]
     if latest is None or int(session) != int(latest):
         return None
     r = con.execute("SELECT max(annee) FROM core.fiche_profil WHERE cod_aff_form = ? AND annee > ?", [str(cod), int(latest)]).fetchone()
@@ -258,8 +258,8 @@ def of_codes(con, cods: list[str], annee: int | None = None) -> dict:
     annee = config.YEARS[-1] if annee is None else annee
     cols = ("candidats", "classes", "propositions", "taux", "integres", "ministere", "concorde")
     out: dict = {}
-    for cod, bac, *vals in con.execute(f"""SELECT cod_aff_form, bac, {", ".join(cols)} FROM core.fiche_profil
-            WHERE annee = ? AND list_contains(?, cod_aff_form)""", [annee, list(cods)]).fetchall():
+    for cod, bac, *vals in TB.lire(con, f"""SELECT cod_aff_form, bac, {", ".join(cols)} FROM core.fiche_profil
+            WHERE annee = ? AND list_contains(?, cod_aff_form)""", [annee, list(cods)]):
         out.setdefault(cod, {})[bac] = dict(zip(cols, vals))
     return out
 

@@ -9720,3 +9720,14 @@ compromised package could have used the key their job held to change the site's 
 - **Size of the published function.** The prepared answers added 1.8 MB and took the function to 230.5 MB, over the 230 MB alert
   (`tests/test_wave0_bundle_headroom.py`). The final copy of the warehouse (`staging.compact`) now writes `core.formation_year.search_text` in ZSTD:
   4.5 MB less, all 112 tables identical row by row. No page reads that column. Red team `redteam_solidite.py` SO2.
+
+## One answer, one read (audit 12, lot 2)
+
+The formation page is the heaviest answer of the site: 250 reads of the warehouse for a licence, many of them the same question. The
+answer is unchanged, byte for byte; the server's work for it falls by a third (median 350 ms → 234 ms of processor on the same machine).
+
+- `tables.une_reponse()`: inside one answer, the warehouse's stamp is asked once (54 times before) and `tables.lire(con, sql, params)`
+  gives the rows the same question already gave. It lives in a ContextVar: one request never sees another's reads, nothing outlives it.
+- A filière's quartiles and the keys of a campaign's reports are facts of the warehouse: kept until the file changes (`tables.kept`).
+- The page read only the campaigns of its lineage, but computed the evolution page's links, reports and quartiles too: `api._annees`.
+- Red team `scripts/redteam_reponse.py` (RE1-RE7: the answer built with every shortcut off is the oracle), `tests/test_reponse.py`.

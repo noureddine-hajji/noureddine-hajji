@@ -30,6 +30,7 @@ import duckdb
 
 from . import config
 from . import evidence as E
+from . import tables as TB
 
 SOURCE_GLOB = "sies_reussite_licence*.xlsx"
 ETAPE = {"passage": "passage_l2", "reussite3": "licence_3_ans", "reussite34": "licence_3_ou_4_ans"}
@@ -505,6 +506,12 @@ def _row(con, kind, etab, disc):
     d["masked"] = json.loads(d["masked"] or "{}")
     d["small"] = d["inscrits"] is not None and d["inscrits"] < SMALL_COHORT
     return d
+
+
+def lien(con, cod: str) -> tuple | None:
+    """(university, discipline, how it was linked) of a licence, latest campaign; None without a row. Five blocks of the page ask it."""
+    return next(iter(TB.lire(con, """SELECT etab, discipline, lien FROM core.licence_success_link
+                              WHERE cod_aff_form = ? ORDER BY session DESC LIMIT 1""", [cod])), None)
 
 
 def for_formation(con, cod: str, fili: str | None, contrat: str | None) -> dict | None:
