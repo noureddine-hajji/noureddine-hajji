@@ -524,3 +524,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   build waiting and cancels the others, and every merge makes the open PRs take main in again.
 - **26 December 2026 (owner: « Ok » to a short caution on the page of the 12 formations whose official 2025 rate is too low)**: the ministry's
   figure and the zone stay as they are; the page says that the rate seems too low (`taux_bas.py`, more than 10 points under the proposals made).
+- **26 December 2026 (owner: « Oui, prépare le test de charge pour début janvier », then « Oui » to correcting the zones of the search page)**:
+  the test runs on one local server (`scripts/charge.py --paliers --pause`), never on Vercel without its written yes (its guide reserves load
+  tests to Enterprise). The zones of every bac général profile are prepared at the build; no figure and no text changes.

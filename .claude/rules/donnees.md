@@ -601,6 +601,8 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   - Load test `scripts/charge.py` (127.0.0.1 only, no analytics store, fails on any error); never against the live site. One process:
     50 simultaneous visitors without error, ~12 requests/s at saturation. Every answer built once per warehouse goes through
     `carte.once` (one build under a re-entrant lock: 50 first requests built the map layer at once, red team SO9).
+    26 December 2026: `--paliers` and `--pause`; the search page's zones of every bac général profile are pieces stored at the build
+    (`carte.zones_morceaux`, red team `redteam_classe.py`): a column that starts to depend on both the pair and the mention stores nothing.
   - Red team `redteam_solidite.py` (SO1-SO8), grilles GR11.
 - **Printed rates of the fiche (PR 1.4, owner 2026-12-15: « prépare le lecteur des fiches 2027 »).** Reader version 6
   (`fiche_parse.quotas`) reads the « Action mise en œuvre pour favoriser l'égalité d'accès » callout, its « En savoir plus »

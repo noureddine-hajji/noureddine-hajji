@@ -16,6 +16,7 @@ from . import handicap, immersion, staging  # sprints 3 and 4 (2026-11-21)
 from . import quotas  # lot N part 2 (owner 2026-12-18): the fiche's « égalité d'accès » rates
 from . import criteres  # owner 2026-12-19: the ranking criteria of the last campaign
 from . import diplomes_liens  # the fiche's diploma links, stored with the layer
+from . import carte  # load test, 26 December 2026: the zones prepared at build
 from . import multiples  # audit PR 7 (2026-11-25)
 from . import profil_officiel  # owner 2026-12-11
 from . import rupture  # sprint A3 (2026-12-05)
@@ -120,6 +121,9 @@ def build(raw_dir: Path = config.RAW_DIR, db_path: Path = config.DB_PATH, succes
         precomp.build(con, rapports.textes_path(db_path), corps)
         # audit 8, eighth pass (owner's decision 4): the layer's finished answers under a stamp the warehouse carries
         corps[diplomes_liens.FICHE] = diplomes_liens.fiche_json(con)      # gzip only: the server reads it, no browser does
+        # load test, 26 December 2026: the search page's zones of every bac général profile, in pieces (gzip only, about 3 minutes)
+        if (z := carte.zones_morceaux_json(con)) is not None:
+            corps[carte.ZONES_PRETES] = z
         stamp = precomp.new_stamp()
         precomp.build_corps(con, rapports.textes_path(db_path), stamp, corps)
         con.execute("CREATE OR REPLACE TABLE meta.build (key VARCHAR, value VARCHAR)")

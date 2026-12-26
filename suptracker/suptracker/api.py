@@ -14,6 +14,7 @@ import time
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import quote
 
 import duckdb
 from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
@@ -535,7 +536,8 @@ def fold(s: str) -> str:
 
 # owner, 2026-12-02 (red team of 2 Dec): no API documentation in production; /docs and /redoc loaded Google fonts and jsDelivr
 app = FastAPI(title="SupCompass", version="1.0", docs_url=None, redoc_url=None, openapi_url=None)
-app.add_middleware(GZipMiddleware, minimum_size=1024)
+# load test, 26 December 2026: level 6, not the library's 9: 0.06 s instead of 0.26 s of processor for the zones (900 KB), 4 % heavier
+app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 
 
 @app.middleware("http")
@@ -602,6 +604,9 @@ async def _lu(request: Request, cap: int) -> bytes | None:
     return body
 
 
+ADRESSE = "".join(map(chr, range(33, 127)))          # what an address may hold as it is, « % » included: nothing is written twice
+
+
 @app.middleware("http")
 async def _prive(request: Request, call_next):
     if request.method != "POST" or request.url.path not in PRIVE_ROUTES:
@@ -618,7 +623,9 @@ async def _prive(request: Request, call_next):
     if not isinstance(params, str) or len(params) > PRIVE_MAX:
         return JSONResponse({"detail": "paramètres invalides"}, status_code=422)
     request.scope["method"] = "GET"
-    request.scope["query_string"] = params.encode("utf-8")
+    # an address is ASCII: a letter the client left as it is (« médecine ») is written the way the page writes it. The server's own
+    # layer cut the connection on it (load test, 26 December 2026)
+    request.scope["query_string"] = quote(params, safe=ADRESSE).encode("ascii")
     return await call_next(request)
 
 
@@ -1494,6 +1501,9 @@ def carte_zones(request: Request, diplome: str = Query(..., min_length=1, max_le
         return _json_bytes(CA.colonnes(d) if lecture == "colonnes" else d)
 
     try:
+        if moy is None and serie == "bg" and lecture == "colonnes" and vk is None \
+                and (pret := CA.zones_pretes(con.cursor(), key, dkey, band)) is not None:
+            return Response(b"{}" if prete else pret, media_type="application/json")   # joined from the build's pieces: no turn taken
         if moy is not None:
             body = ZONES_MEMO.run(build)
         else:
