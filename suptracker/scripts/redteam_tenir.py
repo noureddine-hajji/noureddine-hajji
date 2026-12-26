@@ -856,8 +856,9 @@ const fetch = async () => { const s = script[calls++]; return { ok: s === 200, s
     for route, what in (("zones", "the zones"), ("chiffres", "the cards' figures")):
         # audit 10, PR 9: one more address for the zones, the empty answer that makes the server read them early: a plain fetch,
         # so that a busy server is never asked twice for it
+        asks = 2 if route == "zones" else 1             # the search page, and « filières proches » in Mes vœux (26 December 2026)
         prete = len(re.findall(r"(?<![\w.])fetch\(`/api/carte/zones\?[^\n]*&lecture=prete`\)\.catch\(\(\) => null\);", c.js)) if route == "zones" else 0
-        if len(re.findall(r"(?<![\w.])api\(`/api/carte/%s\?" % route, c.js)) != 1 or c.js.count("(`/api/carte/%s?" % route) != 1 + prete:
+        if len(re.findall(r"(?<![\w.])api\(`/api/carte/%s\?" % route, c.js)) != asks or c.js.count("(`/api/carte/%s?" % route) != asks + prete:
             bad.append(f"{what} are not asked through api()")
         if prete > 1 or (route == "zones" and "lecture=prete" in c.js and prete != 1):
             bad.append("the early reading of the zones is asked with a retry")
