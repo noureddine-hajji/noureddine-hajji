@@ -8580,7 +8580,12 @@ failed its stability test (T3) and stays in shadow.
   `observee.EMPREINTE_LICENCE`): 3,277 licences, 80 % coverage 97.0 %, 50 % coverage 78.2 %, error 5.54 vs 5.61 naive: accepted;
   the 288 licences at level C read it (median range 30 points instead of 36, median 31 % instead of 39 %). A refused test would
   have fallen back to v13's level D. The v14 ladder itself is unchanged.
-- Module `suptracker/observee.py` (`for_formation`, payload key `observee`); red team `scripts/redteam_observee.py` (OB1-OB7, 19
+- **Withheld where nothing checks it (audit 12, 26 December 2026; `observee.sans_estimation`).** Level D read the Céreq's national survey,
+  lowered by a gap measured on formations of other fields: one range for a whole diploma, « 44 à 68 % » on 768 health and social
+  schools (344 IFSI, 243 EFTS, 181 other State diplomas), « 23 à 64 % » on 287 PASS. None of these publishes a figure to check it. They
+  and the 304 CPGE at level D show no tile and no range; the card says why. A CPGE read on its students' next schools (level E) keeps
+  its range. The ladder, its digests (v48, v49) and the Robustesse scores are untouched. Check OB8.
+- Module `suptracker/observee.py` (`for_formation`, payload key `observee`); red team `scripts/redteam_observee.py` (OB1-OB8, 22
   mutants; OB6 in the browser suite); `tests/test_observee.py`.
 
 ## Robustesse 2035: judged with today's public data, the gate kept open (owner, 2026-12-15, pre-registration v50)
