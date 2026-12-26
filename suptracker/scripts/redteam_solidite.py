@@ -198,6 +198,29 @@ def so2(c: Ctx):
             bad.append(f"size {size0} -> {size1}, free blocks {free}")
         if Path(str(w) + ".compact").exists():
             bad.append("the temporary copy is left behind")
+        # PR 342: the search text nobody serves is written in ZSTD, every other table and the views as they were
+        z = Path(d) / "z.duckdb"
+        con = duckdb.connect(str(z))
+        con.execute("""CREATE SCHEMA core; CREATE TABLE core.formation_year AS SELECT range::VARCHAR AS cod_aff_form, 2025 AS session,
+            repeat(md5(range::VARCHAR), 6) AS search_text, NULL::DOUBLE AS taux FROM range(20000);
+            CREATE TABLE core.autre AS SELECT range AS x, 'v' || range AS y FROM range(3000);
+            CREATE VIEW core.vue AS SELECT count(*) AS n FROM core.formation_year""")
+        con.close()
+        lu = lambda k: ([k.execute(f"SELECT * FROM core.{t}").fetchall() for t in ("formation_year", "autre", "vue")],  # noqa: E731
+                        k.execute("SELECT table_name, column_name, data_type FROM duckdb_columns() WHERE NOT internal ORDER BY ALL").fetchall())
+        with duckdb.connect(str(z), read_only=True) as k:
+            avant = lu(k)
+        ST.compact(z)
+        with duckdb.connect(str(z), read_only=True) as k:
+            if lu(k) != avant:
+                bad.append("the ZSTD copy changed a row, its order, a column or a view")
+            genres = {r[0] for r in k.execute("SELECT DISTINCT compression FROM pragma_storage_info('core.formation_year') WHERE column_name = 'search_text' "
+                                              "AND segment_type = 'VARCHAR'").fetchall()}
+            if genres != {"ZSTD"}:
+                bad.append(f"search_text stored as {genres}")
+        lecteurs = [f.name for f in (ROOT / "suptracker").glob("*.py") if f.name not in ("harmonize.py", "staging.py") and "search_text" in f.read_text(encoding="utf-8")]
+        if lecteurs:
+            bad.append(f"search_text is read by the site again: {lecteurs}")
     return not bad, f"compacted, every row kept; {bad[:3]}"
 
 
@@ -482,6 +505,9 @@ MUTANTS = [
     ("staging", "any table accepted", '    if name not in TABLES:\n        raise ValueError(f"not a staging table: {name}")\n', "", "SO1"),
     ("build", "no move", "        staging.move(con, db_path)\n", "", "SO1"),
     ("build", "no compaction", "    staging.compact(tmp)", "    pass", "SO1"),
+    ("staging", "the ZSTD copy forgets the rows", """INSERT INTO dst."{s}"."{t}" SELECT * FROM src."{s}"."{t}\"""", """INSERT INTO dst."{s}"."{t}" SELECT * FROM src."{s}"."{t}" LIMIT 5""", "SO2"),
+    ("staging", "the ZSTD copy forgets ZSTD", '" USING COMPRESSION zstd"', '""', "SO2"),
+    ("staging", "the search text kept as it was", '{("core", "formation_year"): ("search_text",)}', "{}", "SO2"),
     ("staging", "compaction copies nothing", '        con.execute("COPY FROM DATABASE src TO dst")', '        con.execute("SELECT 1")', "SO2"),
     ("staging", "temporary copy left", "    fresh.replace(db_file)", "    shutil.copy(fresh, db_file)\nimport shutil", "SO2"),
     ("staging", "texts not forced to ZSTD", "PRAGMA force_compression='{'zstd' if forced else 'auto'}'",
