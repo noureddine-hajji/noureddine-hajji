@@ -9482,3 +9482,29 @@ Red team: `python scripts/redteam_janvier.py` (JA1-JA11).
   production), moves the address, and follows the move; the check of the live site then decides.
 
 Red team: `python scripts/redteam_publier.py` (PU1-PU9).
+
+## What « nouvelle » means (25 December 2026)
+
+The owner found existing CPES called « nouvelle » (ENS de Lyon, Montpellier). The site called « nouvelle » every formation of the 2027 map
+absent from the ministry's 2025 figures: 1,762, of which 837 were already on an earlier Parcoursup map.
+
+- **How a formation came to the map** (`carte_suivie.arrivees`): the build keeps, for each code of the newest map, the first session whose map
+  listed it (`core.carto_origine`, from the official file, every session since 2020). « Nouvelle »: the newest map is the first (885).
+  « Ouverte en 2026 »: a session after the ministry's (736). « Sans chiffres 2025 »: already listed before, never in the ministry's 2025 figures
+  (32). « Nouveau code »: the same name in the same establishment as a formation that left the map (55, `avant.py`).
+- **Two numbers, one formation** (`carte_suivie.lieux`, 54; owner: « je souhaite que les fiches fusionnent »): a CPES taught at the ENS and at the lycée du Parc has two codes on the map
+  and one page on Parcoursup (the second code's page answers « Erreur 404 »). It has no line of its own: its formation says « avec Lycée du
+  Parc, aussi à Lyon 6e » on its card and its page, and the search finds it by both. The rule asks two things at once: no page read, and one
+  formation of the same Parcoursup group (`gti`), school and title that has one. So a page missed by the harvest hides nothing.
+- **Never two different formations**: the full title, parcours included, must be the same word for word. Montpellier's three CPES (économie,
+  sciences de la matière, sciences de la vie) stay three, the two of the ENS de Lyon (sciences, économie et société) two. On the official file the 54 pairs differ only by number, link and place.
+- **The other number opens the formation itself**: page, search, Mes vœux, comparator, shared list and draft (`fusion` in the page, from
+  `/api/meta`), API, Plan B, projet; `/formation/<other>` answers 301. The page prints « n° Parcoursup 36722 et 36775 ».
+- **The 2026 rate** of the formations that publish one is on their card, from 20 candidates on; still no zone.
+- **Found from each campus**: the map's own names (« emlyon », « Sciences Po Reims »), the partner, the other towns, and the place filter, the
+  distance and the pins of every campus (`lieux.points`); a circle counts the formation once.
+- **« Lycée du Parc » no longer finds « Parcours : … »**: « parc » is a whole word (2,690 results before, 36 now), and « parcours », which heads one
+  option in six, is a boost, never asked beside another word.
+- A warehouse built before this table shows the badge « nouvelle » as before.
+
+Red team: `python scripts/redteam_arrivee.py --real` (AR1-AR6, 35 seeded bugs).

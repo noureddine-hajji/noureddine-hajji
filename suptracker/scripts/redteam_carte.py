@@ -284,7 +284,7 @@ def c3(c: Ctx):
                                          re.search(r"function carteSorte\(f\) \{.*?\n\}", js, re.S),
                                          re.search(r"function carteHas\(f, g, o\) \{.*?\n\}", js, re.S),
                                          re.search(r"function carteFilter\(rows, F, skip, kw\) \{.*?\n\}", js, re.S),
-                                         re.search(r"const carteInLieu = .*?;", js), re.search(r"const foldText = .*?;\n", js),
+                                         re.search(r"const lieuTient = .*?\nconst carteKm = [^\n]*", js, re.S), re.search(r"const foldText = .*?;\n", js),
                                          # sprint R3: the shared bands (META absent here: no band, the R3 groups stay empty)
                                          re.search(r"const CARTE_R3 = .*?;", js), re.search(r"const fiOptions = .*?;", js),
                                          re.search(r"function filtreBand\(v, bands\) \{.*?\n\}", js, re.S),
@@ -709,7 +709,7 @@ JS_MUTANTS = [
     ("paid unticked by default", 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app", "prive"] };', 'const CARTE_DEFAULT = { statut: ["public", "contrat", "prive_app"] };'),
     ("presentiel misread", 'o === "presentiel" ? (!f.distance || f.distance === "aucune")', 'o === "presentiel" ? f.distance === "aucune"'),
     ("facet counts ignore other groups", '(g) => g !== skip && (F[g] || []).length', '(g) => (F[g] || []).length'),
-    ("radius ignored", "haversineKm(F.autour.lat, F.autour.lon, f.lat, f.lon) <= F.autour.km", "true"),
+    ("radius ignored", "carteKm(F.autour, f) <= F.autour.km", "true"),
     ("statut inverted", 'if (g === "statut") return f.statut === o;', 'if (g === "statut") return f.statut !== o;'),
     ("groups lose points", "grid.get(k).push(p);", "if (grid.get(k).length < 3) grid.get(k).push(p);"),
     ("unlocated formations dropped from the list", "kept.filter((f) => inView(f) || f.lat == null)", "kept.filter((f) => inView(f))"),

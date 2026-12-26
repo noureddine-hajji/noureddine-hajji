@@ -747,8 +747,10 @@ def nouvelle_title(n: dict) -> str:
 
 
 def nouvelle_text(n: dict) -> str:
-    return (f"{n['etablissement']} ({n['ville']}) : formation nouvelle sur la carte Parcoursup {n['session_carte']}. "
-            "Elle n'est pas dans les derniers chiffres d'admission du ministère.")
+    lieu = f"{n['etablissement']} ({n['ville']}) : "
+    quoi = {"ouverte": f"formation ouverte en {n.get('depuis')} sur Parcoursup", "deja": "formation déjà sur Parcoursup",
+            "code": "formation sous un nouveau code"}.get(n.get("arrivee"), f"formation nouvelle sur la carte Parcoursup {n['session_carte']}")
+    return f"{lieu}{quoi}. Elle n'est pas dans les derniers chiffres d'admission du ministère."
 
 
 def nouvelle_body(n: dict) -> str:

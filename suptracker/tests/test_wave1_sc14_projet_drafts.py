@@ -37,6 +37,7 @@ def test_store_set_returns_boolean_and_projet_save_propagates_failure():
     )
     script = snippet + r"""
 let failWrite = false;
+const fusion = (c) => String(c);
 const mem = {};
 global.store = {
   get: (k, d) => (k in mem ? mem[k] : d),

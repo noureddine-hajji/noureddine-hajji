@@ -491,8 +491,9 @@ def carte_codes(con) -> tuple[dict, int | None]:
     e = CSV.etat(con)
     if not e["actif"]:
         return {}, None
+    autres = CSV.lieux(con)                    # owner, 2026-12-25: another number of a formation is not one more formation
     out = {k: frozenset(c for (c,) in con.execute(f"""SELECT cod_aff_form FROM core.carto_nouvelle WHERE NOT coalesce(apprentissage, false)
-        AND regexp_matches(strip_accents(lower(nom_long)), '{rx}')""").fetchall())
+        AND regexp_matches(strip_accents(lower(nom_long)), '{rx}')""").fetchall() if c not in autres)
            for k, rx in ((LPS_KEY, "licence portail sante"), (LPE_KEY, "^licence - (.* - licence )?professorat des ecoles"))}
     return {k: v for k, v in out.items() if v}, e["session"]
 

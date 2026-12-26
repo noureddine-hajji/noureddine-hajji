@@ -6,6 +6,7 @@ renamed diplomas, openings). They were listed by the search and « n'existe pas 
 * NO zone, ever, and never counted as a safety: the share of admits by mention is published by nobody for them;
 * a figure only when the formation's own report or fiche publishes one for the campaign after the ministry's (a formation that
   recruited for the first time in 2026): the very blocks of the other pages, quoted with their year;
+* how it came to the map (`arrivee`, `depuis`; owner, 2026-12-25): « nouvelle » only when the newest map lists it first;
 * what the fiche says (criteria, reserved places, open days), by the same readers, by code.
 
 Names and places come from the map (carte.nouvelles), the source the search card already prints. Red team redteam_nouvelle.py."""
@@ -36,7 +37,9 @@ def vue(con, cod: str) -> dict | None:
     x = par_code(con).get(cod)
     if not x:
         return None
-    return {"cod_aff_form": cod, "status": "nouvelle", "zone": None, "etablissement": nom(x["etablissement"]), "formation": x["formation"],
+    return {"arrivee": x.get("arrivee", "nouvelle"), "depuis": x.get("depuis"), "lieux": x.get("lieux"),
+            "taux_suivant": x.get("taux_suivant"),
+            "cod_aff_form": cod, "status": "nouvelle", "zone": None, "etablissement": nom(x["etablissement"]), "formation": x["formation"],
             "filiere": x["formation"], "complement": "", "ville": x["ville"], "academie": x["academie"], "lat": x["lat"], "lon": x["lon"],
             "statut": x["statut"], "paid": bool(x["payant"]), "capa_fin": None, "session_carte": x["session_offre"], "fiche_url": x["fiche"]}
 

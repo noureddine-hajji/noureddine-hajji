@@ -154,8 +154,8 @@ def _intro(d: dict) -> str:
     y, n = d.get("carte_annee"), d.get("nouvelles") or 0
     if not y:
         return f"<p>Toutes les formations de ce diplôme sur Parcoursup en {SEO.esc(d['session'])}, avec leurs chiffres officiels côte à côte.</p>"
-    more = "" if not n else (f"<p>{SEO.esc(SEO.num(n))} nouvelle{'s' if n > 1 else ''} formation{'s' if n > 1 else ''} de la carte {SEO.esc(y)} "
-                             f"{"ne sont" if n > 1 else "n'est"} pas dans ce tableau, faute de chiffres passés. "
+    more = "" if not n else (f"<p>{SEO.esc(SEO.num(n))} autre{'s' if n > 1 else ''} formation{'s' if n > 1 else ''} de la carte {SEO.esc(y)} "
+                             f"{"ne sont" if n > 1 else "n'est"} pas dans ce tableau, faute de chiffres {SEO.esc(d['session'])} du ministère. "
                              f"Vous {'les' if n > 1 else 'la'} trouverez sur la carte.</p>")
     return (f"<p>Les formations de ce diplôme présentes sur la carte Parcoursup {SEO.esc(y)}, avec leurs chiffres officiels "
             f"{SEO.esc(d['session'])} côte à côte.</p>{more}")

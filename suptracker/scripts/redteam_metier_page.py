@@ -106,15 +106,17 @@ class Ctx:
                 cols = ["fili", "coalesce(fil_lib_voe_acc, '')", "coalesce(form_lib_voe_acc, '')"][: len(parts) - 1]
                 rows = self.con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = ? AND "
                                         + " AND ".join(f"{c} = ?" for c in cols), [self.latest, *parts[1:]]).fetchall()
-            self._codes[key] = frozenset(c for (c,) in rows)
+            autres = carte_ref.seconds(self.con)           # owner, 2026-12-25: another number of a formation is not one more
+            self._codes[key] = frozenset(c for (c,) in rows if c not in autres)
         return self._codes[key]
 
     def lpe(self) -> frozenset:
         """The newest map's initial « licence professorat des écoles », own reading of its names."""
         if not carte_ref._newest(self.con):
             return frozenset()
+        autres = carte_ref.seconds(self.con)
         return frozenset(c for c, n in self.con.execute("SELECT cod_aff_form, nom_long FROM core.carto_nouvelle WHERE apprentissage IS NOT TRUE").fetchall()
-                         if "licence professorat des ecoles" in rfold(n) and rfold(n).startswith("licence "))
+                         if c not in autres and "licence professorat des ecoles" in rfold(n) and rfold(n).startswith("licence "))
 
     def attendues(self, d: dict) -> list[str]:
         """The entries the page must serve for a job's stored routes."""

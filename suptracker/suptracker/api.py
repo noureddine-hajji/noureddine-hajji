@@ -750,6 +750,7 @@ def meta():
         "solide": CAL.solide(_con().cursor()),
         # sprint A3 (owner, 2026-12-05): the indicators whose calculation changed, with what was measured at build
         "ruptures": RUPT.served(_con().cursor()),
+        "fusions": CSV.lieux(_con().cursor()),   # owner, 2026-12-25: {another Parcoursup number of a formation: the formation's}
         "recente": _recente(),      # audit 10, PR 10: the campaign the fiches publish before the ministry's files
     }
 
@@ -788,14 +789,15 @@ def search(request: Request, bg: BackgroundTasks,
     if q.lower().startswith(("http", "www.")) and not cod:
         raise HTTPException(422, "URL non reconnue : attendu une fiche parcoursup.fr contenant g_ta_cod=…")
     if cod or (q.isdigit() and len(q) <= 9):
+        code = CSV.principal(_con().cursor(), cod or q)       # the other number of a formation finds it (independent review)
         res = rows(f"""
           SELECT * EXCLUDE (rn) FROM (
             SELECT {SUMMARY_COLS}, fy.acad_mies,
               row_number() OVER (PARTITION BY l.lineage_id ORDER BY fy.session DESC) AS rn
             FROM core.formation_year fy JOIN core.lineage l USING (session, cod_aff_form)
             WHERE l.lineage_id IN (SELECT l2.lineage_id FROM core.lineage l2 WHERE l2.cod_aff_form = ?))
-          WHERE rn = 1""", [cod or q])
-        return {"mode": "cod_aff_form", "resolved_cod_aff_form": cod or q, "query": q, "results": ADM.mark(_con().cursor(), res),
+          WHERE rn = 1""", [code])
+        return {"mode": "cod_aff_form", "resolved_cod_aff_form": code, "query": q, "results": ADM.mark(_con().cursor(), res),
                 "total": len(res), "offset": 0, "limit": limit, "interpretation": [], "notes": [],
                 "partial": False, "facets": {}}
     opts = tuple(o for o in (options or "").split(",") if o)
@@ -828,7 +830,7 @@ def keyword_codes(con, q: str, near: str | None = None) -> dict:
     if cod or (q.isdigit() and len(q) <= 9):
         # an older campaign's code or fiche: its formation's latest code through the lineage (the page lists the latest
         # campaign), then the code itself (an apprenticeship offer has no lineage) (Codex)
-        code = cod or q
+        code = CSV.principal(con, cod or q)              # the other number of a formation finds it (independent review)
         latest = con.execute("""
             SELECT fy.cod_aff_form FROM core.formation_year fy JOIN core.lineage l USING (session, cod_aff_form)
             WHERE l.lineage_id IN (SELECT l2.lineage_id FROM core.lineage l2 WHERE l2.cod_aff_form = ?)
@@ -951,6 +953,7 @@ def _grouped(rec: dict) -> dict:
 
 @app.get("/api/formation/{cod}")
 def formation(cod: str, session: int | None = None):
+    cod = CSV.principal(_con().cursor(), cod)
     try:
         rec = _record(cod, session)
     except HTTPException:
@@ -1005,6 +1008,8 @@ def formation(cod: str, session: int | None = None):
             "voeu_multiple": MU.for_formation(_con().cursor(), rec["cod_aff_form"]),
             # audit PR 8: what tells this formation apart (its parcours), by THE rule Plan B and Mes vœux show it with
             "complement": PB.complement_fiche(rec),
+            "lieux": CA.lieu_dit(CSV.autres_lieux(_con().cursor()).get(rec["cod_aff_form"]), rec["g_ea_lib_vx"], rec["ville_etab"],
+                                 CA.ville_cours(_con().cursor()).get(rec["cod_aff_form"])),   # owner, 2026-12-25: taught elsewhere too
             # sprint 1: the cartographie's commune when the formation is taught far from the ministry's town (carte.ville_cours)
             "ville_cours": CA.ville_cours(_con().cursor()).get(rec["cod_aff_form"]),
             # lot 1, PR 12: in the latest Parcoursup map or not (liste.presence: the rule « Avant de confirmer » uses)
@@ -1184,7 +1189,7 @@ def _compare_item(cod: str, session: int | None = None) -> dict:
 
 
 def _compare_answer(ids: str, session: int | None = None):
-    cods = [c.strip() for c in ids.split(",") if c.strip()][:6]
+    cods = [CSV.principal(_con().cursor(), c.strip()) for c in ids.split(",") if c.strip()][:6]
     stamp = (TB.stamp(_con().cursor()), _DUCK["epoch"])
     known = {c: COMPARE_GARDE.peek(stamp, (c, session)) for c in cods} if stamp[0] else {}
 
@@ -1312,6 +1317,7 @@ def carte_absentes():
 @app.get("/api/carte/avant")
 def carte_avant(cod: str):
     """Owner, 2026-12-22: « Ce qui existait avant » for a formation new on the newest Parcoursup map (no profile)."""
+    cod = CSV.principal(_con().cursor(), cod)
     res = AV.lire(_con().cursor(), cod) if cod.isascii() and cod.isdigit() and len(cod) <= 9 else None
     return res or {"cod_aff_form": cod[:9], "genre": None, "formations": [], "autres": 0}     # nothing linked: an answer, not an error
 
@@ -1672,6 +1678,7 @@ def planb(cod: str, mention: str | None = Query(None, pattern=MENTION_PATTERN),
     _journey_ready()
     if not cod.isdigit() or len(cod) > 9:
         raise HTTPException(422, "code formation invalide")
+    cod = CSV.principal(_con().cursor(), cod)
     if serie == "bg" and (not spe1 or not spe2):
         raise HTTPException(422, "Choisir deux enseignements de spécialité distincts")
     dkey = _dkey(spe1, spe2) if serie == "bg" else None
@@ -1685,7 +1692,7 @@ def planb(cod: str, mention: str | None = Query(None, pattern=MENTION_PATTERN),
         return _occupe()
     except LookupError as exc:
         if NV.vue(_con().cursor(), cod):           # audit 10, PR 2: nothing to compare yet: an answer, never an error
-            return {"status": "non_disponible", "reason": "cette formation est nouvelle, sans zone à comparer", "target": None, "moyenne": moyenne}
+            return {"status": "non_disponible", "reason": "cette formation n'a pas de chiffres du ministère, sans zone à comparer", "target": None, "moyenne": moyenne}
         raise HTTPException(404, str(exc)) from None
 
 
@@ -1698,7 +1705,7 @@ def projet_liste(ids: str = Query("", max_length=299)):
     out = []
     for c in cods:
         ok = c.isascii() and c.isdigit() and len(c) <= 9
-        out.append(PRJ.for_formation(_con().cursor(), c) if ok else None)
+        out.append(PRJ.for_formation(_con().cursor(), CSV.principal(_con().cursor(), c)) if ok else None)
     return {"formations": out}
 
 
@@ -1708,6 +1715,7 @@ def projet(cod: str):
     The same answer for everyone (one code, no profile, no audience event): the draft never leaves the browser."""
     if not (cod.isascii() and cod.isdigit() and len(cod) <= 9):
         raise HTTPException(422, "code de formation invalide")
+    cod = CSV.principal(_con().cursor(), cod)
     d = PRJ.for_formation(_con().cursor(), cod)
     if d is None:
         raise HTTPException(404, f"formation {cod} introuvable")
@@ -1795,7 +1803,7 @@ def apres_juin_voeux(ids: str = Query("", max_length=299)):
         cods = [] if not ids else VX.clean_ids(ids.split(","))
     except ValueError as exc:                     # an invalid or oversized list: a 422, never a 500
         raise HTTPException(422, str(exc)) from exc
-    return AJ.voeux(_con().cursor(), cods)
+    return AJ.voeux(_con().cursor(), CSV.principaux(_con().cursor(), cods))
 
 
 @app.get("/api/liste/verifier")
@@ -1807,7 +1815,7 @@ def liste_verifier(ids: str = Query("", max_length=299)):
         cods = VX.clean_ids(ids.split(","))
     except ValueError as exc:                     # an invalid or oversized list: a 422, never a 500
         raise HTTPException(422, str(exc)) from exc
-    return LST.verifier(_con().cursor(), cods)
+    return LST.verifier(_con().cursor(), CSV.principaux(_con().cursor(), cods))
 
 
 @app.get("/api/apprentissage/voeux")
@@ -1828,7 +1836,7 @@ def apprentissage_voeux(ids: str = Query("", max_length=200)):
 # the whole season (« près de chez moi »: no parameter, shared-cached; the town and the distance stay in the browser)
 def _jpo_codes(ids: str) -> list[str]:
     try:
-        return VX.clean_ids(ids.split(","))
+        return CSV.principaux(_con().cursor(), VX.clean_ids(ids.split(",")))
     except ValueError as exc:                     # an invalid or oversized list: a 422, never a 500
         raise HTTPException(422, str(exc)) from exc
 
@@ -1877,6 +1885,7 @@ def reorientation_voeux(ids: str = Query("", max_length=299)):
         cods = VX.clean_ids(ids.split(","))
     except ValueError as exc:                     # an invalid or oversized list: a 422, never a 500 (red team E3)
         raise HTTPException(422, str(exc)) from exc
+    cods = CSV.principaux(_con().cursor(), cods)
     blocks = RO.for_codes(_con().cursor(), cods)
     # audit 8 seventh pass (Léa): a shared list without a profile showed two Lyon 2 licences under one name: the parcours too
     meta = {r["cod_aff_form"]: r for r in rows("""SELECT cod_aff_form, g_ea_lib_vx AS etablissement, lib_for_voe_ins AS formation,
@@ -2221,6 +2230,8 @@ def _html_404(request: Request, what: str) -> Response:
 
 @app.get("/formation/{cod}", include_in_schema=False)          # HEAD: the security middleware (sprint Q2)
 def formation_page(cod: str, request: Request):
+    if (main := CSV.principal(_con().cursor(), cod)) != cod:      # owner, 2026-12-25: two numbers, one formation, one address
+        return Response(status_code=301, headers={"Location": f"/formation/{main}"})
     r = SEO.formation(_con().cursor(), cod)
     if r is None and (n := NV.vue(_con().cursor(), cod)):       # audit 10, PR 2: named, with its official fiche; not indexed (no figure)
         head = SEO.head_tags(SEO.nouvelle_title(n), SEO.nouvelle_text(n), f"{_base(request)}/formation/{cod}", False, None)

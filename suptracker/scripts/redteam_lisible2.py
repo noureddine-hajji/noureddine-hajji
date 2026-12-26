@@ -371,7 +371,7 @@ def rl12(c: Ctx):
     if ", dont 1 « sécurité large »" not in o[1]:
         bad.append(("large alone", o[1][-200:]))
     vf = top(c.js, "viewFormation")
-    if " : esc(r.ville_etab)} · académie ${acadDe(r.acad_mies)} · " not in vf:
+    if " : esc(r.ville_etab)}${lieuxTxt(d.lieux)} · académie ${acadDe(r.acad_mies)} · " not in vf:
         bad.append("the header prints the académie bare (« Nantes · Nantes »)")
     if 'summary class="small">Voir le détail : ' not in top(c.js, "carteMore"):
         bad.append("the card's fold does not say it opens")
@@ -419,7 +419,7 @@ def mutants(js: str):
     yield "RL11", "folded jobs dropped", dict(js=_js_mut(js, 'autres métiers</summary><ul class="small">${li.slice(8).join("")}</ul>', 'autres métiers</summary><ul class="small"></ul>'))
     yield "RL11", "short list folded", dict(js=_js_mut(js, "${li.length <= 10 ?", "${li.length <= 0 ?"))
     yield "RL12", "two « dont »", dict(js=_js_mut(js, '(so ? ` (${large === sure', '(false ? ` (${large === sure'))
-    yield "RL12", "académie bare", dict(js=_js_mut(js, " : esc(r.ville_etab)} · académie ${acadDe(r.acad_mies)} · ", " : esc(r.ville_etab)} · ${esc(acadLabel(r.acad_mies))} · "))
+    yield "RL12", "académie bare", dict(js=_js_mut(js, " : esc(r.ville_etab)}${lieuxTxt(d.lieux)} · académie ${acadDe(r.acad_mies)} · ", " : esc(r.ville_etab)}${lieuxTxt(d.lieux)} · ${esc(acadLabel(r.acad_mies))} · "))
     yield "RL12", "fold unlabelled", dict(js=_js_mut(js, 'summary class="small">Voir le détail : ', 'summary class="small">'))
     yield "RL12", "adult note with an amount", dict(js=_js_mut(js, "peut être celui qui vous concerne", "de 9 000 € peut être celui qui vous concerne"))
     yield "RL7", "an amount typed", dict(js=_js_mut(js, '(le tarif de formation continue, souvent plus élevé, est indiqué plus loin)"', '(le tarif de formation continue est de 9 000 €)"'))

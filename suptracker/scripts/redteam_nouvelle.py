@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 import duckdb  # noqa: E402
 
+import carte_ref as REF  # noqa: E402
 import nodefile  # noqa: E402
 from suptracker import nouvelle as NV  # noqa: E402
 
@@ -65,8 +66,9 @@ class planted:
 
 
 def reference(con) -> dict:
+    seconds = REF.seconds(con)        # owner, 2026-12-25: a second place of a formation is not listed (redteam_arrivee.py)
     return {r[0]: r[1:] for r in con.execute("""SELECT cod_aff_form, etab_nom, nom_long, commune FROM core.carto_nouvelle WHERE apprentissage IS NOT TRUE
-        AND cod_aff_form NOT IN (SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year))""").fetchall()}
+        AND cod_aff_form NOT IN (SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year))""").fetchall() if r[0] not in seconds}
 
 
 def nv1(con, N, real: bool) -> list:
@@ -175,7 +177,7 @@ def nv45(V, js: str) -> list:
     lists = [[{"status": (s := rng.choice(["ok", "ok", "nouvelle", "absente"])), "zone": rng.choice(["securite", "cible", "ambitieux", None]) if s == "ok" else None,
                "uncertain": rng.random() < .3, "serie": "bg"} for _ in range(rng.randint(0, 8))] for _ in range(150)]
     prog = f"""const VX_SITUATED = ["securite", "cible", "ambitieux", "hors_profil"], READ_ZONES = VX_SITUATED;
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"), metaYears = () => [2024, 2025], titreHtml = esc, acadDe = esc, narrow = () => false;
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"), metaYears = () => [2024, 2025], pct = String, titreHtml = esc, acadDe = esc, narrow = () => false;
 const zoneBadge = () => "ZONE", fiabiliteOf = () => null, smallCohortBadge = () => "", horsCarteHtml = () => "HC", STATUT_LABEL = {{}}, paidBadge = () => "", vmNote = () => "";
 const campagneCard = (c) => c ? "C26" : "", ficheSuivanteCard = (c) => c ? "F26" : "", quotasCard = () => "", grilleCard = () => "", criteresCard = () => "", jpoCard = () => "", decouvrirCard = () => "", feedbackBox = () => "", reportLink = () => "", avantHtml = () => "AVANT";
 const carteFiche = (o) => o.fiche && o.fiche.startsWith("https://") ? o.fiche : null, voeuButton = (c) => `[ADD ${{esc(c)}}]`, bindCriteres = () => {{}}, bindVoeuButton = () => {{}}, $view = {{ innerHTML: "" }};
@@ -205,8 +207,8 @@ console.log(JSON.stringify({{ lists: D.map(readList), badge: zoneBadgeOf({{ stat
         bad.append(("NV4 the figures' sentence",))
     if o["ok"] != [True, True, False]:
         bad.append(("NV4 vxConnue", o["ok"]))
-    wires = {"Mes vœux": '<td data-label="Zone">${vxConnue(v) ? zoneBadgeOf(v) :', "printed page": '''<td data-label="Zone">${v.status === "nouvelle" ? '<span class="badge">nouvelle</span>''',
-             "shared list": '<td data-label="Zone pour ce profil">${v.status === "nouvelle" ? nouvelleHtml() :', "message": '\n  nouvelle: "Votre liste compte au moins une formation nouvelle',
+    wires = {"Mes vœux": '<td data-label="Zone">${vxConnue(v) ? zoneBadgeOf(v) :', "printed page": '''<td data-label="Zone">${v.status === "nouvelle" ? `${arriveeBadge(v)}''',
+             "shared list": '<td data-label="Zone pour ce profil">${v.status === "nouvelle" ? nouvelleHtml(v) :', "message": '\n  nouvelle: "Votre liste compte au moins une formation sans chiffres du ministère',
              "page": "if (d.nouvelle) return seq === routeSeq ? viewNouvelle(d) : undefined;",
              "search card": '${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}"'}
     bad += [("NV4 wiring", k) for k, a in wires.items() if a not in js]
@@ -272,9 +274,9 @@ PY_M = [("nouvelle", "the place stays in the name", 'return re.sub(r"\\s+", " ",
         ("voeux", "said absent", "        if c in neuves:\n", "        if False:\n")]
 JS_M = [("the browser does not count them", 'n.nouvelle = vx.filter((v) => v.status === "nouvelle").length;', "n.nouvelle = 0;"),
         ("the browser says nothing", 'if (n.nouvelle) msgs.push(["info", "nouvelle"]);', ""),
-        ("badge of a zone", 'if (f && f.status === "nouvelle") return nouvelleHtml();', ""),
+        ("badge of a zone", 'if (f && f.status === "nouvelle") return nouvelleHtml(f);', ""),
         ("name unescaped", "<h1 data-title=\"${esc(`${n.formation} · ${n.etablissement}`)}\">${esc(n.etablissement)}</h1>", "<h1>${n.etablissement}</h1>"),
-        ("the old untrue sentence", "elle n'est pas dans les chiffres ${session} du ministère.", "aucun chiffre d'admission n'est encore publié pour elle (${session})."),
+        ("the old untrue sentence", "`Formation nouvelle : elle n'est pas dans les chiffres ${session} du ministère.", "`Formation nouvelle : aucun chiffre d'admission n'est encore publié pour elle (${session})."),
         ("no figure said while one is printed", "chiffres && an ?", "false ?"),
         ("page not drawn", "if (d.nouvelle) return seq === routeSeq ? viewNouvelle(d) : undefined;", ""),
         ("one « Autres » forgets them", "z.non_situe + (z.hors_carte || 0) + (z.nouvelle || 0), sure", "z.non_situe + (z.hors_carte || 0), sure")]

@@ -297,16 +297,16 @@ def page_problems(js: str) -> list:
         bad.append("the add button on a retired page")
     card = js[js.find("function carteCard(f, ctx, pinned)"):]
     card = card[:card.find("\n}\n")]
-    if 'f.stats === false && f.nouvelle ? `<p class="small muted">${esc(NOUVELLE_TXT(' not in card:
+    if '<p class="small muted">${esc(arriveeTxt(f, lastYear()))}</p>${avantFold(f.cod_aff_form)}`' not in card:
         bad.append("the new formation's note on its card")
     # audit 10, PR 2 (owner, 2026-12-24): a new formation joins Mes vœux and has its page (redteam_nouvelle.py); never the comparator
     if '${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}"' not in card:
         bad.append("a new formation's card offers no vœu button or no page")
     if "carteFigures(f, ctx)" in card.split("f.stats === false && f.nouvelle ?")[1].split(": f.stats === false ?")[0]:
         bad.append("a figure on a new formation's card")
-    if '(f.nouvelle ? \'<span class="badge">nouvelle</span>\'' not in card:
+    if "(f.nouvelle ? arriveeBadge(f) :" not in card:
         bad.append("the new formation's badge")
-    if 'nNew ? `${fmt(nNew)} nouvelle${nNew > 1 ? "s" : ""} sans chiffres` : ""' not in js or "nNoStat - nNew ? `${fmt(nNoStat - nNew)} en apprentissage sans chiffres`" not in js:
+    if 'nNew ? `${fmt(nNew)} sans chiffres du ministère` : ""' not in js or "nNoStat - nNew ? `${fmt(nNoStat - nNew)} en apprentissage sans chiffres`" not in js:
         bad.append("the count does not tell the new formations from the apprenticeship offers")
     if "retirees: !!d.retirees" not in js:
         bad.append("the page does not read the rule's flag")
@@ -657,7 +657,7 @@ JS_MUTANTS = [
     ("« fermée » softened", "formation sans doute fermée ou renommée. Elle", "elle a pu changer. Elle"),
     ("no vœu button on new formations", '${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form)}', '${f.stats === false && f.nouvelle ? `'),
     ("retired page keeps the add button", 'd.carte && d.carte.retiree && !voeux.has(r.cod_aff_form) ? "" : `${voeuButton', 'false ? "" : `${voeuButton'),
-    ("new ones counted as apprenticeship", 'nNew ? `${fmt(nNew)} nouvelle', 'false ? `${fmt(nNew)} nouvelle'),
+    ("new ones counted as apprenticeship", 'nNew ? `${fmt(nNew)} sans', 'false ? `${fmt(nNew)} sans'),
     ("flag dropped", "retirees: !!d.retirees", "retirees: false"),
 ]
 

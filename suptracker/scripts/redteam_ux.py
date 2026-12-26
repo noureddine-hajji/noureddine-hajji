@@ -367,7 +367,7 @@ def x7(c: Ctx):
 
 UI_MUTANTS = [
     ("tutoiement in the home text", "jamais des pronostics.</p>", "jamais des pronostics. Tape ce que tu cherches.</p>", ("js", (x1, x6))),
-    ("column label back in the formation header", "n° Parcoursup ${esc(r.cod_aff_form)}", "cod_aff_form ${esc(r.cod_aff_form)}", ("js", (x2,))),
+    ("column label back in the formation header", "${numerosTxt(r.cod_aff_form, d.lieux)}", "cod_aff_form ${esc(r.cod_aff_form)}", ("js", (x2,))),
     ("Mes vœux tab dropped", '<a href="#/voeux" data-tab="voeux"><svg', '<a href="#/stats" data-tab="voeux"><svg', ("html", (x3,))),
     ("glossary missing from Plus", '  <a href="#/glossaire" data-tab="glossaire">Glossaire</a>\n  <a href="#/accompagner" data-tab="accompagner">Parents et professeurs</a>',
      '  <a href="#/accompagner" data-tab="accompagner">Parents et professeurs</a>', ("html", (x3,))),
@@ -658,7 +658,7 @@ SHORT_MUTANTS = [
     ("report session unescaped", "son rapport public ${esc(d.jury_tab.session)}", "son rapport public ${d.jury_tab.session}"),
     ("grid session unescaped", "la grille de la fiche Parcoursup${d.jury_tab.session ? ` ${esc(d.jury_tab.session)}` : \"\"}", "la grille de la fiche Parcoursup${d.jury_tab.session ? ` ${d.jury_tab.session}` : \"\"}"),
     ("grid left out of the jury tab", 'const juryHtml = grHtml + crHtml + repHtml ? (isReo(store.get("profile", null)) ? JURY_REO : "") + grHtml + crHtml + repHtml : "";', 'const juryHtml = grHtml + crHtml + repHtml ? (isReo(store.get("profile", null)) ? JURY_REO : "") + crHtml + repHtml : "";'),
-    ("establishment code back in the header", "· n° Parcoursup ${esc(r.cod_aff_form)}</div>", "· n° Parcoursup ${esc(r.cod_aff_form)} · code établissement ${esc(r.cod_uai)}</div>"),
+    ("establishment code back in the header", "· ${numerosTxt(r.cod_aff_form, d.lieux)}</div>", "· ${numerosTxt(r.cod_aff_form, d.lieux)} · code établissement ${esc(r.cod_uai)}</div>"),
 ]
 
 

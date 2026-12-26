@@ -357,12 +357,19 @@ def build_cartographie(con: duckdb.DuckDBPyConnection, raw_dir: Path) -> None:
 def build_carto_suivi(con, path, m, guard, g, pays, order) -> None:
     con.execute("""CREATE OR REPLACE TABLE meta.carto_suivi (session_nouvelle BIGINT, session_precedente BIGINT,
                    initiales_connues BIGINT, initiales_retrouvees BIGINT, app_connues BIGINT, app_retrouvees BIGINT)""")
+    con.execute("CREATE OR REPLACE TABLE core.carto_origine (cod_aff_form VARCHAR, groupe VARCHAR, premiere_session BIGINT)")
     s_new, s_prev = guard.get("session_nouvelle"), guard.get("session_precedente")
     if not m.get("year") or s_new is None or s_prev is None or s_new < CARTO_GUARD_FROM:
         con.execute(f"CREATE OR REPLACE TABLE core.carto_nouvelle AS {_carto_select(m, path, g, pays, order, 'WHERE false')}")
         return
     yr = f"TRY_CAST({_num(m['year'])} AS BIGINT)"
     con.execute(f"CREATE OR REPLACE TABLE core.carto_nouvelle AS {_carto_select(m, path, g, pays, order, f'WHERE {yr} = {int(s_new)}')}")
+    # owner, 2026-12-25 (« Corriger en premier »): a code absent from the ministry's figures is not new for that. For each code of the
+    # newest map: the first session of the export that lists it, and Parcoursup's own group of the formation (gti)
+    gti = _text("gti", True) if any(c == "gti" for c, _ in columns_of(con, path)) else "NULL::VARCHAR"
+    con.execute(f"""INSERT INTO core.carto_origine SELECT c, any_value(g) FILTER (WHERE s = {int(s_new)}), min(s)
+        FROM (SELECT {yr} AS s, {_text(m['cod_aff_form'], True)} AS c, {gti} AS g FROM read_parquet('{path}')) t
+        WHERE c IN (SELECT cod_aff_form FROM core.carto_nouvelle) GROUP BY c""")
     app = f"contains({_fold(m['apprentissage'])}, 'apprentissage')" if m.get("apprentissage") else "false"
     src = f"(SELECT {yr} AS s, {_text(m['cod_aff_form'], True)} AS c, {app} AS a FROM read_parquet('{path}')) t"
     r = con.execute(f"""SELECT count(DISTINCT c) FILTER (WHERE NOT a), count(DISTINCT c) FILTER (WHERE NOT a AND c IN (SELECT c FROM {src} WHERE s = ?)),

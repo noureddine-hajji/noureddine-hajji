@@ -21,6 +21,7 @@ import os
 import random
 import re
 import sys
+import types
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -269,7 +270,8 @@ def ui(js: str) -> tuple[bool, str]:
     # sprint V2: the demand and apprenticeship badges look the code up too, and escape what they print
     if '<span class="badge tension" title="${esc(RECO.tresExp)}">${esc(RECO.tresLib)}</span>' not in js or "RECO.app.has(cod) ?" not in js:
         raw.append("tensionBadge / appBadge unescaped")
-    trusted = all(x in store_ for x in ("/^\\d{1,9}$/", ".slice(0, this.MAX)", "new Set("))
+    propres = next((ln for ln in js.splitlines() if ln.startswith("const codesPropres = ")), "")   # the one place that cleans stored codes
+    trusted = "return codesPropres(v, this.MAX);" in store_ and all(x in propres for x in ("/^\\d{1,9}$/", ".slice(0, max)", "new Set(", ".map(fusion)"))
     race = "if ($view.dataset.rendered !== marker) return;" in b
     # R4: the zone is drawn by zoneBadge, which guards an unknown zone ("non situé")
     # PR T4: through zoneBadgeOf (the small-cohort badge; a small sécurité drawn incertaine), which calls zoneBadge
@@ -304,8 +306,9 @@ UI_MUTANTS = [
     # audit 7 round 4: the row names the formation through vxNoms (establishment, + its mention or town when two share it)
     ("unescaped establishment", '<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}',
      '<a href="#/f/${esc(v.cod_aff_form)}">${noms[v.cod_aff_form] || v.etablissement}</a><div class="muted small">${filiTxt(v)}'),
-    ("stored codes not validated", 'v.filter((c) => typeof c === "string" && /^\\d{1,9}$/.test(c))', 'v.filter((c) => typeof c === "string")'),
-    ("no cap on the stored list", ".slice(0, this.MAX)", ""),
+    ("stored codes not validated", '(Array.isArray(v) ? v : []).filter((c) => typeof c === "string" && /^\\d{1,9}$/.test(c))',
+     '(Array.isArray(v) ? v : []).filter((c) => typeof c === "string")'),
+    ("no cap on the stored list", "return codesPropres(v, this.MAX);", "return codesPropres(v);"),
     ("navigation race unguarded", "if ($view.dataset.rendered !== marker) return;", ""),
     ("no-chance caveat dropped", "Ils ne disent pas vos chances d'être admis quelque part : les zones décrivent les admis des campagnes passées, et vos vœux ne se combinent pas en une probabilité.", ""),
     ("ranking caveat dropped", "Sur Parcoursup, les vœux ne sont pas classés : l'ordre de votre liste ne compte pas.", ""),
@@ -327,7 +330,7 @@ def v6(c: Ctx):
         mut = js[:i] + js[i:j].replace(old, new, 1) + js[j:] if old in js[i:j] else js.replace(old, new, 1)
         if old not in js or ui(mut)[0]:
             missed.append(name)
-    saved = {"read_list": VX.read_list, "position": VX.position, "clean_ids": VX.clean_ids, "MAX_VOEUX": VX.MAX_VOEUX}
+    saved = {"read_list": VX.read_list, "position": VX.position, "clean_ids": VX.clean_ids, "MAX_VOEUX": VX.MAX_VOEUX, "CS": VX.CS}
     orig_read, orig_pos, orig_clean, orig_stage2 = VX.read_list, VX.position, VX.clean_ids, J.stage2
 
     def read_uncertain_sure(vs):
@@ -363,7 +366,7 @@ def v6(c: Ctx):
         ("'more than half' read as 'half or more'", lambda: setattr(VX, "read_list", read_ge), ("v3",)),
         ("vœux closed to the series not flagged", lambda: setattr(VX, "read_list", read_no_closed), ("v3",)),
         ("all-series position instead of the series one", lambda: setattr(VX, "position", lambda f: f.get("cdf")), ("v1",)),
-        ("duplicates kept", lambda: setattr(VX, "clean_ids", no_dedup), ("v4",)),
+        ("duplicates kept", lambda: (setattr(VX, "clean_ids", no_dedup), setattr(VX, "CS", types.SimpleNamespace(principaux=lambda _con, cods: list(cods)))), ("v4",)),
         ("no cap at 30", lambda: setattr(VX, "MAX_VOEUX", 99), ("v4",)),
         ("series ignored (always bac général)", lambda: setattr(J, "stage2", stage2_bg), ("v1",)),
         ("mention frozen", lambda: setattr(J, "stage2", stage2_ab), ("v1", "v4")),

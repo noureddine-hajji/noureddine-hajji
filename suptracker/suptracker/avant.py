@@ -56,9 +56,11 @@ def _liens(con) -> dict:
     if not e["actif"]:
         return out
     latest = CS._latest(con)
+    seconds = CS.lieux(con)           # a second place of a formation has no page and no line of its own
     new = [r for r in con.execute("""SELECT cod_aff_form, etab_uai, etab_nom, nom_long, commune, type_formation, etablissement_id_paysage
         FROM core.carto_nouvelle WHERE NOT coalesce(apprentissage, false)
-        AND cod_aff_form NOT IN (SELECT cod_aff_form FROM core.formation_year WHERE session = ?) ORDER BY 1""", [latest]).fetchall()]
+        AND cod_aff_form NOT IN (SELECT cod_aff_form FROM core.formation_year WHERE session = ?) ORDER BY 1""", [latest]).fetchall()
+           if r[0] not in seconds]
     gone = CS.retirees(con, e)
     old = con.execute("""SELECT f.cod_aff_form, f.cod_uai, k.etab_uai, f.g_ea_lib_vx, k.etab_nom, k.nom_long, f.lib_for_voe_ins, f.detail_forma
         FROM core.formation_year f LEFT JOIN (SELECT * FROM core.cartographie WHERE carto_session = ?) k USING (cod_aff_form)

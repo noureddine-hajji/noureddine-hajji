@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 
+from . import carte_suivie as CS
 from . import doublettes as DB
 from . import rapports as RP
 from . import voies as VO
@@ -52,7 +53,7 @@ def position(f: dict) -> float | None:
 
 def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None, mention: str = "ab",
              academie: str | None = None, voie: str | None = None, moyenne: float | None = None) -> dict:
-    cods = clean_ids(ids)
+    cods = CS.principaux(con, clean_ids(ids))
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     meta = {}
     if cods:

@@ -44,10 +44,10 @@ HOSTILE = '<img src=x onerror=alert(1)>"\''
 CHANCE = re.compile(r"(?i)probabilit|vos chances|votre chance|chances? d['’]être admis|vous serez admis|garanti")
 TU = re.compile(r"(?i)\b(tu|ton|ta|tes|toi)\b")
 MODEL = re.compile(r"(?i)lettre[- ]type|modèle de lettre|exemple de projet|texte généré")
-NAMES = ("esc", "fmt", "fr1er", "frDate", "PROJET_MAX", "projetCount", "projetLoad", "projetSave", "projetCounter", "projetOver", "projetCard",
+NAMES = ("esc", "fmt", "fr1er", "frDate", "PROJET_MAX", "projetCount", "fusion", "projetLoad", "projetSave", "projetCounter", "projetOver", "projetCard",
          "viewProjet")
 HARNESS = r"""
-let STORE = {}, CALLS = [], API = {}, IDS = [];
+let STORE = {}, CALLS = [], API = {}, IDS = [], META = null;
 const $view = { innerHTML: "", dataset: {}, querySelectorAll: () => [] };
 let projetSeq = 0;
 const store = { get: (k, d) => (k in STORE ? STORE[k] : d), set: (k, v) => { STORE[k] = v; } };
@@ -434,7 +434,7 @@ JS_MUTANTS = [
     ("a request with an empty list", "  if (!ids.length) {\n    $view.innerHTML = `${head}<div class=\"card\"><p>Votre liste de vœux est vide", "  if (false) {\n    $view.innerHTML = `${head}<div class=\"card\"><p>Votre liste de vœux est vide", "pj4"),
     ("no race guard", "  if ($view.dataset.rendered !== mk) return;\n  const saved = projetLoad()", "  const saved = projetLoad()", "pj4"),
     ("the draft sent", "api(`/api/projet/liste?ids=${ids.map(encodeURIComponent).join(\",\")}`)", "api(`/api/projet/liste?ids=${ids.map(encodeURIComponent).join(\",\")}&b=${encodeURIComponent((projetLoad()[ids[0]] || {}).brouillon || \"\")}`)", "pj4"),
-    ("the asked vœu not opened", "open = cod && ids.includes(cod) ? cod : ids[0];", "open = ids[0];", "pj4"),
+    ("the asked vœu not opened", "open = cod && ids.includes(fusion(cod)) ? fusion(cod) : ids[0];", "open = ids[0];", "pj4"),
     ("code units counted", 'const projetCount = (t) => [...String(t || "")].length;', 'const projetCount = (t) => String(t || "").length;', "pj5"),
     ("the warning at the limit", "return n > limite ?", "return n >= limite ?", "pj5"),
     ("the vœu's limit not said to prevail", "La limite affichée pour chaque vœu sur Parcoursup fait foi.", "", "pj5"),

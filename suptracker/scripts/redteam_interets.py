@@ -113,7 +113,10 @@ def ref_neuves(con) -> dict:
     if not carte_ref._newest(con):
         return {}
     out = {"LPS": ("Licence Portail Santé (LPS)", None, set()), "LPE": ("Licence", "Professorat des Ecoles", set())}
+    autres = carte_ref.seconds(con)                # owner, 2026-12-25: another number of a formation is not one more formation
     for cod, nom in con.execute("SELECT cod_aff_form, nom_long FROM core.carto_nouvelle WHERE apprentissage IS NOT TRUE").fetchall():
+        if cod in autres:
+            continue
         t = ref_plat(nom)
         if "licence portail sante" in t:
             out["LPS"][2].add(cod)

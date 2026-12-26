@@ -208,7 +208,7 @@ def li3(c: Ctx):
         bad.append("FEATURES")
     fn = re.search(r'@app.get\("/api/liste/verifier"\)\ndef liste_verifier\(.*?(?=\n\S)', c.src["api"], re.S)   # up to the next top-level line
     if not fn or "cods = VX.clean_ids(ids.split(\",\"))" not in fn.group(0) or "raise HTTPException(422, str(exc)) from exc" not in fn.group(0) \
-            or "LST.verifier(_con().cursor(), cods)" not in fn.group(0) or re.search(r"\bA\.record|bg\.add_task|track\(", fn.group(0)):
+            or "LST.verifier(_con().cursor(), CSV.principaux(_con().cursor(), cods))" not in fn.group(0) or re.search(r"\bA\.record|bg\.add_task|track\(", fn.group(0)):
         bad.append("route source: codes not validated (422), or an audience event")
     if c.db is None:
         return not bad, f"no warehouse: route not called; {bad}"
@@ -245,7 +245,7 @@ def top(js: str, name: str) -> str:
     return js[m.start(): js.find("\n}", m.start()) + 2]
 
 
-NAMES = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "fr1er", "frDate", "PROJET_MAX", "projetLoad", "listeDate", "listeJours", "vmKey", "vxCompte", "vxCompteTxt",
+NAMES = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "fr1er", "frDate", "PROJET_MAX", "fusion", "projetLoad", "listeDate", "listeJours", "vmKey", "vxCompte", "vxCompteTxt",
          "daysBetween", "calState", "calNext", "calJours", "calLine", "ABSENTE_POURQUOI", "verifierCard")   # PR T8: the card opens on the countdown
 
 
@@ -253,7 +253,7 @@ def run_node(js: str, payload):
     exe = shutil.which("node")
     if not exe:
         return None
-    prog = """let STORE = {};
+    prog = """let STORE = {}, META = null;
 const store = { get: (k, d) => (k in STORE ? STORE[k] : d), set: (k, v) => { STORE[k] = v; } };
 const localIso = () => "2027-02-01";
 """ + "\n".join(top(js, n) for n in NAMES) + """
