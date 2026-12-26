@@ -159,7 +159,7 @@ MUTANTS = [
     ("the campaign unescaped", "js", "et ceux de ${esc(META.recente)}", "et ceux de ${META.recente}", ap1),
     ("the step leads to the bare list", "js", '"#/reorientation" : "#/parcours"}">Étape', '"#/reorientation" : "#/carte"}">Étape', ap3),
     ("the number of years typed", "js", "${fmt(metaYears().length)} ans", "4 ans", ap4),
-    ("the official site unlinked", "js", 'href="https://app.avenirs.onisep.fr/"', 'href="#"', ap4),
+    ("the official site unlinked", "js", 'idées :</strong> <a href="https://app.avenirs.onisep.fr/"', 'idées :</strong> <a href="#"', ap4),
     ("the server says it always", SEO, "annees_txt", lambda r=None: f"{config.years_span()}, et ceux de {max(config.YEARS) + 1} quand les fiches les publient", ap1),
     ("the end of a period lost", SEO, "_jour", lambda iso: "1 janvier 2027", ap2),
     ("an unread date served", SEO, "calendrier_dates", lambda: "<h2>Les dates officielles</h2>", ap2),
