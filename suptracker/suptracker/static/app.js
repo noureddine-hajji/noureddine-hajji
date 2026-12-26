@@ -7254,17 +7254,18 @@ function cmpMoiCells(v, prof) {
   return [v.status === "nouvelle" ? `${arriveeBadge(v)}<div class="small muted">pas de zone</div>` : `${zoneBadgeOf(v)}${zoneShareLine(v, prof)}${zoneAxisNote(v, prof.serie === "bg" ? v.rapport : null)}`,
     prof.serie === "bg" ? dblFigure(v) : vxVoieFigure(v, prof)];
 }
-async function cmpMoi(ids, seq) {
-  const p = bacProfile(), ici = () => (typeof routeSeq !== "number" || seq === routeSeq) && document.getElementById("cmp-moi");
-  if (!p) return;
+// the answer belongs to the table that asked for it: a formation removed meanwhile redraws another table, in another order (Codex, PR 332)
+async function cmpMoi(ids) {
+  const p = bacProfile(), box = document.getElementById("cmp-moi");
+  if (!p || !box) return;
   const prof = vxProfile(p);
   let cells = null;
   try {
     const d = voeuxLocal(await api(`/api/voeux?${vxQuery(ids, prof)}`), prof), by = new Map(d.voeux.map((v) => [v.cod_aff_form, v]));
     cells = ids.map((c) => cmpMoiCells(by.get(c), prof));
   } catch (_) { /* said in the row */ }
-  if (!ici()) return;
-  ici().querySelectorAll("tr").forEach((tr, r) => tr.querySelectorAll("td").forEach((td, i) => {
+  if (!box.isConnected) return;
+  box.querySelectorAll("tr").forEach((tr, r) => tr.querySelectorAll("td").forEach((td, i) => {
     td.innerHTML = cells ? cells[i][r] : '<span class="small">non chargé, rechargez la page</span>'; }));
 }
 async function viewCompare() {
@@ -7352,7 +7353,7 @@ async function viewCompare() {
   $view.querySelectorAll("[data-rm]").forEach((b) => { b.onclick = () => basketAction(b.dataset.rm, viewCompare, ["h1"]); });
   const tout = document.getElementById("cmp-tout"), plus = document.getElementById("cmp-plus");
   tout.onclick = () => { plus.hidden = !plus.hidden; tout.setAttribute("aria-expanded", String(!plus.hidden)); tout.textContent = plus.hidden ? "Voir les autres chiffres" : "Masquer les autres chiffres"; };
-  cmpMoi(codes, seq);
+  cmpMoi(codes);
 }
 
 async function viewSpecialites(session, ftype) {

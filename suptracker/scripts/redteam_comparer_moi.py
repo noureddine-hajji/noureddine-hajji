@@ -20,6 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import nodefile  # noqa: E402
 import redteam_carte_clavier as CK  # noqa: E402  (the browser harness)
 from redteam_zone_unique import node, top  # noqa: E402
 
@@ -46,13 +47,21 @@ def cx1(c: Ctx):
     vc, mo, ce, bad = top(c.js, "viewCompare"), top(c.js, "cmpMoi"), top(c.js, "cmpMoiCells"), []
     if not 0 < vc.find('id="cmp-moi"') < vc.find("<tbody>${lignes(false)}</tbody>") < vc.find('id="cmp-plus"'):
         bad.append("the order of the rows")
-    if "const p = bacProfile()" not in mo or "if (!p) return;" not in mo or "const moi = bacProfile()" not in vc:
+    if "const p = bacProfile()" not in mo or "if (!p || !box) return;" not in mo or "const moi = bacProfile()" not in vc:
         bad.append("a profile outside terminale, or none, is read")
     if "voeuxLocal(await api(`/api/voeux?${vxQuery(ids, prof)}`), prof)" not in mo or "dblFigure(v) : vxVoieFigure(v, prof)" not in ce \
             or "zoneBadgeOf(v)" not in ce:
         bad.append("another reading than Mes vœux's")
-    if "if (!ici()) return;" not in mo or "seq === routeSeq" not in mo:
-        bad.append("a late answer writes on another page")
+    pre = """let boite; const rend = {}, tableau = (ids) => { const tds = [0, 1].map(() => ids.map(() => ({ innerHTML: "lecture" })));
+        if (boite) boite.isConnected = false; return (boite = { isConnected: true, tds, querySelectorAll: () => tds.map((r) => ({ querySelectorAll: () => r })) }); };
+      const document = { getElementById: () => boite }, bacProfile = () => ({}), vxProfile = () => ({}), vxQuery = (ids) => ids.join(), voeuxLocal = (d) => d;
+      const cmpMoiCells = (v) => ["Z" + v.cod_aff_form, "T" + v.cod_aff_form], api = (u) => new Promise((ok) => { rend[u] = () => ok({ voeux: u.split("?")[1].split(",").map((c) => ({ cod_aff_form: c })) }); });\n"""
+    prog = pre + top(c.js, "cmpMoi") + """\n(async () => { const ab = tableau(["A", "B"]), p1 = cmpMoi(["A", "B"], 0), b = tableau(["B"]), p2 = cmpMoi(["B"], 0);
+      rend["/api/voeux?B"](); await p2; rend["/api/voeux?A,B"](); await p1; const seul = tableau(["C", "D"]), p3 = cmpMoi(["C", "D"], 0); rend["/api/voeux?C,D"](); await p3;
+      process.stdout.write(JSON.stringify([b, seul].map((t) => t.tds.map((r) => r.map((x) => x.innerHTML))))); })();"""
+    vu = json.loads(nodefile.run(["node", "-e", prog], capture_output=True, text=True, timeout=60).stdout or "null")
+    if vu != [[["ZB"], ["TB"]], [["ZC", "ZD"], ["TC", "TD"]]]:
+        bad.append(("a late answer fills another table (a formation removed while it loads)", vu))
     if "non chargé" not in mo:
         bad.append("a failure is silent")
     if 'href="#/profil">Indiquez votre profil</a>' not in vc or 'isReo(store.get("profile", null)) ? ""' not in vc:
@@ -154,8 +163,8 @@ def cx4(c: Ctx):
 
 
 MUTANTS = [
-    ("CX1", "an adult gets a zone", "js", "const p = bacProfile(), ici", 'const p = store.get("profile", null), ici'),
-    ("CX1", "a late answer kept", "js", "  if (!ici()) return;\n  ici()", "  ici()"),
+    ("CX1", "an adult gets a zone", "js", "const p = bacProfile(), box", 'const p = store.get("profile", null), box'),
+    ("CX1", "a late answer fills the table drawn since", "js", "  if (!box.isConnected) return;\n  box.query", "  document.getElementById(\"cmp-moi\").query"),
     ("CX1", "a failure silent", "js", '<span class="small">non chargé, rechargez la page</span>', ""),
     ("CX2", "the official rate folded", "js", "const CMP_PLUS = /^(Session", "const CMP_PLUS = /^(Taux|Session"),
     ("CX2", "two campaigns, the year folded", "js", ' && !(mixte && l === "Session")', ""),
