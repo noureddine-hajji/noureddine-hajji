@@ -32,6 +32,14 @@ const FILI_TXT = { "Licence_Las": "Licence (L.AS)", "Ecole d'Ingénieur": "Écol
 const LAS_HELP = "Formation avec option « accès santé » (L.AS) : la formation de ce nom, plus des enseignements de santé qui permettent de candidater aux études de médecine, maïeutique, odontologie, pharmacie ou kinésithérapie. Ce n'est pas la formation classique du même nom. À la rentrée 2027, la Licence Portail Santé (LPS) remplace le PASS et les L.AS.";
 // owner, 2026-12-22: every sentence of the server that names the LPS carries Parcoursup's official page (its canonical address)
 const LPS_URL = "https://www.parcoursup.gouv.fr/trouver-une-formation/zoom-sur-des-formations-en-sante-lps-et-ifsi/comment-acceder-aux-etudes-de-5689";
+// audit 11, PR 6: the reform was named, its rules were not. Each sentence between « » is Parcoursup's own page (10 December 2026, kept in
+// data/sources), word for word (red team TX1): the bold words are the site's
+const LPS_REGLES = [["Entrer en santé n'est pas garanti.", "L'inscription en licence portail santé ne garantit pas une admission en études de santé."],
+  ["Il faut tout valider.", "vous devez obtenir 60 crédits ECTS et valider le bloc santé et le bloc disciplinaire, sans compensation possible."],
+  ["Le classement final ne lit que la santé.", "les étudiants des différentes disciplines sont ensuite interclassés à partir des notes obtenues dans le bloc santé uniquement."],
+  ["Première année validée sans être admis en santé : votre discipline continue.", "Vous avez validé votre première année de LPS : vous pouvez poursuivre en deuxième année de licence (L2) dans la discipline que vous avez étudiée et vous pourrez éventuellement présenter une seconde candidature aux études de santé à la fin de cette L2."],
+  ["Redoubler ne permet pas de retenter tout de suite.", "vous ne pourrez pas candidater aux études de santé à l'issue de votre année de redoublement."]];
+const lpsRegles = (ouvert) => `<details class="lps-regles"${ouvert ? " open" : ""}><summary><strong>La Licence Portail Santé en 5 règles</strong></summary><ol>${LPS_REGLES.map(([a, b]) => `<li class="small"><strong>${a}</strong> « ${b} »</li>`).join("")}</ol><p class="muted small">Entre « », les mots de Parcoursup, page du 10 décembre 2026. <a href="${LPS_URL}" target="_blank" rel="noopener">Lire la page officielle ↗</a></p></details>`;
 const lpsText = (t) => `${esc(t)}${/Licence Portail Santé/.test(String(t || "")) ? ` <a href="${LPS_URL}" target="_blank" rel="noopener">Ce qu'en dit Parcoursup ↗</a>` : ""}`;
 // A1 left open, 2026-12-12: a badge that explains itself only by `title` cannot be read on a phone (no hover): the badges of
 // these three rules carry the site's « i » button (`tipTxt`: tapped, it shows the same text), the title kept for a mouse
@@ -3972,7 +3980,7 @@ async function viewCarte(dArg, mArg) {
     const paid = carteHiddenPaid(shown(), Fz(), kw), showPaid = () => { F.statut = [...new Set([...F.statut, "prive"])]; save(); };
     setHtml(document.getElementById("cs-status"), [
       kw ? kwChips(kw, F.autour || kt) : "",
-      kw ? kw.notes.map((n) => `<div class="info">${lpsText(n)}</div>`).join("") : "",
+      kw ? kw.notes.map((n) => `<div class="info">${lpsText(n)}</div>`).join("") + (kw.notes.some((n) => /Licence Portail Santé/.test(n)) ? lpsRegles(false) : "") : "",
       kw && ADULT_WORDS.test(F.q || "") ? `<div class="info">${ADULT_NOTE}</div>` : "",
       carteUI.kwErr ? `<p class="warn small">La recherche par mot-clé n'a pas abouti : ${esc(carteUI.kwErr)}. La liste montre toutes les formations.</p>` : "",
       carteUI.lieuBad ? `<p class="warn small">Lieu non reconnu : « ${esc(carteUI.lieuBad)} ». Choisissez une ville, un département, une académie ou une région dans la liste.</p>` : "",
@@ -4531,7 +4539,7 @@ function summaryBand(r, d) {
   return `<section class="card summary" aria-label="L'essentiel en 30 secondes"><h2>L'essentiel</h2>
     <div class="sum-grid">
       ${accesTile(r, d, prof, pr)}
-      ${!isReo(prof) && prof ? tile("admission", "Votre zone", '<span class="muted">…</span>', "selon votre profil, d'après les admis passés", ' id="sum-zone" data-goto-card="zone-why"') : ""}
+      ${!isReo(prof) && prof ? tile("admission", "Votre zone", '<span class="muted">…</span>', "selon votre profil, d'après les admis passés", ` id="sum-zone" data-goto-card="zone-why"${ficheLic(d, prof)}`) : ""}
       ${obsT ? "" : admisT}
       ${""/* owner, 2026-12-18 (« Lancer le lot N ainsi que tes recommandations sauf le 9 »): Robustesse 2035 leaves L'essentiel; its card stays in « Emploi et métiers » */}
       ${obsT ? `${admisT}${obsT}` : tile("emploi", "Métiers visés", jobs != null ? fmt(jobs) : "—", jobs != null ? "d'après la fiche Onisep du diplôme" : "pas de fiche Onisep pour ce diplôme")}
@@ -4567,6 +4575,10 @@ function fillPosHalf(target, panne) {
 }
 // audit 8 (Yanis, Inès): the tile names the RATE the zone was read on, which may differ from « Pour votre profil » beside it
 const zoneTauxTxt = (t) => ficheTxt(t.taux_zone_source).replace(/<[^>]*>/g, "").replace(/\s/g, "\u00a0");
+function ficheLic(d, prof) {
+  const s = prof && prof.serie, r = ["bt", "bp"].includes(s) && ((d.master || {}).chaine || []).find((x) => x.dim === "bac" && x.code === s && isNum(x.licence34));
+  return r ? ` data-lic="${esc(`${r.licence34}|${r.cohort}|${s}`)}"` : "";
+}
 function fillZoneTile(target, panne) {
   if (!document.getElementById("sum-zone")) fillPosHalf(target, panne);
   const el = document.getElementById("sum-zone");
@@ -4587,6 +4599,11 @@ function fillZoneTile(target, panne) {
   if (target && target.zone === "securite" && target.lec && target.lec.spe && !document.getElementById("sum-spe-ax")) {
     const p0 = bacProfile(), ax = speAxisTxt(target, target.zone, !!p0 && isNum(lectureOf(p0).g), true), axAt = mini && !mini.hidden ? mini : document.getElementById("sum-pos");
     if (ax && axAt) axAt.insertAdjacentHTML("afterend", `<p class="small zaxis zaxis-spe" id="sum-spe-ax">${esc(ax)}</p>`);
+  }
+  // audit 11, PR 6: under a sécurité in licence, a bac techno or pro reads the ministry's national success, once
+  if (target && target.zone === "securite" && el.dataset.lic && !document.querySelector("#sum-lic")) {
+    const [taux, cohorte, sr] = el.dataset.lic.split("|"), at = mini && !mini.hidden ? mini : document.getElementById("sum-pos");
+    if (at) at.insertAdjacentHTML("afterend", `<p class="small" id="sum-lic">${licencePhrase({ taux: Number(taux), cohorte }, sr)}.</p>`);
   }
   if (target && target.hors_carte) { el.querySelector(".sum-note").textContent = `pas de zone : absente de la carte Parcoursup ${target.hors_carte}`; return; }
   if (small) el.querySelector(".sum-note").textContent = `${smallCohortTxt(target)} : lecture moins solide${target.uncertain ? ", incertaine" : ""}`;
@@ -6213,7 +6230,7 @@ function viewNouvelle(d) {
   <div class="card" id="nv-txt"><h2>Pas encore de zone</h2><p>${esc(arriveeTxt({ ...n, taux_suivant: n.taux_suivant || (chiffres ? {} : null) }, n.session))} ${chiffres && an ? `Elle publie déjà ses chiffres ${esc(an)} : les voici, juste en dessous.` : "Elle ne publie encore aucun chiffre d'admission lu par SupCompass."}</p>
     <p class="small">Vous pouvez l'ajouter à vos vœux. Elle n'y compte pas comme un vœu de sécurité : gardez aussi des vœux de sécurité dans votre liste.</p>
     ${d.avant ? `<details class="more-card"${narrow() ? "" : " open"}><summary><strong>Ce qui existait avant</strong></summary>${avantHtml(d.avant)}</details>` : ""}</div>
-  ${chiffres}${quotasCard(d.quotas)}${grilleCard(d.grille)}${criteresCard(d.criteres, r.fiche_url)}${jpoCard(d.jpo)}${decouvrirCard(d.immersion, d.handicap)}${feedbackBox("fiche")}${reportLink(n.cod_aff_form)}`;
+  ${/^Licence Portail Santé/.test(n.formation) ? `<div class="card" id="nv-lps">${lpsRegles(true)}</div>` : ""}${chiffres}${quotasCard(d.quotas)}${grilleCard(d.grille)}${criteresCard(d.criteres, r.fiche_url)}${jpoCard(d.jpo)}${decouvrirCard(d.immersion, d.handicap)}${feedbackBox("fiche")}${reportLink(n.cod_aff_form)}`;
   bindCriteres(d.criteres);
   bindVoeuButton(() => { viewNouvelle(d); const el = $view.querySelector("[data-voeu]"); if (el) el.focus(); });
 }
@@ -8479,6 +8496,11 @@ function vxVoieFigure(v, prof) {
   if (v.zero_publie) return `aucune proposition<div class="muted small">${esc(zeroPublieTxt(v.zero_publie.candidats, v.zero_publie.session, v.zero_publie))}</div>`;
   return `${pct1(v.taux_acces_ens)}${estimTag(`accès estimé pour votre bac, sans chiffre publié pour lui${v.rate_fragile ? " · peu de candidats de votre bac" : ""}`, true)}`;
 }
+// audit 11, PR 6 (pedagogy M3): for a bac techno or pro a green sécurité in licence said nothing of what follows. The ministry's own
+// national share, quoted with its cohort; no zone changes
+const licencePhrase = (r, serie) => (r && isNum(r.taux) && ["bt", "bp"].includes(serie) ? `En France, ${pct1(r.taux)} des bacheliers ${serie === "bp" ? "professionnels" : "technologiques"} entrés en licence en ${esc(r.cohorte)} l'ont obtenue en 3 ou 4 ans` : "");
+const licenceNote = (r, serie) => (licencePhrase(r, serie) ? `<div class="info small lic-note">Être admis en licence n'est pas la réussir. ${licencePhrase(r, serie)} (ministère de l'Enseignement supérieur). Demandez si la licence propose un accompagnement (« oui, si »), et comparez avec un BTS ou un BUT.</div>` : "");
+const licenceDe = (vs) => (vs || []).some((v) => ["Licence", "Licence_Las"].includes(v.fili) || (v.status === "nouvelle" && /^(Double )?licence(?! pro)/i.test(v.formation || "")));
 function vxVoieCell(v, prof) {
   return `<td class="num" data-label="Pour votre bac">${vxVoieFigure(v, prof)}</td>`;
 }
@@ -8586,7 +8608,7 @@ async function viewVoeux() {
     ${zoneTiles(z, z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe + (z.hors_carte || 0) + (z.nouvelle || 0), L.securite_large, vxCompte(d.voeux) === d.voeux.length ? "vœu" : "formation", L.securite_sure)}
     ${zoneLegend()}
     ${L.securite_sure > 0 ? `<div class="info">${solideCountTxt(L.securite_sure)}</div>` : ""}
-    ${vxMessages(L, phone, (vxLastRows = d.voeux))}
+    ${vxMessages(L, phone, (vxLastRows = d.voeux))}${licenceDe(d.voeux) ? licenceNote(d.reussite_licence, serie) : ""}
     <details class="vx-lire"><summary>Pas vos chances d'admission : comment lire ces repères</summary>${solideNote(serie)}
     <p class="muted small">Ces repères comptent les zones de votre liste, une par formation. Ils ne disent pas vos chances d'être admis quelque part : les zones décrivent les admis des campagnes passées, et vos vœux ne se combinent pas en une probabilité.</p></details></section>
   <div class="card"><h2 id="vx-h">${vxTitre(d.voeux)}</h2>
@@ -9237,7 +9259,7 @@ function parcoursCard(p, d, from = "") {
     + (allC.length > PA_CIBLES ? ` et ${fmt(allC.length - PA_CIBLES)} autre${allC.length - PA_CIBLES > 1 ? "s" : ""} (liste plus bas)` : "");
   let head;
   if (p.statut === "sans_postbac") {
-    head = `<div class="info"><p><strong>Ce métier ne demande pas d'études après le bac.</strong> Il s'apprend avec un diplôme comme : ${cibles || "voir la fiche Onisep du métier"}. Ces diplômes se préparent hors de Parcoursup (lycée professionnel, apprentissage, CFA).</p></div>`;
+    head = `<div class="info"><p><strong>Ce métier ne demande pas d'études après le bac.</strong> Il s'apprend avec un diplôme comme : ${cibles || "voir la fiche Onisep du métier"}. ${(p.routes || []).some((r) => r.comment === "direct") ? "Parcoursup propose aussi des formations qui y préparent : voyez-les plus bas." : "Ces diplômes se préparent hors de Parcoursup (lycée professionnel, apprentissage, CFA)."}</p></div>`;
   } else if (p.statut === "hors_parcoursup") {
     head = `<div class="info"><p><strong>Pas de voie Parcoursup identifiée pour ce métier.</strong> On y accède le plus souvent par un concours, un doctorat ou une école recrutant après un premier diplôme.${cibles ? ` Diplômes cités par l'Onisep : ${cibles}.` : ""}</p></div>`;
   } else {
@@ -10494,7 +10516,7 @@ const fr1er = (t) => String(t).replace(/(^|\s)1(?= [a-zéû]+)/, "$11er");
 const frDate = (iso) => fr1er(new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
 const daysBetween = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 86400000);
 // audit 8 (second pass, Karim): outside terminale no zone is read: the calendar's two list notes speak to an adult
-const CAL_REO = { voeux: "Construisez votre liste dans « Mes vœux » (10 vœux au plus) et partagez-la avec la personne qui vous accompagne.",
+const CAL_REO = { voeux: "Construisez votre liste dans « Mes vœux » (10 vœux au plus sur Parcoursup, hors sous-vœux) et partagez-la avec la personne qui vous accompagne.",
   fin_voeux: "Après cette date, aucun nouveau vœu en phase principale (sauf en apprentissage) : relisez votre liste avant." };
 const CAL_LINKS = { voeux: "#/voeux", fin_voeux: "#/voeux", admission: "#/comprendre", classement: "#/apres-juin", complementaire: "#/apres-juin", carte: "#/carte" };
 function calState(e, today) {
@@ -10691,7 +10713,7 @@ function interetsResult(p, sel) {
       <p class="small">D'abord les diplômes des métiers les plus proches de vos choix. Ensuite, ceux dont une grande part des métiers vous correspond : un diplôme qui mène à peu de métiers ne passe pas devant pour un ou deux. Ce sont des pistes à explorer, pas des conseils ni des chances d'admission.</p>
       ${peu}${fams.length ? liste(fams, INT_FAMS) : `<p class="muted">Aucun diplôme de Parcoursup ne ressort pour ces choix.</p>`}
       ${precis.length ? `<h3>Les diplômes des autres métiers de votre sélection</h3><p class="small">Ce sont les diplômes des métiers qui n'ont aucune voie dans la liste au-dessus.</p>${liste(precis, INT_PRECIS)}` : ""}
-      ${gens.length ? `<h3>Des voies qui mènent à beaucoup de métiers</h3><p class="small">Presque tous les métiers peuvent commencer par ces voies : elles ne disent rien de particulier sur vos choix.</p><ul class="int-fams">${gens.join("")}</ul>` : ""}
+      ${gens.length ? `<h3>Des voies qui mènent à beaucoup de métiers</h3><p class="small">Chacune mène à des métiers très variés : elle n'est pas propre à vos choix, mais elle peut vous convenir.</p><ul class="int-fams">${gens.join("")}</ul>` : ""}
       <p class="small muted">Source : Onisep, Idéo (licence ODbL). Listes nationales : un métier peut s'apprendre par d'autres voies.</p></section>${avant ? "" : apres}`;
 }
 // On a phone the 32 interests fold under themes (owner, 2026-12-11). The themes are SupCompass's own grouping, said on the page;
@@ -10808,7 +10830,7 @@ function viewAccompagner() {
     <li>Il ne remplace ni le professeur principal, ni le psychologue de l'Éducation nationale, ni la fiche de la formation sur Parcoursup, qui fait foi.</li>
     <li>Il ne crée pas de compte : la liste de vœux reste dans le navigateur de l'élève.</li></ul></section>
   <section class="card"><h2>Avec une classe</h2>
-    <p>Pour une séance d'une heure en salle informatique ou avec les téléphones des élèves, suivez le <a href="#/kit">kit pour une séance en classe</a> : le déroulé minute par minute et une fiche à imprimer pour les élèves.</p></section>
+    <p>Pour une séance de 45 minutes en salle informatique ou avec les téléphones des élèves, suivez le <a href="#/kit">kit pour une séance en classe</a> : le déroulé minute par minute et une fiche à imprimer pour les élèves.</p></section>
   <section class="card"><h2>Regarder la liste de l'élève avec lui</h2>
     <ol><li>Dans « Mes vœux », l'élève touche « Copier le lien » et vous l'envoie. Le lien contient les numéros des formations ; son profil seulement s'il coche la case.</li>
     <li>En ouvrant le lien, vous voyez la même liste, lue pour son profil s'il l'a joint. Sa moyenne n'y est que s'il a coché la case « Joindre aussi ma moyenne » ; sans elle, les zones sont lues avec la mention seule et peuvent donc être plus favorables que celles qu'il voit. Vous pouvez aussi l'imprimer.</li>
@@ -11067,7 +11089,7 @@ async function viewUnePage() {
   ${zones}
   <section class="card"><h2>${vxTitre(d.voeux)}</h2>
     <div class="scroll"><table class="stack up-table"><tr class="stack-head"><th>Formation</th>${reo ? "" : "<th>Zone</th>"}${reo ? `<th class="num">${esc(figHead)}</th><th class="num">${TOUS_HEAD}</th>` : `<th class="num">${TOUS_HEAD}</th><th class="num">${esc(figHead)}</th>`}<th>Le jury regarde surtout</th></tr>${rows}</table></div>
-    <p class="small up-foot">${reo ? "Des parts de candidats des campagnes passées" : "Des parts d'admis des campagnes passées"}, pas des chances d'admission.${reo ? "" : "<span class=\"print-only\"> Les parts d'admis sous une moyenne ou une mention sont des estimations du site.</span>"}${reo ? "" : " La zone croise deux chiffres : le taux d'accès lu pour ce bac et la part des admis à cette mention ou moins."}${tousNote(d.voeux, "span")} « Le jury regarde surtout » : le critère auquel la fiche Parcoursup donne le plus de poids${META && META.jury && META.jury.session ? ` (fiches de la campagne ${esc(META.jury.session)})` : ""}. La fiche Parcoursup de chaque formation fait foi.</p></section>
+    <p class="small up-foot">${!reo && licenceDe(d.voeux) && d.reussite_licence ? `${licencePhrase(d.reussite_licence, prof.serie)}. ` : ""}${reo ? "Des parts de candidats des campagnes passées" : "Des parts d'admis des campagnes passées"}, pas des chances d'admission.${reo ? "" : "<span class=\"print-only\"> Les parts d'admis sous une moyenne ou une mention sont des estimations du site.</span>"}${reo ? "" : " La zone croise deux chiffres : le taux d'accès lu pour ce bac et la part des admis à cette mention ou moins."}${tousNote(d.voeux, "span")} « Le jury regarde surtout » : le critère auquel la fiche Parcoursup donne le plus de poids${META && META.jury && META.jury.session ? ` (fiches de la campagne ${esc(META.jury.session)})` : ""}. La fiche Parcoursup de chaque formation fait foi.</p></section>
   ${voeuxApp.get().length ? `<section class="card up-app" id="up-app"><h2>Mes vœux en apprentissage (${fmt(voeuxApp.get().length)})</h2><p class="muted small">Lecture…</p></section>` : ""}
   <section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section>
   <section class="card up-talk"><h2>À en parler</h2><div class="up-grid"><div class="up-left">
@@ -11422,16 +11444,17 @@ async function viewTransfert(raw) {
 // students' sheet = the site's address as a QR code, the session's THREE actions and a short check list, on one printed page.
 // PR T9: the public /kit page (kit.py) reads KIT_INTRO, KIT_SESSIONS and KIT_ORDER from THIS file: keep them plain literals
 // (objects, arrays, double-quoted strings, bare keys), the one source of the app's kit and of the server page
-const KIT_INTRO = "Ce kit propose une séance d'une heure pour aider une classe à préparer ses vœux Parcoursup avec SupCompass. Il suffit d'une salle informatique ou des téléphones des élèves, et d'un vidéoprojecteur pour vous. MonProjetSup aide à trouver des idées, SupCompass à relire sa liste, et Parcoursup sert à candidater.";
+const KIT_INTRO = "Ce kit propose une séance de 45 minutes, plus 5 en option, pour aider une classe à préparer ses vœux Parcoursup avec SupCompass. Il suffit d'une salle informatique ou des téléphones des élèves, et d'un vidéoprojecteur pour vous. MonProjetSup aide à trouver des idées, SupCompass à relire sa liste, et Parcoursup sert à candidater.";
 const KIT_SESSIONS = {
   decouvrir: {
     titre: "Avant l'ouverture des vœux", quand: "de l'ouverture de la carte des formations à l'inscription sur Parcoursup",
     steps: [
       ["5 min", "Présenter le site", "SupCompass lit les chiffres officiels de Parcoursup. Il montre où se situaient les admis des années passées : des repères, jamais des chances d'admission. Il ne crée pas de compte."],
-      ["10 min", "Créer son profil", "Chaque élève ouvre « Mon profil » et indique son bac, ses deux spécialités ou sa voie, et sa mention visée (ou « Je me réoriente » hors terminale). La moyenne est facultative et reste dans son navigateur. Sur un ordinateur de la salle, il coche d'abord « Ordinateur partagé »."],
-      ["20 min", "Explorer et choisir", "Les élèves cherchent des formations par mot, par ville ou sur la carte. Ils en ajoutent trois à cinq à « Mes vœux » et ouvrent la fiche de chacune."],
+      ["5 min", "Créer son profil", "Chaque élève ouvre « Mon profil » et indique son bac, ses deux spécialités ou sa voie, et sa mention visée (ou « Je me réoriente » hors terminale). La moyenne est facultative et reste dans son navigateur. Sur un ordinateur de la salle, il coche d'abord « Ordinateur partagé »."],
+      ["15 min", "Explorer et choisir", "Les élèves cherchent des formations par mot, par ville ou sur la carte. Pas d'idée ? La page « Je ne sais pas quoi faire » part des centres d'intérêt, et MonProjetSup propose des pistes. Chacun en ajoute trois à cinq à « Mes vœux » et ouvre la fiche de chacune."],
       ["10 min", "Lire sa liste", "Dans « Mes vœux », chacun regarde ses zones. La liste contient-elle au moins un vœu de sécurité solide ? Hors terminale, le site n'affiche pas de zone : l'élève vérifie une piste réalisable et les frais. La carte « Avant de confirmer » rappelle les dates à ne pas manquer."],
-      ["10 min", "Préparer la suite", "Chacun note les portes ouvertes de sa liste et les ajoute à son agenda. Il repère les attendus de chaque formation pour son projet motivé."],
+      ["5 min", "Préparer la suite", "Chacun note les portes ouvertes de sa liste et les ajoute à son agenda. Il repère les attendus de chaque formation pour son projet motivé."],
+      ["5 min en option", "Répondre aux questions", "S'il reste du temps : projetez la liste d'un élève inventé (lien en haut du kit en ligne) et faites expliquer une zone par la classe."],
       ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique enfin sur « Tout effacer de ce navigateur » dans « Mon profil » et ferme l'onglet."],
     ],
     actions: ["Remplir « Mon profil » (sur un ordinateur de la salle, cocher aussi « Je suis sur un ordinateur partagé », en bas de la page)", "Mettre quelques formations dans « Mes vœux », dont au moins un vœu de sécurité solide, ou en parler avec mon professeur principal", "Noter les portes ouvertes de ma liste"],
@@ -11442,10 +11465,11 @@ const KIT_SESSIONS = {
     titre: "Pendant la saisie des vœux", quand: "de l'ouverture des inscriptions au dernier jour pour formuler ses vœux",
     steps: [
       ["5 min", "Rappeler le cadre", "Les vœux se formulent sur Parcoursup, pas sur SupCompass. Le site aide à relire sa liste : des repères, jamais des chances d'admission. Sur un ordinateur de la salle, chaque élève active d'abord « Ordinateur partagé »."],
-      ["10 min", "Vérifier son profil", "Chaque élève relit « Mon profil » : son bac, ses spécialités ou sa voie, sa mention visée (ou « Je me réoriente » hors terminale). Une erreur change la lecture de toute sa liste."],
+      ["5 min", "Vérifier son profil", "Chaque élève relit « Mon profil » : son bac, ses spécialités ou sa voie, sa mention visée (ou « Je me réoriente » hors terminale). Une erreur change la lecture de toute sa liste."],
       ["15 min", "Relire sa liste", "Dans « Mes vœux », chacun regarde ses zones. Sans vœu de sécurité solide, « Compléter ma liste » propose des formations de la même filière. Hors terminale, l'élève compare les attendus et les frais."],
-      ["15 min", "Lire les fiches", "Pour chaque vœu, l'élève ouvre la fiche Parcoursup : attendus, frais, lieu, critères du jury. La fiche fait foi."],
-      ["10 min", "Commencer ses projets motivés", "La page « Préparer mes projets de formation motivés » rassemble les attendus et les critères de chaque vœu. L'élève écrit lui-même son texte."],
+      ["10 min", "Lire les fiches", "Pour chaque vœu, l'élève ouvre la fiche Parcoursup : attendus, frais, lieu, critères du jury. La fiche fait foi."],
+      ["5 min", "Commencer ses projets motivés", "La page « Préparer mes projets de formation motivés » rassemble les attendus et les critères de chaque vœu. L'élève écrit lui-même son texte."],
+      ["5 min en option", "Répondre aux questions", "S'il reste du temps : projetez la liste d'un élève inventé (lien en haut du kit en ligne) et faites expliquer une zone par la classe."],
       ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique sur « Tout effacer de ce navigateur » dans « Mon profil » et ferme l'onglet."],
     ],
     actions: [
@@ -11466,9 +11490,10 @@ const KIT_SESSIONS = {
     steps: [
       ["5 min", "Rappeler la date", "Chaque vœu se confirme sur Parcoursup, avant la date du calendrier officiel. La carte « Avant de confirmer » de « Mes vœux » la rappelle. Sur un ordinateur de la salle, chacun active d'abord « Ordinateur partagé »."],
       ["10 min", "Relire sa liste", "Dans « Mes vœux », chacun relit ses zones et les règles de la liste. Il vérifie qu'il garde au moins un vœu de sécurité solide (ou une piste réalisable vérifiée hors terminale)."],
-      ["15 min", "Finir ses projets motivés", "La page « Préparer mes projets de formation motivés » rappelle les attendus de chaque vœu. L'élève relit son texte, qu'il a écrit lui-même."],
-      ["15 min", "Compléter son dossier", "Sur Parcoursup, l'élève vérifie les pièces demandées par chaque formation. La fiche de la formation fait foi."],
-      ["10 min", "Noter la suite", "L'élève ajoute les dates du calendrier à son agenda. Il lit la page « Après le 1er juin » : elle explique les réponses."],
+      ["10 min", "Relire ses projets motivés", "La page « Préparer mes projets de formation motivés » rappelle les attendus de chaque vœu. L'élève relit son texte, qu'il a écrit lui-même, et note ce qu'il finira chez lui."],
+      ["10 min", "Vérifier son dossier", "Sur Parcoursup, l'élève vérifie les pièces demandées par chaque formation. La fiche de la formation fait foi."],
+      ["5 min", "Noter la suite", "L'élève ajoute les dates du calendrier à son agenda. Il lit la page « Après le 1er juin » : elle explique les réponses."],
+      ["5 min en option", "Répondre aux questions", "S'il reste du temps : projetez la liste d'un élève inventé (lien en haut du kit en ligne) et faites expliquer une zone par la classe."],
       ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique sur « Tout effacer de ce navigateur » dans « Mon profil » et ferme l'onglet."],
     ],
     actions: [
@@ -11489,10 +11514,11 @@ const KIT_SESSIONS = {
     steps: [
       ["5 min", "Rappeler le cadre", "Les réponses arrivent sur Parcoursup, au fur et à mesure. SupCompass ne connaît pas le dossier de l'élève et ne demande jamais son rang."],
       ["10 min", "Comprendre les réponses", "La page « Après le 1er juin » cite les textes officiels : ce que veut dire chaque réponse, et les délais pour répondre."],
-      ["15 min", "Lire une liste d'attente", "« Comprendre l'appel » montre jusqu'où les listes ont été appelées les années passées. C'est le passé, jamais une chance pour cette année."],
+      ["10 min", "Lire une liste d'attente", "« Comprendre l'appel » montre jusqu'où les listes ont été appelées les années passées. C'est le passé, jamais une chance pour cette année."],
       ["10 min", "Connaître la phase complémentaire", "Sans proposition, un élève peut formuler de nouveaux vœux dans des formations qui ont encore des places. La liste officielle est sur Parcoursup."],
-      ["10 min", "Savoir à qui parler", "La page « Se faire aider » donne les services officiels à contacter."],
-      ["10 min", "Noter les délais", "Chacun ajoute les dates du calendrier à son agenda. Les délais pour répondre sont affichés sur Parcoursup : il les note aussi."],
+      ["5 min", "Savoir à qui parler", "La page « Se faire aider » donne les services officiels à contacter."],
+      ["5 min", "Noter les délais", "Chacun ajoute les dates du calendrier à son agenda. Les délais pour répondre sont affichés sur Parcoursup : il les note aussi."],
+      ["5 min en option", "Répondre aux questions", "S'il reste du temps : projetez la liste d'un élève inventé (lien en haut du kit en ligne) et faites expliquer une zone par la classe."],
     ],
     actions: ["Répondre à chaque proposition dans les délais affichés sur Parcoursup", "Lire la page « Après le 1er juin »", "Sans proposition, regarder la phase complémentaire"],
     check: ["Je sais où lire mes réponses", "Je connais mes délais pour répondre", "Je sais ce qu'est la phase complémentaire",
@@ -11525,6 +11551,8 @@ function kitPhase(d, today) {
 // PR 17's session and its students' check list
 const KIT_STEPS = KIT_SESSIONS.decouvrir.steps;
 const KIT_CHECK = KIT_SESSIONS.decouvrir.check;
+// audit 11, PR 6: a list to project, of an invented student (bac général, maths and SES, mention assez bien): public formations of the
+// académie de Lyon still on the map (red team TX4), no real student
 async function viewKit(choix) {
   const marker = "kit";
   $view.dataset.rendered = marker;
@@ -11540,7 +11568,8 @@ async function viewKit(choix) {
     <p>${esc(KIT_INTRO)}</p>
     <p>${when}</p>${countdown ? `<p class="small cal-next">${countdown}</p>` : ""}
     <div class="obs-pills kit-choix no-print" role="group" aria-label="Choisir la séance">${KIT_ORDER.map((k) => `<button type="button" data-kit="${k}" aria-pressed="${k === key}">${esc(KIT_SESSIONS[k].titre)}</button>`).join("")}</div>
-    <div class="toolbar no-print"><a class="btnlink" href="#/classe">Démarrer sur ordinateur partagé</a><button type="button" id="kit-print">Imprimer le déroulé et la fiche élève</button><button type="button" id="kit-print-sheet">Imprimer la fiche élève seule</button><a href="#/accompagner">Accompagner un élève</a><a href="#/info/aide">Se faire aider</a></div></div>
+    <div class="toolbar no-print"><a class="btnlink" href="#/classe">Démarrer sur ordinateur partagé</a><button type="button" id="kit-print">Imprimer le déroulé et la fiche élève</button><button type="button" id="kit-print-sheet">Imprimer la fiche élève seule</button><a href="#/accompagner">Accompagner un élève</a><a href="#/info/aide">Se faire aider</a></div>
+    <p class="small no-print">À projeter pour expliquer les zones : <a href="#/liste/8279,39677,5310,35609/s=bg&m=ab&a=MATHS&b=SES">la liste d'un élève inventé</a> (bac général, mathématiques et SES, mention assez bien). Pour un élève sans idée : <a href="#/interets">Je ne sais pas quoi faire</a>.</p></div>
   <section class="card print-flow"><h2>${esc(S.titre)} : le déroulé, minute par minute</h2><p class="small muted">Pour la période ${esc(S.quand)}.</p><ol class="kit-steps">${S.steps.map(([d, t, x]) => `<li><strong>${esc(d)} · ${esc(t)}</strong><br>${esc(x)}</li>`).join("")}</ol></section>
   <section class="card print-flow"><h2>Points de vigilance</h2><ul>${KIT_VIGILANCE.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
   <section class="card kit-sheet"><h2>Fiche élève</h2>

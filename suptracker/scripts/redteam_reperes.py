@@ -14,7 +14,7 @@
   RC3 where it shows: home (under the hero), Mes vœux (terminale and outside terminale, empty list included), the calendar page's
       heading and the kit, all through `calLine`; one request, `/api/calendrier` (no parameter, memoised `calLoad`); a slot is
       filled only while its page is still shown; nothing about the student is sent
-  RC4 the kit by period: four sessions in the calendar's order, each one hour (minutes summed), three actions and a check list for
+  RC4 the kit by period: four sessions in the calendar's order, each 45 minutes and 5 in option (minutes summed), three actions and a check list for
       the students' sheet, own words (vouvoiement, no figure, chance always denied, sentences <= 30 words, no official rule
       rewritten); `kitPhase` against an interval oracle on 2,000 random calendars (an unverified date = no period, the first
       session shown and said); the teacher can pick any session
@@ -392,7 +392,7 @@ process.stdout.write(JSON.stringify({ sessions: KIT_SESSIONS, order: KIT_ORDER, 
 RULE_WORDS = re.compile(r"(?i)perd(?:re)? (?:la|sa) proposition|n'est pas examiné|délai de \d|\bsous \d+ jours|automatiquement")
 
 
-@check("RC4 the kit: four sessions of one hour, three actions and a check list each, own words; the period = an interval oracle")
+@check("RC4 the kit: four sessions of 45 minutes and 5 in option, three actions and a check list each, own words; the period = an interval oracle")
 def rc4(c: Ctx):
     rnd = random.Random(1203)
     cals = [(calendar(OFFICIAL, [True] * 9), t) for t in ("2026-12-03", "2027-01-17", "2027-01-18", "2027-03-11", "2027-03-12",
@@ -420,9 +420,10 @@ def rc4(c: Ctx):
     if o["steps"] != S["decouvrir"]["steps"]:
         bad.append("PR 17's session (KIT_STEPS) is not the first one")
     for k, s in S.items():
-        mins = sum(int(re.match(r"(\d+) min$", st[0]).group(1)) for st in s["steps"])
-        if mins != 60:
-            bad.append((k, "not one hour", mins))
+        # audit 11, PR 6: a class period is 55 minutes at best: 45 firm, and one step of 5 in option (red team TX4)
+        mins = sum(int(re.match(r"(\d+) min$", st[0]).group(1)) for st in s["steps"] if st[0] != "5 min en option")
+        if mins != 45:
+            bad.append((k, "not 45 minutes", mins))
         if len(s["actions"]) != 3 or len(s["check"]) < 3 or not s["titre"] or not s["quand"]:
             bad.append((k, "not three actions and a check list"))
         words = [x for st in s["steps"] for x in st[1:]] + s["actions"] + s["check"] + [s["titre"], s["quand"]]
@@ -472,7 +473,7 @@ def mutants():
          '<h1>Mes vœux ${tip("mes_voeux")}</h1>\n    <p class="cal-next small no-print" data-cal-next hidden></p><p class="small no-print">Lue pour votre profil', "RC3"),
         ("« Avant de confirmer » without the countdown", "js", '    ${next ? `<p class="cal-next small no-print" data-cal-next>${next}</p>` : ""}\n', "", "RC3"),
         ("calendar page counts on its own", "js", 'const head = calLine(d, today, false)', 'const head = daysBetween(today, today) + calLine(d, today, false)', "RC3"),
-        ("kit: a session of 70 minutes", "js", '["10 min", "Commencer ses projets motivés"', '["20 min", "Commencer ses projets motivés"', "RC4"),
+        ("kit: a session of 60 minutes", "js", '["5 min", "Commencer ses projets motivés"', '["20 min", "Commencer ses projets motivés"', "RC4"),
         ("kit: an official rule rewritten", "js", "Les délais pour répondre sont affichés sur Parcoursup : il les note aussi.",
          "Un délai de réponse manqué fait perdre la proposition.", "RC4"),
         ("kit: the confirmation period lost", "js", 'return today <= c.debut ? "confirmer" : "reponses";', 'return "reponses";', "RC4"),

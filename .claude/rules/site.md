@@ -760,7 +760,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   home, Mes vœux (both situations: an empty list under its explanation, a list as the first line of « Avant de confirmer », never
   in the heading: PC7's 2.5 phone screens), the calendar heading and the kit: a started step puts every earlier one behind; an UNVERIFIED next
   step gets no count (« à vérifier sur parcoursup.gouv.fr »); nothing sent. Kit: `KIT_SESSIONS` (découvrir, vœux, confirmer, réponses),
-  each 60 minutes SUMMED, three actions + a check list on the sheet; `kitPhase` from verified dates only (none = first session, said);
+  each 45 minutes SUMMED plus one step of 5 in option, three actions + a check list on the sheet; `kitPhase` from verified dates only (none = first session, said);
   the teacher picks another; official rules never rewritten in our words. Red team `redteam_reperes.py` (RC1-RC6; RC6 nightly).
 - **Public pages before the map opens (PR T9, owner 2026-12-03; the per-card switch was dropped).** « Nos chiffres »
   (`chiffres.nouvelle_campagne`): the map's opening date only when the official calendar verifies it, else « à vérifier »; « the

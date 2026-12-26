@@ -446,8 +446,9 @@ def tf5(c: Ctx, js: str | None = None):
     if figures:
         bad.append(("a figure in the kit", figures[:3]))
     # PR T8: the steps were timed 55 minutes for « une heure »: the minutes must now SUM to one hour (each session: red team RC4)
-    if sum(int(re.match(r"(\d+) min$", s[0]).group(1)) for s in o["steps"]) != 60:
-        bad.append(("not one hour", [s[0] for s in o["steps"]]))
+    # audit 11, PR 6: 45 minutes, plus one step in option
+    if sum(int(re.match(r"(\d+) min$", s[0]).group(1)) for s in o["steps"] if s[0] != "5 min en option") != 45:
+        bad.append(("not 45 minutes", [s[0] for s in o["steps"]]))
     for need in ("Mon profil", "Mes vœux", "sécurité", "portes ouvertes", "Transférer sur mon autre appareil", "Partager ou imprimer ma liste"):
         if need.lower() not in text.lower():
             bad.append(("a step missing", need))

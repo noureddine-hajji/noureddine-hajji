@@ -98,7 +98,7 @@ def kit(path: Path = APP_JS) -> dict:
 
 
 def description() -> str:
-    return ("Une séance d'une heure pour préparer les vœux Parcoursup en classe avec SupCompass, pour chaque période du calendrier : "
+    return ("Une séance de 45 minutes pour préparer les vœux Parcoursup en classe avec SupCompass, pour chaque période du calendrier : "
             "déroulé minute par minute et fiche élève. Des repères, jamais des chances d'admission.")
 
 
@@ -127,5 +127,5 @@ fait foi, comme le calendrier officiel publié sur parcoursup.gouv.fr.</p>
 
 def ld(url: str) -> dict:
     return {"@context": "https://schema.org", "@type": "LearningResource", "name": TITLE, "url": url, "inLanguage": "fr",
-            "learningResourceType": "Séance en classe", "timeRequired": "PT60M",
+            "learningResourceType": "Séance en classe", "timeRequired": "PT45M",
             "audience": {"@type": "EducationalAudience", "educationalRole": "teacher"}}
