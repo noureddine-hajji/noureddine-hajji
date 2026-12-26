@@ -9707,3 +9707,16 @@ compromised package could have used the key their job held to change the site's 
 - **Limit.** Measured on one local process. Vercel keeps some answers and adds servers; its guide reserves load tests to its Enterprise
   offer, so nothing was run there.
 - Red team `scripts/redteam_classe.py` (CL1-CL8, 20 mutants, `--real`), `tests/test_classe.py`.
+
+## Solid sécurités for a bac techno or pro without a line of their own (26 December 2026)
+
+- **What was missing.** A techno or pro sécurité was solid only on the student's own series line in the jury report. Without a series in the
+  profile, a student had none in France, and Mes vœux always warned them. With STI2D or STMG, 122 to 173 formations.
+- **The rule** (owner, 26 December 2026). The rate the fiche publishes for every bac techno (or pro) also makes a sécurité solid when it reaches
+  90 % at two campaigns running (`journey.route_solide`, `ZONE_RULES.solide_route`). The student's own line still comes first. The zone does not change.
+- **Why 90 and not 80.** At 80 % the students grouped in the « Autres » line are not protected: `docs/methode-securite-solide.md`, 4 ter.
+- **What it gives,** without a series: 372 formations for a bac techno with « assez bien », 243 without a mention, 376 for a bac pro with « bien ».
+  On 18 made-up lists per profile, « Compléter ma liste » leads a bac pro to two solid sécurités 11 times (0 before), a bac techno twice
+  (0 before): the IFSI and many BUT have none in their own filière.
+- **On the page.** The definition, « Pourquoi cette zone ? » and the messages of Mes vœux say both ways to be solid.
+- Red team `scripts/redteam_solide_voies.py` (SV1-SV6, 14 mutants, `--real`, `--tableau`), `tests/test_solide_voies.py`.

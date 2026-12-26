@@ -263,6 +263,14 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
                             AND p.taux IS NOT NULL AND p.concorde AND p.candidats >= 20 AND NOT EXISTS (SELECT 1 FROM core.formation_year m
                             WHERE m.session = p.annee AND m.cod_aff_form = p.cod_aff_form AND m.prop_tot_bg = 0)""", [f["cod_aff_form"], y]).fetchone() if a_fiches else None
                         return bool(r and r[0] < 70)
+                    def route_90(f):
+                        z = f.get("taux_zone_source") or {}
+                        if z.get("source") != "fiche" or z["taux"] < 90 or not a_fiches:
+                            return False
+                        return cur.execute(f"""SELECT count(*) FROM core.fiche_profil p WHERE p.cod_aff_form = ? AND p.annee = ? AND p.bac = ?
+                            AND p.taux >= 90 AND p.concorde AND p.candidats >= 20 AND NOT EXISTS (SELECT 1 FROM core.formation_year m
+                            WHERE m.session = p.annee AND m.cod_aff_form = p.cod_aff_form AND m.prop_tot_{serie} = 0)""",
+                                           [f["cod_aff_form"], z["session"] - 1, serie]).fetchone()[0] == 1
                     want = {"n": n, "kt": kt, "kb": kb, "s": s, "ferme": f["zone"] == "non_ouvert", "rare": rare,
                             "fragile": bool(f.get("rate_fragile")) or rare,
                             # audit 8 sixth pass (decision 2): the previous campaign's route access >= 70 for a bac techno / pro
@@ -270,7 +278,8 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
                                                              and t.get("taux_acces_ens") is not None and t["taux_acces_ens"] >= 70
                                                              for t in (f.get("trend") or [])),
                             # audit 8 seventh pass (owner, 2026-12-16): read off the student's own series / specialty row
-                            "route": serie != "bg" and (f.get("taux_zone_source") or {}).get("source") != "voie",
+                            # owner, 2026-12-26: nor when the fiche publishes 90 % or more for the route at that campaign and the one before
+                            "route": serie != "bg" and (f.get("taux_zone_source") or {}).get("source") != "voie" and not route_90(f),
                             # owner's rule 3 (2026-12-18): a bac pro zone read on the specialty's own row
                             "spe": serie == "bp" and (f.get("taux_zone_source") or {}).get("source") == "voie",
                             # audit 11, PR 2: this check asks without an académie, so no candidate is « from another sector »

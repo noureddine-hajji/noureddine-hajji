@@ -982,7 +982,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   forte / moyenne / faible » (`journey.fiabilite`, page `fiabiliteOf` + `fiabChip`), never « incertaine » in a name that carries
   the chip. forte = a sure reading and not a small cohort (for a sécurité EXACTLY « sécurité solide »: the alert, its count and
   `securite_sure` unchanged); faible = the reading itself hesitates between two zones (`hesite`, set before the two-campaign and
-  own-series rules); moyenne = every other uncertain or small-cohort zone. Red team `redteam_fiabilite.py` (FB1-FB5).
+  own-series rules; since 26 December 2026 a route published at 90 % at two campaigns running counts too, `route_solide`); moyenne = every other uncertain or small-cohort zone. Red team `redteam_fiabilite.py` (FB1-FB5).
 - **Audit 8, eighth pass (owner, 2026-12-16: « Lancer J et V »; red team `redteam_audit8h.py` AH1-AH9).** The profile figure's source
   says « fiche Parcoursup <year> » / « rapport du jury <year> » (`prSrcShort`); the official rate standing for a profile is never
   « Pour votre profil »; the zone pill with a reliability = full name + chip. Owner's decisions: (1) `CARTE_NOT_CHANCE` stays in
