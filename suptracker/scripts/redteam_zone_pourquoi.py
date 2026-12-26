@@ -386,10 +386,12 @@ def browser_codes(db: Path, serie: str) -> list[str]:
     from suptracker import journey as J
     con = duckdb.connect(str(db), read_only=True)
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    from suptracker import liste as LI
+    absent = set(LI.absentes(con)["codes"])               # audit 11: a formation off the newest map has no zone, so nothing to explain
     codes = []
     for tk in sample(con, latest, 12):
         res = J.stage2(con, "MATHS+SES" if serie == "bg" else None, "b", tk, None, serie=serie)
-        codes += [f["cod_aff_form"] for f in res["formations"] if f["zone"] in LABEL][:2]
+        codes += [f["cod_aff_form"] for f in res["formations"] if f["zone"] in LABEL and f["cod_aff_form"] not in absent][:2]
         if len(codes) >= 4:
             break
     con.close()
