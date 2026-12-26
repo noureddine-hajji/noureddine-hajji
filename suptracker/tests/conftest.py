@@ -27,6 +27,23 @@ except ImportError:   # scripts/tiers.py reads weights() from this file on the C
 # matches none of them; the data build checks the real ones (suptracker-data.yml, redteam_public.py --only PB1)
 os.environ.setdefault("SUPTRACKER_RETIRES_CLE", "public-key-of-the-tests-never-the-real-one")
 
+
+
+def reglages_rendus():
+    """One test file at a time: the SUPTRACKER_* settings a red team changes in this process are put back after the file. The files
+    share a process in an order that changes with the durations: redteam_offer left the audience count off, and the count's own
+    tests then failed or passed with the order (2026-12-26)."""
+    avant = {k: v for k, v in os.environ.items() if k.startswith("SUPTRACKER_")}
+    yield
+    for k in [k for k in os.environ if k.startswith("SUPTRACKER_")]:
+        if k not in avant:
+            del os.environ[k]
+    os.environ.update(avant)
+
+
+if pytest is not None:
+    _reglages = pytest.fixture(scope="module", autouse=True)(reglages_rendus)
+
 DURATIONS = Path(__file__).with_name("durations.json")
 DEFAULT = 120.0
 

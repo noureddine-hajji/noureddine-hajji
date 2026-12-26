@@ -125,10 +125,17 @@ def formation(con, cod: str) -> dict | None:
     # audit 8 eighth pass (Mme Martin): the rate per bac the formation's Parcoursup fiche publishes (the app's « Taux d'accès de ce
     # bac »), read by the same function as /api/formation (profil_officiel.route), on the page of that campaign only
     rec["fiche_profil"] = fiche_profil_of(con, cod, rec["session"])
-    rec["indexable"] = rec["session"] == last
+    # audit 11, PR 8: the next campaign's figures (the app's own functions), beside the ministry's: the search pages were a year behind
+    from . import profil_officiel as PO
+    from . import rapports as RP
+    rec["suivant"] = RP.taux_suivants(con, [cod]).get(cod) if rec["session"] == last else None
+    rec["fiche_suivante"] = PO.suivante(con, cod, rec["session"])
     # owner, 2026-12-22: a formation off the newest Parcoursup map says so on the page a search engine opens too, in the owner's words
     suivi = CSV.etat(con)
     rec["retiree"] = suivi["session"] if suivi["actif"] and cod in CSV.retirees(con, suivi) else None
+    from . import nouvelle as NV
+    # audit 11, PR 8: a formation no one can ask for leaves the results; one back on the newest map after a year without figures stays
+    rec["indexable"] = (rec["session"] == last or cod in NV.par_code(con)) and not rec["retiree"]
     rec["metiers"] = []
     has = {t for (t,) in con.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = 'core'").fetchall()}
     rec["nom_long"] = None
@@ -150,6 +157,9 @@ def formation(con, cod: str) -> dict | None:
            WHERE session = ? AND fil_lib_voe_acc = ? AND acad_mies = ? AND cod_aff_form <> ?
            ORDER BY ville_etab, g_ea_lib_vx, cod_aff_form LIMIT ?""",
         [last, rec["fil_lib_voe_acc"], rec["acad_mies"], cod, MAX_RELATED]).fetchall()]
+    rec["titre_niveau"] = titre_niveau(con, rec)
+    from . import diplomes
+    rec["diplomes"] = diplomes.for_formation(con, cod) if rec["session"] == last else []
     return rec
 
 
@@ -221,6 +231,32 @@ def fiche_html(r: dict) -> str:
             f'principale, telle que la fiche Parcoursup la publie :</p><ul class="small">{li}</ul><p class="muted small">{CAVEAT}</p></section>')
 
 
+def fiche_suivante_html(r: dict) -> str:
+    """Audit 11, PR 8: the next campaign's figures per bac, quoted as the fiche prints them (rule 6): under two proposals it gives counts
+    and no rate, so does the page."""
+    fs = r.get("fiche_suivante")
+    if not fs:
+        return ""
+    def ligne(b, x):
+        n = f"{esc(num(x['candidats']))} candidat{'s' if x['candidats'] > 1 else ''}"
+        t = "aucune proposition" if x["propositions"] == 0 else "une seule proposition" if x["propositions"] == 1 else esc(pct(x["taux"])) if x["taux"] is not None else "taux non publié"
+        petit = " · moins de 20 candidats : chiffre fragile" if x["candidats"] < 20 else ""      # the app's words (FS_SEUIL)
+        return f"<li>{esc(BAC_NAMES[b])} : {t} ({n}){petit}</li>"
+    li = "".join(ligne(b, fs["bacs"][b]) for b in ("bg", "bt", "bp") if b in fs["bacs"])
+    return (f'<section class="card"><h2>Campagne {esc(fs["annee"])} · fiche Parcoursup</h2>'
+            f'<p class="small">Taux d’accès des lycéens de terminale de chaque bac, tel que la fiche Parcoursup le publie :</p>'
+            f'<ul class="small">{li}</ul><p class="muted small">{CAVEAT}</p></section>') if li else ""
+
+
+def lps_lien(r: dict) -> str:
+    return '<p class="small"><a href="/lps">Toutes les Licences Portail Santé (LPS), par académie</a></p>' if r.get("fili") in ("PASS", "Licence_Las") else ""
+
+
+def diplome_liens(r: dict) -> str:
+    """The formation's diploma page(s): every formation of the same diploma, compared."""
+    return "".join(f' · <a href="{esc(x["url"])}">{esc(x["nom"])} partout en France</a>' for x in r.get("diplomes") or [])
+
+
 def rapport_of(con, cod: str, session: int) -> dict | None:
     """The formation's own report of the PAGE's campaign, cross-checked only (`recoupe`): the same block as /api/formation."""
     from . import rapports
@@ -239,7 +275,10 @@ def sitemap_entries(con) -> list[str]:
         paths += [f"/metier/{m}" for (m,) in con.execute("SELECT met_id FROM core.onisep_metier ORDER BY 1").fetchall()]
     from . import legal                                   # sprint Q1: the trust and compliance pages are indexable too
     from . import diplomes                                # owner, 2026-12-05: one page per diploma (two formations or more)
-    return paths + [f"/{s}" for s in legal.SLUGS] + ["/observatoire", "/kit"] + [f"/{s}" for s in SEASONAL_PAGES] + diplomes.sitemap_paths(con)   # /kit: PR T9; seasonal: P0-10
+    from . import lps
+    from . import nouvelle
+    neuves = sorted(nouvelle.par_code(con))                 # audit 11, PR 8: the new formations of the newest map, and the LPS page
+    return ["/"] + paths + [f"/formation/{c}" for c in neuves] + (["/lps"] if lps.lignes(con) else []) + [f"/{s}" for s in legal.SLUGS] + ["/observatoire", "/kit"] + [f"/{s}" for s in SEASONAL_PAGES] + diplomes.sitemap_paths(con)   # /kit: PR T9; seasonal: P0-10
 
 
 # ------------------------------------------------------------------------- observatoire (owner, 2026-11-20)
@@ -408,13 +447,72 @@ def formation_detail(r: dict) -> str:
     return ""
 
 
+PASS_LIB = "Licence - Parcours d'Accès Spécifique Santé (PASS)"
+# found by the school's name, never by the diploma's (« Formation d'ingénieur Bac + 5 - Bac général » is 500 formations)
+PAR_ECOLE = ("Ecole d'Ingénieur", "Ecole de Commerce")
+
+
+def ville_courte(v) -> str:
+    return re.sub(r"\s+Arrondissement\b", "", tidy(v or ""))
+
+
+def nom_court(r: dict) -> str:
+    """The formation as a student types it: « BUT Informatique », « PASS », « L.AS Portail Droit »: the ministry's words, the type joined."""
+    s = tidy(r.get("lib_for_voe_ins") or r.get("fil_lib_voe_acc") or "")
+    if r.get("fili") == "PASS" and s.startswith(PASS_LIB):
+        return ("PASS" + s[len(PASS_LIB):]).strip()
+    if las(r):
+        return "L.AS " + re.sub(r"^Licence - ", "", s)
+    if r.get("fili") in PAR_ECOLE:
+        return tidy(r.get("g_ea_lib_vx") or "") + " - " + re.sub(r"^Formation d(?:'|es )", "", s)
+    return joli(s)
+
+
+def joli(s: str) -> str:
+    """« BTS - Services - X » -> « BTS X », « Licence - X - Parcours X (LEA) » -> « Licence X (LEA) »: nothing added, nothing renamed."""
+    s = re.sub(r"^BTS - (?:Services|Production) - ", "BTS - ", tidy(s))
+    s = re.sub(r"^Licence Portail Santé - ", "Licence Portail Santé (LPS) ", s)
+    s = re.sub(r"\b([^-/]{4,}?) - [Pp]arcours \1(?!\w)", r"\1", s)
+    return re.sub(r"^([^-]{2,12}?) - ", r"\1 ", s)
+
+
+def titre_debut(r: dict, niveau: int) -> str:
+    """What tells the formation: 0 the name and the town, 1 the establishment too, 2 its option, 3 its number."""
+    s, ecole = nom_court(r), r.get("fili") in PAR_ECOLE
+    extra = formation_detail(r) if niveau >= 2 else ""
+    s += f" - {extra}" if extra else ""
+    s += f" à {ville_courte(r['ville_etab'])}" if r.get("ville_etab") else ""
+    s += f" ({tidy(r['g_ea_lib_vx'])})" if niveau >= 1 and not ecole and r.get("g_ea_lib_vx") else ""
+    return s + (f", n° {r['cod_aff_form']}" if niveau >= 3 else "")
+
+
+def titre_niveau(con, rec: dict) -> int:
+    """The shortest beginning no other formation of the town shares (Google cuts a title at about 60 characters)."""
+    cols = ("cod_aff_form", "g_ea_lib_vx", "lib_for_voe_ins", "fil_lib_voe_acc", "detail_forma", "fili", "ville_etab")
+    rows = [dict(zip(cols, r)) for r in con.execute(f"""SELECT {", ".join(cols)} FROM core.formation_year WHERE session = ? AND ville_etab = (SELECT ville_etab
+        FROM core.formation_year WHERE session = ? AND cod_aff_form = ?) AND cod_aff_form <> ?""",
+        [rec["session"], rec["session"], rec["cod_aff_form"], rec["cod_aff_form"]]).fetchall()]
+    autres = [x for x in rows if titre_debut(x, 0).lower() == titre_debut(rec, 0).lower()]
+    if not autres:
+        return 0
+    if all(titre_debut(x, 1).lower() != titre_debut(rec, 1).lower() for x in autres):
+        return 1
+    longs = {}
+    if con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'core' AND table_name = 'cartographie'").fetchone()[0]:
+        longs = dict(con.execute("""SELECT cod_aff_form, arg_max(nom_long, carto_session) FROM core.cartographie WHERE list_contains(?, cod_aff_form)
+            GROUP BY 1""", [[x["cod_aff_form"] for x in autres]]).fetchall())
+    moi = titre_debut(rec, 2).lower()
+    return 2 if all(titre_debut({**x, "nom_long": longs.get(x["cod_aff_form"])}, 2).lower() != moi for x in autres) else 3
+
+
+def annee_taux(r: dict) -> int:
+    """The newest campaign whose all-candidates rate the page shows."""
+    return r["suivant"]["session"] if r.get("suivant") else r["session"]
+
+
 def formation_title(r: dict) -> str:
-    base = r["lib_for_voe_ins"] or r["fil_lib_voe_acc"] or ""
-    extra = formation_detail(r)
-    if extra:
-        base = f"{base} — {extra}"
-    kind = f" ({las(r)})" if las(r) else ""
-    return f"{base}{kind} à {r['ville_etab']} ({r['g_ea_lib_vx']}) : taux d'accès {r['session']} | {SITE}"
+    fin = f"absente de la carte Parcoursup {r['retiree']}" if r.get("retiree") else f"taux d'accès {annee_taux(r)}"
+    return f"{titre_debut(r, r.get('titre_niveau', 2))} : {fin} | {SITE}"
 
 
 def formation_description(r: dict) -> str:
@@ -422,6 +520,8 @@ def formation_description(r: dict) -> str:
     places = f" pour {num(r['capa_fin'])} places" if r.get("capa_fin") is not None else ""
     rate = f"taux d'accès {r['session']} de {pct(r['taux_acces_ens'])} (indicateur officiel)" if r.get("taux_acces_ens") is not None \
         else f"taux d'accès {r['session']} non publié"
+    if r.get("suivant"):
+        rate = f"taux d'accès {r['suivant']['session']} : {pct(r['suivant']['taux'])} ; {rate}"
     s = (f"{r['g_ea_lib_vx']} ({r['ville_etab']}) : {rate}, {num(r['acc_tot'])} admis{places}. Ce ne sont pas des chances d'admission. "
          f"{r['lib_for_voe_ins']}.")
     return s if len(s) <= 300 else s[:299].rstrip() + "…"
@@ -443,13 +543,15 @@ def formation_body(r: dict) -> str:
     jobs = "".join(f'<li><a href="/metier/{esc(m["id"])}">{esc(m["nom"])}</a></li>' for m in r["metiers"])
     rel = "".join(f'<li><a href="/formation/{esc(x["cod"])}">{esc(x["etab"])} · {esc(x["label"])}</a> · {esc(x["ville"])}</li>' for x in r["related"])
     return f"""<article class="seo" data-seo="formation">
-<div class="card"><h1>{esc(r['g_ea_lib_vx'])}</h1><div>{f'<span class="badge las-b">{esc(las(r))}</span> ' if las(r) else ""}{esc(r['lib_for_voe_ins'])}</div>
+<div class="card"><h1>{esc(r['lib_for_voe_ins'])} · {esc(r['g_ea_lib_vx'])}</h1>{f'<div><span class="badge las-b">{esc(las(r))}</span></div>' if las(r) else ""}
 <div class="muted small">{esc(r['ville_etab'])} · académie {_acad_de(r['acad_mies'])} · {esc(r['contrat_etab'])} · {esc(r['select_form'])} · n° Parcoursup {esc(r['cod_aff_form'])}</div>
-{retiree_html(r)}<p><a href="/#/f/{esc(r['cod_aff_form'])}">Voir la fiche complète</a></p></div>
-<section class="card summary" aria-label="L'essentiel"><h2>L'essentiel · campagne {esc(r['session'])}</h2><div class="sum-grid">
+{retiree_html(r)}{lps_lien(r)}<p><a href="/#/f/{esc(r['cod_aff_form'])}">Voir la fiche complète</a>{diplome_liens(r)}</p></div>
+<section class="card summary" aria-label="L'essentiel"><h2>L'essentiel</h2><div class="sum-grid">
+{tile(f"Taux d'accès {esc(r['suivant']['session'])}", esc(pct(r['suivant']['taux'])), "tous les candidats de terminale, phase principale") if r.get("suivant") else ""}
 {tile(f"Taux d'accès {esc(r['session'])}", esc(pct(r['taux_acces_ens'])), "indicateur officiel, phase principale")}
 {tile(f"Admis {esc(r['session'])}", esc(num(r['acc_tot'])), places)}
 </div><p class="muted small">{CAVEAT}</p></section>
+{fiche_suivante_html(r)}
 {admis_html(r)}
 {fiche_html(r)}
 {rapport_html(r)}
@@ -733,6 +835,7 @@ def home_body(recente: int | None = None) -> str:
 <section class="card"><h2>Pages de référence (données officielles)</h2>
 <ul>
 <li><a href="/diplomes">Tous les diplômes Parcoursup</a> : comparer les formations d'un même diplôme partout en France.</li>
+<li><a href="/lps">Les Licences Portail Santé (LPS)</a> : la liste par académie et les 5 règles à connaître.</li>
 <li><a href="/observatoire">Observatoire des formations post-bac</a> : vœux par place, académies, bacs et mentions des admis.</li>
 <li><a href="/kit">Kit professeur et accompagnement</a> : une séance de 45 minutes clé en main pour la classe.</li>
 <li><a href="/nos-chiffres">Nos chiffres et sources</a> : d'où viennent les données officielles (SIES, Parcoursup, Onisep).</li>
@@ -742,8 +845,31 @@ def home_body(recente: int | None = None) -> str:
 </article>"""
 
 
-def nouvelle_title(n: dict) -> str:
-    return f"{n['formation']} à {n['ville']} ({n['etablissement']}) | {SITE}"
+def nouvelle_title(n: dict, niveau: int = 1) -> str:
+    """`niveau`: 0 the name and the town, 1 the establishment too, 2 its number (nouvelle_niveau)."""
+    s = f"{joli(n['formation'])} à {ville_courte(n['ville'])}"
+    s += f" ({n['etablissement']})" if niveau >= 1 else ""
+    s += f", n° {n['cod_aff_form']}" if niveau >= 2 else ""
+    return f"{s} : nouveauté {n['session_carte']} | {SITE}"
+
+
+_NIVEAUX: dict = {}
+
+
+def _niveaux(con) -> dict:
+    """{code: the shortest title no other new formation has} (audit 11, PR 8)."""
+    from collections import Counter
+
+    from . import nouvelle as NV
+    p = NV.par_code(con)
+    vs = [NV.vue(con, c) for c in p]
+    lus = [Counter(nouvelle_title(v, k).lower() for v in vs) for k in (0, 1)]
+    return {v["cod_aff_form"]: next((k for k in (0, 1) if lus[k][nouvelle_title(v, k).lower()] == 1), 2) for v in vs}
+
+
+def nouvelle_niveau(con, cod: str) -> int:
+    from . import carte as CA
+    return CA.once(_NIVEAUX, CA._fingerprint(con), lambda: _niveaux(con)).get(cod, 2)
 
 
 def nouvelle_text(n: dict) -> str:
@@ -753,12 +879,17 @@ def nouvelle_text(n: dict) -> str:
     return f"{lieu}{quoi}. Elle n'est pas dans les derniers chiffres d'admission du ministère."
 
 
-def nouvelle_body(n: dict) -> str:
+def nouvelle_body(n: dict, autres: list[dict] | None = None, lps: bool = False) -> str:
     """Audit 10, PR 2: the server page of a formation new on the newest Parcoursup map (nouvelle.py): names, no figure, the fiche."""
     fiche = f' · <a href="{esc(n["fiche_url"])}" rel="noopener">Fiche Parcoursup</a>' if n.get("fiche_url") else ""
-    return (f'<article class="seo" data-seo="formation"><div class="card"><h1>{esc(n["etablissement"])}</h1><div>{esc(n["formation"])}</div>'
+    li = "".join(f'<li><a href="/formation/{esc(x["cod_aff_form"])}">{esc(x["etablissement"])} · {esc(x["formation"])}</a> · {esc(x["ville"])}</li>' for x in autres or [])
+    suite = (f'<section class="card"><h2>Autres formations du même diplôme sans chiffres du ministère, académie {_acad_de(n["academie"])}</h2><ul>{li}</ul></section>' if li else "")
+    if lps:
+        from . import lps as L
+        suite = L.regles_html() + '<p class="small"><a href="/lps">Toutes les Licences Portail Santé, par académie</a></p>' + suite
+    return (f'<article class="seo" data-seo="formation"><div class="card"><h1>{esc(n["formation"])} · {esc(n["etablissement"])}</h1>'
             f'<div class="muted small">{esc(n["ville"])} · académie {_acad_de(n["academie"])} · n° Parcoursup {esc(n["cod_aff_form"])}</div>'
-            f'<p>{esc(nouvelle_text(n))}</p><p><a href="/#/f/{esc(n["cod_aff_form"])}">Voir la page complète</a>{fiche}</p></div></article>')
+            f'<p>{esc(nouvelle_text(n))}</p><p><a href="/#/f/{esc(n["cod_aff_form"])}">Voir la page complète</a>{fiche}</p></div>{suite}</article>')
 
 
 def occupe_body(what: str) -> str:

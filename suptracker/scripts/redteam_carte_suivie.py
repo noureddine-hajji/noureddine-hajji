@@ -600,7 +600,7 @@ CV11_MUTANTS = [
     ("parcours", "apprenticeship licences counted", "WHERE NOT coalesce(apprentissage, false)\n        AND regexp", "WHERE true\n        AND regexp"),
     ("parcours", "the stored sentence kept", 'dict(g, texte=RULE_TEXT.get(g["id"], g["texte"]))', "dict(g)"),
     ("seo", "retired public page silent", 'if not r.get("retiree"):', "if True:"),
-    ("seo", "every retired page sent to the LPS", 'if r.get("fili") in ("PASS", "Licence_Las") else ""', 'if True else ""'),
+    ("seo", "every retired page sent to the LPS", """dit Parcoursup</a>' if r.get("fili") in ("PASS", "Licence_Las") else """"", """dit Parcoursup</a>' if True else """""),
     ("app", "note without its source", "${lpsText(n)}</div>", "${esc(n)}</div>"),
     ("app", "note not escaped", "const lpsText = (t) => `${esc(t)}", "const lpsText = (t) => `${t}"),
 ]

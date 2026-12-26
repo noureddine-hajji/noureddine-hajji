@@ -26,6 +26,7 @@ paths:
   - "suptracker/suptracker/kit.py"
   - "suptracker/suptracker/legal.py"
   - "suptracker/suptracker/liste.py"
+  - "suptracker/suptracker/lps.py"
   - "suptracker/suptracker/metiers.py"
   - "suptracker/suptracker/observatoire.py"
   - "suptracker/suptracker/onisep.py"
@@ -248,6 +249,8 @@ The student-facing site: pages, wording, design, search, map, Mes vœux, speed, 
   origin is `VERCEL_PROJECT_PRODUCTION_URL`, never the visitor's Host. robots.txt never blocks the data the pages render from
   (only search, vœux, stats); a failed load goes through `showError`, which keeps the server summary (Codex). A new public page needs a cache policy and a sitemap
   decision. Red team `redteam_seo.py` (G1-G11; its mutants are built IN MEMORY: never write source files from a test).
+  Audit 11, PR 8: a title is unique in its town and says only a year whose rate the page shows; a formation off the newest map is `noindex`
+  and a new one is indexed; `/lps` lists the LPS with Parcoursup's quoted rules and no rate (`redteam_google11.py`).
 - **Comprendre l'appel and Vraie sélectivité (owner, 2026-11-09).** The app PREPARES the choice of vœux: the student has no rank
   yet, so no page asks for one. Depth of call = SUM of the calling groups' last-called ranks (groups split the candidates) /
   ranked (`nb_cla_pp`), capped: at or beyond the ranked count it reads "toute la liste", never > 100 % (2022-2024: ~10 % of rows

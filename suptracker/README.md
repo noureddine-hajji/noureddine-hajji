@@ -1113,7 +1113,7 @@ out. The card « Campagne 2026 · fiche Parcoursup » comes right after the next
 - the source, « la fiche fait foi », and the link to the fiche (https only);
 - on a phone with a profile, the student's bac and the caveat stay in sight; the other bacs and the source fold.
 
-Display only: no zone, prévision, Plan B, Mes vœux, search or SEO code reads it. When the ministry publishes 2026 and
+Display only: no zone, prévision, Plan B, Mes vœux or search code reads it (the indexable page quotes it since audit 11, PR 8). When the ministry publishes 2026 and
 `config.YEARS` takes it, the card disappears by itself (the fiche's campaign is then the ministry's).
 
 **Red team** `scripts/redteam_fiche_suivante.py` (FS1-FS6; `tests/test_fiche_suivante.py`): FS1 re-derives the block on crafted
@@ -9625,3 +9625,18 @@ A person may ask for the removal of their address or number (`/contact`). The re
 4. The repository's history keeps the older files. Removing them from it is a separate decision of the owner.
 
 Removals: none so far.
+
+## What a search engine reads (audit 11, PR 8)
+
+- **Titles.** `seo.titre_debut`: the formation as a student types it (« BUT Informatique », « PASS », « L.AS Portail Droit »), its town, then
+  the newest year whose all-candidates rate the page shows. The establishment, the option, then the Parcoursup number are added only when
+  another formation of the town would have the same title (`titre_niveau`): no two titles alike, median 99 characters instead of 132.
+  The heading holds the formation and the establishment.
+- **2026.** The indexable page quotes the 2026 rate beside the official 2025 one, and the 2026 fiche's rates per bac, from the app's own
+  functions (`rapports.taux_suivants`, `profil_officiel.suivante`). 0 or 1 proposal is said in words, no rate.
+- **Withdrawn and new formations.** A formation off the newest map is served with « absente de la carte Parcoursup » and `noindex`. The new ones
+  (1,708 in 2027) are indexed, in the sitemap, with links to their neighbours of the same diploma.
+- **`/lps`** (`lps.py`): the 337 Licences Portail Santé by académie, with Parcoursup's five rules word for word, no rate. The PASS and L.AS pages
+  link to it.
+- **In the app**, the title of the page a search engine opened stays until the student moves (`a11yAfterRoute`).
+- Red team `scripts/redteam_google11.py` (GO1-GO8, 19 mutants, `--real`, `--browser`), `tests/test_google11.py`.

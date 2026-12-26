@@ -515,3 +515,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 25 December 2026, audit 11, PR 7 (same owner sentence): a removed contact is written as a keyed digest, never in clear.
 - **26 December 2026 (owner: « Plutôt que ne pas compter la visite, je trouve cela inutile. L'objectif est surtout d'être anonymise »)**: no box
   « Ne pas compter mes visites » (the choice of 20 December stands, DNT / GPC only). The privacy page says first that the count is anonymous.
+- 25 December 2026, audit 11, PR 8 (same owner sentence): the new formations of the 2027 map are indexed (they were not since 24 December: no
+  figure), the withdrawn ones no longer are; the indexable page quotes the 2026 figures (rule 6 of 18 December kept them out of it).
