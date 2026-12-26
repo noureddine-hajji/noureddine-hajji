@@ -61,7 +61,7 @@ function carteLieu(l, v) { return l.get(v.charAt(0).toUpperCase() + v.slice(1)) 
 @check("AL1 search: a town moves only when the best match is in its circle; a moved town is dropped; the empty list names the place")
 def al1(c: Ctx):
     bad = []
-    out = node(c.js, ("kwTownMove",), """[
+    out = node(c.js, ("autresLieux", "carteKm", "kwTownMove"), """[
       kwTownMove({ interp: [{ type: "lieu", value: "dijon" }], rank: new Map([["N", 0], ["D", 1]]) }, "I.U.T de Dijon - Antenne de Nevers", LIEUX,
         [{ cod_aff_form: "N", lat: 46.99, lon: 3.16 }, { cod_aff_form: "D", lat: 47.32, lon: 5.04 }], 50),
       kwTownMove({ interp: [{ type: "lieu", value: "grenoble" }], rank: new Map([["G", 0]]) }, "licence economie Grenoble", LIEUX,
@@ -180,7 +180,7 @@ def mutants(c: Ctx):
         assert a in text, a
         return text.replace(a, b, 1)
     js = c.js
-    yield "AL1", "no circle check", {"js": m(js, "if (best && (best.lat == null || haversineKm(L.lat, L.lon, best.lat, best.lon) > (km || CARTE_KM_DEFAULT))) return null;", "")}
+    yield "AL1", "no circle check", {"js": m(js, "if (best && (best.lat == null || carteKm(L, best) > (km || CARTE_KM_DEFAULT))) return null;", "")}
     yield "AL1", "sticky town", {"js": m(js, "if (autoTownStep(F, lieuEl.value.trim(), q))", "if (false)")}
     yield "AL1", "memory lost on the same words (Codex)", {"js": m(js, "  if (q === F.autoQ) return false;\n", "  if (q === F.autoQ) { F.autoTown = \"\"; F.autoQ = \"\"; return false; }\n")}
     yield "AL1", "a typed place emptied", {"js": m(js, "  if (place !== F.autoTown) { F.autoTown = \"\"; F.autoQ = \"\"; return false; }", "  if (place !== F.autoTown) { F.autoTown = \"\"; F.autoQ = \"\"; return true; }")}

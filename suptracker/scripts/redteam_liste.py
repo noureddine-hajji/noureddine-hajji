@@ -208,7 +208,7 @@ def li3(c: Ctx):
         bad.append("FEATURES")
     fn = re.search(r'@app.get\("/api/liste/verifier"\)\ndef liste_verifier\(.*?(?=\n\S)', c.src["api"], re.S)   # up to the next top-level line
     if not fn or "cods = VX.clean_ids(ids.split(\",\"))" not in fn.group(0) or "raise HTTPException(422, str(exc)) from exc" not in fn.group(0) \
-            or "LST.verifier(_con().cursor(), cods)" not in fn.group(0) or re.search(r"\bA\.record|bg\.add_task|track\(", fn.group(0)):
+            or "LST.verifier(_con().cursor(), CSV.principaux(_con().cursor(), cods))" not in fn.group(0) or re.search(r"\bA\.record|bg\.add_task|track\(", fn.group(0)):
         bad.append("route source: codes not validated (422), or an audience event")
     if c.db is None:
         return not bad, f"no warehouse: route not called; {bad}"

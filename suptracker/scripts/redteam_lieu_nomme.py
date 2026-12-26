@@ -26,7 +26,7 @@ import redteam_robustesse as RB  # noqa: E402
 
 JS = ROOT / "suptracker" / "static" / "app.js"
 CHECKS: list = []
-TOPS = ("foldText", "foldTxt", "mfold", "neSaitPas", "lieuKey", "carteLieu", "lieuAvant", "lieuRendu", "autoTownStep", "kwNommeLieu", "kwTownMove", "MA_VILLE")
+TOPS = ("foldText", "foldTxt", "mfold", "neSaitPas", "lieuKey", "carteLieu", "lieuAvant", "lieuRendu", "autoTownStep", "kwNommeLieu", "autresLieux", "carteKm", "kwTownMove", "MA_VILLE")
 ACAD, HOME, TYPED, EMPTY = "Académie de Lille", "Ma ville : Lille (59)", "Nantes (44)", ""
 KM = 50
 

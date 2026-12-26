@@ -544,7 +544,7 @@ MUTANTS = [
     ("apres_juin", "AJ3", "the call said for the latest campaign (Codex)", 'max((x["session"] for x in APL.for_formation(con, cod) if x.get("groupes")), default=None)})',
      'max((x["session"] for x in APL.for_formation(con, cod)), default=None)})'),
     ("js", "AJ4", "the page names the latest campaign (Codex)", "en ${esc(v.appel)}.` : ", "en ${esc(v.session)}.` : "),
-    ("api", "AJ3", "the list route records an event", "    return AJ.voeux(_con().cursor(), cods)", "    A.record('voeux')\n    return AJ.voeux(_con().cursor(), cods)"),
+    ("api", "AJ3", "the list route records an event", "    return AJ.voeux(_con().cursor(), CSV.principaux(_con().cursor(), cods))", "    A.record('voeux')\n    return AJ.voeux(_con().cursor(), CSV.principaux(_con().cursor(), cods))"),
     ("cache", "AJ3", "the list shared-cached", '(r"/api/apres-juin/voeux", NO_STORE', '(r"/api/apres-juin/voeux", PUBLIC'),
     ("js", "AJ4", "a stored name not escaped", '${esc(ajNoms[v.cod_aff_form] || v.etablissement)}</a> <span class="muted small">${titreHtml(v.formation)}${v.ville',
      '${ajNoms[v.cod_aff_form] || v.etablissement}</a> <span class="muted small">${titreHtml(v.formation)}${v.ville'),

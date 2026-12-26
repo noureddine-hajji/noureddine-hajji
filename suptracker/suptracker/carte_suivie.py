@@ -125,6 +125,12 @@ def principal(con, cod: str) -> str:
     return lieux(con).get(cod, cod)
 
 
+def principaux(con, cods) -> list[str]:
+    """A list of numbers as the formations they open, each once, in the list's order."""
+    par = lieux(con)
+    return list(dict.fromkeys(par.get(c, c) for c in cods))
+
+
 def _lieux(con) -> dict:
     return dict(con.execute("""
         WITH m AS (SELECT c.cod_aff_form AS cod, o.groupe, c.etab_nom, c.nom_long, c.apprentissage,

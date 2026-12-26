@@ -364,6 +364,8 @@ def build_index(con: duckdb.DuckDBPyConnection) -> Index:
     places: dict[str, dict[int, float]] = defaultdict(dict)
     label_df: Counter = Counter()
     by_uai: dict[str, list[int]] = defaultdict(list)
+    # what each département says of its place, as the ministry writes it: the other campuses of a formation are found by it too
+    dep_noms = {fold(d["dep_lib"]): (d["dep_lib"], d["acad_mies"], d["region_etab_aff"], d.get("dep")) for d in docs if d["session"] == last}
     double: set[int] = set()          # double licences "X / Y": a single discipline only half-matches
     for i, d in enumerate(docs):
         fil_f = fold(d["fil_lib_voe_acc"])
@@ -388,6 +390,9 @@ def build_index(con: duckdb.DuckDBPyConnection) -> Index:
         names += [(n, 0.3) for n, codes in ANCIENNES_REGIONS.items() if d.get("dep") in codes]
         names.append((communes.get(d["cod_aff_form"]), 1.0))
         names += [(v, 1.0) for v in lieu["villes"]]          # owner, 2026-12-25: « CPES Lyon 6e » finds the CPES of the ENS and the lycée du Parc
+        for *_ll, lib in lieu.get("points") or ():
+            dep_lib, acad, region, dep = dep_noms.get(fold(lib), (None, None, None, None))
+            names += [(dep_lib, 0.6), (acad, 0.5), (region, 0.3), *((n, 0.3) for n, codes in ANCIENNES_REGIONS.items() if dep in codes)]
         keys = [(_place_key(name), lvl) for name, lvl in names]
         keys += [(_arr_key(v), 1.0) for v in (d["ville_etab"], *lieu["villes"])]
         for key, lvl in keys:

@@ -168,7 +168,7 @@ def ae3(c: Ctx):
     data = {"lieux": [["Grenoble (38)", {"t": "ville", "v": "Grenoble", "lat": 45.19, "lon": 5.72}],
                       ["Isère (38)", {"t": "dep", "v": "38"}],
                       ["Saint-Étienne (42)", {"t": "ville", "v": "Saint-Étienne", "lat": 45.43, "lon": 4.39}]]}
-    names = ["foldText", "foldTxt", "lieuKey", "carteLieu", "kwTownMove"]
+    names = ["foldText", "foldTxt", "lieuKey", "carteLieu", "autresLieux", "carteKm", "kwTownMove"]
     out = node(c.js, names, """[
       kwTownMove({interp: [{type: "lieu", value: "grenoble"}]}, "licence economie Grenoble", new Map(IN.lieux)),
       kwTownMove({interp: [{type: "lieu", value: "isere"}]}, "licence isere", new Map(IN.lieux)),

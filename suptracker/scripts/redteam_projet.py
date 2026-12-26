@@ -434,7 +434,7 @@ JS_MUTANTS = [
     ("a request with an empty list", "  if (!ids.length) {\n    $view.innerHTML = `${head}<div class=\"card\"><p>Votre liste de vœux est vide", "  if (false) {\n    $view.innerHTML = `${head}<div class=\"card\"><p>Votre liste de vœux est vide", "pj4"),
     ("no race guard", "  if ($view.dataset.rendered !== mk) return;\n  const saved = projetLoad()", "  const saved = projetLoad()", "pj4"),
     ("the draft sent", "api(`/api/projet/liste?ids=${ids.map(encodeURIComponent).join(\",\")}`)", "api(`/api/projet/liste?ids=${ids.map(encodeURIComponent).join(\",\")}&b=${encodeURIComponent((projetLoad()[ids[0]] || {}).brouillon || \"\")}`)", "pj4"),
-    ("the asked vœu not opened", "open = cod && ids.includes(cod) ? cod : ids[0];", "open = ids[0];", "pj4"),
+    ("the asked vœu not opened", "open = cod && ids.includes(fusion(cod)) ? fusion(cod) : ids[0];", "open = ids[0];", "pj4"),
     ("code units counted", 'const projetCount = (t) => [...String(t || "")].length;', 'const projetCount = (t) => String(t || "").length;', "pj5"),
     ("the warning at the limit", "return n > limite ?", "return n >= limite ?", "pj5"),
     ("the vœu's limit not said to prevail", "La limite affichée pour chaque vœu sur Parcoursup fait foi.", "", "pj5"),

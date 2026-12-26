@@ -1535,14 +1535,18 @@ async function copyLocalText(s) { return navigator.clipboard.writeText(s); }
 const PROJET_MAX = 20000;                                  // a draft longer than this is cut before it is kept
 const projetCount = (t) => [...String(t || "")].length;    // characters as a person counts them (an emoji is one)
 function projetLoad() {
-  const raw = store.get("projet", null), out = {};
+  const raw = store.get("projet", null), out = {}, lus = [];
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
   for (const [k, v] of Object.entries(raw)) {
     if (!/^\d{1,9}$/.test(k) || !v || typeof v !== "object" || Array.isArray(v)) continue;
     const coches = Array.isArray(v.coches) ? [...new Set(v.coches.filter((i) => Number.isInteger(i) && i >= 0 && i < 200))].sort((a, b) => a - b) : [];
     const brouillon = typeof v.brouillon === "string" ? v.brouillon.slice(0, PROJET_MAX) : "";
-    // a draft written under the other number is found under the formation's, unless one is already there
-    if ((coches.length || brouillon) && (k === fusion(k) || !Object.hasOwn(raw, fusion(k)))) out[fusion(k)] = { coches, brouillon };
+    if (coches.length || brouillon) lus.push([k, { coches, brouillon }]);
+  }
+  // a draft written under the other number joins the formation's: a student's text is never dropped (independent review)
+  for (const [k, v] of lus.sort(([a], [b]) => (a !== fusion(a)) - (b !== fusion(b)))) {
+    const c = fusion(k), o = out[c];
+    out[c] = !o ? v : { coches: [...new Set([...o.coches, ...v.coches])].sort((a, b) => a - b), brouillon: o.brouillon === v.brouillon ? o.brouillon : [o.brouillon, v.brouillon].filter(Boolean).join("\n\n") };
   }
   return out;
 }
@@ -1608,7 +1612,7 @@ async function viewProjet(cod) {
   const all = await api(`/api/projet/liste?ids=${ids.map(encodeURIComponent).join(",")}`).catch(() => null);
   const res = ids.map((_, i) => (all && Array.isArray(all.formations) ? all.formations[i] : null) || null);
   if ($view.dataset.rendered !== mk) return;
-  const saved = projetLoad(), open = cod && ids.includes(cod) ? cod : ids[0];
+  const saved = projetLoad(), open = cod && ids.includes(fusion(cod)) ? fusion(cod) : ids[0];
   const dlAll = res.some(Boolean) ? `<p class="toolbar"><button type="button" id="pj-dl-all">Télécharger tous mes brouillons (.txt)</button></p>` : "";
   $view.innerHTML = `${head}${dlAll}${res.map((d, i) => d ? projetCard(d, saved[String(d.cod)] || {}, String(d.cod) === open)
     : `<div class="card"><p class="muted">Impossible de charger la fiche de la formation ${esc(ids[i])} pour l'instant.</p></div>`).join("")}
@@ -2801,7 +2805,7 @@ function kwTownMove(kw, q, lieux, rows, km) {
   if (rows && kw.rank) {
     let best = null, br = Infinity;
     for (const f of rows) { const r = kw.rank.get(f.cod_aff_form); if (r !== undefined && r < br) { br = r; best = f; } }
-    if (best && (best.lat == null || haversineKm(L.lat, L.lon, best.lat, best.lon) > (km || CARTE_KM_DEFAULT))) return null;
+    if (best && (best.lat == null || carteKm(L, best) > (km || CARTE_KM_DEFAULT))) return null;
   }
   return { q: rest, L, label };
 }
@@ -2855,8 +2859,8 @@ const lieuTient = (f, L) => (L.t === "region" ? f.region === L.v : L.t === "anc"
 // distance as its own (Sciences Po Paris / Reims is found from Reims)
 const autresLieux = (f) => (f.lieux && f.lieux.points) || [];
 const carteInLieu = (f, L) => !L || lieuTient(f, L) || autresLieux(f).some((p) => lieuTient({ dep: p[2], region: p[3], academie: p[4] }, L));
-// the points a place moves the map to: with a place, only the campuses that are in it (Codex, PR 327: « Marne » centred on Paris)
-const carteVise = (f, L) => [...(!L || lieuTient(f, L) ? [[f.lat, f.lon]] : []), ...(L ? autresLieux(f).filter((p) => lieuTient({ dep: p[2], region: p[3], academie: p[4] }, L)).map((p) => [p[0], p[1]]) : [])];
+// the points a place moves the map to: with a place, only the campuses that are in it (Codex, PR 327: « Marne » centred on Paris); without, every campus in France
+const carteVise = (f, L) => [...(!L || lieuTient(f, L) ? [[f.lat, f.lon]] : []), ...autresLieux(f).filter((p) => (L ? lieuTient({ dep: p[2], region: p[3], academie: p[4] }, L) : p[2] && p[2] !== "99")).map((p) => [p[0], p[1]])];
 const carteKm = (o, f) => autresLieux(f).reduce((k, p) => Math.min(k, haversineKm(o.lat, o.lon, p[0], p[1])), haversineKm(o.lat, o.lon, f.lat, f.lon));
 // an apprenticeship offer is not in the search engine's index (no SIES statistics): it is kept when its own name has every word
 const kwWords = (q) => foldText(q).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
@@ -11783,6 +11787,7 @@ async function route() {
   // Split before decoding: a pasted fiche URL is one %2F-encoded segment.
   // audit 8 fourth pass: text pasted after a page's address (« #/parcours?x=1 ») is not part of it; the app's own links encode « ? »
   const [, a, b, c] = (pathRoute(location.pathname, location.hash) || location.hash.slice(1).split("?")[0] || "/").split("/").map(safeDecode);
+  if (a === "f" && fusion(b) !== b) return location.replace(`#/f/${fusion(b)}`);          // the other number of a formation opens it, counted once
   trackView(ROUTE_NAME[a] || "home", a === "f" ? b : null);
   // every navigation invalidates the render marker: only the view that sets it again may still be
   // filled by a late async answer (the lycée suggestion of a search, found in review)
@@ -11826,7 +11831,6 @@ async function routeView(a, b, c) {
     if (a === "s") return await viewSearch(b || "", c || "");
     if (a === "recherche") return viewRecherche(b || "");
     // audit 8 eighth pass: a formation code is digits; anything else is « Page introuvable » at once, never an API call
-    if (a === "f" && fusion(b) !== b) return location.replace(`#/f/${fusion(b)}`);          // the other number of a formation opens it
     if (a === "f") return /^\d{1,9}$/.test(b || "") ? await viewFormation(b, c) : viewIntrouvable();
     if (a === "evolution") return await viewEvolution(b);
     if (a === "compare") return await viewCompare();
