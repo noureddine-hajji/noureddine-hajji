@@ -6,12 +6,16 @@
     warehouse: data/harvest_fingerprint.txt (the published value) differs from scripts/harvest_fingerprint.sh (main now) and the
     first commit after the warehouse's `built_at` on a CONTENT path the fingerprint hashes (`input_paths`, read from the script;
     never a date-only refresh of etat.csv or last_run.json: Codex) is older than WAIT_DAYS;
-  - more than FICHES_MAX of the fiches of the current campaign could not be read (data/fiches/etat.csv « failed »);
+  - more than FICHES_MAX of the fiches of the newest map's formations could not be read (data/fiches/etat.csv « failed »): the
+    fiche of a formation gone from that map no longer exists on Parcoursup, its failure is expected (owner, 2026-12-26);
   - the grids harvest stopped itself (fiches_grilles' circuit breaker, data/fiches/last_run.json « lecteur_a_revoir »): the
     fiches read again were losing their grid or their State label, as a layout the reader does not know makes them do;
   - an official aid stopped matching its rule (aides.read audit; the items waiting for the owner's copy, aides.EN_ATTENTE, are
     named but never alarm: they are a known, documented wait);
-  - the new cartographie session is held back by the 2027 map guard (meta.carto_garde: under 80 % of the formations known);
+  - the new cartographie session is held back by the 2027 map guard (meta.carto_garde: under 80 % of the formations known) AND the
+    site's list of formations does not follow it. Since 22 December 2026 the site lists the newest map (core.carto_nouvelle) while
+    the guard waits for the apprenticeship offers: that is said, it does not alarm, as long as that list holds 80 % of the
+    initial formations known the year before;
   - the repository's archive nears 4 GB (ARCHIVE_ALERT): the data builds then run three days a week only (decision 9, `rythme`).
   - a scheduled task did not run when it should have (sprint A2, 2026-12-05: GitHub started 34 % of the monitor's scheduled
     runs, some 8 to 12 hours late, and nothing said so): the last run of each workflow of `VEILLE` on main, whatever its
@@ -107,12 +111,13 @@ def gh(path: str, token: str | None = None):
 
 
 # ------------------------------------------------------------------ the measures (pure: the red team feeds them crafted inputs)
-def fiches_unread(etat_csv: Path) -> tuple[int, int]:
-    """(failed, fiches of the current campaign): the fiches gone from the cartographie (hors_campagne) are not counted."""
+def fiches_unread(etat_csv: Path, carte: set | None = None) -> tuple[int, int]:
+    """(failed, fiches of the current campaign): the fiches gone from the cartographie (hors_campagne) are not counted, nor,
+    when the newest map's codes are given, the formations off that map."""
     if not etat_csv.exists():
         return 0, 0
     rows = list(csv.DictReader(open(etat_csv, encoding="utf-8")))
-    cur = [r for r in rows if r.get("status") != "hors_campagne"]
+    cur = [r for r in rows if r.get("status") != "hors_campagne" and (not carte or r.get("cod_aff_form") in carte)]
     return sum(r.get("status") == "failed" for r in cur), len(cur)
 
 
@@ -144,6 +149,13 @@ def warehouse_meta(db: Path) -> dict:
             r = con.execute("SELECT * FROM meta.carto_garde").fetchone()
             cols = [d[0] for d in con.description]
             out["carto_garde"] = dict(zip(cols, r)) if r else None
+        tables = {t for (t,) in con.execute("SELECT table_schema || '.' || table_name FROM information_schema.tables").fetchall()}
+        if {"core.carto_nouvelle", "meta.carto_suivi"} <= tables:       # the map the site's list of formations follows
+            codes = con.execute("SELECT cod_aff_form, carto_session FROM core.carto_nouvelle").fetchall()
+            known = con.execute("SELECT initiales_connues, initiales_retrouvees FROM meta.carto_suivi").fetchone()
+            if codes:
+                out["carte_suivie"] = {"session": max(s for _, s in codes), "codes": {c for c, _ in codes},
+                                       "connues": (known or (0, 0))[0], "retrouvees": (known or (0, 0))[1]}
         return out
     finally:
         con.close()
@@ -210,6 +222,13 @@ def carte_retenue_problems(g: dict, served, n_prev, guard_from: int, share: floa
     return bad
 
 
+def carte_suivie_ok(g: dict, s: dict | None) -> bool:
+    """Does the site's list of formations follow the new map the guard holds, and is that list complete enough? The guard counts
+    every offer; the list waits for the initial formations only, by the guard's own share."""
+    return bool(s and s.get("session") == g.get("session_nouvelle") and s.get("connues")
+                and s["retrouvees"] / s["connues"] >= (g.get("seuil") or 1))
+
+
 def verdicts(m: dict, now: dt_.datetime) -> list[tuple[str, bool, str]]:
     """The checks, from the measures `m` (one dict, so the red team can craft each case)."""
     out = []
@@ -231,7 +250,8 @@ def verdicts(m: dict, now: dt_.datetime) -> list[tuple[str, bool, str]]:
     failed, total = m.get("fiches", (0, 0))
     share = failed / total if total else 0.0
     out.append(("fiches Parcoursup lues", share <= FICHES_MAX,
-                f"{failed} non lues sur {total} ({100 * share:.1f} %, limite {100 * FICHES_MAX:.0f} %)"))
+                f"{failed} non lues sur {total}{' de la carte la plus récente' if m.get('carte_suivie') else ''} "
+                f"({100 * share:.1f} %, limite {100 * FICHES_MAX:.0f} %)"))
     rb = m.get("lecteur")
     if rb:
         parts = [f"{v.get('perdues')} sur {v.get('relues')} fiches relues ont perdu leur {'grille' if k == 'grille' else 'label'}"
@@ -249,8 +269,15 @@ def verdicts(m: dict, now: dt_.datetime) -> list[tuple[str, bool, str]]:
         cov = g.get("couverture")
         txt = (f"session {g['session_nouvelle']} : {g['retrouvees']} formations de {g['session_precedente']} retrouvées sur "
                f"{g['connues']}" + (f" ({100 * cov:.1f} %, seuil {100 * g['seuil']:.0f} %)" if cov is not None else ""))
-        out.append(("carte Parcoursup", not g.get("retenue"),
-                    ("RETENUE, le site garde la session précédente : " if g.get("retenue") else "") + txt))
+        s = m.get("carte_suivie")
+        if g.get("retenue") and carte_suivie_ok(g, s):
+            txt = (f"le site liste bien les {len(s['codes'])} formations de {s['session']} ({100 * s['retrouvees'] / s['connues']:.1f} % des "
+                   f"formations initiales de {g['session_precedente']} y sont) ; carte RETENUE pour l'apprentissage seulement, en "
+                   f"attendant toutes les offres. {txt[0].upper() + txt[1:]}")
+            out.append(("carte Parcoursup", True, txt))
+        else:
+            out.append(("carte Parcoursup", not g.get("retenue"),
+                        ("RETENUE, le site garde la session précédente : " if g.get("retenue") else "") + txt))
     pub, years = m.get("sies"), m.get("annees") or ()
     if pub is None or not years:
         out.append(("nouvelle campagne SIES", True, "non lue (site du ministère indisponible)"))
@@ -301,7 +328,8 @@ def measure(repo: str | None, token: str | None) -> dict:
     fp_now = subprocess.run(["bash", "scripts/harvest_fingerprint.sh"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     pub = ROOT / "data" / "harvest_fingerprint.txt"
     m["fingerprint_changed"] = bool(fp_now) and (not pub.exists() or pub.read_text().strip() != fp_now)
-    m["fiches"] = fiches_unread(ROOT / "data" / "fiches" / "etat.csv")
+    m["carte_suivie"] = meta.get("carte_suivie")
+    m["fiches"] = fiches_unread(ROOT / "data" / "fiches" / "etat.csv", (meta.get("carte_suivie") or {}).get("codes"))
     m["lecteur"] = reader_broken(ROOT / "data" / "fiches" / "last_run.json")
     m["aides"] = aid_problems(ROOT / "data" / "aides")
     sys.path.insert(0, str(ROOT))
