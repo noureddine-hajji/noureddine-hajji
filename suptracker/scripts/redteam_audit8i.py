@@ -222,13 +222,14 @@ def ai5(c: Ctx):
         st = Path(d)
         for n in AB.ASSETS:
             (st / n).write_text(f"/* {n} */ " + "x" * 3000)
-        (st / "index.html").write_text((STATIC / "index.html").read_text())     # the shell's fingerprint reads it
+        for n in ("index.html", "entree.js"):                                   # the shell's fingerprint reads them
+            (st / n).write_text((STATIC / n).read_text())
         if brotli is not None:
             AB.write(st)
             if AB.verifier(st):
                 bad.append("fresh copies refused")
             for n in AB.ASSETS:
-                if brotli.decompress((st / f"{n}.br").read_bytes()) != (st / n).read_bytes():
+                if brotli.decompress((st / f"{n}.br").read_bytes()) != AB.allege(n, (st / n).read_bytes()):
                     bad.append(f"{n}: the copy is not the file")
             (st / "app.js").write_text("changed")
             if not AB.verifier(st):
@@ -338,7 +339,7 @@ def mutants(c: Ctx):
     yield "AI4", "hidden average unsaid", {"js": m(js, " · zones lues avec la moyenne (non affichée)", "")}
     yield "AI5", "stale copy served", {"api": m(c.api, '        if (STATIC / f"{name}.br.sha256").read_text().strip() != sha:\n            return None\n', "")}
     yield "AI5", "br to anyone", {"api": m(c.api, "hit = _asset_br(name) if PC.accepts_br(request) else None", "hit = _asset_br(name)")}
-    yield "AI5", "verifier blind", {"assets": m(c.assets, "        if sha != hashlib.sha256(raw).hexdigest() or brotli.decompress(br) != raw:", "        if False:")}
+    yield "AI5", "verifier blind", {"assets": m(c.assets, "        if sha != hashlib.sha256(raw).hexdigest() or brotli.decompress(br) != allege(name, raw):", "        if False:")}
     yield "AI5", "catalogue warmed", {"api": m(c.api, "            S.get_index(_con().cursor())\n", "            S.get_index(_con().cursor()); DIP._cat(_con().cursor())\n")}
     yield "AI5", "absent kept", {"tables": m(c.tables, "    if ok and s is not None:", "    if s is not None:")}
     yield "AI5", "memory stamped", {"tables": m(c.tables, "            return None                                   # an in-memory database: never kept", "            return ((\"memory\", 0, 0),)")}

@@ -4890,7 +4890,9 @@ function robDecode(r) {
 // one mark: the zone speaks of admission, the repères of the jobs after it. Nothing is sorted by either.
 const ROB_WORD = { haut: "parmi les 20 % les plus robustes", moyen: "dans la moyenne", bas: "parmi les 20 % les moins robustes" };
 const ROB_RAISON = { memes_debouches: "non classée : mêmes métiers que sa filière", trop_peu: "trop peu de formations comparables" };
+let robAttente = null;                                                  // the card to draw when the badges' file comes (recoFill)
 function robVoeuxCard(rows, zoneOf) {
+  if (!RECO) { robAttente = () => robVoeuxCard(rows, zoneOf); return '<div data-rob-voeux hidden></div>'; }
   const R = RECO && RECO.rob;
   if (!R || !rows.length) return "";
   const cell = (cod, k) => {
@@ -4964,6 +4966,16 @@ function tensionBadge(cod) {
 }
 function appBadge(cod) {
   return RECO && RECO.app && RECO.app.has(cod) ? '<span class="badge app" title="Cette formation se fait aussi en apprentissage : formation gratuite et salaire.">aussi en apprentissage</span>' : "";
+}
+// audit 11, PR 10: the three badges of a vœu, or the empty mark recoFill completes when /api/reconnaissance has answered
+function recoMarks(cod) {
+  return RECO ? `${recoBadge(cod)}${tensionBadge(cod)}${appBadge(cod)}` : `<span data-reco="${esc(cod)}"></span>`;
+}
+function recoFill() {
+  if (!RECO) return;
+  for (const el of $view.querySelectorAll("span[data-reco]")) el.outerHTML = recoMarks(el.dataset.reco);
+  const rob = $view.querySelector("[data-rob-voeux]");
+  if (rob && robAttente) rob.outerHTML = robAttente();
 }
 function recoCard(rc) {
   if (!rc) return "";
@@ -8580,14 +8592,15 @@ async function viewVoeux() {
   $view.dataset.rendered = marker;
   $view.innerHTML = `${head}<div class="card"><p class="muted small">Lecture de votre liste…</p></div>`;
   let d;
-  const recoP = recoLoad();                                          // V1: the State-label badge of each vœu
+  // audit 11, PR 10: the list never waits for its badges (138 KB, every formation in France: 0.9 s, or 15 s on a request that
+  // hangs); each row keeps an empty mark, filled when they come
+  recoLoad().then(recoFill);
   // sprint Vitesse: the profile bar sent this very query a moment ago: its answer is read here, never asked twice
   const req = profileBar.key === qs.toString() && profileBar.req ? profileBar.req : api(`/api/voeux?${qs}`);
   try { d = voeuxLocal(await req, prof); } catch (e) {
     if ($view.dataset.rendered === marker) $view.innerHTML = `${head}${errBox(e)}`;
     return;
   }
-  await recoP;
   if ($view.dataset.rendered !== marker) return;                       // the user navigated meanwhile
   const L = d.lecture, z = L.zones;
   // audit 8 fifth pass (Léa: « Taux d'accès 61 % » beside Mes vœux's « Vos deux spécialités 86,2 % »): the column says it is the official rate
@@ -8601,7 +8614,7 @@ async function viewVoeux() {
   const phone = narrow(), noms = vxNoms(d.voeux.filter((v) => v.status !== "absente"));
   const rows = d.voeux.map((v) => {
     const name = v.status === "absente" ? `<span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${d.session}</span>`
-      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere)}${v.complement ? ` · ${esc(v.complement)}` : ""} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${v.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : ""}${paidBadge(v, " · ")}${v.capa_fin != null ? `<span class="vx-pl"> · ${fmt(v.capa_fin)} places ${d.session}</span>` : ""}</div>${recoBadge(v.cod_aff_form)}${tensionBadge(v.cod_aff_form)}${appBadge(v.cod_aff_form)}`;
+      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere)}${v.complement ? ` · ${esc(v.complement)}` : ""} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${v.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : ""}${paidBadge(v, " · ")}${v.capa_fin != null ? `<span class="vx-pl"> · ${fmt(v.capa_fin)} places ${d.session}</span>` : ""}</div>${recoMarks(v.cod_aff_form)}`;
     const flags = v.status !== "ok" ? "" : `${v.rate_fragile ? ' <span class="badge warnb">peu de candidats de votre série</span>' : ""}${v.rare_for_serie ? ` <span class="badge warnb">rare pour les ${SERIE_SHORT[serie]}</span>` : ""}${autresBadge(v)}`;
     return `<tr><td>${name}${vmRowTag(v, d.voeux)}</td><td data-label="Zone">${vxConnue(v) ? zoneBadgeOf(v) : zoneBadge(v.zone, v.uncertain, v.large)}${v.status === "ok" ? zoneWhyHtml(v, prof) : ""}${v.status === "ok" ? zoneAxisNote(v, serie === "bg" ? v.rapport : null) : ""}${flags}</td>
       ${serie === "bg" ? `<td class="num" data-label="${(dblParts(v) || {}).source === "officiel" ? `Taux d'accès officiel ${esc(d.session)}` : "Pour votre profil"}">${dblFigure(v)}</td>` : vxVoieCell(v, prof)}
@@ -10471,13 +10484,12 @@ async function viewVoeuxReo(ids, prof, overTen = "") {
   const marker = `voeux:reo:${qs}`;
   $view.dataset.rendered = marker;
   $view.innerHTML = `${head}<div class="card"><p class="muted small">Lecture de votre liste…</p></div>`;
+  recoLoad().then(recoFill);                                         // the robustesse card, never awaited (audit 11, PR 10)
   let d;
-  const recoP = recoLoad();                                          // the robustesse repères of each vœu (owner, 2026-11-17)
   try { d = await api(`/api/reorientation/voeux?${qs}`); } catch (e) {
     if ($view.dataset.rendered === marker) $view.innerHTML = `${head}${errBox(e)}`;
     return;
   }
-  await recoP;
   if ($view.dataset.rendered !== marker) return;
   const ok = d.voeux.filter((v) => v.status === "ok"), nEst = ok.filter((v) => v.reorientation && v.reorientation.acces_estime != null).length, noms = vxNoms(d.voeux.filter(vxConnue));
   const rows = d.voeux.map((v) => {
@@ -12127,8 +12139,15 @@ new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach(contactL
 contactLinks(document.body);
 
 window.addEventListener("hashchange", route);
+// audit 11, PR 10: entree.js hid the server's home behind « Chargement… » for an address « #/… »; from here the app speaks
+function arrivee() {
+  if (!document.documentElement.classList.contains("arrive")) return;
+  $view.innerHTML = '<p class="muted small">Chargement…</p>';
+  document.documentElement.classList.remove("arrive");
+}
 async function boot() {
-  try { META = await api("/api/meta"); } catch (e) { showError(e); return; }
+  try { META = await api("/api/meta"); } catch (e) { arrivee(); showError(e); return; }
+  arrivee();
   basket.render(); voeux.render(); route();
 }
 boot();

@@ -464,7 +464,7 @@ process.stdout.write(JSON.stringify(cases.map(([p, h]) => pathRoute(p, h))));"""
     boot = js[js.index("window.addEventListener(\"hashchange\", route);"):]
     se = re.search(r"function showError\(e(?:, a)?\) \{.*?\n\}", js, re.S)
     keep = (bool(se) and '$view.querySelector("[data-seo]")' in se.group(0) and 'insertAdjacentHTML("beforebegin"' in se.group(0)
-            and "showError(e, a);" in rt and 'catch (e) { showError(e); return; }' in boot and "$view.innerHTML = `<div class=\"warn\">" not in rt + boot)
+            and "showError(e, a);" in rt and 'showError(e); return; }' in boot and "$view.innerHTML = `<div class=\"warn\">" not in rt + boot)
     ok = got == want and wired and keep
     return ok, (f"path → view {got == want} ({[g for g, w in zip(got, want) if g != w][:3]}); router wired, URL cleaned, title reset {wired}; "
                 f"a failed load keeps the server summary {keep}")

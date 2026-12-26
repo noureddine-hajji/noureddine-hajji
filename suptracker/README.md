@@ -9659,3 +9659,14 @@ compromised package could have used the key their job held to change the site's 
 - What stays possible: a hostile file can still falsify the data of its own folder. The build's gate (`data_gate.py`) and the red teams read them.
   And `suptracker-data.yml`, the build, still installs packages, handles the ministry's files and pushes in one job: it is not split yet.
 - Red team `scripts/redteam_moisson.py` (MO1-MO6, 19 mutants), `tests/test_moisson.py`.
+
+## The first screen comes sooner (audit 11, PR 10)
+
+- **Mes vœux waits for no badge.** The list was held until the badges' file came (138 KB, every formation in France: 0.9 s more, 15 s when
+  that request hung). Each row now keeps an empty mark, and `recoFill` completes the marks and the jobs' card when the file arrives.
+- **« Chargement… » instead of the home.** The server cannot see what follows « # », so every link inside the app first showed the home.
+  `static/entree.js` runs before the first paint and hides it; without `app.js`, it says so and links to the home.
+- **Lighter copies.** The brotli copies written at deploy leave out the full-line comments: `app.js` 289 → 225 KB, `style.css` 28 → 18 KB. The
+  repository keeps them. A line inside a text is never taken for a comment (Node reads a trapped version first); on a doubt the whole file is sent.
+- The profile bar no longer touches the edge of a phone.
+- Red team `scripts/redteam_vite11.py` (VI1-VI5, 14 mutants), `tests/test_vite11.py`.

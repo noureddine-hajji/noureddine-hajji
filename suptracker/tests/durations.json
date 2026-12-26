@@ -51,6 +51,7 @@
  "tests/test_refus11.py": 25,
  "tests/test_google11.py": 70,
  "tests/test_moisson.py": 6,
+ "tests/test_vite11.py": 12,
  "tests/test_textes11.py": 25,
  "tests/test_compris.py": 4,
  "tests/test_confiance.py": 1,

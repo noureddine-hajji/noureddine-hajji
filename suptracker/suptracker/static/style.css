@@ -1256,7 +1256,7 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
   .summary .sum-grid { margin-top: 6px; }
   /* the profile bar in two rows: the profile, then the list's alert and zone counts on one swipeable line */
   /* owner, 2026-11-22: one folded line (profile, counts by their marks, « ! »); a tap unfolds the full bar */
-  .profile-bar { display: block; padding: 4px 0 0; }
+  .profile-bar { display: block; padding: 4px 16px 0; }      /* audit 11, PR 10: its text touched the edge of the phone */
   .pb-toggle { display: flex; width: 100%; align-items: center; gap: 10px; padding: 0 10px; background: var(--surface); color: var(--ink);
     font-size: var(--fs-xs); font-weight: 700; text-align: left; }
   .pb-short { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1739,3 +1739,6 @@ table.cmp th[scope="row"] { font-weight: 400; text-align: left; }
 .cs-tri[hidden], #carte-legend[hidden], .cs-share-card[hidden] { display: none; }
 .cs-suite { margin: 6px 0 0; padding-left: 18px; }
 .cs-suite a, .cs-suite button { display: inline-flex; align-items: center; min-height: 44px; }
+/* audit 11, PR 10: entree.js, an address « #/… » opened: the home the server sent waits hidden until app.js draws the page */
+html.arrive #view > * { display: none; }
+html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
