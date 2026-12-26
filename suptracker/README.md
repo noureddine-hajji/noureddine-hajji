@@ -7023,10 +7023,13 @@ wiring, 25 mutants) on crafted files and, with `--real`, on the committed ones; 
   after the 10:37 build, and opens (or comments) the issue « Données pas à jour » when the last data build on main failed, new
   inputs have waited more than 3 days for a published warehouse (the harvest fingerprint differs and the first commit after
   `built_at` on a content path the fingerprint hashes is older; the paths are read from `harvest_fingerprint.sh`, so a date-only
-  refresh of `etat.csv` or a fetch's `last_run.json` never starts the timer: Codex), more than 10 % of the current campaign's fiches could not be read, an official aid stopped matching its
-  rule (the aids waiting for the owner's copy are named, never an alarm), the 2027 map is held, or the archive nears 4 GB. Green
+  refresh of `etat.csv` or a fetch's `last_run.json` never starts the timer: Codex), more than 10 % of the fiches of the newest map's formations could not be read, an official aid stopped matching its
+  rule (the aids waiting for the owner's copy are named, never an alarm), the 2027 map is held and the site's
+  list of formations does not follow it, or the archive nears 4 GB. Green
   again: the issue is closed. An unreachable GitHub API is said, never an alarm. Measured on 2 December: 56 of 25,793 fiches unread
-  (0.2 %), every aid read (IFSI waiting for the owner's copy), archive 2.08 GB.
+  (0.2 %), every aid read (IFSI waiting for the owner's copy), archive 2.08 GB. Since 26 December the alert no longer rings for two
+  expected states: the fiches of formations gone from the 2027 map (2,812 of the 3,133 unread), and a map held for the apprenticeship
+  offers only while the site already lists the 2027 formations (89.4 % of the initial ones known in 2026; both are said in the report).
 - **2027 map guard.** A NEW cartographie session (from `CARTO_GUARD_FROM` = 2027) is served only once it lists at least 80 % of
   the formations of the session before it (`harmonize.carto_guard`); until then the site keeps the previous session whole (map,
   apprenticeship offers, fiche harvest, « vérifiez qu'elle existe toujours »). The measure is stored in `meta.carto_garde` and

@@ -153,6 +153,10 @@ PROBLEMS = {
 }
 
 
+RETENUE = PROBLEMS["carte Parcoursup"]["carto_garde"]
+SUIVIE = {"session": 2027, "codes": {"1", "2", "3"}, "connues": 100, "retrouvees": 90}
+
+
 def failing(m: dict) -> set:
     return {n for n, ok, _ in F.verdicts(m, NOW) if not ok}
 
@@ -172,6 +176,8 @@ def ds2(c: Ctx):
              "API unreachable": {"last_build": None, "archive": None},
              "skipped build": {"last_build": {"conclusion": "skipped", "date": NOW, "url": "u"}},
              "archive just under": {"archive": F.ARCHIVE_ALERT - 1},
+             # owner, 2026-12-26: held, but the site's list follows the new map and holds enough of the initial formations
+             "held map the site follows": {"carto_garde": RETENUE, "carte_suivie": SUIVIE},
              "SIES unreachable": {"sies": None}, "SIES on the site's latest campaign": {"sies": [2024, 2025]}}
     for name, patch in edges.items():
         got = failing({**base_measures(), **patch})
@@ -185,8 +191,19 @@ def ds2(c: Ctx):
     with tempfile.TemporaryDirectory() as t:     # the fiches gone from the cartographie are not counted
         p = Path(t) / "etat.csv"
         p.write_text("cod_aff_form,status\n1,ok\n2,failed\n3,hors_campagne\n4,hors_campagne\n5,sans_grille\n")
-        if F.fiches_unread(p) != (1, 3):
+        if F.fiches_unread(p) != (1, 3) or F.fiches_unread(p, None) != (1, 3):
             bad.append(("fiches_unread", F.fiches_unread(p)))
+        got = [F.fiches_unread(p, {"1", "5"}), F.fiches_unread(p, {"1", "2", "3"})]     # off the newest map: neither failed nor counted
+        if got != [(0, 2), (1, 2)]:
+            bad.append(("fiches off the newest map", got))
+    # a held map keeps alarming when the site's list does not follow it: another session, a thin list, no list, nothing known
+    for name, s in {"the list is another session's": {**SUIVIE, "session": 2026}, "a thin list": {**SUIVIE, "retrouvees": 89},
+                    "no list": None, "nothing known": {**SUIVIE, "connues": 0, "retrouvees": 0}}.items():
+        if failing({**base_measures(), "carto_garde": RETENUE, "carte_suivie": s}) != {"carte Parcoursup"}:
+            bad.append(("held map silent", name))
+    dit = {n: d for n, _, d in F.verdicts({**base_measures(), "carto_garde": RETENUE, "carte_suivie": SUIVIE}, NOW)}["carte Parcoursup"]
+    if "RETENUE pour l'apprentissage" not in dit or "3 formations de 2027" not in dit or "90.0 %" not in dit or "80.0 %" not in dit:
+        bad.append(("the held part not said", dit))
     with tempfile.TemporaryDirectory() as t:     # the breaker's status is read from the harvest's own log; any other log is fine
         p = Path(t) / "last_run.json"
         got = [F.reader_broken(p)]
@@ -370,13 +387,14 @@ def ds5(c: Ctx):
 
 
 # ------------------------------------------------------------------ DS6 real data
-@check("DS6 real: the measures read the repository's fiches, aids and warehouse; a held cartographie session leaves the previous one served whole and alarms")
+@check("DS6 real: the measures read the repository's fiches, aids and warehouse; a held cartographie session leaves the previous one served whole and is said")
 def ds6(c: Ctx):
     if not c.real:
         return True, "skipped (--real)"
     db = c.db or ROOT / "data" / "suptracker.duckdb"
     meta = F.warehouse_meta(db)
-    failed, total = F.fiches_unread(ROOT / "data" / "fiches" / "etat.csv")
+    suivie = meta.get("carte_suivie")
+    failed, total = F.fiches_unread(ROOT / "data" / "fiches" / "etat.csv", (suivie or {}).get("codes"))
     missing, waiting = F.aid_problems(ROOT / "data" / "aides")
     g = meta.get("carto_garde")
     bad = []
@@ -387,7 +405,8 @@ def ds6(c: Ctx):
     if g is not None and g.get("retenue"):
         # Owner, 2026-12-20: a new campaign's map held by the guard while Parcoursup fills it is expected, not a failure.
         # What must hold: a held session is one the guard may hold, the site serves the session before it WHOLE (every
-        # formation the guard counted), and the freshness report says it (the « Données pas à jour » issue opens).
+        # formation the guard counted), and the freshness report says it. The « Données pas à jour » issue opens unless the site's
+        # list of formations follows the new map (owner, 2026-12-26), re-derived here from the tables.
         con = duckdb.connect(str(db), read_only=True)
         try:
             served, n_prev = con.execute("SELECT max(carto_session), count(DISTINCT cod_aff_form) FILTER (WHERE carto_session = ?) "
@@ -395,6 +414,17 @@ def ds6(c: Ctx):
         finally:
             con.close()
         bad += F.carte_retenue_problems(g, served, n_prev, HZ.CARTO_GUARD_FROM, HZ.CARTO_GUARD_SHARE)
+        con = duckdb.connect(str(db), read_only=True)
+        try:
+            n_new, s_new = con.execute("SELECT count(DISTINCT cod_aff_form), max(carto_session) FROM core.carto_nouvelle").fetchone()
+            known, found = con.execute("""SELECT count(*), count(*) FILTER (WHERE cod_aff_form IN (SELECT cod_aff_form FROM core.carto_nouvelle))
+                FROM core.cartographie WHERE carto_session = ? AND apprentissage IS NOT TRUE""", [g["session_precedente"]]).fetchone()
+        finally:
+            con.close()
+        want = s_new == g["session_nouvelle"] and known and found / known >= HZ.CARTO_GUARD_SHARE
+        said = [v for v in F.verdicts({"carto_garde": g, "carte_suivie": suivie}, dt_.datetime.now(dt_.timezone.utc)) if v[0] == "carte Parcoursup"]
+        if not said or said[0][1] != bool(want) or "RETENUE" not in said[0][2] or (want and len(suivie["codes"]) != n_new):
+            bad.append(("the alert and the served list disagree", said, n_new, s_new, known, found))
     elif g is not None and g.get("couverture") is not None and g["couverture"] < HZ.CARTO_GUARD_SHARE + 0.05:
         bad.append(("a normal year would be held or nearly", round(g["couverture"], 4), HZ.CARTO_GUARD_SHARE))
     return not bad, (f"built {meta.get('built_at')}; fiches unread {failed}/{total}; aids missing {missing}, waiting {waiting}; "
@@ -473,7 +503,12 @@ def mutants():
     attr("timer at the first commit of any kind", F, "waiting_since",
          lambda f: (lambda built, dates: (lambda a: min(a) if a else None)([d for d in dates if d > built] + [built + dt_.timedelta(hours=1)])),
          {"DS2"})
-    attr("hors campagne counted", F, "fiches_unread", lambda f: (lambda p: (f(p)[0], f(p)[1] + 2)), {"DS2"})
+    attr("hors campagne counted", F, "fiches_unread", lambda f: (lambda p, carte=None: (f(p, carte)[0], f(p, carte)[1] + 2)), {"DS2"})
+    attr("fiches off the map counted", F, "fiches_unread", lambda f: (lambda p, carte=None: f(p)), {"DS2"})
+    attr("a held map never alarms", F, "carte_suivie_ok", lambda f: (lambda g, s: True), {"DS2"})
+    attr("a held map always alarms", F, "carte_suivie_ok", lambda f: (lambda g, s: False), {"DS2"})
+    attr("the list's session not compared", F, "carte_suivie_ok", lambda f: (lambda g, s: f(g, s and {**s, "session": g["session_nouvelle"]})), {"DS2"})
+    attr("a thin list passes", F, "carte_suivie_ok", lambda f: (lambda g, s: f({**g, "seuil": 0.5}, s)), {"DS2"})
     attr("archive alert 5 GB", F, "ARCHIVE_ALERT", 5_000_000_000, {"DS2", "DS3"})
     attr("a new SIES campaign never alarms", F, "verdicts",
          lambda f: (lambda m, now: [(n, True if n == "nouvelle campagne SIES" else ok, d) for n, ok, d in f(m, now)]), {"DS2"})
