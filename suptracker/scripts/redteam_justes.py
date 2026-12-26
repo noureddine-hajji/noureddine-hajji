@@ -819,7 +819,7 @@ def cj6(c: Ctx):
             "appelEvolutionCard": ("cut: true", "ruptureNote(years, RUPT_RANGS)", "cut: ruptureCut(years, RUPT_RANGS)"),
             "voieEvolutionCard": ("ruptureNote(years, RUPT_TAUX", "route[i].acces"),
             "viewCompare": ("cut: ruptureCut(years)", "ruptureNote(years)", "ruptureNote(cmpSessions, RUPT_TAUX",
-                            "[...new Set(F.map((f) => Number(f.record.session)))].sort((x, y) => x - y)", "</table></div>${cmpNote}${tousNote(F)}</div>"),
+                            "[...new Set(F.map((f) => Number(f.record.session)))].sort((x, y) => x - y)", "</button></p>${cmpNote}${tousNote(F)}</div>"),
             "viewObservatoire": ("obsCut > 0 ?", "ruptureNote(d.sessions)"),
             "previsionCard": ("i.holdout || p.holdout", "rupt.rupture", "Test sur une campagne non vue"), "repereNote": ("cal.taux.holdout",)}
     for fn, parts in need.items():
@@ -971,7 +971,7 @@ def mutants():
         ("page sentence typed", js, "pour ${fmt(100 * a.egal, 1)} % des ${fmt(a.n)} formations comparées", "pour 99,9 % des ${fmt(a.n)} formations comparées", "CJ6"),
         ("page sentence without the measured gap", js, "le dépassait de ${fmt(b.ecart, 1)} points", "le dépassait de 4 points", "CJ6"),
         ("comparator joined", js, "lineChart(years, series.map((x) => ({ ...x, cut: true })), { cut: ruptureCut(years) })}${ruptureNote(years)}", "lineChart(years, series)}", "CJ6"),
-        ("comparator table silent", js, "</table></div>${cmpNote}${tousNote(F)}</div>", "</table></div>${tousNote(F)}</div>", "CJ6"),
+        ("comparator table silent", js, "</button></p>${cmpNote}${tousNote(F)}</div>", "</table></div>${tousNote(F)}</div>", "CJ6"),
         ("comparator table note on every table", js, "const cmpNote = ruptureNote(cmpSessions, RUPT_TAUX,", "const cmpNote = ruptureNote(META.years, RUPT_TAUX,", "CJ6"),
         ("history table silent", js, "</table></div>${ruptureNote(d.history.map((h) => h.session))}</div>`, ANS.historique],", "</table></div></div>`, ANS.historique],", "CJ6"),
         ("indexable arrow across", seo, "    if cut is None:\n        return _arrow(", "    if True:\n        return _arrow(", "CJ6"),

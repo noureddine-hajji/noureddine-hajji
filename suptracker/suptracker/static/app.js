@@ -4038,11 +4038,11 @@ async function viewCarte(dArg, mArg) {
         if (gp.length === 1) {
           const f = gp[0].f;
           L.marker([gp[0].lat, gp[0].lon], { icon: L.divIcon({ className: "carte-pin", html: carteMarker(f), iconSize: [18, 18] }), keyboard: true, title: zonesKo ? f.etablissement : `${f.etablissement}${carteMotZone(f)}` })
-            .on("click", () => { carteUI.sel = f.cod_aff_form; showSel(true); }).addTo(carteUI.layer);
+            .on("click", () => { carteUI.sel = f.cod_aff_form; showSel(true); }).on("keydown", pinTouche).addTo(carteUI.layer);
         } else {
           const lat = gp.reduce((a, p) => a + p.lat, 0) / gp.length, lon = gp.reduce((a, p) => a + p.lon, 0) / gp.length, ring = carteRing(gp);
           L.marker([lat, lon], { icon: L.divIcon({ className: "carte-pin", html: ring.html, iconSize: [ring.size, ring.size] }), keyboard: true, title: `${gp.length} formations` })
-            .on("click", () => map.setView([lat, lon], Math.min(map.getZoom() + 2, 18))).addTo(carteUI.layer);
+            .on("click", () => map.setView([lat, lon], Math.min(map.getZoom() + 2, 18))).on("keydown", pinTouche).addTo(carteUI.layer);
         }
       }
     }
@@ -7231,6 +7231,13 @@ async function viewEvolution(cod) {
 // latest campaign, so the table could put the official access rate of two calculations side by side unsaid (sprint A3: nothing
 // crosses a break). The row carries the pages' name; a rate of the former calculation beside one of the new is marked (the
 // note under the table is PR #218's cmpNote).
+// audit 11 (accessibility M3): a pin is announced as a button: Enter and Space do what a tap does
+function pinTouche(e) {
+  const k = e.originalEvent && e.originalEvent.key;
+  if (k !== "Enter" && k !== " ") return;
+  e.originalEvent.preventDefault();
+  e.target.fire("click");
+}
 function cmpTauxMixte(F) {
   const r = ruptureOf(RUPT_TAUX), ss = F.map((f) => Number(f.record.session));
   return !!r && ss.some((s) => s >= r.depuis) && ss.some((s) => s < r.depuis);
@@ -7238,6 +7245,27 @@ function cmpTauxMixte(F) {
 function cmpTauxCell(f, F) {
   const r = ruptureOf(RUPT_TAUX), s = Number(f.record.session);
   return `${pct(f.record.taux_acces_ens)}${cmpTauxMixte(F) && s < r.depuis ? ` <span class="muted small">(ancien calcul, ${esc(String(s))})</span>` : ""}`;
+}
+// audit 11, PR 5 (accessibility M1-M2, product M6): the student's own zone and own figure come first, by the reading Mes vœux uses
+// (/api/voeux, read here with the average); the counts wait behind one button. No profile = one line, never an invented one
+const CMP_PLUS = /^(Session|Filière|… place|Vœux \(toutes|Classés|Proposés|Nouveaux bacheliers|% boursiers|% femmes|% bac général|Vœux par place|Options|Campagnes)/;
+function cmpMoiCells(v, prof) {
+  if (!v || !vxConnue(v)) return ['<span class="muted small">pas de zone pour cette formation</span>', "—"];
+  return [v.status === "nouvelle" ? `${arriveeBadge(v)}<div class="small muted">pas de zone</div>` : `${zoneBadgeOf(v)}${zoneShareLine(v, prof)}${zoneAxisNote(v, prof.serie === "bg" ? v.rapport : null)}`,
+    prof.serie === "bg" ? dblFigure(v) : vxVoieFigure(v, prof)];
+}
+async function cmpMoi(ids, seq) {
+  const p = bacProfile(), ici = () => (typeof routeSeq !== "number" || seq === routeSeq) && document.getElementById("cmp-moi");
+  if (!p) return;
+  const prof = vxProfile(p);
+  let cells = null;
+  try {
+    const d = voeuxLocal(await api(`/api/voeux?${vxQuery(ids, prof)}`), prof), by = new Map(d.voeux.map((v) => [v.cod_aff_form, v]));
+    cells = ids.map((c) => cmpMoiCells(by.get(c), prof));
+  } catch (_) { /* said in the row */ }
+  if (!ici()) return;
+  ici().querySelectorAll("tr").forEach((tr, r) => tr.querySelectorAll("td").forEach((td, i) => {
+    td.innerHTML = cells ? cells[i][r] : '<span class="small">non chargé, rechargez la page</span>'; }));
 }
 async function viewCompare() {
   const seq = typeof routeSeq === "number" ? routeSeq : 0;
@@ -7310,14 +7338,21 @@ async function viewCompare() {
     const t = cmpTag(f);
     return { name: r.g_ea_lib_vx + " · " + r.fil_lib_voe_acc + (t ? " · " + t : ""), values: years.map((y) => by[y] ?? null) };
   });
-  $view.innerHTML = `<div class="card"><h1>Comparateur</h1><p class="muted small">${narrow() && F.length > 1 ? "Faites glisser le tableau pour voir les autres formations ; la première colonne reste en place." : ""}</p><div class="scroll"><table class="cmp">
+  const moi = bacProfile(), codes = F.map((f) => String(f.record.cod_aff_form));
+  const mixte = new Set(F.map((f) => f.record.session)).size > 1;                  // two campaigns side by side: the year stays in sight
+  const lignes = (plus) => rowsDef.filter(([l]) => (CMP_PLUS.test(l) && !(mixte && l === "Session")) === plus).map(([l, fn]) => `<tr><th scope="row">${l}</th>${F.map((f) => `<td>${fn(f)}</td>`).join("")}</tr>`).join("");
+  $view.innerHTML = `<div class="card"><h1>Comparateur</h1>${moi || isReo(store.get("profile", null)) ? "" : '<p class="small"><a href="#/profil">Indiquez votre profil</a> pour voir ici votre zone et le taux de votre bac.</p>'}<p class="muted small">${narrow() && F.length > 2 ? "Faites glisser le tableau pour voir les autres formations ; la première colonne reste en place." : ""}</p><div class="scroll"><table class="cmp">
     <tr><th><span class="sr-only">Indicateur</span></th>${F.map((f) => { const tag = cmpTag(f); return `<th><a href="#/f/${esc(f.record.cod_aff_form)}">${esc(f.record.g_ea_lib_vx)}</a><div class="small">${esc(f.record.fil_lib_voe_acc)}</div><div class="muted small">${esc(f.record.ville_etab)}${tag ? " · " + esc(tag) : ""}</div>${f.hors_carte ? `<div class="small cmp-hc"><span class="badge warnb">sans doute fermée ou renommée</span> Absente de la carte Parcoursup ${esc(f.hors_carte)}. Vérifiez sur Parcoursup.</div>` : ""}
       <button data-rm="${esc(f.record.cod_aff_form)}" class="small" aria-label="Retirer ${esc(cmpBtnLabel(f))} du comparateur">Retirer</button></th>`; }).join("")}</tr>
-    ${rowsDef.map(([l, fn]) => `<tr><th scope="row">${l}</th>${F.map((f) => `<td>${fn(f)}</td>`).join("")}</tr>`).join("")}
-  </table></div>${cmpNote}${tousNote(F)}</div>
+    ${moi ? `<tbody id="cmp-moi">${["Votre zone", "Pour votre profil"].map((l) => `<tr><th scope="row">${l}</th>${F.map(() => '<td><span class="muted small">lecture…</span></td>').join("")}</tr>`).join("")}</tbody>` : ""}
+    <tbody>${lignes(false)}</tbody><tbody id="cmp-plus" hidden>${lignes(true)}</tbody>
+  </table></div><p class="no-print"><button type="button" id="cmp-tout" aria-expanded="false" aria-controls="cmp-plus">Voir les autres chiffres</button></p>${cmpNote}${tousNote(F)}</div>
   ${F.flatMap((f) => f.warnings.map((w) => `<div class="warn">${ICONS.warn} ${esc(f.record.g_ea_lib_vx)} : ${esc(w.text)}</div>`)).join("")}
   <div class="card"><h2>Taux d'accès ${yearsSpan()}</h2>${lineLegend(series)}${lineChart(years, series.map((x) => ({ ...x, cut: true })), { cut: ruptureCut(years) })}${ruptureNote(years)}</div>`;
   $view.querySelectorAll("[data-rm]").forEach((b) => { b.onclick = () => basketAction(b.dataset.rm, viewCompare, ["h1"]); });
+  const tout = document.getElementById("cmp-tout"), plus = document.getElementById("cmp-plus");
+  tout.onclick = () => { plus.hidden = !plus.hidden; tout.setAttribute("aria-expanded", String(!plus.hidden)); tout.textContent = plus.hidden ? "Voir les autres chiffres" : "Masquer les autres chiffres"; };
+  cmpMoi(codes, seq);
 }
 
 async function viewSpecialites(session, ftype) {

@@ -55,7 +55,7 @@ console.log(JSON.stringify([cmpDetail(a), cmpDetail(b)]));
 
 
 def test_same_option_and_different_campuses_still_have_distinct_labels_and_series():
-    helpers = APP_JS[APP_JS.index("const cmpDetail ="):APP_JS.index("$view.innerHTML", APP_JS.index("const cmpDetail ="))]
+    helpers = APP_JS[APP_JS.index("const cmpDetail ="):APP_JS.index("const moi = bacProfile()", APP_JS.index("const cmpDetail ="))]
     script = """
 const years = [];
 const F = ["42", "43"].map((id) => ({
