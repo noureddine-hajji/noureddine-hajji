@@ -1158,6 +1158,7 @@ def _carto_nom(cod: str) -> str | None:
 # campaign only (nothing of the student, no date), so it is kept, serialised, until the warehouse changes. A comparison takes
 # ONE turn for the columns not known yet, and none when all are.
 COMPARE_BYTES = 8_000_000
+COMPARE_MAX = 6          # the comparator's basket: six formations at most (the front-end's own limit)
 COMPARE_KEYS = ("record", "complement", "carto_nom", "admis", "peers", "history", "warnings", "reconnaissance", "vie", "tension",
                 "apprenti", "taux_suivant", "hors_carte")
 # eight turns (three refused one comparison in four at 50 visitors, for a work of 0.1 s, less than the unbounded routes beside
@@ -1209,7 +1210,10 @@ def _compare_item(cod: str, session: int | None = None) -> dict:
 
 
 def _compare_answer(ids: str, session: int | None = None):
-    cods = [CSV.principal(_con().cursor(), c.strip()) for c in ids.split(",") if c.strip()][:6]
+    # audit 12 (2026-12-26): six codes are kept BEFORE they are resolved. Every code of the address was resolved first
+    # (about 10 ms each): 12,000 unknown codes in one address held a worker for more than two minutes.
+    cur = _con().cursor()
+    cods = [CSV.principal(cur, c) for c in [c.strip() for c in ids.split(",") if c.strip()][:COMPARE_MAX]]
     stamp = (TB.stamp(_con().cursor()), _DUCK["epoch"])
     known = {c: COMPARE_GARDE.peek(stamp, (c, session)) for c in cods} if stamp[0] else {}
 
@@ -1232,7 +1236,7 @@ def _compare_answer(ids: str, session: int | None = None):
 
 
 @app.get("/api/compare")
-def compare(ids: str, session: int | None = None):
+def compare(ids: str = Query(..., max_length=299), session: int | None = None):   # the bound of every list route
     return _compare_answer(ids, session)
 
 

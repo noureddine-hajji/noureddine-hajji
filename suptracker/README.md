@@ -9203,7 +9203,10 @@ Owner, 23 December 2026: « allège aussi le comparateur avant le gel ». It was
 - Measured with `scripts/charge.py --visiteurs 50` on one local process: refused comparisons 12 of 50, then none; « Mon parcours »
   median 15.8 s, then 5.8 s. The other routes hardly move: one process stays saturated, and the site runs several.
 - Every answer compared (163 comparisons, 27 « Mon parcours ») is the same, byte for byte, as before the change.
-- Red team `scripts/redteam_comparateur.py` (CP1-CP6), `tests/test_comparateur.py`.
+- **A long list (audit 12, 26 December 2026).** The comparator keeps six codes before it resolves any, and its address is bounded like
+  every list route (299 characters). Every code of the address was resolved first, about 10 ms each: 300 unknown codes held a worker
+  3.7 s, 12,000 more than two minutes. An address over the bound is answered 422 and resolves nothing (CP7).
+- Red team `scripts/redteam_comparateur.py` (CP1-CP7), `tests/test_comparateur.py`.
 
 ## Open days: dated, checked without a date, not checked (audit SC-18, owner's plan step 9)
 

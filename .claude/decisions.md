@@ -524,3 +524,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   build waiting and cancels the others, and every merge makes the open PRs take main in again.
 - **26 December 2026 (owner: « Ok » to a short caution on the page of the 12 formations whose official 2025 rate is too low)**: the ministry's
   figure and the zone stay as they are; the page says that the rate seems too low (`taux_bas.py`, more than 10 points under the proposals made).
+- **26 December 2026, audit 12 (owner: « Commencer le lot 1. Et prépare tout le reste en autonome [...] Consulte moi pour des recommandations
+  clés et nécessaire »)**: seven independent reviewers (product, data, security, engineering, accessibility, growth, guidance) scored the
+  site 74/100 on average. Lot 1 (five small PRs): the comparator's list bounded; no « Hors-profil » on an open licence of the student's
+  sector; the « emploi stable » estimate withheld where it does not hold; « chiffre fragile » on a 2026 rate under 20 candidates; the count
+  of vœux for BTS, BUT and CPGE once the official rule is confirmed. Each PR that changes what a student reads waits for the owner's yes.
