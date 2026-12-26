@@ -2197,7 +2197,7 @@ def _asset_version() -> str:
     an old app.js after a deployment (the cause of 'features disappeared' after an update)."""
     import hashlib
     h = hashlib.sha256()
-    for name in ("app.js", "stats.js", "style.css", "index.html"):
+    for name in ("app.js", "stats.js", "entree.js", "style.css", "index.html"):
         h.update((STATIC / name).read_bytes())
     return h.hexdigest()[:12]
 
@@ -2219,7 +2219,7 @@ def version():
 @lru_cache(maxsize=4)
 def _shell_cached(static_dir: str, v: str, commit: str | None, footer: str) -> str:
     html = (Path(static_dir) / "index.html").read_text()
-    for name in ("app.js", "stats.js", "style.css"):
+    for name in ("app.js", "stats.js", "entree.js", "style.css"):
         html = html.replace(f'"/static/{name}"', f'"/static/{name}?v={v}"')
     label = commit or v
     html = html.replace("<!--legal-->", footer)

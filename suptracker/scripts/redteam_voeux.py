@@ -263,7 +263,10 @@ def ui(js: str) -> tuple[bool, str]:
     store_ = js[_s: js.index("\n};", _s) + 3]            # the main list's object only (PR 18: voeuxApp follows it)
     raw = [m for m in re.findall(r"\$\{((?:(?!\$\{)[^}])*)\}", b)
            if re.search(r"\bv\.(?:etablissement|filiere|complement|ville|academie|cod_aff_form)\b", m)
-           and not m.lstrip().startswith("esc(") and not re.fullmatch(r"\s*(?:recoBadge|tensionBadge|appBadge)\(v\.cod_aff_form\)\s*", m)]
+           and not m.lstrip().startswith("esc(") and not re.fullmatch(r"\s*(?:recoBadge|tensionBadge|appBadge|recoMarks)\(v\.cod_aff_form\)\s*", m)]
+    # audit 11, PR 10: recoMarks joins the three badges, or prints the escaped code alone until they arrive
+    if 'return RECO ? `${recoBadge(cod)}${tensionBadge(cod)}${appBadge(cod)}` : `<span data-reco="${esc(cod)}"></span>`;' not in js:
+        raw.append("recoMarks unescaped")
     # sprint V1: recoBadge only LOOKS UP the code (never prints it) and its pill escapes every string it prints
     if 'return `<span class="badge reco reco-${esc(k)}" title="${esc(exp || "")}">${icon}${esc(lib)}</span>`;' not in js:
         raw.append("recoPill unescaped")
