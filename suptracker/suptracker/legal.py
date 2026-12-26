@@ -178,9 +178,12 @@ votre profil si vous cochez la case et votre moyenne seulement si vous cochez au
 envoyé au site, mais la personne à qui vous le donnez la lit ; la page qui l'ouvre garde la moyenne dans le navigateur. {SITE} ne relie aucune de ces demandes à votre identité. Il compte les recherches tapées, comme l'explique la partie 2. Vous pouvez tout effacer depuis « Mon profil » ou en vidant les données du site dans votre navigateur.</p>
 <p><strong>Sur un ordinateur partagé</strong> (CDI, salle informatique, bibliothèque), cochez dans « Mon profil » la case
 « Ordinateur partagé » : votre profil et votre liste ne sont alors gardés que dans l'onglet ouvert et s'effacent quand vous
-le fermez. Rien ne reste pour la personne suivante.</p>
+le fermez. L'historique du navigateur, lui, garde les pages ouvertes, avec le nom des formations. Il garde aussi l'adresse
+d'une liste partagée, qui peut contenir un profil. Pour ne rien laisser, ouvrez {SITE} dans une fenêtre de navigation privée.</p>
 <h2>2. Mesure d'audience, sans cookie</h2>
-<p>{SITE} compte ses visites pour s'améliorer, sans cookie. Pour cela, la page lit dans votre navigateur quelques informations
+<p>{SITE} compte ses visites pour s'améliorer, sans cookie et sans chercher à savoir qui vous êtes. Au bout de {A.SEEN_TTL // 86400} jours au plus,
+il ne reste que des totaux par jour, sans lien avec vous.</p>
+<p>Pour cela, la page lit dans votre navigateur quelques informations
 techniques, et rien d'autre : la largeur de l'écran, le site d'où vous arrivez et les mesures de vitesse du chargement. Elle
 lit aussi le signal « Ne pas me pister », pour le respecter. La largeur de l'écran sert seulement à savoir si vous êtes sur un
 téléphone, une tablette ou un ordinateur. Rien n'est gardé sur votre appareil pour cette mesure. Seule votre réponse à

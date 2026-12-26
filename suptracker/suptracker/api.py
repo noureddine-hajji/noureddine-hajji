@@ -9,6 +9,8 @@ import json
 import logging
 import math
 import os
+import threading
+import time
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
@@ -585,15 +587,29 @@ PRIVE_ROUTES = ("/api/voeux", "/api/voeux/completer", "/api/reorientation/voeux"
 PRIVE_MAX = 2000
 
 
+async def _lu(request: Request, cap: int) -> bytes | None:
+    """The body, or None as soon as it is over `cap` bytes: the announced size is read first, an unreadable one is not trusted."""
+    dit = request.headers.get("content-length", "")
+    if dit.isascii() and dit.isdigit() and int(dit[:12]) > cap:
+        return None
+    body = b""
+    async for chunk in request.stream():
+        body += chunk
+        if len(body) > cap:
+            return None
+    return body
+
+
 @app.middleware("http")
 async def _prive(request: Request, call_next):
     if request.method != "POST" or request.url.path not in PRIVE_ROUTES:
         return await call_next(request)
     if (request.headers.get("content-type") or "").split(";")[0].strip().lower() != "application/json":
         return JSONResponse({"detail": "corps JSON attendu"}, status_code=415)
-    raw = await request.body()
+    # audit 11, PR 7: read up to the limit and no further (the whole body was kept in memory before its size was looked at)
+    raw = await _lu(request, PRIVE_MAX + 50)
     try:
-        params = json.loads(raw) if len(raw) <= PRIVE_MAX + 50 else None
+        params = json.loads(raw) if raw is not None else None
     except ValueError:
         params = None
     params = params.get("params") if isinstance(params, dict) else None
@@ -2004,13 +2020,9 @@ async def event(request: Request, bg: BackgroundTasks):
     """Beacon from the front-end (see suptracker/analytics.py for what is, and is not, kept)."""
     if SEC.cross_site(request.headers, request.headers.get("x-forwarded-host") or request.headers.get("host")):
         raise HTTPException(403, "cross-site request refused")
-    if int(request.headers.get("content-length") or 0) > A.MAX_BODY:
+    body = await _lu(request, A.MAX_BODY)
+    if body is None:
         raise HTTPException(413, "payload too large")
-    body = b""
-    async for chunk in request.stream():
-        body += chunk
-        if len(body) > A.MAX_BODY:
-            raise HTTPException(413, "payload too large")
     try:
         t, props = A.validate_client_event(json.loads(body or b"null"))
     except (ValueError, A.Rejected):
@@ -2034,13 +2046,7 @@ def _fiche_labels(cods: list[str]) -> dict:
 @app.get("/api/stats")
 def stats(request: Request, days: int = Query(30, ge=7, le=180)):
     """Audience dashboard data. Requires `Authorization: Bearer $SUPTRACKER_STATS_TOKEN`."""
-    token = os.environ.get("SUPTRACKER_STATS_TOKEN", "")
-    if len(token) < 16:
-        raise HTTPException(503, "Tableau de bord désactivé : définissez SUPTRACKER_STATS_TOKEN "
-                                 "(au moins 16 caractères) dans les variables d'environnement.")
-    given = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
-    if not hmac.compare_digest(given.encode(), token.encode()):
-        raise HTTPException(401, "Jeton invalide")
+    _owner(request)
     try:
         data = A.summarize(days, labels=_fiche_labels)
     except Exception as exc:  # noqa: BLE001 - e.g. the analytics store is unreachable
@@ -2050,13 +2056,9 @@ def stats(request: Request, days: int = Query(30, ge=7, le=180)):
 
 # ---------------------------------------------------------------- sprint Q1: contact form and trust pages (contact.py, legal.py)
 async def _small_body(request: Request, cap: int) -> bytes:
-    if int(request.headers.get("content-length") or 0) > cap:
+    body = await _lu(request, cap)
+    if body is None:
         raise HTTPException(413, "Message trop long.")
-    body = b""
-    async for chunk in request.stream():
-        body += chunk
-        if len(body) > cap:
-            raise HTTPException(413, "Message trop long.")
     return body
 
 
@@ -2086,12 +2088,29 @@ async def contact_post(request: Request):
     return {"ok": True, "id": mid}
 
 
+# audit 11, PR 7: the owner's token opens the messages: ten wrong tries by one address in a quarter of an hour, then a wait. Counted in
+# the server's memory only (the address is never written, and is forgotten after that quarter of an hour)
+ESSAIS_MAX, ESSAIS_S, ESSAIS_ADRESSES = 10, 900, 1000
+_ESSAIS: dict[str, list[float]] = {}
+_ESSAIS_LOCK = threading.Lock()
+
+
 def _owner(request: Request) -> None:
     token = os.environ.get("SUPTRACKER_STATS_TOKEN", "")
     if len(token) < 16:
-        raise HTTPException(503, "Tableau de bord désactivé : définissez SUPTRACKER_STATS_TOKEN.")
-    given = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
-    if not hmac.compare_digest(given.encode(), token.encode()):
+        raise HTTPException(503, "Tableau de bord désactivé : définissez SUPTRACKER_STATS_TOKEN "
+                                 "(au moins 16 caractères) dans les variables d'environnement.")
+    qui, now = CT.cap_address(A.client_ip(_hdrs(request)) or ""), time.monotonic()   # an IPv6 home holds a whole /64: one visitor
+    with _ESSAIS_LOCK:
+        for k in [k for k, v in _ESSAIS.items() if now - v[-1] > ESSAIS_S]:
+            del _ESSAIS[k]
+        if sum(1 for t in _ESSAIS.get(qui, ()) if now - t <= ESSAIS_S) >= ESSAIS_MAX:
+            raise HTTPException(429, "Trop d'essais : réessayez dans un quart d'heure.", headers={"Retry-After": str(ESSAIS_S)})
+    given = request.headers.get("authorization", "")
+    if not given.startswith("Bearer ") or not hmac.compare_digest(given[7:].strip().encode(), token.encode()):
+        with _ESSAIS_LOCK:                                   # a request without a token guesses nothing: not counted
+            if given and (qui in _ESSAIS or len(_ESSAIS) < ESSAIS_ADRESSES):
+                _ESSAIS[qui] = [*_ESSAIS.get(qui, ())[-ESSAIS_MAX:], now]
         raise HTTPException(401, "Jeton invalide")
 
 

@@ -32,6 +32,7 @@ import sqlite3
 import threading
 import time
 import unicodedata
+import urllib.parse
 import urllib.request
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
@@ -371,11 +372,19 @@ class Coupe(Exception):
 COMPTE_MAX, COUPE_APRES, COUPE_S = 8, 3, 60.0
 
 
+def adresse_sure(url: str) -> str:
+    """The store's address, https only (audit 11, PR 7): the token and the messages never travel in clear; this machine excepted (tests)."""
+    u = urllib.parse.urlsplit(url)
+    if u.scheme != "https" and not (u.scheme == "http" and u.hostname in ("127.0.0.1", "localhost")):
+        raise ValueError("l'adresse du stockage doit commencer par https://")
+    return url.rstrip("/")
+
+
 class UpstashStore(Store):
     kind = "upstash"
 
     def __init__(self, url: str, token: str, timeout: float = 1.5):
-        self.url, self.token, self.timeout = url.rstrip("/"), token, timeout
+        self.url, self.token, self.timeout = adresse_sure(url), token, timeout
         self._places, self._lock = threading.BoundedSemaphore(COMPTE_MAX), threading.Lock()
         self._echecs, self._reprise = 0, 0.0
 

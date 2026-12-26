@@ -187,7 +187,7 @@ class UpstashStore(Store):
     kind = "upstash"
 
     def __init__(self, url: str, token: str, timeout: float = 3.0):
-        self.url, self.token, self.timeout = url.rstrip("/"), token, timeout
+        self.url, self.token, self.timeout = A.adresse_sure(url), token, timeout
 
     def _call(self, path: str, body):
         req = urllib.request.Request(f"{self.url}{path}", data=json.dumps(body).encode(), method="POST",

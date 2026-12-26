@@ -23,6 +23,10 @@ try:
 except ImportError:   # scripts/tiers.py reads weights() from this file on the CI's plan runner, which has no pytest
     pytest = None
 
+# audit 11, PR 7: a pull request reads no secret, so the tests never have the key of the removed contacts' digests. This one, public,
+# matches none of them; the data build checks the real ones (suptracker-data.yml, redteam_public.py --only PB1)
+os.environ.setdefault("SUPTRACKER_RETIRES_CLE", "public-key-of-the-tests-never-the-real-one")
+
 DURATIONS = Path(__file__).with_name("durations.json")
 DEFAULT = 120.0
 

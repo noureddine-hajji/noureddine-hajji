@@ -96,6 +96,8 @@ def co1(c: Ctx):
         bad.append(f"inside a list or a dict: {deep}")
     if co.garde(None, r) is not None or co.garde(12, r) != 12:
         bad.append("a non-text value changed")
+    if any(not re.fullmatch(r"h:[0-9a-f]{64}", x) for x in co.RETIRES):      # audit 11, PR 7: never a contact in clear
+        bad.append("RETIRES holds something else than keyed digests")
     if co.RETIRES and "Retrait de coordonnées" not in (ROOT / "README.md").read_text(encoding="utf-8"):
         bad.append(f"RETIRES holds {len(co.RETIRES)} contact(s): log each removal in the README")
     return not bad, f"kept, removed (4 forms), nested, other contacts; {bad[:3]}"
@@ -281,13 +283,12 @@ def co4(c: Ctx):
 # ------------------------------------------------------------------ CO5 mutation test
 MUTANTS = [
     ("co", "removed contacts kept", "        if not r:\n            return v", "        return v", "CO1"),
-    ("co", "case of an address", "lambda m: RETIRE_MASK if m.group(0).lower() in r else m.group(0)", "lambda m: RETIRE_MASK if m.group(0) in r else m.group(0)", "CO1"),
-    ("co", "phone forms", "PHONE.sub(lambda m: RETIRE_MASK if norm_phone(m.group(0)) in r else m.group(0), v)",
-     "PHONE.sub(lambda m: RETIRE_MASK if m.group(0) in r else m.group(0), v)", "CO1"),
+    ("co", "case of an address", "return c.lower() if \"@\" in c else norm_phone(c)", "return c if \"@\" in c else norm_phone(c)", "CO1"),
+    ("co", "phone forms", "return c.lower() if \"@\" in c else norm_phone(c)", "return c.lower() if \"@\" in c else c", "CO1"),
     ("co", "international form", 'return "0" + d[2:] if d.startswith("33") and len(d) == 11 else d', "return d", "CO1"),
     ("co", "lists left alone", "        return [garde(x, r) for x in v]", "        return v", "CO1"),
     ("co", "dicts left alone", "        return {k: garde(x, r) for k, x in v.items()}", "        return v", "CO1"),
-    ("co", "every address masked", "lambda m: RETIRE_MASK if m.group(0).lower() in r else m.group(0)", "lambda m: RETIRE_MASK", "CO1"),
+    ("co", "every address masked", "EMAIL.sub(lambda m: RETIRE_MASK if _dedans(m.group(0), r) else m.group(0), v)", "EMAIL.sub(RETIRE_MASK, v)", "CO1"),
     ("co", "old mask reused", 'RETIRE_MASK = "[coordonnée retirée à la demande de son titulaire]"', 'RETIRE_MASK = "[adresse masquée]"', "CO1"),
     ("js", "phone pattern too wide", r"((?<!\d)(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d))", r"((?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4})", "CO3"),
     ("js", "address without accents", r"([\p{L}\p{N}_.+-]+@[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+)", r"([A-Za-z0-9_.+-]+@[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+)", "CO3"),

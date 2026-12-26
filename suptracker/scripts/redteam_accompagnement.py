@@ -572,6 +572,7 @@ def t6(c: Ctx):
         ro = tc.get("/api/reorientation/voeux", params={"ids": ",".join(cods)}).json()
     vx["voeux"][0] = {**vx["voeux"][0], "etablissement": HOSTILE}
     script = r"""
+    globalThis.partageOn = () => false;                       // audit 11, PR 7: the shared computer has its own red team (partage, refus11)
     const out = {}; JV = IN.jv;
     out.codes = shareCodes("12,abc,12,<b>,1234567890, 3 ," + Array.from({ length: 12 }, (_, i) => 100 + i).join(","));
     out.p0 = shareProfile("s=bg&a=" + IN.p.spe1 + "&b=" + IN.p.spe2 + "&m=b&academie=Lyon&lycee=X&z=1");
