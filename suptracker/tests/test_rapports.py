@@ -93,55 +93,6 @@ def test_insert_one_arrow_table_equals_executemany():
     RP._insert(duckdb.connect(), "INSERT INTO nowhere VALUES (?)", [])      # no row: nothing done, no error
 
 
-def test_live_checkpoint_commits_and_pushes_only_the_harvest_files(tmp_path):
-    """Owner, 2026-12-20: the live reading commits and pushes along the way (git_push_retry.sh, never forced)."""
-    import subprocess
-    import rapports_live as L
-
-    def git(*a, cwd):
-        return subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
-    remote, work = tmp_path / "remote.git", tmp_path / "work"
-    git("init", "-q", "--bare", "-b", "main", str(remote), cwd=tmp_path)
-    git("clone", "-q", str(remote), str(work), cwd=tmp_path)
-    for k, v in (("user.name", "t"), ("user.email", "t@example.invalid"), ("commit.gpgsign", "false")):
-        git("config", k, v, cwd=work)
-    (work / "h").mkdir()
-    (work / "other.txt").write_text("x")
-    (work / "h" / "pdf_index.csv").write_text("digest\nA\n")
-    git("add", ".", cwd=work)
-    git("commit", "-q", "-m", "init", cwd=work)
-    git("push", "-q", "origin", "HEAD:main", cwd=work)
-    import os
-    here = os.getcwd()
-    os.chdir(work)
-    try:
-        cp = L.git_checkpoint("main", ["h"])
-        assert cp() is True                                  # nothing new: no commit
-        assert git("rev-list", "--count", "origin/main", cwd=work) == "1"
-        (work / "h" / "pdf_index.csv").write_text("digest\nA\nB\n")
-        (work / "other.txt").write_text("y")                 # not a harvest file: never committed by the reading
-        assert cp() is True
-        assert git("rev-list", "--count", "origin/main", cwd=work) == "2"
-        assert git("show", "--name-only", "--format=", "origin/main", cwd=work) == "h/pdf_index.csv"
-        assert "live, in progress" in git("log", "-1", "--format=%s", "origin/main", cwd=work)
-        assert (work / "other.txt").read_text() == "y"     # the job's other change is kept, still not committed
-        # someone else pushed meanwhile (another workflow): our commit is replayed on top, never forced
-        other = tmp_path / "other"
-        git("clone", "-q", str(remote), str(other), cwd=tmp_path)
-        for k, v in (("user.name", "t"), ("user.email", "t@example.invalid"), ("commit.gpgsign", "false")):
-            git("config", k, v, cwd=other)
-        (other / "pointer.json").write_text("{}")
-        git("add", ".", cwd=other)
-        git("commit", "-q", "-m", "warehouse", cwd=other)
-        git("push", "-q", "origin", "HEAD:main", cwd=other)
-        (work / "h" / "pdf_index.csv").write_text("digest\nA\nB\nC\n")
-        assert cp() is True
-        assert git("rev-list", "--count", "origin/main", cwd=work) == "4"
-        assert git("log", "-2", "--format=%s", "origin/main", cwd=work).splitlines()[1] == "warehouse"
-    finally:
-        os.chdir(here)
-
-
 def test_growing_tables_never_go_in_row_by_row():
     """The tables read from the harvests grow every day: row by row, five of them took 3 minutes of each build (2026-12-23)."""
     import re

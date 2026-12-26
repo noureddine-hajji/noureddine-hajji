@@ -14,7 +14,7 @@ candidates = SIES nb_voe_pp of that code and session).
     each worker paced by its own pause between two requests (so at most WORKERS requests a second), back-off on 429/5xx,
     a generic User-Agent (never a person's address). The results are merged one fiche at a time, in the order they were due.
   * Saved along the way (owner, 2026-12-20, after a run's whole night of reading was refused at its final push): in the
-    workflow, the files are committed and pushed every CHECKPOINT_MIN minutes, not only at the end.
+    workflow, the reading is cut in runs of 30 minutes, each committed by a job of its own (audit 11, PR 9: this script never commits).
   * A PDF already harvested (same content digest) is not stored twice.
   * Refreshed (owner's example, 2026-12-18: CPES Paris-Saclay): a report link keeps its address when Parcoursup puts the next
     session's report behind it, so a fiche already read is read again once its last reading is REFRESH_DAYS old, after the
@@ -30,7 +30,6 @@ import html
 import json
 import os
 import re
-import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -54,7 +53,6 @@ STATE_COLS = ["cod_aff_form", "status", "fetched_at", "links", "digests", "error
 CLOSED_MARKS = ("indisponible", "maintenance")
 REFRESH_DAYS = 7          # a fiche read is read again after a week
 WORKERS = 4               # fiches read at once (owner, 2026-12-20), as the criteria reader (suptracker-criteres) already does
-CHECKPOINT_MIN = 30       # in the workflow, the files are committed and pushed this often (owner, 2026-12-20)
 REFRESH_STATUSES = ("ok", "sans_rapport", "failed")
 
 
@@ -130,10 +128,8 @@ def read_state(path: Path, all_codes: list[str]) -> dict:
 
 
 def harvest(http, db: str, out: Path, live: Path, budget_s: float, pause: float = 1.5, probe_codes: int = 3,
-            etat: Path | None = None, workers: int = 1, checkpoint=None, checkpoint_s: float = CHECKPOINT_MIN * 60) -> dict:
-    """Read the due fiches, `workers` at once. `checkpoint` (the workflow's commit and push) is called every `checkpoint_s`
-    seconds, right after the files are saved, so what it commits always holds together; it returns False to be called no more
-    (a refused push: the job's final commit step tries again with everything)."""
+            etat: Path | None = None, workers: int = 1) -> dict:
+    """Read the due fiches, `workers` at once."""
     from concurrent.futures import ThreadPoolExecutor
     t0 = time.time()
     live.mkdir(parents=True, exist_ok=True)
@@ -237,7 +233,6 @@ def harvest(http, db: str, out: Path, live: Path, budget_s: float, pause: float 
             _save(out, live, idx, state)
 
     # a fiche is started only while the budget lasts; the fiches already started are finished and merged in order
-    last_cp = time.time()
     with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
         queue, due_rows = [], iter(todo + refresh)
         while True:
@@ -250,11 +245,6 @@ def harvest(http, db: str, out: Path, live: Path, budget_s: float, pause: float 
                 break
             r, fut = queue.pop(0)
             merge(r, fut.result())
-            if checkpoint is not None and time.time() - last_cp >= checkpoint_s:
-                _save(out, live, idx, state)
-                if checkpoint() is False:
-                    checkpoint = None
-                last_cp = time.time()
     _save(out, live, idx, state)
     by = {}
     for r in state.values():
@@ -297,30 +287,9 @@ def _now() -> str:
     return datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
 
 
-def git_checkpoint(branch: str, paths: list[str]):
-    """The workflow's commit and push of the harvest files, made while the run goes on (through git_push_retry.sh: fetch,
-    rebase, push; a real conflict fails, never a force-push). False once a push failed: the final commit step tries again."""
-    def checkpoint() -> bool:
-        subprocess.run(["git", "add", *paths], check=False)
-        if subprocess.run(["git", "diff", "--cached", "--quiet"], check=False).returncode == 0:
-            return True
-        day = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-        if subprocess.run(["git", "commit", "-q", "-m", f"Parcoursup public reports: live, in progress ({day})"], check=False).returncode:
-            return False
-        # rebase.autoStash: other files the job changed (not committed here) must not stop the rebase onto what others pushed
-        env = {**os.environ, "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "rebase.autoStash", "GIT_CONFIG_VALUE_0": "true"}
-        ok = subprocess.run(["bash", str(Path(__file__).parent / "git_push_retry.sh"), branch], check=False, env=env).returncode == 0
-        print(f"enregistrement en cours de lecture : {'poussé' if ok else 'refusé, le commit final réessaiera'}", flush=True)
-        return ok
-    return checkpoint
-
-
 def main(db: str, out: str, live: str, budget_min: float) -> None:
-    # RAPPORTS_CHECKPOINT_BRANCH: set by the workflow only (a run on a laptop never commits)
-    branch = os.environ.get("RAPPORTS_CHECKPOINT_BRANCH", "")
-    cp = git_checkpoint(branch, [out, live]) if branch else None
     with httpx.Client(follow_redirects=True, timeout=120, headers={"User-Agent": UA}) as http:
-        res = harvest(http, db, Path(out), Path(live), budget_min * 60, pause=1.0, workers=WORKERS, checkpoint=cp)
+        res = harvest(http, db, Path(out), Path(live), budget_min * 60, pause=1.0, workers=WORKERS)
     print(json.dumps(res), flush=True)
 
 

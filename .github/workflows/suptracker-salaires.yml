@@ -11,7 +11,7 @@ on:
     branches: ["claude/**"]
     paths: ["suptracker/data/salaires/request.json"]
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: suptracker-salaires
   cancel-in-progress: false
@@ -24,16 +24,46 @@ jobs:
         working-directory: suptracker
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false          # audit 11, PR 9: outside files are opened here, without a key to the repository
       - name: Start from the branch's latest commit (a queued run was checked out at its trigger's commit)
         run: git pull --ff-only --quiet origin "$GITHUB_REF_NAME"
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
-      - run: pip install httpx==0.29.0
+      - run: pip install --require-hashes -r requirements-pipeline.lock
       - name: Fetch the Insee and Dares salaries by occupation
         run: python scripts/salaires_fetch.py data/salaires
+      - name: Keep what was read for the job that writes
+        run: python3 scripts/moisson.py emballer "$RUNNER_TEMP/moisson.zip" data/salaires
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: moisson
+          path: ${{ runner.temp }}/moisson.zip
+          overwrite: true
+          retention-days: 7
+  # audit 11, PR 9: the only job that can write in the repository. It installs nothing and opens no outside file: scripts/moisson.py checks the
+  # archive (these folders only, data files only) before one byte is written
+  ecrire:
+    needs: salaires
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: suptracker
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Start from the branch's latest commit (a queued run was checked out at its trigger's commit)
+        run: git pull --ff-only --quiet origin "$GITHUB_REF_NAME"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: moisson
+          path: ${{ runner.temp }}
       - name: Commit
         run: |
+          python3 scripts/moisson.py deballer "$RUNNER_TEMP/moisson.zip" data/salaires
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/salaires

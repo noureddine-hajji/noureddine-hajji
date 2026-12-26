@@ -1023,10 +1023,10 @@ carte"):**
     fiches at once, as the criteria reader already does: each worker keeps its own 1 s pause and the back-off on 429/5xx, so
     the load is at most 4 requests a second, and the results are merged one fiche at a time, in the order they were due (a
     PDF two fiches share is credited to the first). On 2026-12-20 a whole run's reading (2 972 fiches) was refused at its
-    only push, at the end: in the workflow (`RAPPORTS_CHECKPOINT_BRANCH`, never on a laptop) the harvest files are now
-    saved, committed and pushed every `CHECKPOINT_MIN` = 30 minutes through `git_push_retry.sh` (rebase, never forced); a
-    refused push stops these commits and the job's final step tries again with everything. A push made with the workflow
-    token starts no deployment: the site still updates once, after the run. Red team R11 (+ 8 mutants).
+    only push, at the end: the harvest files are now committed and pushed every 30 minutes through `git_push_retry.sh`
+    (rebase, never forced). Since audit 11, PR 9, the reading itself never commits: it is cut in five parts, one after the
+    other, each written by a job of its own (« Harvests that cannot write »). A push made with the workflow token starts no
+    deployment: the site still updates once, after the run. Red team R11, MO5.
   - **Fiche archive (2026-12-18).** When a fiche shows the 2027 campaign, what it printed for 2026 (grid and weights,
     criteria, expectations, State label, fees, contact, printed rates) is kept under `data/fiches/archive/2026/` before
     the 2027 reading replaces it, so each campaign's fiche stays readable next to the SIES figures of the same year. The
@@ -8048,7 +8048,7 @@ combinations of specialties from the most to the least common; whether the offic
   is never stored with a bac missing; a refused block keeps the stored rows; a NEW year's rows are added and the older year's
   kept; a closed site writes nothing.
 - Workflow `suptracker-rapports`: mode `profil` by hand (push `data/rapports/request.json` with `{"mode": "profil"}`), and the
-  daily run gives it the time left before minute 320. The files are committed with the other fiche files, stay out of the
+  daily run gives it the time left before minute 310. The files are committed with the other fiche files, stay out of the
   Vercel bundle. Since 11 December 2026 `profil.csv` is in the data fingerprint (the build reads it, section below).
 - **The 2027 map's fiches (campaign 2026), 20 December 2026.** From 17 December the blocks show the 2026 campaign with two
   new wordings, and the reader refused every one (« période du profil inconnue »), so the daily harvest found the site
@@ -9642,3 +9642,20 @@ Removals: none so far.
 - **Google Search Console.** The owner's proof file answers at the root (`/google5a62cea0cce6a333.html`, `api.GOOGLE_PREUVE`), byte for byte;
   removing it ends the declaration. Then submit `/sitemap.xml` there.
 - Red team `scripts/redteam_google11.py` (GO1-GO9, 23 mutants, `--real`, `--browser`), `tests/test_google11.py`.
+
+## Harvests that cannot write in the repository (audit 11, PR 9)
+
+Nine workflows open files from outside (Parcoursup reports, establishments' sites, official pages, exports). A booby-trapped PDF or a
+compromised package could have used the key their job held to change the site's code.
+
+- **Two jobs.** The one that reads has `contents: read`, keeps no key (`persist-credentials: false`) and installs its packages from
+  `requirements-pipeline.lock`, digests checked. It leaves its files in one archive (the run's artifact `moisson`, 7 days). The job
+  « ecrire » installs nothing, opens no outside file, and commits.
+- **`scripts/moisson.py`** passes the files. `deballer` takes the archive as hostile and refuses it whole, nothing written: a path outside the
+  folders of that workflow, a hidden name, a kind of file no harvest writes, a link, a size GitHub refuses, a wrong digest, or a file
+  another run changed on the branch meanwhile. A harvest that writes a new kind of file adds it to `SUFFIXES`.
+- **`suptracker-rapports`** calls `suptracker-lecture.yml` (the two jobs) for each reading: five live parts of 30 minutes, then the grids, then
+  the profile block. A failed or stopped part loses only its own reading.
+- What stays possible: a hostile file can still falsify the data of its own folder. The build's gate (`data_gate.py`) and the red teams read them.
+  And `suptracker-data.yml`, the build, still installs packages, handles the ministry's files and pushes in one job: it is not split yet.
+- Red team `scripts/redteam_moisson.py` (MO1-MO6, 19 mutants), `tests/test_moisson.py`.

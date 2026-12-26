@@ -729,3 +729,6 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   - Expected and NOT errors after the switch: about 2,170 formations of 2025 (716 today) say « vérifiez qu'elle existe toujours »
     (two maps apart); fiches of formations gone may count « failed » until the open data lists the 2027 map; the vœux multiples
     of a group read over two campaigns split for the few days the re-reading takes.
+- **A harvest never holds the key to the repository (audit 11, PR 9).** The job that opens outside files has `contents: read`, keeps no key and installs
+  from the hashed list; the job « ecrire » installs nothing and commits what `scripts/moisson.py` accepts, under that workflow's folders only. A new harvest
+  follows this shape (`redteam_moisson.py` MO1: add its name to `MOISSONS`).

@@ -311,7 +311,12 @@ def fresh_ok(c: Ctx, workflows: dict | None = None) -> tuple[bool, str]:
     for name, text in workflows.items():
         if CALL not in text:
             continue
-        if not re.search(r"^concurrency:\n\s+group: \S+\n\s+cancel-in-progress: false", text, re.M):
+        # audit 11, PR 9: a workflow only called by another runs in its caller's queue (a group of its own could wait for itself)
+        if re.search(r"^on:\n  workflow_call:", text, re.M):
+            text_q = "\n".join(t for t in workflows.values() if f"uses: ./.github/workflows/{name}" in t)
+        else:
+            text_q = text
+        if not re.search(r"^concurrency:\n\s+group: \S+\n\s+cancel-in-progress: false", text_q, re.M):
             bad.append((name, "no queued concurrency group"))
         lines = text.splitlines()
         for i, line in enumerate(lines):
@@ -320,6 +325,8 @@ def fresh_ok(c: Ctx, workflows: dict | None = None) -> tuple[bool, str]:
                 continue
             n += 1
             j = i + 1
+            if j < len(lines) and lines[j].strip() == "with:" and "persist-credentials: false" in lines[j + 1]:
+                j += 2
             while j < len(lines) and (not lines[j].strip() or len(lines[j]) - len(lines[j].lstrip()) > len(m.group(1))):
                 j += 1
             nxt = "\n".join(lines[j:j + 2])
@@ -336,12 +343,12 @@ def en6(c: Ctx):
     if not ok:
         return ok, detail
     caught, missed = 0, []
-    k = "suptracker-rapports.yml"
     for name, old, new in (("the pull removed", PULL, "run: true"),
                            ("another branch pulled", PULL, PULL.replace('"$GITHUB_REF_NAME"', "main")),
                            ("a merge instead of fast-forward", PULL, PULL.replace("--ff-only ", "")),
                            ("the queue cancelled", "cancel-in-progress: false", "cancel-in-progress: true")):
         wf = dict(c.workflows)
+        k = "suptracker-rapports.yml" if name == "the queue cancelled" else "suptracker-lecture.yml"      # the queue is the caller's
         if old not in wf[k]:
             missed.append(f"{name} (anchor lost)")
             continue

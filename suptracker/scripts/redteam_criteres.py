@@ -883,17 +883,17 @@ def cr10(C, wf: str, rapports: str) -> list[str]:
     if re.search(r"(?m)^\s*(schedule|push|pull_request|pull_request_target)\s*:", trig) or "workflow_dispatch:" not in trig:
         bad.append("suptracker-criteres.yml is started by something else than a dispatch")
     need = ["group: suptracker-criteres", "uses: ./.github/actions/entrepot", 'bash scripts/git_push_retry.sh "$GITHUB_REF_NAME"',
-            "actions: write", "if: success() && github.ref == 'refs/heads/main'",
-            'left=$(python scripts/criteres_classement.py --reste data/criteres)', 'if [ "$left" -gt 0 ]; then',
-            'if [ "$BUDGET" -gt 300 ]; then BUDGET=300; fi', "git add data/criteres ",
-            "GH_TOKEN: ${{ github.token }}   # read-only look at suptracker-rapports runs"]
+            "actions: write", "if: needs.criteres.result == 'success' && github.ref == 'refs/heads/main'",
+            'left=$(python scripts/criteres_classement.py --reste data/criteres)', 'if [ "$LEFT" -gt 0 ]; then', '''case "$LEFT" in ''|*[!0-9]*)''',
+            'if [ "$BUDGET" -gt 300 ]; then BUDGET=300; fi', "git add data/criteres\n",
+            "GH_TOKEN: ${{ github.token }}   # read-only look at suptracker-rapports runs", "actions: read "]
     bad += [f"suptracker-criteres.yml lacks {n!r}" for n in need if n not in wf]
     if "${{ inputs.budget }}" in wf.split("env:")[-1] or "run: python scripts/criteres_classement.py data/suptracker.duckdb data/criteres \"${{" in wf:
         bad.append("the budget input reaches a shell line through an expression")
-    step = rapports.split("if: steps.req.outputs.mode == 'criteres'")
-    if len(step) != 2 or "suptracker-criteres.yml/dispatches" not in step[1].split("- name:")[0] or "criteres_classement.py data/" in rapports:
+    step = rapports.split("if: needs.demande.outputs.mode == 'criteres'")
+    if len(step) != 2 or "suptracker-criteres.yml/dispatches" not in step[1] or "criteres_classement.py data/" in rapports:
         bad.append("suptracker-rapports.yml's « criteres » line reads itself instead of starting suptracker-criteres.yml")
-    if "actions: write" not in rapports.split("concurrency:")[0]:
+    if "actions: write" not in rapports.split("\n  lancer:\n")[-1]:
         bad.append("suptracker-rapports.yml cannot start suptracker-criteres.yml")
     return bad
 
@@ -1155,8 +1155,8 @@ FAST_MUTANTS = [
     ("the read fiches counted as left", 'if r["status"] in ("todo", "retry"))', 'if r["status"] != "sans_lien")'),
 ]
 WF_MUTANTS = [
-    ("chained from any branch", "if: success() && github.ref == 'refs/heads/main'", "if: success()"),
-    ("chained with nothing left", 'if [ "$left" -gt 0 ]; then', 'if true; then'),
+    ("chained from any branch", "if: needs.criteres.result == 'success' && github.ref == 'refs/heads/main'", "if: needs.criteres.result == 'success'"),
+    ("chained with nothing left", 'if [ "$LEFT" -gt 0 ]; then', 'if true; then'),
     ("a schedule of its own", "  workflow_dispatch:\n", "  workflow_dispatch:\n  schedule:\n    - cron: \"7 * * * *\"\n"),
     ("shares the reports' group", "group: suptracker-criteres", "group: suptracker-rapports"),
     ("budget not capped", 'if [ "$BUDGET" -gt 300 ]; then BUDGET=300; fi', ''),

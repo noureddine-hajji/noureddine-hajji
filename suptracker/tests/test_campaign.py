@@ -115,7 +115,7 @@ def test_a_harvest_reaches_the_site():
     # committed (its files are in the harvest fingerprint), so it never adds a build to the day
     cw = (DATA_WF.parent / "suptracker-criteres.yml").read_text()
     assert "suptracker-criteres" not in rebuilt_after and "schedule:" not in cw and "workflow_run:" not in cw
-    assert re.search(r"on:\n  workflow_dispatch:", cw) and "git add data/criteres " in cw
+    assert re.search(r"on:\n  workflow_dispatch:", cw) and "git add data/criteres\n" in cw
     assert all(p in hfp for p in ("data/criteres/documents.csv", "data/criteres/matieres", "data/criteres/libre.csv"))
     rebuilt_after.add("suptracker-criteres")
     # every workflow that pushes a BUILD input to main is followed by a rebuild (open days were not: J9 red on every PR),
@@ -138,8 +138,11 @@ def test_a_harvest_reaches_the_site():
         assert path not in (ROOT / "suptracker" / "build.py").read_text() and path not in hfp, name
     for f in DATA_WF.parent.glob("suptracker-*.yml"):
         text = f.read_text()                                              # audit PR A: pushes go through the retry script
-        if ("git push" in text or "git_push_retry.sh" in text) and f.stem not in ("suptracker-data", "suptracker-calendrier", *one_shot):
+        if ("git push" in text or "git_push_retry.sh" in text) and f.stem not in ("suptracker-data", "suptracker-calendrier", "suptracker-lecture", *one_shot):   # lecture: called by rapports
             assert f.stem in rebuilt_after, f"{f.stem} pushes to main but no rebuild follows it"
+    # audit 11, PR 9: the reading workflow only runs inside suptracker-rapports, which the rebuild follows
+    assert "uses: ./.github/workflows/suptracker-lecture.yml" in (DATA_WF.parent / "suptracker-rapports.yml").read_text()
+    assert "suptracker-rapports" in rebuilt_after
     assert wf.count("bash scripts/harvest_fingerprint.sh") == 2            # the check and the value written read ONE list
     assert "github.event.workflow_run.conclusion == 'success'" in wf
     fp = re.search(r"fp=\$\( \{ jq.*?\| sha256sum", wf, re.S).group(0)

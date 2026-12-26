@@ -403,7 +403,7 @@ def mutants(c: Ctx):
     yield "PU5", "a package of the list forgotten", {"lock": re.sub(r"(?ms)^qrcode==.*?(?=^[a-z#])", "", lo, count=1)}
     yield "PU5", "the tests on the floating list", {"ci": _mut(ci, "pip install --require-hashes -r requirements-pipeline.lock", "pip install -r requirements-pipeline.txt")}
     yield "PU1", "a file the check imports not kept", {"deploy": _mut(d, '          cp scripts/nodefile.py "$RUNNER_TEMP/nodefile.py"          # apercu.py imports it\n', "")}
-    yield "PU6", "the key kept by the checkout", {"data": _mut(da, "persist-credentials: false", "persist-credentials: true")}
+    yield "PU6", "the key kept by the checkout", {"data": _mut(da, "persist-credentials: false          # audit 10 PR 14", "persist-credentials: true          # audit 10 PR 14")}
     yield "PU6", "the key given to the build", {"data": _mut(da, "      - name: Build warehouse\n", "      - name: Build warehouse\n        env:\n          GITHUB_TOKEN: ${{ github.token }}\n")}
     yield "PU6", "the tools installed beside the secret", {"deploy": _mut(d, '          if [ "$PRODUCTION" = "true" ]; then env=production;', '          npm install -g vercel@66.5.0\n          if [ "$PRODUCTION" = "true" ]; then env=production;')}
     yield "PU7", "the key written in the configuration", {"push": _mut(p, "  export GIT_CONFIG_VALUE_0\n", "  export GIT_CONFIG_VALUE_0\n  git config http.https://github.com/.extraheader \"$GIT_CONFIG_VALUE_0\"\n")}
