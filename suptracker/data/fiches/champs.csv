@@ -8281,10 +8281,10 @@ cod_aff_form,session,rang,champ,poids,intitule_id
 4479,2027,3,Savoir-être,15,3d9ec2c40941b0dd
 4479,2027,4,Motivation,15,c60632339c6a5c81
 4479,2027,5,Engagement et activités,5,4cd33c4b3ee728f1
-4480,2027,1,Résultats scolaires,20,f126a895e0889386
-4480,2027,2,Méthodes de travail,15,7f49eab87e18f120
-4480,2027,3,Savoir-être,20,98aa358c23e5447f
-4480,2027,4,Motivation,40,f6578ea5166fd59e
+4480,2027,1,Résultats scolaires,45,4b55eabe2cc94af1
+4480,2027,2,Méthodes de travail,20,ad04135c95d93d3b
+4480,2027,3,Savoir-être,15,3d9ec2c40941b0dd
+4480,2027,4,Motivation,15,c60632339c6a5c81
 4480,2027,5,Engagement et activités,5,4cd33c4b3ee728f1
 4481,2027,1,Résultats scolaires,30,72b904140170b865
 4481,2027,2,Méthodes de travail,30,894334c2483dc2f2
@@ -16811,7 +16811,8 @@ cod_aff_form,session,rang,champ,poids,intitule_id
 7247,2027,1,Résultats scolaires,35,4c980b06ec435cdc
 7247,2027,2,Méthodes de travail,30,894334c2483dc2f2
 7247,2027,3,Savoir-être,25,47f346a4ef2278e9
-7247,2027,4,Motivation,10,2ddc7c64df918352
+7247,2027,4,Motivation,5,6af5ddd109ca85ed
+7247,2027,5,Engagement et activités,5,4cd33c4b3ee728f1
 7249,2027,1,Résultats scolaires,40,a0623181a8524df8
 7249,2027,2,Méthodes de travail,20,ad04135c95d93d3b
 7249,2027,3,Savoir-être,30,2722bfc6bfd91a5e
@@ -22870,11 +22871,10 @@ cod_aff_form,session,rang,champ,poids,intitule_id
 9322,2027,1,Résultats scolaires,90,2584572bcc41ab71
 9322,2027,2,Méthodes de travail,5,a9acc049ca80d344
 9322,2027,3,Savoir-être,5,fc2a39063d164211
-9323,2027,1,Résultats scolaires,65,157643906fe4ea77
+9323,2027,1,Résultats scolaires,75,eb5dc7467c2e7283
 9323,2027,2,Méthodes de travail,15,7f49eab87e18f120
 9323,2027,3,Savoir-être,5,fc2a39063d164211
-9323,2027,4,Motivation,10,2ddc7c64df918352
-9323,2027,5,Engagement et activités,5,4cd33c4b3ee728f1
+9323,2027,4,Engagement et activités,5,4cd33c4b3ee728f1
 9327,2027,1,Résultats scolaires,90,2584572bcc41ab71
 9327,2027,2,Méthodes de travail,5,a9acc049ca80d344
 9327,2027,3,Savoir-être,5,fc2a39063d164211
@@ -22890,8 +22890,7 @@ cod_aff_form,session,rang,champ,poids,intitule_id
 9330,2027,2,Motivation,25,574b00b88eebfc66
 9331,2027,1,Résultats scolaires,88,8c5bdadbbbdcf2e6
 9331,2027,2,Motivation,12,3889cff69f6d2c87
-9334,2027,1,Résultats scolaires,90,2584572bcc41ab71
-9334,2027,2,Motivation,10,2ddc7c64df918352
+9334,2027,1,Résultats scolaires,100,552d8cd02c6ed220
 9335,2027,1,Résultats scolaires,75,eb5dc7467c2e7283
 9335,2027,2,Méthodes de travail,5,a9acc049ca80d344
 9335,2027,3,Savoir-être,5,fc2a39063d164211
@@ -84815,6 +84814,10 @@ cod_aff_form,session,rang,champ,poids,intitule_id
 48725,2027,2,Savoir-être,30,2722bfc6bfd91a5e
 48725,2027,3,Motivation,30,9815befb8c297b66
 48725,2027,4,Engagement et activités,20,a0b01707f6a00ab3
+48726,,1,Résultats scolaires,20,f126a895e0889386
+48726,,2,Savoir-être,30,2722bfc6bfd91a5e
+48726,,3,Motivation,30,9815befb8c297b66
+48726,,4,Engagement et activités,20,a0b01707f6a00ab3
 48727,2027,1,Résultats scolaires,45,4b55eabe2cc94af1
 48727,2027,2,Méthodes de travail,5,a9acc049ca80d344
 48727,2027,3,Savoir-être,15,3d9ec2c40941b0dd

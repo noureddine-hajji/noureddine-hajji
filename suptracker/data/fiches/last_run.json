@@ -1,12 +1,12 @@
 {
  "status": "open",
- "checked_at": "20261225135601",
- "lues": 3153,
- "total": 28091,
+ "checked_at": "20261226133218",
+ "lues": 7014,
+ "total": 28092,
  "by_status": {
-  "ok": 18407,
-  "hors_campagne": 4277,
-  "sans_grille": 2274,
+  "ok": 18398,
+  "hors_campagne": 4288,
+  "sans_grille": 2273,
   "failed": 3133
  }
 }
