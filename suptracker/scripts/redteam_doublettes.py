@@ -544,7 +544,7 @@ def d10(c: Ctx):
     parts = _top(c.js, "dblParts")
     words = "pas de chiffre publié pour vos deux spécialités ni pour le bac général" in parts and 'source: "officiel"' in parts \
         and 'd.source === "officiel" ? "Taux d\'accès officiel"' in c.js \
-        and '["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : k' in c.js \
+        and '["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : d.titre || k' in c.js \
         and "const est = sEst;" in c.js and "v.semblable" not in parts and "v.route" not in parts
     order = [parts.find(x) for x in ('if (pick === "ligne")', 'if (pick === "fiche")', 'if (pick === "rapport_bac")', 'kind: "officiel"')]
     if -1 in order or order != sorted(order):

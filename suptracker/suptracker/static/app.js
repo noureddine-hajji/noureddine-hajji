@@ -240,7 +240,7 @@ function zoneAxisNote(f, beside, court) {
   // is under the sécurité threshold says, in the same line, that the official rate is not the one read
   const off = zoneOffNote(f);
   if (beside && isNum(beside.confirmes) && beside.confirmes === s.confirmes && beside.en_position === s.en_position && String(beside.session) === String(s.session))
-    return `<div class="muted small zaxis">lue sur le chiffre « Vos deux spécialités » de ce vœu (rapport public ${esc(s.session)})${off}</div>`;
+    return `<div class="muted small zaxis">lue sur le chiffre « ${s.source === "autres" ? "Paires peu fréquentes, dont la vôtre" : "Vos deux spécialités"} » de ce vœu (rapport public ${esc(s.session)})${off}</div>`;
   return `<div class="muted small zaxis">lue sur ${what} : ${pct1(s.taux)} (rapport public ${esc(s.session)})${off}</div>`;
 }
 // « Pourquoi cette zone ? » (owner, 2026-12-04): the zone's own rule, re-read from the row's `lec` with the very functions that
@@ -2283,7 +2283,7 @@ function rapportDoublettes(rp, prof) {
         <td class="num" data-label="Candidats">${fmt(x.en_position)} sur ${fmt(x.confirmes)}</td></tr>`; }).join("")}</table></div>`;
   }).join("");
   if (!blocks) return { html: "", hasBg: false };
-  const head = mine && myVoie === "bg" ? `<div class="dbl-est"><p class="small"><strong>Vos deux spécialités dans cette formation : ${pct1(mine.taux)}</strong> <span class="estim">rapport public ${esc(rp.session)}${mine.source === "autres" ? ", ligne « Autres paires de spécialités » de la formation" : ""}</span>${rateBar(mine.taux, "var(--voie-bg)")}</p>
+  const head = mine && myVoie === "bg" ? `<div class="dbl-est"><p class="small"><strong>${mine.source === "autres" ? "Paires peu fréquentes, dont la vôtre" : "Vos deux spécialités dans cette formation"} : ${pct1(mine.taux)}</strong> <span class="estim">rapport public ${esc(rp.session)}${mine.source === "autres" ? ", ligne « Autres paires de spécialités » de la formation" : ""}</span>${rateBar(mine.taux, "var(--voie-bg)")}</p>
     <p class="muted small">${fmt(mine.en_position)} candidat${Number(mine.en_position) > 1 ? "s" : ""} sur ${fmt(mine.confirmes)} ayant ${mine.source === "autres" ? "une paire de spécialités autre que celles détaillées" : "cette paire de spécialités"} ont été classés assez haut pour recevoir une proposition.${mine.source === "autres" ? " La formation ne détaille que ses paires de spécialités les plus fréquentes : la vôtre est comptée avec les autres." : ""}</p></div>` : "";
   const voieRows = vkey !== null || myVoie === "bt" || myVoie === "bp" ? (rp.doublettes[myVoie] || []) : [];
   const headV = !(myVoie === "bt" || myVoie === "bp") ? ""
@@ -2633,7 +2633,26 @@ const CARTE_ATTRIB = "© les contributeurs d'OpenStreetMap";
 const carteUI = { sel: null, page: 0, map: null, layer: null, type: null, tri: "pertinence" };
 // lot N part 2 (owner 2026-12-18, Parcoursup audit): the list's order is the student's choice. « Taux d'accès » is the OFFICIAL
 // rate, said so, never the chances; formations without figures (apprenticeship offers) stay last whatever the order
-const CARTE_TRIS = [["pertinence", "Pertinence"], ["distance", "Distance"], ["taux", "Taux d'accès officiel"], ["nom", "Nom"]];
+const CARTE_TRIS = [["pertinence", "Pertinence"], ["distance", "Distance"], ["taux", "Taux d'accès officiel"], ["nom", "Nom"], ["voeux", "Proche de vos vœux"]];
+// audit 11, PR 4 (Léa: a BUT GEA in her list, the search around her town opened on a 3D art school): how close a filière is to the ones of
+// the list = the jobs both lead to, on Onisep's sheets (the answer of « Je ne sais pas quoi faire », no parameter: the list stays here), a
+// job many filières lead to counting less. 1 = a filière of the list, 0 = no job in common
+function filieresProches(p, miennes) {
+  const de = new Map(), nb = new Map(), cle = (f) => `${p.familles[f][0]}|${p.familles[f][1] ?? ""}`;
+  p.metiers.forEach((m, i) => { const fs = [...m[4], ...m[5]]; nb.set(i, fs.length); fs.forEach((f) => { const k = cle(f); if (!de.has(k)) de.set(k, new Set()); de.get(k).add(i); }); });
+  const poids = (i) => 1 / Math.log2(1 + nb.get(i)), somme = (xs) => xs.reduce((t, i) => t + poids(i), 0), out = new Map();
+  for (const k of miennes) {
+    const a = de.get(k) || de.get(`${k.split("|")[0]}|`) || new Set();      // Onisep names some diplomas without a group (business schools)
+    for (const [q, b] of de) {
+      const deux = [...a].filter((i) => b.has(i)), s = deux.length ? somme(deux) / (somme([...a]) + somme([...b]) - somme(deux)) : 0;
+      if (s > (out.get(q) || 0)) out.set(q, s);
+    }
+  }
+  miennes.forEach((k) => out.set(k, 1));
+  out.reliees = [...miennes].some((k) => de.has(k) || de.has(`${k.split("|")[0]}|`));      // false: Onisep links none of them to a job
+  return out;
+}
+const PROCHE_MIN = 0.07;                                                  // under it, two filières share a job or two among many: « the others »
 function haversineKm(a, b, c, d) {
   const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(x));
@@ -3287,7 +3306,7 @@ function carteProfil(f, ctx) {
     const d = dblParts({ ...ch, rapport_bac: ch.rapport_bac || bac, taux_acces_ens: f.taux_acces_ens });
     // audit 7 round 9 (Léa): a figure that counts every bac général candidate (the fiche, the report's total) is named so;
     // the official rate (D1: no figure published for the profile) is named so too, and not printed twice
-    return d ? { k: d.source === "officiel" ? "Taux d'accès officiel" : ["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : k, ...d, officiel: d.source === "officiel" } : { k, v: "—", src: '<div class="estim">pas de chiffre publié</div>' };
+    return d ? { k: d.source === "officiel" ? "Taux d'accès officiel" : ["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : d.titre || k, ...d, officiel: d.source === "officiel" } : { k, v: "—", src: '<div class="estim">pas de chiffre publié</div>' };
   }
   // owner, 2026-12-22: the next campaign's own line first, then its published rate of the bac (journey.rates_next), else the ministry's
   const V26 = ch.voies_suivant, p26 = V26 ? pickVoie(V26, ctx.serie, ctx.prof.voie || null) : null;
@@ -3641,7 +3660,10 @@ async function viewCarte(dArg, mArg) {
   if (proche) {
     for (const [gr] of carteGroups()) F[gr] = [...(CARTE_DEFAULT[gr] || [])];
     Object.assign(F, { zones: ["securite", "confirmer"], q: "", lieu: null, autour: null, lieuTxt: "", auto: "", autoTown: "", autoQ: "", autoVide: "", autoAvant: null });
-    carteUI.lieuAuto = ""; carteUI.tri = "pertinence"; store.set("carteFiltres2", F);
+    // the card's own choice on the paid private schools goes with the button (Plan B's rule): left out unless its box is ticked, and the
+    // list says how many, with the button that shows them
+    if (!carteUI.prochePayant) F.statut = F.statut.filter((x) => x !== "prive");
+    carteUI.lieuAuto = ""; carteUI.tri = "voeux"; store.set("carteFiltres2", F);
   }
   const share = shareRaw != null ? carteShareRead(shareRaw, FAC) : null;   // CARTE_ACADS is filled: the académies are checked too
   if (share) {
@@ -3926,10 +3948,21 @@ async function viewCarte(dArg, mArg) {
     // (the place typed, the town the keyword names, else the profile's town); without one the default order stays
     const ref = F.autour || kt || (home && isNum(home.lat) ? home : null);
     const kmOf = (f) => (ref && f.lat != null ? carteKm(ref, f) : 1e9);
-    const tri = carteUI.tri === "distance" && !ref ? "pertinence" : carteUI.tri;
+    let tri = carteUI.tri === "distance" && !ref ? "pertinence" : carteUI.tri;
+    let voisin = null, reliees = false;
+    const rang = (f) => { const s = voisin(f); return s === 1 ? 2 : s > 0 ? 1 : 0; };
+    if (tri === "voeux") {
+      const mes = new Set(voeux.get()), cle = (f) => `${f.diplome}|${f.groupe ?? ""}`;
+      const miennes = new Set(C.rows.filter((f) => mes.has(f.cod_aff_form)).flatMap((f) => [cle(f), ...(f.nouvelle && f.diplome === "Licence Portail Santé (LPS)" ? [`Licence|${f.groupe ?? ""}`] : [])]));
+      if (!miennes.size) tri = "pertinence";
+      else if (INTERETS) { const M = filieresProches(INTERETS, miennes); reliees = M.reliees; voisin = (f) => { const s = M.get(cle(f)) || M.get(`${f.diplome}|`) || 0; return s >= PROCHE_MIN ? s : 0; }; }
+      else { voisin = (f) => (miennes.has(cle(f)) ? 1 : 0); api("/api/interets").then((d) => { INTERETS = d; if (carteUI.tri === "voeux" && seq === carteUI.seq) draw(); }, () => {}); }
+    }
     if (tri !== "pertinence") {
       const key = tri === "taux" ? (a, b) => (isNum(b.taux_acces_ens) ? b.taux_acces_ens : -1) - (isNum(a.taux_acces_ens) ? a.taux_acces_ens : -1)
-        : tri === "distance" ? (a, b) => kmOf(a) - kmOf(b) : () => 0;
+        : tri === "distance" ? (a, b) => kmOf(a) - kmOf(b)
+        // the list's own filières, then the ones that lead to the same jobs, then the others; in each, the solid sécurités first
+        : tri === "voeux" ? (a, b) => rang(b) - rang(a) || (carteSorte(b) === "securite") - (carteSorte(a) === "securite") || voisin(b) - voisin(a) || kmOf(a) - kmOf(b) : () => 0;
       const pos = new Map(listed.map((f, i) => [f, i]));
       listed.sort((a, b) => (a.stats === false) - (b.stats === false) || key(a, b) || (tri === "nom" ? byName(a, b) : pos.get(a) - pos.get(b)));
     }
@@ -3943,6 +3976,8 @@ async function viewCarte(dArg, mArg) {
       kw && ADULT_WORDS.test(F.q || "") ? `<div class="info">${ADULT_NOTE}</div>` : "",
       carteUI.kwErr ? `<p class="warn small">La recherche par mot-clé n'a pas abouti : ${esc(carteUI.kwErr)}. La liste montre toutes les formations.</p>` : "",
       carteUI.lieuBad ? `<p class="warn small">Lieu non reconnu : « ${esc(carteUI.lieuBad)} ». Choisissez une ville, un département, une académie ou une région dans la liste.</p>` : "",
+      // audit 11, PR 4: a list ordered « close to my vœux » that has none of them says so, never languages above a management vœu unexplained
+      voisin && listed.length && !listed.some((f) => rang(f) > 0) ? `<p class="info small cs-voisin">Aucune formation de cette liste n'est dans les filières de vos vœux${reliees ? ", ni dans une filière qui mène aux mêmes métiers" : ""}. Élargissez le rayon ou retirez le filtre par zone pour en voir.</p>` : "",
       noGridN ? `<p class="small muted cs-nogrid">${fmt(noGridN)} formation${noGridN > 1 ? "s" : ""} sans grille publiée sur leur fiche ${noGridN > 1 ? "ne sont" : "n'est"} pas retenue${noGridN > 1 ? "s" : ""} par le filtre « Ce que regarde le jury ».</p>` : "",
       // sprint A4 (owner, 2026-12-06): the place a first visit starts from is said, with « toute la France » in one click
       carteUI.lieuAuto && (F.lieu || F.autour) ? `<p class="small cs-auto">${carteUI.lieuAuto === "academie" ? "La recherche part de votre académie" : `La recherche part de votre ville, ${fmt(CARTE_KM_DEFAULT)} km autour`}, indiquée dans « Mon profil ». <button type="button" class="linkish" data-toute-france>Chercher dans toute la France</button></p>` : "",
@@ -4195,6 +4230,10 @@ function carteOrdreTxt(tri, F) {
   if (tri === "taux") return `${first}, puis par taux d'accès officiel, du plus élevé au plus bas. Ce taux n'est pas vos chances d'admission.`;
   if (tri === "distance") return `${first}, puis les plus proches d'abord.`;
   if (tri === "nom") return `${first}, puis par nom.`;
+  if (tri === "voeux") {
+    const metiers = INTERETS ? "puis celles qui mènent aux mêmes métiers selon l'Onisep, " : "";      // said once the jobs are read
+    return `${first}, puis les filières de vos vœux, ${metiers}puis les autres. Dans chaque groupe, les sécurités solides d'abord. Cet ordre n'est pas un classement par chances.`;
+  }
   // audit 10, PR 11 (croissance 1): with no word and no town the name alone ordered the list, and nine of the ten first formations
   // were « privé payant » (« 3iL », « 3IS »): they come after the others there, and the sentence says so
   if (!(F && (F.q || F.autour))) return `${first}, puis par nom, les établissements privés payants après les autres, jamais par chances.`;
@@ -4293,7 +4332,7 @@ function profileRateAn(d, prof) {
     if (!dkey) return { kind: "incomplet" };                   // review: no doublette without two distinct specialties
     const x = ownHasBg(rp) ? pickRapport(rp, dkey) : null;
     const pick = zoneRatePick("bg", x && { ...x, recoupe }, fiche(), bacPub());
-    if (pick === "ligne") return { kind: "publie", taux: x.taux, what: x.source === "autres" ? "vos deux spécialités, ligne « Autres paires de spécialités »" : rpLabel(x.libelle),
+    if (pick === "ligne") return { kind: "publie", taux: x.taux, what: x.source === "autres" ? "paires peu fréquentes, dont la vôtre" : rpLabel(x.libelle),
       source: "rapport", session: rp.session, recoupe, en_position: x.en_position, confirmes: x.confirmes };
     if (pick === "fiche") return fiche();
     if (pick === "rapport_bac") return routePub();
@@ -7907,6 +7946,9 @@ async function viewParcours() {
   const closed = s2 ? s2.formations.filter((f) => f.zone === "non_ouvert").length : 0;
   const vp = vxProfile(p);                                           // R5: the band set by the average, when there is one
   const mLabel = `${JV.mentions.find((m) => m.code === vp.mention)?.label || ""}${vp.moyenne !== null ? `, moyenne visée ${moyenneText(vp.moyenne)}` : ""}`;
+  // audit 11, PR 4: the list went from the easiest to the hardest without saying it; the search never ranks by chances, this page no more
+  const chez = villeDepart();
+  const kmPos = (f) => (chez && f.lat != null && f.lon != null ? haversineKm(chez.lat, chez.lon, f.lat, f.lon) : 1e9);
   await lyP;
   if ($view.dataset.rendered !== mk) return;
   $view.dataset.rendered = "parcours";
@@ -7927,7 +7969,7 @@ async function viewParcours() {
     ${repereNote(s2.calibration) ? `<details class="more-card"><summary class="small">Comment les fourchettes « Repère » ont été testées</summary>${repereNote(s2.calibration)}</details>` : ""}
     ${narrow() ? `<details class="pc-plot"><summary>Voir le nuage de points</summary>${scatter(F, (f) => pin(f))}</details>` : scatter(F, (f) => pin(f))}
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone</th><th class="num">Taux lu pour votre bac ${tip("serie_offer")}</th><th class="num">${serie === "bg" ? "Bacs généraux" : serie === "bt" ? "Bacs technos" : "Bacs pros"} admis ${vp.moyenne !== null ? "sous votre moyenne (estimation)" : "avec votre mention ou moins"} ${tip("journey_bg")}</th><th class="num">Mention exacte</th><th class="num">${serie === "bg" ? "Bac général" : `Part ${SERIE_SHORT[serie]}`}</th><th class="num">${p.boursier ? "<strong>Boursiers</strong>" : "Boursiers"}</th><th>Votre groupe d'appel ${tip("journey_groups")}</th>${s2.calibration && !s2.calibration.passee ? `<th>Repère ${esc(s2.calibration.target)} ${tip("repere")}</th>` : ""}<th>Évolution</th><th><span class="sr-only">Actions</span></th></tr>
-    ${F.slice().sort((a, b) => (b.home_academie ? 1 : 0) - (a.home_academie ? 1 : 0) || (pos(b) ?? -1) - (pos(a) ?? -1)).slice(0, allPos ? 80 : 20).map((f) => `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${esc(f.filiere)} · ${esc(f.ville)}${f.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${p.lycee && f.cod_uai === p.lycee.uai ? ` · <span class="badge exact">dans votre lycée${f.pct_etab_orig != null ? ` · ${fmt(f.pct_etab_orig)} % des admis en venaient` : ""}</span>` : ""}${f.non_selective && f.home_academie ? ` · ${fmt(f.pct_aca_orig)} % d'admis de l'académie` : ""}</div>${offerBadges(f, true)}</td>
+    ${F.slice().sort((a, b) => (b.home_academie ? 1 : 0) - (a.home_academie ? 1 : 0) || kmPos(a) - kmPos(b) || FR_COLL.compare(carteSortName(a), carteSortName(b))).slice(0, allPos ? 80 : 20).map((f) => `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${esc(f.filiere)} · ${esc(f.ville)}${f.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${p.lycee && f.cod_uai === p.lycee.uai ? ` · <span class="badge exact">dans votre lycée${f.pct_etab_orig != null ? ` · ${fmt(f.pct_etab_orig)} % des admis en venaient` : ""}</span>` : ""}${f.non_selective && f.home_academie ? ` · ${fmt(f.pct_aca_orig)} % d'admis de l'académie` : ""}</div>${offerBadges(f, true)}</td>
       <td data-label="Zone">${zoneBadgeOf(f)}${zoneAxisNote(f)}${f.rate_fragile ? ' <span class="badge warnb" title="Moins de 20 candidats de votre série : taux fragile">peu de candidats</span>' : ""}${f.rare_for_serie ? ` <span class="badge warnb" title="Moins de 5 % des admis ${yearsSpan()} viennent de votre série">rare pour les ${SERIE_SHORT[serie]}</span>` : ""}${f.limited_comparability && !f.spos ? ' <span class="badge warnb" title="Moins de 50 % de bacheliers généraux parmi les admis : la distribution des mentions mêle surtout d\'autres séries">peu de bacheliers généraux parmi les admis</span>' : ""}</td>
       <td class="num" data-label="Taux lu pour votre bac">${situeTaux(f, serie)}</td><td class="num" data-label="${vp.moyenne !== null ? "Admis sous votre moyenne (estimation)" : "Admis avec votre mention ou moins"}">${bgCell(f)}${moyRange(f.position)}</td>
       <td class="num" data-label="Mention exacte">${pc1(f.exact_share)}</td><td class="num" data-label="${serie === "bg" ? "Bac général" : "Part de votre série"}">${pc1(serie === "bg" ? f.pct_bg : f.pct_serie)}</td><td class="num" data-label="Boursiers">${pc1(f.pct_boursiers)}</td>
@@ -7936,7 +7978,8 @@ async function viewParcours() {
       <td data-label="Évolution">${spark(f.trend, "cdf")}${spark(f.trend, "taux_acces_ens", 100, RUPT_TAUX)}</td>
       <td class="acts"><button data-pin="${esc(f.cod_aff_form)}" class="small">${W.includes(f.cod_aff_form) ? "dans mes vœux" : "ajouter à mes vœux"}</button>${PLANB_ZONES.includes(f.zone) ? `<button type="button" data-planb="${esc(f.cod_aff_form)}" class="small planb-btn" aria-expanded="false">Voir un plan B</button>` : ""}</td></tr>`).join("")}
     </table></div>${F.length > 20 ? `<p><button type="button" id="allpos">${allPos ? "Afficher les 20 premières" : `Afficher ${F.length > 80 ? "les 80 premières" : `les ${fmt(F.length)}`} formations`}</button></p>` : ""}
-    ${F.length > (allPos ? 80 : 20) ? `<p class="muted small">${allPos ? 80 : 20} premières formations affichées (toutes figurent sur la matrice).</p>` : ""}
+    ${F.length > (allPos ? 80 : 20) ? `<p class="muted small">${allPos ? 80 : 20} premières formations affichées ; le nuage de points les montre toutes.</p>` : ""}
+    <p class="muted small" id="pc-ordre">Ordre de la liste : ${p.academie ? "votre académie d'abord, puis " : ""}${chez ? `de la plus proche à la plus éloignée de ${esc(chez.nom)}` : "par nom"}, jamais par chances.</p>
     ${p.boursier ? `<p class="small muted">Boursier : la part de boursiers parmi les admis est affichée à titre d'information. Les taux minimaux de boursiers fixés par les recteurs ne sont pas publiés formation par formation dans ces données ; aucun ajustement n'est appliqué.</p>` : ""}</div>` : s1 ? `<div class="card" id="stage3-vide"><h2>3 · Positionnement</h2><p class="muted">Choisissez une filière ci-dessus pour voir où vous vous situez dans chacune de ses formations.</p></div>` : ""}
   <div class="card"><h2>4 · Mes vœux</h2><p id="wishlist">${W.length ? `${fmt(W.length)} vœu${W.length > 1 ? "x" : ""} dans votre liste.` : "Votre liste est vide : ajoutez des formations depuis le tableau ou un plan B."} <a href="#/voeux">Voir la lecture de ma liste pour ce profil →</a></p>
     <p class="muted small">La liste est relue pour votre profil actuel à chaque visite (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici).</p></div>${nextSteps("parcours")}${feedbackBox("parcours")}`;
@@ -8365,13 +8408,14 @@ document.addEventListener("click", (e) => {
 // R9: ONE rendering of the figure for the student's doublette (Mes vœux and the map's list read the same voeux.figures answer)
 // « Vos deux spécialités »: ONE picker (sprint A4: the search card shows the same figure big, Mes vœux in its cell), the
 // formation's own report line (its counts), else similar formations, else the national group's estimate for the formation
+// audit 11, PR 4 (Léa, 8490: « Vos deux spécialités 27,1 % » over a line pooling every pair the report does not detail): the figure is titled for what it is
 function dblParts(v) {
   // audit 8 third pass (D1): the figure the zone reads (zoneRatePick's order, inlined so this helper keeps its own
   // dependencies), never a weaker line or an estimate beside it
   const off = v.taux_acces_ens, L = v.rapport, B = v.rapport_bac;
   const pick = L && ligneForte(L) && L.recoupe !== false ? "ligne" : v.fiche && Number.isFinite(v.fiche.taux) ? "fiche"
     : B && isNum(B.taux) && (isNum(B.n) ? B.n : B.confirmes || 0) >= DBL_SEUIL ? "rapport_bac" : "taux";
-  if (pick === "ligne") return { v: pct1(v.rapport.taux), kind: "publie", src: `<div class="estim">${isNum(v.rapport.en_position) && isNum(v.rapport.confirmes) ? `${fmt(v.rapport.en_position)} candidat${Number(v.rapport.en_position) > 1 ? "s" : ""} sur ${fmt(v.rapport.confirmes)} classés assez haut pour recevoir une proposition · ` : ""}rapport public ${esc(v.rapport.session)}${v.rapport.source === "autres" ? ", autres paires de spécialités" : ""}${v.rapport.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(v.rapport.session)}` : ""}</div>` };
+  if (pick === "ligne") return { v: pct1(v.rapport.taux), kind: "publie", ...(v.rapport.source === "autres" ? { titre: "Paires peu fréquentes, dont la vôtre" } : {}), src: `<div class="estim">${isNum(v.rapport.en_position) && isNum(v.rapport.confirmes) ? `${fmt(v.rapport.en_position)} candidat${Number(v.rapport.en_position) > 1 ? "s" : ""} sur ${fmt(v.rapport.confirmes)} classés assez haut pour recevoir une proposition · ` : ""}rapport public ${esc(v.rapport.session)}${v.rapport.source === "autres" ? ", autres paires de spécialités" : ""}${v.rapport.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(v.rapport.session)}` : ""}</div>` };
   if (pick === "fiche") return { v: ficheTxt(v.fiche), kind: "publie", source: "fiche", src: `<div class="estim">${ficheSrc(v.fiche, "bg")}</div>` };
   if (pick === "rapport_bac") return { v: pct1(v.rapport_bac.taux), kind: "publie", source: "rapport_bac", src: `<div class="estim">publié · rapport du jury${v.rapport_bac.session || v.bg_table ? ` ${esc(v.rapport_bac.session || v.bg_table)}` : ""} · tous les candidats de votre bac${isNum(v.rapport_bac.n) ? ` (${fmt(v.rapport_bac.n)} confirmés)` : ""}</div>` };
   if (!isNum(off)) return null;
@@ -8379,7 +8423,7 @@ function dblParts(v) {
 }
 function dblFigure(v) {
   const p = dblParts(v);
-  return p ? `${p.v}${p.src}` : "—";
+  return p ? `${p.v}${p.titre ? `<div class="small">${p.titre}</div>` : ""}${p.src}` : "—";
 }
 // ... and of the student's line in the report for bac techno / pro
 function voieFigure(r, prof) {
@@ -8866,6 +8910,7 @@ const cpLoin = (f) => (f && f.loin ? ` · <span class="badge" title="${esc(`À p
 function cpPartiel(filieres) {
   const n = filieres.length, vides = filieres.filter((g) => !g.formations.length).length;
   if (n && vides === n) return { head: "pas de sécurité solide dans ces filières", note: "" };
+  if (!n) return { head: "pas de filière à lire", note: "" };
   if (!vides) return { head: "des vœux de sécurité possibles", note: "" };
   return { head: `des vœux de sécurité possibles dans ${fmt(n - vides)} des ${fmt(n)} filières de vos vœux`,
     note: `<p class="small" id="cp-partiel">Dans ${vides > 1 ? `${fmt(vides)} filières de vos vœux` : "une filière de vos vœux"}, aucune autre formation n'est une sécurité solide pour votre profil : ${vides > 1 ? "elles sont indiquées" : "elle est indiquée"} plus bas. Pour en trouver ailleurs, <a href="#/parcours">« Où je me situe »</a> montre les filières qui recrutent le plus votre bac.</p>` };
@@ -8894,7 +8939,7 @@ const carteAcadDe = (p) => (p && typeof p.academie === "string" && p.academie &&
 function cpAutour(filieres, home, acad) {
   if (filieres.some((g) => cpSplit(g.formations).proches.length)) return "";
   const ou = home && isNum(home.lat) && isNum(home.lon) ? `à moins de ${fmt(CARTE_KM_DEFAULT)} km de ma ville` : acad ? "de mon académie" : "";
-  return ou ? `<p class="cp-autour"><button type="button" class="btn-sec" data-cp-autour>Voir les vœux de sécurité ${ou}</button> <span class="small muted">Dans toutes les filières, solides ou à confirmer.</span></p>` : "";
+  return ou ? `<p class="cp-autour"><button type="button" class="btn-sec" data-cp-autour>Voir les vœux de sécurité ${ou}</button> <span class="small muted">Dans toutes les filières, les plus proches de vos vœux d'abord.</span></p>` : "";
 }
 async function loadCompleter(qs, marker, rate, paid, prof) {
   const box = () => document.getElementById("vx-completer");
@@ -8942,6 +8987,8 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   }).join("");
   // audit of 2026-12-05 (sprint A1): for a bac techno or pro most filières have no solid sécurité; the card then says so in its
   // heading (never « des vœux de sécurité possibles » above nothing) and where to look next; no figure, no other rule
+  const sansFil = d.sans_filiere || [];
+  const neuves = sansFil.length ? `<p class="info small" id="cp-neuves">${sansFil.length > 1 ? `${fmt(sansFil.length)} de vos vœux sont absents des chiffres du ministère : nous n'avons pas trouvé leur filière` : `« ${esc(sansFil[0].formation)} » est absente des chiffres du ministère : nous n'avons pas trouvé sa filière`} dans les chiffres des années passées. Aucune sécurité ne peut donc être cherchée à partir ${sansFil.length > 1 ? "d'elles" : "d'elle"}. Prévoyez aussi des vœux dans une filière déjà ouverte.</p>` : "";
   const none = d.filieres.length > 0 && d.filieres.every((g) => !g.formations.length);
   const ailleurs = none ? `<div class="info" id="cp-aucune"><p>Dans ${d.filieres.length > 1 ? "les filières de vos vœux" : "la filière de vos vœux"}, aucune autre formation à vous suggérer n'est une sécurité solide pour votre profil${d.hidden_paid && !d.include_paid ? " parmi les établissements publics ou sous contrat" : ""}. Ce n'est pas un jugement sur votre dossier. Soit l'accès y est trop sélectif pour une sécurité, soit trop peu ${serie === "bg" ? "d'admis avaient votre profil" : `de ${SERIE_SHORT[serie]} y ont été admis`} pour une lecture solide.</p>
     <p>Pour trouver une sécurité, regardez d'autres filières. <a href="#/parcours">« Où je me situe »</a> montre celles qui recrutent le plus votre bac. Dans la <a href="#/carte">recherche</a>, ouvrez « Filtrer », puis « Votre zone », et cochez « ${esc(carteLabel("securite"))} » pour ne garder que les sécurités. Votre professeur principal peut aussi vous aider à choisir.${placesPrioNote(vxLastRows)}</p></div>` : "";
@@ -8951,14 +8998,14 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   const autour = cpAutour(fsCp, villeDepart(), carteAcadDe(prof));
   const paidBox = d.include_paid || d.hidden_paid ? `<label class="small"><input type="checkbox" id="vx-paid"${d.include_paid ? " checked" : ""}> Montrer aussi les établissements privés payants${d.include_paid ? "" : ` (${fmt(d.hidden_paid)} écartés)`}</label>` : "";
   box().innerHTML = `<h2>Compléter ma liste : ${cpHead}</h2>
-    ${ailleurs}${autour}${partielNote}${groups}${paidBox}
+    ${neuves}${ailleurs}${autour}${partielNote}${groups}${paidBox}
     <p class="muted small">Ce sont des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission ; vérifiez chaque fiche Parcoursup.${full ? ` Votre liste compte déjà ${voeux.MAX} formations : retirez-en une pour en ajouter une autre.` : ""}</p>
     <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p><p class="muted small">Une zone lue sur la fiche Parcoursup repose sur le taux publié pour votre bac ; sa stabilité d'une année sur l'autre n'est pas mesurée.</p></details>`;
   box().querySelectorAll("[data-vxadd]").forEach((el) => {
     el.onclick = () => { if (voeux.add(el.dataset.vxadd)) viewVoeux(); };
   });
   const pr = box().querySelector("[data-cp-autour]");
-  if (pr) pr.onclick = () => { carteUI.pendingProche = true; store.set("carteSel", { d: [], m: {} }); carteUI.sel = null; location.hash = "#/carte"; };
+  if (pr) pr.onclick = () => { carteUI.pendingProche = true; carteUI.prochePayant = !!paid; store.set("carteSel", { d: [], m: {} }); carteUI.sel = null; location.hash = "#/carte"; };
   const cb = document.getElementById("vx-paid");
   if (cb) cb.onchange = () => loadCompleter(qs, marker, rate, cb.checked, prof);
 }
@@ -11141,7 +11188,7 @@ async function viewListe(rawCodes, rawProfile) {
 
 const LISTE_TIERS = [["vos deux spécialités", "ses deux spécialités"], ["Vos deux spécialités", "Ses deux spécialités"], ["de votre bac", "de son bac"],
   ["votre bac", "son bac"], ["Votre bac", "Son bac"], ["votre série", "sa série"], ["votre spécialité", "sa spécialité"], ["Votre spécialité", "Sa spécialité"],
-  ["votre professeur principal", "son professeur principal"], ["votre mention", "sa mention"], ["votre profil", "son profil"], ["votre moyenne", "sa moyenne"]];
+  ["votre professeur principal", "son professeur principal"], ["votre mention", "sa mention"], ["votre profil", "son profil"], ["votre moyenne", "sa moyenne"], ["dont la vôtre", "dont la sienne"]];
 // ---- PR 17 (owner, 2026-11-27): « Transférer sur mon autre appareil ». The SAME person moves her list and her profile: the link
 // carries the list's codes and the profile, the average INCLUDED (the owner's exception to « a shared list never carries the
 // average »), never the académie, the lycée, the town, the « boursier » box or the drafts. Everything after "#": never sent to a

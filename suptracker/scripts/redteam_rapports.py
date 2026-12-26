@@ -319,7 +319,7 @@ def r4(c: Ctx):
     no_est = "estim-tag" not in o["card"].split("Détail national du groupe")[0]
     est_kept = '<span class="estim-tag">estimation</span>' in o["card_nobg"] and '<span class="estim-tag">estimation</span>' in o["card_none"] \
         and "estim-tag" not in o["card_seul"].split("Détail national du groupe")[0] and "Vos deux spécialités dans cette formation" not in o["card_seul"]
-    autres = "Vos deux spécialités dans cette formation : 20 %" in o["card_autres"] and "vos deux spécialités en font partie" in o["card_autres"]
+    autres = "Paires peu fréquentes, dont la vôtre : 20 %" in o["card_autres"] and "vos deux spécialités en font partie" in o["card_autres"]
     masked = "chiffres non publiés" in o["card"]
     source = all("voir le rapport" in o[k] and "web.archive.org" in o[k] for k in ("card", "jury"))
     own = o["card"][o["card"].find("Dans cette formation, par paire de spécialités"):o["card"].find("Par paire de spécialités (bac général)")]

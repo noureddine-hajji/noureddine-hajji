@@ -352,11 +352,22 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
     listed = {v["cod_aff_form"] for v in ev["voeux"]}
     # audit 8 eleventh pass (Léa m1): « Distance au plus proche de vos vœux, toutes filières » measured only the vœux of the
     # suggestion's filière (Saint-Étienne at 50 km, 3 km from her BUT GEA there): every placed vœu counts
-    placed = [v for v in ev["voeux"] if v.get("status") == "ok" and v.get("lat") is not None and v.get("lon") is not None]
+    placed = [v for v in ev["voeux"] if v.get("status") in ("ok", "nouvelle") and v.get("lat") is not None and v.get("lon") is not None]
     groups = {}
     for v in ev["voeux"]:
         if v["status"] == "ok" and v.get("filiere"):
             groups.setdefault((v.get("type_key") or J.SANS_TYPE, v["filiere"]), []).append(v["cod_aff_form"])
+    # audit 11, PR 4: a formation new on the newest map was skipped without a word: it reads the published filière its name joins (a
+    # LPS the licence of its mention); with none, the page says so (`sans_filiere`)
+    from . import nouvelle as NV
+    for v in ev["voeux"]:
+        if v["status"] != "nouvelle":
+            continue
+        fil = NV.filiere(con, v["cod_aff_form"])
+        if fil:
+            groups.setdefault((fil[1] or J.SANS_TYPE, fil[0]), []).append(v["cod_aff_form"])
+        else:
+            base.setdefault("sans_filiere", []).append({k: v.get(k) for k in ("cod_aff_form", "formation", "etablissement")})
     hidden = 0
     # audit 8, eighth pass (speed): one filière's related types are often another's (Économie and Économie et gestion): a type
     # read once in THIS request is reused (same arguments, same rows); nothing is kept after the answer
@@ -398,7 +409,7 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
                 kms = [PB.haversine_km((t.get("lat"), t.get("lon")), (f.get("lat"), f.get("lon"))) for t in placed]
                 kms = [k for k in kms if k is not None]
                 cands.append(PB._pool_view(f, min(kms) if kms else None))
-            fili = next((t.get("fili") for t in targets if t.get("fili")), None)
+            fili = next((t.get("fili") for t in [*targets, *(f for f in rows if f["filiere"] == fil)] if t.get("fili")), None)
             base["filieres"].append({"filiere": fil, "fili": fili, "type_key": tk, "pour": mine, "candidates": cands})
             continue
         pool_ = []
@@ -426,7 +437,7 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
             out.append({**PB._view(f, "securite", km), "loin": loin(km, f.get("academie"), academie)})
             if len(out) >= per_filiere:
                 break
-        fili = next((t.get("fili") for t in targets if t.get("fili")), None)     # "Informatique" is a licence AND a BUT
+        fili = next((t.get("fili") for t in [*targets, *(f for f in rows if f["filiere"] == fil)] if t.get("fili")), None)     # "Informatique" is a licence AND a BUT
         base["filieres"].append({"filiere": fil, "fili": fili, "type_key": tk, "pour": mine, "n_candidates": len(pool_),
                                  "formations": out})
     base["hidden_paid"] = hidden

@@ -363,7 +363,7 @@ def z1(c: Ctx):
 # sprint A3: ONE bac figure. The card opens on the tile's figure (the route's estimated access); the table's proposal rate is
 # another, named figure (« Propositions reçues, toutes phases »)
 ROUTE_ROW = re.compile(r'<strong class="pr-lead-v">([0-9][0-9 ,.]*) %</strong>')
-HEAD = re.compile(r"(?:Vos deux spécialités|Votre bac) dans cette formation : ([0-9][0-9 ,.]*) %")          # sprint Q4 wording
+HEAD = re.compile(r"(?:(?:Vos deux spécialités|Votre bac) dans cette formation|Paires peu fréquentes, dont la vôtre) : ([0-9][0-9 ,.]*) %")          # sprint Q4 wording
 
 
 def to_num(s: str) -> float:

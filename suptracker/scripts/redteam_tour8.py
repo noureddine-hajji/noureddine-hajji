@@ -303,7 +303,7 @@ def tu11(c: Ctx):
     i = body.find("const d = dblParts({ ...ch")
     seg = body[i:i + 600] if i >= 0 else ""
     bad = []
-    if '["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : k' not in seg or 'd.source === "officiel" ? "Taux d\'accès officiel"' not in seg:
+    if '["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : d.titre || k' not in seg or 'd.source === "officiel" ? "Taux d\'accès officiel"' not in seg:
         bad.append("the fiche / report total keeps the pair's label")
     if 'k = bg ? "Vos deux spécialités" : "Votre bac"' not in body:
         bad.append("the pair's label is gone")
@@ -339,8 +339,8 @@ def mutants(js: str):
     yield "TU10", "lone member tagged", _mut(js, "  if (n < 2) return \"\";\n", "")
     yield "TU10", "name unescaped", _mut(js, "Sous-vœu de «&nbsp;${esc(v.voeu_multiple.nom)}", "Sous-vœu de «&nbsp;${v.voeu_multiple.nom}")
     yield "TU10", "grey again", _mut(js, '(sure === 0 ? `, <strong class="vx-nosolid">dont 0 solide</strong>` : ', "(false ? '' : ")
-    yield "TU11", "pair label everywhere", _mut(js, '["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : k', "k")
-    yield "TU11", "fiche only", _mut(js, '["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : k', '["fiche"].includes(d.source) ? "Votre bac général" : k')
+    yield "TU11", "pair label everywhere", _mut(js, '["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : d.titre || k', "k")
+    yield "TU11", "fiche only", _mut(js, '["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : d.titre || k', '["fiche"].includes(d.source) ? "Votre bac général" : d.titre || k')
     yield "TU8", "method unfolded", _mut(js, '<details class="cs-lire small muted"><summary>Comment lire ces chiffres</summary><p>', "")
 
 

@@ -32,6 +32,47 @@ def par_code(con) -> dict:
     return CA.once(_PAR, CA._fingerprint(con), lambda: {x["cod_aff_form"]: x for x in CA.nouvelles(con)})
 
 
+_FIL: dict = {}
+LPS = "Licence Portail Santé (LPS)"          # its mention is the one of the licence it is built on: that licence's filière is read
+
+
+def _filieres(con) -> dict:
+    """{(diploma, mention group): (SIES filière, type key)} of the latest published campaign, when more than half of the group's
+    formations are filed under that one filière (audit 11, PR 4); and {(diploma, "=" + folded name): …}: the filière published under the
+    very name, so an option of a BTS is never read on another option of its group (independent review)."""
+    lab = {r[0]: (r[1], r[2]) for r in con.execute("""SELECT fy.cod_aff_form, fy.fil_lib_voe_acc, r.spe_type_key FROM core.formation_year fy
+        LEFT JOIN core.taxonomy_link t USING (session, cod_aff_form) LEFT JOIN core.taxonomy_rule r USING (rule_id)
+        WHERE fy.session = (SELECT max(session) FROM core.formation_year) AND fy.fil_lib_voe_acc IS NOT NULL""").fetchall()}
+    groupes, noms = {}, {}
+    for d, rows in CA.once(CA._LAYER, CA._fingerprint(con), lambda: CA._layer(con))[0].items():
+        for x in rows:
+            if x.get("stats") and x["cod_aff_form"] in lab:
+                groupes.setdefault((d, x["groupe"]), []).append(lab[x["cod_aff_form"]])
+                noms.setdefault((d, "=" + _mots(lab[x["cod_aff_form"]][0])), []).append(lab[x["cod_aff_form"]])
+    out = {}
+    for k, labs in groupes.items():
+        best = max(sorted(set(labs), key=str), key=labs.count)
+        if 2 * labs.count(best) > len(labs):
+            out[k] = best
+    out.update({k: max(sorted(set(labs), key=str), key=labs.count) for k, labs in noms.items()})
+    return out
+
+
+def _mots(t: str | None) -> str:
+    """A name without case, accents nor punctuation: « Physique, chimie » = « Physique-Chimie »."""
+    return " ".join(re.findall(r"[a-z0-9]+", CA.sort_key(t or "")))
+
+
+def filiere(con, cod: str) -> tuple[str, str | None] | None:
+    """(SIES filière, type key) whose published formations a new formation's name joins, None when no campaign published one."""
+    x = par_code(con).get(cod)
+    if not x:
+        return None
+    d = "Licence" if x["diplome"] == LPS else x["diplome"]
+    F = CA.once(_FIL, CA._fingerprint(con), lambda: _filieres(con))
+    return F.get((d, "=" + _mots(x["mention"]))) or F.get((d, CA.groupe_of(d, x["mention"])))
+
+
 def vue(con, cod: str) -> dict | None:
     """The names and the place of one new formation, None for any other code."""
     x = par_code(con).get(cod)

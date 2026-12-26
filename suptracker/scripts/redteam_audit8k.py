@@ -223,7 +223,7 @@ def ak5(c: Ctx):
     src = code(body(c.voeux, "completer"))
     if src.count("for t in placed]") != 2 or "for t in targets]" in src:
         bad.append("the distance still measures the suggestion's filière only")
-    if 'placed = [v for v in ev["voeux"] if v.get("status") == "ok" and v.get("lat") is not None' not in src:
+    if 'placed = [v for v in ev["voeux"] if v.get("status") in ("ok", "nouvelle") and v.get("lat") is not None' not in src:
         bad.append("the placed vœux are not every vœu of the list")
     if "vœux de cette filière" in c.js:
         bad.append("a help text still says « de cette filière »")
