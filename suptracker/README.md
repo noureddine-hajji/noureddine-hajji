@@ -6379,6 +6379,7 @@ The fee rules are in red team V3/V4/V6 (`redteam_vie.py`), the travel ranges in 
   - Its 3 seeded bugs are each caught: a removed declaration, an unknown name called inside a template, a name kept only as an object key.
   - The helper is back: under the bac général figure, the page again shows the range between the two estimates of where an average falls within its mention band, marked « estimation ».
 - **OU8 (2026-11-30, Codex on PR #137):** every browser program a red team keeps as a module constant must parse (`node --check`).
+- **OU9 (2026-12-26, Codex on PR #329):** no plain string of the page scripts holds a `${…}`: between simple or double quotes it is never computed, and the student read « un taux sous ${fmt(…)} % ». The scan found a second sentence, on the profile's map of points, already online.
   - A `//` comment had swallowed the `});` of a one-line callback in VT6: CI has no browser, so only the nightly run would have seen it.
   - Its 3 seeded bugs are each caught: that comment, an unclosed template, a stray brace.
 
