@@ -21,6 +21,7 @@ import os
 import random
 import re
 import sys
+import types
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -329,7 +330,7 @@ def v6(c: Ctx):
         mut = js[:i] + js[i:j].replace(old, new, 1) + js[j:] if old in js[i:j] else js.replace(old, new, 1)
         if old not in js or ui(mut)[0]:
             missed.append(name)
-    saved = {"read_list": VX.read_list, "position": VX.position, "clean_ids": VX.clean_ids, "MAX_VOEUX": VX.MAX_VOEUX}
+    saved = {"read_list": VX.read_list, "position": VX.position, "clean_ids": VX.clean_ids, "MAX_VOEUX": VX.MAX_VOEUX, "CS": VX.CS}
     orig_read, orig_pos, orig_clean, orig_stage2 = VX.read_list, VX.position, VX.clean_ids, J.stage2
 
     def read_uncertain_sure(vs):
@@ -365,7 +366,7 @@ def v6(c: Ctx):
         ("'more than half' read as 'half or more'", lambda: setattr(VX, "read_list", read_ge), ("v3",)),
         ("vœux closed to the series not flagged", lambda: setattr(VX, "read_list", read_no_closed), ("v3",)),
         ("all-series position instead of the series one", lambda: setattr(VX, "position", lambda f: f.get("cdf")), ("v1",)),
-        ("duplicates kept", lambda: setattr(VX, "clean_ids", no_dedup), ("v4",)),
+        ("duplicates kept", lambda: (setattr(VX, "clean_ids", no_dedup), setattr(VX, "CS", types.SimpleNamespace(principaux=lambda _con, cods: list(cods)))), ("v4",)),
         ("no cap at 30", lambda: setattr(VX, "MAX_VOEUX", 99), ("v4",)),
         ("series ignored (always bac général)", lambda: setattr(J, "stage2", stage2_bg), ("v1",)),
         ("mention frozen", lambda: setattr(J, "stage2", stage2_ab), ("v1", "v4")),
