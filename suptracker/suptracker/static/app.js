@@ -1121,7 +1121,7 @@ function lecturesDe(z) {
     cod += c[i];
     const f = o[i];
     lectures[cod] = { taux_acces_ens: acces[i], taux_zone: tz[i],
-      lec: { n: n[i], kt: kt[i], kb: kb[i], s: s[i], ferme: !!(f & 1), rare: !!(f & 2), une: !!(f & 4), route: !!(f & 8), spe: !!(f & 16), fragile: !!(f & 32) } };
+      lec: { n: n[i], kt: kt[i], kb: kb[i], s: s[i], ferme: !!(f & 1), rare: !!(f & 2), une: !!(f & 4), route: !!(f & 8), spe: !!(f & 16), sect: false, fragile: !!(f & 32) } };   // sect: no académie travels with the zones, the page compares (applyZones)
   }
   return { zones: {}, petites: z.petites, sans_chiffres: z.sans_chiffres, tous: z.tous, zeros: z.zeros, lectures };
 }
