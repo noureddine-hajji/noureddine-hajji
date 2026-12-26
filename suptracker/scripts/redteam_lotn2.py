@@ -254,8 +254,8 @@ def q4(c: Ctx):
 def q6(c: Ctx):
     bad, js = [], c.js
     m = re.search(r"const CARTE_TRIS = (\[.*?\]);", js)
-    if not m or [k for k, _ in __import__("json").loads(m.group(1))] != ["pertinence", "distance", "taux", "nom"]:
-        bad.append("the four orders")
+    if not m or [k for k, _ in __import__("json").loads(m.group(1))] != ["pertinence", "distance", "taux", "nom", "voeux"]:
+        bad.append("the five orders")
     if 'tri: "pertinence" }' not in js:
         bad.append("the default is not « Pertinence »")
     o = node(js, ["carteOrdreTxt"], '{t: carteOrdreTxt("taux", {}), d: carteOrdreTxt("distance", {}), n: carteOrdreTxt("nom", {}), p: carteOrdreTxt("pertinence", {})}')
@@ -266,7 +266,7 @@ def q6(c: Ctx):
     blk = js[js.find('if (tri !== "pertinence") {'): js.find("    const ordre = document.getElementById(\"cs-ordre\")")]
     if "listed.sort((a, b) => (a.stats === false) - (b.stats === false) || key(a, b)" not in blk:
         bad.append("figures first is not the first key of a chosen order")
-    if 'const tri = carteUI.tri === "distance" && !ref ? "pertinence" : carteUI.tri;' not in js:
+    if 'let tri = carteUI.tri === "distance" && !ref ? "pertinence" : carteUI.tri;' not in js:
         bad.append("a distance without a point")
     if "carteUI.page = 0; carteUI.dit = true; draw(); };" not in js:      # a fetching redraw: the new first page's profile figures are requested (Codex)
         bad.append("a sort change does not fetch the figures of the newly shown cards")
@@ -488,7 +488,7 @@ def mutants(c: Ctx):
     yield "Q6", "default by rate", {"js": m(js, 'tri: "pertinence" }', 'tri: "taux" }')}
     yield "Q6", "figures not first", {"js": m(js, "listed.sort((a, b) => (a.stats === false) - (b.stats === false) || key(a, b)", "listed.sort((a, b) => key(a, b)")}
     yield "Q6", "any value", {"js": m(js, 'carteUI.tri = CARTE_TRIS.some(([k]) => k === triEl.value) ? triEl.value : "pertinence";', "carteUI.tri = triEl.value;")}
-    yield "Q6", "distance from nowhere", {"js": m(js, 'const tri = carteUI.tri === "distance" && !ref ? "pertinence" : carteUI.tri;', "const tri = carteUI.tri;")}
+    yield "Q6", "distance from nowhere", {"js": m(js, 'let tri = carteUI.tri === "distance" && !ref ? "pertinence" : carteUI.tri;', "const tri = carteUI.tri;")}
     yield "Q6", "stored", {"js": m(js, 'triEl.value : "pertinence"; carteUI.page = 0;', 'triEl.value : "pertinence"; store.set("carteTri", carteUI.tri); carteUI.page = 0;')}
     yield "Q6", "help dropped", {"js": m(js, '<details class="cs-howto small muted"><summary>Comment chercher</summary>', '<details class="cs-x small"><summary>Aide</summary>')}
     yield "Q7", "always", {"js": m(js, "g.session < g.campagne_ouverte", "g.session <= g.campagne_ouverte")}

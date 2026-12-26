@@ -177,7 +177,8 @@ def ov3(c: Ctx):
     o = node(top(c.js, "cpPartiel") + OV3_PROG)
     if o["all"]["head"] != "pas de sécurité solide dans ces filières" or o["all"]["note"] or o["single"]["head"] != o["all"]["head"]:
         bad.append(("all empty", o["all"]))
-    if o["none"] != {"head": "des vœux de sécurité possibles", "note": ""} or o["empty"]["head"] != "des vœux de sécurité possibles":
+    # audit 11, PR 4: a list of new formations with no comparable filière promises nothing
+    if o["none"] != {"head": "des vœux de sécurité possibles", "note": ""} or o["empty"] != {"head": "pas de filière à lire", "note": ""}:
         bad.append(("none empty", o["none"], o["empty"]))
     if o["one"]["head"] != "des vœux de sécurité possibles dans 1 des 2 filières de vos vœux":
         bad.append(("one head", o["one"]["head"]))

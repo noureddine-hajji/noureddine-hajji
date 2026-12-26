@@ -338,7 +338,7 @@ def ad7(c: Ctx):
 def ad9(c: Ctx):
     bad = []
     vp = top(c.js, "viewParcours")
-    if "F.slice().sort((a, b) => (b.home_academie ? 1 : 0) - (a.home_academie ? 1 : 0) || (pos(b) ?? -1) - (pos(a) ?? -1))" not in vp:
+    if "F.slice().sort((a, b) => (b.home_academie ? 1 : 0) - (a.home_academie ? 1 : 0) || kmPos(a) - kmPos(b) || " not in vp:
         bad.append("the position list does not start with the student's académie")
     if not re.search(r': s1 \? `<div class="card" id="stage3-vide"><h2>3 · Positionnement</h2><p class="muted">Choisissez une filière', vp):
         bad.append("step 3 missing until a filière is chosen (steps read 1, 2, 4)")
@@ -383,7 +383,7 @@ def mutants(c: Ctx):
     yield "AD6", "formation Robustesse tile back in L'essentiel", {"js": m(js, '${""/* owner, 2026-12-18 (« Lancer le lot N', '${formationRobTile(d.robustesse)}${""/* owner, 2026-12-18 (« Lancer le lot N')}
     yield "AD7", "cards never flow", {"css": m(css, ".card.print-flow { break-inside: auto; }", ".card.print-flow { }")}
     yield "AD7", "save bar sticky", {"css": m(css, "  .pf-saved { position: static; }", "")}
-    yield "AD9", "académie not first", {"js": m(js, "(b.home_academie ? 1 : 0) - (a.home_academie ? 1 : 0) || (pos(b)", "(pos(b)")}
+    yield "AD9", "académie not first", {"js": m(js, "(b.home_academie ? 1 : 0) - (a.home_academie ? 1 : 0) || kmPos(a)", "kmPos(a)")}
     yield "AD9", "no step 3 placeholder", {"js": m(js, ': s1 ? `<div class="card" id="stage3-vide">', ': false ? `<div class="card" id="stage3-vide">')}
     yield "AD9", "share unsaid", {"js": m(js, "${!suite && fam[6] > n ? `, sur les ${fmt(fam[6])} auxquels ce diplôme mène` : \"\"}", "")}
 

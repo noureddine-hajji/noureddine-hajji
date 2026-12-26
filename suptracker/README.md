@@ -9561,3 +9561,17 @@ after the bac. « Je veux m'occuper d'enfants » never named the éducateur de j
 - MonProjetSup, the public service, is named and linked at the top of the page.
 
 Red team: `scripts/redteam_interets.py` (IN1, IN2, IN8 re-derive both lists; mutants added).
+
+### « Compléter ma liste » reads the new formations, and opens on close fields (25 December 2026, audit 11)
+
+- **A formation new on the 2027 map** was skipped by « Compléter ma liste » without a word. It now reads the published filière its name joins
+  (`nouvelle.filiere`: the filière published under the very name, else the one that holds more than half of the same diploma and mention group; a LPS reads the licence it is built
+  on): 1,373 of 1,708. For the others the card says that no past filière compares. A new formation still has no zone and no figure.
+- **« Voir les vœux de sécurité à moins de 50 km »** opens the search in a fifth order, « Proche de vos vœux »: the filières of the list, then
+  the ones that lead to the same jobs on Onisep's sheets (a job many filières lead to counts less, `filieresProches`), then the others; the
+  solid sécurités first in each. The order is written, and a list with nothing close says so. The list's codes stay in the browser. The
+  paid private schools follow the card's own box (left out by default, counted, one button to show them).
+- **The pooled line** of a report (« Autres paires de spécialités ») is titled « Paires peu fréquentes, dont la vôtre », no longer « Vos deux spécialités ».
+- **« Où je me situe »** lists the student's own académie first, then by distance to their town (by name without one), and says it.
+
+Red team: `scripts/redteam_completer.py` (CM1-CM7).

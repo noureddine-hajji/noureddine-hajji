@@ -268,7 +268,7 @@ def nv6(con, db: Path) -> list:
 
 PY_M = [("nouvelle", "the place stays in the name", 'return re.sub(r"\\s+", " ", _LIEU.sub("", etab or "")).strip()', 'return etab or ""'),
         ("nouvelle", "a zone given", '"status": "nouvelle", "zone": None,', '"status": "nouvelle", "zone": "securite",'),
-        ("nouvelle", "any code is new", "    if not x:\n        return None\n", "    x = x or next(iter(par_code(con).values()))\n"),
+        ("nouvelle", "any code is new", "    if not x:\n        return None\n    return {\"arrivee\"", "    x = x or next(iter(par_code(con).values()))\n    return {\"arrivee\""),
         ("voeux", "counted as not placed", 'if v["status"] not in ("ok", "nouvelle"))', 'if v["status"] != "ok")'),
         ("voeux", "not said", 'msgs.append(("info", "nouvelle"))', "pass"),
         ("voeux", "said absent", "        if c in neuves:\n", "        if False:\n")]

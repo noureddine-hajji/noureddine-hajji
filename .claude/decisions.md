@@ -508,3 +508,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   never moves. At 50 % the cap rarely bites (18 % of the formations against 78 % under it): it stays on the formation page only.
 - 25 December 2026, audit 11, PR 3 (same owner sentence): « Je ne sais pas quoi faire » lists the own diplomas of a job left without one, and
   the routes of the jobs without studies after the bac in a block of their own. The owner's order of 11 December (three interests, two, one) is unchanged.
+- 25 December 2026, audit 11, PR 4 (same owner sentence): the search opened from « Compléter ma liste » starts with the filières of the list and the
+  close ones (same jobs on Onisep's sheets). « Où je me situe » is ordered by académie then distance, no longer by position among the admits (15 December).
