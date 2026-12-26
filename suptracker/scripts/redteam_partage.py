@@ -185,7 +185,7 @@ def pt2(c: Ctx):
         "refus": {"ss": [], "profile": None, "moi": False}, "moi": True,
         "quitte": {"ls": ["villeDepart", "voeux"], "ss": [], "voeux": ["7"], "flag": False, "avant": False},
         "c1": False, "c2": True, "c3": False,
-        "classe": {"ls": ["ordiPartage"], "ss": ["ordiPartageNeuf"], "voeux": None, "dit": True, "une": ""},
+        "classe": {"ls": ["ordiPartage"], "ss": ["ordiPartageClasse", "ordiPartageNeuf"], "voeux": None, "dit": True, "une": ""},
         "on": {"ls": ["ordiPartage"], "ss": ["profile", "voeux"], "profile": {"serie": "bg"}},
         "write": {"ls": ["ordiPartage"], "ss": ["profile", "villeDepart", "voeux"]},
         "newTab": {"profile": None, "flag": True},

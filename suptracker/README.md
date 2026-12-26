@@ -8974,8 +8974,8 @@ public and that some addresses name a person (« Tous les contacts »). This rev
   jury reports (`rapports_harvest.masked`, `rapports.mask_contacts` at build), the open days (`jpo.mask`) and the ranking criteria.
   The fiche texts are read through `grilles.read_texts`, which applies the rule again at build.
 - **Removal on request.** A person who asks for their address or number to be removed (RGPD, right to object) goes in
-  `coordonnees.RETIRES`. It is then masked everywhere with its own words (`RETIRE_MASK`), at reading and again at build. Log each
-  removal here, under « Retrait de coordonnées », with its date (never the contact itself).
+  `coordonnees.RETIRES`, as a keyed digest (« Retrait de coordonnées » below). It is then masked everywhere with its own words
+  (`RETIRE_MASK`), at reading and again at build.
 - **What the fiche gives now (reader version 8).** The disability referent's and the student ambassador's contacts, shown on the
   formation page under « Situation de handicap » and « Parler à un étudiant ». Every fiche is read again once for them. A fiche
   whose stored texts still carry an older mask (« [adresse sur la fiche Parcoursup] ») is read again first (2,584 fiches measured).
@@ -9598,3 +9598,30 @@ Red team: `scripts/redteam_comparer_moi.py` (CX1-CX5, the browser part nightly).
   list of an invented student to project. The student sheet prints on one page (it was two).
 - « 10 vœux et sous-vœux » (the sous-vœux are not counted), « 10 au maximum » for a list that holds 30, and « Presque tous les métiers » are gone.
 - Red team: `scripts/redteam_textes11.py` (TX1-TX6, `--real`), `tests/test_textes11.py`.
+
+## Shared computer, anonymous count, removed contacts, server (audit 11, PR 7)
+
+- **Class entry.** A tab opened by `#/classe` says that earlier data exist and offers to erase them, never to take them back: « C'est mon
+  ordinateur » stays on the box of « Mon profil » only.
+- **Shared list on a shared computer.** `#/liste/<codes>/<profile>` becomes `#/liste` once read; the list stays in the page's memory for
+  « Précédent », one per history entry (two lists opened in the same tab stay apart), and goes with « tout effacer ». The pages now say that the browser's history keeps the addresses opened, and advise a private window.
+- **The count is anonymous, for everyone.** `/confidentialite` says it first: no search for who you are, and after two days at most only
+  totals per day remain. No box to refuse it (owner, 20 then 26 December 2026); Do Not Track and Global Privacy Control are still obeyed.
+- **Server.** A body is read up to its limit and no further (`_lu`), an unreadable `Content-Length` is no longer an error 500; ten wrong tokens
+  by one address in a quarter of an hour then a wait (`_owner`, in memory only); « Bearer » required; the store's address must be https.
+  The tests' workflow only reads the repository, and a pull request still reads no secret.
+- Red team `scripts/redteam_refus11.py` (RE1-RE7, 22 mutants).
+
+### Retrait de coordonnées
+
+A person may ask for the removal of their address or number (`/contact`). The repository is public: the contact is never written in it.
+
+1. Once, for the first removal: create the repository secret `SUPTRACKER_RETIRES_CLE` (GitHub, Settings, Secrets and variables, Actions), a random
+   text of at least 32 characters. Keep a copy: with another key the digests already written no longer match.
+2. On a computer that has the key: `SUPTRACKER_RETIRES_CLE=… python -m suptracker.coordonnees`, then type the contact and Enter. Put the
+   `h:…` it prints in `coordonnees.RETIRES`, and one line below with the date.
+3. Run the data build. It masks the contact in what the site serves, then stops (`redteam_public.py --only PB1`) if a kept file under `data/`
+   still holds it: harvest that file again, or mask it there. The site keeps its previous data until then.
+4. The repository's history keeps the older files. Removing them from it is a separate decision of the owner.
+
+Removals: none so far.

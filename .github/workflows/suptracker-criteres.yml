@@ -21,6 +21,9 @@ permissions:
 concurrency:
   group: suptracker-criteres
   cancel-in-progress: false
+env:
+  # the key of the removed contacts' digests (suptracker/coordonnees.py): empty until a removal is asked for
+  SUPTRACKER_RETIRES_CLE: ${{ secrets.SUPTRACKER_RETIRES_CLE }}
 jobs:
   criteres:
     runs-on: ubuntu-latest

@@ -35,6 +35,9 @@ permissions:
 concurrency:
   group: suptracker-data
   cancel-in-progress: false
+env:
+  # the key of the removed contacts' digests (suptracker/coordonnees.py): empty until a removal is asked for
+  SUPTRACKER_RETIRES_CLE: ${{ secrets.SUPTRACKER_RETIRES_CLE }}
 jobs:
   # Brings a new official source into the repository for inspection before an ingestion is
   # designed (the SIES hosts are blocked in the development sandbox).
@@ -135,6 +138,9 @@ jobs:
       # PR T2 (owner's answers to the red team of 2 Dec 2026): what the daily build publishes is checked before it is committed:
       # the jury reports, the fiches' grids and the open days on the NEW warehouse (scripts/data_gate.py, GATE). A red check
       # stops the job: the site keeps its previous warehouse and the issue « Données pas à jour » follows (suptracker-fraicheur).
+      # audit 11, PR 7: here the key is known (the pull requests' tests have none): no removed contact in the kept files nor in the jury texts
+      - name: Check that no removed contact is left
+        run: python scripts/redteam_public.py --db data/suptracker.duckdb --only PB1
       - name: Check the reports, grids and open days on the new warehouse
         run: python scripts/data_gate.py --db data/suptracker.duckdb
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

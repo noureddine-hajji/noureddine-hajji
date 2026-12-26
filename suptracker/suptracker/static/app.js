@@ -537,6 +537,8 @@ function lsStore() { return partageOn() ? sessionStorage : localStorage; }
 // them back. Elsewhere (#/classe, a new tab) the way to them is to say the computer is one's own, which leaves the mode
 // PERSO_KEYS = what is worth asking for; the other keys are display settings
 const AVANT_KEY = "ordiPartageAvant", MOI_KEY = "ordiPartageMoi", NEUF_KEY = "ordiPartageNeuf";
+const CLASSE_KEY = "ordiPartageClasse";      // audit 11, PR 7: a tab opened by #/classe never offers the earlier person's data
+const enClasse = () => { try { return sessionStorage.getItem(CLASSE_KEY) === "1"; } catch (_) { return false; } };
 const PERSO_KEYS = ["profile", "voeux", "voeuxApp", "wishlist", "basket", "villeDepart", "projet", "profilDraft"];
 const plein = (v) => v !== null && !["", "null", "[]", "{}", '""'].includes(v);
 function partageAvant() { try { return partageOn() && localStorage.getItem(AVANT_KEY) === "1"; } catch (_) { return false; } }
@@ -569,11 +571,14 @@ function partageQuitter() {
 // #/classe starts a session: in a tab left open, the previous student's session is erased (true when there was one). The page is then
 // loaded again: its memory (answers, filters, drafts) goes with it
 function partageClasse() {
+  const lue = typeof viewListe === "function" && listesLues.size > 0;   // the shared lists the previous student read are in memory only
+  if (lue) listesLues.clear();
+  try { sessionStorage.setItem(CLASSE_KEY, "1"); } catch (_) { /* storage blocked */ }
   if (!partageOn()) { partageSet(true); return false; }
   try {
     const avant = [...SITE_KEYS, ...SESSION_ONLY_KEYS].filter((k) => sessionStorage.getItem(k) !== null);
     [...avant, MOI_KEY].forEach((k) => sessionStorage.removeItem(k));
-    if (!avant.length) return false;
+    if (!avant.length && !lue) return false;
     sessionStorage.setItem(NEUF_KEY, "1");
     return true;
   } catch (_) { return false; }
@@ -586,7 +591,7 @@ const SESSION_ONLY_KEYS = ["interetsSel", "metierQ", "metierInt", "metierNiv"];
 function hasSiteData() {
   try {
     return SITE_KEYS.some((k) => localStorage.getItem(k) !== null || sessionStorage.getItem(k) !== null)
-      || SESSION_ONLY_KEYS.some((k) => sessionStorage.getItem(k) !== null);
+      || SESSION_ONLY_KEYS.some((k) => sessionStorage.getItem(k) !== null) || (typeof viewListe === "function" && listesLues.size > 0);
   } catch (_) { return false; }
 }
 function eraseAllData() {
@@ -595,6 +600,7 @@ function eraseAllData() {
     SESSION_ONLY_KEYS.forEach((k) => { sessionStorage.removeItem(k); localStorage.removeItem(k); });
     localStorage.removeItem(AVANT_KEY); sessionStorage.removeItem(MOI_KEY);
   } catch (_) { /* storage blocked */ }
+  if (typeof viewListe === "function") listesLues.clear();      // the shared lists read on this computer go too
 }
 function partagePurge() {      // in the mode, the shared computer's own storage never holds the student's data, whatever wrote it
   if (!partageOn() || partageAvant()) return;      // an earlier person's data waits for an answer, never erased without a word
@@ -609,12 +615,13 @@ const partageAvantHtml = () => (partageAvant() ? `<div class="card warn" id="pf-
     <div class="toolbar"><button type="button" id="pf-avant-mine">Reprendre mes données dans cet onglet</button><button type="button" class="btn-sec" id="pf-avant-del">Les effacer de cet ordinateur</button></div>`
     : `<p class="small">Quelqu'un a déjà utilisé SupCompass ici. Ces données ne s'affichent pas, et votre séance commence vide.</p>
     <div class="toolbar"><button type="button" id="pf-avant-del">Les effacer de cet ordinateur</button></div>
-    <details class="dip"><summary class="small">Vous êtes sur votre propre ordinateur ?</summary><p class="small">Ces données sont alors les vôtres : quittez le mode « ordinateur partagé » pour les retrouver. Dans un lycée, un CDI ou une bibliothèque, effacez-les plutôt.</p>
-    <p><button type="button" class="btn-sec" id="pf-avant-quitter">C'est mon ordinateur : quitter ce mode</button></p></details>`}</div>` : "");
+    ${enClasse() ? '<p class="small muted">Sur votre propre ordinateur, ouvrez plutôt SupCompass dans un nouvel onglet : vous pourrez y quitter ce mode sans rien perdre.</p>' : `<details class="dip"><summary class="small">Vous êtes sur votre propre ordinateur ?</summary><p class="small">Ces données sont alors les vôtres : quittez le mode « ordinateur partagé » pour les retrouver. Dans un lycée, un CDI ou une bibliothèque, effacez-les plutôt.</p>
+    <p><button type="button" class="btn-sec" id="pf-avant-quitter">C'est mon ordinateur : quitter ce mode</button></p></details>`}`}</div>` : "");
 function partageCard() {
   const on = partageOn();
   return `<div class="card" id="pf-partage-card"><h2>Ordinateur partagé</h2>
-    <p class="small">Au CDI, en salle informatique ou à la bibliothèque, cochez cette case : votre profil et votre liste ne sont gardés que dans cet onglet, et s'effacent quand vous le fermez. Rien ne reste pour la personne suivante.</p>
+    <p class="small">Au CDI, en salle informatique ou à la bibliothèque, cochez cette case : votre profil et votre liste ne sont gardés que dans cet onglet, et s'effacent quand vous le fermez.</p>
+    <p class="small">L'historique du navigateur garde pourtant les pages ouvertes. Pour ne rien laisser, ouvrez SupCompass dans une fenêtre de navigation privée.</p>
     <p><label><input type="checkbox" id="pf-partage"${on ? " checked" : ""}${partageAvant() ? " disabled" : ""}> Je suis sur un ordinateur partagé</label></p>
     ${on ? `<p class="info small" role="status">Mode « ordinateur partagé » : fermez cet onglet en partant. Pour garder votre liste, utilisez « Transférer sur mon autre appareil » avant de le fermer.</p>${hasSiteData() ? `<p><button type="button" id="pf-partage-erase">Fin de séance : tout effacer maintenant</button></p>` : ""}` : ""}</div>`;
 }
@@ -11184,7 +11191,18 @@ function bindShare(ids, prof) {
   // « Imprimer » opens the one-page sheet made for paper (its own « Imprimer cette page » button)
   document.getElementById("share-print").onclick = () => { store.set("guidePartage", true); location.hash = "#/une-page"; };
 }
+// audit 11, PR 7: on a shared computer « Précédent » opened the list again, with the bac and sometimes the average. The address is
+// shortened once read; the list stays in the page's memory, for the student who comes back from a formation. One list per history
+// entry (a number drawn at random, kept in its state): two lists opened in the same tab are never taken for one another
+const listesLues = new Map();
 async function viewListe(rawCodes, rawProfile) {
+  if (partageOn()) {
+    if (rawCodes) {
+      const n = Math.random().toString(36).slice(2);
+      listesLues.set(n, [rawCodes, rawProfile]);
+      try { history.replaceState({ ...(history.state || {}), liste: n }, "", "#/liste"); } catch (_) { /* old browser */ }
+    } else [rawCodes, rawProfile] = listesLues.get(history.state && history.state.liste) || [rawCodes, rawProfile];
+  }
   const ids = shareCodes(rawCodes);
   const marker = `liste:${ids.join(",")}:${rawProfile || ""}`;
   $view.dataset.rendered = marker;                                      // before any await (review: navigation race)
@@ -11199,7 +11217,7 @@ async function viewListe(rawCodes, rawProfile) {
   const head = `<div class="card"><h1>Liste partagée</h1><p class="small">${who}</p>
     <p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p>
     <p class="print-only small up-nom">Nom : ______________________ &nbsp; Classe : __________</p></div>`;
-  if (!ids.length) { $view.innerHTML = `${head}<div class="card"><p class="muted">Ce lien ne contient aucune formation valide.</p></div>`; return; }
+  if (!ids.length) { $view.innerHTML = `${head}<div class="card"><p class="muted">${partageOn() && !rawCodes ? "Sur un ordinateur partagé, la liste n'est pas gardée : ouvrez de nouveau le lien reçu." : "Ce lien ne contient aucune formation valide."}</p></div>`; return; }
   $view.innerHTML = `${head}<div class="card"><p class="muted small">Lecture de la liste…</p></div>`;
   const zoned = prof && !isReo(prof);
   let d;

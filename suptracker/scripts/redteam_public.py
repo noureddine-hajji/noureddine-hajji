@@ -41,7 +41,7 @@ CHECKS = []
 # own patterns (PB1): an address, a French phone number standing alone (never inside a run of letters, digits or a decimal)
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
 PHONE = re.compile(r"(?<![\w.,])(?:\+33\s?|0)[1-9](?:[ .-]?\d{2}){4}(?![\w])")
-KEPT = ("data/rapports", "data/fiches/textes.csv.gz")
+KEPT = ("data/rapports", "data/fiches", "data/criteres", "data/jpo")   # audit 11, PR 7: every kept page, plain tables included
 QUALI_KEYS = ("criteres", "eds", "options_citees", "eliminatoires", "modalites", "algorithme", "conseils")
 BINARY = (".duckdb", ".parquet", ".pdf", ".png", ".jpg", ".woff", ".woff2", ".zip", ".xlsx", ".xls", ".ods")
 TOKENS = {
@@ -84,7 +84,7 @@ def texts_of(path: Path):
     elif path.suffix == ".gz":
         with gzip.open(path, "rt", encoding="utf-8", errors="ignore") as g:
             yield path.name, g.read()
-    elif path.suffix in (".html", ".txt", ".json", ".jsonl", ".md"):
+    elif path.suffix in (".html", ".txt", ".json", ".jsonl", ".md", ".csv"):
         yield path.name, path.read_text(encoding="utf-8", errors="ignore")
 
 
@@ -92,7 +92,7 @@ def removed(found: list[str], retires: frozenset | None = None) -> list[str]:
     """The contacts among `found` that their owner asked to remove."""
     from suptracker import coordonnees as CO
     r = CO.RETIRES if retires is None else retires
-    return [x for x in found if (x.lower() if "@" in x else CO.norm_phone(x)) in r]
+    return [x for x in found if CO._dedans(x, r)]
 
 
 def kept_leaks(c: Ctx, retires: frozenset | None = None) -> list:
@@ -330,10 +330,10 @@ def pb7(c: Ctx):
     return not bad, f"problems {bad}"
 
 
-def run(db: Path, real: bool = False) -> list[dict]:
+def run(db: Path, real: bool = False, only: str = "") -> list[dict]:
     c = Ctx(db, real)
     out = []
-    for fn in CHECKS:
+    for fn in [f for f in CHECKS if not only or f.check_name.startswith(only + " ")]:
         t0 = time.time()
         try:
             ok, detail = fn(c)
@@ -347,12 +347,13 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", default=str(ROOT / "data" / "suptracker.duckdb"))
     ap.add_argument("--real", action="store_true")
+    ap.add_argument("--only", default="", help="one check, by its name (the data workflow runs PB1 with the removed contacts' key)")
     a = ap.parse_args(argv)
-    res = run(Path(a.db), a.real)
+    res = run(Path(a.db), a.real, a.only)
     for r in res:
         print(("PASS " if r["ok"] else "FAIL ") + r["check"] + "\n       " + str(r["detail"])[:1500])
     print(f"\n{sum(r['ok'] for r in res)}/{len(res)} checks passed")
-    return 0 if all(r["ok"] for r in res) else 1
+    return 0 if res and all(r["ok"] for r in res) else 1
 
 
 if __name__ == "__main__":

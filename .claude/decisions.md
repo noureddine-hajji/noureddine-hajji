@@ -512,3 +512,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   close ones (same jobs on Onisep's sheets). « Où je me situe » is ordered by académie then distance, no longer by position among the admits (15 December).
 - 25 December 2026, audit 11, PR 6 (same owner sentence): the class kit goes from one hour to 45 minutes plus 5 in option. The licence success of the
   bacs techno and pro is quoted beside a sécurité in licence; the goal « one solid safety » is unchanged (the question stays with the owner).
+- 25 December 2026, audit 11, PR 7 (same owner sentence): a removed contact is written as a keyed digest, never in clear.
+- **26 December 2026 (owner: « Plutôt que ne pas compter la visite, je trouve cela inutile. L'objectif est surtout d'être anonymise »)**: no box
+  « Ne pas compter mes visites » (the choice of 20 December stands, DNT / GPC only). The privacy page says first that the count is anonymous.

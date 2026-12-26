@@ -26,6 +26,9 @@ concurrency:
 # shard 3 of PR #213 was cut twice with no failing test, the suite measuring ~48 thousand seconds) by their measured
 # duration (tests/conftest.py --shard, tests/durations.json; tests/test_shards.py checks each file runs exactly once),
 # the timed red teams get a runner of their own, and the "test" job reports all of them under the old check name.
+# audit 11, PR 7: the tests read the repository and nothing more
+permissions:
+  contents: read
 jobs:
   plan:
     # which tier this push runs: « rapide » for a draft pull request, « complet » otherwise (scripts/tiers.py)
