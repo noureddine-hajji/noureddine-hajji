@@ -116,6 +116,25 @@ def lu_suivant(c: Ctx, f: dict, serie: str, dkey: str | None):
     return bool(src) and src["session"] == c.latest + 1 and src["source"] == x[1] and abs(f["taux_zone"] - x[0]) < 1e-4
 
 
+def tous_suivant(c: Ctx) -> dict:
+    """{cod: rate}: the next campaign's all-candidates rate (redteam_taux_suivant.tous: plain SQL), {} without the reports."""
+    def build():
+        import duckdb
+        import redteam_taux_suivant as TS
+        try:
+            return TS.tous(c.con, c.latest + 1)
+        except duckdb.CatalogException:
+            return {}
+    return c.memo("tous suivant", build)
+
+
+def faux_tous(c: Ctx, f: dict, avant: float) -> bool:
+    """Audit 11, PR 1: True when the zone read on the new all-candidates rate should not be, or is another rate: it only ever
+    replaces a rate of the older campaign (`avant`) that would give a sécurité."""
+    t, src = tous_suivant(c).get(f["cod_aff_form"]), f["taux_zone_source"]
+    return t is None or not avant >= 70 > t or abs(f["taux_zone"] - t) > 1e-4 or src["session"] != c.latest + 1
+
+
 def rows_of(c: Ctx, J) -> list[tuple]:
     out = []
     cur = c.con.cursor()
@@ -143,6 +162,11 @@ def zp1(c: Ctx):
             continue
         want = oracle_rate(rep.get(f["cod_aff_form"]), dkey) if serie == "bg" else None
         src = f.get("taux_zone_source")
+        if src and src["source"] == "tous":
+            kinds[(serie, "tous les candidats")] += 1
+            if faux_tous(c, f, want[0] if want else src["avant"]["taux"]):
+                bad.append((tk, dkey, serie, f["cod_aff_form"], src, want))
+            continue
         # step 3 (2026-12-12): without a pair line the zone may read the route's PUBLISHED rate (fiche, report total), which
         # redteam_zone_profil.py re-derives (ZF1); here: never in place of a pair line, and the pair line as before
         pub = src if src and src["source"] in ("fiche", "rapport_bac") else None
@@ -401,7 +425,7 @@ def zp7(c: Ctx):
     import subprocess
     bad = []
     if shutil.which("node"):
-        names = ("esc", "fmt", "pct1", "isNum", "ZONE_RULES", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "zoneOffNote", "zoneAxisNote", "ZONE_AXIS")
+        names = ("esc", "fmt", "pct1", "isNum", "ZONE_RULES", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "zoneOffNote", "zoneAxisNote", "ZONE_AXIS")
         prog = "\n".join(SL.top(c.js, n) for n in names) + """
 process.stdout.write(JSON.stringify([zoneAxisNote({ taux_zone_source: { taux: 62.5, source: "paire", session: "<b>2025" } }),
   zoneAxisNote({ taux_zone_source: { taux: 40, source: "autres", session: 2025 } }), zoneAxisNote({}), zoneAxisNote(null), ZONE_AXIS,

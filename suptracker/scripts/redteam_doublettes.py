@@ -586,7 +586,7 @@ JS_MUTANTS = [
     ("the national-ratio estimate is back in the evolution chart", "    const est = sEst;", "    const est = sEst || (g ? estimateDoublette(d.series, g, dk) : null);"),
     ("the official fallback called « Votre bac général » on the search card", 'd.source === "officiel" ? "Taux d\'accès officiel"', 'd.source === "nope" ? "Taux d\'accès officiel"'),
     ("the official fallback without its words", "tous candidats : pas de chiffre publié pour vos deux spécialités ni pour le bac général</div>' };\n}", "tous candidats</div>' };\n}"),
-    ("the official rate before the fiche", 'if (pick === "fiche") return { v: pct1(v.fiche.taux), kind: "publie", source: "fiche"', 'if (pick === "fiche" && false) return { v: pct1(v.fiche.taux), kind: "publie", source: "fiche"'),
+    ("the official rate before the fiche", 'if (pick === "fiche") return { v: ficheTxt(v.fiche), kind: "publie", source: "fiche"', 'if (pick === "fiche" && false) return { v: ficheTxt(v.fiche), kind: "publie", source: "fiche"'),
     ("page uses the bucket for a common doublette", "if (mine && !mine.rare) return", "if (mine && false) return"),
     ("route coloured like a zone", 'bg: { label: "Bac général", color: "var(--voie-bg)" }', 'bg: { label: "Bac général", color: "var(--zone-cible)" }'),
     ("national caveat dropped", "Chiffre national du groupe, pas propre à cet établissement. ", ""),

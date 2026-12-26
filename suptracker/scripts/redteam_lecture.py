@@ -254,8 +254,11 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
                     # audit 8 third pass (D2): a bac général share under MIN_GENERAL_SHARE with candidates classés is « rare »
                     # (rare_for_serie on a bac général row), fragile too, never « non ouvert »
                     rare = serie == "bg" and bool(f.get("rare_for_serie"))
+                    def lu(f):          # audit 11, PR 1: the all-candidates rate only takes a sécurité away; the solid rule keeps the profile's own campaign
+                        z = f.get("taux_zone_source") or {}
+                        return None if z.get("source") == "tous" else z.get("session")
                     def bg_bas(f):      # audit 10, PR 5: the bac général rate PUBLISHED for the campaign before the one read, under 70
-                        y = int((f.get("taux_zone_source") or {}).get("session") or c.latest) - 1
+                        y = int(lu(f) or c.latest) - 1
                         r = cur.execute("""SELECT p.taux FROM core.fiche_profil p WHERE p.cod_aff_form = ? AND p.annee = ? AND p.bac = 'bg'
                             AND p.taux IS NOT NULL AND p.concorde AND p.candidats >= 20 AND NOT EXISTS (SELECT 1 FROM core.formation_year m
                             WHERE m.session = p.annee AND m.cod_aff_form = p.cod_aff_form AND m.prop_tot_bg = 0)""", [f["cod_aff_form"], y]).fetchone() if a_fiches else None
@@ -263,7 +266,7 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
                     want = {"n": n, "kt": kt, "kb": kb, "s": s, "ferme": f["zone"] == "non_ouvert", "rare": rare,
                             "fragile": bool(f.get("rate_fragile")) or rare,
                             # audit 8 sixth pass (decision 2): the previous campaign's route access >= 70 for a bac techno / pro
-                            "une": bg_bas(f) if serie == "bg" else not any(t and t.get("session") == ((f.get("taux_zone_source") or {}).get("session") or max(x["session"] for x in f["trend"] if x)) - 1
+                            "une": bg_bas(f) if serie == "bg" else not any(t and t.get("session") == (lu(f) or max(x["session"] for x in f["trend"] if x)) - 1
                                                              and t.get("taux_acces_ens") is not None and t["taux_acces_ens"] >= 70
                                                              for t in (f.get("trend") or [])),
                             # audit 8 seventh pass (owner, 2026-12-16): read off the student's own series / specialty row

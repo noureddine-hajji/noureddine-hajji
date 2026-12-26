@@ -500,3 +500,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   requests of audit 11. Then: « je souhaite que les fiches fusionnent [...] la différence est liée au n° Parcoursup seulement »: a second number
   with no page on Parcoursup opens its formation everywhere, both numbers printed. And « attention de ne pas mélanger les formations entre
   elles »: merged only when the group, the school and the full title are the same (Montpellier's three CPES stay three, the ENS de Lyon's two stay two).
+- 2026-12-25, owner: « lance les dix PR de l'audit dans cet ordre, après les PR 12 à 14, avec la même règle de fusion » (audit 11). PR 1:
+  a fiche's 0 or 1 proposal is read and said in words; a sécurité read on last year's figure falls when this year's all-candidates rate is
+  under 70 % (it never raises a zone; one rate for every mention, so a cible whose new rate is under 30 % becomes ambitieux); a formation off the newest map has no zone on its own page either.

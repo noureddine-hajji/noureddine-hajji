@@ -143,7 +143,7 @@ def fr1(v) -> str:
 
 
 # ------------------------------------------------------------------------------------------------------- MC1 the card's figure
-CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "dblParts",
+CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "ficheTxt", "avantTxt", "dblParts",
             "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "BT_SERIES", "carteProfil", "tauxTousLigne", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct"]
 CARD_STUBS = """
 const ZERO_RARE = "rare";
@@ -970,8 +970,9 @@ const out = IN.cases.map(([prof, cod, f, ch]) => {
   const ctx = { ok: true, reo: false, serie: prof.serie, session: d.record.session, prof, chiffres: new Map([[f.cod_aff_form, ch]]), lec: {}, band: "ab", g: null };
   const P = carteProfil(f, ctx), pr = profileRate(d, prof);
   const want = !pr || pr.kind === "aucun" || pr.taux === null || pr.taux === undefined ? "—"
+    : isNum(pr.propositions) ? ficheTxt(pr)                 // audit 11, PR 1: no or one proposal is written in words on both pages
     : pr.source === "voie" && (pr.taux === 0 || pr.zero) && Number.isFinite(pr.candidats) && pr.candidats > 0 ? "aucune proposition" : pct1(pr.taux);
-  const kind = !pr || want === "—" || want === "aucune proposition" ? null : pr.kind === "publie" ? "publie" : "estimation";
+  const kind = !pr || want === "—" || (want === "aucune proposition" && !isNum(pr.propositions)) ? null : pr.kind === "publie" ? "publie" : "estimation";
   return { cod: f.cod_aff_form, serie: prof.serie, spe: prof.spe1 || "", got: P && P.v, want, gk: P && P.kind || null, kind, ps: pr && pr.source || null };
 });
 process.stdout.write(JSON.stringify(out));"""

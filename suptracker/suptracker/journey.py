@@ -731,14 +731,45 @@ def rates_next(con, codes: list[str], latest: int, serie: str, dkey: str | None,
     except duckdb.CatalogException:                  # a warehouse built without the reports
         pass
     if PO._has(con):
-        for cod, t, n in con.execute("""SELECT cod_aff_form, taux, candidats FROM core.fiche_profil WHERE annee = ? AND bac = ?
-                AND taux IS NOT NULL AND candidats >= ? AND list_contains(?, cod_aff_form)""", [y, serie, PO.MIN_CANDIDATS, cods]).fetchall():
-            out[cod] = {"source": "fiche", "taux": float(t), "candidats": n, "session": y}
+        # audit 11, PR 1: the fiche prints no rate under two proposals, only the counts (« Aucun candidat sur 83 »): such a row is the
+        # worst news, never « no figure »: read by the fiche's own formula, with its count of proposals (said in words by the pages)
+        for cod, t, n, p in con.execute("""SELECT cod_aff_form, taux, candidats, propositions FROM core.fiche_profil WHERE annee = ? AND bac = ?
+                AND (taux IS NOT NULL OR propositions <= 1) AND candidats >= ? AND list_contains(?, cod_aff_form)""", [y, serie, PO.MIN_CANDIDATS, cods]).fetchall():
+            out[cod] = {"source": "fiche", "taux": float(t if t is not None else 100 * p // n), "candidats": n, "session": y,
+                        **({"propositions": p} if t is None else {})}
     out.update(pair_rates(con, cods, y, dkey, recoupe=False) if serie == "bg" and dkey else voie_rates(con, cods, y, serie, voie, recoupe=False))
     return out
 
 
-OFFICIEL_SOURCES = ("fiche", "rapport_bac", "voie")
+def tous_next(con, codes: list[str], latest: int) -> dict:
+    """{cod: {"taux", "session", "confirmes", "en_position"}}: the all-candidates rate of the campaign after the ministry's latest
+    one, from the formation's report (rapports.taux_suivants' figure, unrounded), over at least PAIR_MIN_CONFIRMED candidates."""
+    if not codes:
+        return {}
+    y = int(latest) + 1
+    try:
+        return {c: {"taux": round(100.0 * k / n, 6), "session": y, "confirmes": int(n), "en_position": int(k)}
+                for c, n, k in con.execute("""SELECT cod_aff_form, confirmes, en_position FROM core.rapport WHERE session = ?
+                    AND confirmes >= ? AND en_position <= confirmes AND list_contains(?, cod_aff_form)""", [y, PAIR_MIN_CONFIRMED, list(codes)]).fetchall()}
+    except duckdb.CatalogException:                  # a warehouse built without the reports
+        return {}
+
+
+def zone_rate(pr: dict | None, taux: float | None, tous: dict | None, estime: bool = False) -> dict | None:
+    """Audit 11, PR 1: the figure the zone reads. `pr` is the profile's (newest campaign first), `taux` the one read without it. When
+    the profile has no figure of the new campaign and the older one is at the SÉCURITÉ threshold or above, while the new all-candidates
+    rate is under it, that rate is read instead (source "tous", the figure left aside in "avant", `estime` when it is our estimate).
+    The same rate for every mention of one formation: it never raises a zone; it takes a sécurité away, or lowers a cible whose new
+    rate is under 30 %. Measured on 22,722 rates known both ways (README), false sécurités fall from 23-32 % to 1-8 %, while reading
+    the all-candidates rate everywhere would have doubled the zones too good for the small bac pro groups."""
+    lu = pr["taux"] if pr else taux
+    seuil = ZONE_RULES["securite_access"]
+    if not tous or lu is None or lu < seuil or tous["taux"] >= seuil or (pr and pr["session"] >= tous["session"]):
+        return pr
+    return {**tous, "source": "tous", "avant": {"taux": lu, "session": pr["session"] if pr else tous["session"] - 1, "estime": bool(estime and not pr)}}
+
+
+OFFICIEL_SOURCES = ("fiche", "rapport_bac", "voie", "tous")
 
 
 def profil_rates(con, codes: list[str], session: int, serie: str) -> dict:
@@ -1080,6 +1111,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
     # owner, 2026-12-22: the next campaign's figure of the same chain first, the ministry's latest campaign where it is missing
     pub = {**orates, **prates, **rates_next(con, [r[0] for r in rows], latest, serie, dkey, voie)}
     avant = prev_bg(con, pub, [r[0] for r in rows], latest) if serie == "bg" else {}
+    tous = tous_next(con, [r[0] for r in rows], latest)
     from . import carte as CA              # sprint 1: the town of the point (and of its distance): carte.ville_cours
     # owner, 2026-12-18 (map speed): the map's zones print no town; `villes=False` skips building the towns (a fresh instance's
     # first zones answer paid for them), every other field the same (red team VT13)
@@ -1089,8 +1121,9 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
         x = dict(zip(cols, r))
         x["ville"] = vcours.get(x["cod_aff_form"], x["ville"])
         pr = pub.get(x["cod_aff_form"])
-        x["taux_zone"] = pr["taux"] if pr else x["taux_acces_ens"]
-        x["taux_zone_source"] = pr
+        lu = zone_rate(pr, x["taux_acces_ens"], tous.get(x["cod_aff_form"]), serie != "bg" and x["taux_acces_ens"] != x["taux_acces_all"])      # the profile's figure stays `pr` below (rare, own line)
+        x["taux_zone"] = lu["taux"] if lu else x["taux_acces_ens"]
+        x["taux_zone_source"] = lu
         n, k_top = x["n_known"] or 0, x["k_cum"] or 0
         k_band = x["k_exact"] or 0
         k = k_top - (1.0 - w) * k_band                      # R5: the average inside its band (w = 1: the band's top)
@@ -1119,7 +1152,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
                 rare_bg = True
             else:
                 eligible = False
-        own_line = bool(pr) and pr["source"] == "voie"
+        own_line = bool(lu) and lu["source"] == "voie"
         own_spe = serie == "bp" and own_line
         x.update({
             "open_to_general": eligible, "open_to_serie": eligible, "serie": serie,

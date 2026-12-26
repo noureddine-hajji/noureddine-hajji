@@ -427,8 +427,11 @@ def profil_suivant(con, cod: str, session: int | None) -> dict | None:
                     if n and k <= n:
                         bacs[bac] = {"taux": rate(k, n), "source": "rapport", "n": n}
     for bac, r in PO.of_codes(con, [cod], y).get(cod, {}).items():
-        if r["taux"] is not None and (r["candidats"] or 0) >= PO.MIN_CANDIDATS:
-            fiche[bac] = {"taux": r["taux"], "annee": y, "candidats": r["candidats"]}
+        n, p = r["candidats"] or 0, r["propositions"]
+        if n >= PO.MIN_CANDIDATS and r["taux"] is not None:
+            fiche[bac] = {"taux": r["taux"], "annee": y, "candidats": n}
+        elif n >= PO.MIN_CANDIDATS and p is not None and p <= 1:            # audit 11, PR 1: counts printed, no rate (journey.rates_next)
+            fiche[bac] = {"taux": 100 * p // n, "annee": y, "candidats": n, "propositions": p}
     return {"session": y, "rapport": rp, "fiche": fiche, "bacs": bacs} if rp or fiche else None
 
 

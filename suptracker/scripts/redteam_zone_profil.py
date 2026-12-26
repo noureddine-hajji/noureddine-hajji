@@ -161,6 +161,11 @@ def zf1(c: Ctx):
             continue
         want = want_of(c, f, serie, dkey)
         src = f.get("taux_zone_source")
+        if src and src["source"] == "tous":            # audit 11, PR 1: a sécurité of the older rate against the new all-candidates one
+            kinds[(serie, "tous les candidats")] += 1
+            if ZP.faux_tous(c, f, want[0] if want else f["taux_acces_ens"]):
+                bad.append((tk, dkey, serie, f["cod_aff_form"], src, want))
+            continue
         got = (src["taux"], src["source"]) if src else None
         if got != want or f.get("taux_zone") != (want[0] if want else f["taux_acces_ens"]):
             bad.append((tk, dkey, serie, f["cod_aff_form"], got, want, f.get("taux_zone"), f["taux_acces_ens"]))
@@ -389,7 +394,7 @@ def _sentences(t: str) -> list[str]:
 def zf6(c: Ctx):
     bad = []
     if shutil.which("node"):
-        names = ("esc", "fmt", "pct1", "isNum", "ZONE_RULES", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "zoneOffNote", "zoneStabTxt", "zoneAxisNote",
+        names = ("esc", "fmt", "pct1", "isNum", "ZONE_RULES", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "zoneOffNote", "zoneStabTxt", "zoneAxisNote",
                  "ZONE_AXIS", "ZONE_AXIS_VOIE", "ZONE_TAUX")
         prog = "\n".join(SL.top(c.js, n) for n in names) + """
 process.stdout.write(JSON.stringify([
@@ -465,7 +470,7 @@ MUTANTS = [
      'p = "paire:" if src else ""', "ZF4"),
     ("calibration", "published route rate reads the official stability", 'p = "publie:" if src_kind in J.OFFICIEL_SOURCES else "autres:" if src_kind == "autres" else "paire:" if src else ""',
      'p = "" if src_kind in J.OFFICIEL_SOURCES else "autres:" if src_kind == "autres" else "paire:" if src else ""', "ZF4"),
-    ("js", "page silent on the stability", "`<div class=\"muted\">stabilité de la zone non mesurée (taux lu sur ${f.taux_zone_source.source === \"fiche\" ? \"la fiche\" : \"le rapport public\"})</div>`", "''", "ZF4"),
+    ("js", "page silent on the stability", "`<div class=\"muted\">stabilité de la zone non mesurée (taux lu sur ${f.taux_zone_source.source === \"fiche\" ? \"la fiche\" : f.taux_zone_source.source === \"tous\" ? \"tous les candidats\" : \"le rapport public\"})</div>`", "''", "ZF4"),
     ("planb", "Plan B on the rate of before", '    v = f.get("taux_zone")\n    return v if v is not None else f.get("taux_acces_ens")',
      '    return f.get("taux_acces_ens")', "ZF5"),
     ("carte", "map lectures on the rate of before", '"taux_zone": f["taux_zone"], "lec": f["lec"]}', '"taux_zone": f["taux_acces_ens"], "lec": f["lec"]}', "ZF5"),
@@ -474,7 +479,7 @@ MUTANTS = [
     ("js", "estimate named « officiel » for a bac techno", 'return f.serie !== "bt" && f.serie !== "bp" && f.zone === "securite"', 'return f.zone === "securite"', "ZF6"),
     ("js", "legend silent on the fiche", "Sinon, c'est le taux du bac général publié sur la fiche Parcoursup, puis le taux d'accès officiel. ",
      "Sinon, c'est le taux d'accès officiel. ", "ZF6"),
-    ("js", "legend silent on the stability", "puis le taux d'accès officiel. Les chiffres les plus récents sont lus d'abord ; l'année est toujours écrite. La stabilité d'une zone lue sur la fiche n'est pas mesurée.",
+    ("js", "legend silent on the stability", "puis le taux d'accès officiel. Les chiffres les plus récents sont lus d'abord ; l'année est toujours écrite. Un ancien chiffre ne donne pas de vœu de sécurité quand le taux de tous les candidats est ensuite passé sous 70 %. La stabilité d'une zone lue sur la fiche n'est pas mesurée.",
      "puis le taux d'accès officiel.", "ZF6"),
     ("js", "Compléter silent on the stability", "; sa stabilité d'une année sur l'autre n'est pas mesurée.</p></details>", ".</p></details>", "ZF6"),
     ("js", "Compléter's note over two phone lines", "if (zonePublie(s) && court) return", "if (false && court) return", "ZF6"),

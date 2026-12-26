@@ -641,7 +641,7 @@ def e6(c: Ctx):
                                        "OBS_SRC", "obsSrc", "obsLabel", "obsRange", "obsValue", "obsWhen", "obsOrigin", "OBS_PORTEE", "obsNote", "observeeTile"))
     pre = r2 + page_prog(c)
     zones = "" if re.search(r"^const ZONES = ", pre, re.M) else re.search(r"^const ZONES = \{.*?^\};", js, re.M | re.S).group(0) + "\n"
-    draw = "".join(top(js, n) for n in ("zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "FIAB_HELP", "fiabChip", "zonePillHtml", "ZONE_AXIS", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "zoneOffNote", "zoneAxisNote", "SOLIDE_BADGES") if not re.search(rf"^(?:const|function) {n}\b", pre, re.M))
+    draw = "".join(top(js, n) for n in ("zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "FIAB_HELP", "fiabChip", "zonePillHtml", "ZONE_AXIS", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "zoneOffNote", "zoneAxisNote", "SOLIDE_BADGES") if not re.search(rf"^(?:const|function) {n}\b", pre, re.M))
     harness = r2 + jstext.q4_defs(js, present=pre) + zones + draw \
         + top(js, "admisBar") + top(js, "summaryBand") \
         + "".join(top(js, n) for n in ("villeLabel", "villeDepart", "haversineKm", "localIso", "fr1er", "frDate", "jpoUrl", "jpoNext", "jpoWhen", "jpoLine")

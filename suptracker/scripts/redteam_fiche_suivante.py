@@ -124,7 +124,7 @@ PHONE = true; STORE.profile = { serie: "bt", voie: "STI2D" }; out.phone = ficheS
 STORE.profile = null; out.phoneNone = ficheSuivanteCard(f, r);
 process.stdout.write(JSON.stringify(out));
 """
-DEFS = ("esc", "fmt", "pct", "VOIES", "voiePill", "narrow", "FS_SEUIL", "ficheSuivanteLine", "ficheSuivanteCard")
+DEFS = ("esc", "fmt", "pct", "ZONE_RULES", "VOIES", "voiePill", "narrow", "FS_SEUIL", "ficheSuivanteLine", "ficheSuivanteCard")
 
 
 def card_problems(js: str) -> list:

@@ -64,9 +64,9 @@ def top(js: str, name: str) -> str:
     return RL.top(js, name)
 
 
-NAMES = ("esc", "fmt", "isNum", "POS_WIDE", "posWide", "ZONES", "ZONE_RULES", "MIN_BOUNDS_N", "BANDS", "BAND_SIGMA", "erf", "wilsonCI", "seriesPos", "lecAt",
+NAMES = ("esc", "fmt", "isNum", "pct1", "POS_WIDE", "posWide", "ZONES", "ZONE_RULES", "MIN_BOUNDS_N", "BANDS", "BAND_SIGMA", "erf", "wilsonCI", "seriesPos", "lecAt",
          "zoneOf", "classifyZone", "withinBand", "tauxZone", "mentionWho", "SMALL_COHORT", "SMALL_COHORT_TXT", "ZONE_NOT_CHANCE",
-         "zwNum", "zoneSerie", "zoneWhyData", "ZW_NO_ZONE", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "FIAB_ZONES", "fiabiliteOf", "isLarge", "lire", "mentionShareOf", "cartePosition", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt",
+         "zwNum", "zoneSerie", "zoneWhyData", "ZW_NO_ZONE", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "FIAB_ZONES", "fiabiliteOf", "isLarge", "lire", "mentionShareOf", "cartePosition", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt",
          "smallCohortTxt", "zoneWhyHtml")
 
 
@@ -108,6 +108,9 @@ def verify(html: str, zone: str, taux: float, share: float, unc: bool, small: bo
     bad = []
     t = text(html)
     m = re.search(r"Taux retenu : ([\d\s,. ]+) %", t)
+    rare = re.search(r"Taux retenu : (aucune|une seule) proposition \(fiche Parcoursup \d{4}, pour (\d+) candidats", t)      # audit 11, PR 1: no printed rate
+    if rare:                                                          # the count in words, against the true rate (0 or 1 over the candidates)
+        m = re.match(r"([\d]+) %", ("0" if rare[1] == "aucune" else str(100 // int(rare[2]))) + " %")
     m2 = re.search(r"(?:Admis avec votre mention ou moins|Admis sous votre moyenne, valeur retenue pour la zone) : ([\d\s,. ]+) %", t)
     if not m or not m2:
         return [("no figures", t[:200])]
@@ -383,10 +386,12 @@ def browser_codes(db: Path, serie: str) -> list[str]:
     from suptracker import journey as J
     con = duckdb.connect(str(db), read_only=True)
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    from suptracker import liste as LI
+    absent = set(LI.absentes(con)["codes"])               # audit 11: a formation off the newest map has no zone, so nothing to explain
     codes = []
     for tk in sample(con, latest, 12):
         res = J.stage2(con, "MATHS+SES" if serie == "bg" else None, "b", tk, None, serie=serie)
-        codes += [f["cod_aff_form"] for f in res["formations"] if f["zone"] in LABEL][:2]
+        codes += [f["cod_aff_form"] for f in res["formations"] if f["zone"] in LABEL and f["cod_aff_form"] not in absent][:2]
         if len(codes) >= 4:
             break
     con.close()

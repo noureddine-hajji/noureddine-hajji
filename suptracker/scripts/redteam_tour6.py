@@ -277,7 +277,7 @@ def sx9(c: Ctx):
 @check("SX10 a sécurité under the official threshold says what it was read on")
 def sx10(c: Ctx):
     pre = ("const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');\n"
-           + defs(c.js, ["fmt", "isNum", "pct1", "ZONE_RULES", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "zoneOffNote", "zoneAxisNote"]))
+           + defs(c.js, ["fmt", "isNum", "pct1", "ZONE_RULES", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "zoneOffNote", "zoneAxisNote"]))
     src = {"taux": 82.5, "session": 2025, "source": "paire", "confirmes": 200, "en_position": 165}
     cases = [[{"zone": "securite", "taux_acces_ens": 34, "taux_zone_source": src}, None],
              [{"zone": "securite", "taux_acces_ens": 34, "taux_zone_source": src}, {"confirmes": 200, "en_position": 165, "session": 2025}],

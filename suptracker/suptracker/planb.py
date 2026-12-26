@@ -129,6 +129,11 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
     absent = set(LI.absentes(con)["codes"])
     # owner, 2026-12-04: « Pourquoi cette zone ? » re-reads the target's zone in the page from the same ingredients as the map
     t_view = {**_view(target, None), "lec": target["lec"]}
+    ab = LI.absentes(con)
+    if ab.get("retirees") and cod in absent:         # audit 11, PR 1: off the newest map = no zone, on its own page too (voeux.evaluate)
+        return {**base, "status": "hors_carte", "alternatives": [], "reason": f"formation absente de la carte {ab['carte_session']}",
+                "target": {**t_view, "hors_carte": ab["carte_session"], "zone": None, "uncertain": None, "large": None, "hesite": None,
+                           "fiabilite": None, "position": None, "bounds": None}}   # read for the band asked, not for the page's average: none
     if pool:
         here = (lat, lon)
         cands = []
