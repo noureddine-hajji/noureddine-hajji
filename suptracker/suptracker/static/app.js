@@ -571,8 +571,8 @@ function partageQuitter() {
 // #/classe starts a session: in a tab left open, the previous student's session is erased (true when there was one). The page is then
 // loaded again: its memory (answers, filters, drafts) goes with it
 function partageClasse() {
-  const lue = typeof viewListe === "function" && !!listeLue;   // the shared list the previous student read is held in memory only
-  if (lue) listeLue = null;
+  const lue = typeof viewListe === "function" && listesLues.size > 0;   // the shared lists the previous student read are in memory only
+  if (lue) listesLues.clear();
   try { sessionStorage.setItem(CLASSE_KEY, "1"); } catch (_) { /* storage blocked */ }
   if (!partageOn()) { partageSet(true); return false; }
   try {
@@ -591,7 +591,7 @@ const SESSION_ONLY_KEYS = ["interetsSel", "metierQ", "metierInt", "metierNiv"];
 function hasSiteData() {
   try {
     return SITE_KEYS.some((k) => localStorage.getItem(k) !== null || sessionStorage.getItem(k) !== null)
-      || SESSION_ONLY_KEYS.some((k) => sessionStorage.getItem(k) !== null) || (typeof viewListe === "function" && !!listeLue);
+      || SESSION_ONLY_KEYS.some((k) => sessionStorage.getItem(k) !== null) || (typeof viewListe === "function" && listesLues.size > 0);
   } catch (_) { return false; }
 }
 function eraseAllData() {
@@ -600,7 +600,7 @@ function eraseAllData() {
     SESSION_ONLY_KEYS.forEach((k) => { sessionStorage.removeItem(k); localStorage.removeItem(k); });
     localStorage.removeItem(AVANT_KEY); sessionStorage.removeItem(MOI_KEY);
   } catch (_) { /* storage blocked */ }
-  if (typeof viewListe === "function") listeLue = null;      // a shared list read on this computer goes too
+  if (typeof viewListe === "function") listesLues.clear();      // the shared lists read on this computer go too
 }
 function partagePurge() {      // in the mode, the shared computer's own storage never holds the student's data, whatever wrote it
   if (!partageOn() || partageAvant()) return;      // an earlier person's data waits for an answer, never erased without a word
@@ -11192,12 +11192,16 @@ function bindShare(ids, prof) {
   document.getElementById("share-print").onclick = () => { store.set("guidePartage", true); location.hash = "#/une-page"; };
 }
 // audit 11, PR 7: on a shared computer « Précédent » opened the list again, with the bac and sometimes the average. The address is
-// shortened once read; the list stays in the page's memory, for the student who comes back from a formation
-let listeLue = null;
+// shortened once read; the list stays in the page's memory, for the student who comes back from a formation. One list per history
+// entry (a number drawn at random, kept in its state): two lists opened in the same tab are never taken for one another
+const listesLues = new Map();
 async function viewListe(rawCodes, rawProfile) {
   if (partageOn()) {
-    if (rawCodes) { listeLue = [rawCodes, rawProfile]; try { history.replaceState(history.state, "", "#/liste"); } catch (_) { /* old browser */ } }
-    else if (listeLue) [rawCodes, rawProfile] = listeLue;
+    if (rawCodes) {
+      const n = Math.random().toString(36).slice(2);
+      listesLues.set(n, [rawCodes, rawProfile]);
+      try { history.replaceState({ ...(history.state || {}), liste: n }, "", "#/liste"); } catch (_) { /* old browser */ }
+    } else [rawCodes, rawProfile] = listesLues.get(history.state && history.state.liste) || [rawCodes, rawProfile];
   }
   const ids = shareCodes(rawCodes);
   const marker = `liste:${ids.join(",")}:${rawProfile || ""}`;

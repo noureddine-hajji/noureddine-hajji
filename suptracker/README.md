@@ -9604,7 +9604,7 @@ Red team: `scripts/redteam_comparer_moi.py` (CX1-CX5, the browser part nightly).
 - **Class entry.** A tab opened by `#/classe` says that earlier data exist and offers to erase them, never to take them back: « C'est mon
   ordinateur » stays on the box of « Mon profil » only.
 - **Shared list on a shared computer.** `#/liste/<codes>/<profile>` becomes `#/liste` once read; the list stays in the page's memory for
-  « Précédent » and goes with « tout effacer ». The pages now say that the browser's history keeps the addresses opened, and advise a private window.
+  « Précédent », one per history entry (two lists opened in the same tab stay apart), and goes with « tout effacer ». The pages now say that the browser's history keeps the addresses opened, and advise a private window.
 - **The count is anonymous, for everyone.** `/confidentialite` says it first: no search for who you are, and after two days at most only
   totals per day remain. No box to refuse it (owner, 20 then 26 December 2026); Do Not Track and Global Privacy Control are still obeyed.
 - **Server.** A body is read up to its limit and no further (`_lu`), an unreadable `Content-Length` is no longer an error 500; ten wrong tokens

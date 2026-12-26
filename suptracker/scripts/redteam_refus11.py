@@ -108,10 +108,10 @@ process.stdout.write(JSON.stringify(out));""")
 
 @check("RE2 the shared list leaves the address; the pages say the history remains")
 def re2(c: Ctx):
-    corps = c.js[c.js.index("let listeLue = null;"):]
+    corps = c.js[c.js.index("const listesLues = new Map();"):]
     corps = corps[:corps.index("  const ids = shareCodes(rawCodes);")] + "  return [rawCodes, rawProfile]; }\n"
     prog = STORE + bloc(c.js) + r"""
-const seen = []; const history = { state: null, replaceState: (s, t, u) => seen.push(u) };
+const seen = []; const history = { state: null, replaceState: (s, t, u) => { history.state = s; seen.push(u); } };
 """ + corps + r"""
 (async () => {
   const out = {};
@@ -120,7 +120,13 @@ const seen = []; const history = { state: null, replaceState: (s, t, u) => seen.
   out.lu = [await viewListe("1,2", "s=bg&n=14.5"), [...seen]];
   out.retour = await viewListe("", "");
   out.gardee = [hasSiteData(), partageClasse(), await viewListe("", ""), partageClasse()];   // the next student opens #/classe
-  await viewListe("1,2", "s=bg&n=14.5");
+  // two lists in one tab: each history entry finds its own again, an entry of neither finds none
+  history.state = { y: 40 }; await viewListe("1,2", "s=bg&n=14.5"); const a = history.state;
+  history.state = null; await viewListe("7,8", "s=stmg"); const b = history.state;
+  history.state = a; out.deux = [await viewListe("", ""), a.y];
+  history.state = b; out.deux.push(await viewListe("", ""));
+  history.state = { y: 3 }; out.deux.push(await viewListe("", ""));
+  history.state = null; await viewListe("1,2", "s=bg&n=14.5");
   eraseAllData();
   out.efface = await viewListe("", "");
   process.stdout.write(JSON.stringify(out));
@@ -133,6 +139,8 @@ const seen = []; const history = { state: null, replaceState: (s, t, u) => seen.
         bad.append(("the class opened over a list just read", o["gardee"]))
     if o["lu"] != [lu, ["#/liste"]] or o["retour"] != lu:
         bad.append(("on a shared computer", o["lu"], o["retour"]))
+    if o["deux"] != [lu, 40, ["7,8", "s=stmg"], ["", ""]]:
+        bad.append(("two lists opened in the same tab", o["deux"]))
     if any(o["efface"]):
         bad.append(("the list survives « tout effacer »", o["efface"]))
     legal = " ".join(c.src["legal"].split())
@@ -303,6 +311,10 @@ const { chromium } = require('playwright');
   await p.goto(base + '/#/classe'); await p.waitForSelector('#pf-avant'); out.classe = [await p.locator('#pf-avant-quitter').count(), await p.textContent('#pf-avant')];
   await p.goto(base + '/#/liste/8279,39677/s=bg&m=ab&a=MATHS&b=SES&n=14.5'); await p.waitForSelector('#liste-print'); out.adresse = p.url();
   await p.goto(base + '/#/f/8279'); await p.waitForTimeout(600); await p.goBack(); await p.waitForSelector('#liste-print'); out.retour = p.url();
+  const vus = () => p.evaluate(() => [...document.querySelectorAll('#view a[href^="#/f/"]')].map((a) => a.getAttribute('href').slice(4)));
+  out.a = await vus(); await p.goto(base + '/#/f/8279'); await p.waitForTimeout(600);
+  await p.goto(base + '/#/liste/39677/s=stmg'); await p.waitForSelector('#liste-print'); out.b = await vus();
+  await p.goBack(); await p.waitForTimeout(600); await p.goBack(); await p.waitForSelector('#liste-print'); out.a2 = await vus();
   await b.close(); process.stdout.write(JSON.stringify(out));
 })().catch((e) => { console.error(e); process.exit(1); });
 """
@@ -348,6 +360,8 @@ def re6(c: Ctx):
         bad.append(("classroom", o["classe"]))
     if any(x in o["adresse"] + o["retour"] for x in ("8279", "14.5")):
         bad.append(("address", o["adresse"], o["retour"]))
+    if not {"8279", "39677"} <= set(o["a"]) or o["a2"] != o["a"] or "8279" in o["b"]:
+        bad.append(("two lists in one tab, « Précédent » twice", o["a"], o["b"], o["a2"]))
     if o["errs"] or not o["large"]:
         bad.append((o["errs"][:2], o["large"]))
     return not bad, str(bad or "seen on a phone")
@@ -360,9 +374,11 @@ def mutants(c):
     js, api, co = c.js, c.src["api"], c.src["coordonnees"]
     yield "RE1", "the class is not noted", {"js": m_(js, 'sessionStorage.setItem(CLASSE_KEY, "1")', "0")}
     yield "RE1", "no way back anywhere", {"js": m_(js, "${enClasse() ? ", "${true ? ")}
-    yield "RE2", "the address stays", {"js": m_(js, 'try { history.replaceState(history.state, "", "#/liste"); }', "try { }")}
-    yield "RE2", "the list survives the erasing", {"js": m_(js, 'if (typeof viewListe === "function") listeLue = null;', "")}
-    yield "RE2", "the class keeps the list just read", {"js": m_(js, "  if (lue) listeLue = null;\n", "")}
+    yield "RE2", "the address stays", {"js": m_(js, 'try { history.replaceState({ ...(history.state || {}), liste: n }, "", "#/liste"); }', "try { }")}
+    yield "RE2", "the list survives the erasing", {"js": m_(js, 'if (typeof viewListe === "function") listesLues.clear();', "")}
+    yield "RE2", "one list for the whole tab", {"js": m_(js, "const n = Math.random().toString(36).slice(2);", 'const n = "une";')}
+    yield "RE2", "the place in the page forgotten", {"js": m_(js, "{ ...(history.state || {}), liste: n }", "{ liste: n }")}
+    yield "RE2", "the class keeps the list just read", {"js": m_(js, "  if (lue) listesLues.clear();\n", "")}
     yield "RE5", "an IPv6 home tries for ever", {"api": m_(api, "CT.cap_address(A.client_ip(_hdrs(request)) or \"\")", "(A.client_ip(_hdrs(request)) or \"\")")}
     yield "RE2", "shortened at home too", {"js": m_(js, "async function viewListe(rawCodes, rawProfile) {\n  if (partageOn()) {", "async function viewListe(rawCodes, rawProfile) {\n  if (true) {")}
     an, le = c.src["analytics"], c.src["legal"]
