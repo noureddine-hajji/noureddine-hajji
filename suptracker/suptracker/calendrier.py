@@ -51,7 +51,7 @@ STEPS = {1: "Je m'informe et découvre les formations", 2: "Je m'inscris, je for
 # what this site offers at each step: SupCompass's own text, never presented as official
 SUR_SUPCOMPASS = {
     "carte": "SupCompass signale les formations absentes de la dernière carte Parcoursup. Ses chiffres sont ceux des campagnes passées : lisez aussi la fiche de chaque formation sur parcoursup.gouv.fr.",
-    "voeux": "Construisez votre liste dans « Mes vœux » (10 vœux au plus), relisez-la pour votre profil et partagez-la avec un adulte qui vous accompagne.",
+    "voeux": "Construisez votre liste dans « Mes vœux » (10 vœux au plus sur Parcoursup, hors sous-vœux), relisez-la pour votre profil et partagez-la avec un adulte qui vous accompagne.",
     "fin_voeux": "Après cette date, aucun nouveau vœu en phase principale (sauf en apprentissage) : vérifiez que votre liste contient des vœux de sécurité.",
     "confirmation": "SupCompass ne remplace pas votre dossier : chaque vœu se confirme sur Parcoursup.",
     "admission": "Les réponses arrivent au fur et à mesure. « Comprendre l'appel » montre jusqu'où les listes ont été appelées les années passées, sans jamais prédire votre rang.",

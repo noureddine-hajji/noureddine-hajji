@@ -75,7 +75,7 @@ def node(prog: str, data=None):
 # ------------------------------------------------------------------------------------------------------------- RT1 zone tile
 FAKE_DOC = """
 const els = {}; const mk = () => ({ textContent: "", innerHTML: "", title: "" });
-const el = { v: mk(), n: mk(), title: "", querySelector: (s) => (s === ".sum-value" ? el.v : el.n) };
+const el = { v: mk(), n: mk(), title: "", dataset: {}, querySelector: (s) => (s === ".sum-value" ? el.v : el.n) };
 const document = { getElementById: () => el };
 const ZONES = { securite: {}, cible: {}, ambitieux: {} };
 const zonePillHtml = (z, u, l) => JSON.stringify([z, !!u, !!l]);

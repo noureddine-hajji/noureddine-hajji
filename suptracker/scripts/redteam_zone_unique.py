@@ -268,7 +268,7 @@ def zu3(c: Ctx):
       { zone: "securite", large: true, small_cohort: true }, { zone: "cible", small_cohort: true, uncertain: true, taux_zone_source: { source: "fiche", session: 2026, taux: 40 } },
       { zone: "securite", large: true }].map((t) => { EL.v.innerHTML = ""; EL.n.textContent = ""; fillZoneTile(t); return [EL.v.innerHTML, EL.n.textContent]; })""",
                prelude="""const EL = { v: { innerHTML: "" }, n: { textContent: "" } };
-const document = { getElementById: () => ({ querySelector: (q) => (q === ".sum-value" ? EL.v : EL.n) }) };
+const document = { getElementById: () => ({ dataset: {}, querySelector: (q) => (q === ".sum-value" ? EL.v : EL.n) }) };
 const fillPosHalf = () => {};   // option A (2026-12-13): L'essentiel's second bubble, red team bulles BB3
 """)
     (s_pill, s_note), (c_pill, c_note), (l_pill, l_note) = tile

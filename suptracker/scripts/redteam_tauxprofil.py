@@ -487,7 +487,7 @@ def band_ok(js: str):
     extra = "\n".join(top(js, n) for n in ("admisBar", "reoWhy", "reoShare") if re.search(rf"^function {n}\(", js, re.M))
     # owner, 2026-11-18: the access cell and the robustesse tile of the summary
     # (accesTile, ROB_SUM and formationRobTile sit inside the R2 block the harness already reads)
-    extra += "\n" + top(js, "robNum")
+    extra += "\n" + top(js, "robNum") + "\n" + top(js, "ficheLic")          # audit 11, PR 6: the licence figure the zone tile keeps
     # audit 8 fourth pass: the summary folds a far estimate outside terminale (F3) and says what Robustesse is not (F4)
     extra += "\n" + "\n".join(top(js, n) for n in ("REO_FAR", "reoFar", "REO_FAR_TXT", "ROB_PAS_RISQUE", "ROB_PAS_RISQUE_COURT")
                                if not re.search(rf"^(?:const|function) {n}\b", harness(js), re.M))

@@ -9585,3 +9585,16 @@ Red team: `scripts/redteam_completer.py` (CM1-CM7).
 - An open « i » is no longer covered by the next label. On the map, Enter and Space open a pin or a group of pins, as a tap does.
 
 Red team: `scripts/redteam_comparer_moi.py` (CX1-CX5, the browser part nightly).
+
+### Sentences that were false, rules that were missing (25 December 2026, audit 11)
+
+- **The Licence Portail Santé in five rules**, each quoted word for word from Parcoursup's page of 10 December 2026 (stored in `data/sources`)
+  and linked: on the 337 new LPS pages, and folded under the health searches.
+- **148 job pages** said « hors de Parcoursup » above a list of Parcoursup formations. The sentence now appears only when no diploma named has a
+  direct route.
+- **Licence success of the bacs techno and pro** (17,6 % and 6,4 %, cohort 2017, SIES, already in `core.poursuite_national`): one quoted line on the
+  formation page under a sécurité in licence, in « Mes vœux » and on the printed page. No zone reads it.
+- **The class kit** lasts 45 minutes, plus 5 in option, and still erases the computer last. It has a way for the student without an idea, and the
+  list of an invented student to project. The student sheet prints on one page (it was two).
+- « 10 vœux et sous-vœux » (the sous-vœux are not counted), « 10 au maximum » for a list that holds 30, and « Presque tous les métiers » are gone.
+- Red team: `scripts/redteam_textes11.py` (TX1-TX6, `--real`), `tests/test_textes11.py`.

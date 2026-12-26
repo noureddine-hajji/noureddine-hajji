@@ -287,7 +287,7 @@ def zw4(c: Ctx):
         bad.append("the Plan B card")
     if "d.target && d.target.small_cohort" not in pb or pb.index("d.target && d.target.small_cohort") > pb.index("Bonne nouvelle"):
         bad.append("a small-cohort sécurité called « bonne nouvelle »")
-    if """' id="sum-zone" data-goto-card="zone-why"'""" not in top(js, "summaryBand"):
+    if '` id="sum-zone" data-goto-card="zone-why"${ficheLic(d, prof)}`' not in top(js, "summaryBand"):
         bad.append("the zone tile does not lead to the explanation")
     if 'if (card && card.tagName === "DETAILS") card.open = true;' not in top(js, "bindTabs"):
         bad.append("the explanation stays folded when the tile is tapped")
@@ -461,7 +461,7 @@ def mutants(js: str, css: str, py: dict):
     yield "ZW2", "a second answer", dict(js=_mut(js, "  if (c.zone !== f.zone || !!unc !== !!f.uncertain) return null;\n", ""))
     yield "ZW4", "not in Mes vœux", dict(js=_mut(js, '${v.status === "ok" ? zoneWhyHtml(v, prof) : ""}${v.status === "ok" ? zoneAxisNote(', '${v.status === "ok" ? zoneAxisNote('))
     yield "ZW4", "on the default profile", dict(js=_mut(js, 'const why = !opts.inline && p ? zoneWhyHtml', 'const why = !opts.inline ? zoneWhyHtml'))
-    yield "ZW4", "the tile leads nowhere", dict(js=_mut(js, """' id="sum-zone" data-goto-card="zone-why"'""", """' id="sum-zone"'"""))
+    yield "ZW4", "the tile leads nowhere", dict(js=_mut(js, '` id="sum-zone" data-goto-card="zone-why"${', '` id="sum-zone"${'))
     yield "ZW4", "stays folded", dict(js=_mut(js, 'if (card && card.tagName === "DETAILS") card.open = true;', ""))
     yield "ZW4", "local twin drops lec", dict(js=_mut(js, "target: { ...unpool(t), lec: d.target.lec }", "target: unpool(t)"))
     yield "ZW4", "server target without lec", dict(py={**py, "planb": _mut(py["planb"], 't_view = {**_view(target, None), "lec": target["lec"]}', "t_view = _view(target, None)")})

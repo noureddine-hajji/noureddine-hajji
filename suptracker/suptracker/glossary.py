@@ -64,7 +64,7 @@ GLOSSARY = {
     "du_metier_aux_formations": ("Du métier aux formations", "Pour un métier, les diplômes qui y mènent d'après l'Onisep et les "
                                  "formations Parcoursup qui préparent ces diplômes. La liste est nationale : ce n'est pas "
                                  "une promesse d'emploi.", "metier_formations"),
-    "mes_voeux": ("Mes vœux", "Votre liste de formations (10 au maximum, comme sur Parcoursup), relue pour votre profil actuel. "
+    "mes_voeux": ("Mes vœux", "Votre liste de formations, relue pour votre profil actuel. Parcoursup accepte 10 vœux, hors sous-vœux et apprentissage. "
                   "Chaque vœu reçoit sa zone, puis des règles simples comptent les zones de la liste. Ce ne "
                   "sont pas des chances d'admission.", "voeux"),
     "metiers_onisep": ("Métiers visés (Onisep)", "Les métiers auxquels prépare un diplôme, d'après l'Onisep, avec le niveau "

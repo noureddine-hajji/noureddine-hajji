@@ -510,3 +510,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   the routes of the jobs without studies after the bac in a block of their own. The owner's order of 11 December (three interests, two, one) is unchanged.
 - 25 December 2026, audit 11, PR 4 (same owner sentence): the search opened from « Compléter ma liste » starts with the filières of the list and the
   close ones (same jobs on Onisep's sheets). « Où je me situe » is ordered by académie then distance, no longer by position among the admits (15 December).
+- 25 December 2026, audit 11, PR 6 (same owner sentence): the class kit goes from one hour to 45 minutes plus 5 in option. The licence success of the
+  bacs techno and pro is quoted beside a sécurité in licence; the goal « one solid safety » is unchanged (the question stays with the owner).

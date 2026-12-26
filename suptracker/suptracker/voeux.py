@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import re
 
+import duckdb
+
 from . import carte_suivie as CS
 from . import doublettes as DB
 from . import rapports as RP
@@ -28,6 +30,19 @@ ROW_KEYS = ("cod_aff_form", "etablissement", "ville", "academie", "filiere", "co
             "small_cohort", "zero_publie", "plafond", "hors_secteur", "home_academie", "internat", "apprentissage", "distance", "fiche_url",
             "lat", "lon",                      # owner, 2026-11-15: the distance from the profile's town, computed in the browser
             "fili")                            # audit 7 (M. Dubois): the type of diploma, printed before the filière on the list
+
+
+def reussite_licence(con, serie: str) -> dict | None:
+    """audit 11, PR 6: the share of the bacs techno / pro of one cohort who got the licence in 3 or 4 years, France, as the ministry
+    prints it (« parcours complet », core.poursuite_national); None for the bac général and on a warehouse without the table."""
+    if serie not in ("bt", "bp"):
+        return None
+    try:
+        r = con.execute("""SELECT licence34, cohort FROM core.poursuite_national WHERE source_kind = 'master_chain' AND dim = 'bac' AND code = ?
+                           AND licence34 IS NOT NULL ORDER BY cohort DESC LIMIT 1""", [serie]).fetchone()
+    except duckdb.CatalogException:
+        return None
+    return {"taux": r[0], "cohorte": int(r[1])} if r else None
 
 
 def clean_ids(ids: list[str]) -> list[str]:
@@ -120,7 +135,7 @@ def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None,
             if parti and c in absent:
                 out[-1].update({"hors_carte": parti, "zone": None, "uncertain": None, "large": None, "hesite": None, "fiabilite": None})
     dater(con, out)
-    return {"session": latest, "serie": serie, "mention": mention, "moyenne": moyenne, "doublette": dkey, "academie": academie,
+    return {"session": latest, "reussite_licence": reussite_licence(con, serie), "serie": serie, "mention": mention, "moyenne": moyenne, "doublette": dkey, "academie": academie,
             "max": MAX_VOEUX, "voeux": out, "lecture": read_list(out)}
 
 

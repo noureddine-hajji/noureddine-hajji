@@ -630,7 +630,7 @@ SEASONAL_PAGES: dict[str, dict] = {
         "intro": "Toutes les étapes officielles de la campagne Parcoursup, avec export calendrier (.ics) pour ne rater aucune échéance.",
         "points": [
             "Découverte des formations sur la carte Parcoursup et préparation du profil.",
-            "Formulation des vœux (jusqu'à 10 vœux et sous-vœux), puis confirmation des dossiers et projets de formation motivés.",
+            "Formulation des vœux (jusqu'à 10 vœux, hors sous-vœux), puis confirmation des dossiers et projets de formation motivés.",
             "Phase d'admission principale dès début juin, puis ouverture de la phase complémentaire.",
         ],
     },
@@ -734,7 +734,7 @@ def home_body(recente: int | None = None) -> str:
 <ul>
 <li><a href="/diplomes">Tous les diplômes Parcoursup</a> : comparer les formations d'un même diplôme partout en France.</li>
 <li><a href="/observatoire">Observatoire des formations post-bac</a> : vœux par place, académies, bacs et mentions des admis.</li>
-<li><a href="/kit">Kit professeur et accompagnement</a> : une séance d'une heure clé en main pour la classe.</li>
+<li><a href="/kit">Kit professeur et accompagnement</a> : une séance de 45 minutes clé en main pour la classe.</li>
 <li><a href="/nos-chiffres">Nos chiffres et sources</a> : d'où viennent les données officielles (SIES, Parcoursup, Onisep).</li>
 <li><a href="/aide">Aide et services d'orientation</a> · <a href="/a-propos">À propos de SupCompass</a></li>
 </ul>

@@ -721,6 +721,11 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
   a { color: inherit; text-decoration: none; }
   table.stack td { break-inside: avoid; }
   .kit-sheet { break-before: page; border: 0; }
+  /* audit 11, PR 6: one sheet per student (two lines fell on a second page) */
+  .kit-sheet { padding: 0; margin: 0; }
+  .kit-sheet .qr-box { float: right; margin: 0 0 6px 12px; }
+  .kit-sheet .qr-box svg { width: 96px; height: 96px; }
+  .kit-sheet ol li, .kit-sheet ul li { margin-bottom: 3px; }
   /* audit 8 fourth pass: a long card flows over pages (the shared list printed its table on page 2 and a blank page 3, the kit 4 sheets) */
   .card.print-flow { break-inside: auto; }
   .summary .sum-tile, .summary .sum-part, .zone-pill { background: #fff !important; color: #000 !important; }
