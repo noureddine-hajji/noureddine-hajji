@@ -9342,7 +9342,7 @@ Red team: `python scripts/redteam_memes_chiffres.py --real --browser` (13 seeded
 
 Audit 10 and the study of the zones: almost no bac pro could ever have a solid safety, and the site then blamed the list. The zones do
 not change. A sécurité is solid when its rate reaches 80 %, on at least **5** admits of the student's bac (10 before). A bac général is
-now also asked for the previous campaign: held back when the fiche published its rate under 70 % (`journey.prev_bg`), and then no
+now also asked for the previous campaign: held back when the fiche published its rate under 70 % (`journey.prev_route`), and then no
 stability figure is given to it (`calibration.persistence_key`). On a phone, « Compléter ma liste » says each figure in fewer words.
 
 « Mes vœux » says two more things. With one solid safety alone, aim for two (`une_seule_securite`). For a techno or pro list whose rate
