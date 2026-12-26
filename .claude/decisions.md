@@ -535,3 +535,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   with a published rate of 90 % or more for their profile, will read « Accès très ouvert » instead of « Hors-profil », « ambitieux » or « cible ».
   It counts as a safety net for the bac général only: of the licences at 90 % or more in 2025, 96,7 % were still at 70 % or more in 2026
   for the bac général, 87,5 % for the bac technologique, 83,4 % for the bac professionnel.
+- **26 December 2026 (owner: « Oui, prépare le test de charge pour début janvier », then « Oui » to correcting the zones of the search page)**:
+  the test runs on one local server (`scripts/charge.py --paliers --pause`), never on Vercel without its written yes (its guide reserves load
+  tests to Enterprise). The zones of every bac général profile are prepared at the build; no figure and no text changes.

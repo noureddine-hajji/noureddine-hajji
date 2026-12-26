@@ -14,7 +14,7 @@ common words. Nothing is sent outside this machine: the server runs here (127.0.
 Prints, per route: requests, errors, median, 95th percentile and slowest time; the throughput; exits 1 on any error (an
 answer >= 400, a timeout, a refused connection). The server's own « très demandé, réessayez » (503 with Retry-After, its protection at the
 peak) is counted apart (« occupé »): the page asks once more by itself, so does the visitor here; refused twice, it is an error. Usage:
-  python scripts/charge.py [--visiteurs 50] [--seed 1] [--db data/suptracker.duckdb] [--json out.json]
+  python scripts/charge.py [--visiteurs 50 | --paliers 10,25,50,100,200] [--pause 15] [--seed 1] [--db data/suptracker.duckdb] [--json out.json]
 """
 from __future__ import annotations
 
@@ -29,12 +29,15 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urlencode
 
 ROOT = Path(__file__).resolve().parents[1]
 WORDS = ("licence droit", "bts", "infirmier", "informatique", "psychologie", "cpge", "but gea", "commerce", "staps", "médecine",
          "architecture", "langues", "biologie", "économie", "design", "comptabilité", "mathématiques", "histoire")
 PAIRS = (("MATHS", "PC"), ("MATHS", "SES"), ("SES", "HGGSP"), ("SVT", "PC"), ("MATHS", "NSI"), ("HLP", "LLCER"), ("SVT", "SES"))
 MENTIONS = ("sansmention", "ab", "b", "tb")
+# where a student opens another page or types: with --pause, the visitor reads before these requests
+LECTURE = frozenset(("/api/search/codes", "/api/formation/{cod}", "/api/journey/stage2", "/api/voeux", "/api/compare", "/api/projet/{cod}", "/api/metier/{id}"))
 
 
 def free_port() -> int:
@@ -74,7 +77,7 @@ def visit(rnd: random.Random, s: dict) -> list[tuple[str, str, dict | None]]:
            ("/api/carte/couche", "/api/carte/couche?partie=details"),
            ("/api/carte/zones", f"/api/carte/zones?diplome=*&mention_bac={band}&serie=bg&spe1={a}&spe2={b}&lecture=colonnes"),
            ("/api/carte/chiffres", "/api/carte/chiffres", {"params": f"codes={page}&serie=bg&spe1={a}&spe2={b}&mention_bac={band}"}),
-           ("/api/search/codes", "/api/search/codes", {"params": "q=" + rnd.choice(WORDS).replace(" ", "+")}),
+           ("/api/search/codes", "/api/search/codes", {"params": urlencode({"q": rnd.choice(WORDS)})}),
            ("/api/formation/{cod}", f"/api/formation/{cod}"), ("/formation/{cod}", f"/formation/{cod}"),
            ("/api/journey/stage2", f"/api/journey/stage2?{bg}&type={typ}"),
            ("/api/planb", "/api/planb", {"params": f"cod={cod}&{bg}"}), ("/api/voeux", "/api/voeux", liste),
@@ -86,18 +89,20 @@ def visit(rnd: random.Random, s: dict) -> list[tuple[str, str, dict | None]]:
     return [(x[0], x[1], x[2] if len(x) > 2 else None) for x in out]
 
 
-async def run(base: str, n: int, s: dict, seed: int, timeout: float) -> tuple[dict, float]:
+async def run(base: str, n: int, s: dict, seed: int, timeout: float, pause: float = 0.0) -> tuple[dict, float]:
     import httpx
     times: dict[str, list] = {}
     errors: dict[str, list] = {}
     occupe: dict[str, int] = {}
-    limits = httpx.Limits(max_connections=n, max_keepalive_connections=n)
+    limits = httpx.Limits(max_connections=n, max_keepalive_connections=n, keepalive_expiry=4.0)   # the server closes an idle connection after 5 s
     async with httpx.AsyncClient(base_url=base, timeout=timeout, limits=limits,
                                  headers={"user-agent": "SupCompass-charge/1.0 (test local)", "dnt": "1"}) as cl:
         async def one(i: int):
             rnd = random.Random(seed * 100_003 + i)
-            await asyncio.sleep(rnd.random() * 2.0)          # visitors arrive over two seconds
+            await asyncio.sleep(rnd.random() * max(2.0, pause))          # visitors arrive over two seconds, or over one pause
             for name, path, body in visit(rnd, s):
+                if pause and name in LECTURE:
+                    await asyncio.sleep(pause * (0.5 + rnd.random()))
                 t = time.perf_counter()
                 try:
                     ask = lambda: cl.get(path) if body is None else cl.post(path, json=body)  # noqa: E731, B023
@@ -128,6 +133,8 @@ async def run(base: str, n: int, s: dict, seed: int, timeout: float) -> tuple[di
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--visiteurs", type=int, default=50)
+    ap.add_argument("--paliers", help="growing steps on ONE server, e.g. 10,25,50 (the first one meets a cold server); stops at the first step with an error")
+    ap.add_argument("--pause", type=float, default=0.0, help="seconds a visitor reads before each new page (half to one and a half times)")
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--db", default=str(ROOT / "data" / "suptracker.duckdb"))
     ap.add_argument("--timeout", type=float, default=60.0)
@@ -153,21 +160,32 @@ def main(argv=None) -> int:
         else:
             print("server did not start", flush=True)
             return 1
-        rep, wall = asyncio.run(run(base, a.visiteurs, s, a.seed, a.timeout))
+        paliers = [int(x) for x in a.paliers.split(",")] if a.paliers else [a.visiteurs]
+        out, errs = [], 0
+        for k, n in enumerate(paliers):
+            rep, wall = asyncio.run(run(base, n, s, a.seed + k, a.timeout, a.pause))
+            errs = montre(n, rep, wall, out)
+            if a.json:
+                Path(a.json).write_text(json.dumps(out if a.paliers else out[0], ensure_ascii=False, indent=1), encoding="utf-8")
+            if errs:
+                break
     finally:
         srv.terminate()
         srv.wait(timeout=20)
+    return 1 if errs else 0
+
+
+def montre(n: int, rep: dict, wall: float, out: list) -> int:
+    """One step's table, printed and kept in `out`; its number of errors."""
     total = sum(r["n"] for r in rep.values())
     errs = sum(r["erreurs"] for r in rep.values())
-    print(f"{a.visiteurs} visiteurs simultanés, {total} requêtes en {wall:.1f} s ({total / wall:.0f} requêtes/s), {errs} erreur(s)")
+    print(f"{n} visiteurs simultanés, {total} requêtes en {wall:.1f} s ({total / wall:.0f} requêtes/s), {errs} erreur(s)")
     print(f"{'route':28} {'n':>5} {'err':>4} {'occupé':>6} {'médiane':>8} {'p95':>8} {'max':>8}")
     for name, r in sorted(rep.items(), key=lambda kv: -kv[1]["p95_s"]):
         print(f"{name:28} {r['n']:>5} {r['erreurs']:>4} {r['occupe']:>6} {r['median_s']:>7.2f}s {r['p95_s']:>7.2f}s {r['max_s']:>7.2f}s"
               + (f"  {r['exemples_erreurs']}" if r["erreurs"] else ""))
-    if a.json:
-        Path(a.json).write_text(json.dumps({"visiteurs": a.visiteurs, "requetes": total, "duree_s": round(wall, 1),
-                                            "erreurs": errs, "routes": rep}, ensure_ascii=False, indent=1), encoding="utf-8")
-    return 1 if errs else 0
+    out.append({"visiteurs": n, "requetes": total, "duree_s": round(wall, 1), "erreurs": errs, "routes": rep})
+    return errs
 
 
 if __name__ == "__main__":

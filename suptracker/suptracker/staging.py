@@ -66,9 +66,15 @@ def relation(con, name: str) -> str | None:
     return f"{ALIAS}.ref.{name}" if _has(con, f"database_name = '{ALIAS}'", name) else None
 
 
-def compact(db_file: Path) -> None:
+# PR 342 (2026-12-26): the warehouse's heaviest column, 4.4 MB lighter in ZSTD (19.4 -> 15.0 MB for its table). No page reads it:
+# the search reads mart.search_index; only scripts/eval_search.py scans it. Every other column keeps DuckDB's own choice.
+COLONNES_ZSTD = {("core", "formation_year"): ("search_text",)}
+
+
+def compact(db_file: Path, zstd: dict | None = None) -> None:
     """Copy a finished warehouse into a fresh file and put it in its place. DuckDB never shrinks a file: the blocks of every
-    table dropped during the build (staging, intermediate tables) stay in it. COPY FROM DATABASE writes only what is there."""
+    table dropped during the build (staging, intermediate tables) stay in it. COPY FROM DATABASE writes only what is there;
+    the tables of `zstd` ({(schema, table): columns}, COLONNES_ZSTD) are then written again with those columns in ZSTD."""
     import duckdb
     db_file = Path(db_file)
     fresh = db_file.with_name(db_file.name + ".compact")
@@ -77,7 +83,23 @@ def compact(db_file: Path) -> None:
     try:
         con.execute(f"ATTACH '{db_file}' AS src (READ_ONLY)")
         con.execute(f"ATTACH '{fresh}' AS dst")
-        con.execute("COPY FROM DATABASE src TO dst")
+        zstd = COLONNES_ZSTD if zstd is None else zstd
+        cols = {t: con.execute("""SELECT column_name, data_type FROM duckdb_columns() WHERE database_name = 'src' AND schema_name = ? AND table_name = ?
+                                  ORDER BY column_index""", list(t)).fetchall() for t in zstd}
+        lourdes = {t: c for t, c in cols.items() if {n for n, _ in c} & set(zstd[t])}      # a crafted warehouse may have neither
+        if not lourdes:
+            con.execute("COPY FROM DATABASE src TO dst")
+        else:
+            con.execute("COPY FROM DATABASE src TO dst (SCHEMA)")
+            for s, t in con.execute("SELECT schema_name, table_name FROM duckdb_tables() WHERE database_name = 'src' ORDER BY ALL").fetchall():
+                if (s, t) in lourdes:
+                    champs = ", ".join(f'"{n}" {ty}' + (" USING COMPRESSION zstd" if n in zstd[s, t] else "") for n, ty in lourdes[s, t])
+                    con.execute(f'DROP TABLE dst."{s}"."{t}"')
+                    con.execute(f'CREATE TABLE dst."{s}"."{t}" ({champs})')
+                con.execute(f'INSERT INTO dst."{s}"."{t}" SELECT * FROM src."{s}"."{t}"')
+                n, m = (con.execute(f'SELECT count(*) FROM {d}."{s}"."{t}"').fetchone()[0] for d in ("src", "dst"))
+                if n != m:
+                    raise RuntimeError(f"{s}.{t}: {m} lignes copiées sur {n}")
     finally:
         con.close()
     fresh.replace(db_file)

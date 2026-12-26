@@ -25,6 +25,8 @@ from __future__ import annotations
 
 from . import tables as TB
 
+import gzip
+import json
 import re
 import threading
 import unicodedata
@@ -1117,6 +1119,91 @@ def colonnes(d: dict) -> dict:
                     "acces": [L[c]["taux_acces_ens"] for c in cods], "tz": [L[c]["taux_zone"] for c in cods],
                     **{k: [x[k] for x in lec] for k in LEC_NOMBRES}, "s": [x["s"] for x in lec],
                     "o": [sum(1 << i for i, k in enumerate(LEC_DRAPEAUX) if x[k]) for x in lec]}}
+
+
+# ---- load test of 26 December 2026: a class of 35 opening the search page together was refused its zones (9 of 35): each new pair of
+# specialties and mention cost 2 s of one processor, two at a time. Each column of the page's answer depends on the mention
+# (ZP_MENTION), on nothing the student says (ZP_COMMUN), or on the pair: the build reads the 78 pairs and the 5 mentions once and
+# stores the pieces (precomp, under the warehouse's stamp); the server joins three pieces: every bac général profile, same bytes.
+ZONES_PRETES = "carte_zones_bg"
+ZP_COMMUN, ZP_MENTION = ("c", "acces", "n"), ("kt", "kb", "s")
+ZP_MIN = 5000              # formations: under that (test warehouses) a computation is cheap and nothing is stored
+_ZONES_PRETES: dict = {}
+
+
+def zones_morceaux(con, pairs: list[str], mentions: tuple = J.MENTIONS, lire=None) -> dict | None:
+    """The pieces of colonnes(zones(TOUS)) for these pairs and mentions. None when a column does not depend on what it is said to
+    depend on (checked on every answer read here): the server then computes, as before."""
+    lire = lire or (lambda p, m: colonnes(zones(con, TOUS, None, p, m, "bg", lecture=True)))
+    textes, rang = [], {}
+
+    def ref(v) -> int:
+        t = json.dumps(v, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+        if t not in rang:
+            rang[t] = len(textes)
+            textes.append(t)
+        return rang[t]
+
+    out: dict = {"commun": None, "mentions": {}, "paires": {}, "ordre": None, "textes": textes}
+    for p, m in [(p, mentions[0]) for p in pairs] + [(pairs[0], m) for m in mentions[1:]]:
+        d = lire(p, m)
+        ordre = [[k for k in d if k != "col"], list(d["col"])]
+        refs = {k: ref(d[k]) for k in ordre[0]} | {k: ref(v) for k, v in d["col"].items()}
+        commun, ment = {k: refs.pop(k) for k in ZP_COMMUN}, {k: refs.pop(k) for k in ZP_MENTION}
+        if ((out["commun"] or commun) != commun or (out["ordre"] or ordre) != ordre or out["mentions"].get(m, ment) != ment
+                or out["paires"].get(p, refs) != refs):
+            return None
+        out["commun"], out["ordre"], out["mentions"][m], out["paires"][p] = commun, ordre, ment, refs
+    return out
+
+
+def zones_joindre(z: dict, dkey: str, mention_bac: str) -> bytes | None:
+    """The page's answer for this pair and mention, from the pieces: the bytes the route computes, or None (unknown pair)."""
+    if dkey not in z["paires"] or mention_bac not in z["mentions"]:
+        return None
+    refs = {**z["commun"], **z["mentions"][mention_bac], **z["paires"][dkey]}
+    haut, col = (",".join(f'"{k}":{z["textes"][refs[k]]}' for k in ks) for ks in z["ordre"])
+    return f'{{{haut},"col":{{{col}}}}}'.encode()
+
+
+def zones_morceaux_json(con) -> bytes | None:
+    """What the build stores (precomp.CORPS_NAMES): the pieces of every pair and mention, or None (small warehouse, or not exact)."""
+    if con.execute("SELECT count(*) AS n FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)").fetchone()[0] < ZP_MIN:
+        return None
+    pairs = sorted({J.doublette_key(a, b) for a in J.SPECIALTIES for b in J.SPECIALTIES if a != b})
+    z = zones_morceaux(con, pairs)
+    return None if z is None else json.dumps(z, ensure_ascii=False, separators=(",", ":")).encode()
+
+
+def zones_pretes(con, key: tuple, dkey: str | None, mention_bac: str) -> bytes | None:
+    """The stored answer of /api/carte/zones (`lecture=colonnes`, bac général, no average), else None: the route computes it.
+    One type of diploma is the whole answer's rows of that type (each row is read from its own lineage)."""
+    from . import precomp as PC
+    st = PC.stamp_of(con)
+    if st is None or dkey is None:
+        return None
+
+    def charge():
+        s = PC.stored(con, ZONES_PRETES)
+        return None if s is None else json.loads(gzip.decompress(s["gzip"]))
+
+    z = once(_ZONES_PRETES, st, charge)
+    raw = None if z is None else zones_joindre(z, dkey, mention_bac)
+    if raw is None or key[0] == TOUS:
+        return raw
+    by_dip = once(_LAYER, _fingerprint(con), lambda: _layer(con))[0]
+    keep = {x["cod_aff_form"] for x in by_dip.get(key[0], []) if not key[1] or key[1] in (x["mention"], x["groupe"], x.get("groupe2"))}
+    return zones_filtrer(raw, keep)
+
+
+def zones_filtrer(raw: bytes, keep: set[str]) -> bytes:
+    d, n = json.loads(raw), 0
+    cods = [str(n := n + x) for x in d["col"]["c"]]
+    ici = [i for i, c in enumerate(cods) if c in keep]
+    col = {k: [v[i] for i in ici] for k, v in d["col"].items()}
+    col["c"] = [int(cods[i]) - int(cods[p]) if p is not None else int(cods[i]) for p, i in zip([None, *ici], ici)]
+    haut = {k: ({c: x for c, x in v.items() if c in keep} if isinstance(v, dict) else [c for c in v if c in keep]) for k, v in d.items() if k != "col"}
+    return json.dumps({**haut, "col": col}, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode()
 
 
 CHIFFRES_MAX = 40          # one page of the map's list (searchPage: 20 on a phone, 40 on a wide screen)

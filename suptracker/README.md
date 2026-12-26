@@ -9692,3 +9692,25 @@ compromised package could have used the key their job held to change the site's 
   ranked in the complementary phase, over the candidates of the main phase.
 - Limit: the search cards, Mes vœux and the comparator show the rate without the sentence.
 - Red team `scripts/redteam_taux_bas.py` (TB1-TB6, 13 mutants, `--real`), `tests/test_taux_bas.py`.
+
+## A class opens the search page together (load test, 26 December 2026)
+
+- **What the test found.** `scripts/charge.py --paliers 35,70,140 --pause 15`: visitors who read about 15 seconds before each new page, on one
+  local server that has just started. With 35 of them, 9 were refused the zones of the search page twice, and the others waited 11 s: each new
+  pair of specialties and mention cost 2 s of one processor, two at a time. Every other page held.
+- **What changed.** Each column of the page's answer depends on the mention, on the pair of specialties, or on neither. The build reads the
+  78 pairs and the 5 mentions once (82 readings, about 3 minutes) and stores the pieces (1.5 MB, `carte.zones_morceaux`, `precomp`); the
+  server joins three of them. Every bac général profile, same bytes as before: 0.2 s on a server that has just started instead of 3.5 s.
+  A search in one type of diploma is the whole answer's rows of that type.
+- **After.** One class of 35: no refusal, the zones in 0.07 s (median). Two classes (70) on the same single server: the zones, the formation pages and Mes vœux
+  hold; « Compléter ma liste » (21 of 70) and « Où je me situe » (22 of 70) are refused twice: the next limit.
+- **When it does not apply.** Bac techno and pro, a warehouse without the pieces, or a column that would depend on something else: the server
+  computes, as before.
+- **Compression.** Level 6 instead of 9 on every answer: 0.06 s of processor instead of 0.26 s for the zones, 4 % heavier.
+- **A typed word with an accent** that a program sends as it is no longer cuts the connection. The page always wrote it as an address.
+- **Limit.** Measured on one local process. Vercel keeps some answers and adds servers; its guide reserves load tests to its Enterprise
+  offer, so nothing was run there.
+- Red team `scripts/redteam_classe.py` (CL1-CL8, 20 mutants, `--real`), `tests/test_classe.py`.
+- **Size of the published function.** The prepared answers added 1.8 MB and took the function to 230.5 MB, over the 230 MB alert
+  (`tests/test_wave0_bundle_headroom.py`). The final copy of the warehouse (`staging.compact`) now writes `core.formation_year.search_text` in ZSTD:
+  4.5 MB less, all 112 tables identical row by row. No page reads that column. Red team `redteam_solidite.py` SO2.
