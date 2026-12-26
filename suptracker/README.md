@@ -9575,3 +9575,13 @@ Red team: `scripts/redteam_interets.py` (IN1, IN2, IN8 re-derive both lists; mut
 - **« Où je me situe »** lists the student's own académie first, then by distance to their town (by name without one), and says it.
 
 Red team: `scripts/redteam_completer.py` (CM1-CM7).
+
+### The comparator, two formations side by side on a phone (25 December 2026, audit 11)
+
+- **« Votre zone » and « Pour votre profil »** are the first two rows, read by the functions of « Mes vœux » (`cmpMoi`, `/api/voeux`): the same zone,
+  the same figure. Without a profile one line asks for it; outside terminale there is no zone, as everywhere.
+- **Two columns fit from 360 px**: the badges wrap and the label column is narrower. One badge on a single line made each column 216 px wide.
+- The counts (vœux, classés, proposés, shares of women…) wait behind « Voir les autres chiffres »; none was removed.
+- An open « i » is no longer covered by the next label. On the map, Enter and Space open a pin or a group of pins, as a tap does.
+
+Red team: `scripts/redteam_comparer_moi.py` (CX1-CX5, the browser part nightly).

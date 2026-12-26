@@ -674,7 +674,7 @@ def words(text: str) -> int:
 
 def privacy_ok(js: str):
     bad = []
-    evo = block(js, "async function viewEvolution(", "\nasync function viewCompare(")
+    evo = block(js, "async function viewEvolution(", "\n}\n")
     calls = re.findall(r"api\(`([^`]*)`", evo)
     if calls != ["/api/formation/${encodeURIComponent(cod)}", "/api/lineage/${encodeURIComponent(f.record.lineage_id)}"]:
         bad.append(("requests", calls))

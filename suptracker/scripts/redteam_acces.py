@@ -139,7 +139,7 @@ def ac3(c: Ctx):
         bad.append("a tile moves the page, not the focus")
     if "document.activeElement" not in cards or cards.index("document.activeElement") > cards.index("items.innerHTML") or "b.focus(" not in cards:
         bad.append("a late answer drops the focus on the search page")
-    if '<tr><th scope="row">${l}</th>' not in js:
+    if '.map(([l, fn]) => `<tr><th scope="row">${l}</th>' not in js:
         bad.append("comparator without row headers")
     if 'box.setAttribute("aria-label", "Carte des formations' not in js or 'zoomInTitle: "Zoomer", zoomOutTitle: "Dézoomer"' not in js or "zoomControl: true" in js:
         bad.append("map name or English zoom")
@@ -193,7 +193,7 @@ MUTANTS = [
     ("js", "every tab a Tab stop", "      b.tabIndex = on ? 0 : -1;", "", "AC3"),
     ("js", "tile focus lost", "vise.focus({ preventScroll: true });", "", "AC3"),
     ("js", "late redraw drops the focus", "if (b) b.focus({ preventScroll: true }); }\n    bindCarte", "}\n    bindCarte", "AC3"),
-    ("js", "comparator label an ordinary cell", '<tr><th scope="row">${l}</th>', "<tr><td>${l}</td>", "AC3"),
+    ("js", "comparator label an ordinary cell", '.map(([l, fn]) => `<tr><th scope="row">${l}</th>', ".map(([l, fn]) => `<tr><td>${l}</td>", "AC3"),
     ("css", "tiles hidden on paper", "button:not(.sum-tile):not(.sum-part) {", "button {", "AC4"),
     ("css", "comparator cut on paper", "table.cmp { table-layout: fixed;", "table.cmp {", "AC4"),
     ("css", "a label printed over the next column", "table.cmp td * { white-space: normal !important;", "table.cmp td * {", "AC4"),
