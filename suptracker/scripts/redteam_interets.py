@@ -208,7 +208,7 @@ def ref_payload(con) -> dict:
         if "LPS" in neuves and any(r["entree"] in ("ps:PASS", "ps:Licence_Las") for r in rs):
             fams.add(neuves["LPS"][:2])                       # always open on the job page; the 80 % rule reads the counted routes
             rs = [r for r in rs if r["entree"] not in ("ps:PASS", "ps:Licence_Las")]
-        if statut[mid] == "postbac":
+        if statut[mid] in ("postbac", "sans_postbac"):
             for e in sorted(ref_ouvertes(rs, info, codes_of)):
                 if e not in cache:
                     cods = sorted(codes_of(e))
@@ -222,12 +222,17 @@ def ref_payload(con) -> dict:
     labels: dict = {}
     for mid, _i, lab in con.execute("SELECT met_id, interet, libelle FROM core.onisep_metier_interet").fetchall():
         labels.setdefault(mid, set()).add(lab[:1].upper() + lab[1:])
+    # audit 11, PR 3: the routes of a job without studies after the bac are kept apart from the ones a job starts by
+    suite_of = {mid: (fams if statut[mid] == "sans_postbac" else set()) for mid, fams in fam_of.items()}
+    fam_of = {mid: (fams if statut[mid] == "postbac" else set()) for mid, fams in fam_of.items()}
     base: dict = {}
-    for mid, fams in fam_of.items():
-        for f in fams:
-            base[f] = base.get(f, 0) + 1
+    base2: dict = {}
+    for of, b in ((fam_of, base), (suite_of, base2)):
+        for fams in of.values():
+            for f in fams:
+                b[f] = b.get(f, 0) + 1
     n = sum(1 for s in statut.values() if s == "postbac")
-    return {"fam_of": fam_of, "labels": labels, "base": base, "n": n, "statut": statut,
+    return {"fam_of": fam_of, "suite_of": suite_of, "base2": base2, "labels": labels, "base": base, "n": n, "statut": statut,
             "n_formations": {**{k: len(v) for k, v in members.items()}, **{(d, None): len(v) for d, v in type_codes.items()},
                              **{v[:2]: len(v[2]) for v in neuves.values()}}}
 
@@ -255,6 +260,8 @@ def in1(c: Ctx):
             bad.append(f"{mid}: status {m[2]}")
         if {fkey[i] for i in m[4]} != ref["fam_of"].get(mid, set()):
             bad.append(f"{mid}: families {sorted(str(fkey[i]) for i in m[4])[:3]} vs {sorted(map(str, ref['fam_of'].get(mid, set())))[:3]}")
+        if {fkey[i] for i in m[5]} != ref["suite_of"].get(mid, set()):
+            bad.append(f"{mid}: routes to go further")
         for i in m[3]:
             counts[i] = counts.get(i, 0) + 1
     if seen != set(ref["statut"]):
@@ -266,7 +273,9 @@ def in1(c: Ctx):
     gen = 0
     for i, f in enumerate(p["familles"]):
         k = fkey[i]
-        if f[6] != ref["base"].get(k, 0) or f[6] == 0:
+        if f[8] != ref["base2"].get(k, 0):
+            bad.append(f"{k}: jobs to go further {f[8]} vs {ref['base2'].get(k, 0)}")
+        if f[6] != ref["base"].get(k, 0) or f[6] + f[8] == 0:
             bad.append(f"{k}: base {f[6]} vs {ref['base'].get(k, 0)}")
         if f[5] != ref["n_formations"].get(k):
             bad.append(f"{k}: formations {f[5]} vs {ref['n_formations'].get(k)}")
@@ -276,7 +285,7 @@ def in1(c: Ctx):
         gen += f[7]
         if f[0] in REF_VARIANTES and f[1] is not None:      # the whole L.AS filière (health studies) is a family, a L.AS mention never
             bad.append(f"{k}: a variant served as a family")
-    if set(fkey) != set(ref["base"]):
+    if set(fkey) != set(ref["base"]) | set(ref["base2"]):
         bad.append("families served differ from the ones the jobs reach")
     return not bad, f"{len(p['metiers'])} jobs, {len(names)} interests, {len(fkey)} families ({gen} general), {p['n_parcours']} jobs with a route; {bad[:5]}"
 
@@ -307,10 +316,21 @@ def ref_lire(p: dict, sel: list[int]) -> dict:
         if len(avec) < r["petit"] or (n >= r["min_metiers"] and share > average):
             named.append((-tier, -Fraction(ks.count(tier), fam[6] + r["lissage"]), f, [f, tier, ks.count(tier), n]))   # audit 8 (4th pass): smoothed
     named.sort(key=lambda x: x[:3])
+    # audit 11, PR 3: the own diplomas of the jobs left without a named one; then the routes of the jobs without studies after the bac
+    dits = {x[2] for x in named}
+    seuls = {f for i, _k in avec if not any(g in dits for g in p["metiers"][i][4]) for f in p["metiers"][i][4] if not p["familles"][f][7]}
+    suite: dict = {}
+    for i, k in hits:
+        for f in p["metiers"][i][5]:
+            suite.setdefault(f, []).append(k)
+    rang = lambda of, keep, col: [[f, max(ks), ks.count(max(ks)), len(ks)] for f, ks in sorted(((f, ks) for f, ks in of.items() if f in keep), key=lambda x: (  # noqa: E731
+        -max(x[1]), -Fraction(x[1].count(max(x[1])), p["familles"][x[0]][col] + r["lissage"]), x[0]))]
     par = {}
     for _i, k in hits:
         par[k] = par.get(k, 0) + 1
     return {"metiers": [[i, k] for i, k in hits], "familles": [x[3] for x in named], "generales": sorted(general),
+            "precis": rang(fams, seuls, 6), "apres": rang(suite, set(suite), 8), "n_apres": sum(1 for i, _k in hits if p["metiers"][i][5]),
+            "n_sans": len([i for i, _k in hits if p["metiers"][i][2] == "sans_postbac"]),
             "n": len(hits), "n_parcours": len(avec), "par_niveau": par,
             "peu": bool(hits) and Fraction(len(avec), len(hits)) < Fraction(str(r["peu"]))}
 
@@ -318,7 +338,7 @@ def ref_lire(p: dict, sel: list[int]) -> dict:
 def crafted() -> list[tuple[dict, list[list[int]]]]:
     """Small answers built by hand: ties on the specificity, a small selection, a general family, « peu »."""
     reg = IN.regles()
-    fam = lambda nom, base, gen=False: ["T", nom, nom, "/diplome/t/" + nom, "/#/recherche/x", 5, base, gen]  # noqa: E731
+    fam = lambda nom, base, gen=False, suite=0: ["T", nom, nom, "/diplome/t/" + nom, "/#/recherche/x", 5, base, gen, suite]  # noqa: E731
     out = []
     # 40 jobs with a route: families A (base 4), B (base 8), C (base 2), G general (base 30)
     jobs = []
@@ -333,15 +353,17 @@ def crafted() -> list[tuple[dict, list[list[int]]]]:
             fams = sorted(set(fams + [4]))
         if i == 35:                        # E: one job only (never named in a selection of 12 jobs or more)
             fams = sorted(set(fams + [5]))
-        jobs.append([f"MET.{i}", f"Métier {chr(65 + i % 26)}{i}", "postbac", ints, fams])
-    jobs += [[f"MET.{100 + i}", f"Ébéniste {i}", "sans_postbac", [2], []] for i in range(30)]
+        jobs.append([f"MET.{i}", f"Métier {chr(65 + i % 26)}{i}", "postbac", ints, fams, []])
+    # hands-on jobs with routes to go further: A (served by the jobs with a route too), E and F (by these jobs only)
+    jobs += [[f"MET.{100 + i}", f"Ébéniste {i}", "sans_postbac", [2] if i % 5 else [1, 2], [], [[], [0], [0, 6], [5], [6], []][i % 6]] for i in range(30)]
+    suite = [sum(1 for m in jobs if f in m[5]) for f in range(7)]
     base = [sum(1 for m in jobs if f in m[4]) for f in range(6)]
     p = {"interets": [["A", 0], ["B", 0], ["C", 0], ["D", 0]], "regles": reg, "n_parcours": 40, "metiers": jobs,
-         "familles": [fam("A", base[0]), fam("B", base[1]), fam("C", base[2]), fam("G", base[3], True), fam("D", base[4]),
-                       fam("E", base[5])]}
+         "familles": [fam("A", base[0], suite=suite[0]), fam("B", base[1]), fam("C", base[2]), fam("G", base[3], True), fam("D", base[4]),
+                       fam("E", base[5], suite=suite[5]), fam("F", 0, suite=suite[6])]}
     out.append((p, [[0], [1], [2], [3], [0, 1], [1, 0], [0, 2], [0, 1, 2], [2, 1, 0], [3, 2], [1, 2], [2, 1]]))
     # ties: two families with the same n_tier / base, in the served order
-    jobs2 = [[f"MET.{i}", "Même titre", "postbac", [0], [0, 1] if i < 6 else [2]] for i in range(20)]
+    jobs2 = [[f"MET.{i}", "Même titre", "postbac", [0], [0, 1] if i < 6 else [2], []] for i in range(20)]
     p2 = {"interets": [["A", 0], ["B", 0]], "regles": reg, "n_parcours": 60, "metiers": jobs2,
           "familles": [fam("A", 12), fam("B", 12), fam("C", 30)]}
     out.append((p2, [[0], [1]]))
@@ -490,11 +512,11 @@ MUTANTS = [
     ("jobs by title only", "hits.sort(key=lambda x: (-x[1], ", "hits.sort(key=lambda x: (0, "),
     ("fewest ticked interests first", "hits.sort(key=lambda x: (-x[1], ", "hits.sort(key=lambda x: (x[1], "),
     ("a general family named", "        if fam[7]:\n            generales.append([f, n])\n        elif ", "        if "),
-    ("families by raw count", "x, y = a[2] * (p[\"familles\"][b[0]][6] + LISSAGE), b[2] * (p[\"familles\"][a[0]][6] + LISSAGE)", "x, y = a[2], b[2]"),
-    ("families not smoothed", "x, y = a[2] * (p[\"familles\"][b[0]][6] + LISSAGE), b[2] * (p[\"familles\"][a[0]][6] + LISSAGE)",
-     "x, y = a[2] * p[\"familles\"][b[0]][6], b[2] * p[\"familles\"][a[0]][6]"),
+    ("families by raw count", "x, y = a[2] * (p[\"familles\"][b[0]][col] + LISSAGE), b[2] * (p[\"familles\"][a[0]][col] + LISSAGE)", "x, y = a[2], b[2]"),
+    ("families not smoothed", "x, y = a[2] * (p[\"familles\"][b[0]][col] + LISSAGE), b[2] * (p[\"familles\"][a[0]][col] + LISSAGE)",
+     "x, y = a[2] * p[\"familles\"][b[0]][col], b[2] * p[\"familles\"][a[0]][col]"),
     ("smoothing changed", "LISSAGE = 10 ", "LISSAGE = 0 "),
-    ("families: tier ignored", "        if a[1] != b[1]:\n            return b[1] - a[1]\n", ""),
+    ("families: tier ignored", "            if a[1] != b[1]:\n                return b[1] - a[1]\n", ""),
     ("below-average family named", "n * p[\"n_parcours\"] > fam[6] * n_sel", "True"),
     ("a family of one job named", "(n >= MIN_METIERS and ", "(n >= 1 and "),
     ("small selection hides everything", "n_sel < PETIT or ", ""),
@@ -503,8 +525,8 @@ MUTANTS = [
     ("four interests accepted", "1 <= len(choix) <= CHOIX_MAX", "1 <= len(choix) <= CHOIX_MAX + 1"),
     ("a repeated interest accepted", " or len(set(choix)) != len(choix)", ""),
     ("a boolean accepted", "type(i) is not int", "not isinstance(i, int)"),
-    ("best tier is the last job's", "            if k > c[1]:\n                c[1], c[2] = k, 1\n            elif k == c[1]:\n                c[2] += 1\n",
-     "            c[1], c[2] = k, c[2] + 1\n"),
+    ("best tier is the last job's", "                if k > c[1]:\n                    c[1], c[2] = k, 1\n                elif k == c[1]:\n                    c[2] += 1\n",
+     "                c[1], c[2] = k, c[2] + 1\n"),
     ("variants served as families", "if d not in VARIANTES]", "]", "real"),
     ("closed routes read too", "PA.open_entries(rs, info, codes)", "[r[\"entree\"] for r in rs]", "real"),
     ("the flags stored before the merge read", "PA.open_entries(rs, info, codes)",
@@ -512,8 +534,14 @@ MUTANTS = [
     ("routes ranked without being merged", "PA.open_entries(rs, info, codes)",
      "PA.open_entries(rs, info, {})", "real"),
     ("the new licences no family", "for entree, cods in PA.carte_codes(con)[0].items():", "for entree, cods in ():", "real"),
+    ("only the jobs with a route counted as without studies", 'sum(1 for i, _k in hits if p["metiers"][i][2] == "sans_postbac")', "len(suite)"),
+    ("a job left without its diploma", "precis = trie([[f, cnt[f][1], cnt[f][2], cnt[f][0]] for f in muets], 6)", "precis = []"),
+    ("every other diploma listed again", "if not nommees & set(p[\"metiers\"][i][4]) for f", "for f"),
+    ("a general family among the precise ones", " for f in p[\"metiers\"][i][4] if not p[\"familles\"][f][7]}", " for f in p[\"metiers\"][i][4]}"),
+    ("hands-on routes dropped", "compte(suite, 5)", "compte([], 5)"), ("hands-on routes ranked on the other count", ".items()], 8)", ".items()], 6)"),
+    ("hands-on jobs mixed with the others", 'if statut == "postbac" else []\n        apres', 'if statut != "x" else []\n        apres', "real"),
     ("general threshold halved", "base[i] >= GENERALE * n", "base[i] >= GENERALE * n * 4", "real"),
-    ("families no job starts from served", "if statut.get(mid) == \"postbac\" for k in keys}", "for k in keys}", "real"),
+    ("hands-on jobs counted as the others", "GENERALE * n, base_apres[i]]", "GENERALE * n, base[i]]", "real"),
 ]
 
 
@@ -694,7 +722,9 @@ WIRING = [
     ("not advice, not chances", "pas des conseils ni des chances d'admission"),
     ("the choices stay in the browser, said", "Vos choix restent dans ce navigateur."),
     ("general routes apart", "<h3>Des voies qui mènent à beaucoup de métiers</h3>"),
-    ("few routes said", "la plupart s'apprennent par d'autres voies"),
+    ("few routes said", "Les autres s'apprennent par d'autres voies : lycée professionnel, apprentissage, école ou concours."),
+    ("MonProjetSup named", '<a href="https://app.avenirs.onisep.fr/" target="_blank" rel="noopener">MonProjetSup, le service public de l\'Onisep ↗</a>'),
+    ("hands-on jobs first for a bac pro", 'const avant = lec.peu || (store.get("profile", {}) || {}).serie === "bp";'),
 ]
 
 
@@ -742,11 +772,13 @@ JS_MUTANTS = [
     ("below-average family named", "n * p.n_parcours > fam[6] * nSel", "true"),
     ("a family of one job named", "n >= R.min_metiers", "n >= 1"),
     ("small selection hides families", "nSel < R.petit || ", ""),
-    ("families: tier ignored", "familles.sort((a, b) => b[1] - a[1] || ", "familles.sort((a, b) => "),
-    ("families not smoothed (page)", "(p.familles[a[0]][6] + R.lissage) - a[2] * (p.familles[b[0]][6] + R.lissage)", "p.familles[a[0]][6] - a[2] * p.familles[b[0]][6]"),
-    ("families by raw count", "b[2] * (p.familles[a[0]][6] + R.lissage) - a[2] * (p.familles[b[0]][6] + R.lissage)", "b[2] - a[2]"),
-    ("families: least specific first", "b[2] * (p.familles[a[0]][6] + R.lissage) - a[2] * (p.familles[b[0]][6] + R.lissage)", "a[2] * (p.familles[b[0]][6] + R.lissage) - b[2] * (p.familles[a[0]][6] + R.lissage)"),
+    ("families: tier ignored", "rows.sort((a, b) => b[1] - a[1] || ", "rows.sort((a, b) => "),
+    ("families not smoothed (page)", "(p.familles[a[0]][col] + R.lissage) - a[2] * (p.familles[b[0]][col] + R.lissage)", "p.familles[a[0]][col] - a[2] * p.familles[b[0]][col]"),
+    ("families by raw count", "b[2] * (p.familles[a[0]][col] + R.lissage) - a[2] * (p.familles[b[0]][col] + R.lissage)", "b[2] - a[2]"),
+    ("families: least specific first", "b[2] * (p.familles[a[0]][col] + R.lissage) - a[2] * (p.familles[b[0]][col] + R.lissage)", "a[2] * (p.familles[b[0]][col] + R.lissage) - b[2] * (p.familles[a[0]][col] + R.lissage)"),
     ("best tier is the last job's", "if (k > c[1]) { c[1] = k; c[2] = 1; } else if (k === c[1]) c[2] += 1;", "c[1] = k; c[2] = 1;"),
+    ("a job left without its diploma (page)", "if (!p.familles[f][7]) muets.add(f);", ""), ("every other diploma listed again (page)", "if (!p.metiers[i][4].some((f) => nommees.has(f))) ", ""),
+    ("hands-on routes dropped (page)", "compte(suite, 5)", "compte([], 5)"), ("hands-on routes on the other count (page)", "[f, c[1], c[2], c[0]]), 8);", "[f, c[1], c[2], c[0]]), 6);"),
     ("peu never said", "hits.length > 0 && nSel < R.peu * hits.length", "false"),
     ("four interests kept", "out.length < INT_MAX", "out.length < INT_MAX + 1"),
     ("a repeated interest kept", " && !out.includes(x)", ""),
@@ -908,8 +940,8 @@ const { chromium, devices } = require('playwright');
       pressed: [...document.querySelectorAll('[data-int][aria-pressed="true"]')].map((e) => Number(e.dataset.int)),
       jobs: [...document.querySelectorAll('#int-metiers .int-jobs a')].map((e) => e.getAttribute('href')),
       heads: [...document.querySelectorAll('#int-metiers h3')].map((e) => e.textContent),
-      fams: [...document.querySelectorAll('#int-diplomes .int-fam strong')].map((e) => e.textContent),
-      links: [...document.querySelectorAll('#int-diplomes .int-fam a')].map((e) => e.getAttribute('href')),
+      fams: [...document.querySelectorAll('#int-out .int-fam strong')].map((e) => e.textContent),
+      links: [...document.querySelectorAll('#int-out .int-fam a')].map((e) => e.getAttribute('href')),
       small: [...document.querySelectorAll('.int-pick button, .int-more > summary, .int-theme > summary')].filter((e) => { const h = e.getBoundingClientRect().height; return h > 0 && h < 43.5; }).length,
       counts: [...document.querySelectorAll('.int-theme')].map((d) => [d.querySelectorAll('[data-int][aria-pressed="true"]').length, d.querySelector('[data-int-n]').textContent, d.open]),
       text: document.querySelector('#view').innerText }));
@@ -919,7 +951,7 @@ const { chromium, devices } = require('playwright');
       out.reopened = await p.evaluate(() => [...document.querySelectorAll('.int-theme')].map((d) => [d.querySelectorAll('[data-int][aria-pressed="true"]').length, d.open]));
     }
     if (name === 'light') {
-      await p.click('#int-diplomes .int-fam a'); await p.waitForFunction(() => /formations? correspondant|Aucune formation/.test(document.body.innerText), null, { timeout: 90000 });
+      await p.click('#int-out .int-fam a'); await p.waitForFunction(() => /formations? correspondant|Aucune formation/.test(document.body.innerText), null, { timeout: 90000 });
       out.search = await p.evaluate(() => [location.hash, document.querySelector('h1').textContent]);
       await p.goBack(); await p.waitForSelector('[data-int][aria-pressed="true"]', { timeout: 60000 });
       out.back = await p.evaluate(() => [...document.querySelectorAll('[data-int][aria-pressed="true"]')].map((e) => Number(e.dataset.int)));
@@ -971,7 +1003,8 @@ def in11(c: Ctx):
     # audit 8: the page prints a family's name in plain words (« BTS - BTSA - BTSM » -> « BTS (dont agricoles et maritimes) »,
     # « HGG / ESH » -> « HGG ou ESH »): the red team's own rule, display only
     shown = lambda t: re.sub(r"\s+/\s+", " ou ", re.sub(r"^BTS - BTSA - BTSM\b", "BTS", t))  # noqa: E731
-    want_fams = [shown(p["familles"][f][2]) for f, *_ in r["familles"]] + [shown(p["familles"][f][2]) for f, _n in r["generales"]]
+    noms = lambda k: [shown(p["familles"][x[0]][2]) for x in r[k]]  # noqa: E731
+    want_fams = (noms("apres") if r["peu"] else []) + noms("familles") + noms("precis") + noms("generales") + ([] if r["peu"] else noms("apres"))
     for k in ("light", "dark", "phone"):
         v = m[k]
         if v["h1"] != ["Je ne sais pas quoi faire"] or v["hs"] or v["tab"] != ["home"] * len(v["tab"]) or not v["tab"]:

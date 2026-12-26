@@ -30,14 +30,15 @@ def test_selection_is_validated():
     assert IN.choix_ok(p, [1, 0]) == [1, 0]
     for bad in ([], [0, 0], [2], [True], ["0"], [0, 1, 0], None, 0):
         assert IN.choix_ok(p, bad) is None and IN.lire(p, bad) is None
-    assert IN.lire(p, [0]) == {"metiers": [], "familles": [], "generales": [], "n": 0, "n_parcours": 0, "par_niveau": {}, "peu": False}
+    assert IN.lire(p, [0]) == {"metiers": [], "familles": [], "generales": [], "n": 0, "n_parcours": 0, "par_niveau": {}, "peu": False,
+                               "precis": [], "apres": [], "n_apres": 0, "n_sans": 0}
 
 
 def test_owner_order_all_ticked_interests_first():
-    job = lambda i, ints, fams=(): [f"MET.{i}", f"Métier {i}", "postbac", list(ints), list(fams)]  # noqa: E731
+    job = lambda i, ints, fams=(): [f"MET.{i}", f"Métier {i}", "postbac", list(ints), list(fams), []]  # noqa: E731
     p = {"interets": [["A", 0], ["B", 0], ["C", 0]], "regles": IN.regles(), "n_parcours": 4,
          "metiers": [job(1, [0], [0]), job(2, [0, 1, 2], [1]), job(3, [1, 2], [0]), job(4, [2])],
-         "familles": [["T", "X", "T · X", "/diplome/t/x", "/#/recherche/x", 3, 2, False], ["T", "Y", "T · Y", "/diplome/t/y", "/#/recherche/y", 3, 1, False]]}
+         "familles": [["T", "X", "T · X", "/diplome/t/x", "/#/recherche/x", 3, 2, False, 0], ["T", "Y", "T · Y", "/diplome/t/y", "/#/recherche/y", 3, 1, False, 0]]}
     r = IN.lire(p, [0, 1, 2])
     assert r["metiers"] == [[1, 3], [2, 2], [0, 1], [3, 1]] and r["par_niveau"] == {3: 1, 2: 1, 1: 2}
     assert r["familles"] == [[1, 3, 1, 1], [0, 2, 1, 2]]          # the family of the three-interest job first

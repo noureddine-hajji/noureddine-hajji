@@ -9546,3 +9546,18 @@ only: a student of Lille read « Vœu de sécurité, fiabilité forte » on a Pa
 - The search page sends no académie with the zones: the map carries the cap and the page compares.
 
 Red team: `scripts/redteam_secteur.py` (SE1-SE6), `tests/test_secteur.py`.
+
+### « Je ne sais pas quoi faire »: no job left without its diploma (25 December 2026, audit 11)
+
+The page named a diploma only when three jobs of the selection start there, and ignored the routes of the jobs that need no studies
+after the bac. « Je veux m'occuper d'enfants » never named the éducateur de jeunes enfants; « Je veux travailler de mes mains » named no BTS.
+
+- **« Les diplômes des autres métiers de votre sélection »** (`precis`): when none of a job's diplomas is in the first list, they are shown
+  under it, in the same order rule (most ticked interests, then the smoothed share). The first list keeps its rule.
+- **« Des métiers sans études obligatoires après le bac »** (`apres`): the open routes of those jobs' own pages, to go further. They have their own
+  counts and are never mixed with the jobs that start by a Parcoursup diploma. The block comes first when under a quarter of
+  the selection starts by one, and for a bac professionnel profile.
+- The « peu » sentence says how many jobs start by a Parcoursup diploma and how the others are learnt.
+- MonProjetSup, the public service, is named and linked at the top of the page.
+
+Red team: `scripts/redteam_interets.py` (IN1, IN2, IN8 re-derive both lists; mutants added).

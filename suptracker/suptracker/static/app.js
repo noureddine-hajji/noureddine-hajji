@@ -10518,7 +10518,7 @@ async function viewCalendrier() {
 // (the oracle): jobs carrying ALL the ticked interests first, then two, then one (owner), equal ones in the served order (title);
 // families of the best jobs first, then the most specific (integers only), general routes apart. Counts of jobs, never an
 // admission figure, a chance or advice. Red team redteam_interets.py (IN8-IN12).
-const INT_MAX = 3, INT_JOBS = 8, INT_FAMS = 8;
+const INT_MAX = 3, INT_JOBS = 8, INT_FAMS = 8, INT_PRECIS = 12;
 let INTERETS = null;
 function interetsChoix(p, raw) {
   const out = [];
@@ -10531,38 +10531,50 @@ function interetsLire(p, sel) {
   const R = p.regles, hits = [];
   p.metiers.forEach((m, i) => { const k = m[3].filter((x) => sel.includes(x)).length; if (k) hits.push([i, k]); });
   hits.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
-  const avec = hits.filter(([i]) => p.metiers[i][2] === "postbac"), nSel = avec.length, cnt = new Map();
-  for (const [i, k] of avec) {
-    for (const f of p.metiers[i][4]) {
-      const c = cnt.get(f) || [0, 0, 0];
-      c[0] += 1;
-      if (k > c[1]) { c[1] = k; c[2] = 1; } else if (k === c[1]) c[2] += 1;
-      cnt.set(f, c);
+  const avec = hits.filter(([i]) => p.metiers[i][2] === "postbac"), nSel = avec.length;
+  const compte = (jobs, col) => {
+    const cnt = new Map();
+    for (const [i, k] of jobs) {
+      for (const f of p.metiers[i][col]) {
+        const c = cnt.get(f) || [0, 0, 0];
+        c[0] += 1;
+        if (k > c[1]) { c[1] = k; c[2] = 1; } else if (k === c[1]) c[2] += 1;
+        cnt.set(f, c);
+      }
     }
-  }
+    return cnt;
+  };
+  const trie = (rows, col) => rows.sort((a, b) => b[1] - a[1] || b[2] * (p.familles[a[0]][col] + R.lissage) - a[2] * (p.familles[b[0]][col] + R.lissage) || a[0] - b[0]);
+  const cnt = compte(avec, 4);
   const familles = [], generales = [];
   for (const [f, [n, tier, nTier]] of cnt) {
     const fam = p.familles[f];
     if (fam[7]) generales.push([f, n]);
     else if (nSel < R.petit || (n >= R.min_metiers && n * p.n_parcours > fam[6] * nSel)) familles.push([f, tier, nTier, n]);
   }
-  familles.sort((a, b) => b[1] - a[1] || b[2] * (p.familles[a[0]][6] + R.lissage) - a[2] * (p.familles[b[0]][6] + R.lissage) || a[0] - b[0]);
+  trie(familles, 6);
+  // audit 11, PR 3: a job none of whose diplomas is named keeps its own ones, after the others; a job without studies after the bac has routes to go further
+  const nommees = new Set(familles.map((x) => x[0])), muets = new Set();
+  for (const [i] of avec) if (!p.metiers[i][4].some((f) => nommees.has(f))) p.metiers[i][4].forEach((f) => { if (!p.familles[f][7]) muets.add(f); });
+  const precis = trie([...muets].map((f) => { const c = cnt.get(f); return [f, c[1], c[2], c[0]]; }), 6);
+  const suite = hits.filter(([i]) => (p.metiers[i][5] || []).length);
+  const apres = trie([...compte(suite, 5)].map(([f, c]) => [f, c[1], c[2], c[0]]), 8);
   generales.sort((a, b) => a[0] - b[0]);
   const par = {};
   for (const [, k] of hits) par[k] = (par[k] || 0) + 1;
-  return { metiers: hits, familles, generales, n: hits.length, n_parcours: nSel, par_niveau: par, peu: hits.length > 0 && nSel < R.peu * hits.length };
+  return { metiers: hits, familles, generales, precis, apres, n_apres: suite.length, n_sans: hits.filter(([i]) => p.metiers[i][2] === "sans_postbac").length, n: hits.length, n_parcours: nSel, par_niveau: par, peu: hits.length > 0 && nSel < R.peu * hits.length };
 }
 const intPlural = (n, one, many) => `${fmt(n)} ${n > 1 ? many : one}`;
 // a family's links: its formations in the search page (the shared-search address) and, when it has one, its diploma page
 // audit 8 (Léa): the map's type words as a student reads them (display only; the keys and links keep the raw label)
 const famNom = (t) => String(t || "").replace(/^BTS - BTSA - BTSM\b/, "BTS").replace(/\s+\/\s+/g, " ou ");
-function interetsFamille(p, lec, f, n, tier) {
+function interetsFamille(p, lec, f, n, tier, suite) {
   const fam = p.familles[f];
-  const ex = lec.metiers.filter(([i]) => p.metiers[i][4].includes(f)).slice(0, 3).map(([i]) => esc(p.metiers[i][1]));
+  const ex = lec.metiers.filter(([i]) => p.metiers[i][suite ? 5 : 4].includes(f)).slice(0, 3).map(([i]) => esc(p.metiers[i][1]));
   const page = /^\/diplome\//.test(fam[3]) ? ` · <a href="#${esc(fam[3])}">La page du diplôme</a>` : "";
   const best = tier !== null && lec.choix > 1 && tier === lec.choix ? ` · <span class="badge">vos ${lec.choix} choix sur ${lec.choix}</span>` : "";
   return `<li class="int-fam"><strong>${esc(famNom(fam[2]))}</strong>${best}
-    <div class="small">${intPlural(n, "métier de votre sélection commence", "métiers de votre sélection commencent")} par là${fam[6] > n ? `, sur les ${fmt(fam[6])} auxquels ce diplôme mène` : ""}${ex.length ? `, par exemple : ${ex.join(", ")}` : ""}.</div>
+    <div class="small">${suite ? `Utile pour ${intPlural(n, "métier", "métiers")} de votre sélection` : `${intPlural(n, "métier de votre sélection commence", "métiers de votre sélection commencent")} par là`}${!suite && fam[6] > n ? `, sur les ${fmt(fam[6])} auxquels ce diplôme mène` : ""}${ex.length ? `, par exemple : ${ex.join(", ")}` : ""}.</div>
     <div class="small">${intPlural(fam[5], "formation", "formations")} sur Parcoursup · <a href="${esc(fam[4].replace(/^\//, ""))}">Voir ces formations</a>${page}</div></li>`;
 }
 function interetsResult(p, sel) {
@@ -10581,17 +10593,23 @@ function interetsResult(p, sel) {
   }
   const fams = lec.familles.map(([f, tier, , n]) => interetsFamille(p, lec, f, n, tier));
   const gens = lec.generales.map(([f, n]) => interetsFamille(p, lec, f, n, null));
-  const peu = lec.peu ? `<p class="callout small">Peu de ces métiers passent par une formation de Parcoursup (${fmt(lec.n_parcours)} sur ${fmt(lec.n)}) : la plupart s'apprennent par d'autres voies. Leurs pages disent lesquelles.</p>` : "";
+  const precis = lec.precis.map(([f, tier, , n]) => interetsFamille(p, lec, f, n, tier));
+  const suite = lec.apres.map(([f, tier, , n]) => interetsFamille(p, lec, f, n, tier, true));
+  const liste = (xs, n) => `<ul class="int-fams">${xs.slice(0, n).join("")}</ul>${xs.length > n ? `<details class="int-more"><summary>${xs.length - n > 1 ? `Voir les ${fmt(xs.length - n)} autres diplômes` : "Voir un autre diplôme"}</summary><ul class="int-fams">${xs.slice(n).join("")}</ul></details>` : ""}`;
+  const peu = lec.peu ? `<p class="callout small">Sur les ${fmt(lec.n)} métiers de votre sélection, ${fmt(lec.n_parcours)} ${lec.n_parcours > 1 ? "commencent" : "commence"} par un diplôme de Parcoursup. Les autres s'apprennent par d'autres voies : lycée professionnel, apprentissage, école ou concours. Leurs pages disent lesquelles.</p>` : "";
+  // hands-on jobs first when they are most of the selection, or for a bac pro: their diplomas are the ones the student came for
+  const apres = suite.length ? `<section class="card" id="int-apres"><h2>Des métiers sans études obligatoires après le bac</h2>
+      <p class="small">${intPlural(lec.n_sans, "métier de votre sélection peut", "métiers de votre sélection peuvent")} s'exercer sans études après le bac. ${lec.n_apres < lec.n_sans ? `Pour ${fmt(lec.n_apres)} d'entre eux, Parcoursup propose des diplômes pour aller plus loin.` : "Pour aller plus loin, Parcoursup propose ces diplômes."}</p>${liste(suite, INT_PRECIS)}</section>` : "";
+  const avant = lec.peu || (store.get("profile", {}) || {}).serie === "bp";
   return `<section class="card" id="int-metiers"><h2>Les métiers les plus proches de vos choix</h2>
       <p class="small">${intPlural(lec.n, "métier porte", "métiers portent")} au moins un de vos choix. Ceux qui en portent le plus viennent d'abord, puis par ordre alphabétique.</p>
       ${tiers.join("")}</section>
-    <section class="card" id="int-diplomes"><h2>Les diplômes par lesquels ces métiers commencent</h2>
+    ${avant ? apres : ""}<section class="card" id="int-diplomes"><h2>Les diplômes par lesquels ces métiers commencent</h2>
       <p class="small">D'abord les diplômes des métiers les plus proches de vos choix. Ensuite, ceux dont une grande part des métiers vous correspond : un diplôme qui mène à peu de métiers ne passe pas devant pour un ou deux. Ce sont des pistes à explorer, pas des conseils ni des chances d'admission.</p>
-      ${peu}${fams.length ? `<ul class="int-fams">${fams.slice(0, INT_FAMS).join("")}</ul>
-      ${fams.length > INT_FAMS ? `<details class="int-more"><summary>Voir les ${fmt(fams.length - INT_FAMS)} autres diplômes</summary><ul class="int-fams">${fams.slice(INT_FAMS).join("")}</ul></details>` : ""}`
-    : `<p class="muted">Aucun diplôme de Parcoursup ne ressort pour ces choix.</p>`}
+      ${peu}${fams.length ? liste(fams, INT_FAMS) : `<p class="muted">Aucun diplôme de Parcoursup ne ressort pour ces choix.</p>`}
+      ${precis.length ? `<h3>Les diplômes des autres métiers de votre sélection</h3><p class="small">Ce sont les diplômes des métiers qui n'ont aucune voie dans la liste au-dessus.</p>${liste(precis, INT_PRECIS)}` : ""}
       ${gens.length ? `<h3>Des voies qui mènent à beaucoup de métiers</h3><p class="small">Presque tous les métiers peuvent commencer par ces voies : elles ne disent rien de particulier sur vos choix.</p><ul class="int-fams">${gens.join("")}</ul>` : ""}
-      <p class="small muted">Source : Onisep, Idéo (licence ODbL). Listes nationales : un métier peut s'apprendre par d'autres voies.</p></section>`;
+      <p class="small muted">Source : Onisep, Idéo (licence ODbL). Listes nationales : un métier peut s'apprendre par d'autres voies.</p></section>${avant ? "" : apres}`;
 }
 // On a phone the 32 interests fold under themes (owner, 2026-12-11). The themes are SupCompass's own grouping, said on the page;
 // each label is Onisep's, verbatim: a label no theme names goes under INT_AUTRES, never dropped.
@@ -10630,7 +10648,8 @@ async function viewInterets() {
   const phone = narrow();                                                // folded by themes on a phone only: a wide screen keeps the one list
   el.innerHTML = `<div class="card"><h1>Je ne sais pas quoi faire</h1>
       <p>Partez de ce que vous aimez. Cochez de 1 à ${INT_MAX} centres d'intérêt : SupCompass montre les métiers qui les portent, puis les diplômes de Parcoursup par lesquels ces métiers commencent.</p>
-      <p class="small muted">Les centres d'intérêt sont ceux des fiches métiers de l'Onisep. Vos choix restent dans ce navigateur.</p></div>
+      <p class="small muted">Les centres d'intérêt sont ceux des fiches métiers de l'Onisep. Vos choix restent dans ce navigateur.</p>
+      <p class="small">Pour chercher des idées autrement : <a href="https://app.avenirs.onisep.fr/" target="_blank" rel="noopener">MonProjetSup, le service public de l'Onisep ↗</a>.</p></div>
     <section class="card" id="int-form"><h2>Ce que vous aimez</h2>
       ${phone ? `<p class="small muted">Rangés par thèmes pour tenir sur un téléphone : les thèmes sont de SupCompass, les centres d'intérêt de l'Onisep.</p>
       <div class="int-themes" role="group" aria-label="Centres d'intérêt, par thèmes">${interetsThemes(p).map(([name, ids]) => `<details class="int-theme"${ids.some((i) => sel.includes(i)) ? " open" : ""}>
