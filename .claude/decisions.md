@@ -522,3 +522,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **26 December 2026 (owner: « Oui, ajoute ces règles dans CLAUDE.md après l'audit »)**, after asking whether several sessions can work on the
   site at once: yes, two at most before the freeze (CLAUDE.md, section 3). 41 of the last 60 PRs changed `app.js`, GitHub keeps one data
   build waiting and cancels the others, and every merge makes the open PRs take main in again.
+- **26 December 2026 (owner: « Ok » to a short caution on the page of the 12 formations whose official 2025 rate is too low)**: the ministry's
+  figure and the zone stay as they are; the page says that the rate seems too low (`taux_bas.py`, more than 10 points under the proposals made).

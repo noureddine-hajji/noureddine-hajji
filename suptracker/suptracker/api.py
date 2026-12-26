@@ -66,6 +66,7 @@ from . import reconnaissance as RC
 from . import vie as VIE
 from . import transports as TR
 from . import tension as TS
+from . import taux_bas as TBAS
 from . import apprentissage as APP
 from . import aide as AIDE
 from . import aides as AID
@@ -944,6 +945,8 @@ def _warnings(rec: dict, peers: list[dict] | None = None) -> list[dict]:
     if rec["low_n_flag"]:
         w.append({"code": "low_n", "text": f"Peu d'admis ({rec['acc_tot']}) : les parts d'admis par bac, par mention ou par "
                   "origine reposent sur trop peu d'élèves, et la formation n'entre pas dans les comparaisons avec sa filière."})
+    if TBAS.avis(rec):          # owner, 2026-12-26: the ministry's rate stays as published, the page says that it reads too low
+        w.append({"code": "taux_bas", "text": TBAS.avis(rec)})
     if rec["subwish_flag"]:
         w.append({"code": "subwish", "text": "Sous-vœu de vœu multiple / concours commun : les "
                   "effectifs de vœux sont partagés avec d'autres formations, et ne sont pas additionnables."})
