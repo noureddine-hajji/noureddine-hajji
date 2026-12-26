@@ -90,9 +90,9 @@ def fn_body(js: str, name: str) -> str:
 def au1(c: Ctx):
     pb, loc = fn_body(c.js, "loadPlanB"), fn_body(c.js, "planBLocal")
     bad = []
-    if "${pct1(tauxZone(a))}" not in pb or "fmt(a.taux_acces_ens)" in pb:
+    if ": pct1(tauxZone(a))}${pbEstim(a)}" not in pb or "fmt(a.taux_acces_ens)" in pb:
         bad.append("a row's rate is not the zone's")
-    if "taux retenu pour la zone ${pct1(tauxZone(d.target))}" not in pb or "fmt(d.target.taux_acces_ens)" in pb:
+    if "taux retenu pour la zone ${d.target.taux_zone_source ? ficheTxt(d.target.taux_zone_source) : pct1(tauxZone(d.target))}" not in pb or "fmt(d.target.taux_acces_ens)" in pb:
         bad.append("the target's rate is not the zone's")
     if "${zoneBadgeOf(a)}" not in pb or "zoneBadge(a.zone, false" in pb:
         bad.append("an uncertain reading drawn as a plain zone")
@@ -160,7 +160,7 @@ def au5(c: Ctx):
         bad.append("the definition names the official rate")
     if t.count("${zoneTauxTxt(target)}") < 4:
         bad.append("the tile does not print the zone's rate")
-    if "t.taux_zone_source.taux" not in body(c.js, "zoneTauxTxt"):
+    if "ficheTxt(t.taux_zone_source)" not in body(c.js, "zoneTauxTxt") or "pct1(x.taux)" not in body(c.js, "ficheTxt"):
         bad.append("zoneTauxTxt reads another rate")
     return not bad, f"{len(bad)} problems {bad}"
 
@@ -379,8 +379,8 @@ def _mut(s: str, a: str, b: str) -> str:
 
 def mutants(c: Ctx):
     js, voeux = c.js, c.voeux
-    yield "AU1", "row rate back", dict(js=_mut(js, "${pct1(tauxZone(a))}", "${fmt(a.taux_acces_ens)}"))
-    yield "AU1", "target rate back", dict(js=_mut(js, "taux retenu pour la zone ${pct1(tauxZone(d.target))}", "accès estimé ${fmt(d.target.taux_acces_ens)}"))
+    yield "AU1", "row rate back", dict(js=_mut(js, ": pct1(tauxZone(a))}${pbEstim(a)}", ": fmt(a.taux_acces_ens)}${pbEstim(a)}"))
+    yield "AU1", "target rate back", dict(js=_mut(js, "taux retenu pour la zone ${d.target.taux_zone_source ? ficheTxt(d.target.taux_zone_source) : pct1(tauxZone(d.target))}", "accès estimé ${fmt(d.target.taux_acces_ens)}"))
     yield "AU1", "uncertainty dropped", dict(js=_mut(js, "${zoneBadgeOf(a)}${zoneAxisNote(a)}", "${zoneBadge(a.zone, false, a.large)}${zoneAxisNote(a)}"))
     yield "AU1", "own position", dict(js=_mut(js, "${cartePosFigure(vxPos(a, local), false, serie)}", "${a.bounds ? pc1(a.bounds[0]) : pc1(a.position)}"))
     yield "AU1", "average dropped", dict(js=_mut(js, "position_moyenne: a._pm", "position_moyenne: null"))

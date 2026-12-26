@@ -91,7 +91,7 @@ def al1(c: Ctx):
 
 @check("AL2 a zero profile figure is « aucune proposition … rare », never a bold « 0 % »")
 def al2(c: Ctx):
-    pre = 'const ZERO_RARE = "rare pour ce bac"; const esc = (s) => String(s); const pct1 = (x) => `${x} %`; const PR_SOURCE = { voie: () => "estimation" };'
+    pre = 'const ZERO_RARE = "rare pour ce bac"; const esc = (s) => String(s); const pct1 = (x) => `${x} %`; const PR_SOURCE = { voie: () => "estimation" }; const isNum = (x) => typeof x === "number";'
     out = node(c.js, ("profileLead",), '[profileLead({ taux: 0, source: "voie", what: "Bac professionnel" }), profileLead({ taux: 40, source: "voie", what: "Bac professionnel" })]', pre)
     bad = []
     if "aucune proposition" not in out[0] or "0 %" in out[0] or "rare pour ce bac" not in out[0]:

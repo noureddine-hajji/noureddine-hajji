@@ -9508,3 +9508,22 @@ absent from the ministry's 2025 figures: 1,762, of which 837 were already on an 
 - A warehouse built before this table shows the badge « nouvelle » as before.
 
 Red team: `python scripts/redteam_arrivee.py --real` (AR1-AR6, 35 seeded bugs).
+
+Red team: `python scripts/redteam_arrivee.py --real` (AR1-AR6, 30 seeded bugs).
+
+Red team: `python scripts/redteam_publier.py` (PU1-PU8).
+
+## No sécurité on last year's news (25 December 2026, audit 11)
+
+The zone reads the newest figure of the student's profile. Three cases still showed a « vœu de sécurité » that the 2026 figures deny:
+- **A fiche with 0 or 1 proposal was skipped**, because it prints counts and no rate (« Aucun candidat sur 83 »): the zone fell back on
+  2025. It is now read by the fiche's own formula, and said in words (« aucune proposition », « une seule proposition »), never as a rate
+  of ours. 991 such figures over at least 20 candidates (63 bac général, 345 techno, 583 pro).
+- **No 2026 figure for the profile, but a 2026 rate for all candidates under 70 %**: a 2025 sécurité is withdrawn and the zone reads that
+  rate (`journey.zone_rate`, source `tous`); the tile, the search card, Plan B and « Pourquoi cette zone ? » say so. The rule never
+  raises a zone (it takes a sécurité away, or lowers a cible whose new rate is under 30 %). Why not read the all-candidates rate everywhere: on the 22,722 bac figures known both years, a 2025 sécurité is
+  false in 2026 (under 70 %) in 23 % (bac général), 32 % (techno) and 32 % (pro) of cases; with the rule, 1 %, 7 % and 8 %. Reading it
+  everywhere would have doubled the zones that are too good for the small bac pro groups. About 670 sécurités fall for a sample of three profiles.
+- **A formation off the newest map** still had a zone on its own page and in Plan B: it has none now (`status: hors_carte`), as in Mes vœux.
+
+Red team: `python scripts/redteam_taux_suivant.py --real` (TS1, TS2, TS7, mutants).

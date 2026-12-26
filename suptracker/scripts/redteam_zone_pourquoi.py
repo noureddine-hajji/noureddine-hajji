@@ -64,9 +64,9 @@ def top(js: str, name: str) -> str:
     return RL.top(js, name)
 
 
-NAMES = ("esc", "fmt", "isNum", "POS_WIDE", "posWide", "ZONES", "ZONE_RULES", "MIN_BOUNDS_N", "BANDS", "BAND_SIGMA", "erf", "wilsonCI", "seriesPos", "lecAt",
+NAMES = ("esc", "fmt", "isNum", "pct1", "POS_WIDE", "posWide", "ZONES", "ZONE_RULES", "MIN_BOUNDS_N", "BANDS", "BAND_SIGMA", "erf", "wilsonCI", "seriesPos", "lecAt",
          "zoneOf", "classifyZone", "withinBand", "tauxZone", "mentionWho", "SMALL_COHORT", "SMALL_COHORT_TXT", "ZONE_NOT_CHANCE",
-         "zwNum", "zoneSerie", "zoneWhyData", "ZW_NO_ZONE", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "FIAB_ZONES", "fiabiliteOf", "isLarge", "lire", "mentionShareOf", "cartePosition", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt",
+         "zwNum", "zoneSerie", "zoneWhyData", "ZW_NO_ZONE", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "FIAB_ZONES", "fiabiliteOf", "isLarge", "lire", "mentionShareOf", "cartePosition", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt",
          "smallCohortTxt", "zoneWhyHtml")
 
 
@@ -108,6 +108,9 @@ def verify(html: str, zone: str, taux: float, share: float, unc: bool, small: bo
     bad = []
     t = text(html)
     m = re.search(r"Taux retenu : ([\d\s,. ]+) %", t)
+    rare = re.search(r"Taux retenu : (aucune|une seule) proposition \(fiche Parcoursup \d{4}, pour (\d+) candidats", t)      # audit 11, PR 1: no printed rate
+    if rare:                                                          # the count in words, against the true rate (0 or 1 over the candidates)
+        m = re.match(r"([\d]+) %", ("0" if rare[1] == "aucune" else str(100 // int(rare[2]))) + " %")
     m2 = re.search(r"(?:Admis avec votre mention ou moins|Admis sous votre moyenne, valeur retenue pour la zone) : ([\d\s,. ]+) %", t)
     if not m or not m2:
         return [("no figures", t[:200])]

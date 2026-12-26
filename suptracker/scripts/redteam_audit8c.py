@@ -137,7 +137,7 @@ def ac1(c: Ctx):
     # dblParts (bac général) follows the same order inline, and the official rate is said official, never an estimate
     vs = [{"rapport": l, "fiche": f, "rapport_bac": b, "taux_acces_ens": 57}
           for s, l, f, b in g if s == "bg"]
-    out = node(c.js, ("dblParts",), "IN.map((v) => dblParts(v))", vs)
+    out = node(c.js, ("ficheTxt", "avantTxt", "dblParts"), "IN.map((v) => dblParts(v))", vs)
     want = {"ligne": None, "fiche": "fiche", "rapport_bac": "rapport_bac", "taux": "officiel"}
     for v, p in zip(vs, out):
         k = ref_pick("bg", v["rapport"], v["fiche"], v["rapport_bac"])

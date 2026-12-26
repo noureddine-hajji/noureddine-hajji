@@ -266,7 +266,7 @@ def own_key(x: dict) -> tuple:
     on the rows measured with that method (« paire: » for a named pair, « autres: » for the residual bucket). A zone read on the route's published rate (fiche, report total;
     step 3, 2026-12-12) has no measured stability: its key has no row."""
     src = x.get("taux_zone_source")
-    p = "publie:" if src and src.get("source") in ("fiche", "rapport_bac") else "autres:" if src and src.get("source") == "autres" else "paire:" if src else ""
+    p = "publie:" if src and src.get("source") in ("fiche", "rapport_bac", "tous") else "autres:" if src and src.get("source") == "autres" else "paire:" if src else ""
     return (p + "securite_large", False) if x.get("large") else (p + x["zone"], bool(x["uncertain"]))
 
 

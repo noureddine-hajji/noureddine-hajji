@@ -128,7 +128,7 @@ def rl2(c: Ctx):
         bad.append(("cells", cells))
     # audit 8: one head (the zone's rate); a bac techno / pro row whose rate has no published source says « estimation » itself
     if ('const pbEstim = (a) => (serie !== "bg" && !(a.taux_zone_source && zonePublie(a.taux_zone_source)) ? estimTag("", true, true) : "");' not in pb
-            or "${pct1(tauxZone(a))}${pbEstim(a)}</td>" not in pb):
+            or "${a.taux_zone_source && isNum(a.taux_zone_source.propositions) ? ficheTxt(a.taux_zone_source) : pct1(tauxZone(a))}${pbEstim(a)}</td>" not in pb):
         bad.append("the bac techno / pro rate head does not say estimation")
     return not bad, f"{len(bad)} problems {bad}"
 
@@ -395,7 +395,7 @@ def mutants(js: str):
     yield "RL2", "table back to plain", dict(js=_js_mut(js, 'const pbHead = `<tr class="stack-head"><th>Formation</th><th>Zone</th><th class="num">${pbRateHead}',
                                                        'const pbHead = `<tr><th>Formation</th><th>Zone</th><th class="num">${pbRateHead}'))
     yield "RL2", "a figure cell unnamed", dict(js=_js_mut(js, '<td class="num" data-label="${pbRateHead}">', '<td class="num">'))
-    yield "RL2", "estimate unsaid", dict(js=_js_mut(js, "${pct1(tauxZone(a))}${pbEstim(a)}</td>", "${pct1(tauxZone(a))}</td>"))
+    yield "RL2", "estimate unsaid", dict(js=_js_mut(js, ": pct1(tauxZone(a))}${pbEstim(a)}</td>", ": pct1(tauxZone(a))}</td>"))
     yield "RL2", "estimate said on a published rate", dict(js=_js_mut(js, '!(a.taux_zone_source && zonePublie(a.taux_zone_source))', "true"))
     yield "RL3", "line on every sécurité", dict(js=_js_mut(js, ' || !(f.taux_acces_ens < ZONE_RULES.securite_access)) return "";', ') return "";'))
     yield "RL3", "line with no official rate", dict(js=_js_mut(js, ' || typeof f.taux_acces_ens !== "number"', ""))

@@ -358,11 +358,14 @@ def b16(con, real):
             WHERE l.cod_aff_form = ? AND l.session = (SELECT max(session) FROM core.formation_year)""", [cod]).fetchone()
         if t and t[0]:
             types[t[0]] = 1
+    from suptracker import liste as LI
+    a = LI.absentes(con)
+    partis = set(a["codes"]) if a.get("retirees") else set()
     bad, n = [], 0
     for prof in PROFILES:
         for tkey in list(types)[:6]:
             rows = J.stage2(con, prof.get("dkey"), prof["mention"], tkey, prof.get("academie"), serie=prof["serie"])["formations"]
-            amb = [f for f in rows if f["zone"] in ("ambitieux", "hors_profil")][:3]
+            amb = [f for f in rows if f["zone"] in ("ambitieux", "hors_profil") and f["cod_aff_form"] not in partis][:3]      # audit 11, PR 1: off the map = no zone there
             for f in amb:
                 n += 1
                 r = PB.plan_b(con, f["cod_aff_form"], **prof)

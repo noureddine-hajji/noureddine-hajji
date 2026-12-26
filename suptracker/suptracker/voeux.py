@@ -212,7 +212,7 @@ def figures(con, cods: list[str], types: dict, *, serie: str = "bg", dkey: str |
             return {}
         s, out = x["session"], {"rapport": None, "fiche": None, "rapport_bac": None, "semblable": None, "bg_table": None}
         if x["source"] == "fiche":
-            return {**out, "fiche": {"taux": x["taux"], "candidats": x["candidats"], "annee": s}}
+            return {**out, "fiche": {"taux": x["taux"], "candidats": x["candidats"], "annee": s, **({"propositions": x["propositions"]} if "propositions" in x else {})}}
         if x["source"] == "rapport_bac":
             return {**out, "rapport_bac": {"taux": round(x["taux"], 1), "n": x["confirmes"], "session": s}, "bg_table": s if serie == "bg" else None}
         lib = None

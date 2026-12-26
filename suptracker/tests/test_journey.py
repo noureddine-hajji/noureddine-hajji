@@ -125,6 +125,7 @@ def no_next_campaign(monkeypatch):
     """The crafted codes (3006, 3007...) are also real Parcoursup codes: the build reads the committed 2026 reports of those REAL
     formations and the zones follow them. The crafted formations have no 2026 figure of their own (that rule: redteam_taux_suivant)."""
     monkeypatch.setattr(J, "rates_next", lambda *a, **k: {})
+    monkeypatch.setattr(J, "tous_next", lambda *a, **k: {})      # nor the all-candidates rate of the real formation (audit 11, PR 1)
 
 
 def test_stage2_zones(wh, no_next_campaign):

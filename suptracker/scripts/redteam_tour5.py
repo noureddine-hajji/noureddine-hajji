@@ -109,7 +109,7 @@ def rt2(c: Ctx):
     bad = []
     pre = "const isNum = (x) => typeof x === 'number' && isFinite(x); const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');\nconst pct1 = (x) => `${x} %`;\n"
     try:
-        o = node(pre + "\n".join(top(c.js, n) for n in ("zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "zoneOffNote", "zoneAxisNote")) + "\nprocess.stdout.write(JSON.stringify(IN.map(([f, b]) => zoneAxisNote(f, b))));",
+        o = node(pre + "\n".join(top(c.js, n) for n in ("zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "zoneOffNote", "zoneAxisNote")) + "\nprocess.stdout.write(JSON.stringify(IN.map(([f, b]) => zoneAxisNote(f, b))));",
                  [[{"taux_zone_source": {"taux": 67.99569, "session": 2025, "source": "paire", "confirmes": 1856, "en_position": 1262}},
                    {"taux": 68.0, "session": 2025, "confirmes": 1856, "en_position": 1262}],
                   [{"taux_zone_source": {"taux": 67.99569, "session": 2025, "source": "paire", "confirmes": 1856, "en_position": 1262}},

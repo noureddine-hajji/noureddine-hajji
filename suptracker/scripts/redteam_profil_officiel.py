@@ -551,8 +551,9 @@ def t9(c):
         figs = V.figures(con, some, types, serie=bac, dkey="MATHS+SES" if bac == "bg" else None)
         # owner, 2026-12-22: the next campaign's figure first; its fiche rows re-read here, straight from the table
         nx = J.rates_next(con, some, latest, bac, "MATHS+SES" if bac == "bg" else None, None)
-        raw26 = {k: (t, n) for k, t, n in con.execute("""SELECT cod_aff_form, taux, candidats FROM core.fiche_profil
-            WHERE annee = ? AND bac = ? AND taux IS NOT NULL AND candidats >= 20""", [latest + 1, bac]).fetchall()}
+        raw26 = {k: (t, n) for k, t, n in con.execute("""SELECT cod_aff_form,
+            coalesce(taux, 100.0 * propositions / candidats), candidats FROM core.fiche_profil   -- audit 11, PR 1: 0 or 1 proposal prints no rate
+            WHERE annee = ? AND bac = ? AND (taux IS NOT NULL OR propositions IN (0, 1)) AND candidats >= 20""", [latest + 1, bac]).fetchall()}
         n26 += len(nx)
         for cod in some:
             f = figs[cod].get("fiche")
@@ -634,7 +635,7 @@ def js_order(js: str):
         return None
     grab = lambda pat: re.search(pat, js, re.M | re.S).group(0)  # noqa: E731
     src = "\n".join([grab(r"^const ligneForte = .*?$"), grab(r"^const FICHE_BAC = .*?$"), grab(r"^const ficheWho = .*?$"),
-                     grab(r"^const ficheSrc = .*?$"), grab(r"^function dblParts\(v\) \{.*?^\}"),
+                     grab(r"^const ficheSrc = .*?$"), grab(r"^const ficheTxt = .*?$"), grab(r"^function dblParts\(v\) \{.*?^\}"),
                      grab(r"^function voieFigure\(r, prof\) \{.*?^\}"), grab(r"^function vxVoieFigure\(v, prof\) \{.*?^\}"),
                      grab(r"^function zoneRatePick\(serie, line, fiche, bac\) \{.*?^\}")])
     cases = order_cases()
@@ -685,7 +686,7 @@ JS_MUTANTS = [
      'if (fiche && Number.isFinite(fiche.taux)) return "fiche";\n  if (line && ligneForte(line) && line.recoupe !== false && (serie === "bg" || line.source === "voie")) return "ligne";'),
     ("fiche never read (bac techno)", '  if (fiche && Number.isFinite(fiche.taux)) return "fiche";\n', ""),
     ("report total skipped (bac techno)", '  if (pick === "rapport_bac") return `${pct1(v.rapport_bac.taux)}<div', '  if (false) return `${pct1(v.rapport_bac.taux)}<div'),
-    ("the fiche's rate rounded away", 'if (pick === "fiche") return { v: pct1(v.fiche.taux),', 'if (pick === "fiche") return { v: pct1(v.fiche.taux + 1),'),
+    ("the fiche's rate rounded away", 'if (pick === "fiche") return { v: ficheTxt(v.fiche),', 'if (pick === "fiche") return { v: pct1(v.fiche.taux + 1),'),
     ("the official rate read as an estimate", "kind: \"officiel\", source: \"officiel\", src: '<div class=\"estim\">taux d\\'accès officiel de la formation, tous candidats",
      "kind: \"officiel\", source: \"officiel\", src: '<div class=\"estim\">taux d\\'accès de la formation"),
     ("who is counted not said", ", phase principale (${fmt(fp.candidats)} candidats)`;", " (${fmt(fp.candidats)} candidats)`;"),
