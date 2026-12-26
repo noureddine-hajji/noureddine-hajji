@@ -9676,3 +9676,15 @@ compromised package could have used the key their job held to change the site's 
   repository keeps them. A line inside a text is never taken for a comment (Node reads a trapped version first); on a doubt the whole file is sent.
 - The profile bar no longer touches the edge of a phone.
 - Red team `scripts/redteam_vite11.py` (VI1-VI5, 14 mutants), `tests/test_vite11.py`.
+
+## An official rate the ministry's own counts contradict (26 December 2026)
+
+- **What the data says.** The access rate is the share of the main phase's candidates ranked high enough for a proposal, so it cannot be
+  under the share who received one. For a few formations it is: 20283 (Decazeville, 2025) publishes 12 %, and its 8 candidates all received a
+  proposal. More than 10 points too low: 0 formations in 2022, 22 in 2023, 19 in 2024, 12 of 14,237 in 2025. Likely cause, not confirmed by
+  the ministry: the rate reads the last rank of one calling group when there are several.
+- **What the page does** (owner, 26 December 2026). The rate stays as published and the zone is not touched. A sentence above « L'essentiel »,
+  and on the page Google reads, says that the rate seems too low. `taux_bas.py` holds the rule: the proposals of both phases, less everyone
+  ranked in the complementary phase, over the candidates of the main phase.
+- Limit: the search cards, Mes vœux and the comparator show the rate without the sentence.
+- Red team `scripts/redteam_taux_bas.py` (TB1-TB6, 13 mutants, `--real`), `tests/test_taux_bas.py`.

@@ -35,6 +35,7 @@ import duckdb
 from . import carte_suivie as CSV
 from . import calendrier as CALR
 from . import config
+from . import taux_bas
 from .search import LPS_REMPLACE
 
 SITE = "SupCompass"
@@ -109,7 +110,7 @@ def formation(con, cod: str) -> dict | None:
     if not COD.match(cod or ""):
         return None
     cur = con.execute("""SELECT session, cod_aff_form, g_ea_lib_vx, lib_for_voe_ins, fil_lib_voe_acc, lib_comp_voe_ins, detail_forma, fili,
-                                ville_etab, acad_mies, contrat_etab, select_form, taux_acces_ens, acc_tot, capa_fin
+                                ville_etab, acad_mies, contrat_etab, select_form, taux_acces_ens, acc_tot, capa_fin, nb_voe_pp, nb_cla_pc, prop_tot
                          FROM core.formation_year WHERE cod_aff_form = ? ORDER BY session DESC LIMIT 1""", [cod])
     r = cur.fetchone()
     if r is None:
@@ -536,6 +537,12 @@ def retiree_html(r: dict) -> str:
             f'Vérifiez sur Parcoursup.{sante}</p>')
 
 
+def taux_bas_html(r: dict) -> str:
+    """The app's sentence when the ministry's own counts contradict the published rate (taux_bas.py)."""
+    texte = taux_bas.avis(r)
+    return f'<p class="warn">{esc(texte)}</p>' if texte else ""
+
+
 def formation_body(r: dict) -> str:
     tile = lambda label, value, note: (f'<div class="sum-tile"><span class="sum-label">{label}</span>'
                                        f'<span class="sum-value">{value}</span><span class="sum-note">{note}</span></div>')
@@ -550,7 +557,7 @@ def formation_body(r: dict) -> str:
 {tile(f"Taux d'accès {esc(r['suivant']['session'])}", esc(pct(r['suivant']['taux'])), "tous les candidats de terminale, phase principale") if r.get("suivant") else ""}
 {tile(f"Taux d'accès {esc(r['session'])}", esc(pct(r['taux_acces_ens'])), "indicateur officiel, phase principale")}
 {tile(f"Admis {esc(r['session'])}", esc(num(r['acc_tot'])), places)}
-</div><p class="muted small">{CAVEAT}</p></section>
+</div>{taux_bas_html(r)}<p class="muted small">{CAVEAT}</p></section>
 {fiche_suivante_html(r)}
 {admis_html(r)}
 {fiche_html(r)}
