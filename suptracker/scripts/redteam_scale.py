@@ -11,7 +11,7 @@ the page, one CI run per change, live monitoring.
   S4 the public "Mon parcours" view drops only fields the page never reads, keeps zones, and every number
      shown (one decimal of a percent, points of access) is identical after rounding
   S5 Plan B and "Mes vœux" still use the full rows; the count of "Mon parcours" is sent by the page (closed list)
-  S6 CI runs once per change (branches through their pull request, main weekly: no push trigger), cancels stale runs, keeps the
+  S6 CI runs once per change (branches through their pull request, main nightly: no push trigger), cancels stale runs, keeps the
      timing check serial; the monitor runs every 4 hours (every hour in the vœux peak) and its checks fail on a broken site
   S7 mutation test: seeded bugs in the policy, the slim view, the audience count, the workflows and the monitor
 """
@@ -321,12 +321,12 @@ MON_CRONS = [
 
 
 def ci_ok(ci: str, mon: str) -> tuple[bool, str]:
-    # owner, 2026-11-27: no push trigger at all (a merge no longer re-runs the suite on main); main runs weekly and on demand
+    # owner, 2026-11-27: no push trigger at all (a merge no longer re-runs the suite on main); main runs every night (2026-12-27) and on demand
     on = ci.split("\nconcurrency:", 1)[0]
-    push = "push:" not in on and re.search(r'schedule:\s*\n\s*- cron: "\d+ \d+ \* \* \d"', on) is not None and "workflow_dispatch:" in on
+    push = "push:" not in on and re.search(r'schedule:\s*\n\s*- cron: "\d+ \d+ \* \* \*"', on) is not None and "workflow_dispatch:" in on
     pr = "pull_request:" in ci
     cancel = "cancel-in-progress: true" in ci
-    par = re.search(r"^\s*- run: python -m pytest -q -n auto --dist loadfile(.*)$", ci, re.M)
+    par = re.search(r"^\s*python -m pytest -q -n auto --dist loadfile(.*)$", ci, re.M)
     ser = re.search(r"^\s*- run: python -m pytest -q (tests/\S+(?: tests/\S+)*)\s*$", ci, re.M)
     timed = timed_test_files()
     serial = bool(par and ser) and all(f"--ignore={t}" in par.group(1) and t in ser.group(1).split() for t in timed)
@@ -345,7 +345,7 @@ def ci_ok(ci: str, mon: str) -> tuple[bool, str]:
     gate = re.search(r"\n  test:\n(?:    .*\n|\s*\n)*?    if: always\(\) && needs\.plan\.outputs\.mode != 'rapide'\n    needs: \[plan, shard, timed, browser\]", ci) is not None \
         and 'test "${{ needs.shard.result }}" = success && test "${{ needs.timed.result }}" = success && test "${{ needs.browser.result }}" = success' in ci
     return all((push, pr, cancel, bool(par), serial, sched, sharded, gate)), (
-        f"no push trigger, weekly main run {push}; PR {pr}; cancel stale {cancel}; parallel {bool(par)}; timed red teams {timed} serial {serial}; "
+        f"no push trigger, nightly main run {push}; PR {pr}; cancel stale {cancel}; parallel {bool(par)}; timed red teams {timed} serial {serial}; "
         f"monitor scheduled {sched}; shards {shards} with --shard=i/{n.group(1) if n else None} {sharded}; test check gates every job {gate}")
 
 
@@ -416,7 +416,7 @@ def _s6(c: Ctx):
 CI_MUTANTS = [
     ("CI runs on every branch push again", "  workflow_dispatch:\n  pull_request:", "  workflow_dispatch:\n  push:\n  pull_request:"),
     ("main re-runs the suite after every merge again", "  workflow_dispatch:\n  pull_request:", "  workflow_dispatch:\n  push:\n    branches: [main]\n  pull_request:"),
-    ("main never tested", '  schedule:\n    - cron: "53 2 * * 0"\n', ""),
+    ("main never tested", '  schedule:\n    - cron: "53 2 * * *"\n', ""),
     ("stale runs not cancelled", "cancel-in-progress: true", "cancel-in-progress: false"),
     ("timing check run in parallel", " --ignore=tests/test_analytics.py", ""),
     ("Plan B latency check run in parallel", " --ignore=tests/test_planb.py", ""),

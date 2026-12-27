@@ -1,11 +1,12 @@
 name: suptracker
 # Sprint 10: one run per change. A push to a pull-request branch used to run the suite twice (push + pull_request);
-# branches are tested through their pull request, main once a week (2026-11-27). A newer push cancels the older run.
+# branches are tested through their pull request, main once a night (2026-12-27; once a week from 2026-11-27). A newer push cancels the older run.
 on:
   # owner, 2026-11-27: a merge no longer re-runs the whole suite on main (the PR's merge commit was just tested, ~10,500 runner
-  # minutes a month); main runs it once a week and on demand
+  # minutes a month). Owner, 2026-12-27: main runs EVERY file every night (its data change every day), a pull request leaves out
+  # the heavy files that read nothing it changed (scripts/tiers.py `skipped`); a red night opens an issue (suptracker-nuit.yml)
   schedule:
-    - cron: "53 2 * * 0"
+    - cron: "53 2 * * *"
   workflow_dispatch:
   pull_request:
     # sprint A5 (owner, 2026-12-06): three tiers (scripts/tiers.py). A push to a DRAFT pull request runs « rapide » (the
@@ -38,6 +39,7 @@ jobs:
       mode: ${{ steps.tiers.outputs.mode }}
       first: ${{ steps.tiers.outputs.first }}
       tests: ${{ steps.tiers.outputs.tests }}
+      skip: ${{ steps.tiers.outputs.skip }}
       timed: ${{ steps.tiers.outputs.timed }}
       browser: ${{ steps.tiers.outputs.browser }}
       browser_parts: ${{ steps.tiers.outputs.browser_parts }}
@@ -94,7 +96,13 @@ jobs:
       # the red teams are independent: one worker per core, a test file per worker; the synthetic warehouse is built
       # once per set of inputs and shared (tests/synthetic.py cached_build). Red teams that MEASURE TIME
       # (analytics R16, Plan B B11, search R12) run in the "timed" job, never next to busy workers.
-      - run: python -m pytest -q -n auto --dist loadfile --ignore=tests/test_analytics.py --ignore=tests/test_janvier.py --ignore=tests/test_planb.py --ignore=tests/test_search.py --shard=${{ matrix.shard }}/10
+      # SKIP: the heavy files that read nothing this pull request changed (none on main); the same list on every shard, so the
+      # split stays the same everywhere
+      - env:
+          SKIP: ${{ needs.plan.outputs.skip }}
+        run: |
+          echo "left to main's nightly run: ${SKIP:-nothing}"
+          python -m pytest -q -n auto --dist loadfile --ignore=tests/test_analytics.py --ignore=tests/test_janvier.py --ignore=tests/test_planb.py --ignore=tests/test_search.py ${SKIP:+$(printf -- '--ignore=%s ' $SKIP)} --shard=${{ matrix.shard }}/10
   timed:
     needs: [plan, rapide-gate]
     # complet, after the ready push's rapide pre-check when the plan asked for one (`first`): skipped when it failed, so
