@@ -1,0 +1,37 @@
+# Owner, 2026-12-27: main runs its whole suite every night (suptracker.yml). A workflow a pull request triggers may not write
+# (red team TI8), so the alert lives here: it starts when a scheduled run of the suite ends on main, checks nothing out and runs
+# no code of the repository. A red night opens (or comments) the issue « Tests de la nuit en échec »: GitHub e-mails the
+# owner. A green one closes it.
+name: suptracker-nuit
+on:
+  workflow_run:
+    workflows: [suptracker]
+    types: [completed]
+    branches: [main]
+permissions:
+  issues: write
+concurrency:
+  group: suptracker-nuit
+  cancel-in-progress: false
+jobs:
+  alerte:
+    if: github.event.workflow_run.event == 'schedule' && github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+      TITLE: Tests de la nuit en échec
+    steps:
+      - name: Open, update or close the issue
+        run: |
+          num=$(gh issue list --state open --search "author:app/github-actions in:title \"$TITLE\"" --json number --jq '.[0].number')
+          if [ "$CONCLUSION" = success ]; then
+            if [ -n "$num" ]; then gh issue close "$num" --comment "De nouveau vert : $RUN_URL"; fi
+          elif [ -n "$num" ]; then
+            gh issue comment "$num" --body "Encore en échec cette nuit : $RUN_URL"
+          else
+            gh issue create --title "$TITLE" --body "La suite complète de la nuit a échoué sur le site en ligne : $RUN_URL"
+          fi
