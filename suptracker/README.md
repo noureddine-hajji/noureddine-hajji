@@ -3042,6 +3042,10 @@ Red team `scripts/redteam_vitesse.py` (VT1-VT8):
   zones), and that `*` equals their union.
 - VT3 checks serving and the byte budget, VT4 the page wiring, and VT5 that the memoised readings equal the plain ones.
 - VT6 runs the emulated phone budget in the browser (`--browser`).
+- 27 December 2026: `/api/carte` takes 2 to 5 seconds on a server that has just started, and app.js asked it about 3 seconds after the
+  opening; the list then waited for it, then for the map library. `entree.js` now asks it at once on the search page (a preload, reused by
+  app.js: one request), and app.js asks the library beside the layer. First list on the emulated phone, cold server, two processors:
+  7.8 to 8.0 s before, 7.2 to 7.3 s after. VT4 and VI2 (`redteam_vite11.py`) guard both. The budget did not move.
 - VT8 is the mutation test.
 
 ## The student's académie first among equally relevant results (owner, 2026-11-16)
@@ -5250,7 +5254,7 @@ regression reach the live site. Two guards now run BEFORE the merge.
   in exactly one shard, balanced by its measured seconds `SECONDS`, about 9 minutes each), same pinned Playwright, axe-core and
   runner image as the nightly. The « test » check waits for them. A failure keeps 2,000 characters of its reason in the report (240
   cut MB5's off).
-- **The Vercel preview, checked.** When Vercel finishes a pull request's deployment it sends `vercel.deployment.success`;
+- **The Vercel preview, checked** (by hand only since 27 December 2026: see « deploys by itself » below). After a preview,
   `suptracker-apercu.yml` (main's own code, never the pull request's) runs `scripts/apercu.py` against that deployment and posts
   the check « Aperçu Vercel » on the pull request's commit: the deployed commit is the pull request's, the live monitor's checks
   (assets, caches, Mes vœux never cached, the search layer), and 8 pages opened in Chromium on a phone and a wide screen (home,
@@ -7997,11 +8001,14 @@ the assets of a GitHub release, and Vercel is deployed from a GitHub Action. The
   database: it publishes them, then commits only the pointer (an unchanged fingerprint skips only once a pointer exists).
 - Vercel's git deployments are off (`vercel.json` `git.deploymentEnabled: false`). `suptracker-deploiement.yml` deploys by
   itself:
-  - a push to `main` → production; a push to a `claude/` branch → a preview, then `suptracker-apercu` (dispatched with the
-    address and commit: Vercel's `vercel.deployment.success` came from its git deployments only);
-  - after a workflow that commits data succeeded (`workflow_run`; a push made with the workflow token starts no workflow), the
-    branch it ran on, only for a run of this repository;
-  - by hand, always; production only when ticked and from `main`;
+  - a push to `main` → production; a push to a work branch deploys nothing (owner, 27 December 2026: a prebuilt version still
+    opens a Vercel build machine for some ten seconds, billed at least one minute, and 521 of the 674 versions sent since
+    7 December were automatic previews);
+  - after a workflow that commits data succeeded on `main` (`workflow_run`; a push made with the workflow token starts no
+    workflow), only for a run of this repository;
+  - by hand, always: from a `claude/` branch a preview, then `suptracker-apercu` (dispatched with the address and commit: Vercel's
+    `vercel.deployment.success` came from its git deployments only); production only when ticked and from `main`. A pull request
+    that changes what the server installs or packs is tried this way before its merge;
   - after a production deployment, `suptracker-enligne` is dispatched with `chauffe` (warm the caches, then the phone check).
   - A push or a data run deploys only when `vercel_ignore.sh` says a deployed file changed since the branch's previous
     deployment: `scripts/deploiement.py precedent` reads it back from Vercel's API (the `commit` and `branche` metadata every
@@ -8023,7 +8030,7 @@ download server and a fake GitHub API.
   deployment's rule, the preview check and the production warm-up); with `--real`, a local pointer must match the local
   databases.
 - ET5: the docs.
-- ET6: 53 seeded bugs in the script, the workflows and the prune, all caught.
+- ET6: 57 seeded bugs in the script, the workflows and the prune, all caught.
 - ET8: `deploiement.py cible` replayed on 504 event × branch × production cases against an independent statement of the rule;
   `precedent` on 12 crafted deployment lists; the command line against a local Vercel API (query, token, an error = deploy).
 - ET9: step 2's state: the databases untracked and ignored, git deployments off, the action (cache keyed by the pointer, fetch
@@ -9694,7 +9701,7 @@ compromised package could have used the key their job held to change the site's 
 - **Lighter copies.** The brotli copies written at deploy leave out the full-line comments: `app.js` 289 → 225 KB, `style.css` 28 → 18 KB. The
   repository keeps them. A line inside a text is never taken for a comment (Node reads a trapped version first); on a doubt the whole file is sent.
 - The profile bar no longer touches the edge of a phone.
-- Red team `scripts/redteam_vite11.py` (VI1-VI5, 14 mutants), `tests/test_vite11.py`.
+- Red team `scripts/redteam_vite11.py` (VI1-VI5, 18 mutants), `tests/test_vite11.py`.
 
 ## An official rate the ministry's own counts contradict (26 December 2026)
 

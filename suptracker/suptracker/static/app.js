@@ -3556,6 +3556,7 @@ const carteKeep = (f, sel) => !sel.d.length || (sel.d.includes(f.diplome) && (!(
 // audit PR 4: loaded ONCE. Two openings of the page close together (leave and come back during a search) both saw no window.L and
 // loaded Leaflet twice; the second copy did not recognise the first one's objects. A failed load may be tried again.
 function carteLeaflet() {
+  if (carteUI.leafletP) return carteUI.leafletP;      // first: the script can be there while the sheet is not (the map would be drawn unstyled)
   if (window.L) return Promise.resolve();
   const load = (tag, attrs) => new Promise((ok, ko) => { const el = document.createElement(tag); Object.assign(el, attrs); el.onload = ok; el.onerror = ko; document.head.appendChild(el); });
   carteUI.leafletP = carteUI.leafletP || Promise.all([load("link", { rel: "stylesheet", href: "/static/vendor/leaflet/leaflet.css" }),
@@ -3571,6 +3572,9 @@ async function viewCarte(dArg, mArg) {
   };
   const loadCouche = () => cached("couche", () => api("/api/carte/couche").then(coucheDecode));
   loadCouche().catch(() => {});
+  // 2026-12-27: the map library too. Asked after /api/carte, it waited for a server that had just started (2.4 s for that answer) and
+  // the list, which needs it, came 0.6 s after the layer with the phone idle (VT6 over its budget twice in CI)
+  carteLeaflet().catch(() => {});
   // R10: the page's heading and a loading line at once, BEFORE the first answer (a cold server takes ~3 s: the page must
   // never be without its heading meanwhile, WCAG 2.4.6; red team A4 on a fresh server)
   const fresh = $view.dataset.rendered !== "carte";                  // audit PR 4: entering the page (not a re-render of it)
