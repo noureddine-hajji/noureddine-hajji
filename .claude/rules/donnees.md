@@ -634,10 +634,14 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   <dep>) »; fiche reader version 5 keeps it with the formation line (`fiche_parse.voeu_multiple`, identite.csv, masked).
   `multiples.py`: a group = same fiche campaign + same name + same formation line, >= 2 formations (a lone name = no group);
   `compte` (twin `vxCompte`) counts each group once. Mes vœux « N formations, soit M vœux », one line per group, the concours
-  hedge only for formations no fiche groups; the formation page note (`vmNote`). Groups a student makes freely (same BTS in
-  several lycées) are never inferred; the sub-wish limit is not typed (« vérifiez sur parcoursup.gouv.fr »); the list keeps
-  10 formations. Fees: « X € (droits) + Y € (CVEC) » = ONE closed shape (`vie.montant_hors_cvec`), the CVEC then counted at its
-  official amount; other wordings stay text, tile « À lire ci-dessous », never a dash. Red team `redteam_multiples.py` (VM1-VM8).
+  hedge only for formations no fiche groups; the formation page note (`vmNote`). BTS, BUT, DN MADE, DCG, CPGE, the four
+  diplomas of social work and the DNA are grouped by RULE (owner, 2026-12-27, Parcoursup's page kept word for word in
+  `data/regles/sous_voeux_2027.txt`): `multiples.familles` reads the speciality on the NEWEST map (`mention_lib`, last item, never
+  the SIES label: BTS were renamed), one vœu per speciality, one sous-vœu per establishment (the ECG options of a lycée: one), 10 per
+  vœu, 20 in all (`sous_voeux`, twins `vxSous` / `vxLimites`). The rule comes before a name on the fiche; apprenticeship is counted
+  apart; off the newest map = no rule. The Licences Portail Santé of Île-de-France: one vœu, no
+  limit; a paramedical filière: 5 vœux (`paramedical`). The groups fiches name have no limit. Read the page again each campaign. Fees: « X € (droits) + Y € (CVEC) » = ONE closed shape (`vie.montant_hors_cvec`), the CVEC then counted at its
+  official amount; other wordings stay text, tile « À lire ci-dessous », never a dash. Red team `redteam_multiples.py` (VM1-VM12).
 - **Trust before the map opens (PR T1, 2026-12-02).** FastAPI's /docs, /redoc, /openapi.json are OFF (`docs_url=None`...; no
   CSP_DOCS, no cache rule; red teams read `api.app.openapi()` in memory). The privacy page reads the analytics code: the pseudonym
   changes daily (never « relier deux visites »), the search threshold is K_ANON VISITOR-DAYS, the day's pseudonym stays `SEEN_TTL`

@@ -729,6 +729,10 @@ function voeuAction(cod, redraw, sels) {
   return gardeFocus(redraw(), sels, listeDit(avant, voeux.has(cod), voeux.get().length, "votre liste de vœux"));
 }
 const VOEUX_PARCOURSUP_MAX = 10;
+// owner, 2026-12-27, with Parcoursup's page « Formuler ses vœux » (data/regles/sous_voeux_2027.txt, multiples.py): the limited sub-wishes
+const SOUS_VOEUX = { parVoeu: 10, total: 20, paramedical: 5, campagne: 2027, url: "https://www.parcoursup.gouv.fr/faq/thematiques/fonctionnement-de-parcoursup/formuler-ses-voeux",
+  familles: "BTS, BUT, prépas, DCG, DN MADE, travail social ou DNA" };
+const SOUS_VOEUX_LIEN = `<a href="${SOUS_VOEUX.url}" target="_blank" rel="noopener noreferrer">Règle officielle Parcoursup ${SOUS_VOEUX.campagne} ↗</a>`;
 function announceLimit(msg, near) {
   const st = typeof document !== "undefined" ? document.getElementById("sr-status") : null;
   if (st) st.textContent = msg;
@@ -8144,7 +8148,7 @@ async function viewParcours() {
     ${F.length > (allPos ? 80 : 20) ? `<p class="muted small">${allPos ? 80 : 20} premières formations affichées ; le nuage de points les montre toutes.</p>` : ""}
     <p class="muted small" id="pc-ordre">Ordre de la liste : ${p.academie ? "votre académie d'abord, puis " : ""}${chez ? `de la plus proche à la plus éloignée de ${esc(chez.nom)}` : "par nom"}, jamais par chances.</p>
     ${p.boursier ? `<p class="small muted">Boursier : la part de boursiers parmi les admis est affichée à titre d'information. Les taux minimaux de boursiers fixés par les recteurs ne sont pas publiés formation par formation dans ces données ; aucun ajustement n'est appliqué.</p>` : ""}</div>` : s1 ? `<div class="card" id="stage3-vide"><h2>3 · Positionnement</h2><p class="muted">Choisissez une filière ci-dessus pour voir où vous vous situez dans chacune de ses formations.</p></div>` : ""}
-  <div class="card"><h2>4 · Mes vœux</h2><p id="wishlist">${W.length ? `${fmt(W.length)} vœu${W.length > 1 ? "x" : ""} dans votre liste.` : "Votre liste est vide : ajoutez des formations depuis le tableau ou un plan B."} <a href="#/voeux">Voir la lecture de ma liste pour ce profil →</a></p>
+  <div class="card"><h2>4 · Mes vœux</h2><p id="wishlist">${W.length ? `${fmt(W.length)} formation${W.length > 1 ? "s" : ""} dans votre liste.` : "Votre liste est vide : ajoutez des formations depuis le tableau ou un plan B."} <a href="#/voeux">Voir la lecture de ma liste pour ce profil →</a></p>
     <p class="muted small">La liste est relue pour votre profil actuel à chaque visite (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici).</p></div>${nextSteps("parcours")}${feedbackBox("parcours")}`;
 
   function pin(f, rerender = true) {
@@ -8193,7 +8197,7 @@ async function viewParcours() {
         const b = box.querySelector(`[data-pbpin="${CSS.escape(a.cod_aff_form)}"]`);
         if (b && voeux.has(a.cod_aff_form)) b.textContent = "dans mes vœux";
         const list = document.getElementById("wishlist");
-        if (list) list.innerHTML = `${fmt(voeux.get().length)} vœu${voeux.get().length > 1 ? "x" : ""} dans votre liste. <a href="#/voeux">Voir la lecture de ma liste pour ce profil →</a>`;
+        if (list) list.innerHTML = `${fmt(voeux.get().length)} formation${voeux.get().length > 1 ? "s" : ""} dans votre liste. <a href="#/voeux">Voir la lecture de ma liste pour ce profil →</a>`;
       } });
     };
   });
@@ -8691,7 +8695,8 @@ const VX_MSG = {
 const VX_PLANB = ["ambitieux", "hors_profil", "cible"];
 async function viewVoeux() {
   const ids = voeux.get();
-  const overTen = ids.length > VOEUX_PARCOURSUP_MAX ? `<p class="info small">Votre liste compte ${fmt(ids.length)} formations : Parcoursup limite à ${VOEUX_PARCOURSUP_MAX} vœux (et jusqu'à 20 sous-vœux au sein de vœux multiples). Vérifiez vos regroupements sur Parcoursup.</p>` : "";
+  // before the list is read, its vœux cannot be counted; once read, vxLimitesFill says what exceeds the official limits, if anything
+  const overTen = `<div data-vx-limites>${ids.length > VOEUX_PARCOURSUP_MAX ? `<p class="info small">Parcoursup accepte ${VOEUX_PARCOURSUP_MAX} vœux. Plusieurs établissements d'un même BTS, d'un même BUT ou d'une même prépa comptent pour un seul vœu.</p>` : ""}</div>`;
   // audit 8 fifth pass (measures M1): without a stored profile, the list is never read for an invented one (it coloured zones
   // and raised « aucune sécurité » for a bac général Maths + SES): the page asks for the profile, as the one-page list does
   if (!store.get("profile", null)) {
@@ -8780,6 +8785,7 @@ async function viewVoeux() {
     const det = document.getElementById("vx-completer-plus");
     det.addEventListener("toggle", () => { if (det.open && !det.dataset.lu) { det.dataset.lu = "1"; loadCompleter(`${qs}&plus=true`, marker, rate, false, prof); } });
   }
+  vxLimitesFill(d.voeux);
   loadVerifier(ids, marker, { noms: vxNoms(d.voeux.filter((v) => v.status !== "absente")),
     securite: L.securite_sure ? "ok" : "aucune" });
   // PR 1.2b (owner, 2026-11-29): the site's success indicator, oui / non only, the server keeps the first of the day
@@ -8899,6 +8905,39 @@ function vxCompte(voeux) {
   }
   return n;
 }
+// the limited sub-wishes of the list, per speciality (twin of multiples.sous_voeux): [[speciality, n, establishments], …];
+// the official page counts one sous-vœu per establishment: when a list holds two formations of one, the count is said « jusqu'à N »
+function vxSous(voeux) {
+  const seen = new Map();
+  for (const v of voeux || []) {
+    const g = v.voeu_multiple;
+    if (vmKey(g) === null || g.limite !== true) continue;
+    if (!seen.has(g.nom)) seen.set(g.nom, [new Set(), new Set()]);
+    seen.get(g.nom)[0].add(g.sous_voeu);
+    seen.get(g.nom)[1].add(g.etab);
+  }
+  return [...seen].map(([nom, x]) => [nom, x[0].size, x[1].size]);
+}
+const vxSousTxt = (k, e) => `${e < k ? "jusqu'à " : ""}${fmt(k)} sous-vœu${k > 1 ? "x" : ""}`;
+// the paramedical filières asked in more than 5 vœux: [[filière, vœux], …]
+function vxParamedical(voeux) {
+  const noms = [...new Set((voeux || []).map((v) => v.paramedical).filter((x) => typeof x === "string" && x))];
+  return noms.map((x) => [x, vxCompte(voeux.filter((v) => v.paramedical === x))]).filter(([, n]) => n > SOUS_VOEUX.paramedical);
+}
+const vxParamedicalTxt = ([nom, n]) => `Filière ${esc(nom)}&nbsp;: ${fmt(n)} vœux dans votre liste. Parcoursup en accepte ${SOUS_VOEUX.paramedical} par filière paramédicale.`;
+// what the list exceeds of Parcoursup's own limits (10 vœux, 10 sub-wishes per vœu, 20 in all); nothing within them
+function vxLimites(voeux) {
+  const n = vxCompte(voeux), sous = vxSous(voeux), total = sous.reduce((t, x) => t + x[1], 0), etabs = sous.reduce((t, x) => t + x[2], 0), out = [];
+  if (n > VOEUX_PARCOURSUP_MAX) out.push(`Votre liste compte ${fmt(n)} vœux : Parcoursup en accepte ${VOEUX_PARCOURSUP_MAX}.`);
+  for (const x of vxParamedical(voeux)) out.push(vxParamedicalTxt(x));
+  for (const [nom, k, e] of sous) if (k > SOUS_VOEUX.parVoeu) out.push(`«&nbsp;${esc(nom)}&nbsp;» : ${vxSousTxt(k, e)} dans votre liste. Parcoursup en accepte ${SOUS_VOEUX.parVoeu} par vœu.`);
+  if (total > SOUS_VOEUX.total) out.push(`Votre liste compte ${vxSousTxt(total, etabs)} en ${SOUS_VOEUX.familles}. Parcoursup en accepte ${SOUS_VOEUX.total} au total.`);
+  return out.length ? `<p class="info small">${out.join("<br>")}<br>${SOUS_VOEUX_LIEN}</p>` : "";
+}
+function vxLimitesFill(voeux) {
+  const el = $view.querySelector("[data-vx-limites]");
+  if (el) el.innerHTML = vxLimites(voeux);
+}
 // audit PR 8: ONE wording of a list's size, everywhere a page counts it (reading, heading, « Avant de confirmer »): the
 // formations, then the Parcoursup vœux they make when some are sub-wishes of the same vœu multiple
 function vxCompteTxt(n, nVx) {
@@ -9009,6 +9048,8 @@ function vxTitre(voeux) {
 }
 function vmNote(g) {
   if (!vmKey(g)) return "";
+  if (g.regle === true && g.limite !== true) return `<p class="small vm-note">Sur Parcoursup, les formations «&nbsp;${esc(g.nom)}&nbsp;» comptent pour un seul vœu. Vous pouvez en choisir plusieurs, sans limite. ${SOUS_VOEUX_LIEN}</p>`;
+  if (g.limite === true) return `<p class="small vm-note">Sur Parcoursup, les formations «&nbsp;${esc(g.nom)}&nbsp;» (hors apprentissage) comptent pour un seul vœu, avec ${SOUS_VOEUX.parVoeu} établissements au plus. ${SOUS_VOEUX_LIEN}</p>`;
   return `<p class="small vm-note">Sur Parcoursup, cette formation est un sous-vœu du vœu multiple «&nbsp;${esc(g.nom)}&nbsp;» (${fmt(g.n_formations)} formation${Number(g.n_formations) > 1 ? "s" : ""}, nom écrit sur sa fiche) : avec les autres formations de ce vœu, elle compte pour un seul vœu.</p>`;
 }
 function verifierCard(ids, f, cal, opts) {
@@ -9022,9 +9063,10 @@ function verifierCard(ids, f, cal, opts) {
   const nVx = vxCompte(f.voeux), nSco = vxCompte(f.voeux.filter((v) => !v.apprentissage));
   const max = Number.isInteger(R.voeux_max) ? R.voeux_max : null, maxApp = Number.isInteger(R.apprentissage_max) ? R.apprentissage_max : null;
   const compte = vxCompteTxt(n, nVx);
-  items.push(li(max !== null && nSco <= max ? ok : info, `Votre liste compte ${compte}${nApp ? `, dont ${fmt(nApp)} en apprentissage` : ""}. ${max !== null
+  items.push(li(max === null ? info : nSco <= max ? ok : look, `Votre liste compte ${compte}${nApp ? `, dont ${fmt(nApp)} en apprentissage` : ""}. ${max !== null
     ? `Parcoursup accepte jusqu'à ${fmt(max)} vœux, sans les classer.` : "Vérifiez le nombre de vœux permis sur parcoursup.gouv.fr."}${maxApp !== null
     ? ` Vous pouvez ajouter jusqu'à ${fmt(maxApp)} vœux en apprentissage en plus.` : ""}`));
+  for (const x of vxParamedical(f.voeux)) items.push(li(look, `${vxParamedicalTxt(x)} ${SOUS_VOEUX_LIEN}`));
   // the vœux multiples the fiches name: one line per group of the list, its formations named
   const vms = [];
   for (const v of f.voeux) {
@@ -9033,11 +9075,25 @@ function verifierCard(ids, f, cal, opts) {
     const g = vms.find((x) => x.k === k);
     if (g) g.v.push(v); else vms.push({ k, g: v.voeu_multiple, v: [v] });
   }
+  // the seven families grouped by the official rule: a line per speciality the list holds twice or more, then their number
+  const sous = vxSous(f.voeux), nSous = sous.reduce((t, x) => t + x[1], 0), nEtabs = sous.reduce((t, x) => t + x[2], 0);
   for (const x of vms) {
+    if (x.g.regle === true && x.g.limite !== true) {
+      if (x.v.length > 1) items.push(li(info, `«&nbsp;${esc(x.g.nom)}&nbsp;»&nbsp;: un seul vœu pour ${x.v.map((v) => nom(v.cod_aff_form)).join(", ")}.`));
+      continue;
+    }
+    if (x.g.limite === true) {
+      const [, k, e] = sous.find(([m]) => m === x.g.nom) || [0, 0, 0], trop = k > SOUS_VOEUX.parVoeu;
+      if (x.v.length > 1) items.push(li(trop ? look : info, `«&nbsp;${esc(x.g.nom)}&nbsp;»&nbsp;: un seul vœu et ${vxSousTxt(k, e)}.${trop ? ` Parcoursup en accepte ${SOUS_VOEUX.parVoeu} par vœu.` : ""}${k < x.v.length ? " Les options d'un même lycée ne comptent qu'une fois." : ""} Dans votre liste&nbsp;: ${x.v.map((v) => nom(v.cod_aff_form)).join(", ")}.`));
+      continue;
+    }
     items.push(li(info, x.v.length > 1
-      ? `${x.v.map((v) => nom(v.cod_aff_form)).join(", ")}&nbsp;: sous-vœux du même vœu multiple «&nbsp;${esc(x.g.nom)}&nbsp;» (nom écrit sur leurs fiches Parcoursup). Ensemble, ils comptent pour un seul vœu. Parcoursup limite aussi le nombre de sous-vœux&nbsp;: vérifiez sur parcoursup.gouv.fr.`
+      ? `${x.v.map((v) => nom(v.cod_aff_form)).join(", ")}&nbsp;: sous-vœux du même vœu multiple «&nbsp;${esc(x.g.nom)}&nbsp;» (nom écrit sur leurs fiches Parcoursup). Ensemble, ils comptent pour un seul vœu.`
       : `${nom(x.v[0].cod_aff_form)}&nbsp;: sous-vœu du vœu multiple «&nbsp;${esc(x.g.nom)}&nbsp;» (${fmt(x.g.n_formations)} formation${Number(x.g.n_formations) > 1 ? "s" : ""}, nom écrit sur sa fiche Parcoursup). Les autres formations de ce vœu compteraient avec elle pour un seul vœu.`));
   }
+  // no speciality twice = as many sous-vœux as vœux: neither limit can be passed before the 10 vœux, so nothing is said
+  if (sous.some((x) => x[1] > 1)) items.push(li(nSous > SOUS_VOEUX.total || sous.some((x) => x[1] > SOUS_VOEUX.parVoeu) ? look : ok, `Votre liste compte ${vxSousTxt(nSous, nEtabs)} en ${SOUS_VOEUX.familles}. Parcoursup en accepte ${SOUS_VOEUX.total} au total, ${SOUS_VOEUX.parVoeu} par vœu. Le compteur de votre dossier Parcoursup fait foi. ${SOUS_VOEUX_LIEN}`));
+  if (nSous || f.voeux.some((v) => v.paramedical === "soins infirmiers")) items.push(li(info, `<details><summary>Si vous êtes de nationalité étrangère</summary>Des limites plus basses peuvent s'appliquer si vous n'avez pas la nationalité d'un pays de l'Union européenne, de l'Espace économique européen, de la Suisse, de Monaco ou d'Andorre. ${SOUS_VOEUX_LIEN}</details>`));
   const conc = f.voeux.filter((v) => typeof v.concours === "string" && v.concours && vmKey(v.voeu_multiple) === null);
   if (conc.length) {
     // Codex (PR #99): formations of DIFFERENT concours never share a vœu: one line per NAMED concours; « Concours commun » names
@@ -10708,6 +10764,7 @@ async function viewVoeuxReo(ids, prof, overTen = "") {
     ${rows}</table></div>
     ${tousNote(d.voeux)}<p class="muted small">${REO_METHOD} Pas d'estimation sous ${d.min_candidats} candidats hors terminale.</p>
     <p class="muted small">Votre liste reste dans ce navigateur. Pour la lire, la page envoie seulement les codes des formations ; rien n'en est enregistré sur le serveur.</p>${howto}</div>${APP_SECTION}<section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section><section class="card" id="vx-jpo"><p class="muted small">Portes ouvertes de votre liste…</p></section>${juryListeCard(d.voeux)}${robVoeuxCard(d.voeux)}${shareCard(ids, !!store.get("profile", null))}${transferCard()}${nextSteps("voeux")}${feedbackBox("voeux")}`;
+  vxLimitesFill(d.voeux);
   loadVerifier(ids, marker, { noms, securite: null });
   loadJpoListe(ids, marker);
   loadAppVoeux(marker);                                                 // PR 18: the separate apprenticeship list

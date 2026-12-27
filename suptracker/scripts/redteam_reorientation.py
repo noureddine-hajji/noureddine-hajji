@@ -340,7 +340,7 @@ def page_prog(c: Ctx) -> str:
     parts += [top(js, "vxProfile"), top(js, "REO_LABEL"), top(js, "isReo"), top(js, "bacProfile"), top(js, "profileDkey"), top(js, "AUTRES_LABEL"), top(js, "autresBadge"),
               top(js, "voeuButton"), top(js, "bindVoeuButton"), top(js, "profileLine"), top(js, "appVoeuLabel"), top(js, "appVoeuButton"),
               ]
-    parts += [top(js, n) for n in ("vmKey", "vmRowTag", "vxCompte", "vxCompteTxt", "vxTitre",       # audit PR 8: the list's count, one wording
+    parts += [top(js, n) for n in ("vmKey", "vmRowTag", "vxCompte", "SOUS_VOEUX", "SOUS_VOEUX_LIEN", "vxSous", "vxSousTxt", "vxParamedical", "vxParamedicalTxt", "vxLimites", "vxLimitesFill", "vxCompteTxt", "vxTitre",       # audit PR 8: the list's count, one wording
                                    "nbspPct", "SUIV_EXPLAIN", "TOUS_HEAD", "suivPeu", "tauxTousCell", "tousNote",      # audit 10, PR 4
                                    "tipTxt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "FILI_TXT", "filiTxt")                  # PR T5: one paid badge
               if not re.search(rf"^(?:const|function) {n}\b", block(js, BLOCK_START, BLOCK_END), re.M)]
@@ -363,7 +363,7 @@ const voeux = { MAX: 30, get: () => VOEUX.slice(), has: (c) => VOEUX.includes(c)
 const els = {};
 const node = (id) => ({ id, value: "", checked: false, onchange: null, onclick: null });
 const document = { getElementById: (id) => { const html = $view.innerHTML; return html.includes(`id="${id}"`) ? (els[id] = els[id] || node(id)) : null; } };
-const $view = { dataset: {}, innerHTML: "", querySelectorAll: () => [] };
+const $view = { dataset: {}, innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
 const location = { hash: "" };
 const tip = () => "", feedbackBox = (p) => `<fb ${p}>`, searchPage = () => PAGE, profileBar = { render() {} };
 const recoLoad = async () => null, recoFill = () => {}, robVoeuxCard = () => "";     // the robustesse comparator: red team RF9
