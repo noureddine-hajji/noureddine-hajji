@@ -17,7 +17,7 @@
       preloaded with app.js's own request mode, the Intl formatters are kept and give the same text, the phone's filter counts
       wait for « Filtrer », Mes vœux's slow answers are kept in the tab only, Plan B starts beside the fiche and is taken once
   AH7 speed, server: Mes vœux reads its list in ONE stage 2 query and gives the same answer as one query per type (real lists);
-      « Compléter » reads a type once per request (no memo across requests)
+      « Compléter » reads all it needs once per request (nothing kept across requests)
   AH8 decision 4: the layer's finished answers are stored under the warehouse's own stamp: equal bytes and ETag to the built ones,
       never served under another stamp, built as before without one
   AH9 mutation test: every seeded bug is caught by the check it targets
@@ -272,10 +272,11 @@ def ah6(c: Ctx):
 
 
 # ------------------------------------------------------------------ AH7
-@check("AH7 speed, server: Mes vœux in one stage 2 query, the same answer as one per type; a type read once per Compléter request")
+@check("AH7 speed, server: Mes vœux in one stage 2 query, the same answer as one per type; one reading per Compléter request")
 def ah7(c: Ctx):
     bad = []
-    if "types=tks)" not in c.voeux or "memo = {}" not in c.voeux or "def stage2_of(t, only):" not in c.voeux:
+    if "types=tks)" not in c.voeux or "par_type = _lues(con, plan, listed," not in c.voeux \
+            or c.voeux.count("J.stage2(") != 2:              # the list, and the card's one reading (redteam_liste_legere LL2)
         bad.append("wiring")
     k = con()
     if k is None:
@@ -391,7 +392,7 @@ def mutants(c: Ctx):
     yield "AH6", "kept on disk", {"js": m(js, "    API_KEPT.set(path, p);", "    API_KEPT.set(path, p); lsStore();")}
     yield "AH6", "Plan B late", {"js": m(js, "if (!refresh && /^\\d{1,6}$/.test(String(cod))) loadPlanB(cod, { early: true });", "")}
     yield "AH7", "one query per type", {"voeux": m(c.voeux, "moyenne=moyenne, voie=voie, types=tks)", "moyenne=moyenne, voie=voie)")}
-    yield "AH7", "memo dropped", {"voeux": m(c.voeux, "    memo = {}\n", "")}
+    yield "AH7", "a reading per filière again", {"voeux": m(c.voeux, "par_type = _lues(con, plan, listed,", "par_type = _une_par_une(con, plan, listed,")}
     yield "AH8", "brotli stored twice", {"precomp": m(c.precomp, "n_json BIGINT, gz BLOB, digest VARCHAR)", "n_json BIGINT, gz BLOB, digest VARCHAR, br BLOB)")}
     yield "AH8", "any stamp served", {"precomp": m(c.precomp, 'WHERE stamp = ? AND name = ?", [st, name]', 'WHERE name = ? OR stamp = ?", [name, st]')}
     yield "AH8", "route ignores store", {"api": m(c.api, "st = PC.stored(con, f\"carte_couche_{partie}\")", "st = None")}

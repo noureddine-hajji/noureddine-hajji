@@ -347,6 +347,21 @@ def related_filieres(con, latest, fil: str) -> dict:
     return out
 
 
+def _lues(con, plan, listed, dkey, mention, academie, **kw) -> dict:
+    """{type key: rows} of the formations « Compléter ma liste » can need: the filières of `plan`, and the list itself."""
+    labels, types_ = sorted({x for p in plan for x in p[3]}), sorted({t for p in plan for t in p[4]})
+    if not plan:
+        return {}
+    codes = dict(con.execute(f"""SELECT fy.cod_aff_form, coalesce(r.spe_type_key, '{J.SANS_TYPE}') FROM core.formation_year fy
+        LEFT JOIN core.taxonomy_link t USING (session, cod_aff_form) LEFT JOIN core.taxonomy_rule r USING (rule_id)
+        WHERE fy.session = (SELECT max(session) FROM core.formation_year) AND list_contains($t, coalesce(r.spe_type_key, '{J.SANS_TYPE}'))
+          AND (list_contains($f, fy.fil_lib_voe_acc) OR list_contains($l, fy.cod_aff_form))""", {"t": types_, "f": labels, "l": sorted(listed)}).fetchall())
+    out = {}
+    for f in J.stage2(con, dkey, mention, types_[0], academie, only=sorted(codes), types=types_, limit=len(codes) + 1, **kw)["formations"]:
+        out.setdefault(codes[f["cod_aff_form"]], []).append(f)
+    return out
+
+
 def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None, mention: str = "ab",
               academie: str | None = None, include_paid: bool = False, per_filiere: int = SUGG_PER_FILIERE,
               moyenne: float | None = None, pool: bool = False, voie: str | None = None, plus: bool = False) -> dict:
@@ -384,15 +399,9 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
         else:
             base.setdefault("sans_filiere", []).append({k: v.get(k) for k in ("cod_aff_form", "formation", "etablissement")})
     hidden = 0
-    # audit 8, eighth pass (speed): one filière's related types are often another's (Économie and Économie et gestion): a type
-    # read once in THIS request is reused (same arguments, same rows); nothing is kept after the answer
-    memo = {}
-
-    def stage2_of(t, only):
-        key = (t, tuple(only) if only is not None else None)
-        if key not in memo:
-            memo[key] = J.stage2(con, dkey, mention, t, academie, serie=serie, moyenne=moyenne, only=only, voie=voie)["formations"]
-        return memo[key]
+    # load test of 26 December 2026: only the formations of the related filières are read, all groups in ONE reading. The whole type
+    # of each was (every licence in France for one licence of the list): 1.3 s of a processor. A row read alone is the row of its type (V2)
+    plan = []
     for (tk, fil), mine in groups.items():
         # R9: a formation with no SIES type is completed from the untyped formations of its own filière
         # audit 8: plus the related filières (FILIERE_ALIAS, double licences), each read in its own type
@@ -406,12 +415,10 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
         reads = {tk}
         for lab, tks in rel.items():
             reads |= {x or J.SANS_TYPE for x in tks}
-        rows, seen = [], set()
-        for t in sorted(reads, key=lambda x: (x != tk, str(x))):
-            only = J.untyped_codes(con, sorted(rel)) if t == J.SANS_TYPE else None
-            for f in stage2_of(t, only):
-                if f["cod_aff_form"] not in seen:
-                    seen.add(f["cod_aff_form"]); rows.append(f)
+        plan.append((tk, fil, mine, rel, reads))
+    par_type = _lues(con, plan, listed, dkey, mention, academie, serie=serie, moyenne=moyenne, voie=voie)
+    for tk, fil, mine, rel, reads in plan:
+        rows = [f for t in sorted(reads, key=lambda x: (x != tk, str(x))) for f in par_type.get(t, ())]
         by_cod = {f["cod_aff_form"]: f for f in rows}
         targets = [by_cod[c] for c in mine if c in by_cod]
         if pool:
