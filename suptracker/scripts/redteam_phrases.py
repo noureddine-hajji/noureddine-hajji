@@ -4,12 +4,13 @@
     python scripts/redteam_phrases.py [--checks PH1,PH3]
 
   PH1 a shared exam (the eight Sciences Po of the concours commun publish the SAME 10,668 candidates) is divided by the places of the
-      whole exam: formation page, evolution, selectivity, « Forte demande » in the lists; every other formation unchanged
+      whole exam: formation page, evolution, selectivity (said beside the figure), « Forte demande » in the lists; every other
+      formation unchanged; the observatoire names the one exam counted once and says that the others are counted in each school
   PH2 the last rank called is never told as proposals: on thousands of pages the ministry counts fewer proposals than ranked candidates
   PH3 the two 2026 publications of the whole bac: named for who they count, folded once « Pour votre profil » is answered, and the
-      page says that they do not count the same candidates (measured on the warehouse); unfolded when they are the only answer
-  PH4 « Admis sous votre moyenne »: a published range is said published, the estimate for the average is said an estimate, both named,
-      the same way in the shared list, the card and « Où je me situe »
+      page says that they do not count the same candidates (measured on the warehouse); unfolded when they are the only 2026 answer
+  PH4 « Admis sous votre moyenne »: a figure read inside the mention is an estimate and says so (header, phone label, cell and shared
+      list of « Où je me situe » and « Mes vœux »); « publié » is never printed on it in the shared list
   PH5 « 1 vœu par place », wording, README, test, journal
   PH6 mutation test: every seeded bug is caught by the check it targets
 """
@@ -133,6 +134,27 @@ def ph1(c: Ctx):
     for w in ('dans tout le concours', '(tout le concours)'):
         if w not in c.js:
             bad.append(("not said beside the figure", w))
+    # independent review (ph4): « 9,2 » alone on « Vraie sélectivité », for a school of 150 places and 10,668 candidates
+    listes = [f for k in ("formations", "non_placees") for f in r[k]]
+    if {f["cod_aff_form"] for f in listes if f.get("concours")} != set(p) & {f["cod_aff_form"] for f in listes} or "25824" not in {f["cod_aff_form"] for f in listes}:
+        bad.append(("selectivity: the wrong rows say « tout le concours »", [f["cod_aff_form"] for f in listes if f.get("concours")]))
+    cells = re.findall(r'<td class="num" data-label="Candidats par place">.*?</td>', c.js)
+    dits = [node(c.js, ("esc", "fmt"), "[true, undefined].map((concours) => { const f = { candidats_par_place: 9.2, concours }; return `" + x + "`; })") for x in cells]
+    if len(cells) != 2 or any((nu(x), nu(y)) != ("9,2 (tout le concours)", "9,2") for x, y in dits):
+        bad.append(("selectivity: the cells", dits))
+    # independent review (ph1): only the exam that publishes ONE list is counted once; Geipi, Avenir, the vet schools are added up
+    flags = cn.execute("SELECT session, count(*), count(DISTINCT subwish_group_id), bool_and(g_ea_lib_vx LIKE 'Sciences Po %') FROM core.formation_year WHERE subwish_pool_flag GROUP BY 1 ORDER BY 1").fetchall()
+    if flags != [(s, 8, 1, True) for s in ses]:
+        bad.append(("« à huit Sciences Po » is no longer true", flags))
+    autres = cn.execute("""SELECT count(*) FROM core.formation_year WHERE session = ? AND NOT coalesce(subwish_pool_flag, false) AND nb_voe_pp > 3000
+            AND (fili IN ('Ecole d''Ingénieur', 'Ecole de Commerce') OR g_ea_lib_vx ILIKE '%vétérinaire%')""", [last]).fetchone()[0]
+    if autres < 30:
+        bad.append(("the other exams, counted in each school", autres))
+    une = "Le concours commun à huit Sciences Po, qui publie une seule liste de candidats, est compté une seule fois."
+    chaque = "Les autres concours communs (écoles d'ingénieurs, de commerce, vétérinaires) sont comptés dans chaque école."
+    for nom, t in (("app", c.js), ("seo", c.src("seo"))):
+        if f"{une} {chaque}" not in t or re.search(r"[Uu]n concours commun à plusieurs écoles", t):
+            bad.append(("observatoire: which shared exam is counted once", nom))
     return not bad, f"{n} shared-exam rows over {len(ses)} campaigns, 40 others; {len(bad)} problems {str(bad[:3])[:300]}"
 
 
@@ -166,15 +188,25 @@ def ph3(c: Ctx):
         return False, "the page does not fold the two publications"
     f = "(d, pr, reo) => { const isReo = () => reo, profileRate = () => pr, bacProfile = () => null, store = { get: () => null };\n" + m.group(0) + "return plie26('<b>CARDS</b>'); }"
     both = {"campagne_suivante": {"session": 2026, "taux": 47}, "fiche_suivante": {"annee": 2026}}
-    voie, off = {"kind": "publie", "source": "rapport", "taux": 50.3}, {"kind": "publie", "source": "officiel", "taux": 47}
+    voie, off = {"kind": "publie", "source": "rapport", "taux": 50.3, "suivant": True}, {"kind": "publie", "source": "officiel", "taux": 47, "suivant": True}
     cases = [[both, voie, False], [both, off, False], [both, None, False], [both, voie, True], [{"campagne_suivante": both["campagne_suivante"]}, voie, False],
              [{"fiche_suivante": {"annee": X}}, voie, False]]
     o = node(c.js, ("esc", "isNum"), f"IN.map((x) => ({f})(...x))", cases)
     # independent review: 35711 without two specialties, 9207 / 7186 read by an estimate or by nothing: the published rate stays open
     ouverts = node(c.js, ("esc", "isNum"), f"IN.map((x) => ({f})(...x))", [[both, pr, False] for pr in (
-        {"kind": "incomplet"}, {"kind": "aucun", "what": "x"}, {"kind": "serie", "source": "voie", "taux": 12})])
-    if any(x.startswith("<details") for x in ouverts):
-        bad.append("folded though the profile has no published figure")
+        {"kind": "incomplet"}, {"kind": "aucun", "what": "x"}, {"kind": "serie", "source": "voie", "taux": 12, "suivant": True},
+        # second review (ph2): 6853, bac général: 9 % is the fiche's 2025 figure, the two blocks are the only 2026 answer (65 % and 47 %)
+        {"kind": "publie", "source": "fiche", "annee": 2025, "taux": 9, "candidats": 22}, {"kind": "publie", "source": "rapport", "session": 2025, "taux": 9})])
+    if any(x.startswith("<details") or not x.startswith("<b>CARDS</b>") for x in ouverts):
+        bad.append("folded though the profile has no published 2026 figure")
+    # the mark the fold reads is the page's own: set by profileRate on a figure of the new campaign only
+    pf = node(c.js, ("profileRate",), "IN.map((x) => profileRate(...x))", [
+        [{"record": {"session": 2025}, "suivant": {"session": 2026, "k": 0}, "campagne_suivante": {"session": 2026, "taux": 65}}, {"serie": "bg"}],
+        [{"record": {"session": 2025}, "suivant": {"session": 2026, "fiche": 47}, "campagne_suivante": {"session": 2026, "taux": 65}}, {"serie": "bg"}]],
+        pre="""const isNum = Number.isFinite; const profileRateAn = (d) => d.record.session === 2025 ? { kind: 'publie', source: 'fiche', annee: 2025, taux: 9 }
+          : d.fiche_profil ? { kind: 'publie', source: 'fiche', annee: 2026, taux: d.fiche_profil } : { kind: 'aucun' };""")
+    if [(x["taux"], bool(x.get("suivant"))) for x in pf] != [(9, False), (47, True)]:
+        bad.append(("a 2025 figure marked as the new campaign's", pf))
     empty = node(c.js, ("esc", "isNum"), "(" + f.replace("'<b>CARDS</b>'", "''") + ")({}, IN, false)", voie)
     if not o[0].startswith("<details") or "ne comptent pas les mêmes candidats" not in o[0] or "« Pour votre profil »" not in o[0] or "Campagne 2026 : le rapport du jury et la fiche Parcoursup, pour comparer" not in o[0]:
         bad.append(("not folded, or the gap not explained", nu(o[0])[:200]))
@@ -204,7 +236,7 @@ def ph3(c: Ctx):
     return not bad, f"6 cases; {plus} of {n} pairs count other candidates; {len(bad)} problems {str(bad[:2])[:300]}"
 
 
-@check("PH4 « Admis sous votre moyenne »: published said published, estimate said estimate, both named, on every page")
+@check("PH4 « Admis sous votre moyenne »: a figure read inside the mention says it is an estimate, « publié » never on it")
 def ph4(c: Ctx):
     bad = []
     noms = tuple(n for n in ("isNum", "esc", "fmt", "pc1", "nbspPct", "ESTIM_DEF", "estimTag", "POS_FRAGILE_N", "POS_WIDE", "posWide", "mentionShareTxt", "posMainTxt", "mentionWho", "posWhoTxt",
@@ -213,14 +245,30 @@ def ph4(c: Ctx):
     pos = {"lo": .40, "hi": .411, "moyenne": True, "serie": True, "n": 200, "bornes": [.125, .73], "normale": .40, "uniforme": .411}
     ligne, carte, situe = (nu(x) for x in node(c.js, noms, '[zoneShareLine({}, {}), cartePosFigure(IN, true, "bg"), moyRange(IN)]', pos, pre=pre))
     for nom, t in (("shared list", ligne), ("card", carte)):
-        if not re.search(r"entre 12,5 % et 73 % \(publié\)? ?;? ?", t) or "avec votre moyenne : 40 % – 41,1 %" not in t or "estimation" not in t:
+        if "entre 12,5 % et 73 % " not in t or "avec votre moyenne : 40 % – 41,1 %" not in t or "estimation" not in t:
             bad.append((nom, t[:200]))
-    if re.search(r"\(publié\)\s*estimation", ligne):
-        bad.append("published and estimation on one figure")
+    # independent review (ph3): these bounds are read INSIDE the mention, no source prints them
+    if "publié" in ligne or "entre 12,5 % et 73 % (calculé) ; avec votre moyenne" not in ligne:
+        bad.append(("a computed range said published in the shared list", ligne[:200]))
     if "avec votre moyenne : 40 % – 41,1 %" not in situe or "estimation" not in situe:
         bad.append(("Où je me situe", situe[:160]))
-    if re.search(r"votre moyenne \(estimation\)|dans la mention : ", c.js):
-        bad.append("a published range under the word « estimation »")
+    # the reason, on the page's own reading: 9160's kind of row, published 42,4 % – 100 % at the mention, less inside it
+    haut, dedans = node(c.js, ("MIN_BOUNDS_N", "wilsonCI", "seriesPos"), "[1, .5].map((w) => seriesPos([[42.4, 100, 20, 60, 100]], w, null).bounds)")
+    if [round(x, 3) for x in haut] != [.424, 1] or [round(x, 3) for x in dedans] != [.312, .8]:
+        bad.append(("the bounds inside the mention are the published ones", haut, dedans))
+    vp = top(c.js, "viewParcours")
+    entete = re.search(r"admis (\$\{vp\.moyenne !== null \? .*?\})", vp)
+    tel = re.search(r'data-label="(\$\{vp\.moyenne !== null \? .*?\})">\$\{bgCell\(f\)\}\$\{moyRange\(f\.position\)\}', vp)
+    if not entete or not tel:
+        bad.append("the column of the admits is not found")
+    else:
+        t = node(c.js, (), "[12.8, null].map((moyenne) => { const vp = { moyenne }; return [`" + entete.group(1) + "`, `" + tel.group(1) + "`]; })")
+        if t != [["sous votre moyenne (estimation)", "Admis sous votre moyenne (estimation)"], ["avec votre mention ou moins", "Admis avec votre mention ou moins"]]:
+            bad.append(("the estimate is not named in the header and on a phone", t))
+    b = {"width": 0, "bounds": [.0135, .0135], "ci": [.01, .02], "cdf_used": .0135, "n": 200}
+    avec, sans = node(c.js, ("esc", "fmt", "pc1", "bgCell"), "[bgCell(IN), bgCell({ ...IN, position: null })]", {"spos": b, "cdf": .0135, "serie": "bt", "position": {"normale": .0135, "uniforme": .0135}})
+    if re.search(r"[Vv]aleur exacte|Encadrement exact", avec) or 'title="Estimation : ' not in avec or "Valeur exacte" not in sans:
+        bad.append(("an interpolated value said exact", avec[:200]))
     etroit = nu(node(c.js, noms, "zoneShareLine({}, {})", {**pos, "bornes": [.40, .42]}, pre=pre))
     if "publié" in etroit or "estimation" not in etroit:
         bad.append(("a narrow estimate", etroit[:160]))
@@ -246,7 +294,7 @@ def mutants(c: Ctx):
     def m(text, a, b):
         assert a in text, a
         return text.replace(a, b, 1)
-    js, ten, evo, sel = c.js, c.src("tension"), c.src("evolution"), c.src("selectivite")
+    js, ten, evo, sel, seo = c.js, c.src("tension"), c.src("evolution"), c.src("selectivite"), c.src("seo")
     yield "PH1", "one school's places again", {"tension": m(ten, "places, cl = pool[0], classe(*x)", "cl = classe(*x)")}
     yield "PH1", "« Forte demande » kept in the lists", {"tension": m(ten, "        if c not in pool or ", "        if True or ")}
     yield "PH1", "the pool across campaigns", {"tension": m(ten, "WHERE session = ? AND subwish_pool_flag AND subwish_group_id =", "WHERE session >= ? - 3 AND subwish_pool_flag OR subwish_group_id =")}
@@ -254,15 +302,26 @@ def mutants(c: Ctx):
     yield "PH1", "the selectivity page left out", {"selectivite": m(sel, "TS.PLACES_SQL", '"capa_fin"')}
     yield "PH1", "the exam not named", {"js": m(js, "les ${fmt(t.places)} places de tout le concours commun", "${fmt(t.places)} places")}
     yield "PH1", "« 1 vœux »", {"js": m(js, '${fmt(t.par_place)} ${Math.round(t.par_place) > 1 ? "vœux" : "vœu"} par place', "${fmt(t.par_place)} vœux par place")}
+    yield "PH1", "every shared exam said counted once", {"js": m(js, "Les autres concours communs (écoles d'ingénieurs, de commerce, vétérinaires) sont comptés dans chaque école.", "Les autres concours communs aussi.")}
+    yield "PH1", "the same on the page Google reads", {"seo": m(seo, "Le concours commun à huit Sciences Po, qui publie une seule liste de candidats, est", "Un concours commun à plusieurs écoles est")}
+    yield "PH1", "selectivity: the exam not flagged", {"selectivite": m(sel, "        if pool: ", "        if False: ")}
+    yield "PH1", "selectivity: every row flagged", {"selectivite": m(sel, "        if pool: ", "        if True: ")}
+    yield "PH1", "selectivity: not said in the cell", {"js": m(js, "${f.concours ? ' <span class=\"muted small\">(tout le concours)</span>' : \"\"}", "")}
     yield "PH2", "the false sentence back", {"js": m(js, "la liste a été appelée <strong>jusqu'au dernier</strong> des ${fmt(last.classes)} candidats classés.", "<strong>toute la liste</strong> des ${fmt(last.classes)} candidats classés a reçu une proposition.")}
     yield "PH2", "the chart's legend", {"js": m(js, "Part de la liste des candidats classés qui a été appelée", "Part des candidats classés qui ont reçu une proposition")}
     yield "PH3", "never folded", {"js": m(js, "(html && pr26 && pr26.kind", "(html && false && pr26.kind")}
     yield "PH3", "folded under an estimate", {"js": m(js, 'pr26 && pr26.kind === "publie" && ', "pr26 && ")}
+    yield "PH3", "folded under a 2025 figure (6853)", {"js": m(js, 'pr26.kind === "publie" && pr26.suivant && ', 'pr26.kind === "publie" && ')}
+    yield "PH3", "a 2025 figure marked as new", {"js": m(js, "if (!now || now.kind !== \"publie\" || !isNum(now.taux)) return was;", "if (!now || now.kind !== \"publie\" || !isNum(now.taux)) return { ...was, suivant: true };")}
     yield "PH3", "the only answer folded", {"js": m(js, ' && pr26.source !== "officiel"\n', "\n")}
     yield "PH3", "the gap not explained", {"js": m(js, "ne comptent pas les mêmes candidats : leurs taux peuvent différer, et les deux sont justes.\" : \"\";", "sont là.\" : \"\";")}
     yield "PH3", "not explained on a page without 2025 figures", {"js": m(js, "(c26 && f26 ? `<p", "(false ? `<p")}
     yield "PH3", "« votre bac » back", {"js": m(js, 'b === mine ? ` <span class="muted small">(${{ bg: "toutes spécialités confondues", bt: "toutes séries confondues", bp: "toutes spécialités confondues" }[b]})</span>` : ""} ${val}', 'b === mine ? \' <span class="muted small">(votre bac)</span>\' : ""} ${val}')}
     yield "PH4", "published and estimation at once", {"js": m(js, " ; avec votre moyenne : ${nbspPct(mentionShareTxt(pos.lo, pos.hi))}` : wideM", "` : wideM")}
+    yield "PH4", "« publié » on a computed range", {"js": m(js, "(calculé)</span>", "(publié)</span>")}
+    yield "PH4", "the header without « (estimation) »", {"js": m(js, '"sous votre moyenne (estimation)" :', '"sous votre moyenne" :')}
+    yield "PH4", "the phone label without « (estimation) »", {"js": m(js, 'data-label="${vp.moyenne !== null ? "Admis sous votre moyenne (estimation)" :', 'data-label="${vp.moyenne !== null ? "Admis sous votre moyenne" :')}
+    yield "PH4", "« Valeur exacte » with an average", {"js": m(js, 'title="${f.position ? "Estimation', 'title="${false ? "Estimation')}
     yield "PH4", "the old label", {"js": m(js, "estimTag(`avec votre moyenne : ${", "estimTag(`dans la mention : ${")}
 
 

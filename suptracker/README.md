@@ -9889,14 +9889,20 @@ Audit of 27 December 2026; each point was measured on the warehouse before it wa
   how many proposals left. It now reads « la liste a été appelée jusqu'au dernier des 6 039 candidats classés » with the reason.
 - **Two 2026 figures « (votre bac) »** stood one above the other (50612: 50,3 % and 37 %). The jury's report and the Parcoursup fiche
   do not count the same candidates (the report counts more 97 times out of 100; the rates differ by 5 points or more one time in
-  seven). Once « Pour votre profil » is answered both blocks are folded, « pour comparer », and the page says why they differ. They stay
-  open when they are the only 2026 answer. They read « Bac général (toutes spécialités confondues) », never « votre bac ».
-- **« Admis sous votre moyenne »** was « publié » and « estimation » on one figure in the shared list, and a published range was headed
-  « (estimation) » in « Où je me situe ». Both parts are now named: « entre X et Y (publié) ; avec votre moyenne : Z » (estimation).
+  seven). Once « Pour votre profil » is answered by a 2026 figure both blocks are folded, « pour comparer », and the page says why they
+  differ. They stay open when they are the only 2026 answer, also beside a 2025 figure for the profile (6853: 9 % in 2025, 65 % in 2026).
+  They read « Bac général (toutes spécialités confondues) », never « votre bac ».
+- **« Admis sous votre moyenne »** was « publié » and « estimation » on one figure in the shared list. With an average the bounds are read
+  inside the mention, so no source prints them: the list now reads « entre X et Y (calculé) ; avec votre moyenne : Z », under
+  « estimation ». « Où je me situe » keeps « (estimation) » in its header and on a phone; the cell no longer says « Valeur exacte ».
+  Open question for the owner: the search card, L'essentiel and « Mes vœux » still say « publié » on that range (their wording of 18 December 2026).
 - **Vœux per place of a shared exam**: the eight Sciences Po of the concours commun publish the same 10,668 candidates. They are divided
   by the 1,163 places of the exam (9 per place), not by one school's (71). The eight lose « Forte demande », in the lists too.
   `tension.PLACES_SQL` and `tension.concours`; right as soon as the server restarts, whatever class the warehouse stored. « 1 vœu ».
-- Observatoire (`observatoire.VOEUX_SQL`): the shared exam's candidates were counted at each of its eight schools; counted once and
+- « Vraie sélectivité » prints the same 9,2 for these eight, « (tout le concours) » beside it (`concours` in `selectivite.points`).
+- Observatoire (`observatoire.VOEUX_SQL`): the Sciences Po exam's candidates were counted at each of its eight schools; counted once and
   spread by places, the Sciences Po type goes from 39,8 to 13,5 vœux par place in 2025 (the girls' share of the vœux: once too).
-- The two 2026 publications are folded only under a figure published for the profile, never under an estimate or a silent tile.
+  Only this exam publishes one list. The others (Geipi, Avenir, business and veterinary schools) are still added up school by school:
+  the page and its indexed twin say both.
+- The two 2026 publications are folded only under a 2026 figure published for the profile (`suivant`), never under an estimate or a silent tile.
 - Red team `scripts/redteam_phrases.py` (PH1 to PH6), `scripts/redteam_observatoire.py`.
