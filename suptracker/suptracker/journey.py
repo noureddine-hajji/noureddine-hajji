@@ -1357,6 +1357,11 @@ def stage1_series(con, serie: str) -> dict:
 STAGE2_DROPPED = ("bg", "acc_bg_latest", "acc_neobac_latest", "acc_serie_latest", "serie_candidates", "bg_cand_latest",
                   "bg_prop_latest", "form_lib_voe_acc",
                   "detail_forma", "k_cum", "k_exact", "neobac", "brs", "open_to_general", "open_to_serie")
+# audit 12, lot 2: read on other pages, never on « Où je me situe » (the only page that asks this answer): 3,096 BTS of the services weighed
+# 6.6 MB. The page rendered with and without them is the same, letter for letter (red team situe_leger)
+STAGE2_AILLEURS = ("complement", "contrat_etab", "fiche_url", "fili", "select_form", "subwish_flag", "s_camps", "s_zero_camps", "years",
+                   "academie")
+STAGE2_SOUS = {"trend": frozenset(("acc_tot",)), "group": frozenset(("group", "specialty_split"))}
 PUBLIC_DECIMALS = 6
 
 
@@ -1383,6 +1388,15 @@ def _round(o):
     return o
 
 
+def _public(k: str, v):
+    if type(v) in _SIMPLE:
+        return v
+    if sous := STAGE2_SOUS.get(k):
+        v = [{a: b for a, b in x.items() if a not in sous} for x in v] if isinstance(v, list) else {a: b for a, b in v.items() if a not in sous}
+    return _round(v)
+
+
 def public_stage2(res: dict) -> dict:
-    return {**res, "formations": [{k: v if type(v) in _SIMPLE else _round(v) for k, v in f.items() if k not in STAGE2_DROPPED}
-                                  for f in res["formations"]]}
+    # the ranges of a campaign already over are not shown (prevision.passee): they are not sent either
+    out = {*STAGE2_DROPPED, *STAGE2_AILLEURS, *(("repere",) if (res.get("calibration") or {}).get("passee") else ())}
+    return {**res, "formations": [{k: _public(k, v) for k, v in f.items() if k not in out} for f in res["formations"]]}

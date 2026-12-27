@@ -173,10 +173,12 @@ SERIES = (("bg", "MATHS+SES"), ("bt", None), ("bp", None))
 
 
 def answer(con, dkey, band, tk, serie, moyenne, academie=None, public=True):
-    """What /api/journey/stage2 serves (stage2 + calibration + public rounding), without the HTTP layer. The ORACLE is read
+    """What /api/journey/stage2 serves before the end of its target campaign (stage2 + calibration + public rounding), without HTTP. The ORACLE is read
     unrounded (public=False): the page computes from exact counts, the public rounding (6 decimals) is not its error."""
     res = J.stage2(con, dkey, band, tk, academie, serie=serie, moyenne=moyenne)
     CAL.attach(con, res, band, continuous=moyenne is not None)
+    if res["calibration"]:                                  # as before the end of the target campaign: its ranges are sent, so their twin
+        res["calibration"] = {**res["calibration"], "passee": False}      # stays read here (once over they leave the answer: redteam_situe_leger)
     return jsonable(J.public_stage2(res) if public else res)
 
 

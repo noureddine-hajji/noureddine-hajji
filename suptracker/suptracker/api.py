@@ -1692,7 +1692,9 @@ def _stage2(dkey, mention, type, academie, sex, serie, moyenne, voie, given) -> 
     gone = set(CSV.retirees(_con().cursor()))
     if gone and isinstance(res.get("formations"), list):
         res["formations"] = [f for f in res["formations"] if f.get("cod_aff_form") not in gone]
-    CAL.attach(_con().cursor(), res, mention, continuous=moyenne is not None)
+    res["calibration"] = CAL.summary(_con().cursor())
+    if not (res["calibration"] or {}).get("passee"):       # ranges for a campaign already over are neither read nor sent (J.public_stage2)
+        CAL.attach(_con().cursor(), res, mention, continuous=moyenne is not None)
     res["moyenne"] = given                       # R5 (review): the student's own average, never the rattrapage's implicit 10
     return _direct(J.public_stage2(res))
 
