@@ -415,6 +415,12 @@ def _fold(col: str | None) -> str:
     return f"lower(strip_accents(coalesce(CAST({q(col)} AS VARCHAR), '')))"
 
 
+def label_apprentissage(col: str) -> str:
+    """SQL: the SIES label states an apprenticeship contract. « apprentissages à l'école primaire » is a subject and « apprentissage
+    par problème » a way of teaching: neither is a contract (owner, 2026-12-27: their badge was wrong)."""
+    return f"(coalesce({col}, '') ILIKE '%apprentissage%' AND NOT regexp_matches({col}, 'apprentissages\\b|apprentissage par ', 'i'))"
+
+
 def attach_fiche(con: duckdb.DuckDBPyConnection) -> None:
     """Resolve the live fiche URL: cartographie > lien_form_psup > canonical g_ta_cod template."""
     tmpl = FICHE_TEMPLATE.replace("{cod}", "' || fy.cod_aff_form || '")
@@ -425,7 +431,7 @@ def attach_fiche(con: duckdb.DuckDBPyConnection) -> None:
       -- offer attributes describe the formation as currently listed (cartographie session), not a past
       -- campaign; apprenticeship falls back on the SIES label, which states it ("... en apprentissage")
       c.carto_session,
-      CASE WHEN fy.lib_for_voe_ins ILIKE '%apprentissage%' THEN true ELSE c.apprentissage END AS apprentissage,
+      CASE WHEN {label_apprentissage('fy.lib_for_voe_ins')} THEN true ELSE c.apprentissage END AS apprentissage,
       c.internat, c.distance, c.amenag_sport, c.amenag_art,
       coalesce(c.fiche_url, fy.lien_form_psup, '{tmpl}') AS fiche_url,
       CASE WHEN c.fiche_url IS NOT NULL THEN 'cartographie'

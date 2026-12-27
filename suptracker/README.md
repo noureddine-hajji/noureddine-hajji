@@ -288,9 +288,12 @@ token `demo-token-0123456789`.
   - **Why.** The SIES statistics stopped listing apprenticeship programmes after 2022: 302, then 12, 5 and 3 in 2025, against about 16,700 in the cartographie. A filter would wrongly suggest that almost none exist.
   - **Instead.** A query mentioning apprenticeship or alternance gets a note that points to Parcoursup's own filter.
   - **What stays.** The badge remains on the few fiches concerned, also read from the SIES label.
+  - **A word is not a contract (owner, 27 December 2026).** « Parcours Education et apprentissages à l'école primaire » (42866) and
+    « Biologie en apprentissage par problème » (31728) carried the badge wrongly. The label no longer counts when the word is plural
+    or followed by « par » (`harmonize.label_apprentissage`, O21). It reaches the site with the data rebuild that follows the merge.
 - **Not claimed: disability support.** The data has no such field (`amg` covers distance teaching and sport or art arrangements only). The methodology points to the référent handicap listed on each Parcoursup fiche.
 
-**Red team (`scripts/redteam_offer.py`, 20 checks, run in CI by `tests/test_offer.py`).** It covers:
+**Red team (`scripts/redteam_offer.py`, 21 checks, run in CI by `tests/test_offer.py`).** It covers:
 - closed domains;
 - parity between the SQL decoder and its Python twin;
 - cumulative and bounded timing;
