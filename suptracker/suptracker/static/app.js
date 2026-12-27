@@ -2274,7 +2274,7 @@ function campagneCard(c, r) {
     if (!x) return "";
     const val = x.masque ? '<span class="muted small">chiffres non publiés par la formation (effectifs trop faibles)</span>'
       : `<strong>${pct(x.taux)}</strong> <span class="muted small">${fmt(x.en_position)} classé${Number(x.en_position) > 1 ? "s" : ""} assez haut sur ${fmt(x.confirmes)} confirmé${Number(x.confirmes) > 1 ? "s" : ""}${x.fragile ? " · peu de candidats : chiffre fragile" : ""}</span>`;
-    return `<li class="${b === mine ? "cs-mine" : ""}">${voiePill(b)}${b === mine ? ` <span class="muted small">(${{ bg: "tout le bac général", bt: "tout le bac techno", bp: "tout le bac pro" }[b]})</span>` : ""} ${val}</li>`;
+    return `<li class="${b === mine ? "cs-mine" : ""}">${voiePill(b)}${b === mine ? ` <span class="muted small">(${{ bg: "toutes spécialités confondues", bt: "toutes séries confondues", bp: "toutes spécialités confondues" }[b]})</span>` : ""} ${val}</li>`;
   };
   const rows = ["bg", "bt", "bp"].map(bac).join("");
   const method = `<p class="small">Le ministère n'a pas encore publié les chiffres ${esc(c.session)}. Le rapport du jury de cette formation donne déjà ses effectifs. ${esc(CAMPAGNE_METHODE)}</p>`;
@@ -2314,7 +2314,7 @@ function ficheSuivanteLine(x) {
 function ficheSuivanteCard(f, r) {
   if (!f || !f.bacs || !Object.keys(f.bacs).length) return "";
   const prof = store.get("profile", null), mine = prof && ["bg", "bt", "bp"].includes(prof.serie) && f.bacs[prof.serie] ? prof.serie : null;
-  const item = (b) => f.bacs[b] ? `<li class="${mine === b ? "cs-mine" : ""}">${voiePill(b)}${b === mine ? ` <span class="muted small">(${{ bg: "tout le bac général", bt: "tout le bac techno", bp: "tout le bac pro" }[b]})</span>` : ""} ${ficheSuivanteLine(f.bacs[b])}</li>` : "";
+  const item = (b) => f.bacs[b] ? `<li class="${mine === b ? "cs-mine" : ""}">${voiePill(b)}${b === mine ? ` <span class="muted small">(${{ bg: "toutes spécialités confondues", bt: "toutes séries confondues", bp: "toutes spécialités confondues" }[b]})</span>` : ""} ${ficheSuivanteLine(f.bacs[b])}</li>` : "";
   const order = mine ? [mine, ...["bg", "bt", "bp"].filter((b) => b !== mine)] : ["bg", "bt", "bp"];
   const yr = esc(f.annee);
   const zones = r.nouvelle ? `Le ministère n'a pas encore publié ses chiffres ${yr}. Cette formation n'est pas dans ceux de ${esc(r.session)} : SupCompass ne lui donne pas de zone.` : `Le ministère n'a pas encore publié ses chiffres ${yr}. Les zones de SupCompass se lisent sur les chiffres ${yr} quand ils existent pour votre profil, sinon sur ceux de ${esc(r.session)}. Un ancien chiffre ne donne pas de vœu de sécurité si le taux de tous les candidats est passé sous ${fmt(ZONE_RULES.securite_access)} %.`;
@@ -6320,7 +6320,8 @@ function apprentiInsertionCard(a) {
 // figures of its first campaign only as its report or fiche publishes them (the cards of the other pages), then what the fiche says
 function viewNouvelle(d) {
   const n = d.nouvelle, r = { cod_aff_form: n.cod_aff_form, session: n.session, fiche_url: n.fiche_url || "", nouvelle: true };
-  const url = carteFiche({ fiche: n.fiche_url }), chiffres = campagneCard(d.campagne_suivante, r) + ficheSuivanteCard(d.fiche_suivante, r);
+  const url = carteFiche({ fiche: n.fiche_url }), c26 = campagneCard(d.campagne_suivante, r), f26 = ficheSuivanteCard(d.fiche_suivante, r);
+  const chiffres = c26 + f26 + (c26 && f26 ? `<p class="small muted" id="deux-26">Le rapport du jury et la fiche Parcoursup ne comptent pas les mêmes candidats : leurs taux peuvent différer, et les deux sont justes.</p>` : "");
   const an = (d.campagne_suivante || {}).session || (d.fiche_suivante || {}).annee;
   $view.innerHTML = `<div class="card fhead">
     <h1 data-title="${esc(`${n.formation} · ${n.etablissement}`)}">${esc(n.etablissement)}</h1>
@@ -6382,9 +6383,10 @@ async function viewFormation(cod, session, refresh) {
   // January 2027, sprint 1 (audit 13, data M4): once « Pour votre profil » is answered above, the two 2026 publications of the whole bac
   // are for comparing: folded, and said to count other candidates (97 times out of 100 the report counts more than the fiche)
   const pr26 = isReo(store.get("profile", null)) ? null : profileRate(d, bacProfile()), { campagne_suivante: c26, fiche_suivante: f26 } = d, s26 = c26 && isNum(c26.taux);
+  const deux26 = s26 && f26 ? "Le rapport du jury et la fiche Parcoursup ne comptent pas les mêmes candidats : leurs taux peuvent différer, et les deux sont justes." : "";
   const plie26 = (html) => (html && pr26 && pr26.source !== "officiel"
     ? `<details class="more-card" id="camp-26"><summary>Campagne ${esc(s26 ? c26.session : f26.annee)} : ${s26 && f26 ? "le rapport du jury et la fiche Parcoursup" : s26 ? "le rapport du jury" : "la fiche Parcoursup"}, pour comparer</summary>
-    <p class="small">Le chiffre à lire pour vous est « Pour votre profil », dans « L'essentiel ».${s26 && f26 ? " Le rapport du jury et la fiche Parcoursup ne comptent pas les mêmes candidats : leurs taux peuvent différer, et les deux sont justes." : ""}</p>${html}</details>` : html);
+    <p class="small">Le chiffre à lire pour vous est « Pour votre profil », dans « L'essentiel ».${deux26 ? ` ${deux26}` : ""}</p>${html}</details>` : html && deux26 ? `${html}<p class="small muted" id="deux-26">${deux26}</p>` : html);
   $view.innerHTML = `
   <div class="card fhead">
     <h1 data-title="${esc(r.lib_for_voe_ins + " · " + r.g_ea_lib_vx)}">${esc(r.g_ea_lib_vx)}</h1>

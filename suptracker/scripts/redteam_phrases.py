@@ -161,7 +161,7 @@ def ph2(c: Ctx):
 @check("PH3 the two 2026 publications: named for who they count, folded once the profile's figure is answered, the gap explained")
 def ph3(c: Ctx):
     bad = []
-    m = re.search(r"  const pr26 = .*?\n  const plie26 = .*?: html\);\n", c.js, re.S)
+    m = re.search(r"  const pr26 = .*?\n  const plie26 = .*?</p>` : html\);\n", c.js, re.S)
     if not m or "${plie26(`${campagneCard(d.campagne_suivante, r)}${ficheSuivanteCard(d.fiche_suivante, r)}`)}" not in c.js:
         return False, "the page does not fold the two publications"
     f = "(d, pr, reo) => { const isReo = () => reo, profileRate = () => pr, bacProfile = () => null, store = { get: () => null };\n" + m.group(0) + "return plie26('<b>CARDS</b>'); }"
@@ -173,13 +173,16 @@ def ph3(c: Ctx):
     empty = node(c.js, ("esc", "isNum"), "(" + f.replace("'<b>CARDS</b>'", "''") + ")({}, IN, false)", voie)
     if not o[0].startswith("<details") or "ne comptent pas les mêmes candidats" not in o[0] or "« Pour votre profil »" not in o[0] or "Campagne 2026 : le rapport du jury et la fiche Parcoursup, pour comparer" not in o[0]:
         bad.append(("not folded, or the gap not explained", nu(o[0])[:200]))
-    if o[1] != "<b>CARDS</b>" or o[2] != "<b>CARDS</b>" or o[3] != "<b>CARDS</b>":
-        bad.append("the only 2026 answer is folded away")
+    if any(not x.startswith("<b>CARDS</b><p") or "ne comptent pas les mêmes candidats" not in x for x in o[1:4]):
+        bad.append("the only 2026 answer is folded away, or the gap is not explained under it")
+    vn = top(c.js, "viewNouvelle")                               # 50612, the audit's case: a page with no « Pour votre profil »
+    if "(c26 && f26 ? `<p" not in vn or "ne comptent pas les mêmes candidats : leurs taux peuvent différer, et les deux sont justes." not in vn:
+        bad.append("the page of a formation without 2025 figures does not explain the gap")
     if "ne comptent pas" in o[4] or "le rapport du jury, pour comparer" not in o[4] or "<img" in o[5] or "la fiche Parcoursup, pour comparer" not in o[5]:
         bad.append("one publication only: the wrong words, or unescaped")
     if empty != "":
         bad.append("an empty fold")
-    if any("<details open" in x for x in o) or c.js.count("(votre bac)</span>") or not all(top(c.js, n).count("tout le bac général") == 1 for n in ("campagneCard", "ficheSuivanteCard")):
+    if any("<details open" in x for x in o) or c.js.count("(votre bac)</span>") or not all(top(c.js, n).count("toutes séries confondues") == 1 for n in ("campagneCard", "ficheSuivanteCard")):
         bad.append("a figure of the whole bac still named « votre bac »")
     cn, n, plus = con(), 0, 0
     if cn is not None:
@@ -250,8 +253,9 @@ def mutants(c: Ctx):
     yield "PH2", "the chart's legend", {"js": m(js, "Part de la liste des candidats classés qui a été appelée", "Part des candidats classés qui ont reçu une proposition")}
     yield "PH3", "never folded", {"js": m(js, "(html && pr26 && ", "(html && false && ")}
     yield "PH3", "the only answer folded", {"js": m(js, ' && pr26.source !== "officiel"\n', "\n")}
-    yield "PH3", "the gap not explained", {"js": m(js, "ne comptent pas les mêmes candidats : leurs taux peuvent différer, et les deux sont justes.", "sont là.")}
-    yield "PH3", "« votre bac » back", {"js": m(js, 'b === mine ? ` <span class="muted small">(${{ bg: "tout le bac général", bt: "tout le bac techno", bp: "tout le bac pro" }[b]})</span>` : ""} ${val}', 'b === mine ? \' <span class="muted small">(votre bac)</span>\' : ""} ${val}')}
+    yield "PH3", "the gap not explained", {"js": m(js, "ne comptent pas les mêmes candidats : leurs taux peuvent différer, et les deux sont justes.\" : \"\";", "sont là.\" : \"\";")}
+    yield "PH3", "not explained on a page without 2025 figures", {"js": m(js, "(c26 && f26 ? `<p", "(false ? `<p")}
+    yield "PH3", "« votre bac » back", {"js": m(js, 'b === mine ? ` <span class="muted small">(${{ bg: "toutes spécialités confondues", bt: "toutes séries confondues", bp: "toutes spécialités confondues" }[b]})</span>` : ""} ${val}', 'b === mine ? \' <span class="muted small">(votre bac)</span>\' : ""} ${val}')}
     yield "PH4", "published and estimation at once", {"js": m(js, " ; avec votre moyenne : ${nbspPct(mentionShareTxt(pos.lo, pos.hi))}` : wideM", "` : wideM")}
     yield "PH4", "the old label", {"js": m(js, "estimTag(`avec votre moyenne : ${", "estimTag(`dans la mention : ${")}
 

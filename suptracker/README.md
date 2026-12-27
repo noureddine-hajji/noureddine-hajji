@@ -9882,7 +9882,7 @@ Audit of 27 December 2026; each point was measured on the warehouse before it wa
 - **Two 2026 figures « (votre bac) »** stood one above the other (50612: 50,3 % and 37 %). The jury's report and the Parcoursup fiche
   do not count the same candidates (the report counts more 97 times out of 100; the rates differ by 5 points or more one time in
   seven). Once « Pour votre profil » is answered both blocks are folded, « pour comparer », and the page says why they differ. They stay
-  open when they are the only 2026 answer. They are named « tout le bac général », never « votre bac ».
+  open when they are the only 2026 answer. They read « Bac général (toutes spécialités confondues) », never « votre bac ».
 - **« Admis sous votre moyenne »** was « publié » and « estimation » on one figure in the shared list, and a published range was headed
   « (estimation) » in « Où je me situe ». Both parts are now named: « entre X et Y (publié) ; avec votre moyenne : Z » (estimation).
 - **Vœux per place of a shared exam**: the eight Sciences Po of the concours commun publish the same 10,668 candidates. They are divided

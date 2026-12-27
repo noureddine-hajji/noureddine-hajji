@@ -180,9 +180,9 @@ def card_problems(js: str) -> list:
                  "classés assez haut pour recevoir une proposition, divisés par les candidats ayant confirmé ce vœu"):
         if want not in t:
             bad.append(("bt", "missing", want))
-    if not re.search(r'class="cs-mine"[^>]*>.*?Bac techno.*?\(tout le bac techno\)', o["bt"]):
+    if not re.search(r'class="cs-mine"[^>]*>.*?Bac techno.*?\(toutes séries confondues\)', o["bt"]):
         bad.append(("bt", "the student's bac not marked"))
-    if "cs-mine" in o["none"] or "(tout le bac" in o["none"]:
+    if "cs-mine" in o["none"] or "confondues)" in o["none"]:
         bad.append(("none", "a bac marked without a profile"))
     if "chiffre fragile" not in text["hostile"]:
         bad.append(("hostile", "fewer than 20 confirmed not said fragile"))
@@ -193,7 +193,7 @@ def card_problems(js: str) -> list:
         bad.append(("phone", "the details are not folded"))
     else:
         above, below = text["phone"][:len(re.sub(r"<[^>]+>", " ", ph[:fold]))], re.sub(r"<[^>]+>", " ", ph[fold:])
-        for want in ("33,9 %", "307 candidats classés assez haut", "26,2 %", "(tout le bac techno)", "pas des chances"):
+        for want in ("33,9 %", "307 candidats classés assez haut", "26,2 %", "(toutes séries confondues)", "pas des chances"):
             if want not in above:
                 bad.append(("phone", "not in sight", want))
         for want in ("36,7 %", "35 % en 2025", "divisés par les candidats ayant confirmé", "non publiés par la formation", "voir le rapport"):
@@ -201,7 +201,7 @@ def card_problems(js: str) -> list:
                 bad.append(("phone", "not in the fold", want))
         if "Les autres bacs" not in below:
             bad.append(("phone", "the fold's summary does not name the other bacs"))
-    if "(tout le bac" in o["phoneNone"] or "36,7 %" not in re.sub(r"<[^>]+>", " ", o["phoneNone"][o["phoneNone"].find("<details"):]):
+    if "confondues)" in o["phoneNone"] or "36,7 %" not in re.sub(r"<[^>]+>", " ", o["phoneNone"][o["phoneNone"].find("<details"):]):
         bad.append(("phoneNone", "without a profile every bac goes in the fold"))
     if "<details" in o["bt"]:
         bad.append(("bt", "a wide screen folds the card"))
