@@ -416,6 +416,83 @@ def b18(con, real):
     return not misses, f"{len(cases)} untyped targets with related untyped filières" + (f"; {misses[:3]}" if misses else "")
 
 
+def _module(mod, reps=()):
+    """A copy of a site module with seeded bugs (memory only)."""
+    import types
+    src = Path(mod.__file__).read_text()
+    for a, b in reps:
+        if src.count(a) != 1:
+            raise LookupError(f"pattern gone: {a[:60]}")
+        src = src.replace(a, b)
+    out = types.ModuleType(mod.__name__ + "_copie")
+    out.__package__, out.__file__ = "suptracker", mod.__file__
+    exec(compile(src, mod.__file__, "exec"), out.__dict__)
+    return out
+
+
+def zero_reader(po):
+    """The fiche's zero read on crafted rows: newest campaign, the student's bac, a published count, one candidate at least."""
+    m = duckdb.connect()
+    m.execute("CREATE SCHEMA core")
+    m.execute("CREATE TABLE core.fiche_profil(cod_aff_form VARCHAR, annee INTEGER, bac VARCHAR, candidats INTEGER, propositions INTEGER)")
+    m.executemany("INSERT INTO core.fiche_profil VALUES (?,?,?,?,?)", [
+        ("zero", 2026, "bt", 150, 0), ("zero", 2026, "bg", 900, 400), ("petit", 2026, "bt", 3, 0), ("un", 2026, "bt", 80, 1),
+        ("vide", 2026, "bt", 0, 0), ("muet", 2026, "bt", 60, None), ("avant", 2025, "bt", 90, 0), ("avant", 2026, "bt", 90, 12),
+        ("ancien", 2025, "bt", 90, 0), ("horsliste", 2026, "bt", 90, 0)])
+    ask = ["zero", "petit", "un", "vide", "muet", "avant", "ancien"]
+    bad = [] if po.sans_proposition(m, ask, "bt") == {"zero", "petit"} else [("bt", sorted(po.sans_proposition(m, ask, "bt")))]
+    bad += [("bg", 1)] if po.sans_proposition(m, ask, "bg") else []
+    bad += [("no code, unknown bac", 1)] if po.sans_proposition(m, [], "bt") or po.sans_proposition(m, ask, "x' OR 1=1") else []
+    bad += [("a warehouse without the fiches", 1)] if po.sans_proposition(duckdb.connect(), ask, "bt") else []
+    return bad
+
+
+# (bac, series, mention, target, the formation without a proposal that was offered to it before the rule)
+ZERO_CASES = [("bt", "sti2d", "ab", "21523", "2037"), ("bp", None, "ab", "47244", "10456")]
+
+
+def zero_runs(con, pb):
+    """Real targets: no zero of the newest fiches among the suggestions, nor among the candidates the page reads by itself."""
+    bad, seen = [], 0
+    for serie, voie, mention, target, z in ZERO_CASES:
+        zeros = {r[0] for r in con.execute("""SELECT f.cod_aff_form FROM core.fiche_profil f WHERE f.bac = ? AND f.candidats >= 1
+            AND f.propositions = 0 AND NOT EXISTS (SELECT 1 FROM core.fiche_profil g WHERE g.annee > f.annee)""", [serie]).fetchall()}
+        if z not in zeros:                           # the data moved: the case says nothing any more
+            continue
+        r = pb.plan_b(con, target, serie=serie, voie=voie, mention=mention)
+        q = pb.plan_b(con, target, serie=serie, voie=voie, mention=mention, pool=True)
+        seen += len(r["alternatives"]) + len(q["candidates"])
+        bad += [(target, "suggested", a["cod_aff_form"]) for a in r["alternatives"] if a["cod_aff_form"] in zeros]
+        bad += [(target, "sent to the page", a["cod_aff_form"]) for a in q["candidates"] if a["cod_aff_form"] in zeros]
+        if not r["alternatives"]:
+            bad.append((target, "nothing left"))
+    return bad, seen
+
+
+@check("B19 never a formation whose newest fiche says no proposal to the student's bac (owner, 2026-12-27)")
+def b19(con, real):
+    from suptracker import profil_officiel as PO
+    bad = zero_reader(PO)
+    seen = 0
+    if real:
+        b, seen = zero_runs(con, PB)
+        bad += b + ([] if seen else ["no real case left: choose others"])
+    else:                                            # the page's own reading and the server's selection both leave them out
+        import inspect
+        bad += [] if inspect.getsource(PB.plan_b).count("in sans_prop") == 2 else ["wiring"]
+    po_mut = [("another campaign", "WHERE annee = (SELECT max(annee) FROM core.fiche_profil) AND bac = ? AND propositions = 0", "WHERE bac = ? AND propositions = 0"),
+              ("one proposal taken for none", "AND propositions = 0 AND candidats > 0", "AND propositions <= 1 AND candidats > 0"),
+              ("no candidate taken for a refusal", "AND propositions = 0 AND candidats > 0", "AND propositions = 0"),
+              ("only over 20 candidates", "AND propositions = 0 AND candidats > 0", "AND propositions = 0 AND candidats >= 20"),
+              ("every bac", "AND bac = ? AND propositions = 0", "AND ? IS NOT NULL AND propositions = 0")]
+    pb_mut = [("the suggestions", "        if c[\"cod_aff_form\"] in sans_prop:\n            continue\n", ""),
+              ("the page's candidates", ' or c["cod_aff_form"] in sans_prop', ""),
+              ("always the bac général", "for f in rows], serie)", 'for f in rows], "bg")')]
+    alive = [n for n, a, b in po_mut if not zero_reader(_module(PO, [(a, b)]))]
+    alive += [n for n, a, b in pb_mut if not zero_runs(con, _module(PB, [(a, b)]))[0]] if real else []
+    return not bad and not alive, f"problems {bad[:4]}; {seen} formations read; mutants alive {alive}"
+
+
 UI_MUTANTS = [
     ("drop the late-answer guard", "if (!box.isConnected || box.dataset.req !== req) return;", "", ui_race),
     ("stamp the box after the request", "  box.dataset.req = req;\n", "", ui_race),
