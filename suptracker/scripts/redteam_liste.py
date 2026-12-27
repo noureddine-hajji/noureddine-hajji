@@ -245,7 +245,7 @@ def top(js: str, name: str) -> str:
     return js[m.start(): js.find("\n}", m.start()) + 2]
 
 
-NAMES = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "fr1er", "frDate", "PROJET_MAX", "fusion", "projetLoad", "listeDate", "listeJours", "vmKey", "vxCompte", "vxCompteTxt",
+NAMES = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "fr1er", "frDate", "PROJET_MAX", "fusion", "projetLoad", "listeDate", "listeJours", "vmKey", "vxCompte", "SOUS_VOEUX", "SOUS_VOEUX_LIEN", "vxSous", "vxSousTxt", "vxParamedical", "vxParamedicalTxt", "vxCompteTxt",
          "daysBetween", "calState", "calNext", "calJours", "calLine", "ABSENTE_POURQUOI", "verifierCard")   # PR T8: the card opens on the countdown
 
 

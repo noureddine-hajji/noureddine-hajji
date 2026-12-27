@@ -364,7 +364,7 @@ def pc4(c: Ctx):
             or out["k"] != LOIN:
         bad.append(("page loin", out["loin"], out["loin0"], out["edge"]))
     if "pool.sort(pbOrder(academie, false, true));" not in top(c.js, "completerLocal") or \
-            "loin: loinDe(c.dist, c.academie, academie)" not in top(c.js, "completerLocal"):
+            "far = loinDe(c.dist, c.academie, academie);" not in top(c.js, "completerLocal") or "loin: far })" not in top(c.js, "completerLocal"):
         bad.append("completerLocal without the order or the flag")
     if "pool.sort(pbOrder(null, true));" not in top(c.js, "planBLocal"):
         bad.append("Plan B's twin order changed")

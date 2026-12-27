@@ -204,7 +204,7 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   - Counts that a CDN hit would skip are sent by the page (`journey` beacon), never by a cacheable endpoint.
   - `journey.public_stage2` drops only fields the page never reads; rounding is guarded so no printed number changes
     (`toLocaleString` rounds the exact double half away from zero). Plan B and Mes vœux use the full `stage2` rows.
-  - CI: branches through their PR, `main` every night, every file (owner, 2026-12-27; weekly before), and on demand (no push trigger since 2026-11-27: a merge does not re-run the suite); a pull request leaves out the heavy files that read nothing it changed (`tiers.skipped`), a red night opens an issue, stale runs cancelled. Ten shard runners
+  - CI: branches through their PR, `main` every night, every file (owner, 2026-12-27; weekly before), and on demand (no push trigger since 2026-11-27: a merge does not re-run the suite); a pull request leaves out the heavy files that reach no file it changed, by imports and file names, never by function (`tiers.skipped`; nothing left out on a `data/` path), a red or cancelled night opens an issue and `fraicheur.VEILLE` says a night that never started, stale runs cancelled. Ten shard runners
     (`pytest -n auto --dist loadfile --shard=i/10`, four since 2026-11-17 when two shards reached 41-45 min, five since 2026-11-19 before the vœux peak (slowest of 4: 34 of 45 min), six since 2026-11-23 (balanced shards of one plan ran 24-45 min from run to run), seven since 2026-11-24 (a shard of 4.8 thousand planned seconds hit 45 min on a slow runner), eight since 2026-11-26 (three shards
     hit 45 min on runners 1.5-2x slower on every file alike than the same files earlier that day), nine since 2026-12-12 (a different shard hit 45 min on each of four runs of PR #212, the others 17-34 min), ten since the same evening (owner, PR #213: shard 3 cut twice with no failing test, the suite measuring ~48 thousand seconds), files spread by `tests/durations.json`; a new test file goes in that table, with its
     measured seconds: each file's MINIMUM over several runs of the `measured-durations` line each CI shard prints, since the first file
@@ -634,10 +634,14 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   <dep>) »; fiche reader version 5 keeps it with the formation line (`fiche_parse.voeu_multiple`, identite.csv, masked).
   `multiples.py`: a group = same fiche campaign + same name + same formation line, >= 2 formations (a lone name = no group);
   `compte` (twin `vxCompte`) counts each group once. Mes vœux « N formations, soit M vœux », one line per group, the concours
-  hedge only for formations no fiche groups; the formation page note (`vmNote`). Groups a student makes freely (same BTS in
-  several lycées) are never inferred; the sub-wish limit is not typed (« vérifiez sur parcoursup.gouv.fr »); the list keeps
-  10 formations. Fees: « X € (droits) + Y € (CVEC) » = ONE closed shape (`vie.montant_hors_cvec`), the CVEC then counted at its
-  official amount; other wordings stay text, tile « À lire ci-dessous », never a dash. Red team `redteam_multiples.py` (VM1-VM8).
+  hedge only for formations no fiche groups; the formation page note (`vmNote`). BTS, BUT, DN MADE, DCG, CPGE, the four
+  diplomas of social work and the DNA are grouped by RULE (owner, 2026-12-27, Parcoursup's page kept word for word in
+  `data/regles/sous_voeux_2027.txt`): `multiples.familles` reads the speciality on the NEWEST map (`mention_lib`, last item, never
+  the SIES label: BTS were renamed), one vœu per speciality, one sous-vœu per establishment (the ECG options of a lycée: one), 10 per
+  vœu, 20 in all (`sous_voeux`, twins `vxSous` / `vxLimites`). The rule comes before a name on the fiche; apprenticeship is counted
+  apart; off the newest map = no rule. The Licences Portail Santé of Île-de-France: one vœu, no
+  limit; a paramedical filière: 5 vœux (`paramedical`). The groups fiches name have no limit. Read the page again each campaign. Fees: « X € (droits) + Y € (CVEC) » = ONE closed shape (`vie.montant_hors_cvec`), the CVEC then counted at its
+  official amount; other wordings stay text, tile « À lire ci-dessous », never a dash. Red team `redteam_multiples.py` (VM1-VM12).
 - **Trust before the map opens (PR T1, 2026-12-02).** FastAPI's /docs, /redoc, /openapi.json are OFF (`docs_url=None`...; no
   CSP_DOCS, no cache rule; red teams read `api.app.openapi()` in memory). The privacy page reads the analytics code: the pseudonym
   changes daily (never « relier deux visites »), the search threshold is K_ANON VISITOR-DAYS, the day's pseudonym stays `SEEN_TTL`

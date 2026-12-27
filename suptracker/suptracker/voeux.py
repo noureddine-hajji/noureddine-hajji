@@ -317,7 +317,8 @@ def remote(f: dict) -> bool:
 
 
 # owner, 27 December 2026: where a filière of the list has no solid sécurité near the student (every BUT, most BTS for a bac pro, the overseas
-# académies), the most reachable formations near them, never called a sécurité: a sécurité on thin figures, a net, then the cibles, by rate
+# académies), the most reachable formations near them, never called a sécurité: a sécurité on thin figures, a net, then the cibles, by rate. One whose
+# fiche caps the candidates of another sector, when the student is one of them, comes after all the others: its rate counts every candidate
 ATTEINDRE = ("securite", "ouvert", "cible")
 
 
@@ -483,7 +484,7 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
                                  "formations": out})
         if all(f["loin"] for f in out):
             sous = [x for x in sous if not loin(x[1], x[0].get("academie"), academie)]
-            sous.sort(key=lambda x: (1 if remote(x[0]) else 0, ATTEINDRE.index(x[0]["zone"]), -(PB._tz(x[0]) or 0),
+            sous.sort(key=lambda x: (1 if x[0].get("hors_secteur") else 0, 1 if remote(x[0]) else 0, ATTEINDRE.index(x[0]["zone"]), -(PB._tz(x[0]) or 0),
                                      x[1] if x[1] is not None else float("inf"), PB._tiebreak(x[0]["cod_aff_form"])))
             pres, per_etab = [], {}
             for f, km in sous:
