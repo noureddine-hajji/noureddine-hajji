@@ -1,23 +1,27 @@
 """Red team: a formation new on the 2027 map says what it costs (sprint 1 of January 2027; audit of 27 December 2026, pedagogy B1).
 
 The Licence Portail Santé of the Institut catholique de Lille (56536) read « Privé sous contrat » and nothing about money, while the
-fiche stored by the site prints 6 547 € to 11 407 € a year; 305 new formations outside « privé payant » were in that case.
+fiche stored by the site prints 6 547 € to 11 407 € a year; 303 new formations outside « privé payant » were in that case.
 
     python scripts/redteam_frais_nouvelles.py [--checks FN1,FN3]
 
   FN1 the answer (nouvelle.page): `vie` holds the fiche's own fee lines, word for word and in order, for every new formation that has
       them (non-vacuous); no rent, no total; an existing formation's card is unchanged by the refactoring (frais_de)
   FN2 every new formation whose fiche prints a large fee outside « privé payant » carries the badge AND the card it sends to; the two
-      examples of the audit; the rule itself is re-derived by redteam_debloques.py PD4
+      examples of the audit; a fee for students from outside the EU alone is no badge (52362, 55565); the rule itself is re-derived by
+      redteam_debloques.py PD4
   FN3 the card (Node): every line printed, escaped, a bare number in euros, « Combien ça coûte » (the words the badge's help cites), the
       source, the link to the aids; no tile, no estimate, no empty card
   FN4 /lps: the words of the page's badge, once, never beside « privé payant »
   FN5 wiring and wording: README, test, journal; no chance, vouvoiement
   FN6 mutation test: every seeded bug is caught by the check it targets
+  FN7 the search card (Node, the real rows of the map), in the list and pinned: the badge's words for every formation of FN2, nothing
+      for the others nor for an apprenticeship offer; the hidden mark before the answer
 """
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 import time
@@ -137,6 +141,22 @@ def fn2(c: Ctx):
     for k in ("56536", "50564"):                                  # the audit's two examples
         if k in new and k not in sig:
             bad.append((k, "still silent"))
+    # the fee of students from outside the EU alone is no fee of the reader: own reading of the two wordings, on every new formation
+    for k in mine:
+        t = re.sub(r"\s+", " ", next((x for r, x in want.get(k, []) if (r or "").strip().lower() == "par année"), ""))
+        ue = re.search(r"^[^€]*?\b(\d{2,3}) ?€(?:\. Candidats non ressortissants de l.UE| pour les étudiants de l.UE\b[^€\d]*Pour les autres)", t)
+        if sig[k] == 0 and ue:
+            bad.append((k, "« à lire » for the fee of students from outside the EU", t[:80]))
+    for k in ("52362", "55565"):
+        if k in want and k in sig:
+            bad.append((k, "a national fee said « à lire »"))
+    for t, w in (("178 €. Candidats non ressortissants de l'UE : 2 902 €", False), ("178 € pour les étudiants de l'UE. Pour les autres, 2 909 €", False),
+                 ("178 € pour les étudiants de l'UE ; 2 909 € pour les autres étudiants", False), ("6900 € pour les non ressortissants UE. 2000 € pour les ressortissants UE", True),
+                 ("1 500 € pour les ressortissants de l'UE. Pour les autres, 4 000 €", True), ("300 € pour les boursiers. Pour les autres, 2 500 €", True),
+                 ("300 € pour les étudiants de l'UE boursiers. Pour les autres, 2 500 €", True), ("Pour les autres, 2 500 €", True), ("2 500 € pour les autres", True),
+                 ("2 000 € hors UE. Pour les autres, 1 500 €", True), ("2 902 € pour les étudiants non ressortissants de l'UE. Pour les autres, 1 500 €", True)):
+        if V.frais_a_lire(t) is not w:
+            bad.append((t, "read as", V.frais_a_lire(t)))
     return not bad, f"{len(mine)} of {len(new)} new formations flagged; {len(bad)} problems {bad[:3]}"
 
 
@@ -218,6 +238,49 @@ def fn5(c: Ctx):
     return not bad, f"{len(bad)} problems {bad}"
 
 
+CARDS = """
+const base = { FRAIS: { lu: false, frais: {}, ne: new Set() }, esc: (s) => String(s ?? "").replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";"), fmt: (x) => new Intl.NumberFormat("fr-FR").format(x),
+  carteZone: () => "autre", carteUI: {}, ZONES: {}, ICONS: {}, ABS: null, STATUT_LABEL: { contrat: "Privé sous contrat", public: "Public" } };
+const g = new Proxy(base, { has: (t, k) => k in t || !(k in globalThis), get: (t, k) => (k === Symbol.unscopables ? undefined : k in t ? t[k] : () => "") });
+const f = new Function("g", "with (g) {" + IN.js + "; return { carteCard }; }")(g);
+const tout = () => IN.rows.map((r) => [false, true].map((p) => f.carteCard(r, { ok: false }, p)));
+const avant = tout();
+Object.assign(base.FRAIS, { lu: true, frais: IN.sig.frais, ne: new Set(IN.sig.non_eligibles) });
+process.stdout.write(JSON.stringify([avant, tout()]));"""
+
+
+@check("FN7 the search card of a new formation, in the list and pinned: the badge's words, only when its fiche prints a large fee")
+def fn7(c: Ctx):
+    from redteam_audit8g import nodefile
+    V, bad = c.mod("vie"), []
+    new = {"cod_aff_form": "1", "etablissement": "E", "formation": "F", "ville": "V", "statut": "contrat", "stats": False, "nouvelle": True}
+    rows = [new, {**new, "cod_aff_form": "2"}, {**new, "cod_aff_form": "3"}, {**new, "cod_aff_form": X}, {**new, "cod_aff_form": "1", "nouvelle": False, "apprentissage": True}]
+    sig = {"frais": {"1": 7900, "2": 0, X: 0}, "non_eligibles": []}
+    cn = con()
+    if cn is not None:
+        from suptracker import nouvelle as NV
+        real = V.signal(cn)
+        par = NV.par_code(cn)
+        rows += [r for k, r in sorted(par.items()) if k in real["frais"]] + [r for k, r in sorted(par.items()) if k not in real["frais"]][::9]
+        sig = {"frais": {**real["frais"], **sig["frais"]}, "non_eligibles": real["non_eligibles"]}
+    js = "\n".join(top(c.js, n) for n in ("carteCard", "fraisBadge", "FRAIS_HELP", "FRAIS_LIRE_HELP", "FRAIS_NE_HELP"))
+    r = nodefile.run(["node", "-e", "const IN = " + json.dumps({"js": js, "rows": rows, "sig": sig}) + ";" + CARDS], capture_output=True, text=True, timeout=60)
+    if r.returncode:
+        return False, r.stderr[-400:]
+    n, plat = 0, lambda x: x.replace("\u202f", " ").replace("\u00a0", " ")
+    for row, avant, apres in zip(rows, *json.loads(r.stdout)):
+        app = not row.get("nouvelle")
+        want = "" if app else plat(V.frais_mot(sig, row["cod_aff_form"]))
+        n += bool(want)
+        for place, a, h in zip(("list", "pinned"), avant, apres):
+            got = [plat(x) for x in re.findall(r'<span class="badge warnb frais-b"[^>]*>(.*?)</span>', h)]
+            if got != ([want] if want else []) or ("data-frais=" in a) == app or "<img" in a + h or "data-frais" in h:
+                bad.append((row["cod_aff_form"], place, want, got))
+    if len(rows) > 5 and n < 100:
+        bad.append(("vacuous", n))
+    return not bad, f"{len(rows)} cards twice, {n} with a fee; {len(bad)} problems {str(bad[:3])[:300]}"
+
+
 def mutants(c: Ctx):
     def m(text, a, b):
         assert a in text, a
@@ -229,6 +292,14 @@ def mutants(c: Ctx):
     yield "FN1", "a total invented", {"vie": m(vie, 'return {"seuls": True, "frais": f, "cvec": CVEC}', 'return {"seuls": True, "frais": f, "cvec": CVEC, "annuel": {"min": 1, "max": 2}}')}
     yield "FN2", "the new formations forgotten", {"vie": m(vie, 'if vue else cod not in new or new[cod]["payant"])', "if vue else True)")}
     yield "FN2", "a fee-charging school flagged twice", {"vie": m(vie, 'cod not in new or new[cod]["payant"])', "cod not in new)")}
+    yield "FN2", "« non ressortissants » not read as outside the EU", {"vie": m(vie, "|communautaire|ressortissants?\\b)|", "|communautaire)|")}
+    yield "FN2", "« pour les autres » not read as outside the EU", {"vie": m(vie, "            if _POUR_UE.search(ref):", "            if False:")}
+    yield "FN2", "« pour les autres » always outside the EU", {"vie": m(vie, "            if _POUR_UE.search(ref):", "            if i:")}
+    yield "FN2", "« les autres » of the boursiers left out", {"vie": m(vie, "(?!.*(?:bours|", "(?!.*(?:nope|")}
+    carte = 'f.stats === false ? (f.nouvelle ? fraisBadge(f.cod_aff_form) : "") : recoBadge('
+    yield "FN7", "the search card silent on a new formation", {"js": m(js, carte, 'f.stats === false ? "" : recoBadge(')}
+    yield "FN7", "the pinned card silent", {"js": m(js, carte, carte.replace("(f.nouvelle ?", "(f.nouvelle && !pinned ?"))}
+    yield "FN7", "an apprenticeship offer with the badge", {"js": m(js, carte, "f.stats === false ? fraisBadge(f.cod_aff_form) : recoBadge(")}
     yield "FN3", "a line unescaped", {"js": m(js, "<li><strong>${esc(l.rubrique)}</strong> : ${esc(fraisTexte(l.texte))}</li>", "<li><strong>${esc(l.rubrique)}</strong> : ${fraisTexte(l.texte)}</li>")}
     yield "FN3", "the whole card, empty tiles included", {"js": m(js, "  if (v.seuls) return fr ?", "  if (v.nope) return fr ?")}
     yield "FN3", "an empty card", {"js": m(js, "« Financer ses études »</a></p></div>` : \"\";", "« Financer ses études »</a></p></div>` : \"<div></div>\";")}
