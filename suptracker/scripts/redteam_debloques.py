@@ -366,6 +366,18 @@ def pd4(c: Ctx):
                 FROM core.formation_year fy JOIN core.vie_frais f USING (cod_aff_form)
                 WHERE fy.session = ? AND lower(trim(f.rubrique)) = 'par année' ORDER BY fy.cod_aff_form, f.rang DESC""", [last]).fetchall():
             rows[cod] = (contrat, texte, montant)                       # the first line by rank wins (DESC, overwritten)
+        # January 2027, sprint 1: the formations new on the newest map too, their status read in the map's own file
+        if con.execute("SELECT count(*) FROM information_schema.tables WHERE table_schema = 'core' AND table_name = 'carto_nouvelle'").fetchone()[0]:
+            seen = 0
+            for cod, types_etab, texte, montant in con.execute("""SELECT n.cod_aff_form, n.types_etab, f.texte, f.montant
+                    FROM core.carto_nouvelle n JOIN core.vie_frais f USING (cod_aff_form)
+                    WHERE NOT n.apprentissage AND lower(trim(f.rubrique)) = 'par année'
+                      AND n.cod_aff_form NOT IN (SELECT cod_aff_form FROM core.formation_year WHERE session = ?)
+                    ORDER BY n.cod_aff_form, f.rang DESC""", [last]).fetchall():
+                rows[cod] = (PAID[0] if (types_etab or "").strip() == "Privés" else types_etab, texte, montant)
+                seen += 1
+            if con.execute("SELECT count(*) FROM core.carto_nouvelle").fetchone()[0] and seen < 100:
+                bad.append(("new formations not read", seen))
         want = {}
         for cod, (contrat, texte, montant) in rows.items():
             if contrat in PAID:
@@ -717,7 +729,10 @@ def mutants(c: Ctx):
     yield "PD4", "the fees asked before every page's first screen", dict(js=_mut(js, "  fraisFill();                                                       // sprint A1", "  fraisLoad(); fraisFill();                                                       // sprint A1"))
     yield "PD4", "the marks never filled", dict(js=_mut(js, "FRAIS.lu = true;\n    fraisFill();", "FRAIS.lu = true;"))
     yield "PD4", "the mark unescaped", dict(js=_mut(js, '`<span data-frais="${esc(cod)}" data-sep="${esc(sep)}" hidden></span>`', '`<span data-frais="${cod}" data-sep="${sep}" hidden></span>`'))
-    yield "PD4", "paid contracts flagged too", dict(py={"vie": _mut(vie, 'if contrat in planb.PAID_CONTRACTS or cod in out["frais"]:', 'if cod in out["frais"]:')})
+    yield "PD4", "paid contracts flagged too", dict(py={"vie": _mut(vie, '(contrat in planb.PAID_CONTRACTS if vue else', '(False if vue else')})
+    yield "PD4", "the new formations of the map forgotten", dict(py={"vie": _mut(vie, 'if vue else cod not in new or new[cod]["payant"])', 'if vue else True)')})
+    yield "PD4", "a new fee-charging school flagged twice", dict(py={"vie": _mut(vie, 'cod not in new or new[cod]["payant"])', 'cod not in new)')})
+    yield "PD4", "a formation off the campaign and off the map", dict(py={"vie": _mut(vie, 'if vue else cod not in new or new[cod]["payant"])', 'if vue else cod in new and new[cod]["payant"])')})
     yield "PD4", "no threshold on a read amount", dict(py={"vie": _mut(vie, "                if montant >= FRAIS_SEUIL and montant - dossier >= FRAIS_SEUIL:\n", "                if montant >= 0:\n")})
     yield "PD4", "a Region-paid amount read as a fee", dict(py={"vie": _mut(vie, "        why = (\"couvert\" if _COUVERT.search(after) else ", "        why = (None if _COUVERT.search(after) else ")})
     yield "PD4", "the non-eligible fee dropped (owner: kept)", dict(py={"vie": _mut(vie, '            elif any(a >= FRAIS_SEUIL and why == "non_eligible" for a, why in pas_frais_annuels(texte)):', '            elif False:')})
@@ -726,7 +741,7 @@ def mutants(c: Ctx):
     yield "PD4", "an allowance read as a fee", dict(py={"vie": _mut(vie, "\"allocation\" if _ALLOCATION.search(before)", "None if _ALLOCATION.search(before)")})
     yield "PD4", "the application fee lifts a plain sum", dict(py={"vie": _mut(vie, " and montant - dossier >= FRAIS_SEUIL:", ":")})
     yield "PD4", "« dossier » anywhere before an amount", dict(py={"vie": _mut(vie, "\"dossier\" if _DOSSIER_AVANT.search(dbefore)", "\"dossier\" if _DOSSIER.search(dbefore)")})
-    yield "PD4", "older campaigns", dict(py={"vie": _mut(vie, "JOIN core.formation_year fy ON fy.cod_aff_form = f.cod_aff_form AND fy.session = ?\n                WHERE lower", "JOIN core.formation_year fy ON fy.cod_aff_form = f.cod_aff_form AND fy.session <= ?\n                WHERE lower")})
+    yield "PD4", "older campaigns", dict(py={"vie": _mut(vie, "LEFT JOIN core.formation_year fy ON fy.cod_aff_form = f.cod_aff_form AND fy.session = ?\n                WHERE lower", "LEFT JOIN core.formation_year fy ON fy.cod_aff_form = f.cod_aff_form AND fy.session <= ?\n                WHERE lower")})
     yield "PD4", "decimals read as euros", dict(py={"vie": _mut(vie, r"(?:[.,]\d{1,2})?\s*(?:€|euros?\b)", r"\s*(?:€|euros?\b)")})
     yield "PD4", "badge unescaped number check", dict(js=_mut(js, "if (m === null || !Number.isFinite(m) || m < 0) return \"\";", "if (m === null) return \"\";"))
     yield "PD4", "a figure for a line to read", dict(js=_mut(js, '>frais à lire sur la fiche</span>${tipTxt(FRAIS_LIRE_HELP)}`;', '>frais : ${fmt(FRAIS.seuil)} € ou plus</span>${tipTxt(FRAIS_LIRE_HELP)}`;'))

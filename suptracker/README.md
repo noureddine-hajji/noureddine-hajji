@@ -9858,3 +9858,17 @@ the zone and the page without a profile read the 2026 rate, 51 %. About one form
 - A figure published for the profile (its pair's line, the fiche, the report's total of the bac) is untouched; no zone changes.
 - Red team `scripts/redteam_taux_tous.py` (TT1 the rule, TT2 the page, TT3 the lists, TT4 `--real` the page and the list agree on real
   answers, TT5 wiring and wording, TT6 mutants); `tests/test_taux_tous.py`.
+
+## The fees of a formation new on the 2027 map (sprint 1 of January 2027, owner, 27 December 2026)
+
+The 1,708 formations new on the map had no cost section, and 305 of them (277 private under contract, 28 public) print a yearly fee of
+1,000 € or more on their fiche with no badge on the site. Example: the Licence Portail Santé of the Institut catholique de Lille (56536),
+« Privé sous contrat », 6 547 € to 11 407 € a year.
+
+- `vie.signal` (route `/api/frais`) applies its rule, unchanged, to those formations too: their status comes from the map. Every list that
+  prints the fee badge gets it: search, « Mes vœux », « Compléter », Plan B, the page itself.
+- Their page has a card « Combien ça coûte »: the fiche's own lines, word for word (`vie.seuls`, drawn by `coutCard`). No rent and no
+  year's total: no campaign of the ministry has published these formations yet.
+- `/lps` says the fee in the words of the badge (`vie.frais_mot`).
+- Computed when asked, from the warehouse as it is: no rebuild.
+- Red team `scripts/redteam_frais_nouvelles.py` (FN1 to FN6); the rule is re-derived on the new formations by `redteam_debloques.py` PD4.

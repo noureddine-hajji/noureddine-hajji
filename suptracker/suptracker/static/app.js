@@ -5934,6 +5934,8 @@ function coutCard(v, r) {
     <ul class="small cout-frais">${fr.lignes.map((l) => `<li><strong>${esc(l.rubrique)}</strong> : ${esc(fraisTexte(l.texte))}</li>`).join("")}${fr.cvec ? `<li>${esc(v.cvec.texte)} <a href="${esc(v.cvec.url)}" target="_blank" rel="noopener">En savoir plus ↗</a></li>` : ""}</ul>${cvecFicheNote(fr, v.cvec, an)}
     ${fcNote(fr)}
     <p class="muted small">Recopié de la fiche Parcoursup, qui fait foi.</p>` : "";
+  // January 2027, sprint 1 (audit 13, pedagogy B1): a formation new on the map has no place in the ministry's file: its fees alone
+  if (v.seuls) return fr ? `<div class="card" id="nv-cout"><h2>Combien ça coûte</h2>${fraisHtml}<p class="small"><a href="#/info/aide">Bourses et aides : « Financer ses études »</a></p></div>` : "";
   const loyerRow = lo ? `<tr><td>Loyer d'un studio de ${esc(v.studio_m2)} m² ${lo.maille ? '<span class="badge warnb" title="Peu d\'annonces dans cette commune : le loyer est estimé à partir des communes voisines.">peu d\'annonces</span>' : ""}</td>
       <td class="num" data-label="Par mois">${eurosRange(lo.min, lo.max)}</td>
       <td data-label="D'où vient ce chiffre" class="small">Loyer des annonces à ${esc(lo.commune)} : ${fmt(lo.bas_m2)} à ${fmt(lo.haut_m2)} € le m² charges comprises (${fmt(lo.m2)} € en moyenne), carte des loyers 2025 ${estimTag("× " + v.studio_m2 + " m²")}</td></tr>`
@@ -6329,7 +6331,7 @@ function viewNouvelle(d) {
   <div class="card" id="nv-txt"><h2>Pas encore de zone</h2><p>${esc(arriveeTxt({ ...n, taux_suivant: n.taux_suivant || (chiffres ? {} : null) }, n.session))} ${chiffres && an ? `Elle publie déjà ses chiffres ${esc(an)} : les voici, juste en dessous.` : "Elle ne publie encore aucun chiffre d'admission lu par SupCompass."}</p>
     <p class="small">Vous pouvez l'ajouter à vos vœux. Elle n'y compte pas comme un vœu de sécurité : gardez aussi des vœux de sécurité dans votre liste.</p>
     ${d.avant ? `<details class="more-card"${narrow() ? "" : " open"}><summary><strong>Ce qui existait avant</strong></summary>${avantHtml(d.avant)}</details>` : ""}</div>
-  ${/^Licence Portail Santé/.test(n.formation) ? `<div class="card" id="nv-lps">${lpsRegles(true)}</div>` : ""}${chiffres}${quotasCard(d.quotas)}${grilleCard(d.grille)}${criteresCard(d.criteres, r.fiche_url)}${jpoCard(d.jpo)}${decouvrirCard(d.immersion, d.handicap)}${feedbackBox("fiche")}${reportLink(n.cod_aff_form)}`;
+  ${/^Licence Portail Santé/.test(n.formation) ? `<div class="card" id="nv-lps">${lpsRegles(true)}</div>` : ""}${chiffres}${d.vie ? coutCard(d.vie, r) : ""}${quotasCard(d.quotas)}${grilleCard(d.grille)}${criteresCard(d.criteres, r.fiche_url)}${jpoCard(d.jpo)}${decouvrirCard(d.immersion, d.handicap)}${feedbackBox("fiche")}${reportLink(n.cod_aff_form)}`;
   bindCriteres(d.criteres);
   bindVoeuButton(() => { viewNouvelle(d); const el = $view.querySelector("[data-voeu]"); if (el) el.focus(); });
 }
