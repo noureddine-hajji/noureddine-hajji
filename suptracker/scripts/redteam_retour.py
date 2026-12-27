@@ -9,6 +9,7 @@ formation the student was reading.
       opens reads the profile; opened from anywhere else, or after another page, nothing is offered; erasing the profile forgets it
   RB3 browser: nothing new is stored (local or session storage) and no request carries the formation left behind
   RB4 wiring: one popstate listener, no second drawing on hashchange, the code escaped, vouvoiement, README, test, journal
+  RB6 the two events fired by one traversal draw once; a later tap to the same address still draws
   RB5 mutation test: seeded bugs, served to the browser in memory, are each caught by the check they target
 """
 from __future__ import annotations
@@ -76,6 +77,7 @@ const IN = JSON.parse(require("fs").readFileSync(0, "utf8"));
     await lien(p, "#/calendrier"); await p.waitForTimeout(400); await lien(p, "#/profil"); await p.waitForSelector("#pf"); out.ailleurs = await bouton();
     await lien(p, "#/f/" + f); await p.waitForSelector(".sum-profil"); await lien(p, "#/profil"); await p.waitForSelector("#pf-erase"); out.enPlace = await bouton();
     await p.click("#pf-erase"); await p.click("#pf-erase-yes"); await p.waitForTimeout(200); await enregistrer(); out.efface = await bouton();
+    await p.evaluate(() => { location.hash = "#/f/999999999"; }); await p.waitForSelector("[data-introuvable]"); await lien(p, "#/profil"); await p.waitForSelector("#pf-erase"); out.absente = await bouton();
     await p.context().close();
   }
   await b.close(); process.stdout.write(JSON.stringify(out));
@@ -168,6 +170,8 @@ def rb2(c: Ctx):
         bad.append(f"the formation is not read for the profile: {str(o.get('revenu'))[:160]}")
     if o["ailleurs"] or not o["enPlace"] or o["efface"]:
         bad.append(f"from elsewhere {o['ailleurs']}, with a profile {o['enPlace']}, after erasing {o['efface']}")
+    if o["absente"]:
+        bad.append(f"a formation that does not exist is offered: {o['absente']}")
     if o["overflow"] > 0 or o["errors"]:
         bad.append(f"overflow {o['overflow']}, errors {o['errors'][:2]}")
     return not bad, f"button {o['apres']}; problems {bad[:3]}"
@@ -181,6 +185,37 @@ def rb3(c: Ctx):
     vus = [r for r in o["reqs"] if "/api/e" not in r]                      # the page view of the formation itself, sent as before
     bad = ([f"stored in {o['cles'][:2]}"] if o["code"] in o["cles"][2] else []) + ([f"sent: {vus[0][:120]}"] if vus else [])
     return not bad, f"{len(o['cles'][0])} local keys, {len(o['cles'][1])} session keys; problems {bad}"
+
+
+PAIRE = r"""
+const vm = require("vm"), src = JSON.parse(require("fs").readFileSync(0, "utf8")), H = {}, T = []; let n = 0;
+const location = { pathname: "/formation/1", href: "/formation/1" };
+const ctx = { location, META: {}, route: () => { n++; vm.runInContext("routedPath = location.pathname", ctx); }, setTimeout: (f, ms) => T.push([f, ms]), window: { addEventListener: (e, f) => { H[e] = f; } } };
+vm.createContext(ctx); vm.runInContext(src, ctx);
+const va = (path, href) => { location.pathname = path; location.href = href; }, vu = () => { const x = n; n = 0; return x; }, out = {};
+va("/", "/#/profil"); H.hashchange(); out.clic = vu();                                                     // « /#/… » opened by a link of the page
+va("/formation/1", "/formation/1"); H.popstate(); H.hashchange(); out.paire = vu();                        // a browser may fire both
+va("/", "/#/carte"); H.popstate(); out.suivant = vu();                                                     // Chromium: popstate alone
+out.delais = T.map((t) => t[1]); T.splice(0).forEach(([f]) => f());
+va("/", "/#/carte"); H.hashchange(); out.plusTard = vu();                                                  // a later tap to the same address
+va("/", "/#/carte"); H.popstate(); out.ancre = vu();                                                       // popstate without a change of path
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+@check("RB6 one drawing when the browser fires both events, and a later tap to the same address still draws")
+def rb6(c: Ctx):
+    i = c.js.index("let routedPath = location.pathname")
+    r = nodefile.run(["node", "-e", PAIRE], input=json.dumps(c.js[i:c.js.index("\n// audit 11, PR 10: entree.js hid", i)].replace("let routedPath", "var routedPath", 1)),
+                     capture_output=True, text=True, timeout=30)
+    if r.returncode:
+        return False, r.stderr[-300:]
+    o = json.loads(r.stdout)
+    want = {"clic": 1, "paire": 1, "suivant": 1, "plusTard": 1, "ancre": 0}
+    bad = [f"{k}: {o[k]} drawings, not {v}" for k, v in want.items() if o[k] != v]
+    if any(not 50 <= d <= 400 for d in o["delais"]):
+        bad.append(f"the marker's life {o['delais']}")
+    return not bad, f"problems {bad}"
 
 
 @check("RB4 wiring, wording, README, test, journal")
@@ -203,9 +238,12 @@ def mutants(js):
         return js.replace(a, b)
     yield "RB1", "no popstate", m('window.addEventListener("popstate"', 'window.addEventListener("popstate-off"')
     yield "RB1", "drawn at every popstate", m("if (location.pathname !== routedPath && META)", "if (META)")
-    yield "RB2", "the origin never kept", m('(/^\\d{1,9}$/.test(routedF || "") ? routedF : pfOrigine)', "null")
+    yield "RB2", "the origin never kept", m('(/^\\d{1,9}$/.test(routedF || "") && $view.dataset.rendered !== "introuvable" ? routedF : pfOrigine)', "null")
     yield "RB2", "offered from anywhere", m(": pfOrigine) : null;\n  routedF", ": pfOrigine) : pfOrigine;\n  routedF")
     yield "RB2", "kept once erased", m("justSaved = false; pfOrigine = null; store", "justSaved = false; store")
+    yield "RB2", "a page that does not exist offered", m(' && $view.dataset.rendered !== "introuvable"', "")
+    yield "RB6", "drawn twice", m("if (!seen) route();", "route();")
+    yield "RB6", "a later tap swallowed", m("setTimeout(() => { if (popHref === h) popHref = null; }, 300); ", "")
     yield "RB3", "stored", m('  routedF = a === "f" ? b : null;\n', '  routedF = a === "f" ? b : null;\n  if (pfOrigine) sessionStorage.setItem("pfOrigine", pfOrigine);\n')
     yield "RB4", "unescaped", m('href="#/f/${esc(pfOrigine)}"', 'href="#/f/${pfOrigine}"')
 
