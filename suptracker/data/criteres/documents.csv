@@ -18255,6 +18255,7 @@ cod_aff_form,g_ti_cod,jury,typ,classe,format,serie,manuel,total,traites,calcules
 7821,7821,6407,1,STMG,oad,Sciences et Technologies du Management et de la Gestion,non,3,2,1,1,,2,0,2,acd61fe8cd0bd293,2026
 7821,7821,6407,1,P,oad,Professionnelle,non,5,63,36,27,,55,7,5,ae2352b7be04af9f,2026
 7821,7821,6407,1,,oad,autres séries,oui,,,,,,,,,f5829f60c8d0c611,2026
+7822,7,31555,0,,libre,,,,,,,,,,,0ff79c36d6f35476,
 7824,7824,6410,1,Generale,oad,Générale,non,6,27,25,2,,27,0,10,cc149eab339a7e85,2026
 7824,7824,6410,1,STAV,oad,Sciences et Technologies de l'agronomie et du vivant,non,4,1,1,0,,1,0,5,b63235b9d01566d8,2026
 7824,7824,6410,1,ST2S,oad,Sciences et technologies de la santé et du social,non,6,2,2,0,,2,0,5,59f6484500ee481c,2026
