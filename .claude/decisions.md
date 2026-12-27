@@ -582,3 +582,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   incompréhensible », then « garde en tête si cela est proche de 100% de le redresser et se caler a 100% comme dans la formation 8590 ». So: up to a
   tenth more reads 100 %, and the page says so; beyond, neither rate nor estimated access, with the reason. The tenth is Claude's, told to the owner. The same rule
   removes the « 366,7 % » of three ended formations outside terminale.
+- **27 December 2026 (owner: « oui, prépare les trois corrections »), 3 of 3, the class tab**: a tab opened by `#/classe` stays in the shared mode until it
+  is closed, even when another tab says « C'est mon ordinateur ». The button of 24 December stays. Extended by Claude after
+  the review to the tabs opened during the class session (a student's second tab had the same defect), told to the owner. The box ticked
+  at home marks no tab.
