@@ -9944,7 +9944,9 @@ No figure changes. Check OB9 of `scripts/redteam_observee.py` (one formation in 
 A bac pro, a bac technologique without a mention or an overseas student often read « aucune sécurité solide » with nothing under it: for a
 bac pro no BUT and most BTS have one. « Compléter ma liste » now shows, in each filière with no solid sécurité near the student, up to three
 formations of the same filière near their vœux or in their académie: a sécurité whose reading is less sure, then « Accès très ouvert », then
-the cibles, the highest rate first (`voeux.ATTEINDRE`). Each keeps its own zone and reliability, and the card says they are not solid
-sécurités. Never an ambitieux, a formation off the 2027 map, a far one, or a fee-charging school unless asked. No zone changes.
+the cibles, the highest rate first (`voeux.ATTEINDRE`). One whose fiche caps the candidates of another sector or académie, when the student
+is one of them, comes after all the others (a remote one included) with the badge « autre secteur : 5 % au plus »: its rate counts every
+candidate. The page writes this order. Each keeps its own zone and reliability, and the card says they are not solid sécurités. Never an
+ambitieux, a formation off the 2027 map, a far one, or a fee-charging school unless asked. No zone changes.
 With an average the page reads the same list itself (`completerLocal`), compared row by row by `redteam_lecture.py` LE5.
 Red team: CM8 and CM9 of `scripts/redteam_completer.py`.

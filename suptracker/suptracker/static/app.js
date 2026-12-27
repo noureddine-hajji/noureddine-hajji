@@ -1160,8 +1160,9 @@ function completerLocal(d, p, academie) {
     // audit 7 round 4 (Léa): a suggestion keeps the average's position (voeuxLocal's position_moyenne), so « Compléter ma liste »
     // prints the figure Mes vœux prints for the same formation (cartePosFigure over vxPos), never the mention share beside it
     const vue = (c) => ({ ...unpool(c), position_moyenne: c._pm }), formations = capPerEtab(pool, d.per_filiere).map(vue);
-    // owner, 27 December 2026: no solid sécurité near the student = the most reachable formations near them (voeux.completer's own order)
-    const cle = (c) => [c.distance === "totale" ? 1 : 0, rang.indexOf(c.zone), -(tauxZone(c) || 0), isNum(c.dist) ? c.dist : Infinity, c.tb];
+    // owner, 27 December 2026: no solid sécurité near the student = the most reachable formations near them (voeux.completer's own order:
+    // those whose out-of-sector cap applies to the student come after all the others)
+    const cle = (c) => [c.hors_secteur ? 1 : 0, c.distance === "totale" ? 1 : 0, rang.indexOf(c.zone), -(tauxZone(c) || 0), isNum(c.dist) ? c.dist : Infinity, c.tb];
     sous.sort((a, b) => { const x = cle(a), y = cle(b), i = x.findIndex((v, k) => v !== y[k]); return i < 0 ? 0 : x[i] < y[i] ? -1 : 1; });
     const pres = formations.every((f) => f.loin) ? capPerEtab(sous, d.per_filiere).map(vue) : [];
     return { ...rest, n_candidates: pool.length, formations, ...(pres.length ? { atteignables: pres } : {}) };
@@ -9246,7 +9247,7 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
       // its OWN title: « Licence · Economie » under « Licence · Mathématiques » read as a maths licence, twice
       const own = f.filiere && foldTxt(f.filiere) !== foldTxt(g.filiere || "") ? `<div class="small cp-titre">${f.fili ? `${esc(f.fili)} · ` : ""}${esc(f.filiere)}</div>` : "";
       return `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>${own}<div class="muted small">${f.complement ? `${esc(f.complement)} · ` : ""}${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}${paidBadge(f, " · ")}${cpRemote(f)}${cpLoin(f)}</div></td>
-        <td data-label="Zone">${zoneBadge(f.zone || "securite", !!f.uncertain, f.large, null, fiabiliteOf({ ...f, zone: f.zone || "securite" }))}${zoneAxisNote(f, null, true)}</td>
+        <td data-label="Zone">${zoneBadge(f.zone || "securite", !!f.uncertain, f.large, null, fiabiliteOf({ ...f, zone: f.zone || "securite" }))}${f.hors_secteur && f.plafond ? secteurBadge(f.plafond) : ""}${zoneAxisNote(f, null, true)}</td>
         <td class="num" data-label="${rate}">${serie === "bg" ? tauxTousCell(f.taux_acces_ens, d.session, f.taux_suivant) : isNum(tauxZone(f)) ? `${fmt(tauxZone(f))} %` : "—"}</td>
         <td class="num" data-label="${posHead}">${cartePosFigure(vxPos(f, local), true, serie)}${vxPos(f, local) ? posAmb(f.zone) : ""}</td>
         <td class="num" data-label="Vœu le plus proche">${f.km != null ? `${fmt(f.km)} km` : "—"}</td>
@@ -9282,7 +9283,7 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   box().innerHTML = `<h2>Compléter ma liste : ${cpHead}</h2>
     ${neuves}${ailleurs}${proches}${autour}${partielNote}${groups}${paidBox}
     <p class="muted small">Ce sont des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission ; vérifiez chaque fiche Parcoursup.${full ? ` Votre liste compte déjà ${voeux.MAX} formations : retirez-en une pour en ajouter une autre.` : ""}</p>
-    <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p><p class="muted small">Quand une filière n'a aucune sécurité solide près de vous, nous montrons les formations les plus accessibles près de vous : d'abord les sécurités dont la lecture est moins sûre, puis les vœux cibles, du taux le plus élevé au plus bas.</p><p class="muted small">Une zone lue sur la fiche Parcoursup repose sur le taux publié pour votre bac ; sa stabilité d'une année sur l'autre n'est pas mesurée.</p></details>`;
+    <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p><p class="muted small">Quand une filière n'a aucune sécurité solide près de vous, nous montrons les formations les plus accessibles près de vous. D'abord les sécurités dont la lecture est moins sûre, puis les accès très ouverts, puis les vœux cibles ; dans chaque groupe, du taux le plus élevé au plus bas. Une formation dont la fiche Parcoursup limite les candidats d'un autre secteur ou d'une autre académie vient après toutes les autres, si cette limite peut vous concerner. Son taux compte tous les candidats, d'ici et d'ailleurs.</p><p class="muted small">Une zone lue sur la fiche Parcoursup repose sur le taux publié pour votre bac ; sa stabilité d'une année sur l'autre n'est pas mesurée.</p></details>`;
   const ajouts = (el0) => el0.querySelectorAll("[data-vxadd]").forEach((el) => {
     el.onclick = () => { if (voeux.add(el.dataset.vxadd)) viewVoeux(); };
   });
