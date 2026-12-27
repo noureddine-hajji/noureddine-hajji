@@ -975,8 +975,10 @@ const out = IN.cases.map(([prof, cod, f, ch]) => {
   const P = carteProfil(f, ctx), pr = profileRate(d, prof);
   const want = !pr || pr.kind === "aucun" || pr.taux === null || pr.taux === undefined ? "—"
     : isNum(pr.propositions) ? ficheTxt(pr)                 // audit 11, PR 1: no or one proposal is written in words on both pages
-    : pr.source === "voie" && (pr.taux === 0 || pr.zero) && Number.isFinite(pr.candidats) && pr.candidats > 0 ? "aucune proposition" : pct1(pr.taux);
-  const kind = !pr || want === "—" || (want === "aucune proposition" && !isNum(pr.propositions)) ? null : pr.kind === "publie" ? "publie" : "estimation";
+    : pr.source === "voie" && (pr.taux === 0 || pr.zero) && Number.isFinite(pr.candidats) && pr.candidats > 0 ? "aucune proposition"
+    : pr.taux === 0 ? "aucune proposition"                  // profileRateTile's words for any zero (sprint 1 of January 2027), never « 0 % » in big
+    : pct1(pr.taux);
+  const kind = !pr || want === "—" || (want === "aucune proposition" && !isNum(pr.propositions) && pr.source !== "officiel") ? null : pr.kind === "publie" ? "publie" : "estimation";
   return { cod: f.cod_aff_form, serie: prof.serie, spe: prof.spe1 || "", got: P && P.v, want, gk: P && P.kind || null, kind, ps: pr && pr.source || null };
 });
 process.stdout.write(JSON.stringify(out));"""
