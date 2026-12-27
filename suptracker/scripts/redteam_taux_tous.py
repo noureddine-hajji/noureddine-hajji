@@ -289,7 +289,7 @@ def tt5(c: Ctx):
         bad.append("Mes vœux does not pass its year")
     if 'p.suiv ? `tous candidats, ${esc(p.session)}` : "taux d\'accès officiel"' not in top(js, "upFig"):
         bad.append("the printed list does not date the figure")
-    if "Pas de chiffre publié pour votre profil. Taux d'accès ${esc(pr.session)}, tous candidats : <strong>${pct1(pr.taux)}</strong>${isNum(pr.peu) ? ` (${fmt(pr.peu)} candidat" not in top(js, "ficheAnswers") \
+    if '''Pas de chiffre publié pour votre profil. Taux d'accès ${esc(pr.session)}, tous candidats : <strong>${pr.taux === 0 ? "aucune proposition" : pct1(pr.taux)}</strong>${isNum(pr.peu) ? ` (${fmt(pr.peu)} candidat''' not in top(js, "ficheAnswers") \
             or "Votre zone se lit sur le taux officiel, plus bas." not in top(js, "ficheAnswers"):
         bad.append("the tab's answer does not lead with the newest campaign")
     if 'profileRateTile(pr, duo && !(pr && pr.source === "officiel") ? offLine : "", duo)' not in top(js, "accesTile"):
