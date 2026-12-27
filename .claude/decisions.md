@@ -584,5 +584,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   iPhone, Pixel and Redmi Note screens (screenshots first); (7) a midday data rebuild during the peak accepted; (8) contacts in the
   downloadable databases accepted; (9) the 26 December decision on the audience count stands. The report's « Autres » line: unchanged.
 - 27 December 2026 (sprint 3, PR 3.1; plan approved by the owner, « l'allègement des tests »): a pull request leaves out the heavy test files
-  that read nothing it changed; main runs every file every night instead of once a week, and a red night opens an issue. Reverses the weekly
-  run of 27 November. No test is removed. The gain on a pull request is about a tenth of the suite, not the third first hoped for.
+  that reach no file it changed; main runs every file every night instead of once a week, and a red or cancelled night opens an issue.
+  Reverses the weekly run of 27 November. No test is removed. The first version chose by function name and missed real readers (the map's and the
+  open days' mutation tests, Robustesse): the rule is now by file, and any data change runs everything. The gain on a pull request is
+  therefore almost nothing: on the last twelve merged, one would have saved 10 minutes of 728 and the others none, not the third first
+  hoped for. What the change brings is the nightly full run.
