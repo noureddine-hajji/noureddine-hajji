@@ -13,6 +13,9 @@ CM4 the search's order: the list's filières, then the close ones, then the othe
 CM5 the pooled line is titled « Paires peu fréquentes, dont la vôtre » wherever it was « Vos deux spécialités », a pair's own line never
 CM6 the positioning list: own académie, then distance or name, the order written, never the position among the admits
 CM7 mutants, in memory
+CM8 owner, 27 December 2026: where a filière has no solid sécurité near the student, the most reachable formations near them: re-derived
+    here, never named a sécurité solide, never far, never paid unasked, never a formation of the list, the withdrawn or the unreadable
+CM9 the page: they carry their own zone and reliability, the sentence says they are no solid sécurité, no chance, no formation twice
 """
 from __future__ import annotations
 
@@ -231,6 +234,79 @@ def cm6(c: Ctx):
     return not bad, f"{bad}"
 
 
+@check("CM8 no solid sécurité nearby: the most reachable formations near the student, re-derived, never told as solid")
+def cm8(c: Ctx):
+    if not c.real:
+        return True, "needs --real"
+    from suptracker import liste as LI, planb as PB, journey as J
+    VX, bad, n, vides, zones = c.mod("voeux"), [], 0, 0, Counter()
+    last = c.con.execute("select max(session) from core.formation_year").fetchone()[0]
+    ab, rang = set(LI.absentes(c.con)["codes"]), {"securite": 0, "ouvert": 1, "cible": 2}
+    # the last two: a fee-charging school is one of the most reachable there (BTS NDRC in Paris, BTS professions immobilières in Lyon)
+    for fili, ac, cod in (("BTS", "Lyon", None), ("BUT", "Lyon", None), ("Licence", "La Réunion", None), ("BTS", "Paris", "9378"), ("BTS", "Lyon", "8180")):
+        cod = cod or c.con.execute("select cod_aff_form from core.formation_year where session=? and fili=? and acad_mies=? order by voe_tot desc nulls last limit 1",
+                            [last, fili, ac]).fetchone()[0]
+        for serie, mention, dkey in (("bp", "ab", None), ("bt", "sansmention", None), ("bg", "sansmention", J.doublette_key("SES", "HGGSP"))):
+            for paid in (False, True):
+                d = VX.completer(c.con, [cod], serie=serie, dkey=dkey, mention=mention, academie=ac, include_paid=paid, plus=True)
+                v = VX.evaluate(c.con, [cod], serie=serie, dkey=dkey, mention=mention, academie=ac)["voeux"][0]
+                for g in d["filieres"]:
+                    got, pres = g.get("atteignables") or [], [f for f in g["formations"] if not f["loin"]]
+                    if pres:
+                        if got:
+                            bad.append((cod, serie, "offered beside a solid sécurité nearby"))
+                        continue
+                    rel = VX.related_filieres(c.con, last, g["filiere"])
+                    types_ = {t or J.SANS_TYPE for ts in rel.values() for t in ts} | {g["type_key"]}
+                    rows = {f["cod_aff_form"]: f for r in VX._lues(c.con, [(g["type_key"], g["filiere"], [cod], rel, types_)], {cod}, dkey, mention, ac, serie=serie).values()
+                            for f in r}
+                    want = []
+                    for k, f in rows.items():
+                        km = PB.haversine_km((v.get("lat"), v.get("lon")), (f.get("lat"), f.get("lon")))
+                        proche = f.get("academie") == ac or km is None or km <= 150
+                        if (f["filiere"] in rel and k not in ab and k != cod and f["zone"] in rang and not (f["zone"] == "securite" and not f["uncertain"])
+                                and PB.usable(f) and proche and (paid or not PB.paid(f)) and not (cod in rows and PB.same_pool(rows[cod], f))):
+                            want.append((f.get("distance") == "totale", rang[f["zone"]], -(f["taux_zone"] if f.get("taux_zone") is not None else f["taux_acces_ens"]), k))
+                    best = sorted(want)[:1]
+                    vides += not want
+                    if bool(got) != bool(want) or got and [(f["distance"] == "totale", rang.get(f["zone"]), -(f["taux_zone"] if f.get("taux_zone") is not None else f["taux_acces_ens"])) for f in got[:1]] != [x[:3] for x in best]:
+                        bad.append((cod, serie, mention, "not the most reachable", [f["cod_aff_form"] for f in got], best))
+                    if len(got) > 3 or max(Counter((f["etablissement"], f["ville"]) for f in got).values(), default=0) > PB.MAX_PER_ETABLISSEMENT:
+                        bad.append((cod, serie, "too many"))
+                    for f in got:
+                        n += 1
+                        zones[f["zone"]] += 1
+                        if f["cod_aff_form"] not in {x[3] for x in want} or f["loin"] or f.get("why") or (f["zone"] == "securite" and not f["uncertain"]):
+                            bad.append((cod, serie, mention, f["cod_aff_form"], "should not be there"))
+    if n < 15 or zones["cible"] < 5:
+        bad.append(("vacuous", n, dict(zones)))
+    return not bad, f"{n} formations offered {dict(zones)}, {vides} filières with nothing near; {bad[:3]}"
+
+
+@check("CM9 the page says what they are: own zone and reliability, no solid sécurité, no chance; nothing twice")
+def cm9(c: Ctx):
+    js, bad = c.js, []
+    i = js.index("  const groupe = (g) => {")
+    g = js[i:js.index("  const groups = fsCp.map(groupe)", i)]
+    if 'zoneBadge(f.zone || "securite", !!f.uncertain, f.large, null, fiabiliteOf({ ...f, zone: f.zone || "securite" }))' not in g:
+        bad.append("a row does not carry its own zone")
+    phrase = "Ce ne sont pas des sécurités solides : gardez aussi un vœu plus sûr dans une autre filière."
+    if phrase not in g or "Les plus accessibles pour votre profil" not in g or g.count("${acces}") != 2:
+        bad.append("the sentence or its place")
+    if "les formations les plus accessibles près de vous : d'abord les sécurités dont la lecture est moins sûre, puis les vœux cibles" not in js:
+        bad.append("the rule is not written in « Comment ces suggestions sont choisies »")
+    if re.search(r"chances? d'être|probabilit|garanti", unicodedata.normalize("NFC", g)):
+        bad.append("a chance")
+    rows = [{"filiere": "A", "formations": [{"cod_aff_form": "1", "km": 3, "loin": False}], "atteignables": []},
+            {"filiere": "B", "formations": [], "atteignables": [{"cod_aff_form": "1"}, {"cod_aff_form": "2"}]},
+            {"filiere": "C", "formations": [{"cod_aff_form": "4", "km": 300, "loin": True}], "atteignables": [{"cod_aff_form": "2"}, {"cod_aff_form": "3"}]},
+            {"filiere": "D", "formations": []}]
+    out = TS.node(js, ["cpDedup"], f"cpDedup({json.dumps(rows)}).map((g) => [g.formations.length, (g.atteignables || []).map((f) => f.cod_aff_form)])")
+    if out is not None and out != [[1, []], [0, ["2"]], [1, ["3"]], [0, []]]:
+        bad.append(("a formation twice", out))
+    return not bad, f"{bad[:3]}"
+
+
 def m_(src, a, b):
     assert src.count(a) >= 1, a
     return src.replace(a, b, 1)
@@ -252,6 +328,15 @@ def mutants(c: Ctx):
     yield "CM4", "close and other mixed", {"js": m_(js, "s === 1 ? 2 : s > 0 ? 1 : 0", "s === 1 ? 2 : 0")}
     yield "CM4", "paid schools back", {"js": m_(js, 'if (!carteUI.prochePayant) F.statut', 'if (false) F.statut')}
     yield "CM4", "silent when nothing is close", {"js": m_(js, "voisin && listed.length && !listed.some((f) => rang(f) > 0) ?", "false ?")}
+    yield "CM8", "a far one", {"voeux": m_(vx, 'if not loin(x[1], x[0].get("academie"), academie)]', "]")}
+    yield "CM8", "the nearest first, not the most reachable", {"voeux": m_(vx, 'ATTEINDRE.index(x[0]["zone"]), -(PB._tz(x[0]) or 0),', "")}
+    yield "CM8", "an ambitieux offered", {"voeux": m_(vx, 'ATTEINDRE = ("securite", "ouvert", "cible")', 'ATTEINDRE = ("ambitieux", "securite", "ouvert", "cible")')}
+    yield "CM8", "never offered", {"voeux": m_(vx, "            if pres:\n", "            if False:\n")}
+    yield "CM8", "a private school unasked", {"voeux": m_(vx, "                hidden += sure\n                continue\n", "                hidden += sure\n")}
+    yield "CM8", "a withdrawn one", {"voeux": m_(vx, 'or f["cod_aff_form"] in listed or f["cod_aff_form"] in absent or not PB.usable(f)', 'or f["cod_aff_form"] in absent')}
+    yield "CM9", "told as a sécurité", {"js": m_(js, 'zoneBadge(f.zone || "securite", !!f.uncertain,', 'zoneBadge("securite", false,')}
+    yield "CM9", "the warning gone", {"js": m_(js, " Ce ne sont pas des sécurités solides :", "")}
+    yield "CM9", "twice", {"js": m_(js, "!best.has(f.cod_aff_form) && !seen.has(f.cod_aff_form) && seen.add(f.cod_aff_form));", "true);")}
     yield "CM5", "title gone", {"js": m_(js, f'{{ titre: "{TITRE}" }}', "{}")}
     yield "CM5", "title on the pair's own line", {"js": m_(js, 'v.rapport.source === "autres" ? { titre', 'true ? { titre')}
     yield "CM6", "by position again", {"js": m_(js, "kmPos(a) - kmPos(b)", "(pos(b) ?? -1) - (pos(a) ?? -1)")}
@@ -262,7 +347,7 @@ def mutants(c: Ctx):
 def cm7(c: Ctx):
     fns, vus, rates = {n.split()[0]: f for n, f in CHECKS}, 0, []
     for cible, nom, over in mutants(c):
-        if cible in ("CM1", "CM2") and "js" not in over and not c.real:
+        if cible in ("CM1", "CM2", "CM8") and "js" not in over and not c.real:
             continue
         try:
             ok = fns[cible](Ctx(c.db, c.real, **{"js": c.js, **c.src, **over}))[0]

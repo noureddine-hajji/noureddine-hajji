@@ -316,6 +316,11 @@ def remote(f: dict) -> bool:
     return f.get("distance") == "totale"
 
 
+# owner, 27 December 2026: where a filière of the list has no solid sécurité near the student (every BUT, most BTS for a bac pro, the overseas
+# académies), the most reachable formations near them, never called a sécurité: a sécurité on thin figures, a net, then the cibles, by rate
+ATTEINDRE = ("securite", "ouvert", "cible")
+
+
 def loin(km: float | None, f_academie: str | None, academie: str | None) -> bool:
     return km is not None and km > LOIN_KM and not (academie and f_academie == academie)
 
@@ -447,20 +452,21 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
             fili = next((t.get("fili") for t in [*targets, *(f for f in rows if f["filiere"] == fil)] if t.get("fili")), None)
             base["filieres"].append({"filiere": fil, "fili": fili, "type_key": tk, "pour": mine, "candidates": cands})
             continue
-        pool_ = []
+        pool_, sous = [], []
         for f in rows:
             if f["filiere"] not in rel or f["cod_aff_form"] in listed or f["cod_aff_form"] in absent or not PB.usable(f):
                 continue
-            if f["zone"] != "securite" or f["uncertain"]:
+            sure = f["zone"] == "securite" and not f["uncertain"]
+            if not sure and f["zone"] not in ATTEINDRE:
                 continue
             if any(PB.same_pool(t, f) for t in targets):
                 continue
             if PB.paid(f) and not include_paid:
-                hidden += 1
+                hidden += sure
                 continue
             kms = [PB.haversine_km((t.get("lat"), t.get("lon")), (f.get("lat"), f.get("lon"))) for t in placed]
             kms = [k for k in kms if k is not None]
-            pool_.append((f, min(kms) if kms else None))
+            (pool_ if sure else sous).append((f, min(kms) if kms else None))
         pool_.sort(key=lambda x: (1 if remote(x[0]) else 0, 0 if academie and x[0]["academie"] == academie else 1,
                                  x[1] if x[1] is not None else float("inf"), PB._tiebreak(x[0]["cod_aff_form"])))
         out, per_etab = [], {}
@@ -475,6 +481,18 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
         fili = next((t.get("fili") for t in [*targets, *(f for f in rows if f["filiere"] == fil)] if t.get("fili")), None)     # "Informatique" is a licence AND a BUT
         base["filieres"].append({"filiere": fil, "fili": fili, "type_key": tk, "pour": mine, "n_candidates": len(pool_),
                                  "formations": out})
+        if all(f["loin"] for f in out):
+            sous = [x for x in sous if not loin(x[1], x[0].get("academie"), academie)]
+            sous.sort(key=lambda x: (1 if remote(x[0]) else 0, ATTEINDRE.index(x[0]["zone"]), -(PB._tz(x[0]) or 0),
+                                     x[1] if x[1] is not None else float("inf"), PB._tiebreak(x[0]["cod_aff_form"])))
+            pres, per_etab = [], {}
+            for f, km in sous:
+                key = (f["etablissement"], f["ville"])
+                if per_etab.get(key, 0) < PB.MAX_PER_ETABLISSEMENT and len(pres) < per_filiere:
+                    per_etab[key] = per_etab.get(key, 0) + 1
+                    pres.append({**PB._view(f, None, km), "loin": False})
+            if pres:
+                base["filieres"][-1]["atteignables"] = pres
     base["hidden_paid"] = hidden
-    dater(con, [f for g in base["filieres"] for f in g.get("formations", g.get("candidates", []))])      # `candidates`: the pool the page reads
+    dater(con, [f for g in base["filieres"] for f in [*g.get("formations", g.get("candidates", [])), *g.get("atteignables", [])]])      # `candidates`: the pool the page reads
     return base

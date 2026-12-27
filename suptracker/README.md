@@ -9920,10 +9920,18 @@ Audit of 27 December 2026; each point was measured on the warehouse before it wa
 - Left for after 11 March: saying « aucun BUT Informatique à moins de 50 km » when only a neighbouring diploma carries the word.
 - Red team `scripts/redteam_lieux_metiers.py` (LM1 to LM6); `tests/test_lieux_metiers.py`.
 
-- Red team `scripts/redteam_lieux_metiers.py` (LM1 to LM5); `tests/test_lieux_metiers.py`.
-
 ## « Emploi stable » of a licence counts only those who stop studying (owner, 27 December 2026)
 
 InserSup follows the leavers: about one licence graduate in six. The tile of L'essentiel and the card « Après la formation » now say
 « seulement ceux qui arrêtent leurs études après la licence », for the published figure of the whole university and for the estimate of v49.
 No figure changes. Check OB9 of `scripts/redteam_observee.py` (one formation in seven re-read with `--real`, five seeded bugs).
+
+## No solid sécurité nearby: the most reachable formations (owner, 27 December 2026)
+
+A bac pro, a bac technologique without a mention or an overseas student often read « aucune sécurité solide » with nothing under it: for a
+bac pro no BUT and most BTS have one. « Compléter ma liste » now shows, in each filière with no solid sécurité near the student, up to three
+formations of the same filière near their vœux or in their académie: a sécurité whose reading is less sure, then « Accès très ouvert », then
+the cibles, the highest rate first (`voeux.ATTEINDRE`). Each keeps its own zone and reliability, and the card says they are not solid
+sécurités. Never an ambitieux, a formation off the 2027 map, a far one, or a fee-charging school unless asked. No zone changes.
+With an average the page reads the same list itself (`completerLocal`), compared row by row by `redteam_lecture.py` LE5.
+Red team: CM8 and CM9 of `scripts/redteam_completer.py`.
