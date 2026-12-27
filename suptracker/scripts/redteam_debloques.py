@@ -269,7 +269,8 @@ def own_non_eligible(texte):
     return False
 
 
-OWN_EXCUSE = re.compile(r"hors|extra|trang|internationa|CFP|XPF|\d\s*F\b|franc|heure|r[ée]gion|opco|allocation|couverts?|dossier", re.I)
+OWN_EXCUSE = re.compile(r"hors|extra|trang|internationa|CFP|XPF|\d\s*F\b|franc|heure|r[ée]gion|opco|allocation|couverts?|dossier"
+                        r"|non ressortissants de l.UE\b|[ée]tudiants de l.UE\b[^€\d]{0,60}pour les autres", re.I)
 # owner's list of 2026-12-13: a one-off application fee never lifts a plain sum over the threshold (own reading, independent)
 OWN_DOSSIER = re.compile(r"(\d[\d \u00a0]*)\s*(?:€|euros?)\s*(?:de\s+)?frais\s+de\s+dossier|frais\s+de\s+dossier\s*:\s*(\d[\d \u00a0]*)\s*(?:€|euros?)", re.I)
 
@@ -302,6 +303,9 @@ A_LIRE = [
     ("175 euros/an (2850 euros/an si nationalité hors UE) + 103 euros de CVEC + 20 euros achat tenue", False),
     ("178 € frais inscription universitaire+103€ cotisation CVEC exonérés sur justificatif de bourse, + 2770 € uniquement pour les candidats hors Union Européenne.", False),
     ("Frais de scolarité 178€ CVEC 105€ Tarifs notés sur les sites des IFSI. Étudiants étrangers < 2ans sur le territoire Français 2770€", False),
+    ("Droits d'inscription: 178 €. Candidats non ressortissants de l'UE, de l'EEE ou de la Suisse: frais différenciés de 2 902 €. (montants 2026-2027)", False),
+    ("178 € pour les étudiants de l’UE, de l’EEE ou de Suisse. Pour les autres, 2 909 €, avec un tarif réduit à 178 € selon la situation.", False),
+    ("300 € pour les boursiers. Pour les autres, 2 500 €", True),
     ("Français et UE : 2650 € / an - Hors UE : 4850 € / an", True),
     ("1600€ étudiants UE - 8000€ étudiants hors UE", True),
     ("1990 € (4835 € pour les étudiants de nationalité extra-communautaire)", True),

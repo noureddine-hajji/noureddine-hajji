@@ -4,7 +4,8 @@ name: suptracker
 on:
   # owner, 2026-11-27: a merge no longer re-runs the whole suite on main (the PR's merge commit was just tested, ~10,500 runner
   # minutes a month). Owner, 2026-12-27: main runs EVERY file every night (its data change every day), a pull request leaves out
-  # the heavy files that read nothing it changed (scripts/tiers.py `skipped`); a red night opens an issue (suptracker-nuit.yml)
+  # the heavy files that reach no file it changed (scripts/tiers.py `skipped`); a red or cancelled night opens an issue
+  # (suptracker-nuit.yml), a night that never started is said by scripts/fraicheur.py
   schedule:
     - cron: "53 2 * * *"
   workflow_dispatch:
@@ -96,7 +97,7 @@ jobs:
       # the red teams are independent: one worker per core, a test file per worker; the synthetic warehouse is built
       # once per set of inputs and shared (tests/synthetic.py cached_build). Red teams that MEASURE TIME
       # (analytics R16, Plan B B11, search R12) run in the "timed" job, never next to busy workers.
-      # SKIP: the heavy files that read nothing this pull request changed (none on main); the same list on every shard, so the
+      # SKIP: the heavy files that reach no file this pull request changed (none on main); the same list on every shard, so the
       # split stays the same everywhere
       - env:
           SKIP: ${{ needs.plan.outputs.skip }}

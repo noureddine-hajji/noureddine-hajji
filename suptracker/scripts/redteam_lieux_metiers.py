@@ -68,13 +68,15 @@ def row(ville, lat, lon, dep="99", lib="Ailleurs"):
 @check("LM1 crafted rows: the city of arrondissements, its middle, nothing invented")
 def lm1(c: Ctx):
     rows = [row("Marseille  1er Arrondissement", 43, 5), row("Marseille 13e  Arrondissement", 44, 6), row("Marseille 13e  Arrondissement", 44, 6), row("Marseille  2e  Arrondissement", None, None),
-            row("Lyon", 45, 4), row("Lyon 8e  Arrondissement", 46, 5), row("Paris  5e  Arrondissement", 48, 2, "75", "Paris"), row("Dijon", 47, 5)]
-    (mars, m13, lyon, paris, paris5, lille), cles, _v = c.lieux(rows, ["marseille", "Marseille 13e", "Lyon", "Paris", "paris 5e arrondissement", "Lille"])
+            row("Lyon", 45, 4), row("Lyon 8e  Arrondissement", 46, 5), row("Paris  5e  Arrondissement", 48, 2, "75", "Paris"), row("Dijon", 47, 5), row("Paris  6e  Arrondissement", 48.1, 2.1, "75", "Paris"), row("Paris 6e", 48.2, 2.2, "75", "Paris")]
+    (mars, m13, lyon, paris, paris5, lille, paris6, p5), cles, _v = c.lieux(rows, ["marseille", "Marseille 13e", "Lyon", "Paris", "paris 5e arrondissement", "Lille", "paris 6e", "Paris 5e"])
     bad = []
     if not mars or mars["t"] != "ville" or abs(mars["lat"] - 131 / 3) > 1e-9 or abs(mars["lon"] - 17 / 3) > 1e-9:
         bad.append(f"Marseille {mars}")
     if not m13 or m13["lat"] != 44 or not paris5 or paris5["lat"] != 48:
         bad.append(f"an arrondissement {m13} {paris5}")
+    if not paris6 or paris6["lat"] != 48.2 or not p5 or p5["lat"] != 48:
+        bad.append(f"a town named « Paris 6e » passed over for its arrondissement: {paris6} {p5}")
     if not lyon or lyon["lat"] != 45 or not paris or paris["t"] != "dep" or lille is not None:
         bad.append(f"Lyon {lyon}, Paris {paris}, Lille {lille}")
     if len(cles) != len(set(cles)) or "Paris" in cles:
@@ -128,11 +130,11 @@ def lm3(c: Ctx):
                 propres.setdefault(plat(x), set()).add(mid)
     bad = []
     for mots, veut in (("dentiste", "MET.870"), ("Chirurgien dentiste", "MET.870"), ("avocats", "MET.33"), ("NOTAIRE", "MET.558"), ("infirmière", "MET.38"), ("architecte", "MET.161"),
-                       ("écrivain", "MET.463"), ("journaliste", "MET.45"), ("magistrat", "MET.769"), ("dentiste à", "MET.870"), ("le métier de notaire", "MET.558")):
+                       ("écrivain", "MET.463"), ("journaliste", "MET.45"), ("magistrat", "MET.769"), ("dentiste à", "MET.870"), ("le métier de notaire", "MET.558"), ("kinésithérapeute", "MASSEUR"), ("pompier", "SAPEUR"), ("policier", "GARDIEN"), ("juge", "MAGISTRAT"), ("enseignante", "PROFESSEUR")):
         got = MT.nommes(con, mots)
-        if [g[0] for g in got] != [veut]:
+        if veut.startswith("MET.") and [g[0] for g in got] != [veut] or not veut.startswith("MET.") and not (got and veut.lower() in plat(got[0][1])):
             bad.append(f"{mots}: {got}")
-    vides = [x for x in ("droit", "de", "à", "ingénieur", "professeur", "bts mco", "dentist", "av", "", "<b>avocat</b>", "%", "avocat' OR 1=1 --") if MT.nommes(con, x)]
+    vides = [x for x in ("droit", "de", "à", "ingénieur", "professeur", "bts mco", "dentist", "av", "", "interprète", "contrôleur", "analyste", "ingénieur d'affaires", "<b>avocat</b>", "%", "avocat' OR 1=1 --") if MT.nommes(con, x)]
     if vides:
         bad.append(f"a job invented for {vides}")
     ech = sorted(k for k in noms if len(k) > 3)[::37]
@@ -140,16 +142,22 @@ def lm3(c: Ctx):
         got = MT.nommes(con, k)
         sing = re.sub(r"s\b", "", k)
         permis = propres.get(k, set()) | propres.get(sing, set()) or noms[k] | noms.get(sing, set())
-        if len(got) > 2 or not got or not {g[0] for g in got} <= permis:
+        porte = set() if k in propres or sing in propres else {i for x, ids in propres.items() if f" {k} " in f" {x} " for i in ids}
+        siens = noms[k] | noms.get(sing, set())
+        muet = bool(porte) and not porte & siens and k not in MT._SURS
+        permis = permis & porte if porte & siens else permis
+        if muet and not got:
+            continue                                       # a synonym that is a word of another job's own name: silent
+        if muet or len(got) > 2 or not got or not {g[0] for g in got} <= permis:
             bad.append(f"{k}: {got} vs {sorted(noms[k])[:3]}")
     con.close()
-    return not bad, f"11 jobs, 12 words that name none, {len(ech)} labels re-derived; problems {bad[:3]}"
+    return not bad, f"16 jobs, 16 words that name none, {len(ech)} labels re-derived; problems {bad[:3]}"
 
 
 @check("LM4 wiring and wording")
 def lm4(c: Ctx):
     bad = []
-    if '"metiers": MT.nommes(con, " ".join(w for w in q.split() if S.fold(w).strip() not in lieux) or q)' not in c.api:
+    if '"metiers": MT.nommes(con, " ".join(w for w in q.split() if not (S.fold(w).split() and set(S.fold(w).split()) <= lieux)) or q)' not in c.api:
         bad.append("not served, or a town kept in the words")
     if 'Vous cherchez le métier « ${esc(nom)} » ? <a class="btnlink" href="#/metiers/${encodeURIComponent(id)}">Voir le métier et les études qui y mènent</a>' not in c.js or "metiers: Array.isArray(d.metiers) ? d.metiers : []" not in c.js:
         bad.append("not shown, or not escaped")
@@ -171,7 +179,8 @@ def lm6(c: Ctx):
     src = c.api[c.api.index('            "metiers": MT.nommes('):].split("\n", 1)[0].split('"metiers": ', 1)[1].rstrip(",")
     vrai, API.MT = API.MT, MT
     cas = {"dentiste à Marseille": ["MET.870"], "avocat à Lyon": ["MET.33"], "infirmière Nantes": ["MET.38"], "maçon": ["MET.94"], "maçons à Lyon": ["MET.94"],
-           "écrivain": ["MET.463"], "droit à Lyon": [], "BTS à Marseille": [], "Marseille": [], "licence informatique": []}
+           "écrivain": ["MET.463"], "droit à Lyon": [], "BTS à Marseille": [], "Marseille": [], "licence informatique": [],
+           "avocat Île-de-France": ["MET.33"], "infirmier Seine-Saint-Denis": ["MET.38"], "dentiste à Clermont-Ferrand": ["MET.870"], "notaire Hauts-de-France": ["MET.558"]}
     try:
         cl = TestClient(API.app)
         for q, veut in cas.items():
@@ -193,15 +202,18 @@ def mutants(c: Ctx):
     yield "LM1", "Paris over its département", {"js": m(c.js, "if (!towns.has(v) && !nomsDep.has(lieuKey(v)))", "if (!towns.has(v))")}
     yield "LM1", "Lyon moved", {"js": m(c.js, "if (!towns.has(v) && !nomsDep", "if (!nomsDep")}
     yield "LM1", "the first arrondissement's place", {"js": m(c.js, "{ lat: c.lat / c.n, lon: c.lon / c.n }", "{ lat: c.lat, lon: c.lon }")}
-    yield "LM1", "« 13e » unread", {"js": m(c.js, '(x.t === "ville" && lieuKey(label).replace(/ arrondissement$/, "") === k) || ', "")}
+    yield "LM1", "« 13e » unread", {"js": m(c.js, '  for (const [label, x] of lieux) if (x.t === "ville" && lieuKey(label).replace(/ arrondissement$/, "") === k) return x;\n', "")}
+    yield "LM1", "the arrondissement before the town of that name", {"js": m(c.js, "if (lieuKey(label) === k || lieuKey(", 'if (lieuKey(label) === k || (x.t === "ville" && lieuKey(label).replace(/ arrondissement$/, "") === k) || lieuKey(')}
     yield "LM2", "Paris over its département, real", {"js": m(c.js, "&& !nomsDep.has(lieuKey(v))", "")}
     yield "LM3", "near names", {"met": m(c.met, "for x in noms.get(f, ())}", "for n in noms if n.startswith(f) for x in noms[n]}")}
     yield "LM3", "search labels unread", {"met": m(c.met, "(0 if kind == \"metier\" else 1, lab)):", "(0, nom)):")}
     yield "LM3", "synonyms beside the job itself", {"met": m(c.met, "if x[0] == trouves[0][0]]", "]")}
     yield "LM3", "its masculine read as a synonym", {"met": m(c.met, "(0 if kind == \"metier\" else 1, lab)", "(1, lab)")}
     yield "LM6", "« à » kept", {"met": m(c.met, "k = k if k in noms else sans_liaison(mots)", "k = k")}
-    yield "LM6", "« maçon » only a town", {"api": m(c.api, "not in lieux) or q),", "not in lieux)),")}
-    yield "LM6", "the town kept", {"api": m(c.api, "if S.fold(w).strip() not in lieux", "")}
+    yield "LM6", "« maçon » only a town", {"api": m(c.api, "<= lieux)) or q),", "<= lieux))),")}
+    yield "LM6", "the town kept", {"api": m(c.api, "if not (S.fold(w).split() and set(S.fold(w).split()) <= lieux)", "")}
+    yield "LM6", "a hyphenated region kept", {"api": m(c.api, "if not (S.fold(w).split() and set(S.fold(w).split()) <= lieux)", "if S.fold(w).strip() not in lieux")}
+    yield "LM3", "an ambiguous synonym answered", {"met": m(c.met, "if porteurs and not siens and k not in _SURS:", "if False:")}
     yield "LM3", "plurals unread", {"met": m(c.met, 'for f in (k, re.sub(r"s\\b", "", k))', "for f in (k,)")}
     yield "LM4", "unescaped", {"js": m(c.js, "le métier « ${esc(nom)} »", "le métier « ${nom} »")}
 

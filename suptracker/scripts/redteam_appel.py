@@ -296,8 +296,8 @@ JS_MUTANTS = [
     ("néo-bachelier and total admits swapped", "${fmt(f.admis_neobac)} admis ${f.admis_neobac > 1 ? \"nouveaux bacheliers\" : \"nouveau bachelier\"} sur ${fmt(f.admis)} admis",
      "${fmt(f.admis)} admis ${f.admis_neobac > 1 ? \"nouveaux bacheliers\" : \"nouveau bachelier\"} sur ${fmt(f.admis_neobac)} admis"),
     ("reason dropped from the row", '<div class="small">Non placée : ${selWhy(f, d)}</div>', ""),
-    ("non-placed figure without its label", '<td class="num" data-label="Taux d\'accès">${pct(f.taux_acces_ens)}</td><td class="num" data-label="Candidats par place">${fmt(f.candidats_par_place, 1)}</td></tr>`;\n  return `<details',
-     '<td class="num">${pct(f.taux_acces_ens)}</td><td class="num" data-label="Candidats par place">${fmt(f.candidats_par_place, 1)}</td></tr>`;\n  return `<details'),
+    ("non-placed figure without its label", '<td class="num" data-label="Taux d\'accès">${pct(f.taux_acces_ens)}</td><td class="num" data-label="Candidats par place">${fmt(f.candidats_par_place, 1)}${f.concours ? \' <span class="muted small">(tout le concours)</span>\' : ""}</td></tr>`;\n  return `<details',
+     '<td class="num">${pct(f.taux_acces_ens)}</td><td class="num" data-label="Candidats par place">${fmt(f.candidats_par_place, 1)}${f.concours ? \' <span class="muted small">(tout le concours)</span>\' : ""}</td></tr>`;\n  return `<details'),
     ("whole non-placed list rendered", "${d.non_placees.slice(0, 40).map(row).join(\"\")}", "${d.non_placees.map(row).join(\"\")}"),
 ]
 

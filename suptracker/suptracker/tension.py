@@ -10,7 +10,7 @@ Position: the ratio is placed among the formations of the SAME type (`fili`) and
   * "tres": at or above the 90th percentile of its type ("Forte demande" in the lists),
   * "forte": at or above the 75th percentile (said on the formation page only),
   * none otherwise. A type with fewer than 20 formations gets no position (too few to compare).
-A shared exam (`subwish_pool_flag`: the eight Sciences Po of the concours commun publish the SAME 10,668 candidates) is one pool:
+A shared exam (`subwish_pool_flag`: the seven Sciences Po, eight sites, of the concours commun publish the SAME 10,668 candidates) is one pool:
 its vœux are divided by the places of the whole pool, never by one school's (audit 13: « 71 vœux par place » at Aix, 9.2 in truth).
 Fixed rule, one function (`classe`), the page reads the class the build stored; zero or missing places = no ratio.
 """
