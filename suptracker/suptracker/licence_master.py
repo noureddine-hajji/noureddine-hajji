@@ -178,8 +178,7 @@ def taux_publie(v):
 def for_licence(con, cod: str, fili: str | None, contrat: str | None, paysage: dict | None = None) -> dict | None:
     if fili not in SU.LICENCE_FILI or not (_has(con, "monmaster") and _has(con, "master_onisep") and _has(con, "metier_axes")):
         return None
-    link = con.execute("""SELECT etab, discipline, lien FROM core.licence_success_link WHERE cod_aff_form = ?
-                          ORDER BY session DESC LIMIT 1""", [cod]).fetchone() if _has(con, "licence_success_link") else None
+    link = SU.lien(con, cod) if _has(con, "licence_success_link") else None
     etab, disc, lien = link if link else (None, None, None)
     out = {"status": "ok", "etab": etab, "etab_label": SU.UNIVERSITY_LABEL.get(etab, etab) if etab else None,
            "discipline": disc, "discipline_label": SU.DISCIPLINES[disc][1] if disc else None, "lien": lien, "mentions": []}

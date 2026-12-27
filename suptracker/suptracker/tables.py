@@ -9,11 +9,16 @@ each) on every formation page, Mes vœux list or cards' figures: about 0.1 s of 
   time (so a table created later in the same file is never missed). A rewritten file has another stamp: everything is read
   again. Views count as tables, as `information_schema.tables` says.
 * `fingerprint(con, compute)`: `compute(con)` (carte._fingerprint) once per stamp.
+* `une_reponse()` (audit 12, lot 2): the formation page asked the stamp 54 times and the same rows three times for ONE answer. Inside
+  this block the stamp and the database's name are asked once, and `lire(con, sql, params)` gives the rows already read by the same
+  question. Kept in a ContextVar: one request never sees another's, and nothing outlives the block.
 """
 from __future__ import annotations
 
 import os
 import threading
+from contextlib import contextmanager
+from contextvars import ContextVar
 
 import duckdb
 
@@ -22,7 +27,42 @@ _SEEN: dict = {}          # stamp -> set of (schema, table) seen to exist
 _FP: dict = {}            # stamp -> fingerprint
 
 
+_REPONSE: ContextVar = ContextVar("suptracker_reponse", default=None)
+
+
+@contextmanager
+def une_reponse():
+    """One answer built from ONE warehouse: what is asked twice inside is read once. Every read inside must be on that warehouse."""
+    jeton = _REPONSE.set({})
+    try:
+        yield
+    finally:
+        _REPONSE.reset(jeton)
+
+
+def _une_fois(key, compute):
+    garde = _REPONSE.get()
+    if garde is None:
+        return compute()
+    if key not in garde:
+        garde[key] = compute()
+    return garde[key]
+
+
+def lire(con, sql: str, params=()) -> list:
+    """The rows of a read; the same question inside one answer is asked once. The caller never changes the list."""
+    return _une_fois(("lire", sql, repr(params)), lambda: con.execute(sql, params).fetchall())
+
+
+def base(con) -> str:
+    return _une_fois("base", lambda: con.execute("SELECT current_database()").fetchone()[0])
+
+
 def stamp(con):
+    return _une_fois("stamp", lambda: _stamp(con))
+
+
+def _stamp(con):
     try:
         files = [r[2] for r in con.execute("PRAGMA database_list").fetchall()]
     except duckdb.OutOfMemoryException:
@@ -84,19 +124,19 @@ def has_column(con, schema: str, table: str, column: str) -> bool:
     return ok
 
 
-def kept(cache: dict, con, key, compute):
+def kept(cache: dict, con, key, compute, maxi: int = 16):
     """compute() once per warehouse file and current database, in the caller's own `cache` (a fact of the warehouse, asked several
     times per request); an in-memory database is asked again each time. The caller never changes what it receives."""
     s = stamp(con)
     if s is None:
         return compute()
-    k = (s, con.execute("SELECT current_database()").fetchone()[0], key)
+    k = (s, base(con), key)
     with _LOCK:
         if k in cache:
             return cache[k]
     v = compute()
     with _LOCK:
-        if len(cache) > 16:
+        if len(cache) > maxi:
             cache.clear()
         cache[k] = v
     return v

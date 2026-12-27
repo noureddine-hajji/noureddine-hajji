@@ -192,6 +192,9 @@ class FakeCon:
     def fetchone(self):
         return None
 
+    def fetchall(self):
+        return []
+
 
 @contextlib.contextmanager
 def served(ladder, cells, res):

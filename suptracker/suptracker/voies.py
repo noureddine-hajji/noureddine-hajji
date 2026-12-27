@@ -21,6 +21,8 @@ import unicodedata
 
 import duckdb
 
+from . import tables as TB
+
 # (key, series, specialties as a student names them, the report label(s) normalised by `norm`)
 BT_RULES = [
     ("stmg_merc", "STMG", "Mercatique", ["msgn mercatique droit et economie"]),
@@ -89,8 +91,15 @@ def pick_voie(block: dict | None, bac: str, key: str | None) -> dict | None:
     return {**other, "source": "autres"} if other else None
 
 
+_CLES: dict = {}          # one entry per campaign and warehouse (tables.kept)
+
+
 def session_keys(con, session: int) -> dict:
     """The keys the reports of one session print, per route: a student's key outside them has no comparable row that year."""
+    return {b: list(v) for b, v in TB.kept(_CLES, con, session, lambda: _cles(con, session)).items()}
+
+
+def _cles(con, session: int) -> dict:
     out: dict[str, set] = {"bt": set(), "bp": set()}
     for bac, lab in con.execute("""SELECT DISTINCT bac, libelle FROM core.rapport_doublette WHERE session = ? AND bac IN ('bt', 'bp')
             AND NOT autres""", [session]).fetchall():

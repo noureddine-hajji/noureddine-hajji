@@ -267,22 +267,22 @@ def _blocs(con, cods: list[str], session: int | None) -> dict:
     cols = f"{'source' if 'source' in have else chr(39) + 'archive' + chr(39)}, {'recoupe' if 'recoupe' in have else 'true'}"   # older warehouses
     q = ", ".join("?" * len(cods))
     chef, sessions = {}, {}
-    for c, *r in con.execute(f"""SELECT cod_aff_form, session, digest, capture, url, confirmes, en_position, methode, n_formations, {cols}
-            FROM core.rapport WHERE cod_aff_form IN ({q}) ORDER BY cod_aff_form, session""", cods).fetchall():
+    for c, *r in TB.lire(con, f"""SELECT cod_aff_form, session, digest, capture, url, confirmes, en_position, methode, n_formations, {cols}
+            FROM core.rapport WHERE cod_aff_form IN ({q}) ORDER BY cod_aff_form, session""", cods):
         sessions.setdefault(c, []).append(r[0])
         if c not in chef or chef[c][0] != session:        # the asked session wins, else the most recent one (sessions ascend)
             chef[c] = r
     if not chef:
         return {}
     voies, masked = {}, {}
-    for c, s, bac, rang, lib, dkey, autres, n, cl, p, a in con.execute(f"""SELECT cod_aff_form, session, bac, rang, libelle, doublette_key,
+    for c, s, bac, rang, lib, dkey, autres, n, cl, p, a in TB.lire(con, f"""SELECT cod_aff_form, session, bac, rang, libelle, doublette_key,
             autres, confirmes, classes, en_position, acceptes FROM core.rapport_doublette WHERE cod_aff_form IN ({q})
-            ORDER BY bac, rang""", cods).fetchall():
+            ORDER BY bac, rang""", cods):
         if c in chef and chef[c][0] == s:
             voies.setdefault(c, {}).setdefault(bac, []).append(
                 {"libelle": lib, "key": dkey, "voie": VO.voie_key(bac, lib, autres), "autres": autres,
                  "confirmes": n, "classes": cl, "en_position": p, "acceptes": a, "taux": rate(p, n)})
-    for c, s, bac in con.execute(f"SELECT cod_aff_form, session, bac FROM core.rapport_masque WHERE cod_aff_form IN ({q}) ORDER BY bac", cods).fetchall():
+    for c, s, bac in TB.lire(con, f"SELECT cod_aff_form, session, bac FROM core.rapport_masque WHERE cod_aff_form IN ({q}) ORDER BY bac", cods):
         if c in chef and chef[c][0] == s:
             masked.setdefault(c, []).append(bac)
     keys = {s: VO.session_keys(con, s) for s in {r[0] for r in chef.values()}}
@@ -357,7 +357,7 @@ def texte(con, dig: str) -> str | None:
                       AND table_name = 'rapport_texte'""").fetchone()[0]:
         t = con.execute("SELECT data FROM core.rapport_texte WHERE digest = ?", [dig]).fetchone()
         return t[0] if t else None
-    db = con.execute("SELECT path FROM duckdb_databases() WHERE database_name = current_database()").fetchone()
+    db = next(iter(TB.lire(con, "SELECT path FROM duckdb_databases() WHERE database_name = current_database()")), None)
     f = textes_path(Path(db[0])) if db and db[0] else None
     if f is None or not f.exists():
         return None
@@ -411,7 +411,7 @@ def profil_suivant(con, cod: str, session: int | None) -> dict | None:
     compare it with, and the page says so (Codex, PR 295)."""
     if session is None or not _has(con, "core", "formation_year"):
         return None
-    latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    latest = TB.lire(con, "SELECT max(session) FROM core.formation_year")[0][0]
     if latest is None or int(session) != int(latest):
         return None
     from . import profil_officiel as PO
@@ -456,7 +456,7 @@ def campagne_suivante(con, cod: str, session: int | None) -> dict | None:
     """The newest report of `cod` for a campaign after SIES's latest one, on the page of SIES's latest campaign only."""
     if session is None or not _has(con, "core", "rapport") or not _has(con, "core", "formation_year"):
         return None
-    latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    latest = TB.lire(con, "SELECT max(session) FROM core.formation_year")[0][0]
     if latest is None or session != latest:
         return None
     r = con.execute("SELECT max(session) FROM core.rapport WHERE cod_aff_form = ? AND session > ?", [cod, latest]).fetchone()

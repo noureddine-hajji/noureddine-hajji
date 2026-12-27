@@ -88,8 +88,8 @@ def crafted() -> duckdb.DuckDBPyConnection:
         _r("E3", I, "all", "Tout diplôme d'ingénieur", 2022, None, masked={"salaire_q2_18": "nd"}),
     ]
     con.executemany(f"INSERT INTO core.insersup VALUES ({', '.join('?' * len(COLS))})", rows)
-    con.execute("CREATE TABLE core.licence_success_link (session INTEGER, cod_aff_form VARCHAR, etab VARCHAR, discipline VARCHAR)")
-    con.executemany("INSERT INTO core.licence_success_link VALUES (?, ?, ?, ?)",
+    con.execute("CREATE TABLE core.licence_success_link (session INTEGER, cod_aff_form VARCHAR, etab VARCHAR, discipline VARCHAR, lien VARCHAR)")
+    con.executemany("INSERT INTO core.licence_success_link (session, cod_aff_form, etab, discipline) VALUES (?, ?, ?, ?)",
                     [(2025, "L1", "UNIV A", "droit"), (2025, "L2", "UNIV B", "droit"), (2025, "L3", "UNIV Z", "droit")])
     con.execute("CREATE TABLE ref.formation_etablissement (session INTEGER, cod_aff_form VARCHAR, id_resolu VARCHAR)")
     con.executemany("INSERT INTO ref.formation_etablissement VALUES (?, ?, ?)",

@@ -25,6 +25,7 @@ import json
 from pathlib import Path
 
 from . import rapports as RP
+from . import tables as TB
 
 FICHES = Path(__file__).resolve().parents[1] / "data" / "fiches"
 IMPORTANCE = {1: "Complémentaire", 2: "Important", 3: "Très important", 4: "Essentiel"}
@@ -154,7 +155,7 @@ def _side(con):
     """The cursor that holds grille_texte / grille_data: the warehouse itself (tests), else the file beside it."""
     if RP._has(con, "core", "grille_texte"):
         return con, "core."
-    db = con.execute("SELECT path FROM duckdb_databases() WHERE database_name = current_database()").fetchone()
+    db = next(iter(TB.lire(con, "SELECT path FROM duckdb_databases() WHERE database_name = current_database()")), None)
     f = RP.textes_path(Path(db[0])) if db and db[0] else None
     if f is None or not f.exists():
         return None, ""

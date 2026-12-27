@@ -9757,3 +9757,14 @@ compromised package could have used the key their job held to change the site's 
   refusals instead of 36, 4 on the card and 9 on « Où je me situe », the next limit.
 - **« Où je me situe »** only gains on the rounding of its figures (`journey._round`, same values): about a tenth of a second less on the largest type.
 - Red team `scripts/redteam_liste_legere.py` (LL1-LL4, 10 mutants, `--real`), `tests/test_liste_legere.py`.
+
+## One answer, one read (audit 12, lot 2)
+
+The formation page is the heaviest answer of the site: 250 reads of the warehouse for a licence, many of them the same question. The
+answer is unchanged, byte for byte; the server's work for it falls by a third (median 350 ms → 234 ms of processor on the same machine).
+
+- `tables.une_reponse()`: inside one answer, the warehouse's stamp is asked once (54 times before) and `tables.lire(con, sql, params)`
+  gives the rows the same question already gave. It lives in a ContextVar: one request never sees another's reads, nothing outlives it.
+- A filière's quartiles and the keys of a campaign's reports are facts of the warehouse: kept until the file changes (`tables.kept`).
+- The page read only the campaigns of its lineage, but computed the evolution page's links, reports and quartiles too: `api._annees`.
+- Red team `scripts/redteam_reponse.py` (RE1-RE7: the answer built with every shortcut off is the oracle), `tests/test_reponse.py`.
