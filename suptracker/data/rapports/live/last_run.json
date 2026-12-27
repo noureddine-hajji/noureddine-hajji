@@ -1,13 +1,13 @@
 {
  "status": "open",
- "checked_at": "20261227121658",
+ "checked_at": "20261227125204",
  "new_pdfs": 0,
- "relues": 2775,
- "a_relire": 7686,
+ "relues": 2980,
+ "a_relire": 6015,
  "total": 28092,
  "by_status": {
-  "sans_rapport": 11816,
-  "ok": 15733,
+  "sans_rapport": 11818,
+  "ok": 15731,
   "failed": 543
  }
 }
