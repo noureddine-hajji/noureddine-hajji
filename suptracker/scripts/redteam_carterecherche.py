@@ -744,7 +744,7 @@ JS_MUTANTS = [
     ("series line sent to the server", "api(`/api/carte/chiffres?codes=${want.join(\",\")}&${sq}${band}`)", "api(`/api/carte/chiffres?codes=${want.join(\",\")}&${sq}${band}&voie=${encodeURIComponent(ctx.prof.voie || \"\")}`)", "CR5"),
     ("position called a chance", 'estimTag(compact ? "" : `${pos.serie ?', 'estimTag(compact ? "vos chances d\'être admis" : `${pos.serie ?', "CR7"),
     ("footnote without the caveat", "aucun taux d'accès par moyenne n'est publié", "", "CR7"),
-    ("doublette figure not Mes vœux's", "const d = dblParts({ ...ch, rapport_bac: ch.rapport_bac || bac, taux_acces_ens: f.taux_acces_ens });", "const d = ch.doublette && { v: pct(ch.doublette.taux), src: \"\" };", "CR7"),
+    ("doublette figure not Mes vœux's", "const d = dblParts({ ...ch, rapport_bac: ch.rapport_bac || bac, taux_acces_ens: f.taux_acces_ens, taux_suivant: f.taux_suivant, an: ctx.session });", "const d = ch.doublette && { v: pct(ch.doublette.taux), src: \"\" };", "CR7"),
     ("marker choice never asks its figures (Codex)", "    if (f) figures([f]);", "    if (focus && f) figures([f]);", "CR7"),
     ("masked table shown as a dash", "x.masque ? '<span class=\"muted\">non publié</span>'", "x.masque ? '<span class=\"muted\">—</span>'", "CR12"),
     ("estimation not named", "'<span class=\"sr-only\"> (estimation)</span>'", "''", "CR12"),

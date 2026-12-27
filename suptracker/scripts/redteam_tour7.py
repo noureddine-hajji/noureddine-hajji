@@ -137,6 +137,7 @@ const mentionWho = () => "bacs généraux";
 const lectureOf = (p) => ({ band: null, g: null }); const cartePosition = () => null; const posWide = () => false;
 const smallCohortTxt = () => SMALL_COHORT_TXT; const zoneSerie = () => "bg";
 let X = null; const zoneWhyData = () => X;
+const lastYear = () => 2025;
 const out = IN.map((x) => { X = x; return zoneWhyHtml(x.f, {}); });
 process.stdout.write(JSON.stringify(out));
 """

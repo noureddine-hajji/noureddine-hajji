@@ -206,7 +206,8 @@ def af2(c: Ctx):
 def af3(c: Ctx):
     bad = []
     t = top(c.js, "profileRateTile")
-    if 'pr.source === "officiel" ? "Taux d\'accès officiel" : "Pour votre profil"' not in t or "${head}" not in t:
+    # sprint 1 of January 2027: the label carries the year of the rate it names
+    if 'pr.source === "officiel" ? (pr.suiv ? `Taux d\'accès ${esc(pr.session)}` : `Taux d\'accès officiel${pr.session ? ` ${esc(pr.session)}` : ""}`) : "Pour votre profil"' not in t or "${head}" not in t:
         bad.append("L'essentiel names the official rate « Pour votre profil »")
     if 'duo && !(pr && pr.source === "officiel") ? offLine : ""' not in top(c.js, "accesTile"):
         bad.append("the official rate is printed twice")
@@ -343,7 +344,7 @@ def mutants(c: Ctx):
     yield "AF2", "server ignores", {"journey": m(c.journey, 'if (x["lec"]["une"] or x["lec"]["route"] or x["hors_secteur"]) and x["zone"] == "securite":\n            x["uncertain"] = True', 'if False:\n            pass')}
     yield "AF2", "page ignores", {"js": m(js, '  if ((L.une || L.route || L.sect) && zone === "securite") uncertain = true;', "")}
     yield "AF2", "techno and pro no longer judged", {"journey": m(c.journey, UNE_SERVEUR, UNE_SERVEUR.replace("else not _prev_route_ok(", "else False and _prev_route_ok("))}
-    yield "AF3", "profile name back", {"js": m(js, 'pr.source === "officiel" ? "Taux d\'accès officiel" : "Pour votre profil"', '"Pour votre profil"')}
+    yield "AF3", "profile name back", {"js": m(js, 'const head = pr && pr.source === "officiel" ? (', 'const head = false ? (')}
     yield "AF3", "official twice", {"js": m(js, 'duo && !(pr && pr.source === "officiel") ? offLine : ""', 'duo ? offLine : ""')}
     yield "AF3", "hors-profil sure", {"js": m(js, 'unc: "Hors-profil incertain", ', "")}
     yield "AF3", "small everywhere", {"js": m(js, "target.small_cohort && READ_ZONES.includes(target.zone)", "target.small_cohort")}
