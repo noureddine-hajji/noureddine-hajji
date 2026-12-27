@@ -304,7 +304,7 @@ JS_MUTANTS = [
     ("masked not said", "const val = x.masque ? '<span class=\"muted small\">chiffres non publiés par la formation (effectifs trop faibles)</span>'",
      "const val = x.masque ? ''"),
     ("a card without a rate", "if (!c || !isNum(c.taux)) return \"\";", "if (!c) return \"\";"),
-    ("counts dropped", "sur ${fmt(c.confirmes)} confirmé${Number(c.confirmes) > 1 ? \"s\" : \"\"}</div>", "</div>"),
+    ("counts dropped", "sur ${fmt(c.confirmes)} confirmé${Number(c.confirmes) > 1 ? \"s\" : \"\"}${isNum(c.peu)", "${isNum(c.peu)"),
 ]
 
 

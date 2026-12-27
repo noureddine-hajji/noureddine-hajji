@@ -9146,6 +9146,10 @@ profil » block of the fiches. Every rate and zone reads 2026 first and falls ba
   the official rate for 12,583 reports out of 12,591.
 - **Not measured:** the stability of a zone read on 2026 (one campaign only).
 - The search layer is stored in the warehouse: a change here needs a data rebuild.
+- **Fewer than 20 candidates (audit 12, 26 December 2026):** the all-candidates rate of 2026 was printed bare on tiny cohorts (39932:
+  18,2 % on 11 candidates, 81 % officially the year before). `rapports.peu` now sends the count under 20 candidates, and every place that
+  prints the rate says « 11 candidats seulement : chiffre fragile » (`suivPeu`; `seo.suivant_peu` on the indexable page). 511 of the
+  15,765 formations with a 2026 rate. No rate and no zone changes. Check TS8.
 
 `python scripts/redteam_taux_suivant.py --real`.
 

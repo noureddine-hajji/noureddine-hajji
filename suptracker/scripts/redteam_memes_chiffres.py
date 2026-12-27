@@ -57,7 +57,7 @@ def mc1_crafted(R) -> list:
     con = crafted()
     try:
         got = R.taux_suivants(con, list("123456"))
-        want = {"1": {"session": 2026, "taux": 26.7}, "5": {"session": 2026, "taux": 12.5}}
+        want = {"1": {"session": 2026, "taux": 26.7}, "5": {"session": 2026, "taux": 12.5, "peu": 8}}      # audit 12: 8 candidates, said
         out = [] if got == want else [("crafted", got)]
         if R.taux_suivants(con, []) != {} or R.taux_suivants(duckdb.connect(), ["1"]) != {}:
             out.append("no code, or no table")
@@ -169,7 +169,7 @@ const estimTag = () => "[ESTIM]";
 def mc34(js: str) -> list:
     out = []
     H = HOST
-    src = CELL + "\n".join((re.search(r"(?m)^const SUIV_EXPLAIN = .*$", js)[0], re.search(r"(?m)^const tousNote = .*$", js)[0], top(js, "tauxTousCell")))
+    src = CELL + "\n".join((re.search(r"(?m)^const SUIV_EXPLAIN = .*$", js)[0], re.search(r"(?m)^const tousNote = .*$", js)[0], re.search(r"(?m)^const suivPeu = .*$", js)[0], top(js, "tauxTousCell")))
     src += f"""
 console.log(JSON.stringify([tauxTousCell(67, 2025, {{session: 2026, taux: 26.7}}), tauxTousCell(67, 2025, null), tauxTousCell(null, 2025, {{session: 2026, taux: 0}}),
   tauxTousCell(null, 2025, null), tauxTousCell(67, {json.dumps(H)}, {{session: {json.dumps(H)}, taux: 5}}), tauxTousCell(67, 2025, {{session: 2026, taux: null}}),
@@ -283,11 +283,11 @@ def mc5(con, db: Path) -> list:
 
 RP_M = [("the ministry's own campaign", "    y = con.execute(\"SELECT max(session) FROM core.formation_year\").fetchone()[0] + 1\n    return {c:",
          "    y = con.execute(\"SELECT max(session) FROM core.formation_year\").fetchone()[0]\n    return {c:"),
-        ("upside down", '{c: {"session": y, "taux": rate(k, n)} for c, n, k', '{c: {"session": y, "taux": rate(n, k)} for c, n, k'),
+        ("upside down", '{c: {"session": y, "taux": rate(k, n), **peu(n)} for c, n, k', '{c: {"session": y, "taux": rate(n, k), **peu(n)} for c, n, k'),
         ("more ranked than confirmed", "WHERE session = ? AND confirmes > 0 AND en_position <= confirmes AND list_contains", "WHERE session = ? AND confirmes > 0 AND list_contains")]
 VX_M = [("Mes vœux forgets it", "    dater(con, out)\n", ""),
         ("one rate for every row", 'r["taux_suivant"] = sv[r["cod_aff_form"]]', 'r["taux_suivant"] = next(iter(sv.values()))')]
-JS_M = [("« estimation » back in the cell", "${esc(sv.session)}</div>${isNum(taux)", '${esc(sv.session)} ${estimTag("", false, true)}</div>${isNum(taux)'),
+JS_M = [("« estimation » back in the cell", "${esc(sv.session)}${suivPeu(sv)}</div>${isNum(taux)", '${esc(sv.session)} ${estimTag("", false, true)}</div>${isNum(taux)'),
         ("the official figure dropped", "${esc(session)} (officiel) : ${nbspPct(pct(taux))}</div>` : \"\"}`;", '</div>` : ""}`;'),
         ("unescaped year", 'tous-src">${esc(sv.session)}', 'tous-src">${sv.session}'),
         ("a text drawn as a number", 'return isNum(taux) ? `${nbspPct(pct(taux))}<div class="muted small tous-src">', 'return taux ? `${nbspPct(pct(taux))}<div class="muted small tous-src">'),
