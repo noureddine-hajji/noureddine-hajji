@@ -1744,3 +1744,21 @@ table.cmp th[scope="row"] { font-weight: 400; text-align: left; }
 /* audit 11, PR 10: entree.js, an address « #/… » opened: the home the server sent waits hidden until app.js draws the page */
 html.arrive #view > * { display: none; }
 html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
+
+/* owner, 2026-12-27 (decision 6): the search card seen whole on an iPhone, a Pixel, a Redmi Note. « Détail » sits on the row of the buttons
+   and opens under it, on the full width */
+.carte-rc .rc-tags .rc-ville { color: var(--ink); }
+.carte-rc .rc-tags .rc-ville + .badge::before { content: " · "; white-space: pre; }
+.carte-rc .ctools { align-items: center; }
+.carte-rc .ctools > .cc-more { margin: 0; }
+.carte-rc .ctools > .cc-more > summary { padding-inline: 6px; white-space: nowrap; }
+.carte-rc .ctools > .cc-more[open] { flex: 1 0 100%; }
+.carte-rc .cduo .cf-k { font-size: var(--fs-xs); line-height: 1.2; }
+.carte-rc .cduo .cf-big { font-size: var(--fs-md); }
+.carte-rc .cduo .estim .tip { width: 18px; height: 18px; min-height: 0; vertical-align: middle; }
+.carte-rc .ctools { margin: 0; }
+.carte-rc .ctools > button { margin-block: 0; }
+@media (max-width: 380px) { .carte-rc .ctools > button { padding-inline: 4px; } .carte-rc .ctools > .cc-more > summary { padding-inline: 2px; } }
+.carte-rc .cduo > .cprof, .carte-rc .cduo > .cpos { padding: 2px 6px; }
+.carte-rc .ctools > .cc-more:not([open]) > :not(summary) { display: none; }
+@media (max-width: 720px) { .result.rc.carte-rc { gap: 4px; } }
