@@ -89,10 +89,11 @@ GLOSSARY = {
                   "quelques mois après, parmi ceux qui ont quitté les études. Ceux qui continuent leurs études ne sont pas comptés.", "insertion"),
     "paysage": ("Identifiant Paysage", "Le code officiel d'un établissement dans le référentiel du ministère. Il sert à relier "
                 "une formation Parcoursup aux autres sources (réussite, insertion) sans se tromper d'université.", None),
-    "zone": ("Zones (sécurité, cible, ambitieux)", "Un repère pour équilibrer votre liste, calculé à partir des admis des "
+    "zone": ("Zones (sécurité, accès très ouvert, cible, ambitieux)", "Un repère pour équilibrer votre liste, calculé à partir des admis des "
              "années passées. Sécurité : la plupart des candidats ont été appelés et beaucoup d'admis avaient un niveau au bac "
              "égal ou inférieur au vôtre. Ambitieux : peu de candidats ont été appelés, ou peu d'admis avaient votre niveau. "
-             "Cible : entre les deux. Ce ne sont pas des probabilités d'admission.", "journey_zones"),
+             "Cible : entre les deux. Accès très ouvert : une licence non sélective de votre secteur qui a appelé presque tous les "
+             "candidats de votre bac ou de vos deux spécialités. Ce ne sont pas des probabilités d'admission.", "journey_zones"),
     "estimation": ("Estimation", "Un chiffre calculé par SupCompass à partir de chiffres officiels publiés, quand le chiffre "
                    "officiel n'existe pas (par exemple pour vos deux spécialités dans une formation). Chaque estimation dit "
                    "comment elle est calculée. Ce n'est pas un chiffre officiel, ni une chance d'admission.", None),

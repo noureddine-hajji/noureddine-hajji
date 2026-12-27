@@ -16,7 +16,8 @@ from . import journey as J
 from . import profil_officiel as PO
 from .search import clean_complement, fold
 
-ZONE_RANK = {"hors_profil": 0, "ambitieux": 1, "cible": 2, "securite": 3}
+# owner, 2026-12-26: « Accès très ouvert » (journey.tres_ouvert) sits under the sécurité: more open than a cible, never a solid one
+ZONE_RANK = {"hors_profil": 0, "ambitieux": 1, "cible": 2, "ouvert": 3, "securite": 4}
 SAME_ZONE_ACCESS_GAIN = 15.0      # points of access needed to call a same-zone formation more accessible
 MAX_PER_ETABLISSEMENT = 2
 # Private institutions outside the state contract may charge substantial fees: never proposed
@@ -24,6 +25,7 @@ MAX_PER_ETABLISSEMENT = 2
 # d'association" (state-paid teachers, low or no fees) are always eligible.
 PAID_CONTRACTS = ("Privé enseignement supérieur", "Privé hors contrat")
 DEFAULT_LIMIT = 6
+OUVERT_DEJA = "l'accès à cette licence est déjà très ouvert pour votre profil"      # twin: app.js OUVERT_DEJA
 
 
 def _tiebreak(cod: str) -> str:
@@ -157,6 +159,8 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
     if target["zone"] == "securite" and not target["uncertain"]:
         return {**base, "status": "deja_accessible", "target": t_view, "alternatives": [],
                 "reason": "la formation visée est déjà un vœu de sécurité pour votre profil"}
+    if target["zone"] == "ouvert":
+        return {**base, "status": "deja_accessible", "target": t_view, "alternatives": [], "reason": OUVERT_DEJA}
     here = (lat, lon)
     pool, hidden_paid = [], 0
     for c in rows:

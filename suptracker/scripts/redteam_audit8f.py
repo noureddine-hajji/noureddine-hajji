@@ -336,7 +336,7 @@ def mutants(c: Ctx):
     yield "AF1", "any link", {"js": m(js, "/^https:\\/\\/[a-z.]*parcoursup\\.fr\\//.test(x.fiche_url", "/./.test(x.fiche_url")}
     yield "AF1", "any type", {"js": m(js, "x.fili === P.fili &&", "")}
     yield "AF1", "bac général too", {"js": m(js, "P = p && PLACES_PRIO[p.serie]", "P = p && (PLACES_PRIO[p.serie] || PLACES_PRIO.bp)")}
-    yield "AF1", "alert without it", {"js": m(js, '${m.code === "aucune_securite" ? placesPrioNote(vx) : ""}', "")}
+    yield "AF1", "alert without it", {"js": m(js, '${m.code === "aucune_securite" ? `${esc(ouvertPasFilet(L, vx))}${placesPrioNote(vx)}` : ""}', "")}
     yield "AF1", "Compléter without it", {"js": m(js, "${placesPrioNote(vxLastRows)}", "")}
     yield "AF2", "threshold strict", {"journey": m(c.journey, 'return v is not None and v >= ZONE_RULES["securite_access"]', 'return v is not None and v > ZONE_RULES["securite_access"]')}
     yield "AF2", "any campaign", {"journey": m(c.journey, 't.get("session") == latest - 1', 't.get("session") <= latest')}

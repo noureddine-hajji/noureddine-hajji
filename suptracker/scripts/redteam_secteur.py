@@ -110,6 +110,10 @@ def se3(con, J, VX, PB) -> tuple[list, str]:
                     n += 1
                     if f["hors_secteur"] != hs or (f["plafond"] or {}).get("taux") != caps.get(c) or f["lec"]["sect"] != hs or g["hors_secteur"]:
                         bad.append((c, moi, "the mark", f["hors_secteur"], f["plafond"]))
+                    if f["zone"] == "ouvert":      # owner, 2026-12-26: « Accès très ouvert » needs the académie; never on a capped licence of another secteur
+                        if hs or f["fiabilite"] is not None or not f["lec"]["ouv"]:
+                            bad.append((c, moi, "« ouvert » out of its secteur"))
+                        continue
                     if f["zone"] != g["zone"] or f["taux_zone"] != g["taux_zone"] or f["hesite"] != g["hesite"]:
                         bad.append((c, moi, "the category moved", g["zone"], f["zone"]))
                     want = "moyenne" if hs and g["fiabilite"] == "forte" else g["fiabilite"]

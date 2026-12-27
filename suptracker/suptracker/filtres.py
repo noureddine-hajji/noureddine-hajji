@@ -23,9 +23,9 @@ TAUX = (("moins30", "Moins de 30 %", None, 30), ("30a59", "De 30 à 59 %", 30, 6
         ("60a89", "De 60 à 89 %", 60, 90), ("90plus", "90 % et plus", 90, None))
 COMPLEMENTAIRE = (("oui", "A admis des candidats en phase complémentaire"), ("non", "Aucun admis en phase complémentaire"))
 STATUT = (("public", "Publics"), ("contrat", "Privés sous contrat avec l'État / EESC"), ("prive", "Privés (payants)"))
-ZONE = (("securite", "Vœux de sécurité"), ("cible", "Vœux cibles"), ("ambitieux", "Vœux ambitieux"),
+ZONE = (("securite", "Vœux de sécurité"), ("ouvert", "Accès très ouvert"), ("cible", "Vœux cibles"), ("ambitieux", "Vœux ambitieux"),
         ("autre", "Autres (hors-profil, indéterminés, non situés)"))
-ZONE_KEYS = ("securite", "cible", "ambitieux")
+ZONE_KEYS = ("securite", "ouvert", "cible", "ambitieux")
 
 
 def vocab() -> dict:

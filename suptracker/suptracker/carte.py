@@ -1036,7 +1036,7 @@ def zone_key(con, diplome: str, mention: str | None) -> tuple | None:
 
 
 def zones_vide(lecture: bool = False) -> dict:
-    return {"zones": {}, "larges": [], "incertaines": [], "petites": [], "hesitantes": [], "sans_chiffres": [], "tous": [], **({"lectures": {}} if lecture else {})}
+    return {"zones": {}, "larges": [], "incertaines": [], "petites": [], "hesitantes": [], "sans_chiffres": [], "tous": [], "ouvertes": [], **({"lectures": {}} if lecture else {})}
 
 
 def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac: str, serie: str,
@@ -1069,7 +1069,7 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
     # sprint Q3: every type of the diploma in one stage-2 query (each row is read from its own lineage, the same row)
     rows = J.stage2(con, dkey, mention_bac, next(iter(by_type)), None, serie=serie, only=cods, moyenne=moyenne,
                     types=list(by_type), limit=len(cods) + 1, voie=voie, villes=False)["formations"]
-    larges, incertaines, petites, hesitantes, sans, tous, zeros = [], [], [], [], [], [], {}
+    larges, incertaines, petites, hesitantes, sans, tous, ouvertes, zeros = [], [], [], [], [], [], [], {}
     for f in rows:
         out[f["cod_aff_form"]] = f["zone"]
         if f.get("large"):
@@ -1092,22 +1092,24 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
             sans.append(f["cod_aff_form"])
         if (f.get("taux_zone_source") or {}).get("source") == "tous":      # audit 11, PR 1: the card says which figure took the sécurité away
             tous.append(f["cod_aff_form"])
+        if f["lec"]["ouv"] and f["zone"] in J.OUVERT_REMPLACE:     # owner, 2026-12-26: « Accès très ouvert » in the student's secteur, which
+            ouvertes.append(f["cod_aff_form"])                     # the page compares (no académie travels with the zones)
         if lecture:      # R6: what the page needs to read the zone with the average it keeps (journey.stage2's `lec`)
             lec[f["cod_aff_form"]] = {"zone": f["zone"], "uncertain": f["uncertain"], "large": f["large"], "hesite": f["hesite"],
                                       "taux_acces_ens": f["taux_acces_ens"], "taux_zone": f["taux_zone"], "lec": f["lec"]}
     # owner, 2026-11-19: the « sécurité large » nuance, apart (the zone map keeps its plain zone codes)
     return {"zones": out, "larges": sorted(larges), "incertaines": sorted(incertaines), "petites": sorted(petites), "hesitantes": sorted(hesitantes),
-            "sans_chiffres": sorted(sans), "tous": sorted(tous),
+            "sans_chiffres": sorted(sans), "tous": sorted(tous), "ouvertes": sorted(ouvertes),
             "zeros": zeros,
             **({"lectures": lec} if lecture else {})}
 
 
 # audit 10, PR 9: with an average a phone received 3.7 MB of zones (441 KB on the line), nine tenths of it the same key names
 # written 12,185 times, and the zones came after 11 s for the first student of a pair. The same ingredients, one list per key:
-# LEC_NOMBRES and `s` as they are, the six yes / no of `lec` as one number. The page reads every zone from them (carteZonesLocal),
+# LEC_NOMBRES and `s` as they are, the eight yes / no of `lec` as one number. The page reads every zone from them (carteZonesLocal),
 # so the served zones and their lists, which it recomputes, are not sent. `lecturesDe` (app.js) gives the answer back, value for value.
 LEC_NOMBRES = ("n", "kt", "kb")
-LEC_DRAPEAUX = ("ferme", "rare", "une", "route", "spe", "fragile")          # bit 1, 2, 4, 8, 16, 32
+LEC_DRAPEAUX = ("ferme", "rare", "une", "route", "spe", "fragile", "ouv", "bac")   # bit 1, 2, 4, 8, 16, 32, 64, 128
 
 
 def colonnes(d: dict) -> dict:
