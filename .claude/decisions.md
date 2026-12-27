@@ -586,3 +586,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 27 December 2026 (sprint 3, PR 3.1; plan approved by the owner, « l'allègement des tests »): a pull request leaves out the heavy test files
   that read nothing it changed; main runs every file every night instead of once a week, and a red night opens an issue. Reverses the weekly
   run of 27 November. No test is removed. The gain on a pull request is about a tenth of the suite, not the third first hoped for.
+- 27 December 2026 (« ajoute la même précision entre but et licence »): « Emploi stable » of a BUT says, like a licence's, that it counts only
+  those who stop studying (InserSup: about one BUT graduate in three; 820 formations). No figure changes.
