@@ -53,6 +53,7 @@
  "tests/test_refus11.py": 25,
  "tests/test_google11.py": 70,
  "tests/test_moisson.py": 6,
+ "tests/test_sante_lps.py": 12,
  "tests/test_situe_leger.py": 30,
  "tests/test_taux_tous.py": 60,
  "tests/test_vite11.py": 12,
