@@ -45,7 +45,9 @@ def sante_remplacee(con) -> bool:
 def lignes(con) -> list[dict]:
     """The LPS of the newest map, by académie, town, establishment."""
     from .diplomes import acad_label
-    rows = [NV.vue(con, c) for c, x in NV.par_code(con).items() if x["diplome"] == NV.LPS]
+    from . import vie as VIE
+    sig = VIE.signal(con)                                  # the fee its fiche prints, in the words of the page's badge
+    rows = [{**NV.vue(con, c), "frais": VIE.frais_mot(sig, c)} for c, x in NV.par_code(con).items() if x["diplome"] == NV.LPS]
     k = CA.sort_key
     return sorted(rows, key=lambda x: (k(acad_label(x["academie"])), k(x["ville"] or ""), k(x["etablissement"]), k(x["formation"]), x["cod_aff_form"]))
 
@@ -80,7 +82,7 @@ def body(ls: list[dict]) -> str:
             acad = n["academie"]
             out.append(f'<section class="card"><h2>Académie {acad_de(acad)}</h2><ul class="small">')
         out.append(f'<li><a href="/formation/{e(n["cod_aff_form"])}">{e(discipline(n))}</a> · {e(n["etablissement"])} · {e(n["ville"])}'
-                   f'{" · privé payant" if n["paid"] else ""}</li>')
+                   f'{" · privé payant" if n["paid"] else ""}{" · " + e(n["frais"]) if n.get("frais") else ""}</li>')
     return (f'<article class="seo" data-seo="lps"><section class="card"><h1>Licence Portail Santé (LPS) {e(an)}</h1>'
             f'<p>{e(LPS_REMPLACE)} Voici les {e(SEO.num(len(ls)))} de la carte Parcoursup {e(an)}, par académie.</p>'
             f'<p class="small muted">Elles sont absentes des derniers chiffres d\'admission du ministère. La fiche Parcoursup fait foi.</p></section>'

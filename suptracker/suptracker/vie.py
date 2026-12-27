@@ -387,6 +387,24 @@ def _arrondi(x: float, pas: int = 10) -> int:
     return int(round(x / pas) * pas)
 
 
+def frais_de(con, cod: str) -> dict | None:
+    """The fee lines the fiche of one formation prints, verbatim, with the year's amount when it is a plain sum; None = not read."""
+    fr = con.execute("""SELECT titre, rang, rubrique, texte, montant, cvec FROM core.vie_frais WHERE cod_aff_form = ?
+        ORDER BY rang""", [cod]).fetchall() if _has(con, "vie_frais") else []
+    if not fr:
+        return None
+    lignes = [{"rubrique": r, "texte": t} for _ti, rg, r, t, _m, _c in fr if rg]
+    par_an = next((m for _ti, rg, r, _t, m, _c in fr if (r or "").strip().lower() == "par année"), None)
+    return {"titre": fr[0][0], "lignes": lignes, "montant": par_an, "cvec": bool(fr[0][5])}
+
+
+def seuls(con, cod: str) -> dict | None:
+    """The cost card of a formation new on the newest map (January 2027, sprint 1): its fees only. No campaign has published it yet, so
+    the ministry's file gives no place to compute a rent or a year's total from. None when its fiche's fees are not read."""
+    f = frais_de(con, cod)
+    return {"seuls": True, "frais": f, "cvec": CVEC} if f and f["lignes"] else None
+
+
 def for_formation(con, cod: str) -> dict | None:
     """The cost card of one formation (latest campaign's place). None when nothing is known."""
     if not _has(con, "vie_loyer"):
@@ -440,12 +458,7 @@ def for_formation(con, cod: str) -> dict | None:
     if out["loyer"] and complete:
         out["mensuel"] = {"min": _arrondi(out["loyer"]["min"] + toujours), "max": _arrondi(out["loyer"]["max"] + toujours + selon),
                           "courants": toujours, "selon": selon}
-    fr = con.execute("""SELECT titre, rang, rubrique, texte, montant, cvec FROM core.vie_frais WHERE cod_aff_form = ?
-        ORDER BY rang""", [cod]).fetchall() if _has(con, "vie_frais") else []
-    if fr:
-        lignes = [{"rubrique": r, "texte": t} for _ti, rg, r, t, _m, _c in fr if rg]
-        par_an = next((m for _ti, rg, r, _t, m, _c in fr if (r or "").strip().lower() == "par année"), None)
-        out["frais"] = {"titre": fr[0][0], "lignes": lignes, "montant": par_an, "cvec": bool(fr[0][5])}
+    out["frais"] = frais_de(con, cod)
     if out["mensuel"] and out["frais"] and out["frais"]["montant"] is not None:
         cv = CVEC["montant"] if out["frais"]["cvec"] else 0
         out["annuel"] = {"min": _arrondi(MOIS_PAR_AN * out["mensuel"]["min"] + out["frais"]["montant"] + cv),
@@ -507,7 +520,12 @@ _SIGNAL: dict = {}
 # An amount the line gives for students from outside the European Union only (the differentiated fee, 2,895 EUR in 2025) is
 # not the fee of the site's readers: 36 public formations at the national fee carried « frais à lire » for it (red team of A1).
 _HORS_UE = re.compile(r"hors\s+(?:de\s+l['’]\s*)?(?:ue\b|u\.e|union|europe|cee\b|eee\b|communaut)|extra[\s-]*communautaire|extra[\s-]*europ"
-                      r"|non[\s-]+(?:europ|communautaire)|(?:[ée]tudiants?|[ée]l[èe]ves?|candidats?)\s+(?:internationa(?:l|ux)|[ée]trangers?)\b", re.I)
+                      r"|non[\s-]+(?:europ|communautaire|ressortissants?\b)|(?:[ée]tudiants?|[ée]l[èe]ves?|candidats?)\s+(?:internationa(?:l|ux)|[ée]trangers?)\b", re.I)
+# « 178 € pour les étudiants de l'UE […]. Pour les autres, 2 909 € » (55565): « les autres » are those students only when the amount just
+# before was given « pour les étudiants de l'UE », without an income or grant condition (« les autres » could then be EU students)
+_AUTRES = re.compile(r"\bpour\s+les\s+autres\b", re.I)
+_POUR_UE = re.compile(r"\bpour\s+les\s+(?:(?:[ée]tudiants?|[ée]l[èe]ves?|candidats?)\s+)?(?:ressortissants?\s+)?(?:de\s+l['’]\s*)?"
+                      r"(?:ue\b|union\s+europ|eee\b|espace\s+[ée]conomique)(?!.*(?:bours|revenu|quotient|financ|altern|apprenti))", re.I | re.S)
 _CLAUSE = re.compile(r"[.;\n(]| - | / ")
 FRAIS_TEXTE_MAX = 2000
 # Owner's list of 2026-12-13 (left open by the A1 red team): an amount the line says someone else pays (« pris en charge par la
@@ -568,6 +586,11 @@ def montants_cites(texte: str | None) -> list[tuple[int, bool]]:
             j = i if after else i - 1
             if 0 <= j < len(ms):
                 hors[j] = True
+        for h in _AUTRES.finditer(gap):
+            after = i > 0 and i < len(ms) and _CLAUSE.search(gap[:h.start()]) is not None
+            ref = gap[:h.start()] if after else t[ms[i - 2].end(): ms[i - 1].start()] if i > 1 else ""     # the words of the amount before
+            if _POUR_UE.search(ref):
+                hors[i if after else i - 1] = True
     autre = [why is not None for _, why in pas_frais_annuels(t)]      # same amounts, same order (same pattern, same cut)
     return [(int(re.sub(r"\D", "", m.group(1))), hors[k] or autre[k]) for k, m in enumerate(ms)]
 
@@ -608,21 +631,23 @@ def frais_a_lire(texte: str | None) -> bool:
 
 
 def signal(con) -> dict:
-    """{"seuil", "frais": {code: amount}}: formations of the latest campaign, outside the paid contracts, whose fiche prints
+    """{"seuil", "frais": {code: amount}}: formations of the latest campaign, and those new on the newest Parcoursup map (audit 13:
+    303 of them printed no fee anywhere), outside the paid contracts, whose fiche prints
     on its « Par année » line a year's fee of at least FRAIS_SEUIL euros (the amount read), or, the line not being a plain
     sum, cites an amount of at least FRAIS_SEUIL euros (0: fees to read, no figure). No parameter; once per warehouse."""
-    from . import carte, planb
+    from . import carte, nouvelle, planb
 
     def build():
         out = {"seuil": FRAIS_SEUIL, "frais": {}, "non_eligibles": []}
         if not _has(con, "vie_frais"):
             return out
         last = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
-        for cod, contrat, texte, montant in con.execute("""
-                SELECT f.cod_aff_form, fy.contrat_etab, f.texte, f.montant FROM core.vie_frais f
-                JOIN core.formation_year fy ON fy.cod_aff_form = f.cod_aff_form AND fy.session = ?
+        new = nouvelle.par_code(con)                                    # no line in the ministry's file yet: the map says their status
+        for cod, contrat, texte, montant, vue in con.execute("""
+                SELECT f.cod_aff_form, fy.contrat_etab, f.texte, f.montant, fy.cod_aff_form IS NOT NULL FROM core.vie_frais f
+                LEFT JOIN core.formation_year fy ON fy.cod_aff_form = f.cod_aff_form AND fy.session = ?
                 WHERE lower(trim(f.rubrique)) = 'par année' ORDER BY f.cod_aff_form, f.rang""", [last]).fetchall():
-            if contrat in planb.PAID_CONTRACTS or cod in out["frais"]:
+            if cod in out["frais"] or (contrat in planb.PAID_CONTRACTS if vue else cod not in new or new[cod]["payant"]):
                 continue
             if montant is not None:
                 dossier = sum(a for a, why in pas_frais_annuels(texte) if why == "dossier")
@@ -637,3 +662,13 @@ def signal(con) -> dict:
         out["non_eligibles"].sort()
         return out
     return carte.once(_SIGNAL, carte._fingerprint(con), build)
+
+
+def frais_mot(sig: dict, cod: str) -> str:
+    """The words of the page's fee badge (app.js fraisBadge) for the server's own lists; "" = nothing to say."""
+    m = sig["frais"].get(cod)
+    if m is None:
+        return ""
+    if m > 0:
+        return f"frais : {m:,}".replace(",", "\u202f") + "\u00a0€ par an"
+    return "frais à lire : selon le financement" if cod in sig["non_eligibles"] else "frais à lire sur la fiche"
