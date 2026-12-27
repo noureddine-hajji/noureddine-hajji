@@ -616,7 +616,7 @@ process.stdout""", 1), {"L": [v(str(i), grp(host, str(i))) for i in range(12)], 
         bad.append("11 sub-wishes of one vœu")
     if not pick(2, "compte 21 sous-vœux").startswith("À vérifier") or not all(pick(2, f"BTS - {k}").startswith("À savoir") for k in range(3)):
         bad.append("21 sub-wishes in all")
-    if pick(3, "un seul vœu") or "compte 1 sous-vœu en" not in pick(3, "sous-vœu") or pick(4, "sous-vœu en"):
+    if pick(3, "un seul vœu") or pick(3, "sous-vœu en") or pick(4, "sous-vœu en") or pick(11, "sous-vœu en"):
         bad.append("a formation alone, or a list without the seven families")
     if any(x.startswith("À vérifier") for x in lines[5] if "vœu" in x) or not pick(5, "compte 20 sous-vœux").startswith("Fait") or lim[3]:
         bad.append(("exactly at the limits", lines[5][:4], lim[3]))
@@ -695,6 +695,7 @@ MUTANTS = [
     ("liste", "paramedical filière not sent", '"paramedical": para.get(cod)}', '"paramedical": None}', "VM5"),
     ("api", "paramedical filière not sent to the page", '"paramedical": para.get(v["cod_aff_form"]),', '"paramedical": None,', "VM5"),
     ("js", "nationality only for the seven families", 'if (nSous || f.voeux.some((v) => v.paramedical === "soins infirmiers"))', "if (nSous)", "VM12"),
+    ("js", "the total said when it cannot matter", "if (sous.some((x) => x[1] > 1)) items.push(", "if (nSous) items.push(", "VM12"),
     ("js", "nationality unsaid", " de la Suisse, de Monaco ou d'Andorre.", "", "VM12"),
     ("js", "the limits never written", "  if (el) el.innerHTML = vxLimites(voeux);", "", "VM12"),
     ("js", "20 in all is an alarm", "li(nSous > SOUS_VOEUX.total ||", "li(nSous >= SOUS_VOEUX.total ||", "VM12"),

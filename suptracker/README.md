@@ -9862,10 +9862,11 @@ ten. The owner supplied the official page « Formuler ses vœux » (campaign 202
   « jusqu'à 3 ». The four ECG option pairs of one lycée are one sous-vœu (the page says so). A BUT whose map prints the parcours in
   its name (« Carrières sociales Parcours assistance sociale ») is one speciality of its own.
 - **On the pages.** The title and each row count these groups (« Mes 20 formations (4 vœux sur Parcoursup) »). « Avant de confirmer » gives one line
-  per speciality held twice or more, and the number of sous-vœux that count towards the 20. A limit passed is said at the top of the list, with the official
+  per speciality held twice or more, and the number of sous-vœux that count towards the 20 (nothing when no speciality is
+  held twice: no limit can be passed before the ten vœux). A limit passed is said at the top of the list, with the official
   page linked. The formation page says it under its buttons. The counter of the student's Parcoursup file prevails.
 - Red team `scripts/redteam_multiples.py` (VM9 the rule against the official page, VM10 the families, VM11 the count and its twin, VM12 the page),
-  54 mutants. An independent review (74/100, then 89/100 once corrected) found the Île-de-France and paramedical rules missing, then the point below.
+  55 mutants. An independent review (74/100, then 89/100 once corrected) found the Île-de-France and paramedical rules missing, then the point below.
 - **The IFSI sentences** (compulsory test, 5 vœux) were shown to 165 other paramedical formations, which SIES filed under IFSI in 2024 alone. They now
   follow the newest map, else the formation's last campaign (`liste._ifsi`).
 - **Left as it was:** a concours whose fiches were read in two campaigns is counted as two vœux until every fiche is read again.
