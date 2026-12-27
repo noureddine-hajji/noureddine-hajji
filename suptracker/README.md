@@ -9908,8 +9908,6 @@ The 1,708 formations new on the map had no cost section, and 303 of them (277 pr
 - Computed when asked, from the warehouse as it is: no rebuild.
 - Red team `scripts/redteam_frais_nouvelles.py` (FN1 to FN7); the rule is re-derived on the new formations by `redteam_debloques.py` PD4.
 
-- Red team `scripts/redteam_frais_nouvelles.py` (FN1 to FN6); the rule is re-derived on the new formations by `redteam_debloques.py` PD4.
-
 ## Four sentences put right (sprint 1 of January 2027, owner, 27 December 2026)
 
 Audit of 27 December 2026; each point was measured on the warehouse before it was changed.
