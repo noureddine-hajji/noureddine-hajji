@@ -541,6 +541,9 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **26 December 2026 (owner: « Oui, prépare la PR sécurité solide pour techno et pro »)**: a techno or pro sécurité read on the whole route's
   published rate is solid when the fiche publishes 90 % or more at two campaigns running. Relaxes the decision of 16 December (own series line
   only). The owner was first shown 80 %; the measure on the « Autres » lines raised it to 90 % (`docs/methode-securite-solide.md`, 4 ter).
+- **26 December 2026, audit 12, lot 1 (« emploi stable »)**: the estimate is withheld where the diploma's own exit figures are not published:
+  State health and social diplomas, PASS, and the CPGE read without the schools that follow them (the 682 others keep theirs). The same range
+  was printed on every one of them. The page says why there is no figure. This revisits the display examined with the owner in December.
 - **26 December 2026 (announced with the solid techno / pro sécurités; owner: « n'attend pas après moi pour fusionner ou ouvrir les prochaines
   prs »)**: « Compléter ma liste » offers, on request, solid sécurités of filières that lead to the same jobs (Onisep), licences last for a bac
   techno or pro.

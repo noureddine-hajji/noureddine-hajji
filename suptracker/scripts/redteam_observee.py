@@ -220,6 +220,12 @@ def ob5_cases(fn=None):
               "k": {"niveau": "C", "e1": 55.0, "bas": 45.0, "haut": 66.0, "confiance": "réduite", "famille": "licence"},
               "u": {"niveau": "A", "e1": 50.0, "h": 18, "confiance": "moyenne"},
               "d": {"niveau": "D", "e1": None, "bas": 19.3, "haut": 55.9, "confiance": "faible"},
+              # audit 12: withheld (health and social alone, PASS, a prépa read on the survey), and what must stay shown
+              "si": {"niveau": "D", "e1": 55.8, "bas": 43.8, "haut": 67.8, "confiance": "faible", "groupes": [420]},
+              "mx": {"niveau": "D", "e1": None, "bas": 40.0, "haut": 60.0, "confiance": "faible", "groupes": [420, 441]},
+              "ps": {"niveau": "D", "e1": None, "bas": 23.0, "haut": 64.0, "confiance": "faible", "groupes": [532, 441]},
+              "pd": {"niveau": "D", "e1": 52.0, "bas": 40.0, "haut": 64.0, "confiance": "faible", "groupes": [512]},
+              "pe": {"niveau": "E", "e1": 64.0, "bas": 57.0, "haut": 72.0, "confiance": "réduite", "voie": True},
               "l": {"niveau": "A", "e1": 40.0, "h": 18, "confiance": "élevée"},
               "m": {"niveau": "A", "e1": 40.0, "h": 18, "confiance": "élevée"}}
     cells = {"a": {"e1": 45.2, "promo": "2022", "source": "insersup"}, "b": {"e1": 70.0, "source": "inserjeunes"},
@@ -236,7 +242,7 @@ def ob5_cases(fn=None):
         res = {"groupes": {g: {"reussi": ok} for g in (*O.GROUPES, "but")}, "formations": form}
         with served(ladder, cells, res):
             out[ok] = {k: fn(FakeCon(), k, f) for k, f in (("a", "Ecole d'Ingénieur"), ("b", "BTS"), ("c", "BTS"), ("u", "BUT"),
-                                                                    ("d", "PASS"), ("l", "Licence"), ("m", "Licence"), ("k", "Licence"))}
+                                                                    ("d", "Autre formation"), ("si", "IFSI"), ("mx", "Autre formation"), ("ps", "PASS"), ("pd", "CPGE"), ("pe", "CPGE"), ("l", "Licence"), ("m", "Licence"), ("k", "Licence"))}
     return out
 
 
@@ -258,6 +264,10 @@ def ob5(c):
     d = (out[True].get("d") or {}).get("emploi") or {}
     if (d.get("bas"), d.get("haut")) != (19, 56):
         bad.append(f"a range without a point must still be shown: {d}")
+    for k, want in (("si", "sante_social"), ("ps", "etudes"), ("pd", "etudes"), ("mx", None), ("pe", None)):
+        r = out[True].get(k) or {}
+        if r.get("sans") != want or bool(r.get("emploi")) != (want is None) or "bout" not in r:
+            bad.append(f"withheld estimate {k}: {r}")
     lic, old = out[True]["l"]["emploi"], out[True]["m"]["emploi"]
     if out[True]["k"]["emploi"].get("portee") != "licence_master" or "portee" in out[True]["c"]["emploi"]:
         bad.append("a licence's estimate pools leavers and master graduates (the ladder learnt the socle's E1): it must say so (Codex)")
@@ -281,6 +291,7 @@ def ob5(c):
         con = duckdb.connect(str(config.DB_PATH), read_only=True)
         O.reset()
         n = miss = 0
+        sans = {}
         for cod, fili, titre in con.execute("""SELECT cod_aff_form, any_value(fili), any_value(fil_lib_voe_acc) FROM core.formation_year
                 WHERE session = (SELECT max(session) FROM core.formation_year) GROUP BY 1""").fetchall():
             n += 1
@@ -289,13 +300,48 @@ def ob5(c):
                 miss += 1
                 continue
             e = r["emploi"]
+            if e is None:
+                sans[(fili, r["sans"])] = sans.get((fili, r["sans"]), 0) + 1
+                continue
+            if e["kind"] == "estime" and (e["bas"], e["haut"]) in ((44, 68), (23, 64)) and fili in ("IFSI", "EFTS", "PASS"):
+                bad.append(f"{cod}: the one range of a whole diploma is back")
             if e["kind"] == "estime" and not (0 <= e["bas"] <= e["haut"] <= 100):
                 bad.append(f"{cod}: range {e}")
             if fili == "BTS" and e["stable"]:
                 bad.append(f"{cod}: BTS read as stable")
         if miss:
             bad.append(f"{miss} of {n} formations without a figure")
+        if {k for k in sans} != {("IFSI", "sante_social"), ("EFTS", "sante_social"), ("Autre formation", "sante_social"), ("PASS", "etudes"), ("CPGE", "etudes")}:
+            bad.append(f"withheld: {sans}")
     return not bad, bad[:6]
+
+
+@check("OB8 the page: a withheld estimate has no tile and no figure, its reason in plain words; an unknown reason shows nothing")
+def ob8(c, js: str | None = None):
+    import re
+    js = js or (ROOT / "suptracker" / "static" / "app.js").read_text(encoding="utf-8")
+    src = js[js.index("const OBS_SRC = {"):js.index("// owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel")]
+    pre = """const esc = (s) => String(s ?? "").replace(/</g, "&lt;"), fmt = String, nbspPct = (s) => s, isNum = Number.isFinite, estimTag = () => "[E]";\n"""
+    b = {"taux": 76, "texte": "de diplômés<img>"}
+    cas = [{"emploi": None, "sans": "sante_social", "bout": b}, {"emploi": None, "sans": "etudes", "bout": None}, {"emploi": None, "sans": "<img>", "bout": b},
+           {"emploi": {"kind": "estime", "stable": True, "bas": 1, "haut": 2, "niveau": "D"}, "bout": None}]
+    r = nodefile.run(["node", "-e", f"{pre}{src}\nconsole.log(JSON.stringify({json.dumps(cas)}.map((o) => [observeeTile(o), apresCard(o, null)])))"],
+                     capture_output=True, text=True, timeout=60)
+    if r.returncode:
+        return False, r.stderr[-300:]
+    (t0, c0), (t1, c1), (t2, c2), (t3, c3) = json.loads(r.stdout)
+    bad = []
+    if t0 or t1 or t2 or c2 or not t3 or "1 à 2 %" not in c3 or "Sources : InserSup" not in c3:
+        bad.append("tile or card shown on the wrong case")
+    if "76 %" not in c0 or "aucune formation de ce type ne publie" not in c0 or "Ces chiffres décrivent" not in c0 or "<img>" in c0:
+        bad.append(f"health and social: {c0[:200]}")
+    if "on continue presque toujours ses études" not in c1 or "Ces chiffres décrivent" in c1:
+        bad.append(f"studies: {c1[:200]}")
+    if any(w in c0 + c1 for w in ("undefined", "NaN", "null", "InserSup", "[E]")):
+        bad.append("an estimate's words without an estimate")
+    for m in re.findall(r'"([^"]+)"', src[src.index("const OBS_SANS"):src.index("function apresCard")]):
+        bad += [f"over 30 words: {p[:40]}" for p in re.split(r"[.:] ", m) if len(p.split()) > 30]
+    return not bad, bad
 
 
 BROWSER = r"""
@@ -441,6 +487,8 @@ def browser_codes(db) -> list[str]:
         if not o:
             continue
         e = o["emploi"]
+        if e is None:
+            continue
         k = ("lic" if fili == "Licence" and e.get("master") else "bts" if fili == "BTS" and e.get("plage")
              else "lest" if fili == "Licence" and e["kind"] == "estime" else "est" if e["kind"] == "estime" else None)
         if k and want[k] is None:
@@ -572,6 +620,9 @@ def mutants():
         "strict < 10": ("verdict", lambda ds: verdict([d * 1.0001 if abs(d) == 10 else d for d in ds])),
         "range kept for a passed group": ("for_formation", lambda con, cod, fili, titre=None: _force_range(fff(con, cod, fili, titre))),
         "range without a point dropped": ("for_formation", lambda con, cod, fili, titre=None: None if cod == "d" else fff(con, cod, fili, titre)),
+        "the withheld estimate shown again": ("sans_estimation", lambda e, fili: None),
+        "a published prépa's schools withheld too": ("sans_estimation", lambda e, fili: "etudes" if fili in ("PASS", "CPGE") else SANS(e, fili)),
+        "a range over two groups withheld": ("sans_estimation", lambda e, fili: SANS(dict(e, groupes=[420] if 420 in (e.get("groupes") or []) else e.get("groupes")), fili)),
         "BTS read as stable": ("for_formation", lambda con, cod, fili, titre=None: _stable(fff(con, cod, fili, titre))),
         "scope of a pooled figure not said": ("for_formation", lambda con, cod, fili, titre=None: _no_scope(fff(con, cod, fili, titre))),
         "licence shows the pooled horizon": ("for_formation", lambda con, cod, fili, titre=None: _pooled_h(fff(con, cod, fili, titre), cod)),
@@ -583,6 +634,7 @@ def mutants():
 
 
 LIC = O.licence_sortants
+SANS = O.sans_estimation
 LIC_RES = O.licence_resultat
 
 
@@ -597,13 +649,13 @@ def _lic_drop_none():
 
 
 def _force_range(r):
-    if r and r["emploi"].get("kind") == "publie" and "plage" not in r["emploi"]:
+    if r and r["emploi"] and r["emploi"].get("kind") == "publie" and "plage" not in r["emploi"]:
         r["emploi"]["plage"] = [r["emploi"]["valeur"] - 1, r["emploi"]["valeur"]]
     return r
 
 
 def _no_scope(r):
-    if r:
+    if r and r["emploi"]:
         r["emploi"].pop("portee", None)
     return r
 
@@ -615,7 +667,7 @@ def _pooled_h(r, cod):
 
 
 def _stable(r):
-    if r:
+    if r and r["emploi"]:
         r["emploi"]["stable"] = True
     return r
 
