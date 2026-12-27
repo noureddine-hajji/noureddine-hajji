@@ -96,7 +96,7 @@ def au1(c: Ctx):
         bad.append("the target's rate is not the zone's")
     if "${zoneBadgeOf(a)}" not in pb or "zoneBadge(a.zone, false" in pb:
         bad.append("an uncertain reading drawn as a plain zone")
-    if "${zoneAxisNote(a)}" not in pb or "${zoneAxisNote(d.target)}" not in pb:
+    if "${zoneAxisNote(a)}" not in pb or "${zoneAxisNote(d.target, null, false, true)}" not in pb:
         bad.append("the rate's source is not said")
     if "${cartePosFigure(vxPos(a, local), false, serie)}" not in pb or "a.bounds ?" in pb:
         bad.append("the position is not Mes vœux's")

@@ -155,7 +155,7 @@ const SMALL_COHORT = 5;   // journey.SMALL_COHORT (owner, 2026-12-24; 10 before)
 // owner, 2026-12-26: or on the rate the fiche publishes for every techno (or pro), from solide_route at two campaigns running
 function solideDef(serie) {
   const R = ZONE_RULES;
-  if (serie === "bt" || serie === "bp") return `Pour un bac ${serie === "bt" ? "technologique" : "professionnel"}, un vœu de sécurité solide est une formation où le taux publié pour votre ${serie === "bt" ? "série" : "spécialité de bac pro"} dans le rapport du jury atteignait au moins ${R.solide_access} % à la dernière campagne publiée, et au moins ${R.securite_access} % à la précédente${serie === "bp" ? `. La part des admis avec votre mention n'est alors pas demandée : la ligne de votre spécialité dit déjà jusqu'où les candidats comme vous ont été appelés` : `, et où au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins`}. Si le rapport ne publie pas ce taux, c'est celui de tous les bacs ${serie === "bt" ? "technologiques" : "professionnels"} sur la fiche Parcoursup qui compte. Il doit alors atteindre au moins ${R.solide_route} % deux campagnes de suite${serie === "bp" ? `, et au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins` : ""}. Combien de ces taux ont tenu l'année suivante est écrit à côté de la zone, par type de formation.`;
+  if (serie === "bt" || serie === "bp") return `Pour un bac ${serie === "bt" ? "technologique" : "professionnel"}, un vœu de sécurité solide est une formation où le taux publié pour votre ${serie === "bt" ? "série" : "spécialité de bac pro"} dans le rapport du jury atteignait au moins ${R.solide_access} % à la dernière campagne publiée, et au moins ${R.securite_access} % à la précédente${serie === "bp" ? `. La part des admis avec votre mention n'est alors pas demandée : la ligne de votre spécialité dit déjà jusqu'où les candidats comme vous ont été appelés` : `, et où au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins`}. Si le rapport ne publie pas ce taux, c'est celui de tous les bacs ${serie === "bt" ? "technologiques" : "professionnels"} sur la fiche Parcoursup qui compte. Il doit alors atteindre au moins ${R.solide_route} % deux campagnes de suite${serie === "bp" ? `, et au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins` : ""}. Combien de ces taux ont tenu l'année suivante est écrit à côté de la zone, quand au moins 50 formations comparables permettent de le mesurer.`;
   return `Un vœu de sécurité solide est une formation où, les années passées, le taux retenu pour votre profil atteignait au moins ${R.solide_access} % et au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins, sans incertitude et sur au moins ${SMALL_COHORT} admis de votre bac. Quand la fiche Parcoursup publie aussi le taux du bac général de la campagne précédente, il doit atteindre au moins ${R.securite_access} %. Le taux retenu est celui de vos deux spécialités ou de votre bac quand le rapport ou la fiche Parcoursup le publie, sinon le taux d'accès de la formation. C'est ${R.solide_access - R.securite_access} points de plus que le repère de la sécurité, parce qu'un taux bouge d'une campagne à l'autre.`;
 }
 // ---- Sprint A3 « Chiffres justes » (owner, 2026-12-05): an indicator whose calculation changed (config.RUPTURES, served with
@@ -200,21 +200,30 @@ function solideNote(serie) {
 const ZONE_NOT_CHANCE = "Votre niveau, c'est votre mention, ou votre moyenne si vous l'avez indiquée. Une zone décrit les admis des années passées : ce n'est jamais une chance d'admission.";
 // owner, 2026-11-19: the rate a zone is read on
 // PR 3 (owner, 2026-12-12): a zone read on the fiche's rate has no measured stability (the fiche exists for one campaign): said in both
-const ZONE_AXIS = "Le taux lu est celui de vos deux spécialités quand le rapport public de la formation le publie, pour au moins 20 candidats. Sinon, c'est le taux du bac général publié sur la fiche Parcoursup, puis le taux d'accès officiel. Les chiffres les plus récents sont lus d'abord ; l'année est toujours écrite. Un ancien chiffre ne donne pas de vœu de sécurité quand le taux de tous les candidats est ensuite passé sous 70 %. La stabilité d'une zone lue sur la fiche n'est mesurée que pour une sécurité solide.";
-const ZONE_AXIS_VOIE = "Pour un bac technologique ou professionnel, le taux lu est celui publié pour votre bac exact (votre série, par exemple) dans le rapport public, à partir de 20 candidats. Sinon, c'est celui de votre bac publié sur la fiche Parcoursup, puis le total de votre bac dans le rapport public. Sinon, c'est l'accès estimé de votre bac : le taux d'accès officiel ajusté par le taux de proposition des candidats de votre bac, une estimation. Les chiffres les plus récents sont lus d'abord ; l'année est toujours écrite. Un ancien chiffre ne donne pas de vœu de sécurité quand le taux de tous les candidats est ensuite passé sous 70 %. La stabilité d'une zone lue sur la fiche n'est mesurée que pour une sécurité solide.";
-// owner, 27 December 2026 (tenue.py, META.tenue): « fiabilité : forte » covered rates that held 63 to 97 times in 100. Beside a solid
-// sécurité, how many of the rates at that level still held at the next campaign, for the student's bac, the source its zone reads and the
-// type of formation. Rates of formations, never a chance; silent for a group too small to be measured
-const TENUE_FAM = { "Licence": ["licence", "Licences"], "Licence_Las": ["licence", "Licences"], "PASS": ["licence", "Licences et PASS"], "BTS": ["bts", "BTS"], "BUT": ["but", "BUT"], "CPGE": ["cpge", "Classes préparatoires"],
-  "IFSI": ["ifsi", "Formations d'infirmier"], "Ecole d'Ingénieur": ["ingenieur", "Écoles d'ingénieurs"], "Ecole de Commerce": ["commerce", "Écoles de commerce"], "EFTS": ["efts", "Écoles du travail social"] };
-const TENUE_TAUX = { fiche: { bg: "du bac général", bt: "des bacs technologiques", bp: "des bacs professionnels" }, ligne: { bg: "d'une paire de spécialités", bt: "d'une série", bp: "d'une spécialité" } };
+const ZONE_AXIS = "Le taux lu est celui de vos deux spécialités quand le rapport public de la formation le publie, pour au moins 20 candidats. Sinon, c'est le taux du bac général publié sur la fiche Parcoursup, puis le taux d'accès officiel. Les chiffres les plus récents sont lus d'abord ; l'année est toujours écrite. Un ancien chiffre ne donne pas de vœu de sécurité quand le taux de tous les candidats est ensuite passé sous 70 %. La stabilité d'une zone lue sur la fiche n'est mesurée que pour une sécurité solide, quand au moins 50 formations comparables le permettent.";
+const ZONE_AXIS_VOIE = "Pour un bac technologique ou professionnel, le taux lu est celui publié pour votre bac exact (votre série, par exemple) dans le rapport public, à partir de 20 candidats. Sinon, c'est celui de votre bac publié sur la fiche Parcoursup, puis le total de votre bac dans le rapport public. Sinon, c'est l'accès estimé de votre bac : le taux d'accès officiel ajusté par le taux de proposition des candidats de votre bac, une estimation. Les chiffres les plus récents sont lus d'abord ; l'année est toujours écrite. Un ancien chiffre ne donne pas de vœu de sécurité quand le taux de tous les candidats est ensuite passé sous 70 %. La stabilité d'une zone lue sur la fiche n'est mesurée que pour une sécurité solide, quand au moins 50 formations comparables le permettent.";
+// owner, 27 December 2026 (tenue.py, META.tenue): « fiabilité : forte » covered rates that held 40 to 100 times in 100. Beside a solid
+// sécurité, how many of the published rates at the level of the one its zone reads (80 to 85, 85 to 90, 90 % and more; the server lists the
+// narrow bands first) still held at the next campaign, for the student's bac, the source read and the type of formation. Rates of
+// formations, never a chance; silent for a band too small to be measured, and for PASS and L.AS (never measured on their own)
+const TENUE_FAM = { "Licence": ["licence", "en licence"], "BTS": ["bts", "en BTS"], "BUT": ["but", "en BUT"], "CPGE": ["cpge", "en classe préparatoire"],
+  "IFSI": ["ifsi", "en formation d'infirmier"], "Ecole d'Ingénieur": ["ingenieur", "en école d'ingénieurs"], "Ecole de Commerce": ["commerce", "en école de commerce"], "EFTS": ["efts", "en école du travail social"] };
+const TENUE_TAUX = { fiche: { bg: "du bac général", bt: "des bacs technologiques", bp: "des bacs professionnels" }, ligne: { bg: "de paires de spécialités", bt: "de séries technologiques", bp: "de spécialités de bac pro" } };
+// txt: the sentence and its source; court: the same figure inside the « lue sur » line, for the pages without the sentence; mini: two lines under
+// the pill of the formation page (its tabs start within 2.2 phone screens, MB5), « Pourquoi cette zone ? » having the rest; raw, escaped where printed. n formations, m rates (a formation can publish several lines): the figure counts rates
 function tenueOf(f) {
-  const T = typeof META !== "undefined" && META && META.tenue, s = f && f.taux_zone_source, fam = f && TENUE_FAM[f.fili];
-  if (!T || !T.lignes || !s || !fam || f.zone !== "securite" || f.uncertain || f.small_cohort || f.hors_carte || f.absente_carte || fiabiliteOf(f) !== "forte") return null;
-  const src = s.source === "fiche" ? "fiche" : s.source === "paire" || s.source === "voie" ? "ligne" : null, r = src && T.lignes[`${f.serie}|${src}|${fam[0]}`];
-  return r && r[1] > 0 ? { n: r[0], txt: `${fam[1]} où le taux ${TENUE_TAUX[src][f.serie]} était d'au moins ${fmt(ZONE_RULES.solide_access)} % en ${T.de} : ${fmt(Math.round(100 * r[2] / r[1]))} sur 100 étaient encore à ${fmt(ZONE_RULES.securite_access)} % ou plus en ${T.a}.` } : null;
+  const T = typeof META !== "undefined" && META && META.tenue, s = f && f.taux_zone_source, fam = f && TENUE_FAM[f.fili], t = f && f.taux_zone;
+  if (!T || !T.lignes || !s || !fam || !Number.isFinite(t) || f.zone !== "securite" || f.uncertain || f.small_cohort || f.hors_carte || f.absente_carte || fiabiliteOf(f) !== "forte") return null;
+  const src = s.source === "fiche" ? "fiche" : s.source === "paire" || s.source === "voie" ? "ligne" : null;
+  const r = src && (T.lignes[`${f.serie}|${src}|${fam[0]}`] || []).find((x) => t >= x[0] && (t < x[1] || x[1] >= 100));
+  if (!r || !(r[3] > 0)) return null;
+  const niveau = r[1] >= 100 ? `d'au moins ${fmt(r[0])} %` : `entre ${fmt(r[0])} et ${fmt(r[1])} %`;
+  const part = fmt(Math.round(100 * r[4] / r[3])), encore = `étaient encore à ${fmt(ZONE_RULES.securite_access)} % ou plus en ${T.a}`;
+  return { n: r[2], m: r[3], txt: `Taux ${TENUE_TAUX[src][f.serie]} ${niveau} en ${T.de}, ${fam[1]} : ${part} sur 100 ${encore}. Notre calcul, à partir ${src === "fiche" ? "des fiches Parcoursup" : "des rapports publics des formations"}.`,
+    court: `${fam[1]}, sur 100 taux ${niveau} en ${T.de}, ${part} ${encore} (notre calcul)`,
+    mini: `Notre calcul : ${part} taux comparables sur 100 étaient encore à ${fmt(ZONE_RULES.securite_access)} % ou plus un an après.` };
 }
-const tenueHtml = (f, id) => { const t = tenueOf(f); return t ? `<div class="muted small zaxis zn-tenue"${id ? ` id="${esc(id)}"` : ""}>${esc(t.txt)}</div>` : ""; };
+const tenueHtml = (f, id) => { const t = tenueOf(f); return t ? `<div class="muted small zaxis zn-tenue"${id ? ` id="${esc(id)}"` : ""}>${esc(id ? t.mini : t.txt)}</div>` : ""; };
 const zoneAxis = (serie = zoneSerie()) => (serie === "bt" || serie === "bp" ? ZONE_AXIS_VOIE : ZONE_AXIS);
 // what the zone was read on, said beside it when it is the student's pair rate (journey.pick_pair), never a figure of our own
 // audit 7 round 5 (Léa): Mes vœux printed the same figure twice per vœu (« lue sur vos deux spécialités : 68 % » under the zone,
@@ -247,18 +256,20 @@ function zoneOffNote(f) {
 // sécurité read on the student's own row that holds the previous campaign too (lec.une false, the rule of 2026-12-15) says so
 // owner, 2026-12-26: a techno / pro sécurité solid on the whole route's published rate (journey: lec.route false without an own row)
 const routeSolide = (f) => !!f && (f.serie === "bt" || f.serie === "bp") && !!f.lec && f.lec.route === false && !!f.taux_zone_source && f.taux_zone_source.source === "fiche";
-function zoneStabTxt(f) {
-  const L = f && f.lec;
+// `dit`: the page already prints the whole sentence of tenueOf (tenueHtml): never the figure twice, never « mesurée » without it
+function zoneStabTxt(f, dit) {
+  const L = f && f.lec, tn = tenueOf(f), mesure = tn && !dit ? esc(tn.court) : "";
   return (f.serie === "bt" || f.serie === "bp") && f.zone === "securite" && L && L.une === false && !f.uncertain && !f.small_cohort
-    ? (routeSolide(f) ? `au moins ${fmt(ZONE_RULES.solide_route)} % aussi à la campagne précédente` : `accès de votre bac d'au moins ${fmt(ZONE_RULES.securite_access)} % aussi à la campagne précédente`) : tenueOf(f) ? "stabilité mesurée" : "stabilité non mesurée";
+    ? (routeSolide(f) ? `au moins ${fmt(ZONE_RULES.solide_route)} % aussi à la campagne précédente` : `accès de votre bac d'au moins ${fmt(ZONE_RULES.securite_access)} % aussi à la campagne précédente`) + (mesure && ` · ${mesure}`) : tn ? mesure : "stabilité non mesurée";
 }
-function zoneAxisNote(f, beside, court) {
+function zoneAxisNote(f, beside, court, dit) {
   const s = f && !f.hors_carte && f.taux_zone_source;
   if (!s) return "";
   // « Compléter ma liste » (court): one short line, the list's card must start within 2.5 phone screens (PC7); the
   // stability sentence is in the card's folded rules
   if (zonePublie(s) && court) return `<div class="muted small zaxis">lue sur ${s.source === "fiche" ? "la fiche Parcoursup" : s.source === "tous" ? zonePublieTxt(s, f.serie) : "le rapport public"} : ${ficheTxt(s)}</div>`;
-  if (zonePublie(s)) return `<div class="muted small zaxis">lue sur ${zonePublieTxt(s, f.serie)} : ${ficheTxt(s)}${s.source === "tous" ? `, pas sur le chiffre de ${esc(s.avant.session)} (${avantTxt(s)})` : ""}${zoneOffNote(f)} · ${zoneStabTxt(f)}</div>`;
+  const stab = zonePublie(s) ? zoneStabTxt(f, dit) : "";
+  if (zonePublie(s)) return `<div class="muted small zaxis">lue sur ${zonePublieTxt(s, f.serie)} : ${ficheTxt(s)}${s.source === "tous" ? `, pas sur le chiffre de ${esc(s.avant.session)} (${avantTxt(s)})` : ""}${zoneOffNote(f)}${stab && ` · ${stab}`}</div>`;
   const what = s.source === "autres" ? "la ligne « Autres paires de spécialités »" : "vos deux spécialités";
   // the same report line = the same published counts and session (the row's rate is rounded, the zone's is not)
   // audit 7 round 6 (Léa): « Vœu de sécurité » beside « taux d'accès officiel 34 % » read as an error: a sécurité whose OFFICIAL rate
@@ -429,7 +440,7 @@ function zoneWhyHtml(f, p, id) {
   if (x.small) more.push(`Lecture moins solide : ${x.zero ? smallCohortTxt({ zero_publie: x.zero }) : `${SMALL_COHORT_TXT} lors de la dernière campagne`}. Elle n'est jamais comptée comme sécurité solide.`);
   if (x.prevOk) more.push(`Tenue sur deux campagnes : à la campagne précédente aussi, ${x.prevRoute ? `le taux de votre bac publié sur la fiche Parcoursup atteignait ${fmt(R.solide_route)} %` : `l'accès de votre bac atteignait ${fmt(R.securite_access)} %`}. C'est ce qui permet de la compter comme sécurité solide pour un bac technologique ou professionnel.`);
   const tn = tenueOf(f);
-  if (tn) more.push(`${tn.txt} Mesuré sur ${fmt(tn.n)} formations. C'est la tenue des taux publiés, pas une chance d'admission.`);
+  if (tn) more.push(`${tn.txt} Mesuré sur ${tn.m > tn.n ? `${fmt(tn.m)} taux de ` : ""}${fmt(tn.n)} formations. C'est la tenue des taux publiés, pas une chance d'admission.`);
   if (x.large && !x.unc && !x.small) more.push(`Sécurité large : taux d'au moins ${fmt(R.large_access)} %, et au moins ${P(R.large_cdf_lo)} des admis avaient ${lvl}. Cela tient même en comptant large pour les petits effectifs : la part pourrait descendre à ${S(x.ci[0])}.`);
   return open(`<ul class="zwhy-list">${lines.join("")}</ul><p class="small"><strong>Donc « ${esc(label)} »</strong> : ${esc(concl)}</p>${more.map((m) => `<p class="small">${esc(m)}</p>`).join("")}`);
 }
@@ -6639,7 +6650,7 @@ async function loadPlanB(cod, opts = {}) {
     // folded under « Voir les N autres plans B » (same order, same rows, never removed)
     const cut = narrow() && !opts.inline ? PB_PHONE : d.alternatives.length;
     const first = d.alternatives.slice(0, cut), rest = d.alternatives.slice(cut);
-    body = `<p class="small">Formation visée${d.target.complement ? ` (${esc(d.target.complement)})` : ""} : ${zoneBadgeOf(d.target)} · taux retenu pour la zone ${d.target.taux_zone_source ? ficheTxt(d.target.taux_zone_source) : pct1(tauxZone(d.target))}</p>${zoneAxisNote(d.target)}
+    body = `<p class="small">Formation visée${d.target.complement ? ` (${esc(d.target.complement)})` : ""} : ${zoneBadgeOf(d.target)} · taux retenu pour la zone ${d.target.taux_zone_source ? ficheTxt(d.target.taux_zone_source) : pct1(tauxZone(d.target))}</p>${zoneAxisNote(d.target, null, false, true)}
     <div class="scroll"><table class="stack">${pbHead}
     ${first.map(pbRow).join("")}</table></div>${rest.length ? `<details class="more-card pb-more"><summary>Voir ${rest.length > 1 ? `les ${fmt(rest.length)} autres plans B` : "l'autre plan B"}</summary><div class="scroll"><table class="stack">${pbHead}${rest.map(pbRow).join("")}</table></div></details>` : ""}
     <p class="muted small">Parts d'admis des campagnes passées, pas des chances d'admission. Vérifiez chaque fiche Parcoursup.</p>`;
@@ -8791,7 +8802,7 @@ async function viewVoeux() {
     const name = v.status === "absente" ? `<span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${d.session}</span>`
       : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere)}${v.complement ? ` · ${esc(v.complement)}` : ""} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${v.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : ""}${paidBadge(v, " · ")}${v.capa_fin != null ? `<span class="vx-pl"> · ${fmt(v.capa_fin)} places ${d.session}</span>` : ""}</div>${recoMarks(v.cod_aff_form)}`;
     const flags = v.status !== "ok" ? "" : `${tenueHtml(v)}${v.rate_fragile ? ' <span class="badge warnb">peu de candidats de votre série</span>' : ""}${v.rare_for_serie ? ` <span class="badge warnb">rare pour les ${SERIE_SHORT[serie]}</span>` : ""}${autresBadge(v)}`;
-    return `<tr><td>${name}${vmRowTag(v, d.voeux)}</td><td data-label="Zone">${vxConnue(v) ? zoneBadgeOf(v) + filetTag(v, L) : zoneBadge(v.zone, v.uncertain, v.large)}${v.status === "ok" ? zoneWhyHtml(v, prof) : ""}${v.status === "ok" ? zoneAxisNote(v, serie === "bg" ? v.rapport : null) : ""}${flags}</td>
+    return `<tr><td>${name}${vmRowTag(v, d.voeux)}</td><td data-label="Zone">${vxConnue(v) ? zoneBadgeOf(v) + filetTag(v, L) : zoneBadge(v.zone, v.uncertain, v.large)}${v.status === "ok" ? zoneWhyHtml(v, prof) : ""}${v.status === "ok" ? zoneAxisNote(v, serie === "bg" ? v.rapport : null, false, true) : ""}${flags}</td>
       ${serie === "bg" ? `<td class="num" data-label="${(dblParts({ ...v, an: d.session }) || {}).tete || "Pour votre profil"}">${dblFigure({ ...v, an: d.session })}</td>` : vxVoieCell(v, prof)}
       <td class="num" data-label="${TOUS_HEAD}">${tauxTousCell(v.status === "ok" ? (serie === "bg" ? v.taux_acces_ens : v.taux_acces_all) : null, d.session, v.taux_suivant)}</td>
       <td class="num" data-label="${posHead}">${v.status === "ok" ? `${cartePosFigure(vxPos(v, avg), false, serie)}${vxPos(v, avg) ? posAmb(v.zone) : ""}` : "—"}</td>
@@ -9301,7 +9312,7 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   box().innerHTML = `<h2>Compléter ma liste : ${cpHead}</h2>
     ${neuves}${ailleurs}${proches}${autour}${partielNote}${groups}${paidBox}
     <p class="muted small">Ce sont des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission ; vérifiez chaque fiche Parcoursup.${full ? ` Votre liste compte déjà ${voeux.MAX} formations : retirez-en une pour en ajouter une autre.` : ""}</p>
-    <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p><p class="muted small">Quand une filière n'a aucune sécurité solide près de vous, nous montrons les formations les plus accessibles près de vous : d'abord les sécurités dont la lecture est moins sûre, puis les vœux cibles, du taux le plus élevé au plus bas.</p><p class="muted small">Une zone lue sur la fiche Parcoursup repose sur le taux publié pour votre bac ; sa stabilité d'une année sur l'autre n'est mesurée que pour une sécurité solide.</p></details>`;
+    <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p><p class="muted small">Quand une filière n'a aucune sécurité solide près de vous, nous montrons les formations les plus accessibles près de vous : d'abord les sécurités dont la lecture est moins sûre, puis les vœux cibles, du taux le plus élevé au plus bas.</p><p class="muted small">Une zone lue sur la fiche Parcoursup repose sur le taux publié pour votre bac. Sa stabilité d'une année sur l'autre n'est mesurée que pour une sécurité solide, quand au moins 50 formations comparables le permettent.</p></details>`;
   const ajouts = (el0) => el0.querySelectorAll("[data-vxadd]").forEach((el) => {
     el.onclick = () => { if (voeux.add(el.dataset.vxadd)) viewVoeux(); };
   });

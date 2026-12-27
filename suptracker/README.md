@@ -9951,9 +9951,13 @@ Red team: CM8 and CM9 of `scripts/redteam_completer.py`.
 
 ## « Fiabilité : forte » says how often such a rate held (owner, 27 December 2026)
 
-Beside a solid sécurité, « Mes vœux » and the zone tile of a formation page say how many of the rates at that level still held at the next
-campaign: « BTS où le taux des bacs technologiques était d'au moins 80 % en 2025 : 72 sur 100 étaient encore à 70 % ou plus en 2026. » « Pourquoi
-cette zone ? » adds the number of formations. The figure follows the student's bac, the rate the zone reads and the type of formation
-(`tenue.py`, served once in `/api/meta`). No zone, no reliability and no rule changes; nothing is said for a group under 50 formations, nor for
+Beside a solid sécurité, « Mes vœux » and « Pourquoi cette zone ? » say how many of the published rates at that level still held at the
+next campaign: « Taux du bac général entre 80 et 85 % en 2025, en licence : 70 sur 100 étaient encore à 70 % ou plus en 2026. Notre calcul, à
+partir des fiches Parcoursup. » The figure follows the student's bac, the rate the zone reads (the fiche's, or the student's own line of the
+report), the type of formation and the level of that rate: 80 to 85, 85 to 90, 90 % and more, or 80 to 90 when a half is too small
+(`tenue.py`, served once in `/api/meta`). It counts rates, not formations: « Pourquoi cette zone ? » gives both numbers. The zone tile of a
+formation page keeps two lines, for its tabs to stay near on a phone: « Notre calcul : 70 taux comparables sur 100 étaient encore à 70 % ou plus
+un an après. » Plan B, the comparator, « Où je me situe » and a shared list print the same figure inside their « lue sur… » line, when the
+zone reads the fiche or the row of a techno or pro series. No zone, no reliability and no rule changes; nothing is said for a band under 50 formations, a PASS, an L.AS, nor for
 « moyenne » or « faible ». Method: `docs/methode-securite-solide.md`, 4 quinquies. Red team `scripts/redteam_tenue.py` (TN1 to TN6);
 `tests/test_tenue.py`.

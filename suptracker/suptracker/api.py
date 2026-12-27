@@ -229,7 +229,7 @@ METHODOLOGY = {
         "sur la fiche Parcoursup, puis le taux d'accès officiel. Pour un bac technologique ou professionnel, le taux lu est "
         "celui de votre bac publié sur la fiche Parcoursup, puis le total de votre bac dans le rapport public, sinon "
         "l'accès estimé de votre bac (une estimation). La stabilité d'une zone lue sur la fiche n'est mesurée que pour "
-        "une sécurité solide, par type de formation, sur les deux dernières campagnes publiées."),
+        "une sécurité solide, sur les deux dernières campagnes publiées, quand au moins 50 formations comparables le permettent."),
     "journey_groups": (
         "Groupe d'appel : le groupe de classement Parcoursup qui s'applique à un bachelier "
         f"général, avec le rang du dernier candidat appelé dans ce groupe. Dans les données SIES {config.years_span()}, "
@@ -811,7 +811,7 @@ def meta():
         "reprise": {"intro": AIDE.ADULTES_INTRO, "verifie": AIDE.ADULTES_CHECKED, "services": AIDE.ADULTES},
         # PR T4 (owner, 2026-12-02): how often a « sécurité solide » stayed a sécurité the next campaign, MEASURED at build
         "solide": CAL.solide(_con().cursor()),
-        "tenue": _tenue(),        # owner, 27 December 2026: how often a solid sécurité's rate held, per bac and type of formation
+        "tenue": _tenue(),        # owner, 27 December 2026: how often a solid sécurité's rate held, per bac, type of formation and level of the rate
         # sprint A3 (owner, 2026-12-05): the indicators whose calculation changed, with what was measured at build
         "ruptures": RUPT.served(_con().cursor()),
         "fusions": CSV.lieux(_con().cursor()),   # owner, 2026-12-25: {another Parcoursup number of a formation: the formation's}

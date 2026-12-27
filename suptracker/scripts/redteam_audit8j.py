@@ -152,7 +152,7 @@ def aj2(c: Ctx):
         if o[i] != "stabilité non mesurée":
             bad.append((why, o[i]))
     js = code(c.js)
-    if "· ${zoneStabTxt(f)}</div>" not in js:
+    if "const stab = zonePublie(s) ? zoneStabTxt(f, dit) : \"\";" not in js or "${stab && ` · ${stab}`}</div>" not in js:
         bad.append("the zone line does not read zoneStabTxt")
     if 'prevOk: (f.serie === "bt" || f.serie === "bp") && c.zone === "securite" && !unc && L.une === false' not in js \
             or "if (x.prevOk) more.push(`Tenue sur deux campagnes" not in js:

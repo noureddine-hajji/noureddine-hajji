@@ -118,25 +118,56 @@ would become rare. The « Autres » line is not touched: its zones held as often
 
 Re-measured by `scripts/redteam_fiabilite.py` (FB7).
 
-## 4 quinquies. The measured stability, said by type of formation (27 December 2026)
-One word, « fiabilité : forte », covered very different facts. The owner decided to say the measure beside a solid sécurité. Rates of 80 % or
-more in 2025, with 20 candidates in both campaigns and 5 admits of the bac: how many were still at 70 % or more in 2026.
+## 4 quinquies. The measured stability, said by type of formation and level of the rate (27 December 2026)
+One word, « fiabilité : forte », covered very different facts. The owner decided to say the measure beside a solid sécurité. Rates published
+in 2025, with 20 candidates in both campaigns and 5 admits of the bac: how many were still at 70 % or more in 2026, by the level of the 2025 rate.
+In brackets, the rates counted. The upper end of a band is left out (85 % reads « from 85 to 90 % »).
 
-| Rate read on the fiche (the whole bac) | bac général | bac techno | bac pro |
-|---|---|---|---|
-| Licences, L.AS, PASS | 94 % (1,321) | 85 % (475) | 81 % (280) |
-| BTS | 76 % (296) | 72 % (767) | 75 % (860) |
-| BUT | 78 % (183) | 79 % (99) | too few |
-| Preparatory classes | 97 % (301) | too few | too few |
-| Nursing (IFSI) | 63 % (62) | too few | too few |
+The rate read on the fiche (the whole bac, one rate a formation):
 
-The student's own line of the jury's report has its own figures (BTS: 64 %, 69 % and 70 %), said only when the zone reads that line. Under 50
-formations nothing is said. The sentence counts published rates of formations, never a student's chance.
+| Bac | Type | rate from 80 to 85 % | from 85 to 90 % | 90 % or more |
+|---|---|---|---|---|
+| bac général | Licences | 70 % (86) | 75 % (76) | 97 % (1,159) |
+| bac général | BTS | 60 % (60) | 68 % (53) | 84 % (183) |
+| bac général | BUT | 67 % (88) from 80 to 90 % | 67 % (52) | 88 % (95) |
+| bac général | Preparatory classes | 89 % (57) | 98 % (80) | 99 % (164) |
+| bac général | Engineering schools | 96 % (51) from 80 to 90 % | 96 % (51) from 80 to 90 % | 100 % (54) |
+| bac techno | Licences | too few | too few | 88 % (443) |
+| bac techno | BTS | 59 % (165) | 65 % (141) | 79 % (461) |
+| bac techno | BUT | 73 % (64) from 80 to 90 % | 73 % (64) from 80 to 90 % | too few |
+| bac pro | Licences | too few | too few | 85 % (257) |
+| bac pro | BTS | 63 % (185) | 68 % (152) | 81 % (523) |
 
-**What it leaves out.** Our rule also asks the previous campaign at 70 % or more. The fiches of 2024 do not exist, so this condition is not in
-the figure. With the ministry's rate of 2024 in its place, the figures are up to 12 points higher: what is shown is on the careful side.
+The student's own line of the jury's report (a pair, a series, a specialty; one formation can publish several lines, and the rates are counted):
 
-Computed from the warehouse by `tenue.py`, so the next campaign replaces it by itself; re-derived by `scripts/redteam_tenue.py`.
+| Bac | Type | rate from 80 to 85 % | from 85 to 90 % | 90 % or more |
+|---|---|---|---|---|
+| bac général | Licences | 64 % (216) | 76 % (218) | 95 % (2,233) |
+| bac général | BTS | 53 % (60) from 80 to 90 % | 53 % (60) from 80 to 90 % | 72 % (86) |
+| bac général | BUT | 51 % (68) | 66 % (100) | 93 % (199) |
+| bac général | Preparatory classes | 86 % (104) | 97 % (143) | 99 % (366) |
+| bac général | Nursing (IFSI) | 40 % (97) | 64 % (118) | too few |
+| bac général | Engineering schools | 96 % (69) from 80 to 90 % | 96 % (69) from 80 to 90 % | 100 % (90) |
+| bac techno | Licences | too few | too few | 77 % (267) |
+| bac techno | BTS | 54 % (160) | 60 % (112) | 77 % (386) |
+| bac techno | BUT | 64 % (61) | 72 % (108) from 80 to 90 % | 96 % (57) |
+| bac pro | BTS | 55 % (86) | 61 % (62) | 80 % (196) |
+
+**Why by level.** The distance to the threshold decides (section 3). One figure from 80 to 100 % said 94 in 100 beside a licence at 83 %, where
+70 is the measure, and 67 in 100 beside an IFSI pair at 82 %, where it is 40.
+
+**What the page says.** The band that holds the rate the zone reads, with its bounds in the sentence. A band under 50 formations is not said: the
+page takes 80 to 90 % instead when that one is large enough (written in the cell), else it stays silent. A bac techno or pro read on the fiche is
+solid only from 90 %, so it always reads the last column. The subject of the sentence is the rates, never the formations nor a student's
+chance; « Pourquoi cette zone ? » adds how many rates, of how many formations. It is said to be our calculation, with its source.
+
+**What it leaves out.** « Autre formation » mixes too many diplomas. PASS has no transition published and the L.AS have too few (103 lines, 82 in
+100): both stay silent, never on the licences' figure. Our rule also asks the previous campaign at 70 % or more. The fiches of 2024 do not
+exist, so this condition is not in the figure; nor is the 90 % asked at two campaigns of a bac techno or pro. With the ministry's rate of
+2024 in the place of the missing fiches, the figures from 80 % were up to 12 points higher: what is shown is on the careful side.
+
+Computed from the warehouse by `tenue.py`, so the next campaign replaces it by itself; re-derived by `scripts/redteam_tenue.py`, which also
+checks these tables against the warehouse.
 
 ## 5. Limits
 - One full transition only for the reports and the fiches, a year when rates fell by 3 to 5 points on average. In a calm year 80 % is careful.

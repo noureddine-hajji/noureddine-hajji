@@ -1,21 +1,25 @@
-"""How often a published rate of a « sécurité solide » still held at the next campaign, per bac and type of formation (owner, 27
-December 2026: « afficher la stabilité mesurée par filière »).
+"""How often a published rate of a « sécurité solide » still held at the next campaign, per bac, type of formation and level of the rate
+(owner, 27 December 2026: « afficher la stabilité mesurée par filière »).
 
-One word, « fiabilité : forte », covered very different facts: of the rates at 80 % or more in 2025, about 94 in 100 licences were still at
-70 % or more in 2026 for a bac général, 72 in 100 BTS for a bac technologique. This describes published rates of formations, never a
-student's chance. Method and limits: docs/methode-securite-solide.md, 4 quinquies.
+One word, « fiabilité : forte », covered very different facts, and the level of the rate decides most: of the licences where the bac
+général's rate was 90 % or more in 2025, 97 in 100 were still at 70 % or more in 2026; between 80 and 85 %, 70 in 100. This describes
+published rates of formations, never a student's chance. Method and limits: docs/methode-securite-solide.md, 4 quinquies.
 
 Two sources, as the zone reads them: `fiche` (the rate of the whole bac on the fiche Parcoursup) and `ligne` (the student's own pair, series
-or specialty in the jury's report, never the pooled « Autres » line). The latest transition only, 20 candidates at both ends, 5 admits of
-the bac at the first; a group under MIN_FORMATIONS is not served: the page then says nothing.
+or specialty in the jury's report, never the pooled « Autres » line; a formation can publish several lines, so the rates are counted, and
+the formations beside them). The latest transition only, 20 candidates at both ends, 5 admits of the bac at the first.
+
+Bands: 80 to 85, 85 to 90, 90 % and more, and 80 to 90 only when one of its halves is too small. The page takes the first band served that
+holds the rate the zone reads; a band under MIN_FORMATIONS is not served, and the page then says nothing.
 """
 from __future__ import annotations
 
 from . import journey as J
 
 MIN_FORMATIONS = 50
-FAMILLES = {"Licence": "licence", "Licence_Las": "licence", "PASS": "licence", "BTS": "bts", "BUT": "but", "CPGE": "cpge", "IFSI": "ifsi",
-            "Ecole d'Ingénieur": "ingenieur", "Ecole de Commerce": "commerce", "EFTS": "efts"}      # « Autre formation » mixes too many diplomas
+# not « Autre formation » (too many diplomas), PASS (no transition published) nor L.AS (its lines held 82 in 100, a licence's 91)
+FAMILLES = {"Licence": "licence", "BTS": "bts", "BUT": "but", "CPGE": "cpge", "IFSI": "ifsi", "Ecole d'Ingénieur": "ingenieur",
+            "Ecole de Commerce": "commerce", "EFTS": "efts"}
 SOURCES = {
     "fiche": """SELECT a.cod_aff_form, a.bac, a.annee, a.taux, b.taux FROM core.fiche_profil a JOIN core.fiche_profil b
         ON a.cod_aff_form = b.cod_aff_form AND a.bac = b.bac AND b.annee = a.annee + 1
@@ -29,22 +33,39 @@ SOURCES = {
 }
 
 
+def bandes() -> tuple:
+    """(80, 85), (85, 90), (90, 100), then (80, 90): the solid level, the route's, and the middle. The upper end is left out, 100 is in."""
+    bas, haut = int(J.ZONE_RULES["solide_access"]), int(J.ZONE_RULES["solide_route"])
+    milieu = (bas + haut) // 2
+    return (bas, milieu), (milieu, haut), (haut, 100), (bas, haut)
+
+
 def mesure(con) -> dict | None:
-    """{de, a, lignes: {"bt|fiche|bts": [formations, rates read, rates that held]}}; None without two campaigns of either source."""
+    """{de, a, lignes: {"bt|fiche|bts": [[from, to, formations, rates read, rates that held], ...]}}, the narrow bands first; None without
+    two campaigns of either source."""
     groupes, annees = {}, set()
-    seuil, repere = J.ZONE_RULES["solide_access"], J.ZONE_RULES["securite_access"]
+    paliers, repere = bandes(), J.ZONE_RULES["securite_access"]
     for source, sql in SOURCES.items():
         rows = con.execute(f"""SELECT q.*, f.fili, CASE q.bac WHEN 'bg' THEN f.acc_bg WHEN 'bt' THEN f.acc_bt WHEN 'bp' THEN f.acc_bp END
             FROM ({sql}) q(cod, bac, an, t0, t1) JOIN core.formation_year f ON f.cod_aff_form = q.cod AND f.session = q.an""").fetchall()
         for cod, bac, an, t0, t1, fili, admis in rows:
             fam = FAMILLES.get(fili)
-            if fam and t0 >= seuil and (admis or 0) >= J.SMALL_COHORT:
-                g = groupes.setdefault(f"{bac}|{source}|{fam}", [set(), 0, 0])
-                g[0].add(cod)
-                g[1] += 1
-                g[2] += t1 >= repere
-                annees.add(an)
-    lignes = {k: [len(g[0]), g[1], g[2]] for k, g in sorted(groupes.items()) if len(g[0]) >= MIN_FORMATIONS}
+            if not fam or (admis or 0) < J.SMALL_COHORT:
+                continue
+            for b in paliers:
+                if b[0] <= t0 and (t0 < b[1] or b[1] == 100):
+                    g = groupes.setdefault(f"{bac}|{source}|{fam}", {}).setdefault(b, [set(), 0, 0])
+                    g[0].add(cod)
+                    g[1] += 1
+                    g[2] += t1 >= repere
+                    annees.add(an)
+    lignes = {}
+    for k, g in sorted(groupes.items()):
+        ok = [b for b in paliers if b in g and len(g[b][0]) >= MIN_FORMATIONS]
+        if paliers[0] in ok and paliers[1] in ok:
+            ok.remove(paliers[3])                          # no rate would read it
+        if ok:
+            lignes[k] = [[*b, len(g[b][0]), g[b][1], g[b][2]] for b in ok]
     if not lignes or len(annees) != 1:
         return None
     an = annees.pop()
