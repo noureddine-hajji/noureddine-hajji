@@ -6263,12 +6263,11 @@ counts them as ONE vœu multiple whose sub-wishes are the schools.
 - **Measured on 2026-11-25.** 289 vœux multiples group 1,763 formations: 329 of the 344 IFSI of 2025 (35 regroupements, up to 22
   schools each), 429 of 585 engineering schools (Puissance Alpha, Geipi Polytech, Avenir, Advance, CESI, INSA), 154 of 256
   business schools, 76 of 243 schools of social work, 50 of 287 PASS and 182 licences taught on several sites of one university.
-  No BTS, BUT or CPGE fiche names a group (those vœux multiples are the student's own choice).
+  No BTS, BUT or CPGE fiche names a group (Parcoursup groups them by a rule: see the last section).
 - **The groups.** `multiples.py` builds `core.voeu_multiple`. A group is the same name AND the same formation line in the same
   fiche campaign: Geipi's bac général and bac techno concours are two vœux. A group needs at least two formations; a name printed
   on one fiche alone is not counted as a group.
-- **Formations grouped freely are not fixed.** A student can also put the same BTS of several lycées together as a vœu multiple.
-  That choice is the student's and no fiche names it, so SupCompass counts these formations one by one.
+- **The same BTS in several lycées** was counted one by one until 27 December 2026. It is now one vœu, by Parcoursup's rule.
 - **What changes on the pages.**
   - Mes vœux, card « Avant de confirmer sur Parcoursup »: « Votre liste compte 5 formations, soit 3 vœux sur Parcoursup ». Each
     group of the list gets one line naming its formations: « sous-vœux du même vœu multiple « … » (nom écrit sur leurs fiches
@@ -6276,8 +6275,7 @@ counts them as ONE vœu multiple whose sub-wishes are the schools.
     only for the formations no fiche groups.
   - The formation page says it under its buttons.
   - The guide counts formations, not vœux.
-- **Not read.** The number of sub-wishes Parcoursup allows: the official calendar does not print it, so the card sends the student
-  to parcoursup.gouv.fr. The list still keeps at most 10 formations.
+- **The number of sub-wishes** Parcoursup allows is read since 27 December 2026 (« Vœux and sous-vœux by Parcoursup's rule »).
 
 **Small fixes found by the audit.**
 
@@ -9865,20 +9863,51 @@ the zone and the page without a profile read the 2026 rate, 51 %. About one form
 - Red team `scripts/redteam_taux_tous.py` (TT1 the rule, TT2 the page, TT3 the lists, TT4 `--real` the page and the list agree on real
   answers, TT5 wiring and wording, TT6 mutants); `tests/test_taux_tous.py`. A zero rate reads « aucune proposition » in the lists too, as on the page (Codex; 41 formations have a zero 2025 rate).
 
-  answers, TT5 wiring and wording, TT6 mutants); `tests/test_taux_tous.py`.
+## Vœux and sous-vœux by Parcoursup's rule (owner, 27 December 2026)
+
+Mes vœux counted twelve BTS « Management Commercial Opérationnel » as twelve vœux. Parcoursup counts one vœu and twelve sous-vœux, and accepts
+ten. The owner supplied the official page « Formuler ses vœux » (campaign 2027); what bears on the count is kept word for word in
+`data/regles/sous_voeux_2027.txt`.
+
+- **The rule.** BTS, BUT, DN MADE, DCG, CPGE, the diplomas of social work (EFTS) and the DNA: one speciality = one vœu for the whole country, one
+  establishment = one sous-vœu, 10 sous-vœux per vœu at most, 20 in all. The IFSI, the concours communs and the schools of architecture
+  (one common vœu from 2027) have no such limit: their fiches name the group, as before.
+- **Where the speciality is read.** `multiples.familles` reads the newest map (`mention_lib`, its last item: a BUT lists its parcours
+  first). SIES keeps the old names of the renamed BTS (« Support à l'action managériale »), which would split one vœu in two.
+- **Measured.** 7,631 of the 7,874 SIES formations of these families are on the 2027 map, in 190 specialities; the other 243 are off it and
+  counted one by one. No other formation is caught by the rule.
+- **The Licences Portail Santé of Île-de-France** are one vœu for the region, without limit of sous-vœux: the page says so, no fiche does. Elsewhere
+  a university's group counts only when its fiches name it. **Paramedical filières:** 5 vœux at most in each; the page says when a list passes them.
+- **Four readings.** An institute on two sites whose fiches name one group (Berck and Loos in ergothérapie) stays one vœu. Two formations of one school in one speciality (three DNA options) may be one sous-vœu: the count is said
+  « jusqu'à 3 ». The four ECG option pairs of one lycée are one sous-vœu (the page says so). A BUT whose map prints the parcours in
+  its name (« Carrières sociales Parcours assistance sociale ») is one speciality of its own.
+- **On the pages.** The title and each row count these groups (« Mes 20 formations (4 vœux sur Parcoursup) »). « Avant de confirmer » gives one line
+  per speciality held twice or more, and the number of sous-vœux that count towards the 20 (nothing when no speciality is
+  held twice: no limit can be passed before the ten vœux). A limit passed is said at the top of the list, with the official
+  page linked. The formation page says it under its buttons. The counter of the student's Parcoursup file prevails.
+- Red team `scripts/redteam_multiples.py` (VM9 the rule against the official page, VM10 the families, VM11 the count and its twin, VM12 the page),
+  55 mutants. An independent review (74/100, then 89/100 once corrected) found the Île-de-France and paramedical rules missing, then the point below.
+- **The IFSI sentences** (compulsory test, 5 vœux) were shown to 165 other paramedical formations, which SIES filed under IFSI in 2024 alone. They now
+  follow the newest map, else the formation's last campaign (`liste._ifsi`).
+- **Left as it was:** a concours whose fiches were read in two campaigns is counted as two vœux until every fiche is read again.
 
 ## The fees of a formation new on the 2027 map (sprint 1 of January 2027, owner, 27 December 2026)
 
-The 1,708 formations new on the map had no cost section, and 305 of them (277 private under contract, 28 public) print a yearly fee of
+The 1,708 formations new on the map had no cost section, and 303 of them (277 private under contract, 26 public) print a yearly fee of
 1,000 € or more on their fiche with no badge on the site. Example: the Licence Portail Santé of the Institut catholique de Lille (56536),
 « Privé sous contrat », 6 547 € to 11 407 € a year.
 
-- `vie.signal` (route `/api/frais`) applies its rule, unchanged, to those formations too: their status comes from the map. Every list that
-  prints the fee badge gets it: search, « Mes vœux », « Compléter », Plan B, the page itself.
+- `vie.signal` (route `/api/frais`) applies its rule to those formations too: their status comes from the map. Every list that
+  prints the fee badge gets it: search (its card in the list and the one pinned from the map), « Mes vœux », « Compléter », Plan B, the
+  page itself.
+- The fee of students from outside the EU alone is no badge. Two more wordings are read: « candidats non ressortissants de l'UE » (52362)
+  and « pour les autres » after an amount given « pour les étudiants de l'UE » (55565). Both are public formations at 178 €.
 - Their page has a card « Combien ça coûte »: the fiche's own lines, word for word (`vie.seuls`, drawn by `coutCard`). No rent and no
   year's total: no campaign of the ministry has published these formations yet.
 - `/lps` says the fee in the words of the badge (`vie.frais_mot`).
 - Computed when asked, from the warehouse as it is: no rebuild.
+- Red team `scripts/redteam_frais_nouvelles.py` (FN1 to FN7); the rule is re-derived on the new formations by `redteam_debloques.py` PD4.
+
 - Red team `scripts/redteam_frais_nouvelles.py` (FN1 to FN6); the rule is re-derived on the new formations by `redteam_debloques.py` PD4.
 
 ## Four sentences put right (sprint 1 of January 2027, owner, 27 December 2026)
