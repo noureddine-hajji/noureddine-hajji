@@ -146,26 +146,6 @@ def _lieux(con) -> dict:
         GROUP BY a.cod HAVING count(*) = 1""", [_latest(con)]).fetchall())
 
 
-# owner, 2026-12-22 (their sentence) and 2026-12-27: the PASS and the L.AS leave Parcoursup, the Licence Portail Santé replaces them
-SANTE_FILI = ("PASS", "Licence_Las")
-SANTE_TYPES = ("pass", "licence l as")          # their two rows of « Où je me situe » (core.taxonomy_rule.spe_type_key)
-
-
-def sante_remplacee(con) -> bool:
-    """The newest map leads the lists, holds Licences Portail Santé and none of the latest campaign's PASS and L.AS: only then does
-    a page say that the one replaces the others. One PASS still on the map = the ordinary lists, never a sentence it contradicts."""
-    if not etat(con)["actif"]:
-        return False
-
-    def build():
-        n, reste = con.execute("""SELECT count(*), count(*) FILTER (WHERE cod_aff_form IN (SELECT cod_aff_form FROM core.carto_nouvelle))
-            FROM (SELECT DISTINCT cod_aff_form FROM core.formation_year WHERE session = ? AND list_contains(?, fili))""",
-                               [_latest(con), list(SANTE_FILI)]).fetchone()
-        lps = con.execute("SELECT count(*) FROM core.carto_nouvelle WHERE nom_long LIKE 'Licence Portail Santé%' AND NOT coalesce(apprentissage, false)").fetchone()[0]
-        return bool(n and lps and not reste)
-    return TB.kept(_KEPT, con, "sante", build)
-
-
 _PARTENAIRE = re.compile(r"^(.*?)\s+/\s+(.*?)\s*(?:\([^()]*\)\s*)*$")
 
 

@@ -9896,7 +9896,7 @@ ten. The owner supplied the official page « Formuler ses vœux » (campaign 202
 « Où je me situe » still offered « PASS, 287 établissements » and « Licence L.AS, 513 établissements ». None of the 800 is on the 2027 map: the button
 opened « 0 formations » and an empty table. MATHS + PC and PC + SVT, among the most common pairs, had them in their first rows.
 
-- **The rule.** `carte_suivie.sante_remplacee`: the newest map leads the lists, holds Licences Portail Santé, and none of the latest campaign's PASS
+- **The rule.** `lps.sante_remplacee`: the newest map leads the lists, holds Licences Portail Santé, and none of the latest campaign's PASS
   and L.AS. One of them back on the map, and the ordinary button returns by itself.
 - **The sentence** is the owner's of 22 December, one constant in app.js (`LPS_PHRASE`), followed by one link to `#/lps`. It takes the place of the button in
   both tables. The past figures of the two rows stay as published.

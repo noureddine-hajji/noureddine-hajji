@@ -1,7 +1,7 @@
 """Red team: a page never sends a student to a PASS or an L.AS that Parcoursup no longer lists (owner, 2026-12-27: « oui, prépare les
 trois corrections »; the sentence is the owner's of 2026-12-22).
 
-  SP1 the rule (carte_suivie.sante_remplacee) on crafted warehouses, the expected answer worked out from the sets: true only when the
+  SP1 the rule (lps.sante_remplacee) on crafted warehouses, the expected answer worked out from the sets: true only when the
       newest map leads, holds a Licence Portail Santé and none of the latest campaign's PASS and L.AS
   SP2 « Où je me situe »: both tables (bac général, bac techno / pro) drawn by the page's own code: the two rows carry the sentence, one
       link and no button; every other row keeps its button; without the rule, nothing changes; the figures of the rows are untouched
@@ -48,7 +48,7 @@ class Ctx:
     def __init__(self, real=False, **src):
         self.real = real and DB.exists()
         self.js = src.get("js") or (ROOT / "suptracker/static/app.js").read_text(encoding="utf-8")
-        self.cs = src.get("cs") or (ROOT / "suptracker/carte_suivie.py").read_text(encoding="utf-8")
+        self.cs = src.get("cs") or (ROOT / "suptracker/lps.py").read_text(encoding="utf-8")
         self.api = src.get("api") or (ROOT / "suptracker/api.py").read_text(encoding="utf-8")
 
 
@@ -82,10 +82,10 @@ CAS = [("all gone, an LPS", SIES, [("3", "Licence - Droit", False), LPS], True, 
 def sp1(c):
     m = types.ModuleType("suptracker.cs_lps")
     m.__package__ = "suptracker"
-    exec(compile(c.cs, "carte_suivie.py", "exec"), m.__dict__)  # noqa: S102
+    exec(compile(c.cs, "lps.py", "exec"), m.__dict__)  # noqa: S102
     bad = []
     for nom, sies, carte, tables, want in CAS:
-        m._KEPT.clear()
+        m.CS._KEPT.clear()
         con = entrepot(sies, carte, tables=tables)
         if m.sante_remplacee(con) is not want:
             bad.append(nom)
@@ -172,14 +172,14 @@ def sp3(c):
 # ------------------------------------------------------------------ SP4, SP5
 @check("SP4 the routes: every PASS and L.AS marked, nothing else (real)")
 def sp4(c):
-    bad = [t for t in ('"lps": list(CSV.SANTE_TYPES) if CSV.sante_remplacee(_con().cursor()) else []', "return _sante(J.stage1_series(", "return _sante(res)",
+    bad = [t for t in ('"lps": list(LPSP.SANTE_TYPES) if LPSP.sante_remplacee(_con().cursor()) else []', "return _sante(J.stage1_series(", "return _sante(res)",
                        "return _sante_completer(LISTE_GARDE.run(",
-                       '**({"lps": True} if sante and v.get("fili") in CSV.SANTE_FILI else {})',
-                       '"lps": ici["retiree"] and rec.get("fili") in CSV.SANTE_FILI and CSV.sante_remplacee(') if c.api.count(t) != 1]
+                       '**({"lps": True} if sante and v.get("fili") in LPSP.SANTE_FILI else {})',
+                       '"lps": ici["retiree"] and rec.get("fili") in LPSP.SANTE_FILI and LPSP.sante_remplacee(') if c.api.count(t) != 1]
     if not c.real or bad:
         return not bad, f"wiring only; missing {bad}"
     from fastapi.testclient import TestClient
-    from suptracker import api, carte_suivie as CS
+    from suptracker import api, lps as CS
     t, k = TestClient(api.app), duckdb.connect(str(DB), read_only=True)
     on = CS.sante_remplacee(k)
     codes = dict(k.execute("""SELECT fili, list(cod_aff_form ORDER BY cod_aff_form)[1:3] FROM core.formation_year
@@ -215,7 +215,7 @@ def sp5(c):
         FROM core.formation_year fy JOIN core.taxonomy_link USING (session, cod_aff_form) JOIN core.taxonomy_rule r USING (rule_id)
         WHERE fy.session = (SELECT max(session) FROM core.formation_year) AND r.spe_type_key IS NOT NULL GROUP BY 1""").fetchall()
     vides = sorted(t for t, _, reste in par if not reste)
-    from suptracker import carte_suivie as CS
+    from suptracker import lps as CS
     return vides == (sorted(TYPES) if CS.sante_remplacee(k) else vides), f"{len(par)} filières, empty on the map: {vides}"
 
 
@@ -252,7 +252,7 @@ MUTANTS = [
     ("js", "Mes vœux silent", 'm.code === "hors_carte" && lpsListe(vx)', "false && lpsListe(vx)", "SP3"),
     ("js", "the retired page silent", "d.carte.lps ? ` ${lpsPhrase()}`", "false ? ` ${lpsPhrase()}`", "SP3"),
     ("js", "the sentence reworded", f'LPS_PHRASE = "{PHRASE}"', f'LPS_PHRASE = "{PHRASE.replace("remplace", "remplacera")}"', "SP6"),
-    ("api", "every licence marked", 'if sante and v.get("fili") in CSV.SANTE_FILI', "if sante", "SP4"),
+    ("api", "every licence marked", 'if sante and v.get("fili") in LPSP.SANTE_FILI', "if sante", "SP4"),
     ("api", "the bac techno rows unmarked", "return _sante(J.stage1_series(_con().cursor(), serie))", "return J.stage1_series(_con().cursor(), serie)", "SP4"),
 ]
 
