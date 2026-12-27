@@ -3,7 +3,7 @@
 
     python scripts/redteam_phrases.py [--checks PH1,PH3]
 
-  PH1 a shared exam (the eight Sciences Po of the concours commun publish the SAME 10,668 candidates) is divided by the places of the
+  PH1 a shared exam (the seven Sciences Po, eight sites, of the concours commun publish the SAME 10,668 candidates) is divided by the places of the
       whole exam: formation page, evolution, selectivity (said beside the figure), « Forte demande » in the lists; every other
       formation unchanged; the observatoire names the one exam counted once and says that the others are counted in each school
   PH2 the last rank called is never told as proposals: on thousands of pages the ministry counts fewer proposals than ranked candidates
@@ -143,14 +143,15 @@ def ph1(c: Ctx):
     if len(cells) != 2 or any((nu(x), nu(y)) != ("9,2 (tout le concours)", "9,2") for x, y in dits):
         bad.append(("selectivity: the cells", dits))
     # independent review (ph1): only the exam that publishes ONE list is counted once; Geipi, Avenir, the vet schools are added up
-    flags = cn.execute("SELECT session, count(*), count(DISTINCT subwish_group_id), bool_and(g_ea_lib_vx LIKE 'Sciences Po %') FROM core.formation_year WHERE subwish_pool_flag GROUP BY 1 ORDER BY 1").fetchall()
-    if flags != [(s, 8, 1, True) for s in ses]:
-        bad.append(("« à huit Sciences Po » is no longer true", flags))
+    flags = cn.execute("""SELECT session, count(*), count(DISTINCT subwish_group_id), bool_and(g_ea_lib_vx LIKE 'Sciences Po %'),
+            count(DISTINCT regexp_extract(g_ea_lib_vx, '^Sciences Po (.+?) [–-] ', 1)) FROM core.formation_year WHERE subwish_pool_flag GROUP BY 1 ORDER BY 1""").fetchall()
+    if flags != [(s, 8, 1, True, 7) for s in ses]:
+        bad.append(("« sept Sciences Po (huit sites) » is no longer true", flags))
     autres = cn.execute("""SELECT count(*) FROM core.formation_year WHERE session = ? AND NOT coalesce(subwish_pool_flag, false) AND nb_voe_pp > 3000
             AND (fili IN ('Ecole d''Ingénieur', 'Ecole de Commerce') OR g_ea_lib_vx ILIKE '%vétérinaire%')""", [last]).fetchone()[0]
     if autres < 30:
         bad.append(("the other exams, counted in each school", autres))
-    une = "Le concours commun à huit Sciences Po, qui publie une seule liste de candidats, est compté une seule fois."
+    une = "Le concours commun à sept Sciences Po (huit sites), qui publie une seule liste de candidats, est compté une seule fois."
     chaque = "Les autres concours communs (écoles d'ingénieurs, de commerce, vétérinaires) sont comptés dans chaque école."
     for nom, t in (("app", c.js), ("seo", c.src("seo"))):
         if f"{une} {chaque}" not in t or re.search(r"[Uu]n concours commun à plusieurs écoles", t):
@@ -303,7 +304,7 @@ def mutants(c: Ctx):
     yield "PH1", "the exam not named", {"js": m(js, "les ${fmt(t.places)} places de tout le concours commun", "${fmt(t.places)} places")}
     yield "PH1", "« 1 vœux »", {"js": m(js, '${fmt(t.par_place)} ${Math.round(t.par_place) > 1 ? "vœux" : "vœu"} par place', "${fmt(t.par_place)} vœux par place")}
     yield "PH1", "every shared exam said counted once", {"js": m(js, "Les autres concours communs (écoles d'ingénieurs, de commerce, vétérinaires) sont comptés dans chaque école.", "Les autres concours communs aussi.")}
-    yield "PH1", "the same on the page Google reads", {"seo": m(seo, "Le concours commun à huit Sciences Po, qui publie une seule liste de candidats, est", "Un concours commun à plusieurs écoles est")}
+    yield "PH1", "the same on the page Google reads", {"seo": m(seo, "Le concours commun à sept Sciences Po (huit sites), qui publie une seule liste de candidats, est", "Un concours commun à plusieurs écoles est")}
     yield "PH1", "selectivity: the exam not flagged", {"selectivite": m(sel, "        if pool: ", "        if False: ")}
     yield "PH1", "selectivity: every row flagged", {"selectivite": m(sel, "        if pool: ", "        if True: ")}
     yield "PH1", "selectivity: not said in the cell", {"js": m(js, "${f.concours ? ' <span class=\"muted small\">(tout le concours)</span>' : \"\"}", "")}

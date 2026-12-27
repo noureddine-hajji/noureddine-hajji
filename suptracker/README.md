@@ -9896,7 +9896,7 @@ Audit of 27 December 2026; each point was measured on the warehouse before it wa
   inside the mention, so no source prints them: the list now reads « entre X et Y (calculé) ; avec votre moyenne : Z », under
   « estimation ». « Où je me situe » keeps « (estimation) » in its header and on a phone; the cell no longer says « Valeur exacte ».
   Open question for the owner: the search card, L'essentiel and « Mes vœux » still say « publié » on that range (their wording of 18 December 2026).
-- **Vœux per place of a shared exam**: the eight Sciences Po of the concours commun publish the same 10,668 candidates. They are divided
+- **Vœux per place of a shared exam**: the seven Sciences Po (eight sites) of the concours commun publish the same 10,668 candidates. They are divided
   by the 1,163 places of the exam (9 per place), not by one school's (71). The eight lose « Forte demande », in the lists too.
   `tension.PLACES_SQL` and `tension.concours`; right as soon as the server restarts, whatever class the warehouse stored. « 1 vœu ».
 - « Vraie sélectivité » prints the same 9,2 for these eight, « (tout le concours) » beside it (`concours` in `selectivite.points`).

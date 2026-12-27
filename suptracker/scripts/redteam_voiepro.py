@@ -477,7 +477,7 @@ def vp6(c: Ctx):
     stored = {(cod, int(s)): cl for cod, s, cl in con.execute("SELECT cod_aff_form, session, classe FROM mart.tension").fetchall()}
     groups: dict = {}
     # January 2027, sprint 1: a shared exam's candidates go over the places of the whole exam. A warehouse built before that rule still
-    # stores the eight Sciences Po as « tres » (tension.py corrects them when it answers: redteam_phrases.py PH1): read by its own rule
+    # stores the eight Sciences Po sites as « tres » (tension.py corrects them when it answers: redteam_phrases.py PH1): read by its own rule
     avant = stored.get(("25824", latest)) == "tres"
     for cod, s, f, v, p in con.execute("""SELECT a.cod_aff_form, a.session, a.fili, a.nb_voe_pp, CASE WHEN a.subwish_pool_flag AND NOT ? THEN
             (SELECT sum(b.capa_fin) FROM core.formation_year b WHERE b.session = a.session AND b.subwish_group_id = a.subwish_group_id)
