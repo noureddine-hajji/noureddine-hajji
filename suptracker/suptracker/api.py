@@ -894,7 +894,8 @@ def keyword_codes(con, q: str, near: str | None = None) -> dict:
     lieux = {w for i in res.get("interpretation") or [] if i.get("type") == "lieu" for w in S.fold(i.get("value")).split()}
     return {"query": q, "codes": codes, "interpretation": res.get("interpretation", []),
             # January 2027, sprint 2: the job the words name (places out), told above the results: Parcoursup lists no formation « avocat »
-            "metiers": MT.nommes(con, " ".join(w for w in q.split() if S.fold(w).strip() not in lieux)),
+            # « maçon » is also read as the town Mâcon: nothing left without the places = the words as typed
+            "metiers": MT.nommes(con, " ".join(w for w in q.split() if S.fold(w).strip() not in lieux) or q),
             # lot 1, PR 13: how many of the typed words (places out) each formation's own names carry, one per code in the codes'
             # order; the page puts « tous vos mots » before the distance (Léa: « licence économie gestion » around her town)
             "mots": words_matched(res, q, codes),
