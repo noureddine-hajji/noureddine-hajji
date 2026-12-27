@@ -126,7 +126,7 @@ def ad2(c: Ctx):
     if new:                      # owner, 2026-12-22 (PR 288): from the 2027 map on, the codes off the newest map (re-derived here)
         ks, on, app_on = new
         want = sorted(set(r[0] for r in con.execute(f"""SELECT cod_aff_form FROM core.formation_year WHERE session = ?
-            {"" if app_on else "AND NOT coalesce(apprentissage, false) AND lib_for_voe_ins NOT ILIKE '%apprentissage%'"}""",
+            {"" if app_on else "AND NOT coalesce(apprentissage, false)"}""",
             [c.latest]).fetchall()) - on)
     from suptracker import analytics as A
     events = []
