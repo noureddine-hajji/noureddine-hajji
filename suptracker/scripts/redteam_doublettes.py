@@ -542,7 +542,8 @@ def d10(c: Ctx):
     # the page's fallback (audit 8 third pass, D1): the rate the zone reads, last of all the formation's official rate, named as
     # such, never « Vos deux spécialités » nor an estimate dressed as the pair's figure
     parts = _top(c.js, "dblParts")
-    words = "pas de chiffre publié pour vos deux spécialités ni pour le bac général" in parts and 'source: "officiel"' in parts \
+    # January 2027: said by both all-candidates sentences, the newest campaign's (`none`) and the undated official one
+    words = parts.count("pas de chiffre publié pour vos deux spécialités ni pour le bac général") == 2 and 'source: "officiel"' in parts \
         and 'd.source === "officiel" ? d.tete || "Taux d\'accès officiel"' in c.js \
         and '["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : d.titre || k' in c.js \
         and "const est = sEst;" in c.js and "v.semblable" not in parts and "v.route" not in parts
