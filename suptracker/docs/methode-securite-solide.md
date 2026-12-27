@@ -118,6 +118,26 @@ would become rare. The « Autres » line is not touched: its zones held as often
 
 Re-measured by `scripts/redteam_fiabilite.py` (FB7).
 
+## 4 quinquies. The measured stability, said by type of formation (27 December 2026)
+One word, « fiabilité : forte », covered very different facts. The owner decided to say the measure beside a solid sécurité. Rates of 80 % or
+more in 2025, with 20 candidates in both campaigns and 5 admits of the bac: how many were still at 70 % or more in 2026.
+
+| Rate read on the fiche (the whole bac) | bac général | bac techno | bac pro |
+|---|---|---|---|
+| Licences, L.AS, PASS | 94 % (1,321) | 85 % (475) | 81 % (280) |
+| BTS | 76 % (296) | 72 % (767) | 75 % (860) |
+| BUT | 78 % (183) | 79 % (99) | too few |
+| Preparatory classes | 97 % (301) | too few | too few |
+| Nursing (IFSI) | 63 % (62) | too few | too few |
+
+The student's own line of the jury's report has its own figures (BTS: 64 %, 69 % and 70 %), said only when the zone reads that line. Under 50
+formations nothing is said. The sentence counts published rates of formations, never a student's chance.
+
+**What it leaves out.** Our rule also asks the previous campaign at 70 % or more. The fiches of 2024 do not exist, so this condition is not in
+the figure. With the ministry's rate of 2024 in its place, the figures are up to 12 points higher: what is shown is on the careful side.
+
+Computed from the warehouse by `tenue.py`, so the next campaign replaces it by itself; re-derived by `scripts/redteam_tenue.py`.
+
 ## 5. Limits
 - One full transition only for the reports and the fiches, a year when rates fell by 3 to 5 points on average. In a calm year 80 % is careful.
 - The 2026 reports and fiches have not yet been checked against the ministry's file.

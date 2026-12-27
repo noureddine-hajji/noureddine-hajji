@@ -9935,3 +9935,12 @@ the cibles, the highest rate first (`voeux.ATTEINDRE`). Each keeps its own zone 
 sécurités. Never an ambitieux, a formation off the 2027 map, a far one, or a fee-charging school unless asked. No zone changes.
 With an average the page reads the same list itself (`completerLocal`), compared row by row by `redteam_lecture.py` LE5.
 Red team: CM8 and CM9 of `scripts/redteam_completer.py`.
+
+## « Fiabilité : forte » says how often such a rate held (owner, 27 December 2026)
+
+Beside a solid sécurité, « Mes vœux » and the zone tile of a formation page say how many of the rates at that level still held at the next
+campaign: « BTS où le taux des bacs technologiques était d'au moins 80 % en 2025 : 72 sur 100 étaient encore à 70 % ou plus en 2026. » « Pourquoi
+cette zone ? » adds the number of formations. The figure follows the student's bac, the rate the zone reads and the type of formation
+(`tenue.py`, served once in `/api/meta`). No zone, no reliability and no rule changes; nothing is said for a group under 50 formations, nor for
+« moyenne » or « faible ». Method: `docs/methode-securite-solide.md`, 4 quinquies. Red team `scripts/redteam_tenue.py` (TN1 to TN6);
+`tests/test_tenue.py`.

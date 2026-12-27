@@ -398,7 +398,7 @@ def _sentences(t: str) -> list[str]:
 def zf6(c: Ctx):
     bad = []
     if shutil.which("node"):
-        names = ("esc", "fmt", "pct1", "isNum", "ZONE_RULES", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "zoneOffNote", "zoneStabTxt", "zoneAxisNote",
+        names = ("esc", "fmt", "pct1", "isNum", "ZONE_RULES", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "zoneOffNote", "FIAB_ZONES", "presSeuil", "fiabiliteOf", "TENUE_FAM", "TENUE_TAUX", "tenueOf", "zoneStabTxt", "zoneAxisNote",
                  "ZONE_AXIS", "ZONE_AXIS_VOIE", "ZONE_TAUX")
         prog = "\n".join(SL.top(c.js, n) for n in names) + """
 process.stdout.write(JSON.stringify([
@@ -422,13 +422,13 @@ process.stdout.write(JSON.stringify([
         # « Compléter ma liste »: one short line (PC7's phone budget), the stability said in the card's folded rules
         if "fiche Parcoursup" not in court or "72 %" not in court or len(re.sub(r"<[^>]+>", "", court)) > 40:
             bad.append(f"short note {court}")
-        if "sa stabilité d'une année sur l'autre n'est pas mesurée" not in c.js[c.js.index('<details class="cp-regles">'):][:1500] \
+        if "sa stabilité d'une année sur l'autre n'est mesurée que pour une sécurité solide" not in c.js[c.js.index('<details class="cp-regles">'):][:1500] \
                 or "zoneAxisNote(f, null, true)" not in c.js:
             bad.append("« Compléter ma liste » does not say the stability is not measured")
         if "stabilité non mesurée" in pair or "fiche" in pair:
             bad.append("the pair note changed")
-        for name, t, words in (("legend", axis, ("vos deux spécialités", "fiche Parcoursup", "taux d'accès officiel", "pas mesurée")),
-                               ("legend techno / pro", axis_v, ("fiche Parcoursup", "rapport public", "estimation", "pas mesurée")),
+        for name, t, words in (("legend", axis, ("vos deux spécialités", "fiche Parcoursup", "taux d'accès officiel", "mesurée que pour une sécurité solide")),
+                               ("legend techno / pro", axis_v, ("fiche Parcoursup", "rapport public", "estimation", "mesurée que pour une sécurité solide")),
                                ("zone help", tx, ("fiche Parcoursup",)), ("zone help techno / pro", tx_v, ("fiche Parcoursup", "estimation"))):
             if not all(w in t for w in words):
                 bad.append(f"{name}: {t}")
@@ -483,9 +483,9 @@ MUTANTS = [
     ("js", "estimate named « officiel » for a bac techno", 'return f.serie !== "bt" && f.serie !== "bp" && f.zone === "securite"', 'return f.zone === "securite"', "ZF6"),
     ("js", "legend silent on the fiche", "Sinon, c'est le taux du bac général publié sur la fiche Parcoursup, puis le taux d'accès officiel. ",
      "Sinon, c'est le taux d'accès officiel. ", "ZF6"),
-    ("js", "legend silent on the stability", "puis le taux d'accès officiel. Les chiffres les plus récents sont lus d'abord ; l'année est toujours écrite. Un ancien chiffre ne donne pas de vœu de sécurité quand le taux de tous les candidats est ensuite passé sous 70 %. La stabilité d'une zone lue sur la fiche n'est pas mesurée.",
+    ("js", "legend silent on the stability", "puis le taux d'accès officiel. Les chiffres les plus récents sont lus d'abord ; l'année est toujours écrite. Un ancien chiffre ne donne pas de vœu de sécurité quand le taux de tous les candidats est ensuite passé sous 70 %. La stabilité d'une zone lue sur la fiche n'est mesurée que pour une sécurité solide.",
      "puis le taux d'accès officiel.", "ZF6"),
-    ("js", "Compléter silent on the stability", "; sa stabilité d'une année sur l'autre n'est pas mesurée.</p></details>", ".</p></details>", "ZF6"),
+    ("js", "Compléter silent on the stability", "; sa stabilité d'une année sur l'autre n'est mesurée que pour une sécurité solide.</p></details>", ".</p></details>", "ZF6"),
     ("js", "Compléter's note over two phone lines", "if (zonePublie(s) && court) return", "if (false && court) return", "ZF6"),
 ]
 

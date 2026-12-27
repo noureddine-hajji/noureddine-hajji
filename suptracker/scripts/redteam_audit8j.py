@@ -139,7 +139,7 @@ def aj1(c: Ctx):
 @check("AJ2 bac techno / pro: the previous campaign said beside a solid sécurité, « non mesurée » otherwise")
 def aj2(c: Ctx):
     bad = []
-    o = node(c.js, ["fmt", "routeSolide", "zoneStabTxt"], """[
+    o = node(c.js, ["fmt", "isNum", "FIAB_ZONES", "presSeuil", "fiabiliteOf", "TENUE_FAM", "TENUE_TAUX", "tenueOf", "routeSolide", "zoneStabTxt"], """[
       zoneStabTxt({ serie: "bt", zone: "securite", lec: { une: false } }),
       zoneStabTxt({ serie: "bp", zone: "securite", lec: { une: false }, uncertain: true }),
       zoneStabTxt({ serie: "bg", zone: "securite", lec: { une: false } }),
