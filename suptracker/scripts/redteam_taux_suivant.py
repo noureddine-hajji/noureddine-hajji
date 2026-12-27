@@ -14,6 +14,8 @@ TS7 audit 11, PR 1: a fiche with 0 or 1 proposal is read (never skipped for last
     a formation off the newest map has no zone in Plan B's answer; the measure behind the rule re-derived (false sécurités)
 TS6 real warehouse: the all-candidates 2026 rate served equals the one of the counts 292 Parcoursup fiches print (300 drawn at random, read live
     on 24 December 2026: data/fiches/verification_2026.csv)
+TS8 audit 12: an all-candidates rate read on fewer than 20 candidates says how many and « chiffre fragile » wherever it is printed (tile, card,
+    lists, comparator, the indexable page), and never beside a rate read on 20 or more
 Usage: python scripts/redteam_taux_suivant.py [--real] [--db path]"""
 from __future__ import annotations
 
@@ -193,7 +195,7 @@ def ts3(con, VX, CA, RP, step: int = 90) -> tuple[list, str]:
     return bad, f"{n} figures compared; the same ratio gives the official {latest} rate within a point for {off[1]} of {off[0]} reports"
 
 
-NAMES = ["esc", "fmt", "pct", "nbspPct", "bacsRecents", "SUIV_EXPLAIN", "tauxTousLigne", "rpNonRecoupe", "rpPending", "rapportSource"]
+NAMES = ["esc", "fmt", "pct", "nbspPct", "bacsRecents", "SUIV_EXPLAIN", "suivPeu", "tauxTousLigne", "rpNonRecoupe", "rpPending", "rapportSource"]
 
 
 def ts4(js: str) -> list:
@@ -313,7 +315,56 @@ def ts7_reel(con, J, PB) -> tuple[list, str]:
     return bad, "false sécurités: " + ", ".join(faux)
 
 
-MPY = [("rapports", "the next report not marked", 'rp["a_venir"] = True', "pass"),
+def ts8(js: str) -> list:
+    """The words, and every place that prints the rate."""
+    bad = []
+    sv = lambda **k: json.dumps({"taux": 18.2, "session": 2026, **k})      # noqa: E731
+    out = node(js, ["esc", "fmt", "pct", "nbspPct", "suivPeu", "tauxTousLigne", "tauxTousCell"],
+               f"""[{sv(peu=11)}, {sv(peu=1)}, {sv()}, {sv(peu="<img>")}].map((v) => [suivPeu(v), tauxTousLigne(81, 2025, v), tauxTousCell(81, 2025, v)]).concat([[suivPeu(null), suivPeu(undefined), ""]])""",
+               prelude='const isNum = (x) => typeof x === "number" && Number.isFinite(x);\n')
+    for i, want in enumerate((" · 11 candidats seulement : chiffre fragile", " · 1 candidat seulement : chiffre fragile", "", "", "")):
+        txt = [re.sub(r"[\u202f\xa0]", " ", t) for t in out[i]]
+        if txt[0] != want or (want and not all(want in t for t in txt)) or (not want and any("fragile" in t or "<img>" in t for t in txt)):
+            bad.append(("words", i, txt))
+    for f, a in (("accesTile", "${suivPeu(sv)}</span></button>"), ("estimLeadTile", "${suivPeu(sv)}</span>"), ("carteFigures", "${nonSel}${suivPeu(f.taux_suivant)}"),
+                 ("viewCompare", "suivPeu(f.taux_suivant)"), ("campagneCard", 'isNum(c.peu) ? " · moins de 20 candidats : chiffre fragile"')):
+        if a not in top(js, f):
+            bad.append((f, "prints the rate without the count"))
+    if "tous candidats${suivPeu(f.taux_suivant)}</span>" not in js:
+        bad.append("the card of a new formation")
+    return bad
+
+
+def ts8_reel(con, CA, RP, step: int = 25) -> tuple[list, str]:
+    """Every formation under 20 candidates carries its count, and no other, from the counts themselves."""
+    from suptracker import seo
+    bad, latest = [], con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    n = dict(con.execute("SELECT cod_aff_form, confirmes FROM core.rapport WHERE session = ? AND confirmes > 0 AND en_position <= confirmes", [latest + 1]).fetchall())
+    want = {c: k for c, k in n.items() if k < MIN}
+    if not want or not {18, 19} & set(want.values()):
+        bad.append("no thin formation to read")
+    for nom, got in (("card", {c: x["taux"] for c, x in CA.suivants(con).items() if x["taux"]}), ("lists", RP.taux_suivants(con, sorted(n)))):
+        if {c: x["peu"] for c, x in got.items() if "peu" in x} != {c: k for c, k in want.items() if c in got} or set(got) != set(n):
+            bad.append((nom, "not the formations under 20 candidates"))
+    old = [c for (c,) in con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = ? ORDER BY 1", [latest]).fetchall() if c in n]
+    vus = [c for c in old if c in want][::4] + [c for c in old if c not in want][::step * 20]
+    for c in vus:
+        x = RP.campagne_suivante(con, c, latest)
+        if (x or {}).get("peu") != want.get(c):
+            bad.append((c, "formation page", (x or {}).get("peu"), want.get(c)))
+    for k, w in ((11, " · 11 candidats seulement : chiffre fragile"), (1, " · 1 candidat seulement : chiffre fragile"), (None, "")):
+        if seo.suivant_peu({"peu": k} if k else {}) != w:
+            bad.append(("the indexable page's words", k))
+    if 'phase principale" + suivant_peu(r["suivant"])' not in Path(seo.__file__).read_text(encoding="utf-8"):
+        bad.append("the indexable page does not say it")
+    return bad, f"{len(want)} formations under {MIN} candidates of {len(n)}, {len(vus)} pages read"
+
+
+MPY = [("rapports", "the thin rate printed bare", 'return {"peu": int(confirmes)} if', "return {} if"),
+       ("rapports", "twenty candidates called fragile", "if confirmes and confirmes < SEUIL_LIGNE else {}", "if confirmes and confirmes <= SEUIL_LIGNE else {}"),
+       ("rapports", "the formation page forgets it", '**peu(b["confirmes"]), ', ""),
+       ("carte", "the search card forgets it", ', **RP.peu(n)}', "}"),
+       ("rapports", "the next report not marked", 'rp["a_venir"] = True', "pass"),
        ("journey", "the same campaign read twice", "y, cods, out = int(latest) + 1,", "y, cods, out = int(latest),"),
        ("journey", "a total from fewer than 20", "if n >= PAIR_MIN_CONFIRMED and k <= n:", "if k <= n:"),
        ("journey", "a masked table summed", "HAVING count(confirmes) = count(*) AND count(en_position) = count(*)", "HAVING count(confirmes) > 0"),
@@ -333,7 +384,10 @@ MPY = [("rapports", "the next report not marked", 'rp["a_venir"] = True', "pass"
        ("carte", "the card's year wrong", 'x["confirmes"], "session": y,', 'x["confirmes"], "session": y - 1,'),
        ("planb", "a zone for a formation off the map", 'if ab.get("retirees") and cod in absent:', "if False:"),
        ("rapports", "the page's fiche forgotten", 'fiche[bac] = {"taux": r["taux"],', 'fiche["x"] = {"taux": r["taux"],')]
-MJS = [("0 % instead of words", 'x && x.propositions === 0 ? "aucune proposition"', 'x && x.propositions === -1 ? "aucune proposition"'),
+MJS = [("the thin rate bare in the lists", '<div class="muted small tous-src">${esc(sv.session)}${suivPeu(sv)}</div>', '<div class="muted small tous-src">${esc(sv.session)}</div>'),
+       ("the thin rate bare on the tile", '${nbspPct(pct(r.taux_acces_ens))}${suivPeu(sv)}</span></button>', '${nbspPct(pct(r.taux_acces_ens))}</span></button>'),
+       ("« 1 candidats »", 'candidat${sv.peu > 1 ? "s" : ""} seulement', "candidats seulement"),
+       ("0 % instead of words", 'x && x.propositions === 0 ? "aucune proposition"', 'x && x.propositions === -1 ? "aucune proposition"'),
        ("one proposal as a rate", 'x && x.propositions === 1 ? "une seule proposition"', 'x && x.propositions === -1 ? "une seule proposition"'),
        ("the card silent on the rate read", "ctx.ok && f.zone_tous && f.taux_suivant", "false"),
        ("the figure left aside not said to be ours", 's.avant.estime ? ", estimation" : ""', '""'),
@@ -392,9 +446,9 @@ def run(db: Path, real: bool) -> list[dict]:
     con = duckdb.connect(str(db), read_only=True) if real else None
     try:
         M = {k: patched(k, s) for k, s in src.items()}
-        out = [{"check": k, "ok": not v, "detail": str(v[:3])} for k, v in (("TS1", ts1(M["journey"])), ("TS4", ts4(js)), ("TS7", ts7(js, M["journey"])))]
+        out = [{"check": k, "ok": not v, "detail": str(v[:3])} for k, v in (("TS1", ts1(M["journey"])), ("TS4", ts4(js)), ("TS7", ts7(js, M["journey"])), ("TS8", ts8(js)))]
         if real:
-            for k, (bad, txt) in (("TS2", ts2(con, M["journey"])), ("TS3", ts3(con, M["voeux"], M["carte"], M["rapports"])), ("TS6", ts6(con, M["carte"])),
+            for k, (bad, txt) in (("TS2", ts2(con, M["journey"])), ("TS3", ts3(con, M["voeux"], M["carte"], M["rapports"])), ("TS6", ts6(con, M["carte"])), ("TS8 real", ts8_reel(con, M["carte"], M["rapports"])),
                                  ("TS7 real", ts7_reel(con, M["journey"], M["planb"]))):
                 out.append({"check": k, "ok": not bad, "detail": f"{txt}; {bad[:3]}"})
         missed, n = [], 0
@@ -407,7 +461,8 @@ def run(db: Path, real: bool) -> list[dict]:
             n += 1
             try:
                 m = patched(mod, src[mod].replace(a, b))
-                caught = bool(ts7_reel(con, M["journey"], m)[0]) if mod == "planb" else (bool(ts1(m)) or bool(ts7(js, m)) or (real and bool(ts2(con, m, 90)[0]))) if mod == "journey" else bool(ts3(con, *[m if k == mod else M[k] for k in ("voeux", "carte", "rapports")], 400)[0])
+                caught = bool(ts7_reel(con, M["journey"], m)[0]) if mod == "planb" else (bool(ts1(m)) or bool(ts7(js, m)) or (real and bool(ts2(con, m, 90)[0]))) if mod == "journey" else bool(ts3(con, *[m if k == mod else M[k] for k in ("voeux", "carte", "rapports")], 400)[0]) or bool(
+                    ts8_reel(con, *[m if k == mod else M[k] for k in ("carte", "rapports")])[0])
             except Exception:  # noqa: BLE001 - a crash is a catch
                 caught = True
             if not caught:
@@ -416,7 +471,7 @@ def run(db: Path, real: bool) -> list[dict]:
             n += 1
             if js.count(a) != 1:
                 missed.append((name, f"anchor ×{js.count(a)}"))
-            elif not (ts4(js.replace(a, b)) or ts7(js.replace(a, b))):
+            elif not (ts4(js.replace(a, b)) or ts7(js.replace(a, b)) or ts8(js.replace(a, b))):
                 missed.append((name, "missed"))
         out.append({"check": "TS5 mutants", "ok": not missed, "detail": f"{n} tried, missed {missed}"})
         return out

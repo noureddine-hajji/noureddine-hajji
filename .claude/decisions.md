@@ -529,6 +529,12 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   site 74/100 on average. Lot 1 (five small PRs): the comparator's list bounded; no « Hors-profil » on an open licence of the student's
   sector; the « emploi stable » estimate withheld where it does not hold; « chiffre fragile » on a 2026 rate under 20 candidates; the count
   of vœux for BTS, BUT and CPGE once the official rule is confirmed. Each PR that changes what a student reads waits for the owner's yes.
+- **26 December 2026, audit 12, lot 1**: a 2026 all-candidates rate read on fewer than 20 candidates says « N candidats seulement : chiffre
+  fragile » wherever it is printed (511 formations). No « estimation » word added: the owner's exception of 24 December stands.
+- **26 December 2026 (owner: « Accès très ouvert », then « filet bac général seulement »)**: a non-selective licence of the student's sector,
+  with a published rate of 90 % or more for their profile, will read « Accès très ouvert » instead of « Hors-profil », « ambitieux » or « cible ».
+  It counts as a safety net for the bac général only: of the licences at 90 % or more in 2025, 96,7 % were still at 70 % or more in 2026
+  for the bac général, 87,5 % for the bac technologique, 83,4 % for the bac professionnel.
 - **26 December 2026 (owner: « Oui, prépare le test de charge pour début janvier », then « Oui » to correcting the zones of the search page)**:
   the test runs on one local server (`scripts/charge.py --paliers --pause`), never on Vercel without its written yes (its guide reserves load
   tests to Enterprise). The zones of every bac général profile are prepared at the build; no figure and no text changes.
