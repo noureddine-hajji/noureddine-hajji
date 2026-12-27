@@ -435,6 +435,12 @@ def profil_suivant(con, cod: str, session: int | None) -> dict | None:
     return {"session": y, "rapport": rp, "fiche": fiche, "bacs": bacs} if rp or fiche else None
 
 
+def peu(confirmes) -> dict:
+    """Audit 12 (2026-12-26): {"peu": n} under SEUIL_LIGNE candidates, nothing otherwise. The all-candidates rate of the campaign after
+    the ministry's latest one was printed bare on 2 candidates out of 11 (39932): every page says the count and « chiffre fragile »."""
+    return {"peu": int(confirmes)} if confirmes and confirmes < SEUIL_LIGNE else {}
+
+
 def taux_suivants(con, cods: list[str]) -> dict[str, dict]:
     """Audit 10, PR 4 (« une seule réponse par question »): {code: {"session", "taux"}}, the all-candidates rate of the campaign
     after the ministry's latest one, for the lists, the printed page and the comparator: the very figure of the formation page
@@ -442,7 +448,7 @@ def taux_suivants(con, cods: list[str]) -> dict[str, dict]:
     if not cods or not _has(con, "core", "rapport") or not _has(con, "core", "formation_year"):
         return {}
     y = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0] + 1
-    return {c: {"session": y, "taux": rate(k, n)} for c, n, k in con.execute("""SELECT cod_aff_form, confirmes, en_position FROM core.rapport
+    return {c: {"session": y, "taux": rate(k, n), **peu(n)} for c, n, k in con.execute("""SELECT cod_aff_form, confirmes, en_position FROM core.rapport
         WHERE session = ? AND confirmes > 0 AND en_position <= confirmes AND list_contains(?, cod_aff_form)""", [y, list(cods)]).fetchall()}
 
 
@@ -471,5 +477,5 @@ def campagne_suivante(con, cod: str, session: int | None) -> dict | None:
             bacs[bac] = {"taux": rate(p, c), "confirmes": c, "en_position": p, "fragile": c < SEUIL_LIGNE}
     prev = con.execute("SELECT taux_acces_ens FROM core.formation_year WHERE cod_aff_form = ? AND session = ?", [cod, latest]).fetchone()
     return {"session": b["session"], "source": b["source"], "capture": b["capture"], "archive": b["archive"], "recoupe": b["recoupe"],
-            "confirmes": b["confirmes"], "en_position": b["en_position"], "taux": b["taux_global"], "bacs": bacs,
+            "confirmes": b["confirmes"], "en_position": b["en_position"], "taux": b["taux_global"], **peu(b["confirmes"]), "bacs": bacs,
             "precedent": {"session": latest, "taux": prev[0] if prev else None}}
