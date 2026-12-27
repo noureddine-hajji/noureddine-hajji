@@ -1748,7 +1748,7 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
 /* owner, 2026-12-27 (decision 6): the search card seen whole on an iPhone, a Pixel, a Redmi Note. « Détail » sits on the row of the buttons
    and opens under it, on the full width */
 .carte-rc .rc-tags .rc-ville { color: var(--ink); }
-.carte-rc .rc-tags .rc-ville + .badge::before { content: " · "; white-space: pre; }
+.carte-rc .rc-tags .rc-ville + .badge::before { content: " · "; white-space: pre-wrap; }   /* the line may break after the dot: 1 px too wide at 320 px */
 .carte-rc .ctools { align-items: center; }
 .carte-rc .ctools > .cc-more { margin: 0; }
 .carte-rc .ctools > .cc-more > summary { padding-inline: 6px; white-space: nowrap; }
