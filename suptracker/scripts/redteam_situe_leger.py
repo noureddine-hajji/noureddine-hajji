@@ -96,8 +96,7 @@ def sl2(c):
         bad += [(nom, f"group.{k}") for k in SOUS["group"] if re.search(r"\bgroup\??\." + k + r"\b", b)]
     vue = corps(c.js, "viewParcours")
     bad += [("viewParcours", f"group.{k}") for k in SOUS["group"] if re.search(r"\bgroup\??\." + k + r"\b", vue)]
-    if "acc_tot" in corps(c.js, "spark"):
-        bad.append(("spark", "trend.acc_tot"))
+    bad += [(nom, "trend.acc_tot") for nom in ("spark", "relire", "lire") if "acc_tot" in corps(c.js, nom)]
     bad += [("viewParcours", k) for k in RETIRES if re.search(r"(?<!\w)f\??\." + k + r"\b", vue)]
     if len(re.findall(r"api\(`/api/journey/stage2", c.js)) != 1 or "api(`/api/journey/stage2" not in vue:
         bad.append("another page asks this answer: check what it reads")
@@ -161,11 +160,11 @@ const { chromium } = require("playwright");
         trend: (f.trend || []).map((t) => garde(t, retires.trend, "trend.")), group: f.group && garde(f.group, retires.group, "group.") }, retires.f, "")) }; };
       location.hash = "#/parcours";
       await new Promise((r) => setTimeout(r, 1500));
-      const page = async () => { await viewParcours(); return $view.innerHTML; };
+      const page = async () => { await viewParcours(); return $view.innerHTML.replace(/ tabindex="-1"/g, ""); };       // the router's focus lands when it wants
       await page();                                          // the first drawing also settles the page's own state
       const a = await page(); lourd = true; const c = await page();
       let j = 0; while (j < a.length && a[j] === c[j]) j += 1;
-      return { type, servi, lus: [...lus], badges: (a.match(/Apprentissage/g) || []).length, lignes: $view.querySelectorAll("#stage3 table.stack tr").length, pareil: a === c, ici: a === c ? "" : a.slice(Math.max(0, j - 60), j + 80) + " // " + c.slice(Math.max(0, j - 60), j + 80) };
+      return { type, servi, lus: [...lus], badges: $view.querySelectorAll('.badge[title="En apprentissage"]').length, lignes: $view.querySelectorAll("#stage3 table.stack tr").length, pareil: a === c, ici: a === c ? "" : a.slice(Math.max(0, j - 60), j + 80) + " // " + c.slice(Math.max(0, j - 60), j + 80) };
     }, { profil, type, plein: pleins[i], retires: JSON.parse(process.argv[3]) });
   }));
   console.log(JSON.stringify({ out, errs }));
@@ -195,6 +194,7 @@ def sl4(c):
         gone = set(A.CSV.retirees(con))
         res["formations"] = [f for f in res["formations"] if f["cod_aff_form"] not in gone]
         CAL.attach(con, res, m)
+        passee = bool((res["calibration"] or {}).get("passee"))          # before the end of its campaign the page reads the ranges
         pleins.append(A._json_bytes({**res, "formations": [J._round(f) for f in res["formations"]]}).decode())
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -213,7 +213,7 @@ def sl4(c):
             json.dump(pleins, f)
             f.flush()
             r = nodefile.run(["node", "-e", BROWSER, f"http://127.0.0.1:{port}", f.name,
-                              json.dumps({"f": sorted(RETIRES | {"repere"}), **{k: sorted(v) for k, v in SOUS.items()}})], capture_output=True, text=True, timeout=300)
+                              json.dumps({"f": sorted(RETIRES | ({"repere"} if passee else set())), **{k: sorted(v) for k, v in SOUS.items()}})], capture_output=True, text=True, timeout=300)
     finally:
         srv.terminate()
     if r.returncode:
