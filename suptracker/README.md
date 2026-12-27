@@ -9743,5 +9743,7 @@ compromised package could have used the key their job held to change the site's 
   one server: each answer took up to 2.4 s of a processor.
 - **What changed.** The card read every formation of each type of diploma in the list (every licence in France for one licence). It now reads
   the related filières only, all groups in one reading (`voeux._lues`). The answers are the same, byte for byte: 1.1 s of processor on average before, 0.4 s after.
+- **Same test after** (`scripts/charge.py --paliers 35,70 --pause 15`, one local server). One class: 0.3 s (median) instead of 1.5 s. Two classes: 13
+  refusals instead of 36, 4 on the card and 9 on « Où je me situe », the next limit.
 - **« Où je me situe »** only gains on the rounding of its figures (`journey._round`, same values): about a tenth of a second less on the largest type.
 - Red team `scripts/redteam_liste_legere.py` (LL1-LL4, 10 mutants, `--real`), `tests/test_liste_legere.py`.
