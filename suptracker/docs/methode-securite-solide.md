@@ -90,6 +90,34 @@ admits, the share of admits). Measured again by `scripts/redteam_solide_voies.py
 Limits: one transition only; the first of its two campaigns is our estimate, since the fiches of 2024 do not exist; few lines for the open
 licences of a bac pro (25).
 
+## 4 quater. « Cible » and « ambitieux » near a threshold (27 December 2026)
+A sécurité has been kept away from its threshold since 24 December. A « cible » at 68 % still said « fiabilité : forte ». The zones read
+without hesitation, bac général, two transitions (targets 2023 and 2024), kept their category at the next campaign as follows:
+
+| Distance to the nearest threshold (30 or 70 %) | cible | ambitieux |
+|---|---|---|
+| under 5 points | 63 % (8,084) | 48 % (3,847) |
+| 5 to 10 points | 77 % (9,100) | 69 % (4,208) |
+| 10 points or more | 86 % (20,866) | 91 % (9,270) |
+
+The rates the fiches publish, 2025 to 2026, 20 candidates or more both years: how many stayed on their side of the threshold.
+
+| | bac général | bac techno | bac pro |
+|---|---|---|---|
+| ambitieux, 25 to 30 % | 55 % | 55 % | 59 % |
+| ambitieux, 20 % or less | 86 % | 89 % | 88 % |
+| cible, 30 to 35 % or 65 to 70 % | 59 % | 55 % | 55 % |
+| cible, 40 to 60 % | 79 % | 76 % | 70 % |
+
+**The rule.** Under 5 points from the threshold that holds the zone, the reliability is « moyenne » at best. The category, the rate and the
+solid sécurité do not change. Only the side where the rate decides counts: an « ambitieux » from 30 % and a « cible » from 70 % hold to the
+admits' share, not to the rate. About one « forte » in five of these two categories becomes « moyenne ».
+
+**Rejected.** Ten points instead of five: the 5-10 band holds 69 to 77 % of the time, close to the zones in general, and the word « forte »
+would become rare. The « Autres » line is not touched: its zones held as often as a named pair's (82 % and 80 % for a cible).
+
+Re-measured by `scripts/redteam_fiabilite.py` (FB7).
+
 ## 5. Limits
 - One full transition only for the reports and the fiches, a year when rates fell by 3 to 5 points on average. In a calm year 80 % is careful.
 - The 2026 reports and fiches have not yet been checked against the ministry's file.

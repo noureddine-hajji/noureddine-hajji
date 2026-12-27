@@ -505,7 +505,7 @@ let PROFILE = null;
 const store = { get: (k, d) => (k === "profile" ? PROFILE : d) };
 const ZONES = { cible: { label: "Vœu cible", color: "var(--zone-cible)" }, indetermine: { label: "Indéterminé", color: "var(--zone-autre)" } };
 const els = {}, document = { getElementById: (id) => els[id] || null, querySelectorAll: () => [] };
-""" + "\n".join(top_def(js, n) for n in ("ZONE_RULES", "ouvertSiSecteur", "zonePublie", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "zoneLegend", "SOLIDE_BADGES", "ESTIM_DEF", "estimTag", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "READ_ZONES", "FIAB_ZONES", "fiabiliteOf", "FIAB_HELP", "fiabChip", "zonePillHtml")) + "\n" + r2_defs(js) + blk + """
+""" + "\n".join(top_def(js, n) for n in ("ZONE_RULES", "ouvertSiSecteur", "zonePublie", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "zoneLegend", "SOLIDE_BADGES", "ESTIM_DEF", "estimTag", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "READ_ZONES", "FIAB_ZONES", "isNum", "tauxZone", "presSeuil", "fiabiliteOf", "FIAB_HELP", "fiabChip", "zonePillHtml")) + "\n" + r2_defs(js) + blk + """
 const out = {};
 out.noProfile = summaryBand(P.r, P.d);
 PROFILE = { serie: "bg" };

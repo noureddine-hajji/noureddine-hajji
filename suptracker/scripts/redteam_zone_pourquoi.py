@@ -66,7 +66,7 @@ def top(js: str, name: str) -> str:
 
 NAMES = ("esc", "fmt", "isNum", "pct1", "POS_WIDE", "posWide", "ZONES", "ZONE_RULES", "MIN_BOUNDS_N", "BANDS", "BAND_SIGMA", "erf", "wilsonCI", "seriesPos", "lecAt",
          "zoneOf", "classifyZone", "withinBand", "tauxZone", "mentionWho", "SMALL_COHORT", "SMALL_COHORT_TXT", "ZONE_NOT_CHANCE",
-         "zwNum", "zoneSerie", "routeSolide", "ROUTE_SINON", "zoneWhyData", "ZW_NO_ZONE", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "FIAB_ZONES", "fiabiliteOf", "isLarge", "lire", "mentionShareOf", "cartePosition", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt",
+         "zwNum", "zoneSerie", "routeSolide", "ROUTE_SINON", "zoneWhyData", "ZW_NO_ZONE", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "FIAB_ZONES", "presSeuil", "fiabiliteOf", "isLarge", "lire", "mentionShareOf", "cartePosition", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt",
          "smallCohortTxt", "plafondTxt", "zoneWhyHtml")
 
 
@@ -126,7 +126,12 @@ def verify(html: str, zone: str, taux: float, share: float, unc: bool, small: bo
         bad.append(("axis verdicts", rv, sv, t[:300]))
     # audit 8 ninth pass: the conclusion names the badge as printed since 2026-12-16 (category, then « fiabilité : … »), never the
     # retired « Sécurité incertaine »: a weak reading is « moyenne » or « faible », a plain one « forte »
-    weak = unc or small
+    # owner, 2026-12-27: under 5 points from the threshold that holds a cible or an ambitieux, « moyenne » too, and the text says why
+    pres = 30 if (zone == "ambitieux" and 25 < taux < 30) or (zone == "cible" and 30 <= taux < 35) else 70 if zone == "cible" and 65 < taux < 70 else None
+    said = re.search(r"Taux proche d'une limite de zone : il est à moins de 5 points du repère de (\d+) %", t)
+    if (int(said[1]) if said else None) != (None if unc else pres):
+        bad.append(("near a threshold", zone, taux, pres, said and said[0]))
+    weak = unc or small or pres is not None
     m3 = re.search(r"Donc « (.*?) »", t)
     got = m3.group(1) if m3 else None
     if not got or not got.startswith(LABEL[zone]) or any(u in got for u in UNC.values()) \
@@ -167,6 +172,9 @@ def crafted():
     rows.append((R("securite", 40, lec(4000, 2400), taux_zone=75, uncertain=True, taux_zone_source={"source": "paire", "taux": 75, "session": HOSTILE}),
                  None, "securite", ["taux de vos deux spécialités", "moins de 10 points du repère", "solide à partir de 80 %"]))   # owner, 2026-12-24
     rows.append((R("cible", 69.6, lec(4000, 2400)), None, "cible", ["Entre 30 % et 70 %"]))      # never printed « 70 % »
+    for z, x, w in (("cible", 30, 30), ("cible", 34.9, 30), ("cible", 65.1, 70), ("ambitieux", 25.1, 30)):      # owner, 2026-12-27
+        rows.append((R(z, x, lec(4000, 2400)), None, z, [f"du repère de {w} %", "au mieux moyenne"]))
+    rows.append((R("cible", 65, lec(4000, 2400)), None, "cible", ["fiabilité : forte"]))
     rows.append((R("cible", 69.96, lec(4000, 2400)), None, "cible", ["Entre 30 % et 70 %"]))     # one decimal: never « 70,0 % »
     rows.append((R("securite", 70, lec(4000, 2400), uncertain=True), None, "securite", ["70 % ou plus"]))        # the threshold itself is in
     rows.append((R("securite", 80, lec(4000, 2400), serie="bt"), None, "securite", ["accès estimé de votre bac"]))
@@ -447,6 +455,8 @@ def _mut(s: str, old: str, new: str) -> str:
 
 
 def mutants(js: str, css: str, py: dict):
+    yield "ZW1", "the near threshold unsaid", dict(js=_mut(js, "  if (!x.unc && presSeuil(f)) more.push(", "  if (false) more.push("))
+    yield "ZW1", "the wrong threshold named", dict(js=_mut(js, "x.taux < R.ambitieux_access + R.pres_seuil ? R.ambitieux_access : R.securite_access", "R.securite_access"))
     yield "ZW1", "the badge's name dropped", dict(js=_mut(js, 'const label = `${ZONES[x.zone].label}${fl ? ` · fiabilité : ${fl}` : ""}`;', "const label = ZONES[x.zone].label;"))
     yield "ZW1", "the retired uncertain name", dict(js=_mut(js, 'const label = `${ZONES[x.zone].label}${fl ? ` · fiabilité : ${fl}` : ""}`;', "const label = weak && ZONES[x.zone].unc ? ZONES[x.zone].unc : ZONES[x.zone].label;"))
     yield "ZW1", "rounding across a threshold", dict(js=_mut(js, "if (thr.every((t) => (v < t) === (r < t))) return", "if (true) return"))

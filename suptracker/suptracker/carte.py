@@ -1036,7 +1036,7 @@ def zone_key(con, diplome: str, mention: str | None) -> tuple | None:
 
 
 def zones_vide(lecture: bool = False) -> dict:
-    return {"zones": {}, "larges": [], "incertaines": [], "petites": [], "hesitantes": [], "sans_chiffres": [], "tous": [], "ouvertes": [], **({"lectures": {}} if lecture else {})}
+    return {"zones": {}, "larges": [], "incertaines": [], "petites": [], "hesitantes": [], "sans_chiffres": [], "tous": [], "ouvertes": [], "proches": [], **({"lectures": {}} if lecture else {})}
 
 
 def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac: str, serie: str,
@@ -1069,7 +1069,7 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
     # sprint Q3: every type of the diploma in one stage-2 query (each row is read from its own lineage, the same row)
     rows = J.stage2(con, dkey, mention_bac, next(iter(by_type)), None, serie=serie, only=cods, moyenne=moyenne,
                     types=list(by_type), limit=len(cods) + 1, voie=voie, villes=False)["formations"]
-    larges, incertaines, petites, hesitantes, sans, tous, ouvertes, zeros = [], [], [], [], [], [], [], {}
+    larges, incertaines, petites, hesitantes, sans, tous, ouvertes, proches, zeros = [], [], [], [], [], [], [], [], {}
     for f in rows:
         out[f["cod_aff_form"]] = f["zone"]
         if f.get("large"):
@@ -1086,6 +1086,8 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
                 zeros[f["cod_aff_form"]] = f["zero_publie"]
         if f.get("hesite"):        # owner, 2026-12-16: « fiabilité faible », the reading hesitates between two zones
             hesitantes.append(f["cod_aff_form"])
+        if J.pres_seuil(f["zone"], f["taux_zone"]):      # owner, 2026-12-27: never « fiabilité forte » near the zone's threshold
+            proches.append(f["cod_aff_form"])
         # owner, 2026-12-24: the filter tells « rare pour votre bac » (too few candidates or admits of the bac: the usual reason of
         # an indéterminé) from a figure the ministry does not publish (no access rate, or the admits' mentions unknown): these few
         if f["zone"] == "indetermine" and not f["lec"]["fragile"]:
@@ -1099,7 +1101,7 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
                                       "taux_acces_ens": f["taux_acces_ens"], "taux_zone": f["taux_zone"], "lec": f["lec"]}
     # owner, 2026-11-19: the « sécurité large » nuance, apart (the zone map keeps its plain zone codes)
     return {"zones": out, "larges": sorted(larges), "incertaines": sorted(incertaines), "petites": sorted(petites), "hesitantes": sorted(hesitantes),
-            "sans_chiffres": sorted(sans), "tous": sorted(tous), "ouvertes": sorted(ouvertes),
+            "sans_chiffres": sorted(sans), "tous": sorted(tous), "ouvertes": sorted(ouvertes), "proches": sorted(proches),
             "zeros": zeros,
             **({"lectures": lec} if lecture else {})}
 

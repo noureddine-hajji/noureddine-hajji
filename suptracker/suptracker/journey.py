@@ -608,6 +608,9 @@ ZONE_RULES = {
     # owner, 2026-12-26 (docs/methode-securite-solide.md, 4 ter): a bac techno / pro sécurité read on the rate the fiche publishes for
     # the whole route, not on the student's own series row, is « solide » when that rate reaches 90 % at two campaigns running
     "solide_route": 90.0,
+    # owner, 2026-12-27: a « cible » or « ambitieux » whose rate is under 5 points from the threshold it holds to is never « fiabilité
+    # forte » (docs/methode-securite-solide.md, 4 quater: such a zone kept its category in 63 % / 48 % of cases, 86 % / 91 % far from it)
+    "pres_seuil": 5.0,
     # owner, 2026-11-19: « sécurité large », a nuance of a SURE sécurité (never a zone of its own): a very high access rate AND,
     # even at the LOWER end of the 95 % interval of the share, a clear majority of admits at or below the student's level.
     # Chosen on the 2024-2025 back-test before use (README): 60 % of the sure safeties, 90 % still « sécurité » the next campaign
@@ -1056,17 +1059,30 @@ def bac_ouvert(con, pub: dict, latest: int) -> dict:
     return out
 
 
-def fiabilite(zone: str | None, hesite: bool, uncertain: bool, small_cohort: bool, hors_secteur: bool = False) -> str | None:
+def pres_seuil(zone: str | None, taux: float | None) -> bool:
+    """Owner, 2026-12-27: is the rate this zone is read on under `pres_seuil` points from the access threshold that holds the zone?
+    Only on the side where the rate decides: an « ambitieux » from 30 % and a « cible » from 70 % hold to the admits' share, whatever
+    the rate does. A sécurité has its own rule (`solide_access`). Twin: app.js presSeuil."""
+    if taux is None:
+        return False
+    bas, haut, d = ZONE_RULES["ambitieux_access"], ZONE_RULES["securite_access"], ZONE_RULES["pres_seuil"]
+    if zone == "ambitieux":
+        return bas - d < taux < bas
+    return zone == "cible" and (bas <= taux < bas + d or haut - d < taux < haut)
+
+
+def fiabilite(zone: str | None, hesite: bool, uncertain: bool, small_cohort: bool, hors_secteur: bool = False, pres: bool = False) -> str | None:
     """Owner, 2026-12-16: the zone's reliability, apart from its category. « forte » = the reading is sure and the cohort is
     not small (for a sécurité: exactly « sécurité solide », the alert's rule, unchanged); « faible » = the reading itself
     hesitates between two zones; « moyenne » = every other uncertain or small-cohort zone (one campaign, the route's rate
-    instead of the student's own series row, fewer than SMALL_COHORT admits of the student's bac, or a fiche that caps the
-    candidates of another sector when the student lives in another académie). None outside a reading zone."""
+    instead of the student's own series row, fewer than SMALL_COHORT admits of the student's bac, a fiche that caps the
+    candidates of another sector when the student lives in another académie, or a rate near the zone's threshold, `pres`: pres_seuil).
+    None outside a reading zone."""
     if zone not in RELIABILITY_ZONES:
         return None
     if hesite:
         return "faible"
-    return "moyenne" if uncertain or small_cohort or hors_secteur else "forte"
+    return "moyenne" if uncertain or small_cohort or hors_secteur or pres else "forte"
 
 
 def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | None = None,
@@ -1287,7 +1303,8 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
         if x["lec"]["ouv"] and x["lec"]["chez"] and x["zone"] in OUVERT_REMPLACE:
             x["zone"], x["uncertain"] = "ouvert", False      # read on the rate alone: no share of admits, nothing to hesitate on
         x["hesite"] = hesite and x["zone"] in RELIABILITY_ZONES
-        x["fiabilite"] = fiabilite(x["zone"], x["hesite"], x["uncertain"], x["small_cohort"], x["hors_secteur"])
+        x["fiabilite"] = fiabilite(x["zone"], x["hesite"], x["uncertain"], x["small_cohort"], x["hors_secteur"],
+                                   pres_seuil(x["zone"], x["taux_zone"]))
         # « sécurité large » (owner, 2026-11-19): read under BOTH within-band hypotheses, like « incertain »; bac général only
         # (its thresholds were chosen on the bac général back-test; bac techno / pro read an ESTIMATED access rate)
         x["large"] = (serie == "bg" and is_large(x["zone"], x["uncertain"], x["taux_zone"], lo_zone)
