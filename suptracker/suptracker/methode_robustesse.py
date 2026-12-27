@@ -26,6 +26,7 @@ from . import robustesse_echelle13 as R13
 from . import robustesse_echelle14 as R14
 from . import robustesse_emprunts as R4
 from . import robustesse_formation as RF
+from . import robustesse_message as RM
 from . import robustesse_t1 as T1
 from . import robustesse_t4 as T4
 from . import robustesse_v16 as V16
@@ -37,6 +38,12 @@ from . import robustesse_projection_gel as PJ
 
 # every version of the model, newest first: (version, date, what changed). The modules' MODEL_VERSION must be listed.
 CHANGELOG = (
+    ("2027.13-f", "27 décembre 2026",
+     "Une formation ne se lit plus en cinq niveaux. Elle reçoit un message : « Signaux plutôt favorables pour ses métiers » ou "
+     "« Métiers à regarder de près ». Ce message n'est donné que s'il tient à tous les essais : poids tirés au hasard, six autres "
+     "lectures des sources, et les deux questions du bon côté. Sinon, la page dit qu'il n'y a pas de tendance nette, ou pas de "
+     "tendance calculée. La variété des métiers ne compte plus dans cette lecture. Le score des métiers et leurs cinq niveaux ne "
+     "changent pas (pré-enregistrement 62)."),
     ("2027.12-f", "17 décembre 2026",
      "Un cycle préparatoire scientifique de l'université (CUPGE) sans niveau prend celui de la classe préparatoire de sa discipline : "
      "MP2I pour l'informatique, BCPST pour les sciences de la vie, PCSI pour la chimie, PTSI pour les sciences de l'ingénieur, MPSI sinon. "
@@ -281,6 +288,7 @@ PERT = {
     "sans_metiers_2030": "Sans « Les métiers en 2030 »",
     "sans_bmo": "Sans les recrutements difficiles",
     "sans_aei": "Sans la part d'aide de l'IA",
+    "sans_arbitrage": "Sans départager le Cedefop et « Les métiers en 2030 »",
     "exposition_ocde": "Exposition de l'OCDE à la place de l'OIT",
     "exposition_lift": "Exposition du LIFT à la place de l'OIT",
     "min_max": "Autre échelle : du plus bas au plus haut",
@@ -477,7 +485,24 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                      ("61", "18 décembre 2026", "docs/robustesse/preenregistrement-v61.md",
                       "f05a5797822b8cc7c201984367a9a5bf468efcdb3239be92d30d359f823626ff",
                       "plus de salaire tiré au hasard ; les bachelors des écoles de commerce lus aussi « sous condition de poursuite "
-                      "d'études »"))
+                      "d'études »"),
+                     ("62", "27 décembre 2026", "docs/robustesse/preenregistrement-v62.md",
+                      "bbddfb86dacc6d33938490eac0f3c7b9b6da241b1cf27f5cac0ee339aa7b0df2",
+                      "trois messages à la place des cinq niveaux des formations, et les deux tests qui les jugeront"))
+
+# SHA-256 of docs/robustesse/messages-v62.json (robustesse_message.GEL): today's clear messages, frozen for tests A and B of v62
+EMPREINTE_MESSAGES: str | None = None
+# pre-registration v62: the four answers a formation can get, in the words of its card (one wording for the page and the app)
+MESSAGE_TITRES = {"favorable": "Signaux plutôt favorables pour ses métiers", "regarder": "Métiers à regarder de près",
+                  "pas_net": "Pas de tendance nette : regardez métier par métier", "non_calcule": "Pas de tendance calculée pour cette formation"}
+LECTURE_NOMS = {"exposition_lift": "l'indice du LIFT à la place de l'exposition de l'OIT", "sans_cedefop": "sans le Cedefop",
+                "sans_metiers_2030": "sans « Les métiers en 2030 »", "sans_bmo": "sans l'enquête sur les recrutements",
+                "sans_aei": "sans la part d'aide de l'IA", "sans_arbitrage": "avec les deux sources de postes, même quand la Dares les a départagées"}
+
+
+def _messages_mesures() -> dict:
+    """The stored measures of the messages (robustesse_message.mesures); {} before the first build that computed them."""
+    return (RD.stored() or {}).get("messages") or {}
 
 
 def _ordered(d: dict | None) -> list:
@@ -577,7 +602,8 @@ changent de deux niveaux. {verdict}</p>
     items = "\n".join(f"<p>{x}</p>" for x in p)
     return f"""<h2>Ce que nous avons vérifié sur ce calcul</h2>
 <p>Nous préparons une nouvelle version de la robustesse. Avant, nous avons mesuré les défauts du calcul actuel. Ces mesures
-ne changent pas les niveaux affichés aujourd'hui.</p>
+ne changent rien à ce que lit un élève. Pour une formation, elles portent sur ses anciens cinq niveaux, remplacés en décembre
+2026 par un message ; ils restent calculés pour ces contrôles.</p>
 {items}
 <details class="more-card"><summary>Le poids réel de chaque élément</summary>
 <p>Pour chaque élément, la part des écarts entre scores qu'il explique vraiment, à côté du poids prévu.</p>
@@ -2263,40 +2289,27 @@ def passe_simple() -> str:
             "sont trop récentes.</li>")
 
 
+def _sur100(x: float) -> str:
+    return f"{round(100 * x)} sur 100"
+
+
 def stabilite_simple() -> str:
-    """The displayed method's own stability (diagnostics RM2, « poids »: the weights drawn around their values), said plainly,
-    with WHY the level stays shown (audit round 3: parent, teacher)."""
-    st = (RD.stored() or {}).get("stabilite") or {}
-    pt = ((st.get("perturbations") or {}).get("poids") or {}).get("formations")
-    if not pt:
+    """The messages' own stability (v62: the whole rule re-run with other central weights), said plainly: never « réussi », the
+    kept answers are mostly silent by rule."""
+    m = _messages_mesures()
+    p = m.get("reprises") or {}
+    if p.get("meme_juges") is None or p.get("nets_gardes") is None:
         return ""
-    bouge = round(10 * (1 - pt["meme_classe"]))
-    if pt.get("reussi"):
-        return ("<li>Si l'on change un peu les parts de l'IA, des embauches et de la variété, presque toutes les formations "
-                "gardent leur niveau.</li>")
-    seuil = round(10 * ((st.get("criteres") or {}).get("meme_classe_min") or 0.9))
-    oc = (((st.get("perturbations") or {}).get("exposition_ocde") or {}).get("formations") or {}).get("meme_classe")
-    autre = (f" Avec une autre mesure de l'IA, environ {round(10 * (1 - oc))} sur 10 en changent." if oc is not None else "")
-    une, deux = pt.get("une_classe") or 0, pt.get("deux_classes") or 0
-    voisin = (f" Environ {round(10 * une / (une + deux))} fois sur 10, c'est pour un niveau voisin." if une + deux else "")
-    return (f"<li><strong>La stabilité du niveau affiché.</strong> Si l'on change un peu les parts de l'IA, des embauches et de "
-            f"la variété, environ {bouge} formations sur 10 changent de niveau.{voisin}{autre} Notre propre règle demandait que "
-            f"{seuil} sur 10 le "
-            "gardent : ce test est raté. <strong>Un seul niveau d'écart entre deux formations ne veut donc presque rien "
-            "dire.</strong></li>")
-
-
-def stabilite_courte() -> str:
-    """One plain sentence on the displayed level's stability for the top of the page (audit round 5: the figures and « ce test est
-    raté » live in « Ce que nous avons vérifié », the reader meets the idea first, with why the level stays shown)."""
-    st = (RD.stored() or {}).get("stabilite") or {}
-    pt = ((st.get("perturbations") or {}).get("poids") or {}).get("formations")
-    if not pt:
-        return ""
-    if pt.get("reussi"):
-        return "Ce niveau bouge peu quand on change un peu la façon de calculer."
-    return ("Ce niveau n'est pas précis : selon la façon de calculer, il peut changer d'un niveau, parfois de deux. Nous "
-            "l'affichons parce qu'il aide à poser des questions sur les métiers visés, pas pour décider à votre place.")
+    seuil = RD.SAME_MIN
+    juge = ("C'est moins que les " if p["meme_juges"] < seuil else "C'est au moins les ") + _sur100(seuil) + " que demande notre propre règle."
+    opp = ("Aucune n'est passée au message opposé." if not p.get("opposes") else
+           "Quelques formations sont même passées au message opposé.")
+    oc = (m.get("exposition_ocde") or {}).get("nets_gardes")
+    autre = (f" Avec une autre mesure de l'IA, celle de l'OCDE, seulement {_sur100(oc)} seraient gardés." if oc is not None and oc < 0.6 else
+             f" Avec une autre mesure de l'IA, celle de l'OCDE, {_sur100(oc)} seraient gardés." if oc is not None else "")
+    return (f"<li><strong>La stabilité des messages.</strong> Nous avons refait toute la règle avec d'autres poids. Parmi les formations "
+            f"que nous pouvons juger, {_sur100(p['meme_juges'])} gardent la même réponse. {juge} Parmi les seuls messages nets, "
+            f"{_sur100(p['nets_gardes'])} sont gardés. {opp}{autre} <strong>Un message stable n'est pas un message vrai.</strong></li>")
 
 
 def nouvelle_simple() -> str:
@@ -2309,137 +2322,145 @@ def nouvelle_simple() -> str:
         return ("<li><strong>En préparation.</strong> Un autre classement, plus complet, a passé ses tests. Elle part de l'emploi et des salaires observés "
                 "des diplômés de chaque formation.</li>")
     t3 = (st.get("classes") or {}).get("t3") or {}
-    garde = (f" Il garde mieux ses niveaux que le calcul affiché, environ {round(10 * t3['meme_classe'])} formations sur 10 "
-             "quand on modifie un peu ses réglages, mais pas encore les 9 sur 10 demandés." if t3.get("meme_classe") else "")
+    garde = (f" Quand on modifie un peu ses réglages, environ {round(10 * t3['meme_classe'])} formations sur 10 "
+             "gardent leur niveau, mais pas encore les 9 sur 10 demandés." if t3.get("meme_classe") else "")
     return ("<li><strong>En préparation.</strong> Un autre classement, plus complet, part de l'emploi et des salaires observés "
             f"des diplômés de chaque formation. Il n'est pas encore affiché.{garde} Il ne sera montré que s'il tient sur des "
             "chiffres nouveaux.</li>")
 
 
+def _reponses_html() -> str:
+    """The four answers, with the share of the formations that get each (stored counts; no figure before the build)."""
+    m = _messages_mesures()
+    c, n = m.get("comptes") or {}, m.get("n") or 0
+    tot = {"favorable": c.get("favorable", 0), "regarder": c.get("regarder", 0),
+           "pas_net": sum(c.get(k, 0) for k in RM.CAUSES["pas_net"]), "non_calcule": sum(c.get(k, 0) for k in RM.CAUSES["non_calcule"])}
+    texte = {"favorable": "ses métiers sont moins exposés à l'IA générative que ceux de la plupart des autres formations, et leurs besoins de "
+                          "recrutement sont plus forts.",
+             "regarder": "ses métiers sont plus exposés à l'IA générative que ceux de la plupart des autres formations, et leurs besoins de "
+                         "recrutement sont plus faibles.",
+             "pas_net": "ses métiers se situent au milieu, ou nos mesures ne vont pas toutes dans le même sens.",
+             "non_calcule": "ses métiers dépendent trop des études suivantes, sont trop divers, ou sont trop peu nombreux."}
+    return "".join(f"<li><strong>« {esc(MESSAGE_TITRES[k])} »"
+                   f"{f' ({round(100 * tot[k] / n)} % des formations)' if n else ''} :</strong> {texte[k]}</li>\n" for k in RM.MESSAGES)
+
+
 def page() -> str:
-    """/robustesse: the method for parents and lycéens (owner, 2026-12-15), no jargon, no version history. Audit rounds 1-3
-    (parent, lycéen, teacher, statistician): one answer first, the level names as the site prints them, what « exposée » means
-    and what to do, why the level stays shown despite its failed test, where the counted jobs are, the limits a family needs;
-    the details folded, the exact weights last."""
+    """/robustesse: the method for parents and lycéens (owner, 2026-12-15), no jargon, no version history. Pre-registration v62: a
+    formation gets one of two messages, or no trend, with what each means and what to do; the job pages keep their five levels;
+    the limits a family needs, the details folded, the exact weights last."""
     wi = RJ.W_IA / (RJ.W_IA + RJ.W_DEM)
     p1, p2 = RF.ECHELLE_PARTS
     e1, e2, e3 = pc(p1), pc(p2 - p1), pc(1 - 2 * p2)
-    sur10, sur10b = round(10 * (1 - p2)), round(10 * (1 - p1))
-    nat = RF.W_JOBS / (RF.W_JOBS + RF.W_DIV)
     ans = sorted(RJ.SOURCE_YEAR.values())
-    court = stabilite_courte()
     verifs = stabilite_simple() + embauches_simple() + passe_simple() + nouvelle_simple()
     return f"""<h1>Comment on calcule la robustesse 2035</h1>
-<p><strong>En bref.</strong> La robustesse 2035 regarde les métiers auxquels mène une formation. Elle pose deux questions :
-l'intelligence artificielle (IA) pourrait-elle faire une grande partie de ce travail ? Y aura-t-il des embauches d'ici 2035 ? Elle
-regarde aussi si ces métiers sont variés.</p>
-<p>C'est un rang, pas une mesure : le niveau est une place dans un classement national, entre toutes les formations de
-Parcoursup. Comme dans une classe, il y a toujours un bas du classement : environ {e1} des formations sont « très exposées »,
-même quand l'emploi va bien. C'est une estimation, pas une
-note sur vous, ni une chance d'admission, ni une promesse d'emploi. {court}</p>
+<p><strong>En bref.</strong> La robustesse 2035 regarde les métiers auxquels mène une formation. Elle pose deux questions. Ces
+métiers sont-ils plus ou moins exposés à l'intelligence artificielle (IA) générative que les autres ? Leurs besoins de recrutement d'ici
+2035 sont-ils plus forts ou plus faibles ?</p>
+<p>La page d'une formation ne donne un message que s'il résiste à nos essais. Sinon, elle le dit et ne tranche pas. C'est une
+estimation sur des métiers, pas une note sur vous, ni une chance d'admission, ni une promesse d'emploi.</p>
+<h2>Les quatre réponses possibles</h2>
+<ul>
+{_reponses_html()}</ul>
 <h2>À retenir</h2>
 <ul>
-<li>« Plus exposée » et « Très exposée » veulent dire que les métiers de la formation posent plus de questions que ceux de la
-plupart des autres. Ce n'est pas une raison d'abandonner une formation qui vous plaît.</li>
-<li><strong>Ne choisissez jamais entre deux formations à un seul niveau d'écart.</strong></li>
-<li>« Très robuste » n'est pas non plus une promesse d'emploi.</li>
-<li>Pour une licence, le niveau suppose une poursuite en master, qui est sélectif.</li>
-<li>Le niveau ne juge ni l'établissement ni ce que deviennent ses anciens élèves : un même BTS a le même niveau dans tous les
+<li>« Métiers à regarder de près » n'est pas une raison d'abandonner une formation qui vous plaît. Ce message pose une question
+sur ses métiers, pas sur elle.</li>
+<li>« Signaux plutôt favorables » n'est pas une promesse d'emploi.</li>
+<li><strong>« Pas de tendance » n'est ni un bon ni un mauvais signe.</strong> C'est la réponse la plus fréquente. Le
+silence sur une licence ou une prépa ne veut pas dire qu'elle est mieux placée qu'un BTS à regarder de près.</li>
+<li>Ce repère ne juge ni l'établissement ni ce que deviennent ses anciens élèves : un même BTS a le même message dans tous les
 lycées qui le proposent. Regardez plutôt, sur la page de la formation, l'emploi de ses diplômés quand il est publié.</li>
+<li>Personne ne sait encore quels métiers l'IA changera d'ici 2035. Nous n'avons pas encore pu vérifier ces messages sur l'emploi des
+diplômés.</li>
 </ul>
 <h2>En trois phrases, pour les parents et les enseignants</h2>
-<p>La robustesse 2035 classe les formations selon leurs métiers : l'IA pourrait-elle en faire une grande partie, y aura-t-il
-des embauches, ces métiers sont-ils variés ? C'est une estimation qui peut bouger d'un cran, ni une note, ni une chance
-d'admission, ni une promesse d'emploi. Elle sert à poser des questions sur les métiers visés, pas à retirer un vœu qui plaît.</p>
-<h2>Votre vœu est « Plus exposée » ou « Très exposée » : que faire ?</h2>
+<p>La robustesse 2035 compare les métiers des formations sur deux questions : leur exposition à l'IA générative et leurs besoins de
+recrutement. Elle ne donne un message que s'il résiste à nos essais. Elle sert à poser des questions sur les métiers
+visés, pas à retirer un vœu qui plaît.</p>
+<h2>Votre vœu dit « Métiers à regarder de près » : que faire ?</h2>
 <ul>
-<li><strong>Ce que cela veut dire :</strong> l'IA pourrait faire beaucoup de tâches de ses métiers, il y aurait moins
-d'embauches, ou ses métiers se ressemblent trop (par exemple, tous dans la vente).</li>
+<li><strong>Ce que cela veut dire :</strong> en moyenne, ses métiers sont plus exposés à l'IA générative que ceux de la plupart des
+formations, et leurs besoins de recrutement sont plus faibles.</li>
 <li><strong>Ce que cela ne veut pas dire :</strong> cela ne veut pas dire que le métier va disparaître, ni que la formation est
 moins bonne.</li>
-<li><strong>Trois questions à vous poser :</strong> quels métiers comptent dans le calcul ? Est-ce ceux que vous visez ? Une
-formation proche mène-t-elle à d'autres métiers ? Les deux premières réponses sont sur la page de la formation, dans l'encadré
-« Robustesse 2035 ». Au-delà de huit métiers, l'encadré donne seulement leur nombre. Pour un BTS ou un BUT, la liste est
-alors sur la fiche Onisep du diplôme. Pour une prépa ou une école, demandez à l'établissement où vont ses anciens élèves. Pour la troisième, tapez le domaine dans la recherche du site, par exemple
-« informatique », et ouvrez d'autres formations.</li>
-<li>Si la formation vous plaît, gardez-la dans vos vœux. Vous pouvez dire : « Ce niveau me pose une question sur mes futurs
-métiers, pas sur ma formation. » Parlez-en à votre professeur principal ou à un psychologue de l'Éducation nationale, au lycée ou dans un centre d'information
-et d'orientation (CIO).</li>
+<li><strong>Trois questions à vous poser :</strong> quels métiers comptent dans le calcul ? Lequel visez-vous ? Une formation proche
+mène-t-elle à d'autres métiers ? La liste des métiers est sur la page de la formation. Au-delà de huit métiers, elle donne seulement leur
+nombre : regardez alors la fiche Onisep du diplôme.</li>
+<li>Pour la troisième question, tapez le domaine dans la recherche du site, par exemple « informatique », et ouvrez d'autres
+formations.</li>
+<li>Si la formation vous plaît, gardez-la dans vos vœux. Parlez-en à votre professeur principal ou à un psychologue de l'Éducation
+nationale, au lycée ou dans un centre d'information et d'orientation (CIO).</li>
 </ul>
 <h2>Un exemple</h2>
-<p>Cet exemple est inventé pour expliquer. Une formation mène à trois métiers : deux où l'IA pourrait faire beaucoup de tâches,
-un où les embauches progressent. En moyenne, ses métiers sont plus exposés que ceux de {sur10} à {sur10b} formations sur 10 :
-elle est classée « Plus exposée ». Si vous visez justement le troisième métier, ce niveau vous concerne moins.</p>
+<p>Cet exemple est inventé pour expliquer. Une formation mène à trois métiers. En moyenne, ils sont plus exposés à l'IA que ceux de la
+plupart des formations, et leurs besoins de recrutement sont plus faibles. Elle reçoit « Métiers à regarder de près ». L'un des trois
+recrute pourtant beaucoup : si c'est celui que vous visez, le message vous concerne moins.</p>
 <h2>Comment on calcule</h2>
 <ul>
-<li><strong>Pour un métier :</strong> on combine les deux questions, l'IA un peu plus que les embauches.</li>
-<li><strong>Pour une formation :</strong> on part de ses métiers, puis on regarde s'ils sont variés. On les range dans dix grands
-groupes, par exemple les techniciens, les employés de bureau, les ouvriers qualifiés ou les métiers de la vente. Si un groupe
-embauche moins, une formation qui mène à plusieurs groupes garde d'autres portes ouvertes. Des métiers nombreux mais du même
-groupe, par exemple tous ingénieurs, comptent comme peu variés.</li>
-<li><strong>Cinq niveaux :</strong> très robuste ({e1} des formations), robuste ({e2}), dans la moyenne ({e3}), plus exposée
-({e2}) et très exposée ({e1}). La page d'un métier utilise les mêmes parts, en comparant ce métier aux autres métiers.</li>
-<li><strong>Trois avenirs :</strong> l'avenir que prévoient les sources, un avenir où l'IA progresse plus vite, et un avenir où
-la France réduit vite ses émissions de gaz à effet de serre. Ce dernier ajoute des embauches dans certains métiers et en retire dans
-d'autres. Si ces
-avenirs ne donnent pas le même niveau, la page l'écrit, par exemple « entre robuste et dans la moyenne ».</li>
+<li><strong>Pour un métier :</strong> on combine les deux questions, l'IA un peu plus que les besoins de recrutement.</li>
+<li><strong>Pour une formation :</strong> on fait la moyenne de ses métiers, puis on la compare à celle de toutes les autres
+formations.</li>
+<li><strong>Un message demande quatre conditions.</strong> La formation est parmi les {pc(RM.PART)} les mieux placées, ou les {pc(RM.PART)}
+les moins bien placées. Elle y reste dans au moins {round(10 * RM.TENUE)} essais sur 10 quand on change les poids au hasard.</li>
+<li>Elle y reste aussi quand on retire ou remplace une source, une par une. Enfin, ses deux réponses, sur l'IA et sur les
+recrutements, vont toutes les deux dans le sens du message.</li>
+<li><strong>Quand nous ne jugeons pas :</strong> les licences, les formations reliées à une longue liste de métiers partagée, et celles
+qui ont moins de {_NOMBRES.get(RM.MIN_DISTINCTS, RM.MIN_DISTINCTS)} métiers différents. Un diplôme fait pour un seul métier, comme orthoprothésiste, peut avoir un
+message.</li>
+<li><strong>La page d'un métier</strong> garde cinq niveaux, qui disent sa place parmi les métiers : très robuste ({e1} des métiers),
+robuste ({e2}), dans la moyenne ({e3}), plus exposé ({e2}) et très exposé ({e1}).</li>
 </ul>
 <h2>À quel point c'est fiable</h2>
 <ul>
-<li>Le niveau rassemble des prévisions publiques que peu de familles ont le temps de lire. Nos tests montrent qu'il n'est pas
-assez stable pour départager deux formations proches. Deux niveaux d'écart ou plus sont un signal plus net : regardez alors de
-près les métiers des deux formations. Les chiffres sont dans « Ce que nous avons vérifié ».</li>
 <li>Quand la page de la formation publie l'emploi de ses diplômés, regardez-le d'abord : c'est un chiffre observé, pas une
 prévision.</li>
-<li>La confiance est dans le volet « Détail du calcul » de la formation. Elle dit si les informations sur ses métiers sont
-complètes, récentes et d'accord entre elles. Presque toutes les formations ont une confiance « haute » ou « moyenne ».
-« Réduite » signale un niveau emprunté, par exemple au cycle ingénieur de l'école pour un bachelor. La confiance ne dit pas
-que le niveau ne bougera pas.
-Si elle est trop basse, la page écrit « données insuffisantes » et ne donne aucun niveau.</li>
-<li>Pour une licence, le niveau regarde les métiers des masters de la même université. Si vous ne visez pas de master, regardez
-plutôt la liste des métiers. Pour une prépa ou une école, les métiers
-comptés arrivent souvent après d'autres études, souvent bac+5 ou plus.</li>
-<li>Ne comparez pas le niveau d'un BTS avec celui d'une licence ou d'une prépa. Une formation qui mène à des dizaines de
-métiers fait une moyenne de beaucoup de métiers : elle est rarement tout en haut ou tout en bas du classement. C'est pourquoi
-les BTS sont plus souvent « très exposés » que les prépas : cela ne vise pas les BTS.</li>
-<li>La question sur l'IA porte sur les IA qui écrivent des textes ou répondent à des questions. Les robots et les machines ne
-sont pas comptés : « très robuste » ne veut pas dire à l'abri de l'automatisation.</li>
-<li>Le classement est national : il ne tient pas compte de votre région. Les sources datent de {ans[0]} à {ans[-1]}. L'IA
-change vite : un niveau peut bouger d'une année à l'autre.</li>
+<li>Une autre mesure de l'IA, celle de l'OCDE, ne confirme pas toujours nos messages. Quand c'est le cas, la page de la formation le
+dit.</li>
+<li>Depuis 2022, les métiers les plus exposés ont moins recruté. Le lien avec l'IA n'est pas prouvé.</li>
+<li>La plupart des postes prévus d'ici 2035 remplacent des départs : ce ne sont pas des emplois en plus.</li>
+<li>La question sur l'IA porte sur les IA qui écrivent des textes ou répondent à des questions. Les robots, les machines, les
+salaires et les conditions de travail ne sont pas comptés.</li>
+<li>La comparaison est nationale : elle ne tient pas compte de votre région. Les sources datent de {ans[0]} à {ans[-1]}. L'IA
+change vite : un message peut changer d'une année à l'autre.</li>
+<li>Aucun spécialiste extérieur n'a encore relu cette méthode.</li>
 </ul>
 <details><summary>Quels métiers pour quelle formation ?</summary>
 <ul>
 <li>BTS, BUT et la plupart des diplômes : les métiers que l'Onisep, le service public d'information sur les métiers, relie au
 diplôme. À défaut, ceux de sa fiche officielle de diplôme.</li>
-<li>Licence : on compte les métiers des masters de la même université et de la même discipline ; un master qui accueille plus
-d'étudiants compte plus. Sans master décrit, on garde les métiers de la licence.</li>
-<li>Prépa et formations sans fiche : les métiers dont les études peuvent commencer par ce type de formation. Ce lien est moins
-sûr. Un bachelor d'école d'ingénieurs prend le niveau du cycle ingénieur de son école.</li>
-<li>Sauf pour la licence, chaque métier de la liste compte autant, quel que soit le nombre de diplômés qui y vont.</li>
+<li>Licence : ses métiers dépendent beaucoup du master choisi ensuite. Nous ne donnons donc pas de tendance d'ensemble.</li>
+<li>Prépa et formations sans fiche : les métiers dont les études peuvent commencer par ce type de formation. Ce lien est trop large pour
+donner une tendance.</li>
+<li>Chaque métier de la liste compte autant, quel que soit le nombre de diplômés qui y vont.</li>
+<li>Une offre en apprentissage du même diplôme reprend le message de ce diplôme.</li>
 </ul>
 </details>
 <details><summary>D'où viennent les chiffres ?</summary>
 <ul>
-<li>L'IA : l'Organisation internationale du travail, une agence de l'ONU, dit quelles tâches de chaque métier l'IA pourrait
-faire. Une étude d'Anthropic, une entreprise d'IA, compte aussi dans cette question. Elle lit des conversations anonymes avec
+<li>L'IA : l'Organisation internationale du travail, une agence de l'ONU, dit à quel point le travail de chaque métier est exposé à l'IA.
+Une étude d'Anthropic, une entreprise d'IA, compte aussi dans cette question. Elle lit des conversations anonymes avec
 son assistant, dans le monde entier : l'IA y aide-t-elle, ou fait-elle toute la tâche ? Comme elle vient d'une entreprise d'IA, elle est toujours
 croisée avec la mesure publique de l'Organisation internationale du travail. Rien ne vient des personnes qui utilisent ce site.</li>
-<li>Les embauches prévues : les prévisions du Cedefop, une agence de l'Union européenne, pour la France et par grands groupes
+<li>Les postes prévus : les prévisions du Cedefop, une agence de l'Union européenne, pour la France et par grands groupes
 de métiers, vont jusqu'en 2035. L'étude « Les métiers en 2030 » de l'État, plus détaillée, s'arrête en 2030.</li>
 <li>Les recrutements difficiles, relevés par France Travail : plus les employeurs peinent à recruter, plus le métier est jugé
 recherché. Un métier peut aussi peiner à recruter parce qu'il paie mal : cette source ne compte que pour {pc(RJ.W_BMO)} de la
-question sur les embauches.</li>
-<li>Sans information sur l'IA, un métier n'a pas de niveau : il ne compte pas dans la moyenne de ses formations, mais il compte
-pour leur variété. Si une source sur les embauches manque, on calcule avec les autres et la confiance baisse.</li>
+question sur les recrutements.</li>
+<li>Sans information sur l'IA, un métier ne compte pas dans la moyenne de ses formations. Si une source sur les postes manque, on
+calcule avec les autres et la confiance baisse.</li>
 </ul>
 </details>
 <details><summary>Et le « Détail du calcul » d'une formation ?</summary>
-<p>Sur la page d'une formation, le volet « Détail du calcul » montre un score sur 100. Ce n'est pas lui qui donne le niveau. Il
-sert à comparer des formations de la même filière. Il ajoute ce qu'on sait faire et qui
+<p>Sur la page d'une formation, le volet « Détail du calcul » montre un score sur 100. Ce n'est pas lui qui donne le message. Il
+sert à comparer des formations de la même filière. Il ajoute la variété des métiers, ce qu'on sait faire et qui
 sert dans d'autres métiers et, pour une licence, l'emploi stable des diplômés de master {INS.SERVED_HORIZON} mois après.</p>
+<p>La confiance y est aussi. Elle dit si les informations sur ses métiers sont complètes, récentes et d'accord entre elles. Si elle est
+trop basse, la page écrit « données insuffisantes » et ne donne aucun message.</p>
 </details>
 <details><summary>Ce que nous avons vérifié</summary>
-<p>En résumé : rien n'est encore prouvé, et nous continuons à vérifier. Il y a trois calculs : le niveau affiché, et deux
+<p>En résumé : rien n'est encore prouvé, et nous continuons à vérifier. Il y a trois calculs : les messages affichés, et deux
 méthodes en préparation, qui ne sont pas montrées.</p>
 <ul>
 {verifs}
@@ -2447,8 +2468,8 @@ méthodes en préparation, qui ne sont pas montrées.</p>
 </details>
 <details><summary>Les poids exacts</summary>
 <ul>
-<li>Pour un métier, la question sur l'IA compte pour {pc(wi)}, celle sur les embauches pour {pc(1 - wi)}.</li>
-<li>Pour le niveau d'une formation, ses métiers comptent pour {pc(nat)} et leur variété pour {pc(1 - nat)}.</li>
+<li>Pour un métier, la question sur l'IA compte pour {pc(wi)}, celle sur les recrutements pour {pc(1 - wi)}.</li>
+<li>Le message d'une formation ne lit que ses métiers. Leur variété n'y compte pas.</li>
 <li>Le « Détail du calcul » ajoute d'autres parties. Les métiers visés comptent pour {pc(RF.W_JOBS)}.
 L'emploi des diplômés compte pour {pc(RF.W_INS)}, pour une licence seulement. La diversité des débouchés compte pour
 {pc(RF.W_DIV)}. Les compétences transférables comptent pour {pc(RF.W_COMP)} : ce qu'on sait faire et qui sert ailleurs. Quand
@@ -2459,10 +2480,76 @@ une partie manque, on calcule avec les autres.</li>
 <a href="/#/info/robustesse-technique">la méthode détaillée, ses tests et ses versions</a>.</p>"""
 
 
+def messages_html() -> str:
+    """/robustesse-technique: the rule of pre-registration v62 (every number read from robustesse_message), what it gives, its
+    published measures, what the next two tests will decide. The figures follow the stored block."""
+    lect = "".join(f"<li>{esc(LECTURE_NOMS[k])}</li>" for k in RM.LECTURES)
+    m = _messages_mesures()
+    out = f"""<h2>Le message d'une formation</h2>
+<p>Depuis décembre 2026, une formation ne se lit plus en cinq niveaux. Elle reçoit un message net, ou un silence expliqué. La règle a
+été écrite après avoir vu les données : seuls de nouveaux chiffres pourront la valider (pré-enregistrement 62).</p>
+<p>La formation n'est pas jugée dans trois cas. C'est une licence ou une licence option santé. Ses métiers viennent d'un lien par famille
+de formations. Ou elle a moins de {_NOMBRES.get(RM.MIN_DISTINCTS, RM.MIN_DISTINCTS)} métiers distincts, sauf si le diplôme est fait pour un seul métier.</p>
+<p>Un message net demande quatre conditions, toutes à la fois :</p>
+<ul>
+<li>la moyenne des scores de ses métiers est parmi les {pc(RM.PART)} les plus hautes, ou les {pc(RM.PART)} les plus basses ;</li>
+<li>elle y reste dans au moins {pc(RM.TENUE)} de {nb(RM.TIRAGES)} tirages des poids ;</li>
+<li>elle y reste dans chacune des six lectures ci-dessous ;</li>
+<li>l'exposition brute à l'IA et la demande de ses métiers sont toutes deux du bon côté de la formation médiane.</li>
+</ul>
+<p>Les six lectures :</p>
+<ul>{lect}</ul>
+<p>La mesure de l'OCDE est montrée, jamais décisive : quand elle ne confirme pas un message, la page de la formation le dit.</p>
+<p>Chaque métier de la liste reçoit deux réponses. Son exposition à l'IA est « plus faible » sous {fr(RF.COUPES_EXPOSITION[0], 2)} et « plus
+forte » à partir de {fr(RF.COUPES_EXPOSITION[1], 2)}. Ses besoins de recrutement sont « plus faibles » sous {fr(RF.COUPES_DEMANDE[0], 1)} et « plus forts » à
+partir de {fr(RF.COUPES_DEMANDE[1], 1)}, sur 100.</p>"""
+    if m.get("n"):
+        c, a = m["comptes"], m.get("assemblages") or {}
+        lignes = (("Signaux plutôt favorables", c.get("favorable", 0), nb(a.get("favorable", 0))),
+                  ("Métiers à regarder de près", c.get("regarder", 0), nb(a.get("regarder", 0))),
+                  ("Pas de tendance nette", sum(c.get(k, 0) for k in RM.CAUSES["pas_net"]), "—"),
+                  ("Pas de tendance calculée", sum(c.get(k, 0) for k in RM.CAUSES["non_calcule"]), "—"))
+        rows = "".join(f'<tr><td data-label="Réponse">{esc(t)}</td><td data-label="Formations">{nb(v)} ({fr(100 * v / m["n"], 1)} %)</td>'
+                       f'<td data-label="Listes de métiers">{x}</td></tr>' for t, v, x in lignes)
+        out += f"""
+<h3>Ce que la règle donne</h3>
+<p>Parmi les {nb(m['n'])} formations qui ont leur propre calcul. Beaucoup partagent la même liste de métiers : le nombre de listes différentes
+dit mieux sur quoi repose un message.</p>
+<table class="stack"><thead><tr class="stack-head"><th scope="col">Réponse</th><th scope="col">Formations</th>
+<th scope="col">Listes de métiers</th></tr></thead><tbody>{rows}</tbody></table>"""
+        p, oc, li = m.get("reprises") or {}, m.get("exposition_ocde") or {}, m.get("exposition_lift") or {}
+        mes = [("Toute la règle refaite avec d'autres poids : même réponse, toutes les formations", p.get("meme")),
+               (f"Même mesure, sur les {nb(m['juges'])} formations que la règle peut juger", p.get("meme_juges")),
+               ("Même mesure, messages nets gardés", p.get("nets_gardes")),
+               ("dont « plutôt favorables »", p.get("favorables_gardes")), ("dont « à regarder »", p.get("regarder_gardes")),
+               ("L'OCDE comme mesure centrale : messages nets gardés", oc.get("nets_gardes")),
+               ("Le LIFT comme mesure centrale : messages nets gardés", li.get("nets_gardes"))]
+        rows = "".join(f'<tr><td data-label="Mesure">{esc(t)}</td><td data-label="Résultat">{pct(v)}</td></tr>' for t, v in mes if v is not None)
+        out += f"""
+<h3>Les messages tiennent-ils ?</h3>
+<table class="stack"><thead><tr class="stack-head"><th scope="col">Mesure</th><th scope="col">Résultat</th></tr></thead><tbody>{rows}</tbody></table>
+<p>Passages au message opposé : {nb(p.get('opposes') or 0)}. L'OCDE ne confirme pas {nb(m.get('ocde_non_confirmes') or 0)} messages nets.</p>
+<p>La première ligne ne veut pas dire que notre test de stabilité est réussi : beaucoup de formations gardent leur réponse parce que la
+règle ne les juge jamais. Le test sur le passé, T1-p, reste non concluant.</p>"""
+    if EMPREINTE_MESSAGES:
+        out += f"""
+<h3>Les deux tests à venir</h3>
+<p>Les messages d'aujourd'hui sont gelés dans un fichier daté. Empreinte SHA-256 : <code class="empreinte">{esc(EMPREINTE_MESSAGES)}</code>.</p>
+<ul>
+<li>Test A, à la prochaine livraison d'une source : au moins 90 % des formations et 21 des 23 listes de métiers doivent garder leur
+message. Aucune ne doit passer à l'opposé. Un deuxième échec de suite retire les deux messages.</li>
+<li>Test B, quand la Dares publiera l'emploi de 2027 : les métiers « plutôt favorables » ont-ils gagné plus d'emplois que les métiers « à
+regarder » ? S'il est réfuté, les deux messages sont retirés.</li>
+</ul>
+<p>Le test B sera le plus souvent indécis. Avec un vrai écart de 1,5 point par an, il conclurait « confirmé » dans 27 % des cas
+environ. Un écart existait déjà par le passé, de 2012-2014 à 2022-2024 : +1,2 point par an, sans certitude statistique.</p>"""
+    return out
+
+
 def technique() -> str:
     """/robustesse-technique: the full method, every test and the model versions (the former /robustesse page)."""
     lo, hi = pc(RJ.REPERE_SHARE), pc(1 - RJ.REPERE_SHARE)
-    # owner, 2026-11-22: the five levels, read from the module's constants (never typed here)
+    # the JOBS' five levels (v62: a formation has a message), read from the module's constants (never typed here)
     p1, p2 = RF.ECHELLE_PARTS
     e1, e2, e3 = pc(p1), pc(p2 - p1), pc(1 - 2 * p2)
     versions = "".join(f"<li><strong>{esc(v)}</strong> ({esc(d)}) : {esc(t)}</li>" for v, d, t in CHANGELOG)
@@ -2496,22 +2583,20 @@ baisse.</li>
 <p>Les scores sont proches les uns des autres : un ou deux points d'écart ne veulent rien dire. La page montre donc d'abord un
 niveau, jamais le score. Pour un métier, c'est aussi un niveau parmi cinq, avec les mêmes parts, parmi les métiers estimés.
 Le repère des {lo} les plus robustes et des {lo} les moins robustes reste dans « Détail du calcul ».</p>
-<p>Pour une formation, c'est un niveau parmi cinq. Il la situe parmi les formations Parcoursup notées sur les métiers visés et
-leur diversité.</p>
+<p>Pour une formation, la page montre un message, ou dit qu'il n'y en a pas. Les parts des cinq niveaux d'un métier :</p>
 <ul>
 <li>Très robuste : les {e1} les plus robustes.</li>
-<li>Robuste : les {e2} suivantes.</li>
+<li>Robuste : les {e2} suivants.</li>
 <li>Dans la moyenne : les {e3} du milieu.</li>
-<li>Plus exposée : les {e2} suivantes.</li>
-<li>Très exposée : les {e1} les plus exposées aux changements.</li>
+<li>Plus exposé : les {e2} suivants.</li>
+<li>Très exposé : les {e1} les plus exposés aux changements.</li>
 </ul>
-<p>Chacun des trois scénarios place la formation. Quand ils ne la placent pas au même niveau, la page donne les deux niveaux,
-par exemple « entre robuste et dans la moyenne ». Le score, le repère dans la filière et le repère parmi toutes les formations
-restent dans « Détail du calcul ».</p>
-<p>Certains diplômes préparent à une seule profession, comme orthophoniste ou opticien. Notre échelle compte la diversité des
-métiers : ils y perdraient des points sans raison. La page montre alors le niveau de ce métier, et pas de niveau pour la formation.</p>
+<p>Le score, le repère dans la filière et le repère parmi toutes les formations restent dans « Détail du calcul ».</p>
+<p>Certains diplômes préparent à une seule profession, comme orthophoniste ou opticien. La page nomme ce métier et donne ses deux
+réponses, sans repère parmi les formations.</p>
 <p>Quand les formations d'une filière mènent toutes aux mêmes métiers, elles ne sont pas classées entre elles. Quand les métiers
 comptés arrivent après d'autres études, la page le dit.</p>
+{messages_html()}
 <h2>La confiance</h2>
 <p>La confiance est la plus faible de quatre mesures : la fraîcheur des sources, la part de liens observés, l'accord entre les
 sources et la part des éléments présents. En dessous de {esc(str(RJ.CONF_LOW).replace(".", ","))} sur 1, la page dit « données
@@ -2546,11 +2631,11 @@ et l'IA n'en est pas la seule cause.</p>
 {demande_offre_html()}
 {observee_html()}
 <h2>Dans « Mes vœux »</h2>
-<p>Chaque vœu montre côte à côte sa zone pour votre profil et son niveau de robustesse. Les deux ne sont jamais réunis en une
+<p>Chaque vœu montre côte à côte sa zone pour votre profil et le message de robustesse de sa formation. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>
 <h2>Dans la recherche</h2>
-<p>La recherche de formations propose deux filtres : les cinq niveaux de robustesse, et le repère dans la filière. Ce sont des
-filtres : la liste n'est jamais triée par la robustesse.</p>
+<p>La robustesse n'apparaît pas dans la recherche de formations : ni sur les cartes, ni en filtre, ni pour trier la liste. Elle ne compte
+pas non plus dans le Plan B.</p>
 <h2>À côté de l'insertion publiée</h2>
 <p>Pour un BTS ou un BUT, la page de la formation montre aussi l'insertion publiée par le ministère, dans un encadré à part. Ces
 chiffres n'entrent pas dans le score : ils décrivent des promotions passées, quelques mois après le diplôme.</p>

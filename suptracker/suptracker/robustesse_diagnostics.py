@@ -99,6 +99,8 @@ def job_terms(b: dict) -> dict | None:
     return {"exp": c["exposition"], "aug": c["augmentation"],
             "ced": None if drop == "m2030" else RJ.norm(c.get("cedefop_taux"), "ced"),
             "m2030": None if drop == "cedefop" else RJ.norm(c.get("m2030_taux"), "m2030"),
+            # both sources kept (pre-registration v62, the reading « sans arbitrage »)
+            "ced_brut": RJ.norm(c.get("cedefop_taux"), "ced"), "m2030_brut": RJ.norm(c.get("m2030_taux"), "m2030"),
             "bmo": c.get("tension"), "s2": b["scenarios"]["S2"],
             # the per-ISCO Cedefop values too: the correspondence draws read them (Codex, PR #192)
             "lignes": [(x.get("poids") or 0, x.get("exposition"), x.get("augmentation"),
@@ -271,6 +273,7 @@ class Model:
 
     def __init__(self, np, jobs: dict, forms: dict, omega: dict):
         self.np = np
+        self.indices: dict = {}
         t = {m: x for m, b in jobs.items() if (x := job_terms(b))}
         self.ids = sorted(t)
         self.t = [t[m] for m in self.ids]
@@ -278,7 +281,7 @@ class Model:
         nan = float("nan")
         self.exp = np.array([x["exp"] for x in self.t])
         self.aug = np.array([x["aug"] for x in self.t])
-        self.dem = {k: np.array([nan if x[k] is None else x[k] for x in self.t]) for k in ("ced", "m2030", "bmo")}
+        self.dem = {k: np.array([nan if x[k] is None else x[k] for x in self.t]) for k in ("ced", "m2030", "bmo", "ced_brut", "m2030_brut")}
         self.s2 = np.array([x["s2"] for x in self.t])
         fs = [(c, b) for c, b in sorted(forms.items()) if b.get("nationaux") and RF.own_block(b) and c in omega
               and b["composantes"].get("diversite") is not None]
@@ -418,6 +421,58 @@ def substituted(np, mod: "Model", key: str) -> "np.ndarray":
     return substitute(np, mod.exp, index_ranks(np, [x[key] for x in mod.t]))
 
 
+def tirage_poids(np, rng, w, n: int):
+    """n weight vectors of the Dirichlet law centred on `w` (coefficient of variation CV on the largest): shape (len(w), n)."""
+    return rng.dirichlet([concentration(w) * x / sum(w) for x in w], size=n).T
+
+
+def lectures(np, mod: "Model", w=(RJ.W_IA, RJ.W_DEM), wd=(RJ.W_CED, RJ.W_M2030, RJ.W_BMO), exp=None) -> dict:
+    """The named readings of the job scores, rounded to 0.1: one source removed at a time (the demand renormalised over the others;
+    AEI: the mean augmentation share for every job), both demand sources kept where the Dares arbitrated, the exposure replaced by
+    the OECD's or the LIFT's index by rank. A job whose only demand source is removed keeps its stored score. Read by the
+    stability test and by the formations' messages (robustesse_message, pre-registration v62)."""
+    ia = mod.ia(exp=exp)
+    nan = np.full(len(mod.ids), float("nan"))
+
+    def J(i, dem=None):
+        with np.errstate(invalid="ignore", divide="ignore"):
+            r = np.round(mod.jobs(i, dem, w=w, wd=wd), 1)
+        return np.where(np.isnan(r), mod.s2, r)
+    out = {name: J(ia, {**mod.dem, k: nan}) for k, name in (("ced", "sans_cedefop"), ("m2030", "sans_metiers_2030"), ("bmo", "sans_bmo"))}
+    out["sans_aei"] = J(mod.ia(exp=exp, aug=np.full(len(mod.ids), float(mod.aug.mean()))))
+    out["sans_arbitrage"] = J(ia, {**mod.dem, "ced": mod.dem["ced_brut"], "m2030": mod.dem["m2030_brut"]})
+    for key, name in INDEX_KEYS:
+        if key not in mod.indices:                       # the same for every set of weights: ranked once per model
+            mod.indices[key] = substituted(np, mod, key)
+        out[name] = J(mod.ia(exp=mod.indices[key]))
+    return out
+
+
+def tirage_isco(np, mod: "Model", rng, n: int):
+    """n draws among each job's ISCO-08 codes (weights = their counts of titles): exposure, augmentation, Cedefop of that code.
+    Job scores rounded to 0.1, shape (J, n)."""
+    w_dem = (RJ.W_CED, RJ.W_M2030, RJ.W_BMO)
+    exp = np.repeat(mod.exp[:, None], n, axis=1)
+    aug = np.repeat(mod.aug[:, None], n, axis=1)
+    ced = np.repeat(mod.dem["ced"][:, None], n, axis=1)
+    for i, x in enumerate(mod.t):
+        ln = [z for z in x["lignes"] if z[1] is not None]
+        if len(ln) < 2:
+            continue
+        p = np.array([max(z[0], 0) for z in ln], dtype=float)
+        if not p.sum():
+            continue
+        pick = rng.choice(len(ln), size=n, p=p / p.sum())
+        exp[i] = [ln[k][1] for k in pick]
+        aug[i] = [ln[k][2] if ln[k][2] is not None else mod.aug[i] for k in pick]
+        ced[i] = [RJ.norm(ln[k][3], "ced") if ln[k][3] is not None else mod.dem["ced"][i] for k in pick]
+    ia = 100.0 * (1.0 - exp * (1.0 - aug))
+    dem = {"ced": ced, "m2030": np.repeat(mod.dem["m2030"][:, None], n, axis=1), "bmo": np.repeat(mod.dem["bmo"][:, None], n, axis=1)}
+    num = sum(np.nan_to_num(dem[k]) * x for k, x in zip(("ced", "m2030", "bmo"), w_dem))
+    den = sum((~np.isnan(dem[k])) * x for k, x in zip(("ced", "m2030", "bmo"), w_dem))
+    return np.round((RJ.W_IA * ia + RJ.W_DEM * num / den) / (RJ.W_IA + RJ.W_DEM), 1)
+
+
 def stability(np, mod: Model, draws: int = N_DRAWS, seed: int = SEED) -> dict:
     rng = np.random.default_rng(seed)
     ia0 = mod.ia()
@@ -447,37 +502,23 @@ def stability(np, mod: Model, draws: int = N_DRAWS, seed: int = SEED) -> dict:
     w_frm = (RF.W_JOBS, RF.W_DIV)
     conc = {"metier": concentration(w_job), "demande": concentration(w_dem), "formation": concentration(w_frm)}
 
-    def dirichlet(w, n):
-        return rng.dirichlet([concentration(w) * x / sum(w) for x in w], size=n).T
-
     def weight_chunks(which):
         for start in range(0, draws, CHUNK):
             n = min(CHUNK, draws - start)
-            wj = dirichlet(w_job, n) if "metier" in which else [np.full(n, x) for x in w_job]
-            wd = dirichlet(w_dem, n) if "demande" in which else [np.full(n, x) for x in w_dem]
-            wf = dirichlet(w_frm, n) if "formation" in which else [np.full(n, x) for x in w_frm]
+            wj = tirage_poids(np, rng, w_job, n) if "metier" in which else [np.full(n, x) for x in w_job]
+            wd = tirage_poids(np, rng, w_dem, n) if "demande" in which else [np.full(n, x) for x in w_dem]
+            wf = tirage_poids(np, rng, w_frm, n) if "formation" in which else [np.full(n, x) for x in w_frm]
             rj = J(ia0, w=(wj[0], wj[1]), wd=(wd[0], wd[1], wd[2]))
             yield rj, Fm(rj, wf=(wf[0], wf[1]))
 
     for name, which in (("poids_metier", {"metier"}), ("poids_demande", {"demande"}), ("poids_formation", {"formation"}),
                         ("poids", {"metier", "demande", "formation"})):
         run(name, weight_chunks(which))
-    # one source removed at a time (the demand renormalised over the others; AEI: the mean augmentation share for every job)
-    for k, name in (("ced", "sans_cedefop"), ("m2030", "sans_metiers_2030"), ("bmo", "sans_bmo")):
-        dem = dict(mod.dem)
-        dem[k] = np.full(len(mod.ids), float("nan"))
-        rj = J(ia0, dem)
-        if np.isnan(rj).any():           # a job whose only demand source was removed keeps its demand from the others: none left
-            rj = np.where(np.isnan(rj), r0, rj)
-        run(name, [(rj, Fm(rj))])
-    rj = J(mod.ia(aug=np.full(len(mod.ids), float(mod.aug.mean()))))
-    run("sans_aei", [(rj, Fm(rj))])
-    for key, name in INDEX_KEYS:
-        exp = substituted(np, mod, key)
-        rj = J(mod.ia(exp=exp))
+    # one source removed at a time, both demand sources kept, the exposure index substituted (`lectures`)
+    for name, rj in lectures(np, mod).items():
         run(name, [(rj, Fm(rj))])
     # another normalisation of the four terms (the IA term included)
-    raw = {"ia": ia0, **mod.dem}
+    raw = {"ia": ia0, **{k: mod.dem[k] for k in ("ced", "m2030", "bmo")}}
     for name, f in (("min_max", lambda x: 100 * (x - np.nanmin(x)) / (np.nanmax(x) - np.nanmin(x))),
                     ("centre_reduit", lambda x: (x - np.nanmean(x)) / np.nanstd(x)),
                     ("rangs", lambda x: rank_scale(np, x))):
@@ -486,31 +527,9 @@ def stability(np, mod: Model, draws: int = N_DRAWS, seed: int = SEED) -> dict:
         rj = J(t["ia"], {k: t[k] for k in ("ced", "m2030", "bmo")}, rnd=rnd)
         div = f(mod.div)
         run(name, [(rj, Fm(rj, div=div, rnd=rnd))])
-    # a draw among each job's ISCO-08 codes (weights = their counts of titles): exposure, augmentation, Cedefop of that code
-    lines = [[ln for ln in x["lignes"] if ln[1] is not None] for x in mod.t]
-
     def crosswalk_chunks():
         for start in range(0, draws, CHUNK):
-            n = min(CHUNK, draws - start)
-            exp = np.repeat(mod.exp[:, None], n, axis=1)
-            aug = np.repeat(mod.aug[:, None], n, axis=1)
-            ced = np.repeat(mod.dem["ced"][:, None], n, axis=1)
-            for i, ln in enumerate(lines):
-                if len(ln) < 2:
-                    continue
-                p = np.array([max(x[0], 0) for x in ln], dtype=float)
-                if not p.sum():
-                    continue
-                pick = rng.choice(len(ln), size=n, p=p / p.sum())
-                exp[i] = [ln[k][1] for k in pick]
-                aug[i] = [ln[k][2] if ln[k][2] is not None else mod.aug[i] for k in pick]
-                ced[i] = [RJ.norm(ln[k][3], "ced") if ln[k][3] is not None else mod.dem["ced"][i] for k in pick]
-            ia = 100.0 * (1.0 - exp * (1.0 - aug))
-            dem = {"ced": ced, "m2030": np.repeat(mod.dem["m2030"][:, None], n, axis=1),
-                   "bmo": np.repeat(mod.dem["bmo"][:, None], n, axis=1)}
-            num = sum(np.nan_to_num(dem[k]) * x for k, x in zip(("ced", "m2030", "bmo"), w_dem))
-            den = sum((~np.isnan(dem[k])) * x for k, x in zip(("ced", "m2030", "bmo"), w_dem))
-            rj = np.round((RJ.W_IA * ia + RJ.W_DEM * num / den) / (RJ.W_IA + RJ.W_DEM), 1)
+            rj = tirage_isco(np, mod, rng, min(CHUNK, draws - start))
             yield rj, Fm(rj)
 
     run("correspondances", crosswalk_chunks())
@@ -549,8 +568,24 @@ def compute(con, jobs: dict, forms: dict, omega: dict, ced_isco2: dict, draws: i
     out = {"version": VERSION, "modele": {"metiers": RJ.MODEL_VERSION, "formations": RF.MODEL_VERSION},
            "diagnostics": diagnostics(con, jobs, forms, ced_isco2), "reproduction": rep}
     # the perturbations are read only when the reference is given back
-    out["stabilite"] = stability(np, mod, draws) if rep["ok"] and len(mod.ids) >= 20 and len(mod.f_ids) >= 20 else None
+    ok = rep["ok"] and len(mod.ids) >= 20 and len(mod.f_ids) >= 20
+    out["stabilite"] = stability(np, mod, draws) if ok else None
+    # pre-registration v62: the three messages re-run with other central weights and indices (published), and the build's alarms
+    from . import robustesse_message as RM
+    out["messages"] = RM.mesures(np, mod, forms) if ok else None
+    if out["messages"]:
+        out["messages"]["alarmes"] = RM.alarmes(np, mod, forms, admis_par_bac(con))
+        out["debouches"] = RM.debouches(np, mod)
     return out
+
+
+def admis_par_bac(con) -> dict:
+    """code -> admits (général, techno, pro) of the latest campaign, for the alarm « who receives the warning »."""
+    try:
+        return {c: tuple(v) for c, *v in con.execute("""SELECT cod_aff_form, any_value(acc_bg), any_value(acc_bt), any_value(acc_bp)
+            FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year) GROUP BY 1""").fetchall()}
+    except Exception:  # noqa: BLE001 - a synthetic warehouse without these columns
+        return {}
 
 
 def build(con, textes: Path | None, omega: dict, draws: int = N_DRAWS) -> dict:
@@ -575,7 +610,14 @@ def build(con, textes: Path | None, omega: dict, draws: int = N_DRAWS) -> dict:
     except Exception:  # noqa: BLE001
         return {"diagnostic": False}
     res = compute(con, jobs, forms, omega, ced, draws)
+    for k, v in (((res or {}).get("messages") or {}).get("alarmes") or {}).items():
+        if v and k != "admis_a_regarder":
+            print(f"ALERTE robustesse, messages v62: {k}: {len(v)} formations ({', '.join(v[:10])})")
+    # the outlets apart: the method page reads the diagnostics at every rebuild, never this heavier row
+    deb = res.pop("debouches", None) if res else None
     rows = [("robustesse_rm1", json.dumps(res, ensure_ascii=False, sort_keys=True))] if res else []
+    if deb:
+        rows.append(("debouches_v62", json.dumps(deb, sort_keys=True)))
 
     def write(cc, pp):
         cc.execute(f"CREATE OR REPLACE TABLE {pp}r35_diagnostic (cle VARCHAR, data VARCHAR)")
