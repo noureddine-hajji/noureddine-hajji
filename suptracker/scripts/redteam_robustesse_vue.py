@@ -251,16 +251,21 @@ def rv4(c: Ctx):
     if "ECHELLE_M[j.niveau][0].toLowerCase()" not in js or "parmi les plus robustes\", moyen" in js:
         bad.append("the formation page's main jobs do not read their job's level")
     n = 0
-    if c.real:
-        ech = RB.echelles(c.con)
+    if c.real:                                     # v62: two answers per job, re-read here from its own block, on the frozen cuts
+        jc, jp = RB._src(c.con)
+        jd = {m: json.loads(d) for m, d in jc.execute(f"SELECT met_id, data FROM {jp}r35_metier").fetchall()}
         src_, p = RF._src(c.con)
         codes = [r for (r,) in src_.execute(f"SELECT cod_aff_form FROM {p}r35_formation ORDER BY cod_aff_form").fetchall()]
         for cod in random.Random(4).sample(codes, min(40, len(codes))):
             f = RF.for_formation(c.con, cod) or {}
             for j in (f.get("metiers") or {}).get("principaux") or []:
                 n += 1
-                if j.get("niveau") != (ech.get(j["id"]) or {}).get("central"):
-                    bad.append(f"{cod} {j['id']}: {j.get('niveau')}")
+                b = jd.get(j["id"]) or {}
+                e, w = ((b.get("composantes") or {}).get(k) if b.get("score") else None for k in ("exposition", "demande"))
+                want = (None if e is None else "plus_faible" if e < 0.29 else "proche" if e < 0.40 else "plus_forte",
+                        None if w is None else "plus_faibles" if w < 47.2 else "proches" if w < 54.3 else "plus_forts")
+                if "niveau" in j or (j.get("exposition_ia"), j.get("recrutement")) != want:
+                    bad.append(f"{cod} {j['id']}: {j} instead of {want}")
     return not bad, f"{n} main jobs checked; {bad[:4]}"
 
 

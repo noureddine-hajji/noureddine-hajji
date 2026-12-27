@@ -2335,10 +2335,10 @@ def _reponses_html() -> str:
     c, n = m.get("comptes") or {}, m.get("n") or 0
     tot = {"favorable": c.get("favorable", 0), "regarder": c.get("regarder", 0),
            "pas_net": sum(c.get(k, 0) for k in RM.CAUSES["pas_net"]), "non_calcule": sum(c.get(k, 0) for k in RM.CAUSES["non_calcule"])}
-    texte = {"favorable": "ses métiers sont moins exposés à l'IA générative que ceux de la plupart des autres formations, et leurs besoins de "
-                          "recrutement sont plus forts.",
-             "regarder": "ses métiers sont plus exposés à l'IA générative que ceux de la plupart des autres formations, et leurs besoins de "
-                         "recrutement sont plus faibles.",
+    texte = {"favorable": "en moyenne, ses métiers sont moins exposés à l'IA générative que ceux de la plupart des formations. Leurs "
+                          "besoins de recrutement sont plus forts.",
+             "regarder": "en moyenne, ses métiers sont plus exposés à l'IA générative que ceux de la plupart des formations. Leurs "
+                         "besoins de recrutement sont plus faibles.",
              "pas_net": "ses métiers se situent au milieu, ou nos mesures ne vont pas toutes dans le même sens.",
              "non_calcule": "ses métiers dépendent trop des études suivantes, sont trop divers, ou sont trop peu nombreux."}
     return "".join(f"<li><strong>« {esc(MESSAGE_TITRES[k])} »"
@@ -2409,7 +2409,7 @@ recrutements, vont toutes les deux dans le sens du message.</li>
 <li><strong>Quand nous ne jugeons pas :</strong> les licences, les formations reliées à une longue liste de métiers partagée, et celles
 qui ont moins de {_NOMBRES.get(RM.MIN_DISTINCTS, RM.MIN_DISTINCTS)} métiers différents. Un diplôme fait pour un seul métier, comme orthoprothésiste, peut avoir un
 message.</li>
-<li><strong>La page d'un métier</strong> garde cinq niveaux, qui disent sa place parmi les métiers : très robuste ({e1} des métiers),
+<li><strong>La page d'un métier</strong> garde cinq niveaux, qui disent sa place parmi les métiers. Les voici : très robuste ({e1} des métiers),
 robuste ({e2}), dans la moyenne ({e3}), plus exposé ({e2}) et très exposé ({e1}).</li>
 </ul>
 <h2>À quel point c'est fiable</h2>

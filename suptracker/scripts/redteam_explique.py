@@ -73,7 +73,7 @@ def node(c: Ctx, names, expr: str, pre: str = ""):
     return json.loads(r.stdout)
 
 
-@check("EX1 a diploma that opens ONE job has no level of its own: its job's level, everywhere the level is read")
+@check("EX1 a diploma that opens ONE job has no repère among formations: its job is named with its two answers (v62)")
 def ex1(c: Ctx):
     R, bad = c.module("robf", ROBF), []
     one = {"score": {"median": 58}, "metiers": {"n": 1, "principaux": [["MET.765", 1.0]]}}
@@ -87,7 +87,7 @@ def ex1(c: Ctx):
     con.execute("CREATE TABLE core.r35_formation (cod_aff_form VARCHAR, data VARCHAR)")
     con.execute("CREATE TABLE core.onisep_metier (met_id VARCHAR, nom VARCHAR)")
     con.execute("INSERT INTO core.onisep_metier VALUES ('MET.765', 'orthophoniste'), ('MET.2', 'autre')")
-    base = {"echelle": {"niveaux": ["plus_exposee"], "n_formations": 9}, "repere": {"niveau": "bas"}, "repere_national": {"niveau": "bas", "apres_etudes": "autres"}, "manque": None}
+    base = {"message": "regarder", "echelle": {"niveaux": ["plus_exposee"], "n_formations": 9}, "repere": {"niveau": "bas"}, "repere_national": {"niveau": "bas", "apres_etudes": "autres"}, "manque": None}
     two = {**base, "score": {"median": 58}, "metiers": {"n": 2, "principaux": [["MET.765", .5], ["MET.2", .5]]}}
     con.executemany("INSERT INTO core.r35_formation VALUES (?, ?)", [["1", json.dumps({**base, **one})], ["2", json.dumps(two)], ["3", json.dumps({**base, **lone})]])
 
@@ -101,14 +101,16 @@ def ex1(c: Ctx):
             return None, None
     R.RJ = Fake
     k = R.compact(con)
-    if k["seul"] != {"robuste": "1"} or k["echelle"] != {"plus_exposee": "2,3"} or k["national"] != {"bas": "2,3"} or k["filiere"] != {"bas": "2,3"}:
+    # pre-registration v62: a message for every formation, the one-job diploma included; no level reaches the lists any more
+    if "seul" in k or "echelle" in k or k["message"] != {"regarder": "1,2,3"} or k["national"] != {"bas": "2,3"} or k["filiere"] != {"bas": "2,3"}:
         bad.append(("lists", k))
     a, b = R.for_formation(con, "1"), R.for_formation(con, "2")
-    if a["echelle"] or a["repere"] or a["repere_national"] or a["metier_seul"]["nom"] != "orthophoniste" or a["metier_seul"]["niveau"] != "robuste":
+    if "echelle" in a or a["repere"] or a["repere_national"] or a["metier_seul"]["nom"] != "orthophoniste" or "niveau" in a["metier_seul"] \
+            or "exposition_ia" not in a["metier_seul"] or "recrutement" not in a["metier_seul"]:
         bad.append(("page", a))
-    if b.get("metier_seul") or b["echelle"]["niveaux"] != ["plus_exposee"]:
+    if b.get("metier_seul") or "echelle" in b or b["message"] != "regarder" or not b["repere"]:
         bad.append(("two jobs", b))
-    note = "one job: its level; two: the formation's"
+    note = "one job: its two answers; two: the formation's repères"
     if DB.exists():
         db = duckdb.connect(str(DB), read_only=True)
         noms = dict(db.execute("SELECT met_id, nom FROM core.onisep_metier").fetchall())
@@ -243,8 +245,9 @@ def ex5(c: Ctx):
 MUTANTS = (
     ("robf", "a level for one job again", 'if d.get("score") and m.get("n") == 1 and', 'if False and m.get("n") == 1 and', "EX1"),
     ("robf", "every formation reads its first job", 'm.get("n") == 1 and', 'm.get("n") and', "EX1"),
-    ("robf", "the formation's level kept beside", 'out["echelle"] = out["repere"] = out["repere_national"] = None', "pass", "EX1"),
-    ("robf", "the lists keep it", 'q, n, d["echelle"] = {}, {}, None', "pass", "EX1"),
+    ("robf", "the formation's repères kept beside", 'out["repere"] = out["repere_national"] = None', "pass", "EX1"),
+    ("robf", "the lists keep them", "q, n = {}, {}", "pass", "EX1"),
+    ("robf", "the five levels sent again", 'out.pop("echelle", None)', "pass", "EX1"),
     ("js", "the job's name printed raw", 'niveau du seul métier visé, ${esc(ms.nom || "")}', 'niveau du seul métier visé, ${ms.nom || ""}', "EX2"),
     ("js", "the search card silent", "const seul = R && R.seul && R.seul[cod];", "const seul = null;", "EX2"),
     ("js", "« publié » again", '${e.stable ? "calculé par SupCompass à partir des taux publiés par InserSup" : "publié"}', "publié", "EX3"),

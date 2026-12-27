@@ -724,15 +724,18 @@ def rf7(c: Ctx):
     con = duckdb.connect(str(c.db), read_only=True)
     try:
         names = dict(con.execute("SELECT met_id, nom FROM core.onisep_metier").fetchall())
-        from suptracker import robustesse as RJv
-        ech = RJv.echelles(con.cursor())          # PR R1: each main job carries its job's central level (re-derived by red team RV1/RV4)
+        def deux(m):                              # v62: each main job carries its two answers, on the frozen cuts, never its five-level word
+            c_ = (jobs.get(m) or {}).get("composantes") or {}
+            e, d = (c_.get("exposition"), c_.get("demande")) if (jobs.get(m) or {}).get("score") else (None, None)
+            return {"exposition_ia": None if e is None else "plus_faible" if e < 0.29 else "proche" if e < 0.40 else "plus_forte",
+                    "recrutement": None if d is None else "plus_faibles" if d < 47.2 else "proches" if d < 54.3 else "plus_forts"}
         for k in rnd.sample(sorted(rows), 40):
             api = F.for_formation(con.cursor(), k)
             if api is None:
                 bad.append(f"{k}: the API reads no block")
                 break
             exp = [{"id": m, "nom": names.get(m), "poids": w, "repere": (jobs.get(m, {}).get("repere") or {}).get("niveau"),
-                    "niveau": (ech.get(m) or {}).get("central"),
+                    **deux(m),
                     "confiance_reduite": ((jobs.get(m) or {}).get("confiance") or {}).get("niveau") == "reduite"}
                    for m, w in rows[k]["metiers"]["principaux"]]
             fiche = (rows[k].get("rncp") or {}).get("fiche")
@@ -772,9 +775,10 @@ def rf9(c: Ctx):
     F = c.F()
     bad = []
     # compact(): every formation's levels, re-derived from the stored blocks (a crafted table in core)
-    rows = {"1": {"repere": {"niveau": "haut"}, "repere_national": {"niveau": "bas", "apres_etudes": "master"}, "echelle": {"niveaux": ["robuste"]}},
+    rows = {"1": {"repere": {"niveau": "haut"}, "repere_national": {"niveau": "bas", "apres_etudes": "master"}, "echelle": {"niveaux": ["robuste"]},
+                  "message": "non_calcule", "cause": "masters"},
             "2": {"repere": {"niveau": None, "raison": "memes_debouches"}, "repere_national": {"niveau": "haut", "apres_etudes": "autres"},
-                  "echelle": {"niveaux": ["robuste", "moyenne"]}},
+                  "echelle": {"niveaux": ["robuste", "moyenne"]}, "message": "regarder", "ocde_confirme": False},
             "3": {"repere": {"niveau": None, "raison": "trop_peu"}, "repere_national": None},
             "4": {"repere": None, "repere_national": None},
             "5": {"repere": {"niveau": "moyen"}, "repere_national": {"niveau": "moyen", "apres_etudes": None}},
@@ -787,9 +791,9 @@ def rf9(c: Ctx):
             "10": {"score": {"median": 66.0}, "repere": None, "repere_national": None, "voisine": {"regle": "bachelor_cycle_ingenieur"}},
             "11": {"score": {"median": 50.0}, "repere": None, "repere_national": None, "voisine": {"regle": "cmi_licence"}},
             "12": {"score": {"median": 52.0}, "repere": None, "repere_national": None, "certification": {"fiches": ["R2"], "via": "succession", "sies": True}},
-            # audit 10, PR 12: one job only: no level of its own, listed under its job's level (unknown here: no scale in this base)
+            # audit 10, PR 12: a diploma made for one profession: no repère among formations; v62: its message like any other
             "13": {"score": {"median": 40.0}, "repere": {"niveau": "bas"}, "repere_national": {"niveau": "bas", "apres_etudes": None},
-                   "echelle": {"niveaux": ["exposee"]}, "metiers": {"n": 1, "principaux": [["MET.765", 1.0]]}},
+                   "echelle": {"niveaux": ["exposee"]}, "metiers": {"n": 1, "principaux": [["MET.765", 1.0]]}, "message": "favorable"},
             "14": {"score": {"median": 40.0}, "repere": None, "repere_national": None, "metiers": {"n": 2, "principaux": [["MET.765", 1.0]]}}}
     con = duckdb.connect()
     con.execute("CREATE SCHEMA core")
@@ -799,9 +803,11 @@ def rf9(c: Ctx):
     exp = {"filiere": {"haut": "1", "moyen": "5,6"}, "national": {"bas": "1,7", "haut": "2,6", "moyen": "5"},
            "raison": {"memes_debouches": "2", "trop_peu": "3"}, "apres": {"autres": "2", "master": "1"}, "herite": {"diplome": "6"},
            "voisine": {"emprunte": "11", "ingenieur": "10"}, "certification": {"rncp": "7", "succession": "12"},
-           "echelle": {"moyenne": "2", "robuste": "1,2"}, "manque": {"demande_desaccord": "8"}, "seul": {"inconnu": "13"}}
-    if got != exp:
+           "message": {"favorable": "13", "non_calcule": "1", "regarder": "2"}, "manque": {"demande_desaccord": "8"}}
+    if got != exp:                                 # pre-registration v62: the five levels stay stored, the lists never receive them
         bad.append(f"compact {got} != {exp}")
+    # the page's card below still reads the former payload until app.js reads the messages (its own change)
+    exp = {**exp, "echelle": {"moyenne": "2", "robuste": "1,2"}, "seul": {"inconnu": "13"}}
     pc_src = (ROOT / "suptracker" / "precomp.py").read_text()
     if '"robustesse": RF.compact(con)' not in pc_src:
         bad.append("the lists' payload (/api/reconnaissance) does not carry the repères")
@@ -899,29 +905,29 @@ def rf10(c: Ctx):
     wi = RJ.W_IA / (RJ.W_IA + RJ.W_DEM)
     for label, w in (("Les métiers visés comptent pour", F.W_JOBS), ("L'emploi des diplômés compte pour", F.W_INS),
                      ("La diversité des débouchés compte pour", F.W_DIV), ("Les compétences transférables comptent pour", F.W_COMP),
-                     ("la question sur l'IA compte pour", wi), ("celle sur les embauches pour", 1 - wi),
-                     ("ses métiers comptent pour", F.W_JOBS / (F.W_JOBS + F.W_DIV)), ("leur variété pour", F.W_DIV / (F.W_JOBS + F.W_DIV))):
+                     ("la question sur l'IA compte pour", wi), ("celle sur les recrutements pour", 1 - wi)):
         if f"{label} {pct(w)}" not in " ".join(html.replace("&#39;", "'").split()):
             bad.append(f"the simple page does not print « {label} {pct(w)} » read from the modules")
     p1, p2 = F.ECHELLE_PARTS
-    if f"très robuste ({pct(p1)} des formations)" not in html or f"dans la moyenne ({pct(1 - 2 * p2)})" not in html:
-        bad.append("the five levels' shares are not read from the module")
+    if f"très robuste ({pct(p1)} des métiers)" not in html or f"dans la moyenne ({pct(1 - 2 * p2)})" not in html:
+        bad.append("the jobs' five levels' shares are not read from the module")
     txt = " ".join(re.sub(r"<[^>]+>", " ", html).split())
     # whole words: « promesse » is not ROME, « soit » is not OIT; acronyms in their own case
     jar = [w for w in JARGON if re.search(rf"(?<![\w-]){re.escape(w)}(?![\w])", txt, 0 if w.isupper() or w[:2].isupper() else re.I)]
     if jar or RJ.MODEL_VERSION in html or F.MODEL_VERSION in html:
         bad.append(f"jargon or a version number on the simple page: {jar[:4]}")
-    # the displayed level reads the outlets and their variety only (robustesse_formation.with_echelle: « nationaux »): the page
-    # never says it uses the graduates' employment or the skills (statistician, audit round 1)
+    # pre-registration v62: the message reads the jobs alone, neither their variety nor the graduates' employment nor the skills
     k = txt.find("Pour une formation :")
-    lvl = txt[k:txt.find("Cinq niveaux", k)] if k >= 0 else ""
-    if not lvl or "emploi" in lvl or "Ce n'est pas lui qui donne le niveau" not in txt.replace("&#39;", "'"):
-        bad.append("the page does not say the displayed level reads the outlets and their variety only")
-    # audit rounds 3-4 (parent, lycéen, teacher): the one-level rule, no promise either way, keep a liked vœu
+    lvl = txt[k:txt.find("Un message demande quatre conditions", k)] if k >= 0 else ""
+    if not lvl or "emploi" in lvl or "Ce n'est pas lui qui donne le message" not in txt.replace("&#39;", "'") \
+            or "Le message d'une formation ne lit que ses métiers. Leur variété n'y compte pas." not in txt.replace("&#39;", "'"):
+        bad.append("the page does not say the message reads the outlets only")
+    # audit rounds 3-4 (parent, lycéen, teacher): no promise either way, silence is no sign, keep a liked vœu
     for need in ("ni une promesse d'emploi", "pas une note sur vous", "cela ne veut pas dire que le métier va disparaître",
-                 "Se faire aider", "gardez-la dans vos vœux", "classement national, entre toutes les formations de Parcoursup",
-                 "Cet exemple est inventé", "Ne choisissez jamais entre deux formations à un seul niveau d'écart",
-                 "« Très robuste » n'est pas non plus une promesse d'emploi"):
+                 "Se faire aider", "gardez-la dans vos vœux", "La comparaison est nationale",
+                 "Cet exemple est inventé", "« Pas de tendance » n'est ni un bon ni un mauvais signe",
+                 "Nous n'avons pas encore pu vérifier ces messages sur l'emploi des diplômés",
+                 "« Signaux plutôt favorables » n'est pas une promesse d'emploi"):
         if need not in txt.replace("&#39;", "'"):
             bad.append(f"the simple page does not say « {need} »")
     if 'href="/#/info/robustesse-technique"' not in html or 'href="/#/info/robustesse"' not in tech:
@@ -933,12 +939,12 @@ def rf10(c: Ctx):
     porte = ((M.V16.stored() or {}).get("classes") or {}).get("porte") or {}
     if porte and not porte.get("franchie") and "n'est pas encore affiché" not in txt.replace("&#39;", "'"):
         bad.append("the new method's gate is closed but the page does not say it is not shown")
-    # the DISPLAYED method's own stability (diagnostics RM2, weights drawn around their values) is said, its count read from
-    # the stored test (statistician, audit round 1: the page implied the live method was stable)
-    pt = (((M.RD.stored() or {}).get("stabilite") or {}).get("perturbations") or {}).get("poids", {}).get("formations")
-    if pt and not pt.get("reussi") and (f"environ {round(10 * (1 - pt['meme_classe']))} formations sur 10 changent de niveau" not in txt
-                                         or "ce test est raté" not in txt):
-        bad.append("the displayed method's failed stability is not said, or its count is not read from the stored test")
+    # the DISPLAYED messages' own stability (v62: the whole rule re-run with other central weights) is said, its shares read from
+    # the stored block, and the share on the formations the rule can judge, never the flattering one on all of them
+    rp = ((M.RD.stored() or {}).get("messages") or {}).get("reprises")
+    if rp and (f"{round(100 * rp['meme_juges'])} sur 100 gardent la même réponse" not in txt or f"{round(100 * rp['nets_gardes'])} sur 100 sont gardés" not in txt
+               or ("C'est moins que les 90 sur 100" in txt.replace("&#39;", "'")) != (rp["meme_juges"] < 0.9)):
+        bad.append("the messages' stability is not said, or its shares are not read from the stored block")
     # the technical page keeps every control and every version
     if pct(RJ.REPERE_SHARE) not in tech:
         bad.append(f"the technical page does not print {pct(RJ.REPERE_SHARE)} read from the modules")
@@ -1243,18 +1249,18 @@ SOURCE_MUTANTS = [
     ("methode", "no link to the technical page", 'href="/#/info/robustesse-technique"', 'href="/#/info/robustesse"', "RF10"),
     ("methode", "inconclusive tests said proven", 'if t.get("non concluant") == n:', 'if False:', "RF10"),
     ("methode", "closed gate not said", '    if porte.get("franchie"):', '    if True:', "RF10"),
-    ("methode", "the live method's instability hidden", '    if pt.get("reussi"):\n        return ("<li>Si l\'on change un peu les parts', '    if True:\n        return ("<li>Si l\'on change un peu les parts', "RF10"),
-    ("methode", "the instability count typed", '    bouge = round(10 * (1 - pt["meme_classe"]))', '    bouge = 1', "RF10"),
+    ("methode", "the messages' instability hidden", '"C\'est moins que les " if p["meme_juges"] < seuil else', '"C\'est moins que les " if False else', "RF10"),
+    ("methode", "the flattering share, on every formation", '_sur100(p["meme_juges"])', '_sur100(p["meme"])', "RF10"),
     ("methode", "a job weight typed", "la question sur l'IA compte pour {pc(wi)}", "la question sur l'IA compte pour 60 %", "RF10"),
-    ("methode", "the displayed level's weights typed", "ses métiers comptent pour {pc(nat)}", "ses métiers comptent pour 60 %", "RF10"),
-    ("methode", "the level said to use every element", "<li><strong>Pour une formation :</strong> on part de ses métiers,",
-     "<li><strong>Pour une formation :</strong> on part de l'emploi des diplômés et de ses métiers,", "RF10"),
-    ("methode", "level shares typed", "très robuste ({e1} des formations)", "très robuste (5 % des formations)", "RF10"),
+    ("methode", "the message said to read their variety", "Leur variété n'y compte pas.", "Leur variété compte aussi.", "RF10"),
+    ("methode", "the message said to use every element", "<li><strong>Pour une formation :</strong> on fait la moyenne de ses métiers,",
+     "<li><strong>Pour une formation :</strong> on fait la moyenne de l'emploi des diplômés et de ses métiers,", "RF10"),
+    ("methode", "level shares typed", "très robuste ({e1} des métiers)", "très robuste (5 % des métiers)", "RF10"),
     ("methode", "a weight typed on the page", "parties. Les métiers visés comptent pour {pc(RF.W_JOBS)}.", "parties. Les métiers visés comptent pour 50 %.", "RF10"),
     ("methode", "a prose sentence over 30 words (tables aside)", "parties. Les métiers visés comptent pour {pc(RF.W_JOBS)}.",
      "parties. Les métiers visés comptent pour {pc(RF.W_JOBS)}" + " et encore" * 15 + ".", "RF10"),
     ("methode", "the hirings sentence ignores which age fell more", "en est la cause.\" if r[\"lift\"] < 0 else", "en est la cause.\" if True else", "RF10"),
-    ("methode", "the one-level rule dropped", "Ne choisissez jamais entre deux formations à un seul", "Comparez deux formations à un seul", "RF10"),
+    ("methode", "silence read as a bad sign", "n'est ni un bon ni un mauvais signe", "est un mauvais signe", "RF10"),
     ("js", "score in the lead", "${succ}${lvl}${list}${robInsPublie", "${succ}${score}${lvl}${list}${robInsPublie", "RF5"),
     ("js", "filière unescaped", "` (${esc(q.filiere.replace(\"_\", \" \"))})`", "` (${q.filiere})`", "RF5"),
     ("js", "fiche link not checked", '/^RNCP\\d+$/.test(rn.fiche || "") ? rn.fiche.slice(4) : null', '(rn.fiche || "").slice(4) || null', "RF5"),
@@ -1297,7 +1303,7 @@ SOURCE_MUTANTS = [
      'refs = {s: sorted(d["nationaux"]["S2"] for d in own) for s in ("S1", "S2", "S3")}', "RF18"),
     ("robf", "a level without a score", '        if not (d.get("score") and d.get("nationaux")) or len(own) < MIN_ECHELLE:',
      '        if not d.get("nationaux") or len(own) < MIN_ECHELLE:', "RF18"),
-    ("robf", "levels dropped from the payload", '            acc["echelle"].setdefault(lv, []).append(cod)', "            pass", "RF9"),
+    ("robf", "messages dropped from the payload", '            acc["message"].setdefault(d["message"], []).append(cod)', "            pass", "RF9"),
     ("js", "card line without estimation", 'Robustesse 2035 des métiers visés ${estimTag("", false, true)} :', "Robustesse 2035 des métiers visés :", "RF11"),
     ("robf", "neighbour confidence not lowered", '"mise_a_niveau_bts_mhr": VOISIN_WEIGHT, "bachelor', '"mise_a_niveau_bts_mhr": 1.0, "bachelor', "RF15"),
     ("robf", "bachelor confidence cut under the floor", '"bachelor_cycle_ingenieur": 1.0,', '"bachelor_cycle_ingenieur": VOISIN_WEIGHT,', "RF15"),
@@ -1353,12 +1359,12 @@ SOURCE_MUTANTS = [
     ("robf", "certification blocks in the offers' pool", "d.get(\"voisine\") or d.get(\"certification\")))\n    out = {}\n    for cod, mention in offers:", "d.get(\"voisine\")))\n    out = {}\n    for cod, mention in offers:", "RF14"),
     ("robf", "offer given a filière repère", '        b["rncp"] = None\n        b["repere"] = None', '        b["rncp"] = None\n        b["repere"] = {"niveau": "moyen"}', "RF14"),
     ("robf", "offer rule not said", "        b[\"diplome_offre\"] = rule", "        b[\"diplome_offre\"] = 1", "RF14"),
-    ("robf", "offer blocks ranked", "        rows.update(inherit(con, rows, session))          # after the neighbours: an offer of a borrowing diploma inherits it too\n        def skills_of", "        def skills_of", "RF14"),
+    ("robf", "offer blocks ranked", "        rows.update(inherit(con, rows, session, diplomes))          # after the neighbours: an offer of a borrowing diploma inherits it too\n        def skills_of", "        def skills_of", "RF14"),
     ("robf", "an unscored formation tolerated", 'if not cods or any(b is None or not b.get("score") for b in blocks):', "if not cods:", "RF13"),
     ("robf", "different blocks tolerated", "        if len(dumped) == 1:\n            out[cod]", "        if dumped:\n            out[cod]", "RF13"),
     ("robf", "acronym prefix kept", 'MENTION_PREFIX.sub("", mention or "")', '(mention or "")', "RF13"),
-    ("robf", "inherited rows ranked", "        rows.update(inherit(con, rows, session))          # after",
-     "        rows.update(inherit(con, rows, session))\n        with_repere(rows, fili)          # after", "RF13"),
+    ("robf", "inherited rows ranked", "        rows.update(inherit(con, rows, session, diplomes))          # after",
+     "        rows.update(inherit(con, rows, session, diplomes))\n        with_repere(rows, fili)          # after", "RF13"),
     ("robf", "inheritance not said", '"herite": {"source": "diplome", "formations": len(cods)}', '"herite": {"source": "diplome", "formations": 1}', "RF13"),
     ("robf", "compact drops the inherited list", '            acc["herite"].setdefault("diplome", []).append(cod)', "            pass", "RF13"),
     ("js", "inherited repère not said", '" Repères du diplôme : les mêmes pour toutes les formations qui y préparent."', '""', "RF13"),
@@ -1419,7 +1425,7 @@ def rf13(c: Ctx):
         bad.append("the SIES blocks were modified")
     # the build order: the inherited rows are added AFTER the repères (never ranked), and the compact payload says which
     body = c.src["robf"]
-    if not (0 <= body.find("with_repere(rows, fili)") < body.find("rows.update(inherit(con, rows, session))")) or body.count("with_repere(rows, fili)") != 1:
+    if not (0 <= body.find("with_repere(rows, fili)") < body.find("rows.update(inherit(con, rows, session, diplomes))")) or body.count("with_repere(rows, fili)") != 1:
         bad.append("inherited rows enter the repères' ranking")
     # the card: the line on an apprenticeship card too, saying the repères are the diploma's
     q = RB.node(RB.STUB + "\n".join(RB.top(c.js, n) for n in ECH_NAMES + ("robCardLine",)) + """
@@ -1512,7 +1518,7 @@ def rf14(c: Ctx):
     if any("diplome_offre" in v for v in sies.values()):
         bad.append("the SIES blocks were modified")
     body = c.src["robf"]
-    i_rep, i_inh, i_off = body.find("with_repere(rows, fili)"), body.find("rows.update(inherit(con, rows, session))"), body.find("rows.update(extra)")
+    i_rep, i_inh, i_off = body.find("with_repere(rows, fili)"), body.find("rows.update(inherit(con, rows, session, diplomes))"), body.find("rows.update(extra)")
     if not (0 <= i_rep < i_inh < i_off):
         bad.append("offer blocks enter the repères (order)")
     if 'if d.get("herite") or d.get("diplome_offre"):' not in body:
@@ -1709,7 +1715,7 @@ def rf15(c: Ctx):
         bad.append("professorat borrowed without the job K2106")
     # the order: after the repères, before the inheritance; the page says it
     body = c.src["robf"]
-    if not (0 <= body.find("with_repere(rows, fili)") < body.find("rows.update(neighbours(") < body.find("rows.update(inherit(con, rows, session))")):
+    if not (0 <= body.find("with_repere(rows, fili)") < body.find("rows.update(neighbours(") < body.find("rows.update(inherit(con, rows, session, diplomes))")):
         bad.append("neighbours computed in the wrong order")
     for need, where in (("emprunté à la formation voisine", "formationRobTile"), ("Repère emprunté à la formation voisine", "robCardLine"),
                         ("emprunté au cycle ingénieur de l'école, si vous y poursuivez ; confiance réduite", "formationRobTile"),
@@ -2090,7 +2096,7 @@ def rf20(c: Ctx):
     if rows != before:
         bad.append("the existing blocks were modified")
     body = c.src["robf"]
-    i_n, i_s, i_h = body.find("rows.update(neighbours(sies_latest, rows, titres))"), body.find("rows.update(scert)"), body.find("rows.update(inherit(con, rows, session))")
+    i_n, i_s, i_h = body.find("rows.update(neighbours(sies_latest, rows, titres))"), body.find("rows.update(scert)"), body.find("rows.update(inherit(con, rows, session, diplomes))")
     if not (0 <= i_n < i_s < i_h):
         bad.append("order: the national diplomas' fiches must come after the neighbours and before the offers' inheritance")
     for need, where in (("certification qui remplace celle de cet intitulé", "robCardLine"),):

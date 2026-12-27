@@ -227,6 +227,10 @@ def dg1(c: Ctx):
     v16 = ROOT / "suptracker" / "robustesse_v16.py"
     if "robustesse_v16.py" in readers and "r35_diagnostic" not in v16.read_text() and "def reference_change(" in v16.read_text():
         readers.remove("robustesse_v16.py")
+    # pre-registration v62's messages re-run the vectorised model at build (red team MS1-MS9), never the stored diagnostics
+    v62 = (ROOT / "suptracker" / "robustesse_message.py").read_text()
+    if "robustesse_message.py" in readers and "r35_diagnostic" not in v62 and "RD.stored(" not in v62:
+        readers.remove("robustesse_message.py")
     if readers != ["methode_robustesse.py"]:
         bad.append(f"the diagnostics are read outside the method page: {sorted(readers)}")
     jobs, forms, omega = crafted()
@@ -892,8 +896,8 @@ MUTANTS = [
      'x.get("cedefop_postes"))', {"DG2"}),
     ("rd", "arbitrated job: Cedefop kept in the aggregate", '"ced": None if drop == "m2030" else RJ.norm',
      '"ced": None if False else RJ.norm', {"DG2"}),
-    ("rd", "reproduction ignored", "if rep[\"ok\"] and len(mod.ids)", "if len(mod.ids)", {"DG2"}),
-    ("rd", "removal keeps the source", 'dem[k] = np.full(len(mod.ids), float("nan"))', "dem[k] = dem[k]", {"DG5"}),
+    ("rd", "reproduction ignored", "ok = rep[\"ok\"] and len(mod.ids)", "ok = len(mod.ids)", {"DG2"}),
+    ("rd", "removal keeps the source", 'J(ia, {**mod.dem, k: nan})', "J(ia, {**mod.dem})", {"DG5"}),
     ("rd", "D5 without renormalising", "sans = sum(v * w for v, w in parts) / sum(w for _, w in parts)",
      "sans = sum(v * w for v, w in parts) / 0.9", {"DG4"}),
     ("rd", "D1 reads one-digit codes", "WHERE i.precision >= 2", "WHERE i.precision >= 1", {"DG4"}),
@@ -908,8 +912,8 @@ MUTANTS = [
      "r[order] = np.arange(len(v), dtype=float)", {"DG3"}),
     ("rd", "stability reference re-computed at full precision", "    r0, f0 = mod.s2, mod.f_stored\n",
      "    r0 = mod.jobs(ia0)\n    f0 = mod.forms(r0)\n", {"DG5"}),
-    ("rd", "perturbed scores not rounded like production", "return np.round(x, 1) if rnd else x\n\n    def Fm",
-     "return x\n\n    def Fm", {"DG5"}),
+    ("rd", "perturbed scores not rounded like production", "r = np.round(mod.jobs(i, dem, w=w, wd=wd), 1)",
+     "r = mod.jobs(i, dem, w=w, wd=wd)", {"DG5"}),
     ("rd", "tally ranks by array order", "nr = avg_ranks(np, col)",
      "nr = np.argsort(np.argsort(col, kind='stable'), kind='stable').astype(float)", {"DG3"}),
     ("rd", "OECD substituted with the stored mean of ranks", '"ocde_exp": (b.get("ocde") or {}).get("exposition")',
