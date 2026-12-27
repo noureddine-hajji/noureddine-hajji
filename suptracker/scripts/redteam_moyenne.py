@@ -589,7 +589,7 @@ const base = process.argv[2], cod = process.argv[3];
   await p.goto(base + "/#/parcours"); await p.waitForTimeout(3500);
   const drill = await p.$("#view [data-type]");
   if (drill) { await drill.click(); await p.waitForTimeout(4000); }
-  o.parcours = await p.evaluate(() => { const c = document.getElementById("stage3"); return c ? { rows: c.querySelectorAll("tr").length, range: /dans la mention : /.test(c.innerText) } : null; });
+  o.parcours = await p.evaluate(() => { const c = document.getElementById("stage3"); return c ? { rows: c.querySelectorAll("tr").length, range: /avec votre moyenne : /.test(c.innerText) } : null; });
   // the first fiche of a server just started takes about 4 s to compute: wait for the card itself, this check measures no speed
   await p.goto(base + "/#/f/" + cod);
   await p.waitForFunction(() => [...document.querySelectorAll("h2")].some((h) => h.textContent.startsWith("Votre moyenne parmi tous les admis")), null, { timeout: 20000 }).catch(() => {});
