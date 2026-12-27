@@ -9813,11 +9813,12 @@ answer each time: read again by the server, and one more copy at the CDN. Only t
 ## « Où je me situe » weighs less (audit 12, lot 2)
 
 The page asks one answer for every formation of a type: 6.6 MB before compression for the 3,096 BTS of the services, a third of it
-never read. The answer is now 28 % lighter, and the page is the same, letter for letter.
+never read. The answer is now about 27 % lighter, and the page is the same, letter for letter.
 
 - `journey.STAGE2_AILLEURS`, `STAGE2_SOUS`: the fields that only other pages read leave this answer (`public_stage2`). Mes vœux, Plan B and
   the map read `stage2` itself and are not concerned.
 - The « Repère » ranges of a campaign already over were not shown (`prevision.passee`): they are no longer read nor sent. They come back
   by themselves with a new target campaign.
-- A new field read by this page must not be in these lists: check SL2 names it.
-- Red team `scripts/redteam_situe_leger.py` (SL1-SL5, 10 mutants, `--real`; SL4 in the browser suite), `tests/test_situe_leger.py`.
+- A new field read by this page must not be in these lists: SL2 looks for it in the code, SL4 records every read in the browser. The badge
+  « Apprentissage » (3 formations) needs its field: the independent review found it gone, the first check had not.
+- Red team `scripts/redteam_situe_leger.py` (SL1-SL5, 14 mutants, `--real`; SL4 in the browser suite), `tests/test_situe_leger.py`.

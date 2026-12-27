@@ -5,7 +5,8 @@
 SL1 the answer is the old one minus the fields named here, every other value untouched (written again here: the oracle)
 SL2 no function the page's list goes through reads a dropped field of a formation
 SL3 real: on the largest types, the same oracle on the served bytes, at least a fifth lighter
-SL4 browser: « Où je me situe » rendered from the served answer and from the complete one is the same page, letter for letter
+SL4 browser: « Où je me situe » rendered from the served answer and from the complete one is the same page, letter for letter, and the page
+    reads none of the dropped fields, whatever the formations drawn (every read of them is recorded)
 SL5 mutants, in memory
 """
 from __future__ import annotations
@@ -22,12 +23,11 @@ from suptracker import journey as J  # noqa: E402
 
 CHECKS: list = []
 # the list decided on 27 December 2026, written apart from the code
-RETIRES = {"complement", "contrat_etab", "fiche_url", "fili", "select_form", "subwish_flag", "s_camps", "s_zero_camps", "years", "academie",
-           "apprentissage"}
+RETIRES = {"complement", "contrat_etab", "fiche_url", "fili", "select_form", "subwish_flag", "s_camps", "s_zero_camps", "years", "academie"}
 SOUS = {"trend": {"acc_tot"}, "group": {"group", "specialty_split"}}
 # what a row of the list goes through in app.js, from the answer to the cell
 PAGE = ("stage2Local", "relire", "lire", "lecturesDe", "zoneBadgeOf", "zoneAxisNote", "situeTaux", "bgCell", "moyRange", "scatter",
-        "carteSortName", "spark")
+        "carteSortName", "spark", "offerBadges", "offerList", "repereCell", "fiabiliteOf")
 
 
 def check(name):
@@ -93,7 +93,11 @@ def sl2(c):
     for nom in PAGE:
         b = corps(c.js, nom)
         bad += [(nom, k) for k in RETIRES if re.search(r"\b(?!META\b)\w+\??\." + k + r"\b", b)]
+        bad += [(nom, f"group.{k}") for k in SOUS["group"] if re.search(r"\bgroup\??\." + k + r"\b", b)]
     vue = corps(c.js, "viewParcours")
+    bad += [("viewParcours", f"group.{k}") for k in SOUS["group"] if re.search(r"\bgroup\??\." + k + r"\b", vue)]
+    if "acc_tot" in corps(c.js, "spark"):
+        bad.append(("spark", "trend.acc_tot"))
     bad += [("viewParcours", k) for k in RETIRES if re.search(r"(?<!\w)f\??\." + k + r"\b", vue)]
     if len(re.findall(r"api\(`/api/journey/stage2", c.js)) != 1 or "api(`/api/journey/stage2" not in vue:
         bad.append("another page asks this answer: check what it reads")
@@ -131,14 +135,16 @@ const { chromium } = require("playwright");
     [{ serie: "bg", spe1: "SES", spe2: "HGGSP", mention: "ab", academie: "Versailles", boursier: true }, "licence staps", 1200],
     [{ serie: "bg", spe1: "MATHS", spe2: "PC", mention: "ab", moyenne: 13.5, academie: "Lyon" }, "cpge s", 390],
     [{ serie: "bt", spe1: "", spe2: "", mention: "b", academie: "Lille" }, "but service", 390],
-    [{ serie: "bp", spe1: "", spe2: "", mention: "ab", academie: "Lille" }, "bts agricole", 1200]];
+    [{ serie: "bp", spe1: "", spe2: "", mention: "ab", academie: "Lille" }, "bts agricole", 1200],
+    [{ serie: "bg", spe1: "SES", spe2: "HGGSP", mention: "ab", academie: "Aix-Marseille" }, "licence sciences de l education", 1200],     // « Apprentissage » (review)
+    [{ serie: "bp", spe1: "", spe2: "", mention: "ab", academie: "Rennes" }, "bts production", 390]];
   const pleins = JSON.parse(require("fs").readFileSync(process.argv[2], "utf8"));
   await Promise.all(cas.map(async ([profil, type, large], i) => {
     const p = await (await b.newContext({ viewport: { width: large, height: 844 } })).newPage();
     p.on("pageerror", (e) => errs.push(String(e)));
     await p.goto(`${base}/#/aide`, { waitUntil: "domcontentloaded" });
     await p.waitForSelector("h1");
-    out[i] = await p.evaluate(async ({ profil, type, plein }) => {
+    out[i] = await p.evaluate(async ({ profil, type, plein, retires }) => {
       store.set("profile", profil); store.set("drill", { type, label: type }); store.set("allPositions", true);
       store.set("villeDepart", { nom: "Lyon", dep: "69", lat: 45.76, lon: 4.84 });
       const vrai = api; let lourd = false, servi = 0;
@@ -148,14 +154,19 @@ const { chromium } = require("playwright");
         servi = d.formations.length;
         return lourd ? JSON.parse(plein) : d;
       };
+      // every read of a dropped field by the page, once the answer is in its hands (nested ones too)
+      const lus = new Set(), garde = (o, noms, ou) => new Proxy(o, { get: (t, k) => { if (noms.includes(k)) lus.add(ou + k); return t[k]; } });
+      const local = stage2Local;
+      window.stage2Local = (...x) => { const d = local(...x); return !d || !d.formations ? d : { ...d, formations: d.formations.map((f) => garde({ ...f,
+        trend: (f.trend || []).map((t) => garde(t, retires.trend, "trend.")), group: f.group && garde(f.group, retires.group, "group.") }, retires.f, "")) }; };
       location.hash = "#/parcours";
       await new Promise((r) => setTimeout(r, 1500));
       const page = async () => { await viewParcours(); return $view.innerHTML; };
       await page();                                          // the first drawing also settles the page's own state
       const a = await page(); lourd = true; const c = await page();
       let j = 0; while (j < a.length && a[j] === c[j]) j += 1;
-      return { type, servi, lignes: $view.querySelectorAll("#stage3 table.stack tr").length, pareil: a === c, ici: a === c ? "" : a.slice(Math.max(0, j - 60), j + 80) + " // " + c.slice(Math.max(0, j - 60), j + 80) };
-    }, { profil, type, plein: pleins[i] });
+      return { type, servi, lus: [...lus], badges: (a.match(/Apprentissage/g) || []).length, lignes: $view.querySelectorAll("#stage3 table.stack tr").length, pareil: a === c, ici: a === c ? "" : a.slice(Math.max(0, j - 60), j + 80) + " // " + c.slice(Math.max(0, j - 60), j + 80) };
+    }, { profil, type, plein: pleins[i], retires: JSON.parse(process.argv[3]) });
   }));
   console.log(JSON.stringify({ out, errs }));
   await b.close();
@@ -176,7 +187,9 @@ def sl4(c):
         return True, "skipped (run with --browser)"
     pleins = []
     for serie, dkey, m, moy, aca, t in (("bg", "HGGSP+SES", "ab", None, "Versailles", "licence staps"), ("bg", "MATHS+PC", "ab", None, "Lyon", "cpge s"),
-                                        ("bt", None, "b", None, "Lille", "but service"), ("bp", None, "ab", None, "Lille", "bts agricole")):
+                                        ("bt", None, "b", None, "Lille", "but service"), ("bp", None, "ab", None, "Lille", "bts agricole"),
+                                        ("bg", "HGGSP+SES", "ab", None, "Aix-Marseille", "licence sciences de l education"),
+                                        ("bp", None, "ab", None, "Rennes", "bts production")):
         con = A._con().cursor()
         res = J.stage2(con, dkey, m, t, aca, serie=serie, moyenne=moy)
         gone = set(A.CSV.retirees(con))
@@ -199,18 +212,22 @@ def sl4(c):
         with tempfile.NamedTemporaryFile("w", suffix=".json", encoding="utf-8") as f:
             json.dump(pleins, f)
             f.flush()
-            r = nodefile.run(["node", "-e", BROWSER, f"http://127.0.0.1:{port}", f.name], capture_output=True, text=True, timeout=300)
+            r = nodefile.run(["node", "-e", BROWSER, f"http://127.0.0.1:{port}", f.name,
+                              json.dumps({"f": sorted(RETIRES | {"repere"}), **{k: sorted(v) for k, v in SOUS.items()}})], capture_output=True, text=True, timeout=300)
     finally:
         srv.terminate()
     if r.returncode:
         return False, r.stderr[-400:]
     d = json.loads(r.stdout)
-    bad = [x for x in d["out"] if not x["pareil"] or x["lignes"] < 5 or not x["servi"]]
-    return not bad and not d["errs"], bad or d["errs"][:3] or [(x["type"], x["servi"]) for x in d["out"]]
+    bad = [x for x in d["out"] if not x["pareil"] or x["lus"] or x["lignes"] < 5 or not x["servi"]]
+    if not any(x["badges"] for x in d["out"]):
+        bad.append("no « Apprentissage » badge drawn: the case it was added for is gone")
+    return not bad and not d["errs"], bad or d["errs"][:3] or [(x["type"], x["servi"], x["badges"]) for x in d["out"]]
 
 
 MUTANTS = (
-    ("a field the page reads goes too", ('"academie", "apprentissage")', '"academie", "apprentissage", "home_academie")')),
+    ("a field the page reads goes too", ('                   "academie")', '                   "academie", "home_academie")')),
+    ("the badge « Apprentissage » loses its field (review)", ('                   "academie")', '                   "academie", "apprentissage")')),
     ("a field comes back", ('"contrat_etab", "fiche_url", ', '"contrat_etab", ')),
     ("the shares of a campaign go", ('"trend": frozenset(("acc_tot",))', '"trend": frozenset(("acc_tot", "kt"))')),
     ("the calling group keeps its inner number", ('frozenset(("group", "specialty_split"))', 'frozenset(("specialty_split",))')),
@@ -221,6 +238,9 @@ MUTANTS = (
 )
 JS_MUTANTS = (
     ("the zone badge reads the establishment's contract", "function zoneBadgeOf(", "function zoneBadgeOf(v0) { return v0.contrat_etab; }\nfunction zoneBadgeVieux("),
+    ("the offer badges read the contract", "function offerList(", "function offerList(r) { return r.contrat_etab; }\nfunction offerVieux("),
+    ("the calling group read inside", "function zoneAxisNote(", "function zoneAxisNote(f) { return f.group.specialty_split; }\nfunction zoneAxisVieux("),
+    ("the small chart reads the admits", "function spark(", "function spark(t) { return t[0].acc_tot; }\nfunction sparkVieux("),
     ("another page asks the answer", "async function viewParcours(", "async function viewAutre() { return api(`/api/journey/stage2?x`); }\nasync function viewParcours("),
 )
 
