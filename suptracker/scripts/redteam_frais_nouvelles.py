@@ -312,8 +312,11 @@ def mutants(c: Ctx):
 
 @check("FN6 mutation test: every seeded bug is caught by the check it targets")
 def fn6(c: Ctx):
-    missed, n = [], 0
+    missed, n, sautes, sans = [], 0, 0, con() is None
     for target, name, over in mutants(c):
+        if sans and (target in ("FN1", "FN2") or name == "the list silent"):       # their check reads the warehouse: skipped with it (Codex, PR 360)
+            sautes += 1
+            continue
         n += 1
         fn = next(f for f in CHECKS if f.check_name.split()[0] == target)
         try:
@@ -322,7 +325,7 @@ def fn6(c: Ctx):
             ok = False
         if ok:
             missed.append(f"{target}: {name}")
-    return not missed, f"{n - len(missed)}/{n} mutants caught; missed {missed}"
+    return not missed, f"{n - len(missed)}/{n} mutants caught; missed {missed}" + (f"; {sautes} left out: no warehouse" if sautes else "")
 
 
 def run(checks: set | None = None) -> list[dict]:
