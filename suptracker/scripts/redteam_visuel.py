@@ -54,8 +54,8 @@ import nodefile  # noqa: E402
 STATIC = ROOT / "suptracker" / "static"
 CHECKS = []
 CHANCE = re.compile(r"(?i)probabilit|(?<!pas )vos chances|votre chance|chances? d['’]être admis|vous serez admis|garanti")   # « pas vos chances » is the caveat
-ZONE_TOKENS = ("zone-securite", "zone-cible", "zone-ambitieux", "zone-autre")
-SEMANTIC = ZONE_TOKENS[:3] + ("voie-bg", "voie-bt", "voie-bp", "accent")
+ZONE_TOKENS = ("zone-securite", "zone-ouvert", "zone-cible", "zone-ambitieux", "zone-autre")
+SEMANTIC = ZONE_TOKENS[:4] + ("voie-bg", "voie-bt", "voie-bp", "accent")
 RAMP = tuple(f"c{i}" for i in range(1, 7))
 
 
@@ -272,12 +272,12 @@ def base_defs(js: str) -> str:
 MARK_PROG = r"""
 const H = "<img src=x onerror=alert(1)>";
 ZONES.hostile = { label: H, color: "var(--zone-autre)" };
-const ks = ["securite", "cible", "ambitieux", "hors_profil", "indetermine", "non_ouvert"];
+const ks = ["securite", "ouvert", "cible", "ambitieux", "hors_profil", "indetermine", "non_ouvert"];
 const out = { marks: {}, pills: {}, badges: {} };
 for (const k of ks) { out.marks[k] = zoneMark(k); out.pills[k] = zonePillHtml(k, k === "cible"); out.badges[k] = zoneBadge(k, false); }
 out.hostilePill = zonePillHtml("hostile"); out.hostileBadge = zoneBadge("hostile");
 out.unknownBadge = zoneBadge("zzz"); out.unknownPill = zonePillHtml("zzz");
-out.carte = ["securite", "cible", "ambitieux"].map((z) => zoneShape(z, 9, 9, 6.8, 'fill="x"'));
+out.carte = ["securite", "ouvert", "cible", "ambitieux"].map((z) => zoneShape(z, 9, 9, 6.8, 'fill="x"'));
 process.stdout.write(JSON.stringify(out));
 """
 
@@ -291,8 +291,8 @@ def marks_ok(js: str) -> tuple[bool, str]:
     o = json.loads(r)
     bad = []
     shape = lambda h: "circle" if "<circle" in h else "rect" if "<rect" in h else "path" if "<path" in h else None  # noqa: E731
-    want = {"securite": "circle", "cible": "rect", "ambitieux": "path"}
-    carte_shape = re.search(r'const CARTE_SHAPE = \{ securite: "rond", cible: "carré", ambitieux: "triangle" \};', js)
+    want = {"securite": "circle", "ouvert": "path", "cible": "rect", "ambitieux": "path"}
+    carte_shape = re.search(r'const CARTE_SHAPE = \{ securite: "rond", ouvert: "losange", cible: "carré", ambitieux: "triangle" \};', js)
     if not carte_shape:
         bad.append("the map's shape names changed")
     for k, s in want.items():
@@ -301,13 +301,13 @@ def marks_ok(js: str) -> tuple[bool, str]:
     for k in ("hors_profil", "indetermine", "non_ouvert"):
         if shape(o["marks"][k]) != "circle" or 'fill="none"' not in o["marks"][k] or "stroke=" not in o["marks"][k]:
             bad.append((k, "other readings are an empty ring"))
-    if len({o["marks"][k] for k in want}) != 3:
+    if len({o["marks"][k] for k in want}) != len(want):
         bad.append("two zones share a mark")
     for k in want:
         if [shape(x) for x in o["carte"]] != list(want.values()):
             bad.append("map markers do not use the zone shapes")
             break
-    zl = {"securite": "de sécurité", "cible": "cible", "ambitieux": "ambitieux", "hors_profil": "Hors-profil", "indetermine": "Indéterminé",
+    zl = {"securite": "de sécurité", "ouvert": "Accès très ouvert", "cible": "cible", "ambitieux": "ambitieux", "hors_profil": "Hors-profil", "indetermine": "Indéterminé",
           "non_ouvert": "Non ouvert"}
     for k, lab in zl.items():
         for kind in ("pills", "badges"):
@@ -626,7 +626,7 @@ MUTANTS = [
     ("css", "a chart colour equal to a zone's", "--c2: #4d4655;", "--c2: #2b5fd9;", (vi2,)),
     ("css", "the dark ramp out of order", "--c1: #f0ecf3; --c2: #cdc6d4;", "--c1: #cdc6d4; --c2: #f0ecf3;", (vi2,)),
     ("css", "a coloured data ramp", "--c3: #71697a;", "--c3: #2e9e6a;", (vi2,)),
-    ("css", "the old ambitieux (pill text below 4.5)", "--zone-ambitieux: #c2410c; --voie-bg", "--zone-ambitieux: #e06a2a; --voie-bg", (vi3,)),
+    ("css", "the old ambitieux (pill text below 4.5)", "--zone-ambitieux: #c2410c; --zone-ouvert", "--zone-ambitieux: #e06a2a; --zone-ouvert", (vi3,)),
     ("css", "a pale 'autre' zone", "--zone-autre: #6f6977;", "--zone-autre: #b8b2bf;", (vi3,)),
     ("css", "zone-autre missing from a dark block", "--zone-autre: #a39dab; --shadow-tip", "--shadow-tip", (vi1,)),
     ("css", "a gear glyph as the filter marker", ".dd-fold > summary .ico { width: 18px; height: 18px; }",

@@ -44,6 +44,7 @@ const voeux = { MAX: 10 };
 let STORED = null;
 const store = { get: (k, d) => k === "profile" ? STORED : d };
 const esc = (s) => String(s);
+const vxLastRows = [], filetSiSecteur = () => false;   // 2026-12-26: the « Accès très ouvert » note, red team ouvert
 """
 NAMES = ["MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "vxProfile", "isReo", "SHARE_KEYS", "SHARE_VAL_MAX", "shareCodes",
          "shareProfile", "shareLink"]
@@ -175,9 +176,11 @@ def r53(c: Ctx):
 def r54(c: Ctx):
     js, bad = c.js, []
     v = code(body(js, "viewListe"))
-    for need in ("L'élève a joint sa moyenne : les zones sont lues avec elle, comme dans sa liste.",
+    for need in ("L'élève a joint sa moyenne : les zones sont lues avec elle.",
                  "new URLSearchParams(rawProfile).get(\"y\") ? \" La moyenne du lien n'a pas pu être lue : les zones sont lues avec la mention seule",
-                 "L'élève n'a pas joint sa moyenne : les zones sont lues avec la mention seule et peuvent donc différer de celles de sa liste."):
+                 "L'élève n'a pas joint sa moyenne : les zones sont lues avec la mention seule et peuvent donc différer de celles de sa liste.",
+                 # 2026-12-26: the link never carries the académie, so « comme dans sa liste » was not always true
+                 "Son académie n'est pas dans le lien : une licence « Accès très ouvert » dans sa liste peut se lire autrement ici."):
         if need not in v:
             bad.append(("the shared list", need[:50]))
     if "Sa moyenne n'y est que s'il a coché la case « Joindre aussi ma moyenne »" not in js:

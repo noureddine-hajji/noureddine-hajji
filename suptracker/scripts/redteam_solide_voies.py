@@ -200,7 +200,7 @@ MUTANTS = [
     ("journey", '"solide_route": 90.0', '"solide_route": 80.0'), ("journey", 'lu["taux"] >= z and', "True and"), ("journey", "avant is not None and avant >= z", "True"),
     ("journey", "avant is not None and avant >= z", "(avant is None or avant >= z)"), ("journey", 'lu["source"] == "fiche" and lu["taux"]', 'lu["taux"]'),
     ("journey", "and not route_solide(lu,", "and not route_solide(pr,"), ("journey", "PO.route(con, cs, serie, y)", 'PO.route(con, cs, "bg", y)'),
-    ("journey", "latest, serie)\n    tous", "latest)\n    tous"),
+    ("journey", "latest, serie)\n    confirme", "latest)\n    confirme"),
     ("js", "solide_route: 90.0", "solide_route: 80.0"), ("js", "&& f.lec.route === false &&", "&&"), ("js", '!!f.taux_zone_source && f.taux_zone_source.source === "fiche"', "true"),
     ("js", "prevRoute: routeSolide(f)", "prevRoute: false"), ("js", " % deux campagnes de suite${serie", " %${serie"), ("js", "${routeSolide(f) ?", "${false ?"),
 ]

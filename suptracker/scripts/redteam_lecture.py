@@ -63,7 +63,7 @@ GRID_SHORT = (9.2, 11.0, 12.6, 13.9, 15.3, 17.2)
 TWINS = ("MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "erf", "withinBand", "bandParam", "localAverage",
          "vxProfile", "ZONE_RULES", "MIN_BOUNDS_N", "ZONE_RANK", "SAME_ZONE_ACCESS_GAIN", "VX_SITUATED", "wilsonCI", "zoneOf",
          "isNum", "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "FIAB_ZONES", "relire", "fiabiliteOf", "relireVue", "lectureOf", "stage2Local", "readList", "voeuxLocal",
-         "pbUsable", "whyBetter", "pbOrder", "capPerEtab", "LOIN_KM", "loinDe", "POOL_KEYS", "unpool", "planBLocal", "completerLocal", "carteZonesLocal")
+         "pbUsable", "whyBetter", "pbOrder", "capPerEtab", "LOIN_KM", "loinDe", "POOL_KEYS", "unpool", "OUVERT_DEJA", "planBLocal", "completerLocal", "carteZonesLocal")
 DISPATCH = r"""
 const F = { capPerEtab, stage2Local, voeuxLocal, planBLocal, completerLocal, carteZonesLocal, readList, seriesPos,
   // Compléter's order (pbOrder(academie, false, true)), crafted: the fixture may have no list that tells it
@@ -263,6 +263,13 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
                             AND p.taux IS NOT NULL AND p.concorde AND p.candidats >= 20 AND NOT EXISTS (SELECT 1 FROM core.formation_year m
                             WHERE m.session = p.annee AND m.cod_aff_form = p.cod_aff_form AND m.prop_tot_bg = 0)""", [f["cod_aff_form"], y]).fetchone() if a_fiches else None
                         return bool(r and r[0] < 70)
+                    from redteam_ouvert import tout_bac
+                    def ouvert_lu(f):
+                        z = f.get("taux_zone_source") or {}
+                        libre = cur.execute("""SELECT count(*) FROM core.formation_year WHERE session = ? AND cod_aff_form = ? AND fili IN ('Licence', 'Licence_Las')
+                            AND select_form = 'formation non sélective'""", [c.latest, f["cod_aff_form"]]).fetchone()[0] > 0
+                        eff = z["confirmes"] if z.get("confirmes") is not None else z.get("candidats") or 0
+                        return bool(libre and z and z.get("source") != "tous" and z.get("taux") is not None and z["taux"] >= 90 and eff >= 20)
                     def route_90(f):
                         z = f.get("taux_zone_source") or {}
                         if z.get("source") != "fiche" or z["taux"] < 90 or not a_fiches:
@@ -283,7 +290,9 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
                             # owner's rule 3 (2026-12-18): a bac pro zone read on the specialty's own row
                             "spe": serie == "bp" and (f.get("taux_zone_source") or {}).get("source") == "voie",
                             # audit 11, PR 2: this check asks without an académie, so no candidate is « from another sector »
-                            "sect": False}
+                            "sect": False,
+                            # owner, 2026-12-26: an open licence, the PUBLISHED rate of the profile at 90 % or more over 20 candidates; no académie here
+                            "ouv": ouvert_lu(f), "chez": False, "bac": serie == "bg" and ouvert_lu(f) and tout_bac(cur, f)}
                     if jsonable(L) != jsonable(want):
                         bad.append((tk, serie, band, f["cod_aff_form"], L, want))
                     elif not (0 <= kb <= kt <= n) or any(not (0 <= a <= b_ <= g) for a, b_, *_, g in s) \
@@ -578,7 +587,7 @@ def completer_ok(c: Ctx, js: str, completer=VX.completer) -> tuple[bool, str]:
         vx, got = out[2 * k], out[2 * k + 1]
         if "__error__" in vx or "__error__" in got:
             return False, str(vx.get("__error__") or got.get("__error__"))[:400]
-        needed = any(m["code"] == "aucune_securite" for m in vx["lecture"]["messages"])
+        needed = bool(vx["voeux"]) and not vx["lecture"]["securite_sure"]          # owner, 2026-12-26: a net (« Accès très ouvert ») does not close the search
         if needed != want["needed"]:
             bad.append((ids, prof, "asks when the server would not (or the reverse)", needed, want["needed"]))
             continue

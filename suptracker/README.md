@@ -9793,3 +9793,25 @@ answer each time: read again by the server, and one more copy at the CDN. Only t
   characters is refused (422, never kept) before the warehouse is read. A new parameter of a route is known from its signature.
 - Unchanged: the pages themselves (a shared link often carries `utm_source` or `fbclid`), and the routes that are never shared.
 - Red team `scripts/redteam_adresse.py` (AD1-AD5), `tests/test_adresse.py`.
+
+## « Accès très ouvert » on an open licence (owner, 26 December 2026)
+
+- **Why.** In a non-selective licence the file cannot refuse a candidate. Yet a student without a mention read « Vœu ambitieux », sometimes
+  « Hors-profil », on licences that called nearly every candidate of their bac: the zone weighs the past admits' mentions first.
+- **The rule** (`journey.tres_ouvert`, page twin in `lire`). A non-selective licence (L.AS included, PASS not), of the student's own secteur,
+  whose rate PUBLISHED for the profile is 90 % or more over at least 20 candidates. The marker then replaces « Hors-profil », « ambitieux » and
+  « cible »; a sécurité stays one. An estimate or the all-candidates rate never gives it. It carries no reliability.
+- **The secteur** needs the académie of « Mon profil »: without it, the zone of before. The map never sends the académie: the page compares.
+- **In the list** (`voeux.filet`) it is a safety net for a bac général only, never a « sécurité solide »: the red alert becomes a calm line, the
+  suggestions of « Compléter ma liste » stay open, the site's own count still says no solid sécurité. Not a net when the campaign before is
+  published under 70 %, nor under 5 admits of the bac. The two other bacs keep the alert, which says why the marker does not answer it.
+  A marker read on the line of two specialties is a net only where the whole bac général's rate, published for the same campaign, is at
+  90 % or more too (`journey.bac_ouvert`, `lec.bac`): the evidence below is measured on that rate. 7 to 45 licences lose the net for each of five pairs
+  read without a mention, every académie together. The reason is quoted (« 63 % en 2026 »), or « pas publié ».
+- **Said on each row**: a marker that is no net says so beside its zone. A list read without the académie (a shared link) says which
+  licences may carry the marker for the student. The link never carries the académie.
+- **The evidence.** Licences at 90 % or more on the fiche in 2025, still at 70 % or more in 2026: 96,7 % for the bac général (1,199), 87,5 %
+  for the bac technologique (585), 83,7 % for the bac professionnel (312, 20 candidates each year). Between 70 and 89 %, for the
+  bac général, only 62,3 % held (207). One transition only.
+- **The success has its own line** on « Pourquoi cette zone ? », L'essentiel and Mes vœux: entering a licence is not passing its first year.
+- Red team `scripts/redteam_ouvert.py` (OU1-OU9, 46 mutants), `tests/test_ouvert.py`.

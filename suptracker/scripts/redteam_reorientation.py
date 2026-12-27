@@ -357,6 +357,7 @@ const loadVerifier = () => {};   // sprint 5's list check (redteam_liste reads i
 const loadJpoListe = () => {};   // PR 16: the open days of the list (redteam_portes reads it)
 const APP_SECTION = ""; const loadAppVoeux = () => {}; const voeuxApp = { get: () => [], has: () => false, MAX: 10 };   // PR 18: the separate apprenticeship list (redteam_apprentissage_voeux reads it)
 const store = { d: {}, get(k, x) { return (k in this.d ? JSON.parse(JSON.stringify(this.d[k])) : undefined) ?? x; }, set(k, v) { this.d[k] = v; } };
+let vxLastRows = [];   // the list Mes vœux last read (the « Accès très ouvert » note, red team ouvert)
 const VOEUX_PARCOURSUP_MAX = 10;
 const voeux = { MAX: 30, get: () => VOEUX.slice(), has: (c) => VOEUX.includes(c), add: (c) => { VOEUX.push(c); return true; }, remove: (c) => { VOEUX = VOEUX.filter((x) => x !== c); } };
 const els = {};

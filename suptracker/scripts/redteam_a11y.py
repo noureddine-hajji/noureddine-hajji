@@ -192,7 +192,7 @@ def tokens(css: str) -> list[dict]:
 PAIRS = (("ink", ("surface", "bg"), 4.5, "text"), ("muted", ("surface", "bg"), 4.5, "secondary text"),
          ("accent", ("surface", "bg"), 4.5, "links and the focus ring"), ("line-input", ("surface", "bg"), 3.0, "form fields' edges"),
          ("zone-securite", ("surface",), 3.0, "zone mark"), ("zone-cible", ("surface",), 3.0, "zone mark"),
-         ("zone-ambitieux", ("surface",), 3.0, "zone mark"))
+         ("zone-ambitieux", ("surface",), 3.0, "zone mark"), ("zone-ouvert", ("surface",), 3.0, "zone mark"))
 
 
 # Faded rules that hold no text a student reads (a chart band, a bar, a disabled control: WCAG 1.4.3 exempts them).

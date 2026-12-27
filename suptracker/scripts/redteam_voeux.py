@@ -278,7 +278,7 @@ def ui(js: str) -> tuple[bool, str]:
     race = "if ($view.dataset.rendered !== marker) return;" in b
     # R4: the zone is drawn by zoneBadge, which guards an unknown zone ("non situé")
     # PR T4: through zoneBadgeOf (the small-cohort badge; a small sécurité drawn incertaine), which calls zoneBadge
-    zone_guard = '${vxConnue(v) ? zoneBadgeOf(v) : zoneBadge(v.zone, v.uncertain, v.large)}' in b \
+    zone_guard = '${vxConnue(v) ? zoneBadgeOf(v) + filetTag(v, L) : zoneBadge(v.zone, v.uncertain, v.large)}' in b \
         and 'zoneBadge(f && f.zone, !!(f && f.uncertain) || (small && f.zone === "securite"), f && f.large, serie, fiabiliteOf(f))' in js and "if (!zz) return '<span class=\"badge\">non situé</span>';" in js
     rate_label = bool(re.search(r'const rate = serie === "bg" \? TOUS_HEAD : "Pour votre bac";', b)) \
         and 'serie === "bg" ? tauxTousCell(f.taux_acces_ens, d.session, f.taux_suivant) : isNum(tauxZone(f)) ?' in js   # audit 10, PR 4: the Compléter rows (past this block's end)
@@ -584,13 +584,13 @@ def ui_completer(js: str) -> tuple[bool, str]:
     words = all(w in f for w in ("pas des chances d'admission", "vérifiez chaque fiche Parcoursup", "zone sécurité sans incertitude",
                                  "paidBadge(f"))
     no_chance = not re.search(r"(?i)\d+\s*% de chances|probabilit|vous serez admis", f)
-    wired = bool(re.search(r'if \(L\.messages\.some\(\(m\) => m\.code === "aucune_securite"\)\) \{[^}]*loadCompleter\(qs, marker, rate, false, prof\);', js))
+    wired = bool(re.search(r'if \(!L\.securite_sure && d\.voeux\.length\) \{[^}]*loadCompleter\(qs, marker, rate, false, prof\);', js))
     ok = not raw and labelled and race and words and no_chance and wired
-    return ok, f"unescaped {raw[:3]}; labelled cells {labelled}; race guard {race}; wording {words}; no chance {no_chance}; shown on 'aucune_securite' {wired}"
+    return ok, f"unescaped {raw[:3]}; labelled cells {labelled}; race guard {race}; wording {words}; no chance {no_chance}; open without a solid sécurité {wired}"
 
 
 @check("V8 'Compléter ma liste' API and page: inputs refused like /api/voeux, no analytics event, never shared-cached; escaped, labelled, "
-       "race-guarded, worded as past cohorts, loaded only on 'aucune sécurité'")
+       "race-guarded, worded as past cohorts, loaded only without a solid sécurité")
 def v8(c: Ctx):
     from suptracker.api import FEATURES
     L = c.lists[0]
