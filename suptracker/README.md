@@ -9890,3 +9890,20 @@ ten. The owner supplied the official page « Formuler ses vœux » (campaign 202
 - **The IFSI sentences** (compulsory test, 5 vœux) were shown to 165 other paramedical formations, which SIES filed under IFSI in 2024 alone. They now
   follow the newest map, else the formation's last campaign (`liste._ifsi`).
 - **Left as it was:** a concours whose fiches were read in two campaigns is counted as two vœux until every fiche is read again.
+
+## PASS and L.AS lead to the Licence Portail Santé (owner, 27 December 2026)
+
+« Où je me situe » still offered « PASS, 287 établissements » and « Licence L.AS, 513 établissements ». None of the 800 is on the 2027 map: the button
+opened « 0 formations » and an empty table. MATHS + PC and PC + SVT, among the most common pairs, had them in their first rows.
+
+- **The rule.** `carte_suivie.sante_remplacee`: the newest map leads the lists, holds Licences Portail Santé, and none of the latest campaign's PASS
+  and L.AS. One of them back on the map, and the ordinary button returns by itself.
+- **The sentence** is the owner's of 22 December, one constant in app.js (`LPS_PHRASE`), followed by one link to `#/lps`. It takes the place of the button in
+  both tables. The past figures of the two rows stay as published.
+- **An earlier choice.** The page remembers the last filière opened: a student who had chosen PASS reads the sentence, no longer the empty card.
+- **« Compléter ma liste »** said of them « aucune formation de cette filière n'est une sécurité solide », as if they were too selective: it gives
+  the sentence instead (`_sante_completer`).
+- **Lists.** Mes vœux, the shared list and the list of an adult say it once, whatever the number of PASS and L.AS; the sheet to print says it
+  without the link. So does the page of a retired PASS or L.AS.
+- **Checked:** the two are the only filières of the 59 with no formation left on the map, so no other button opens an empty list.
+- Red team `scripts/redteam_sante_lps.py` (SP1-SP8, 20 mutants, `--real`), `tests/test_sante_lps.py`.

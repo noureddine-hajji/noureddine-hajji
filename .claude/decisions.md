@@ -573,3 +573,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   all. The Licences Portail Santé of Île-de-France are one vœu; a paramedical filière takes 5 vœux at
   most. Reverses the 25 November reading (« the same BTS in several lycées is counted one by one »). The official text is in
   `suptracker/data/regles/sous_voeux_2027.txt`; to read again at each campaign.
+- **27 December 2026 (owner: « oui, prépare les trois corrections »), 1 of 3, PASS et L.AS vers la LPS**: « Où je me situe », the lists and the page of a
+  retired PASS or L.AS give the owner's sentence of 22 December and the link to the Licences Portail Santé, in place of a button that
+  opened an empty list. The past figures stay.
