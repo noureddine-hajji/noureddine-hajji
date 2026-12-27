@@ -552,3 +552,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   and Mes vœux still show it.
 - **27 December 2026 (owner: « Oui, prépare la PR de mise à jour des bibliothèques »)**: fastapi 0.168.3, starlette 1.11.2, uvicorn 0.58.0 and
   opentelemetry-api 1.46.2, the versions the weekly check of 21 December found safe; not the two FastAPI releases that came out since.
+- **27 December 2026 (owner: « Oui, arrête les aperçus Vercel automatiques »)**, after asking how to spend less on Vercel builds (10.21 of
+  14.97 dollars): a push or a data run on a work branch no longer sends a preview; only by hand. Reverses the automatic previews of
+  8 December. Production is unchanged: a version is still checked on its own address before visitors see it.

@@ -1,7 +1,7 @@
 """What suptracker-deploiement.yml deploys, and whether it must (sprint A5.2 step 2, owner 2026-12-08).
 
-Vercel's git deployments are off (vercel.json `git.deploymentEnabled`): the deploy workflow runs on a push to main or to a
-claude/ branch, after a workflow that commits data (workflow_run), and by hand. Two questions, answered here so a red team can
+Vercel's git deployments are off (vercel.json `git.deploymentEnabled`): the deploy workflow runs on a push to main,
+after a workflow that committed data on main (workflow_run), and by hand (a work branch: only by hand since 2026-12-27). Two questions, answered here so a red team can
 replay them (scripts/redteam_entrepot.py):
 
     python scripts/deploiement.py cible --event push --ref main [--branche-run B] [--production true]
