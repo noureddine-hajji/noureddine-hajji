@@ -1,9 +1,9 @@
 {
  "status": "open",
- "checked_at": "20261226111216",
- "new_pdfs": 0,
- "relues": 1547,
- "a_relire": 1547,
+ "checked_at": "20261227114227",
+ "new_pdfs": 1,
+ "relues": 2969,
+ "a_relire": 9575,
  "total": 28092,
  "by_status": {
   "sans_rapport": 11816,
