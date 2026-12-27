@@ -76,7 +76,7 @@ paths:
 Robustesse 2035: the student-facing model (jobs, formations) and the shadow remodel (pre-registrations, ladder, v16 chain, backtests). Loaded when a robustesse file is read or edited.
 
 - **What a formation says: a message or an explained silence (pre-registration v62, 27 December 2026, model 2027.13-f; prepared, the
-  owner's yes is pending).** It replaces the five levels, the tile and the search line for FORMATIONS; a JOB keeps its
+  owner's yes is pending).** It replaces the five levels, the tile, the search line and the search filter for FORMATIONS; a JOB keeps its
   five levels, headed « Sa place parmi les métiers ». Where an older bullet below speaks of a formation's level or repère, this one wins.
   - `robustesse_message.py` (build only, NumPy): `favorable`, `regarder`, `pas_net` (`milieu`, `partage`), `non_calcule` (`masters`,
     `apres_etudes`, `peu_de_metiers`, `hors_comparaison`). A clear message needs four conditions: the outer 30 %, 80 % of 2,000 weight
@@ -86,13 +86,13 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
     `ocde_confirme` false always prints its line and never removes the message. The change of method is said until 1 September 2027
     (`ROB_SAISON`). Each job carries two answers on fixed cuts (`reponses`), against the jobs, never against the formations; a diploma
     with too many tied jobs lists them all (`metiers.liste`).
-  - Never a colour, a gauge or a warning icon for a formation; never on a search card, a sort or Plan B. Mes vœux: the
+  - Never a colour, a gauge or a warning icon for a formation; never on a search card, a filter, a sort or Plan B. Mes vœux: the
     message in muted text beside the zone, never merged with it. The score stays in « Détail du calcul »; `echelle`, `repere` and
     `repere_national` stay STORED (frozen versions read them) and are never sent to a page.
   - Words banned in every formation string: protégé, sûr, sécurité, garanti, à l'abri, menacé, « une grande partie des tâches », and the
     five level words. Sentences of at most 30 words. Never claim that the stability test T3 is passed: 89 % for a bar of 90 %.
   - `docs/robustesse/messages-v62.json` freezes the 23 clear mixes for tests A and B (`scripts/messages_v62.py`); never edit it.
-  - Red team `redteam_robustesse_messages.py` (MS1-MS12, MS14).
+  - Red team `redteam_robustesse_messages.py` (MS1-MS14).
 - **Robustesse 2035 per job (owner's PRD, 2026-11-16).** `robustesse.py` (model 2027.1), jobs first, formations next. The owner
   LIFTED « never one composite score » for this feature only, with guardrails: « estimation du modèle », the MEDIAN of the three
   scenarios with min-max under it, components always shown, sources + years + model version, « données insuffisantes » (no number)
@@ -145,7 +145,7 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   first 2 / 5, re-set the same day to 1 / 1, model 2027.4-f); otherwise its own jobs (else family), masters kept, reason said.
   Owner, 2026-11-18: the formation card shows the PUBLISHED insertion of a BTS (Inserjeunes, own establishment, each option apart)
   or a BUT (InserSup: specialty at the university, else all its BUT, else the specialty in France) in its own block BESIDE the
-  score, never in it (`robInsPublie`). RF11: the search has no robustesse line nor sort, its filter reads the messages (v62).
+  score, never in it (`robInsPublie`). RF11: the search has no robustesse line, filter or sort (v62), an old link still opens.
   Owner, 2026-11-22 (model 2027.8-f; STORED only since v62): five levels among the Parcoursup formations
   on the national basis (jobs + diversity), 10/20/40/20/10 % (« Très robuste », « Robuste », « Dans la moyenne », « Plus exposée »,
   « Très exposée »; `ECHELLE`, `ECHELLE_PARTS`, `niveau5`, `with_echelle`), placed PER SCENARIO among that scenario's scores of the

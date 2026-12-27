@@ -18,6 +18,7 @@ law's route and another seed), own readings, own outlets (the stored `debouches_
   MS10 the card, cut from app.js and run in Node: the four states word for word, the fixed lines exactly when they are due
   MS11 the words: 30 a sentence, none banned, no old level word, hostile strings escaped; the method page says what is unknown
   MS12 Mes vœux: muted text beside the zone, no colour nor gauge, never merged nor sorted
+  MS13 the search: nothing on a card, no filter, no sort; an old link opens, its robustesse filter ignored
   MS14 a job keeps its five levels under « Sa place parmi les métiers »; a formation lists every job of its diploma
 """
 from __future__ import annotations
@@ -837,11 +838,31 @@ def ms12(c: Ctx):
     if "ni un bon ni un mauvais signe" not in h or "ZONE" in o["sansZone"] or o["vide"] != "" or "Données insuffisantes" not in o["raison"] or "data-rob-voeux" not in o["attend"]:
         bad.append("the card's edge cases")
     d = o["dec"]
-    if d[0]["message"] != {"3": "favorable", "4": "favorable"} or not d[0]["ok"] or d[1]["ok"] or d[2]["ok"]:
+    if d[0]["message"] != {"3": "favorable", "4": "favorable"} or d[1]["message"] or d[2]["message"]:
         bad.append(("decode", d))
     t = texte(h.replace(html.escape(HOSTILE, quote=True).replace("&#x27;", "&#39;"), ""))
     bad += [("banned", x.group(0)) for x in INTERDITS.finditer(t)] + [("old level", x.group(0)) for x in VIEUX_MOTS.finditer(t)] + [("too long", x) for x in longues(t)]
     return not bad, bad[:5] or "six vœux"
+
+
+@check("MS13 the search: no robustesse on a card, in a filter nor in a sort; an old link or a kept filter opens, the filter ignored")
+def ms13(c: Ctx):
+    js, bad = c.src["js"], []
+    for n in ("carteCard", "carteMore", "carteGroups", "carteHas", "CARTE_FGROUPS", "CARTE_TRIS", "planBLocal", "viewCompare", "viewCarte"):
+        bad += [(n, x) for x in re.findall(r"\brob[A-Z]\w*|\brobn\b|[Rr]obustesse", re.sub(r"(?m)^\s*//.*$|\s//.*$", "", RB.top(js, n)).replace("delete F.robn", ""))]
+    if re.search(r"CARTE_ROB|robLevel|robReady", js):
+        bad.append("the filter's code is still there")
+    if "delete F.robn;" not in js:
+        bad.append("a filter kept from a former visit is not dropped")
+    lit = RB.top(js, "carteShareRead")
+    if "carteGroups()" not in lit:
+        bad.append("the shared link is not read group by group")
+    prog = ("const carteGroups = () => [['zones', 'Zone', [['cible', 'Cible']]]], MA_VILLE = 'ma ville', CARTE_KMS = [30], CARTE_KM_DEFAULT = 30, carteSelection = () => ({});\n" + lit +
+            "\nprocess.stdout.write(JSON.stringify(carteShareRead('q=BTS&f_robn=tres_robuste,robuste&f_zones=cible', {})));")
+    o = RB.node(prog, {})
+    if o is not None and (o["q"] != "BTS" or o["F"] != {"zones": ["cible"]}):
+        bad.append(("an old link", o))
+    return not bad, bad[:6] or "cards, filters, links"
 
 
 @check("MS14 a job keeps its five levels, headed by its place among the jobs; a formation's page lists every job of its diploma, or none")
@@ -921,6 +942,8 @@ MUTANTS = (
     ("js", "the zone and the message in one cell", "<td data-label=\"Ses métiers d'ici 2035\"><span", "<td data-label=\"Ses métiers d'ici 2035\">${zoneOf ? zoneOf(v) : \"\"}<span", "MS12"),
     ("js", "Mes vœux without the reason of a missing message", "return m || (x ? `Données insuffisantes : ${x.court}` : \"Pas d'estimation\");", "return m || \"Pas d'estimation\";", "MS12"),
     ("js", "an unknown message kept from the payload", "    if (k === \"message\" && !robMsg(v)) continue;\n", "", "MS12"),
+    ("js", "the filter kept from a former visit not dropped", "delete F.robn;", "", "MS13"),
+    ("js", "the filter back in the search", "const CARTE_FGROUPS = [", "const CARTE_FGROUPS = [\"robn\", ", "MS13"),
     ("js", "the job's level without its scale", "<h3>Sa place parmi les métiers</h3>", "", "MS14"),
     ("mr", "the random deal not said", "La règle donnait alors 3,4 % de messages favorables en moyenne, et\njusqu'à 7,5 %.", "", "MS11"),
     ("mr", "the contested message not said", "Il touche les 350 BTS Management commercial opérationnel.", "", "MS11"),

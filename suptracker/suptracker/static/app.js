@@ -1904,7 +1904,6 @@ const FI_HELP = {
   zone: "Lue pour votre profil (bac, spécialités, mention), comme dans « Mes vœux » : rien n'est enregistré. « Vœu de sécurité » ne garde que les sécurités solides ; les autres sont « à confirmer ». « Accès très ouvert » : une licence non sélective de votre secteur, quand votre académie est dans votre profil. « Hors-profil » : très peu d'admis avec votre mention ou moins. « Rare pour votre bac » : trop peu de candidats ou d'admis de votre bac pour donner une zone. Des repères, pas des chances.",
   complementaire: "Des admis en phase complémentaire lors de la campagne de la formation : pas une promesse de places cette année.",
   taux: "Le taux d'accès officiel de la formation, tous candidats confondus : un repère, pas vos chances.",
-  robn: "Le repère sur les métiers visés d'ici 2035, une estimation de SupCompass. Une formation sans tendance n'est ni mieux ni moins bien placée. Ni une chance d'admission, ni une promesse d'emploi.",
 };
 const fiOptions = (g) => ((typeof META !== "undefined" && META && META.filtres && META.filtres[g]) || []);
 // the band of a value: lower limit included, upper limit excluded (twin of filtres.band)
@@ -2993,14 +2992,6 @@ function echelleJauge(niv) {
   // the five cells never split across lines (a narrow tile wraps the two words around them, never the gauge: 2026-11-23)
   return `<span class="ech" aria-hidden="true"><span class="ech-end">exposé</span><span class="ech-cells">${cells}</span><span class="ech-end">robuste</span></span>`;
 }
-// the search filter on the message (read from the lists' payload /api/reconnaissance: no request of its own, nothing sent); "sans" = no
-// message (no estimate). A FILTER only: the list is never sorted by it, and it is never merged with the zone
-const CARTE_ROB = [
-  ["robn", "Robustesse 2035", [...Object.entries(ROB_MSG), ["sans", "Pas d'estimation"]]],
-];
-// usable only when the payload carried at least one message (robDecode's `ok`): never filter on an empty payload
-const robReady = () => !!(RECO && RECO.rob && RECO.rob.ok);
-const robLevel = (cod) => (RECO && RECO.rob && RECO.rob.message[cod]) || "sans";
 // owner, 2026-11-27: « Ce que regarde le jury ». The five fields of the fiche's evaluation grid (jury.CHAMPS, same order as the
 // layer's `jury` weights), each with FIVE levels (owner, 2026-11-28; three before) whose cut points are MEASURED on the fiches' grids
 // (META.jury, jury.cuts: never typed here). Published weights only: a filter, never a sort, a score or a chance
@@ -3015,7 +3006,7 @@ const juryGroups = () => juryMeta().filter((c) => JURY_KEYS.includes(c.key))
   .map((c) => [`jury_${c.key}`, `Jury : ${c.titre}`, JURY_LEVELS.map(([o, w]) => [o, `${w} : ${c.labels[o]}`])]);
 const juryCuts = (g) => { const c = juryMeta().find((x) => `jury_${x.key}` === g); return c ? c.cuts : null; };
 const carteGroups = () => [CARTE_GROUPS[0], ["acad", "Académie", CARTE_ACADS.map((a) => [a, acadLabel(a)])], ...CARTE_GROUPS.slice(1),
-  ...CARTE_R3.map((g) => [g, FI_TITLE[g], fiOptions(g).map((o) => [o.key, o.label])]), ...CARTE_ROB, ...juryGroups()];
+  ...CARTE_R3.map((g) => [g, FI_TITLE[g], fiOptions(g).map((o) => [o.key, o.label])]), ...juryGroups()];
 // does a formation carry an option of a group (one pure function, re-derived by red team C3)
 function carteHas(f, g, o) {
   if (g === "statut") return f.statut === o;
@@ -3028,12 +3019,11 @@ function carteHas(f, g, o) {
   if (g === "capacite") return filtreBand(f.capa_fin, fiOptions("capacite")) === o;
   if (g === "taux") return filtreBand(f.taux_acces_ens, fiOptions("taux")) === o;
   if (g.startsWith("jury_")) return Array.isArray(f.jury) && juryLevel(f.jury[JURY_KEYS.indexOf(g.slice(5))], juryCuts(g)) === o;   // no grid: no level
-  if (g === "robn") return !robReady() || robLevel(f.cod_aff_form) === o;
   if (g === "complementaire") return f.acc_pc !== null && f.acc_pc !== undefined && (o === "oui" ? f.acc_pc > 0 : f.acc_pc === 0);   // unknown: neither
   return false;
 }
 // every filter in one pure function; `skip` leaves one group out (the counts shown next to its options)
-const CARTE_FGROUPS = ["statut", "acad", "app", "internat", "amenag", "select", "zones", ...CARTE_R3, "robn", ...JURY_KEYS.map((k) => `jury_${k}`)];
+const CARTE_FGROUPS = ["statut", "acad", "app", "internat", "amenag", "select", "zones", ...CARTE_R3, ...JURY_KEYS.map((k) => `jury_${k}`)];
 // owner, 2026-11-27: the formations a ticked jury level leaves out only because their fiche publishes no verified grid (said)
 function carteNoGrid(rows, F, kw) {
   const jg = JURY_KEYS.map((k) => `jury_${k}`).filter((g) => (F[g] || []).length);
@@ -3664,6 +3654,7 @@ async function viewCarte(dArg, mArg) {
   F.zones = ok && Array.isArray(F.zones) ? CARTE_SORTES.map(([k]) => k).filter((k) => F.zones.includes(k) || (F.zones.includes("autre") && CARTE_SORTES_AUTRE.includes(k))) : [];
   if (F.academie && !F.lieu) { F.lieu = { t: "acad", v: String(F.academie) }; F.lieuTxt = acadLieu(String(F.academie)); }
   delete F.academie;
+  delete F.robn;   // 27 December 2026: no robustesse filter in the search; one kept from a former visit is dropped (an old link: carteShareRead skips it)
   F.q = typeof F.q === "string" ? F.q.slice(0, 200) : "";
   // audit PR 4 (2026-11-24): filters kept from a previous visit are hidden in folded dropdowns (a zone filter kept gave 0 results):
   // on entering the page, the groups that differ from their default are named once, with a reset, until a filter is changed
@@ -3857,9 +3848,8 @@ async function viewCarte(dArg, mArg) {
       ${D.mentions.filter((m) => offered(nMen.get(`${D.label}\u0000${m.label}`) || 0, (sel.m[D.label] || []).includes(m.label))).map((m) => `<label data-men-label="${esc(foldText(m.label))}"><input type="checkbox" data-men="${esc(m.label)}" data-mdip="${esc(D.label)}" ${(sel.m[D.label] || []).includes(m.label) ? "checked" : ""}> <span>${esc(m.label)}</span> <span class="muted">${fmt(nMen.get(`${D.label}\u0000${m.label}`) || 0)}</span></label>`).join("")}</fieldset>`).join("")) : "";
     // a group is marked (and its ticked count shown) only when it differs from its default (statut: paid unticked)
     const moved = (gr) => JSON.stringify(F[gr] || []) !== JSON.stringify(CARTE_DEFAULT[gr] || []);
-    const robOk = robReady();
-    const groups = carteGroups().filter(([gr]) => (robOk || !gr.startsWith("rob")) && !gr.startsWith("jury_")).map(([gr, title, opts]) => dd(gr, title, moved(gr) ? (F[gr] || []).length : 0, `${clear(gr)}${opts.map(([o, label]) => box2(gr, o, esc(label))).join("")}
-      ${gr === "statut" ? `<p class="muted small">Les établissements privés payants sont montrés avec leur badge « payant » : décochez leur case pour les masquer.</p>` : ""}${FI_HELP[gr] ? `<p class="muted small">${esc(FI_HELP[gr])}</p>` : ""}${gr.startsWith("rob") ? `<p class="small">${estimTag("modèle de SupCompass")} <a href="#/info/robustesse">Comment on calcule la robustesse</a></p>` : ""}`, moved(gr)));
+    const groups = carteGroups().filter(([gr]) => !gr.startsWith("jury_")).map(([gr, title, opts]) => dd(gr, title, moved(gr) ? (F[gr] || []).length : 0, `${clear(gr)}${opts.map(([o, label]) => box2(gr, o, esc(label))).join("")}
+      ${gr === "statut" ? `<p class="muted small">Les établissements privés payants sont montrés avec leur badge « payant » : décochez leur case pour les masquer.</p>` : ""}${FI_HELP[gr] ? `<p class="muted small">${esc(FI_HELP[gr])}</p>` : ""}`, moved(gr)));
     // owner, 2026-11-27: « Ce que regarde le jury », the five fields in ONE dropdown, each level drawn as gradation bars (1 to 5 since 2026-11-28)
     const jg = juryGroups(), jn = jg.reduce((a, [gr]) => a + (moved(gr) ? (F[gr] || []).length : 0), 0), noGrid = carteNoGrid(base, Fz(), kw);
     const bars = (w) => `<span class="jbars" aria-hidden="true">${JURY_LEVELS.map(([, , i]) => `<i${i <= w ? ' class="on"' : ""}></i>`).join("")}</span>`;
@@ -4236,18 +4226,8 @@ async function viewCarte(dArg, mArg) {
     if (applyZones(zs)) track("journey", { stage: "stage2" });
     panel(); draw();          // a saved zone filter reveals its cards only now: fetch their figures (cached codes are skipped; Codex)
   });
-  // the badges and the robustesse messages after the list (above): the cards are redrawn; the « Robustesse 2035 » dropdown, hidden
-  // while they are missing, comes with the zones' redraw when the zones are still awaited, with the panel now when it shows, when
-  // it is opened when it is folded (a phone: no count computed for a panel nobody sees); a kept robustesse filter (every
-  // formation kept while the levels were missing) filters the list again at once
-  if (!robReady()) recoLoad().then((R) => {
-    if (!R || seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
-    const robF = (F.robn || []).length > 0, fold = document.getElementById("dd-fold");
-    if (!robF && ok && !zonesReady) { drawCards(); return; }
-    if (!robF && fold && !fold.open) { drawCards(); carteUI.panelDue = true; return; }   // drawn when « Filtrer » is opened
-    panel();
-    if (robF) { carteUI.page = 0; draw(); } else drawCards();  // a filter applied late starts again on page 1, as save() (Codex)
-  });
+  // the badges after the list (above): the cards are redrawn when they come
+  if (!RECO) recoLoad().then((R) => { if (R && seq === carteUI.seq && $view.dataset.rendered === "carte") drawCards(); });
 }
 // lot N part 2: the sentence under the list says the order chosen (« Trier par »); the official rate is never the chances
 // audit 10, PR 11 (produit M6): the ways on from a search without a result: the same words without the place (with their count,
@@ -4897,7 +4877,6 @@ function robDecode(r) {
     if (k === "message" && !robMsg(v)) continue;
     for (const c of String(codes).split(",")) if (c) out[k][c] = v;
   }
-  out.ok = Object.keys(out.message).length > 0;
   return out;
 }
 // Mes vœux (owner, 2026-11-17; words of v62): each vœu's zone for the profile and the message on its jobs SIDE BY SIDE, never merged into

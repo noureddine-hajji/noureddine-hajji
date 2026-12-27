@@ -948,31 +948,10 @@ def rf10(c: Ctx):
 
 
 # ------------------------------------------------------------------------- RF11: insertion beside the score, search filters
-FILTER_NAMES = MSG_NAMES[:2] + ("CARTE_ROB", "robReady", "robLevel", "CARTE_FGROUPS", "carteHas", "carteFilter", "carteFacets", "carteCommon",
-                                 "autresLieux", "lieuTient", "carteKm", "carteInLieu")
-FILTER_STUB = """
-const CARTE_R3 = [], fiOptions = () => [], filtreBand = () => null, carteZone = () => "autre", carteText = () => "", haversineKm = () => 0;
-const JURY_KEYS = ["res", "eng", "mot", "se", "met"], juryLevel = () => null, juryCuts = () => null;
-"""
-FILTER_PROG = """
-const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-var RECO = { rob: robDecode(D.p) };
-const ref = {};
-for (const [g, os] of Object.entries(D.opts)) for (const o of os) ref[g + ":" + o] = carteFilter(D.rows, { [g]: [o] }).map((f) => f.cod_aff_form);
-const both = carteFilter(D.rows, { robf: ["haut"] }).map((f) => f.cod_aff_form);   // owner, 2026-11-27: a stored filière filter is ignored
-const fac = carteFacets(D.rows, { robn: ["regarder"] }, null, D.opts);
-const facets = Object.fromEntries(Object.entries(fac).map(([g, m]) => [g, Object.fromEntries(m)]));
-RECO = { rob: robDecode({ message: {}, manque: {} }) };     // tables missing: an empty payload (Codex)
-const empty = carteFilter(D.rows, { robn: ["regarder"] }).length;
-RECO = null;
-const none = carteFilter(D.rows, { robn: ["regarder"] }).length;
-process.stdout.write(JSON.stringify({ ref, both, facets, none, empty }));"""
-
-
-@check("RF11 beside the score: published BTS / BUT insertion apart, never in it; the search filter reads the four messages, counted, never sorted by; nothing on a card")
+@check("RF11 beside the score: published BTS / BUT insertion apart, never in it; the search has no robustesse filter, sort nor card line")
 def rf11(c: Ctx):
     bad = []
-    if not all(RB.top(c.js, n) for n in NAMES + FILTER_NAMES + VX_NAMES[1:]):
+    if not all(RB.top(c.js, n) for n in NAMES + VX_NAMES[1:]):
         return False, "a renderer is missing from app.js"
     # 1. the published insertion block (robInsPublie), alone and inside the card
     full, _, none = page_data()
@@ -1018,48 +997,15 @@ def rf11(c: Ctx):
     rf_src = c.src["robf"]
     if re.search(r"for_bts|for_but|taux_emploi|inserjeunes", rf_src, re.I):
         bad.append("the formation model reads the BTS / BUT insertion (it must stay out of the score)")
-    # 2. the search filter, re-derived from the compact payload: the message, "sans" = none
-    M4 = ["favorable", "regarder", "pas_net", "non_calcule"]
-    rows, p, exp = [], {"message": {}, "manque": {}}, {}
-    for i in range(40):
-        cod, b = str(100 + i), (M4 + [None])[i % 5]
-        if b:
-            p["message"].setdefault(b, []).append(cod)
-        rows.append({"cod_aff_form": cod, "statut": "public"})
-        exp[cod] = b or "sans"
-    rows.append({"cod_aff_form": "X1", "statut": "prive_app", "stats": False})          # an apprenticeship offer with no block
-    exp["X1"] = "sans"
-    payload = {k: {lvl: ",".join(v) for lvl, v in d.items()} for k, d in p.items()}
-    opts = {"robn": M4 + ["sans"]}
-    fprog = RB.STUB + FILTER_STUB + "\n".join(RB.top(c.js, n) for n in ("robDecode",) + FILTER_NAMES) + FILTER_PROG
-    o = RB.node(fprog, {"p": payload, "rows": rows, "opts": opts})
-    for g in ("robn",):
-        for lvl in opts[g]:
-            want = [cod for cod, e in exp.items() if e == lvl]
-            if sorted(o["ref"][f"{g}:{lvl}"]) != sorted(want):
-                bad.append(f"filter {g}={lvl}: {len(o['ref'][f'{g}:{lvl}'])} kept, {len(want)} expected")
-    if sorted(o["both"]) != sorted(exp):
-        bad.append("a filière filter kept from an earlier visit still filters (owner, 2026-11-27: the filter is gone)")
-    want_n = {lvl: sum(1 for cod in exp if exp[cod] == lvl) for lvl in opts["robn"]}
-    if o["facets"]["robn"] != want_n:
-        bad.append("the counts beside the options are not those of the other groups' selection")
-    if o["empty"] != len(rows):
-        bad.append("an empty repères payload (tables missing) filters every formation out (Codex, PR #84)")
-    if o["none"] != len(rows):
-        bad.append("repères not loaded: the filter must keep every formation (and the dropdowns are hidden)")
+    # 2. the search: neither filter, nor sort, nor card line (pre-registration v62; the old link: redteam_robustesse_messages MS13)
     view = c.js[c.js.index("async function viewCarte("): c.js.index("\n// ---- lot 2 (Claude design guidelines)")]
     start = view.index("const listed = kept.filter(")
     sort = view[start: view.index('document.getElementById("cs-status")', start)]   # the end after the start (draw's guard names it too)
     wiring = {
-        "the groups in the dropdowns": "...CARTE_ROB, ...juryGroups()];" in c.js and '"robn", ...JURY_KEYS' in c.js,
-        "the filière filter is gone (owner, 2026-11-27)": '"robf"' not in RB.top(c.js, "CARTE_ROB") and '"robf"' not in RB.top(c.js, "CARTE_FGROUPS")
-                                                          and 'g === "robf"' not in RB.top(c.js, "carteHas"),
-        "hidden when the repères did not load or are empty": '.filter(([gr]) => (robOk || !gr.startsWith("rob"))' in view
-                                                              and "const robOk = robReady();" in view,
-        "estimation label and method link in the dropdowns": 'estimTag("modèle de SupCompass")} <a href="#/info/robustesse">' in view,
+        "no robustesse filter (v62)": not re.search(r'"rob[fn]"', RB.top(c.js, "carteGroups") + RB.top(c.js, "CARTE_FGROUPS") + RB.top(c.js, "carteHas"))
+                                      and not re.search(r"rob[fn]:", RB.top(c.js, "FI_HELP")),
         "nothing on a card (v62)": "rob" not in (RB.top(c.js, "carteCard") + RB.top(c.js, "carteMore")).lower().replace("robustesse_", ""),
         "never sorted by a repère": "rob" not in sort.lower(),
-        "help texts": "robf" not in RB.top(c.js, "FI_HELP") and "robn" in RB.top(c.js, "FI_HELP"),
         "the formation page passes its insertion": "formationRobustesseCard(d.robustesse, robPub(d, r))" in c.js and "ins: d.insertion, but: d.but && d.but.insertion," in RB.top(c.js, "robPub"),
     }
     bad += [k for k, v in wiring.items() if not v]
@@ -1170,15 +1116,6 @@ SOURCE_MUTANTS = [
     ('js', 'insertion said to be in the score', 'restent à côté du repère, jamais dedans', 'complètent le repère', 'RF11'),
     ('js', 'insertion block dropped', 'const publie = robInsPublie(p.ins, p.but)', 'const publie = ""', 'RF11'),
     ('js', 'page does not pass the insertion', 'formationRobustesseCard(d.robustesse, robPub(d, r))}`, ANS.emploi],', 'formationRobustesseCard(d.robustesse, {})}`, ANS.emploi],', 'RF11'),
-    ('js', 'no message counted as a silence', 'RECO.rob.message[cod]) || "sans";', 'RECO.rob.message[cod]) || "non_calcule";', 'RF11'),
-    ('js', 'messages not loaded hide every formation', 'return !robReady() || robLevel(f.cod_aff_form) === o;', 'return robLevel(f.cod_aff_form) === o;', 'RF11'),
-    ('js', 'empty payload counted as loaded (Codex)', 'out.ok = Object.keys(out.message).length > 0;', 'out.ok = true;', 'RF11'),
-    ("js", "readiness ignores an empty payload", "const robReady = () => !!(RECO && RECO.rob && RECO.rob.ok);", "const robReady = () => !!(RECO && RECO.rob);", "RF11"),
-    ("js", "dropdowns shown for an empty payload", "    const robOk = robReady();", "    const robOk = !!(RECO && RECO.rob);", "RF11"),
-    ("js", "filter ignored by the list", '...CARTE_R3, "robn", ...JURY_KEYS', "...CARTE_R3, ...JURY_KEYS", "RF11"),
-    ("js", "groups not offered", "fiOptions(g).map((o) => [o.key, o.label])]), ...CARTE_ROB, ...juryGroups()];", "fiOptions(g).map((o) => [o.key, o.label])]), ...juryGroups()];", "RF11"),
-    ("js", "groups offered without repères", '.filter(([gr]) => (robOk || !gr.startsWith("rob"))', '.filter(([gr]) => (true', "RF11"),
-    ("js", "dropdown without its estimation label", '${gr.startsWith("rob") ? `<p class="small">${estimTag("modèle de SupCompass")} ', '${gr.startsWith("rob") ? `<p class="small"> ', "RF11"),
     ("robf", "ties counted below", "    below = bisect.bisect_left(ref, v) / n\n    above = (n - bisect.bisect_right(ref, v)) / n\n    for i, part in enumerate(ECHELLE_PARTS):",
      "    below = bisect.bisect_right(ref, v) / n\n    above = (n - bisect.bisect_right(ref, v)) / n\n    for i, part in enumerate(ECHELLE_PARTS):", "RF18"),
     ("robf", "the top 20 % called very robust", "ECHELLE_PARTS = (0.10, 0.30)", "ECHELLE_PARTS = (0.20, 0.30)", "RF18"),
@@ -1250,7 +1187,8 @@ SOURCE_MUTANTS = [
      "        rows.update(inherit(con, rows, session, diplomes))\n        with_repere(rows, fili)          # after", "RF13"),
     ("robf", "inheritance not said", '"herite": {"source": "diplome", "formations": len(cods)}', '"herite": {"source": "diplome", "formations": 1}', "RF13"),
     ('js', 'a robustesse line back on the card', '${carteAppTool(f)}`}', '${robVoeuxCard([f], null)}${carteAppTool(f)}`}', 'RF11'),
-    ("js", "list sorted by repère", "        || byName(a, b));", "        || (robLevel(a.cod_aff_form, \"robn\") < robLevel(b.cod_aff_form, \"robn\") ? -1 : 0) || byName(a, b));", "RF11"),
+    ("js", "list sorted by repère", "        || byName(a, b));", "        || (RECO.rob.message[a.cod_aff_form] === \"favorable\" ? -1 : 0) || byName(a, b));", "RF11"),
+    ("js", "the filter back in the search", "const CARTE_FGROUPS = [", "const CARTE_FGROUPS = [\"robn\", ", "RF11"),
 ]
 
 

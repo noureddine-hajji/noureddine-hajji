@@ -612,7 +612,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   never typed), served in `META.jury` (once per warehouse); the
   weights in the layer's BASE (`jury`, the CHAMPS order = app.js `JURY_KEYS`). ONE dropdown, five fieldsets, gradation bars 1-5 (aria-hidden,
   the words written), OR inside a field, AND between, no grid = left out and SAID (dropdown + list, `carteNoGrid`); the card's folded
-  block prints the published weights (« la fiche fait foi »). Never a score, a sort or a chance. The search has no robustesse
+  block prints the published weights (« la fiche fait foi »). Never a score, a sort or a chance. The search has no robustesse filter nor
   line (v62, `robustesse.md`). Red team `redteam_jury.py` (JU1-JU8).
 - **Portes ouvertes de ma liste et près de chez moi (owner, 2026-11-27, PR 16).** Every line comes from the formation page's rules
   (`jpo.for_formation` / `for_concours`): Mes vœux reads `/api/jpo/liste?ids=` (`jpo.for_list`, codes only, no-store, no event; the

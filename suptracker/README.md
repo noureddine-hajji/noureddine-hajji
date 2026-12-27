@@ -4062,7 +4062,7 @@ red teams pass on real data.
 
 ## Robustesse 2035: the published insertion beside it, and a search filter (owner, 2026-11-18)
 
-> Superseded for the formations' screens by pre-registration v62 (last section of this file): the insertion stays beside; the search filter reads the messages and the line on the cards is gone.
+> Superseded for the formations' screens by pre-registration v62 (last section of this file): the insertion stays beside; the search filter and the line on the cards are gone.
 
 **Beside the score, never in it.** The formation's robustesse card now shows, in its own framed block « À côté : l'insertion
 publiée », what the official sources publish about this diploma's insertion, the facts the model leaves out of the score:
@@ -9917,8 +9917,8 @@ keeps its five levels and its score does not move. Rule frozen before the code: 
   the main jobs cannot be cut at eight without splitting a tie (5,019 formations, BTS MCO first), `metiers.liste` gives every job. `echelle`, `repere`, `repere_national` stay stored and are not sent.
 - **What a student reads** (`app.js`, `formationRobustesseCard`): the title, its reason, one added line; then the diploma-alone line on
   a BTS or BUT with the published share who go on studying, the OECD line when that measure does not confirm, the muted caveats; then the
-  jobs one by one, and every detail folded. Mes vœux writes the message in muted text beside the zone. The search cards show nothing;
-  the search filter reads the messages. A job page keeps its five levels, headed « Sa place parmi
+  jobs one by one, and every detail folded. Mes vœux writes the message in muted text beside the zone. The search shows nothing and has
+  no robustesse filter: an old link that carries it opens, the filter ignored. A job page keeps its five levels, headed « Sa place parmi
   les métiers ».
 - **What the method pages say is unknown** (`inconnues_html`): the thin favourable side, the contested BTS MCO, no proof on hiring, who
   receives the warning, no outside reader.
@@ -9927,5 +9927,5 @@ keeps its five levels and its score does not move. Rule frozen before the code: 
   reads new source data, `test-b` once, on the first Dares file that contains 2027. The build prints an alert when a clear message has a
   low confidence, depends on the ISCO codes chosen, enters or leaves.
 
-Red team `scripts/redteam_robustesse_messages.py` (MS1-MS12, MS14): the rule written a second time with its own draws, every real message
-re-derived, the two tests on crafted data, the wording, the screens cut from `app.js` and run in Node, 53 seeded defects.
+Red team `scripts/redteam_robustesse_messages.py` (MS1-MS14): the rule written a second time with its own draws, every real message
+re-derived, the two tests on crafted data, the wording, the screens cut from `app.js` and run in Node, 55 seeded defects.

@@ -2666,8 +2666,8 @@ et l'IA n'en est pas la seule cause.</p>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et le message de robustesse de sa formation. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>
 <h2>Dans la recherche</h2>
-<p>La robustesse n'apparaît pas sur les cartes de la recherche de formations et ne trie jamais la liste : seul un filtre la lit. Elle ne
-compte pas non plus dans le Plan B.</p>
+<p>La robustesse n'apparaît pas dans la recherche de formations : ni sur les cartes, ni en filtre, ni pour trier la liste. Elle ne compte
+pas non plus dans le Plan B.</p>
 <h2>À côté de l'insertion publiée</h2>
 <p>Pour un BTS ou un BUT, la page de la formation montre aussi l'insertion publiée par le ministère, dans un encadré à part. Ces
 chiffres n'entrent pas dans le score : ils décrivent des promotions passées, quelques mois après le diplôme.</p>
