@@ -586,3 +586,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 27 December 2026 (sprint 3, PR 3.1; plan approved by the owner, « l'allègement des tests »): a pull request leaves out the heavy test files
   that read nothing it changed; main runs every file every night instead of once a week, and a red night opens an issue. Reverses the weekly
   run of 27 November. No test is removed. The gain on a pull request is about a tenth of the suite, not the third first hoped for.
+- 27 December 2026 (decision 6, on captures; « Les cartes de recherche plus courtes me conviennent »): the search card shows its essentials and
+  folds the rest under « Détail », on every screen. Reverses, for the card only, option A of 13 December on two points: the all-candidates rate and
+  the source's full words are no longer inside the bubbles. A height budget is checked on four phones (`redteam_cartes_courtes.py`).

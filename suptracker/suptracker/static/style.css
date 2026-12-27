@@ -1754,11 +1754,11 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
 .carte-rc .ctools > .cc-more > summary { padding-inline: 6px; white-space: nowrap; }
 .carte-rc .ctools > .cc-more[open] { flex: 1 0 100%; }
 .carte-rc .cduo .cf-k { font-size: var(--fs-xs); line-height: 1.2; }
-.carte-rc .cduo .cf-big { font-size: var(--fs-md); }
-.carte-rc .cduo .estim .tip { width: 18px; height: 18px; min-height: 0; vertical-align: middle; }
+.carte-rc .cduo .cf-big, .carte-rc .cduo .cpos-v { font-size: var(--fs-md); }
+.carte-rc .cduo .estim .tip { margin-block: -5px; vertical-align: middle; }   /* 24 px on a phone (audit 3), without a taller line */
 .carte-rc .ctools { margin: 0; }
 .carte-rc .ctools > button { margin-block: 0; }
-@media (max-width: 380px) { .carte-rc .ctools > button { padding-inline: 4px; } .carte-rc .ctools > .cc-more > summary { padding-inline: 2px; } }
+@media (max-width: 380px) { .carte-rc .ctools { gap: 4px; } .carte-rc .ctools > button { padding-inline: 2px; font-size: var(--fs-xs); } .carte-rc .ctools > .cc-more > summary { padding-inline: 0; } }
 .carte-rc .cduo > .cprof, .carte-rc .cduo > .cpos { padding: 2px 6px; }
 .carte-rc .ctools > .cc-more:not([open]) > :not(summary) { display: none; }
-@media (max-width: 720px) { .result.rc.carte-rc { gap: 4px; } }
+@media (max-width: 720px) { .result.rc.carte-rc { gap: 4px; } .carte-rc > p { margin-block: 2px; } }

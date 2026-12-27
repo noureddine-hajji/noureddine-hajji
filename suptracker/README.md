@@ -9957,3 +9957,14 @@ cette zone ? » adds the number of formations. The figure follows the student's 
 (`tenue.py`, served once in `/api/meta`). No zone, no reliability and no rule changes; nothing is said for a group under 50 formations, nor for
 « moyenne » or « faible ». Method: `docs/methode-securite-solide.md`, 4 quinquies. Red team `scripts/redteam_tenue.py` (TN1 to TN6);
 `tests/test_tenue.py`.
+
+## Search cards seen whole on a phone (owner, 27 December 2026)
+
+A result card now fits under half of the screen of an iPhone, a Pixel or a Redmi Note: about 250 to 290 px instead of 497 to 570 (a small
+360 px phone: under 390 instead of 595 to 666). In sight: the zone and its reliability, the school, the course, the town and distance, the status,
+the fees, the profile's figure and the admits' share, each « publié » with its campaign or « estimation ». What prevents a misreading stays in
+sight too: few candidates, a zone read on another rate, a non-selective course with more candidates than places. « Détail », beside the buttons,
+opens the rest on the card's full width: the source's own words and counts, the all-candidates rate, places, académie, « Diplôme national »,
+the rates per bac, the jury, apprenticeship offers, Robustesse 2035 and the link to the page. Nothing was removed.
+Red team `scripts/redteam_cartes_courtes.py` (CC1 to CC6; `--real` reads real rows, `--browser` measures twelve screens);
+`tests/test_cartes_courtes.py`.

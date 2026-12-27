@@ -44,6 +44,7 @@ SUITE = {
     "memes_chiffres": ("MC5",),
     "interets": ("IN11",),
     "carterecherche": ("CR8",),
+    "cartes_courtes": ("CC4",),
     "chiffres": ("CH4",),
     "coherence": ("CO6",),
     "conformite": ("QC10",),

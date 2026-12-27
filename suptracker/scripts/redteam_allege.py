@@ -138,16 +138,17 @@ def al1(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------------ AL2 search card
 CARD_ANCHORS = (
-    '${carteFigures(f, ctx)}\n    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "")}\n    '
+    # owner, 2026-12-27 (cards seen whole on a phone): « Détail » opens from the button row, right after the figures
     '${ctx.fold ? "" : robCardLine(f.cod_aff_form)}${carteAppTool(f)}`}',
+    '${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", carteDetail(f, ctx))}',
     'reo: isReo(store.get("profile", null)), fold: narrow(),',
     # owner, 2026-12-13 (option A): the admits' position is the card's second bubble, beside the profile's figure (no longer folded)
-    '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}</span> <strong class="cpos-v">${nbspPct(cartePosFigure(pos, true, ctx.serie))}</strong>',
+    '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}</span> <strong class="cpos-v">${nbspPct(v)}</strong>',
     'const pos = ctx.reo ? "" : cartePosLine(f, ctx);',
 )
 MORE_PROG = r"""
 const appOffers = (x) => (x ? '<p>APP</p>' : ''), carteJury = (f) => (f.jury ? '<p>JURY</p>' : ''), carteBacs = () => '<p>BACS</p>',
-  carteMajo = () => '<p>MAJO</p>';
+  carteMajo = () => '<p>MAJO</p>', esc = (x) => String(x);
 """ + "%s" + r"""
 process.stdout.write(JSON.stringify(IN.map(([f, reo, rob]) => carteMore(f, reo, rob))));
 """
@@ -160,12 +161,15 @@ def al2(c: Ctx):
              [{}, True, None]]
     got = node(MORE_PROG % top(c.js, "carteMore"), cases)
     a, b, r, e = got
-    if not (a.startswith('<details class="cc-more"><summary class="small">Voir le détail : ') and "robustesse 2035</summary>" in a
+    if not (a.startswith('<details class="cc-more"><summary class="small">Détail<span class="sr-only"> : ') and "robustesse 2035</span></summary>" in a and 'href="#/f/' in a
             and a.index("JURY") < a.index("APP") < a.index("ROB") and "BACS" in a and "MAJO" in a and a.endswith("</details>")):
         bad.append(("phone fold with robustesse", a[:200]))
+    card = top(c.js, "carteCard")
+    if not 0 <= card.find("${carteFigures(f, ctx)}") < card.find("${carteMore("):
+        bad.append("the fold above the figures")
     if "robustesse" in b or "ROB" in b or "BACS" not in b:
         bad.append(("fold without robustesse", b[:200]))
-    if "BACS" in r or "ROB" not in r or "Voir le détail : ce que regarde le jury · robustesse 2035</summary>" not in r:
+    if "BACS" in r or "ROB" not in r or "</span></summary>" not in r or " : ce que regarde le jury · robustesse 2035</span>" not in r:
         bad.append(("reorientation fold", r[:200]))
     if e != "":
         bad.append(("empty fold drawn", e[:120]))
@@ -347,8 +351,8 @@ def mutants(c: Ctx):
     yield "AL1", "tagline hidden everywhere", dict(css=css + "\n.brand span { display: none; }\n")
     yield "AL1", "tagline kept on a phone", dict(css=_mut(css, "  .brand span { display: none; }\n  .top { padding-block: 8px; }", "  .brand span { display: inline; }\n  .top { padding-block: 8px; }"))
     yield "AL1", "brand name dropped", dict(html=_mut(html, '<a class="brand" href="/">SupCompass <span>', '<a class="brand" href="/"><span>'))
-    yield "AL2", "robustesse out of the phone fold", dict(js=_mut(js, 'carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "")}', 'carteMore(f, ctx.reo, "")}'))
-    yield "AL2", "fold above the figures on a phone", dict(js=_mut(js, '${carteFigures(f, ctx)}\n    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "")}', '${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "")}\n    ${carteFigures(f, ctx)}'))
+    yield "AL2", "robustesse out of the phone fold", dict(js=_mut(js, 'carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", ', 'carteMore(f, ctx.reo, "", '))
+    yield "AL2", "fold above the figures on a phone", dict(js=_mut(_mut(js, '${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", carteDetail(f, ctx))}', ""), '${carteFigures(f, ctx)}', '${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", carteDetail(f, ctx))}${carteFigures(f, ctx)}'))
     yield "AL2", "position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
     yield "AL2", "summary silent on robustesse", dict(js=_mut(js, 'rob ? "robustesse 2035" : ""', '""'))
     yield "AL2", "robustesse line dropped from the fold", dict(js=_mut(js, "${jury}${app}${rob || \"\"}", "${jury}${app}"))

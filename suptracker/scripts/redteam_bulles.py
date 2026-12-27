@@ -85,26 +85,29 @@ def bb1(c: Ctx):
 const out = IN.map(([f, x]) => {
   const ctx = { ok: x.ok !== false, reo: !!x.reo, serie: "bg", session: 2025, prof: {}, chiffres: new Map([[f.cod_aff_form, x.ch]]),
     lec: { [f.cod_aff_form]: x.lec }, band: "ab", g: x.g === undefined ? null : x.g };
-  return carteFigures(f, ctx);
+  return [carteFigures(f, ctx), carteDetail(f, ctx)];
 });
 process.stdout.write(JSON.stringify(out));"""
-    f = {"cod_aff_form": "100", "taux_acces_ens": 40, "stats": True, "select_form": "formation sélective", "zone": "ambitieux"}
+    f = {"cod_aff_form": "100", "taux_acces_ens": 40, "stats": True, "select_form": "formation sélective", "zone": "ambitieux", "bacs": {}}
     rap = {"taux": 58.1, "session": 2025, "source": "doublette", "en_position": 25, "confirmes": 43}
     cases = [[f, {"ch": {"rapport": rap}, "lec": {"lo": 65.2, "hi": 100}}],                       # terminale, bac général
              [{**f, "reo": {"acces_estime": 27.5, "propositions": 11, "candidats": 40}}, {"reo": True, "lec": {"lo": 1, "hi": 2}}],
              [f, {"ok": False, "lec": {"lo": 1, "hi": 2}}],                                       # no profile
              [{**f, "cod_aff_form": HOSTILE}, {"ch": {"rapport": {**rap, "session": HOSTILE}}, "lec": {"lo": 3, "hi": 4}}]]
-    a, reo, none, hostile = node(prog, cases)
-    i_big, i_off, i_pos, i_nc = (a.find('class="cf-big"'), a.find("Taux d'accès officiel 2025 :"), a.find('<div class="cpos">'),
-                                 a.find("pas vos chances d'admission"))
-    if "cduo" not in a or not (0 <= i_big < i_off < i_pos < i_nc) or a.count('<div class="cpos">') != 1:
-        bad.append(("terminale card: profile bubble (figure, official rate) then the position then « pas vos chances »", a[:400]))
-    seg = a[a.find('<div class="cprof"'):i_off]
-    if seg.count("<div") - seg.count("</div>") != 2:                 # inside cof-petit, itself inside the profile's bubble
-        bad.append("the official rate is not inside the profile's bubble")
-    if "Admis avec votre mention ou moins" not in a or "parmi les admis, pas parmi les candidats" not in a:
+    # owner, 2026-12-27 (cards seen whole on a phone): the official rate and the notes moved from the bubbles to « Détail »
+    (a, det), (reo, _), (none, _), hostile = node(prog, cases)
+    hostile = "".join(hostile)
+    i_big, i_pos, i_nc = a.find('class="cf-big"'), a.find('<div class="cpos">'), a.find("pas vos chances d'admission")
+    if "cduo" not in a or not (0 <= i_big < i_pos < i_nc) or a.count('<div class="cpos">') != 1:
+        bad.append(("terminale card: profile bubble (figure and its source) then the position then « pas vos chances »", a[:400]))
+    seg = a[a.find('<div class="cprof"'):i_pos]
+    if seg.count("<div") != seg.count("</div>") or "publié, 2025" not in seg or "Taux d'accès officiel" in a:
+        bad.append(("the figure without its campaign, or the official rate still in the bubbles", seg[:300]))
+    if "Taux d'accès officiel 2025 :" not in det or "25" not in det or "43" not in det:
+        bad.append(("the official rate or the figure's counts are not in the detail", det[:300]))
+    if "Admis avec votre mention ou moins" not in a or "parmi les admis, pas parmi les candidats" not in det:
         bad.append("the position's label or its ambitious note is missing")
-    if "65,2" not in a.replace(".", ",") and "65.2" not in a:
+    if "65,2" not in a.replace(".", ",") or "65,2" not in det.replace(".", ","):
         bad.append("the position's value is missing")
     if '<div class="cpos">' in reo or "cduo" in reo or '<div class="cpos">' in none or "cduo" in none:
         bad.append("a position drawn outside terminale or without a profile")
@@ -114,9 +117,9 @@ process.stdout.write(JSON.stringify(out));"""
             != ["65,2 % – 100 %", "a % b"]:
         bad.append("nbspPct does not keep « % » with its number only")
     card, fig = top(c.js, "carteCard"), top(c.js, "carteFigures")
-    if "cartePosLine(" in card or 'carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "")' not in card:
+    if "cartePosLine(" in card or 'carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", carteDetail(f, ctx))' not in card:
         bad.append("carteCard still folds the position")
-    if "nbspPct(cartePosFigure(pos, true, ctx.serie))" not in top(c.js, "cartePosLine"):
+    if "cartePosFigure(pos, true, ctx.serie)" not in top(c.js, "carteDetail") or "nbspPct(v)" not in top(c.js, "cartePosLine"):
         bad.append("the card's position is not drawn by the shared formatter")
     if not re.search(r"\.cprofil\.cduo\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\) minmax\(0, 1fr\)", c.css):
         bad.append("the card's bubbles are not two equal columns")
@@ -265,9 +268,9 @@ def _mut(text: str, old: str, new: str) -> str:
 
 def mutants(js: str, css: str):
     yield "BB1", "position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
-    yield "BB1", "no « pas vos chances »", dict(js=_mut(js, '<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : ""}', '</p>` : ""}'))
-    yield "BB1", "official rate out of the bubble", dict(js=_mut(js, '<div class="cprof-src small">${P.src}</div>\n    ${P.officiel ? "" : `<div class="cof-petit small">',
-                                                               '<div class="cprof-src small">${P.src}</div></div>\n    ${P.officiel ? "" : `<div class="cof-petit small">'))
+    yield "BB1", "no « pas vos chances »", dict(js=_mut(js, '<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : nonSel', '</p>` : nonSel'))
+    yield "BB1", "official rate lost from the detail", dict(js=_mut(js, '<div class="cof-petit small">${tauxTousLigne(f.taux_acces_ens, ctx.session, f.taux_suivant)}</div>', ""))
+    yield "BB1", "a published figure without its campaign", dict(js=_mut(js, "`publié${an ? `, ${an[1]}` : \"\"}`", '"publié"'))
     yield "BB1", "« % » may wrap alone", dict(js=_mut(js, 'replace(/(\\d) %/g, "$1\\u00a0%")', 'replace(/(\\d) %/g, "$1 %")'))
     yield "BB1", "bubbles unequal", dict(css=_mut(css, ".cprofil.cduo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);", ".cprofil.cduo { display: grid; grid-template-columns: auto 1fr;"))
     yield "BB2", "two bubbles without a profile", dict(js=_mut(js, "const accesDuo = (prof, pr) => !!prof && !isReo(prof)", "const accesDuo = (prof, pr) => !isReo(prof)"))
@@ -281,8 +284,8 @@ def mutants(js: str, css: str):
     yield "BB3", "left waiting on failure", dict(js=_mut(js, '  if (!document.getElementById("sum-zone")) fillPosHalf(target, panne);\n', "")
                                                  .replace('  el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, weak, target.large && !weak, fiab) : "—";\n  const mini = document.getElementById("sum-zone-mini");',
                                                           '  el.querySelector(".sum-value").innerHTML = z ? zonePillHtml(target.zone, weak, target.large && !weak, fiab) : "—";'))
-    yield "BB4", "fees back in the badge row", dict(js=_mut(js, "recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + fraisBadge(f.cod_aff_form)}${f.lat == null",
-                                                            "recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form)}${f.lat == null").replace("${autresBadge(f)}${absBadge(f.cod_aff_form)}`}",
+    yield "BB4", "fees back in the badge row", dict(js=_mut(js, "recoBadge(f.cod_aff_form)) + tensionBadge(f.cod_aff_form) + fraisBadge(f.cod_aff_form)}${f.lat == null",
+                                                            "recoBadge(f.cod_aff_form)) + tensionBadge(f.cod_aff_form)}${f.lat == null").replace("${autresBadge(f)}${absBadge(f.cod_aff_form)}`}",
                                                                                                                                           "${autresBadge(f)}${absBadge(f.cod_aff_form)}${fraisBadge(f.cod_aff_form)}`}"))
     yield "BB4", "absent warning in the line", dict(js=_mut(js, "${autresBadge(f)}${absBadge(f.cod_aff_form)}`}", "${autresBadge(f)}`}"))
     yield "BB4", "facts line keeps the badge look", dict(css=_mut(css, "border: 0; background: none; padding: 0; margin: 0;\n  font-size: var(--fs-xs); font-weight: 400; color: var(--muted); text-transform: none;",
