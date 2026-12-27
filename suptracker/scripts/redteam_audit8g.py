@@ -199,7 +199,7 @@ def ag4(c: Ctx):
     zs = top(c.js, "zoneShareLine")
     if "zoneWhyData(f, p)" not in zs or "x.share" not in zs:
         bad.append("zoneShareLine is not the zone's own reading")
-    if "zoneBadgeOf(v, true) + zoneShareLine(v, prof)" not in top(c.js, "viewUnePage"):
+    if "zoneBadgeOf(v, true) + filetTag(v, L, !prof.academie) + zoneShareLine(v, prof)" not in top(c.js, "viewUnePage"):
         bad.append("the one-page list omits it")
     vl = top(c.js, "viewListe")
     if "${zoneShareLine(v, prof)}" not in vl:
@@ -296,7 +296,7 @@ def mutants(c: Ctx):
     yield "AG3", "uncertain kept", {"js": m(js, 'return f.uncertain || f.small_cohort ? "confirmer" : "securite";', 'return "securite";')}
     yield "AG3", "small cohort kept", {"js": m(js, 'return f.uncertain || f.small_cohort ? "confirmer"', 'return f.uncertain ? "confirmer"')}
     yield "AG3", "strip silent", {"js": m(js, "${solid(k2)}</span>`);", "</span>`);")}
-    yield "AG4", "one-page without share", {"js": m(js, "zoneBadgeOf(v, true) + zoneShareLine(v, prof)", "zoneBadgeOf(v, true)")}
+    yield "AG4", "one-page without share", {"js": m(js, "zoneBadgeOf(v, true) + filetTag(v, L, !prof.academie) + zoneShareLine(v, prof)", "zoneBadgeOf(v, true) + filetTag(v, L, !prof.academie)")}
     yield "AG4", "shared without share", {"js": m(js, "${zoneShareLine(v, prof)}${zoneAxisNote(v)}", "${zoneAxisNote(v)}")}
     yield "AG4", "votre spécialité", {"js": m(js, '["votre spécialité", "sa spécialité"], ', "")}
     yield "AG4", "legend folded", {"js": m(js, '.zone-legend").forEach((x) => { x.open = true; })', '.zone-legend").forEach(() => {})')}

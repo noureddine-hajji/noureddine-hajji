@@ -613,6 +613,8 @@ ZONE_RULES = {
     # Chosen on the 2024-2025 back-test before use (README): 60 % of the sure safeties, 90 % still « sécurité » the next campaign
     "large_access": 85.0,        # taux d'accès >= 85 %
     "large_cdf_lo": 0.60,        # lower bound of the share's interval >= 60 %
+    # owner, 2026-12-26: « Accès très ouvert » (tres_ouvert), read on the profile's PUBLISHED rate
+    "ouvert_access": 90.0,       # taux d'accès >= 90 %
 }
 
 
@@ -1022,6 +1024,38 @@ def untyped_codes(con, filieres: list[str] | None = None) -> list[str]:
 RELIABILITY_ZONES = ("securite", "cible", "ambitieux", "hors_profil")
 
 
+# owner, 2026-12-26 (audit 12): in a non-selective licence the file cannot refuse a candidate: where nearly every candidate of the
+# student's bac was called, few admits « at their mention or lower » does not make it « ambitieux » nor « hors-profil ». Such a licence
+# of the student's own secteur reads « Accès très ouvert » instead of these zones and of « cible »; a sécurité stays a sécurité. The
+# marker says how open the ENTRY was, never the success after it. Twin: app.js lire / OUVERT_REMPLACE.
+OUVERT_FILI = ("Licence", "Licence_Las")
+OUVERT_REMPLACE = ("cible", "ambitieux", "hors_profil")
+
+
+def tres_ouvert(fili: str | None, select_form: str | None, lu: dict | None) -> bool:
+    """The part of the rule that needs no académie: a non-selective licence whose rate PUBLISHED for the profile (`lu`, zone_rate; never
+    the all-candidates rate, never an estimate) reaches ouvert_access over at least PAIR_MIN_CONFIRMED candidates."""
+    if fili not in OUVERT_FILI or select_form != "formation non sélective" or not lu or lu.get("source") == "tous":
+        return False
+    n = lu.get("confirmes") if lu.get("confirmes") is not None else lu.get("candidats")
+    return lu.get("taux") is not None and lu["taux"] >= ZONE_RULES["ouvert_access"] and (n or 0) >= PAIR_MIN_CONFIRMED
+
+
+def bac_ouvert(con, pub: dict, latest: int) -> dict:
+    """« Accès très ouvert » read on the line of two specialties: per code, the rate of the WHOLE bac général published
+    for the same campaign. It is a net only where that rate reaches ouvert_access too: the evidence is measured on it (README); a missing one
+    confirms nothing."""
+    par, out = {}, {}
+    for c, r in pub.items():
+        if r.get("source") not in ("fiche", "rapport_bac", "tous") and (r.get("taux") or 0) >= ZONE_RULES["ouvert_access"]:
+            par.setdefault(int(r.get("session") or latest), []).append(c)
+    for y, cs in par.items():
+        for c, r in (rates_next(con, cs, latest, "bg", None, None) if y > latest else profil_rates(con, cs, y, "bg")).items():
+            if (r.get("confirmes") if r.get("confirmes") is not None else r.get("candidats") or 0) >= PAIR_MIN_CONFIRMED:
+                out[c] = r["taux"]
+    return out
+
+
 def fiabilite(zone: str | None, hesite: bool, uncertain: bool, small_cohort: bool, hors_secteur: bool = False) -> str | None:
     """Owner, 2026-12-16: the zone's reliability, apart from its category. « forte » = the reading is sure and the cohort is
     not small (for a sécurité: exactly « sécurité solide », the alert's rule, unchanged); « faible » = the reading itself
@@ -1122,6 +1156,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
     # owner, 2026-12-22: the next campaign's figure of the same chain first, the ministry's latest campaign where it is missing
     pub = {**orates, **prates, **rates_next(con, [r[0] for r in rows], latest, serie, dkey, voie)}
     avant = prev_route(con, pub, [r[0] for r in rows], latest, serie)
+    confirme = bac_ouvert(con, pub, latest) if serie == "bg" else {}
     tous = tous_next(con, [r[0] for r in rows], latest)
     from . import quotas as QU             # audit 11, PR 2: the fiche's cap on candidates from another sector
     caps = QU.plafonds(con, [r[0] for r in rows])
@@ -1221,9 +1256,18 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
                     # audit 11, PR 2: the fiche caps the candidates of another sector and the student lives in another académie: the
                     # rate read mixes both, so a sécurité is never solid
                     "sect": x["hors_secteur"],
+                    # owner, 2026-12-26 (« Accès très ouvert »): the licence's own part of the rule, then the student's secteur; without an
+                    # académie `chez` is false (the map never sends it: the page compares, as for `sect`)
+                    "ouv": tres_ouvert(x["fili"], x["select_form"], lu),
+                    # the safety net (voeux.filet): the rate of the whole bac général at 90 % or more too
+                    "bac": serie == "bg" and tres_ouvert(x["fili"], x["select_form"], lu)
+                           and (lu["source"] in ("fiche", "rapport_bac") or confirme.get(x["cod_aff_form"], 0) >= ZONE_RULES["ouvert_access"]),
+                    "chez": bool(academie) and bool(x["academie"]) and not QU.ailleurs(x["academie"], academie),
                     "fragile": rare_bg or (serie != "bg" and (x["serie_candidates"] or 0) < MIN_SERIES_CANDIDATES)},
         })
         x.pop("s_sum")
+        if x["lec"]["ouv"] and serie == "bg" and not x["lec"]["bac"] and x["cod_aff_form"] in confirme:      # the reason is quoted, never vague
+            x["taux_zone_source"] = {**lu, "tout_bac": confirme[x["cod_aff_form"]]}
         lo_u = lo_zone
         if moyenne is not None and w_u != w and x["zone"] not in ("non_ouvert", "indetermine") and not x["uncertain"]:
             rd_u = zone_reading(serie, mention, k_top - (1.0 - w_u) * k_band, n, margins, w_u, camps)
@@ -1240,6 +1284,8 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
         if x["rate_fragile"] and x["zone"] != "non_ouvert":
             # 2 techno candidates, 2 proposals = "100 %": a handful of candidates cannot set a zone
             x["zone"], x["uncertain"] = "indetermine", True
+        if x["lec"]["ouv"] and x["lec"]["chez"] and x["zone"] in OUVERT_REMPLACE:
+            x["zone"], x["uncertain"] = "ouvert", False      # read on the rate alone: no share of admits, nothing to hesitate on
         x["hesite"] = hesite and x["zone"] in RELIABILITY_ZONES
         x["fiabilite"] = fiabilite(x["zone"], x["hesite"], x["uncertain"], x["small_cohort"], x["hors_secteur"])
         # « sécurité large » (owner, 2026-11-19): read under BOTH within-band hypotheses, like « incertain »; bac général only

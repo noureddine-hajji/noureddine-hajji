@@ -216,7 +216,10 @@ METHODOLOGY = {
         "Hors-profil : moins de 2 % des admis ont votre mention ou moins. Ambitieux : taux d'accès "
         "inférieur à 30 %, ou votre mention se situe dans les 15 % inférieurs de la cohorte admise. "
         "Sécurité : taux d'accès d'au moins 70 % et au moins la moitié des admis avec votre mention ou "
-        "moins. Cible : tous les autres cas. Une formation est marquée « incertaine » quand une valeur "
+        "moins. Accès très ouvert : une licence non sélective de votre secteur où le taux publié pour votre bac, ou pour vos deux "
+        "spécialités, atteint 90 %, "
+        "pour au moins 20 candidats. Ce repère remplace alors hors-profil, ambitieux ou cible. Il ne dit rien de la réussite. "
+        "Cible : tous les autres cas. Une formation est marquée « incertaine » quand une valeur "
         "comprise dans l'intervalle à 95 % la placerait dans une autre zone. Une sécurité est « solide » à partir de 80 % : d'une "
         "campagne à l'autre, un taux bouge souvent de plus de 10 points, quel que soit le nombre de candidats. Entre 70 et 80 %, il est "
         "repassé sous 70 % environ une fois sur deux. Sécurité large : une sécurité solide (sans incertitude), "
@@ -386,7 +389,7 @@ METHODOLOGY = {
         "Onisep affiche « métiers non documentés ». Ce ne sont jamais des chances d'admission ou d'emploi."),
     "voeux": (
         "« Mes vœux » relit votre liste (jusqu’à 30 formations, sous-vœux compris) pour votre profil actuel, avec le même "
-        "calcul que « Où je me situe » et le plan B : chaque vœu reçoit sa zone (sécurité, cible, ambitieux, hors-profil), "
+        "calcul que « Où je me situe » et le plan B : chaque vœu reçoit sa zone (sécurité, accès très ouvert, cible, ambitieux, hors-profil), "
         "recalculée si vous changez de mention, de spécialités ou de série. La lecture de la liste ne fait que COMPTER ces "
         "zones avec des règles fixes (par exemple : aucun vœu de sécurité solide, plus de la moitié ambitieux, un vœu fermé à "
         "votre série). Elle ne combine jamais les vœux en une chance d'être admis quelque part : les zones décrivent les admis "

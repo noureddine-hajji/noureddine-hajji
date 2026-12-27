@@ -371,6 +371,7 @@ def t3(c: Ctx):
 # ---------------------------------------------------------------- Node harness for the pages
 HARNESS = r"""
 let JV = null, META = null, CALLS = [], VOEUX = [], NOW = "2026-11-11";
+let vxLastRows = [];   // the list Mes vœux last read (the « Accès très ouvert » note, red team ouvert)
 const RealDate = Date;
 globalThis.Date = class extends RealDate { constructor(...a) { if (a.length) super(...a); else super(`${NOW}T10:00:00`); } static now() { return new RealDate(`${NOW}T10:00:00`).getTime(); } };
 const store = { d: {}, get(k, x) { return (k in this.d ? JSON.parse(JSON.stringify(this.d[k])) : undefined) ?? x; }, set(k, v) { this.d[k] = v; } };
@@ -399,7 +400,7 @@ def page_prog(c: Ctx) -> str:
                                   "BAND_SIGMA", "erf", "withinBand", "bandParam", "localAverage", "ZONE_RULES", "MIN_BOUNDS_N",
                                   "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lecAt", "lire", "FIAB_ZONES", "relireVue", "fiabiliteOf",
                                   "lectureOf", "readList", "voeuxLocal",
-                                  "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "vxPeuPublie", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "ROUTE_SINON", "vxSansMentionNote", "vxVoieNote", "PLACES_PRIO", "placesPrioNote", "READ_ZONES", "zoneBadgeOf", "fiabChip", "FIAB_HELP", "zoneBadge", "tipTxt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "FILI_TXT", "filiTxt", "vxNoms", "vxConnue",   # R4 (audit 7: the diploma type) (+ PR T5: the paid badge): zones drawn through the shared helpers
+                                  "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "vxPeuPublie", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "ROUTE_SINON", "vxSansMentionNote", "vxVoieNote", "PLACES_PRIO", "placesPrioNote", "ouvertSiSecteur", "filetSiSecteur", "filetTag", "ouvertPasFilet", "READ_ZONES", "zoneBadgeOf", "fiabChip", "FIAB_HELP", "zoneBadge", "tipTxt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "FILI_TXT", "filiTxt", "vxNoms", "vxConnue",   # R4 (audit 7: the diploma type) (+ PR T5: the paid badge): zones drawn through the shared helpers
                                   # sprint Q4: zone titles, the estimation label and "Et maintenant ?"
                                   "zoneSerie", "ZONE_TAUX", "zoneHelp", "ESTIM_DEF", "estimTag", "AIDE_STEP", "NEXT_STEPS", "NEXT_SELF", "nextSteps",
                                   # audit 7 round 7: a shared list read with zones carries the folded zone legend

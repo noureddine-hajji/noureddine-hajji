@@ -215,7 +215,7 @@ def zones_case(c: Ctx, M, serie: str):
 
 PAGE_NAMES = BASE + ("ZONE_RULES", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark",
                      "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "smallCohortTxt", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "fiabiliteOf", "FIAB_ZONES", "fiabChip", "FIAB_HELP",
-                     "zoneBadge")
+                     "zoneBadge", "ouvertSiSecteur", "filetSiSecteur")
 
 
 @check("ZU3 the small-cohort badge everywhere a zone is drawn: /api/carte/zones carries it, every renderer draws zoneBadgeOf")
@@ -257,7 +257,7 @@ def zu3(c: Ctx):
         bad.append(("threshold", out["n"], JR.SMALL_COHORT))
     renderers = {"search card": (top(c.js, "carteCard"), "zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort, hesite: f.hesite, hors_secteur: f.hors_secteur, plafond: f.plafond }, true)"),
                  "Où je me situe": (c.js, '<td data-label="Zone">${zoneBadgeOf(f)}${zoneAxisNote(f)}'),
-                 "Mes vœux": (c.js, '<td data-label="Zone">${vxConnue(v) ? zoneBadgeOf(v) :'),
+                 "Mes vœux": (c.js, '<td data-label="Zone">${vxConnue(v) ? zoneBadgeOf(v) + filetTag(v, L) :'),
                  "L'essentiel": (top(c.js, "fillZoneTile"), "${smallCohortTxt(target)} : lecture moins solide"),
                  "map rows": (c.js, "f.small_cohort = ok && !!f.zone && petites.has(f.cod_aff_form)"),
                  "average reading keeps the list": (top(c.js, "carteZonesLocal"), "petites: z.petites || []")}

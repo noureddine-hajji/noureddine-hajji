@@ -229,13 +229,14 @@ VX_ANCHORS = (
 
 def vx_cases(js: str):
     codes = re.findall(r"^  (\w+): ", top(js, "VX_MSG"), re.M)
-    infos = [k for k in codes if k != "aucune_securite"]
+    infos = [k for k in codes if k not in ("aucune_securite", "filet_ouvert")]
     warn, infos = infos[-1], infos[:3]            # any code may come as a « warn »: the rule reads the level, never the code
     M = lambda code, niv="info": {"code": code, "niveau": niv}  # noqa: E731
     lists = [
         {"zones": {"securite": 1}, "messages": [M(infos[0]), M("aucune_securite", "warn"), M(infos[1]), M(warn, "warn"), M(infos[2])]},
         {"zones": {"securite": 0}, "messages": [M(infos[0]), M(infos[1])]},
         {"zones": {}, "messages": [M(infos[0]), M("aucune_securite", "info")]},
+        {"zones": {}, "filets": 1, "messages": [M(infos[0]), M("filet_ouvert")]},
         {"zones": {}, "messages": [M(infos[0])]},
         {"zones": {}, "messages": []},
     ]
@@ -245,7 +246,7 @@ def vx_cases(js: str):
 @check("AL4 Mes vœux: alerts never folded and first, 2+ remarks folded counted, each once; tiles open; places in the name block")
 def al4(c: Ctx):
     bad = missing(c.js, VX_ANCHORS)
-    pre = "const ZONE_RULES = new Proxy({}, { get: () => 10 });\n" + helper_lines(c.js, ("const esc = ", "const fmt = ")) + "\n" + top(c.js, "VX_MSG") + "\n" + "const vxSansMentionNote = () => '';  // audit 8: the no-mention note (redteam_audit8 AU9)\n" + "const vxVoieNote = () => '';  // audit 8 seventh pass: the series note (redteam_audit8g AG1)\n" + "const placesPrioNote = () => '';  // audit 8 sixth pass: reserved places (redteam_audit8f AF1)\n" + "const vxPeuPublie = () => 0;  // audit 10, PR 5: its own red team (redteam_solide80)\n" + top(c.js, "vxMessages")
+    pre = "const ZONE_RULES = new Proxy({}, { get: () => 10 });\n" + helper_lines(c.js, ("const esc = ", "const fmt = ")) + "\n" + top(c.js, "VX_MSG") + "\n" + top(c.js, "filetTxt") + "\n" + top(c.js, "ouvertPasFilet") + "\n" + "const vxSansMentionNote = () => '';  // audit 8: the no-mention note (redteam_audit8 AU9)\n" + "const vxVoieNote = () => '';  // audit 8 seventh pass: the series note (redteam_audit8g AG1)\n" + "const placesPrioNote = () => '';  // audit 8 sixth pass: reserved places (redteam_audit8f AF1)\n" + "const vxPeuPublie = () => 0;  // audit 10, PR 5: its own red team (redteam_solide80)\n" + top(c.js, "vxMessages")
     lists = vx_cases(c.js)
     got = node(VX_PROG % pre, [[L, p] for L in lists for p in (False, True)])
     for n, L in enumerate(lists):
@@ -255,7 +256,7 @@ def al4(c: Ctx):
             bad.append((n, "wide changed", wide[:160]))
         if len(re.findall(r'<div class="(?:warn|info)', phone)) != len(L["messages"]):
             bad.append((n, "a message lost or doubled on a phone"))
-        alerts = [m for m in L["messages"] if m["niveau"] == "warn" or m["code"] == "aucune_securite"]
+        alerts = [m for m in L["messages"] if m["niveau"] == "warn" or m["code"] in ("aucune_securite", "filet_ouvert")]
         infos = [m for m in L["messages"] if m not in alerts]
         fold = phone.find("<details")
         head = phone if fold < 0 else phone[:fold]
@@ -361,8 +362,9 @@ def mutants(c: Ctx):
     yield "AL3", "inline Plan B cut", dict(js=_mut(js, "const cut = narrow() && !opts.inline ? PB_PHONE", "const cut = narrow() ? PB_PHONE"))
     yield "AL3", "call's fold never closed", dict(js=_mut(js, 'Comprendre l\'appel →</a></p>${narrow() ? "</details>" : ""}</div>`;', "Comprendre l'appel →</a></p></div>`;"))
     yield "AL3", "tabs scroll sideways", dict(css=_mut(css, ".tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));", ".tabs { display: flex;"))
-    yield "AL4", "aucune sécurité folded", dict(js=_mut(js, 'L.messages.filter((m) => m.niveau === "warn" || m.code === "aucune_securite")', 'L.messages.filter((m) => m.niveau === "warn")'))
-    yield "AL4", "warnings folded", dict(js=_mut(js, 'L.messages.filter((m) => m.niveau === "warn" || m.code === "aucune_securite")', 'L.messages.filter((m) => m.code === "aucune_securite")'))
+    yield "AL4", "aucune sécurité folded", dict(js=_mut(js, 'L.messages.filter((m) => m.niveau === "warn" || m.code === "aucune_securite" || m.code === "filet_ouvert")', 'L.messages.filter((m) => m.niveau === "warn" || m.code === "filet_ouvert")'))
+    yield "AL4", "warnings folded", dict(js=_mut(js, 'L.messages.filter((m) => m.niveau === "warn" || m.code === "aucune_securite" || m.code === "filet_ouvert")', 'L.messages.filter((m) => m.code === "aucune_securite" || m.code === "filet_ouvert")'))
+    yield "AL4", "the net folded", dict(js=_mut(js, 'L.messages.filter((m) => m.niveau === "warn" || m.code === "aucune_securite" || m.code === "filet_ouvert")', 'L.messages.filter((m) => m.niveau === "warn" || m.code === "aucune_securite")'))
     yield "AL4", "a lone remark folded", dict(js=_mut(js, "if (!phone || info.length < 2) return", "if (!phone || info.length < 1) return"))
     yield "AL4", "folds on a wide screen", dict(js=_mut(js, "if (!phone || info.length < 2) return", "if (info.length < 2) return"))
     yield "AL4", "remarks miscounted", dict(js=_mut(js, "${fmt(info.length)} remarques sur votre liste", "${fmt(L.messages.length)} remarques sur votre liste"))

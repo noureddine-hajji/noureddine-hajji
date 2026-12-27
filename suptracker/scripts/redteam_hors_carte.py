@@ -105,7 +105,7 @@ def cut(js: str, a: str, b: str) -> str:
 def hc23(con, V, js, gone, kept) -> list:
     bad = []
     d = V.evaluate(con, gone + kept, serie="bg", dkey="MATHS|SES", mention="ab")
-    prog = f"""const VX_SITUATED = ["securite", "cible", "ambitieux", "hors_profil"];
+    prog = f"""const VX_SITUATED = ["securite", "ouvert", "cible", "ambitieux", "hors_profil"];
 const lectureOf = (p) => ({{ band: "ab", g: p.g, given: p.g }}), relireVue = (v) => ({{ ...v, zone: "securite", uncertain: false, large: true, hesite: false, fiabilite: "forte", _pm: {{ n: 7 }} }});
 const READ_ZONES = VX_SITUATED, esc = (s) => String(s).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";");
 const zoneBadge = () => "ZONE", fiabiliteOf = () => null, smallCohortBadge = () => "SMALL", ZONES = {{ securite: 1 }};
@@ -133,7 +133,7 @@ console.log(JSON.stringify({{ plain: readList(D.voeux), avg: voeuxLocal(D, {{ g:
         bad.append(("HC3", "badge", b))
     if o["axis"] != "" or o["why"] is not None or o["other"] != "ZONE":
         bad.append(("HC3", "axis / why / other", o["axis"], o["why"], o["other"]))
-    pages = {"Mes vœux": '<td data-label="Zone">${vxConnue(v) ? zoneBadgeOf(v) :', "one page": 'zoneBadgeOf(v, true) + zoneShareLine(v, prof)',
+    pages = {"Mes vœux": '<td data-label="Zone">${vxConnue(v) ? zoneBadgeOf(v) + filetTag(v, L) :', "one page": 'zoneBadgeOf(v, true) + filetTag(v, L, !prof.academie) + zoneShareLine(v, prof)',
              "shared list": 'v.status === "ok" && (v.hors_carte || v.zone && ZONES[v.zone]) ? `${zoneBadgeOf(v, false, prof.serie)}'}
     bad += [("HC3", p, "does not draw the shared badge") for p, a in pages.items() if a not in js]
     if js.count("+ (z.hors_carte || 0)") != 3 or not re.search(r'^  hors_carte: "[^"]+"', js, re.M):

@@ -176,7 +176,7 @@ def nv45(V, js: str) -> list:
     bad, rng = [], random.Random(7)
     lists = [[{"status": (s := rng.choice(["ok", "ok", "nouvelle", "absente"])), "zone": rng.choice(["securite", "cible", "ambitieux", None]) if s == "ok" else None,
                "uncertain": rng.random() < .3, "serie": "bg"} for _ in range(rng.randint(0, 8))] for _ in range(150)]
-    prog = f"""const VX_SITUATED = ["securite", "cible", "ambitieux", "hors_profil"], READ_ZONES = VX_SITUATED;
+    prog = f"""const VX_SITUATED = ["securite", "ouvert", "cible", "ambitieux", "hors_profil"], READ_ZONES = VX_SITUATED;
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"), metaYears = () => [2024, 2025], pct = String, titreHtml = esc, acadDe = esc, narrow = () => false;
 const zoneBadge = () => "ZONE", fiabiliteOf = () => null, smallCohortBadge = () => "", horsCarteHtml = () => "HC", STATUT_LABEL = {{}}, paidBadge = () => "", vmNote = () => "";
 const campagneCard = (c) => c ? "C26" : "", ficheSuivanteCard = (c) => c ? "F26" : "", quotasCard = () => "", grilleCard = () => "", criteresCard = () => "", jpoCard = () => "", decouvrirCard = () => "", feedbackBox = () => "", reportLink = () => "", avantHtml = () => "AVANT";
@@ -207,7 +207,7 @@ console.log(JSON.stringify({{ lists: D.map(readList), badge: zoneBadgeOf({{ stat
         bad.append(("NV4 the figures' sentence",))
     if o["ok"] != [True, True, False]:
         bad.append(("NV4 vxConnue", o["ok"]))
-    wires = {"Mes vœux": '<td data-label="Zone">${vxConnue(v) ? zoneBadgeOf(v) :', "printed page": '''<td data-label="Zone">${v.status === "nouvelle" ? `${arriveeBadge(v)}''',
+    wires = {"Mes vœux": '<td data-label="Zone">${vxConnue(v) ? zoneBadgeOf(v) + filetTag(v, L) :', "printed page": '''<td data-label="Zone">${v.status === "nouvelle" ? `${arriveeBadge(v)}''',
              "shared list": '<td data-label="Zone pour ce profil">${v.status === "nouvelle" ? nouvelleHtml(v) :', "message": '\n  nouvelle: "Votre liste compte au moins une formation sans chiffres du ministère',
              "page": "if (d.nouvelle) return seq === routeSeq ? viewNouvelle(d) : undefined;",
              "search card": '${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}"'}

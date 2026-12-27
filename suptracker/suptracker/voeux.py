@@ -24,7 +24,7 @@ from . import planb as PB
 
 MAX_VOEUX = 30                         # Parcoursup: 10 vœux + up to 20 sous-vœux (30 formations max)
 CODE = re.compile(r"^\d{1,9}$")
-SITUATED = ("securite", "cible", "ambitieux", "hors_profil")
+SITUATED = ("securite", "ouvert", "cible", "ambitieux", "hors_profil")
 ROW_KEYS = ("cod_aff_form", "etablissement", "ville", "academie", "filiere", "complement", "zone", "uncertain", "large", "hesite", "fiabilite",
             "taux_acces_ens", "taux_zone", "taux_zone_source", "taux_acces_all", "serie", "select_form", "rate_fragile", "rare_for_serie",
             "small_cohort", "zero_publie", "plafond", "hors_secteur", "home_academie", "internat", "apprentissage", "distance", "fiche_url",
@@ -240,6 +240,17 @@ def figures(con, cods: list[str], types: dict, *, serie: str = "bg", dkey: str |
                 "fiche": fiche.get(c), "rapport_bac": rapport_bac(c), "route": route(c), **suivant(c)} for c in cods}
 
 
+def filet(v: dict) -> bool:
+    """Owner, 2026-12-26: « Accès très ouvert » is a safety net in the reading of the list, never a « sécurité solide », and for a
+    bac GÉNÉRAL only (of the licences at 90 % or more for the WHOLE bac général, 97 in 100 were still at 70 % or more the next campaign;
+    88 for a bac techno, 84 for a bac pro, who keep being told to look for a real sécurité). So a marker read on the line of two
+    specialties is a net only where the whole bac's rate reaches 90 % too (`lec.bac`). As a sécurité, it is not read on a small
+    cohort, nor against a previous campaign published under the sécurité threshold, nor off the newest map."""
+    L = v.get("lec") or {}
+    return bool(v.get("serie") == "bg" and v.get("zone") in ("ouvert", "securite") and L.get("ouv") and L.get("chez") and L.get("bac")
+                and not L.get("une") and not v.get("small_cohort") and not v.get("absente_carte"))
+
+
 def read_list(voeux: list[dict]) -> dict:
     """Fixed rules over the zones (counts only, never a combined chance)."""
     z = [v.get("zone") for v in voeux]
@@ -255,10 +266,11 @@ def read_list(voeux: list[dict]) -> dict:
     large = sum(1 for v in ok if v.get("large"))
     sure_bg = sum(1 for v in ok if v.get("serie") == "bg")
     situated = sum(n[k] for k in SITUATED)
+    nets = [v for v in voeux if filet(v)]
     msgs = []
     if voeux:
         if not sure:
-            msgs.append(("warn", "aucune_securite"))
+            msgs.append(("info", "filet_ouvert") if nets else ("warn", "aucune_securite"))
         if n["hors_carte"]:
             msgs.append(("warn", "hors_carte"))
         if situated and n["ambitieux"] + n["hors_profil"] > situated / 2:
@@ -269,7 +281,7 @@ def read_list(voeux: list[dict]) -> dict:
             msgs.append(("warn", "non_ouvert"))
         if n["indetermine"] + n["non_situe"]:
             msgs.append(("info", "non_situe"))
-        if situated and not n["cible"]:
+        if situated and not n["cible"] and not n["ouvert"]:          # the marker took the place of a cible
             msgs.append(("info", "aucune_cible"))
         # audit 10, PR 5 (owner, 2026-12-24): ONE solid safety is not enough: its rate falls under 50 % at the next campaign 4 to
         # 10 times in 100, two at once less than once in 100
@@ -283,7 +295,7 @@ def read_list(voeux: list[dict]) -> dict:
             msgs.append(("info", "aucune_securite_large"))
         if n["nouvelle"]:
             msgs.append(("info", "nouvelle"))
-    return {"n": len(voeux), "zones": n, "securite_sure": sure, "securite_large": large, "situes": situated,
+    return {"n": len(voeux), "zones": n, "securite_sure": sure, "securite_large": large, "filets": len(nets), "filets_codes": [v.get("cod_aff_form") for v in nets], "situes": situated,
             "messages": [{"niveau": a, "code": b} for a, b in msgs]}
 
 
@@ -372,7 +384,8 @@ def completer(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None
     `completerLocal` applies the zone rule (a SURE safety), the paid filter, the order and the caps exactly as below."""
     ev = evaluate(con, ids, serie=serie, dkey=dkey, mention=mention, academie=academie, moyenne=moyenne, voie=voie)
     # audit 8 third pass (Léa): `plus` = the student opened the folded card of a list that has a sure safety already
-    needed = True if pool or plus else any(m["code"] == "aucune_securite" for m in ev["lecture"]["messages"])
+    # owner, 2026-12-26: a net (« Accès très ouvert ») quiets the alert, not the search: only a solid sécurité does
+    needed = True if pool or plus else bool(ev["voeux"]) and not ev["lecture"]["securite_sure"]
     base = {"session": ev["session"], "needed": needed, "include_paid": include_paid, "per_filiere": per_filiere,
             "filieres": [], "hidden_paid": 0, **({"pool": True} if pool else {})}
     if not needed:
