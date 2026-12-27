@@ -9,7 +9,8 @@ GLOSSARY = {
              "10 vœux (hors sous-vœux). Les chiffres de candidatures sont des vœux, pas des personnes : un même élève "
              "est compté dans chaque formation demandée.", None),
     "sous_voeu": ("Sous-vœu", "Un choix à l'intérieur d'un vœu multiple (par exemple plusieurs écoles d'un même concours "
-                  "commun). Les candidatures d'un sous-vœu sont partagées avec les autres et ne s'additionnent pas.", "subwish"),
+                  "commun, ou plusieurs lycées pour un même BTS). Pour les BTS, BUT et prépas : 10 au plus par vœu, 20 au total. "
+                  "Dans un concours commun, les candidatures sont partagées entre les écoles et ne s'additionnent pas.", "subwish"),
     "phase_principale": ("Phase principale", "La période où les formations envoient leurs propositions d'admission, de "
                          "fin mai à mi-juillet. La phase complémentaire, ensuite, concerne les places restées libres.", "timing"),
     "proposition": ("Proposition d'admission", "Une réponse « oui » ou « oui si » d'une formation à un vœu. L'élève peut "

@@ -566,3 +566,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   points from the threshold that holds it is « fiabilité moyenne » at best, with the reason said. Extends to these two categories what the 80 %
   rule does for a sécurité. Proposed with the measure (63 % and 48 % of such zones kept their category, 86 % and 91 % ten points away);
   the « Autres » line keeps its reliability (82 % against 80 % for a named pair).
+- **27 December 2026 (owner, after « Je vérifie d'abord »: supplied Parcoursup's page « Formuler ses vœux », campaign 2027)**: a BTS, BUT, DN MADE,
+  DCG, prépa, diploma of social work or DNA asked in several establishments counts as ONE vœu and as many sous-vœux, 10 per vœu and 20 in
+  all. The Licences Portail Santé of Île-de-France are one vœu; a paramedical filière takes 5 vœux at
+  most. Reverses the 25 November reading (« the same BTS in several lycées is counted one by one »). The official text is in
+  `suptracker/data/regles/sous_voeux_2027.txt`; to read again at each campaign.
