@@ -9768,3 +9768,13 @@ answer is unchanged, byte for byte; the server's work for it falls by a third (m
 - A filière's quartiles and the keys of a campaign's reports are facts of the warehouse: kept until the file changes (`tables.kept`).
 - The page read only the campaigns of its lineage, but computed the evolution page's links, reports and quartiles too: `api._annees`.
 - Red team `scripts/redteam_reponse.py` (RE1-RE7: the answer built with every shortcut off is the oracle), `tests/test_reponse.py`.
+
+## A shared answer has one address (audit 12, lot 2)
+
+The CDN keeps a public answer by its whole address. An address with a made-up parameter (`/api/formation/3?x=1`, `?x=2`...) was a new
+answer each time: read again by the server, and one more copy at the CDN. Only the map's zones refused it.
+
+- `api._adresse_connue`, on every public `/api/` route: a parameter the route does not have, a repeated one, or a value longer than 300
+  characters is refused (422, never kept) before the warehouse is read. A new parameter of a route is known from its signature.
+- Unchanged: the pages themselves (a shared link often carries `utm_source` or `fbclid`), and the routes that are never shared.
+- Red team `scripts/redteam_adresse.py` (AD1-AD5), `tests/test_adresse.py`.

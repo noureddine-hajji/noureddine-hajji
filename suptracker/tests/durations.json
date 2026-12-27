@@ -3,6 +3,7 @@
  "tests/test_acces.py": 3,
  "tests/test_accompagnement.py": 456,
  "tests/test_admis.py": 453,
+ "tests/test_adresse.py": 15,
  "tests/test_adulte.py": 27,
  "tests/test_aides.py": 24,
  "tests/test_allege.py": 2,

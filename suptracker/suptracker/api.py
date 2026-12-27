@@ -17,7 +17,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import duckdb
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Query, Request
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
@@ -534,8 +534,30 @@ def fold(s: str) -> str:
     return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
 
 
+VALEUR_MAX = 300          # characters of one value; the longest the page sends is the name of a diploma
+
+
+async def _adresse_connue(request: Request):
+    """Audit 12, lot 2: a shared answer is kept by its whole address, so `?x=1`, `?x=2`... each made the server read again and filled
+    the CDN with copies. On a public API route, a parameter the route does not have, a repeated one or an endless value is refused
+    before any work (422, never kept). The routes that are never shared keep their own rules."""
+    route = request.scope.get("route")
+    path = request.url.path
+    if not path.startswith("/api/") or (CACHE.policy(path) or (CACHE.NO_STORE,))[0] == CACHE.NO_STORE:
+        return
+    recus = request.query_params.multi_items()
+    if not recus:
+        return
+    connus = {p.alias for p in route.dependant.query_params}
+    noms = [k for k, _ in recus]
+    if set(noms) - connus or len(noms) != len(set(noms)):
+        raise HTTPException(422, "paramètre inconnu ou répété", headers={"Cache-Control": CACHE.NO_STORE})
+    if any(len(v) > VALEUR_MAX for _, v in recus):
+        raise HTTPException(422, "valeur trop longue", headers={"Cache-Control": CACHE.NO_STORE})
+
+
 # owner, 2026-12-02 (red team of 2 Dec): no API documentation in production; /docs and /redoc loaded Google fonts and jsDelivr
-app = FastAPI(title="SupCompass", version="1.0", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="SupCompass", version="1.0", docs_url=None, redoc_url=None, openapi_url=None, dependencies=[Depends(_adresse_connue)])
 # load test, 26 December 2026: level 6, not the library's 9: 0.06 s instead of 0.26 s of processor for the zones (900 KB), 4 % heavier
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 
@@ -1439,7 +1461,6 @@ def _reco_body(con) -> dict:
 # warehouse and kept as bytes (garde.Memo, 24 MB at most); two computations at a time, the others wait their turn at most
 # ZONES_WAIT seconds and are then told to retry (503, Retry-After, never cached). An answer read for an AVERAGE is personal:
 # bounded the same way, never kept.
-ZONES_PARAMS = frozenset(("diplome", "mention_bac", "mention", "spe1", "spe2", "serie", "moyenne", "lecture", "voie"))
 ZONES_BYTES, ZONES_PARALLEL, ZONES_WAIT = 24_000_000, 2, 8.0
 ZONES_QUEUE = 8                  # requests waiting at once; one more is refused at once (each holds a worker thread, 40 in all)
 ZONES_MEMO = GD.Memo(ZONES_BYTES, ZONES_PARALLEL, ZONES_WAIT, ZONES_QUEUE)
@@ -1483,7 +1504,7 @@ def _occupe() -> JSONResponse:
 
 
 @app.get("/api/carte/zones")
-def carte_zones(request: Request, diplome: str = Query(..., min_length=1, max_length=200),
+def carte_zones(diplome: str = Query(..., min_length=1, max_length=200),
                 mention_bac: str = Query(..., alias="mention_bac", pattern="^(sm|rattrapage|sansmention|ab|b|tb|tbf)$"),
                 mention: str | None = Query(None, max_length=300), spe1: str | None = Query(None, max_length=40),
                 spe2: str | None = Query(None, max_length=40),
@@ -1493,9 +1514,6 @@ def carte_zones(request: Request, diplome: str = Query(..., min_length=1, max_le
     R6 `lecture`: each zone with its reading ingredients, so the page reads it with the average it keeps
     (`colonnes`: the compact form the page asks, CA.colonnes; `true`: the plain one, for scripts; `prete`: the compact form is built
     and kept, and nothing is sent: the page asks it while the list downloads)."""
-    qp = request.query_params
-    if set(qp.keys()) - ZONES_PARAMS or len(qp.multi_items()) != len(set(qp.keys())):
-        raise HTTPException(422, "paramètre inconnu ou répété")
     prete = lecture == "prete"
     lecture = None if lecture == "false" else "colonnes" if prete else lecture
     _journey_ready()
