@@ -13,6 +13,7 @@ a safety net for a bac général only, never a « sécurité solide ».
   OU6 wording: the numbers come from the rule, short sentences, the success said apart, never a chance
   OU7 the evidence: how many of these licences still called 70 % the next campaign, per bac (the reason for « bac général seulement »)
   OU8 mutation test: every seeded bug is caught
+  OU9 the chart of « Où je me situe »: one closed shape per formation, side by side, whatever its zone (Codex, PR 353)
 
     python scripts/redteam_ouvert.py [--checks OU1,OU3] [--real]
 """
@@ -365,6 +366,25 @@ def ou7(c: FB.Ctx):
         k.close()
 
 
+@check("OU9 the chart: one closed shape per formation, side by side, whatever its zone")
+def ou9(c: FB.Ctx):
+    import xml.etree.ElementTree as ET
+    zs = ("ouvert", "securite", "cible", "ambitieux", "hors_profil", "indetermine", "non_ouvert", "ouvert", "cible")
+    pts = [{"cod_aff_form": str(i), "etablissement": "Université d'É & <b>", "filiere": "Licence", "zone": z, "uncertain": False, "taux_acces_ens": 95.0,
+            "taux_zone": 95.0, "cdf": 0.2 + i / 20, "spos": None, "serie": "bg", "home_academie": i % 2 == 0} for i, z in enumerate(zs)]
+    names = [n for n in FB.PAGE] + ["scatter", "zoneShape", "ZONE_FILLED", "SERIE_SHORT", "pos", "pc1", "zonePublie", "ficheTxt"]
+    svg = node(c.js, list(dict.fromkeys(names)), """(() => { Object.assign(globalThis, { store: { get: () => ({}) }, vxProfile: () => ({ moyenne: null }),
+        JV: { zone_rules: ZONE_RULES }, setTimeout: () => 0 }); return scatter(IN, () => 0); })()""", pts)
+    try:
+        root = ET.fromstring(svg)
+    except ET.ParseError as e:
+        return False, f"the drawing is not well formed: {e}"
+    got = [e.get("data-i") for e in root if e.get("data-i") is not None]                                # direct children only: none inside another
+    forme = {"ouvert": "path", "ambitieux": "path", "cible": "rect"}
+    bad = [(z, e.tag) for z, e in zip(zs, [e for e in root if e.get("data-i") is not None]) if e.tag != forme.get(z, "circle") or len(e) != 1]
+    return got == [str(i) for i in range(len(zs))] and not bad, f"{len(got)}/{len(zs)} shapes side by side; {bad}"
+
+
 J_, A_, V_, C_, P_ = "journey", "js", "voeux", "carte", "planb"
 MUTANTS = [
     ("a lower threshold", J_, '"ouvert_access": 90.0', '"ouvert_access": 85.0', "OU1"),
@@ -377,6 +397,7 @@ MUTANTS = [
     ("a sécurité replaced", J_, 'OUVERT_REMPLACE = ("cible",', 'OUVERT_REMPLACE = ("securite", "cible",', "OU1"),
     ("a cible left", J_, 'OUVERT_REMPLACE = ("cible",', "OUVERT_REMPLACE = (", "OU1"),
     ("a reliability on the marker", J_, 'RELIABILITY_ZONES = (', 'RELIABILITY_ZONES = ("ouvert", ', "OU1"),
+    ("a shape of the chart closed as another", A_, '}</title></${tag}>', '}</title></${f.zone === "cible" ? "rect" : f.zone === "ambitieux" ? "path" : "circle"}>', "OU9"),
     ("the page forgets it with an average", A_, 'zone = "ouvert"; uncertain = false; }\n  const large', '}\n  const large', "OU2"),
     ("the page forgets the secteur", A_, 'if (L.ouv && L.chez && ["cible"', 'if (L.ouv && ["cible"', "OU4x"),
     ("« Pourquoi » never opens on it", A_, 'if (f.zone === "ouvert") return L.ouv', 'if (f.zone === "zz") return L.ouv', "OU2"),

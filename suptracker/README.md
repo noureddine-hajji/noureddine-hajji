@@ -9808,4 +9808,4 @@ answer each time: read again by the server, and one more copy at the CDN. Only t
   for the bac technologique (585), 83,7 % for the bac professionnel (312, 20 candidates each year). Between 70 and 89 %, for the
   bac général, only 62,3 % held (207). One transition only.
 - **The success has its own line** on « Pourquoi cette zone ? », L'essentiel and Mes vœux: entering a licence is not passing its first year.
-- Red team `scripts/redteam_ouvert.py` (OU1-OU8, 45 mutants), `tests/test_ouvert.py`.
+- Red team `scripts/redteam_ouvert.py` (OU1-OU9, 46 mutants), `tests/test_ouvert.py`.
