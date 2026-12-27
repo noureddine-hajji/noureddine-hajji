@@ -12213,7 +12213,7 @@ async function route() {
   trackView(ROUTE_NAME[a] || "home", a === "f" ? b : null);
   // January 2027, sprint 2: « Mon profil » opened from a formation page offers the way back to it (this tab's memory only: never
   // stored, never sent, gone with a reload, so with the end of a shared session)
-  pfOrigine = a === "profil" ? (/^\d{1,9}$/.test(routedF || "") ? routedF : pfOrigine) : null;
+  pfOrigine = a === "profil" ? (/^\d{1,9}$/.test(routedF || "") && $view.dataset.rendered !== "introuvable" ? routedF : pfOrigine) : null;
   routedF = a === "f" ? b : null;
   // every navigation invalidates the render marker: only the view that sets it again may still be
   // filled by a late async answer (the lycée suggestion of a search, found in review)
@@ -12361,7 +12361,7 @@ contactLinks(document.body);
 // /metier/<id>, /kit) a click opens « /#/… » in the same document; going back changes the path, which fires popstate only
 let routedPath = location.pathname, popHref = null;                  // the path last drawn; the address popstate has just drawn
 window.addEventListener("hashchange", () => { const seen = popHref === location.href; popHref = null; if (!seen) route(); });
-window.addEventListener("popstate", () => { if (location.pathname !== routedPath && META) { popHref = location.href; route(); } });
+window.addEventListener("popstate", () => { if (location.pathname !== routedPath && META) { const h = popHref = location.href; setTimeout(() => { if (popHref === h) popHref = null; }, 300); route(); } });   // hashchange, when the browser fires it too, follows at once: a later tap to the same address must draw
 // audit 11, PR 10: entree.js hid the server's home behind « Chargement… » for an address « #/… »; from here the app speaks
 function arrivee() {
   if (!document.documentElement.classList.contains("arrive")) return;
