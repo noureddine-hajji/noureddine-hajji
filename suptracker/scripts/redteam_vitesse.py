@@ -307,6 +307,8 @@ def vt4(c: Ctx):
     need = {
         "one layer answer": view.count('api("/api/carte/couche")') == 1 and 'cached("couche", ' in view,
         "asked before the types": view.index('loadCouche().catch(() => {});') < view.index('const FAC = await api("/api/carte");'),
+        # 2026-12-27: asked after /api/carte, Leaflet waited for a cold server and the list with it
+        "the map library asked before the types": "\n  carteLeaflet().catch(() => {});\n" in view[:view.index('const FAC = await api("/api/carte");')],
         "one details answer": view.count('api("/api/carte/couche?partie=details")') == 1,
         "no per-diploma layer": not re.search(r"""api\(\s*[`'"]/api/carte/formations""", c.js),
         "zones: all at once when nothing is ticked": "Promise.all(tous ? [loadZ(CARTE_TOUS)] : dips.map(loadZ))" in view,
@@ -1042,6 +1044,7 @@ def mutants():
     page_mut("the page twin drops a null value", "return v;\n}\nfunction coucheDecode", "return v ?? undefined;\n}\nfunction coucheDecode", {"VT1"})
     page_mut("the page twin forgets the details", "D.rows.forEach((x) => { const f = by.get(x.cod_aff_form); if (f) Object.assign(f, x); });",
              "", {"VT1"})
+    page_mut("the map library waits for the types", "  carteLeaflet().catch(() => {});\n", "\n", {"VT4"})
     page_mut("the layer waits for the types", "  loadCouche().catch(() => {});\n", "\n", {"VT4"})
 
     # sprint Vitesse

@@ -3537,6 +3537,9 @@ async function viewCarte(dArg, mArg) {
   };
   const loadCouche = () => cached("couche", () => api("/api/carte/couche").then(coucheDecode));
   loadCouche().catch(() => {});
+  // 2026-12-27: the map library too. Asked after /api/carte, it waited for a server that had just started (2.4 s for that answer) and
+  // the list, which needs it, came 0.6 s after the layer with the phone idle (VT6 over its budget twice in CI)
+  carteLeaflet().catch(() => {});
   // R10: the page's heading and a loading line at once, BEFORE the first answer (a cold server takes ~3 s: the page must
   // never be without its heading meanwhile, WCAG 2.4.6; red team A4 on a fresh server)
   const fresh = $view.dataset.rendered !== "carte";                  // audit PR 4: entering the page (not a re-render of it)

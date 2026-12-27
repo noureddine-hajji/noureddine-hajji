@@ -3042,6 +3042,9 @@ Red team `scripts/redteam_vitesse.py` (VT1-VT8):
   zones), and that `*` equals their union.
 - VT3 checks serving and the byte budget, VT4 the page wiring, and VT5 that the memoised readings equal the plain ones.
 - VT6 runs the emulated phone budget in the browser (`--browser`).
+- The map library is asked as soon as the page opens, beside the layer (27 December 2026). It used to be asked after `/api/carte`,
+  which takes 2 to 3 seconds on a server that has just started; the list needs the library, so it came about 0.3 s later on the
+  emulated phone. VT4 guards the order. The budget did not move.
 - VT8 is the mutation test.
 
 ## The student's académie first among equally relevant results (owner, 2026-11-16)
