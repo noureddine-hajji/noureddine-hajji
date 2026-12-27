@@ -58,8 +58,9 @@ When a principle and a detail seem to conflict, the principle wins and you tell 
   published as a release asset, never in git. After changing ingestion: push, dispatch the workflow on the branch, pull its
   « Refresh SIES warehouse » commit, then `python scripts/entrepot.py recuperer` and `verifier`. DuckDB is pinned to `==2.0.0`.
 - Never `git add` a `.duckdb`. Never a secret in a tracked file: the repository is public.
-- Vercel deploys from `.github/workflows/suptracker-deploiement.yml` (main = production, `claude/**` = preview). Serving
-  libraries are pinned exactly in `requirements.txt` and `pyproject.toml`; a pin moves only in a PR.
+- Vercel deploys from `.github/workflows/suptracker-deploiement.yml` (a push to main = production; a preview only by hand,
+  each version sent is billed). A PR that changes what the server installs or packs gets one before its merge. Serving libraries are
+  pinned exactly in `requirements.txt` and `pyproject.toml`; a pin moves only in a PR.
 - `.vercelignore` is read from the repository root (inner-slash patterns start with `**/`); the function stays under 240 MB.
 - Front-end: never send an empty query parameter; errors through `apiErrorText`; escape every stored string with `esc()`;
   async renders check their target is still on the page.
