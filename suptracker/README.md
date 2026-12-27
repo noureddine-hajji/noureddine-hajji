@@ -9890,3 +9890,20 @@ ten. The owner supplied the official page « Formuler ses vœux » (campaign 202
 - **The IFSI sentences** (compulsory test, 5 vœux) were shown to 165 other paramedical formations, which SIES filed under IFSI in 2024 alone. They now
   follow the newest map, else the formation's last campaign (`liste._ifsi`).
 - **Left as it was:** a concours whose fiches were read in two campaigns is counted as two vœux until every fiche is read again.
+
+## The fees of a formation new on the 2027 map (sprint 1 of January 2027, owner, 27 December 2026)
+
+The 1,708 formations new on the map had no cost section, and 303 of them (277 private under contract, 26 public) print a yearly fee of
+1,000 € or more on their fiche with no badge on the site. Example: the Licence Portail Santé of the Institut catholique de Lille (56536),
+« Privé sous contrat », 6 547 € to 11 407 € a year.
+
+- `vie.signal` (route `/api/frais`) applies its rule to those formations too: their status comes from the map. Every list that
+  prints the fee badge gets it: search (its card in the list and the one pinned from the map), « Mes vœux », « Compléter », Plan B, the
+  page itself.
+- The fee of students from outside the EU alone is no badge. Two more wordings are read: « candidats non ressortissants de l'UE » (52362)
+  and « pour les autres » after an amount given « pour les étudiants de l'UE » (55565). Both are public formations at 178 €.
+- Their page has a card « Combien ça coûte »: the fiche's own lines, word for word (`vie.seuls`, drawn by `coutCard`). No rent and no
+  year's total: no campaign of the ministry has published these formations yet.
+- `/lps` says the fee in the words of the badge (`vie.frais_mot`).
+- Computed when asked, from the warehouse as it is: no rebuild.
+- Red team `scripts/redteam_frais_nouvelles.py` (FN1 to FN7); the rule is re-derived on the new formations by `redteam_debloques.py` PD4.

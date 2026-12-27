@@ -117,8 +117,9 @@ def page(con, cod: str) -> dict | None:
     from . import profil_officiel as PO
     from . import quotas as QU
     from . import rapports as RP
+    from . import vie as VIE
     s = CS._latest(con)
     return {"nouvelle": {**n, "session": s}, "campagne_suivante": RP.campagne_suivante(con, cod, s), "fiche_suivante": PO.suivante(con, cod, s),
             "avant": AV.lire(con, cod), "jpo": JPO.for_formation(con, cod), "grille": GR.for_formation(con, cod),
             "criteres": CRT.for_formation(con, cod), "quotas": QU.for_formation(con, cod), "voeu_multiple": MU.for_formation(con, cod),
-            "handicap": HA.for_formation(con, cod), "immersion": IMM.for_formation(con, cod)}
+            "handicap": HA.for_formation(con, cod), "immersion": IMM.for_formation(con, cod), "vie": VIE.seuls(con, cod)}
