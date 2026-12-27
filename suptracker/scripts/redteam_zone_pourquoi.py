@@ -72,7 +72,7 @@ NAMES = ("esc", "fmt", "isNum", "pct1", "POS_WIDE", "posWide", "ZONES", "ZONE_RU
 
 def node(js: str, prog: str, data):
     # the page's lectureOf reads the stored profile: here the profile IS the reading ({band, g}); the page's call is checked in ZW4
-    src = "\n".join(top(js, n) for n in NAMES) + "\nconst lectureOf = (p) => p;\nconst IN = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n" + prog
+    src = "\n".join(top(js, n) for n in NAMES) + "\nconst lectureOf = (p) => p, lastYear = () => 2025;\nconst IN = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n" + prog
     r = nodefile.run(["node", "-e", src], input=json.dumps(data), capture_output=True, text=True, timeout=300)
     if r.returncode:
         raise RuntimeError(r.stderr[-800:])
