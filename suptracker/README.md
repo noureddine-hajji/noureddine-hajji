@@ -5253,7 +5253,7 @@ regression reach the live site. Two guards now run BEFORE the merge.
   in exactly one shard, balanced by its measured seconds `SECONDS`, about 9 minutes each), same pinned Playwright, axe-core and
   runner image as the nightly. The « test » check waits for them. A failure keeps 2,000 characters of its reason in the report (240
   cut MB5's off).
-- **The Vercel preview, checked.** When Vercel finishes a pull request's deployment it sends `vercel.deployment.success`;
+- **The Vercel preview, checked** (by hand only since 27 December 2026: see « deploys by itself » below). After a preview,
   `suptracker-apercu.yml` (main's own code, never the pull request's) runs `scripts/apercu.py` against that deployment and posts
   the check « Aperçu Vercel » on the pull request's commit: the deployed commit is the pull request's, the live monitor's checks
   (assets, caches, Mes vœux never cached, the search layer), and 8 pages opened in Chromium on a phone and a wide screen (home,
@@ -8000,11 +8000,14 @@ the assets of a GitHub release, and Vercel is deployed from a GitHub Action. The
   database: it publishes them, then commits only the pointer (an unchanged fingerprint skips only once a pointer exists).
 - Vercel's git deployments are off (`vercel.json` `git.deploymentEnabled: false`). `suptracker-deploiement.yml` deploys by
   itself:
-  - a push to `main` → production; a push to a `claude/` branch → a preview, then `suptracker-apercu` (dispatched with the
-    address and commit: Vercel's `vercel.deployment.success` came from its git deployments only);
-  - after a workflow that commits data succeeded (`workflow_run`; a push made with the workflow token starts no workflow), the
-    branch it ran on, only for a run of this repository;
-  - by hand, always; production only when ticked and from `main`;
+  - a push to `main` → production; a push to a work branch deploys nothing (owner, 27 December 2026: a prebuilt version still
+    opens a Vercel build machine for some ten seconds, billed at least one minute, and 521 of the 674 versions sent since
+    7 December were automatic previews);
+  - after a workflow that commits data succeeded on `main` (`workflow_run`; a push made with the workflow token starts no
+    workflow), only for a run of this repository;
+  - by hand, always: from a `claude/` branch a preview, then `suptracker-apercu` (dispatched with the address and commit: Vercel's
+    `vercel.deployment.success` came from its git deployments only); production only when ticked and from `main`. A pull request
+    that changes what the server installs or packs is tried this way before its merge;
   - after a production deployment, `suptracker-enligne` is dispatched with `chauffe` (warm the caches, then the phone check).
   - A push or a data run deploys only when `vercel_ignore.sh` says a deployed file changed since the branch's previous
     deployment: `scripts/deploiement.py precedent` reads it back from Vercel's API (the `commit` and `branche` metadata every
@@ -8026,7 +8029,7 @@ download server and a fake GitHub API.
   deployment's rule, the preview check and the production warm-up); with `--real`, a local pointer must match the local
   databases.
 - ET5: the docs.
-- ET6: 53 seeded bugs in the script, the workflows and the prune, all caught.
+- ET6: 57 seeded bugs in the script, the workflows and the prune, all caught.
 - ET8: `deploiement.py cible` replayed on 504 event × branch × production cases against an independent statement of the rule;
   `precedent` on 12 crafted deployment lists; the command line against a local Vercel API (query, token, an error = deploy).
 - ET9: step 2's state: the databases untracked and ignored, git deployments off, the action (cache keyed by the pointer, fetch

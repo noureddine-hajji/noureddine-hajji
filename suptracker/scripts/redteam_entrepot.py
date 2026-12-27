@@ -558,12 +558,16 @@ def workflows_ok(wf: dict[str, str]) -> tuple[bool, str]:
             or 'if [ "$PRODUCTION" = "true" ]; then env=production; flag=--prod; else env=preview; flag=; fi' not in dep \
             or len(re.findall(r"--prod\b", dep)) != 1:
         bad.append("deploy: production is not limited to main")
-    # a push to main or a claude/ branch under suptracker/; after a data workflow that succeeded, of this repository; by hand
+    # owner, 2026-12-27: a work branch deploys only by hand (each deployment is billed); a push to main under suptracker/; after a data workflow that succeeded, of this repository; by hand
     push = re.search(r"(?m)^  push:\n    branches: \[([^\]]*)\]\n    paths: \[([^\]]*)\]$", trg)
-    if not push or [x.strip().strip('"') for x in push.group(1).split(",")] != ["main", "claude/**"] or push.group(2) != '"suptracker/**"':
-        bad.append("deploy: pushes other than main and claude/ branches, or outside suptracker/")
-    runs_ = re.search(r"(?ms)^  workflow_run:\n    workflows: \[(.*?)\]\n    types: \[completed\]$", trg)
+    if not push or [x.strip().strip('"') for x in push.group(1).split(",")] != ["main"] or push.group(2) != '"suptracker/**"':
+        bad.append("deploy: a push to another branch than main, or outside suptracker/")
+    runs_ = re.search(r"(?ms)^  workflow_run:\n    workflows: \[(.*?)\]\n    types: \[completed\]\n    branches: \[main\](?: +#[^\n]*)?$", trg)
     listed = [x.strip() for x in runs_.group(1).replace("\n", " ").split(",")] if runs_ else []
+    if not runs_:
+        bad.append("deploy: a data run of a work branch deploys")
+    if not re.search(r"(?m)^  workflow_dispatch:$", trg):
+        bad.append("deploy: no preview by hand")
     if not listed or any(f"{n}.yml" not in wf for n in listed):
         bad.append(f"deploy: a data workflow it follows does not exist {listed}")
     for n in listed:
@@ -706,7 +710,10 @@ WORKFLOW_MUTANTS = [
     ("deploy on pull requests", "suptracker-deploiement.yml", "on:\n  push:", "on:\n  pull_request:\n  push:"),
     ("production from any branch", "suptracker-deploiement.yml", 'if [ "$PRODUCTION" = "true" ]; then env=production; flag=--prod;',
      'if true; then env=production; flag=--prod;'),
-    ("pushes of any branch", "suptracker-deploiement.yml", 'branches: [main, "claude/**"]', 'branches: ["**"]'),
+    ("pushes of any branch", "suptracker-deploiement.yml", '    branches: [main]\n    paths:', '    branches: ["**"]\n    paths:'),
+    ("a preview at every push again", "suptracker-deploiement.yml", '    branches: [main]\n    paths:', '    branches: [main, "claude/**"]\n    paths:'),
+    ("a data run of a work branch deploys", "suptracker-deploiement.yml", "    branches: [main]          # the branch the data run ran on\n", ""),
+    ("no preview by hand", "suptracker-deploiement.yml", "  workflow_dispatch:\n    inputs:\n      production:", "  repository_dispatch:\n    inputs:\n      production:"),
     ("a failed data run deploys", "suptracker-deploiement.yml", "github.event.workflow_run.conclusion == 'success'", "true"),
     ("a fork's run deploys", "suptracker-deploiement.yml",
      "\n      && github.event.workflow_run.head_repository.full_name == github.repository", ""),
