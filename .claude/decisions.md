@@ -576,3 +576,10 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 27 December 2026 (sprint 2, PR 2.2; plan approved by the owner): « Marseille » is a place of the search (the middle of its formations),
   and a typed job name leads to its page above the results, only when the words ARE its name. The « BUT informatique » near Rennes case
   waits for after 11 March (more than a small fix).
+- 27 December 2026 (owner, on the ten questions of audit 13): (1) « fiabilité forte » SHOWS the stability measured by filière, even though
+  it changes the rule « no stability figure » (to build); (2) a list with « aucune sécurité » is offered the most reachable formations, and
+  when none is a sécurité, the suitable ones closest to the student in zone cible (to build); (3) « Hors profil » on low-reliability
+  figures accepted as it is; (4) the « Emploi stable » tile of a licence says it counts only those who stop studying (to build); (5) Robustesse
+  2035: analyse what is missing for a high-quality, understandable indicator, then propose; (6) shorter search cards, checked on
+  iPhone, Pixel and Redmi Note screens (screenshots first); (7) a midday data rebuild during the peak accepted; (8) contacts in the
+  downloadable databases accepted; (9) the 26 December decision on the audience count stands. The report's « Autres » line: unchanged.
