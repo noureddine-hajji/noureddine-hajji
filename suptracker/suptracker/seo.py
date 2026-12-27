@@ -232,6 +232,12 @@ def fiche_html(r: dict) -> str:
             f'principale, telle que la fiche Parcoursup la publie :</p><ul class="small">{li}</ul><p class="muted small">{CAVEAT}</p></section>')
 
 
+def suivant_peu(sv: dict) -> str:
+    """The app's own words (app.js suivPeu) beside a rate read on fewer than 20 candidates."""
+    n = sv.get("peu")
+    return f" · {n} candidat{'s' if n > 1 else ''} seulement : chiffre fragile" if n else ""
+
+
 def fiche_suivante_html(r: dict) -> str:
     """Audit 11, PR 8: the next campaign's figures per bac, quoted as the fiche prints them (rule 6): under two proposals it gives counts
     and no rate, so does the page."""
@@ -554,7 +560,7 @@ def formation_body(r: dict) -> str:
 <div class="muted small">{esc(r['ville_etab'])} · académie {_acad_de(r['acad_mies'])} · {esc(r['contrat_etab'])} · {esc(r['select_form'])} · n° Parcoursup {esc(r['cod_aff_form'])}</div>
 {retiree_html(r)}{lps_lien(r)}<p><a href="/#/f/{esc(r['cod_aff_form'])}">Voir la fiche complète</a>{diplome_liens(r)}</p></div>
 <section class="card summary" aria-label="L'essentiel"><h2>L'essentiel</h2><div class="sum-grid">
-{tile(f"Taux d'accès {esc(r['suivant']['session'])}", esc(pct(r['suivant']['taux'])), "tous les candidats de terminale, phase principale") if r.get("suivant") else ""}
+{tile(f"Taux d'accès {esc(r['suivant']['session'])}", esc(pct(r['suivant']['taux'])), "tous les candidats de terminale, phase principale" + suivant_peu(r["suivant"])) if r.get("suivant") else ""}
 {tile(f"Taux d'accès {esc(r['session'])}", esc(pct(r['taux_acces_ens'])), "indicateur officiel, phase principale")}
 {tile(f"Admis {esc(r['session'])}", esc(num(r['acc_tot'])), places)}
 </div>{taux_bas_html(r)}<p class="muted small">{CAVEAT}</p></section>

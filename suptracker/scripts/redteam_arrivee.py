@@ -186,7 +186,7 @@ bare = lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h)).strip()  # noqa
 
 
 def ar3(js: str) -> list:
-    code = "\n".join((cut(js, "const NOUVELLE_TXT = ", "// owner, 2026-12-22 (step 4 of the plan)"), cut(js, "function carteCard(f, ctx, pinned)", "\n}\n") + "\n}\n",
+    code = "\n".join((*(re.search(rf"(?m)^const {n} = .*$", js)[0] for n in ("isNum", "suivPeu")), cut(js, "const NOUVELLE_TXT = ", "// owner, 2026-12-22 (step 4 of the plan)"), cut(js, "function carteCard(f, ctx, pinned)", "\n}\n") + "\n}\n",
                       cut(js, "function viewNouvelle(d) {", "async function viewFormation("),
                       cut(js, "function haversineKm(", "const carteZone = "), "const ANCIENNES_REGIONS = {}, CARTE_R3 = [], KW = 0;", cut(js, "const lieuTient = ", "// an apprenticeship offer is not in the search"),
                       cut(js, "function carteHas(f, g, o)", "\n}\n") + "\n}\n", cut(js, "const carteFolded = ", "// audit PR 4: the paid private"),
