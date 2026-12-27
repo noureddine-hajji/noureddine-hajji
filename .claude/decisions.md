@@ -547,3 +547,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **27 December 2026 (owner: « Oui écarte les formations qui n'ont fait aucune proposition en 2026 au type de bac de l'élève du plan B »)**:
   Plan B never offers a formation whose newest fiche says no candidate of the student's bac received a proposal. The search, the formation's page
   and Mes vœux still show it.
+- **27 December 2026 (owner: « Oui, prépare la PR de mise à jour des bibliothèques »)**: fastapi 0.168.3, starlette 1.11.2, uvicorn 0.58.0 and
+  opentelemetry-api 1.46.2, the versions the weekly check of 21 December found safe; not the two FastAPI releases that came out since.
