@@ -4,6 +4,8 @@ EP1 every action is pinned to a commit (40 hex digits) with its version beside i
 EP2 every library installed by name is pinned (==); a requirements file is read as written. suptracker-versions installs the newest on purpose
 EP3 no outside value is written into a command's text: only the matrix and our own jobs' results; the rest goes through the environment
 EP4 the harvest's « Read the request » step, run here as written: each trigger gives its mode, a hostile request stays a plain value
+EP7 the deployment's tools: installed only from .github/outils, every file by its digest (pip --require-hashes, npm ci), from the public registry
+EP8 the alerts update or close only an issue our own workflow opened: anyone may open an issue with the same title (public repository)
 EP5 mutation test: every seeded bug is caught by the check it targets
 """
 from __future__ import annotations
@@ -100,14 +102,58 @@ def ep4(wf: dict) -> list:
     return bad
 
 
-CHECKS = {"EP1": ep1, "EP2": ep2, "EP3": ep3, "EP4": ep4}
+OUTILS = REPO / ".github" / "outils"
+DEP = "workflows/suptracker-deploiement.yml"
+
+
+def ep7(wf: dict, lock: str | None = None, req: str | None = None) -> list:
+    lock = (OUTILS / "package-lock.json").read_text() if lock is None else lock
+    req = (OUTILS / "requirements.txt").read_text() if req is None else req
+    bad = []
+    for s in steps(wf[DEP]):
+        run = s.get("run", "")
+        for line in re.findall(r"(?m)^\s*((?:pip|npm|npx|uvx?|curl|wget)\b.*)$", run):
+            if not re.match(r"pip install --require-hashes -r \.\./\.github/outils/requirements\.txt(\s+#|$)|npm ci --prefix \.github/outils( --no-audit| --no-fund)*$|uv --version$", line):
+                bad.append(("installed another way", line))
+    d = json.loads(lock)["packages"]
+    want = json.loads((OUTILS / "package.json").read_text())["dependencies"]
+    if set(want) != {"vercel"} or not re.fullmatch(r"\d+\.\d+\.\d+", want["vercel"]) or d["node_modules/vercel"]["version"] != want["vercel"] or d[""]["dependencies"] != want:
+        bad.append(("vercel's version", want))
+    for k, v in d.items():
+        if k and (not re.match(r"sha512-[\w+/=]{80,}$", v.get("integrity", "")) or not v.get("resolved", "").startswith("https://registry.npmjs.org/")):
+            bad.append(("npm package without its digest", k))
+    noms = re.findall(r"(?m)^([\w.-]+)(\S*) *(\\\\?)$", req)
+    if {n for n, _v, _c in noms} != {"uv", "brotli"} or any(not re.fullmatch(r"==[\d.]+", v) or not c for _n, v, c in noms) or len(re.findall(r"--hash=sha256:[0-9a-f]{64}", req)) < 2:
+        bad.append(("python tools", noms))
+    return bad
+
+
+def ep8(wf: dict) -> list:
+    bad, n = [], 0
+    for f, t in wf.items():
+        for q in re.findall(r"gh issue list (.*?)\)", t):
+            n += 1
+            if '--search "author:app/github-actions in:title ' not in q:
+                bad.append((f, q[:90]))
+        for num in re.findall(r"gh issue (?:comment|close|edit) (\S+)", t):
+            if num not in ('"$num"', '"$upd"'):
+                bad.append((f, "an issue named another way", num))
+    return bad + ([] if n >= 12 else [("issue searches found", n)])
+
+
+CHECKS = {"EP1": ep1, "EP2": ep2, "EP3": ep3, "EP4": ep4, "EP7": ep7, "EP8": ep8}
 RAP = "workflows/suptracker-rapports.yml"
 MUTANTS = [
     ("EP1", "a tag instead of a commit", RAP, re.compile(r"checkout@[0-9a-f]{40} # v4"), "checkout@v4"),
     ("EP1", "the version not written", RAP, re.compile(r"(checkout@[0-9a-f]{40}) # v4"), r"\1"),
     ("EP1", "one action at another commit", RAP, re.compile(r"(checkout@)[0-9a-f]"), r"\g<1>f"),
     ("EP2", "a library without its version", "workflows/suptracker-jpo.yml", re.compile(r"pip install --require-hashes -r requirements-pipeline.lock"), "pip install httpx"),
-    ("EP2", "a tool without its version", "workflows/suptracker-deploiement.yml", re.compile(r"vercel@[\d.]+"), "vercel"),
+    ("EP2", "a tool without its version", "workflows/suptracker-browser.yml", re.compile(r"playwright@[\d.]+"), "playwright"),
+    ("EP7", "the CLI by its name again", DEP, re.compile(r"npm ci --prefix \.github/outils"), "npm install -g vercel@66.5.0"),
+    ("EP7", "the digests not asked", DEP, re.compile(r"pip install --require-hashes -r"), "pip install -r"),
+    ("EP7", "one more library by its name", DEP, re.compile(r"( +)uv --version"), r"\1pip install brotli==1.2.1"),
+    ("EP8", "anyone's issue updated", "workflows/suptracker-monitor.yml", re.compile(r"author:app/github-actions in:title"), "in:title"),
+    ("EP8", "an issue number written by hand", "workflows/suptracker-monitor.yml", re.compile(r'gh issue close "\$num"'), "gh issue close 1"),
     ("EP3", "the mode written into the commit command", "workflows/suptracker-lecture.yml", re.compile(r"reports: \$MODE"), "reports: ${{ inputs.mode }}"),
     ("EP3", "the asked mode written into the program", RAP, re.compile(r'os\.environ\.get\("DEMANDE"\)'), '"${{ inputs.mode }}"'),
     ("EP4", "the daily run forgotten", RAP, re.compile(r'"quotidien" if os\.environ\.get\("EVENT"\) == "schedule"'), '"quotidien" if False'),
@@ -123,6 +169,16 @@ def ep5(wf: dict) -> list:
             missed.append(f"{name} (anchor missing)")
         elif not CHECKS[check]({**wf, f: t}):
             missed.append(name)
+    lock, req = (OUTILS / "package-lock.json").read_text(), (OUTILS / "requirements.txt").read_text()
+    for name, kw in (("a package without its digest", {"lock": re.sub(r'"integrity": "[^"]+"', '"integrity": ""', lock, count=1)}),
+                     ("a package from elsewhere", {"lock": lock.replace("https://registry.npmjs.org/", "https://example.org/", 1)}),
+                     ("another version of the CLI", {"lock": lock.replace('"vercel": "66.5.0"', '"vercel": "^66.5.0"', 1)}),
+                     ("uv floating", {"req": req.replace("uv==0.13.10", "uv", 1)}),
+                     ("no digest for uv", {"req": re.sub(r" \\\n    --hash=\S+", "", req, count=1)})):
+        if (kw.get("lock", lock), kw.get("req", req)) == (lock, req):
+            missed.append(f"{name} (anchor missing)")
+        elif not ep7(wf, **kw):
+            missed.append(name)
     return missed
 
 
@@ -135,7 +191,8 @@ def docs() -> list:
 def run() -> list[dict]:
     wf = files()
     todo = [("EP1 actions pinned to a commit", ep1), ("EP2 libraries and tools pinned", ep2), ("EP3 no outside value in a command's text", ep3),
-            ("EP4 the harvest's request, run as written", ep4), (f"EP5 {len(MUTANTS)} mutants", ep5), ("EP6 docs and wiring", lambda _w: docs())]
+            ("EP4 the harvest's request, run as written", ep4), ("EP7 the deployment's tools by their digests", ep7), ("EP8 only our own alerts are updated", ep8),
+            (f"EP5 {len(MUTANTS) + 5} mutants", ep5), ("EP6 docs and wiring", lambda _w: docs())]
     out = []
     for name, fn in todo:
         try:
