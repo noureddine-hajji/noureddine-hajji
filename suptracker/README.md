@@ -9888,4 +9888,7 @@ Audit of 27 December 2026; each point was measured on the warehouse before it wa
 - **Vœux per place of a shared exam**: the eight Sciences Po of the concours commun publish the same 10,668 candidates. They are divided
   by the 1,163 places of the exam (9 per place), not by one school's (71). The eight lose « Forte demande », in the lists too.
   `tension.PLACES_SQL` and `tension.concours`; right as soon as the server restarts, whatever class the warehouse stored. « 1 vœu ».
-- Red team `scripts/redteam_phrases.py` (PH1 to PH6).
+- Observatoire (`observatoire.VOEUX_SQL`): the shared exam's candidates were counted at each of its eight schools; counted once and
+  spread by places, the Sciences Po type goes from 39,8 to 13,5 vœux par place in 2025 (the girls' share of the vœux: once too).
+- The two 2026 publications are folded only under a figure published for the profile, never under an estimate or a silent tile.
+- Red team `scripts/redteam_phrases.py` (PH1 to PH6), `scripts/redteam_observatoire.py`.

@@ -166,10 +166,15 @@ def ph3(c: Ctx):
         return False, "the page does not fold the two publications"
     f = "(d, pr, reo) => { const isReo = () => reo, profileRate = () => pr, bacProfile = () => null, store = { get: () => null };\n" + m.group(0) + "return plie26('<b>CARDS</b>'); }"
     both = {"campagne_suivante": {"session": 2026, "taux": 47}, "fiche_suivante": {"annee": 2026}}
-    voie, off = {"source": "voie", "taux": 50.3}, {"source": "officiel", "taux": 47}
+    voie, off = {"kind": "publie", "source": "rapport", "taux": 50.3}, {"kind": "publie", "source": "officiel", "taux": 47}
     cases = [[both, voie, False], [both, off, False], [both, None, False], [both, voie, True], [{"campagne_suivante": both["campagne_suivante"]}, voie, False],
              [{"fiche_suivante": {"annee": X}}, voie, False]]
     o = node(c.js, ("esc", "isNum"), f"IN.map((x) => ({f})(...x))", cases)
+    # independent review: 35711 without two specialties, 9207 / 7186 read by an estimate or by nothing: the published rate stays open
+    ouverts = node(c.js, ("esc", "isNum"), f"IN.map((x) => ({f})(...x))", [[both, pr, False] for pr in (
+        {"kind": "incomplet"}, {"kind": "aucun", "what": "x"}, {"kind": "serie", "source": "voie", "taux": 12})])
+    if any(x.startswith("<details") for x in ouverts):
+        bad.append("folded though the profile has no published figure")
     empty = node(c.js, ("esc", "isNum"), "(" + f.replace("'<b>CARDS</b>'", "''") + ")({}, IN, false)", voie)
     if not o[0].startswith("<details") or "ne comptent pas les mêmes candidats" not in o[0] or "« Pour votre profil »" not in o[0] or "Campagne 2026 : le rapport du jury et la fiche Parcoursup, pour comparer" not in o[0]:
         bad.append(("not folded, or the gap not explained", nu(o[0])[:200]))
@@ -251,7 +256,8 @@ def mutants(c: Ctx):
     yield "PH1", "« 1 vœux »", {"js": m(js, '${fmt(t.par_place)} ${Math.round(t.par_place) > 1 ? "vœux" : "vœu"} par place', "${fmt(t.par_place)} vœux par place")}
     yield "PH2", "the false sentence back", {"js": m(js, "la liste a été appelée <strong>jusqu'au dernier</strong> des ${fmt(last.classes)} candidats classés.", "<strong>toute la liste</strong> des ${fmt(last.classes)} candidats classés a reçu une proposition.")}
     yield "PH2", "the chart's legend", {"js": m(js, "Part de la liste des candidats classés qui a été appelée", "Part des candidats classés qui ont reçu une proposition")}
-    yield "PH3", "never folded", {"js": m(js, "(html && pr26 && ", "(html && false && ")}
+    yield "PH3", "never folded", {"js": m(js, "(html && pr26 && pr26.kind", "(html && false && pr26.kind")}
+    yield "PH3", "folded under an estimate", {"js": m(js, 'pr26 && pr26.kind === "publie" && ', "pr26 && ")}
     yield "PH3", "the only answer folded", {"js": m(js, ' && pr26.source !== "officiel"\n', "\n")}
     yield "PH3", "the gap not explained", {"js": m(js, "ne comptent pas les mêmes candidats : leurs taux peuvent différer, et les deux sont justes.\" : \"\";", "sont là.\" : \"\";")}
     yield "PH3", "not explained on a page without 2025 figures", {"js": m(js, "(c26 && f26 ? `<p", "(false ? `<p")}
