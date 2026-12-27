@@ -62,7 +62,7 @@ jobs:
           title="Contrôles navigateur en échec"
           body="$RUNNER_TEMP/body.md"
           { echo "Les contrôles navigateur de la nuit ont échoué : $RUN_URL"; echo; cat "$RUNNER_TEMP/report.md" 2>/dev/null || echo "(pas de rapport : l'installation a échoué)"; } > "$body"
-          num=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          num=$(gh issue list --state open --search "author:app/github-actions in:title \"$title\"" --json number --jq '.[0].number')
           if [ -n "$num" ]; then gh issue comment "$num" --body-file "$body"; else gh issue create --title "$title" --body-file "$body"; fi
       - name: Close the issue when green again
         if: success()
@@ -70,5 +70,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          num=$(gh issue list --state open --search "in:title \"Contrôles navigateur en échec\"" --json number --jq '.[0].number')
+          num=$(gh issue list --state open --search "author:app/github-actions in:title \"Contrôles navigateur en échec\"" --json number --jq '.[0].number')
           if [ -n "$num" ]; then gh issue close "$num" --comment "De nouveau vert : $RUN_URL"; fi

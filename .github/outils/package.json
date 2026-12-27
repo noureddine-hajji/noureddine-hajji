@@ -1,0 +1,8 @@
+{
+  "name": "outils-deploiement",
+  "private": true,
+  "description": "The Vercel CLI and its dependencies, versions and digests frozen (npm ci)",
+  "dependencies": {
+    "vercel": "66.5.0"
+  }
+}
