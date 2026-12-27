@@ -9917,3 +9917,9 @@ Audit of 27 December 2026; each point was measured on the warehouse before it wa
   Voir le métier et les études qui y mènent » above the results. Never a near name (« droit », « ingénieur » give none).
 - Left for after 11 March: saying « aucun BUT Informatique à moins de 50 km » when only a neighbouring diploma carries the word.
 - Red team `scripts/redteam_lieux_metiers.py` (LM1 to LM5); `tests/test_lieux_metiers.py`.
+
+## « Emploi stable » of a licence counts only those who stop studying (owner, 27 December 2026)
+
+InserSup follows the leavers: about one licence graduate in six. The tile of L'essentiel and the card « Après la formation » now say
+« seulement ceux qui arrêtent leurs études après la licence », for the published figure of the whole university and for the estimate of v49.
+No figure changes. Check OB9 of `scripts/redteam_observee.py` (one formation in seven re-read with `--real`, five seeded bugs).

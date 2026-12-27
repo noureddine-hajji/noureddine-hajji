@@ -344,6 +344,57 @@ def ob8(c, js: str | None = None):
     return not bad, bad
 
 
+ARRET = "ceux qui arrêtent leurs études après la licence"
+
+
+def licence_dite(js: str, blocs: list) -> list:
+    """For each served block: its tile and its card must say « only those who stop studying » exactly when it is a licence's own figure."""
+    src = js[js.index("const OBS_SRC = {"):js.index("// owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel")]
+    pre = """const esc = (s) => String(s ?? "").replace(/</g, "&lt;"), fmt = String, nbspPct = (s) => s, isNum = Number.isFinite, estimTag = () => "[E]";\n"""
+    r = nodefile.run(["node", "-e", f"{pre}{src}\nconsole.log(JSON.stringify(JSON.parse(require('fs').readFileSync(0, 'utf8')).map((o) => [observeeTile(o), apresCard(o, null)])))"],
+                     input=json.dumps(blocs), capture_output=True, text=True, timeout=60)
+    if r.returncode:
+        return [r.stderr[-300:]]
+    bad = []
+    for o, (tile, card) in zip(blocs, json.loads(r.stdout)):
+        e = o["emploi"]
+        want = e.get("portee") == "universite" or bool(e.get("sortants"))
+        if (f"seulement {ARRET}" in tile) != want or (f"Ce chiffre ne compte que {ARRET}. Ceux qui continuent" in card) != want:
+            bad.append((e.get("portee"), e.get("sortants"), tile[-220:]))
+    return bad
+
+
+@check("OB9 a licence's figure says it counts only those who stop studying, tile and card; no other formation says it (owner, 2026-12-27)")
+def ob9(c):
+    js = (ROOT / "suptracker" / "static" / "app.js").read_text(encoding="utf-8")
+    pub = {"kind": "publie", "stable": True, "h": 30, "niveau": "A", "promo": "2023", "valeur": 23}
+    est = {"kind": "estime", "stable": True, "bas": 20, "haut": 40, "h": 30, "niveau": "C", "confiance": "réduite"}
+    blocs = [{"emploi": e, "bout": None} for e in ({**pub, "portee": "universite"}, {**est, "sortants": True}, {**est, "sortants": True, "portee": "licence_master"},
+                                                   {**pub, "portee": "ecole"}, pub, {**est, "stable": False}, {**est, "portee": "licence_master"})]
+    blocs.pop(2)                       # v49 never serves both (OB7)
+    bad, n = licence_dite(js, blocs), 0
+    if c.real:
+        real = []
+        for cod, fili, titre in c.con.execute("""SELECT cod_aff_form, any_value(fili), any_value(lib_comp_voe_ins) FROM core.formation_year
+                WHERE session = (SELECT max(session) FROM core.formation_year) AND hash(cod_aff_form) % 7 = 0 GROUP BY 1""").fetchall():
+            o = O.for_formation(c.con, str(cod), fili, titre)
+            if o and o.get("emploi"):
+                real.append(o)
+                if ("Licence" in str(fili) or fili == "PASS") != (o["emploi"].get("portee") == "universite" or bool(o["emploi"].get("sortants"))):
+                    bad.append((cod, fili, "a licence without the words, or the words elsewhere"))
+        n = len(real)
+        bad += licence_dite(js, real)
+    vus = 0
+    for a, b in (('`${OBS_ARRET}, toute l\'université`', '"toute l\'université"'), ("e.sortants ? `${OBS_ARRET}, ` : ", "false ? '' : "),
+                 ("e.sortants ? \"Ce chiffre ne compte", "false ? \"Ce chiffre ne compte"), ("${e.portee === \"universite\" ? \"Ce chiffre", "${false ? \"Ce chiffre"),
+                 ('ecole: "toute l\'école à ce niveau"', "ecole: `${OBS_ARRET}`")):
+        assert js.count(a) == 1, a
+        vus += bool(licence_dite(js.replace(a, b), blocs))
+    if vus != 5:
+        bad.append(f"mutants {vus}/5")
+    return not bad, bad[:4] or f"{n} real formations, 5/5 mutants"
+
+
 BROWSER = r"""
 const { chromium } = require("playwright");
 (async () => {
