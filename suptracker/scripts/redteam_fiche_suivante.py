@@ -162,9 +162,9 @@ def card_problems(js: str) -> list:
     if text["bt"].count("chiffre fragile") != 2:
         bad.append(("bt", "fragile said on a bac with 20 candidates or more, or missed", text["bt"].count("chiffre fragile")))
     lis = re.findall(r"<li[^>]*>.*?</li>", o["bt"], re.S)
-    if not lis or 'class="cs-mine"' not in lis[0] or "Bac techno" not in lis[0] or "(votre bac)" not in lis[0]:
+    if not lis or 'class="cs-mine"' not in lis[0] or "Bac techno" not in lis[0] or "(tout le bac techno)" not in lis[0]:
         bad.append(("bt", "the student's bac not first and marked"))
-    if "(votre bac)" in o["none"] or [re.search(r"Bac \w+", x).group(0) for x in re.findall(r"<li[^>]*>.*?</li>", o["none"], re.S)] != ["Bac général", "Bac techno", "Bac pro"]:
+    if "(tout le bac" in o["none"] or [re.search(r"Bac \w+", x).group(0) for x in re.findall(r"<li[^>]*>.*?</li>", o["none"], re.S)] != ["Bac général", "Bac techno", "Bac pro"]:
         bad.append(("none", "without a profile: no mark, bacs in the usual order"))
     if "voir la fiche" in text["hostile"]:
         bad.append(("hostile", "a link that is not https"))
@@ -174,7 +174,7 @@ def card_problems(js: str) -> list:
         bad.append(("phone", "nothing folded"))
     else:
         above, below = re.sub(r"<[^>]+>", " ", ph[:fold]), re.sub(r"<[^>]+>", " ", ph[fold:])
-        for want in ("58 %", "(votre bac)", "pas des chances", "Campagne 2026"):
+        for want in ("58 %", "(tout le bac techno)", "pas des chances", "Campagne 2026"):
             if want not in above:
                 bad.append(("phone", "not in sight", want))
         for want in ("34 %", "La fiche fait foi", "Les autres bacs"):

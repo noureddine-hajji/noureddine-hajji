@@ -9872,3 +9872,20 @@ The 1,708 formations new on the map had no cost section, and 305 of them (277 pr
 - `/lps` says the fee in the words of the badge (`vie.frais_mot`).
 - Computed when asked, from the warehouse as it is: no rebuild.
 - Red team `scripts/redteam_frais_nouvelles.py` (FN1 to FN6); the rule is re-derived on the new formations by `redteam_debloques.py` PD4.
+
+## Four sentences put right (sprint 1 of January 2027, owner, 27 December 2026)
+
+Audit of 27 December 2026; each point was measured on the warehouse before it was changed.
+
+- **« Toute la liste a reçu une proposition »** was false on 2,885 formation pages: the last rank called says how far the list went, not
+  how many proposals left. It now reads « la liste a été appelée jusqu'au dernier des 6 039 candidats classés » with the reason.
+- **Two 2026 figures « (votre bac) »** stood one above the other (50612: 50,3 % and 37 %). The jury's report and the Parcoursup fiche
+  do not count the same candidates (the report counts more 97 times out of 100; the rates differ by 5 points or more one time in
+  seven). Once « Pour votre profil » is answered both blocks are folded, « pour comparer », and the page says why they differ. They stay
+  open when they are the only 2026 answer. They are named « tout le bac général », never « votre bac ».
+- **« Admis sous votre moyenne »** was « publié » and « estimation » on one figure in the shared list, and a published range was headed
+  « (estimation) » in « Où je me situe ». Both parts are now named: « entre X et Y (publié) ; avec votre moyenne : Z » (estimation).
+- **Vœux per place of a shared exam**: the eight Sciences Po of the concours commun publish the same 10,668 candidates. They are divided
+  by the 1,163 places of the exam (9 per place), not by one school's (71). The eight lose « Forte demande », in the lists too.
+  `tension.PLACES_SQL` and `tension.concours`; right as soon as the server restarts, whatever class the warehouse stored. « 1 vœu ».
+- Red team `scripts/redteam_phrases.py` (PH1 to PH6).

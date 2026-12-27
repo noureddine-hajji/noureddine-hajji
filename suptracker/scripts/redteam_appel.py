@@ -166,13 +166,14 @@ def a3(c: Ctx):
     mem.execute("CREATE SCHEMA core")
     mem.execute("""CREATE TABLE core.formation_year (session INTEGER, cod_aff_form VARCHAR, g_ea_lib_vx VARCHAR, lib_for_voe_ins VARCHAR,
         ville_etab VARCHAR, fili VARCHAR, form_lib_voe_acc VARCHAR, fil_lib_voe_acc VARCHAR, taux_acces_ens DOUBLE, pct_b DOUBLE,
-        pct_tb DOUBLE, pct_tbf DOUBLE, acc_neobac BIGINT, nb_voe_pp BIGINT, capa_fin BIGINT, acc_tot BIGINT)""")
+        pct_tb DOUBLE, pct_tbf DOUBLE, acc_neobac BIGINT, nb_voe_pp BIGINT, capa_fin BIGINT, acc_tot BIGINT,
+        subwish_pool_flag BOOLEAN DEFAULT false, subwish_group_id VARCHAR)""")
     cases = {"placee": (60.0, 10.0, 5.0, 1.0, 10, 30, None), "vide": (None, None, None, None, 0, 0, "aucun_admis"),
              "peu": (76.0, 0.0, 0.0, 0.0, 6, 28, "peu_neobac"), "taux": (None, 10.0, 5.0, 1.0, 20, 30, "sans_taux"),
              "mentions": (60.0, None, None, None, 20, 30, "sans_mentions")}
     for cod, (t, b, tb, tbf, neo, tot, _) in cases.items():
         mem.execute("INSERT INTO core.formation_year VALUES (2025, ?, 'IUT X', 'BUT - Science des données', 'Albi', 'BUT', 'BUT - Service', "
-                    "'Science des données', ?, ?, ?, ?, ?, 300, 30, ?)", [cod, t, b, tb, tbf, neo, tot])
+                    "'Science des données', ?, ?, ?, ?, ?, 300, 30, ?, false, NULL)", [cod, t, b, tb, tbf, neo, tot])
     label = CA.diplome_of("BUT", "BUT - Service", "Science des données", "BUT - Science des données")[0]
     res = M["SEL"].points(mem, label)
     mem.close()
@@ -227,7 +228,8 @@ process.stdout.write(JSON.stringify({ card: appelCard(rows), plot: selPlot(sel, 
     unlabelled = [x for x in cells if "data-label" not in x]
     shares = re.findall(r'data-label="Jusqu\'où la liste a été appelée">([^<]*)</td>', card)
     whole = shares == ["62,5 %", "toute la liste"]
-    lead = "toute la liste</strong> des 848 candidats classés" in card
+    # January 2027, sprint 1: the last rank called is no count of proposals (on 2,885 pages the ministry counts fewer)
+    lead = "jusqu'au dernier</strong> des 848 candidats classés" in card and "a reçu une proposition" not in card and "ni le nombre de propositions" in card
     caveat = "pas des chances d'admission" in card and "vous n'avez pas encore de rang" in card
     views = block(c.js, "// ---- Comprendre l'appel and the selectivity matrix", "// ---- lot 1 UI:")
     no_rank_input = not re.search(r"(?i)<input[^>]*rang|votre rang", views)
