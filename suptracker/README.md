@@ -9881,3 +9881,31 @@ The 1,708 formations new on the map had no cost section, and 303 of them (277 pr
 - `/lps` says the fee in the words of the badge (`vie.frais_mot`).
 - Computed when asked, from the warehouse as it is: no rebuild.
 - Red team `scripts/redteam_frais_nouvelles.py` (FN1 to FN7); the rule is re-derived on the new formations by `redteam_debloques.py` PD4.
+
+## Robustesse 2035: three messages or a silence for a formation (pre-registration v62, model 2027.13-f)
+
+A formation no longer receives one of five levels. It receives one of three messages, or says that no tendency is computed. A **job**
+keeps its five levels and its score does not move. Rule frozen before the code: `docs/robustesse/preenregistrement-v62.md`.
+
+- **Rule** (`robustesse_message.py`, run at build after every block exists; NumPy is imported there only, never by the site):
+  - Not judged (`non_calcule`): licences and L.AS (`masters`), family links (`apres_etudes`), fewer than 3 distinct scored jobs outside
+    the closed list of one-profession diplomas (`peu_de_metiers`).
+  - Clear (`favorable`, `regarder`): all four of the top or bottom 30 % of formations; kept in 80 % of 2,000 weight draws; kept in each
+    of six readings (LIFT, no Cedefop, no Métiers 2030, no BMO, no AEI, no Dares arbitration); raw exposure and demand both on the right
+    side of the median formation.
+  - Otherwise `pas_net`, cause `milieu` or `partage`. The OECD reading is stored (`ocde_confirme`), it never decides.
+  - An offer that inherits copies its diploma's message. A neighbour, an offer read through its sheet or a certification is never clear
+    (cause `hors_comparaison` when no other cause applies).
+- **Measured on the 13,278 own blocks:** 598 `favorable` (10 job mixes), 1,562 `regarder` (13), 3,355 `pas_net` (136 `milieu`, 3,219
+  `partage`), 7,763 `non_calcule` (3,521 / 2,624 / 1,618). With the inheriting offers: 737 and 4,879 clear.
+- **Its stability is published, not claimed as a pass:** the whole rule re-run with other central weights keeps the answer of 89 % of the
+  formations it can judge (its own bar is 90 %) and 77 % of the clear messages. With the OECD's index as the central one, 41 %.
+- **What the pages receive:** `compact()["message"]` for the lists, `message` / `cause` / `ocde_confirme` on a formation, and two answers
+  per main job (`exposition_ia`, `recrutement`) instead of a level. `echelle` stays stored: the frozen versions read it.
+- **The two tests that will judge the messages** (`scripts/messages_v62.py`): `docs/robustesse/messages-v62.json` freezes the 23 clear
+  mixes, their jobs, weights and Dares families, digest in `methode_robustesse.EMPREINTE_MESSAGES`. `test-a` runs on every build that
+  reads new source data, `test-b` once, on the first Dares file that contains 2027. The build prints an alert when a clear message has a
+  low confidence, depends on the ISCO codes chosen, enters or leaves.
+
+Red team `scripts/redteam_robustesse_messages.py` (MS1-MS9): the rule written a second time with its own draws, every real message
+re-derived, the two tests on crafted data, 27 seeded defects.
