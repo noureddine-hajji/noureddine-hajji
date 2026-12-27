@@ -24,7 +24,7 @@ if (/^#\/./.test(location.hash)) {
 }
 // 2026-12-27: the search page needs /api/carte before its list, 2 to 5 s on a server that has just started; app.js asked it about 3 s
 // after the opening on a phone. Asked here, it is computed while app.js downloads (the same request as app.js's own: never twice)
-if (/^#\/(carte|recherche)(\/|$)/.test(location.hash)) {
+if (/^#\/(carte|recherche|s)(\/|$)/.test(location.hash)) {
   const l = document.createElement("link");
   l.rel = "preload";
   l.as = "fetch";

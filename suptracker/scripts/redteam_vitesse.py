@@ -311,6 +311,7 @@ def vt4(c: Ctx):
         "one layer answer": view.count('api("/api/carte/couche")') == 1 and 'cached("couche", ' in view,
         "asked before the types": view.index('loadCouche().catch(() => {});') < view.index('const FAC = await api("/api/carte");'),
         # 2026-12-27: asked after /api/carte, Leaflet waited for a cold server and the list with it
+        "the map waits for the library's sheet too": "function carteLeaflet() {\n  if (carteUI.leafletP) return carteUI.leafletP;" in c.js,
         "the map library asked before the types": "\n  carteLeaflet().catch(() => {});\n" in view[:view.index('const FAC = await api("/api/carte");')],
         "one details answer": view.count('api("/api/carte/couche?partie=details")') == 1,
         "no per-diploma layer": not re.search(r"""api\(\s*[`'"]/api/carte/formations""", c.js),
@@ -1047,6 +1048,7 @@ def mutants():
     page_mut("the page twin drops a null value", "return v;\n}\nfunction coucheDecode", "return v ?? undefined;\n}\nfunction coucheDecode", {"VT1"})
     page_mut("the page twin forgets the details", "D.rows.forEach((x) => { const f = by.get(x.cod_aff_form); if (f) Object.assign(f, x); });",
              "", {"VT1"})
+    page_mut("the map drawn before its sheet", "  if (carteUI.leafletP) return carteUI.leafletP;", "", {"VT4"})
     page_mut("the map library waits for the types", "  carteLeaflet().catch(() => {});\n", "\n", {"VT4"})
     page_mut("the layer waits for the types", "  loadCouche().catch(() => {});\n", "\n", {"VT4"})
 

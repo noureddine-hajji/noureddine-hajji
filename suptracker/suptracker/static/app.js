@@ -3556,9 +3556,10 @@ const carteKeep = (f, sel) => !sel.d.length || (sel.d.includes(f.diplome) && (!(
 // audit PR 4: loaded ONCE. Two openings of the page close together (leave and come back during a search) both saw no window.L and
 // loaded Leaflet twice; the second copy did not recognise the first one's objects. A failed load may be tried again.
 function carteLeaflet() {
+  if (carteUI.leafletP) return carteUI.leafletP;      // first: the script can be there while the sheet is not (the map would be drawn unstyled)
   if (window.L) return Promise.resolve();
   const load = (tag, attrs) => new Promise((ok, ko) => { const el = document.createElement(tag); Object.assign(el, attrs); el.onload = ok; el.onerror = ko; document.head.appendChild(el); });
-  carteUI.leafletP = carteUI.leafletP || Promise.all([load("link", { rel: "stylesheet", href: "/static/vendor/leaflet/leaflet.css" }),
+  carteUI.leafletP = Promise.all([load("link", { rel: "stylesheet", href: "/static/vendor/leaflet/leaflet.css" }),
     load("script", { src: "/static/vendor/leaflet/leaflet.js" })]).catch((e) => { carteUI.leafletP = null; throw e; });
   return carteUI.leafletP;
 }

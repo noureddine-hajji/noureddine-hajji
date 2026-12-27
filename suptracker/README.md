@@ -9701,7 +9701,7 @@ compromised package could have used the key their job held to change the site's 
 - **Lighter copies.** The brotli copies written at deploy leave out the full-line comments: `app.js` 289 → 225 KB, `style.css` 28 → 18 KB. The
   repository keeps them. A line inside a text is never taken for a comment (Node reads a trapped version first); on a doubt the whole file is sent.
 - The profile bar no longer touches the edge of a phone.
-- Red team `scripts/redteam_vite11.py` (VI1-VI5, 17 mutants), `tests/test_vite11.py`.
+- Red team `scripts/redteam_vite11.py` (VI1-VI5, 18 mutants), `tests/test_vite11.py`.
 
 ## An official rate the ministry's own counts contradict (26 December 2026)
 
