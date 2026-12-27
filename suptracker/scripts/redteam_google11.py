@@ -172,9 +172,18 @@ def go2(c: Ctx):
                 if f"{S.BAC_NAMES[bac]} : {want} (" not in corps:
                     bad.append((cod, bac, want))
             vus += 1
-        sans = c.con.execute("SELECT min(cod_aff_form) FROM core.formation_year WHERE session = ? AND cod_aff_form NOT IN (SELECT cod_aff_form FROM core.rapport WHERE session = ?)", [last, last + 1]).fetchone()[0]
-        if sans and f"accès {last + 1}" in S.formation_title(S.formation(c.con, sans)):
-            bad.append((sans, "a year without its figure"))
+        # 27 December 2026: the first code alone left the map one day and the check said nothing any more: several, still on the map, with a rate
+        sans = 0
+        for (cod,) in c.con.execute("""SELECT cod_aff_form FROM core.formation_year WHERE session = ? AND taux_acces_ens IS NOT NULL
+                AND cod_aff_form NOT IN (SELECT cod_aff_form FROM core.rapport WHERE session = ?) ORDER BY hash(cod_aff_form) LIMIT 40""", [last, last + 1]).fetchall():
+            r = S.formation(c.con, cod)
+            if r["retiree"] or r.get("suivant"):
+                continue
+            sans += 1
+            if f"accès {last + 1}" in S.formation_title(r):
+                bad.append((cod, "a year without its figure"))
+        if sans < 5:
+            bad.append(("vacuous: formations without the next campaign's figure", sans))
     return not bad, f"{vus} pages; {bad[:4]}"
 
 
