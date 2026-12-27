@@ -128,6 +128,10 @@ def catalogue(con) -> dict:
 _NOMS: dict = {}            # {warehouse: {name: [(0 the job's own name / 1 an Onisep synonym, nom, id)]}}, read once (42 ms otherwise, at every search)
 _LIAISON = {"a", "au", "aux", "en", "dans", "sur", "pres", "de", "d", "du", "des", "le", "la", "les", "l", "vers", "metier", "metiers", "devenir"}      # « dentiste à Marseille »
 
+# a synonym that is also a word of another job's name says nothing (« interprète »), except these, whose job is the one everybody means
+_SURS = {"policier", "policiere", "juge", "enseignant", "enseignante", "auteur", "biologiste", "physicien", "physicienne", "codeur", "codeuse",
+         "restaurateur", "restauratrice", "surveillant", "surveillante", "charge de communication", "chargee de communication"}
+
 
 def _cle(x: str | None) -> str:
     return " ".join(re.sub(r"[-'’/]", " ", fold(x or "")).split())
@@ -170,9 +174,12 @@ def nommes(con, mots: str, limite: int = 2) -> list[list[str]]:
     noms, vus = _noms(con), []
     k = k if k in noms else sans_liaison(mots)             # « forgeron/ne industriel/le » ends with a little word of its own
     trouves = sorted({x for f in (k, re.sub(r"s\b", "", k)) for x in noms.get(f, ())})
-    if trouves and trouves[0][0] and any(re.search(rf"\b{re.escape(k)}\b", cle) for cle, xs in noms.items() for x in xs
-                                         if not x[0] and x[2] not in {t[2] for t in trouves}):
-        return []                                          # « interprète » is a synonym of « chanteur » and a word of « traducteur-interprète »
+    if trouves and trouves[0][0]:
+        porteurs = {x[2] for cle, xs in noms.items() if re.search(rf"\b{re.escape(k)}\b", cle) for x in xs if not x[0]}
+        siens = [t for t in trouves if t[2] in porteurs]   # « kinésithérapeute »: its job's own name carries the word
+        if porteurs and not siens and k not in _SURS:
+            return []                                      # « interprète »: a synonym of « chanteur », a word of « traducteur-interprète »
+        trouves = siens or trouves
     for _rang, nom, mid in [x for x in trouves if x[0] == trouves[0][0]]:
         if mid not in [m for m, _n in vus]:
             vus.append((mid, nom))

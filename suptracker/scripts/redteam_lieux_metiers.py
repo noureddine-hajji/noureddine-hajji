@@ -130,11 +130,11 @@ def lm3(c: Ctx):
                 propres.setdefault(plat(x), set()).add(mid)
     bad = []
     for mots, veut in (("dentiste", "MET.870"), ("Chirurgien dentiste", "MET.870"), ("avocats", "MET.33"), ("NOTAIRE", "MET.558"), ("infirmière", "MET.38"), ("architecte", "MET.161"),
-                       ("écrivain", "MET.463"), ("journaliste", "MET.45"), ("magistrat", "MET.769"), ("dentiste à", "MET.870"), ("le métier de notaire", "MET.558")):
+                       ("écrivain", "MET.463"), ("journaliste", "MET.45"), ("magistrat", "MET.769"), ("dentiste à", "MET.870"), ("le métier de notaire", "MET.558"), ("kinésithérapeute", "MASSEUR"), ("pompier", "SAPEUR"), ("policier", "GARDIEN"), ("juge", "MAGISTRAT"), ("enseignante", "PROFESSEUR")):
         got = MT.nommes(con, mots)
-        if [g[0] for g in got] != [veut]:
+        if veut.startswith("MET.") and [g[0] for g in got] != [veut] or not veut.startswith("MET.") and not (got and veut.lower() in plat(got[0][1])):
             bad.append(f"{mots}: {got}")
-    vides = [x for x in ("droit", "de", "à", "ingénieur", "professeur", "bts mco", "dentist", "av", "", "interprète", "contrôleur", "<b>avocat</b>", "%", "avocat' OR 1=1 --") if MT.nommes(con, x)]
+    vides = [x for x in ("droit", "de", "à", "ingénieur", "professeur", "bts mco", "dentist", "av", "", "interprète", "contrôleur", "analyste", "ingénieur d'affaires", "<b>avocat</b>", "%", "avocat' OR 1=1 --") if MT.nommes(con, x)]
     if vides:
         bad.append(f"a job invented for {vides}")
     ech = sorted(k for k in noms if len(k) > 3)[::37]
@@ -142,13 +142,16 @@ def lm3(c: Ctx):
         got = MT.nommes(con, k)
         sing = re.sub(r"s\b", "", k)
         permis = propres.get(k, set()) | propres.get(sing, set()) or noms[k] | noms.get(sing, set())
-        muet = k not in propres and sing not in propres and any(f" {k} " in f" {x} " and ids - noms[k] - noms.get(sing, set()) for x, ids in propres.items())
+        porte = set() if k in propres or sing in propres else {i for x, ids in propres.items() if f" {k} " in f" {x} " for i in ids}
+        siens = noms[k] | noms.get(sing, set())
+        muet = bool(porte) and not porte & siens and k not in MT._SURS
+        permis = permis & porte if porte & siens else permis
         if muet and not got:
             continue                                       # a synonym that is a word of another job's own name: silent
         if muet or len(got) > 2 or not got or not {g[0] for g in got} <= permis:
             bad.append(f"{k}: {got} vs {sorted(noms[k])[:3]}")
     con.close()
-    return not bad, f"11 jobs, 14 words that name none, {len(ech)} labels re-derived; problems {bad[:3]}"
+    return not bad, f"16 jobs, 16 words that name none, {len(ech)} labels re-derived; problems {bad[:3]}"
 
 
 @check("LM4 wiring and wording")
@@ -210,7 +213,7 @@ def mutants(c: Ctx):
     yield "LM6", "« maçon » only a town", {"api": m(c.api, "<= lieux)) or q),", "<= lieux))),")}
     yield "LM6", "the town kept", {"api": m(c.api, "if not (S.fold(w).split() and set(S.fold(w).split()) <= lieux)", "")}
     yield "LM6", "a hyphenated region kept", {"api": m(c.api, "if not (S.fold(w).split() and set(S.fold(w).split()) <= lieux)", "if S.fold(w).strip() not in lieux")}
-    yield "LM3", "an ambiguous synonym answered", {"met": m(c.met, "if trouves and trouves[0][0] and any(", "if False and any(")}
+    yield "LM3", "an ambiguous synonym answered", {"met": m(c.met, "if porteurs and not siens and k not in _SURS:", "if False:")}
     yield "LM3", "plurals unread", {"met": m(c.met, 'for f in (k, re.sub(r"s\\b", "", k))', "for f in (k,)")}
     yield "LM4", "unescaped", {"js": m(c.js, "le métier « ${esc(nom)} »", "le métier « ${nom} »")}
 

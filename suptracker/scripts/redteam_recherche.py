@@ -358,6 +358,8 @@ def places_ok(c: Ctx, js: str) -> tuple[bool, str]:
         {"cod_aff_form": "9", "region": "PACA", "dep": "13", "dep_lib": "Bouches-du-Rhône", "academie": "Aix-Marseille", "ville": "Marseille  5e  Arrondissement", "lat": 43.29, "lon": 5.4},
         {"cod_aff_form": "10", "region": "PACA", "dep": "13", "dep_lib": "Bouches-du-Rhône", "academie": "Aix-Marseille", "ville": "Marseille 13e Arrondissement", "lat": 43.35, "lon": 5.44},
         {"cod_aff_form": "11", "region": "Ile-de-France", "dep": "75", "dep_lib": "Paris", "academie": "Paris", "ville": "Paris  6e  Arrondissement", "lat": 48.84, "lon": 2.33},
+        # a city filed by arrondissement only, whose département has its name and which has no row of its own: the département keeps the name
+        {"cod_aff_form": "12", "region": "PACA", "dep": "96", "dep_lib": "Villetest", "academie": "Aix-Marseille", "ville": "Villetest 2e Arrondissement", "lat": 43.5, "lon": 5.5},
         {"cod_aff_form": "8", "region": "Nouvelle Aquitaine", "dep": "87", "dep_lib": "Haute-Vienne", "academie": "Limoges", "ville": "Limoges", "lat": 45.83, "lon": 1.26},
     ]
     sets = [("crafted", crafted, {"nom": "Brest", "dep": "29", "lat": 48.39, "lon": -4.49})]
@@ -368,7 +370,7 @@ def places_ok(c: Ctx, js: str) -> tuple[bool, str]:
         regions = sorted({f["region"] for f in rows if f.get("region")})
         typed = ["Bretagne", "bretagne", "BRETAGNE (région)", "finistere", "Finistère (29)", "29", "2a", "Académie de Rennes", "academie de rennes",
                  "Brest", "brest", "Nowhere", "Atlantide", "", "  ", HOSTILE, "Ma ville : Brest (29)", "Nord (59)", "nord", "59", "Lyon", "Île-de-France", "Limousin", "limousin (ancienne région)", "Picardie",
-                 "Marseille", "Paris", "marseille 99e", *(["marseille 13e", "paris 6e"] if name == "crafted" else [])]
+                 "Marseille", "Paris", "marseille 99e", *(["marseille 13e", "paris 6e", "Villetest", "villetest 2e"] if name == "crafted" else [])]
         o = node(place_defs(js) + PLACE_PROG, {"rows": rows, "home": home, "typed": typed, "regions": regions})
         if o is None:
             return True, "node not installed"
