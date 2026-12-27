@@ -47,9 +47,9 @@ def partis(con) -> set:
     if not e:
         return set()
     on = codes(con)
-    return {c for c, app, nom in con.execute("""SELECT cod_aff_form, apprentissage, lib_for_voe_ins FROM core.formation_year
+    return {c for c, app in con.execute("""SELECT cod_aff_form, apprentissage FROM core.formation_year
             WHERE session = (SELECT max(session) FROM core.formation_year)""").fetchall()
-            if c not in on and (e[2] or not (app or "apprentissage" in (nom or "").lower()))}
+            if c not in on and (e[2] or not app)}
 
 
 def _tables(con) -> set:
