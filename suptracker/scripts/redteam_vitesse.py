@@ -207,7 +207,7 @@ def zones_reference(con, diplome, dkey, mb, serie, moyenne):
     for f in lay["formations"]:
         if f.get("stats", True) is not False:
             by.setdefault(f["type_key"] or J.SANS_TYPE, []).append(f["cod_aff_form"])
-    out, lec, larges, incertaines, petites, hesitantes, sans, tous, ouvertes, zeros = {}, {}, [], [], [], [], [], [], [], {}
+    out, lec, larges, incertaines, petites, hesitantes, sans, tous, ouvertes, proches, zeros = {}, {}, [], [], [], [], [], [], [], [], {}
     for tk, cods in by.items():
         for f in J.stage2(con, dkey, mb, tk, None, serie=serie, only=cods, moyenne=moyenne)["formations"]:
             out[f["cod_aff_form"]] = f["zone"]
@@ -221,6 +221,10 @@ def zones_reference(con, diplome, dkey, mb, serie, moyenne):
                     zeros[f["cod_aff_form"]] = f["zero_publie"]
             if f.get("hesite"):                              # owner, 2026-12-16: « fiabilité faible »
                 hesitantes.append(f["cod_aff_form"])
+            # owner, 2026-12-27: under 5 points from the threshold that holds the zone (its own numbers, not journey's)
+            t = f["taux_zone"]
+            if t is not None and ((f["zone"] == "ambitieux" and 25 < t < 30) or (f["zone"] == "cible" and (30 <= t < 35 or 65 < t < 70))):
+                proches.append(f["cod_aff_form"])
             # owner, 2026-12-24: no zone although the bac had enough candidates and admits = a figure the ministry does not publish
             if f["zone"] == "indetermine" and not f["rate_fragile"] and not (serie == "bg" and f["rare_for_serie"]):
                 sans.append(f["cod_aff_form"])
@@ -231,7 +235,7 @@ def zones_reference(con, diplome, dkey, mb, serie, moyenne):
                 ouvertes.append(f["cod_aff_form"])
             lec[f["cod_aff_form"]] = {"zone": f["zone"], "uncertain": f["uncertain"], "large": f["large"], "hesite": f["hesite"],
                                       "taux_acces_ens": f["taux_acces_ens"], "taux_zone": f["taux_zone"], "lec": f["lec"]}
-    return {"zones": out, "larges": sorted(larges), "incertaines": sorted(incertaines), "petites": sorted(petites), "hesitantes": sorted(hesitantes), "sans_chiffres": sorted(sans), "tous": sorted(tous), "ouvertes": sorted(ouvertes), "zeros": zeros, "lectures": lec}
+    return {"zones": out, "larges": sorted(larges), "incertaines": sorted(incertaines), "petites": sorted(petites), "hesitantes": sorted(hesitantes), "sans_chiffres": sorted(sans), "tous": sorted(tous), "ouvertes": sorted(ouvertes), "proches": sorted(proches), "zeros": zeros, "lectures": lec}
 
 
 @check("VT2 the zones read in one query = the zones read type by type (4 profiles, every diploma), and diplome=* = their union")
