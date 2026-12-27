@@ -213,7 +213,8 @@ def ad4(c: Ctx):
         bad.append("a published zero is called an estimate in « Pourquoi cette zone ? »")
     if "zero: f.zero_publie || null" not in top(c.js, "zoneWhyData"):
         bad.append("zoneWhyData drops the published zero")
-    if '"officiel" ? "Taux d\'accès officiel" : "Pour votre profil"' not in c.js:   # audit 8 twelfth pass: the column says « Pour votre profil »
+    # audit 8 twelfth pass: the column says « Pour votre profil »; sprint 1 of January 2027: the all-candidates rate is named with its year
+    if '(dblParts({ ...v, an: d.session }) || {}).tete || "Pour votre profil"' not in c.js or "tete: `Taux d'accès officiel ${esc(session)}`" not in top(c.js, "dblParts"):
         bad.append("Mes vœux labels the official rate « Vos deux spécialités »")
     rows = [{"voie": "sti2d", "libelle": "Physique-Chimie et Mathématiques Ingénierie, innovation et développement durable"},
             {"voie": "stmg_merc", "libelle": "Msgn/ Mercatique"}, {"voie": None, "libelle": "Autres doublettes"},

@@ -253,7 +253,7 @@ def cs3(c: Ctx):
 
 
 READERS = ("journey.py", "voeux.py", "planb.py", "prevision.py", "calibration.py", "liste.py", "carte.py", "search.py")
-ZONE_FUNCS = ("zoneOf", "zoneRatePick", "profileRate", "profileRateAn", "voeuxFigures", "vxRender", "planbRender", "previsionCard", "lire")
+ZONE_FUNCS = ("zoneOf", "zoneRatePick", "profileRateAn", "voeuxFigures", "vxRender", "planbRender", "previsionCard", "lire")
 
 
 @check("CS4 wiring: served, shown under the official card, read by no zone / prévision / Plan B / Mes vœux code, listed in LA2")
@@ -266,7 +266,13 @@ def cs4(c: Ctx):
     if not m:
         bad.append("not shown right under the official card")
     from redteam_robustesse import top
-    ailleurs = c.js.replace(top(c.js, "viewNouvelle"), "")      # audit 10, PR 2: the page of a formation new on the map quotes it too, no zone there
+    # audit 10, PR 2: the page of a formation new on the map quotes it too, no zone there. January 2027, sprint 1 (owner: « mets le taux
+    # 2026 en grand »): « Pour votre profil » prints it in one case only, when no figure is published for the profile
+    pr = top(c.js, "profileRate")
+    if pr.count("campagne_suivante") != 3 or 'const seul = !!was0 && (was0.source === "officiel" || (was0.kind === "aucun" && !["bt", "bp"].includes(prof.serie)))' not in pr \
+            or "const was = !seul ? was0\n" not in pr:
+        bad.append("profileRate reads the next campaign's rate outside the no-figure case")
+    ailleurs = c.js.replace(top(c.js, "viewNouvelle"), "").replace(pr, "")
     if ailleurs.count("campagne_suivante") != 2 or "const c26 = d.campagne_suivante, sv =" not in c.js:      # owner, 2026-12-22: L'essentiel's tile too
         bad.append(("the page reads campagne_suivante elsewhere", ailleurs.count("campagne_suivante")))
     for f in READERS:

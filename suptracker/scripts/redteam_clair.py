@@ -866,7 +866,7 @@ def mutants(c: Ctx):
     yield "MC1", "semblable estimate before the published figures (D1)", dict(js=_mut(js, "  const off = v.taux_acces_ens, L = v.rapport, B = v.rapport_bac;", "  const off = v.taux_acces_ens, L = v.rapport, B = v.rapport_bac;\n  if (v.semblable) return { v: pct1(v.semblable.taux), kind: \"estimation\", src: estimTag(\"x\", true) };"))
     yield "MC1", "national group alone shown again", dict(js=_mut(js, "  if (!isNum(off)) return null;\n", "  if (v.doublette) return { v: pct1(v.doublette.taux), kind: \"estimation\", src: estimTag(\"x\", true) };\n  if (!isNum(off)) return null;\n"))
     yield "MC1", "the report's route total skipped (D1)", dict(js=_mut(js, ': B && isNum(B.taux) && (isNum(B.n) ? B.n : B.confirmes || 0) >= DBL_SEUIL ? "rapport_bac" : "taux";', ': "taux";'))
-    yield "MC1", "the official rate not said official (D1)", dict(js=_mut(js, """src: '<div class="estim">taux d\\'accès officiel de la formation, tous candidats""", """src: '<div class="estim">taux de la formation, tous candidats"""))
+    yield "MC1", "the official rate not said official (D1)", dict(js=_mut(js, """src: `<div class="estim">taux d'accès officiel ${esc(session)} de la formation, tous candidats""", """src: `<div class="estim">taux de la formation, tous candidats"""))
     yield "MC1", "the route's estimation said published", dict(js=_mut(js, '    return { k, v: pct1(r.acces), kind: "estimation", src: estimTag(', '    return { k, v: pct1(r.acces), kind: "publie", src: String('))
     yield "MC1", "an estimated route rate read as the report's", dict(js=_mut(js, '  const bac = b && b.source === "rapport" && !b.masque && isNum(b.taux)', '  const bac = b && isNum(b.taux)'))
     yield "MC1", "a failed load shown as loading", dict(js=_mut(js, "  if (ch === false) return { k, v: \"—\"", "  if (ch === 1) return { k, v: \"—\""))
@@ -941,7 +941,10 @@ def mc13(c: Ctx):
     # a fixed sample, every kind of source: own report with a bac général table, masked tables, similar formations, none
     codes = [r[0] for r in con.execute("""SELECT cod_aff_form FROM core.formation_year WHERE session = ? AND taux_acces_ens IS NOT NULL
                                           ORDER BY hash(cod_aff_form) LIMIT 160""", [latest]).fetchall()]
-    codes += [x for x in ("2731", "9397", "2474", "30785", "18604", "23496", "29105", "31687") if x not in codes]
+    # a formation without a 2025 rate must agree too (sprint 1 of January 2027: 50172 read « — » on its page, 65,5 % on its card)
+    codes += [r[0] for r in con.execute("""SELECT cod_aff_form FROM core.formation_year WHERE session = ? AND taux_acces_ens IS NULL
+                                           ORDER BY hash(cod_aff_form) LIMIT 25""", [latest]).fetchall()]
+    codes += [x for x in ("50172", "2731", "9397", "2474", "30785", "18604", "23496", "29105", "31687") if x not in codes]
     lines, newer = CA.bac_lines(con), CA.suivants(con)      # the layer: the next campaign over the ministry's (owner, 2026-12-22)
     cl = TestClient(API.app)
     forms = {}
@@ -960,6 +963,7 @@ def mc13(c: Ctx):
             for cod, ch in r.json()["chiffres"].items():
                 d = forms[cod]
                 f = {"cod_aff_form": cod, "taux_acces_ens": d["record"]["taux_acces_ens"], "stats": True,
+                     "taux_suivant": (newer.get(cod) or {}).get("taux"),      # the card's own source (carte.suivants), not the page's
                      "bacs": {**((lines.get(cod) or {}).get("bacs") or {}), **((newer.get(cod) or {}).get("bacs") or {})}}
                 cases.append([prof, cod, f, ch])
     # CI, 2026-12-06: the formation answers once (not once per profile), read from a file: a 3 x 160-answer stdin made Node
@@ -971,8 +975,10 @@ const out = IN.cases.map(([prof, cod, f, ch]) => {
   const P = carteProfil(f, ctx), pr = profileRate(d, prof);
   const want = !pr || pr.kind === "aucun" || pr.taux === null || pr.taux === undefined ? "—"
     : isNum(pr.propositions) ? ficheTxt(pr)                 // audit 11, PR 1: no or one proposal is written in words on both pages
-    : pr.source === "voie" && (pr.taux === 0 || pr.zero) && Number.isFinite(pr.candidats) && pr.candidats > 0 ? "aucune proposition" : pct1(pr.taux);
-  const kind = !pr || want === "—" || (want === "aucune proposition" && !isNum(pr.propositions)) ? null : pr.kind === "publie" ? "publie" : "estimation";
+    : pr.source === "voie" && (pr.taux === 0 || pr.zero) && Number.isFinite(pr.candidats) && pr.candidats > 0 ? "aucune proposition"
+    : pr.taux === 0 ? "aucune proposition"                  // profileRateTile's words for any zero (sprint 1 of January 2027), never « 0 % » in big
+    : pct1(pr.taux);
+  const kind = !pr || want === "—" || (want === "aucune proposition" && !isNum(pr.propositions) && pr.source !== "officiel") ? null : pr.kind === "publie" ? "publie" : "estimation";
   return { cod: f.cod_aff_form, serie: prof.serie, spe: prof.spe1 || "", got: P && P.v, want, gk: P && P.kind || null, kind, ps: pr && pr.source || null };
 });
 process.stdout.write(JSON.stringify(out));"""

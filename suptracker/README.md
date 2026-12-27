@@ -9561,6 +9561,8 @@ The zone reads the newest figure of the student's profile. Three cases still sho
   false in 2026 (under 70 %) in 23 % (bac général), 32 % (techno) and 32 % (pro) of cases; with the rule, 1 %, 7 % and 8 %. Reading it
   everywhere would have doubled the zones that are too good for the small bac pro groups. About 670 sécurités fall for a sample of three profiles.
 - **A formation off the newest map** still had a zone on its own page and in Plan B: it has none now (`status: hors_carte`), as in Mes vœux.
+  Since 27 December 2026 the warehouse's own flag alone says what an apprenticeship is there too: the licence 42866, whose label only holds the
+  word « apprentissages », has left the lists.
 
 Red team: `python scripts/redteam_taux_suivant.py --real` (TS1, TS2, TS7, mutants).
 
@@ -9844,3 +9846,21 @@ zone kept its category 63 % of the time (cible) and 48 % (ambitieux), against 86
 - The search cards have no rate of their own: `/api/carte/zones` lists the codes (`proches`); with an average the page finds them itself.
 - « Pourquoi cette zone ? » gives the reason with the threshold concerned; the chip's help and the formation page's tile lead to it.
 - Red team `scripts/redteam_fiabilite.py` (FB6 the rule and its twins, FB7 the evidence re-measured), 30 mutants; `redteam_zone_pourquoi.py` ZW1.
+
+## No figure for the profile: the newest campaign's rate, dated (sprint 1 of January 2027, owner, 27 December 2026)
+
+A bac général student whose two specialties have no line in the formation's report, and whose bac has no published total, read the
+ministry's rate of the last official campaign as the big figure, with no year: 9641 showed « Taux d'accès officiel 99 % » while Mes vœux,
+the zone and the page without a profile read the 2026 rate, 51 %. About one formation in six is in that case for such a student.
+
+- Formation page (`profileRate`, `profileRateTile`, `profileLead`, `ficheAnswers`): « Taux d'accès 2026 : 51 % », then « tous les
+  candidats · officiel 2025 : 99 % · pas de chiffre publié pour vos deux spécialités ni pour le bac général ». With no 2026 rate, the
+  ministry's rate keeps its place and gains its year: « Taux d'accès officiel 2025 ».
+- Lists (`dblParts(v, session)`: search card, Mes vœux, comparator, printed list): the same figure, the same year, the same sentence.
+- Also when the ministry gives no 2025 rate (50172: the page said « — » where the card said 65,5 %). A rate of 0 % reads « aucune
+  proposition », counted on all the candidates, never « rare pour ce bac » (28363: 0 of 5).
+- A newer all-candidates rate lowers a zone, never raises it: when it is above the ministry's, the page says « officiel 2025 : 20 %, lu
+  par votre zone » (41081: 79,7 % in 2026).
+- A figure published for the profile (its pair's line, the fiche, the report's total of the bac) is untouched; no zone changes.
+- Red team `scripts/redteam_taux_tous.py` (TT1 the rule, TT2 the page, TT3 the lists, TT4 `--real` the page and the list agree on real
+  answers, TT5 wiring and wording, TT6 mutants); `tests/test_taux_tous.py`. A zero rate reads « aucune proposition » in the lists too, as on the page (Codex; 41 formations have a zero 2025 rate).
