@@ -559,3 +559,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **27 December 2026 (owner: « Oui, arrête les aperçus Vercel automatiques »)**, after asking how to spend less on Vercel builds (10.21 of
   14.97 dollars): a push or a data run on a work branch no longer sends a preview; only by hand. Reverses the automatic previews of
   8 December. Production is unchanged: a version is still checked on its own address before visitors see it.
+- **27 December 2026 (owner: « Oui, retire le badge « Apprentissage » sur ces deux formations »)**: licences 42866 (« apprentissages à l'école
+  primaire ») and 31728 (« apprentissage par problème ») lose the badge « Apprentissage », wrongly read from their name since the offer options
+  were added. Applied when the data is built, so visible after the rebuild that follows the merge. The « Préparation à l'apprentissage » labels are unchanged.

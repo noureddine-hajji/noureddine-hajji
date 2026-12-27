@@ -39,6 +39,24 @@ def test_carto_flags(app, internat, amg, expect):
     assert carto_flags(app, internat, amg) == expect
 
 
+@pytest.mark.parametrize("label,listed,expect", [
+    ("BTS - Production - Bâtiment - seconde année en apprentissage", False, True),
+    ("Licence - Sciences de l'éducation - Parcours Education et apprentissages à l'école primaire", False, False),
+    ("Licence - Sciences de la vie - Parcours Licence - Biologie en apprentissage par problème (APP)", False, False),
+    ("Licence - Sciences de la vie - Parcours Licence - Biologie en apprentissage par problème (APP)", True, True),      # the map's word wins
+    ("Licence - Droit", None, None),
+])
+def test_apprenticeship_is_read_from_a_contract_not_from_a_word(label, listed, expect):
+    from suptracker.harmonize import attach_fiche
+    c = duckdb.connect()
+    c.execute("CREATE SCHEMA core")
+    c.execute("CREATE TABLE core.formation_year AS SELECT '1' AS cod_aff_form, ? AS lib_for_voe_ins, 1.0 AS lat, 1.0 AS lon, NULL::VARCHAR AS lien_form_psup", [label])
+    c.execute("""CREATE TABLE core.cartographie AS SELECT '1' AS cod_aff_form, 2026 AS carto_session, ?::BOOLEAN AS apprentissage, 'non' AS internat,
+        'aucune' AS distance, false AS amenag_sport, false AS amenag_art, NULL::VARCHAR AS fiche_url, 1.0 AS lat, 1.0 AS lon""", [listed])
+    attach_fiche(c)
+    assert c.execute("SELECT apprentissage FROM core.formation_year").fetchone()[0] is expect
+
+
 def test_latest_cartographie_session_wins(db):
     c = duckdb.connect(str(db), read_only=True)
     r = c.execute("""SELECT carto_session, internat, amenag_sport FROM core.formation_year

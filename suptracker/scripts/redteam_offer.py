@@ -129,14 +129,58 @@ def o7(con, real):
 
 @check("O8 plausibility: apprenticeship labels agree with the cartographie; internat is a CPGE feature")
 def o8(con, real):
-    lab, agree = one(con, """SELECT count(*), count(*) FILTER (WHERE apprentissage)
-        FROM core.formation_year WHERE lib_for_voe_ins ILIKE '%apprentissage%'""")
+    lus = con.execute("SELECT lib_for_voe_ins, apprentissage FROM core.formation_year WHERE lib_for_voe_ins ILIKE '%apprentissage%'").fetchall()
+    contrat = [flag for lib, flag in lus if dit_contrat(lib)]
+    lab, agree = len(contrat), sum(bool(f) for f in contrat)
     cpge, lic = one(con, """SELECT
         avg(CASE WHEN internat IN ('mixte','filles','garcons','oui') THEN 1.0 ELSE 0 END) FILTER (WHERE fili = 'CPGE' AND carto_session IS NOT NULL),
         avg(CASE WHEN internat IN ('mixte','filles','garcons','oui') THEN 1.0 ELSE 0 END) FILTER (WHERE fili = 'Licence' AND carto_session IS NOT NULL)
         FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)""")
     ok = agree == lab and (not real or (cpge or 0) > (lic or 0) + 0.2)
     return ok, f"apprenticeship label → flag {agree}/{lab}; internat CPGE {100 * (cpge or 0):.0f} % vs licence {100 * (lic or 0):.0f} %"
+
+
+def dit_contrat(lib: str) -> bool:
+    """Independent of harmonize: the word names a contract unless it is plural (a subject) or followed by « par » (a method)."""
+    mots = re.findall(r"\w+", (lib or "").lower())
+    return any(m == "apprentissage" and mots[i + 1:i + 2] != ["par"] for i, m in enumerate(mots))
+
+
+INTITULES = {                                           # real labels of the four campaigns, then made-up ones
+    "BTS - Production - Bâtiment - seconde année en apprentissage": True,
+    "BTS - Production - Bâtiment - seconde année en apprentissage (Seconde année en apprentissage)": True,
+    "Dispositif SAS - Préparation à l'apprentissage": True,      # unchanged: the owner's decision is about the two licences
+    "Licence - Sciences de l'éducation et de la formation - Parcours Education et apprentissages à l'école primaire": False,
+    "Licence - Sciences de la vie - Parcours Licence - Biologie en apprentissage par problème (APP)": False,
+    "BTS - Services - EN APPRENTISSAGE": True, "Licence - APPRENTISSAGE PAR projet": False,
+    "Licence - Droit": False, "": False, None: False,
+}
+
+
+def lectures(regle):
+    c = duckdb.connect()
+    return {lib: c.execute(f"SELECT {regle('l')} FROM (SELECT ?::VARCHAR AS l)", [lib]).fetchone()[0] for lib in INTITULES}
+
+
+@check("O21 a label that only holds the word (« apprentissages à l'école », « apprentissage par problème ») is no apprenticeship; each seeded bug is caught")
+def o21(con, real):
+    from suptracker import harmonize as H
+    bad = [(lib, v) for lib, v in lectures(H.label_apprentissage).items() if v is not INTITULES[lib] or v is not dit_contrat(lib)]
+    if "label_apprentissage('fy.lib_for_voe_ins')" not in (ROOT / "suptracker" / "harmonize.py").read_text(encoding="utf-8"):
+        bad.append("attach_fiche does not use the rule")
+    # the real labels: the two licences are the only ones the rule takes out, whichever build this warehouse comes from
+    lus = con.execute("SELECT DISTINCT cod_aff_form, lib_for_voe_ins FROM core.formation_year WHERE lib_for_voe_ins ILIKE '%apprentissage%'").fetchall()
+    sortis = {cod for cod, lib in lus if not dit_contrat(lib)}
+    if real and sortis != {"42866", "31728"}:
+        bad.append(("taken out", sorted(sortis)))
+    mutants = {"the bare word": lambda c: f"(coalesce({c}, '') ILIKE '%apprentissage%')",
+               "the plural forgotten": lambda c: H.label_apprentissage(c).replace("apprentissages\\b|", ""),
+               "the method forgotten": lambda c: H.label_apprentissage(c).replace("|apprentissage par ", ""),
+               "case read": lambda c: H.label_apprentissage(c).replace("ILIKE", "LIKE"),
+               "an empty label unknown": lambda c: H.label_apprentissage(c).replace(f"coalesce({c}, '')", c),
+               "every label out": lambda c: "false"}
+    vivants = [n for n, m in mutants.items() if lectures(m) == INTITULES]
+    return not bad and not vivants, f"{len(INTITULES)} labels read; taken out {sorted(sortis)}; problems {bad}; mutants missed {vivants}"
 
 
 @check("O9 admits housed at the internat imply an internat (upstream inconsistencies stay rare)")
