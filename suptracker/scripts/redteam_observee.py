@@ -18,6 +18,7 @@ import argparse
 import contextlib
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -348,19 +349,27 @@ ARRET = "ceux qui arrêtent leurs études après la licence"
 
 
 def licence_dite(js: str, blocs: list) -> list:
-    """For each served block: its tile and its card must say « only those who stop studying » exactly when it is a licence's own figure."""
+    """For each served block: its tile and its card must say « only those who stop studying » exactly when it is a licence's own figure;
+    the card says whose figure it is right under that figure, before the master's rate and the 2035 jobs; the Céreq card names the same people."""
     src = js[js.index("const OBS_SRC = {"):js.index("// owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel")]
     pre = """const esc = (s) => String(s ?? "").replace(/</g, "&lt;"), fmt = String, nbspPct = (s) => s, isNum = Number.isFinite, estimTag = () => "[E]";\n"""
-    r = nodefile.run(["node", "-e", f"{pre}{src}\nconsole.log(JSON.stringify(JSON.parse(require('fs').readFileSync(0, 'utf8')).map((o) => [observeeTile(o), apresCard(o, null)])))"],
+    src += js[js.index("const CQ_VS_WHO = {"):js.index("function cereqCard(")]
+    r = nodefile.run(["node", "-e", f"{pre}{src}\nconsole.log(JSON.stringify(JSON.parse(require('fs').readFileSync(0, 'utf8')).map((o) => [observeeTile(o), apresCard(o, null), cqVsObs(o.emploi)])))"],
                      input=json.dumps(blocs), capture_output=True, text=True, timeout=60)
     if r.returncode:
         return [r.stderr[-300:]]
     bad = []
-    for o, (tile, card) in zip(blocs, json.loads(r.stdout)):
+    for o, (tile, card, cereq) in zip(blocs, json.loads(r.stdout)):
         e = o["emploi"]
         want = e.get("portee") == "universite" or bool(e.get("sortants"))
         if (f"seulement {ARRET}" in tile) != want or (f"Ce chiffre ne compte que {ARRET}. Ceux qui continuent" in card) != want:
             bad.append((e.get("portee"), e.get("sortants"), tile[-220:]))
+        sous = card[card.index("Trouver un emploi</h3>"):card.index("Les métiers visés en 2035</h3>")].split("</p>")[1:2]   # the paragraph after the figure
+        dit = [t for t in (f"Ce chiffre ne compte que {ARRET}", "Le ministère ne publie pas ce chiffre", "Cette estimation mêle") if t in card]
+        if any(card.count(t) != 1 or t not in sous[0] for t in dit) or bool(dit) != (want or bool(e.get("portee"))):
+            bad.append((e.get("portee"), e.get("sortants"), "whose figure it is: not said right under the figure", dit))
+        if e.get("stable") and want and ("anciens élèves de cette formation" in cereq or not re.search(r"parmi (les sortants de licence|des étudiants qui ont arrêté leurs études après la licence)", cereq)):
+            bad.append((e.get("portee"), e.get("sortants"), "the Céreq card names other people", cereq[-160:]))
     return bad
 
 
@@ -369,7 +378,7 @@ def ob9(c):
     js = (ROOT / "suptracker" / "static" / "app.js").read_text(encoding="utf-8")
     pub = {"kind": "publie", "stable": True, "h": 30, "niveau": "A", "promo": "2023", "valeur": 23}
     est = {"kind": "estime", "stable": True, "bas": 20, "haut": 40, "h": 30, "niveau": "C", "confiance": "réduite"}
-    blocs = [{"emploi": e, "bout": None} for e in ({**pub, "portee": "universite"}, {**est, "sortants": True}, {**est, "sortants": True, "portee": "licence_master"},
+    blocs = [{"emploi": e, "bout": None} for e in ({**pub, "portee": "universite", "master": {"valeur": 37, "n_masters": 3}}, {**est, "sortants": True}, {**est, "sortants": True, "portee": "licence_master"},
                                                    {**pub, "portee": "ecole"}, pub, {**est, "stable": False}, {**est, "portee": "licence_master"})]
     blocs.pop(2)                       # v49 never serves both (OB7)
     bad, n = licence_dite(js, blocs), 0
@@ -387,12 +396,18 @@ def ob9(c):
     vus = 0
     for a, b in (('`${OBS_ARRET}, toute l\'université`', '"toute l\'université"'), ("e.sortants ? `${OBS_ARRET}, ` : ", "false ? '' : "),
                  ("e.sortants ? \"Ce chiffre ne compte", "false ? \"Ce chiffre ne compte"), ("${e.portee === \"universite\" ? \"Ce chiffre", "${false ? \"Ce chiffre"),
-                 ('ecole: "toute l\'école à ce niveau"', "ecole: `${OBS_ARRET}`")):
+                 ('ecole: "toute l\'école à ce niveau"', "ecole: `${OBS_ARRET}`"),
+                 ("(e.sortants ? \"des étudiants qui ont arrêté", "(false ? \"des étudiants qui ont arrêté")):
         assert js.count(a) == 1, a
         vus += bool(licence_dite(js.replace(a, b), blocs))
-    if vus != 5:
-        bad.append(f"mutants {vus}/5")
-    return not bad, bad[:4] or f"{n} real formations, 5/5 mutants"
+    dessous = '${scope ? `<p class="small">${esc(scope)}</p>` : ""}'       # moved back under the 2035 jobs, or after the master's rate
+    assert js.count(dessous) == 1 and js.count('<p class="muted small">Ces chiffres décrivent d\'anciens') == 1 and js.count('` : ""}</p>${lic}`;') == 1
+    sans = js.replace(dessous, "")
+    vus += bool(licence_dite(sans.replace('<p class="muted small">Ces chiffres décrivent d\'anciens', '<p class="muted small">${esc(scope)} Ces chiffres décrivent d\'anciens'), blocs))
+    vus += bool(licence_dite(sans.replace('` : ""}</p>${lic}`;', '` : ""}</p>${lic}<p class="small">${esc(scope)}</p>`;'), blocs))
+    if vus != 8:
+        bad.append(f"mutants {vus}/8")
+    return not bad, bad[:4] or f"{n} real formations, 8/8 mutants"
 
 
 BROWSER = r"""

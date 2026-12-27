@@ -4582,21 +4582,22 @@ function apresCard(o, rb) {
     : "des anciens élèves sortis des études";
   const who = e.stable ? `${qui} ont un emploi stable (CDI, fonctionnaire ou indépendant)`
     : `${qui} ont un emploi salarié (le ministère ne publie pas s'il est stable)`;
-  const scope = e.portee === "licence_master" ? "Cette estimation mêle les sortants de licence et ceux qui ont obtenu ensuite un master de l'université. "
-    : e.sortants ? "Ce chiffre ne compte que ceux qui arrêtent leurs études après la licence. Ceux qui continuent, en master par exemple, n'y sont pas. "
-    : e.portee ? `${e.portee === "universite" ? "Ce chiffre ne compte que ceux qui arrêtent leurs études après la licence. Ceux qui continuent, en master par exemple, n'y sont pas. " : ""}Le ministère ne publie pas ce chiffre pour cette formation seule : il vaut pour ${e.portee === "universite" ? "toute l'université" : "toute l'école"}. ` : "";
+  // printed right under its own figure: lower, « ce chiffre » read as the master's (review of 27 December 2026)
+  const scope = e.portee === "licence_master" ? "Cette estimation mêle les sortants de licence et ceux qui ont obtenu ensuite un master de l'université."
+    : e.sortants ? "Ce chiffre ne compte que ceux qui arrêtent leurs études après la licence. Ceux qui continuent, en master par exemple, n'y sont pas."
+    : e.portee ? `${e.portee === "universite" ? "Ce chiffre ne compte que ceux qui arrêtent leurs études après la licence. Ceux qui continuent, en master par exemple, n'y sont pas. " : ""}Le ministère ne publie pas ce chiffre pour cette formation seule : il vaut pour ${e.portee === "universite" ? "toute l'université" : "toute l'école"}.` : "";
   const bout = b ? `<p><strong>${nbspPct(`${fmt(b.taux)} %`)}</strong> ${esc(b.texte)}.${b.petit ? " Petite promotion : chiffre fragile." : ""}</p>`
     : `<p class="muted small">Aucun chiffre public ne dit quelle part des inscrits va au bout de cette formation.</p>`;
   const lic = m ? `<p class="small">Si vous obtenez ensuite un master de cette université : <strong>${m.plage ? obsRange(m.plage[0], m.plage[1]) : nbspPct(`${fmt(m.valeur)} %`)}</strong> en emploi stable${m.n_masters ? ` (moyenne de ses ${fmt(m.n_masters)} masters de la discipline)` : ""} ${estimTag("calculé à partir des taux publiés par InserSup", false, true)}.</p>` : "";
   const orig = o.emploi ? obsOrigin(e) : "";
-  const job = !o.emploi ? `<p class="small">${OBS_SANS[o.sans]}</p>` : `<p><strong>${obsValue(e)}</strong> ${who}, ${esc(obsWhen(e))}.</p><p class="small muted">${esc(orig.charAt(0).toUpperCase() + orig.slice(1))}.${e.kind === "estime" ? ` ${estimTag("", false, false)}` : ""}</p>${lic}`;
+  const job = !o.emploi ? `<p class="small">${OBS_SANS[o.sans]}</p>` : `<p><strong>${obsValue(e)}</strong> ${who}, ${esc(obsWhen(e))}.</p>${scope ? `<p class="small">${esc(scope)}</p>` : ""}<p class="small muted">${esc(orig.charAt(0).toUpperCase() + orig.slice(1))}.${e.kind === "estime" ? ` ${estimTag("", false, false)}` : ""}</p>${lic}`;
   const rob = rb && rb.score ? `<p class="small"><button type="button" class="linkish" data-goto="emploi" data-goto-card="robustesse">Voir la robustesse 2035 des métiers visés →</button></p>`
     : `<p class="small muted">Pas d'estimation de robustesse 2035 pour les métiers de cette formation.</p>`;
   return `<div class="card" id="apres"><h2>Après la formation</h2>
     <h3 class="small">Aller au bout</h3>${bout}
     <h3 class="small">Trouver un emploi</h3>${job}
     <h3 class="small">Les métiers visés en 2035</h3>${rob}
-    ${!o.emploi && !b ? "" : `<p class="muted small">${esc(scope)}Ces chiffres décrivent d'anciens élèves, pas ce que la formation vous apportera à vous. ${obsAbroad(e)} Ce sont des promotions passées, pas une promesse d'emploi.</p>`}
+    ${!o.emploi && !b ? "" : `<p class="muted small">Ces chiffres décrivent d'anciens élèves, pas ce que la formation vous apportera à vous. ${obsAbroad(e)} Ce sont des promotions passées, pas une promesse d'emploi.</p>`}
     <p class="muted small">${o.emploi ? "Sources : InserSup (ministère de l'Enseignement supérieur), Inserjeunes (ministère de l'Éducation nationale), Céreq ; la méthode" : "La méthode"} est sur la page <a href="/robustesse">Comment on calcule la robustesse 2035</a>.</p></div>`;
 }
 // owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel: its score (median of the three scenarios) and its two
@@ -6978,7 +6979,7 @@ const CQ_VS_WHO = {universite: "les sortants de licence de toute l'université",
   licence_master: "les sortants de licence et les diplômés de master de l'université"};
 function cqVsObs(e) {
   if (!e || !e.stable) return "";
-  return `<p class="small cq-vs">Ce tableau ne se compare pas à « Emploi stable » de L'essentiel : ici, tous les emplois des jeunes dont c'est le plus haut diplôme, France entière, 6 ans après ; là, seulement les CDI, fonctionnaires et indépendants, parmi ${CQ_VS_WHO[e.portee] || "d'anciens élèves de cette formation"}, ${esc(obsWhen(e))}.</p>`;
+  return `<p class="small cq-vs">Ce tableau ne se compare pas à « Emploi stable » de L'essentiel : ici, tous les emplois des jeunes dont c'est le plus haut diplôme, France entière, 6 ans après ; là, seulement les CDI, fonctionnaires et indépendants, parmi ${CQ_VS_WHO[e.portee] || (e.sortants ? "des étudiants qui ont arrêté leurs études après la licence" : "d'anciens élèves de cette formation")}, ${esc(obsWhen(e))}.</p>`;
 }
 function cereqCard(c, folded, obs) {
   if (!c) return "";
