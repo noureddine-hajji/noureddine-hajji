@@ -2152,7 +2152,7 @@ function profileLead(pr) {
     <p class="muted small">${ficheSrc(pr, pr.serie)} : ${ZERO_RARE}, pas forcément fermé. Le même constat que dans « L'essentiel ».</p></div>`;
   if (pr.taux === 0) return `<div class="pr-lead"><p class="small"><span class="sum-label">Pour votre profil</span> <strong class="pr-lead-v">aucune proposition</strong></p>
     <p class="muted small">${esc(pr.what)} · aucune proposition publiée à ce bac lors de la dernière campagne : ${ZERO_RARE}, pas forcément fermé. Le même constat que dans « L'essentiel ».</p></div>`;
-  return `<div class="pr-lead"><p class="small"><span class="sum-label">Pour votre profil</span> <strong class="pr-lead-v">${pct1(pr.taux)}</strong></p>
+  return `<div class="pr-lead"><p class="small"><span class="sum-label">${pr.source === "officiel" ? (pr.suiv ? `Taux d'accès ${esc(pr.session)}` : `Taux d'accès officiel${pr.session ? ` ${esc(pr.session)}` : ""}`) : "Pour votre profil"}</span> <strong class="pr-lead-v">${pct1(pr.taux)}</strong></p>
     <p class="muted small">${esc(pr.what)} · ${PR_SOURCE[pr.source](pr)}. Le même chiffre que dans « L'essentiel ». ${["voie", "rapport_bac", "fiche"].includes(pr.source) ? "Le tableau replié ci-dessous donne aussi les propositions reçues toutes phases confondues : une autre mesure, pour comparer." : "Les chiffres repliés ci-dessous comptent d'autres candidats (tout votre bac, toutes les phases) : ils servent à comparer."}</p></div>`;
 }
 // audit 8, eighth pass (Inès): the route table counts the WHOLE route (« Pour votre profil » may be her own specialty's line):
@@ -3367,10 +3367,10 @@ function carteProfil(f, ctx) {
     return { k, v: pct1(r.acces), kind: "estimation", src: estimTag(`taux d'accès officiel de cette formation, ajusté à votre bac${(r.candidats || 0) < DBL_SEUIL ? ` · peu de candidats (${fmt(r.candidats || 0)})` : ""}`, true) };
   };
   if (bg) {
-    const d = dblParts({ ...ch, rapport_bac: ch.rapport_bac || bac, taux_acces_ens: f.taux_acces_ens });
+    const d = dblParts({ ...ch, rapport_bac: ch.rapport_bac || bac, taux_acces_ens: f.taux_acces_ens, taux_suivant: f.taux_suivant, an: ctx.session });
     // audit 7 round 9 (Léa): a figure that counts every bac général candidate (the fiche, the report's total) is named so;
     // the official rate (D1: no figure published for the profile) is named so too, and not printed twice
-    return d ? { k: d.source === "officiel" ? "Taux d'accès officiel" : ["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : d.titre || k, ...d, officiel: d.source === "officiel" } : { k, v: "—", src: '<div class="estim">pas de chiffre publié</div>' };
+    return d ? { k: d.source === "officiel" ? d.tete || "Taux d'accès officiel" : ["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : d.titre || k, ...d, ...(d.court ? { src: d.court } : {}), officiel: d.source === "officiel" } : { k, v: "—", src: '<div class="estim">pas de chiffre publié</div>' };
   }
   // owner, 2026-12-22: the next campaign's own line first, then its published rate of the bac (journey.rates_next), else the ministry's
   const V26 = ch.voies_suivant, p26 = V26 ? pickVoie(V26, ctx.serie, ctx.prof.voie || null) : null;
@@ -4364,7 +4364,14 @@ function bacsRecents(d) {
   return out;
 }
 function profileRate(d, prof) {
-  const was = profileRateAn(d, prof), n = d && d.suivant;
+  const was0 = profileRateAn(d, prof), n = d && d.suivant;
+  // sprint 1 of January 2027 (audit 13, speed M1; owner, 24 December 2026: « mets le taux 2026 en grand »): with no figure published
+  // for the profile, the big figure is the all-candidates rate of the newest campaign, dated, the ministry's own beside it with
+  // its year; 9641 read « 99 % » with no year for a bac général student while Mes vœux and the page without a profile read 51 %
+  const sv = d && d.campagne_suivante && isNum(d.campagne_suivante.taux) ? d.campagne_suivante : null;
+  const was = !was0 || was0.source !== "officiel" ? was0
+    : sv ? { ...was0, taux: sv.taux, session: sv.session, suiv: true, officiel: { taux: was0.taux, session: d.record.session }, ...(isNum(sv.peu) ? { peu: sv.peu } : {}) }
+      : { ...was0, session: d.record.session };   // its label (profileRateTile): the newest campaign by its year alone, the ministry's rate said official with its year
   if (!n || !was || was.kind === "incomplet") return was;
   const now = profileRateAn({ record: { session: n.session }, rapport: n.rapport, fiche_profil: n.fiche, bacs: n.bacs }, prof);
   if (!now || now.kind !== "publie" || !isNum(now.taux)) return was;
@@ -4431,7 +4438,7 @@ const PR_SOURCE = {
   voie: (pr) => `${estimTag("taux d'accès officiel de cette formation, ajusté à votre bac", false, true)}${pr.fragile ? ` · peu de candidats (${fmt(pr.candidats)})` : ""}`,
   rapport_bac: (pr) => `publié · rapport du jury ${esc(pr.session)} · tous les candidats de votre bac${Number.isFinite(pr.confirmes) ? ` (${fmt(pr.confirmes)} confirmés${pr.fragile ? ", peu de candidats" : ""})` : ""}`,
   fiche: (pr) => ficheSrc(pr, pr.serie),
-  officiel: () => "taux d'accès officiel, pas de chiffre publié pour vos deux spécialités ni pour le bac général",
+  officiel: (pr) => `${pr && pr.officiel ? `officiel ${esc(pr.officiel.session)} : ${fmt(pr.officiel.taux, 1)}\u00a0% · ` : "taux d'accès officiel, "}pas de chiffre publié pour vos deux spécialités ni pour le bac général${pr && Number.isFinite(pr.peu) ? ` · ${fmt(pr.peu)} candidat${pr.peu > 1 ? "s" : ""} seulement : chiffre fragile` : ""}`,
 };
 // sprint A3: every profile figure is on the access scale (classés assez haut pour recevoir une proposition, phase principale)
 const PR_COUNTS = { rapport: "classés assez haut pour recevoir une proposition", semblables: "classés assez haut pour recevoir une proposition", voie: "classés assez haut pour recevoir une proposition",
@@ -4440,7 +4447,7 @@ const PR_COUNTS = { rapport: "classés assez haut pour recevoir une proposition"
 // owner, 2026-11-18: the profile's figure is the second half of ONE access cell (accesTile), beside the official rate
 function profileRateTile(pr, extra = "", short = false) {
   // audit 8 sixth pass (C1): the official rate, when it is the profile's figure, is named as on the search card and in Mes vœux
-  const head = pr && pr.source === "officiel" ? "Taux d'accès officiel" : "Pour votre profil";
+  const head = pr && pr.source === "officiel" ? (pr.suiv ? `Taux d'accès ${esc(pr.session)}` : `Taux d'accès officiel${pr.session ? ` ${esc(pr.session)}` : ""}`) : "Pour votre profil";
   const tile = (value, note) => `<button type="button" class="sum-part sum-profil" data-goto="admission">
       <span class="sum-label">${head}</span><span class="sum-value">${value}</span><span class="sum-note">${note}</span>${extra}</button>`;
   const link = (note) => `<a class="sum-part sum-profil" href="#/profil"><span class="sum-label">Pour votre profil</span><span class="sum-value">—</span><span class="sum-note">${note}</span></a>`;
@@ -4733,7 +4740,8 @@ function ficheAnswers(r, d) {
     const src = `${prSrcShort(pr)}${pr.fragile ? ", peu de candidats" : ""}`;
     // audit 8 eighth pass (mesures M3): the official rate, when it is the profile's figure, is named as such, never « Pour votre profil »
     A.admission = pr.source === "officiel"
-      ? `Pas de chiffre publié pour votre profil : ${off}.${places}`
+      ? pr.suiv ? `Pas de chiffre publié pour votre profil. Taux d'accès ${esc(pr.session)}, tous candidats : <strong>${pct1(pr.taux)}</strong> ; ${off}.${places}`
+        : `Pas de chiffre publié pour votre profil : ${off}.${places}`
       : isNum(pr.propositions) ? `Pour votre profil (${esc(pr.what)}) : <strong>${ficheTxt(pr)}</strong> pour ${fmt(pr.candidats)} candidats, ${src}. Pour tous les candidats, ${off}.${places}`
       : `Pour votre profil (${esc(pr.what)}) : <strong>${pct1(pr.taux)}</strong> classés assez haut pour recevoir une proposition, ${src}. Pour tous les candidats, ${off}.${places}`;
   } else {
@@ -8566,7 +8574,19 @@ function dblParts(v) {
   if (pick === "ligne") return { v: pct1(v.rapport.taux), kind: "publie", ...(v.rapport.source === "autres" ? { titre: "Paires peu fréquentes, dont la vôtre" } : {}), src: `<div class="estim">${isNum(v.rapport.en_position) && isNum(v.rapport.confirmes) ? `${fmt(v.rapport.en_position)} candidat${Number(v.rapport.en_position) > 1 ? "s" : ""} sur ${fmt(v.rapport.confirmes)} classés assez haut pour recevoir une proposition · ` : ""}rapport public ${esc(v.rapport.session)}${v.rapport.source === "autres" ? ", autres paires de spécialités" : ""}${v.rapport.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(v.rapport.session)}` : ""}</div>` };
   if (pick === "fiche") return { v: ficheTxt(v.fiche), kind: "publie", source: "fiche", src: `<div class="estim">${ficheSrc(v.fiche, "bg")}</div>` };
   if (pick === "rapport_bac") return { v: pct1(v.rapport_bac.taux), kind: "publie", source: "rapport_bac", src: `<div class="estim">publié · rapport du jury${v.rapport_bac.session || v.bg_table ? ` ${esc(v.rapport_bac.session || v.bg_table)}` : ""} · tous les candidats de votre bac${isNum(v.rapport_bac.n) ? ` (${fmt(v.rapport_bac.n)} confirmés)` : ""}</div>` };
+  // sprint 1 of January 2027 (audit 13, speed M1): no figure for the profile = the all-candidates rate of the newest campaign, dated
+  // (`taux_suivant`, the figure the next column and the zone read), the ministry's own beside it with its year (`v.an`, the page's
+  // official campaign, when the caller knows it); the words on few candidates are suivPeu's, inlined (this helper keeps its own
+  // dependencies)
+  const sv = v.taux_suivant && isNum(v.taux_suivant.taux) ? v.taux_suivant : null, session = v.an || null;
+  const none = "pas de chiffre publié pour vos deux spécialités ni pour le bac général";
+  if (sv) {
+    const court = `tous candidats${isNum(off) && session ? ` · officiel ${esc(session)} : ${fmt(off, 1)}\u00a0%` : ""} · ${none}${isNum(sv.peu) ? ` · ${fmt(sv.peu)} candidat${sv.peu > 1 ? "s" : ""} seulement : chiffre fragile` : ""}`;
+    return { v: pct1(sv.taux), kind: "officiel", source: "officiel", suiv: true, session: sv.session, tete: `Taux d'accès ${esc(sv.session)}`,
+      court: `<div class="estim">${court}</div>`, src: `<div class="estim">campagne ${esc(sv.session)}, ${court}</div>` };
+  }
   if (!isNum(off)) return null;
+  if (session) return { v: pct1(off), kind: "officiel", source: "officiel", tete: `Taux d'accès officiel ${esc(session)}`, src: `<div class="estim">taux d'accès officiel ${esc(session)} de la formation, tous candidats : ${none}</div>` };
   return { v: pct1(off), kind: "officiel", source: "officiel", src: '<div class="estim">taux d\'accès officiel de la formation, tous candidats : pas de chiffre publié pour vos deux spécialités ni pour le bac général</div>' };
 }
 function dblFigure(v) {
@@ -8720,7 +8740,7 @@ async function viewVoeux() {
       : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${esc(v.filiere)}${v.complement ? ` · ${esc(v.complement)}` : ""} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${v.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${kmFromHome(v.lat, v.lon) ? ` · ${esc(kmFromHome(v.lat, v.lon))}` : ""}${paidBadge(v, " · ")}${v.capa_fin != null ? `<span class="vx-pl"> · ${fmt(v.capa_fin)} places ${d.session}</span>` : ""}</div>${recoMarks(v.cod_aff_form)}`;
     const flags = v.status !== "ok" ? "" : `${v.rate_fragile ? ' <span class="badge warnb">peu de candidats de votre série</span>' : ""}${v.rare_for_serie ? ` <span class="badge warnb">rare pour les ${SERIE_SHORT[serie]}</span>` : ""}${autresBadge(v)}`;
     return `<tr><td>${name}${vmRowTag(v, d.voeux)}</td><td data-label="Zone">${vxConnue(v) ? zoneBadgeOf(v) + filetTag(v, L) : zoneBadge(v.zone, v.uncertain, v.large)}${v.status === "ok" ? zoneWhyHtml(v, prof) : ""}${v.status === "ok" ? zoneAxisNote(v, serie === "bg" ? v.rapport : null) : ""}${flags}</td>
-      ${serie === "bg" ? `<td class="num" data-label="${(dblParts(v) || {}).source === "officiel" ? `Taux d'accès officiel ${esc(d.session)}` : "Pour votre profil"}">${dblFigure(v)}</td>` : vxVoieCell(v, prof)}
+      ${serie === "bg" ? `<td class="num" data-label="${(dblParts({ ...v, an: d.session }) || {}).tete || "Pour votre profil"}">${dblFigure({ ...v, an: d.session })}</td>` : vxVoieCell(v, prof)}
       <td class="num" data-label="${TOUS_HEAD}">${tauxTousCell(v.status === "ok" ? (serie === "bg" ? v.taux_acces_ens : v.taux_acces_all) : null, d.session, v.taux_suivant)}</td>
       <td class="num" data-label="${posHead}">${v.status === "ok" ? `${cartePosFigure(vxPos(v, avg), false, serie)}${vxPos(v, avg) ? posAmb(v.zone) : ""}` : "—"}</td>
       <td class="num vx-places" data-label="Places">${v.capa_fin != null ? fmt(v.capa_fin) : "—"}</td>
@@ -11180,7 +11200,7 @@ function upFig(v, prof, reo) {
   if (v.status !== "ok" && v.status !== "nouvelle") return "—";
   if (prof.serie === "bg") {
     const p = dblParts(v);
-    return !p ? "—" : p.v === "—" ? `—<div class="muted small">pas de ligne dans le rapport</div>` : p.source === "officiel" ? `${p.v}<div class="muted small">taux d'accès officiel</div>`   // Codex, PR #220: the whole bac's figure is named, estimate or not
+    return !p ? "—" : p.v === "—" ? `—<div class="muted small">pas de ligne dans le rapport</div>` : p.source === "officiel" ? `${p.v}<div class="muted small">${p.suiv ? `tous candidats, ${esc(p.session)}` : "taux d'accès officiel"}</div>`   // Codex, PR #220: the whole bac's figure is named, estimate or not
       // audit 8 (second pass, M. Dubois): a figure of the whole bac général under « Vos deux spécialités » is named so on paper
       : `${p.v}${tag(p.kind, p.source === "fiche" ? "tout le bac · fiche Parcoursup" : p.source === "rapport_bac" ? "tout le bac · rapport public" : v.rapport && v.rapport.source === "autres" ? "autres paires · rapport public" : "rapport public")}`;
   }

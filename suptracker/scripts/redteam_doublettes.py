@@ -543,7 +543,7 @@ def d10(c: Ctx):
     # such, never « Vos deux spécialités » nor an estimate dressed as the pair's figure
     parts = _top(c.js, "dblParts")
     words = "pas de chiffre publié pour vos deux spécialités ni pour le bac général" in parts and 'source: "officiel"' in parts \
-        and 'd.source === "officiel" ? "Taux d\'accès officiel"' in c.js \
+        and 'd.source === "officiel" ? d.tete || "Taux d\'accès officiel"' in c.js \
         and '["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : d.titre || k' in c.js \
         and "const est = sEst;" in c.js and "v.semblable" not in parts and "v.route" not in parts
     order = [parts.find(x) for x in ('if (pick === "ligne")', 'if (pick === "fiche")', 'if (pick === "rapport_bac")', 'kind: "officiel"')]
@@ -584,7 +584,7 @@ JOURNEY_MUTANTS = [
 ]
 JS_MUTANTS = [
     ("the national-ratio estimate is back in the evolution chart", "    const est = sEst;", "    const est = sEst || (g ? estimateDoublette(d.series, g, dk) : null);"),
-    ("the official fallback called « Votre bac général » on the search card", 'd.source === "officiel" ? "Taux d\'accès officiel"', 'd.source === "nope" ? "Taux d\'accès officiel"'),
+    ("the official fallback called « Votre bac général » on the search card", 'd.source === "officiel" ? d.tete || "Taux d\'accès officiel"', 'd.source === "nope" ? "Taux d\'accès officiel"'),
     ("the official fallback without its words", "tous candidats : pas de chiffre publié pour vos deux spécialités ni pour le bac général</div>' };\n}", "tous candidats</div>' };\n}"),
     ("the official rate before the fiche", 'if (pick === "fiche") return { v: ficheTxt(v.fiche), kind: "publie", source: "fiche"', 'if (pick === "fiche" && false) return { v: ficheTxt(v.fiche), kind: "publie", source: "fiche"'),
     ("page uses the bucket for a common doublette", "if (mine && !mine.rare) return", "if (mine && false) return"),

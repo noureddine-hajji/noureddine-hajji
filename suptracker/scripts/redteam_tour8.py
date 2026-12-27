@@ -303,7 +303,7 @@ def tu11(c: Ctx):
     i = body.find("const d = dblParts({ ...ch")
     seg = body[i:i + 600] if i >= 0 else ""
     bad = []
-    if '["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : d.titre || k' not in seg or 'd.source === "officiel" ? "Taux d\'accès officiel"' not in seg:
+    if '["fiche", "rapport_bac"].includes(d.source) ? "Votre bac général" : d.titre || k' not in seg or 'd.source === "officiel" ? d.tete || "Taux d\'accès officiel"' not in seg:
         bad.append("the fiche / report total keeps the pair's label")
     if 'k = bg ? "Vos deux spécialités" : "Votre bac"' not in body:
         bad.append("the pair's label is gone")

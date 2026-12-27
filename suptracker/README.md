@@ -9844,3 +9844,17 @@ zone kept its category 63 % of the time (cible) and 48 % (ambitieux), against 86
 - The search cards have no rate of their own: `/api/carte/zones` lists the codes (`proches`); with an average the page finds them itself.
 - « Pourquoi cette zone ? » gives the reason with the threshold concerned; the chip's help and the formation page's tile lead to it.
 - Red team `scripts/redteam_fiabilite.py` (FB6 the rule and its twins, FB7 the evidence re-measured), 30 mutants; `redteam_zone_pourquoi.py` ZW1.
+
+## No figure for the profile: the newest campaign's rate, dated (sprint 1 of January 2027, owner, 27 December 2026)
+
+A bac général student whose two specialties have no line in the formation's report, and whose bac has no published total, read the
+ministry's rate of the last official campaign as the big figure, with no year: 9641 showed « Taux d'accès officiel 99 % » while Mes vœux,
+the zone and the page without a profile read the 2026 rate, 51 %. About one formation in six is in that case for such a student.
+
+- Formation page (`profileRate`, `profileRateTile`, `profileLead`, `ficheAnswers`): « Taux d'accès 2026 : 51 % », then « tous les
+  candidats · officiel 2025 : 99 % · pas de chiffre publié pour vos deux spécialités ni pour le bac général ». With no 2026 rate, the
+  ministry's rate keeps its place and gains its year: « Taux d'accès officiel 2025 ».
+- Lists (`dblParts(v, session)`: search card, Mes vœux, comparator, printed list): the same figure, the same year, the same sentence.
+- A figure published for the profile (its pair's line, the fiche, the report's total of the bac) is untouched; no zone changes.
+- Red team `scripts/redteam_taux_tous.py` (TT1 the rule, TT2 the page, TT3 the lists, TT4 `--real` the page and the list agree on real
+  answers, TT5 wiring and wording, TT6 mutants); `tests/test_taux_tous.py`.
