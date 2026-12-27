@@ -125,7 +125,8 @@ def catalogue(con) -> dict:
             "interets": [[i, seen[i][0], seen[i][1]] for i in order], "rows": rows}
 
 
-_NOMS: dict = {}            # {warehouse: {name: [(0 job name / 1 search label, nom, id)]}}, read once (42 ms otherwise, at every search)
+_NOMS: dict = {}            # {warehouse: {name: [(0 the job's own name / 1 an Onisep synonym, nom, id)]}}, read once (42 ms otherwise, at every search)
+_LIAISON = {"a", "au", "aux", "en", "dans", "sur", "pres", "de", "d", "du", "des", "le", "la", "les", "l", "vers", "metier", "metiers", "devenir"}      # « dentiste à Marseille »
 
 
 def _cle(x: str | None) -> str:
@@ -134,26 +135,41 @@ def _cle(x: str | None) -> str:
 
 def _noms(con) -> dict:
     base = _db_key(con)                                    # the search index's own key: a rebuilt warehouse is read again
-    if base not in _NOMS:
-        _NOMS.clear()
+    lu = _NOMS.get(base)
+    if lu is None:
         out: dict = {}
-        for mid, nom, lab in con.execute("""SELECT m.met_id, m.nom, l.libelle FROM core.onisep_metier m
+        for mid, nom, lab, kind in con.execute("""SELECT m.met_id, m.nom, l.libelle, l.kind FROM core.onisep_metier m
                 LEFT JOIN core.onisep_metier_libelle l USING (met_id)""").fetchall():
-            for rang, x in enumerate((nom, lab)):
+            for rang, x in ((0, nom), (0 if kind == "metier" else 1, lab)):       # « écrivain » is the masculine of « écrivain/e », a synonym of « critique d'art »
                 if x:
                     out.setdefault(_cle(x), set()).add((rang, nom, mid))
-        _NOMS[base] = {k: sorted(v) for k, v in out.items()}
-    return _NOMS[base]
+        lu = {k: sorted(v) for k, v in out.items()}
+        _NOMS.clear()
+        _NOMS[base] = lu                                   # returned as read: another request may empty the store meanwhile
+    return lu
+
+
+def sans_liaison(mots: str) -> str:
+    """The words without the little ones at both ends (« dentiste à » once the town is out, « le métier de notaire »)."""
+    w = _cle(mots).split()
+    while w and w[0] in _LIAISON:
+        w.pop(0)
+    while w and w[-1] in _LIAISON:
+        w.pop()
+    return " ".join(w)
 
 
 def nommes(con, mots: str, limite: int = 2) -> list[list[str]]:
     """January 2027, sprint 2 (audit 13: « dentiste », « avocat », « notaire » found nothing): the jobs whose name or Onisep search label
-    IS the typed words (case, accents, hyphens and a final « s » aside), never a near one. [[id, title], ...]"""
+    IS the typed words (case, accents, hyphens, a final « s » and the little words around aside), never a near one. A job's own name
+    (masculine, feminine) goes alone: its synonyms are other jobs. [[id, title], ...]"""
     k = _cle(mots)
     if len(k) < 3 or not _has(con):
         return []
     noms, vus = _noms(con), []
-    for _rang, nom, mid in sorted({x for f in (k, re.sub(r"s\b", "", k)) for x in noms.get(f, ())}):
+    k = k if k in noms else sans_liaison(mots)             # « forgeron/ne industriel/le » ends with a little word of its own
+    trouves = sorted({x for f in (k, re.sub(r"s\b", "", k)) for x in noms.get(f, ())})
+    for _rang, nom, mid in [x for x in trouves if x[0] == trouves[0][0]]:
         if mid not in [m for m, _n in vus]:
             vus.append((mid, nom))
     return [[mid, titre(nom, *_genres(con, mid).get(mid, (None, None)))] for mid, nom in vus[:limite]]

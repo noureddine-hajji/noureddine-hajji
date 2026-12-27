@@ -9915,7 +9915,11 @@ Audit of 27 December 2026; each point was measured on the warehouse before it wa
 - **A job typed in the search** (« dentiste », « avocat », « notaire » gave 0 result): `metiers.nommes` finds the Onisep job whose name or
   search label IS the typed words, places out; `/api/search/codes` sends it (`metiers`) and the page says « Vous cherchez le métier « … » ?
   Voir le métier et les études qui y mènent » above the results. Never a near name (« droit », « ingénieur » give none).
+  The little words around are dropped (« dentiste à Marseille »), a job's own name goes alone (« écrivain » is also an Onisep synonym of
+  « critique d'art »), and « maçon » is not only the town Mâcon.
 - Left for after 11 March: saying « aucun BUT Informatique à moins de 50 km » when only a neighbouring diploma carries the word.
+- Red team `scripts/redteam_lieux_metiers.py` (LM1 to LM6); `tests/test_lieux_metiers.py`.
+
 - Red team `scripts/redteam_lieux_metiers.py` (LM1 to LM5); `tests/test_lieux_metiers.py`.
 
 ## « Emploi stable » of a licence counts only those who stop studying (owner, 27 December 2026)
