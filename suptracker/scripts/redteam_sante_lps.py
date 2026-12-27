@@ -27,6 +27,7 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import memoire  # noqa: E402
 import nodefile  # noqa: E402,F401
 from redteam_audit8g import node  # noqa: E402
 from redteam_liste import top  # noqa: E402
@@ -282,7 +283,6 @@ def sp7(c):
 
 @check("SP8 docs")
 def sp8(c):
-    import memoire
     nom = "redteam_sante_lps.py"
     bad = [k for k, ok in {"README": nom in (ROOT / "README.md").read_text(encoding="utf-8"), "memory": nom in memoire.texte(),
                            "decision": "PASS et L.AS vers la LPS" in (ROOT.parent / ".claude/decisions.md").read_text(encoding="utf-8"),
