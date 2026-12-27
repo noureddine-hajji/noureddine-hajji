@@ -386,7 +386,7 @@ MPY = [("rapports", "the thin rate printed bare", 'return {"peu": int(confirmes)
        ("rapports", "the page's fiche forgotten", 'fiche[bac] = {"taux": r["taux"],', 'fiche["x"] = {"taux": r["taux"],')]
 MJS = [("the thin rate bare in the lists", '<div class="muted small tous-src">${esc(sv.session)}${suivPeu(sv)}</div>', '<div class="muted small tous-src">${esc(sv.session)}</div>'),
        ("the thin rate bare on the tile", '${nbspPct(pct(r.taux_acces_ens))}${suivPeu(sv)}</span></button>', '${nbspPct(pct(r.taux_acces_ens))}</span></button>'),
-       ("« 1 candidats »", 'candidat${sv.peu > 1 ? "s" : ""} seulement', "candidats seulement"),
+       ("« 1 candidats »", '(sv && isNum(sv.peu) ? ` · ${fmt(sv.peu)} candidat${sv.peu > 1 ? "s" : ""} seulement', '(sv && isNum(sv.peu) ? ` · ${fmt(sv.peu)} candidats seulement'),
        ("0 % instead of words", 'x && x.propositions === 0 ? "aucune proposition"', 'x && x.propositions === -1 ? "aucune proposition"'),
        ("one proposal as a rate", 'x && x.propositions === 1 ? "une seule proposition"', 'x && x.propositions === -1 ? "une seule proposition"'),
        ("the card silent on the rate read", "ctx.ok && f.zone_tous && f.taux_suivant", "false"),
