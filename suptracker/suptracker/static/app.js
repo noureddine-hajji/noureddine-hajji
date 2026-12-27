@@ -410,6 +410,7 @@ function zoneWhyHtml(f, p, id) {
   if (x.unc === "une" && x.serie === "bg") more.push(`Incertaine : à la campagne précédente, le taux du bac général publié sur la fiche Parcoursup était sous ${fmt(R.securite_access)} %. Un taux qui vient de monter redescend plus souvent.`);
   else if (x.unc === "une") more.push(`Incertaine : à la campagne précédente, l'accès de votre bac n'atteignait pas ${fmt(R.securite_access)} % (ou n'est pas publié). Une sécurité d'un bac technologique ou professionnel est comptée solide seulement si elle tient deux campagnes de suite.`);
   if (x.unc === "proche") more.push(`Incertaine : ce taux est à moins de ${fmt(R.solide_access - R.securite_access)} points du repère de ${fmt(R.securite_access)} %. Entre ${fmt(R.securite_access)} et ${fmt(R.solide_access)} %, un taux est repassé sous ce repère environ une fois sur deux à la campagne suivante. Une sécurité est comptée solide à partir de ${fmt(R.solide_access)} %.`);
+  if (!x.unc && presSeuil(f)) more.push(`Taux proche d'une limite de zone : il est à moins de ${fmt(R.pres_seuil)} points du repère de ${fmt(x.taux < R.ambitieux_access + R.pres_seuil ? R.ambitieux_access : R.securite_access)} %. Un taux aussi proche passe souvent de l'autre côté à la campagne suivante. La fiabilité est donc au mieux moyenne.`);
   if (x.sect && x.sect.hors) more.push(`${plafondTxt(x.sect)} Votre académie n'est pas celle de la formation : cette limite peut vous concerner. Le taux affiché compte tous les candidats, d'ici et d'ailleurs. La fiabilité est donc au mieux moyenne.`);
   else if (x.sect && x.sect.inconnu) more.push(`${plafondTxt(x.sect)} Indiquez votre académie dans « Mon profil » pour savoir si cette limite peut vous concerner.`);
   if (x.small) more.push(`Lecture moins solide : ${x.zero ? smallCohortTxt({ zero_publie: x.zero }) : `${SMALL_COHORT_TXT} lors de la dernière campagne`}. Elle n'est jamais comptée comme sécurité solide.`);
@@ -911,7 +912,7 @@ function vxQuery(ids, prof) {
 // ---- R6: the zone read in the browser, twin of journey.stage2 for an average (journey.zone_reading, series_position, wilson,
 // classify_zone; the uniform reading that makes a zone uncertain), of planb.plan_b, of voeux.read_list and voeux.completer.
 // The server's own reading with `moyenne` stays the reference the red team compares every twin with (redteam_lecture.py).
-const ZONE_RULES = { hors_profil_cdf: 0.02, ambitieux_access: 30.0, ambitieux_cdf: 0.15, securite_access: 70.0, securite_cdf: 0.50, solide_access: 80.0, solide_route: 90.0, large_access: 85.0, large_cdf_lo: 0.60, ouvert_access: 90.0 };
+const ZONE_RULES = { hors_profil_cdf: 0.02, ambitieux_access: 30.0, ambitieux_cdf: 0.15, securite_access: 70.0, securite_cdf: 0.50, solide_access: 80.0, solide_route: 90.0, pres_seuil: 5.0, large_access: 85.0, large_cdf_lo: 0.60, ouvert_access: 90.0 };
 const MIN_BOUNDS_N = 10;                                                // journey.MIN_BG_FOR_BOUNDS
 const ZONE_RANK = { hors_profil: 0, ambitieux: 1, cible: 2, ouvert: 3, securite: 4 };
 const SAME_ZONE_ACCESS_GAIN = 15.0, MAX_PER_ETABLISSEMENT = 2, POS_EPS = 1e-9;          // planb.py (POS_EPS: equal positions up to float noise)
@@ -1179,17 +1180,18 @@ function lecturesDe(z) {
 function carteZonesLocal(z, p) {
   const { band, g } = lectureOf(p);
   if (!z || g === null || !z.lectures) return z;
-  const zones = {}, larges = [], incertaines = [], hesitantes = [], ouvertes = [], bg = vxProfile(p).serie === "bg";
+  const zones = {}, larges = [], incertaines = [], hesitantes = [], ouvertes = [], proches = [], bg = vxProfile(p).serie === "bg";
   for (const [cod, x] of Object.entries(z.lectures)) {
     const r = lire(x.lec, tauxZone(x), band, g, bg);
     zones[cod] = r.zone;
     if (r.large) larges.push(cod);
     if (r.uncertain) incertaines.push(cod);
     if (r.hesite) hesitantes.push(cod);
+    if (presSeuil({ zone: r.zone, taux_zone: x.taux_zone, taux_acces_ens: x.taux_acces_ens })) proches.push(cod);
     if (x.lec.ouv && ["cible", "ambitieux", "hors_profil"].includes(r.zone)) ouvertes.push(cod);      // the académie is compared by applyZones
   }
   // PR T4: fewer than 10 admits of the student's bac does not depend on the average: the server's list is kept
-  return { zones, larges: larges.sort(), incertaines: incertaines.sort(), petites: z.petites || [], hesitantes: hesitantes.sort(), ouvertes: ouvertes.sort(), zeros: z.zeros || {} };
+  return { zones, larges: larges.sort(), incertaines: incertaines.sort(), petites: z.petites || [], hesitantes: hesitantes.sort(), ouvertes: ouvertes.sort(), proches: proches.sort(), zeros: z.zeros || {} };
 }
 const PB_ZONES = ["securite", "ouvert", "cible", "ambitieux"];
 const profileBar = {
@@ -1991,12 +1993,21 @@ function zoneBadgeOf(f, court, serie) {
 }
 // owner, 2026-12-16: the zone's reliability, apart from its category (journey.fiabilite): « forte » = the reading is sure and the
 // cohort not small (for a sécurité exactly « sécurité solide »), « faible » = the reading hesitates between two zones, « moyenne »
-// = every other uncertain or small-cohort zone
+// = every other uncertain or small-cohort zone, or a rate near the zone's threshold (presSeuil)
 const FIAB_ZONES = ["securite", "cible", "ambitieux", "hors_profil"];
+// owner, 2026-12-27 (journey.pres_seuil): the rate is under 5 points from the threshold that holds this « cible » or « ambitieux »: on the
+// side where the rate decides only. A search card has no rate of its own: applyZones says it (`pres_seuil`)
+function presSeuil(f) {
+  if (!f || (f.zone !== "cible" && f.zone !== "ambitieux")) return false;
+  if (typeof f.pres_seuil === "boolean") return f.pres_seuil;
+  const t = tauxZone(f), { ambitieux_access: bas, securite_access: haut, pres_seuil: d } = ZONE_RULES;
+  if (!isNum(t)) return false;
+  return f.zone === "ambitieux" ? bas - d < t && t < bas : (bas <= t && t < bas + d) || (haut - d < t && t < haut);
+}
 function fiabiliteOf(f) {
   if (!f || !FIAB_ZONES.includes(f.zone)) return null;
   if (f.hesite) return "faible";
-  return f.uncertain || f.small_cohort || f.hors_secteur ? "moyenne" : "forte";
+  return f.uncertain || f.small_cohort || f.hors_secteur || presSeuil(f) ? "moyenne" : "forte";
 }
 // audit 11, PR 2 (quotas.py): the cap the fiche prints on the candidates of another sector (or académie). `plafond` is served for
 // everyone; whether the student lives elsewhere is read in the page where the zones are asked without the académie (the map)
@@ -2006,7 +2017,7 @@ const ailleurs = (a, moi) => !!a && !!moi && moi !== "Etranger" && a !== moi && 
 const secteurBadge = (c) => ` <span class="badge warnb" title="${esc(`${plafondTxt(c)} Votre académie n'est pas celle de la formation.`)}">${c.qui === "academie" ? "autre académie" : "autre secteur"} : ${fmt(c.taux, 1)}&nbsp;% au plus</span>`;
 const FIAB_HELP = {
   forte: "Fiabilité forte : la lecture est nette et assez d'admis de votre bac la soutiennent. Pour un vœu de sécurité, c'est une « sécurité solide ».",
-  moyenne: "Fiabilité moyenne : la zone repose sur peu d'admis de votre bac, sur une seule campagne ou sur un chiffre qui n'est pas celui de votre propre série. Ou bien, pour un vœu de sécurité, le taux est trop près du repère : il est sous 80 %. Ou encore, la fiche limite les candidats d'un autre secteur et votre académie n'est pas celle de la formation.",
+  moyenne: "Fiabilité moyenne : la zone repose sur peu d'admis de votre bac, sur une seule campagne ou sur un chiffre qui n'est pas celui de votre propre série. Ou bien, pour un vœu de sécurité, le taux est trop près du repère : il est sous 80 %. Pour un vœu cible ou ambitieux, le taux est à moins de 5 points d'une limite de zone. Ou encore, la fiche limite les candidats d'un autre secteur et votre académie n'est pas celle de la formation.",
   faible: "Fiabilité faible : les chiffres hésitent entre deux zones.",
 };
 function fiabChip(lvl) {
@@ -3455,7 +3466,7 @@ function carteCard(f, ctx, pinned) {
     : `<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>`;
   const sel = f.select_form === "formation sélective" ? '<span class="badge sel">Sélective</span>' : f.select_form === "formation non sélective" ? '<span class="badge" title="Non sélective : le dossier ne peut pas faire refuser un candidat. Quand il y a plus de candidats que de places, la formation les classe et les appelle dans l\'ordre.">Non sélective</span>' : "";
   return `<div class="result rc carte-rc${zc ? " rc-z" : ""}${pinned ? " carte-pinned" : ""}"${zc ? ` style="--zc:${zc}"` : ""} role="listitem" data-pick="${esc(f.cod_aff_form)}" data-rdip="${esc(f.diplome || "")}" data-groupe="${esc(f.groupe || "")}"${carteUI.sel === f.cod_aff_form ? ' aria-current="true"' : ""}>
-    <div class="rc-badges">${f.stats === false ? (f.nouvelle ? arriveeBadge(f) : `<span class="badge">en apprentissage</span>${f.pas_encore ? ` <span class="badge warnb">pas encore sur la carte ${esc(ABS && ABS.session || "")}</span>` : ""}`) : `${ctx.ok && f.zone !== undefined && !(f.zone === null && typeof ctx.ready === "function" && !ctx.ready()) ? (z === "autre" ? carteZoneBadge(f.zone, CARTE_OTHER.label, f.uncertain, f.fiabilite) : zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort, hesite: f.hesite, hors_secteur: f.hors_secteur, plafond: f.plafond }, true)) : ""}${voieBadges(f)}${autresBadge(f)}${absBadge(f.cod_aff_form)}`}</div>
+    <div class="rc-badges">${f.stats === false ? (f.nouvelle ? arriveeBadge(f) : `<span class="badge">en apprentissage</span>${f.pas_encore ? ` <span class="badge warnb">pas encore sur la carte ${esc(ABS && ABS.session || "")}</span>` : ""}`) : `${ctx.ok && f.zone !== undefined && !(f.zone === null && typeof ctx.ready === "function" && !ctx.ready()) ? (z === "autre" ? carteZoneBadge(f.zone, CARTE_OTHER.label, f.uncertain, f.fiabilite) : zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort, hesite: f.hesite, pres_seuil: !!f.pres_seuil, hors_secteur: f.hors_secteur, plafond: f.plafond }, true)) : ""}${voieBadges(f)}${autresBadge(f)}${absBadge(f.cod_aff_form)}`}</div>
     <div class="rc-main">${title}
       <div class="rc-sub">${titreHtml(f.formation)}${f.diplome === "Licence Accès Santé (L.AS)" && !/\bL\.?AS\b/i.test(String(f.formation || "")) ? " (L.AS)" : ""}${carteMentionTail(f)}</div>${f.precision ? `<div class="small rc-prec">${esc(f.precision)}</div>` : ""}${f.stats === false && appParcours(f) ? `<div class="small">En apprentissage : ${appParcours(f)}</div>` : ""}
       <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` · académie ${acadDe(f.academie)}` : ""}${lieuxTxt(f.lieux)}</span>${f.dist != null ? `<span>${fmt(f.dist)} km${f.distDe ? ` de ${esc(f.distDe)}` : ""}</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>
@@ -3654,7 +3665,7 @@ async function viewCarte(dArg, mArg) {
   const applyZones = (zs) => {
     if (ok && (!zs.length || zs.some((z) => !z))) { zonesKo = true; return false; }
     zonesKo = false;
-    const zone = {}, larges = new Set(), incertaines = new Set(), petites = new Set(), hesitantes = new Set(), ouvertes = new Set(), sans = new Set(), tous = new Set(), zeros = {};
+    const zone = {}, larges = new Set(), incertaines = new Set(), petites = new Set(), hesitantes = new Set(), ouvertes = new Set(), proches = new Set(), sans = new Set(), tous = new Set(), zeros = {};
     zs.forEach((Zraw) => {
       if (!Zraw) return;
       const Z = carteZonesLocal(Zraw, VP);
@@ -3664,6 +3675,7 @@ async function viewCarte(dArg, mArg) {
       (Z.petites || []).forEach((c) => petites.add(c));
       (Z.hesitantes || []).forEach((c) => hesitantes.add(c));
       (Z.ouvertes || []).forEach((c) => ouvertes.add(c));
+      (Z.proches || []).forEach((c) => proches.add(c));
       Object.assign(zeros, Z.zeros || {});
       (Zraw.sans_chiffres || []).forEach((c) => sans.add(c));
       (Zraw.tous || []).forEach((c) => tous.add(c));
@@ -3673,6 +3685,7 @@ async function viewCarte(dArg, mArg) {
       f.zone = ok ? (zone[f.cod_aff_form] || null) : null; f.large = ok && f.zone === "securite" && larges.has(f.cod_aff_form);
       f.uncertain = ok && !!f.zone && incertaines.has(f.cod_aff_form); f.small_cohort = ok && !!f.zone && petites.has(f.cod_aff_form);
       f.hesite = ok && !!f.zone && hesitantes.has(f.cod_aff_form);
+      f.pres_seuil = ok && proches.has(f.cod_aff_form);
       f.hors_secteur = ok && !!f.zone && !!f.plafond && ailleurs(f.academie, VP.academie);      // journey.stage2's rule: never a solid sécurité
       if (f.hors_secteur && f.zone === "securite") { f.uncertain = true; f.large = false; }
       // journey.stage2 (owner, 2026-12-26): « Accès très ouvert » in the student's own secteur, compared here: no académie is sent
@@ -4676,7 +4689,7 @@ function fillZoneTile(target, panne) {
     // audit 7 (Yanis): « moins de 10 admis » beside « N classés assez haut »: the tile's help says that classed is not admitted (a
     // title, not a line: the phone's tabs stay within 2.2 screens, MB5)
   if (small) el.title = SMALL_COHORT_HELP;
-  else if (target && target.uncertain && fiab) el.querySelector(".sum-note").textContent = `fiabilité ${fiab} : la raison est dans « Pourquoi cette zone ? »`;
+  else if (target && (target.uncertain || presSeuil(target)) && fiab) el.querySelector(".sum-note").textContent = `fiabilité ${fiab} : la raison est dans « Pourquoi cette zone ? »`;
   else if (target && target.uncertain) el.querySelector(".sum-note").textContent = "pas de zone lue : la raison est dans « Pourquoi cette zone ? »";
   else if (target && zonePublie(target.taux_zone_source)) el.querySelector(".sum-note").textContent = target.taux_zone_source.source === "fiche"
     ? `lue sur ${zoneTauxTxt(target)} : ${isNum(target.taux_zone_source.propositions) ? `${zonePublieTxt(target.taux_zone_source, target.serie)}` : "le taux de votre bac publié sur la fiche Parcoursup"}`

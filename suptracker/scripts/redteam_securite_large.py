@@ -100,7 +100,7 @@ def top(js: str, name: str) -> str:
 
 JS_NAMES = ("esc", "fmt", "MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "erf", "withinBand", "bandParam",
             "localAverage", "vxProfile", "ZONE_RULES", "MIN_BOUNDS_N", "ZONE_RANK", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum",
-            "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "FIAB_ZONES", "relire", "fiabiliteOf", "relireVue", "lectureOf", "readList", "carteZonesLocal",
+            "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "FIAB_ZONES", "relire", "presSeuil", "fiabiliteOf", "relireVue", "lectureOf", "readList", "carteZonesLocal",
             "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml",
             "zoneBadge", "fiabChip", "FIAB_HELP", "zoneLegend", "SOLIDE_BADGES", "VX_MSG", "zoneTiles")
 DISPATCH = r"""
@@ -366,7 +366,7 @@ DISPLAY_SPOTS = (
     r"zoneBadge\(f && f\.zone, !!\(f && f\.uncertain\) \|\| \(small && f\.zone === \"securite\"\), f && f\.large, serie, fiabiliteOf\(f\)\)",
     r"robVoeuxCard\(d\.voeux, \(v\) => \(v\.status === \"ok\" \? zoneBadgeOf\(v\)",
     r"zoneBadge\(\"securite\", false, f\.large(\)|, null, fiabiliteOf\()",
-    r"zoneBadgeOf\(\{ zone: z, uncertain: f\.uncertain, large: f\.large, small_cohort: f\.small_cohort, hesite: f\.hesite, hors_secteur: f\.hors_secteur, plafond: f\.plafond \}, true\)",
+    r"zoneBadgeOf\(\{ zone: z, uncertain: f\.uncertain, large: f\.large, small_cohort: f\.small_cohort, hesite: f\.hesite, pres_seuil: !!f\.pres_seuil, hors_secteur: f\.hors_secteur, plafond: f\.plafond \}, true\)",
     r"f\.large = ok && f\.zone === \"securite\" && larges\.has\(f\.cod_aff_form\)",
     r"zoneTiles\(z, z\.hors_profil \+ z\.non_ouvert \+ z\.indetermine \+ z\.non_situe \+ \(z\.hors_carte \|\| 0\) \+ \(z\.nouvelle \|\| 0\), L\.securite_large[,)]",
 )

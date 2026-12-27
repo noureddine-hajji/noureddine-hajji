@@ -9829,3 +9829,15 @@ never read. The answer is now about 27 % lighter, and the page is the same, lett
 - A new field read by this page must not be in these lists: SL2 looks for it in the code, SL4 records every read in the browser. The badge
   « Apprentissage » (3 formations) needs its field: the independent review found it gone, the first check had not.
 - Red team `scripts/redteam_situe_leger.py` (SL1-SL5, 14 mutants, `--real`; SL4 in the browser suite), `tests/test_situe_leger.py`.
+
+## « Fiabilité moyenne » near a zone's threshold (owner, 27 December 2026)
+
+A formation at 68 % read « Vœu cible · fiabilité : forte », two points under the sécurité's threshold. Measured on two transitions, such a
+zone kept its category 63 % of the time (cible) and 48 % (ambitieux), against 86 % and 91 % ten points away. Tables, for the three bacs, in
+`docs/methode-securite-solide.md` (4 quater).
+
+- `journey.pres_seuil(zone, taux)`, twin `presSeuil` in app.js: 25-30 % for an « ambitieux », 30-35 % and 65-70 % for a « cible », on the
+  rate the zone is read on. The reliability is then « moyenne » at best. Zones, rates, `uncertain` and the solid sécurité are untouched.
+- The search cards have no rate of their own: `/api/carte/zones` lists the codes (`proches`); with an average the page finds them itself.
+- « Pourquoi cette zone ? » gives the reason with the threshold concerned; the chip's help and the formation page's tile lead to it.
+- Red team `scripts/redteam_fiabilite.py` (FB6 the rule and its twins, FB7 the evidence re-measured), 30 mutants; `redteam_zone_pourquoi.py` ZW1.

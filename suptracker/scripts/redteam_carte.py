@@ -96,7 +96,7 @@ def zone_shape(js: str) -> str:
                 r"^const SMALL_COHORT = .*?$", r"^const SMALL_COHORT_TXT = .*?$", r"^const SMALL_COHORT_HELP = .*?$", r"^const SMALL_COHORT_COURT = .*?$",
                 r"^const smallCohortBadge = .*?$", r"^const READ_ZONES = .*?$", r"^function zoneBadgeOf\(.*?^\}",
                 # owner, 2026-12-16: the zone's reliability beside its category
-                r"^const FIAB_ZONES = .*?$", r"^function fiabiliteOf\(.*?^\}", r"^const FIAB_HELP = \{.*?^\};", r"^function fiabChip\(.*?^\}"):
+                r"^const FIAB_ZONES = .*?$", r"^function presSeuil\(.*?^\}", r"^function fiabiliteOf\(.*?^\}", r"^const FIAB_HELP = \{.*?^\};", r"^function fiabChip\(.*?^\}"):
         m = re.search(pat, js, re.M | re.S)
         out.append(m.group(0) if m else "")
     rules = "" if re.search(r"^const ZONE_RULES = ", "\n".join(out), re.M) else "rules"
