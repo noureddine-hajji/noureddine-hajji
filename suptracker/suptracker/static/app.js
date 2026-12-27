@@ -8244,7 +8244,7 @@ async function viewProfil() {
     $view.innerHTML = `<div class="pf-page">${partageNeufHtml()}${partageAvantHtml()}
     <div class="card"><h1>Mon profil</h1>
       <p>SupCompass lit les chiffres officiels de Parcoursup pour vous : vos réponses servent à placer chaque formation par rapport aux admis des années passées. Ce sont des repères, jamais des chances d'admission.</p>
-      ${has ? `<p class="info">Profil ${justSaved ? "enregistré" : "en place"} : <strong>${profileLine(p, serie)}</strong>. Chaque modification est enregistrée aussitôt.${justSaved ? ` <a class="pf-next" href="${isReo(p) ? "#/reorientation" : "#/parcours"}">Étape suivante : ${isReo(p) ? "voir les formations" : "voir où vous vous situez"} →</a>` : ""}</p>`
+      ${has ? `<p class="info">Profil ${justSaved ? "enregistré" : "en place"} : <strong>${profileLine(p, serie)}</strong>. Chaque modification est enregistrée aussitôt.${pfOrigine ? ` <a class="btnlink primary pf-retour" href="#/f/${esc(pfOrigine)}">Revenir à la formation que vous regardiez</a>` : ""}${justSaved ? ` <a class="pf-next" href="${isReo(p) ? "#/reorientation" : "#/parcours"}">Étape suivante : ${isReo(p) ? "voir les formations" : "voir où vous vous situez"} →</a>` : ""}</p>`
         : `<p class="info">Pas encore de profil : les pages affichent des chiffres généraux. Remplissez les champs ci-dessous puis enregistrez.</p>`}</div>
     ${profileForm(p, has)}
     ${has ? `<div class="card"><h2>Ce que votre profil change</h2><ul class="pf-uses">${uses}</ul>
@@ -8269,7 +8269,7 @@ async function viewProfil() {
     bind(p, serie, has, raw);
     if (has) bindTransfer();
     bindVille(() => draw());
-    bindPartage(() => draw(), () => { draft = null; justSaved = false; confirmErase = false; confirmEraseAll = false; });
+    bindPartage(() => draw(), () => { draft = null; justSaved = false; confirmErase = false; confirmEraseAll = false; pfOrigine = null; });
     const back = pfFind(document.getElementById("pf"), held);
     if (back) back.focus();
   };
@@ -8373,13 +8373,13 @@ async function viewProfil() {
     const er = document.getElementById("pf-erase");
     if (er) er.onclick = () => { confirmErase = true; confirmEraseAll = false; draw(); document.getElementById("pf-erase-no")?.focus(); };
     const ey = document.getElementById("pf-erase-yes");
-    if (ey) ey.onclick = () => { confirmErase = false; justSaved = false; store.set("profile", null); store.set("drill", null); store.set("villeDepart", null); draw(); };
+    if (ey) ey.onclick = () => { confirmErase = false; justSaved = false; pfOrigine = null; store.set("profile", null); store.set("drill", null); store.set("villeDepart", null); draw(); };
     const en = document.getElementById("pf-erase-no");
     if (en) en.onclick = () => { confirmErase = false; draw(); };
     const ea = document.getElementById("pf-erase-all");
     if (ea) ea.onclick = () => { confirmEraseAll = true; confirmErase = false; draw(); document.getElementById("pf-erase-all-no")?.focus(); };
     const eay = document.getElementById("pf-erase-all-yes");
-    if (eay) eay.onclick = () => { confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; eraseAllData(); basket.render(); voeux.render(); profileBar.render(); draw(); };
+    if (eay) eay.onclick = () => { confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; pfOrigine = null; eraseAllData(); basket.render(); voeux.render(); profileBar.render(); draw(); };
     const ean = document.getElementById("pf-erase-all-no");
     if (ean) ean.onclick = () => { confirmEraseAll = false; draw(); };
   };
@@ -12152,6 +12152,7 @@ document.addEventListener("mouseout", (e) => { if (e.target.classList && e.targe
 // each navigation gets its own number: a route that finishes after the student has left it (a slow
 // answer) must not move the focus, announce a page or show an error over the current one (Codex)
 let routeSeq = 0;
+let routedF = null, pfOrigine = null;      // the formation on screen; the one « Mon profil » was opened from
 // scroll (audit, 2026-11-23): the page is one document, so a new route kept the previous page's scroll position (Mes vœux
 // opened 3,400 px down, « Je me réoriente » under its own title). Each history entry now remembers its own position in its
 // state: a NEW entry (a link, a typed address) opens at the top; back / forward, or the same page drawn again, returns to
@@ -12186,6 +12187,7 @@ async function route() {
   if (location.pathname !== "/" && location.hash && location.hash !== "#") history.replaceState(null, "", "/" + location.hash);
   // plan, step 5: « #/carte?q=droit » (typed or pasted) stayed on « Chargement… » for ever: the page's own guards read the bare
   // address. The words after « ?q= » become a search; anything else pasted after a page's address leaves it
+  routedPath = location.pathname;
   const qi = location.hash.startsWith("#/") ? location.hash.indexOf("?") : -1;
   if (qi > 0) {
     const bare = location.hash.slice(0, qi), words = /^#\/carte\/?$/.test(bare) ? (new URLSearchParams(location.hash.slice(qi + 1)).get("q") || "").trim().slice(0, 200) : "";
@@ -12201,6 +12203,10 @@ async function route() {
   const [, a, b, c] = (pathRoute(location.pathname, location.hash) || location.hash.slice(1).split("?")[0] || "/").split("/").map(safeDecode);
   if (a === "f" && fusion(b) !== b) return location.replace(`#/f/${fusion(b)}`);          // the other number of a formation opens it, counted once
   trackView(ROUTE_NAME[a] || "home", a === "f" ? b : null);
+  // January 2027, sprint 2: « Mon profil » opened from a formation page offers the way back to it (this tab's memory only: never
+  // stored, never sent, gone with a reload, so with the end of a shared session)
+  pfOrigine = a === "profil" ? (/^\d{1,9}$/.test(routedF || "") ? routedF : pfOrigine) : null;
+  routedF = a === "f" ? b : null;
   // every navigation invalidates the render marker: only the view that sets it again may still be
   // filled by a late async answer (the lycée suggestion of a search, found in review)
   delete $view.dataset.rendered;
@@ -12343,7 +12349,11 @@ new MutationObserver((ms) => { for (const m of ms) m.addedNodes.forEach(contactL
   .observe(document.body, { childList: true, subtree: true });
 contactLinks(document.body);
 
-window.addEventListener("hashchange", route);
+// January 2027, sprint 2 (audit 13: « Retour » changed the address, not the page): from a page with its own address (/formation/<code>,
+// /metier/<id>, /kit) a click opens « /#/… » in the same document; going back changes the path, which fires popstate only
+let routedPath = location.pathname, popHref = null;                  // the path last drawn; the address popstate has just drawn
+window.addEventListener("hashchange", () => { const seen = popHref === location.href; popHref = null; if (!seen) route(); });
+window.addEventListener("popstate", () => { if (location.pathname !== routedPath && META) { popHref = location.href; route(); } });
 // audit 11, PR 10: entree.js hid the server's home behind « Chargement… » for an address « #/… »; from here the app speaks
 function arrivee() {
   if (!document.documentElement.classList.contains("arrive")) return;

@@ -9896,3 +9896,13 @@ Audit of 27 December 2026; each point was measured on the warehouse before it wa
   spread by places, the Sciences Po type goes from 39,8 to 13,5 vœux par place in 2025 (the girls' share of the vœux: once too).
 - The two 2026 publications are folded only under a figure published for the profile, never under an estimate or a silent tile.
 - Red team `scripts/redteam_phrases.py` (PH1 to PH6), `scripts/redteam_observatoire.py`.
+
+## « Retour » shows the page, and the profile leads back to the formation (sprint 2 of January 2027, owner, 27 December 2026)
+
+- **« Retour »**: a page with its own address (`/formation/<code>`, `/metier/<id>`, `/kit`, the guides) opens the app's links as `/#/…`
+  in the same document. Going back changed the address only: the browser fires `popstate`, the app listened to `hashchange`. The app now
+  redraws when the path changed (`routedPath`), once (`popHref`): a student coming from Google no longer stays on the wrong page.
+- **« Mon profil » opened from a formation** offers « Revenir à la formation que vous regardiez » once the profile is in place. The
+  formation is kept in this tab's memory only (`pfOrigine`): never stored, never sent, gone with a reload or when the profile is erased.
+- Red team `scripts/redteam_retour.py` (RB1 six journeys in a browser, RB2 the way back, RB3 nothing stored nor sent, RB4 wiring, RB5
+  mutants served in memory); `tests/test_retour.py`.
