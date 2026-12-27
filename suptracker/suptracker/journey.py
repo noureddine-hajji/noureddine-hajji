@@ -605,6 +605,9 @@ ZONE_RULES = {
     # A rate really moves by 11 to 15 points from one campaign to the next, whatever its number of candidates; between 70 and
     # 80 % it fell back under 70 % about one time in two. The zone itself does not change (journey.stage2: `uncertain`)
     "solide_access": 80.0,
+    # owner, 2026-12-26 (docs/methode-securite-solide.md, 4 ter): a bac techno / pro sécurité read on the rate the fiche publishes for
+    # the whole route, not on the student's own series row, is « solide » when that rate reaches 90 % at two campaigns running
+    "solide_route": 90.0,
     # owner, 2026-11-19: « sécurité large », a nuance of a SURE sécurité (never a zone of its own): a very high access rate AND,
     # even at the LOWER end of the 95 % interval of the share, a clear majority of admits at or below the student's level.
     # Chosen on the 2024-2025 back-test before use (README): 60 % of the sure safeties, 90 % still « sécurité » the next campaign
@@ -802,9 +805,9 @@ def profil_rates(con, codes: list[str], session: int, serie: str) -> dict:
     return out
 
 
-def prev_bg(con, pub: dict, codes: list[str], latest: int) -> dict:
-    """Audit 10, PR 5 (owner, 2026-12-24): {cod: taux}, the bac général rate the fiche Parcoursup published for the campaign BEFORE
-    the one the zone is read on. Measured on the ministry's rates (redteam_solide80 SO9): a rate of 80 % or more whose previous
+def prev_route(con, pub: dict, codes: list[str], latest: int, serie: str = "bg") -> dict:
+    """Audit 10, PR 5 (owner, 2026-12-24): {cod: taux}, the rate the fiche Parcoursup published for the student's route for the campaign
+    BEFORE the one the zone is read on (every bac since 2026-12-26: the techno and pro read it in lec.route). For a bac général: Measured on the ministry's rates (redteam_solide80 SO9): a rate of 80 % or more whose previous
     campaign was under 70 % stays at 70 % or more clearly less often than the others. A formation missing here is not judged (no figure is not a low one)."""
     from . import profil_officiel as PO
     par = {}
@@ -813,10 +816,17 @@ def prev_bg(con, pub: dict, codes: list[str], latest: int) -> dict:
     out = {}
     try:
         for y, cs in par.items():
-            out.update({c: float(f["taux"]) for c, f in PO.route(con, cs, "bg", y).items()})
+            out.update({c: float(f["taux"]) for c, f in PO.route(con, cs, serie, y).items()})
     except duckdb.CatalogException:                  # a warehouse built without the fiches' figures
         pass
     return out
+
+
+def route_solide(lu: dict | None, avant: float | None) -> bool:
+    """Owner, 2026-12-26: the zone reads (`lu`, zone_rate) the rate the fiche publishes for the whole techno or pro route, 90 % or more,
+    and the fiche of the campaign before published 90 % or more too (`avant`, prev_route). Never the report's total, never an estimate."""
+    z = ZONE_RULES["solide_route"]
+    return bool(lu) and lu["source"] == "fiche" and lu["taux"] >= z and avant is not None and avant >= z
 
 
 def _prev_route_ok(trend: list | None, latest: int) -> bool:
@@ -1111,7 +1121,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
     orates = profil_rates(con, [r[0] for r in rows], latest, serie)
     # owner, 2026-12-22: the next campaign's figure of the same chain first, the ministry's latest campaign where it is missing
     pub = {**orates, **prates, **rates_next(con, [r[0] for r in rows], latest, serie, dkey, voie)}
-    avant = prev_bg(con, pub, [r[0] for r in rows], latest) if serie == "bg" else {}
+    avant = prev_route(con, pub, [r[0] for r in rows], latest, serie)
     tous = tous_next(con, [r[0] for r in rows], latest)
     from . import quotas as QU             # audit 11, PR 2: the fiche's cap on candidates from another sector
     caps = QU.plafonds(con, [r[0] for r in rows])
@@ -1203,8 +1213,9 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
                     "une": (avant.get(x["cod_aff_form"], 100.0) < ZONE_RULES["securite_access"] if serie == "bg"
                             else not _prev_route_ok(x.get("trend"), (pr or {}).get("session") or latest)),
                     # audit 8 seventh pass, owner's decision (2026-12-16): a bac techno / pro sécurité is solid only when it is read
-                    # on the student's OWN series / specialty row (voie_rates); read on the whole route's rate it is « incertaine »
-                    "route": serie != "bg" and not own_line,
+                    # on the student's OWN series / specialty row (voie_rates); read on the whole route's rate it is « incertaine »,
+                    # unless the fiche publishes 90 % or more for that route at two campaigns running (owner, 2026-12-26)
+                    "route": serie != "bg" and not own_line and not route_solide(lu, avant.get(x["cod_aff_form"])),
                     # owner, 2026-12-18 (rule 3): a bac pro zone read on the student's own specialty row (see _zone)
                     "spe": own_spe,
                     # audit 11, PR 2: the fiche caps the candidates of another sector and the student lives in another académie: the

@@ -66,7 +66,7 @@ def top(js: str, name: str) -> str:
 
 NAMES = ("esc", "fmt", "isNum", "pct1", "POS_WIDE", "posWide", "ZONES", "ZONE_RULES", "MIN_BOUNDS_N", "BANDS", "BAND_SIGMA", "erf", "wilsonCI", "seriesPos", "lecAt",
          "zoneOf", "classifyZone", "withinBand", "tauxZone", "mentionWho", "SMALL_COHORT", "SMALL_COHORT_TXT", "ZONE_NOT_CHANCE",
-         "zwNum", "zoneSerie", "zoneWhyData", "ZW_NO_ZONE", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "FIAB_ZONES", "fiabiliteOf", "isLarge", "lire", "mentionShareOf", "cartePosition", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt",
+         "zwNum", "zoneSerie", "routeSolide", "ROUTE_SINON", "zoneWhyData", "ZW_NO_ZONE", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "FIAB_ZONES", "fiabiliteOf", "isLarge", "lire", "mentionShareOf", "cartePosition", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt",
          "smallCohortTxt", "plafondTxt", "zoneWhyHtml")
 
 

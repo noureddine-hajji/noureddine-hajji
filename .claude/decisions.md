@@ -538,3 +538,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **26 December 2026 (owner: « Oui, prépare le test de charge pour début janvier », then « Oui » to correcting the zones of the search page)**:
   the test runs on one local server (`scripts/charge.py --paliers --pause`), never on Vercel without its written yes (its guide reserves load
   tests to Enterprise). The zones of every bac général profile are prepared at the build; no figure and no text changes.
+- **26 December 2026 (owner: « Oui, prépare la PR sécurité solide pour techno et pro »)**: a techno or pro sécurité read on the whole route's
+  published rate is solid when the fiche publishes 90 % or more at two campaigns running. Relaxes the decision of 16 December (own series line
+  only). The owner was first shown 80 %; the measure on the « Autres » lines raised it to 90 % (`docs/methode-securite-solide.md`, 4 ter).

@@ -67,6 +67,29 @@ formation: no figure is not a low figure.
 **One solid safety is not enough.** Among solid safeties, one rate in 10 to 25 falls under 50 % at the next campaign; two at once, less
 than one time in a hundred. The list says to aim for two. This counts formations, never a student's chances.
 
+## 4 ter. A bac techno or pro read on the whole route (26 December 2026)
+A report publishes a line for the large series only. Without one, or when the student gives no series, the zone reads the rate the fiche
+publishes for every bac techno (or pro), and until now it was never solid: such a student had **no solid sécurité at all**.
+
+**80 % at two campaigns was the first proposal, and it was rejected.** It holds for the route's own rate, not for these students. Measured
+on their lines of 2026 (students with no line of their own in 2025, mostly the pooled « Autres » line), in formations whose route reached
+the level in 2024 (estimate) and 2025 (fiche):
+
+| Level, two campaigns running | bac techno: 70 % or more | under 50 % | bac pro: 70 % or more | under 50 % |
+|---|---|---|---|---|
+| 80 % | 66 % (975 lines) | 15 % | 60 % (546) | 17 % |
+| **90 %** | **77 % (599)** | **9 %** | **68 % (288)** | **15 %** |
+| 95 % | 80 % (458) | 8 % | 74 % (176) | 13 % |
+| For comparison, the student's own line at 80 % (2025 to 2026) | 71 % (1,615) | 9 % | 70 % (391) | 11 % |
+
+**The rule: 90 %, at the campaign read and at the one before, both published by the fiche.** For a bac techno it protects at least as well as
+the student's own line. For a bac pro it holds about as often (95 % interval, formations drawn: 62 to 74 %), but falls under 50 % a little
+more often. The student's own line still comes first: when it is published, it decides alone. Everything else stays (two campaigns, 5
+admits, the share of admits). Measured again by `scripts/redteam_solide_voies.py --real --tableau`.
+
+Limits: one transition only; the first of its two campaigns is our estimate, since the fiches of 2024 do not exist; few lines for the open
+licences of a bac pro (25).
+
 ## 5. Limits
 - One full transition only for the reports and the fiches, a year when rates fell by 3 to 5 points on average. In a calm year 80 % is careful.
 - The 2026 reports and fiches have not yet been checked against the ministry's file.
