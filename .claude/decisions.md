@@ -573,3 +573,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 27 December 2026 (sprint 2, PR 2.1; plan approved by the owner): « Retour » redraws the page of the address (`popstate`), and a profile
   created from a formation page leads back to it. The formation is kept in the tab's memory only, not in `sessionStorage` as the plan
   said: nothing to erase on a shared computer.
+- 27 December 2026 (sprint 2, PR 2.2; plan approved by the owner): « Marseille » is a place of the search (the middle of its formations),
+  and a typed job name leads to its page above the results, only when the words ARE its name. The « BUT informatique » near Rennes case
+  waits for after 11 March (more than a small fix).

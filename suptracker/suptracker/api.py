@@ -891,7 +891,10 @@ def keyword_codes(con, q: str, near: str | None = None) -> dict:
     res = S.search(con, q, near=near or None, offset=0, limit=10 ** 6)
     # the engine answers per (formation, campaign): a code is kept once, at its best (first) rank
     codes = list(dict.fromkeys(r["cod_aff_form"] for r in res["results"]))
+    lieux = {w for i in res.get("interpretation") or [] if i.get("type") == "lieu" for w in S.fold(i.get("value")).split()}
     return {"query": q, "codes": codes, "interpretation": res.get("interpretation", []),
+            # January 2027, sprint 2: the job the words name (places out), told above the results: Parcoursup lists no formation « avocat »
+            "metiers": MT.nommes(con, " ".join(w for w in q.split() if S.fold(w).strip() not in lieux)),
             # lot 1, PR 13: how many of the typed words (places out) each formation's own names carry, one per code in the codes'
             # order; the page puts « tous vos mots » before the distance (Léa: « licence économie gestion » around her town)
             "mots": words_matched(res, q, codes),

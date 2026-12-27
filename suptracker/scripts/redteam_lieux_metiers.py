@@ -1,0 +1,210 @@
+"""Red team of sprint 2, PR 2.2 (owner, 2026-12-27): « Marseille » is a place of the search, a typed job leads to its page.
+
+    python scripts/redteam_lieux_metiers.py [--checks LM1,LM2,...]
+
+  LM1 crafted rows: a city filed by arrondissement only is a place at the middle of its formations; one with its own rows, or whose
+      département has the name, is left as it is; « 13e » finds the arrondissement; nothing invented
+  LM2 the warehouse: Marseille, Lyon, Paris and the arrondissements read as expected; every other town keeps its position
+  LM3 the warehouse: jobs named by the words, re-derived in SQL (exact label), places out, never a near name; hostile words
+  LM4 wiring: served by /api/search/codes, shown above the results, escaped, vouvoiement, no chance; README, test, journal
+  LM5 mutation test: every seeded bug is caught by the check it targets
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import types
+import unicodedata
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import memoire  # noqa: E402
+import nodefile  # noqa: E402
+from redteam_robustesse import top  # noqa: E402
+
+APP, MET, API = (ROOT / "suptracker" / x for x in ("static/app.js", "metiers.py", "api.py"))
+DB = ROOT / "data" / "suptracker.duckdb"
+NOMS = ("FR_COLL", "foldText", "REGION_NOM", "regionNom", "ANCIENNES_REGIONS", "ACAD_LABEL", "acadLabel", "acadLieu", "acadDe", "lieuKey", "villeLabel", "carteLieux", "carteLieu")
+CHECKS = []
+
+
+def check(name):
+    def deco(fn):
+        fn.check_name = name
+        CHECKS.append(fn)
+        return fn
+    return deco
+
+
+class Ctx:
+    def __init__(self):
+        self.js, self.met, self.api = (p.read_text(encoding="utf-8") for p in (APP, MET, API))
+
+    def lieux(self, rows, mots):
+        prog = "\n".join(top(self.js, n) for n in NOMS if top(self.js, n)) + """
+const [R, M] = JSON.parse(require('fs').readFileSync(0, 'utf8')), L = carteLieux(R, null);
+console.log(JSON.stringify([M.map((x) => carteLieu(L, x)), [...L.keys()], [...L].filter(([, x]) => x.t === "ville").map(([k, x]) => [k, x.lat, x.lon])]));"""
+        r = nodefile.run(["node", "-e", prog], input=json.dumps([rows, mots]), capture_output=True, text=True, timeout=60)
+        if r.returncode:
+            raise RuntimeError(r.stderr[-500:])
+        return json.loads(r.stdout)
+
+    def metiers(self):
+        m = types.ModuleType("suptracker._mut_metiers")
+        m.__package__, m.__file__ = "suptracker", str(MET)
+        exec(compile(self.met, str(MET), "exec"), m.__dict__)  # noqa: S102  our own module, mutated in memory
+        return m
+
+
+def row(ville, lat, lon, dep="99", lib="Ailleurs"):
+    return {"ville": ville, "lat": lat, "lon": lon, "dep": dep, "dep_lib": lib, "region": None, "academie": None}
+
+
+@check("LM1 crafted rows: the city of arrondissements, its middle, nothing invented")
+def lm1(c: Ctx):
+    rows = [row("Marseille  1er Arrondissement", 43, 5), row("Marseille 13e  Arrondissement", 44, 6), row("Marseille 13e  Arrondissement", 44, 6), row("Marseille  2e  Arrondissement", None, None),
+            row("Lyon", 45, 4), row("Lyon 8e  Arrondissement", 46, 5), row("Paris  5e  Arrondissement", 48, 2, "75", "Paris"), row("Dijon", 47, 5)]
+    (mars, m13, lyon, paris, paris5, lille), cles, _v = c.lieux(rows, ["marseille", "Marseille 13e", "Lyon", "Paris", "paris 5e arrondissement", "Lille"])
+    bad = []
+    if not mars or mars["t"] != "ville" or abs(mars["lat"] - 131 / 3) > 1e-9 or abs(mars["lon"] - 17 / 3) > 1e-9:
+        bad.append(f"Marseille {mars}")
+    if not m13 or m13["lat"] != 44 or not paris5 or paris5["lat"] != 48:
+        bad.append(f"an arrondissement {m13} {paris5}")
+    if not lyon or lyon["lat"] != 45 or not paris or paris["t"] != "dep" or lille is not None:
+        bad.append(f"Lyon {lyon}, Paris {paris}, Lille {lille}")
+    if len(cles) != len(set(cles)) or "Paris" in cles:
+        bad.append("a name twice")
+    return not bad, f"problems {bad}"
+
+
+@check("LM2 the warehouse: the three cities and every other town")
+def lm2(c: Ctx):
+    if not DB.exists():
+        return True, "skipped: no warehouse"
+    import duckdb
+    con = duckdb.connect(str(DB), read_only=True)
+    q = con.execute("""SELECT ville_etab AS ville, lat, lon, dep, dep_lib, region_etab_aff AS region, acad_mies AS academie FROM core.formation_year
+                       WHERE session = (SELECT max(session) FROM core.formation_year)""")
+    cols = [d[0] for d in q.description]
+    rows = [dict(zip(cols, r)) for r in q.fetchall()]
+    con.close()
+    (mars, lyon, paris), _cles, villes = c.lieux(rows, ["Marseille", "Lyon", "Paris"])
+    first = {}
+    for r in rows:
+        if r["ville"] and r["lat"] is not None:
+            first.setdefault(r["ville"], (r["lat"], r["lon"]))
+    m = [(r["lat"], r["lon"]) for r in rows if (r["ville"] or "").startswith("Marseille") and r["lat"] is not None]
+    ajout = [k for k, _a, _b in villes if k not in first]
+    bad = [k for k, la, lo in villes if k in first and first[k] != (la, lo)][:3]
+    if not mars or abs(mars["lat"] - sum(x[0] for x in m) / len(m)) > 1e-6 or not 43.2 < mars["lat"] < 43.4:
+        bad.append(f"Marseille {mars}")
+    if ajout != ["Marseille"] or not lyon or lyon["t"] != "ville" or not paris or paris["t"] != "dep":
+        bad.append(f"added {ajout}, Lyon {lyon}, Paris {paris}")
+    return not bad, f"{len(villes)} towns, added {ajout}; problems {bad}"
+
+
+def plat(x):
+    x = unicodedata.normalize("NFD", (x or "").lower().replace("œ", "oe"))
+    return " ".join(re.sub(r"[^a-z0-9]+", " ", "".join(ch for ch in x if not unicodedata.combining(ch))).split())
+
+
+@check("LM3 the warehouse: the job the words name, never a near one")
+def lm3(c: Ctx):
+    if not DB.exists():
+        return True, "skipped: no warehouse"
+    import duckdb
+    con = duckdb.connect(str(DB), read_only=True)
+    MT, noms = c.metiers(), {}
+    for mid, nom, lab in con.execute("SELECT met_id, nom, libelle FROM core.onisep_metier LEFT JOIN core.onisep_metier_libelle USING (met_id)").fetchall():
+        for x in (nom, lab):
+            noms.setdefault(plat(x), set()).add(mid)
+    bad = []
+    for mots, veut in (("dentiste", "MET.870"), ("Chirurgien dentiste", "MET.870"), ("avocats", "MET.33"), ("NOTAIRE", "MET.558"), ("infirmière", "MET.38"), ("architecte", "MET.161")):
+        got = MT.nommes(con, mots)
+        if veut not in [g[0] for g in got]:
+            bad.append(f"{mots}: {got}")
+    vides = [x for x in ("droit", "ingénieur", "professeur", "bts mco", "dentist", "av", "", "<b>avocat</b>", "%", "avocat' OR 1=1 --") if MT.nommes(con, x)]
+    if vides:
+        bad.append(f"a job invented for {vides}")
+    ech = sorted(k for k in noms if len(k) > 3)[::37]
+    for k in ech:
+        got = MT.nommes(con, k)
+        if len(got) > 2 or not {g[0] for g in got} <= noms[k] | noms.get(re.sub(r"s\b", "", k), set()) or (not got):
+            bad.append(f"{k}: {got} vs {sorted(noms[k])[:3]}")
+    con.close()
+    return not bad, f"6 jobs, 10 words that name none, {len(ech)} labels re-derived; problems {bad[:3]}"
+
+
+@check("LM4 wiring and wording")
+def lm4(c: Ctx):
+    bad = []
+    if '"metiers": MT.nommes(con, " ".join(w for w in q.split() if S.fold(w).strip() not in lieux))' not in c.api:
+        bad.append("not served, or a town kept in the words")
+    if 'Vous cherchez le métier « ${esc(nom)} » ? <a href="#/metiers/${encodeURIComponent(id)}">Voir le métier et les études qui y mènent</a>' not in c.js or "metiers: Array.isArray(d.metiers) ? d.metiers : []" not in c.js:
+        bad.append("not shown, or not escaped")
+    if c.js.find("cs-metier") > c.js.find("Aucune formation ne correspond.$"):
+        bad.append("below the empty result")
+    if "redteam_lieux_metiers.py" not in (ROOT / "README.md").read_text(encoding="utf-8") or not (ROOT / "tests" / "test_lieux_metiers.py").exists() or "« Marseille »" not in memoire.texte():
+        bad.append("README, test or journal")
+    return not bad, f"problems {bad}"
+
+
+def mutants(c: Ctx):
+    def m(s, a, b):
+        assert s.count(a) == 1, (a, s.count(a))
+        return s.replace(a, b)
+    yield "LM1", "no city", {"js": m(c.js, "if (!towns.has(v) && !nomsDep.has(lieuKey(v)))", "if (false)")}
+    yield "LM1", "Paris over its département", {"js": m(c.js, "if (!towns.has(v) && !nomsDep.has(lieuKey(v)))", "if (!towns.has(v))")}
+    yield "LM1", "Lyon moved", {"js": m(c.js, "if (!towns.has(v) && !nomsDep", "if (!nomsDep")}
+    yield "LM1", "the first arrondissement's place", {"js": m(c.js, "{ lat: c.lat / c.n, lon: c.lon / c.n }", "{ lat: c.lat, lon: c.lon }")}
+    yield "LM1", "« 13e » unread", {"js": m(c.js, '(x.t === "ville" && lieuKey(label).replace(/ arrondissement$/, "") === k) || ', "")}
+    yield "LM2", "Paris over its département, real", {"js": m(c.js, "&& !nomsDep.has(lieuKey(v))", "")}
+    yield "LM3", "near names", {"met": m(c.met, "for x in noms.get(f, ())}", "for n in noms if n.startswith(f) for x in noms[n]}")}
+    yield "LM3", "search labels unread", {"met": m(c.met, "enumerate((nom, lab))", "enumerate((nom,))")}
+    yield "LM3", "plurals unread", {"met": m(c.met, 'for f in (k, re.sub(r"s\\b", "", k))', "for f in (k,)")}
+    yield "LM4", "unescaped", {"js": m(c.js, "le métier « ${esc(nom)} »", "le métier « ${nom} »")}
+
+
+@check("LM5 mutation test: every seeded bug is caught by the check it targets")
+def lm5(c: Ctx):
+    by, missed, n, propre = {f.__name__.upper(): f for f in CHECKS}, [], 0, dict(vars(c))
+    for cible, nom, over in mutants(c):
+        if cible in ("LM2", "LM3") and not DB.exists():
+            continue
+        n += 1
+        vars(c).update(over)
+        try:
+            ok = by[cible](c)[0]
+        except Exception:  # noqa: BLE001
+            ok = False
+        finally:
+            vars(c).update(propre)
+        if ok:
+            missed.append(f"{cible} {nom}")
+    return not missed, f"{n - len(missed)}/{n} mutants caught; missed {missed}"
+
+
+def run(only=None) -> list[dict]:
+    c, out = Ctx(), []
+    for fn in CHECKS:
+        if only and fn.__name__.upper() not in only:
+            continue
+        try:
+            ok, detail = fn(c)
+        except Exception as e:  # noqa: BLE001
+            ok, detail = False, f"error {type(e).__name__}: {str(e)[:400]}"
+        out.append({"ok": bool(ok), "check": fn.check_name, "detail": detail})
+    return out
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--checks", default="")
+    a = ap.parse_args()
+    res = run({x.strip().upper() for x in a.checks.split(",") if x.strip()})
+    for r in res:
+        print("PASS" if r["ok"] else "FAIL", r["check"], "—", r["detail"])
+    sys.exit(0 if all(r["ok"] for r in res) else 1)

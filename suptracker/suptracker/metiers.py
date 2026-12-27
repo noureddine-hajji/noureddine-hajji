@@ -24,7 +24,7 @@ from . import ia_exposition as IA
 from . import nomenclatures as NM
 from . import onisep as ON
 from . import parcours as PA
-from .search import clean_complement, fold
+from .search import _db_key, clean_complement, fold
 
 MET_ID = re.compile(r"^MET\.\d{1,6}$")
 ORDER = {"direct": 0, None: 1, "poursuite": 2}
@@ -123,6 +123,40 @@ def catalogue(con) -> dict:
     return {"fields": ["id", "nom", "niveau_acces_min", "n_diplomes", "n_formations", "libelles", "titre", "statut", "n_depart",
                        "accroche", "interets", "niveau_rang"],
             "interets": [[i, seen[i][0], seen[i][1]] for i in order], "rows": rows}
+
+
+_NOMS: dict = {}            # {warehouse: {name: [(0 job name / 1 search label, nom, id)]}}, read once (42 ms otherwise, at every search)
+
+
+def _cle(x: str | None) -> str:
+    return " ".join(re.sub(r"[-'’/]", " ", fold(x or "")).split())
+
+
+def _noms(con) -> dict:
+    base = _db_key(con)                                    # the search index's own key: a rebuilt warehouse is read again
+    if base not in _NOMS:
+        _NOMS.clear()
+        out: dict = {}
+        for mid, nom, lab in con.execute("""SELECT m.met_id, m.nom, l.libelle FROM core.onisep_metier m
+                LEFT JOIN core.onisep_metier_libelle l USING (met_id)""").fetchall():
+            for rang, x in enumerate((nom, lab)):
+                if x:
+                    out.setdefault(_cle(x), set()).add((rang, nom, mid))
+        _NOMS[base] = {k: sorted(v) for k, v in out.items()}
+    return _NOMS[base]
+
+
+def nommes(con, mots: str, limite: int = 2) -> list[list[str]]:
+    """January 2027, sprint 2 (audit 13: « dentiste », « avocat », « notaire » found nothing): the jobs whose name or Onisep search label
+    IS the typed words (case, accents, hyphens and a final « s » aside), never a near one. [[id, title], ...]"""
+    k = _cle(mots)
+    if len(k) < 3 or not _has(con):
+        return []
+    noms, vus = _noms(con), []
+    for _rang, nom, mid in sorted({x for f in (k, re.sub(r"s\b", "", k)) for x in noms.get(f, ())}):
+        if mid not in [m for m, _n in vus]:
+            vus.append((mid, nom))
+    return [[mid, titre(nom, *_genres(con, mid).get(mid, (None, None)))] for mid, nom in vus[:limite]]
 
 
 def detail(con, met_id: str) -> dict | None:

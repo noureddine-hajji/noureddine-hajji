@@ -50,6 +50,7 @@
  "tests/test_comparer_moi.py": 5,
  "tests/test_completer.py": 100,
  "tests/test_frais_nouvelles.py": 30,
+ "tests/test_lieux_metiers.py": 20,
  "tests/test_phrases.py": 90,
  "tests/test_refus11.py": 25,
  "tests/test_google11.py": 70,
