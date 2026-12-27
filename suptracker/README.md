@@ -3042,9 +3042,10 @@ Red team `scripts/redteam_vitesse.py` (VT1-VT8):
   zones), and that `*` equals their union.
 - VT3 checks serving and the byte budget, VT4 the page wiring, and VT5 that the memoised readings equal the plain ones.
 - VT6 runs the emulated phone budget in the browser (`--browser`).
-- The map library is asked as soon as the page opens, beside the layer (27 December 2026). It used to be asked after `/api/carte`,
-  which takes 2 to 3 seconds on a server that has just started; the list needs the library, so it came about 0.3 s later on the
-  emulated phone. VT4 guards the order. The budget did not move.
+- 27 December 2026: `/api/carte` takes 2 to 5 seconds on a server that has just started, and app.js asked it about 3 seconds after the
+  opening; the list then waited for it, then for the map library. `entree.js` now asks it at once on the search page (a preload, reused by
+  app.js: one request), and app.js asks the library beside the layer. First list on the emulated phone, cold server, two processors:
+  7.8 to 8.0 s before, 7.2 to 7.3 s after. VT4 and VI2 (`redteam_vite11.py`) guard both. The budget did not move.
 - VT8 is the mutation test.
 
 ## The student's académie first among equally relevant results (owner, 2026-11-16)
@@ -9700,7 +9701,7 @@ compromised package could have used the key their job held to change the site's 
 - **Lighter copies.** The brotli copies written at deploy leave out the full-line comments: `app.js` 289 → 225 KB, `style.css` 28 → 18 KB. The
   repository keeps them. A line inside a text is never taken for a comment (Node reads a trapped version first); on a doubt the whole file is sent.
 - The profile bar no longer touches the edge of a phone.
-- Red team `scripts/redteam_vite11.py` (VI1-VI5, 14 mutants), `tests/test_vite11.py`.
+- Red team `scripts/redteam_vite11.py` (VI1-VI5, 17 mutants), `tests/test_vite11.py`.
 
 ## An official rate the ministry's own counts contradict (26 December 2026)
 
