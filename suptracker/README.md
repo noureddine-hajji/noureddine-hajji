@@ -9855,6 +9855,10 @@ the zone and the page without a profile read the 2026 rate, 51 %. About one form
   candidats · officiel 2025 : 99 % · pas de chiffre publié pour vos deux spécialités ni pour le bac général ». With no 2026 rate, the
   ministry's rate keeps its place and gains its year: « Taux d'accès officiel 2025 ».
 - Lists (`dblParts(v, session)`: search card, Mes vœux, comparator, printed list): the same figure, the same year, the same sentence.
+- Also when the ministry gives no 2025 rate (50172: the page said « — » where the card said 65,5 %). A rate of 0 % reads « aucune
+  proposition », counted on all the candidates, never « rare pour ce bac » (28363: 0 of 5).
+- A newer all-candidates rate lowers a zone, never raises it: when it is above the ministry's, the page says « officiel 2025 : 20 %, lu
+  par votre zone » (41081: 79,7 % in 2026).
 - A figure published for the profile (its pair's line, the fiche, the report's total of the bac) is untouched; no zone changes.
 - Red team `scripts/redteam_taux_tous.py` (TT1 the rule, TT2 the page, TT3 the lists, TT4 `--real` the page and the list agree on real
   answers, TT5 wiring and wording, TT6 mutants); `tests/test_taux_tous.py`.

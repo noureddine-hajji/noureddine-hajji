@@ -92,8 +92,11 @@ def tt1(c: Ctx):
         bad.append("few candidates not carried, or invented")
     if (got[3].get("taux"), got[3].get("suiv")) != (99, None):
         bad.append(f"a next campaign without a rate replaced the ministry's: {got[3]}")
-    if got[4] != plain[4] or got[4].get("kind") != "aucun":
-        bad.append(f"no official rate: the answer changed {got[4]}")
+    # independent review of this PR: 50172 read « — » on its page and « 65,5 % » on its card
+    if (got[4].get("taux"), got[4].get("session"), got[4].get("officiel"), got[4].get("kind")) != (51, 2026, None, "publie") or plain[4].get("kind") != "aucun":
+        bad.append(f"no 2025 rate but a 2026 one: {got[4]}")
+    if techno[4][0].get("kind") != "aucun" or a.get("haut") is not False:
+        bad.append(f"a techno profile given the all-candidates rate, or a lower rate said higher: {techno[4][0]}")
     if any(x != y for x, y in techno) or (techno[5][0].get("source"), techno[5][0].get("taux")) != ("voie", 30):
         bad.append(f"a bac techno profile's figure was touched: {techno[5][0]}")
     if none is not None or incomplete != {"kind": "incomplet"}:
@@ -111,6 +114,16 @@ def tt2(c: Ctx):
     out = node(c.js, c.names(TILE), "IN.d.map((d) => { const pr = profileRate(d, IN.p); return [profileRateTile(pr, '', true), profileRateTile(pr), profileLead(pr)]; })",
                {"d": cas, "p": PROF})
     bad = []
+    zero, haut, seul = node(c.js, c.names(TILE), "IN.d.map((d) => { const pr = profileRate(d, IN.p); return [profileRateTile(pr, '', true), profileLead(pr)]; })",
+                            {"d": [fiche(taux=40, sv={"session": 2026, "taux": 0, "peu": 5}), fiche(taux=20, sv={"session": 2026, "taux": 80}), fiche(taux=None, sv={"session": 2026, "taux": 65.5})], "p": PROF})
+    zero, haut, seul = ([re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h).replace("\u00a0", " ")) for h in x] for x in (zero, haut, seul))
+    for h in zero:                                        # 28363: 0 of 5 candidates of every bac, worded « rare pour ce bac »
+        if "aucune proposition" not in h or "Taux d'accès 2026" not in h or "tous les candidats" not in h or "5 candidats seulement" not in h or "officiel 2025 : 40 %" not in h or "ce bac" in h or " 0 %" in h:
+            bad.append(f"a 0 % of all candidates told as the student's bac: {h[:160]}")
+    if any("officiel 2025 : 20 %, lu par votre zone" not in h for h in haut) or any("lu par votre zone" in h for h in zero + seul):
+        bad.append(f"a newer rate above the one the zone reads is not said: {haut[0][:160]}")
+    if any("65,5 %" not in h or "officiel" in h for h in seul):
+        bad.append(f"no 2025 rate: {seul[0][:160]}")
     txt = lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", h).replace("\u00a0", " ")).strip()  # noqa: E731
     for i, (short, long, lead) in enumerate(out[:3]):
         for nom, h in (("tile", short), ("tile, long", long), ("lead", lead)):
@@ -184,6 +197,9 @@ def real_rows(n_codes: int = 480, n_pages: int = 45):
     last = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     cods = [r[0] for r in con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = ? AND taux_acces_ens IS NOT NULL "
                                       "ORDER BY hash(cod_aff_form) LIMIT ?", [last, n_codes]).fetchall()]
+    # and formations the ministry gives no rate for: the page and the card must agree there too (independent review of this PR)
+    cods = [r[0] for r in con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = ? AND taux_acces_ens IS NULL "
+                                      "ORDER BY hash(cod_aff_form) LIMIT 90", [last]).fetchall()] + cods
     con.close()
     old = os.environ.get("SUPTRACKER_DB")
     os.environ["SUPTRACKER_DB"] = str(DB)
@@ -246,7 +262,7 @@ def tt4(c: Ctx):
             continue
         if sv.get("taux") != v["taux_suivant"]["taux"] or sv.get("session") != v["taux_suivant"]["session"]:
             bad.append(f"{k}: the page's next campaign {sv.get('taux')} is not the list's {v['taux_suivant']}")
-        if pr[1] != v["taux_suivant"]["taux"] or pr[2] != p[2] or not pr[3] or (pr[4] or {}).get("taux") != d["record"]["taux_acces_ens"] or (pr[4] or {}).get("session") != session:
+        if pr[1] != v["taux_suivant"]["taux"] or pr[2] != p[2] or not pr[3] or (pr[4] or {}).get("taux") != d["record"]["taux_acces_ens"] or (pr[4] or {"session": session})["session"] != session:
             bad.append(f"{k}: page {pr} vs list {p}")
         else:
             same += 1
@@ -263,11 +279,13 @@ def tt5(c: Ctx):
         bad.append("the search card does not pass the next campaign's rate and the page's year")
     if 'd.source === "officiel" ? d.tete || "Taux d\'accès officiel" :' not in top(js, "carteProfil") or "...(d.court ? { src: d.court } : {})" not in top(js, "carteProfil"):
         bad.append("the search card's label or its short sentence")
-    if '(dblParts({ ...v, an: d.session }) || {}).tete || "Pour votre profil"' not in js or "${dblFigure({ ...v, an: d.session })}</td>" not in js:
+    if '(dblParts({ ...v, an: d.session }) || {}).tete || "Pour votre profil"' not in js or "${dblFigure({ ...v, an: d.session })}</td>" not in js \
+            or "{ ...v, an: d.session }]));" not in top(js, "cmpMoi"):
         bad.append("Mes vœux does not pass its year")
     if 'p.suiv ? `tous candidats, ${esc(p.session)}` : "taux d\'accès officiel"' not in top(js, "upFig"):
         bad.append("the printed list does not date the figure")
-    if "Pas de chiffre publié pour votre profil. Taux d'accès ${esc(pr.session)}, tous candidats : <strong>${pct1(pr.taux)}</strong> ; ${off}." not in top(js, "ficheAnswers"):
+    if "Pas de chiffre publié pour votre profil. Taux d'accès ${esc(pr.session)}, tous candidats : <strong>${pct1(pr.taux)}</strong>${isNum(pr.peu) ? ` (${fmt(pr.peu)} candidat" not in top(js, "ficheAnswers") \
+            or "Votre zone se lit sur le taux officiel, plus bas." not in top(js, "ficheAnswers"):
         bad.append("the tab's answer does not lead with the newest campaign")
     if 'profileRateTile(pr, duo && !(pr && pr.source === "officiel") ? offLine : "", duo)' not in top(js, "accesTile"):
         bad.append("the tile would print the ministry's rate twice")
@@ -292,13 +310,13 @@ def mutants(c: Ctx):
         assert a in text, a
         return text.replace(a, b, 1)
     js = c.js
-    yield "TT1", "the ministry's rate kept as the figure", {"js": m(js, "? { ...was0, taux: sv.taux, session: sv.session, suiv: true,", "? { ...was0, session: sv.session, suiv: true,")}
-    yield "TT1", "the year of the wrong campaign", {"js": m(js, "taux: sv.taux, session: sv.session, suiv: true, officiel: { taux: was0.taux, session: d.record.session }", "taux: sv.taux, session: d.record.session, suiv: true, officiel: { taux: was0.taux, session: d.record.session }")}
+    yield "TT1", "the ministry's rate kept as the figure", {"js": m(js, "source: \"officiel\", taux: sv.taux, session: sv.session, suiv: true,", "source: \"officiel\", taux: was0.taux, session: sv.session, suiv: true,")}
+    yield "TT1", "the year of the wrong campaign", {"js": m(js, "taux: sv.taux, session: sv.session, suiv: true, haut:", "taux: sv.taux, session: d.record.session, suiv: true, haut:")}
     yield "TT1", "a next campaign without a rate used", {"js": m(js, "const sv = d && d.campagne_suivante && isNum(d.campagne_suivante.taux) ? d.campagne_suivante : null;", "const sv = d && d.campagne_suivante ? d.campagne_suivante : null;")}
-    yield "TT1", "every source replaced", {"js": m(js, 'const was = !was0 || was0.source !== "officiel" ? was0', 'const was = !was0 || !was0.source ? was0')}
+    yield "TT1", "every source replaced", {"js": m(js, 'const seul = !!was0 && (was0.source === "officiel" || ', 'const seul = !!was0 && (!!was0.source || ')}
     yield "TT2", "no year on the ministry's rate", {"js": m(js, "`Taux d'accès officiel${pr.session ? ` ${esc(pr.session)}` : \"\"}`) : \"Pour votre profil\";", "`Taux d'accès officiel`) : \"Pour votre profil\";")}
     yield "TT2", "the newest rate called official", {"js": m(js, "(pr.suiv ? `Taux d'accès ${esc(pr.session)}` : `Taux d'accès officiel${pr.session ? ` ${esc(pr.session)}` : \"\"}`) : \"Pour votre profil\";", "(`Taux d'accès officiel ${esc(pr.session)}`) : \"Pour votre profil\";")}
-    yield "TT2", "the ministry's rate dropped from the note", {"js": m(js, "${pr && pr.officiel ? `officiel ${esc(pr.officiel.session)} : ${fmt(pr.officiel.taux, 1)}\\u00a0% · `", "${pr && pr.officiel ? ``")}
+    yield "TT2", "the ministry's rate dropped from the note", {"js": m(js, "${pr && pr.officiel ? `officiel ${esc(pr.officiel.session)} : ${fmt(pr.officiel.taux, 1)}\\u00a0%${pr.haut ? \", lu par votre zone\" : \"\"} · `", "${pr && pr.officiel ? ``")}
     yield "TT2", "few candidates unsaid", {"js": m(js, "${pr && Number.isFinite(pr.peu) ? ` · ${fmt(pr.peu)} candidat", "${pr && false ? ` · ${fmt(pr.peu)} candidat")}
     yield "TT2", "year unescaped", {"js": m(js, "(pr.suiv ? `Taux d'accès ${esc(pr.session)}` : `Taux d'accès officiel${pr.session ? ` ${esc(pr.session)}` : \"\"}`) : \"Pour votre profil\";", "(pr.suiv ? `Taux d'accès ${pr.session}` : `Taux d'accès officiel${pr.session ? ` ${esc(pr.session)}` : \"\"}`) : \"Pour votre profil\";")}
     yield "TT2", "« Y entrer » keeps « Pour votre profil »", {"js": m(js, '<span class="sum-label">${pr.source === "officiel" ? (pr.suiv', '<span class="sum-label">${pr.source === "none" ? (pr.suiv')}
@@ -309,10 +327,14 @@ def mutants(c: Ctx):
     yield "TT3", "an invented year", {"js": m(js, "${isNum(off) && session ? ` · officiel ${esc(session)} : ", "${isNum(off) ? ` · officiel ${esc(session || 2025)} : ")}
     yield "TT3", "the ministry's rate without its year in a dated list", {"js": m(js, "  if (session) return { v: pct1(off), kind: \"officiel\", source: \"officiel\", tete:", "  if (false) return { v: pct1(off), kind: \"officiel\", source: \"officiel\", tete:")}
     yield "TT5", "the search card forgets the rate", {"js": m(js, "taux_acces_ens: f.taux_acces_ens, taux_suivant: f.taux_suivant, an: ctx.session });", "taux_acces_ens: f.taux_acces_ens, an: ctx.session });")}
+    yield "TT1", "no 2025 rate: the page stays silent", {"js": m(js, '|| (was0.kind === "aucun" && !["bt", "bp"].includes(prof.serie))', "|| false")}
+    yield "TT2", "0 % of all candidates told as the bac's", {"js": m(js, 'return tile("aucune proposition", pr.source === "officiel" ?', 'return tile("aucune proposition", false ?')}
+    yield "TT2", "the zone's rate not named", {"js": m(js, '${pr.haut ? ", lu par votre zone" : ""}', "")}
+    yield "TT5", "the comparator forgets its year", {"js": m(js, "{ ...v, an: d.session }]));", "v]));")}
     yield "TT5", "Mes vœux forgets its year", {"js": m(js, "${dblFigure({ ...v, an: d.session })}</td>", "${dblFigure(v)}</td>")}
     yield "TT5", "a chance", {"js": m(js, "const none = \"pas de chiffre publié pour vos deux spécialités ni pour le bac général\";", "const none = \"vos chances d'être pris ne sont pas publiées\";")}
     if c.real:
-        yield "TT4", "the page keeps the ministry's rate (real data)", {"js": m(js, "? { ...was0, taux: sv.taux, session: sv.session, suiv: true,", "? { ...was0, session: sv.session, suiv: true,")}
+        yield "TT4", "the page keeps the ministry's rate (real data)", {"js": m(js, "source: \"officiel\", taux: sv.taux, session: sv.session, suiv: true,", "source: \"officiel\", taux: was0.taux, session: sv.session, suiv: true,")}
         yield "TT4", "the list keeps the ministry's rate (real data)", {"js": m(js, "return { v: pct1(sv.taux), kind: \"officiel\", source: \"officiel\", suiv: true,", "return { v: pct1(off), kind: \"officiel\", source: \"officiel\", suiv: true,")}
 
 
