@@ -254,7 +254,9 @@ def po3(c: Ctx):
                 bad.append(("a bad list accepted", q, r.status_code))
         r = tc.get("/api/jpo/liste", params={"ids": ",".join(codes)})
         r2 = tc.get("/api/jpo/liste.ics", params={"ids": ",".join(codes)})
-        r3 = tc.get("/api/jpo/agenda", params={"lat": "45", "ville": "Lyon"})
+        r3 = tc.get("/api/jpo/agenda")
+        if tc.get("/api/jpo/agenda", params={"lat": "45", "ville": "Lyon"}).status_code != 422:      # audit 12: a made-up parameter is refused
+            bad.append("the agenda accepts a place")
         if r.status_code != 200 or "no-store" not in r.headers.get("cache-control", ""):
             bad.append(("the list route's cache", r.status_code, r.headers.get("cache-control")))
         if r2.status_code != 200 or "no-store" not in r2.headers.get("cache-control", "") or not r2.headers.get("content-type", "").startswith("text/calendar"):

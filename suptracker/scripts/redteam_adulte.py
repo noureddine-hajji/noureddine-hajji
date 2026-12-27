@@ -137,8 +137,8 @@ def ad2(c: Ctx):
         got = r.json()
         if r.status_code != 200 or got.get("codes") != want or got.get("carte_session") != ks or got.get("session") != c.latest:
             bad.append(("absentes", r.status_code, len(got.get("codes") or []), len(want)))
-        if r2.json() != got:
-            bad.append("a parameter changes the answer")
+        if r2.status_code != 422:      # audit 12: a made-up parameter is refused
+            bad.append("a made-up parameter is accepted")
         cc = r.headers.get("cache-control", "")
         if "public" not in cc or "no-store" in cc:
             bad.append(("cache", cc))

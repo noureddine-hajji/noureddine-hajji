@@ -895,8 +895,8 @@ def _mut(text: str, old: str, new: str) -> str:
 def mutants(c: Ctx):
     api, carte, garde, contact = (c.src(n) for n in ("api", "carte", "garde", "contact"))
     fr, bu, bi, wf, js = c.src("fraicheur"), c.src("bundle"), c.src("build_inputs"), c.src("workflow"), c.js
-    yield "TP1", "unknown parameters accepted", dict(py={"api": _mut(api, "    if set(qp.keys()) - ZONES_PARAMS or len(qp.multi_items()) != len(set(qp.keys())):", "    if len(qp.multi_items()) != len(set(qp.keys())):")})
-    yield "TP1", "repeated parameters accepted", dict(py={"api": _mut(api, "    if set(qp.keys()) - ZONES_PARAMS or len(qp.multi_items()) != len(set(qp.keys())):", "    if set(qp.keys()) - ZONES_PARAMS:")})
+    yield "TP1", "unknown parameters accepted", dict(py={"api": _mut(api, "    if set(noms) - connus or len(noms) != len(set(noms)):", "    if len(noms) != len(set(noms)):")})
+    yield "TP1", "repeated parameters accepted", dict(py={"api": _mut(api, "    if set(noms) - connus or len(noms) != len(set(noms)):", "    if set(noms) - connus:")})
     yield "TP1", "specialties not validated", dict(py={"api": _mut(api, "        dkey = _dkey(spe1, spe2)\n    # R5: \"sm\"", "        dkey = J.doublette_key(spe1, spe2)\n    # R5: \"sm\"")})
     yield "TP1", "an unknown type computed and kept", dict(py={"carte": _mut(carte, "    if diplome not in known or (mention and mention not in known[diplome]):\n        return None\n", "")})
     yield "TP1", "the mention dropped from the key", dict(py={"carte": _mut(carte, "    return (diplome, mention or None)\n\n\ndef zones_vide", "    return (diplome, None)\n\n\ndef zones_vide")})

@@ -317,8 +317,8 @@ def t3(c: Ctx):
             bad.append(("ics", r2.status_code, dict(r2.headers)))
         if r2.text != M["CAL"].ics(M["CAL"].calendar()):
             bad.append("the .ics route is not the module's file")
-        if tc.get("/api/calendrier", params={"x": "<b>"}).json() != r.json():
-            bad.append("a parameter changes the answer")
+        if tc.get("/api/calendrier", params={"x": "<b>"}).status_code != 422:      # audit 12: a made-up parameter is refused
+            bad.append("a made-up parameter is accepted")
         if len(tc.events) != n0:
             bad.append("an audience event recorded")
         # nothing verified: no empty VCALENDAR (not a valid file), a 404
