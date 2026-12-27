@@ -161,7 +161,8 @@ def r34(c: Ctx):
     bad = []
     pre = "const SMALL_COHORT = 10;"
     out = node(c.js, ("ZONE_RULES", "solideDef"), '[solideDef("bp"), solideDef("bt"), solideDef("bg")]', pre)
-    if "admis sur 100" in out[0] or "ligne de votre spécialité" not in out[0]:
+    propre, _, route = out[0].partition("Si le rapport ne publie pas ce taux")      # owner, 2026-12-26: read on every bac pro's rate, the share is asked
+    if "admis sur 100" in propre or "ligne de votre spécialité" not in propre or "admis sur 100 avaient votre mention" not in route:
         bad.append(f"bac pro definition: {out[0][:200]}")
     if "admis sur 100" not in out[1] or "admis sur 100" not in out[2]:
         bad.append("bac techno / général definition lost its mention share")

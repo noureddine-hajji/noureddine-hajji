@@ -38,7 +38,7 @@ CHECKS: list = []
 REPERE, SOLIDE = 70.0, 80.0             # the owner's rule, typed here on purpose
 PROFILS = (("bg", "MATHS+SES", None, "ab"), ("bg", "MATHS+PC", None, "b"), ("bt", None, "sti2d", "ab"),
            ("bp", None, "metiers du commerce et de la vente option a animation et gestion d espace commercial", "ab"))
-WHY = FB.PAGE + ("lectureOf", "parseMoyenne", "validMoyenne", "zoneWhyData")
+WHY = FB.PAGE + ("lectureOf", "parseMoyenne", "validMoyenne", "routeSolide", "zoneWhyData")
 DOC = ROOT / "docs" / "methode-securite-solide.md"
 
 

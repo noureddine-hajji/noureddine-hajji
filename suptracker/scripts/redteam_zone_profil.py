@@ -271,7 +271,11 @@ def zf2(c: Ctx):
         want = JR.classify_zone(f["taux_zone"], rd["cdf_zone"], *rd["ci_zone"])
         # audit 8 seventh pass (owner, 2026-12-16): a bac techno / pro sécurité read on the whole route's rate, not the student's own
         # series / specialty row, is « incertaine » too
-        route = serie != "bg" and (f.get("taux_zone_source") or {}).get("source") != "voie"
+        # owner, 2026-12-26: unless the fiche publishes 90 % or more for that route at this campaign and at the one before
+        z = f.get("taux_zone_source") or {}
+        deux = z.get("source") == "fiche" and z["taux"] >= 90 and c.con.execute("""SELECT count(*) FROM core.fiche_profil WHERE cod_aff_form = ?
+            AND annee = ? AND bac = ? AND taux >= 90 AND candidats >= 20 AND concorde""", [f["cod_aff_form"], z["session"] - 1, serie]).fetchone()[0] == 1
+        route = serie != "bg" and z.get("source") != "voie" and not deux
         # owner, 2026-12-24: so is any sécurité read on a rate under the « solide » level (80 %, redteam_solide80)
         if want["zone"] == "securite" and (une_of(serie, f) or route or f["taux_zone"] < 80):
             want = {**want, "uncertain": True}
