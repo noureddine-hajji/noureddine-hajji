@@ -65,6 +65,7 @@ paths:
   - "suptracker/scripts/t1r_essai.py"
   - "suptracker/tests/test_robustesse_formations*.py"
   - "suptracker/tests/test_robustesse_vue*.py"
+  - "suptracker/scripts/messages_v62.py"
   - "suptracker/scripts/porte_v50_calcul.py"
   - "suptracker/scripts/porte_v61_calcul.py"
   - "suptracker/scripts/redteam_porte_v50.py"
@@ -74,6 +75,24 @@ paths:
 
 Robustesse 2035: the student-facing model (jobs, formations) and the shadow remodel (pre-registrations, ladder, v16 chain, backtests). Loaded when a robustesse file is read or edited.
 
+- **What a formation says: a message or an explained silence (pre-registration v62, 27 December 2026, model 2027.13-f; prepared, the
+  owner's yes is pending).** It replaces the five levels, the tile and the search line for FORMATIONS; a JOB keeps its
+  five levels, headed « Sa place parmi les métiers ». Where an older bullet below speaks of a formation's level or repère, this one wins.
+  - `robustesse_message.py` (build only, NumPy): `favorable`, `regarder`, `pas_net` (`milieu`, `partage`), `non_calcule` (`masters`,
+    `apres_etudes`, `peu_de_metiers`, `hors_comparaison`). A clear message needs four conditions: the outer 30 %, 80 % of 2,000 weight
+    draws, each of six readings, exposure and demand both on its side of the median. The OECD reading is a line, never a veto.
+  - The page (`formationRobustesseCard`, `ROB_MSG`, `ROB_POURQUOI`, `ROB_AJOUT`): title, reason, added line; then the caveats; every
+    detail folded. On a BTS or BUT with a clear message: « ce diplôme seul » and the published share who go on studying, with its year.
+    `ocde_confirme` false always prints its line and never removes the message. The change of method is said until 1 September 2027
+    (`ROB_SAISON`). Each job carries two answers on fixed cuts (`reponses`), against the jobs, never against the formations; a diploma
+    with too many tied jobs lists them all (`metiers.liste`).
+  - Never a colour, a gauge or a warning icon for a formation; never on a search card, a sort or Plan B. Mes vœux: the
+    message in muted text beside the zone, never merged with it. The score stays in « Détail du calcul »; `echelle`, `repere` and
+    `repere_national` stay STORED (frozen versions read them) and are never sent to a page.
+  - Words banned in every formation string: protégé, sûr, sécurité, garanti, à l'abri, menacé, « une grande partie des tâches », and the
+    five level words. Sentences of at most 30 words. Never claim that the stability test T3 is passed: 89 % for a bar of 90 %.
+  - `docs/robustesse/messages-v62.json` freezes the 23 clear mixes for tests A and B (`scripts/messages_v62.py`); never edit it.
+  - Red team `redteam_robustesse_messages.py` (MS1-MS12, MS14).
 - **Robustesse 2035 per job (owner's PRD, 2026-11-16).** `robustesse.py` (model 2027.1), jobs first, formations next. The owner
   LIFTED « never one composite score » for this feature only, with guardrails: « estimation du modèle », the MEDIAN of the three
   scenarios with min-max under it, components always shown, sources + years + model version, « données insuffisantes » (no number)
@@ -94,7 +113,7 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   scenario (S2) and says in words each other scenario that differs (« plus exposé si l'IA s'accélère »), the gauge marks every level,
   « exposé » for a job. L'essentiel: robustesse, « IA générative » in a few words (`ROB_REGIME_COURT`), « Emploi d'ici 2035 » (Cedefop
   per 100 jobs). « Avenir du métier » = one card (level, three plain lines, ONE about AI) + « Détail du calcul » + « Les chiffres par
-  source » (Métiers 2030, BMO, OIT, codes: folded, never removed). A formation's main jobs carry their job's central level. Red team
+  source » (Métiers 2030, BMO, OIT, codes: folded, never removed). Red team
   `redteam_robustesse_vue.py` (RV1-RV5).
 - **Robustesse 2035 per formation (owner, 2026-11-17).** `robustesse_formation.py` (model 2027.1-f), built after the jobs, latest
   campaign only. Outlets ω, one method said: direct (Onisep sheet jobs, equal weights; = « avec ce diplôme seul »), poursuite (licence/LAS:
@@ -108,40 +127,34 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   rank (ties never above/below); < 20 formations or < 5 distinct scores = no level, its reason said (CPGE, schools, PASS, IFSI).
   Second, NATIONAL repère (owner, 2026-11-17): `score_national` = median over scenarios of (0.60 jobs + 0.15 div) / 0.75, the terms EVERY
   formation has, placed among all scored formations by the same rank rule; its line names the later studies (poursuite = master,
-  famille = « souvent après d'autres études »). Both repères are shown, the filière one first; never a rank number.
+  famille = « souvent après d'autres études »). Both are stored, shown nowhere since v62.
   Main jobs listed only when the cut does not split a tie. data/rncp (workflow `suptracker-rncp`) is in the data fingerprint and out
   of the Vercel bundle. Red team `redteam_robustesse_formations.py` (RF1-RF10).
 - **Robustesse follow-ups (owner, 2026-11-17; model 2027.2 / 2027.2-f).** AEI observed use (`pct`, global, May 2026, detailed
   occupations only) per ISCO = MEAN over the official O*NET links; a second RANK cross-check of the OIT exposure (> 15 points lowers
-  the agreement, floor 0.5), NEVER in the exposure, score or scenarios (RB12). Mes vœux: `robVoeuxCard` = zone and both repères in
+  the agreement, floor 0.5), NEVER in the exposure, score or scenarios (RB12). Mes vœux: `robVoeuxCard` = zone and message in
   SEPARATE cells, list order kept, never one mark, from `/api/reconnaissance` (`robustesse` key, `robustesse_formation.compact`; no
   new request). Method page `methode_robustesse.py` (`/robustesse`, a legal.SLUGS page): weights read from the constants, `CHANGELOG`
   lists every MODEL_VERSION (bump the version AND the changelog together). RF9-RF10.
   Owner, 2026-12-15 (« accessible au plus grand nombre »): `/robustesse` = `page()`, for parents and lycéens: no jargon (RF10
-  `JARGON`, whole words), no model version, the level names as the site prints them (« Plus exposée » for a formation), every
-  figure read from the modules or stored results (weights, level shares, `stabilite_simple` from RD.stored, the hiring check, T1
-  verdicts with today's formula as their comparator, v16's T3 and gate), the one-level rule (« Ne choisissez jamais entre deux
-  formations à un seul niveau d'écart »), no promise either way. `/robustesse-technique` = `technique()`: every source, formula,
+  `JARGON`, whole words), no model version, the messages and level names as the site prints them, every
+  figure read from the modules or stored results (weights, level shares, `stabilite_simple` from the stored re-runs of the message rule, the hiring check, T1
+  verdicts with today's formula as their comparator, v16's T3 and gate), no promise either way. `/robustesse-technique` = `technique()`: every source, formula,
   test and the CHANGELOG. Audited by 4 readers (parent, lycéen, teacher, statistician), rubric in the PR.
   A licence goes through its masters with >= MIN_MASTERS masters or >= MIN_MASTER_JOBS jobs (`enough_masters`; owner 2026-11-18:
   first 2 / 5, re-set the same day to 1 / 1, model 2027.4-f); otherwise its own jobs (else family), masters kept, reason said.
   Owner, 2026-11-18: the formation card shows the PUBLISHED insertion of a BTS (Inserjeunes, own establishment, each option apart)
   or a BUT (InserSup: specialty at the university, else all its BUT, else the specialty in France) in its own block BESIDE the
-  repères, never in the score (`robInsPublie`); the search page filters by both repères (`CARTE_ROB`, `robLevel`, « sans » = no
-  level, read from /api/reconnaissance, hidden when not loaded), the card prints them in one line; never a sort by a repère. RF11.
-  Owner, 2026-11-18: L'essentiel carries a « Robustesse 2035 » tile (`formationRobTile`); no score = « données insuffisantes ». RF12.
-  Owner, 2026-11-22 (model 2027.8-f): what a student reads is a LEVEL, never the score: five levels among the Parcoursup formations
+  score, never in it (`robInsPublie`). RF11: the search has no robustesse line nor sort, its filter reads the messages (v62).
+  Owner, 2026-11-22 (model 2027.8-f; STORED only since v62): five levels among the Parcoursup formations
   on the national basis (jobs + diversity), 10/20/40/20/10 % (« Très robuste », « Robuste », « Dans la moyenne », « Plus exposée »,
   « Très exposée »; `ECHELLE`, `ECHELLE_PARTS`, `niveau5`, `with_echelle`), placed PER SCENARIO among that scenario's scores of the
   formations' OWN blocks (borrowed/inherited/offer/certification blocks placed, never counted; ties never above/below); scenarios
-  that disagree = both levels said (« Entre … et … ») and both gauge cells filled. Never a min-max 0-100 (1 raw point = 3 shown).
-  The tile, the search card, Mes vœux and the job tab lead with the level (word + `echelleJauge`, the word always written); the
-  score and both repères live in « Détail du calcul »; the search filter « Robustesse 2035 » has the five levels (a formation
-  between two kept by either), the filière filter stays. RF18 (independent oracle, crafted + real), RF5/9/11/12/13.
+  that disagree = both levels stored. Never a min-max 0-100 (1 raw point = 3 shown). RF18 (independent oracle, crafted + real).
   Owner, 2026-11-20 (model 2027.5-f): an apprenticeship offer SIES does not publish takes its DIPLOMA's block
   (`robustesse_formation.inherited`) only when EVERY latest-campaign formation of the same type and mention (`carte.diplome_of`,
   acronym prefix « BTS - » dropped from a closed list) has a scored block and all are identical; `herite` says it, it is added after
-  the repères (never ranked), the search card says « Repères du diplôme ». Still no zone, rate or SIES figure. RF13.
+  the repères (never ranked). Still no zone, rate or SIES figure. RF13.
   An offer whose diploma SIES never publishes is scored on its OWN national sheet (`offer_blocks`, « direct »): no filière repère,
   the national repère PLACED among SIES rows only (never added), `diplome_offre` = the rule. RF14.
   Neighbours (owner, 2026-11-20, model 2027.6-f): a formation with no outlets that leads DIRECTLY to a scored one borrows its block
@@ -149,27 +162,25 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
   scored and identical, confidence x 0.8, no filière repère, national repère placed, `voisine` said on the card. Literary CPGE and
   ENS D1/D2 were refused (weak links). RF15.
   No score on purpose (owner, 2026-11-20): an engineering school's bachelor (« Formation Bac + 3 / 4 ») never borrows the engineer's
-  block (another diploma, the engineering cycle is not automatic); `absent` (`ABSENT_RULES`) sends the reason, the card and
-  L'essentiel say it, never a figure; only « Formation Bac + 3 / + 4 » (never + 5). A borrowed block keeps its national repère's
+  block (another diploma, the engineering cycle is not automatic); `absent` (`ABSENT_RULES`) sends the reason, the card
+  says it, never a figure; only « Formation Bac + 3 / + 4 » (never + 5). A borrowed block keeps its national repère's
   `apres_etudes`; the neighbour notice is two sentences (<= 30 words). RF15, RF16.
   RNCP certification (owner, 2026-11-20, model 2027.7-f): an offer « FP - … » with no Onisep sheet is read through the RNCP fiche
   of the SAME title (`cert_title` / `cert_key`, format only), only when every ACTIVE fiche of that title has the SAME ROME codes
   (several certifiers with other codes = no figure; expired alone = none); jobs = Onisep jobs of those codes, method « certification »
-  (x 0.5), no filière repère, national repère placed, said on the search card (« lien moins sûr »). RF17.
+  (x 0.5), no filière repère, national repère placed, said on the card (« lien moins direct »). RF17.
   Engineering bachelors (owner, 2026-12-09, model 2027.11-f; REVERSES « no score on purpose » of 2026-11-20): a bachelor
   (« Formation Bac + 3 / 4 ») borrows the engineering cycles of the SAME UAI (`bachelor_cycle_ingenieur` in NEIGHBOUR_RULES, every cycle
   scored and identical), confidence value KEPT (`VOISIN_WEIGHTS`: the cycle's block already reads the engineering family at half
-  weight; any cut sends it under the floor) and its level read « réduite » (`VOISIN_REDUITE`); the card says « si vous y poursuivez »,
-  « pas celui de la spécialité du bachelor » (every engineering cycle has the same family block: no specialty exists in the data).
+  weight; any cut sends it under the floor) and its confidence read « réduite » (`VOISIN_REDUITE`); the card says « si vous y poursuivez »,
+  « pas ceux de la spécialité du bachelor » (every engineering cycle has the same family block: no specialty exists in the data).
   No cycle at that UAI = `absent` as before, worded « Parcoursup n'en liste aucun à cette adresse ». RF15, RF16.
   National diplomas through their RNCP fiche (owner, 2026-12-09, model 2027.11-f): a SIES formation with no block whose diploma is in
   `SIES_CERT` (BTS, CS, BPJEPS, DEJEPS, DEUST, DSP, DE sanitaire; one rule per type) reads the RNCP fiche of the same TYPE
   (`abrege`) and title (`typed_index`; JEPS by spécialité|mention, `jeps_key`), active, same ROME codes; a title with only inactive
-  fiches follows France Compétences' own « nouvelle certification » link (`successors`, said on the card and the search card).
+  fiches follows France Compétences' own « nouvelle certification » link (`successors`, said on the card).
   Method « certification » (x 0.5), no filière repère, national repère placed; after the neighbours, before the offers' inheritance.
   FCIL, DU / DE d'établissement, licences, CPGE, preparatory years: never (no national fiche of their own). RF20.
-- **L'essentiel's Robustesse 2035 tile (PR 20, owner 2026-11-28): option A, KEEP it as it is** (the alternatives, moving it into its tab
-  or a one-line mention, were shown with phone measurements and declined). RF12 guards it.
 - **LIFT, third control (owner, 2026-11-28; model 2027.3 / 2027.9-f).** `ia-metiers.zip` (HEC Paris LIFT, CC BY 4.0 per its
   README): the index per ROME sheet is ranked against the OIT exposure AMONG THE JOBS having both (`robustesse.apply_lift`, after
   `job()`, before the repères); a gap > 15 points lowers the agreement (floor 0.5) and the confidence is recomputed; NEVER in the

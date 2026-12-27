@@ -2386,8 +2386,8 @@ formations, et leurs besoins de recrutement sont plus faibles.</li>
 <li><strong>Ce que cela ne veut pas dire :</strong> cela ne veut pas dire que le métier va disparaître, ni que la formation est
 moins bonne.</li>
 <li><strong>Trois questions à vous poser :</strong> quels métiers comptent dans le calcul ? Lequel visez-vous ? Une formation proche
-mène-t-elle à d'autres métiers ? La liste des métiers est sur la page de la formation. Au-delà de huit métiers, elle donne seulement leur
-nombre : regardez alors la fiche Onisep du diplôme.</li>
+mène-t-elle à d'autres métiers ? La page de la formation donne ses métiers un par un, avec les deux réponses de chacun. Quand la liste
+manque, regardez la fiche Onisep du diplôme.</li>
 <li>Pour la troisième question, tapez le domaine dans la recherche du site, par exemple « informatique », et ouvrez d'autres
 formations.</li>
 <li>Si la formation vous plaît, gardez-la dans vos vœux. Parlez-en à votre professeur principal ou à un psychologue de l'Éducation
@@ -2421,7 +2421,7 @@ dit.</li>
 <li>Depuis 2022, les métiers les plus exposés ont moins recruté. Le lien avec l'IA n'est pas prouvé.</li>
 <li>La plupart des postes prévus d'ici 2035 remplacent des départs : ce ne sont pas des emplois en plus.</li>
 <li>La question sur l'IA porte sur les IA qui écrivent des textes ou répondent à des questions. Les robots, les machines, les
-salaires et les conditions de travail ne sont pas comptés.</li>
+salaires, les conditions de travail et les budgets publics ne sont pas comptés.</li>
 <li>La comparaison est nationale : elle ne tient pas compte de votre région. Les sources datent de {ans[0]} à {ans[-1]}. L'IA
 change vite : un message peut changer d'une année à l'autre.</li>
 <li>Aucun spécialiste extérieur n'a encore relu cette méthode.</li>
@@ -2454,8 +2454,8 @@ calcule avec les autres et la confiance baisse.</li>
 </details>
 <details><summary>Et le « Détail du calcul » d'une formation ?</summary>
 <p>Sur la page d'une formation, le volet « Détail du calcul » montre un score sur 100. Ce n'est pas lui qui donne le message. Il
-sert à comparer des formations de la même filière. Il ajoute la variété des métiers, ce qu'on sait faire et qui
-sert dans d'autres métiers et, pour une licence, l'emploi stable des diplômés de master {INS.SERVED_HORIZON} mois après.</p>
+ajoute aux métiers visés leur variété et ce qu'on sait faire et qui sert dans d'autres métiers. Pour une licence, il ajoute l'emploi
+stable des diplômés de master {INS.SERVED_HORIZON} mois après.</p>
 <p>La confiance y est aussi. Elle dit si les informations sur ses métiers sont complètes, récentes et d'accord entre elles. Si elle est
 trop basse, la page écrit « données insuffisantes » et ne donne aucun message.</p>
 </details>
@@ -2478,6 +2478,38 @@ une partie manque, on calcule avec les autres.</li>
 </details>
 <p class="muted small">Pour en parler avec quelqu'un, voyez <a href="/#/info/aide">Se faire aider</a>. Pour les spécialistes :
 <a href="/#/info/robustesse-technique">la méthode détaillée, ses tests et ses versions</a>.</p>"""
+
+
+def inconnues_html() -> str:
+    """What stays unknown (section 5 of the verdict that wrote v62). The shares of the admits follow the stored block; the other figures
+    were measured once, on the messages frozen in docs/robustesse/messages-v62.json, and are dated."""
+    q = ((_messages_mesures().get("alarmes") or {}).get("admis_a_regarder")) or {}
+    qui = (f"<li><strong>Qui reçoit « Métiers à regarder de près » ?</strong> Parmi les admis de 2025, {pct(q['pro'])} des bacheliers professionnels, "
+           f"{pct(q['techno'])} des bacheliers technologiques et {pct(q['general'])} des bacheliers généraux. L'écart vient aussi de nos silences : les "
+           "licences ne sont pas jugées. Le silence sur une licence ou une prépa ne veut pas dire qu'elle est mieux placée.</li>"
+           if all(q.get(k) is not None for k in ("pro", "techno", "general")) else "")
+    return f"""
+<h3>Ce que nous ne savons pas</h3>
+<p>Ces chiffres ont été mesurés en décembre 2026, sur les messages gelés.</p>
+<ul>
+<li><strong>Un message stable n'est pas un message vrai.</strong> Personne ne sait encore quels métiers l'IA changera d'ici 2035.</li>
+<li><strong>Le message favorable repose sur peu de choses.</strong> Il vient de 10 listes de métiers seulement. Les formations d'infirmier (IFSI)
+font 58 % des formations concernées.</li>
+<li>Nous avons aussi distribué les métiers au hasard, 15 fois. La règle donnait alors 3,4 % de messages favorables en moyenne, et
+jusqu'à 7,5 %. Les vraies données en donnent 4,5 % : pas plus que le hasard.</li>
+<li>Pour « Métiers à regarder de près », le hasard donnait 4,3 % en moyenne et 10,5 % au plus. Les vraies données en donnent 11,8 %.</li>
+<li><strong>Le plus gros message est discuté.</strong> Il touche les 350 BTS Management commercial opérationnel. L'OCDE ne le confirme pas. Il
+tient dans la moitié seulement de nos nouveaux calculs. Le BUT Techniques de commercialisation est presque aussi fragile (52 %).</li>
+<li><strong>L'IA et les embauches.</strong> Depuis 2022, les métiers les plus exposés ont moins recruté. Le lien
+avec l'IA n'est pas prouvé.</li>
+<li>Notre mesure des besoins de recrutement n'a pas de lien visible avec les embauches depuis 2022. La corrélation est de +0,03, avec un
+intervalle de −0,16 à +0,23.</li>
+<li><strong>Ce qui n'est pas compté :</strong> les robots et les machines, les salaires, les conditions de travail, les budgets publics.</li>
+<li><strong>L'emploi publié dépend d'abord du secteur.</strong> Tous les BTS « à regarder » sont des BTS de services. À l'intérieur des
+services, il y a trop peu de diplômes pour conclure.</li>
+{qui}
+<li>Aucun spécialiste extérieur n'a encore relu cette méthode.</li>
+</ul>"""
 
 
 def messages_html() -> str:
@@ -2543,7 +2575,7 @@ regarder » ? S'il est réfuté, les deux messages sont retirés.</li>
 </ul>
 <p>Le test B sera le plus souvent indécis. Avec un vrai écart de 1,5 point par an, il conclurait « confirmé » dans 27 % des cas
 environ. Un écart existait déjà par le passé, de 2012-2014 à 2022-2024 : +1,2 point par an, sans certitude statistique.</p>"""
-    return out
+    return out + inconnues_html()
 
 
 def technique() -> str:
@@ -2591,11 +2623,11 @@ Le repère des {lo} les plus robustes et des {lo} les moins robustes reste dans 
 <li>Plus exposé : les {e2} suivants.</li>
 <li>Très exposé : les {e1} les plus exposés aux changements.</li>
 </ul>
-<p>Le score, le repère dans la filière et le repère parmi toutes les formations restent dans « Détail du calcul ».</p>
+<p>Pour une formation, le score sur 100 reste dans « Détail du calcul ». Son rang dans sa filière et parmi toutes les formations n'est
+plus affiché : il aurait contredit un message, ou un silence.</p>
 <p>Certains diplômes préparent à une seule profession, comme orthophoniste ou opticien. La page nomme ce métier et donne ses deux
-réponses, sans repère parmi les formations.</p>
-<p>Quand les formations d'une filière mènent toutes aux mêmes métiers, elles ne sont pas classées entre elles. Quand les métiers
-comptés arrivent après d'autres études, la page le dit.</p>
+réponses.</p>
+<p>Quand les métiers comptés arrivent après d'autres études, la page le dit.</p>
 {messages_html()}
 <h2>La confiance</h2>
 <p>La confiance est la plus faible de quatre mesures : la fraîcheur des sources, la part de liens observés, l'accord entre les
@@ -2634,8 +2666,8 @@ et l'IA n'en est pas la seule cause.</p>
 <p>Chaque vœu montre côte à côte sa zone pour votre profil et le message de robustesse de sa formation. Les deux ne sont jamais réunis en une
 seule note : l'une parle de l'admission, l'autre des métiers d'après.</p>
 <h2>Dans la recherche</h2>
-<p>La robustesse n'apparaît pas dans la recherche de formations : ni sur les cartes, ni en filtre, ni pour trier la liste. Elle ne compte
-pas non plus dans le Plan B.</p>
+<p>La robustesse n'apparaît pas sur les cartes de la recherche de formations et ne trie jamais la liste : seul un filtre la lit. Elle ne
+compte pas non plus dans le Plan B.</p>
 <h2>À côté de l'insertion publiée</h2>
 <p>Pour un BTS ou un BUT, la page de la formation montre aussi l'insertion publiée par le ministère, dans un encadré à part. Ces
 chiffres n'entrent pas dans le score : ils décrivent des promotions passées, quelques mois après le diplôme.</p>

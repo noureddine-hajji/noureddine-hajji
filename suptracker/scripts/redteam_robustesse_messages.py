@@ -15,15 +15,21 @@ law's route and another seed), own readings, own outlets (the stored `debouches_
   MS7 real: a clear message only where it is allowed, true in each clause and in each of the six readings; one message per title
   MS8 real: a second seed; the build alarms stored, none ringing; the offers' messages are their diploma's
   MS9 mutation test: each seeded defect is caught
+  MS10 the card, cut from app.js and run in Node: the four states word for word, the fixed lines exactly when they are due
+  MS11 the words: 30 a sentence, none banned, no old level word, hostile strings escaped; the method page says what is unknown
+  MS12 Mes vœux: muted text beside the zone, no colour nor gauge, never merged nor sorted
+  MS14 a job keeps its five levels under « Sa place parmi les métiers »; a formation lists every job of its diploma
 """
 from __future__ import annotations
 
 import argparse
 import bisect
 import hashlib
+import html
 import importlib.util
 import json
 import random
+import re
 import sys
 from pathlib import Path
 
@@ -32,9 +38,11 @@ sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 import duckdb  # noqa: E402
 import numpy as np  # noqa: E402
 
+import redteam_robustesse as RB  # noqa: E402  (top, node, the page's helpers)
+
 PKG = ROOT / "suptracker"
 SRC = {"rm": PKG / "robustesse_message.py", "rd": PKG / "robustesse_diagnostics.py", "rf": PKG / "robustesse_formation.py",
-       "t": ROOT / "scripts" / "messages_v62.py"}
+       "t": ROOT / "scripts" / "messages_v62.py", "js": PKG / "static" / "app.js", "mr": PKG / "methode_robustesse.py"}
 DB = ROOT / "data" / "suptracker.duckdb"
 NETS = ("favorable", "regarder")
 ATTENDU = {"favorable": 598, "regarder": 1562, "milieu": 136, "partage": 3219, "masters": 3521, "apres_etudes": 2624, "peu_de_metiers": 1618}
@@ -378,12 +386,12 @@ def ms3(c: Ctx):
     con.executemany("INSERT INTO core.r35_formation VALUES (?, ?)", [(x, json.dumps(d)) for x, d in blocs.items()])
     con.executemany("INSERT INTO core.r35_metier VALUES (?, ?)", [(m, json.dumps(jb)) for m in ("MET.1", "MET.2", "MET.765")])
     k = rf.compact(con)
-    if k.get("message") != {"favorable": "1", "pas_net": "2"} or "echelle" in k or "seul" in k:
+    if k != {"message": {"favorable": "1", "pas_net": "2"}, "manque": {}}:
         bad.append(("lists", k))
     pages = {x: rf.for_formation(con, x) for x in blocs}
     for x, p in pages.items():
         mots = [w for w in CINQ if f'"{w}"' in json.dumps(p)]
-        if mots or "echelle" in p or any("niveau" in m for m in p["metiers"]["principaux"]):
+        if mots or {"echelle", "repere", "repere_national", "score_national"} & set(p) or any({"niveau", "repere"} & set(m) for m in p["metiers"]["principaux"]):
             bad.append((x, "a five-level word reaches the formation's page", mots))
         if any(p[q] != blocs[x][q] for q in ("message", "cause", "ocde_confirme")):
             bad.append((x, "the stored message is not passed on"))
@@ -623,6 +631,249 @@ def ms8(c: Ctx):
     return not bad, bad[:5] or f"second seeds {n} and {m['graine_2']} changes; alarms {ring}; admits « à regarder » {al['admis_a_regarder']}"
 
 
+# ------------------------------------------------------------------------------------------- the screens (section 2.3 of the decision)
+HOSTILE = "<img src=x onerror=alert(1)>\"'&"
+# the words a student reads, typed here a second time: a text moved in app.js must be seen
+TITRES = {"favorable": "Signaux plutôt favorables pour ses métiers", "regarder": "Métiers à regarder de près",
+          "pas_net": "Pas de tendance nette : regardez métier par métier", "non_calcule": "Pas de tendance calculée pour cette formation"}
+RAISONS = {
+    ("favorable", None): "Comparés à ceux de la plupart des autres formations, ses métiers sont moins exposés à l'IA générative et leurs besoins de recrutement sont plus forts.",
+    ("regarder", None): "Comparés à ceux de la plupart des autres formations, ses métiers sont plus exposés à l'IA générative et leurs besoins de recrutement sont plus faibles.",
+    ("pas_net", "milieu"): "Ses métiers se situent au milieu, quels que soient nos réglages.",
+    ("pas_net", "partage"): "Nos mesures ne vont pas toutes dans le même sens : nous préférons ne pas trancher.",
+    ("non_calcule", "masters"): "Les métiers d'une licence dépendent beaucoup du master choisi ensuite : nous ne donnons pas de tendance d'ensemble.",
+    ("non_calcule", "apres_etudes"): "Cette formation mène à des métiers trop divers, ou choisis après d'autres études, pour donner une tendance d'ensemble.",
+    ("non_calcule", "peu_de_metiers"): "Trop peu de métiers différents sont reliés à cette formation pour donner une tendance.",
+    ("non_calcule", "hors_comparaison"): "Cette formation n'entre pas dans notre comparaison : nous ne donnons pas de tendance d'ensemble."}
+AJOUTS = {"favorable": "Ce n'est pas une promesse d'emploi. Les robots et les machines ne sont pas comptés.",
+          "regarder": "Si la formation vous plaît, gardez-la : demandez-vous surtout lequel de ces métiers vous visez.",
+          "pas_net": "Ce n'est ni un bon ni un mauvais signe.", "non_calcule": "Ce n'est ni un bon ni un mauvais signe."}
+L_TOUS = "C'est une estimation sur des métiers, pas un avis sur vous, sur la formation ou sur l'établissement."
+L_NET = "Nous n'avons pas encore pu vérifier ce message sur l'emploi des diplômés."
+L_OCDE = "Une autre mesure de l'IA, celle de l'OCDE, ne confirme pas ce repère."
+L_SEUL = "Ce message parle des métiers accessibles avec ce diplôme seul."
+L_ABSENT = "Aucun chiffre d'emploi publié pour cette formation."
+L_SAISON = "Notre méthode a changé en janvier 2027. Ce n'est pas une nouvelle sur ces métiers."
+L_DETAIL = ("postes à pourvoir prévus (Cedefop 2035, Métiers 2030) et recrutements jugés difficiles par les employeurs (enquête BMO 2026). "
+            "La plupart des postes remplacent des départs.")
+INTERDITS = re.compile(r"(?i)\bprotég|\bsûre?s?\b|sécurité|\bgaranti|à l'abri|\bmenac|grande partie des tâches|\bchances?\b(?! d'(?:admission|emploi))|\bprobabilité")
+VIEUX_MOTS = re.compile(r"(?i)très robuste|plus robuste\b|(?<!de )\brobuste\b(?! 2035)|dans la moyenne|très exposée?\b|\bplus exposée\b")
+JS_CARTE = ("fmt", "ROB_MANQUE", "robManque", "robManqueHtml", "ROB_MSG", "robMsg", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_POURQUOI", "ROB_AJOUT",
+            "robDit", "ROB_SAISON", "robSaison", "robSuite", "ownInsertion", "robPub", "ROB_EXPO", "ROB_RECRUT", "robDeux", "robMetiers", "ROBF_METHODE", "ROBF_VOISINE", "robVoisine",
+            "ROBF_LIEN", "robJobs", "robfFaits", "pc1d", "promoTxt", "robPc", "robInsPublie", "ROBF_ABSENT", "ROBF_TITRE", "formationRobustesseCard")
+JS_VOEUX = ("ROB_MANQUE", "robManque", "ROB_MSG", "robMsg", "robDecode", "robVoeuxCard")
+
+
+def js_prog(c: "Ctx", noms, corps: str) -> str:
+    manque = [n for n in noms if not RB.top(c.src["js"], n)]
+    if manque:
+        raise AssertionError(f"missing from app.js: {manque}")
+    return RB.STUB + "\nconst H = 18; const localIso = () => '2026-12-27';\n" + "\n".join(RB.top(c.src["js"], n) for n in noms) + "\n" + corps
+
+
+def texte(h: str) -> str:
+    t = re.sub(r"</?(?:p|li|ul|h\d|div|summary|details|table|tr|td|th|br)\b[^>]*>", "\n", h)
+    t = html.unescape(re.sub(r"<[^>]+>", "", t)).replace("\xa0", " ").replace("\u202f", " ")
+    return re.sub(r"[ \t]+", " ", t)
+
+
+def longues(t: str, borne: int = 30) -> list:
+    """Sentences over 30 words (a line break of the page ends one; a colon does not)."""
+    return [p.strip()[:90] for bloc in t.split("\n") for p in re.split(r"(?<=[.!?])\s+", bloc)
+            if len([w for w in re.split(r"[\s«»:;()]+", p) if re.search(r"\w", w)]) > borne]
+
+
+def bloc(message, cause=None, **kw) -> dict:
+    d = {"model_version": "2027.13-f", "methode": "direct", "score": {"median": 60.0, "min": 57.0, "max": 60.4, "dependance_scenario": True},
+         "scenarios": {"S1": 57.0, "S2": 60.0, "S3": 60.4}, "composantes": {"metiers": 65.0, "insertion": None, "diversite": 67.0, "competences": 34.0},
+         "confiance": {"niveau": "moyenne", "valeur": 0.62, "fraicheur": 0.9, "donnees_observees": 0.96, "accord_sources": 0.62, "couverture": 0.85},
+         "metiers": {"n": 2, "n_notes": 2, "n_haut": 1, "n_bas": 1, "principaux": [
+             {"id": "MET.1", "nom": "un métier", "poids": 1, "exposition_ia": "plus_faible", "recrutement": "proches", "confiance_reduite": False},
+             {"id": "MET.2", "nom": "deux", "poids": 1, "exposition_ia": None, "recrutement": None, "confiance_reduite": False}]},
+         "competences": {"n": 100, "part_portable": 0.34, "numeriques": 6, "ecologiques": 0}, "diplome_seul": {"n": 2, "n_notes": 2, "n_haut": 1, "n_bas": 1, "mediane": 60.0},
+         "rncp": {"fiche": "RNCP38362", "lien": "titre", "apprentissage": True, "intitule": "Titre", "blocs": ["Bloc un"]},
+         "message": message, "cause": cause, "ocde_confirme": True if message in NETS else None}
+    d.update(kw)
+    return d
+
+
+def cartes(c: "Ctx", cas: list) -> list | None:
+    """[(block, {"d": page data, "r": record} or None, day)] -> the cards' HTML, built by the page's own functions."""
+    prog = js_prog(c, JS_CARTE, """
+      const L = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+      process.stdout.write(JSON.stringify(L.map(([b, p, j]) => formationRobustesseCard(b, p ? robPub(p.d, p.r) : undefined, j || undefined))));""")
+    return RB.node(prog, cas)
+
+
+BTS = {"d": {"insertion": {"annee": "cumul 2023-2024", "rows": [{"taux_poursuite": 55.0, "taux_emploi_6_mois": 55.0}]}}, "r": {"fili": "BTS"}}
+BTS2 = {"d": {"insertion": {"annee": "cumul 2023-2024", "rows": [{"taux_poursuite": 41.0}, {"taux_poursuite": 62.5}, {"taux_poursuite": None}]}}, "r": {"fili": "BTS"}}
+BUT_U = {"d": {"but": {"kinds": {"poursuite": {"taux_poursuite": 62.9, "cohort": 2021}}, "national": {"poursuite": {"taux_poursuite": 70.0, "cohort": 2021}}}}, "r": {"fili": "BUT"}}
+BUT_F = {"d": {"but": {"kinds": {}, "national": {"poursuite": {"taux_poursuite": 70.0, "cohort": 2021}}}}, "r": {"fili": "BUT"}}
+VIDE = {"d": {}, "r": {"fili": "BTS"}}
+IFSI = {"d": {}, "r": {"fili": "IFSI"}}
+
+
+@check("MS10 the card: the four states and their reasons word for word, title and reason first, each fixed line exactly when it is due")
+def ms10(c: Ctx):
+    bad, cas = [], [(bloc(m, k), VIDE, None) for m, k in RAISONS]
+    out = cartes(c, cas)
+    if out is None:
+        return True, "node absent: not run"
+    for (m, k), h in zip(RAISONS, out):
+        t = texte(h)
+        lead = t.split("Voir ses")[0].split("Ses métiers, un par un")[0]
+        pos = [lead.find(x) for x in ("Les métiers visés d'ici 2035", "Repère Robustesse 2035, estimation de SupCompass.", TITRES[m], RAISONS[m, k], AJOUTS[m], L_TOUS)]
+        if -1 in pos or pos != sorted(pos):
+            bad.append((m, k, "a text missing or out of order", pos))
+        if re.search(r'class="[^"]*\bech\b|--sec|--cib|--amb|⚠|class="[^"]*(?:warn|alert|badge-)', h.split("<details")[0]):
+            bad.append((m, k, "a gauge, a zone colour or a warning on the message"))
+        if (L_NET in t) != (m in NETS) or (L_SEUL in t) != (m in NETS) or L_OCDE in t or L_ABSENT not in t or L_SAISON in t:
+            bad.append((m, k, "a conditional line said or missing out of turn"))
+        if L_DETAIL not in t:
+            bad.append((m, k, "the two sources of the recruitment answer are not said"))
+        if "Exposition à l'IA générative : plus faible. Besoins de recrutement : proches." not in t or "Données insuffisantes." not in t:
+            bad.append((m, k, "a job without its two answers, or an unknown one without its reason"))
+        if [x for x in TITRES.values() if x in t] != [TITRES[m]]:
+            bad.append((m, k, "two messages on one card"))
+    # the conditional lines, one by one
+    net = lambda **kw: bloc("regarder", **kw)  # noqa: E731
+    lignes = [((net(ocde_confirme=False), VIDE, None), [TITRES["regarder"], L_OCDE], []), ((bloc("favorable", ocde_confirme=False), IFSI, None), [TITRES["favorable"], L_OCDE], [L_SEUL]),
+              ((bloc("pas_net", "partage", ocde_confirme=False), VIDE, None), [TITRES["pas_net"]], [L_OCDE]), ((net(ocde_confirme=None), VIDE, None), [], [L_OCDE]),
+              ((net(), BTS, None), [L_SEUL + " Dans cet établissement, 55 % des élèves de dernière année ont continué leurs études (sortis en 2023-2024, Inserjeunes)."], []),
+              ((net(), BTS2, None), ["entre 41 et 62,5 % des élèves de dernière année ont continué leurs études, selon l'option ou la voie (sortis en 2023-2024, Inserjeunes)."], []),
+              ((net(), BUT_U, None), [L_SEUL + " Dans cette université, 62,9 % des diplômés de BUT ont continué leurs études l'année suivante (toutes spécialités, entrés en 2021, ministère de l'Enseignement supérieur)."], []),
+              ((net(), BUT_F, None), ["En France, 70 % des diplômés de BUT"], ["Dans cette université"]),
+              ((bloc("pas_net", "partage"), BTS, None), [], [L_SEUL]),
+              ((net(), {"d": {"observee": {"emploi": {"kind": "publie", "taux": 80}}}, "r": {"fili": "IFSI"}}, None), [], [L_ABSENT]),
+              ((net(), {"d": {"observee": {"emploi": {"kind": "estime", "taux": 80}}}, "r": {"fili": "IFSI"}}, None), [L_ABSENT], []),
+              ((net(), VIDE, "2026-12-31"), [], [L_SAISON]), ((net(), VIDE, "2027-01-01"), [L_SAISON], []), ((bloc("pas_net", "milieu"), VIDE, "2027-08-31"), [L_SAISON], []), ((net(), VIDE, "2027-09-01"), [], [L_SAISON])]
+    for (x, voulu, exclu), h in zip(lignes, cartes(c, [x for x, _, _ in lignes])):
+        t = re.sub(r"\s*\n\s*", " ", texte(h))
+        bad += [(x[0]["message"], x[1]["r"], x[2], "missing", v[:60]) for v in voulu if v not in t] + [(x[0]["message"], x[2], "out of turn", v[:60]) for v in exclu if v in t]
+    # a list too long to fold in sight, a borrowed block, no score, an unknown message
+    dix = [{"id": f"MET.{i}", "nom": f"m{i}", "exposition_ia": "plus_forte", "recrutement": "plus_faibles", "confiance_reduite": i == 3} for i in range(10)]
+    plein, aucun, inconnu, voisin, un = cartes(c, [(net(metiers={"n": 10, "n_notes": 10, "n_haut": 0, "n_bas": 9, "principaux": [], "liste": dix}), VIDE, None),
+        (bloc(None, score=None, scenarios=None, manque={"cle": "ia_inconnue"}), VIDE, None), (bloc("constructor"), VIDE, None),
+        (bloc("non_calcule", "apres_etudes", voisine={"regle": "bachelor_cycle_ingenieur", "code": "12", "libelle": "x"}), IFSI, None),
+        (bloc("favorable", metiers={"n": 1, "n_notes": 1, "n_haut": 0, "n_bas": 0, "principaux": [{"id": "MET.9", "nom": "ortho", "exposition_ia": "plus_faible", "recrutement": "proches"}]}, metier_seul={"id": "MET.9", "nom": "ortho"}), IFSI, None)])
+    if "<summary>Voir ses 10 métiers, un par un</summary>" not in plein or plein.count("<li><a href=\"#/metiers/MET.") != 10 or plein.count("(confiance réduite)") != 1:
+        bad.append("a long list is not given job by job, folded")
+    if any(x in texte(aucun) for x in TITRES.values()) or "Données insuffisantes pour une estimation fiable" not in aucun or L_TOUS in texte(aucun):
+        bad.append("a message without a score")
+    if "[native code]" in inconnu or "Ce repère n'est pas encore calculé" not in inconnu or "undefined" in inconnu:
+        bad.append("an unknown message is not refused")
+    if "le passage n'est pas automatique" not in voisin or 'href="#/f/12"' not in voisin:
+        bad.append("a borrowed block does not say whose jobs it reads")
+    if "<h3>Un seul métier visé</h3>" not in un or "les deux peuvent différer" not in un:
+        bad.append("a one-profession diploma: its job and the two scales are not said")
+    return not bad, bad[:6] or f"{len(cas) + len(lignes) + 5} cards"
+
+
+@check("MS11 the words: at most 30 a sentence, none of the banned ones, no old level word for a formation, nothing hostile unescaped")
+def ms11(c: Ctx):
+    cas = [(bloc(m, k, ocde_confirme=False if m in NETS else None), p, "2027-02-01") for m, k in RAISONS for p in (BTS2, BUT_U, IFSI)]
+    cas += [(bloc("non_calcule", "hors_comparaison", voisine={"regle": r, "code": "12", "libelle": "Licence - X"}), VIDE, None) for r in
+            ("cmi_licence", "mise_a_niveau_bts_mhr", "bachelor_cycle_ingenieur", "cupge_cpge", "pppe_professeur_ecoles")]
+    cas += [(bloc("non_calcule", "hors_comparaison", methode="certification", certification={"via": "succession", "intitule": "Titre"}), VIDE, None),
+            (bloc("non_calcule", "masters", methode="poursuite", master={"n_masters": 2, "n_admis": 26, "insertion_masters": 1, "apres_master": {"n": 8, "n_notes": 7, "n_haut": 1, "n_bas": 0, "mediane": 74.6}}), IFSI, None),
+            (bloc("non_calcule", "apres_etudes", methode="famille"), IFSI, None), ({"absent": "bachelor_ecole_ingenieur"}, VIDE, None)]
+    out = cartes(c, cas)
+    if out is None:
+        return True, "node absent: not run"
+    bad = []
+    for (b, _, _), h in zip(cas, out):
+        t = texte(h)
+        # the skills and the diploma's own titles are quoted from the RNCP; the 20 % shares speak of jobs, said as such
+        u = re.sub(r"(?:parmi|dont) les 20 % (?:de métiers )?les (?:plus|moins) robustes|parmi les 20 % de métiers les plus robustes", "", t)
+        bad += [(b.get("message"), b.get("cause"), "banned", x.group(0)) for x in INTERDITS.finditer(u)]
+        bad += [(b.get("message"), b.get("cause"), "old level", x.group(0)) for x in VIEUX_MOTS.finditer(u)]
+        bad += [(b.get("message"), b.get("cause"), "too long", x) for x in longues(t)]
+        bad += [(b.get("message"), "tutoiement") for _ in re.finditer(r"(?i)\b(?:tu|ton|ta|tes|toi)\b", t)]
+    H = HOSTILE
+    m = {"n": 2, "n_notes": 2, "n_haut": 0, "n_bas": 0, "principaux": [{"id": H, "nom": H, "exposition_ia": H, "recrutement": "proches"}, {"id": "MET.1", "nom": None}]}
+    mal = [(bloc("regarder", H, metiers=m, model_version=H, methode=H, rncp={"fiche": H, "lien": H, "intitule": H, "blocs": [H]}, voisine={"regle": H, "code": H, "libelle": H},
+                 certification={"via": "succession", "intitule": H}), {"d": {"insertion": {"annee": H, "rows": [{"taux_poursuite": 50, "promo": H, "option": H, "voie": H}]}}, "r": {"fili": "BTS"}}, None),
+           (bloc(H, H), VIDE, None), (bloc("non_calcule", "toString"), VIDE, None), (bloc("regarder", metiers={**m, "principaux": [], "liste": m["principaux"]}), {"d": {"but": {"kinds": {"poursuite": {"taux_poursuite": 50, "cohort": H}}}}, "r": {"fili": "BUT"}}, None)]
+    for h in cartes(c, mal):
+        if "<img" in h or "[native code]" in h or re.search(r"=\"[^\"]*\"'&", h):
+            bad.append(("hostile", h[max(0, h.find("<img") - 60): h.find("<img") + 40]))
+    # the method pages: what is not known is said, in the same plain words; never a claim that the stability test is passed
+    mr = c.module("mr")
+    t = texte(mr.inconnues_html())
+    dit = re.sub(r"\s+", " ", t)
+    bad += [("method", x) for x in ("Un message stable n'est pas un message vrai. Personne ne sait encore quels métiers l'IA changera d'ici 2035.", "58 %", "jusqu'à 7,5 %", "350 BTS Management commercial opérationnel",
+            "Depuis 2022, les métiers les plus exposés ont moins recruté. Le lien avec l'IA n'est pas prouvé.", "+0,03", "les robots et les machines, les salaires, les conditions de travail, les budgets publics",
+            "Tous les BTS « à regarder » sont des BTS de services", "Aucun spécialiste extérieur n'a encore relu cette méthode.") if x not in dit]
+    bad += [("method, banned", x.group(0)) for x in INTERDITS.finditer(t)] + [("method, too long", x) for x in longues(re.sub(r"(?<!\n)\n(?!\n)", " ", t))]
+    if re.search(r"(?i)test de stabilité est réussi(?! :)", dit) or "test de stabilité est réussi : beaucoup" not in re.sub(r"\s+", " ", texte(mr.messages_html())) and mr._messages_mesures().get("n"):
+        bad.append("the stability test claimed")
+    return not bad, bad[:8] or f"{len(cas)} cards read, {len(mal)} hostile"
+
+
+@check("MS12 Mes vœux: the message in muted text beside the zone, no colour nor gauge, the reason when there is none, never merged, never sorted")
+def ms12(c: Ctx):
+    corps = """
+      const D = JSON.parse(require('fs').readFileSync(0, 'utf8')); let robAttente = null; const filiTxt = () => "";
+      let RECO = { rob: robDecode(D.k) };
+      const plein = robVoeuxCard(D.v, (v) => "ZONE" + v.cod_aff_form), sansZone = robVoeuxCard(D.v, null), vide = robVoeuxCard([{ cod_aff_form: "9" }], null), raison = robVoeuxCard([{ cod_aff_form: "5" }], null);
+      const dec = [robDecode({ message: { [D.h]: "1", constructor: "2", favorable: "3,,4" } }), robDecode({}), robDecode(null)];
+      RECO = null; const attend = robVoeuxCard(D.v, null);
+      process.stdout.write(JSON.stringify({ plein, sansZone, vide, raison, dec, attend }));"""
+    v = [{"cod_aff_form": str(i), "etablissement": "E" + str(i) + HOSTILE, "filiere": HOSTILE} for i in (3, 1, 4, 2, 5, 9)]
+    o = RB.node(js_prog(c, JS_VOEUX, corps), {"k": {"message": {"favorable": "1", "regarder": "2", "pas_net": "3", "non_calcule": "4"}, "manque": {"ia_inconnue": "5"}}, "v": v, "h": HOSTILE})
+    if o is None:
+        return True, "node absent: not run"
+    bad, h = [], o["plein"]
+    cel = re.findall(r"<td data-label=\"Ses métiers d'ici 2035\">(.*?)</td>", h)
+    veut = [TITRES["pas_net"], TITRES["favorable"], TITRES["non_calcule"], TITRES["regarder"]]
+    if [html.unescape(re.sub(r"<[^>]+>", "", x)) for x in cel[:4]] != veut or not all(x.startswith('<span class="muted small">') and x.count("<") == 2 for x in cel):
+        bad.append(("cells", cel))
+    if not re.search(r"Données insuffisantes : \w", cel[4]) or "Pas d&#39;estimation" not in cel[5]:
+        bad.append(("no message", cel[4:]))
+    if "ech" in re.findall(r'class="([^"]*)"', h) or 'class="ech' in h or "<img" in h or re.search(r"style=|zone-|badge", "".join(cel)):
+        bad.append("a gauge, a colour or an unescaped string")
+    if [x for x in re.findall(r"ZONE(\d)", h)] != ["3", "1", "4", "2", "5", "9"] or "ZONE" in "".join(cel) or "jamais réunis en une seule note" not in h:
+        bad.append("the zone merged with the message, or the list re-ordered")
+    if "ni un bon ni un mauvais signe" not in h or "ZONE" in o["sansZone"] or o["vide"] != "" or "Données insuffisantes" not in o["raison"] or "data-rob-voeux" not in o["attend"]:
+        bad.append("the card's edge cases")
+    d = o["dec"]
+    if d[0]["message"] != {"3": "favorable", "4": "favorable"} or not d[0]["ok"] or d[1]["ok"] or d[2]["ok"]:
+        bad.append(("decode", d))
+    t = texte(h.replace(html.escape(HOSTILE, quote=True).replace("&#x27;", "&#39;"), ""))
+    bad += [("banned", x.group(0)) for x in INTERDITS.finditer(t)] + [("old level", x.group(0)) for x in VIEUX_MOTS.finditer(t)] + [("too long", x) for x in longues(t)]
+    return not bad, bad[:5] or "six vœux"
+
+
+@check("MS14 a job keeps its five levels, headed by its place among the jobs; a formation's page lists every job of its diploma, or none")
+def ms14(c: Ctx):
+    js, bad = c.src["js"], []
+    carte = RB.top(js, "robustesseCard")
+    if "Sa place parmi les métiers" not in carte or "echelleJauge(n.niv)" not in js or set(CINQ) != set(re.findall(r"\b(tres_robuste|robuste|moyenne|plus_exposee|tres_exposee):", RB.top(js, "ECHELLE_M"))):
+        bad.append("the job's five levels or their heading")
+    if re.search(r"ECHELLE_M|echelleJauge|metierNiveau", "".join(RB.top(js, n) for n in ("formationRobustesseCard", "robMetiers", "robDeux", "robVoeuxCard", "apresCard"))):
+        bad.append("a job's level on a formation's screen")
+    rf, con = c.module("rf"), duckdb.connect()
+    con.execute("CREATE SCHEMA core; CREATE TABLE core.onisep_link (cod_aff_form VARCHAR, session INT, for_id VARCHAR); CREATE TABLE core.onisep_formation_metier (for_id VARCHAR, met_id VARCHAR); "
+                "INSERT INTO core.onisep_link VALUES ('1', 2025, 'A'), ('1', 2025, 'B'), ('1', 2024, 'C'), ('2', 2025, 'A'); "
+                "INSERT INTO core.onisep_formation_metier VALUES ('A', 'MET.1'), ('A', 'MET.2'), ('B', 'MET.2'), ('B', 'MET.3'), ('C', 'MET.9')")
+    if rf.fiche_metiers(con, "1", 3) != ["MET.1", "MET.2", "MET.3"] or rf.fiche_metiers(con, "1", 4) != [] or rf.fiche_metiers(con, "7", 0) != [] or rf.fiche_metiers(duckdb.connect(), "1", 3) != []:
+        bad.append("the diploma's whole list")
+    if c.real and DB.exists():
+        w = duckdb.connect(str(DB), read_only=True)
+        vus = 0
+        for cod in ("10032", "10014", "10176", "14353", "10011", "10080"):
+            p = rf.for_formation(w, cod)
+            if not p:
+                continue
+            l = p["metiers"]["principaux"] or p["metiers"].get("liste") or []
+            vus += 1
+            if not l or not any(j["exposition_ia"] and j["recrutement"] for j in l) or any(not j["nom"] for j in l) or (p["metiers"].get("liste") and len(l) != p["metiers"]["n"]):
+                bad.append((cod, "« regardez métier par métier » without its jobs"))
+        if vus < 4:
+            bad.append("too few known formations")
+    return not bad, bad[:5] or "jobs"
+
+
 # ----------------------------------------------------------------------------------------------------------------- mutants
 MUTANTS = (
     ("rm", "five readings of six accepted", "np.all([lect[k] == centre for k in LECTURES], axis=0)", "np.sum([lect[k] == centre for k in LECTURES], axis=0) >= 5", "MS1"),
@@ -646,7 +897,33 @@ MUTANTS = (
     ("rm", "a one-profession diploma silenced", "n < MIN_DISTINCTS and not RF.metier_seul(d)", "n < MIN_DISTINCTS", "MS2"),
     ("rm", "the prépas judged", 'if d.get("methode") == "famille":', 'if d.get("methode") == "rien":', "MS2"),
     ("rm", "a threshold moved after the freeze", "TIRAGES, TENUE, GRAINE = 2000, 0.80, 2027", "TIRAGES, TENUE, GRAINE = 2000, 0.79, 2027", "MS5"),
-    ("rf", "the five levels sent to the formation's page", '    out.pop("echelle", None)', "    pass", "MS3"),
+    ("rf", "the five levels sent to the formation's page", 'for k in ("echelle", "repere",', 'for k in ("repere",', "MS3"),
+    ("rf", "the rank in the filière sent again", 'for k in ("echelle", "repere", "repere_national"', 'for k in ("echelle", "repere_national"', "MS3"),
+    ("rf", "a list of jobs of another warehouse", "return ids if len(ids) == n else []", "return ids", "MS14"),
+    ("rf", "an older campaign's sheets read", "AND l.session = (SELECT max(session) FROM core.onisep_link) ", "", "MS14"),
+    ("js", "the OECD line dropped", "r.ocde_confirme === false ?", "r.ocde_confirme === 0 ?", "MS10"),
+    ("js", "the OECD line removes the message", "const net = m === \"favorable\" || m === \"regarder\", titre = s ? robMsg(m)", "const net = m === \"favorable\" || m === \"regarder\", titre = s && r.ocde_confirme !== false ? robMsg(m)", "MS10"),
+    ("js", "a silence that ignores its cause", "robDit(ROB_POURQUOI, net ? m : r.cause)", "robDit(ROB_POURQUOI, net ? m : \"partage\")", "MS10"),
+    ("js", "« not verified » forgotten", "net ? \"Nous n'avons pas encore pu vérifier ce message sur l'emploi des diplômés.\" : \"\"", "\"\"", "MS10"),
+    ("js", "the diploma-alone line on every diploma", "  if (fili !== \"BUT\") return null;", "  if (fili !== \"BUT\") return \"\";", "MS10"),
+    ("js", "the share who go on studying averaged", "const a = Math.min(...t), b = Math.max(...t);", "const a = t.reduce((x, y) => x + y) / t.length, b = a;", "MS10"),
+    ("js", "an estimate taken for a published employment figure", "e && e.kind === \"publie\"", "e", "MS10"),
+    ("js", "the change of method said for ever", "jour >= ROB_SAISON[0] && jour < ROB_SAISON[1]", "jour >= ROB_SAISON[0]", "MS10"),
+    ("js", "a gauge back on the message", "<p class=\"rob-lvl\"><strong>${esc(titre)}</strong></p>", "<p class=\"rob-lvl\"><strong>${esc(titre)}</strong> <span class=\"ech\"></span></p>", "MS10"),
+    ("js", "the caveats before the reason", "${sous}\n    ${tete}${suite}${ocde}${reserves}", "${sous}\n    ${reserves}${tete}${suite}${ocde}", "MS10"),
+    ("js", "the two answers of a job swapped", "Exposition à l'IA générative : ${e}. Besoins de recrutement : ${b}", "Exposition à l'IA générative : ${b}. Besoins de recrutement : ${e}", "MS10"),
+    ("js", "an unknown message read on the prototype", "Object.prototype.hasOwnProperty.call(ROB_MSG, k) ? ROB_MSG[k] : \"\"", "ROB_MSG[k] || \"\"", "MS10"),
+    ("js", "a banned word", "ses métiers sont moins exposés à l'IA générative et leurs", "ses métiers sont protégés de l'IA générative et leurs", "MS11"),
+    ("js", "an old level word", "Ses métiers se situent au milieu, quels", "Ses métiers sont dans la moyenne, quels", "MS11"),
+    ("js", "a job's name unescaped", "${esc(j.nom || j.id)}</a><br>", "${j.nom || j.id}</a><br>", "MS11"),
+    ("js", "the published year unescaped", "${p.suite ? ` ${esc(p.suite)}` : \"\"}", "${p.suite ? ` ${p.suite}` : \"\"}", "MS11"),
+    ("js", "a colour in Mes vœux", "<span class=\"muted small\">${esc(dit(v.cod_aff_form))}</span>", "<span class=\"badge zone-cible\">${esc(dit(v.cod_aff_form))}</span>", "MS12"),
+    ("js", "the zone and the message in one cell", "<td data-label=\"Ses métiers d'ici 2035\"><span", "<td data-label=\"Ses métiers d'ici 2035\">${zoneOf ? zoneOf(v) : \"\"}<span", "MS12"),
+    ("js", "Mes vœux without the reason of a missing message", "return m || (x ? `Données insuffisantes : ${x.court}` : \"Pas d'estimation\");", "return m || \"Pas d'estimation\";", "MS12"),
+    ("js", "an unknown message kept from the payload", "    if (k === \"message\" && !robMsg(v)) continue;\n", "", "MS12"),
+    ("js", "the job's level without its scale", "<h3>Sa place parmi les métiers</h3>", "", "MS14"),
+    ("mr", "the random deal not said", "La règle donnait alors 3,4 % de messages favorables en moyenne, et\njusqu'à 7,5 %.", "", "MS11"),
+    ("mr", "the contested message not said", "Il touche les 350 BTS Management commercial opérationnel.", "", "MS11"),
     ("rf", "the message missing from the lists", '            acc["message"].setdefault(d["message"], []).append(cod)', "            pass", "MS3"),
     ("rf", "a cut of the two answers moved", "COUPES_EXPOSITION, COUPES_DEMANDE = (0.29, 0.40), (47.2, 54.3)", "COUPES_EXPOSITION, COUPES_DEMANDE = (0.29, 0.41), (47.2, 54.3)", "MS3"),
     ("t", "test A: a mix kept by one formation", "tenus.append(bool(restent) and ok == len(restent))", "tenus.append(ok > 0)", "MS4"),

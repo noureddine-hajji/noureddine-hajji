@@ -320,7 +320,7 @@ def ob5(c):
 def ob8(c, js: str | None = None):
     import re
     js = js or (ROOT / "suptracker" / "static" / "app.js").read_text(encoding="utf-8")
-    src = js[js.index("const OBS_SRC = {"):js.index("// owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel")]
+    src = js[js.index("const OBS_SRC = {"):js.index("function summaryBand(")]
     pre = """const esc = (s) => String(s ?? "").replace(/</g, "&lt;"), fmt = String, nbspPct = (s) => s, isNum = Number.isFinite, estimTag = () => "[E]";\n"""
     b = {"taux": 76, "texte": "de diplômés<img>"}
     cas = [{"emploi": None, "sans": "sante_social", "bout": b}, {"emploi": None, "sans": "etudes", "bout": None}, {"emploi": None, "sans": "<img>", "bout": b},

@@ -723,7 +723,6 @@ PPPE_ROME = "K2106"
 VOISIN_WEIGHTS = {"cmi_licence": VOISIN_WEIGHT, "mise_a_niveau_bts_mhr": VOISIN_WEIGHT, "bachelor_cycle_ingenieur": 1.0,
                   "cupge_cpge": 1.0, "pppe_professeur_ecoles": 1.0}      # pre-registration 59, section 4: confidence kept
 VOISIN_REDUITE = ("bachelor_cycle_ingenieur", "cupge_cpge", "pppe_professeur_ecoles")
-VOISIN_CARTE = {"bachelor_cycle_ingenieur": "ingenieur", "cupge_cpge": "prepa", "pppe_professeur_ecoles": "professorat"}   # search card
 
 
 def is_bachelor(fili, fil) -> bool:
@@ -1147,39 +1146,31 @@ def reponses(job: dict | None) -> dict:
 
 
 def compact(con) -> dict:
-    """The message of each formation (v62: {"message": {favorable | regarder | pas_net | non_calcule: "cod,cod"}}) and both repères of every formation, for the lists (sent inside /api/reconnaissance, no parameter, shared-cached):
-    {"filiere": {niveau: "cod,cod"}, "national": {niveau: ...}, "raison": {raison: ...}, "apres": {"master" | "autres": ...}}.
-    Mes vœux shows them BESIDE each vœu's zone, never merged with it (owner, 2026-11-17)."""
+    """What the lists read of every formation (sent inside /api/reconnaissance, no parameter, shared-cached): its message (v62),
+    {"message": {favorable | regarder | pas_net | non_calcule: "cod,cod"}}, and why there is none, {"manque": {reason: "cod,cod"}}.
+    Mes vœux shows it BESIDE each vœu's zone, never merged with it (owner, 2026-11-17); no search card, filter or sort reads it."""
     c, p = _src(con)
-    out: dict = {"filiere": {}, "national": {}, "raison": {}, "apres": {}, "herite": {}, "voisine": {}, "certification": {},
-                 "message": {}, "manque": {}}
+    acc: dict = {"message": {}, "manque": {}}
     if c is None:
-        return out
-    acc = {k: {} for k in out}
+        return acc
     for cod, data in c.execute(f"SELECT cod_aff_form, data FROM {p}r35_formation").fetchall():
         d = json.loads(data)
-        q, n = d.get("repere") or {}, d.get("repere_national") or {}
-        if metier_seul(d):                                                # no repère among formations for a one-profession diploma
-            q, n = {}, {}
-        if q.get("niveau"):
-            acc["filiere"].setdefault(q["niveau"], []).append(cod)
-        elif q.get("raison"):
-            acc["raison"].setdefault(q["raison"], []).append(cod)
-        if d.get("herite") or d.get("diplome_offre"):
-            acc["herite"].setdefault("diplome", []).append(cod)
-        if d.get("voisine"):                                              # a bachelor names the engineering cycle (2026-12-09)
-            acc["voisine"].setdefault(VOISIN_CARTE.get(d["voisine"].get("regle"), "emprunte"), []).append(cod)
-        if d.get("certification"):                                        # « succession »: read on the fiche replacing it
-            acc["certification"].setdefault("succession" if d["certification"].get("via") == "succession" else "rncp", []).append(cod)
-        if not d.get("score") and (d.get("manque") or {}).get("cle"):     # owner, 2026-11-29: why there is no level
-            acc["manque"].setdefault(d["manque"]["cle"], []).append(cod)
         if d.get("message"):                                              # v62: one message per scored formation
             acc["message"].setdefault(d["message"], []).append(cod)
-        if n.get("niveau"):
-            acc["national"].setdefault(n["niveau"], []).append(cod)
-            if n.get("apres_etudes"):
-                acc["apres"].setdefault(n["apres_etudes"], []).append(cod)
+        elif not d.get("score") and (d.get("manque") or {}).get("cle"):   # owner, 2026-11-29: why there is none
+            acc["manque"].setdefault(d["manque"]["cle"], []).append(cod)
     return {k: {lv: ",".join(sorted(v)) for lv, v in sorted(m.items())} for k, m in acc.items()}
+
+
+def fiche_metiers(con, cod: str, n: int) -> list[str]:
+    """Every job of a « direct » formation, when the block lists none (more than `main_jobs` can cut without splitting a tie): the jobs
+    of its Onisep sheets, as `build` read them. Another count than the block's = another warehouse: no list rather than a wrong one."""
+    try:
+        ids = [m for (m,) in con.execute("""SELECT DISTINCT fm.met_id FROM core.onisep_link l JOIN core.onisep_formation_metier fm USING (for_id)
+            WHERE l.cod_aff_form = ? AND l.session = (SELECT max(session) FROM core.onisep_link) ORDER BY 1""", [cod]).fetchall()]
+    except duckdb.CatalogException:
+        return []
+    return ids if len(ids) == n else []
 
 
 def for_formation(con, cod: str) -> dict | None:
@@ -1192,23 +1183,26 @@ def for_formation(con, cod: str) -> dict | None:
     out = json.loads(r[0])
     seul = metier_seul(out)
     ids = [m for m, _ in out["metiers"]["principaux"]]
+    tous = fiche_metiers(con, cod, out["metiers"].get("n") or 0) if out.get("methode") == "direct" and not ids else []
+    ids = ids or tous
     names = dict(con.execute(f"SELECT met_id, nom FROM core.onisep_metier WHERE met_id IN ({','.join('?' * len(ids))})", ids).fetchall()) if ids else {}
     jc, jp = RJ._src(con)
-    lv, arb, rep = {}, set(), {}
+    arb, rep = set(), {}
     if jc is not None and ids:
         for m, d in jc.execute(f"SELECT met_id, data FROM {jp}r35_metier WHERE met_id IN ({','.join('?' * len(ids))})", ids).fetchall():
             jd = json.loads(d)
-            lv[m] = (jd.get("repere") or {}).get("niveau")
             rep[m] = reponses(jd)
             if jd.get("arbitrage") and jd.get("score"):     # owner, 2026-12-09: demand arbitrated by the Dares, said
                 arb.add(m)
-    out["metiers"]["principaux"] = [{"id": m, "nom": names.get(m), "poids": w, "repere": lv.get(m),
-                                     **(rep.get(m) or reponses(None)), "confiance_reduite": m in arb}
+    if tous:                                       # « regardez métier par métier »: the whole list, each job with its two answers
+        out["metiers"]["liste"] = sorted(({"id": m, "nom": names.get(m), **(rep.get(m) or reponses(None)), "confiance_reduite": m in arb}
+                                          for m in tous), key=lambda j: fold(j["nom"] or j["id"]))
+    out["metiers"]["principaux"] = [{"id": m, "nom": names.get(m), "poids": w, **(rep.get(m) or reponses(None)), "confiance_reduite": m in arb}
                                     for m, w in out["metiers"]["principaux"]]
-    out.pop("echelle", None)                       # v62: the five levels stay stored, no formation screen receives them
+    for k in ("echelle", "repere", "repere_national", "score_national"):       # v62: the levels and ranks of the formations stay stored
+        out.pop(k, None)                                                       # (frozen versions, diagnostics); no screen receives them
     if seul:
         out["metier_seul"] = out["metiers"]["principaux"][0]
-        out["repere"] = out["repere_national"] = None
     if out.get("rncp") and out["rncp"].get("fiche"):
         f = c.execute(f"SELECT data FROM {p}r35_rncp WHERE fiche = ?", [out["rncp"]["fiche"]]).fetchone()
         if f:

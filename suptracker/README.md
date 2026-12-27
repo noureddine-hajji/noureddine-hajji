@@ -3933,6 +3933,8 @@ RB10 re-derives ESCO's green shares; RB11 the repère's cut points).
 
 ## A job's robustesse read like a formation's (PR R1, owner 2026-12-01, option B)
 
+> Superseded for the formations' screens by pre-registration v62 (last section of this file): a formation no longer shows a level; the job page keeps its five.
+
 The owner asked for the job page's AI and robustesse information to be as simple as the formation side. The review (real data,
 phone) found the job read on another scale (a 20 % repère in three levels) than the formation (five levels), generative AI explained
 five times with five figures (a « 0,43 à 0,60 » tile, a sentence, a share of uses, three controls, a second card), employment told
@@ -3958,6 +3960,8 @@ Red team `scripts/redteam_robustesse_vue.py` (RV1-RV5): the levels by its own ra
 reading run with Node (each scenario case, the gauge, « exposé »); the three tiles and their fallbacks; nothing removed and the
 formation's main jobs equal to their job pages; 9 mutants. Red team `redteam_robustesse.py` RB5/RB13 follow the new card.
 ## Robustesse 2035 des formations (owner, 2026-11-17)
+
+> Superseded for the formations' screens by pre-registration v62 (last section of this file): the model below still computes the score; the page leads with a message.
 
 Every formation page of the latest campaign shows a « Robustesse 2035 de la formation » card, first in « Emploi et métiers »:
 an **estimation of the model** built on the per-job model above, never a chance of a job, a forecast for a person or a promise.
@@ -4011,6 +4015,8 @@ repère, 150 direct blocks, the skills of 400 sampled formations and 40 API answ
 
 ## Robustesse 2035: observed AI use as a second cross-check, the vœux comparator and the method page (owner, 2026-11-17)
 
+> Superseded for the formations' screens by pre-registration v62 (last section of this file): Mes vœux shows the message, not the repères.
+
 **Observed AI use (model 2027.2 / 2027.2-f).** The Anthropic Economic Index also publishes, per detailed O*NET occupation, the
 share of all Claude.ai conversations of the month (`pct`, global, May 2026, 718 occupations, 209 of them rounded to 0.00 %). Per
 ISCO-08 code it is the MEAN over the occupations linked by the official tables (a sum would make a code linked to many occupations
@@ -4055,6 +4061,8 @@ mutants follow the new thresholds (43/43). Checked on the data workflow's wareho
 red teams pass on real data.
 
 ## Robustesse 2035: the published insertion beside it, and a search filter (owner, 2026-11-18)
+
+> Superseded for the formations' screens by pre-registration v62 (last section of this file): the insertion stays beside; the search filter reads the messages and the line on the cards is gone.
 
 **Beside the score, never in it.** The formation's robustesse card now shows, in its own framed block « À côté : l'insertion
 publiée », what the official sources publish about this diploma's insertion, the facts the model leaves out of the score:
@@ -4174,6 +4182,8 @@ keep their own Onisep code H3202 (the Onisep code always wins), which has a FAP 
 several codes included; N7 seeds « several override codes cut to the first » on real data.
 
 ## Robustesse 2035: five levels instead of the score (owner, 2026-11-22, model 2027.8-f)
+
+> Superseded for the formations' screens by pre-registration v62 (last section of this file): the five levels stay stored, no formation screen shows them.
 
 Parents and students read the score « 66,8 / 100 » and the « top 20 % » repères with difficulty. The owner asked for a simpler
 scale.
@@ -4356,6 +4366,8 @@ Compétences' file), RF15 (bachelor cases and card), RF16 (only bachelors withou
 `ingenieur`, `succession`); 17 more mutants in RF8.
 
 ## Robustesse 2035: CUPGE and preparations for teaching borrow a level (owner, 2026-12-17, pre-registration 59, model 2027.12-f)
+
+> Superseded for the formations' screens by pre-registration v62 (last section of this file): these formations now say that no tendency is computed, and which jobs were read.
 
 Two more neighbour rules in `robustesse_formation.NEIGHBOUR_RULES`, both « moins sûr », said on the card, the L'essentiel tile and the
 search card. The confidence value of the borrowed block is KEPT and read « réduite » (`VOISIN_REDUITE`): the usual x 0.8 cut puts both
@@ -9900,12 +9912,20 @@ keeps its five levels and its score does not move. Rule frozen before the code: 
   `partage`), 7,763 `non_calcule` (3,521 / 2,624 / 1,618). With the inheriting offers: 737 and 4,879 clear.
 - **Its stability is published, not claimed as a pass:** the whole rule re-run with other central weights keeps the answer of 89 % of the
   formations it can judge (its own bar is 90 %) and 77 % of the clear messages. With the OECD's index as the central one, 41 %.
-- **What the pages receive:** `compact()["message"]` for the lists, `message` / `cause` / `ocde_confirme` on a formation, and two answers
-  per main job (`exposition_ia`, `recrutement`) instead of a level. `echelle` stays stored: the frozen versions read it.
+- **What the pages receive:** `compact()` = `{message, manque}` for Mes vœux (`/api/reconnaissance`: 971,772 → 640,362 bytes, 139,799 →
+  95,959 in brotli); on a formation `message`, `cause`, `ocde_confirme` and two answers per job (`exposition_ia`, `recrutement`). When
+  the main jobs cannot be cut at eight without splitting a tie (5,019 formations, BTS MCO first), `metiers.liste` gives every job. `echelle`, `repere`, `repere_national` stay stored and are not sent.
+- **What a student reads** (`app.js`, `formationRobustesseCard`): the title, its reason, one added line; then the diploma-alone line on
+  a BTS or BUT with the published share who go on studying, the OECD line when that measure does not confirm, the muted caveats; then the
+  jobs one by one, and every detail folded. Mes vœux writes the message in muted text beside the zone. The search cards show nothing;
+  the search filter reads the messages. A job page keeps its five levels, headed « Sa place parmi
+  les métiers ».
+- **What the method pages say is unknown** (`inconnues_html`): the thin favourable side, the contested BTS MCO, no proof on hiring, who
+  receives the warning, no outside reader.
 - **The two tests that will judge the messages** (`scripts/messages_v62.py`): `docs/robustesse/messages-v62.json` freezes the 23 clear
   mixes, their jobs, weights and Dares families, digest in `methode_robustesse.EMPREINTE_MESSAGES`. `test-a` runs on every build that
   reads new source data, `test-b` once, on the first Dares file that contains 2027. The build prints an alert when a clear message has a
   low confidence, depends on the ISCO codes chosen, enters or leaves.
 
-Red team `scripts/redteam_robustesse_messages.py` (MS1-MS9): the rule written a second time with its own draws, every real message
-re-derived, the two tests on crafted data, 27 seeded defects.
+Red team `scripts/redteam_robustesse_messages.py` (MS1-MS12, MS14): the rule written a second time with its own draws, every real message
+re-derived, the two tests on crafted data, the wording, the screens cut from `app.js` and run in Node, 53 seeded defects.

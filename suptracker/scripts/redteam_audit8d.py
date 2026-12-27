@@ -308,9 +308,9 @@ def ad6(c: Ctx):
         bad.append("the Robustesse caution is missing")
     # the formation's L'essentiel says it in its closing line (a line under the tile pushed the tabs past MB5's 2.2 phone screens)
     # owner, 2026-12-18: the formation's tile left L'essentiel; the job page's tile keeps its caution
-    if "pas un risque de perdre son emploi" not in top(c.js, "ROB_PAS_RISQUE_COURT") or "${ROB_PAS_RISQUE}" not in top(c.js, "robustesseTile"):
+    if "pas un risque de perdre son emploi" not in top(c.js, "ROB_PAS_RISQUE") or "${ROB_PAS_RISQUE}" not in top(c.js, "robustesseTile"):
         bad.append("a Robustesse tile without its caution")
-    if "formationRobTile(" in top(c.js, "summaryBand"):
+    if re.search(r"\brob[A-Z]\w*\(|formationRob", top(c.js, "summaryBand")):
         bad.append("Robustesse is back in L'essentiel")
     return not bad, f"problems {bad[:4]}"
 
@@ -381,7 +381,7 @@ def mutants(c: Ctx):
     yield "AD6", "Plan B same filière only", {"planb": c.planb.replace('c["filiere"] not in fils', 'c["filiere"] != filiere')}
     yield "AD6", "F2 dropped", {"journey": m(c.journey, 'WHEN {alias}.taux_acces_ens >= 100 THEN 100.0 ', "")}
     yield "AD6", "Robustesse caution gone", {"js": m(js, '${n ? `<span class="sum-note">${ROB_PAS_RISQUE}</span>` : ""}', "")}
-    yield "AD6", "formation Robustesse tile back in L'essentiel", {"js": m(js, '${""/* owner, 2026-12-18 (« Lancer le lot N', '${formationRobTile(d.robustesse)}${""/* owner, 2026-12-18 (« Lancer le lot N')}
+    yield "AD6", "formation Robustesse tile back in L'essentiel", {"js": m(js, '${""/* owner, 2026-12-18 (« Lancer le lot N', '${robMetiers(d.robustesse)}${""/* owner, 2026-12-18 (« Lancer le lot N')}
     yield "AD7", "cards never flow", {"css": m(css, ".card.print-flow { break-inside: auto; }", ".card.print-flow { }")}
     yield "AD7", "save bar sticky", {"css": m(css, "  .pf-saved { position: static; }", "")}
     yield "AD9", "académie not first", {"js": m(js, "(b.home_academie ? 1 : 0) - (a.home_academie ? 1 : 0) || kmPos(a)", "kmPos(a)")}
