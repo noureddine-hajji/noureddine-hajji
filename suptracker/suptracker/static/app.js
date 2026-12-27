@@ -9026,6 +9026,47 @@ function cpAutour(filieres, home, acad) {
   const ou = home && isNum(home.lat) && isNum(home.lon) ? `à moins de ${fmt(CARTE_KM_DEFAULT)} km de ma ville` : acad ? "de mon académie" : "";
   return ou ? `<p class="cp-autour"><button type="button" class="btn-sec" data-cp-autour>Voir les vœux de sécurité ${ou}</button> <span class="small muted">Dans toutes les filières, les plus proches de vos vœux d'abord.</span></p>` : "";
 }
+// 26 December 2026: no solid sécurité near the student in a filière of the list (a BUT TC for a bac techno): the filières that lead to
+// the same jobs on Onisep's sheets (filieresProches, the search's « Proche de vos vœux ») are read, on request only: the layer and
+// the zones are the search page's own answers, kept by the browser. The server then reads the few chosen ones as it reads any vœu
+const CP_PROCHES_LUS = 12, CP_PROCHES_MAX = 3;
+const cpCles = (f) => [`${f.diplome}|${f.groupe ?? ""}`, ...(f.nouvelle && f.diplome === "Licence Portail Santé (LPS)" ? [`Licence|${f.groupe ?? ""}`] : [])];
+// pure: the codes to read, in order. `sans` = the vœux whose filières gave nothing near; Z = the zones of every formation, read for the
+// profile. A bac techno or pro sees the licences last: few of them finish one (voeux.reussite_licence, said under the suggestions)
+function cpProches(rows, P, sans, mes, Z, prof, payant) {
+  const moi = new Set(mes), vides = new Set(sans), listees = rows.filter((f) => moi.has(f.cod_aff_form));
+  const miennes = new Set(listees.flatMap(cpCles)), M = filieresProches(P, new Set(listees.filter((f) => vides.has(f.cod_aff_form)).flatMap(cpCles)));
+  const douteuses = new Set([...(Z.incertaines || []), ...(Z.petites || []), ...(Z.hesitantes || [])]), out = [];
+  for (const f of rows) {
+    if (Z.zones[f.cod_aff_form] !== "securite" || douteuses.has(f.cod_aff_form) || f.stats === false || moi.has(f.cod_aff_form) || (f.statut === "prive" && !payant)) continue;
+    const cle = cpCles(f)[0], s = miennes.has(cle) ? 0 : M.get(cle) || M.get(`${f.diplome}|`) || 0;
+    if (s < PROCHE_MIN) continue;
+    const kms = f.lat == null ? [] : listees.filter((v) => v.lat != null).map((v) => haversineKm(v.lat, v.lon, f.lat, f.lon));
+    const km = kms.length ? Math.min(...kms) : null;
+    if (!(km !== null && km <= LOIN_KM) && !(prof.academie && f.academie === prof.academie)) continue;
+    out.push({ cod: f.cod_aff_form, s, km, apres: prof.serie !== "bg" && /licence/i.test(f.diplome || "") ? 1 : 0, ou: `${f.etablissement}|${f.ville}` });
+  }
+  out.sort((a, b) => a.apres - b.apres || b.s - a.s || (a.km ?? 1e9) - (b.km ?? 1e9) || (a.cod < b.cod ? -1 : 1));
+  const par = {};
+  return out.filter((x) => (par[x.ou] = (par[x.ou] || 0) + 1) <= 2).slice(0, CP_PROCHES_LUS);      // planb.MAX_PER_ETABLISSEMENT
+}
+// the reading of the chosen ones, by the route of Mes vœux: only a solid sécurité stays (another sector's limit, the 2027 map...)
+async function cpProchesLire(sans, prof, payant) {
+  carteUI.cache = carteUI.cache || new Map();
+  const garde = (k, make) => { if (!carteUI.cache.has(k)) carteUI.cache.set(k, make().catch((e) => { carteUI.cache.delete(k); throw e; })); return carteUI.cache.get(k); };
+  const sq = prof.serie === "bg" ? `spe1=${encodeURIComponent(prof.spe1)}&spe2=${encodeURIComponent(prof.spe2)}` : `serie=${encodeURIComponent(prof.serie)}`;
+  const vq = voieParam(prof), avg = lectureOf(prof).g !== null, band = bandParam(prof);
+  const [C, Zr, P] = await Promise.all([garde("couche", () => api("/api/carte/couche").then(coucheDecode)),
+    garde(`z|${CARTE_TOUS}|${sq}${vq}|${band}|${avg}`, () => api(`/api/carte/zones?diplome=${encodeURIComponent(CARTE_TOUS)}&${sq}${vq}&mention_bac=${encodeURIComponent(band)}${avg ? "&lecture=colonnes" : ""}`).then(lecturesDe)),
+    INTERETS || api("/api/interets")]);
+  INTERETS = P;
+  const choix = cpProches(C.rows, P, sans, voeux.get(), carteZonesLocal(Zr, prof), prof, payant);
+  if (!choix.length) return { fs: [], reussite: null };
+  const d = voeuxLocal(await api(`/api/voeux?${vxQuery(choix.map((x) => x.cod), prof)}`), prof), by = new Map(d.voeux.map((v) => [v.cod_aff_form, v]));
+  const fs = choix.map((x) => ({ x, v: by.get(x.cod) })).filter(({ v }) => v && v.status === "ok" && !v.hors_carte && v.zone === "securite" && !v.uncertain && !v.small_cohort)
+    .slice(0, CP_PROCHES_MAX).map(({ x, v }) => ({ ...v, km: x.km === null ? null : Math.round(x.km), loin: false }));
+  return { fs, reussite: d.reussite_licence };
+}
 async function loadCompleter(qs, marker, rate, paid, prof) {
   const box = () => document.getElementById("vx-completer");
   // Codex (PR #44): the paid toggle can fire twice before the first answer; only the LATEST request may draw the card
@@ -9047,8 +9088,8 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   // audit 7 round 4 (Léa): the list's own heading and figure (Mes vœux, the search card), never a second name for it
   const posHead = local ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins", serie = vxProfile(prof).serie;
   const fsCp = cpDedup(d.filieres);
-  const groups = fsCp.map((g) => {
-    const title = `${g.fili ? `${esc(g.fili)} · ` : ""}${esc(g.filiere)}`;
+  const groupe = (g) => {
+    const title = g.titre ? esc(g.titre) : `${g.fili ? `${esc(g.fili)} · ` : ""}${esc(g.filiere)}`;
     if (!g.formations.length && g.deja) return `<h3>${title}</h3><p class="muted small">Les sécurités de cette filière sont déjà proposées plus haut.</p>`;
     if (!g.formations.length) return `<h3>${title}</h3><p class="muted small">Aucune formation de cette filière n'est une sécurité solide pour votre profil, d'après les admis des campagnes passées.</p>`;
     const row = (f) => {
@@ -9069,7 +9110,10 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
     const [first, ...others] = proches;
     const head = first ? table([first]) : `<p class="muted small cp-aucune-proche">Aucune suggestion à moins de ${fmt(LOIN_KM)} km de vos vœux ou dans votre académie.</p>`;
     return `<h3>${title}</h3>${head}${others.length ? `<details class="cp-more"><summary>Voir ${others.length > 1 ? `les ${fmt(others.length)} autres suggestions` : "l'autre suggestion"}</summary>${table(others)}</details>` : ""}${loin.length ? `<details class="cp-loin"><summary>Voir quand même ${loin.length > 1 ? `les ${fmt(loin.length)} suggestions loin de vos vœux` : "la suggestion loin de vos vœux"}</summary>${table(loin)}</details>` : ""}`;
-  }).join("");
+  };
+  const groups = fsCp.map(groupe).join("");
+  const sansProche = fsCp.filter((g) => !cpSplit(g.formations).proches.length && !g.deja).flatMap((g) => g.pour || []);
+  const proches = sansProche.length ? `<div id="cp-proches" role="status"><p class="cp-autour"><button type="button" class="btn-sec" data-cp-proches>Chercher dans des filières proches</button> <span class="small muted">Mêmes métiers, selon l'Onisep.</span></p></div>` : "";
   // audit of 2026-12-05 (sprint A1): for a bac techno or pro most filières have no solid sécurité; the card then says so in its
   // heading (never « des vœux de sécurité possibles » above nothing) and where to look next; no figure, no other rule
   const sansFil = d.sans_filiere || [];
@@ -9083,12 +9127,33 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   const autour = cpAutour(fsCp, villeDepart(), carteAcadDe(prof));
   const paidBox = d.include_paid || d.hidden_paid ? `<label class="small"><input type="checkbox" id="vx-paid"${d.include_paid ? " checked" : ""}> Montrer aussi les établissements privés payants${d.include_paid ? "" : ` (${fmt(d.hidden_paid)} écartés)`}</label>` : "";
   box().innerHTML = `<h2>Compléter ma liste : ${cpHead}</h2>
-    ${neuves}${ailleurs}${autour}${partielNote}${groups}${paidBox}
+    ${neuves}${ailleurs}${proches}${autour}${partielNote}${groups}${paidBox}
     <p class="muted small">Ce sont des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission ; vérifiez chaque fiche Parcoursup.${full ? ` Votre liste compte déjà ${voeux.MAX} formations : retirez-en une pour en ajouter une autre.` : ""}</p>
     <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p><p class="muted small">Une zone lue sur la fiche Parcoursup repose sur le taux publié pour votre bac ; sa stabilité d'une année sur l'autre n'est pas mesurée.</p></details>`;
-  box().querySelectorAll("[data-vxadd]").forEach((el) => {
+  const ajouts = (el0) => el0.querySelectorAll("[data-vxadd]").forEach((el) => {
     el.onclick = () => { if (voeux.add(el.dataset.vxadd)) viewVoeux(); };
   });
+  ajouts(box());
+  const bp = box().querySelector("[data-cp-proches]");
+  const chercher = async (e) => {
+    const zone = document.getElementById("cp-proches"), bouton = zone.innerHTML;
+    e.currentTarget.disabled = true; e.currentTarget.textContent = "Recherche en cours…";
+    let r;
+    try { r = await cpProchesLire(sansProche, prof, !!d.include_paid); } catch (_) {
+      if (!current()) return;
+      zone.innerHTML = `${bouton}<p class="small">La recherche n'a pas abouti. Réessayez dans un instant.</p>`;
+      zone.querySelector("[data-cp-proches]").onclick = chercher;
+      return;
+    }
+    if (!current()) return;
+    const lic = licenceDe(r.fs) ? licencePhrase(r.reussite, serie) : "";
+    zone.innerHTML = r.fs.length ? `${groupe({ titre: "Dans des filières proches des vôtres", filiere: "", formations: r.fs })}
+      <p class="small">Selon l'Onisep, ces filières partagent des métiers avec celles de vos vœux. Leurs cours sont différents : lisez leur fiche avant d'en ajouter une.</p>${lic ? `<p class="small">${lic}.</p>` : ""}`
+      : `<p class="small">Aucune sécurité solide trouvée dans une filière proche, à moins de ${fmt(LOIN_KM)} km de vos vœux ou dans votre académie. Votre professeur principal ou un CIO peut vous aider à élargir.</p>`;
+    ajouts(zone);
+    zone.tabIndex = -1; zone.focus({ preventScroll: true });      // the button pressed is gone: the keyboard stays here
+  };
+  if (bp) bp.onclick = chercher;
   const pr = box().querySelector("[data-cp-autour]");
   if (pr) pr.onclick = () => { carteUI.pendingProche = true; carteUI.prochePayant = !!paid; store.set("carteSel", { d: [], m: {} }); carteUI.sel = null; location.hash = "#/carte"; };
   const cb = document.getElementById("vx-paid");

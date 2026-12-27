@@ -580,7 +580,7 @@ def ui_completer(js: str) -> tuple[bool, str]:
     labelled = bool(cells) and all("data-label=" in x for x in cells)
     race = ("const current = () => $view.dataset.rendered === marker && box() && box().dataset.req === req;" in f
             and "const req = String(++vxCompleterSeq);" in f and "if (box()) box().dataset.req = req;" in f
-            and "if (!current()) return;" in f and "if (current()) box().innerHTML" in f)
+            and f.count("if (!current()) return;") == 3 and "if (current()) box().innerHTML" in f)
     words = all(w in f for w in ("pas des chances d'admission", "vérifiez chaque fiche Parcoursup", "zone sécurité sans incertitude",
                                  "paidBadge(f"))
     no_chance = not re.search(r"(?i)\d+\s*% de chances|probabilit|vous serez admis", f)
