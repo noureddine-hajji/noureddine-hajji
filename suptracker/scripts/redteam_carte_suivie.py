@@ -136,6 +136,8 @@ def warehouse(n_app_new: int, tables=True, counts=None) -> duckdb.DuckDBPyConnec
     con.execute("CREATE TABLE core.formation_year (session INTEGER, cod_aff_form VARCHAR, apprentissage BOOLEAN, lib_for_voe_ins VARCHAR)")
     con.executemany("INSERT INTO core.formation_year VALUES (2025, ?, false, 'Licence')", [(f"I{i}",) for i in range(10)])
     con.execute("INSERT INTO core.formation_year VALUES (2025, 'S0', true, 'BTS en apprentissage'), (2024, 'OLD', false, 'Licence')")
+    # 27 December 2026 (licence 42866): a label that only holds the word is no apprenticeship, off the map it leaves the lists
+    con.execute("UPDATE core.formation_year SET lib_for_voe_ins = 'Licence - Education et apprentissages à l''école' WHERE cod_aff_form = 'I9'")
     con.execute(f"CREATE TABLE core.cartographie ({CARTO_COLS17})")
     row = lambda c, s, a: (c, "E", "F", "V", "D", None, None, None, None, None, None, None, None, None, None, None, s, a)  # noqa: E731
     ins = lambda t, rs: con.executemany(f"INSERT INTO {t} VALUES ({', '.join('?' * 18)})", rs)  # noqa: E731
@@ -627,6 +629,7 @@ PY_MUTANTS = [
     ("switch below 90 %", "SUIVI_APP_SHARE = 0.90", "SUIVI_APP_SHARE = 0.80"),
     ("switch strict", "app >= SUIVI_APP_SHARE", "app > SUIVI_APP_SHARE"),
     ("retirees take apprenticeship before the switch", 'app = "" if e["app_actif"] else', 'app = "" if True else'),
+    ("the word in a label keeps a licence listed", '"AND NOT coalesce(f.apprentissage, false)"', '"AND NOT coalesce(f.apprentissage, false) AND f.lib_for_voe_ins NOT ILIKE \'%apprentissage%\'"'),
     ("retirees ignore the newest map", "AND f.cod_aff_form NOT IN (SELECT cod_aff_form FROM core.carto_nouvelle) ORDER BY 1",
      "ORDER BY 1"),
     ("new formations include apprenticeship", "WHERE NOT coalesce(c.apprentissage, false)\n", "WHERE true\n"),
