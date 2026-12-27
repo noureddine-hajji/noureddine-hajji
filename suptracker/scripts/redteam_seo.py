@@ -458,10 +458,10 @@ process.stdout.write(JSON.stringify(cases.map(([p, h]) => pathRoute(p, h))));"""
     got = json.loads(r.stdout)
     want = ["/f/2882", "/f/2882", "/metiers/MET.798", None, None, None, None, None, "/f/2882", None, "/observatoire", "/observatoire", None, None,
             "/kit", "/kit", None, None]
-    rt = js[js.index("async function route()"):js.index("window.addEventListener(\"hashchange\", route);")]   # owner, 2026-11-15: no top bar
+    rt = js[js.index("async function route()"):js.index("window.addEventListener(\"hashchange\", ")]   # owner, 2026-11-15: no top bar
     wired = ("(pathRoute(location.pathname, location.hash) || location.hash.slice(1).split(\"?\")[0] || \"/\")" in rt
              and 'history.replaceState(null, "", "/" + location.hash)' in rt and "document.title = " in rt)
-    boot = js[js.index("window.addEventListener(\"hashchange\", route);"):]
+    boot = js[js.index("window.addEventListener(\"hashchange\", "):]
     se = re.search(r"function showError\(e(?:, a)?\) \{.*?\n\}", js, re.S)
     keep = (bool(se) and '$view.querySelector("[data-seo]")' in se.group(0) and 'insertAdjacentHTML("beforebegin"' in se.group(0)
             and "showError(e, a);" in rt and 'showError(e); return; }' in boot and "$view.innerHTML = `<div class=\"warn\">" not in rt + boot)

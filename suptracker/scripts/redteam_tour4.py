@@ -181,7 +181,7 @@ def rq3(c: Ctx):
     f1 = {"carte_session": "2026", "voeux": [{"cod_aff_form": "9", "dans_carte": False}]}
     f2 = {"carte_session": "2026", "voeux": [{"cod_aff_form": "8", "dans_carte": False}, {"cod_aff_form": "9", "dans_carte": False}]}
     try:
-        o = node(STUBS + defs(c.js, ["esc", "fmt", "vmKey", "vxCompte", "vxCompteTxt", "ABSENTE_POURQUOI", "verifierCard"])
+        o = node(STUBS + defs(c.js, ["esc", "fmt", "vmKey", "vxCompte", "SOUS_VOEUX", "SOUS_VOEUX_LIEN", "vxSous", "vxSousTxt", "vxParamedical", "vxParamedicalTxt", "vxCompteTxt", "ABSENTE_POURQUOI", "verifierCard"])
                  + "\nprocess.stdout.write(JSON.stringify(IN.map((f) => verifierCard(f.voeux.map((v) => v.cod_aff_form), f, {regles: {}}, {noms: {}}))));",
                  [f, f1, f2])
     except Exception as e:  # noqa: BLE001
@@ -366,7 +366,7 @@ def _mut(s: str, old: str, new: str) -> str:
 
 
 def mutants(js: str, css: str):
-    yield "RQ1", "average's position dropped", dict(js=_mut(js, "map((c) => ({ ...unpool(c), position_moyenne: c._pm }))", "map(unpool)"))
+    yield "RQ1", "average's position dropped", dict(js=_mut(js, "const vue = (c) => ({ ...unpool(c), position_moyenne: c._pm }),", "const vue = unpool,"))
     yield "RQ1", "Compléter's own head", dict(js=_mut(js, 'const posHead = local ? "Admis sous votre moyenne"', 'const posHead = local ? "Position de votre moyenne"'))
     yield "RQ1", "cell without the average", dict(js=_mut(js, "${cartePosFigure(vxPos(f, local), true, serie)}", "${cartePosFigure(vxPos(f, false), false, serie)}"))
     yield "RQ1", "cell unlabelled", dict(js=_mut(js, '<td class="num" data-label="${posHead}">${cartePosFigure(', '<td class="num">${cartePosFigure('))

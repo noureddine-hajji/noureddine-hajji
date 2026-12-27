@@ -362,7 +362,7 @@ DISPLAY_SPOTS = (
     r"zoneBadgeOf\(a\)\}\$\{zoneAxisNote\(a\)\}",                           # audit 8: Plan B through zoneBadgeOf (large, uncertain, small cohort)
     r"zoneBadgeOf\(f\)\}\$\{zoneAxisNote\(f\)\}",
     # audit 6: a safety read on fewer than 10 admits of the student's bac (small_cohort) is marked uncertain in Mes vœux
-    r"\$\{vxConnue\(v\) \? zoneBadgeOf\(v\)(?: \+ filetTag\(v, L\))? : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}(?:\$\{v\.status === \"ok\" \? zoneWhyHtml\(v, prof\) : \"\"\})?\$\{v\.status === \"ok\" \? zoneAxisNote\(v, serie === \"bg\" \? v\.rapport : null\) : \"\"\}\$\{flags\}",
+    r"\$\{vxConnue\(v\) \? zoneBadgeOf\(v\)(?: \+ filetTag\(v, L\))? : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}(?:\$\{v\.status === \"ok\" \? zoneWhyHtml\(v, prof\) : \"\"\})?\$\{v\.status === \"ok\" \? zoneAxisNote\(v, serie === \"bg\" \? v\.rapport : null, false, true\) : \"\"\}\$\{flags\}",
     r"zoneBadge\(f && f\.zone, !!\(f && f\.uncertain\) \|\| \(small && f\.zone === \"securite\"\), f && f\.large, serie, fiabiliteOf\(f\)\)",
     r"robVoeuxCard\(d\.voeux, \(v\) => \(v\.status === \"ok\" \? zoneBadgeOf\(v\)",
     r"zoneBadge\(f\.zone \|\| \"securite\", !!f\.uncertain, f\.large, null, fiabiliteOf\(",

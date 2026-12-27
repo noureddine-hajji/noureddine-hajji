@@ -422,7 +422,7 @@ process.stdout.write(JSON.stringify([
         # « Compléter ma liste »: one short line (PC7's phone budget), the stability said in the card's folded rules
         if "fiche Parcoursup" not in court or "72 %" not in court or len(re.sub(r"<[^>]+>", "", court)) > 40:
             bad.append(f"short note {court}")
-        if "sa stabilité d'une année sur l'autre n'est mesurée que pour une sécurité solide" not in c.js[c.js.index('<details class="cp-regles">'):][:1500] \
+        if "Sa stabilité d'une année sur l'autre n'est mesurée que pour une sécurité solide, quand au moins 50 formations comparables le permettent." not in c.js[c.js.index('<details class="cp-regles">'):][:1700] \
                 or "zoneAxisNote(f, null, true)" not in c.js:
             bad.append("« Compléter ma liste » does not say the stability is not measured")
         if "stabilité non mesurée" in pair or "fiche" in pair:
@@ -479,13 +479,13 @@ MUTANTS = [
      '    return f.get("taux_acces_ens")', "ZF5"),
     ("carte", "map lectures on the rate of before", '"taux_zone": f["taux_zone"], "lec": f["lec"]}', '"taux_zone": f["taux_acces_ens"], "lec": f["lec"]}', "ZF5"),
     ("js", "note not escaped", "publié sur la fiche Parcoursup ${esc(s.session)}`", "publié sur la fiche Parcoursup ${s.session}`", "ZF6"),
-    ("js", "note silent on the stability", "${zoneOffNote(f)} · ${zoneStabTxt(f)}</div>`", "${zoneOffNote(f)}</div>`", "ZF6"),
+    ("js", "note silent on the stability", "${zoneOffNote(f)}${stab && ` · ${stab}`}</div>`", "${zoneOffNote(f)}</div>`", "ZF6"),
     ("js", "estimate named « officiel » for a bac techno", 'return f.serie !== "bt" && f.serie !== "bp" && f.zone === "securite"', 'return f.zone === "securite"', "ZF6"),
     ("js", "legend silent on the fiche", "Sinon, c'est le taux du bac général publié sur la fiche Parcoursup, puis le taux d'accès officiel. ",
      "Sinon, c'est le taux d'accès officiel. ", "ZF6"),
-    ("js", "legend silent on the stability", "puis le taux d'accès officiel. Les chiffres les plus récents sont lus d'abord ; l'année est toujours écrite. Un ancien chiffre ne donne pas de vœu de sécurité quand le taux de tous les candidats est ensuite passé sous 70 %. La stabilité d'une zone lue sur la fiche n'est mesurée que pour une sécurité solide.",
+    ("js", "legend silent on the stability", "puis le taux d'accès officiel. Les chiffres les plus récents sont lus d'abord ; l'année est toujours écrite. Un ancien chiffre ne donne pas de vœu de sécurité quand le taux de tous les candidats est ensuite passé sous 70 %. La stabilité d'une zone lue sur la fiche n'est mesurée que pour une sécurité solide, quand au moins 50 formations comparables le permettent.",
      "puis le taux d'accès officiel.", "ZF6"),
-    ("js", "Compléter silent on the stability", "; sa stabilité d'une année sur l'autre n'est mesurée que pour une sécurité solide.</p></details>", ".</p></details>", "ZF6"),
+    ("js", "Compléter silent on the stability", ". Sa stabilité d'une année sur l'autre n'est mesurée que pour une sécurité solide, quand au moins 50 formations comparables le permettent.</p></details>", ".</p></details>", "ZF6"),
     ("js", "Compléter's note over two phone lines", "if (zonePublie(s) && court) return", "if (false && court) return", "ZF6"),
 ]
 

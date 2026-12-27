@@ -1682,6 +1682,7 @@ table.dp-table .dp-lib { display: block; }
    tabs within 2.2 screens (red team mobile MB5) */
 .sum-zone-mini { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 2px; }
 .sum-zone-mini[hidden] { display: none; }   /* a formation without a zone: not even the label, read alone by a screen reader */
+#sum-tenue { grid-column: 1 / -1; }   /* a whole sentence: the full width under the pill, never half a tile */
 /* owner, 2026-12-18: the estimate folded under the official figure in L'essentiel */
 .sum-estlead .sum-est { margin-top: 6px; }
 .sum-estlead .sum-est summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }

@@ -465,7 +465,7 @@ MUTANTS = [
      "  if (withAverage && false) {\n    const p = v.position_moyenne;"),
     ("UC2", "one hypothesis only", "return p ? { lo: Math.min(p.normale, p.uniforme), hi: Math.max(p.normale, p.uniforme), moyenne: true, serie: !!p.serie, n: p.n, bornes: p.serie ? p.bornes || null : null } : null;\n  }\n  if (v.bounds)",
      "return p ? { lo: p.normale, hi: p.normale, moyenne: true, serie: !!p.serie, n: p.n, bornes: p.serie ? p.bornes || null : null } : null;\n  }\n  if (v.bounds)"),
-    ("UC3", "the lead shows another figure", "<strong class=\"pr-lead-v\">${pct1(pr.taux)}</strong>", "<strong class=\"pr-lead-v\">${pct1(pr.taux * 0.9)}</strong>"),
+    ("UC3", "the lead shows another figure", "<strong class=\"pr-lead-v\">${pr.taux === 0 ? \"aucune proposition\" : pct1(pr.taux)}</strong>", "<strong class=\"pr-lead-v\">${pct1(pr.taux * 0.9)}</strong>"),
     ("UC3", "the lead forgets the report's counts", "<p class=\"muted small\">${esc(pr.what)} · ${PR_SOURCE[pr.source](pr)}. Le même",
      "<p class=\"muted small\">${esc(pr.what)}. Le même"),
     ("UC3", "the route table no longer folded", "${lead ? `<details class=\"more-card\"><summary>Les chiffres de chaque voie de bac, pour comparer</summary>${voiesBlock}</details>` : voiesBlock}",

@@ -340,7 +340,7 @@ def page_prog(c: Ctx) -> str:
     parts += [top(js, "vxProfile"), top(js, "REO_LABEL"), top(js, "isReo"), top(js, "bacProfile"), top(js, "profileDkey"), top(js, "AUTRES_LABEL"), top(js, "autresBadge"),
               top(js, "voeuButton"), top(js, "bindVoeuButton"), top(js, "profileLine"), top(js, "appVoeuLabel"), top(js, "appVoeuButton"),
               ]
-    parts += [top(js, n) for n in ("vmKey", "vmRowTag", "vxCompte", "vxCompteTxt", "vxTitre",       # audit PR 8: the list's count, one wording
+    parts += [top(js, n) for n in ("vmKey", "vmRowTag", "vxCompte", "SOUS_VOEUX", "SOUS_VOEUX_LIEN", "vxSous", "vxSousTxt", "vxParamedical", "vxParamedicalTxt", "vxLimites", "vxLimitesFill", "vxCompteTxt", "vxTitre",       # audit PR 8: the list's count, one wording
                                    "nbspPct", "SUIV_EXPLAIN", "TOUS_HEAD", "suivPeu", "tauxTousCell", "tousNote",      # audit 10, PR 4
                                    "tipTxt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "FILI_TXT", "filiTxt")                  # PR T5: one paid badge
               if not re.search(rf"^(?:const|function) {n}\b", block(js, BLOCK_START, BLOCK_END), re.M)]
@@ -363,7 +363,7 @@ const voeux = { MAX: 30, get: () => VOEUX.slice(), has: (c) => VOEUX.includes(c)
 const els = {};
 const node = (id) => ({ id, value: "", checked: false, onchange: null, onclick: null });
 const document = { getElementById: (id) => { const html = $view.innerHTML; return html.includes(`id="${id}"`) ? (els[id] = els[id] || node(id)) : null; } };
-const $view = { dataset: {}, innerHTML: "", querySelectorAll: () => [] };
+const $view = { dataset: {}, innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
 const location = { hash: "" };
 const tip = () => "", feedbackBox = (p) => `<fb ${p}>`, searchPage = () => PAGE, profileBar = { render() {} };
 const recoLoad = async () => null, recoFill = () => {}, robVoeuxCard = () => "";     // the robustesse comparator: red team RF9
@@ -639,7 +639,7 @@ def e6(c: Ctx):
     r2 = "".join(top(js, n) for n in ("pickDoublette", "estimateSemblable", "ownHasBg", "pickRapport", "pickVoie",
                                        "VOIE_WORD", "RP_VOIE", "DBL_SEUIL", "profileRate", "profileRateAn", "PR_SOURCE", "PR_COUNTS", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "profileRateTile",
                                        "ACCES_EXPLAIN", "POS_EXPLAIN", "accesDuo", "POS_HALF", "POS_AMB", "CARTE_NOT_CHANCE", "reoShare", "ESTIM_SOURCES", "estimLead", "estimLeadTile", "tauxTousLigne", "accesTile", "ROB_PAS_RISQUE_COURT", "ECHELLE", "echIdx", "echelleSpan", "echelleWords", "echelleNote", "echelleJauge", "robNum", "ROB_MANQUE", "robManque", "robManqueHtml", "formationRobTile", "ROB_PAS_RISQUE",
-                                       "OBS_SRC", "obsSrc", "obsLabel", "obsRange", "obsValue", "obsWhen", "obsOrigin", "OBS_ARRET", "OBS_PORTEE", "obsNote", "observeeTile", "ficheLic"))
+                                       "OBS_SRC", "obsSrc", "obsLabel", "obsRange", "obsValue", "obsWhen", "obsOrigin", "obsApres", "OBS_ARRET", "OBS_PORTEE", "obsNote", "observeeTile", "ficheLic"))
     pre = r2 + page_prog(c)
     zones = "" if re.search(r"^const ZONES = ", pre, re.M) else re.search(r"^const ZONES = \{.*?^\};", js, re.M | re.S).group(0) + "\n"
     draw = "".join(top(js, n) for n in ("zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "FIAB_HELP", "fiabChip", "zonePillHtml", "ZONE_AXIS", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "zoneOffNote", "zoneAxisNote", "SOLIDE_BADGES") if not re.search(rf"^(?:const|function) {n}\b", pre, re.M))

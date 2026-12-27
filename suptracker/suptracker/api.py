@@ -229,7 +229,7 @@ METHODOLOGY = {
         "sur la fiche Parcoursup, puis le taux d'accès officiel. Pour un bac technologique ou professionnel, le taux lu est "
         "celui de votre bac publié sur la fiche Parcoursup, puis le total de votre bac dans le rapport public, sinon "
         "l'accès estimé de votre bac (une estimation). La stabilité d'une zone lue sur la fiche n'est mesurée que pour "
-        "une sécurité solide, par type de formation, sur les deux dernières campagnes publiées."),
+        "une sécurité solide, sur les deux dernières campagnes publiées, quand au moins 50 formations comparables le permettent."),
     "journey_groups": (
         "Groupe d'appel : le groupe de classement Parcoursup qui s'applique à un bachelier "
         f"général, avec le rang du dernier candidat appelé dans ce groupe. Dans les données SIES {config.years_span()}, "
@@ -811,7 +811,7 @@ def meta():
         "reprise": {"intro": AIDE.ADULTES_INTRO, "verifie": AIDE.ADULTES_CHECKED, "services": AIDE.ADULTES},
         # PR T4 (owner, 2026-12-02): how often a « sécurité solide » stayed a sécurité the next campaign, MEASURED at build
         "solide": CAL.solide(_con().cursor()),
-        "tenue": _tenue(),        # owner, 27 December 2026: how often a solid sécurité's rate held, per bac and type of formation
+        "tenue": _tenue(),        # owner, 27 December 2026: how often a solid sécurité's rate held, per bac, type of formation and level of the rate
         # sprint A3 (owner, 2026-12-05): the indicators whose calculation changed, with what was measured at build
         "ruptures": RUPT.served(_con().cursor()),
         "fusions": CSV.lieux(_con().cursor()),   # owner, 2026-12-25: {another Parcoursup number of a formation: the formation's}
@@ -908,8 +908,9 @@ def keyword_codes(con, q: str, near: str | None = None) -> dict:
     lieux = {w for i in res.get("interpretation") or [] if i.get("type") == "lieu" for w in S.fold(i.get("value")).split()}
     return {"query": q, "codes": codes, "interpretation": res.get("interpretation", []),
             # January 2027, sprint 2: the job the words name (places out), told above the results: Parcoursup lists no formation « avocat »
+            # a hyphenated place (« Île-de-France », « Seine-Saint-Denis ») is one typed word: dropped when all its words are the place's
             # « maçon » is also read as the town Mâcon: nothing left without the places = the words as typed
-            "metiers": MT.nommes(con, " ".join(w for w in q.split() if S.fold(w).strip() not in lieux) or q),
+            "metiers": MT.nommes(con, " ".join(w for w in q.split() if not (S.fold(w).split() and set(S.fold(w).split()) <= lieux)) or q),
             # lot 1, PR 13: how many of the typed words (places out) each formation's own names carry, one per code in the codes'
             # order; the page puts « tous vos mots » before the distance (Léa: « licence économie gestion » around her town)
             "mots": words_matched(res, q, codes),
@@ -1837,11 +1838,11 @@ def _with_groups(voeux: list[dict]) -> list[dict]:
     """Audit PR 8: each row carries the vœu multiple its fiche names (multiples.py), in NEW dicts, so the page counts the list
     in Parcoursup vœux (`vxCompte`) in its headings, like the « Avant de confirmer » card."""
     codes = [v["cod_aff_form"] for v in voeux]
-    groups = MU.of_codes(_con().cursor(), codes)
+    groups, para = MU.of_codes(_con().cursor(), codes), MU.paramedical(_con().cursor(), codes)
     # sprint A6 (owner, 2026-12-06): the weights the fiche's jury gives to its five fields, as published (jury.CHAMPS order;
     # None = no verified grid), read across the list by « Ce que regardent les jurys de ma liste » and the one-page list
     jw = JU.of_codes(_con().cursor(), codes)
-    return [{**v, "voeu_multiple": groups.get(v["cod_aff_form"]), "jury": jw.get(v["cod_aff_form"])} for v in voeux]
+    return [{**v, "voeu_multiple": groups.get(v["cod_aff_form"]), "paramedical": para.get(v["cod_aff_form"]), "jury": jw.get(v["cod_aff_form"])} for v in voeux]
 
 
 @app.get("/api/reorientation")

@@ -540,7 +540,7 @@ JS_MUTANTS = [
     ("chance wording", "pour voir le chiffre de votre bac.</p>", "pour voir vos chances d'être admis.</p>"),
     ("Mes vœux cell without its recheck flag", '${r.recoupe === false ? `, pas encore recoupé avec les chiffres de ${esc(r.session)}` : ""}</div>` : prof.voie',
      '</div>` : prof.voie'),
-    ("Mes vœux cell shows the candidates", "r ? `${pct1(r.taux)}<div", "r ? `${pct1(r.confirmes)}<div"),
+    ("Mes vœux cell shows the candidates", 'r ? `${r.taux === 0 ? "aucune proposition" : pct1(r.taux)}<div', 'r ? `${pct1(r.confirmes)}<div'),
     ("a choice kept across a change of bac", 'const keep = fd.get("serie") === serie && !!fd.get("voie");', 'const keep = !!fd.get("voie");'),
     ("stale stored key kept", "(!codes || p.voie === \"autre\" || codes.includes(p.voie))", "true"),
     ("older-session page claims the bucket", 'if (key !== "autre" && Array.isArray(known) && !known.includes(key)) return null;', ""),
