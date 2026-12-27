@@ -77,10 +77,10 @@ LPS, LPS_IDF = "L1 - Licence Portail Santé", "Licence Portail Santé en Île-de
 IDF = {"Paris", "Seine-et-Marne", "Yvelines", "Essonne", "Hauts-de-Seine", "Seine-Saint-Denis", "Val-de-Marne", "Val-d'Oise"}
 # « Pour les formations paramédicales (diplômes d'État et certificats de capacité), vous êtes limité à 5 vœux par filière »
 PARAMEDICAL_MAX = 5
-PARAMEDICAL = {"D.E Infirmier": "infirmier", "Certificat de capacité d'Orthophoniste": "orthophoniste", "Certificat de capacité d'Orthoptiste": "orthoptiste",
-               "D.E Audioprothésiste": "audioprothésiste", "D.E Ergothérapeute": "ergothérapeute", "D.E Pédicure-Podologue": "pédicure-podologue",
-               "D.E Psychomotricien": "psychomotricien", "D.E Technicien de Laboratoire Médical": "technicien de laboratoire médical",
-               "D.E manipulateur/trice en électroradiologie médicale": "manipulateur en électroradiologie médicale"}
+PARAMEDICAL = {"D.E Infirmier": "soins infirmiers", "Certificat de capacité d'Orthophoniste": "orthophonie", "Certificat de capacité d'Orthoptiste": "orthoptie",
+               "D.E Audioprothésiste": "audioprothèse", "D.E Ergothérapeute": "ergothérapie", "D.E Pédicure-Podologue": "pédicurie-podologie",
+               "D.E Psychomotricien": "psychomotricité", "D.E Technicien de Laboratoire Médical": "technique de laboratoire médical",
+               "D.E manipulateur/trice en électroradiologie médicale": "électroradiologie médicale"}
 
 
 def specialite(mention: str | None) -> str | None:

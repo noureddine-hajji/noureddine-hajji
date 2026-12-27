@@ -354,6 +354,8 @@ process.stdout.write(JSON.stringify([vmNote(P.g), vmNote(null), vmNote({ nom: 1 
         bad.append("/api/formation does not carry the group")
     if '"voeu_multiple": groupes.get(cod)' not in c.src["liste"] or '"n_voeux": MU.compte(out)' not in c.src["liste"]:
         bad.append("/api/liste/verifier does not carry the groups")
+    if '"paramedical": para.get(cod)}' not in c.src["liste"] or '"paramedical": para.get(v["cod_aff_form"]),' not in c.src["api"]:
+        bad.append("the paramedical filière is not sent")
     if "dans votre liste (les sous-vœux d'un même vœu multiple comptent pour un seul vœu)" not in c.js:
         bad.append("the guide counts formations as vœux")
     return not bad, f"{bad}"
@@ -422,7 +424,7 @@ def vm9(c: Ctx):
     para = int(re.search(r"Pour les formations paramédicales \(diplômes d'État et certificats de capacité\), vous êtes limité à (\d+) vœux par filière", t).group(1))
     if (mu.SOUS_PAR_VOEU, mu.SOUS_TOTAL, mu.PARAMEDICAL_MAX) != (par, total, para):
         bad.append("multiples.py")
-    js = re.search(r"const SOUS_VOEUX = \{ parVoeu: (\d+), total: (\d+), paramedical: (\d+), campagne: (\d+), url: \"([^\"]+)\" \};", c.js)
+    js = re.search(r"const SOUS_VOEUX = \{ parVoeu: (\d+), total: (\d+), paramedical: (\d+), campagne: (\d+), url: \"([^\"]+)\",\s+familles: \"BTS, BUT, prépas, DCG, DN MADE, travail social ou DNA\" \};", c.js)
     if not js or tuple(map(int, js.groups()[:4])) != (par, total, para, 2027) or js.group(5) not in t:
         bad.append("app.js")
     if f"const VOEUX_PARCOURSUP_MAX = {maxi};" not in c.js:
@@ -469,10 +471,10 @@ CARTE = [  # (code, map, mention_lib, uai, apprenticeship) and, by hand, the exp
 
 IDF = ("Paris", "Seine-et-Marne", "Yvelines", "Essonne", "Hauts-de-Seine", "Seine-Saint-Denis", "Val-de-Marne", "Val-d'Oise")
 SANTE = [(f"P{i}", d) for i, d in enumerate((*IDF, "Rhône", "Oise", None))]          # a Licence Portail Santé per département
-PARA = {"D.E Infirmier": "infirmier", "Certificat de capacité d'Orthophoniste": "orthophoniste", "DTS Imagerie médicale et radiologie thérapeutique": None,
-        "D.E manipulateur/trice en électroradiologie médicale": "manipulateur en électroradiologie médicale", "D.E Audioprothésiste": "audioprothésiste",
-        "Certificat de capacité d'Orthoptiste": "orthoptiste", "D.E Psychomotricien": "psychomotricien", "D.E Ergothérapeute": "ergothérapeute",
-        "D.E Pédicure-Podologue": "pédicure-podologue", "D.E Technicien de Laboratoire Médical": "technicien de laboratoire médical", "BTS - Tourisme": None}
+PARA = {"D.E Infirmier": "soins infirmiers", "Certificat de capacité d'Orthophoniste": "orthophonie", "DTS Imagerie médicale et radiologie thérapeutique": None,
+        "D.E manipulateur/trice en électroradiologie médicale": "électroradiologie médicale", "D.E Audioprothésiste": "audioprothèse",
+        "Certificat de capacité d'Orthoptiste": "orthoptie", "D.E Psychomotricien": "psychomotricité", "D.E Ergothérapeute": "ergothérapie",
+        "D.E Pédicure-Podologue": "pédicurie-podologie", "D.E Technicien de Laboratoire Médical": "technique de laboratoire médical", "BTS - Tourisme": None}
 
 
 @check("VM10 families: the speciality the newest map prints = one vœu, an ECG lycée = one sous-vœu, apprenticeship apart")
@@ -501,6 +503,13 @@ def vm10(c: Ctx):
             USING (cod_aff_form) WHERE f.session = (SELECT max(session) FROM core.formation_year) AND k.apprentissage IS NOT TRUE
             AND k.carto_session = (SELECT max(carto_session) FROM core.carto_nouvelle)""").fetchall()
         fam = {k: g for k, g in mu.familles(w, [r[0] for r in rows]).items() if g["limite"]}
+        from suptracker import liste as LI                                 # end to end: the filière sent, the IFSI sentences for an IFSI alone
+        for m, para, ifsi in (("Certificat de capacité d'Orthophoniste", "orthophonie", False), ("D.E Ergothérapeute", "ergothérapie", False),
+                              ("D.E Infirmier", "soins infirmiers", True), ("BTS - Tourisme", None, False)):
+            ids = [x for (x,) in w.execute("SELECT cod_aff_form FROM core.carto_nouvelle WHERE mention_lib = ? AND apprentissage IS NOT TRUE ORDER BY 1", [m]).fetchall()][:30]
+            v = LI.verifier(w, ids)
+            if {x["paramedical"] for x in v["voeux"]} != {para} or (v["ifsi"] is not None) != ifsi:
+                bad.append((m, {x["paramedical"] for x in v["voeux"]}, v["ifsi"]))
         idf = w.execute("""SELECT cod_aff_form FROM core.carto_nouvelle WHERE nom_long ILIKE 'Licence Portail Sant%' AND apprentissage IS NOT TRUE
             AND (departement LIKE 'Paris%' OR departement IN ('Seine-et-Marne', 'Yvelines', 'Essonne', 'Hauts-de-Seine', 'Seine-Saint-Denis', 'Val-de-Marne', 'Val-d''Oise'))
             AND carto_session = (SELECT max(carto_session) FROM core.carto_nouvelle)""").fetchall()
@@ -582,8 +591,8 @@ def vm12(c: Ctx):
              mk([v("1", grp("BTS - A", "1"))]), mk([v("1"), v("2")]),
              mk([v(str(i), grp(f"BTS - {i % 2}", str(i))) for i in range(20)]),                          # exactly 10, 10 and 20: no alarm
              mk([v(str(i), grp("DNA", str(i), "X" if i < 3 else None)) for i in range(11)]),             # one school, three formations
-             mk([dict(v(str(i)), paramedical="orthophoniste") for i in range(6)]), mk([dict(v(str(i)), paramedical="orthophoniste") for i in range(5)]),
-             mk([v(str(i), lps) for i in range(11)]), mk([v(str(i)) for i in range(11)])]
+             mk([dict(v(str(i)), paramedical="orthophonie") for i in range(6)]), mk([dict(v(str(i)), paramedical="orthophonie") for i in range(5)]),
+             mk([v(str(i), lps) for i in range(11)]), mk([v(str(i)) for i in range(11)]), mk([dict(v("1"), paramedical="soins infirmiers")])]
     r = card_renders(c.js, [[[x["cod_aff_form"] for x in f["voeux"]], f, opts] for f in cases])
     lim = node("\n".join(top(c.js, n) for n in PAGE) + """
 const P = JSON.parse(require('fs').readFileSync(0, 'utf8'));
@@ -613,7 +622,7 @@ process.stdout""", 1), {"L": [v(str(i), grp(host, str(i))) for i in range(12)], 
         bad.append(("exactly at the limits", lines[5][:4], lim[3]))
     if "jusqu'à 11 sous-vœux" not in pick(6, "« DNA »") or "jusqu'à 11 sous-vœux" not in txt(lim[4]) or "jusqu'à" in " ".join(lines[1]).replace("jusqu'à 10 vœux", ""):
         bad.append(("one school twice", lines[6][:3]))
-    if not pick(7, "Filière orthophoniste : 6 vœux").startswith("À vérifier") or "accepte 5 par filière" not in txt(lim[5]) or pick(8, "Filière") or lim[6]:
+    if not pick(7, "Filière orthophonie : 6 vœux").startswith("À vérifier") or "accepte 5 par filière" not in txt(lim[5]) or pick(8, "Filière") or lim[6]:
         bad.append(("paramedical", lines[7][:3], lim[5:7]))
     if "11 formations, soit 1 vœu" not in txt(r[9]) or lim[7] or not pick(9, "Licence Portail Santé en Île-de-France").startswith("À savoir") or "sans limite" not in txt(lim[2]):
         bad.append(("LPS", lines[9][:3]))
@@ -621,6 +630,11 @@ process.stdout""", 1), {"L": [v(str(i), grp(host, str(i))) for i in range(12)], 
         bad.append(("11 vœux", lines[10][:2]))
     if any("Le compteur de votre dossier Parcoursup fait foi." not in pick(i, "sous-vœux en") for i in (0, 1, 2)):
         bad.append("the official counter prevails")
+    pays = "si vous n'avez pas la nationalité d'un pays de l'Union européenne, de l'Espace économique européen, de la Suisse, de Monaco ou d'Andorre."
+    if any(bool(pick(i, pays)) != yes for i, yes in ((0, True), (3, True), (4, False), (7, False), (11, True))):
+        bad.append("nationality")
+    if [x.startswith("À vérifier Filière") for x in lines[7][:2]] != [False, True]:
+        bad.append(("the paramedical limit comes second", lines[7][:3]))
     if lim[-1] != "ok":
         bad.append("vxLimitesFill")
     note = txt(lim[1])
@@ -675,9 +689,13 @@ MUTANTS = [
     ("js", "speciality unescaped in the note", "les formations «&nbsp;${esc(g.nom)}&nbsp;» (hors", "les formations «&nbsp;${g.nom}&nbsp;» (hors", "VM12"),
     ("multiples", "LPS everywhere one vœu", "elif mention == LPS and dep in IDF:", "elif mention == LPS:", "VM10"),
     ("multiples", "LPS one by one", "elif mention == LPS and dep in IDF:", "elif False:", "VM10"),
-    ("multiples", "a paramedical filière forgotten", '"D.E Psychomotricien": "psychomotricien",', "", "VM10"),
+    ("multiples", "a paramedical filière forgotten", '"D.E Psychomotricien": "psychomotricité",', "", "VM10"),
     ("multiples", "BTSM lost", 'FAMILLES = re.compile(r"(?:BTS[AM]?|', 'FAMILLES = re.compile(r"(?:BTSA?|', "VM10"),
     ("multiples", "another paramedical limit", "PARAMEDICAL_MAX = 5", "PARAMEDICAL_MAX = 6", "VM9"),
+    ("liste", "paramedical filière not sent", '"paramedical": para.get(cod)}', '"paramedical": None}', "VM5"),
+    ("api", "paramedical filière not sent to the page", '"paramedical": para.get(v["cod_aff_form"]),', '"paramedical": None,', "VM5"),
+    ("js", "nationality only for the seven families", 'if (nSous || f.voeux.some((v) => v.paramedical === "soins infirmiers"))', "if (nSous)", "VM12"),
+    ("js", "nationality unsaid", " de la Suisse, de Monaco ou d'Andorre.", "", "VM12"),
     ("js", "the limits never written", "  if (el) el.innerHTML = vxLimites(voeux);", "", "VM12"),
     ("js", "20 in all is an alarm", "li(nSous > SOUS_VOEUX.total ||", "li(nSous >= SOUS_VOEUX.total ||", "VM12"),
     ("js", "10 in one vœu is an alarm", "trop = k > SOUS_VOEUX.parVoeu;", "trop = k >= SOUS_VOEUX.parVoeu;", "VM12"),

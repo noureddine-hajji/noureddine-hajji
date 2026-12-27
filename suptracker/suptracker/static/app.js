@@ -730,7 +730,8 @@ function voeuAction(cod, redraw, sels) {
 }
 const VOEUX_PARCOURSUP_MAX = 10;
 // owner, 2026-12-27, with Parcoursup's page « Formuler ses vœux » (data/regles/sous_voeux_2027.txt, multiples.py): the limited sub-wishes
-const SOUS_VOEUX = { parVoeu: 10, total: 20, paramedical: 5, campagne: 2027, url: "https://www.parcoursup.gouv.fr/faq/thematiques/fonctionnement-de-parcoursup/formuler-ses-voeux" };
+const SOUS_VOEUX = { parVoeu: 10, total: 20, paramedical: 5, campagne: 2027, url: "https://www.parcoursup.gouv.fr/faq/thematiques/fonctionnement-de-parcoursup/formuler-ses-voeux",
+  familles: "BTS, BUT, prépas, DCG, DN MADE, travail social ou DNA" };
 const SOUS_VOEUX_LIEN = `<a href="${SOUS_VOEUX.url}" target="_blank" rel="noopener noreferrer">Règle officielle Parcoursup ${SOUS_VOEUX.campagne} ↗</a>`;
 function announceLimit(msg, near) {
   const st = typeof document !== "undefined" ? document.getElementById("sr-status") : null;
@@ -8902,7 +8903,7 @@ function vxLimites(voeux) {
   if (n > VOEUX_PARCOURSUP_MAX) out.push(`Votre liste compte ${fmt(n)} vœux : Parcoursup en accepte ${VOEUX_PARCOURSUP_MAX}.`);
   for (const x of vxParamedical(voeux)) out.push(vxParamedicalTxt(x));
   for (const [nom, k, e] of sous) if (k > SOUS_VOEUX.parVoeu) out.push(`«&nbsp;${esc(nom)}&nbsp;» : ${vxSousTxt(k, e)} dans votre liste. Parcoursup en accepte ${SOUS_VOEUX.parVoeu} par vœu.`);
-  if (total > SOUS_VOEUX.total) out.push(`Votre liste compte ${vxSousTxt(total, etabs)} en BTS, BUT, prépas ou formations voisines. Parcoursup en accepte ${SOUS_VOEUX.total} au total.`);
+  if (total > SOUS_VOEUX.total) out.push(`Votre liste compte ${vxSousTxt(total, etabs)} en ${SOUS_VOEUX.familles}. Parcoursup en accepte ${SOUS_VOEUX.total} au total.`);
   return out.length ? `<p class="info small">${out.join("<br>")}<br>${SOUS_VOEUX_LIEN}</p>` : "";
 }
 function vxLimitesFill(voeux) {
@@ -9037,6 +9038,7 @@ function verifierCard(ids, f, cal, opts) {
   items.push(li(max === null ? info : nSco <= max ? ok : look, `Votre liste compte ${compte}${nApp ? `, dont ${fmt(nApp)} en apprentissage` : ""}. ${max !== null
     ? `Parcoursup accepte jusqu'à ${fmt(max)} vœux, sans les classer.` : "Vérifiez le nombre de vœux permis sur parcoursup.gouv.fr."}${maxApp !== null
     ? ` Vous pouvez ajouter jusqu'à ${fmt(maxApp)} vœux en apprentissage en plus.` : ""}`));
+  for (const x of vxParamedical(f.voeux)) items.push(li(look, `${vxParamedicalTxt(x)} ${SOUS_VOEUX_LIEN}`));
   // the vœux multiples the fiches name: one line per group of the list, its formations named
   const vms = [];
   for (const v of f.voeux) {
@@ -9061,8 +9063,8 @@ function verifierCard(ids, f, cal, opts) {
       ? `${x.v.map((v) => nom(v.cod_aff_form)).join(", ")}&nbsp;: sous-vœux du même vœu multiple «&nbsp;${esc(x.g.nom)}&nbsp;» (nom écrit sur leurs fiches Parcoursup). Ensemble, ils comptent pour un seul vœu.`
       : `${nom(x.v[0].cod_aff_form)}&nbsp;: sous-vœu du vœu multiple «&nbsp;${esc(x.g.nom)}&nbsp;» (${fmt(x.g.n_formations)} formation${Number(x.g.n_formations) > 1 ? "s" : ""}, nom écrit sur sa fiche Parcoursup). Les autres formations de ce vœu compteraient avec elle pour un seul vœu.`));
   }
-  if (nSous) items.push(li(nSous > SOUS_VOEUX.total || sous.some((x) => x[1] > SOUS_VOEUX.parVoeu) ? look : ok, `Votre liste compte ${vxSousTxt(nSous, nEtabs)} en BTS, BUT, prépas, DCG, DN MADE, travail social ou DNA. Parcoursup en accepte ${SOUS_VOEUX.total} au total, ${SOUS_VOEUX.parVoeu} par vœu. Des limites plus basses peuvent s'appliquer si vous n'avez pas la nationalité d'un pays européen. Le compteur de votre dossier Parcoursup fait foi. ${SOUS_VOEUX_LIEN}`));
-  for (const x of vxParamedical(f.voeux)) items.push(li(look, `${vxParamedicalTxt(x)} ${SOUS_VOEUX_LIEN}`));
+  if (nSous) items.push(li(nSous > SOUS_VOEUX.total || sous.some((x) => x[1] > SOUS_VOEUX.parVoeu) ? look : ok, `Votre liste compte ${vxSousTxt(nSous, nEtabs)} en ${SOUS_VOEUX.familles}. Parcoursup en accepte ${SOUS_VOEUX.total} au total, ${SOUS_VOEUX.parVoeu} par vœu. Le compteur de votre dossier Parcoursup fait foi. ${SOUS_VOEUX_LIEN}`));
+  if (nSous || f.voeux.some((v) => v.paramedical === "soins infirmiers")) items.push(li(info, `Des limites plus basses peuvent s'appliquer si vous n'avez pas la nationalité d'un pays de l'Union européenne, de l'Espace économique européen, de la Suisse, de Monaco ou d'Andorre. ${SOUS_VOEUX_LIEN}`));
   const conc = f.voeux.filter((v) => typeof v.concours === "string" && v.concours && vmKey(v.voeu_multiple) === null);
   if (conc.length) {
     // Codex (PR #99): formations of DIFFERENT concours never share a vœu: one line per NAMED concours; « Concours commun » names

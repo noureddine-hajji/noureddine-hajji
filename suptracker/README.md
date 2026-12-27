@@ -9857,13 +9857,15 @@ ten. The owner supplied the official page « Formuler ses vœux » (campaign 202
 - **Measured.** 7,631 of the 7,874 SIES formations of these families are on the 2027 map, in 190 specialities; the other 243 are off it and
   counted one by one. No other formation is caught by the rule.
 - **The Licences Portail Santé of Île-de-France** are one vœu for the region, without limit of sous-vœux: the page says so, no fiche does. Elsewhere
-  the fiches name the university's group. **Paramedical filières:** 5 vœux at most in each; the page says when a list passes them.
-- **Three readings, all careful.** Two formations of one school in one speciality (three DNA options) may be one sous-vœu: the count is said
+  a university's group counts only when its fiches name it. **Paramedical filières:** 5 vœux at most in each; the page says when a list passes them.
+- **Four readings.** An institute on two sites whose fiches name one group (Berck and Loos in ergothérapie) stays one vœu. Two formations of one school in one speciality (three DNA options) may be one sous-vœu: the count is said
   « jusqu'à 3 ». The four ECG option pairs of one lycée are one sous-vœu (the page says so). A BUT whose map prints the parcours in
   its name (« Carrières sociales Parcours assistance sociale ») is one speciality of its own.
 - **On the pages.** The title and each row count these groups (« Mes 20 formations (4 vœux sur Parcoursup) »). « Avant de confirmer » gives one line
   per speciality held twice or more, and the number of sous-vœux that count towards the 20. A limit passed is said at the top of the list, with the official
   page linked. The formation page says it under its buttons. The counter of the student's Parcoursup file prevails.
 - Red team `scripts/redteam_multiples.py` (VM9 the rule against the official page, VM10 the families, VM11 the count and its twin, VM12 the page),
-  50 mutants. An independent review (74/100) found the Île-de-France and paramedical rules missing; both were added with their checks.
+  54 mutants. An independent review (74/100, then 89/100 once corrected) found the Île-de-France and paramedical rules missing, then the point below.
+- **The IFSI sentences** (compulsory test, 5 vœux) were shown to 165 other paramedical formations, which SIES filed under IFSI in 2024 alone. They now
+  follow the newest map, else the formation's last campaign (`liste._ifsi`).
 - **Left as it was:** a concours whose fiches were read in two campaigns is counted as two vœux until every fiche is read again.

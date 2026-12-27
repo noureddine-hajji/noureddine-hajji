@@ -109,13 +109,14 @@ def verifier(con, ids: list[str]) -> dict:
                     "voeu_multiple": groupes.get(cod), "paramedical": para.get(cod)})
     # audit PR 7: the sub-wishes of one vœu multiple the fiches name count once (multiples.py)
     return {"session": latest, "carte_session": carte, "voeux": out, "n_voeux": MU.compte(out), "carte_suivante": carte_suivante(carte),
-            "carte_suivie": CS.etat(con)["actif"], "ifsi": _ifsi(con, ids)}
+            "carte_suivie": CS.etat(con)["actif"], "ifsi": _ifsi(con, ids, para)}
 
 
-def _ifsi(con, ids: list[str]) -> dict | None:
-    """Audit 10, PR 11: a list holding an IFSI gets the two official sentences on them (aides: the compulsory test, the limit of vœux)."""
-    if not ids or not con.execute(f"SELECT 1 FROM core.formation_year WHERE fili = 'IFSI' AND cod_aff_form IN ({','.join('?' * len(ids))}) LIMIT 1",
-                                  list(ids)).fetchone():
+def _ifsi(con, ids: list[str], para: dict) -> dict | None:
+    """Audit 10, PR 11: a list holding an IFSI gets the two official sentences on them (aides: the compulsory test, the limit of vœux).
+    An IFSI by the newest map, else by its LAST campaign: SIES filed every paramedical formation under IFSI in 2024 alone."""
+    if "soins infirmiers" not in para.values() and (not ids or not con.execute(f"""SELECT 1 FROM core.formation_year
+            WHERE cod_aff_form IN ({','.join('?' * len(ids))}) GROUP BY cod_aff_form HAVING arg_max(fili, session) = 'IFSI' LIMIT 1""", list(ids)).fetchone()):
         return None
     from . import aides as AI
     a = AI.national(con) or {}
