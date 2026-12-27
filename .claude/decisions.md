@@ -577,3 +577,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **27 December 2026 (owner: « oui, prépare les trois corrections »), 1 of 3, PASS et L.AS vers la LPS**: « Où je me situe », the lists and the page of a
   retired PASS or L.AS give the owner's sentence of 22 December and the link to the Licences Portail Santé, in place of a button that
   opened an empty list. The past figures stay.
+- **27 December 2026 (owner: « oui, prépare les trois corrections »), 2 of 3, rates above 100 %**: in 2023 and 2024 the ministry publishes, for some
+  formations, more proposals than candidates for a bac. Same day: « Oui retire aussi cette estimation pour ces années-là si cela est
+  incompréhensible », then « garde en tête si cela est proche de 100% de le redresser et se caler a 100% comme dans la formation 8590 ». So: up to a
+  tenth more reads 100 %, and the page says so; beyond, neither rate nor estimated access, with the reason. The tenth is Claude's, told to the owner. The same rule
+  removes the « 366,7 % » of three ended formations outside terminale.
