@@ -316,9 +316,9 @@ def py_lieu(lieux: dict, txt):
     k = fold(s)
     for label, x in lieux.items():
         bare = re.sub(r" \((?:région|ancienne région|[0-9][0-9AB]?[0-9]?)\)$", "", label)
-        if fold(label) == k or fold(bare) == k or (x["t"] == "ville" and re.sub(" arrondissement$", "", " ".join(fold(label).split())) == k) or (x["t"] == "dep" and x["v"] == s.upper()):
+        if fold(label) == k or fold(bare) == k or (x["t"] == "dep" and x["v"] == s.upper()):
             return x
-    return None
+    return next((x for label, x in lieux.items() if x["t"] == "ville" and re.sub(" arrondissement$", "", " ".join(fold(label).split())) == k), None)
 
 
 def py_in(f, L) -> bool:

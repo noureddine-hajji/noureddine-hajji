@@ -162,13 +162,17 @@ def sans_liaison(mots: str) -> str:
 def nommes(con, mots: str, limite: int = 2) -> list[list[str]]:
     """January 2027, sprint 2 (audit 13: « dentiste », « avocat », « notaire » found nothing): the jobs whose name or Onisep search label
     IS the typed words (case, accents, hyphens, a final « s » and the little words around aside), never a near one. A job's own name
-    (masculine, feminine) goes alone: its synonyms are other jobs. [[id, title], ...]"""
+    (masculine, feminine) goes alone: its synonyms are other jobs. A synonym that is also a word of another job's own name
+    is ambiguous: nothing is said. [[id, title], ...]"""
     k = _cle(mots)
     if len(k) < 3 or not _has(con):
         return []
     noms, vus = _noms(con), []
     k = k if k in noms else sans_liaison(mots)             # « forgeron/ne industriel/le » ends with a little word of its own
     trouves = sorted({x for f in (k, re.sub(r"s\b", "", k)) for x in noms.get(f, ())})
+    if trouves and trouves[0][0] and any(re.search(rf"\b{re.escape(k)}\b", cle) for cle, xs in noms.items() for x in xs
+                                         if not x[0] and x[2] not in {t[2] for t in trouves}):
+        return []                                          # « interprète » is a synonym of « chanteur » and a word of « traducteur-interprète »
     for _rang, nom, mid in [x for x in trouves if x[0] == trouves[0][0]]:
         if mid not in [m for m, _n in vus]:
             vus.append((mid, nom))

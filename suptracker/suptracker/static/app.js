@@ -2926,8 +2926,10 @@ function carteLieu(lieux, txt) {
   if (lieux.has(s)) return lieux.get(s);
   const k = lieuKey(s);
   for (const [label, x] of lieux) {
-    if (lieuKey(label) === k || (x.t === "ville" && lieuKey(label).replace(/ arrondissement$/, "") === k) || lieuKey(label.replace(/ \((?:région|ancienne région|[0-9][0-9AB]?[0-9]?)\)$/, "")) === k || (x.t === "dep" && x.v === s.toUpperCase())) return x;
+    if (lieuKey(label) === k || lieuKey(label.replace(/ \((?:région|ancienne région|[0-9][0-9AB]?[0-9]?)\)$/, "")) === k || (x.t === "dep" && x.v === s.toUpperCase())) return x;
   }
+  // « Paris 5e » is also a town's own name in the map's layer: the arrondissement is read only when no name is exactly the typed one
+  for (const [label, x] of lieux) if (x.t === "ville" && lieuKey(label).replace(/ arrondissement$/, "") === k) return x;
   return null;
 }
 // owner, 2026-11-16: a search shared as a link (#/recherche/<parameters>). Everything travels after "#" (never sent to a server,
