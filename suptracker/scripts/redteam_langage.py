@@ -492,9 +492,9 @@ const { chromium, devices } = require('playwright');
     if (want.services && r.tel < 3) problems.push(`${name}: ${r.tel} phone links`);
     if (name === 'fiche') {
       await page.click('.zone-legend summary');
-      const open = await page.evaluate(() => document.querySelector('.zone-legend').open && document.querySelectorAll('.zone-legend li').length);
-      // the four zones, then the « sécurité large » nuance (owner, 2026-11-19)
-      if (open !== 5) problems.push(`fiche: zone legend opens on ${open} items, expected the four zones and « sécurité large »`);
+      const open = await page.evaluate(() => document.querySelector('.zone-legend').open && [...document.querySelectorAll('.zone-legend li')].map((li) => li.querySelector('.zone-pill').innerText.trim()).join(' | '));
+      // the four zones, « Accès très ouvert » (owner, 2026-12-26), then the « sécurité large » nuance (owner, 2026-11-19): each one named, in order
+      if (open !== 'de sécurité | Accès très ouvert | cible | ambitieux | Hors-profil | de sécurité large') problems.push(`fiche: zone legend reads ${open}`);
     }
   }
   await b.close();
