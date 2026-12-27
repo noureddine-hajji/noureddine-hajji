@@ -520,7 +520,12 @@ _SIGNAL: dict = {}
 # An amount the line gives for students from outside the European Union only (the differentiated fee, 2,895 EUR in 2025) is
 # not the fee of the site's readers: 36 public formations at the national fee carried « frais à lire » for it (red team of A1).
 _HORS_UE = re.compile(r"hors\s+(?:de\s+l['’]\s*)?(?:ue\b|u\.e|union|europe|cee\b|eee\b|communaut)|extra[\s-]*communautaire|extra[\s-]*europ"
-                      r"|non[\s-]+(?:europ|communautaire)|(?:[ée]tudiants?|[ée]l[èe]ves?|candidats?)\s+(?:internationa(?:l|ux)|[ée]trangers?)\b", re.I)
+                      r"|non[\s-]+(?:europ|communautaire|ressortissants?\b)|(?:[ée]tudiants?|[ée]l[èe]ves?|candidats?)\s+(?:internationa(?:l|ux)|[ée]trangers?)\b", re.I)
+# « 178 € pour les étudiants de l'UE […]. Pour les autres, 2 909 € » (55565): « les autres » are those students only when the amount just
+# before was given « pour les étudiants de l'UE », without an income or grant condition (« les autres » could then be EU students)
+_AUTRES = re.compile(r"\bpour\s+les\s+autres\b", re.I)
+_POUR_UE = re.compile(r"\bpour\s+les\s+(?:(?:[ée]tudiants?|[ée]l[èe]ves?|candidats?)\s+)?(?:ressortissants?\s+)?(?:de\s+l['’]\s*)?"
+                      r"(?:ue\b|union\s+europ|eee\b|espace\s+[ée]conomique)(?!.*(?:bours|revenu|quotient|financ|altern|apprenti))", re.I | re.S)
 _CLAUSE = re.compile(r"[.;\n(]| - | / ")
 FRAIS_TEXTE_MAX = 2000
 # Owner's list of 2026-12-13 (left open by the A1 red team): an amount the line says someone else pays (« pris en charge par la
@@ -581,6 +586,11 @@ def montants_cites(texte: str | None) -> list[tuple[int, bool]]:
             j = i if after else i - 1
             if 0 <= j < len(ms):
                 hors[j] = True
+        for h in _AUTRES.finditer(gap):
+            after = i > 0 and i < len(ms) and _CLAUSE.search(gap[:h.start()]) is not None
+            ref = gap[:h.start()] if after else t[ms[i - 2].end(): ms[i - 1].start()] if i > 1 else ""     # the words of the amount before
+            if _POUR_UE.search(ref):
+                hors[i if after else i - 1] = True
     autre = [why is not None for _, why in pas_frais_annuels(t)]      # same amounts, same order (same pattern, same cut)
     return [(int(re.sub(r"\D", "", m.group(1))), hors[k] or autre[k]) for k, m in enumerate(ms)]
 
@@ -622,7 +632,7 @@ def frais_a_lire(texte: str | None) -> bool:
 
 def signal(con) -> dict:
     """{"seuil", "frais": {code: amount}}: formations of the latest campaign, and those new on the newest Parcoursup map (audit 13:
-    305 of them printed no fee anywhere), outside the paid contracts, whose fiche prints
+    303 of them printed no fee anywhere), outside the paid contracts, whose fiche prints
     on its « Par année » line a year's fee of at least FRAIS_SEUIL euros (the amount read), or, the line not being a plain
     sum, cites an amount of at least FRAIS_SEUIL euros (0: fees to read, no figure). No parameter; once per warehouse."""
     from . import carte, nouvelle, planb

@@ -181,7 +181,7 @@ def rq3(c: Ctx):
     f1 = {"carte_session": "2026", "voeux": [{"cod_aff_form": "9", "dans_carte": False}]}
     f2 = {"carte_session": "2026", "voeux": [{"cod_aff_form": "8", "dans_carte": False}, {"cod_aff_form": "9", "dans_carte": False}]}
     try:
-        o = node(STUBS + defs(c.js, ["esc", "fmt", "vmKey", "vxCompte", "vxCompteTxt", "ABSENTE_POURQUOI", "verifierCard"])
+        o = node(STUBS + defs(c.js, ["esc", "fmt", "vmKey", "vxCompte", "SOUS_VOEUX", "SOUS_VOEUX_LIEN", "vxSous", "vxSousTxt", "vxParamedical", "vxParamedicalTxt", "vxCompteTxt", "ABSENTE_POURQUOI", "verifierCard"])
                  + "\nprocess.stdout.write(JSON.stringify(IN.map((f) => verifierCard(f.voeux.map((v) => v.cod_aff_form), f, {regles: {}}, {noms: {}}))));",
                  [f, f1, f2])
     except Exception as e:  # noqa: BLE001
