@@ -26,7 +26,7 @@
   --cta: #ffd93d; --cta-ink: #000000; --tint: #f1eee2;
   --select: #c4b5fd; --select-ink: #000000;                                   /* a selected tab, filter, menu entry */
   --tile-peach: #ffb38a; --tile-yellow: #fff1a8; --tile-violet: #c4b5fd;      /* coloured tiles: ink text in both themes */
-  --zone-securite: #0b7a3b; --zone-cible: #1d4ed8; --zone-ambitieux: #c2410c; --voie-bg: #00838f; --voie-bt: #8a6d00; --voie-bp: #6b4bb8; --accent-soft: #ede8ff; --warn-bg: #fff5e0; --warn-ink: #7a4b00; --info-bg: #eef3ff;
+  --zone-securite: #0b7a3b; --zone-cible: #1d4ed8; --zone-ambitieux: #c2410c; --zone-ouvert: #0e7490; --voie-bg: #00838f; --voie-bt: #8a6d00; --voie-bp: #6b4bb8; --accent-soft: #ede8ff; --warn-bg: #fff5e0; --warn-ink: #7a4b00; --info-bg: #eef3ff;
   --c1: #2a2430; --c2: #4d4655; --c3: #71697a; --c4: #958d9e; --c5: #b7b0bf; --c6: #d4cedb;   /* R4: neutral data ramp, dark to light */
   /* evolution charts (owner, 2026-11-22): a categorical set (k1-k3 coloured, k4 = the neutral reference) and a sequential mention
      ramp (m1 = TB félicitations .. m5 = sans mention); each >= 60 from every zone, bac route and accent colour (red team EV2) */
@@ -38,7 +38,7 @@
   --adm-neo: #4f6475; --adm-autres: #a8683c;
   /* paper: the light theme's reading tokens, re-pointed inside every coloured tile (they stay vivid in the dark theme) */
   --paper-ink: #000000; --paper-muted: #2b2a30; --paper-surface: #ffffff; --paper-line: #000000; --paper-accent: #a3005c; --paper-soft: #ede8ff;
-  --paper-securite: #0b7a3b; --paper-cible: #1d4ed8; --paper-ambitieux: #c2410c; --paper-autre: #6f6977;
+  --paper-securite: #0b7a3b; --paper-cible: #1d4ed8; --paper-ambitieux: #c2410c; --paper-ouvert: #0e7490; --paper-autre: #6f6977;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -48,7 +48,7 @@
     --cta: #ffd93d; --cta-ink: #000000; --tint: #26251f;
     --select: #b3a5f0; --select-ink: #000000;
     --tile-peach: #eaa27c; --tile-yellow: #e3d386; --tile-violet: #a99ae8;
-    --zone-securite: #4ade80; --zone-cible: #7aa2ff; --zone-ambitieux: #fb923c; --voie-bg: #4dd0e1; --voie-bt: #d4b106; --voie-bp: #c58af9; --accent-soft: #2c2641; --warn-bg: #3a2e14; --warn-ink: #f3cf8a; --info-bg: #1d2740;
+    --zone-securite: #4ade80; --zone-cible: #7aa2ff; --zone-ambitieux: #fb923c; --zone-ouvert: #22d3ee; --voie-bg: #4dd0e1; --voie-bt: #d4b106; --voie-bp: #c58af9; --accent-soft: #2c2641; --warn-bg: #3a2e14; --warn-ink: #f3cf8a; --info-bg: #1d2740;
     --c1: #f0ecf3; --c2: #cdc6d4; --c3: #a9a1b1; --c4: #857e8e; --c5: #655e6e; --c6: #4a4452;
     --k1: #e8e2d0; --k2: #f2617e; --k3: #3f95d0; --k4: #bdb5c6;
     --m1: #2b1a10; --m2: #5e3a20; --m3: #a0703f; --m4: #dcae78; --m5: #f6e3c4;
@@ -66,7 +66,7 @@
     --cta: #ffd93d; --cta-ink: #000000; --tint: #26251f;
     --select: #b3a5f0; --select-ink: #000000;
     --tile-peach: #eaa27c; --tile-yellow: #e3d386; --tile-violet: #a99ae8;
-    --zone-securite: #4ade80; --zone-cible: #7aa2ff; --zone-ambitieux: #fb923c; --voie-bg: #4dd0e1; --voie-bt: #d4b106; --voie-bp: #c58af9; --accent-soft: #2c2641; --warn-bg: #3a2e14; --warn-ink: #f3cf8a; --info-bg: #1d2740;
+    --zone-securite: #4ade80; --zone-cible: #7aa2ff; --zone-ambitieux: #fb923c; --zone-ouvert: #22d3ee; --voie-bg: #4dd0e1; --voie-bt: #d4b106; --voie-bp: #c58af9; --accent-soft: #2c2641; --warn-bg: #3a2e14; --warn-ink: #f3cf8a; --info-bg: #1d2740;
     --c1: #f0ecf3; --c2: #cdc6d4; --c3: #a9a1b1; --c4: #857e8e; --c5: #655e6e; --c6: #4a4452;
     --k1: #e8e2d0; --k2: #f2617e; --k3: #3f95d0; --k4: #bdb5c6;
     --m1: #2b1a10; --m2: #5e3a20; --m3: #a0703f; --m4: #dcae78; --m5: #f6e3c4;
@@ -567,6 +567,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .legend i.lg-securite, .legend i.lg-autre { border-radius: 50%; }
 .legend i.lg-autre { background: transparent !important; box-shadow: inset 0 0 0 2px var(--zone-autre); }   /* a ring */
 .legend i.lg-cible { border-radius: 2px; }
+.legend i.lg-ouvert, .dd-panel i.lg-ouvert { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); border-radius: 0; }
 .legend i.lg-ambitieux { clip-path: polygon(50% 0, 100% 100%, 0 100%); border-radius: 0; }
 .carte-sel h3 { margin-top: 0; }
 @media (max-width: 860px) {
@@ -710,7 +711,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 @media print {                                       /* paper is white whatever the screen's theme */
   :root:root:root { --bg: #ffffff; --surface: #ffffff; --ink: #000000; --muted: #444444; --line: #999999; --accent-soft: #ffffff;
     --warn-bg: #ffffff; --warn-ink: #000000; --info-bg: #ffffff; --zone-securite: #0b7a3b; --zone-cible: #1d4ed8;
-    --zone-ambitieux: #c2410c; --zone-autre: #6f6977; color-scheme: light;
+    --zone-ambitieux: #c2410c; --zone-ouvert: #0e7490; --zone-autre: #6f6977; color-scheme: light;
     --c1: #2a2430; --c2: #4d4655; --c3: #71697a; --c4: #958d9e; --c5: #b7b0bf; --c6: #d4cedb;
     --k1: #1f2f57; --k2: #d0475f; --k3: #2b8cbe; --k4: #71697a; --m1: #2b1a10; --m2: #5e3a20; --m3: #a0703f; --m4: #dcae78; --m5: #f6e3c4; }   /* beats the dark theme's tokens (review) */
   header, nav, .tabbar, .more-menu, #profile-bar, footer, .feedback, .no-print, .rel-jour, .chart-vals,
@@ -986,7 +987,7 @@ a:hover { text-decoration-thickness: 4px; }
 .summary .sum-tile, .hero, .doors .door, .badge.statut, .badge.sel, .trajet .tj-next .tj-dot, .pf-opt:has(input:checked), .po-day {
   --ink: var(--paper-ink); --muted: var(--paper-muted); --surface: var(--paper-surface); --bg: var(--paper-surface); --line: var(--paper-line);
   --line-input: var(--paper-ink); --accent: var(--paper-accent); --accent-soft: var(--paper-soft);
-  --zone-securite: var(--paper-securite); --zone-cible: var(--paper-cible); --zone-ambitieux: var(--paper-ambitieux); --zone-autre: var(--paper-autre);
+  --zone-securite: var(--paper-securite); --zone-cible: var(--paper-cible); --zone-ambitieux: var(--paper-ambitieux); --zone-ouvert: var(--paper-ouvert); --zone-autre: var(--paper-autre);
   --warn-bg: var(--paper-surface); --warn-ink: var(--paper-ink); --info-bg: var(--paper-surface);
   color: var(--ink); }
 /* shell: a white band with an ink edge, the sticker logo, the chosen page in pale violet */
@@ -1414,14 +1415,15 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
 .vx-pl { display: none; }
 @media (max-width: 720px) {
   .vx-read .sum-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .vx-read .sum-grid > .sum-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 8px; align-content: start; padding: 6px 8px; min-height: 0; }
-  .vx-read .sum-grid > .sum-tile .sum-value { font-size: var(--fs-lg); margin: 0; }
+  .vx-read .sum-grid > .sum-tile { display: grid; grid-template-columns: minmax(0, max-content) max-content minmax(0, 1fr); align-items: center; column-gap: 0; align-content: start; padding: 6px 8px; min-height: 0; }
+  .vx-read .sum-grid > .sum-tile .sum-value { font-size: var(--fs-lg); margin: 0 0 0 7px; }   /* the name wraps (« Accès très ouvert »), never the count */
   .vx-read .sum-grid > .sum-tile .sum-note { grid-column: 1 / -1; }
   .vx-table .vx-pl { display: inline; }
   table.stack.vx-table td.vx-places { display: none; }
   .vx-infos > summary, .vx-notes > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 3px; }
 }
 /* audit 8 ninth pass (Léa F6): at 320 px the « Vœu de sécurité » pill wrapped and its count touched it: the count goes under */
+@media (max-width: 380px) { .vx-read .sum-grid > .sum-tile .zone-pill { padding: 2px 7px; gap: 4px; } }
 @media (max-width: 359px) {
   .vx-read .sum-grid > .sum-tile { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
 }

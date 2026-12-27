@@ -534,7 +534,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **26 December 2026 (owner: « Accès très ouvert », then « filet bac général seulement »)**: a non-selective licence of the student's sector,
   with a published rate of 90 % or more for their profile, will read « Accès très ouvert » instead of « Hors-profil », « ambitieux » or « cible ».
   It counts as a safety net for the bac général only: of the licences at 90 % or more in 2025, 96,7 % were still at 70 % or more in 2026
-  for the bac général, 87,5 % for the bac technologique, 83,4 % for the bac professionnel.
+  for the bac général, 87,5 % for the bac technologique, 83,7 % for the bac professionnel. Read on two specialties, it is a net only where
+  the whole bac général is at 90 % or more too (added after the independent review: the figure above is measured on the whole bac).
 - **26 December 2026 (owner: « Oui, prépare le test de charge pour début janvier », then « Oui » to correcting the zones of the search page)**:
   the test runs on one local server (`scripts/charge.py --paliers --pause`), never on Vercel without its written yes (its guide reserves load
   tests to Enterprise). The zones of every bac général profile are prepared at the build; no figure and no text changes.
@@ -550,5 +551,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **27 December 2026 (owner: « Oui écarte les formations qui n'ont fait aucune proposition en 2026 au type de bac de l'élève du plan B »)**:
   Plan B never offers a formation whose newest fiche says no candidate of the student's bac received a proposal. The search, the formation's page
   and Mes vœux still show it.
+- **27 December 2026 (owner, on the stricter net of « Accès très ouvert »: « Oui je suis d'accord »)**: the condition is kept. A marker read on
+  the rate of two specialties counts as a safety net only where the whole bac général is at 90 % or more too (Sciences de la vie at the
+  institut Champollion: 95 % for the pair, 63 % for the whole bac, so no net).
 - **27 December 2026 (owner: « Oui, prépare la PR de mise à jour des bibliothèques »)**: fastapi 0.168.3, starlette 1.11.2, uvicorn 0.58.0 and
   opentelemetry-api 1.46.2, the versions the weekly check of 21 December found safe; not the two FastAPI releases that came out since.

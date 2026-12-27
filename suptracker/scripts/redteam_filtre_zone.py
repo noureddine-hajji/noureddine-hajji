@@ -25,7 +25,7 @@ import redteam_robustesse as RB  # noqa: E402
 
 STATIC = ROOT / "suptracker" / "static"
 DB = ROOT / "data" / "suptracker.duckdb"
-LABELS = [["securite", "Vœu de sécurité"], ["confirmer", "Sécurité à confirmer"], ["cible", "Vœu cible"], ["ambitieux", "Vœu ambitieux"],
+LABELS = [["securite", "Vœu de sécurité"], ["confirmer", "Sécurité à confirmer"], ["ouvert", "Accès très ouvert"], ["cible", "Vœu cible"], ["ambitieux", "Vœu ambitieux"],
           ["hors_profil", "Hors-profil"], ["rare", "Rare pour votre bac"], ["apprentissage", "En apprentissage"],
           ["sans", "Nouvelle ou sans chiffres publiés"]]
 CHECKS = []
@@ -53,14 +53,14 @@ def tops(js: str, *names) -> str:
 
 PAGE = ("esc", "CARTE_ZONES", "CARTE_SORTES", "CARTE_SORTES_AUTRE", "carteSorte", "carteSorteLabel", "carteMotZone", "carteLegende")
 STUB = """
-const fmt = (x) => String(x), ZONES = { securite: { label: "Vœu de sécurité" }, cible: { label: "Vœu cible" }, ambitieux: { label: "Vœu ambitieux" } };
-const CARTE_SHAPE = { securite: "rond", cible: "carré", ambitieux: "triangle" }, carteColor = () => "x", carteLabel = (z) => ZONES[z].label;
+const fmt = (x) => String(x), ZONES = { securite: { label: "Vœu de sécurité" }, ouvert: { label: "Accès très ouvert" }, cible: { label: "Vœu cible" }, ambitieux: { label: "Vœu ambitieux" } };
+const CARTE_SHAPE = { securite: "rond", ouvert: "losange", cible: "carré", ambitieux: "triangle" }, carteColor = () => "x", carteLabel = (z) => ZONES[z].label;
 const D = JSON.parse(require("fs").readFileSync(0, "utf8"));
 """
 
 
 def rows() -> list[dict]:
-    zones = ("securite", "cible", "ambitieux", "hors_profil", "non_ouvert", "indetermine", None)
+    zones = ("securite", "ouvert", "cible", "ambitieux", "hors_profil", "non_ouvert", "indetermine", None)
     out = [{"zone": z, "uncertain": u, "small_cohort": s, "sans_chiffres": x}
            for z, u, s, x in itertools.product(zones, (False, True), (False, True), (False, True)) if not (x and z != "indetermine")]
     return out + [{"stats": False, "nouvelle": n, "zone": None} for n in (True, False, None)]
@@ -70,7 +70,7 @@ def box(r: dict) -> str:
     """The box, from the owner's words, not from the page's code."""
     if r.get("stats") is False:
         return "sans" if r["nouvelle"] else "apprentissage"
-    return {"securite": "confirmer" if r["uncertain"] or r["small_cohort"] else "securite", "cible": "cible", "ambitieux": "ambitieux",
+    return {"securite": "confirmer" if r["uncertain"] or r["small_cohort"] else "securite", "ouvert": "ouvert", "cible": "cible", "ambitieux": "ambitieux",
             "hors_profil": "hors_profil", "non_ouvert": "rare", "indetermine": "sans" if r["sans_chiffres"] else "rare", None: "sans"}[r["zone"]]
 
 
@@ -94,8 +94,8 @@ process.stdout.write(JSON.stringify({ labels: CARTE_SORTES, leg: carteLegende(n)
         bad.append("labels")
     leg = [re.sub(r"<[^>]+>", "", x) for x in re.findall(r"<span>.*?</span>", got["leg"])]
     n = {k: sum(box(r) == k for r in rs) for k, _ in LABELS}
-    want = [f"Vœu de sécurité (rond) : {n['securite'] + n['confirmer']}, dont {n['confirmer']} à confirmer", f"Vœu cible (carré) : {n['cible']}",
-            f"Vœu ambitieux (triangle) : {n['ambitieux']}"] + [f"{lb} : {n[k]}" for k, lb in LABELS[4:]]
+    want = [f"Vœu de sécurité (rond) : {n['securite'] + n['confirmer']}, dont {n['confirmer']} à confirmer", f"Accès très ouvert (losange) : {n['ouvert']}", f"Vœu cible (carré) : {n['cible']}",
+            f"Vœu ambitieux (triangle) : {n['ambitieux']}"] + [f"{lb} : {n[k]}" for k, lb in LABELS[5:]]
     if leg != want or sum(int(re.search(r" : (\d+)", x).group(1)) for x in leg) != len(rs):
         bad.append(("legend", leg))
     if got["none"].count("<span>") != 3 or "confirmer" in got["un"]:
@@ -158,7 +158,7 @@ def fs4(c: Ctx):
 MUTANTS = [
     ("an uncertain sécurité kept as solid", "return f.uncertain || f.small_cohort ? \"confirmer\"", "return f.small_cohort ? \"confirmer\"", "FS1"),
     ("a small cohort kept as solid", "return f.uncertain || f.small_cohort ? \"confirmer\"", "return f.uncertain ? \"confirmer\"", "FS1"),
-    ("hors-profil among the rare", ' || f.zone === "hors_profil") return f.zone;', ") return f.zone;", "FS1"),
+    ("hors-profil among the rare", '"ambitieux", "hors_profil"].includes(f.zone)) return f.zone;', '"ambitieux"].includes(f.zone)) return f.zone;', "FS1"),
     ("a new formation among the apprenticeships", 'return f.nouvelle ? "sans" : "apprentissage";', 'return "apprentissage";', "FS1"),
     ("a missing figure called rare", 'return f.zone && !f.sans_chiffres ? "rare" : "sans";', 'return f.zone ? "rare" : "sans";', "FS1"),
     ("a zone not read is named", 'f.stats !== false && !f.zone ? "" : `, ', 'false ? "" : `, ', "FS2"),

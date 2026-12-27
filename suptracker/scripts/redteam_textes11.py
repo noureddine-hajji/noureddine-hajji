@@ -163,7 +163,7 @@ process.stdout.write(JSON.stringify({ bp: licenceNote(R, "bp"), bt: licenceNote(
         bad.append("the formation page")
     if re.search(r"chance|risque|échec", o["bp"]):
         bad.append("a verdict")
-    for w in ("${licenceDe(d.voeux) ? licenceNote(d.reussite_licence, serie) : \"\"}", 'target.zone === "securite" && el.dataset.lic',
+    for w in ("${licenceDe(d.voeux) ? licenceNote(d.reussite_licence, serie) : \"\"}", '(target.zone === "securite" || target.zone === "ouvert") && el.dataset.lic',
               "!reo && licenceDe(d.voeux) && d.reussite_licence ?"):
         if w not in js:
             bad.append(("not wired", w[:40]))

@@ -347,7 +347,7 @@ def indicator_problems(analytics_src: str, js: str, db: Path | None) -> list:
     calls = re.findall(r'track\("liste",[^\n]*', js)
     i = js.find("async function viewVoeux(")
     vv = js[i: js.find("\n}\n", i)] if i >= 0 else ""
-    if len(calls) != 1 or 'track("liste", { sure: !L.messages.some((m) => m.code === "aucune_securite") });' not in vv:
+    if len(calls) != 1 or 'track("liste", { sure: L.securite_sure > 0 });' not in vv:
         bad.append(("the page's beacon", calls))
     j = js.find("async function viewVoeuxReo(")
     if j >= 0 and 'track("liste"' in js[j: js.find("\n}\n", j)]:
@@ -507,8 +507,8 @@ MUTANTS = [
     ("the indicator carries a code", "analytics", 'if not isinstance(sure, bool) or set(e) - {"t", "sure"}:', "if not isinstance(sure, bool):", {"PT4"}),
     ("every reading counted", "analytics", 'f"liste|{vid}"))', 'f"liste|{vid}|{p[\'sure\']}"))', {"PT4"}),
     ("shown under k", "analytics", "if oui + non >= K_ANON else", "if oui + non >= 1 else", {"PT4"}),
-    ("the beacon sends the list", "js", 'track("liste", { sure: !L.messages.some((m) => m.code === "aucune_securite") });',
-     'track("liste", { sure: !L.messages.some((m) => m.code === "aucune_securite"), ids });', {"PT4"}),
+    ("the beacon sends the list", "js", 'track("liste", { sure: L.securite_sure > 0 });',
+     'track("liste", { sure: L.securite_sure > 0, ids });', {"PT4"}),
     ("the indicator not said in Mes vœux", "js", "si votre liste compte au moins un vœu de sécurité solide (oui ou non)", "", {"PT5"}),
     ("the dashboard drops the figure", "stats_js", "${listeIndic(d.liste)}", "", {"PT5"}),
     ("old messages kept (no enforcement on read)", "contact", "def messages(now: float | None = None) -> list[dict]:\n    enforce_retention(now)\n",

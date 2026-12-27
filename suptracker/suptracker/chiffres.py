@@ -60,7 +60,8 @@ def nouvelle_campagne(cal: dict | None = None) -> str:
 <p>Sur la fiche, le bloc « selon mon profil » est un outil de Parcoursup. Il donne des chiffres pour votre type de bac, pour les
 lycéens de terminale seulement.</p>
 <p>Nos repères (sécurité, cible, ambitieux) sont calculés par SupCompass. Ils croisent deux chiffres : un taux d'accès et les mentions des
-admis publiées par le ministère. Pour le taux d'accès, ils lisent souvent celui que ce bloc publie pour votre type de bac. Si les deux ne disent pas la même chose, la fiche fait foi.</p>"""
+admis publiées par le ministère. Pour le taux d'accès, ils lisent souvent celui que ce bloc publie pour votre type de bac. Si les deux ne disent pas la même chose, la fiche fait foi.</p>
+<p>Un repère fait exception : « Accès très ouvert », pour une licence non sélective de votre secteur. Il se lit sur le taux seul.</p>"""
 
 
 def esc(s) -> str:

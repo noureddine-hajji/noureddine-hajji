@@ -362,7 +362,7 @@ DISPLAY_SPOTS = (
     r"zoneBadgeOf\(a\)\}\$\{zoneAxisNote\(a\)\}",                           # audit 8: Plan B through zoneBadgeOf (large, uncertain, small cohort)
     r"zoneBadgeOf\(f\)\}\$\{zoneAxisNote\(f\)\}",
     # audit 6: a safety read on fewer than 10 admits of the student's bac (small_cohort) is marked uncertain in Mes vœux
-    r"\$\{vxConnue\(v\) \? zoneBadgeOf\(v\) : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}(?:\$\{v\.status === \"ok\" \? zoneWhyHtml\(v, prof\) : \"\"\})?\$\{v\.status === \"ok\" \? zoneAxisNote\(v, serie === \"bg\" \? v\.rapport : null\) : \"\"\}\$\{flags\}",
+    r"\$\{vxConnue\(v\) \? zoneBadgeOf\(v\)(?: \+ filetTag\(v, L\))? : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}(?:\$\{v\.status === \"ok\" \? zoneWhyHtml\(v, prof\) : \"\"\})?\$\{v\.status === \"ok\" \? zoneAxisNote\(v, serie === \"bg\" \? v\.rapport : null\) : \"\"\}\$\{flags\}",
     r"zoneBadge\(f && f\.zone, !!\(f && f\.uncertain\) \|\| \(small && f\.zone === \"securite\"\), f && f\.large, serie, fiabiliteOf\(f\)\)",
     r"robVoeuxCard\(d\.voeux, \(v\) => \(v\.status === \"ok\" \? zoneBadgeOf\(v\)",
     r"zoneBadge\(\"securite\", false, f\.large(\)|, null, fiabiliteOf\()",
@@ -510,7 +510,7 @@ MUTANTS = [
     ("js", "legend without the nuance", '<li>${zonePillHtml("securite", false, true)} ${esc(zoneHelp("securite_large"))}</li>', "", "SL5"),
     ("js", "typed threshold in the help", "taux d'accès d'au moins ${R.large_access} %.", "taux d'accès d'au moins 85 %.", "SL5"),
     ("js", "a spot without the flag", "zoneBadge(\"securite\", false, f.large, null, fiabiliteOf", "zoneBadge(\"securite\", false, false, null, fiabiliteOf", "SL5"),
-    ("js", "JS rules differ", "securite_cdf: 0.50, solide_access: 80.0, solide_route: 90.0, large_access: 85.0, large_cdf_lo: 0.60 };", "securite_cdf: 0.50, solide_access: 80.0, large_access: 85.0, large_cdf_lo: 0.55 };", "SL6"),
+    ("js", "JS rules differ", "large_access: 85.0, large_cdf_lo: 0.60, ouvert_access", "large_access: 85.0, large_cdf_lo: 0.55, ouvert_access", "SL6"),
 ]
 
 

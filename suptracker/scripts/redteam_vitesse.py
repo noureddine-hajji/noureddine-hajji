@@ -207,7 +207,7 @@ def zones_reference(con, diplome, dkey, mb, serie, moyenne):
     for f in lay["formations"]:
         if f.get("stats", True) is not False:
             by.setdefault(f["type_key"] or J.SANS_TYPE, []).append(f["cod_aff_form"])
-    out, lec, larges, incertaines, petites, hesitantes, sans, tous, zeros = {}, {}, [], [], [], [], [], [], {}
+    out, lec, larges, incertaines, petites, hesitantes, sans, tous, ouvertes, zeros = {}, {}, [], [], [], [], [], [], [], {}
     for tk, cods in by.items():
         for f in J.stage2(con, dkey, mb, tk, None, serie=serie, only=cods, moyenne=moyenne)["formations"]:
             out[f["cod_aff_form"]] = f["zone"]
@@ -226,9 +226,12 @@ def zones_reference(con, diplome, dkey, mb, serie, moyenne):
                 sans.append(f["cod_aff_form"])
             if (f.get("taux_zone_source") or {}).get("source") == "tous":      # audit 11, PR 1: read on the 2026 rate of all candidates
                 tous.append(f["cod_aff_form"])
+            # owner, 2026-12-26: « Accès très ouvert » in the student's own secteur, where the zone says less than that
+            if f["lec"]["ouv"] and f["zone"] in ("cible", "ambitieux", "hors_profil"):
+                ouvertes.append(f["cod_aff_form"])
             lec[f["cod_aff_form"]] = {"zone": f["zone"], "uncertain": f["uncertain"], "large": f["large"], "hesite": f["hesite"],
                                       "taux_acces_ens": f["taux_acces_ens"], "taux_zone": f["taux_zone"], "lec": f["lec"]}
-    return {"zones": out, "larges": sorted(larges), "incertaines": sorted(incertaines), "petites": sorted(petites), "hesitantes": sorted(hesitantes), "sans_chiffres": sorted(sans), "tous": sorted(tous), "zeros": zeros, "lectures": lec}
+    return {"zones": out, "larges": sorted(larges), "incertaines": sorted(incertaines), "petites": sorted(petites), "hesitantes": sorted(hesitantes), "sans_chiffres": sorted(sans), "tous": sorted(tous), "ouvertes": sorted(ouvertes), "zeros": zeros, "lectures": lec}
 
 
 @check("VT2 the zones read in one query = the zones read type by type (4 profiles, every diploma), and diplome=* = their union")
