@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import nodefile  # noqa: E402
 from redteam_audit8g import con, node, top  # noqa: E402  (the same Node and warehouse helpers)
 
 CHECKS = []
@@ -251,7 +252,6 @@ process.stdout.write(JSON.stringify([avant, tout()]));"""
 
 @check("FN7 the search card of a new formation, in the list and pinned: the badge's words, only when its fiche prints a large fee")
 def fn7(c: Ctx):
-    from redteam_audit8g import nodefile
     V, bad = c.mod("vie"), []
     new = {"cod_aff_form": "1", "etablissement": "E", "formation": "F", "ville": "V", "statut": "contrat", "stats": False, "nouvelle": True}
     rows = [new, {**new, "cod_aff_form": "2"}, {**new, "cod_aff_form": "3"}, {**new, "cod_aff_form": X}, {**new, "cod_aff_form": "1", "nouvelle": False, "apprentissage": True}]
