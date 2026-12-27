@@ -368,10 +368,14 @@ Each formation page shows, for the student's profile (series, specialties for ba
 **What is never suggested.**
 - **Unreliable readings.** Formations that are closed to the series, fragile or tiny (fewer than 20 series candidates or fewer than 10 admits), or unreadable.
 - **The same applicant pool.** Schools of the same concours commun, since they share one pool of candidates.
+- **No proposal in 2026 to the student's type of bac** (owner, 27 December 2026). The fiche of the newest campaign says that none of the
+  candidates of that bac received one (`profil_officiel.sans_proposition`). Such a formation could be offered to a student whose target is
+  « Hors profil », because « Vœu ambitieux » is a better zone: ID 2037 for a bac techno, ID 10456 for a bac pro, for example. It stays in the search and
+  on its own page, with that zero. A formation whose fiche gives no count is not concerned.
 - **More than 2 per establishment.**
 - **Fee-charging private institutions, by default.** "Privé enseignement supérieur" and "privé hors contrat" may charge substantial fees, so they appear only if the student ticks a box, then flagged *frais possibles*. The number hidden is shown. Public and "privé sous contrat d'association" are always eligible.
 
-**Order.** Suggestions come from the student's académie first, then by distance from the target (haversine on the formation coordinates).
+**Order.** The nearest to the target first (haversine on the formation coordinates; owner, 18 December 2026).
 
 **Already accessible.** A target that is already a safe choice gets no plan B, and the page says so.
 

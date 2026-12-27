@@ -251,6 +251,17 @@ def suivante(con, cod: str, session: int | None) -> dict | None:
     return {"annee": int(r[0]), "bacs": bacs} if bacs else None
 
 
+def sans_proposition(con, cods: list[str], bac: str) -> set[str]:
+    """The formations of `cods` whose fiche says that no candidate of the bac route `bac` received a proposal in the newest campaign
+    the fiches publish (2026 today), out of one candidate at least: the fiche's own count, whatever the number of candidates. A
+    formation without that count is not in the set: no figure is not a zero."""
+    if bac not in BACS or not cods or not _has(con):
+        return set()
+    return {c for (c,) in con.execute("""SELECT cod_aff_form FROM core.fiche_profil
+        WHERE annee = (SELECT max(annee) FROM core.fiche_profil) AND bac = ? AND propositions = 0 AND candidats > 0
+          AND list_contains(?, cod_aff_form)""", [bac, list(cods)]).fetchall()}
+
+
 def of_codes(con, cods: list[str], annee: int | None = None) -> dict:
     """{code: {bac: row}} of the campaign `annee` (default: the latest campaign the site serves)."""
     if not cods or not _has(con):

@@ -547,3 +547,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **26 December 2026 (announced with the solid techno / pro sécurités; owner: « n'attend pas après moi pour fusionner ou ouvrir les prochaines
   prs »)**: « Compléter ma liste » offers, on request, solid sécurités of filières that lead to the same jobs (Onisep), licences last for a bac
   techno or pro.
+- **27 December 2026 (owner: « Oui écarte les formations qui n'ont fait aucune proposition en 2026 au type de bac de l'élève du plan B »)**:
+  Plan B never offers a formation whose newest fiche says no candidate of the student's bac received a proposal. The search, the formation's page
+  and Mes vœux still show it.
