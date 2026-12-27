@@ -9,8 +9,13 @@
    Codex), plus ALWAYS (the release and shard tables). The diff is the push's own
    (`before..after`), so a fix round runs the few files it concerns.
 2. « complet » — a pull request that is ready for review (opened ready, `ready_for_review`, any push after), main's
-   weekly run and a manual run: every shard, the timed job and the browser checks, as before. A PR is merged only on a
-   green `test` check, which only this tier writes.
+   nightly run and a manual run: every shard, the timed job and the browser checks. A PR is merged only on a green `test`
+   check, which only this tier writes.
+   « Lighter pull requests » (owner, 2026-12-27): on a pull request the HEAVY files (the split mutation tests and the
+   Robustesse red teams, a fifth of the suite's minutes) run only when the WHOLE pull request changes what they read
+   (`skipped`, the diff from the fork point with main). The plan names the files left out; main runs every file every
+   night, and its workflow suptracker-nuit.yml opens an issue on a red night. Any doubt (no fork point, a BROAD path) runs
+   everything.
    « Rapide first » (owner, 2026-12-19: a third of the PR minutes went to complet runs cancelled by the next push or a
    back-to-draft push): a push to a READY pull request (`synchronize`) first runs the parallel test files of its own
    diff, the same selection as a draft push (`first`); every complet job waits for that pre-check and is skipped when it
@@ -20,10 +25,10 @@
    (nothing reads the change: the pre-check would only delay the run) or planned over FIRST_MAX_SECONDS (the pre-check
    would cost a sizeable part of the run it guards). The timed and browser red teams of the selection are left to complet
    (13-20 minutes each: a pre-check that long would delay every green run).
-3. « nuit » — the nightly browser checks on main (suptracker-browser.yml), unchanged.
+3. « nuit » — main, every night: the whole « complet » tier, nothing left out, and the browser checks (suptracker-browser.yml).
 
 A draft push that touches what EVERY test reads (BROAD: the build, the synthetic fixture, the sharding, the
-requirements, this workflow, the warehouses) runs « complet ». Red team redteam_paliers.py (TI1-TI9).
+requirements, this workflow, the warehouses) runs « complet ». Red team redteam_paliers.py (TI1-TI10).
 """
 from __future__ import annotations
 
@@ -43,6 +48,7 @@ import blast  # noqa: E402
 
 ALWAYS = ("tests/test_release.py", "tests/test_shards.py")
 TIMED = ("tests/test_analytics.py", "tests/test_janvier.py", "tests/test_planb.py", "tests/test_search.py")
+HEAVY = re.compile(r"^tests/test_(?:\w+_mutants_\d+|robustesse\w*)\.py$")
 BROAD = (
     re.compile(r"^suptracker/suptracker/(build|harmonize|ingest|config|schema|crosswalk|staging|precomp)\.py$"),
     re.compile(r"^suptracker/tests/(conftest|synthetic)\.py$"),
@@ -188,6 +194,24 @@ def first_plan(action: str, base: str, head: str, root: Path = ROOT) -> dict:
             "tests": par, "timed": [], "browser": [], "shards": list(range(1, shards(par, w) + 1)), "browser_parts": [1]}
 
 
+def skipped(base: str, head: str, root: Path = ROOT, cwd: Path = REPO) -> list[str]:
+    """The HEAVY test files a ready pull request may leave to main's nightly run: none when it touches a BROAD path, else
+    those that read nothing the whole pull request changed (base: its fork point with main)."""
+    paths = changed(base, head, cwd) if base else []
+    if not paths or broad(paths):
+        return []
+    kept = set(selection(base, head, paths, root, cwd))
+    return sorted(f for t in root.glob("tests/test_*.py") if HEAVY.search(f := str(t.relative_to(root))) and f not in kept)
+
+
+def fork_point(head: str) -> str:
+    """The pull request's fork point with main, '' when git cannot tell (then nothing is left out)."""
+    try:
+        return blast.git("merge-base", "origin/main", head).strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def resolve_base(base: str, head: str) -> str:
     """The push's own diff when `before` is an ancestor of the head, else the fork point with main."""
     if base and set(base) != {"0"}:
@@ -209,12 +233,15 @@ def main(argv=None) -> int:
     head = blast.git("rev-parse", a.head).strip()
     pre = a.event == "pull_request" and (a.draft or (a.action == "synchronize" and bool(a.base)))
     p = plan(a.event, a.draft, resolve_base(a.base, head) if pre else "", head, action=a.action)
+    fork = fork_point(head) if a.event == "pull_request" and not a.draft and p["mode"] == "complet" else ""
+    p["skip"] = skipped(fork, head) if fork else []
     print(json.dumps(p, ensure_ascii=False, indent=1))
     if a.github_output:
         with a.github_output.open("a") as f:
             f.write(f"mode={p['mode']}\n")
             f.write(f"first={'true' if p.get('first') else ''}\n")
             f.write(f"tests={' '.join(p.get('tests', []))}\n")
+            f.write(f"skip={' '.join(p['skip'])}\n")
             f.write(f"timed={' '.join(p.get('timed', []))}\n")
             f.write(f"browser={','.join(p.get('browser', []))}\n")
             f.write(f"shards={json.dumps(p.get('shards', [1]))}\n")

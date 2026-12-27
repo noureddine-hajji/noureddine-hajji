@@ -19,7 +19,7 @@
   TI7 docs: README section, CLAUDE.md rule, test file and its CI duration
   TI8 rapide first and fail fast (owner, 2026-12-19), on the workflow: the job graph is SIMULATED (each `if` evaluated, each
       gate's step read) for a draft push, a ready push with a green or a red pre-check, a run without pre-check
-      (ready_for_review, weekly main, manual), a red complet job and a failed plan: the pre-check runs on a ready push, no
+      (ready_for_review, nightly main, manual), a red complet job and a failed plan: the pre-check runs on a ready push, no
       complet job starts after a red pre-check, `test` is never written by rapide and is FAILURE (never skipped, never
       green) whenever anything failed; the complet jobs start under !cancelled() (never always()); the shard and browser
       matrices are fail-fast (one red shard / browser part cancels its matrix); no job-level permission, no cancel step (the
@@ -27,6 +27,10 @@
   TI9 the ready push's plan (tiers.first_plan): a pre-check only for a `synchronize` push read by a test file beyond ALWAYS,
       not BROAD, under FIRST_MAX_SECONDS; its files are the draft selection's parallel ones (no timed, no browser); main()
       gives a ready push its own diff; a draft push is unchanged
+  TI10 lighter pull requests (owner, 2026-12-27): a ready pull request leaves out only HEAVY files that read nothing the WHOLE pull
+      request changed (crafted repository: the split part of a touched red team stays, an untouched one goes, a light file is never
+      left out), none on a BROAD path, without a fork point, on a draft, on main or by hand; the shards' real shell line with and
+      without a list; main nightly; the alert workflow: scheduled runs of main only, no checkout, issues: write alone
 """
 from __future__ import annotations
 
@@ -47,6 +51,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 CI = REPO / ".github" / "workflows" / "suptracker.yml"
+NUIT = REPO / ".github" / "workflows" / "suptracker-nuit.yml"
 CHECKS = []
 
 
@@ -177,6 +182,10 @@ FILES = {
     "scripts/redteam_change.py": 'P = "changeMe(1)"\n',
     "scripts/redteam_edited.py": 'X = 1\n',
     "scripts/redteam_other.py": 'X = "nothing"\n',
+    # the split mutation tests (TI10): one part of a red team the pull request touches, one of a red team it does not
+    "tests/test_change_mutants_1.py": "import redteam_change as R\n",
+    "tests/test_other_mutants_1.py": "import redteam_other as R\n",
+    "tests/test_robustesse_x.py": "import redteam_other as R\n",
     "tests/test_keep.py": "import redteam_keep as R\n",
     "tests/test_change.py": "import redteam_change as R\n",
     "tests/test_edited.py": "import redteam_edited as R\n",
@@ -234,7 +243,7 @@ def selection_problems(T) -> list[str]:
         before, after = crafted(d)
         paths = T.changed(before, after, cwd=d)
         got = set(T.selection(before, after, paths, root=d / "suptracker", cwd=d))
-    want = {"tests/test_change.py", "tests/test_edited.py", "tests/test_direct.py", "tests/test_release.py", "tests/test_shards.py",
+    want = {"tests/test_change.py", "tests/test_change_mutants_1.py", "tests/test_edited.py", "tests/test_direct.py", "tests/test_release.py", "tests/test_shards.py",
             "tests/test_print.py", "tests/test_css.py", "tests/test_mod.py"}
     bad = []
     if want - got:
@@ -322,7 +331,7 @@ def output_problems(T) -> list[str]:
         finally:
             T.plan = old
         kv = dict(line.split("=", 1) for line in out.read_text().splitlines())
-    if set(kv) != {"mode", "first", "tests", "timed", "browser", "shards", "browser_parts"}:
+    if set(kv) != {"mode", "first", "skip", "tests", "timed", "browser", "shards", "browser_parts"}:
         bad.append(f"keys {sorted(kv)}")
     try:
         if json.loads(kv.get("shards", "")) != [1, 2] or json.loads(kv.get("browser_parts", "")) != [1]:
@@ -337,7 +346,7 @@ def output_problems(T) -> list[str]:
     return bad
 
 
-@check("TI5 the GitHub outputs: seven keys, JSON matrices, file names only")
+@check("TI5 the GitHub outputs: eight keys, JSON matrices, file names only")
 def ti5(c: Ctx):
     bad = output_problems(c.mod())
     return not bad, f"problems {bad}"
@@ -416,7 +425,7 @@ def graph_problems(text: str) -> list[str]:
                                                              "timed": "success", "browser": "success", "test": "success"}),
         ("ready push, red pre-check", FIRST, {"rapide"}, True, {"rapide-gate": "failure", "shard": "skipped", "timed": "skipped",
                                                               "browser": "skipped", "test": "failure"}),
-        ("no pre-check (ready_for_review, weekly, manual)", PLAIN, set(), True, {"rapide": "skipped", "rapide-gate": "skipped",
+        ("no pre-check (ready_for_review, nightly, manual)", PLAIN, set(), True, {"rapide": "skipped", "rapide-gate": "skipped",
                                                                                 "shard": "success", "test": "success"}),
         ("no pre-check, a red shard", PLAIN, {"shard"}, True, {"test": "failure"}),
         ("pre-check green, a red browser part", FIRST, {"browser"}, True, {"test": "failure"}),
@@ -499,6 +508,7 @@ def first_problems(T) -> list[str]:
     try:
         T.plan = lambda event, draft, base, head, root=None, action="": seen.append((draft, base, action)) or {"mode": "complet"}
         T.resolve_base = lambda base, head: f"resolved-{base}"
+        T.fork_point = lambda head: ""
         import contextlib
         import io
         with contextlib.redirect_stdout(io.StringIO()):
@@ -515,6 +525,88 @@ def first_problems(T) -> list[str]:
 def ti9(c: Ctx):
     bad = first_problems(c.mod())
     return not bad, f"problems {bad}"
+
+
+# ------------------------------------------------------------------ TI10
+def light_problems(T) -> list[str]:
+    bad = []
+    with tempfile.TemporaryDirectory() as t:
+        d = Path(t)
+        crafted(d)
+        rev = lambda r: subprocess.run(["git", "rev-parse", r], cwd=d, capture_output=True, text=True, check=True).stdout.strip()  # noqa: E731
+        fork, last = rev("HEAD~2"), rev("HEAD")
+        kw = {"root": d / "suptracker", "cwd": d}
+        if (got := T.skipped(fork, last, **kw)) != ["tests/test_other_mutants_1.py", "tests/test_robustesse_x.py"]:
+            bad.append(f"left out {got}")
+        if T.skipped("", last, **kw) or T.skipped(last, last, **kw):
+            bad.append("files left out without a fork point or a change")
+        (d / "suptracker" / "tests" / "conftest.py").write_text("X = 1\n")
+        subprocess.run(["git", "add", "-A"], cwd=d, check=True)
+        subprocess.run(["git", "commit", "-qm", "broad"], cwd=d, check=True)
+        if T.skipped(fork, rev("HEAD"), **kw):
+            bad.append("files left out of a BROAD pull request")
+    # main(): only a ready pull request may leave files out
+    import contextlib
+    import io
+    T.plan = lambda event, draft, base, head, root=None, action="": {"mode": "rapide" if draft else "complet"}
+    T.resolve_base = lambda base, head: ""
+    T.fork_point = lambda head: "fork"
+    T.skipped = lambda base, head: ["tests/test_portes_mutants_1.py"]
+    for args, want in ((["--action", "ready_for_review"], True), (["--draft"], False), (["--event", "schedule"], False), (["--event", "workflow_dispatch"], False)):
+        with tempfile.TemporaryDirectory() as t, contextlib.redirect_stdout(io.StringIO()):
+            T.main(["--head", "HEAD", "--github-output", f"{t}/o", *args])
+            line = next(x for x in Path(f"{t}/o").read_text().splitlines() if x.startswith("skip="))
+        if (line == "skip=tests/test_portes_mutants_1.py") is not want or (not want and line != "skip="):
+            bad.append(f"{args}: {line}")
+    return bad
+
+
+def nuit_problems(ci: str, nuit: str) -> list[str]:
+    bad = []
+    d = yaml.safe_load(ci)
+    if [x.get("cron", "").split()[2:] for x in (d.get(True) or {}).get("schedule") or []] != [["*", "*", "*"]]:
+        bad.append("main not nightly")
+    step = next((s for s in d["jobs"]["shard"]["steps"] if "--dist loadfile" in str(s.get("run", ""))), {})
+    if step.get("env") != {"SKIP": "${{ needs.plan.outputs.skip }}"} or "skip" not in d["jobs"]["plan"]["outputs"]:
+        bad.append(f"the list does not reach the shards {step.get('env')}")
+    run = str(step.get("run", "")).replace("${{ matrix.shard }}", "3").replace("python -m pytest", "printf '%s\\n'")
+    for skip in ("", "tests/test_a_mutants_1.py tests/test_robustesse.py"):
+        r = subprocess.run(["bash", "-euo", "pipefail", "-c", run], env={"SKIP": skip, "PATH": "/usr/bin:/bin"}, capture_output=True, text=True)
+        args = r.stdout.splitlines()[1:]
+        want = [f"--ignore={x}" for x in skip.split()]
+        if r.returncode or [a for a in args if a.startswith("--ignore=") and "test_analytics" not in a and "test_janvier" not in a and "test_planb" not in a
+                            and "test_search" not in a] != want or args[-1:] != ["--shard=3/10"]:
+            bad.append(f"shell line with {skip!r}: {args} {r.stderr[:80]}")
+    n = yaml.safe_load(nuit)
+    on = (n.get(True) or {})
+    if set(on) != {"workflow_run"} or on["workflow_run"] != {"workflows": ["suptracker"], "types": ["completed"], "branches": ["main"]}:
+        bad.append(f"alert trigger {on}")
+    if n.get("permissions") != {"issues": "write"} or any(j.get("permissions") for j in n["jobs"].values()):
+        bad.append(f"alert permissions {n.get('permissions')}")
+    job = n["jobs"]["alerte"]
+    if "event == 'schedule'" not in str(job.get("if")) or any(s.get("uses") for s in job["steps"]) or any("${{" in str(s.get("run", "")) for s in job["steps"]):
+        bad.append("alert: not the nightly run alone, an action used, or an expression in a shell line")
+    # the alert's own shell line, on a stand-in for `gh`: opens once, comments after, closes when green, silent when green and closed
+    for concl, num, want in (("failure", "", "issue create"), ("failure", "7", "issue comment 7"), ("timed_out", "", "issue create"), ("success", "7", "issue close 7"), ("success", "", "")):
+        with tempfile.TemporaryDirectory() as t:
+            gh = Path(t) / "gh"
+            gh.write_text(f'#!/bin/bash\nif [ "$2" = list ]; then printf "%s" "{num}"; else echo "$*" >> {t}/log; fi\n')
+            gh.chmod(0o755)
+            r = subprocess.run(["bash", "-ec", job["steps"][0]["run"]], env={"PATH": f"{t}:/usr/bin:/bin", "CONCLUSION": concl, "TITLE": "T", "RUN_URL": "u"}, capture_output=True, text=True)
+            log = (Path(t) / "log").read_text() if (Path(t) / "log").exists() else ""
+        if r.returncode or not log.startswith(want) or bool(log) != bool(want):
+            bad.append(f"alert on {concl} with issue {num!r}: {log!r}")
+    return bad
+
+
+@check("TI10 lighter pull requests: only heavy files reading nothing the whole pull request changed, never on doubt; main nightly, a red night opens an issue")
+def ti10(c: Ctx):
+    T = c.mod()
+    heavy = [f.name for f in sorted((ROOT / "tests").glob("test_*.py")) if T.HEAVY.search(f"tests/{f.name}")]
+    bad = light_problems(T) + nuit_problems(c.ci, NUIT.read_text())
+    if len(heavy) < 10:
+        bad.append(f"HEAVY names {heavy}")
+    return not bad, f"{len(heavy)} heavy files; problems {bad}"
 
 
 # ------------------------------------------------------------------ TI7
@@ -545,7 +637,7 @@ def _m(src: str, old: str, new: str) -> str:
     return src.replace(old, new, 1)
 
 
-@check("TI6 mutation test: every seeded bug is caught by TI1-TI5, TI8, TI9")
+@check("TI6 mutation test: every seeded bug is caught by TI1-TI5, TI8-TI10")
 def ti6(c: Ctx):
     missed = []
     src = c.src
@@ -573,6 +665,11 @@ def ti6(c: Ctx):
         "pre-check unbounded": (_m(src, "    if total > FIRST_MAX_SECONDS:", "    if False:"), first_problems),
         "ready push diff not resolved": (_m(src, '    pre = a.event == "pull_request" and (a.draft or (a.action == "synchronize" and bool(a.base)))',
                                             '    pre = a.event == "pull_request" and a.draft'), first_problems),
+        "a touched heavy file left out": (_m(src, "and f not in kept)", ")"), light_problems),
+        "a light file left out": (_m(src, "if HEAVY.search(f := str(t.relative_to(root)))", "if (f := str(t.relative_to(root)))"), light_problems),
+        "a broad pull request made lighter": (_m(src, "    if not paths or broad(paths):\n", "    if not paths:\n"), light_problems),
+        "files left out without a fork point": (_m(src, "    if not paths or broad(paths):\n", "    if broad(paths):\n"), light_problems),
+        "a draft or main made lighter": (_m(src, 'if a.event == "pull_request" and not a.draft and p["mode"] == "complet" else ""', 'if True else ""'), light_problems),
         "draft marked first": (_m(src, "    if not draft:\n        return first_plan(action, base, head, root)\n",
                                   "    if not draft:\n        return first_plan(action, base, head, root)\n    if action == 'synchronize':\n        return first_plan(action, base, head, root)\n"), first_problems),
     }
@@ -597,6 +694,20 @@ def ti6(c: Ctx):
     }
     for name, text in wmut.items():
         if not workflow_problems(text):
+            missed.append(name)
+    nuit = NUIT.read_text()
+    nmut = {
+        "main weekly again": (_m(ci, 'cron: "53 2 * * *"', 'cron: "53 2 * * 0"'), nuit),
+        "an empty list breaks the shell line": (_m(ci, "${SKIP:+$(printf -- '--ignore=%s ' $SKIP)}", "$(printf -- '--ignore=%s ' $SKIP)"), nuit),
+        "the list never read": (_m(ci, "${SKIP:+$(printf -- '--ignore=%s ' $SKIP)} ", ""), nuit),
+        "an alert on every pull request": (ci, _m(nuit, "    branches: [main]\n", "")),
+        "an alert on a manual run": (ci, _m(nuit, "github.event.workflow_run.event == 'schedule' && ", "")),
+        "a second issue every night": (ci, _m(nuit, 'elif [ -n "$num" ]; then', "elif false; then")),
+        "never closed": (ci, _m(nuit, 'gh issue close "$num"', 'true "$num"')),
+        "the alert may write the code": (ci, _m(nuit, "  issues: write\n", "  issues: write\n  contents: write\n")),
+    }
+    for name, (a, b) in nmut.items():
+        if not nuit_problems(a, b):
             missed.append(name)
     gate = ("      ((needs.plan.outputs.first == 'true' && needs.rapide-gate.result == 'success') ||\n"
             "      (needs.plan.outputs.first != 'true' && needs.rapide-gate.result == 'skipped')) }}\n")
