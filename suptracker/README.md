@@ -9561,6 +9561,8 @@ The zone reads the newest figure of the student's profile. Three cases still sho
   false in 2026 (under 70 %) in 23 % (bac général), 32 % (techno) and 32 % (pro) of cases; with the rule, 1 %, 7 % and 8 %. Reading it
   everywhere would have doubled the zones that are too good for the small bac pro groups. About 670 sécurités fall for a sample of three profiles.
 - **A formation off the newest map** still had a zone on its own page and in Plan B: it has none now (`status: hors_carte`), as in Mes vœux.
+  Since 27 December 2026 the warehouse's own flag alone says what an apprenticeship is there too: the licence 42866, whose label only holds the
+  word « apprentissages », has left the lists.
 
 Red team: `python scripts/redteam_taux_suivant.py --real` (TS1, TS2, TS7, mutants).
 
