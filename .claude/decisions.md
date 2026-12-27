@@ -583,3 +583,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   2035: analyse what is missing for a high-quality, understandable indicator, then propose; (6) shorter search cards, checked on
   iPhone, Pixel and Redmi Note screens (screenshots first); (7) a midday data rebuild during the peak accepted; (8) contacts in the
   downloadable databases accepted; (9) the 26 December decision on the audience count stands. The report's « Autres » line: unchanged.
+- 27 December 2026 (sprint 3, PR 3.1; plan approved by the owner, « l'allègement des tests »): a pull request leaves out the heavy test files
+  that read nothing it changed; main runs every file every night instead of once a week, and a red night opens an issue. Reverses the weekly
+  run of 27 November. No test is removed. The gain on a pull request is about a tenth of the suite, not the third first hoped for.

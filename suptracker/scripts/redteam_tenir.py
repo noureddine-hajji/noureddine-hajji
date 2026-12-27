@@ -634,7 +634,7 @@ def cadence_hours(cron: str) -> int:
 
 EXEMPT = {"suptracker-fraicheur.yml": "the watcher itself, on the same scheduler: nothing here sees it stop; only the external probe of docs/incident.md does",
           "suptracker-data.yml": "watched through its last result and the waiting inputs (fraicheur's first two checks)",
-          "suptracker.yml": "the weekly suite on main: a pull request runs it anyway"}
+          "suptracker.yml": "the nightly suite on main: suptracker-nuit.yml says a red night"}
 
 
 @check("TP6 a scheduled task that stopped is said: every scheduled workflow watched, limits above the schedule, crafted runs")
