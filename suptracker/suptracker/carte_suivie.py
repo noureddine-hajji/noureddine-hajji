@@ -67,7 +67,8 @@ def _latest(con):
 
 def retirees(con, e: dict | None = None) -> list[str]:
     """The latest SIES campaign's formations absent from the newest map (its apprenticeship formations only once the
-    apprenticeship rule is in force), sorted; [] when no rule is in force."""
+    apprenticeship rule is in force), sorted; [] when no rule is in force. The warehouse's own flag alone says what an apprenticeship is: a
+    word in a label (« apprentissages à l'école primaire ») is none (owner, 27 December 2026)."""
     e = e or etat(con)
     if not e["actif"]:
         return []
@@ -75,7 +76,7 @@ def retirees(con, e: dict | None = None) -> list[str]:
 
 
 def _retirees(con, e: dict) -> list[str]:
-    app = "" if e["app_actif"] else "AND NOT coalesce(f.apprentissage, false) AND f.lib_for_voe_ins NOT ILIKE '%apprentissage%'"
+    app = "" if e["app_actif"] else "AND NOT coalesce(f.apprentissage, false)"
     return [r[0] for r in con.execute(f"""SELECT DISTINCT f.cod_aff_form FROM core.formation_year f WHERE f.session = ? {app}
         AND f.cod_aff_form NOT IN (SELECT cod_aff_form FROM core.carto_nouvelle) ORDER BY 1""", [_latest(con)]).fetchall()]
 
