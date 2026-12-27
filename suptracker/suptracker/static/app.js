@@ -9239,6 +9239,7 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   // audit 7 round 4 (Léa): the list's own heading and figure (Mes vœux, the search card), never a second name for it
   const posHead = local ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins", serie = vxProfile(prof).serie;
   const fsCp = cpDedup(d.filieres);
+  const solides = fsCp.some((g) => cpSplit(g.formations).proches.length);
   const groupe = (g) => {
     const title = g.titre ? esc(g.titre) : `${g.fili ? `${esc(g.fili)} · ` : ""}${esc(g.filiere)}`;
     if (!g.formations.length && g.deja) return `<h3>${title}</h3><p class="muted small">Les sécurités de cette filière sont déjà proposées plus haut.</p>`;
@@ -9256,8 +9257,13 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
     const table = (fs) => `<div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone pour votre profil</th><th class="num">${rate}${serie === "bg" ? "" : ` ${d.session}`}</th><th class="num">${posHead}</th><th class="num">Distance</th><th><span class="sr-only">Actions</span></th></tr>${fs.map(row).join("")}</table></div>`;
     // owner, 27 December 2026: without a solid sécurité near the student, the most reachable formations near them, said for what they are
     const sous = g.atteignables || [], suite = sous.slice(1);
-    const acces = sous.length ? `<div class="cp-acces"><p class="small"><strong>Les plus accessibles pour votre profil</strong>, près de vos vœux ou dans votre académie. Ce ne sont pas des sécurités solides : gardez aussi un vœu plus sûr dans une autre filière.</p>${table([sous[0]])}${suite.length ? `<details class="cp-more"><summary>Voir ${suite.length > 1 ? `les ${fmt(suite.length)} autres` : "l'autre"}</summary>${table(suite)}</details>` : ""}</div>` : "";
-    if (!g.formations.length) return `<h3>${title}</h3><p class="muted small">Aucune formation de cette filière n'est une sécurité solide pour votre profil, d'après les admis des campagnes passées.</p>${acces}`;
+    // folded when another filière of the card has a solid sécurité near: those come first, and the student's own list stays close
+    const liste = sous.length ? `${table([sous[0]])}${suite.length ? `<details class="cp-more"><summary>Voir ${suite.length > 1 ? `les ${fmt(suite.length)} autres` : "l'autre"}</summary>${table(suite)}</details>` : ""}` : "";
+    const garde = "près de vos vœux ou dans votre académie. Ce ne sont pas des sécurités solides : gardez aussi un vœu plus sûr dans une autre filière.";
+    const acces = !sous.length ? "" : solides
+      ? `<details class="cp-acces"><summary>${g.formations.length ? "" : "Aucune sécurité solide ici : "}${g.formations.length ? "Voir" : "voir"} ${suite.length ? `les ${fmt(sous.length)} formations les plus accessibles` : "la formation la plus accessible"}</summary><p class="small">Pour votre profil, ${garde}</p>${table(sous)}</details>`
+      : `<div class="cp-acces"><p class="small"><strong>Les plus accessibles pour votre profil</strong>, ${garde}</p>${liste}</div>`;
+    if (!g.formations.length) return `<h3>${title}</h3>${acces && solides ? "" : `<p class="muted small">Aucune formation de cette filière n'est une sécurité solide pour votre profil, d'après les admis des campagnes passées.</p>`}${acces}`;
     // PR T5 (owner, 2026-12-03): the first suggestion of each filière, the others folded, so the student's own list comes soon;
     // audit 8 lot B (owner, 2026-12-14): one « loin de vos vœux » is never shown first, it waits behind « Voir quand même »
     const { proches, loin } = cpSplit(g.formations);

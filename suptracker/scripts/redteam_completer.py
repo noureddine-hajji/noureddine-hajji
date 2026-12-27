@@ -317,7 +317,7 @@ def cm9(c: Ctx):
     if 'zoneBadge(f.zone || "securite", !!f.uncertain, f.large, null, fiabiliteOf({ ...f, zone: f.zone || "securite" }))' not in g:
         bad.append("a row does not carry its own zone")
     phrase = "Ce ne sont pas des sécurités solides : gardez aussi un vœu plus sûr dans une autre filière."
-    if phrase not in g or "Les plus accessibles pour votre profil" not in g or g.count("${acces}") != 2:
+    if "Ce ne sont pas des sécurités solides" not in g or 'const solides = fsCp.some((g) => cpSplit(g.formations).proches.length);' not in js or "Les plus accessibles pour votre profil" not in g or g.count("${acces}") != 2:
         bad.append("the sentence or its place")
     regle = next((p for p in re.findall(r"<p[^>]*>([^<]*)</p>", js) if p.startswith("Quand une filière n'a aucune sécurité solide près de vous")), "")
     if ("les formations les plus accessibles près de vous. D'abord les sécurités dont la lecture est moins sûre, puis les accès très ouverts, puis les vœux "
@@ -326,6 +326,21 @@ def cm9(c: Ctx):
     if ("Une formation dont la fiche Parcoursup limite les candidats d'un autre secteur ou d'une autre académie vient après toutes les autres, si cette limite "
             "peut vous concerner.") not in regle or any(len(re.findall(r"[\w'’]+", x)) > 30 for x in re.split(r"(?<=[.!?])\s+", regle)):
         bad.append("the cap is not in the written rule, or a sentence is over 30 words")
+    # the block drawn: open when no filière of the card has a solid sécurité near, folded (every formation inside) when another has one
+    j = g.index("    const sous = g.atteignables || []")
+    bloc = g[j:g.index("\n", g.index("    if (!g.formations.length) return `<h3>", j))]
+    dessins = TS.node(js, ["fmt"], f"""[[true, 0, 3], [false, 0, 3], [true, 0, 1], [true, 2, 2], [false, 0, 0], [true, 0, 0]].map(([solides, nf, na]) => {{
+        const g = {{ formations: Array(nf).fill({{}}), atteignables: Array.from({{ length: na }}, (_, i) => `F${{i}}`) }}, title = "T", table = (x) => `[${{x.join(",")}}]`;
+        const dessine = () => {{ {bloc} return acces; }}; return dessine(); }})""")
+    if dessins is not None:
+        aucune = "Aucune formation de cette filière n'est une sécurité solide pour votre profil"
+        plie, ouvert, un, loin_, rien, rien2 = dessins
+        if not ('<details class="cp-acces"><summary>Aucune sécurité solide ici : voir les 3 formations les plus accessibles</summary>' in plie and phrase in plie and "[F0,F1,F2]" in plie and aucune not in plie):
+            bad.append(("folded", plie))
+        if not ('<div class="cp-acces">' in ouvert and aucune in ouvert and phrase in ouvert and "[F0]" in ouvert and "[F1,F2]" in ouvert):
+            bad.append(("open", ouvert))
+        if "voir la formation la plus accessible</summary>" not in un or "<summary>Voir les 2 formations les plus accessibles</summary>" not in loin_ or aucune not in rien or aucune not in rien2 or "cp-acces" in rien + rien2:
+            bad.append(("one, far ones, none", un, loin_, rien, rien2))
     # the zone cell itself, drawn: the badge of the cap where it applies to the student, nothing for a cap that does not
     cell = re.search(r'<td data-label="Zone">.*?</td>', g)
     cap = {"taux": 5, "annee": '"><img src=x>', "qui": "secteur"}
@@ -391,6 +406,9 @@ def mutants(c: Ctx):
     yield "CM8", "a private school unasked", {"voeux": m_(vx, "                hidden += sure\n                continue\n", "                hidden += sure\n")}
     yield "CM8", "a withdrawn one", {"voeux": m_(vx, 'or f["cod_aff_form"] in listed or f["cod_aff_form"] in absent or not PB.usable(f)', 'or f["cod_aff_form"] in absent')}
     yield "CM9", "told as a sécurité", {"js": m_(js, 'zoneBadge(f.zone || "securite", !!f.uncertain,', 'zoneBadge("securite", false,')}
+    yield "CM9", "always open", {"js": m_(js, 'const acces = !sous.length ? "" : solides', 'const acces = !sous.length ? "" : false')}
+    yield "CM9", "folded with nothing solid anywhere", {"js": m_(js, 'const acces = !sous.length ? "" : solides', 'const acces = !sous.length ? "" : true')}
+    yield "CM9", "one only in the fold", {"js": m_(js, "${table(sous)}</details>`", "${table([sous[0]])}</details>`")}
     yield "CM9", "the warning gone", {"js": m_(js, " Ce ne sont pas des sécurités solides :", "")}
     yield "CM9", "twice", {"js": m_(js, "!best.has(f.cod_aff_form) && !seen.has(f.cod_aff_form) && seen.add(f.cod_aff_form));", "true);")}
     yield "CM5", "title gone", {"js": m_(js, f'{{ titre: "{TITRE}" }}', "{}")}

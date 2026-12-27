@@ -9948,5 +9948,7 @@ the cibles, the highest rate first (`voeux.ATTEINDRE`). One whose fiche caps the
 is one of them, comes after all the others (a remote one included) with the badge « autre secteur : 5 % au plus »: its rate counts every
 candidate. The page writes this order. Each keeps its own zone and reliability, and the card says they are not solid sécurités. Never an
 ambitieux, a formation off the 2027 map, a far one, or a fee-charging school unless asked. No zone changes.
+When another filière of the card has a solid sécurité near, the list is folded under « Aucune sécurité solide ici : voir les 3 formations les
+plus accessibles » (Mes vœux keeps its length on a phone, AL8); with none anywhere it stays open.
 With an average the page reads the same list itself (`completerLocal`), compared row by row by `redteam_lecture.py` LE5.
 Red team: CM8 and CM9 of `scripts/redteam_completer.py`.
