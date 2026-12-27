@@ -9190,7 +9190,13 @@ Step 8 of the plan (22 December 2026; external audit P1-Sec).
 - Libraries installed by name carry an exact version. `suptracker-versions` still installs the newest ones on purpose: it tries them.
 - A value from outside (the mode asked by hand, the request file) reaches a command through the environment, never inside its text.
 - To move an action to a newer version, change its commit everywhere at once: the red team refuses two commits for one action.
-- Red team `scripts/redteam_epingles.py` (EP1-EP6), `tests/test_epingles.py`.
+- Audit 12, lot 6 (26 December 2026). The deployment's tools live in `.github/outils/`: `requirements.txt` (brotli, uv) and
+  `package-lock.json` (the Vercel CLI and what it installs), each file by its digest. The step that runs them holds the deployment
+  key, so a changed package must not run. To move the CLI, in a pull request: write the version in `package.json`, then
+  `npm install --package-lock-only` in that folder. The preview deployment of the pull request tries it.
+- The alert issues (site down, data late, browser checks) are looked up among those our own workflow opened
+  (`author:app/github-actions`). The repository is public: anyone can open an issue with the same title, and the alert would have gone there.
+- Red team `scripts/redteam_epingles.py` (EP1-EP8), `tests/test_epingles.py`.
 
 ## The comparator at the peak
 

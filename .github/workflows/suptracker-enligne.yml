@@ -89,7 +89,7 @@ jobs:
           title="Site lent sur téléphone"
           body="$RUNNER_TEMP/body.md"
           { echo "Le contrôle de vitesse du site en ligne a échoué : $RUN_URL"; echo; cat "$RUNNER_TEMP/vitesse.md" 2>/dev/null || echo "(pas de rapport : le contrôle n'a pas pu démarrer)"; } > "$body"
-          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "author:app/github-actions in:title \"$title\"" --json number --jq '.[0].number')
           if [ -n "$num" ]; then gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body-file "$body"; else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$body"; fi
       - name: Close the issue when fast again
         if: success() && steps.url.outputs.skipped != 'true'
@@ -97,5 +97,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"Site lent sur téléphone\"" --json number --jq '.[0].number')
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "author:app/github-actions in:title \"Site lent sur téléphone\"" --json number --jq '.[0].number')
           if [ -n "$num" ]; then gh issue close "$num" --repo "$GITHUB_REPOSITORY" --comment "De nouveau dans les budgets : $RUN_URL"; fi

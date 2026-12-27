@@ -44,7 +44,7 @@ jobs:
           title="Données pas à jour"
           body="$RUNNER_TEMP/body.md"
           { echo "Le contrôle des données a trouvé un problème : $RUN_URL"; echo; cat "$RUNNER_TEMP/report.md" 2>/dev/null || echo "(pas de rapport : le contrôle n'a pas pu démarrer)"; } > "$body"
-          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "author:app/github-actions in:title \"$title\"" --json number --jq '.[0].number')
           if [ -n "$num" ]; then gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body-file "$body"; else gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$body"; fi
       - name: Close the issue when green again
         if: success()
@@ -52,5 +52,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title \"Données pas à jour\"" --json number --jq '.[0].number')
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "author:app/github-actions in:title \"Données pas à jour\"" --json number --jq '.[0].number')
           if [ -n "$num" ]; then gh issue close "$num" --repo "$GITHUB_REPOSITORY" --comment "De nouveau à jour : $RUN_URL"; fi
