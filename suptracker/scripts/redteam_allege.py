@@ -443,7 +443,8 @@ const { chromium, devices } = require('playwright');
   out.cards = await page.$$eval('.carte-rc', (cs) => cs.filter((c) => c.querySelector('.cprofil')).slice(0, 5).map((c) => {
     const f = c.querySelector('.cprofil'), m = c.querySelector('.cc-more'), rob = c.querySelector('.rc-rob');
     return { h: +(c.getBoundingClientRect().height / innerHeight).toFixed(2), figsFirst: !m || !!(f.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING),
-      robInside: !rob || !!rob.closest('.cc-more'), pos: /Admis (avec votre mention ou moins|sous votre moyenne)/.test(f.textContent) && !(m && /Admis (avec votre mention ou moins|sous votre moyenne)/.test(m.textContent)) }; }));
+      robInside: !rob || !!rob.closest('.cc-more'), // shorter cards (owner, 2026-12-27): « Détail » says whose admits the figure counts; the figure itself stays outside the fold
+      pos: /Admis (avec votre mention ou moins|sous votre moyenne)/.test(f.textContent) && !!f.querySelector('.cpos-v') && !(m && m.querySelector('.cpos-v')) }; }));
   out.search = await H();
   // owner, 2026-12-13 (option A): the card's two bubbles sit side by side, their notes in one small type; L'essentiel's second
   // bubble prints the SAME admits' share as the search card for the same formation and profile (one figure on every page)
