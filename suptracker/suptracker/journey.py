@@ -1376,7 +1376,8 @@ STAGE2_DROPPED = ("bg", "acc_bg_latest", "acc_neobac_latest", "acc_serie_latest"
                   "detail_forma", "k_cum", "k_exact", "neobac", "brs", "open_to_general", "open_to_serie")
 # audit 12, lot 2: read on other pages, never on « Où je me situe » (the only page that asks this answer): 3,096 BTS of the services weighed
 # 6.6 MB. The page rendered with and without them is the same, letter for letter (red team situe_leger)
-STAGE2_AILLEURS = ("complement", "contrat_etab", "fiche_url", "fili", "select_form", "subwish_flag", "s_camps", "s_zero_camps", "years",
+# `fili` is served again (27 December 2026): the measured stability of a solid sécurité is read by type of formation (tenueOf, red team tenue TN5)
+STAGE2_AILLEURS = ("complement", "contrat_etab", "fiche_url", "select_form", "subwish_flag", "s_camps", "s_zero_camps", "years",
                    "academie")
 STAGE2_SOUS = {"trend": frozenset(("acc_tot",)), "group": frozenset(("group", "specialty_split"))}
 PUBLIC_DECIMALS = 6

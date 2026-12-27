@@ -24,7 +24,7 @@ from suptracker import journey as J  # noqa: E402
 
 CHECKS: list = []
 # the list decided on 27 December 2026, written apart from the code
-RETIRES = {"complement", "contrat_etab", "fiche_url", "fili", "select_form", "subwish_flag", "s_camps", "s_zero_camps", "years", "academie"}
+RETIRES = {"complement", "contrat_etab", "fiche_url", "select_form", "subwish_flag", "s_camps", "s_zero_camps", "years", "academie"}
 SOUS = {"trend": {"acc_tot"}, "group": {"group", "specialty_split"}}
 # what a row of the list goes through in app.js, from the answer to the cell
 PAGE = ("stage2Local", "relire", "lire", "lecturesDe", "zoneBadgeOf", "zoneAxisNote", "situeTaux", "bgCell", "moyRange", "scatter",

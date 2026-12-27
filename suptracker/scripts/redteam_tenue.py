@@ -15,6 +15,7 @@ TN4 words: rates, never formations nor a chance; our calculation and its source;
 TN5 wiring: META, Mes vœux, the zone tile, « Pourquoi cette zone ? », the type of formation served; the four pages without the sentence;
     every definition says « au moins 50 formations » (the floor of tenue.py)
 TN6 mutants, in memory
+TN7 a row of « Où je me situe » as the server sends it still says the figure (the type of formation is served)
 """
 from __future__ import annotations
 
@@ -31,6 +32,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 from redteam_audit8g import node, top  # noqa: E402
+from suptracker import journey as J  # noqa: E402
 
 PY = ROOT / "suptracker" / "tenue.py"
 APP = ROOT / "suptracker" / "static" / "app.js"
@@ -50,9 +52,10 @@ def check(name):
 
 
 class Ctx:
-    def __init__(self, db, real, js=None, py=None):
+    def __init__(self, db, real, js=None, py=None, servi=None):
         self.db, self.real = db, real
         self.js, self.py = js or APP.read_text(encoding="utf-8"), py or PY.read_text(encoding="utf-8")
+        self.servi = servi or J.public_stage2
 
     def mod(self):
         m = types.ModuleType("suptracker.tenue")
@@ -223,6 +226,14 @@ def tn3(c: Ctx):
     return not bad, str(bad)[:500]
 
 
+@check("TN7 « Où je me situe »: a row as the server sends it still carries what the figure is read by")
+def tn7(c: Ctx):
+    rows = [vue(), vue(serie="bg", fili="Licence", taux_zone=83, taux_zone_source={"source": "fiche", "taux": 83, "session": 2026}), vue(fili="PASS")]
+    servies = c.servi({"formations": rows, "calibration": {"passee": True}})["formations"]
+    avant, apres = (page(c.js, META, "IN.map((f) => tenueHtml(f))", x) for x in (rows, servies))
+    return avant == apres and "79 sur 100" in apres[0] and "70 sur 100" in apres[1] and apres[2] == "", str(apres)[:400]
+
+
 def phrases(t) -> list[str]:
     return [x for x in re.split(r"(?<=\.)\s+", t) if x]
 
@@ -333,10 +344,14 @@ def mutants(c: Ctx):
     yield "TN5", "Mes vœux silent", {"js": m_(js, '"" : `${tenueHtml(v)}', '"" : `')}
 
 
+def sans_fili(res: dict) -> dict:
+    return {**res, "formations": [{k: v for k, v in f.items() if k != "fili"} for f in J.public_stage2(res)["formations"]]}
+
+
 @check("TN6 every mutant is caught by the check it targets")
 def tn6(c: Ctx):
     fns, n, rates = {x.split()[0]: f for x, f in CHECKS}, 0, []
-    for cible, nom, over in mutants(c):
+    for cible, nom, over in [*mutants(c), ("TN7", "the type of formation dropped from the answer", {"servi": sans_fili})]:
         n += 1
         try:
             ok = fns[cible](Ctx(c.db, False, **{"js": c.js, "py": c.py, **over}))[0]
