@@ -13,6 +13,7 @@ import hashlib
 import math
 
 from . import journey as J
+from . import profil_officiel as PO
 from .search import clean_complement, fold
 
 ZONE_RANK = {"hors_profil": 0, "ambitieux": 1, "cible": 2, "securite": 3}
@@ -89,7 +90,7 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
            moyenne: float | None = None, pool: bool = False, voie: str | None = None) -> dict:
     """R6 `pool` (owner, 2026-11-12): the page keeps the student's average and reads the zones itself. Instead of the selection,
     the answer carries the target and EVERY candidate the rules that do not depend on the average keep (same filière, not the
-    target, not the same concours pool, not closed, not fragile, not a small cohort, a published rate), each with its reading
+    target, not the same concours pool, not closed, no proposal to the bac in the newest fiche left out, not fragile, not a small cohort, a published rate), each with its reading
     ingredients (`lec`), its exact distance and its tie-break; the page's twin `planBLocal` applies the zone rules, the paid
     filter, the order and the caps exactly as below."""
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
@@ -127,6 +128,9 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
                 "target": None, "alternatives": []}
     from . import liste as LI
     absent = set(LI.absentes(con)["codes"])
+    # owner, 2026-12-27 (« écarte les formations qui n'ont fait aucune proposition en 2026 au type de bac de l'élève du plan B »): never an
+    # alternative, whatever its zone; its page, the search and Mes vœux still show it with that zero
+    sans_prop = PO.sans_proposition(con, [f["cod_aff_form"] for f in rows], serie)
     # owner, 2026-12-04: « Pourquoi cette zone ? » re-reads the target's zone in the page from the same ingredients as the map
     t_view = {**_view(target, None), "lec": target["lec"]}
     ab = LI.absentes(con)
@@ -138,7 +142,8 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
         here = (lat, lon)
         cands = []
         for c in rows:
-            if (c["cod_aff_form"] == cod or c["cod_aff_form"] in absent or c["filiere"] not in fils or same_pool(target, c) or c["lec"]["ferme"]
+            if (c["cod_aff_form"] == cod or c["cod_aff_form"] in absent or c["cod_aff_form"] in sans_prop or c["filiere"] not in fils
+                    or same_pool(target, c) or c["lec"]["ferme"]
                     or c.get("rate_fragile") or c.get("small_cohort") or c.get("taux_acces_ens") is None):
                 continue
             km = haversine_km(here, (c["lat"], c["lon"]))
@@ -158,6 +163,8 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
         if c["cod_aff_form"] == cod or c["cod_aff_form"] in absent or c["filiere"] not in fils or not usable(c):
             continue
         if same_pool(target, c):
+            continue
+        if c["cod_aff_form"] in sans_prop:
             continue
         reason = why_better(target, c)
         if reason and paid(c) and not include_paid:
