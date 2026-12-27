@@ -223,6 +223,15 @@ def rows(out, name):
     return list(csv.DictReader(open(p, encoding="utf-8"))) if p.exists() else []
 
 
+def il_y_a_8_jours(C, now=None) -> str:
+    """Older than the weekly reading, and never inside an outage of the site (criteres_classement.OUTAGES), whose fiches are read again
+    whatever their age: from 27 December 2026, 21:00 UTC, eight days before now WAS the night of the 19th, and a seeded bug slipped through."""
+    t = (now or datetime.now(timezone.utc)) - timedelta(days=8)
+    while any(a <= t.strftime("%Y%m%d%H%M%S") < b for a, b in C.OUTAGES):
+        t -= timedelta(days=1)
+    return t.strftime("%Y%m%d%H%M%S")
+
+
 def cr2(C) -> list[str]:
     bad = []
     with tempfile.TemporaryDirectory() as td:
@@ -243,7 +252,7 @@ def cr2(C) -> list[str]:
             bad.append(f"fetched again the same day: {calls}")
         # a week later: the fiche without a link and the partial one are looked at again, the read one is not
         E = rows(out, "etat.csv")
-        old = (datetime.now(timezone.utc) - timedelta(days=8)).strftime("%Y%m%d%H%M%S")
+        old = il_y_a_8_jours(C)
         for r in E:
             r["lu_le"] = old
         C._write(out / "etat.csv", C.ETAT_COLS, E)
@@ -261,7 +270,7 @@ def cr2(C) -> list[str]:
         harvest_run(C, ["5"], out, {"5": ["Generale", "STMG", "STI2D"]}, {"Generale": libre_pages(), "STMG": None, "STI2D": libre_pages()})
         E = rows(out, "etat.csv")
         for r in E:
-            r["lu_le"] = (datetime.now(timezone.utc) - timedelta(days=8)).strftime("%Y%m%d%H%M%S")
+            r["lu_le"] = il_y_a_8_jours(C)
         C._write(out / "etat.csv", C.ETAT_COLS, E)
         harvest_run(C, ["5"], out, {"5": ["Generale", "STMG"]}, {"Generale": None, "STMG": libre_pages()})
         got = sorted((r["cod_aff_form"], r["classe"]) for r in rows(out, "documents.csv"))
