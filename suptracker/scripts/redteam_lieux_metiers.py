@@ -7,6 +7,7 @@
   LM2 the warehouse: Marseille, Lyon, Paris and the arrondissements read as expected; every other town keeps its position
   LM3 the warehouse: jobs named by the words, re-derived in SQL (exact label), places out, never a near name; hostile words
   LM4 wiring: served by /api/search/codes, shown above the results, escaped, vouvoiement, no chance; README, test, journal
+  LM6 the answer to whole searches as students type them (« dentiste à Marseille », « maçon »), through the route itself
   LM5 mutation test: every seeded bug is caught by the check it targets
 """
 from __future__ import annotations
@@ -28,6 +29,7 @@ from redteam_robustesse import top  # noqa: E402
 APP, MET, API = (ROOT / "suptracker" / x for x in ("static/app.js", "metiers.py", "api.py"))
 DB = ROOT / "data" / "suptracker.duckdb"
 NOMS = ("FR_COLL", "foldText", "REGION_NOM", "regionNom", "ANCIENNES_REGIONS", "ACAD_LABEL", "acadLabel", "acadLieu", "acadDe", "lieuKey", "villeLabel", "carteLieux", "carteLieu")
+API_SRC = API.read_text(encoding="utf-8")
 CHECKS = []
 
 
@@ -118,38 +120,69 @@ def lm3(c: Ctx):
     import duckdb
     con = duckdb.connect(str(DB), read_only=True)
     MT, noms = c.metiers(), {}
-    for mid, nom, lab in con.execute("SELECT met_id, nom, libelle FROM core.onisep_metier LEFT JOIN core.onisep_metier_libelle USING (met_id)").fetchall():
+    propres = {}                                           # the jobs' own names; a synonym is another job (« écrivain » under « critique d'art »)
+    for mid, nom, lab, kind in con.execute("SELECT met_id, nom, libelle, kind FROM core.onisep_metier LEFT JOIN core.onisep_metier_libelle USING (met_id)").fetchall():
         for x in (nom, lab):
             noms.setdefault(plat(x), set()).add(mid)
+            if x == nom or kind == "metier":
+                propres.setdefault(plat(x), set()).add(mid)
     bad = []
-    for mots, veut in (("dentiste", "MET.870"), ("Chirurgien dentiste", "MET.870"), ("avocats", "MET.33"), ("NOTAIRE", "MET.558"), ("infirmière", "MET.38"), ("architecte", "MET.161")):
+    for mots, veut in (("dentiste", "MET.870"), ("Chirurgien dentiste", "MET.870"), ("avocats", "MET.33"), ("NOTAIRE", "MET.558"), ("infirmière", "MET.38"), ("architecte", "MET.161"),
+                       ("écrivain", "MET.463"), ("journaliste", "MET.45"), ("magistrat", "MET.769"), ("dentiste à", "MET.870"), ("le métier de notaire", "MET.558")):
         got = MT.nommes(con, mots)
-        if veut not in [g[0] for g in got]:
+        if [g[0] for g in got] != [veut]:
             bad.append(f"{mots}: {got}")
-    vides = [x for x in ("droit", "ingénieur", "professeur", "bts mco", "dentist", "av", "", "<b>avocat</b>", "%", "avocat' OR 1=1 --") if MT.nommes(con, x)]
+    vides = [x for x in ("droit", "de", "à", "ingénieur", "professeur", "bts mco", "dentist", "av", "", "<b>avocat</b>", "%", "avocat' OR 1=1 --") if MT.nommes(con, x)]
     if vides:
         bad.append(f"a job invented for {vides}")
     ech = sorted(k for k in noms if len(k) > 3)[::37]
     for k in ech:
         got = MT.nommes(con, k)
-        if len(got) > 2 or not {g[0] for g in got} <= noms[k] | noms.get(re.sub(r"s\b", "", k), set()) or (not got):
+        sing = re.sub(r"s\b", "", k)
+        permis = propres.get(k, set()) | propres.get(sing, set()) or noms[k] | noms.get(sing, set())
+        if len(got) > 2 or not got or not {g[0] for g in got} <= permis:
             bad.append(f"{k}: {got} vs {sorted(noms[k])[:3]}")
     con.close()
-    return not bad, f"6 jobs, 10 words that name none, {len(ech)} labels re-derived; problems {bad[:3]}"
+    return not bad, f"11 jobs, 12 words that name none, {len(ech)} labels re-derived; problems {bad[:3]}"
 
 
 @check("LM4 wiring and wording")
 def lm4(c: Ctx):
     bad = []
-    if '"metiers": MT.nommes(con, " ".join(w for w in q.split() if S.fold(w).strip() not in lieux))' not in c.api:
+    if '"metiers": MT.nommes(con, " ".join(w for w in q.split() if S.fold(w).strip() not in lieux) or q)' not in c.api:
         bad.append("not served, or a town kept in the words")
-    if 'Vous cherchez le métier « ${esc(nom)} » ? <a href="#/metiers/${encodeURIComponent(id)}">Voir le métier et les études qui y mènent</a>' not in c.js or "metiers: Array.isArray(d.metiers) ? d.metiers : []" not in c.js:
+    if 'Vous cherchez le métier « ${esc(nom)} » ? <a class="btnlink" href="#/metiers/${encodeURIComponent(id)}">Voir le métier et les études qui y mènent</a>' not in c.js or "metiers: Array.isArray(d.metiers) ? d.metiers : []" not in c.js:
         bad.append("not shown, or not escaped")
     if c.js.find("cs-metier") > c.js.find("Aucune formation ne correspond.$"):
         bad.append("below the empty result")
     if "redteam_lieux_metiers.py" not in (ROOT / "README.md").read_text(encoding="utf-8") or not (ROOT / "tests" / "test_lieux_metiers.py").exists() or "« Marseille »" not in memoire.texte():
         bad.append("README, test or journal")
     return not bad, f"problems {bad}"
+
+
+@check("LM6 whole searches through the route: the town and « à » aside, « maçon » is not only Mâcon, no job without its words")
+def lm6(c: Ctx):
+    if not DB.exists():
+        return True, "skipped: no warehouse"
+    from fastapi.testclient import TestClient
+    from suptracker import api as API
+    MT = types.SimpleNamespace(**{k: v for k, v in vars(API.MT).items()})
+    MT.nommes, bad = c.metiers().nommes, []
+    src = c.api[c.api.index('            "metiers": MT.nommes('):].split("\n", 1)[0].split('"metiers": ', 1)[1].rstrip(",")
+    vrai, API.MT = API.MT, MT
+    cas = {"dentiste à Marseille": ["MET.870"], "avocat à Lyon": ["MET.33"], "infirmière Nantes": ["MET.38"], "maçon": ["MET.94"], "maçons à Lyon": ["MET.94"],
+           "écrivain": ["MET.463"], "droit à Lyon": [], "BTS à Marseille": [], "Marseille": [], "licence informatique": []}
+    try:
+        cl = TestClient(API.app)
+        for q, veut in cas.items():
+            d = cl.get("/api/search/codes", params={"q": q}).json()
+            lieux = {w for i in d["interpretation"] if i.get("type") == "lieu" for w in API.S.fold(i.get("value")).split()}
+            got = eval(src, {"MT": MT, "S": API.S, "con": API._con(), "q": q, "lieux": lieux})  # noqa: S307  the route's own expression, mutated in memory
+            if [x[0] for x in got] != veut or (c.api == API_SRC and got != d["metiers"]):
+                bad.append(f"{q}: {got} / {d['metiers']}")
+    finally:
+        API.MT = vrai
+    return not bad, f"{len(cas)} searches; problems {bad[:3]}"
 
 
 def mutants(c: Ctx):
@@ -163,7 +196,12 @@ def mutants(c: Ctx):
     yield "LM1", "« 13e » unread", {"js": m(c.js, '(x.t === "ville" && lieuKey(label).replace(/ arrondissement$/, "") === k) || ', "")}
     yield "LM2", "Paris over its département, real", {"js": m(c.js, "&& !nomsDep.has(lieuKey(v))", "")}
     yield "LM3", "near names", {"met": m(c.met, "for x in noms.get(f, ())}", "for n in noms if n.startswith(f) for x in noms[n]}")}
-    yield "LM3", "search labels unread", {"met": m(c.met, "enumerate((nom, lab))", "enumerate((nom,))")}
+    yield "LM3", "search labels unread", {"met": m(c.met, "(0 if kind == \"metier\" else 1, lab)):", "(0, nom)):")}
+    yield "LM3", "synonyms beside the job itself", {"met": m(c.met, "if x[0] == trouves[0][0]]", "]")}
+    yield "LM3", "its masculine read as a synonym", {"met": m(c.met, "(0 if kind == \"metier\" else 1, lab)", "(1, lab)")}
+    yield "LM6", "« à » kept", {"met": m(c.met, "k = k if k in noms else sans_liaison(mots)", "k = k")}
+    yield "LM6", "« maçon » only a town", {"api": m(c.api, "not in lieux) or q),", "not in lieux)),")}
+    yield "LM6", "the town kept", {"api": m(c.api, "if S.fold(w).strip() not in lieux", "")}
     yield "LM3", "plurals unread", {"met": m(c.met, 'for f in (k, re.sub(r"s\\b", "", k))', "for f in (k,)")}
     yield "LM4", "unescaped", {"js": m(c.js, "le métier « ${esc(nom)} »", "le métier « ${nom} »")}
 
@@ -172,7 +210,7 @@ def mutants(c: Ctx):
 def lm5(c: Ctx):
     by, missed, n, propre = {f.__name__.upper(): f for f in CHECKS}, [], 0, dict(vars(c))
     for cible, nom, over in mutants(c):
-        if cible in ("LM2", "LM3") and not DB.exists():
+        if cible in ("LM2", "LM3", "LM6") and not DB.exists():
             continue
         n += 1
         vars(c).update(over)
