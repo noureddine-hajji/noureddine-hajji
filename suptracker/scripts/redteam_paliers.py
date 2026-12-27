@@ -27,10 +27,12 @@
   TI9 the ready push's plan (tiers.first_plan): a pre-check only for a `synchronize` push read by a test file beyond ALWAYS,
       not BROAD, under FIRST_MAX_SECONDS; its files are the draft selection's parallel ones (no timed, no browser); main()
       gives a ready push its own diff; a draft push is unchanged
-  TI10 lighter pull requests (owner, 2026-12-27): a ready pull request leaves out only HEAVY files that read nothing the WHOLE pull
-      request changed (crafted repository: the split part of a touched red team stays, an untouched one goes, a light file is never
-      left out), none on a BROAD path, without a fork point, on a draft, on main or by hand; the shards' real shell line with and
-      without a list; main nightly; the alert workflow: scheduled runs of main only, no checkout, issues: write alone
+  TI10 lighter pull requests (owner, 2026-12-27): a ready pull request leaves out only HEAVY files that reach no file the WHOLE pull
+      request changed (crafted repository: the split part that reaches a touched file through another test file, a helper named by its
+      file name, a listed folder or a renamed file stays, an untouched one goes, a light file is never left out), none on a BROAD
+      path, a data path, an unreadable file, without a fork point, on a draft, on main or by hand; on the REAL tree, each changed file
+      of REAL_KEPT keeps the heavy files that read it; the shards' real shell line with and without a list; main nightly; the alert
+      workflow: scheduled runs of main only, no checkout, runs read and issues written alone, a cancelled night said
 """
 from __future__ import annotations
 
@@ -179,11 +181,12 @@ APP_1 = APP_0.replace("return a + 1;", "return a + 10;")                 # commi
 APP_2 = APP_1.replace("return x * 2;", "return x * 3;")                  # commit 2 (the push) changes changeMe
 FILES = {
     "scripts/redteam_keep.py": 'P = "keepMe(1)"\n',
-    "scripts/redteam_change.py": 'P = "changeMe(1)"\n',
+    "scripts/redteam_change.py": 'P = "changeMe(1)"\nAPP = STATIC / "app.js"\n',
     "scripts/redteam_edited.py": 'X = 1\n',
     "scripts/redteam_other.py": 'X = "nothing"\n',
     # the split mutation tests (TI10): one part of a red team the pull request touches, one of a red team it does not
-    "tests/test_change_mutants_1.py": "import redteam_change as R\n",
+    # it does not name the red team itself, as the map's and the open days' real files (nu1)
+    "tests/test_change_mutants_1.py": "import test_change as T\n",
     "tests/test_other_mutants_1.py": "import redteam_other as R\n",
     "tests/test_robustesse_x.py": "import redteam_other as R\n",
     "tests/test_keep.py": "import redteam_keep as R\n",
@@ -243,7 +246,7 @@ def selection_problems(T) -> list[str]:
         before, after = crafted(d)
         paths = T.changed(before, after, cwd=d)
         got = set(T.selection(before, after, paths, root=d / "suptracker", cwd=d))
-    want = {"tests/test_change.py", "tests/test_change_mutants_1.py", "tests/test_edited.py", "tests/test_direct.py", "tests/test_release.py", "tests/test_shards.py",
+    want = {"tests/test_change.py", "tests/test_edited.py", "tests/test_direct.py", "tests/test_release.py", "tests/test_shards.py",
             "tests/test_print.py", "tests/test_css.py", "tests/test_mod.py"}
     bad = []
     if want - got:
@@ -528,6 +531,59 @@ def ti9(c: Ctx):
 
 
 # ------------------------------------------------------------------ TI10
+# six heavy files, each reaching a changed file another way
+LIGHT = {
+    "tests/test_robustesse_a.py": "import redteam_a as R\n",
+    "scripts/redteam_a.py": '"""Read with lonely.py."""\nimport helper\nX = 1\n',                    # a docstring reads nothing
+    "scripts/helper.py": "from suptracker import deep\n",
+    "suptracker/__init__.py": "",
+    "suptracker/deep.py": "from . import deeper\n",
+    "suptracker/deeper.py": "def nobody_names_me():\n    return 1\n",
+    "suptracker/lonely.py": "X = 1\n",
+    "tests/test_robustesse_b.py": 'SRC = ROOT / "scripts" / "t9_essai.py"\n',
+    "scripts/t9_essai.py": "X = 1\n",
+    "tests/test_robustesse_c.py": 'M = {n: SCRIPTS / f"{n}.txt" for n in ("t9_calcul",)}\nN = load("t9_calcul")\n',
+    "scripts/t9_calcul.py": "X = 1\n",
+    "tests/test_robustesse_d.py": 'FILES = [p.read_text() for p in (ROOT / "suptracker").rglob("*.css")]\n',
+    "tests/test_robustesse_e.py": 'DOC = (ROOT / "README.md").read_text()\n',
+    "README.md": "x\n",
+    "suptracker/old.py": "X = 1\n",
+    "tests/test_robustesse_f.py": 'PROG = "import sys; from suptracker import old"\n',
+}
+LIGHT_HEAVY = [k for k in LIGHT if k.startswith("tests/")]
+LIGHT_KEPT = {"suptracker/deeper.py": "a", "scripts/helper.py": "a", "scripts/redteam_a.py": "a", "suptracker/__init__.py": "adf",      # d names the folder
+              "suptracker/lonely.py": "", "scripts/t9_essai.py": "b", "scripts/t9_calcul.py": "c", "docs/note.txt": "c",
+              "suptracker/static/style.css": "d", "README.md": "e", "suptracker/old.py": "f", "data/sources/x.json": "abcdef"}
+# the real tree (findings nu1 and nu2 of the review): a changed file -> the heavy files that must run
+CARTE, PORTES, FORMATIONS = [f"carte_mutants_{i}" for i in (1, 2, 3)], [f"portes_mutants_{i}" for i in (1, 2)], ["robustesse_formations", *(f"robustesse_mutants_{i}" for i in (1, 2, 3))]
+REAL_KEPT = {
+    "suptracker/carte.py": CARTE, "scripts/redteam_carte.py": CARTE, "scripts/carte_ref.py": CARTE, "tests/test_carte.py": CARTE,
+    "suptracker/jpo.py": PORTES, "scripts/redteam_portes.py": PORTES, "tests/test_portes.py": PORTES,
+    "suptracker/robustesse_formation.py": FORMATIONS, "scripts/redteam_robustesse.py": ["robustesse", *FORMATIONS],
+    "suptracker/robustesse_socle.py": ["robustesse_socle"], "suptracker/robustesse_v8.py": ["robustesse_v8"],
+    "suptracker/robustesse.py": ["robustesse", "robustesse_vue"], "suptracker/robustesse_v16.py": ["robustesse_v16"],
+    "suptracker/robustesse_regle38.py": ["robustesse_regle38"],
+    "scripts/redteam_echelle.py": ["robustesse_echelle", "robustesse_echelle13", "robustesse_echelle14", "robustesse_t4", "robustesse_v16"],
+    "scripts/t1r_essai.py": ["robustesse_t1r"], "scripts/t4_essai.py": ["robustesse_t4"], "scripts/v16_chaine.py": ["robustesse_v16"],
+    "README.md": ["robustesse", *FORMATIONS, *PORTES],
+}
+
+
+def real_problems(T) -> list[str]:
+    """The rule on the real tree, one changed file at a time; and some heavy file is still left out for a file none reads."""
+    heavy = T.reached()
+    bad = []
+    for rel, names in REAL_KEPT.items():
+        if not (ROOT / rel).exists():
+            bad.append(f"{rel} is gone")
+        out = set(T.left_out([f"suptracker/{rel}"], heavy))
+        if lost := [n for n in names if f"tests/test_{n}.py" in out or f"tests/test_{n}.py" not in heavy]:
+            bad.append(f"{rel} leaves out {lost}")
+    if not T.left_out([".github/dependabot.yml"], heavy):
+        bad.append("nothing is ever left out")
+    return bad
+
+
 def light_problems(T) -> list[str]:
     bad = []
     with tempfile.TemporaryDirectory() as t:
@@ -538,6 +594,34 @@ def light_problems(T) -> list[str]:
         kw = {"root": d / "suptracker", "cwd": d}
         if (got := T.skipped(fork, last, **kw)) != ["tests/test_other_mutants_1.py", "tests/test_robustesse_x.py"]:
             bad.append(f"left out {got}")
+        # nu2: one changed file at a time, whatever function changed -> what it keeps
+        (d / "suptracker" / "docs").mkdir()
+        app = d / "suptracker"
+        for k, v in LIGHT.items():
+            (app / k).write_text(v)
+        (app / "docs" / "note.txt").write_text("1\n")
+        g = lambda *a: subprocess.run(["git", *a], cwd=d, capture_output=True, text=True, check=True)  # noqa: E731
+        g("add", "-A")
+        g("commit", "-qm", "light")
+        at = rev("HEAD")
+        for rel, kept in LIGHT_KEPT.items():
+            (app / rel).parent.mkdir(parents=True, exist_ok=True)
+            if rel == "suptracker/old.py":
+                g("mv", "suptracker/suptracker/old.py", "suptracker/suptracker/new_name.py")
+            else:
+                with (app / rel).open("a") as f:
+                    f.write("\n")
+            g("add", "-A")
+            g("commit", "-qm", rel)
+            got = set(LIGHT_HEAVY) - set(T.skipped(at, rev("HEAD"), **kw))
+            if got != {f"tests/test_robustesse_{x}.py" for x in kept}:
+                bad.append(f"{rel} keeps {sorted(got)}")
+            g("reset", "-q", "--hard", at)
+        (app / "tests" / "test_robustesse_a.py").write_text("def broken(:\n")
+        g("commit", "-qam", "broken")
+        if T.skipped(at, rev("HEAD"), **kw):
+            bad.append("files left out with a file that cannot be read")
+        g("reset", "-q", "--hard", last)
         if T.skipped("", last, **kw) or T.skipped(last, last, **kw):
             bad.append("files left out without a fork point or a change")
         (d / "suptracker" / "tests" / "conftest.py").write_text("X = 1\n")
@@ -581,29 +665,33 @@ def nuit_problems(ci: str, nuit: str) -> list[str]:
     on = (n.get(True) or {})
     if set(on) != {"workflow_run"} or on["workflow_run"] != {"workflows": ["suptracker"], "types": ["completed"], "branches": ["main"]}:
         bad.append(f"alert trigger {on}")
-    if n.get("permissions") != {"issues": "write"} or any(j.get("permissions") for j in n["jobs"].values()):
+    if n.get("permissions") != {"actions": "read", "issues": "write"} or any(j.get("permissions") for j in n["jobs"].values()):
         bad.append(f"alert permissions {n.get('permissions')}")
     job = n["jobs"]["alerte"]
-    if "event == 'schedule'" not in str(job.get("if")) or any(s.get("uses") for s in job["steps"]) or any("${{" in str(s.get("run", "")) for s in job["steps"]):
+    if str(job.get("if")) != "github.event.workflow_run.event == 'schedule'" or any(s.get("uses") for s in job["steps"]) or any("${{" in str(s.get("run", "")) for s in job["steps"]):
         bad.append("alert: not the nightly run alone, an action used, or an expression in a shell line")
-    # the alert's own shell line, on a stand-in for `gh`: opens once, comments after, closes when green, silent when green and closed
-    for concl, num, want in (("failure", "", "issue create"), ("failure", "7", "issue comment 7"), ("timed_out", "", "issue create"), ("success", "7", "issue close 7"), ("success", "", "")):
+    # the alert's own shell line, on a stand-in for `gh`: opens once, comments after, closes when green, silent when green and closed;
+    # a cancelled night (run 50) speaks unless a later scheduled run is green, and speaks when the runs cannot be read (green None)
+    for concl, num, green, want in (("failure", "", 99, "issue create"), ("failure", "7", 99, "issue comment 7"), ("timed_out", "", 0, "issue create"),
+                                    ("success", "7", 0, "issue close 7"), ("success", "", 0, ""), ("cancelled", "", 49, "issue create"),
+                                    ("cancelled", "7", 0, "issue comment 7"), ("cancelled", "", 51, ""), ("cancelled", "", None, "issue create")):
         with tempfile.TemporaryDirectory() as t:
             gh = Path(t) / "gh"
-            gh.write_text(f'#!/bin/bash\nif [ "$2" = list ]; then printf "%s" "{num}"; else echo "$*" >> {t}/log; fi\n')
+            runs = "exit 1" if green is None else f"""[[ "$*" == *"--workflow suptracker.yml --branch main --event schedule --status success"* ]] && echo {green}"""
+            gh.write_text(f'#!/bin/bash\nif [ "$1" = run ]; then {runs}; elif [ "$2" = list ]; then printf "%s" "{num}"; else echo "$*" >> {t}/log; fi\n')
             gh.chmod(0o755)
-            r = subprocess.run(["bash", "-ec", job["steps"][0]["run"]], env={"PATH": f"{t}:/usr/bin:/bin", "CONCLUSION": concl, "TITLE": "T", "RUN_URL": "u"}, capture_output=True, text=True)
+            r = subprocess.run(["bash", "-ec", job["steps"][0]["run"]], env={"PATH": f"{t}:/usr/bin:/bin", "CONCLUSION": concl, "TITLE": "T", "RUN_URL": "u", "RUN_ID": "50"}, capture_output=True, text=True)
             log = (Path(t) / "log").read_text() if (Path(t) / "log").exists() else ""
-        if r.returncode or not log.startswith(want) or bool(log) != bool(want):
-            bad.append(f"alert on {concl} with issue {num!r}: {log!r}")
+        if r.returncode or not log.startswith(want) or bool(log) != bool(want) or (want and concl != "success" and ("arrêtée" in log) is not (concl == "cancelled")):
+            bad.append(f"alert on {concl} with issue {num!r}, last green {green}: {log!r}")
     return bad
 
 
-@check("TI10 lighter pull requests: only heavy files reading nothing the whole pull request changed, never on doubt; main nightly, a red night opens an issue")
+@check("TI10 lighter pull requests: only heavy files reaching no file the whole pull request changed, never on doubt; main nightly, a red or cancelled night opens an issue")
 def ti10(c: Ctx):
     T = c.mod()
     heavy = [f.name for f in sorted((ROOT / "tests").glob("test_*.py")) if T.HEAVY.search(f"tests/{f.name}")]
-    bad = light_problems(T) + nuit_problems(c.ci, NUIT.read_text())
+    bad = real_problems(T) + light_problems(T) + nuit_problems(c.ci, NUIT.read_text())
     if len(heavy) < 10:
         bad.append(f"HEAVY names {heavy}")
     return not bad, f"{len(heavy)} heavy files; problems {bad}"
@@ -665,10 +753,21 @@ def ti6(c: Ctx):
         "pre-check unbounded": (_m(src, "    if total > FIRST_MAX_SECONDS:", "    if False:"), first_problems),
         "ready push diff not resolved": (_m(src, '    pre = a.event == "pull_request" and (a.draft or (a.action == "synchronize" and bool(a.base)))',
                                             '    pre = a.event == "pull_request" and a.draft'), first_problems),
-        "a touched heavy file left out": (_m(src, "and f not in kept)", ")"), light_problems),
-        "a light file left out": (_m(src, "if HEAVY.search(f := str(t.relative_to(root)))", "if (f := str(t.relative_to(root)))"), light_problems),
-        "a broad pull request made lighter": (_m(src, "    if not paths or broad(paths):\n", "    if not paths:\n"), light_problems),
-        "files left out without a fork point": (_m(src, "    if not paths or broad(paths):\n", "    if broad(paths):\n"), light_problems),
+        "a touched heavy file left out": (_m(src, "if not any(p == g or r.reads(p) for g, r in got for p in paths)]", "]"), light_problems),
+        "a light file left out": (_m(src, "for f in sorted(code) if HEAVY.search(f[len(pre):])}", "for f in sorted(code) if f.startswith(pre + 'tests/')}"), light_problems),
+        "a broad pull request made lighter": (_m(src, "    if not paths or broad(paths) or any(", "    if not paths or any("), light_problems),
+        "files left out without a fork point": (_m(src, "    if not paths or broad(paths) or any(", "    if broad(paths) or any("), light_problems),
+        "chosen by the test file's own text again (nu1)": (_m(src, "        todo += sorted(new)\n", ""), light_problems),
+        "chosen by function name again (nu2)": (_m(src, "        return left_out(paths, reached(root))\n",
+                                                 "        kept = set(selection(base, head, paths, root, cwd))\n        return [t for t in reached(root) if t not in kept]\n"), light_problems),
+        "a data change made lighter": (_m(src, ' or any(p.startswith("suptracker/data/") for p in paths)', ""), light_problems),
+        "a file read by its name missed": (_m(src, '''                self.names |= {m.lstrip("./") for m in FILE_NAME.findall(n.value)}\n''', ""), light_problems),
+        "a module named by a quoted word missed": (_m(src, "                        self.words.add(n.value)\n", "                        pass\n"), light_problems),
+        "a listed folder missed": (_m(src, '                    self.patterns.add(str(arg.value).rsplit("/", 1)[-1])\n', "                    pass\n"), light_problems),
+        "a name built on a pattern missed": (_m(src, "                    self.patterns.add(shape)\n", "                    pass\n"), light_problems),
+        "code given to another Python missed": (_m(src, '                    self.words |= set(re.findall(r"\\w+", m.group(0)))\n', "                    pass\n"), light_problems),
+        "a renamed file seen under its new name only": (_m(src, '"--no-renames", ', ""), light_problems),
+        "an unreadable file crashes the plan": (_m(src, "    except (SyntaxError, UnicodeDecodeError):", "    except ZeroDivisionError:"), light_problems),
         "a draft or main made lighter": (_m(src, 'if a.event == "pull_request" and not a.draft and p["mode"] == "complet" else ""', 'if True else ""'), light_problems),
         "draft marked first": (_m(src, "    if not draft:\n        return first_plan(action, base, head, root)\n",
                                   "    if not draft:\n        return first_plan(action, base, head, root)\n    if action == 'synchronize':\n        return first_plan(action, base, head, root)\n"), first_problems),
@@ -701,7 +800,10 @@ def ti6(c: Ctx):
         "an empty list breaks the shell line": (_m(ci, "${SKIP:+$(printf -- '--ignore=%s ' $SKIP)}", "$(printf -- '--ignore=%s ' $SKIP)"), nuit),
         "the list never read": (_m(ci, "${SKIP:+$(printf -- '--ignore=%s ' $SKIP)} ", ""), nuit),
         "an alert on every pull request": (ci, _m(nuit, "    branches: [main]\n", "")),
-        "an alert on a manual run": (ci, _m(nuit, "github.event.workflow_run.event == 'schedule' && ", "")),
+        "an alert on a manual run": (ci, _m(nuit, "github.event.workflow_run.event == 'schedule'", "always()")),
+        "a cancelled night silent": (ci, _m(nuit, "github.event.workflow_run.event == 'schedule'", "github.event.workflow_run.event == 'schedule' && github.event.workflow_run.conclusion != 'cancelled'")),
+        "a cancelled night said after a later green one": (ci, _m(nuit, '-gt "$RUN_ID" ]', '-lt 0 ]')),
+        "a cancelled night silent when the runs cannot be read": (ci, _m(nuit, " || echo 0)", ")")),
         "a second issue every night": (ci, _m(nuit, 'elif [ -n "$num" ]; then', "elif false; then")),
         "never closed": (ci, _m(nuit, 'gh issue close "$num"', 'true "$num"')),
         "the alert may write the code": (ci, _m(nuit, "  issues: write\n", "  issues: write\n  contents: write\n")),

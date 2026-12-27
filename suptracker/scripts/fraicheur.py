@@ -58,6 +58,9 @@ VEILLE = {
     "suptracker-monitor.yml": ("surveillance du site", 30 * H),
     "suptracker-enligne.yml": ("vitesse du site en ligne", 2 * D),
     "suptracker-browser.yml": ("contrôles navigateur de la nuit", 2 * D),
+    # owner, 2026-12-27: the only run of the heavy test files a pull request leaves out. suptracker-nuit.yml says a red or a
+    # cancelled night; a night GitHub never started ends no run, so only this limit says it
+    "suptracker.yml": ("suite complète des tests de la nuit", 2 * D),
     "suptracker-jpo.yml": ("récolte des portes ouvertes", 4 * D),     # Mon, Wed, Fri: 72 h at most between two runs
     "suptracker-rapports.yml": ("récolte des rapports et des fiches", 9 * D),
     "suptracker-aides.yml": ("récolte des aides officielles", 9 * D),
