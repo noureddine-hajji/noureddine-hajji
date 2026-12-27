@@ -685,7 +685,7 @@ JS_MUTANTS = [
     ("fiche before a strong line (bac techno)", 'if (line && ligneForte(line) && line.recoupe !== false && (serie === "bg" || line.source === "voie")) return "ligne";\n  if (fiche && Number.isFinite(fiche.taux)) return "fiche";',
      'if (fiche && Number.isFinite(fiche.taux)) return "fiche";\n  if (line && ligneForte(line) && line.recoupe !== false && (serie === "bg" || line.source === "voie")) return "ligne";'),
     ("fiche never read (bac techno)", '  if (fiche && Number.isFinite(fiche.taux)) return "fiche";\n', ""),
-    ("report total skipped (bac techno)", '  if (pick === "rapport_bac") return `${pct1(v.rapport_bac.taux)}<div', '  if (false) return `${pct1(v.rapport_bac.taux)}<div'),
+    ("report total skipped (bac techno)", '  if (pick === "rapport_bac") return `${v.rapport_bac.taux === 0 ? "aucune proposition" : pct1(v.rapport_bac.taux)}<div', '  if (false) return `${v.rapport_bac.taux === 0 ? "aucune proposition" : pct1(v.rapport_bac.taux)}<div'),
     ("the fiche's rate rounded away", 'if (pick === "fiche") return { v: ficheTxt(v.fiche),', 'if (pick === "fiche") return { v: pct1(v.fiche.taux + 1),'),
     ("the official rate read as an estimate", "kind: \"officiel\", source: \"officiel\", src: '<div class=\"estim\">taux d\\'accès officiel de la formation, tous candidats",
      "kind: \"officiel\", source: \"officiel\", src: '<div class=\"estim\">taux d\\'accès de la formation"),
