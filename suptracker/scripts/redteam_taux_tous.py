@@ -155,7 +155,8 @@ def tt3(c: Ctx):
             {"taux_acces_ens": 99, "taux_suivant": {"session": 2026, "taux": 51}, "rapport": line},
             {"taux_acces_ens": None, "taux_suivant": {"session": 2026, "taux": 51}},
             {"taux_acces_ens": None},
-            {"taux_acces_ens": 99, "taux_suivant": {"session": "<i>26", "taux": 51}}]
+            {"taux_acces_ens": 99, "taux_suivant": {"session": "<i>26", "taux": 51}},
+            {"taux_acces_ens": 40, "taux_suivant": {"session": 2026, "taux": 0, "peu": 5}}, {"taux_acces_ens": 0}, {"taux_acces_ens": 0.4}]
     out = node(c.js, c.names(LIST), "[IN.map((v) => dblParts({ ...v, an: 2025 })), IN.map((v) => dblParts(v)), IN.map((v) => dblFigure({ ...v, an: 2025 })), suivPeu({ peu: 7 }), suivPeu({ peu: 1 }),"
                " dblParts({ taux_acces_ens: 9, taux_suivant: { session: 2026, taux: 5, peu: 1 }, an: 2025 }).src]", rows)
     dated, bare, fig, peu7, peu1, one = out
@@ -177,6 +178,9 @@ def tt3(c: Ctx):
         bad.append(f"a published line of the profile was replaced: {dated[3]}")
     if dated[4] is None or dated[4]["v"] != "51 %" or "officiel" in txt(dated[4]["src"]).replace(NONE, ""):
         bad.append(f"a new formation with a 2026 rate only: {dated[4]}")
+    # Codex on PR 358: a zero is « aucune proposition » in the lists too, as on the formation page (profileRateTile)
+    if [x["v"] for x in (dated[7], dated[8], bare[8], dated[9])] != ["aucune proposition"] * 3 + ["0,4 %"] or "5 candidats seulement" not in txt(fig[7]):
+        bad.append(f"a zero rate: {[x['v'] for x in (dated[7], dated[8], bare[8], dated[9])]}")
     if dated[5] is not None or fig[5] != "—":
         bad.append("no rate at all is not a dash")
     if "<i>26" in dated[6]["src"] + dated[6]["tete"] + fig[6]:
@@ -240,13 +244,14 @@ def tt4(c: Ctx):
                {"rows": rows, "s": session})
     off = [(v, p) for v, p in zip(rows, lst) if p and p[0] == "officiel"]
     bad, with_next = [], 0
+    dit = lambda t: "aucune proposition" if t == 0 else f"{t:g} %".replace(".", ",")  # noqa: E731  (three real formations have a zero, 27 December 2026)
     for v, p in off:
         sv = v.get("taux_suivant")
         if sv and sv.get("taux") is not None:
             with_next += 1
-            if p[2] != sv["session"] or not p[3] or p[1].replace("\u00a0", " ") != f"{sv['taux']:g} %".replace(".", ","):
+            if p[2] != sv["session"] or not p[3] or p[1].replace("\u00a0", " ") != dit(sv["taux"]):
                 bad.append(f"{v['cod_aff_form']}: list {p} vs next campaign {sv}")
-        elif p[3] or p[1].replace("\u00a0", " ") != f"{v['taux_acces_ens']:g} %".replace(".", ","):
+        elif p[3] or p[1].replace("\u00a0", " ") != dit(v["taux_acces_ens"]):
             bad.append(f"{v['cod_aff_form']}: no next campaign, list {p} vs {v['taux_acces_ens']}")
     by = {v["cod_aff_form"]: (v, p) for v, p in off}
     cods = [k for k in pages if k in by]
@@ -320,12 +325,13 @@ def mutants(c: Ctx):
     yield "TT2", "few candidates unsaid", {"js": m(js, "${pr && Number.isFinite(pr.peu) ? ` · ${fmt(pr.peu)} candidat", "${pr && false ? ` · ${fmt(pr.peu)} candidat")}
     yield "TT2", "year unescaped", {"js": m(js, "(pr.suiv ? `Taux d'accès ${esc(pr.session)}` : `Taux d'accès officiel${pr.session ? ` ${esc(pr.session)}` : \"\"}`) : \"Pour votre profil\";", "(pr.suiv ? `Taux d'accès ${pr.session}` : `Taux d'accès officiel${pr.session ? ` ${esc(pr.session)}` : \"\"}`) : \"Pour votre profil\";")}
     yield "TT2", "« Y entrer » keeps « Pour votre profil »", {"js": m(js, '<span class="sum-label">${pr.source === "officiel" ? (pr.suiv', '<span class="sum-label">${pr.source === "none" ? (pr.suiv')}
-    yield "TT3", "the list keeps the ministry's rate", {"js": m(js, "return { v: pct1(sv.taux), kind: \"officiel\", source: \"officiel\", suiv: true,", "return { v: pct1(off), kind: \"officiel\", source: \"officiel\", suiv: true,")}
+    yield "TT3", "the list keeps the ministry's rate", {"js": m(js, "return { v: dit(sv.taux), kind: \"officiel\", source: \"officiel\", suiv: true,", "return { v: dit(off), kind: \"officiel\", source: \"officiel\", suiv: true,")}
     yield "TT3", "the list's sentence without the year", {"js": m(js, "src: `<div class=\"estim\">campagne ${esc(sv.session)}, ${court}</div>` };", "src: `<div class=\"estim\">${court}</div>` };")}
     yield "TT3", "the next campaign replaces a published line", {"js": m(js, "const pick = L && ligneForte(L) && L.recoupe !== false ? \"ligne\" : v.fiche", "const pick = L && ligneForte(L) && L.recoupe !== false && !v.taux_suivant ? \"ligne\" : v.fiche")}
-    yield "TT3", "other words on few candidates", {"js": m(js, "` · ${fmt(sv.peu)} candidat${sv.peu > 1 ? \"s\" : \"\"} seulement : chiffre fragile` : \"\"}`;\n    return { v: pct1(sv.taux)", "` · peu de candidats (${fmt(sv.peu)})` : \"\"}`;\n    return { v: pct1(sv.taux)")}
+    yield "TT3", "other words on few candidates", {"js": m(js, "` · ${fmt(sv.peu)} candidat${sv.peu > 1 ? \"s\" : \"\"} seulement : chiffre fragile` : \"\"}`;\n    return { v: dit(sv.taux)", "` · peu de candidats (${fmt(sv.peu)})` : \"\"}`;\n    return { v: dit(sv.taux)")}
+    yield "TT3", "a zero in big", {"js": m(js, '(t === 0 ? "aucune proposition" : pct1(t))', "pct1(t)")}
     yield "TT3", "an invented year", {"js": m(js, "${isNum(off) && session ? ` · officiel ${esc(session)} : ", "${isNum(off) ? ` · officiel ${esc(session || 2025)} : ")}
-    yield "TT3", "the ministry's rate without its year in a dated list", {"js": m(js, "  if (session) return { v: pct1(off), kind: \"officiel\", source: \"officiel\", tete:", "  if (false) return { v: pct1(off), kind: \"officiel\", source: \"officiel\", tete:")}
+    yield "TT3", "the ministry's rate without its year in a dated list", {"js": m(js, "  if (session) return { v: dit(off), kind: \"officiel\", source: \"officiel\", tete:", "  if (false) return { v: dit(off), kind: \"officiel\", source: \"officiel\", tete:")}
     yield "TT5", "the search card forgets the rate", {"js": m(js, "taux_acces_ens: f.taux_acces_ens, taux_suivant: f.taux_suivant, an: ctx.session });", "taux_acces_ens: f.taux_acces_ens, an: ctx.session });")}
     yield "TT1", "no 2025 rate: the page stays silent", {"js": m(js, '|| (was0.kind === "aucun" && !["bt", "bp"].includes(prof.serie))', "|| false")}
     yield "TT2", "0 % of all candidates told as the bac's", {"js": m(js, 'return tile("aucune proposition", pr.source === "officiel" ?', 'return tile("aucune proposition", false ?')}
@@ -335,7 +341,7 @@ def mutants(c: Ctx):
     yield "TT5", "a chance", {"js": m(js, "const none = \"pas de chiffre publié pour vos deux spécialités ni pour le bac général\";", "const none = \"vos chances d'être pris ne sont pas publiées\";")}
     if c.real:
         yield "TT4", "the page keeps the ministry's rate (real data)", {"js": m(js, "source: \"officiel\", taux: sv.taux, session: sv.session, suiv: true,", "source: \"officiel\", taux: was0.taux, session: sv.session, suiv: true,")}
-        yield "TT4", "the list keeps the ministry's rate (real data)", {"js": m(js, "return { v: pct1(sv.taux), kind: \"officiel\", source: \"officiel\", suiv: true,", "return { v: pct1(off), kind: \"officiel\", source: \"officiel\", suiv: true,")}
+        yield "TT4", "the list keeps the ministry's rate (real data)", {"js": m(js, "return { v: dit(sv.taux), kind: \"officiel\", source: \"officiel\", suiv: true,", "return { v: dit(off), kind: \"officiel\", source: \"officiel\", suiv: true,")}
 
 
 @check("TT6 mutation test: every seeded bug is caught by the check it targets")
