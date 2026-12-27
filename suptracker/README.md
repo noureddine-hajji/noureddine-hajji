@@ -9861,6 +9861,8 @@ the zone and the page without a profile read the 2026 rate, 51 %. About one form
   par votre zone » (41081: 79,7 % in 2026).
 - A figure published for the profile (its pair's line, the fiche, the report's total of the bac) is untouched; no zone changes.
 - Red team `scripts/redteam_taux_tous.py` (TT1 the rule, TT2 the page, TT3 the lists, TT4 `--real` the page and the list agree on real
+  answers, TT5 wiring and wording, TT6 mutants); `tests/test_taux_tous.py`. A zero rate reads « aucune proposition » in the lists too, as on the page (Codex; 41 formations have a zero 2025 rate).
+
   answers, TT5 wiring and wording, TT6 mutants); `tests/test_taux_tous.py`.
 
 ## The fees of a formation new on the 2027 map (sprint 1 of January 2027, owner, 27 December 2026)

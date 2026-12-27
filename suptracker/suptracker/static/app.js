@@ -8630,14 +8630,15 @@ function dblParts(v) {
   // dependencies)
   const sv = v.taux_suivant && isNum(v.taux_suivant.taux) ? v.taux_suivant : null, session = v.an || null;
   const none = "pas de chiffre publié pour vos deux spécialités ni pour le bac général";
+  const dit = (t) => (t === 0 ? "aucune proposition" : pct1(t));      // the formation page's words for a zero (profileRateTile), never « 0 % » in big
   if (sv) {
     const court = `tous candidats${isNum(off) && session ? ` · officiel ${esc(session)} : ${fmt(off, 1)}\u00a0%${sv.taux > off ? ", lu par votre zone" : ""}` : ""} · ${none}${isNum(sv.peu) ? ` · ${fmt(sv.peu)} candidat${sv.peu > 1 ? "s" : ""} seulement : chiffre fragile` : ""}`;
-    return { v: pct1(sv.taux), kind: "officiel", source: "officiel", suiv: true, session: sv.session, tete: `Taux d'accès ${esc(sv.session)}`,
+    return { v: dit(sv.taux), kind: "officiel", source: "officiel", suiv: true, session: sv.session, tete: `Taux d'accès ${esc(sv.session)}`,
       court: `<div class="estim">${court}</div>`, src: `<div class="estim">campagne ${esc(sv.session)}, ${court}</div>` };
   }
   if (!isNum(off)) return null;
-  if (session) return { v: pct1(off), kind: "officiel", source: "officiel", tete: `Taux d'accès officiel ${esc(session)}`, src: `<div class="estim">taux d'accès officiel ${esc(session)} de la formation, tous candidats : ${none}</div>` };
-  return { v: pct1(off), kind: "officiel", source: "officiel", src: '<div class="estim">taux d\'accès officiel de la formation, tous candidats : pas de chiffre publié pour vos deux spécialités ni pour le bac général</div>' };
+  if (session) return { v: dit(off), kind: "officiel", source: "officiel", tete: `Taux d'accès officiel ${esc(session)}`, src: `<div class="estim">taux d'accès officiel ${esc(session)} de la formation, tous candidats : ${none}</div>` };
+  return { v: dit(off), kind: "officiel", source: "officiel", src: '<div class="estim">taux d\'accès officiel de la formation, tous candidats : pas de chiffre publié pour vos deux spécialités ni pour le bac général</div>' };
 }
 function dblFigure(v) {
   const p = dblParts(v);
