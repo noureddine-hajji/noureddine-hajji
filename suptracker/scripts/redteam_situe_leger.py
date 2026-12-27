@@ -19,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import nodefile  # noqa: E402
 from suptracker import journey as J  # noqa: E402
 
 CHECKS: list = []
@@ -180,7 +181,6 @@ def sl4(c):
     import subprocess
     import tempfile
     import time
-    import nodefile
     from suptracker import api as A, calibration as CAL
     if not c.browser:
         return True, "skipped (run with --browser)"
