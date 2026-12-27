@@ -1318,25 +1318,25 @@ def _near_tie(v: float) -> bool:
     """True when rounding could change what the page prints: the value sits close to a half-step of one of the
     printed forms (v with 0 or 1 decimal, 100 v with 0 or 1 decimal). Moving by at most 5e-7 cannot cross a
     half-step farther than 1e-5 of a scaled unit away."""
-    import math
-    for scale in (1, 10, 100, 1000):
-        x = abs(v) * scale
-        if abs(x - math.floor(x) - 0.5) < 1e-5 * scale:
-            return True
-    return False
+    v = abs(v)                    # written out, four scales (load test, 26 December 2026): 40,000 values per answer of a large type
+    return (abs(v % 1.0 - 0.5) < 1e-5 or abs(v * 10 % 1.0 - 0.5) < 1e-5 * 10
+            or abs(v * 100 % 1.0 - 0.5) < 1e-5 * 100 or abs(v * 1000 % 1.0 - 0.5) < 1e-5 * 1000)
+
+
+_SIMPLE = frozenset((str, int, bool, type(None)))          # returned as they are: most of an answer, tested without a call
 
 
 def _round(o):
     if isinstance(o, float):
         r = round(o, PUBLIC_DECIMALS)
         return o if r == o or _near_tie(o) else r          # guarded: the printed text never changes (red team S4)
-    if isinstance(o, (list, tuple)):
-        return [_round(x) for x in o]
     if isinstance(o, dict):
-        return {k: _round(v) for k, v in o.items()}
+        return {k: v if type(v) in _SIMPLE else _round(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [x if type(x) in _SIMPLE else _round(x) for x in o]
     return o
 
 
 def public_stage2(res: dict) -> dict:
-    return {**res, "formations": [{k: _round(v) for k, v in f.items() if k not in STAGE2_DROPPED}
+    return {**res, "formations": [{k: v if type(v) in _SIMPLE else _round(v) for k, v in f.items() if k not in STAGE2_DROPPED}
                                   for f in res["formations"]]}
