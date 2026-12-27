@@ -491,7 +491,7 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "trois messages à la place des cinq niveaux des formations, et les deux tests qui les jugeront"))
 
 # SHA-256 of docs/robustesse/messages-v62.json (robustesse_message.GEL): today's clear messages, frozen for tests A and B of v62
-EMPREINTE_MESSAGES: str | None = None
+EMPREINTE_MESSAGES: str | None = "94d009f5fccd1d27bcbf4f99be36928030ec18ed73efc86290ce0f7fac544683"
 # pre-registration v62: the four answers a formation can get, in the words of its card (one wording for the page and the app)
 MESSAGE_TITRES = {"favorable": "Signaux plutôt favorables pour ses métiers", "regarder": "Métiers à regarder de près",
                   "pas_net": "Pas de tendance nette : regardez métier par métier", "non_calcule": "Pas de tendance calculée pour cette formation"}
