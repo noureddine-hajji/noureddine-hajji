@@ -9733,3 +9733,16 @@ compromised package could have used the key their job held to change the site's 
   (0 before): the IFSI and many BUT have none in their own filière.
 - **On the page.** The definition, « Pourquoi cette zone ? » and the messages of Mes vœux say both ways to be solid.
 - Red team `scripts/redteam_solide_voies.py` (SV1-SV6, 14 mutants, `--real`, `--tableau`), `tests/test_solide_voies.py`.
+
+## Mes vœux: solid sécurités in close filières (26 December 2026)
+
+- **What was missing.** « Compléter ma liste » only reads the filières of the list. For a bac techno in BUT TC or GEA it often said « aucune »: of 24
+  made-up lists of a bac techno (6 académies, their 4 most asked filières), 17 had no solid sécurité to suggest.
+- **What the card does.** When a filière of the list has none near the student, a button « Chercher dans des filières proches » reads the filières
+  that share jobs with it on Onisep's sheets (`filieresProches`, the order « Proche de vos vœux » of the search). At most three solid sécurités, within
+  150 km of a vœu or in the académie, two per establishment. 11 of the 17 lists are helped: BTS MCO or NDRC for a BUT TC, for example.
+- **Order.** The closest filières first; for a bac techno or pro the licences come last, with the ministry's figure on their success.
+- **When there is none** (the nursing lists: Onisep links their filière to no other close one), the card says so.
+- **Load.** Only on request. The page reuses the search page's two answers, kept by the browser and by Vercel; the server then reads at most 12
+  formations, as for any list. Nothing new is stored and no address carries the list.
+- Red team `scripts/redteam_filieres_proches.py` (FP1-FP5, 18 mutants, `--real`), `tests/test_filieres_proches.py`.
