@@ -554,3 +554,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **27 December 2026 (owner, on the stricter net of « Accès très ouvert »: « Oui je suis d'accord »)**: the condition is kept. A marker read on
   the rate of two specialties counts as a safety net only where the whole bac général is at 90 % or more too (Sciences de la vie at the
   institut Champollion: 95 % for the pair, 63 % for the whole bac, so no net).
+- **27 December 2026 (owner: « Oui, prépare la PR de mise à jour des bibliothèques »)**: fastapi 0.168.3, starlette 1.11.2, uvicorn 0.58.0 and
+  opentelemetry-api 1.46.2, the versions the weekly check of 21 December found safe; not the two FastAPI releases that came out since.
