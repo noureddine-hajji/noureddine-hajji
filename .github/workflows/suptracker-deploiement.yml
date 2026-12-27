@@ -1,15 +1,17 @@
 # Sprint A5.2 (owner, 2026-12-06): deploy the site to Vercel from a GitHub runner, with the databases fetched from their
 # release (scripts/entrepot.py recuperer: each file checked against data/entrepot.json's SHA-256) instead of read from git.
-# The build runs HERE (vercel build) and Vercel receives the prebuilt output (vercel deploy --prebuilt): no Vercel build
-# minute is spent.
+# The build runs HERE (vercel build) and Vercel receives the prebuilt output (vercel deploy --prebuilt). Vercel still opens a build
+# machine for about ten seconds to receive it, and bills at least one minute: each deployment costs, so a version nobody looks at is
+# not sent (owner, 2026-12-27: of the 674 sent since 7 December, 521 were automatic previews of work branches).
 #
 # Step 1 (done 2026-12-08: the owner deployed a preview, then production, by hand).
 # Step 2 (owner, 2026-12-08: « Lance l'étape 2 »): the databases left git, Vercel's git deployments are off (vercel.json
 # `git.deploymentEnabled`), and this workflow deploys by itself:
-# - a push to main -> production; a push to a claude/ branch -> a preview (checked by suptracker-apercu, as before);
-# - after a workflow that commits data succeeded (workflow_run: the warehouse's new pointer, the student-aid pages...), the
-#   branch it ran on, the same way (a push made with the workflow token starts no workflow: this is how its data reaches the site);
-# - by hand (Run workflow), always, production only when ticked AND from main.
+# - a push to main -> production; a push to a work branch deploys nothing (owner, 2026-12-27);
+# - after a workflow that commits data succeeded (workflow_run: the warehouse's new pointer, the student-aid pages...) ON MAIN,
+#   the same way (a push made with the workflow token starts no workflow: this is how its data reaches the site);
+# - by hand (Run workflow), always: from a claude/ branch, a preview (checked by suptracker-apercu); production only when ticked
+#   AND from main. A pull request that changes what the server installs or packs is tried this way before its merge.
 # A push or a data run deploys only when vercel_ignore.sh says a deployed file changed since the branch's previous deployment
 # (the commit this workflow writes in the deployment's metadata, read back by scripts/deploiement.py): the rule of the git
 # deployments, unchanged (a preview never for data alone). Any doubt deploys.
@@ -19,12 +21,13 @@
 name: suptracker-deploiement
 on:
   push:
-    branches: [main, "claude/**"]
+    branches: [main]
     paths: ["suptracker/**"]
   workflow_run:
     workflows: [suptracker-data, suptracker-aides, suptracker-calendrier, suptracker-jpo, suptracker-rapports, suptracker-rncp,
                 suptracker-salaires, suptracker-transports]
     types: [completed]
+    branches: [main]          # the branch the data run ran on
   workflow_dispatch:
     inputs:
       production:
