@@ -370,7 +370,7 @@ function zoneWhyHtml(f, p, id) {
     : voie && x.zero && x.taux === 0 ? `aucune proposition à ${x.zero.candidats > 1 ? `${fmt(x.zero.candidats)} candidats` : "un candidat"} de votre bac, chiffres publiés`   // audit 8 fourth pass: a published zero is no estimate
     : voie ? "accès estimé de votre bac, une estimation"
     : x.src ? (x.src.source === "autres" ? `ligne « Autres paires de spécialités » du rapport public ${x.src.session}` : `taux de vos deux spécialités, rapport public ${x.src.session}`)
-    : "taux d'accès officiel, phase principale";
+    : `taux d'accès officiel${lastYear() ? ` ${lastYear()}` : ""}, phase principale`;   // January 2027, sprint 1: dated, a newer rate may stand beside it
   const rateV = x.taux < R.ambitieux_access ? `Sous ${fmt(R.ambitieux_access)} % : repère « ambitieux ».`
     : x.taux >= R.securite_access ? `${fmt(R.securite_access)} % ou plus : repère de la sécurité atteint.`
     : `Entre ${fmt(R.ambitieux_access)} % et ${fmt(R.securite_access)} % : ni repère « ambitieux », ni repère de la sécurité.`;
@@ -2150,8 +2150,8 @@ function profileLead(pr) {
   // of proposals to the route, said in words like L'essentiel, never a figure read as « fermé »
   if (isNum(pr.propositions)) return `<div class="pr-lead"><p class="small"><span class="sum-label">Pour votre profil</span> <strong class="pr-lead-v">${ficheTxt(pr)}</strong></p>
     <p class="muted small">${ficheSrc(pr, pr.serie)} : ${ZERO_RARE}, pas forcément fermé. Le même constat que dans « L'essentiel ».</p></div>`;
-  if (pr.taux === 0) return `<div class="pr-lead"><p class="small"><span class="sum-label">Pour votre profil</span> <strong class="pr-lead-v">aucune proposition</strong></p>
-    <p class="muted small">${esc(pr.what)} · aucune proposition publiée à ce bac lors de la dernière campagne : ${ZERO_RARE}, pas forcément fermé. Le même constat que dans « L'essentiel ».</p></div>`;
+  if (pr.taux === 0) return `<div class="pr-lead"><p class="small"><span class="sum-label">${pr.source === "officiel" ? `Taux d'accès ${esc(pr.session)}` : "Pour votre profil"}</span> <strong class="pr-lead-v">aucune proposition</strong></p>
+    <p class="muted small">${esc(pr.what)} · ${pr.source === "officiel" ? `${PR_SOURCE.officiel(pr)}, pas forcément fermé.` : `aucune proposition publiée à ce bac lors de la dernière campagne : ${ZERO_RARE}, pas forcément fermé.`} Le même constat que dans « L'essentiel ».</p></div>`;
   return `<div class="pr-lead"><p class="small"><span class="sum-label">${pr.source === "officiel" ? (pr.suiv ? `Taux d'accès ${esc(pr.session)}` : `Taux d'accès officiel${pr.session ? ` ${esc(pr.session)}` : ""}`) : "Pour votre profil"}</span> <strong class="pr-lead-v">${pct1(pr.taux)}</strong></p>
     <p class="muted small">${esc(pr.what)} · ${PR_SOURCE[pr.source](pr)}. Le même chiffre que dans « L'essentiel ». ${["voie", "rapport_bac", "fiche"].includes(pr.source) ? "Le tableau replié ci-dessous donne aussi les propositions reçues toutes phases confondues : une autre mesure, pour comparer." : "Les chiffres repliés ci-dessous comptent d'autres candidats (tout votre bac, toutes les phases) : ils servent à comparer."}</p></div>`;
 }
@@ -4369,9 +4369,13 @@ function profileRate(d, prof) {
   // for the profile, the big figure is the all-candidates rate of the newest campaign, dated, the ministry's own beside it with
   // its year; 9641 read « 99 % » with no year for a bac général student while Mes vœux and the page without a profile read 51 %
   const sv = d && d.campagne_suivante && isNum(d.campagne_suivante.taux) ? d.campagne_suivante : null;
-  const was = !was0 || was0.source !== "officiel" ? was0
-    : sv ? { ...was0, taux: sv.taux, session: sv.session, suiv: true, officiel: { taux: was0.taux, session: d.record.session }, ...(isNum(sv.peu) ? { peu: sv.peu } : {}) }
-      : { ...was0, session: d.record.session };   // its label (profileRateTile): the newest campaign by its year alone, the ministry's rate said official with its year
+  // also when the ministry printed no 2025 rate (50172: the page said « — » where the card said 65,5 %); `haut`: the newer rate is above
+  // the official one, which the zone still reads (journey.zone_rate: a newer all-candidates rate lowers a zone, never raises it)
+  const seul = !!was0 && (was0.source === "officiel" || (was0.kind === "aucun" && !["bt", "bp"].includes(prof.serie))), off0 = seul && isNum(was0.taux);
+  const was = !seul ? was0
+    : sv ? { kind: "publie", what: "tous les candidats", source: "officiel", taux: sv.taux, session: sv.session, suiv: true, haut: off0 && sv.taux > was0.taux,
+      officiel: off0 ? { taux: was0.taux, session: d.record.session } : null, ...(isNum(sv.peu) ? { peu: sv.peu } : {}) }
+      : !off0 ? was0 : { ...was0, session: d.record.session };   // its label (profileRateTile): the newest campaign by its year alone, the ministry's rate said official with its year
   if (!n || !was || was.kind === "incomplet") return was;
   const now = profileRateAn({ record: { session: n.session }, rapport: n.rapport, fiche_profil: n.fiche, bacs: n.bacs }, prof);
   if (!now || now.kind !== "publie" || !isNum(now.taux)) return was;
@@ -4438,7 +4442,7 @@ const PR_SOURCE = {
   voie: (pr) => `${estimTag("taux d'accès officiel de cette formation, ajusté à votre bac", false, true)}${pr.fragile ? ` · peu de candidats (${fmt(pr.candidats)})` : ""}`,
   rapport_bac: (pr) => `publié · rapport du jury ${esc(pr.session)} · tous les candidats de votre bac${Number.isFinite(pr.confirmes) ? ` (${fmt(pr.confirmes)} confirmés${pr.fragile ? ", peu de candidats" : ""})` : ""}`,
   fiche: (pr) => ficheSrc(pr, pr.serie),
-  officiel: (pr) => `${pr && pr.officiel ? `officiel ${esc(pr.officiel.session)} : ${fmt(pr.officiel.taux, 1)}\u00a0% · ` : "taux d'accès officiel, "}pas de chiffre publié pour vos deux spécialités ni pour le bac général${pr && Number.isFinite(pr.peu) ? ` · ${fmt(pr.peu)} candidat${pr.peu > 1 ? "s" : ""} seulement : chiffre fragile` : ""}`,
+  officiel: (pr) => `${pr && pr.officiel ? `officiel ${esc(pr.officiel.session)} : ${fmt(pr.officiel.taux, 1)}\u00a0%${pr.haut ? ", lu par votre zone" : ""} · ` : pr && pr.suiv ? "" : "taux d'accès officiel, "}pas de chiffre publié pour vos deux spécialités ni pour le bac général${pr && Number.isFinite(pr.peu) ? ` · ${fmt(pr.peu)} candidat${pr.peu > 1 ? "s" : ""} seulement : chiffre fragile` : ""}`,
 };
 // sprint A3: every profile figure is on the access scale (classés assez haut pour recevoir une proposition, phase principale)
 const PR_COUNTS = { rapport: "classés assez haut pour recevoir une proposition", semblables: "classés assez haut pour recevoir une proposition", voie: "classés assez haut pour recevoir une proposition",
@@ -4457,7 +4461,7 @@ function profileRateTile(pr, extra = "", short = false) {
   // PR T4: no proposal published to the route's candidates this campaign: the counts, « rare », never a « 0 % » read as closed
   if (pr.source === "voie" && (pr.taux === 0 || pr.zero) && Number.isFinite(pr.candidats) && pr.candidats > 0) return tile("aucune proposition", esc(zeroPublieTxt(pr.candidats, null)));
   if (isNum(pr.propositions)) return tile(ficheTxt(pr), `${ficheSrc(pr, pr.serie)} : ${ZERO_RARE}`);      // audit 11, PR 1: the fiche's counts
-  if (pr.taux === 0) return tile("aucune proposition", `${esc(pr.what)} · aucune proposition publiée à ce bac lors de la dernière campagne : ${ZERO_RARE}`);   // audit 8 twelfth pass
+  if (pr.taux === 0) return tile("aucune proposition", pr.source === "officiel" ? `${esc(pr.what)} · ${PR_SOURCE.officiel(pr)}` : `${esc(pr.what)} · aucune proposition publiée à ce bac lors de la dernière campagne : ${ZERO_RARE}`);   // audit 8 twelfth pass
   // audit 4 (Dubois): the big figure says at once what it counts, never read as « my chance »; Codex (PR 22): a jury report's
   // rate is en position / confirmés (classés assez haut pour recevoir une proposition); sprint A3: so is every other source
   // owner, 2026-12-13 (option A): in the two-bubble cell the note is short (what and its source); what the figure counts is said in
@@ -4740,7 +4744,7 @@ function ficheAnswers(r, d) {
     const src = `${prSrcShort(pr)}${pr.fragile ? ", peu de candidats" : ""}`;
     // audit 8 eighth pass (mesures M3): the official rate, when it is the profile's figure, is named as such, never « Pour votre profil »
     A.admission = pr.source === "officiel"
-      ? pr.suiv ? `Pas de chiffre publié pour votre profil. Taux d'accès ${esc(pr.session)}, tous candidats : <strong>${pct1(pr.taux)}</strong> ; ${off}.${places}`
+      ? pr.suiv ? `Pas de chiffre publié pour votre profil. Taux d'accès ${esc(pr.session)}, tous candidats : <strong>${pct1(pr.taux)}</strong>${isNum(pr.peu) ? ` (${fmt(pr.peu)} candidat${pr.peu > 1 ? "s" : ""} seulement : chiffre fragile)` : ""}${pr.officiel ? ` ; ${off}` : ""}.${pr.haut ? " Votre zone se lit sur le taux officiel, plus bas." : ""}${places}`
         : `Pas de chiffre publié pour votre profil : ${off}.${places}`
       : isNum(pr.propositions) ? `Pour votre profil (${esc(pr.what)}) : <strong>${ficheTxt(pr)}</strong> pour ${fmt(pr.candidats)} candidats, ${src}. Pour tous les candidats, ${off}.${places}`
       : `Pour votre profil (${esc(pr.what)}) : <strong>${pct1(pr.taux)}</strong> classés assez haut pour recevoir une proposition, ${src}. Pour tous les candidats, ${off}.${places}`;
@@ -7388,7 +7392,7 @@ async function cmpMoi(ids) {
   const prof = vxProfile(p);
   let cells = null;
   try {
-    const d = voeuxLocal(await api(`/api/voeux?${vxQuery(ids, prof)}`), prof), by = new Map(d.voeux.map((v) => [v.cod_aff_form, v]));
+    const d = voeuxLocal(await api(`/api/voeux?${vxQuery(ids, prof)}`), prof), by = new Map(d.voeux.map((v) => [v.cod_aff_form, { ...v, an: d.session }]));   // its year: an official rate is never undated
     cells = ids.map((c) => cmpMoiCells(by.get(c), prof));
   } catch (_) { /* said in the row */ }
   if (!box.isConnected) return;
@@ -8591,7 +8595,7 @@ function dblParts(v) {
   const sv = v.taux_suivant && isNum(v.taux_suivant.taux) ? v.taux_suivant : null, session = v.an || null;
   const none = "pas de chiffre publié pour vos deux spécialités ni pour le bac général";
   if (sv) {
-    const court = `tous candidats${isNum(off) && session ? ` · officiel ${esc(session)} : ${fmt(off, 1)}\u00a0%` : ""} · ${none}${isNum(sv.peu) ? ` · ${fmt(sv.peu)} candidat${sv.peu > 1 ? "s" : ""} seulement : chiffre fragile` : ""}`;
+    const court = `tous candidats${isNum(off) && session ? ` · officiel ${esc(session)} : ${fmt(off, 1)}\u00a0%${sv.taux > off ? ", lu par votre zone" : ""}` : ""} · ${none}${isNum(sv.peu) ? ` · ${fmt(sv.peu)} candidat${sv.peu > 1 ? "s" : ""} seulement : chiffre fragile` : ""}`;
     return { v: pct1(sv.taux), kind: "officiel", source: "officiel", suiv: true, session: sv.session, tete: `Taux d'accès ${esc(sv.session)}`,
       court: `<div class="estim">${court}</div>`, src: `<div class="estim">campagne ${esc(sv.session)}, ${court}</div>` };
   }
@@ -8768,7 +8772,7 @@ async function viewVoeux() {
     <div class="scroll"><table class="stack vx-table"><tr class="stack-head"><th>Formation</th><th>Zone pour votre profil</th>${serie === "bg" ? '<th class="num">Pour votre profil</th>' : '<th class="num">Pour votre bac</th>'}<th class="num">${TOUS_HEAD}</th><th class="num">${posHead}</th><th class="num">Places ${d.session}</th><th><span class="sr-only">Actions</span></th></tr>
     ${rows}</table></div>
     ${phone ? '<p class="muted small">Parts d\'admis des campagnes passées, pas des chances d\'admission. Vérifiez chaque fiche Parcoursup.</p><details class="vx-notes"><summary class="small">À savoir sur ces chiffres et sur votre liste</summary>' : ""}
-    <p class="muted small">Parts d'admis des campagnes ${yearsSpan()}, pas des chances d'admission.${tousNote(d.voeux, "span")} Vérifiez chaque fiche Parcoursup.${serie === "bg" ? " Vos deux spécialités : le chiffre sur lequel la zone est lue, sauf si elle nomme un taux plus récent. C'est celui de vos deux spécialités dans le rapport public de la formation, à partir de 20 candidats. Sinon, c'est celui de tout le bac général, sur la fiche Parcoursup ou dans le rapport. À défaut, c'est le taux d'accès officiel, nommé ainsi." : " Pour votre bac : le chiffre sur lequel la zone est lue, sauf si elle nomme un taux plus récent. C'est celui de votre série (ou de votre spécialité de bac pro) dans le rapport public de la formation, à partir de 20 candidats. Sinon, c'est celui de tout votre bac, sur la fiche Parcoursup ou dans le rapport. À défaut, c'est une estimation : le taux d'accès officiel ajusté à votre série. Jamais deux chiffres à la fois."}</p>
+    <p class="muted small">Parts d'admis des campagnes ${yearsSpan()}, pas des chances d'admission.${tousNote(d.voeux, "span")} Vérifiez chaque fiche Parcoursup.${serie === "bg" ? " Vos deux spécialités : le chiffre sur lequel la zone est lue, sauf si elle nomme un taux plus récent. C'est celui de vos deux spécialités dans le rapport public de la formation, à partir de 20 candidats. Sinon, c'est celui de tout le bac général, sur la fiche Parcoursup ou dans le rapport. À défaut, c'est le taux de tous les candidats, avec son année. La zone se lit alors sur le taux officiel ; si un taux plus récent ne confirme plus une sécurité, elle le suit." : " Pour votre bac : le chiffre sur lequel la zone est lue, sauf si elle nomme un taux plus récent. C'est celui de votre série (ou de votre spécialité de bac pro) dans le rapport public de la formation, à partir de 20 candidats. Sinon, c'est celui de tout votre bac, sur la fiche Parcoursup ou dans le rapport. À défaut, c'est une estimation : le taux d'accès officiel ajusté à votre série. Jamais deux chiffres à la fois."}</p>
     <p class="muted small">Votre liste reste dans ce navigateur. Pour la lire, la page envoie les codes des formations et votre profil, comme « Où je me situe », sauf votre moyenne : elle reste dans ce navigateur, qui la place lui-même dans votre mention ; rien n'en est enregistré sur le serveur. Le site compte seulement, sans savoir de quelle formation il s'agit, qu'un vœu a été ajouté et, une fois par jour, si votre liste compte au moins un vœu de sécurité solide (oui ou non) (mesure d'audience par un pseudonyme qui change chaque jour, sans cookie, désactivée si votre navigateur demande de ne pas être suivi).</p>${howto}${phone ? "</details>" : ""}</div>${APP_SECTION}<section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section><section class="card" id="vx-jpo"><p class="muted small">Portes ouvertes de votre liste…</p></section>${juryListeCard(d.voeux)}${robVoeuxCard(d.voeux, (v) => (v.status === "ok" ? zoneBadgeOf(v) : "—"))}${shareCard(ids, !!store.get("profile", null))}${transferCard()}${nextSteps("voeux")}${feedbackBox("voeux")}`;
   if (!L.securite_sure && d.voeux.length) {      // a net (filet_ouvert) is no sécurité solide: the suggestions stay open
     // audit PR 5: right under the « aucune sécurité » alert (it was below the whole list, out of sight on a phone)

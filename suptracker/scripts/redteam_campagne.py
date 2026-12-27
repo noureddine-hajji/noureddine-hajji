@@ -269,7 +269,8 @@ def cs4(c: Ctx):
     # audit 10, PR 2: the page of a formation new on the map quotes it too, no zone there. January 2027, sprint 1 (owner: « mets le taux
     # 2026 en grand »): « Pour votre profil » prints it in one case only, when no figure is published for the profile
     pr = top(c.js, "profileRate")
-    if pr.count("campagne_suivante") != 3 or 'const was = !was0 || was0.source !== "officiel" ? was0\n    : sv ? { ...was0, taux: sv.taux,' not in pr:
+    if pr.count("campagne_suivante") != 3 or 'const seul = !!was0 && (was0.source === "officiel" || (was0.kind === "aucun" && !["bt", "bp"].includes(prof.serie)))' not in pr \
+            or "const was = !seul ? was0\n" not in pr:
         bad.append("profileRate reads the next campaign's rate outside the no-figure case")
     ailleurs = c.js.replace(top(c.js, "viewNouvelle"), "").replace(pr, "")
     if ailleurs.count("campagne_suivante") != 3 or "{ campagne_suivante: c26, fiche_suivante: f26 } = d, s26 =" not in c.js or "const c26 = d.campagne_suivante, sv =" not in c.js:      # owner, 2026-12-22: L'essentiel's tile too
