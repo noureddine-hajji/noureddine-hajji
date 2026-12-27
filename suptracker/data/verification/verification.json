@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T08:40:36+00:00",
+  "generated_at": "2026-12-27T17:12:32+00:00",
   "identities": [
     {
       "check": "series_eq_acc_neobac",
@@ -124,10 +124,10 @@
       "status": "upstream_inconsistency",
       "sample_violators": [
         "11735",
-        "10204",
-        "23431",
-        "31322",
-        "2229"
+        "27461",
+        "28125",
+        "25368",
+        "23431"
       ]
     },
     {
@@ -142,11 +142,11 @@
       "pct_ok": 99.89,
       "status": "upstream_inconsistency",
       "sample_violators": [
-        "35239",
-        "10454",
-        "11252",
-        "9803",
-        "11525"
+        "33058",
+        "11783",
+        "6736",
+        "2000",
+        "2406"
       ]
     },
     {
@@ -651,7 +651,7 @@
       "session": 2022,
       "n": 13644,
       "with_carto": 13639,
-      "apprentissage": 302,
+      "apprentissage": 301,
       "internat": 759,
       "distance": 990,
       "sport": 5056,
@@ -661,7 +661,7 @@
       "session": 2023,
       "n": 13869,
       "with_carto": 13786,
-      "apprentissage": 12,
+      "apprentissage": 11,
       "internat": 768,
       "distance": 1003,
       "sport": 5164,
@@ -671,7 +671,7 @@
       "session": 2024,
       "n": 14079,
       "with_carto": 14032,
-      "apprentissage": 5,
+      "apprentissage": 3,
       "internat": 768,
       "distance": 1009,
       "sport": 5346,
@@ -681,7 +681,7 @@
       "session": 2025,
       "n": 14252,
       "with_carto": 14250,
-      "apprentissage": 3,
+      "apprentissage": 1,
       "internat": 772,
       "distance": 989,
       "sport": 5521,
