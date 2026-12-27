@@ -9809,3 +9809,15 @@ answer each time: read again by the server, and one more copy at the CDN. Only t
   bac général, only 62,3 % held (207). One transition only.
 - **The success has its own line** on « Pourquoi cette zone ? », L'essentiel and Mes vœux: entering a licence is not passing its first year.
 - Red team `scripts/redteam_ouvert.py` (OU1-OU9, 46 mutants), `tests/test_ouvert.py`.
+
+## « Où je me situe » weighs less (audit 12, lot 2)
+
+The page asks one answer for every formation of a type: 6.6 MB before compression for the 3,096 BTS of the services, a third of it
+never read. The answer is now 28 % lighter, and the page is the same, letter for letter.
+
+- `journey.STAGE2_AILLEURS`, `STAGE2_SOUS`: the fields that only other pages read leave this answer (`public_stage2`). Mes vœux, Plan B and
+  the map read `stage2` itself and are not concerned.
+- The « Repère » ranges of a campaign already over were not shown (`prevision.passee`): they are no longer read nor sent. They come back
+  by themselves with a new target campaign.
+- A new field read by this page must not be in these lists: check SL2 names it.
+- Red team `scripts/redteam_situe_leger.py` (SL1-SL5, 10 mutants, `--real`; SL4 in the browser suite), `tests/test_situe_leger.py`.
