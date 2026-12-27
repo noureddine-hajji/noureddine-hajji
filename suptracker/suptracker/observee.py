@@ -369,6 +369,20 @@ def _bout(con, cod: str, fili: str, titre: str | None) -> dict | None:
     return {"taux": t, "portee": "national", "mesure": m, "texte": txt}
 
 
+SANTE_SOCIAL = [420]        # the Céreq's group « diplômes bac+2 à bac+4 de la santé et du social »
+
+
+def sans_estimation(e: dict, fili: str | None) -> str | None:
+    """Audit 12 (2026-12-26): why a level-D estimate is withheld, None when it is shown. It was one range for a whole diploma (44 à 68 %
+    on 768 health and social schools, 23 à 64 % on 287 PASS): the national survey lowered by a gap measured on universities and
+    schools of other fields, none of these publishing a figure to check it. The ladder itself is untouched (v48, v49 frozen)."""
+    if e.get("niveau") != "D":
+        return None
+    if fili in ("PASS", "CPGE"):
+        return "etudes"
+    return "sante_social" if list(e.get("groupes") or []) == SANTE_SOCIAL else None
+
+
 def for_formation(con, cod: str, fili: str | None, titre: str | None = None) -> dict | None:
     """The block the formation page reads (tile + card), or None when the ladder has no line for it."""
     try:
@@ -380,6 +394,8 @@ def for_formation(con, cod: str, fili: str | None, titre: str | None = None) -> 
     e = lad.get(str(cod))
     if not e or (e.get("e1") is None and (e.get("bas") is None or e.get("haut") is None)):
         return None            # a level-D line spanning two Céreq groups has a range and no point: the range is shown
+    if sans := sans_estimation(e, fili):
+        return {"version": VERSION, "emploi": None, "sans": sans, "bout": _bout(con, str(cod), fili or "", titre)}
     c = cells.get(str(cod)) or {}
     g = groupe(fili or "")
     stable = not (fili == "BTS" or e.get("source") == "inserjeunes" or c.get("source") == "inserjeunes")
