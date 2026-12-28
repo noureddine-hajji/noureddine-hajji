@@ -60,7 +60,7 @@ def titres(src: str, con=None) -> list:
     if re.search(r"\d{4}", D.index_title({"session": 2025, "carte_annee": 2027})):      # the list is neither all of 2027 nor only of 2025
         bad.append(("index", D.index_title({"session": 2025, "carte_annee": 2027})))
     vide = {"session": 2025, "types": []}
-    if "nouveaux sur la carte 2027 n'ont pas encore de chiffres" not in D.index_body({**vide, "carte_annee": 2027}) or "nouveaux" in D.index_body({**vide, "carte_annee": None}):
+    if "D&#x27;autres diplômes de la carte 2027 n&#x27;ont pas de chiffres 2025" not in D.index_body({**vide, "carte_annee": 2027}).replace("'", "&#x27;") or "D'autres" in D.index_body({**vide, "carte_annee": None}):
         bad.append("the diplomas without a page never said")
     if con is not None:
         an = con.execute("SELECT max(carto_session) FROM core.carto_nouvelle").fetchone()[0]
