@@ -161,6 +161,13 @@ page takes 80 to 90 % instead when that one is large enough (written in the cell
 solid only from 90 %, so it always reads the last column. The subject of the sentence is the rates, never the formations nor a student's
 chance; « Pourquoi cette zone ? » adds how many rates, of how many formations. It is said to be our calculation, with its source.
 
+**Under 70 in 100: « fiabilité : moyenne » (owner, 28 December 2026).** A sécurité whose band held fewer than 70 times in 100 (the rounded
+figure the page prints) is no longer solid: it is « moyenne » at best, « Pourquoi cette zone ? » says why with the figure, and « Mes vœux », Plan B
+and « Compléter ma liste » no longer count it as a solid one. Measured on the warehouse of 28 December: 194 of 2,488 solid sécurités for a bac
+général with maths and physics and a mention bien, 58 of 1,455 (HGGSP and SES, assez bien), 14 of 198 (HGGSP and HLP, no mention), 42 of 451 for an
+STI2D. A silent band changes nothing: no measure is
+no evidence. The figure is one transition of one year; the next campaign moves the bands by itself.
+
 **What it leaves out.** « Autre formation » mixes too many diplomas. PASS has no transition published and the L.AS have too few (103 lines, 82 in
 100): both stay silent, never on the licences' figure. Our rule also asks the previous campaign at 70 % or more. The fiches of 2024 do not
 exist, so this condition is not in the figure; nor is the 90 % asked at two campaigns of a bac techno or pro. With the ministry's rate of

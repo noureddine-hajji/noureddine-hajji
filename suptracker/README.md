@@ -10010,8 +10010,11 @@ second tab of theirs (Ctrl + click on a link).
   the way in. It is opened on the day itself: prepared the evening before, a second tab is not protected. At home, on the
   day the class link was opened, a vœu added in a second tab goes with that tab. « Fin de séance », in a class tab, also erases what waits from the earlier person. The box unticked in the class tab itself, while the computer is in the mode, still leaves it. A tab opened before the session and
   not reloaded since, or opened after the computer has left the mode, is an ordinary tab. A tab of the computer's owner reloaded during a
-  session counts as one of the session. The class kit names « Tout effacer de ce navigateur »: a tab left alone says « de cet onglet ».
+  session counts as one of the session.
 - `#/classe` opened again in that tab puts the computer back in the mode: the earlier data wait for an answer, as at a first opening.
+- **The class kit** (owner, 28 December 2026): the four sessions, the student sheet and the public /kit page send to the class link
+  (`#/classe`), no longer to the box, and name the button that such a tab shows, « Fin de séance : tout effacer maintenant ». The box
+  stays on « Mon profil » and on the privacy page for a student alone at the CDI. Checked by PT9 (4 mutants).
 - Red team `scripts/redteam_partage.py` (PT2, PT5, 19 more mutants); followed in several tabs of a real browser, before and after.
 
 ## « Retour » shows the page, and the profile leads back to the formation (sprint 2 of January 2027, owner, 27 December 2026)
@@ -10070,8 +10073,12 @@ report), the type of formation and the level of that rate: 80 to 85, 85 to 90, 9
 (`tenue.py`, served once in `/api/meta`). It counts rates, not formations: « Pourquoi cette zone ? » gives both numbers. The zone tile of a
 formation page keeps two lines, for its tabs to stay near on a phone: « Notre calcul : 70 taux comparables sur 100 étaient encore à 70 % ou plus
 un an après. » Plan B, the comparator, « Où je me situe » and a shared list print the same figure inside their « lue sur… » line, when the
-zone reads the fiche or the row of a techno or pro series. No zone, no reliability and no rule changes; nothing is said for a band under 50 formations, a PASS, an L.AS, nor for
-« moyenne » or « faible ». Method: `docs/methode-securite-solide.md`, 4 quinquies. Red team `scripts/redteam_tenue.py` (TN1 to TN6);
+zone reads the fiche or the row of a techno or pro series. No zone changes; nothing is said for a band under 50 formations, a PASS, an L.AS, nor for
+another « moyenne » or a « faible ».
+
+Under 70 in 100 (owner, 28 December 2026) the sécurité is « fiabilité : moyenne », no longer solid, and the figure is its reason
+(`tenue.basse`, `lec.bas`, `ZONE_RULES.tenue_min`; 4 to 9 % of the solid sécurités of a bac général or techno, mostly BTS, BUT and IFSI).
+ Method: `docs/methode-securite-solide.md`, 4 quinquies. Red team `scripts/redteam_tenue.py` (TN1 to TN8);
 `tests/test_tenue.py`.
 
 ## Search cards seen whole on a phone (owner, 27 December 2026)

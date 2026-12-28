@@ -1108,10 +1108,10 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
 
 # audit 10, PR 9: with an average a phone received 3.7 MB of zones (441 KB on the line), nine tenths of it the same key names
 # written 12,185 times, and the zones came after 11 s for the first student of a pair. The same ingredients, one list per key:
-# LEC_NOMBRES and `s` as they are, the eight yes / no of `lec` as one number. The page reads every zone from them (carteZonesLocal),
+# LEC_NOMBRES and `s` as they are, the nine yes / no of `lec` as one number. The page reads every zone from them (carteZonesLocal),
 # so the served zones and their lists, which it recomputes, are not sent. `lecturesDe` (app.js) gives the answer back, value for value.
 LEC_NOMBRES = ("n", "kt", "kb")
-LEC_DRAPEAUX = ("ferme", "rare", "une", "route", "spe", "fragile", "ouv", "bac")   # bit 1, 2, 4, 8, 16, 32, 64, 128
+LEC_DRAPEAUX = ("ferme", "rare", "une", "route", "spe", "fragile", "ouv", "bac", "bas")   # bit 1, 2, 4, 8, 16, 32, 64, 128, 256
 
 
 def colonnes(d: dict) -> dict:

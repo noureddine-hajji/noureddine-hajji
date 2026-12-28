@@ -15,6 +15,9 @@ TN4 words: rates, never formations nor a chance; our calculation and its source;
 TN5 wiring: META, Mes vœux, the zone tile, « Pourquoi cette zone ? », the type of formation served; the four pages without the sentence;
     every definition says « au moins 50 formations » (the floor of tenue.py)
 TN6 mutants, in memory
+TN8 owner, 28 December 2026: under 70 in 100 a sécurité is « moyenne », never solid: the server's rule on the printed figure and its ends;
+    --real: every solid sécurité of five profiles reads 70 or more, or a silent band; the page's twin (with an average), the map's compact
+    answer, the reason and the figure said together; every definition says it
 TN7 a row of « Où je me situe » as the server sends it still says the figure (the type of formation is served)
 """
 from __future__ import annotations
@@ -36,7 +39,9 @@ from suptracker import journey as J  # noqa: E402
 
 PY = ROOT / "suptracker" / "tenue.py"
 APP = ROOT / "suptracker" / "static" / "app.js"
+JPY = ROOT / "suptracker" / "journey.py"
 NOMS = ("META", "isNum", "fmt", "esc", "ZONE_RULES", "FIAB_ZONES", "presSeuil", "fiabiliteOf", "TENUE_FAM", "TENUE_TAUX", "tenueOf", "tenueHtml")
+LIRE = ("isNum", "ZONE_RULES", "FIAB_ZONES", "MIN_BOUNDS_N", "BANDS", "BAND_SIGMA", "erf", "withinBand", "wilsonCI", "zoneOf", "classifyZone", "isLarge", "seriesPos", "lecAt", "lire")
 LIGNE = ("zonePublie", "ZONE_BAC_NOM", "pct1", "ficheTxt", "avantTxt", "zonePublieTxt", "zoneOffNote", "routeSolide", "zoneStabTxt", "zoneAxisNote")
 NOTE = ROOT / "docs" / "methode-securite-solide.md"
 FAM = {"licence": {"Licence"}, "bts": {"BTS"}, "but": {"BUT"}, "cpge": {"CPGE"}, "ifsi": {"IFSI"}, "ingenieur": {"Ecole d'Ingénieur"},
@@ -52,8 +57,8 @@ def check(name):
 
 
 class Ctx:
-    def __init__(self, db, real, js=None, py=None, servi=None):
-        self.db, self.real = db, real
+    def __init__(self, db, real, js=None, py=None, servi=None, journey=None):
+        self.db, self.real, self.journey = db, real, journey or JPY.read_text(encoding="utf-8")
         self.js, self.py = js or APP.read_text(encoding="utf-8"), py or PY.read_text(encoding="utf-8")
         self.servi = servi or J.public_stage2
 
@@ -234,6 +239,79 @@ def tn7(c: Ctx):
     return avant == apres and "79 sur 100" in apres[0] and "70 sur 100" in apres[1] and apres[2] == "", str(apres)[:400]
 
 
+BAS = '''        x["lec"]["bas"] = TE.basse(tenues, serie, x["fili"], (x["taux_zone_source"] or {}).get("source"), x["taux_zone"])
+        if x["lec"]["bas"] and x["zone"] == "securite":
+            x["uncertain"] = True
+'''
+PROFILS = (("bg", "MATHS+PC", "b", None), ("bg", "HGGSP+SES", "ab", None), ("bg", "HGGSP+HLP", "sansmention", None), ("bt", None, "ab", "sti2d"), ("bp", None, "ab", None))
+
+
+@check("TN8 under 70 in 100 a sécurité is « moyenne », never solid: the server, the page's twin, the map, the words")
+def tn8(c: Ctx):
+    M, bad = c.mod(), []
+    g = META["tenue"]["lignes"] | {"bg|ligne|bts": [[80, 90, 60, 1000, 695]], "bg|ligne|licence": [[80, 90, 60, 1000, 694]]}
+    #       serie, type, source, rate -> low?   (60 of 86 prints 70: solid; 69.5 prints 70; 69.4 prints 69)
+    for args, want in ((("bg", "Licence", "fiche", 80), False), (("bg", "IFSI", "paire", 80), True), (("bg", "IFSI", "paire", 89.99), True), (("bg", "IFSI", "paire", 90), False),
+                       (("bg", "IFSI", "fiche", 82), False), (("bt", "BTS", "voie", 84), True), (("bt", "BTS", "voie", 86), False), (("bg", "BUT", "fiche", 82), True), (("bg", "BUT", "fiche", 100), False),
+                       (("bg", "PASS", "fiche", 82), False), (("bg", "IFSI", "autres", 82), False), (("bg", "IFSI", None, 82), False), (("bg", "IFSI", "paire", None), False),
+                       (("bg", "BTS", "paire", 85), False), (("bg", "Licence", "paire", 85), True)):
+        if M.basse(g, *args) is not want:
+            bad.append((args, "low expected" if want else "not low expected"))
+    if BAS not in c.journey or c.journey.index(BAS) > c.journey.index('x["fiabilite"] = fiabilite('):
+        bad.append("the server does not hold back such a sécurité before its reliability is read")
+    # the page: with an average the zone is read again; the map's compact answer carries the mark; the reason, then its figure
+    lec = {"n": 400, "kt": 380, "kb": 40, "s": None, "ferme": False, "rare": False, "une": False, "route": False, "spe": False, "sect": False, "ouv": False, "bac": False, "chez": False, "fragile": False}
+    lu = node(c.js, LIRE, "IN.map((L) => { const r = lire(L, 82, 'ab', 13, true); return [r.zone, r.uncertain, r.hesite]; })", [{**lec, "bas": False}, {**lec, "bas": True}])
+    if lu != [["securite", False, False], ["securite", True, False]]:
+        bad.append(("the page's twin", lu))
+    from suptracker import carte as CA
+    i = CA.LEC_DRAPEAUX.index("bas")
+    col = {"col": {"c": [7, 1], "acces": [82, 82], "tz": [82, 82], "n": [9, 9], "kt": [9, 9], "kb": [1, 1], "s": [None, None], "o": [1 << i, 0]}, "petites": [], "sans_chiffres": [], "tous": {}, "zeros": {}}
+    dec = node(c.js, ("LEC_DRAPEAUX", "lecturesDe"), "Object.values(lecturesDe(IN).lectures || lecturesDe(IN)).map((x) => x.lec && [x.lec.bas, x.lec.bac])", col)
+    if [x for x in dec if x] != [[True, False], [False, False]]:
+        bad.append(("the map's compact answer", dec))
+    f = vue(serie="bg", fili="IFSI", taux_zone=82, taux_acces_ens=82, taux_zone_source={"source": "paire", "taux": 82, "session": 2026}, uncertain=True, lec={**lec, "bas": True})
+    dit = page(c.js, META, "IN.map((f) => [fiabiliteOf(f), tenueHtml(f)])", [f, *({**f, **k} for k in ({"hesite": True}, {"small_cohort": True}, {"hors_secteur": True})), *({**f, "lec": {**f["lec"], k: True}} for k in ("une", "route", "sect"))])
+    if dit[0][0] != "moyenne" or "40 sur 100" not in dit[0][1] or any(h for _, h in dit[1:]):
+        bad.append(("the figure beside the « moyenne » it causes, and that one only", dit))
+    zw = top(c.js, "zoneWhyHtml")
+    if 'if (!unc && L.bas && c.zone === "securite") unc = "tenue";' not in top(c.js, "zoneWhyData") or "moins de ${fmt(R.tenue_min)} sur 100 sont restés à" not in zw:
+        bad.append("« Pourquoi cette zone ? » does not say it")
+    for nom, ok in (("solideDef", top(c.js, "solideDef").count("R.tenue_min") == 2), ("FIAB_HELP", "moins de 70 taux comparables sur 100 ont tenu" in top(c.js, "FIAB_HELP")),
+                    ("METHODOLOGY", "moins de 70 taux comparables sur 100 (même" in (ROOT / "suptracker/api.py").read_text(encoding="utf-8")),
+                    ("the rule", J.ZONE_RULES["tenue_min"] == 70 and "tenue_min: 70.0" in top(c.js, "ZONE_RULES"))):
+        if not ok:
+            bad.append(("a definition without it", nom))
+    vus = [0, 0]
+    if c.real:
+        con = duckdb.connect(str(c.db), read_only=True)
+        try:
+            lignes = refait(con)["lignes"]
+            types_ = [r[0] for r in con.execute("SELECT DISTINCT spe_type_key FROM core.taxonomy_rule WHERE spe_type_key IS NOT NULL").fetchall()] + [J.SANS_TYPE]
+            cods = [r[0] for r in con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)").fetchall()]
+            for serie, dkey, mention, voie in PROFILS:
+                for x in J.stage2(con, dkey, mention, types_[0], None, serie=serie, only=cods, types=types_, limit=40000, villes=False, voie=voie)["formations"]:
+                    if x["zone"] != "securite":
+                        continue
+                    s = {"fiche": "fiche", "paire": "ligne", "voie": "ligne"}.get((x["taux_zone_source"] or {}).get("source"))
+                    fam = next((k for k, v in FAM.items() if x["fili"] in v), None)
+                    b = next((b for b in lignes.get(f"{serie}|{s}|{fam}", []) if b[0] <= x["taux_zone"] and (x["taux_zone"] < b[1] or b[1] == 100)), None)
+                    part = None if b is None else float(f"{100 * b[4] / b[3]:.0f}")
+                    if x["fiabilite"] == "forte":
+                        vus[0] += 1
+                        if x["taux_zone"] < 80 or (part is not None and part < 70):
+                            bad.append(("solid at", part, x["cod_aff_form"]))
+                    elif part is not None and part < 70:
+                        vus[1] += 1
+                        if not x["lec"]["bas"] or not x["uncertain"]:
+                            bad.append(("not marked", part, x["cod_aff_form"]))
+        finally:
+            con.close()
+        if vus[0] < 2000 or vus[1] < 200:
+            bad.append(("too few read", vus))
+    return not bad, f"{vus[0]} solid sécurités read, {vus[1]} held back; {str(bad)[:800]}"
+
+
 def phrases(t) -> list[str]:
     return [x for x in re.split(r"(?<=\.)\s+", t) if x]
 
@@ -321,7 +399,18 @@ def mutants(c: Ctx):
     yield "TN2", "100 % left out", {"py": m_(py, "(t0 < b[1] or b[1] == 100)", "t0 < b[1]")}
     yield "TN2", "the wide band first", {"py": m_(py, "return (bas, milieu), (milieu, haut), (haut, 100), (bas, haut)", "return (bas, haut), (bas, milieu), (milieu, haut), (haut, 100)")}
     yield "TN2", "tn6: an L.AS counted as a licence", {"py": m_(py, '{"Licence": "licence", ', '{"Licence": "licence", "Licence_Las": "licence", ')}
-    yield "TN3", "said beside a moyenne", {"js": m_(js, ' || fiabiliteOf(f) !== "forte") return null;', ") return null;")}
+    yield "TN3", "said beside a moyenne", {"js": m_(js, '  if (!bas && fiabiliteOf(f) !== "forte") return null;', "")}
+    yield "TN8", "the raw figure, not the printed one", {"py": m_(py, "int(100 * b[4] / b[3] + 0.5)", "100 * b[4] / b[3]")}
+    yield "TN8", "at 70 too", {"py": m_(py, '< J.ZONE_RULES["tenue_min"]', '<= J.ZONE_RULES["tenue_min"]')}
+    yield "TN8", "a silent band counted as low", {"py": m_(py, "return b is not None and int", "return b is None or int")}
+    yield "TN8", "the pooled line read", {"py": m_(py, '"voie": "ligne"}.get(source)', '"voie": "ligne", "autres": "ligne"}.get(source)')}
+    yield "TN8", "the server ignores it", {"journey": m_(c.journey, BAS, "")}
+    yield "TN8", "the page's twin ignores it", {"js": m_(js, '  if (zone === "securite" && L.bas) uncertain = true;', "")}
+    yield "TN8", "the map loses the mark", {"js": m_(js, "bas: !!(f & 256)", "bas: !!(f & 128)")}
+    yield "TN8", "the figure hidden where it is the reason", {"js": m_(js, "bas = !!L.bas && !(", "bas = false && !(")}
+    yield "TN8", "the figure given as the reason of another mark", {"js": m_(js, "f.hors_secteur || L.une || L.route || L.sect)", "f.hors_secteur)")}
+    yield "TN8", "the panel silent", {"js": m_(js, 'if (!unc && L.bas && c.zone === "securite") unc = "tenue";', "")}
+    yield "TN8", "a definition without it", {"js": m_(js, "ou moins de 70 taux comparables sur 100 ont tenu l'année suivante.", "")}
     yield "TN3", "the bac's figure for a series", {"js": m_(js, 's.source === "paire" || s.source === "voie" ? "ligne" : null', 's.source === "paire" || s.source === "voie" ? "fiche" : null')}
     yield "TN3", "the pooled line's zone", {"js": m_(js, 's.source === "paire" || s.source === "voie" ? "ligne" : null', '"ligne"')}
     yield "TN3", "tn1: the first band, whatever the rate", {"js": m_(js, ".find((x) => t >= x[0] && (t < x[1] || x[1] >= 100))", "[0]")}
@@ -354,7 +443,7 @@ def tn6(c: Ctx):
     for cible, nom, over in [*mutants(c), ("TN7", "the type of formation dropped from the answer", {"servi": sans_fili})]:
         n += 1
         try:
-            ok = fns[cible](Ctx(c.db, False, **{"js": c.js, "py": c.py, **over}))[0]
+            ok = fns[cible](Ctx(c.db, False, **{"js": c.js, "py": c.py, "journey": c.journey, **over}))[0]
         except Exception:  # noqa: BLE001  (a mutant that breaks the code is caught)
             ok = False
         if ok:

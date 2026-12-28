@@ -606,6 +606,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   open days' mutation tests, Robustesse): the rule is now by file, and any data change runs everything. The gain on a pull request is
   therefore almost nothing: on the last twelve merged, one would have saved 10 minutes of 728 and the others none, not the third first
   hoped for. What the change brings is the nightly full run.
+- **28 December 2026 (owner: « Oui, corrige les deux consignes et fusionne dès que c'est vert »)**: the class kit sends to the class link (`#/classe`) instead of the
+  box, and names « Fin de séance : tout effacer maintenant » instead of « Tout effacer de ce navigateur ».
 - 27 December 2026 (« ajoute la même précision entre but et licence »): « Emploi stable » of a BUT says, like a licence's, that it counts only
   those who stop studying (InserSup: about one BUT graduate in three; 820 formations). No figure changes.
 - 27 December 2026 (decision 6, on captures; « Les cartes de recherche plus courtes me conviennent »): the search card shows its essentials and
