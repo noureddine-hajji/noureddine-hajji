@@ -19,6 +19,8 @@
      same rate for the same group and doublette; a formation without a group shows no doublette figure
   D7 wording: national, per group, "pas des chances", never a probability; vouvoiement
   D8 page run with Node on hostile data: escaped, every stacked figure labelled, a rare doublette shows the bucket
+  D12 more proposals than candidates in the ministry's counts (2023, 2024): up to a tenth more, the rate reads 100 %;
+     beyond, no rate and no estimated access that campaign (both come from these counts); the candidates kept, the campaign marked; the page says why, naming the bac and the years (owner, 2026-12-27)
   D9 mutation test (each mutant must fail a check; mutants are built in memory, no source file is written)
 """
 from __future__ import annotations
@@ -324,7 +326,7 @@ def d4(c: Ctx):
         for i, v in enumerate(("bg", "bt", "bp")):
             want = [(r[0], (r[1 + 3 * i] or 0) + (r[2 + 3 * i] or 0) if r[1 + 3 * i] is not None else None, r[3 + 3 * i]) for r in rows]
             got = [(t["session"], t["candidats"], t["taux"]) for t in s[v]["trend"]]
-            exp = [(y, cand, pct(p or 0, cand) if cand else None) for y, cand, p in want]
+            exp = [(y, cand, pct(p or 0, cand) if cand and (p or 0) <= cand else 100.0 if cand and p <= 1.1 * cand else None) for y, cand, p in want]    # D12
             if got != exp:
                 bad.append((cod, v, got[-1:], exp[-1:]))
             if s[v]["fragile"] != ((s[v]["candidats"] or 0) < 20):
@@ -554,6 +556,69 @@ def d10(c: Ctx):
     return ok, f"{n} formation × pair cases; {bad[:3]}; fallback named and labelled {words}"
 
 
+@check("D12 no rate above 100 %: close, 100 %; beyond a tenth, no point; the campaign marked, and the page's sentence names the bac and the years")
+def d12(c: Ctx):
+    bad = []
+    # (session, then candidates, proposals, estimated access for bg, bt, bp): a tenth above, just over, equal, none, no candidate
+    rows = [(2022, 10, 10, 50.0, 8, 3, 40.0, 0, 0, None), (2023, 10, 11, 50.0, 4, 14, 90.0, 0, 2, None),
+            (2024, 10, 5, 50.0, 4, 5, 90.0, 5, 9, 12.0), (2025, 10, None, None, 4, 4, 80.0, 19, 21, 70.0)]
+    v = M["DB"]._voies(rows)
+    got = {s: [(t["taux"], bool(t.get("cale")) - bool(t.get("trop")), t["acces"]) for t in v[s]["trend"]] for s in v}
+    want = {"bg": [(100.0, 0, 50.0), (100.0, 1, 50.0), (50.0, 0, 50.0), (0.0, 0, None)],
+            "bt": [(37.5, 0, 40.0), (None, -1, None), (None, -1, None), (100.0, 0, 80.0)],
+            "bp": [(None, 0, None), (None, -1, None), (None, -1, None), (None, -1, None)]}
+    if got != want or [t["candidats"] for t in v["bt"]["trend"]] != [8, 4, 4, 4]:
+        bad.append(("server", got))
+    # the estimate: official 40 %, 100 proposals for 200 candidates; the bac 11 for 10 (as 100 %), 5 for 10, nothing published; then 210 proposals for 200 candidates
+    est = duckdb.connect().execute(f"""SELECT {M["DB"]._acces_sql("bp")} FROM (VALUES (40.0, 100, 200, 0, 11, 10, 0), (40.0, 100, 200, 0, 5, 10, 0),
+        (40.0, 100, 200, 0, NULL, 10, 0), (40.0, 210, 200, 0, 5, 10, 0)) fy(taux_acces_ens, prop_tot, nb_voe_pp, nb_voe_pc, prop_tot_bp, nb_voe_pp_bp, nb_voe_pc_bp)""").fetchall()
+    if [x if x is None else round(x, 6) for (x,) in est] != [80.0, 40.0, None, 20.0]:
+        bad.append(("estimate", est))
+    from redteam_audit8g import node
+    r = node(c.js, ("esc", "VOIES", "voiesTrop"), "IN.map(([s, y]) => voiesTrop(s, y))",
+             [[v, [2022, 2023, 2024, 2025]], [{**v, "bg": v["bp"]}, [2024]], [{s: {"trend": []} for s in v}, [2024]], [{s: {} for s in v}, [2024]],
+              [{**v, "bt": {"trend": []}}, [2024]]])
+    txt = [re.sub(r"<[^>]+>", "", x) for x in r]
+    cale = " : le ministère publie un peu plus de propositions que de candidats. Nous affichons donc 100 %."
+    fin = " : le ministère publie plus de propositions que de candidats. Ces chiffres se contredisent : nous n'affichons donc pas "
+    if txt != [f"Bac général, 2023{cale}Bac techno, 2023 et 2024 ; Bac pro, 2023, 2024 et 2025{fin}ces taux.",
+               f"Bac général, 2024 ; Bac techno, 2024 ; Bac pro, 2024{fin}ces taux.", "", "", f"Bac pro, 2024{fin}ce taux."]:
+        bad.append(("page", txt))
+    if max(len(re.findall(r"[^\s;:]+", s)) for s in re.split(r"(?<=[.])\s", txt[0].replace("2023 ;", "2023 et 2024 ;").replace("Bac techno", ". Bac techno"))) > 30:
+        bad.append("a sentence over 30 words")
+    if "${lineChart(years, series)}${voiesTrop(d.series, years)}" not in c.js:
+        bad.append("not under the chart")
+    if "${voies}</table></div>${last ? voiesTrop(d.series, [last.session]) : \"\"}" not in c.js:
+        bad.append("a dash without its reason under the table of a formation that ended with such a campaign")
+    if "[vp.serie]: { trend: route.filter((t, i) => t && t.trop && !own[i]) } }, years);" not in c.js or "${trop}${absent.length" not in c.js:
+        bad.append("« Votre bac, année par année » does not say why a year has no point")
+    n = k = 0
+    if c.real:                      # every code of every campaign, ended formations included: marks, rates and estimates by SQL alone
+        voie = lambda v: f"""SELECT l.lineage_id, fy.session, '{v}', fy.nb_voe_pp_{v} + coalesce(fy.nb_voe_pc_{v}, 0), fy.prop_tot_{v}, fy.taux_acces_ens,
+            fy.prop_tot, fy.nb_voe_pp + coalesce(fy.nb_voe_pc, 0) FROM core.formation_year fy JOIN core.lineage l USING (session, cod_aff_form)"""  # noqa: E731
+        ref = {}
+        for lid, y, v, cand, prop, off, pt, ct in c.con.execute(" UNION ALL ".join(voie(v) for v in ("bg", "bt", "bp"))).fetchall():
+            marque = None if cand is None or prop is None or prop <= cand else "cale" if cand and round(prop / cand, 9) <= 1.1 else "trop"
+            est = None
+            if marque != "trop" and off is not None and cand and prop is not None and pt and ct:
+                est = 100.0 if off >= 100 else min(100.0, off * min(1.0, prop / cand) / min(1.0, pt / ct))
+            ref.setdefault((lid, v), []).append((y, marque, est))
+        lin = dict(c.con.execute("SELECT cod_aff_form, arg_max(lineage_id, session) FROM core.lineage GROUP BY 1").fetchall())
+        cods = sorted(lin)
+        for i in range(0, len(cods), 1500):
+            for cod, s in M["DB"].series_many(c.con, cods[i:i + 1500]).items():
+                for v, b in s.items():
+                    got = sorted((t["session"], "cale" if t.get("cale") else "trop" if t.get("trop") else None, -1 if t["acces"] is None else t["acces"]) for t in b["trend"])
+                    exp = sorted((y, m, -1 if e is None else e) for y, m, e in ref.get((lin[cod], v), []))
+                    if [g[:2] for g in got] != [e[:2] for e in exp] or any(abs(g[2] - e[2]) > 0.051 for g, e in zip(got, exp)):
+                        bad.append((cod, v, got, exp))
+                    if any((t["taux"] or 0) > 100 or (t.get("cale") and t["taux"] != 100) or (t.get("trop") and t["taux"] is not None) for t in b["trend"]):
+                        bad.append((cod, v, "a rate above 100 %"))
+                    n, k = n + sum(g[1] == "trop" for g in got), k + sum(g[1] == "cale" for g in got)
+        bad += [] if n and k else ["nothing marked on the real warehouse"]
+    return not bad, f"crafted counts and sentence; {k} real campaigns at 100 %, {n} without a rate; problems {bad[:2]}"
+
+
 def _top(js: str, name: str) -> str:
     m = re.search(r"^function " + re.escape(name) + r"\(.*?\n\}\n", js, re.S | re.M)
     return m.group(0) if m else ""
@@ -570,6 +635,16 @@ PY_MUTANTS = [
     ("route rate over vœux", 'cols = ", ".join(f"{J.series_candidates_sql(s)} AS c_{s}', 'cols = ", ".join(f"fy.voe_tot AS c_{s}'),
     ("fragile threshold dropped", '"fragile": (last["candidats"] or 0) < THRESHOLD', '"fragile": False'),
     ("break rule disabled", "BREAK_CAND, BREAK_PROP, BREAK_MIN_PROP = 2.0, 1.5, 2000", "BREAK_CAND, BREAK_PROP, BREAK_MIN_PROP = 99.0, 1.5, 2000"),
+    ("a rate of 350 % drawn", "    if cand is None or prop is None or prop <= cand:\n", "    if True:\n"),
+    ("a rate of 100 % marked", "prop is None or prop <= cand", "prop is None or prop < cand"),
+    ("350 % read as 100 %", "PROCHE = 11 ", "PROCHE = 99 "),
+    ("55 proposals for 53 candidates hidden", "PROCHE = 11 ", "PROCHE = 10 "),
+    ("proposals without any candidate unmarked", "if cand is None or prop is None", "if not cand or prop is None"),
+    ("the estimate divided by 105 %", "CASE WHEN {tous} > 1 THEN 1.0 ELSE {tous} END", "{tous}"),
+    ("the estimate scaled by 104 %", "CASE WHEN {part} > 100 THEN 100.0 ELSE {part} END", "{part}"),
+    ("a tenth above, exactly, hidden", "10 * prop <= PROCHE", "10 * prop < PROCHE"),
+    ("the campaign without a rate not marked", "**({m: True} if m else {})", "**{}"),
+    ("the estimate of 100 % kept from the same counts", "is None or m == \"trop\" else round", "is None else round"),
     ("rate on acceptations", 'return {"candidats": cand, "propositions": prop, "acceptations": acc, "taux": rate(prop, cand),',
      'return {"candidats": cand, "propositions": prop, "acceptations": acc, "taux": rate(acc, cand),'),
 ]
@@ -600,6 +675,10 @@ JS_MUTANTS = [
      '!s1.filieres.some((f) => show.has(f.gate)) && s1.filieres.some((f) => f.gate === "insuffisant")'),
     ("left-out campaigns not disclosed", "const out = (g.campagnes_ecartees || []).slice().sort();", "const out = [];"),
     ("pooled span hard-coded", "« <strong>${esc(g.label)}</strong> » · ${dblCampagnes(g)}</p>", "« <strong>${esc(g.label)}</strong> » · campagnes 2022–2025 cumulées</p>"),
+    ("the hidden rates not explained", "${voiesTrop(d.series, years)}", ""),
+    ("the dash of an ended formation not explained", "${last ? voiesTrop(d.series, [last.session]) : \"\"}", ""),
+    ("the year without an estimate not explained", "${trop}${absent.length", "${absent.length"),
+    ("the years without a rate not named", "t[k] && t.session === y", "t[k]"),
     ("page gate threshold drifts", "const GATE_MIN = 100;", "const GATE_MIN = 50;"),
 ]
 CSS_MUTANTS = [
@@ -620,7 +699,7 @@ def mutated(modname: str, path: Path, old: str, new: str):
 
 @check("D9 mutation test: threshold, bucket, units, breaks, colours, escaping, labels and wording bugs are each caught")
 def d9(c: Ctx):
-    fns = [d1, d2, d3, d4, d5, d6, d7, d8, d10, d11]
+    fns = [d1, d2, d3, d4, d5, d6, d7, d8, d10, d11, d12]
     missed = []
 
     def caught():
