@@ -222,7 +222,7 @@ function tenueOf(f) {
   const L = f.lec || {}, bas = !!L.bas && !(f.hesite || f.small_cohort || f.hors_secteur || L.une || L.route || L.sect);   // the measure itself makes it « moyenne »
   if (!bas && fiabiliteOf(f) !== "forte") return null;
   const src = s.source === "fiche" ? "fiche" : s.source === "paire" || s.source === "voie" ? "ligne" : null;
-  const r = src && (T.lignes[`${f.serie}|${src}|${fam[0]}`] || []).find((x) => t >= x[0] && (t < x[1] || x[1] >= 100));
+  const r = src && (T.lignes[[f.serie, src, fam[0]].join("|")] || []).find((x) => t >= x[0] && (t < x[1] || x[1] >= 100));
   const an = src && (T.annees || {})[src];
   if (!r || !(r[3] > 0) || !an) return null;
   const niveau = r[1] >= 100 ? `d'au moins ${fmt(r[0])} %` : `entre ${fmt(r[0])} et ${fmt(r[1])} %`;
