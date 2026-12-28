@@ -871,6 +871,11 @@ def py_contexte(con, years):
         if not row:
             continue
         fil, fili, v, pl, ranked, *ranks = row
+        # a shared exam (January 2027, sprint 1): the same candidates counted at several schools, over the places of them all
+        ens = con.execute("""SELECT sum(b.capa_fin) FROM core.formation_year a JOIN core.formation_year b ON a.session = b.session
+            AND a.subwish_group_id = b.subwish_group_id AND b.subwish_pool_flag WHERE a.session = ? AND a.cod_aff_form = ?
+            AND a.subwish_pool_flag""", [s, cod]).fetchone()[0]
+        pl = ens if ens and pl else pl
         rates = [r for (r,) in con.execute("""SELECT taux_acces_ens FROM core.formation_year WHERE session = ? AND fil_lib_voe_acc = ?
                                                AND taux_acces_ens IS NOT NULL""", [s, fil]).fetchall()]
         ratios = [a / b for a, b in con.execute("""SELECT nb_voe_pp, capa_fin FROM core.formation_year WHERE session = ? AND fili = ?
@@ -890,7 +895,7 @@ def crafted_fy():
     con.execute("CREATE SCHEMA core")
     con.execute("""CREATE TABLE core.formation_year (session INTEGER, cod_aff_form VARCHAR, fil_lib_voe_acc VARCHAR, fili VARCHAR,
                    nb_voe_pp INTEGER, capa_fin INTEGER, nb_cla_pp INTEGER, ran_grp1 INTEGER, ran_grp2 INTEGER, ran_grp3 INTEGER,
-                   taux_acces_ens DOUBLE)""")
+                   taux_acces_ens DOUBLE, subwish_pool_flag BOOLEAN DEFAULT false, subwish_group_id VARCHAR)""")
     rows = []
     for i in range(20):                       # a filière of exactly 20 (a band) and a type of exactly 20 (references)
         rows.append((2024, f"A{i}", "Droit", "lic", 100 + 7 * i, 10 + i, 80 + i, 50 + i, None, None, float(5 * i)))
@@ -898,7 +903,8 @@ def crafted_fy():
         rows.append((2024, f"B{i}", "Arts", "bts", 30 + i, 10, 30, 10, None, None, float(3 * i)))
     rows += [(2024, "Z0", "Droit", "lic", 50, 0, 40, 30, 20, None, None),        # no places: no ratio; two groups beyond the list
              (2025, "Z1", "Arts", "bts", None, 12, 0, None, None, None, None)]    # nothing ranked, no group
-    con.executemany("INSERT INTO core.formation_year VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+    con.executemany("INSERT INTO core.formation_year VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, false, NULL)", rows)
+    con.execute("UPDATE core.formation_year SET subwish_pool_flag = true, subwish_group_id = 'p', nb_voe_pp = 900 WHERE cod_aff_form IN ('A3', 'A4', 'A5')")
     return con
 
 

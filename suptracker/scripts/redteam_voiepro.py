@@ -115,6 +115,8 @@ def fixture():
         rows.append(("3000", s, "BTS", 50, 0, "Comptabilité et gestion", False))
         rows.append(("3001", s, "BTS", 50, None, "Comptabilité et gestion", False))
     con.executemany("INSERT INTO core.formation_year VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
+    con.execute("ALTER TABLE core.formation_year ADD COLUMN subwish_pool_flag BOOLEAN DEFAULT false")
+    con.execute("ALTER TABLE core.formation_year ADD COLUMN subwish_group_id VARCHAR")
     con.execute("""CREATE TABLE core.inserjeunes_bts (source VARCHAR, annee VARCHAR, uai VARCHAR, cle VARCHAR,
         taux_emploi_6 DOUBLE, taux_poursuite DOUBLE)""")
     ij = []
@@ -474,8 +476,12 @@ def vp6(c: Ctx):
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     stored = {(cod, int(s)): cl for cod, s, cl in con.execute("SELECT cod_aff_form, session, classe FROM mart.tension").fetchall()}
     groups: dict = {}
-    for cod, s, f, v, p in con.execute("""SELECT cod_aff_form, session, fili, nb_voe_pp, capa_fin FROM core.formation_year
-            WHERE session = ? AND capa_fin > 0 AND nb_voe_pp IS NOT NULL""", [latest]).fetchall():
+    # January 2027, sprint 1: a shared exam's candidates go over the places of the whole exam. A warehouse built before that rule still
+    # stores the eight Sciences Po sites as « tres » (tension.py corrects them when it answers: redteam_phrases.py PH1): read by its own rule
+    avant = stored.get(("25824", latest)) == "tres"
+    for cod, s, f, v, p in con.execute("""SELECT a.cod_aff_form, a.session, a.fili, a.nb_voe_pp, CASE WHEN a.subwish_pool_flag AND NOT ? THEN
+            (SELECT sum(b.capa_fin) FROM core.formation_year b WHERE b.session = a.session AND b.subwish_group_id = a.subwish_group_id)
+            ELSE a.capa_fin END FROM core.formation_year a WHERE a.session = ? AND a.capa_fin > 0 AND a.nb_voe_pp IS NOT NULL""", [avant, latest]).fetchall():
         groups.setdefault(f, []).append((cod, v / p))
     for fili, xs in groups.items():
         rs = [r for _c, r in xs]
@@ -544,8 +550,8 @@ def vp7(c: Ctx):
 # ---------------------------------------------------------------- VP8
 
 SOURCE_MUTANTS = [
-    ("ts", "ratio inverted", "nb_voe_pp * 1.0 / capa_fin AS par_place", "capa_fin * 1.0 / nb_voe_pp AS par_place", "VP1"),
-    ("ts", "places zero kept", "            WHERE capa_fin > 0 AND nb_voe_pp IS NOT NULL),", "            WHERE nb_voe_pp IS NOT NULL AND capa_fin IS NOT NULL),", "VP1"),
+    ("ts", "ratio inverted", "nb_voe_pp * 1.0 / du_concours AS par_place", "du_concours * 1.0 / nb_voe_pp AS par_place", "VP1"),
+    ("ts", "places zero kept", "            FROM p WHERE capa_fin > 0 AND nb_voe_pp IS NOT NULL),", "            FROM p WHERE nb_voe_pp IS NOT NULL AND capa_fin IS NOT NULL),", "VP1"),
     ("ts", "percentiles over every type", "            FROM r GROUP BY session, fili)", "            FROM r GROUP BY session, fili, cod_aff_form)", "VP1"),
     ("ts", "small types positioned", "or n_type < MIN_TYPE:", "or n_type < 0:", "VP1"),
     ("ts", "p75 as the top class", "    if par_place >= p90:\n        return \"tres\"", "    if par_place >= p75:\n        return \"tres\"", "VP1"),
@@ -560,7 +566,7 @@ SOURCE_MUTANTS = [
     ("ap", "propose from the comparison", '"propose": bool(offres or sies_app)', '"propose": bool(offres or sies_app or nat)', "VP2"),
     ("ap", "apprenticeship formations forgotten", "    out |= {c for (c,) in", "    out = out or {c for (c,) in", "VP2"),
     ("js", "demand card unescaped", "${esc(t.libelle)}</span>` : \"\"}</p>", "${t.libelle}</span>` : \"\"}</p>", "VP3"),
-    ("js", "ratio without the label", '${fmt(t.par_place)} vœux par place ${estimTag("vœux ÷ places, deux chiffres publiés")}', "${fmt(t.par_place)} vœux par place", "VP3"),
+    ("js", "ratio without the label", 'par place ${estimTag("vœux ÷ places, deux chiffres publiés")}', "par place", "VP3"),
     ("js", "caveat not shown", '<p class="small muted">${esc(t.prudence)}</p></div>`;', "</div>`;", "VP3"),
     ("js", "CFA name unescaped", 'return `<li>${esc(o.etablissement)}${o.ville ? ` · ${esc(o.ville)}` : ""}${appParcours(o) ? ` · ${appParcours(o)}` : ""}${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">sa fiche',
      'return `<li>${o.etablissement}${o.ville ? ` · ${esc(o.ville)}` : ""}${appParcours(o) ? ` · ${appParcours(o)}` : ""}${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">sa fiche', "VP3"),

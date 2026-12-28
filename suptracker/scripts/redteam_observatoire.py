@@ -50,7 +50,8 @@ HOSTILE = '<img src=x onerror=alert(1)>'
 M = {"OBS": OBS}
 COLS = ("session", "fili", "form_lib_voe_acc", "fil_lib_voe_acc", "lib_for_voe_ins", "acad_mies", "nb_voe_pp", "capa_fin",
         "taux_acces_ens", "acc_neobac", "acc_aca_orig", "lat", "lon", "acc_tot", "acc_tot_f", "voe_tot", "voe_tot_f", "acc_bg", "acc_bt",
-        "acc_bp", "acc_sansmention", "acc_ab", "acc_b", "acc_tb", "acc_tbf", "acc_mention_non_renseignee")
+        "acc_bp", "acc_sansmention", "acc_ab", "acc_b", "acc_tb", "acc_tbf", "acc_mention_non_renseignee",
+        "subwish_pool_flag", "subwish_group_id")
 
 
 def check(name):
@@ -71,7 +72,13 @@ def mem_of(con) -> duckdb.DuckDBPyConnection:
         acc_neobac::BIGINT AS neo, acc_aca_orig::BIGINT AS aca, lat::DOUBLE AS lat, lon::DOUBLE AS lon, acc_tot::BIGINT AS tot,
         acc_tot_f::BIGINT AS tot_f, voe_tot::BIGINT AS vt, voe_tot_f::BIGINT AS vt_f, acc_bg::BIGINT AS bg, acc_bt::BIGINT AS bt,
         acc_bp::BIGINT AS bp, acc_sansmention::BIGINT AS sm, acc_ab::BIGINT AS ab, acc_b::BIGINT AS b, acc_tb::BIGINT AS tb,
-        acc_tbf::BIGINT AS tbf, acc_mention_non_renseignee::BIGINT AS nr FROM src""")
+        acc_tbf::BIGINT AS tbf, acc_mention_non_renseignee::BIGINT AS nr, coalesce(subwish_pool_flag::BOOLEAN, false) AS pool,
+        subwish_group_id::VARCHAR AS grp FROM src""")
+    # January 2027 (audit 13, data): a shared exam's candidates are counted once, spread by places (by school for the girls' share)
+    m.execute("ALTER TABLE f ALTER voe TYPE DOUBLE; ALTER TABLE f ALTER vt TYPE DOUBLE; ALTER TABLE f ALTER vt_f TYPE DOUBLE")
+    m.execute("""UPDATE f SET voe = f.voe * f.capa / g.places, vt = f.vt / g.n, vt_f = f.vt_f / g.n
+        FROM (SELECT session AS s, grp AS gr, sum(capa) AS places, count(*) AS n FROM f WHERE pool GROUP BY ALL) g
+        WHERE f.pool AND f.session = g.s AND f.grp = g.gr""")
     m.unregister("src")
     keys = m.execute("SELECT DISTINCT fili, form, fil, lib FROM f").fetchall()
     m.execute("CREATE TABLE ty (fili VARCHAR, form VARCHAR, fil VARCHAR, lib VARCHAR, typ VARCHAR)")
@@ -95,6 +102,7 @@ def derive(m, o=None) -> dict:
     for typ, ses, n, v, p, nr, med, nt in m.execute("""SELECT typ, session, count(*),
             sum(voe) FILTER (WHERE voe IS NOT NULL AND capa > 0), sum(capa) FILTER (WHERE voe IS NOT NULL AND capa > 0),
             count(*) FILTER (WHERE voe IS NOT NULL AND capa > 0), median(taux), count(taux) FROM r GROUP BY ALL""").fetchall():
+        v = round(v or 0)
         tr.setdefault(typ, {})[ses] = {"session": ses, "formations": n, "formations_ratio": nr, "voeux": v or 0, "places": p or 0,
                                        "voeux_par_place": round((v or 0) / p, 1) if p else None, "taux_median": r1(med), "n_taux": nt}
     followed = {t: [by[s] for s in sessions] for t, by in tr.items() if all(by.get(s, {}).get("formations", 0) >= o.MIN_TYPE for s in sessions)}
@@ -103,7 +111,7 @@ def derive(m, o=None) -> dict:
         for typ, k, n, v, p in m.execute(f"""SELECT {scope}, k, count(*) FILTER (WHERE voe IS NOT NULL AND capa > 0),
                 coalesce(sum(voe) FILTER (WHERE voe IS NOT NULL AND capa > 0), 0), coalesce(sum(capa) FILTER (WHERE voe IS NOT NULL AND capa > 0), 0)
                 FROM r WHERE session = {last} AND k <> '' GROUP BY ALL""").fetchall():
-            ok = n >= o.MIN_ACAD_FORMATIONS and p >= o.MIN_ACAD_PLACES
+            ok, v = n >= o.MIN_ACAD_FORMATIONS and p >= o.MIN_ACAD_PLACES, round(v)
             dem.setdefault(typ, {})[k] = {"formations": n, "voeux": v, "places": p, "voeux_par_place": round(v / p, 1) if ok and p else None}
     idf = {}
     for typ, by in dem.items():
@@ -132,6 +140,7 @@ def derive_profils(m, o=None) -> dict:
     for scope in ("typ", f"'{o.TOUS}'"):
         for typ, n, tot, f, vt, vf in m.execute(f"""SELECT {scope}, count(*), sum(tot), sum(tot_f), sum(vt), sum(vt_f) FROM r
                 WHERE session = {last} AND tot > 0 AND tot_f BETWEEN 0 AND tot AND vt > 0 AND vt_f BETWEEN 0 AND vt GROUP BY ALL""").fetchall():
+            vt, vf = round(vt), round(vf)
             fil[typ] = {"diplome": typ, "formations": n, "admis": tot, "admises": f, "voeux": vt, "voeux_filles": vf,
                         "part_admis": pc(f, tot) if ok(n, tot) else None, "part_voeux": pc(vf, vt) if ok(n, tot) else None}
         for typ, n, neo, g, t, p in m.execute(f"""SELECT {scope}, count(*), sum(neo), sum(bg), sum(bt), sum(bp) FROM r
@@ -276,8 +285,10 @@ def crafted() -> duckdb.DuckDBPyConnection:
         rows.append((2024, *but, "Lyon", 900, 40, 40.0, 30, 15, 45.7, 4.8))
     rows.append((2025, "Licence", "Licence", "Droit", "Licence - Droit", "Mayotte", 100, 20, 80.0, 10, 9, None, None))   # no position
     m.executemany("INSERT INTO core.formation_year VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
-    for col in COLS[13:]:                       # the profile counts are crafted apart (OB10): NULL here, every row left out
+    for col in COLS[13:-2]:                     # the profile counts are crafted apart (OB10): NULL here, every row left out
         m.execute(f"ALTER TABLE core.formation_year ADD COLUMN {col} BIGINT")
+    m.execute("ALTER TABLE core.formation_year ADD COLUMN subwish_pool_flag BOOLEAN DEFAULT false")
+    m.execute("ALTER TABLE core.formation_year ADD COLUMN subwish_group_id VARCHAR")
     return m
 
 
@@ -359,6 +370,8 @@ def crafted_profils() -> duckdb.DuckDBPyConnection:
     for i in range(4):                                                               # 4 formations: under the threshold
         rows.append((2025, "BUT", "BUT - Service", "Informatique", "BUT - Informatique", 100, 30, 900, 200, 80, 40, 38, 2, 20, 30, 20, 8, 2, 0))
     m.executemany("INSERT INTO core.formation_year VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+    m.execute("ALTER TABLE core.formation_year ADD COLUMN subwish_pool_flag BOOLEAN DEFAULT false")
+    m.execute("ALTER TABLE core.formation_year ADD COLUMN subwish_group_id VARCHAR")
     return m
 
 
@@ -531,6 +544,8 @@ def ob7(c: Ctx):
 
 
 PY_MUTANTS = [
+    ("the shared exam counted at each school", "nb_voe_pp * capa_fin * 1.0 / nullif(sum(capa_fin) {POOL}, 0)", "nb_voe_pp"),
+    ("its girls counted at each school", "THEN count(*) \" + POOL", "THEN 1 + 0 * count(*) \" + POOL"),
     ("girls more than admits kept", "if tot and f is not None and 0 <= f <= tot and voe and voef is not None and 0 <= voef <= voe:",
      "if tot and f is not None and voe and voef is not None:"),
     ("routes not adding up kept", "if neo and None not in (bg, bt, bp) and bg + bt + bp == neo:", "if neo and None not in (bg, bt, bp):"),

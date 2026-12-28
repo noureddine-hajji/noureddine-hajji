@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from statistics import median
 
-from . import carte as CA
+from . import carte as CA, tension as TS
 
 MIN_ADMITS = 10
 QUADRANTS = {  # (access rate at or above the median, share of mentions at or above the median) -> name
@@ -48,17 +48,19 @@ def raison(taux, neo, tot, b, tb) -> str | None:
 def points(con, diplome: str, mention: str | None = None) -> dict | None:
     rows = con.execute("""
         SELECT cod_aff_form, g_ea_lib_vx, lib_for_voe_ins, ville_etab, fili, form_lib_voe_acc, fil_lib_voe_acc,
-               taux_acces_ens, pct_b, pct_tb, pct_tbf, acc_neobac, nb_voe_pp, capa_fin, acc_tot
+               taux_acces_ens, pct_b, pct_tb, pct_tbf, acc_neobac, nb_voe_pp, """ + TS.PLACES_SQL + """, acc_tot, subwish_pool_flag
         FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)
         ORDER BY g_ea_lib_vx, cod_aff_form""").fetchall()
     placed, apart = [], []
-    for cod, etab, form, ville, fili, flib, fil, taux, b, tb, tbf, neo, cand, capa, tot in rows:
+    for cod, etab, form, ville, fili, flib, fil, taux, b, tb, tbf, neo, cand, capa, tot, pool in rows:
         d, m = CA.diplome_of(fili, flib, fil, form)
         if d != diplome or (mention and m != mention):
             continue
         x = {"cod_aff_form": cod, "etablissement": etab, "formation": form, "ville": ville, "mention": m,
              "taux_acces_ens": taux, "admis_neobac": neo, "admis": tot,
              "candidats_par_place": round(cand / capa, 1) if cand is not None and capa else None}
+        if pool:                                                      # its candidates and places are the whole exam's: said beside the figure
+            x["concours"] = True
         why = raison(taux, neo, tot, b, tb)
         if why:
             x["raison"] = why

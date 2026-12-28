@@ -9945,6 +9945,34 @@ points of the formations still present in 2025 have more proposals than candidat
 - Red team `scripts/redteam_doublettes.py` (D4, D12, 14 more mutants): crafted counts, then marks, rates and estimates by SQL alone on every code of the
   real warehouse, ended formations included; `redteam_reorientation.py` (E1, E6, 2 more mutants).
 
+## Four sentences put right (sprint 1 of January 2027, owner, 27 December 2026)
+
+Audit of 27 December 2026; each point was measured on the warehouse before it was changed.
+
+- **« Toute la liste a reçu une proposition »** was false on 2,885 formation pages: the last rank called says how far the list went, not
+  how many proposals left. It now reads « la liste a été appelée jusqu'au dernier des 6 039 candidats classés » with the reason.
+- **Two 2026 figures « (votre bac) »** stood one above the other (50612: 50,3 % and 37 %). The jury's report and the Parcoursup fiche
+  do not count the same candidates (the report counts more 97 times out of 100; the rates differ by 5 points or more one time in
+  seven). Once « Pour votre profil » is answered by a 2026 figure both blocks are folded, « pour comparer », and the page says why they
+  differ. They stay open when they are the only 2026 answer, also beside a 2025 figure for the profile (6853: 9 % in 2025, 65 % in 2026).
+  They read « Bac général (toutes spécialités confondues) », never « votre bac ».
+- **« Admis sous votre moyenne »** was « publié » and « estimation » on one figure in the shared list. With an average the bounds are read
+  inside the mention, so no source prints them: the list now reads « entre X et Y (calculé) ; avec votre moyenne : Z », under
+  « estimation ». « Où je me situe » keeps « (estimation) » in its header and on a phone; the cell no longer says « Valeur exacte ».
+  Open question for the owner: the search card, L'essentiel and « Mes vœux » still say « publié » on that range (their wording of 18 December 2026).
+- **Vœux per place of a shared exam**: the seven Sciences Po (eight sites) of the concours commun publish the same 10,668 candidates. They are divided
+  by the 1,163 places of the exam (9 per place), not by one school's (71). The eight lose « Forte demande », in the lists too.
+  `tension.PLACES_SQL` and `tension.concours`; right as soon as the server restarts, whatever class the warehouse stored. « 1 vœu ».
+- « Vraie sélectivité » prints the same 9,2 for these eight, « (tout le concours) » beside it (`concours` in `selectivite.points`).
+- Observatoire (`observatoire.VOEUX_SQL`): the Sciences Po exam's candidates were counted at each of its eight schools; counted once and
+  spread by places, the Sciences Po type goes from 39,8 to 13,5 vœux par place in 2025 (the girls' share of the vœux: once too).
+  Only this exam publishes one list. The others (Geipi, Avenir, business and veterinary schools) are still added up school by school:
+  the page and its indexed twin say both.
+- The two 2026 publications are folded only under a 2026 figure published for the profile (`suivant`), never under an estimate or a silent tile.
+- Red team `scripts/redteam_phrases.py` (PH1 to PH6), `scripts/redteam_observatoire.py`.
+- The open-day red team keeps what it has read of the warehouse between two seeded bugs (`redteam_portes.Lue`): each rebuilt agenda takes 6 seconds, not 260,
+  with the same answer. Its second half had grown to 43 minutes and was cut at the shard's limit. No mutant removed.
+
 ## The class tab stays in the shared mode (owner, 27 December 2026)
 
 A tab opened by `#/classe` followed the computer: « C'est mon ordinateur : quitter ce mode », clicked in another tab, made it leave the mode
