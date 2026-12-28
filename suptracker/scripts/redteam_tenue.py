@@ -384,7 +384,7 @@ def tn9(c: Ctx):
     if n != [1, 0]:
         bad.append(("« pas assez de chiffres publiés » for a measured one", n))
     msg = top(c.js, "vxMessages")
-    if "trop peu de taux comparables ont tenu d'une année à l'autre." not in msg:
+    if "des chiffres qui hésitent ou des taux comparables qui ont peu tenu." not in msg:
         bad.append("the alert of Mes vœux leaves the reason out")
     if "Sous ${fmt(R.solide_access)} %, une sécurité n'est jamais comptée solide." not in top(c.js, "zoneWhyHtml") or "comptée solide à partir de ${fmt(R.solide_access)}" in c.js:
         bad.append("80 % promised as enough")
@@ -471,7 +471,7 @@ def mutants(c: Ctx):
     yield "TN9", "a memory error kept as no measure", {"py": m_(py, "except duckdb.CatalogException:", "except duckdb.Error:")}
     yield "TN9", "« non mesurée » beside its measure", {"js": m_(js, 'L && L.bas && f.zone === "securite" ? "" : "stabilité non mesurée"', '"stabilité non mesurée"')}
     yield "TN9", "« pas assez de chiffres » for a measured one", {"js": m_(js, "&& !v.lec.une && !v.lec.bas &&", "&& !v.lec.une &&")}
-    yield "TN9", "the reason left out of the alert", {"js": m_(js, " Ou encore : trop peu de taux comparables ont tenu d'une année à l'autre.", "")}
+    yield "TN9", "the reason left out of the alert", {"js": m_(js, " ou des taux comparables qui ont peu tenu.", " ou autre chose.")}
     yield "TN2", "the pooled line counted", {"py": m_(py, "NOT a.autres AND NOT b.autres", "true")}
     yield "TN2", "few admits counted", {"py": m_(py, "not fam or (admis or 0) < J.SMALL_COHORT:", "not fam:")}
     yield "TN2", "a small end counted", {"py": m_(py, "a.candidats >= 20 AND b.candidats >= 20", "a.candidats >= 20")}
