@@ -69,6 +69,7 @@
  "tests/test_debloques.py": 191,
  "tests/test_demande_offre.py": 6,
  "tests/test_design.py": 1,
+ "tests/test_diffusion.py": 25,
  "tests/test_diplomes.py": 554,
  "tests/test_donnees.py": 5,
  "tests/test_doublettes.py": 762,

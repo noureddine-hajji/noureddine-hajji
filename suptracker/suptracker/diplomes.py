@@ -47,7 +47,7 @@ def catalogue(con) -> dict:
     for p in c["pages"].values():
         types.setdefault(p["diplome"], []).append({"groupe": p["groupe"], "nom": p["nom"], "url": url(*p["slug"]), "n": p["n"],
                                                    "dnom": p["dnom"]})
-    return {"session": c["session"], "types": [
+    return {"session": c["session"], "carte_annee": c["carte_annee"], "types": [
         {"diplome": d, "dnom": gs[0]["dnom"], "n": len(cods[d]),
          "groupes": sorted(gs, key=lambda x: (CA.sort_key(x["groupe"]), x["groupe"]))}
         for d, gs in sorted(types.items(), key=lambda kv: (CA.sort_key(kv[0]), kv[0]))]}
@@ -123,7 +123,10 @@ def name(d: dict) -> str:
 
 
 def title(d: dict) -> str:
-    return f"{name(d)} : les {SEO.num(d['n'])} formations Parcoursup {d['session']} | {SEO.SITE}"
+    """The year is the map's, which the page lists (sprint 7: « 2025 », the figures' year, looked out of date). Never « les N formations »
+    of that map: its newest ones have no 2025 figure and are not in the table (`_intro` counts them)."""
+    an = f"de la carte Parcoursup {d['carte_annee']}" if d.get("carte_annee") else f"Parcoursup {d['session']}"
+    return f"{name(d)} : {SEO.num(d['n'])} formation{'s' if d['n'] > 1 else ''} {an} | {SEO.SITE}"
 
 
 def description(d: dict) -> str:
@@ -222,12 +225,12 @@ def ld(d: dict, page_url: str, base: str) -> dict:
 
 
 def index_title(c: dict) -> str:
-    return f"Tous les diplômes de Parcoursup {c['session']} : licences, BTS, BUT, écoles… | {SEO.SITE}"
+    return f"Les diplômes de {f"la carte Parcoursup {c['carte_annee']}" if c.get("carte_annee") else f"Parcoursup {c['session']}"} : licences, BTS, BUT, écoles… | {SEO.SITE}"
 
 
 def index_description(c: dict) -> str:
     n = sum(len(t["groupes"]) for t in c["types"])
-    return (f"{SEO.num(n)} diplômes de Parcoursup {c['session']}, chacun avec toutes ses formations et leurs chiffres officiels côte à côte. "
+    return (f"{SEO.num(n)} diplômes de Parcoursup, chacun avec ses formations et leurs chiffres officiels {c['session']} côte à côte. "
             "Des résultats des campagnes passées, pas des chances d'admission.")
 
 

@@ -884,6 +884,20 @@ function appVoeuButton(cod) {
   return `<button type="button" class="small" data-appvoeu="${esc(cod)}" aria-pressed="${l.inV}"${l.full ? ` disabled title="${voeuxApp.MAX} vœux en apprentissage au maximum dans cette liste"` : ""}>${l.text}</button>`;
 }
 // one delegated handler: the button lives in cards drawn by several pages (search, map, formation page)
+// sprint 7 (PR 7.1): « Partager » opens the phone's own list (messages, mail…); without it, or when it fails, the link is copied, else shown to
+// copy by hand. Only the address of a public page leaves, by the application the student picks: nothing of the profile, nothing by the site
+async function partager(url, titre, dire) {
+  if (typeof navigator.share === "function") {
+    try { await navigator.share({ title: titre, url }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }             // closed by the student: not a failure, nothing copied
+  }
+  try { await navigator.clipboard.writeText(url); dire("Lien copié."); } catch (_) { dire(`Copiez ce lien : ${url}`); }
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-partager]");
+  if (!b) return;
+  partager(location.origin + b.dataset.partager, document.title, (t) => { const m = b.parentElement.querySelector("[data-partage-dit]"); if (m) m.textContent = t; });
+});
 // The .ics of the list is asked like the list (POST, codes in the body: never in an address), then saved from a blob.
 document.addEventListener("click", async (e) => {
   const b = e.target && e.target.closest ? e.target.closest("[data-jpoics]") : null;
@@ -6449,7 +6463,7 @@ function viewNouvelle(d) {
     <h1 data-title="${esc(`${n.formation} · ${n.etablissement}`)}">${esc(n.etablissement)}</h1>
     <div class="fhead-lib">${titreHtml(n.formation)} ${arriveeBadge(n)}</div>
     <div class="muted small">${esc(n.ville)}${n.academie ? ` · académie ${acadDe(n.academie)}` : ""} · ${esc(STATUT_LABEL[n.statut] || "")}${paidBadge(n, " · ")}${lieuxTxt(n.lieux)} · ${numerosTxt(n.cod_aff_form, n.lieux)}</div>
-    <div class="toolbar" style="margin-top:8px">${voeuButton(n.cod_aff_form, true)}${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Fiche Parcoursup ↗</a>` : ""}</div>${d.voeu_multiple ? vmNote(d.voeu_multiple) : ""}
+    <div class="toolbar" style="margin-top:8px">${voeuButton(n.cod_aff_form, true)}<button type="button" data-partager="/formation/${esc(n.cod_aff_form)}">Partager</button><span class="small muted" data-partage-dit role="status"></span>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Fiche Parcoursup ↗</a>` : ""}</div>${d.voeu_multiple ? vmNote(d.voeu_multiple) : ""}
   </div>
   <div class="card" id="nv-txt"><h2>Pas encore de zone</h2><p>${esc(arriveeTxt({ ...n, taux_suivant: n.taux_suivant || (chiffres ? {} : null) }, n.session))} ${chiffres && an ? `Elle publie déjà ses chiffres ${esc(an)} : les voici, juste en dessous.` : "Elle ne publie encore aucun chiffre d'admission lu par SupCompass."}</p>
     <p class="small">Vous pouvez l'ajouter à vos vœux. Elle n'y compte pas comme un vœu de sécurité : gardez aussi des vœux de sécurité dans votre liste.</p>
@@ -6520,6 +6534,7 @@ async function viewFormation(cod, session, refresh) {
     <div class="toolbar" style="margin-top:8px">
       ${d.carte && d.carte.retiree && !voeux.has(r.cod_aff_form) ? "" : `${voeuButton(r.cod_aff_form, true)}`}
       <button id="bask">${inBasket ? "Retirer du comparateur" : "Comparer"}</button>
+      <button type="button" data-partager="/formation/${esc(r.cod_aff_form)}">Partager</button><span class="small muted" data-partage-dit role="status"></span>
     </div>${vmNote(d.voeu_multiple)}
   </div>
   ${d.warnings.filter((w) => w.code !== "low_n").map((w) => `<div class="warn">${ICONS.warn} ${esc(w.text)}</div>`).join("")}
@@ -11608,7 +11623,7 @@ function shareCard(ids, withProfile) {
     ${withProfile && (vxLastRows || []).some((v) => v.zone === "ouvert" || (v.lec && v.lec.chez && filetSiSecteur({ ...v, lec: { ...v.lec, chez: false } }))) ? `<p class="small muted">Le lien n'indique pas votre académie. La personne ne lira donc pas vos licences à l'accès très ouvert comme vous : un mot, à côté de chacune, le lui dira.</p>` : ""}
     ${avg ? `<label class="small"><input type="checkbox" id="share-moy" disabled> Joindre aussi ma moyenne : la personne lira les zones avec elle. Sans elle, les zones sont lues avec la mention seule.</label>` : ""}
     <div class="share-row"><input id="share-url" type="text" readonly aria-label="Lien de ma liste" value="${esc(shareLink(ids, null))}">
-      <button type="button" id="share-copy">Copier le lien</button><button type="button" id="share-print">Imprimer sur une page</button></div>
+      ${typeof navigator !== "undefined" && typeof navigator.share === "function" ? `<button type="button" id="share-tel">Partager</button>` : ""}<button type="button" id="share-copy">Copier le lien</button><button type="button" id="share-print">Imprimer sur une page</button></div>
     ${partageAppHtml(voeuxApp.get().length)}
     <p class="small muted" id="share-msg" aria-live="polite"></p>
     <p class="small"><a href="#/une-page">Ma liste en une page, à imprimer</a> · <a href="#/accompagner">Ce que l'adulte qui vous accompagne trouvera sur SupCompass</a></p></details>`;
@@ -11631,6 +11646,8 @@ function bindShare(ids, prof) {
     const manual = () => { url.focus(); url.select(); msg.textContent = "Copiez le lien sélectionné."; };
     try { navigator.clipboard.writeText(url.value).then(done, manual); } catch (_) { manual(); }
   };
+  const tel = document.getElementById("share-tel");                    // the phone's own list; what the link holds is still what the boxes say
+  if (tel) tel.onclick = () => { refresh(); store.set("guidePartage", true); partager(url.value, "Ma liste de vœux sur SupCompass", (t) => { msg.textContent = t; }); };
   // audit 8 seventh pass (M. Dubois): printing Mes vœux gave 6 A4 pages for 4 vœux, folded blocks printed as dead controls:
   // « Imprimer » opens the one-page sheet made for paper (its own « Imprimer cette page » button)
   document.getElementById("share-print").onclick = () => { store.set("guidePartage", true); location.hash = "#/une-page"; };

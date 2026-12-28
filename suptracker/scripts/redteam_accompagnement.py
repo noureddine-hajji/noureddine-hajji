@@ -234,9 +234,13 @@ def parse_ics(s: str):
             lines[-1] += x[1:]
         elif x:
             lines.append(x)
-    events, cur = [], None
+    events, cur, alarme = [], None, False
     for x in lines:
-        if x == "BEGIN:VEVENT":
+        if x in ("BEGIN:VALARM", "END:VALARM"):              # the reminder's own fields are not the event's (PR 7.1; redteam_diffusion DF2)
+            alarme = x.startswith("BEGIN")
+        elif alarme:
+            continue
+        elif x == "BEGIN:VEVENT":
             cur = {}
         elif x == "END:VEVENT":
             events.append(cur)
@@ -315,7 +319,8 @@ def t3(c: Ctx):
         if r2.status_code != 200 or not r2.headers.get("content-type", "").startswith("text/calendar") \
                 or "attachment" not in r2.headers.get("content-disposition", "") or "s-maxage" not in r2.headers.get("cache-control", ""):
             bad.append(("ics", r2.status_code, dict(r2.headers)))
-        if r2.text != M["CAL"].ics(M["CAL"].calendar()):
+        from suptracker import seo as _seo
+        if r2.text != M["CAL"].ics(M["CAL"].calendar(), _seo.base_url("testserver")):
             bad.append("the .ics route is not the module's file")
         if tc.get("/api/calendrier", params={"x": "<b>"}).status_code != 422:      # audit 12: a made-up parameter is refused
             bad.append("a made-up parameter is accepted")
