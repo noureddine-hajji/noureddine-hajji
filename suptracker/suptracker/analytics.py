@@ -158,27 +158,31 @@ def source_of(ref: str | None) -> str:
 #   ("w", key, field, setkey, token)   the same for TYPED WORDS: the key expires after QUERY_RETENTION_DAYS, not RETENTION_DAYS
 # The day's `seen` set expires SEEN_TTL after its FIRST token, never pushed back by later events (Codex, PR #151): every
 # pseudonym in it is gone at most SEEN_TTL after it was added, as the privacy page says. A HyperLogLog keeps no member.
+# The store bills every command, those inside a script included (audit 12, lot 6): an expiry is set only when the command before it
+# says that something new was written, which a new key always does, so no key is ever without one. A day key is written during its
+# day alone: its last new field is at most a day older than its last event.
 _LUA = """
 local ttl = tonumber(ARGV[3])
 local n = redis.call('INCR', ARGV[1])
 if n == 1 then redis.call('EXPIRE', ARGV[1], %t) end
 if n > tonumber(ARGV[2]) then
-  redis.call('HINCRBY', ARGV[4], 'q:ratelimited', 1); redis.call('EXPIRE', ARGV[4], ttl); return 0
+  if redis.call('HINCRBY', ARGV[4], 'q:ratelimited', 1) == 1 then redis.call('EXPIRE', ARGV[4], ttl) end
+  return 0
 end
 local i = 5
 while i <= #ARGV do
   local op, k, f = ARGV[i], ARGV[i+1], ARGV[i+2]
-  if op == 'h' then redis.call('HINCRBY', k, f, 1); redis.call('EXPIRE', k, ttl)
-  elseif op == 'p' then redis.call('PFADD', k, f); redis.call('EXPIRE', k, ttl)
+  if op == 'h' then if redis.call('HINCRBY', k, f, 1) == 1 then redis.call('EXPIRE', k, ttl) end
+  elseif op == 'p' then if redis.call('PFADD', k, f) == 1 then redis.call('EXPIRE', k, ttl) end
   elseif op == 'o' or op == 'w' then
     local kt = ttl
     if op == 'w' then kt = %w end
     if redis.call('SADD', ARGV[i+3], ARGV[i+4]) == 1 then
-      if redis.call('HEXISTS', k, f) == 1 or redis.call('HLEN', k) < %d then
-        redis.call('HINCRBY', k, f, 1); redis.call('EXPIRE', k, kt)
+      if redis.call('TTL', ARGV[i+3]) < 0 then redis.call('EXPIRE', ARGV[i+3], %t) end
+      if redis.call('HINCRBY', k, f, 1) == 1 then
+        if redis.call('HLEN', k) > %d then redis.call('HDEL', k, f) else redis.call('EXPIRE', k, kt) end
       end
     end
-    if redis.call('TTL', ARGV[i+3]) < 0 then redis.call('EXPIRE', ARGV[i+3], %t) end
   end
   i = i + 5
 end

@@ -268,6 +268,7 @@ token `demo-token-0123456789`.
 | R18–R20 | Statistics (Wilson, z-test, Holm); empty period; side-effect-free reads | pass |
 | R21 | No proxy header (direct uvicorn, Docker) | visitors told apart by socket address, which a client cannot forge |
 | R22 | Outbound click with no recorded view (past midnight, lost beacon) | funnel stays nested, rates stay in [0, 1] |
+| R27 | Commands billed by the store (Upstash bills each command of the script) | an ordinary visit: 116 instead of 165, same data and expiries as the long form of the script (random events, 8 mutants) |
 
 ## Offer timing and offer options (A2, A4)
 

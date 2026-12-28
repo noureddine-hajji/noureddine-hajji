@@ -511,7 +511,118 @@ def r26(H):
     return not missed, f"{n - len(missed)}/{n} mutants caught" + (f"; missed {missed}" if missed else "")
 
 
-CHECKS = [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26]
+# the script as it was before audit 12, lot 6: what the store must still hold, written the long way
+LUA_AVANT = """
+local ttl = tonumber(ARGV[3])
+local n = redis.call('INCR', ARGV[1])
+if n == 1 then redis.call('EXPIRE', ARGV[1], %t) end
+if n > tonumber(ARGV[2]) then
+  redis.call('HINCRBY', ARGV[4], 'q:ratelimited', 1); redis.call('EXPIRE', ARGV[4], ttl); return 0
+end
+local i = 5
+while i <= #ARGV do
+  local op, k, f = ARGV[i], ARGV[i+1], ARGV[i+2]
+  if op == 'h' then redis.call('HINCRBY', k, f, 1); redis.call('EXPIRE', k, ttl)
+  elseif op == 'p' then redis.call('PFADD', k, f); redis.call('EXPIRE', k, ttl)
+  elseif op == 'o' or op == 'w' then
+    local kt = ttl
+    if op == 'w' then kt = %w end
+    if redis.call('SADD', ARGV[i+3], ARGV[i+4]) == 1 then
+      if redis.call('HEXISTS', k, f) == 1 or redis.call('HLEN', k) < %d then
+        redis.call('HINCRBY', k, f, 1); redis.call('EXPIRE', k, kt)
+      end
+    end
+    if redis.call('TTL', ARGV[i+3]) < 0 then redis.call('EXPIRE', ARGV[i+3], %t) end
+  end
+  i = i + 5
+end
+return 1
+"""
+# one visit read in the browser on 27 December 2026: seven pages, two formation pages with three tabs each
+VISITE = [("view", {"route": r, "device": "mobile", "source": None, **({"cod": "123"} if r == "fiche" else {})}) for r in ("home", "search", "fiche", "parcours", "fiche", "voeux", "profil")] \
+    + [("action", {"a": "onglet", "tab": t}) for t in ("jury", "cout", "emploi")] * 2 + [("action", {"a": "voeu", "tab": None})]
+VISITE_MAX = 116             # commands billed for that visit (165 before)
+
+
+def _lua_ecarts(A, script: str, plafond: int = 6) -> list:
+    """The same random events through the two scripts: same data in every key, an expiry on every key, fewer commands."""
+    import random
+
+    import fakeredis
+
+    def pret(lua):                                              # each inner command counted; a small cap, so that it is reached
+        t = lua.replace("%d", str(plafond)).replace("%t", str(A.SEEN_TTL)).replace("%w", str(A.QUERY_RETENTION_DAYS * 86400))
+        return "local nb = 0\nlocal function appel(...) nb = nb + 1; return redis.call(...) end\n" + t.replace("redis.call(", "appel(").replace(
+            "return redis.call(...)", "", 0).replace("return 0", "return -nb").replace("return 1\n", "return nb\n").replace("return appel(...)", "return redis.call(...)")
+    day, duree, bad = A.date(2027, 1, 20), A.RETENTION_DAYS * 86400, []
+    d = A._day_keys(day)["d"]
+
+    def joue(events, budget):
+        r = [fakeredis.FakeRedis(decode_responses=True) for _ in range(2)]
+        n = [0, 0]
+        for k, lua in enumerate((pret(LUA_AVANT), pret(script))):
+            for v, kind, p in events:
+                argv = [f"st:rl:{v}", budget, duree, d]
+                for op in A.ops_for(kind, p, v, day):
+                    argv += [*op, *[""] * (5 - len(op))]
+                n[k] += 1 + abs(r[k].eval(lua, 0, *argv))
+        return r, n
+
+    def contenu(r):
+        lire = {"hash": r.hgetall, "set": r.smembers, "string": r.get}
+        return {k: r.pfcount(k) if k.startswith(A._day_keys(day)["u"]) else lire[r.type(k)](k) for k in r.keys("*")}
+    rnd = random.Random(12)
+    for tour in range(6):
+        ev = []
+        for _ in range(150):
+            v, x = f"V{rnd.randrange(12)}", rnd.random()
+            ev.append((v, "search", {"q": f"mot {rnd.randrange(25)}", "partial": rnd.random() < .5, "total": rnd.randrange(2)}) if x < .4
+                      else (v, *VISITE[rnd.randrange(len(VISITE))]))
+        (a, b), (na, nb) = joue(ev, 300 if tour % 2 else 8)      # one turn in two reaches the daily budget
+        if contenu(a) != contenu(b):
+            bad.append((tour, "not the same data"))
+        for k in b.keys("*"):
+            if not 0 < b.ttl(k) <= a.ttl(k) or a.ttl(k) - b.ttl(k) > 60:
+                bad.append((tour, k, "expiry", b.ttl(k), a.ttl(k)))
+        if nb >= na * .85:
+            bad.append((tour, "commands", na, nb))
+    # the first event of a day, alone: its keys have their expiry at once, whatever its kind
+    for e in [*VISITE, ("out", {"cod": "123"}), ("search", {"q": "bts", "partial": False, "total": 0}), ("journey", {"stage": "stage1"})]:
+        (a, b), _ = joue([("V", *e)], 300)
+        bad += [(e[0], k, "expiry", b.ttl(k)) for k in b.keys("*") if not 0 < b.ttl(k) <= a.ttl(k)] + ([(e[0], "data")] if contenu(a) != contenu(b) else [])
+    # an ordinary visit: someone else has already come that day (the first visitor of a day opens every counter)
+    un, deux = joue([("V", *e) for e in VISITE], 300)[1], joue([(v, *e) for v in "VW" for e in VISITE], 300)[1]
+    na, nb = deux[0] - un[0], deux[1] - un[1]
+    return bad + ([] if nb <= VISITE_MAX else [("commands of a visit", na, nb)]) or [("ok", na, nb)]
+
+
+LUA_MUTANTS = [
+    ("a counter without expiry", "if redis.call('HINCRBY', k, f, 1) == 1 then redis.call('EXPIRE', k, ttl) end", "redis.call('HINCRBY', k, f, 1)"),
+    ("a visitor count without expiry", "if redis.call('PFADD', k, f) == 1 then redis.call('EXPIRE', k, ttl) end", "redis.call('PFADD', k, f)"),
+    ("the pseudonyms without expiry", "      if redis.call('TTL', ARGV[i+3]) < 0 then redis.call('EXPIRE', ARGV[i+3], %t) end\n", ""),
+    ("the typed words kept a year", "if op == 'w' then kt = %w end", ""),
+    ("the cap lost", "if redis.call('HLEN', k) > %d then redis.call('HDEL', k, f) else redis.call('EXPIRE', k, kt) end", "redis.call('EXPIRE', k, kt)"),
+    ("one field too few", "redis.call('HLEN', k) > %d", "redis.call('HLEN', k) >= %d"),
+    ("the limited events without expiry", "if redis.call('HINCRBY', ARGV[4], 'q:ratelimited', 1) == 1 then redis.call('EXPIRE', ARGV[4], ttl) end", ""),
+    ("an expiry at every event again", "if redis.call('HINCRBY', k, f, 1) == 1 then redis.call('EXPIRE', k, ttl) end", "redis.call('HINCRBY', k, f, 1); redis.call('EXPIRE', k, ttl); redis.call('TTL', k)"),
+]
+
+
+@check("R27 the store's script: same data and expiries as the long form, 30 % fewer commands billed; every seeded bug caught")
+def r27(H):
+    try:
+        import fakeredis  # noqa: F401
+        import lupa  # noqa: F401
+    except ImportError:
+        return None, "skipped: pip install fakeredis lupa"
+    A = H.A
+    vrai = _lua_ecarts(A, A._LUA)
+    rates = [n for n, a, b in LUA_MUTANTS if A._LUA.count(a) != 1 or _lua_ecarts(A, A._LUA.replace(a, b))[0][0] == "ok"]
+    ok = vrai[0][0] == "ok" and not rates
+    return ok, f"a visit: {vrai[0][1]} -> {vrai[0][2]} commands; {len(LUA_MUTANTS)} mutants; missed {rates}" if ok else f"{vrai[:4]}; missed {rates}"
+
+
+CHECKS = [r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27]
 
 
 def run(db: Path) -> list[dict]:
