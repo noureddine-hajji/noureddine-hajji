@@ -57,11 +57,66 @@ def check(name):
     return deco
 
 
+class Lue:
+    """A read-only connection that keeps what it has read. A seeded bug rebuilds the whole agenda, tens of thousands of small reads of
+    a file that never changes: only a read never asked before reaches it (a bug that changes a query is a new read). PR 362: the
+    second part of PO7 had grown from 15 to more than 43 minutes and was cut at the shard's limit."""
+    def __init__(self, con):
+        self._con, self._lu, self._ko, self._der = con, {}, {}, None
+
+    def execute(self, sql, *params):
+        k = (sql, repr(params))
+        if k in self._ko:
+            raise self._ko[k].with_traceback(None)
+        if k not in self._lu:
+            import duckdb
+            try:
+                self._con.execute(sql, *params)
+            except duckdb.OutOfMemoryException:
+                raise
+            except Exception as exc:
+                self._ko[k] = exc
+                raise
+            self._lu[k], self._der = {}, k
+        return Resultat(self, k, sql, params)
+
+    def __getattr__(self, name):
+        if name.startswith("fetch"):
+            raise AttributeError(f"{name}: read the answer of execute()")      # another read may have answered since
+        return getattr(self._con, name)
+
+
+class Resultat:
+    def __init__(self, lue, k, sql, params):
+        self._a, self._pris = (lue, k, sql, params), False
+
+    def _get(self, how):
+        lue, k, sql, params = self._a
+        if self._pris:
+            raise RuntimeError("an answer kept by Lue is read once")
+        self._pris, lu = True, lue._lu[k]
+        if how not in lu:
+            if lue._der != k:
+                lue._con.execute(sql, *params)
+            lu[how], lue._der = getattr(lue._con, how)(), None
+        return lu[how]
+
+    def fetchone(self):
+        return self._get("fetchone")
+
+    def fetchall(self):
+        return list(self._get("fetchall"))
+
+    def fetchdf(self):
+        return self._get("fetchdf").copy()
+
+
 class Ctx:
     def __init__(self, db: Path, real: bool, browser: bool, part: tuple | None = None):
         import duckdb
         self.db, self.real, self.browser, self.part = Path(db), real, browser, part
-        self.con = duckdb.connect(str(db), read_only=True)
+        self.con = Lue(duckdb.connect(str(db), read_only=True))
+        self._textes = {}                    # the open days' own file, kept the same way (shared by the copies made for the mutants)
         self.js = (ROOT / "suptracker" / "static" / "app.js").read_text()
         self.src = (ROOT / "suptracker" / "jpo.py").read_text()
         self.J = None
@@ -71,6 +126,18 @@ class Ctx:
         if self.J is None:
             from suptracker import jpo
             self.J = jpo
+        if not hasattr(self.J, "_src_vrai"):
+            vrai, gardes = self.J._src, self._textes
+            self.J._src_vrai = vrai
+
+            def _src(con):
+                if not isinstance(con, Lue):
+                    return vrai(con)
+                if "src" not in gardes:
+                    cur, pre = vrai(con)
+                    gardes["src"] = (cur if cur is None or isinstance(cur, Lue) else Lue(cur), pre)
+                return gardes["src"]
+            self.J._src = _src
         return self.J
 
     def agenda(self):
