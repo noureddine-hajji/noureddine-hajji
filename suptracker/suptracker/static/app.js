@@ -2210,7 +2210,7 @@ function doubletteCard(d, rp, sem, pr) {
       <p class="muted small">${DBL_CAVEAT}</p>`;
   }
   const voiesBlock = `<h3>Par voie de bac, pour cette formation${last ? ` (campagne ${esc(last.session)})` : ""}</h3>
-    <div class="scroll"><table class="stack"><tr class="stack-head"><th>Voie</th>${acc ? `<th class="num">Taux d'accès de ce bac</th><th class="num">Propositions reçues, toutes phases</th>` : '<th class="num">Taux de proposition</th>'}<th class="num">${acc ? "Candidats, toutes phases" : "Candidats"}</th></tr>${voies}</table></div>
+    <div class="scroll"><table class="stack"><tr class="stack-head"><th>Voie</th>${acc ? `<th class="num">Taux d'accès de ce bac</th><th class="num">Propositions reçues, toutes phases</th>` : '<th class="num">Taux de proposition</th>'}<th class="num">${acc ? "Candidats, toutes phases" : "Candidats"}</th></tr>${voies}</table></div>${last ? voiesTrop(d.series, [last.session]) : ""}
     ${acc ? `<p class="small acc-two">Les deux chiffres sont justes, mais ne comptent pas les mêmes candidats. Le premier compte les lycéens de terminale classés assez haut en phase principale, même ceux qui avaient déjà accepté une autre formation. Le second compte tous les candidats de ce bac qui ont vraiment reçu une proposition, toutes phases. C'est pourquoi les nombres de candidats diffèrent aussi.</p>` : ""}
     ${acc ? `<p class="muted small"><strong>Taux d'accès de ce bac</strong> : le chiffre de la liste « Taux d'accès par bac » de la carte de recherche, la part des candidats de ce bac classés assez haut pour recevoir une proposition en phase principale, telle que la fiche Parcoursup de la formation la publie (lycéens de terminale), sinon d'après le rapport du jury (candidats de terminale en France) ; * = ni l'un ni l'autre, estimation du site. <strong>Propositions reçues</strong> : la part de tous les candidats de ce bac ayant reçu une proposition, toutes phases (chiffre du ministère). Moins de ${DBL_SEUIL} candidats : chiffre fragile.</p>`
     : `<p class="muted small">Part des candidats de chaque voie ayant reçu une proposition de cette formation (toutes phases). Moins de ${DBL_SEUIL} candidats : chiffre fragile.</p>`}`;
@@ -2649,6 +2649,18 @@ function pairByYear(rps, years, dk) {
     return r ? { ...r, session: y } : { absent: true, session: y };
   });
 }
+// owner, 2026-12-27: « Bac techno 2024 : 350 % ». In 2023 and 2024 the ministry publishes, for some formations, more proposals than
+// candidates: close to 100 %, the point is drawn at 100 % (doublettes._voies, `cale`); beyond a tenth, no point (`trop`). The sentences
+// name the bac and the years
+function voiesTrop(series, years) {
+  const et = (a) => (a.length > 1 ? `${a.slice(0, -1).join(", ")} et ${a[a.length - 1]}` : `${a[0]}`);
+  const dit = (k, suite) => {
+    const v = ["bg", "bt", "bp"].map((s) => [s, years.filter((y) => (series[s].trend || []).some((t) => t[k] && t.session === y))]).filter(([, a]) => a.length);
+    return v.length ? `<p class="small">${esc(v.map(([s, a]) => `${VOIES[s].label}, ${et(a)}`).join(" ; "))} : ${suite(v.length === 1 && v[0][1].length === 1)}</p>` : "";
+  };
+  return dit("cale", () => "le ministère publie un peu plus de propositions que de candidats. Nous affichons donc 100 %.")
+    + dit("trop", (un) => `le ministère publie plus de propositions que de candidats. Ces chiffres se contredisent : nous n'affichons donc pas ${un ? "ce taux" : "ces taux"}.`);
+}
 function doubletteCharts(d, years, sem, rps, part) {
   if (!d) return "";
   const at = (trend, k) => years.map((y) => { const r = trend.find((x) => x.session === y); return r ? r[k] : null; });
@@ -2688,7 +2700,7 @@ function doubletteCharts(d, years, sem, rps, part) {
     second = `<div class="card"><h2>Vos deux spécialités, année par année</h2><p class="small chart-cap">${!vals.some((v) => v != null) && g ? `Pas de chiffre de cette formation pour vos deux spécialités. Les courbes sont celles du groupe «\u00a0${esc(g.label)}\u00a0», toute la France : part de ceux qui ont reçu une proposition.` : `Cette formation : part des candidats avec vos deux spécialités classés assez haut pour recevoir une proposition.${g ? ` Le groupe «\u00a0${esc(g.label)}\u00a0» (national) : part de ceux qui ont reçu une proposition, une autre mesure.` : ""}`} Des résultats passés, pas une chance.</p>${lineLegend(lines)}${lineChart(years, lines, { cut: cutD })}
       ${cutD > 0 ? ruptureNote(years, RUPT_TAUX, "les estimations d'avant partent de l'ancien taux et ne se comparent pas aux chiffres suivants") : ""}${vals.some((v) => v != null) ? markKey(EVO.k1) : ""}${said ? `<details class="dip"><summary>Comment lire cette courbe</summary>${said}<p class="muted small">${DBL_CAVEAT}</p></details>` : `<p class="muted small">${DBL_CAVEAT}</p>`}</div>`;
   }
-  const voies = `<div class="card"><h2>Taux de proposition par voie de bac (cette formation)</h2>${lineLegend(series)}${lineChart(years, series)}
+  const voies = `<div class="card"><h2>Taux de proposition par voie de bac (cette formation)</h2>${lineLegend(series)}${lineChart(years, series)}${voiesTrop(d.series, years)}
     <p class="muted small">Points creux : moins de ${DBL_SEUIL} candidats de la voie cette année-là. Une voie à peu de candidats est rare, pas fermée. Des taux passés, pas une chance.</p></div>`;
   return part === "paire" ? second : part === "voies" ? voies : voies + second;
 }
@@ -7239,6 +7251,7 @@ function voieEvolutionCard(d, years, rps) {
     hollow: own.map((o, i) => (o && !o.absent ? (o.confirmes || 0) < DBL_SEUIL : !!route[i] && (route[i].candidats || 0) < DBL_SEUIL)),
     notes: own.map((o, i) => (o ? (o.absent ? "" : `rapport public : ${fmt(o.en_position)} classés assez haut sur ${fmt(o.confirmes)} confirmés${o.source === "autres" ? ", ligne « Autres » du rapport" : ""}`)
       : route[i] && route[i].acces != null ? `estimation : taux d'accès officiel ajusté à votre bac (${fmt(route[i].candidats)} candidats)` : "")) }];
+  const trop = voiesTrop({ bg: {}, bt: {}, bp: {}, [vp.serie]: { trend: route.filter((t, i) => t && t.trop && !own[i]) } }, years);   // a year with a report has its own figure
   const pub = own.filter((o) => o && !o.absent).map((o) => o.session), absent = own.filter((o) => o && o.absent).map((o) => o.session);
   return `<div class="card"><h2>Votre bac, année par année</h2>
     <p class="small chart-cap">Part des candidats de votre voie classés assez haut pour recevoir une proposition ici. Des résultats passés, pas une chance.</p>
@@ -7246,7 +7259,7 @@ function voieEvolutionCard(d, years, rps) {
     ${own.some((o, i) => !o && vals[i] != null && i < ruptureCut(years)) ? ruptureNote(years, RUPT_TAUX, "les estimations d'avant partent de l'ancien taux et ne se comparent pas aux chiffres suivants") : ""}
     ${pub.length ? `<p class="muted small mk-key"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" fill="${EVO.k1}" stroke="${EVO.k1}" stroke-width="2"/></svg> carré : chiffre de votre bac dans le rapport public de la formation · <svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4" fill="${EVO.k1}" stroke="${EVO.k1}" stroke-width="2"/></svg> rond : ${estimTag("taux d'accès officiel de la formation, ajusté à votre bac", false, true)}</p>` : `<p class="muted small">${estimTag("taux d'accès officiel de la formation, ajusté à votre bac avec les effectifs publiés", false, true)}</p>`}
     ${pub.length ? `<p class="small">Le rapport ne compte que les élèves de terminale en France. L'estimation part de tous les candidats de votre voie. Les deux chiffres peuvent donc différer.</p>` : ""}
-    ${absent.length ? `<p class="small">En ${absent.join(", ")}, le rapport de la formation ne donne pas de ligne pour votre bac : pas de point.</p>` : ""}
+    ${trop}${absent.length ? `<p class="small">En ${absent.join(", ")}, le rapport de la formation ne donne pas de ligne pour votre bac : pas de point.</p>` : ""}
     ${!vp.voie ? `<p class="small"><a href="#/profil">Indiquez votre ${esc(VOIE_WORD[vp.serie])} dans «\u00a0Mon profil\u00a0»</a> pour lire le chiffre de votre bac dans les rapports publics.</p>` : ""}
     <p class="muted small">Points creux : moins de ${DBL_SEUIL} candidats. Une voie à peu de candidats est rare, pas fermée.</p></div>`;
 }
@@ -10616,7 +10629,7 @@ function reoCard(b) {
   return `<div class="card" id="reo-card"><h2>Candidats qui ne sont plus en terminale · ${esc(b.session)}</h2>
     <p class="small">Réorientation, reprise d'études ou autre parcours : le ministère les compte ensemble, comme « autres candidats ».</p>
     <div class="pr-lead"><span class="sum-label">Propositions reçues hors terminale</span><div class="pr-lead-v">${reoCell(b)}</div></div>
-    <p class="muted small">${b.candidats != null ? `Calculé à partir des effectifs publiés : ${fmt(b.propositions)} propositions pour ${fmt(b.candidats)} candidats hors terminale (${pct1(b.taux_proposition)} d'entre eux ont reçu une proposition), contre ${pct1(b.taux_proposition_tous)} pour l'ensemble des candidats.` : "Effectifs publiés incohérents : pas de lecture pour cette campagne."}</p>
+    <p class="muted small">${b.candidats != null ? `Calculé à partir des effectifs publiés : ${fmt(b.propositions)} propositions pour ${fmt(b.candidats)} candidats hors terminale (${pct1(b.taux_proposition)} d'entre eux ont reçu une proposition)${b.taux_proposition_tous != null ? `, contre ${pct1(b.taux_proposition_tous)} pour l'ensemble des candidats` : ""}.` : "Effectifs publiés incohérents : pas de lecture pour cette campagne."}</p>
     <p class="muted small">${REO_METHOD} ${REO_NO_ZONE}</p></div>`;
 }
 const reoAutres = (b) => (b && b.part_admis_autres != null ? `${pct1(b.part_admis_autres)}<div class="estim">${fmt(b.admis_autres)} sur ${fmt(b.admis)} admis</div>` : "—");
