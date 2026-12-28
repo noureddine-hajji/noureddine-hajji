@@ -10121,16 +10121,16 @@ alert of « Mes vœux » names this reason. Method: `docs/methode-securite-solid
 ## Google, the agenda and « Partager » (sprint 7, PR 7.1, 28 December 2026)
 
 - **Titles.** The 399 diploma pages said « les N formations Parcoursup 2025 » in Google, though they list the formations of the 2027 map.
-  They now say « N formations de la carte Parcoursup 2027 », N being the rows of the page. Never « les N »: the map's newest formations have
-  no 2025 figure and are counted under the title, not listed (190 pages have some). `diplomes.title`, `index_title`.
-- **Agenda.** Each date of `/api/calendrier.ics` links the calendar page and rings the day before.
+  They now say « N formations de la carte Parcoursup 2027 »: the rows of the table plus the map's newest formations, which the page counts under
+  its title for want of a 2025 figure. The list of diplomas names no year, and says that the map's new diplomas have no page yet.
+- **Agenda.** Each date of `/api/calendrier.ics` links the calendar page and rings the day before at 9 a.m.
 - **« Partager »** on a formation page, a new formation's page and « Mes vœux » opens the phone's own list (messages, mail…). Closed by the
   student, it does nothing; where there is none, the link is copied, or shown to copy by hand. A formation's link is its public address; the
   list's link holds what its two boxes say, as before: the average only when ticked.
 - **Not done: a date of update per page in the sitemap.** No table says when a page really changed. One date on 17,000 pages would be false, and
   Google ignores dates it finds unreliable.
 
-Red team `scripts/redteam_diffusion.py` (DF1 to DF4, 14 seeded bugs); `tests/test_diffusion.py`.
+Red team `scripts/redteam_diffusion.py` (DF1 to DF4, 16 seeded bugs); `tests/test_diffusion.py`.
 
 ## The class kit for a teacher who does not know the site (sprint 6, PR 6.1, 28 December 2026)
 

@@ -629,6 +629,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .fhead-links { margin: 8px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 /* PR 7.1: « Partager » shares the session's line; on a phone the icon alone is drawn (its word stays for a screen reader), so the tabs do not move down */
 .fh-partager svg { margin-right: 6px; }
+[data-partage-dit], #share-msg { overflow-wrap: anywhere; }      /* a long link to copy by hand never widens the page */
 @media (max-width: 720px) { .fh-partager { min-width: 44px; padding-inline: 8px; } .fh-partager svg { margin-right: 0; }
   .fh-partager span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 
