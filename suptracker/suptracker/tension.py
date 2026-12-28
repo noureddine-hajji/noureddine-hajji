@@ -10,6 +10,8 @@ Position: the ratio is placed among the formations of the SAME type (`fili`) and
   * "tres": at or above the 90th percentile of its type ("Forte demande" in the lists),
   * "forte": at or above the 75th percentile (said on the formation page only),
   * none otherwise. A type with fewer than 20 formations gets no position (too few to compare).
+A shared exam (`subwish_pool_flag`: the seven Sciences Po, eight sites, of the concours commun publish the SAME 10,668 candidates) is one pool:
+its vœux are divided by the places of the whole pool, never by one school's (audit 13: « 71 vœux par place » at Aix, 9.2 in truth).
 Fixed rule, one function (`classe`), the page reads the class the build stored; zero or missing places = no ratio.
 """
 from __future__ import annotations
@@ -38,12 +40,15 @@ def classe(par_place: float | None, p75: float | None, p90: float | None, n_type
     return None
 
 
-RATIOS_SQL = """
-        WITH r AS (
-            SELECT cod_aff_form, session, fili, nb_voe_pp AS voeux, capa_fin AS places,
-                   nb_voe_pp * 1.0 / capa_fin AS par_place
-            FROM core.formation_year
-            WHERE capa_fin > 0 AND nb_voe_pp IS NOT NULL),
+# the places the vœux of a row compete for: the row's own, or the whole pool's when the candidates are counted for a shared exam
+PLACES_SQL = "CASE WHEN subwish_pool_flag THEN sum(capa_fin) OVER (PARTITION BY session, subwish_group_id) ELSE capa_fin END"
+RATIOS_SQL = f"""
+        WITH p AS (
+            SELECT cod_aff_form, session, fili, nb_voe_pp, capa_fin, {PLACES_SQL} AS du_concours FROM core.formation_year),
+        r AS (
+            SELECT cod_aff_form, session, fili, nb_voe_pp AS voeux, du_concours AS places,
+                   nb_voe_pp * 1.0 / du_concours AS par_place
+            FROM p WHERE capa_fin > 0 AND nb_voe_pp IS NOT NULL),
         q AS (
             SELECT session, fili, count(*) AS n_type,
                    quantile_cont(par_place, 0.75) AS p75, quantile_cont(par_place, 0.90) AS p90
@@ -75,6 +80,13 @@ def _has(con) -> bool:
     return TB.has(con, "mart", "tension")
 
 
+def concours(con, cod: str, session: int) -> tuple[int, int] | None:
+    """(places, formations) of the shared exam this formation's candidates are counted for; None = its candidates are its own."""
+    r = con.execute("""SELECT sum(capa_fin), count(*) FROM core.formation_year WHERE session = ? AND subwish_pool_flag AND subwish_group_id =
+        (SELECT subwish_group_id FROM core.formation_year WHERE cod_aff_form = ? AND session = ? AND subwish_pool_flag)""", [session, cod, session]).fetchone()
+    return (int(r[0]), r[1]) if r and r[0] else None
+
+
 def for_formation(con, cod: str, session: int) -> dict | None:
     """The ratio of one formation at the page's campaign, with its counts, the size of its type and its stored class."""
     if not _has(con):
@@ -87,8 +99,12 @@ def for_formation(con, cod: str, session: int) -> dict | None:
     n = con.execute("""SELECT count(*) FROM core.formation_year WHERE session = ? AND fili IS NOT DISTINCT FROM ?
         AND capa_fin > 0 AND nb_voe_pp IS NOT NULL""", [session, fili]).fetchone()[0]
     c = con.execute("SELECT classe FROM mart.tension WHERE cod_aff_form = ? AND session = ?", [cod, session]).fetchone()
-    cl = c[0] if c else None
+    cl, pool = c[0] if c else None, concours(con, cod, session)
+    if pool:                                                        # a class stored before the pool was read as one is not repeated
+        x = con.execute(f"SELECT par_place, p75, p90, n_type FROM ({RATIOS_SQL}) WHERE cod_aff_form = ? AND session = ?", [cod, session]).fetchone()
+        places, cl = pool[0], classe(*x)
     return {"voeux": voeux, "places": places, "par_place": round(voeux / places, 1), "type": fili, "n_type": n, "classe": cl,
+            "concours": pool[1] if pool else None,
             "libelle": LIBELLE.get(cl), "explication": EXPLICATION.get(cl), "prudence": PRUDENCE}
 
 
@@ -98,6 +114,9 @@ def compact(con) -> dict:
     out = {"libelle": LIBELLE["tres"], "explication": EXPLICATION["tres"], "tres": ""}
     if not _has(con):
         return out
+    last = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    pool = {c for (c,) in con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = ? AND subwish_pool_flag", [last]).fetchall()}
     out["tres"] = ",".join(c for (c,) in con.execute("""SELECT cod_aff_form FROM mart.tension
-        WHERE session = (SELECT max(session) FROM core.formation_year) AND classe = 'tres' ORDER BY cod_aff_form""").fetchall())
+        WHERE session = (SELECT max(session) FROM core.formation_year) AND classe = 'tres' ORDER BY cod_aff_form""").fetchall()
+        if c not in pool or (for_formation(con, c, last) or {}).get("classe") == "tres")
     return out

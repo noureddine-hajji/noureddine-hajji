@@ -180,9 +180,9 @@ def card_problems(js: str) -> list:
                  "classés assez haut pour recevoir une proposition, divisés par les candidats ayant confirmé ce vœu"):
         if want not in t:
             bad.append(("bt", "missing", want))
-    if not re.search(r'class="cs-mine"[^>]*>.*?Bac techno.*?\(votre bac\)', o["bt"]):
+    if not re.search(r'class="cs-mine"[^>]*>.*?Bac techno.*?\(toutes séries confondues\)', o["bt"]):
         bad.append(("bt", "the student's bac not marked"))
-    if "(votre bac)" in o["none"]:
+    if "cs-mine" in o["none"] or "confondues)" in o["none"]:
         bad.append(("none", "a bac marked without a profile"))
     if "chiffre fragile" not in text["hostile"]:
         bad.append(("hostile", "fewer than 20 confirmed not said fragile"))
@@ -193,7 +193,7 @@ def card_problems(js: str) -> list:
         bad.append(("phone", "the details are not folded"))
     else:
         above, below = text["phone"][:len(re.sub(r"<[^>]+>", " ", ph[:fold]))], re.sub(r"<[^>]+>", " ", ph[fold:])
-        for want in ("33,9 %", "307 candidats classés assez haut", "26,2 %", "(votre bac)", "pas des chances"):
+        for want in ("33,9 %", "307 candidats classés assez haut", "26,2 %", "(toutes séries confondues)", "pas des chances"):
             if want not in above:
                 bad.append(("phone", "not in sight", want))
         for want in ("36,7 %", "35 % en 2025", "divisés par les candidats ayant confirmé", "non publiés par la formation", "voir le rapport"):
@@ -201,7 +201,7 @@ def card_problems(js: str) -> list:
                 bad.append(("phone", "not in the fold", want))
         if "Les autres bacs" not in below:
             bad.append(("phone", "the fold's summary does not name the other bacs"))
-    if "(votre bac)" in o["phoneNone"] or "36,7 %" not in re.sub(r"<[^>]+>", " ", o["phoneNone"][o["phoneNone"].find("<details"):]):
+    if "confondues)" in o["phoneNone"] or "36,7 %" not in re.sub(r"<[^>]+>", " ", o["phoneNone"][o["phoneNone"].find("<details"):]):
         bad.append(("phoneNone", "without a profile every bac goes in the fold"))
     if "<details" in o["bt"]:
         bad.append(("bt", "a wide screen folds the card"))
@@ -262,7 +262,7 @@ def cs4(c: Ctx):
     api = (ROOT / "suptracker" / "api.py").read_text(encoding="utf-8")
     if '"campagne_suivante": RP.campagne_suivante(_con().cursor(), rec["cod_aff_form"], rec["session"])' not in api:
         bad.append("the API does not serve it")
-    m = re.search(r"Chiffres officiels du ministère · \$\{r\.session\}</h2>.*?</div></div>\s*\$\{campagneCard\(d\.campagne_suivante, r\)\}", c.js, re.S)
+    m = re.search(r"Chiffres officiels du ministère · \$\{r\.session\}</h2>.*?</div></div>\s*\$\{plie26\(`\$\{campagneCard\(d\.campagne_suivante, r\)\}", c.js, re.S)
     if not m:
         bad.append("not shown right under the official card")
     from redteam_robustesse import top
@@ -273,7 +273,7 @@ def cs4(c: Ctx):
             or "const was = !seul ? was0\n" not in pr:
         bad.append("profileRate reads the next campaign's rate outside the no-figure case")
     ailleurs = c.js.replace(top(c.js, "viewNouvelle"), "").replace(pr, "")
-    if ailleurs.count("campagne_suivante") != 2 or "const c26 = d.campagne_suivante, sv =" not in c.js:      # owner, 2026-12-22: L'essentiel's tile too
+    if ailleurs.count("campagne_suivante") != 3 or "{ campagne_suivante: c26, fiche_suivante: f26 } = d, s26 =" not in c.js or "const c26 = d.campagne_suivante, sv =" not in c.js:      # owner, 2026-12-22: L'essentiel's tile too
         bad.append(("the page reads campagne_suivante elsewhere", ailleurs.count("campagne_suivante")))
     for f in READERS:
         if "campagne_suivante" in (ROOT / "suptracker" / f).read_text(encoding="utf-8"):
