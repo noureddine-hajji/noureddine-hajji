@@ -604,7 +604,7 @@ const base = process.argv[1], P = JSON.parse(process.argv[2]);
   out.planb.w = await width(p);
   await ctx.close();
   [ctx, p] = await open('completer', P.bp, P.dead, '#/voeux', '#cp-aucune');
-  out.completer = await p.evaluate(() => { const e = document.getElementById('vx-completer'); return { none: !!document.getElementById('cp-aucune'), h2: e && e.querySelector('h2') ? e.querySelector('h2').textContent : '', add: e ? e.querySelectorAll('[data-vxadd]').length : -1,
+  out.completer = await p.evaluate(() => { const e = document.getElementById('vx-completer'); return { none: !!document.getElementById('cp-aucune'), h2: e && e.querySelector('h2') ? e.querySelector('h2').textContent : '', add: e ? [...e.querySelectorAll('[data-vxadd]')].filter((x) => !x.closest('.cp-acces')).length : -1, acces: e ? [...e.querySelectorAll('.cp-acces')].map((x) => x.textContent) : [],
     alert: (document.querySelector('.vx-alert') || { textContent: '' }).textContent }; });
   out.completer.w = await width(p);
   await ctx.close();
@@ -690,7 +690,8 @@ def pd8(c: Ctx):
     if not pb["prompt"] or not pb["link"] or pb["table"] or "votre profil (" in pb["text"]:
         bad.append(("planb", pb["text"][:120]))
     cp = v["completer"]
-    if not cp["none"] or "pas de sécurité solide" not in cp["h2"] or cp["add"] != 0 or "en propose" in cp["alert"]:
+    if not cp["none"] or "pas de sécurité solide" not in cp["h2"] or cp["add"] != 0 or "en propose" in cp["alert"] or any(
+            "Ce ne sont pas des sécurités solides" not in t for t in cp["acces"]):      # owner, 27 December 2026: the most reachable ones, said for what they are
         bad.append(("completer", cp))
     if not v["frais"]["badges"] or any(not re.match(r"frais (: [\d\s\u202f\u00a0]+ € par an|à lire sur la fiche)$", t) for t in v["frais"]["badges"]):
         bad.append(("frais", v["frais"]["badges"][:3]))
