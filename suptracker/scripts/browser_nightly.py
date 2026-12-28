@@ -66,6 +66,7 @@ SUITE = {
     "google11": ("GO7",),
     "vite11": ("VI3", "VI4"),
     "payant": ("PC7",),
+    "clavier_tel": ("KT2", "KT3"),
     "pages_courtes": ("PG6",),
     "unepage": ("UP6",),
     "allege": ("AL8",),
