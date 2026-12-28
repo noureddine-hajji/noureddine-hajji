@@ -8044,7 +8044,7 @@ function stage1Matrix(s1, show, all) {
 // each cell (`.tip-stack`, shown only where the table stacks)
 // audit 14 (pedagogy 1): the CPGE of three years meant for bacs pros take nearly all the bacs pros admitted in prépa, and the type rows
 // below (« CPGE S : peu courant avec votre bac ») mix them with every other: the one line that says they exist, with their list
-const BP_PREPAS = '<p class="info small" id="bp-prepas">Des classes préparatoires en 3 ans sont destinées aux bacs professionnels. Le tableau les compte avec toutes les autres prépas. <a href="#/s/CPGE%20professionnel">Voir ces prépas</a></p>';
+const BP_PREPAS = '<p class="info small" id="bp-prepas">Des classes préparatoires en 3 ans sont destinées aux bacs professionnels. Dans le tableau, elles sont comptées avec toutes les prépas, sous « Peu courant avec votre bac ». <a href="#/s/pr%C3%A9pa%20bac%20pro">Voir ces prépas</a></p>';
 function stage1SeriesMatrix(s1, show, all) {
   const kept = s1.filieres.filter((f) => show.has(f.gate));
   const rows = all ? kept : kept.slice(0, 15);
@@ -8344,6 +8344,8 @@ async function viewParcours() {
 
   $view.querySelectorAll("[data-gate]").forEach((el) => { el.onchange = () => { el.checked ? show.add(el.dataset.gate) : show.delete(el.dataset.gate); store.set("gates", [...show]); gardeFocus(viewParcours(), [`[data-gate="${el.dataset.gate}"]`, "h1"]); }; });
   $view.querySelectorAll("[data-type]").forEach((el) => { el.onclick = async () => { store.set("drill", { type: el.dataset.type, label: el.dataset.label }); const geste = gardeFocus.geste; await viewParcours(); if (geste === gardeFocus.geste) document.getElementById("stage3")?.scrollIntoView({ behavior: "smooth" }); gardeFocus(null, ["#stage3 h2"], "", false); }; });
+  // a type of diploma ticked earlier (« BTS ») would leave this list empty: cleared, as the job pages' button does
+  const bpp = $view.querySelector("#bp-prepas a"); if (bpp) bpp.onclick = () => { store.set("carteSel", { d: [], m: {} }); carteUI.sel = null; };
   const af = document.getElementById("allf"); if (af) af.onclick = () => { store.set("allFilieres", !allF); gardeFocus(viewParcours(), [`table.stack tr:nth-child(${allF ? 16 : 17})`, "h1"]); };   // the first row added, or the last one kept (the heads are row 1): never the button, now far below
   const ap = document.getElementById("allpos"); if (ap) ap.onclick = () => { store.set("allPositions", !allPos); gardeFocus(viewParcours(), [`#stage3 table.stack tr:nth-child(${allPos ? 21 : 22})`, "#stage3 h2"]); };
   // audit 8 seventh pass (Yanis, Inès): on a phone each row stacked nine figures; the zone, the rate read for the bac and the

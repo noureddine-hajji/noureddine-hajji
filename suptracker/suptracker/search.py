@@ -128,12 +128,6 @@ for _acr in ("ndrc", "mco", "sio", "gpme", "sam", "ciel", "cg", "gea", "tc", "ge
              "dcg", "cmi", "cpes", "cupge", "but", "bts", "iut", "dut", "deust", "bpjeps", "licence"):
     PHRASES.setdefault(_acr, "t_" + _acr)
 
-# audit 14 (pedagogy 1): « prépa bac pro » dropped « pro » (« Ignoré : pro », 1,007 results) and « prépa réservée aux bacs pros » found
-# nothing: beside a prépa's name, the bac pro is the ministry's own word (« en 3 ans, destinée aux bacs professionnels »)
-for _p, _t in (("classe preparatoire", "t_cpge"), ("classe prepa", "t_cpge"), ("prepa", "t_cpge"), ("cpge", "t_cpge"), ("tsi", "t_tsi"), ("ect", "t_ect")):
-    for _m in ("", "pour ", "pour les ", "apres un ", "apres le ", "reservee aux ", "destinee aux ", "ouverte aux "):
-        PHRASES[f"{_p} {_m}bac pro"] = f"{_t} professionnel"
-
 # Document tags: (tag tokens, field, regex on the folded field). Deterministic, from labels.
 TAG_RULES: tuple[tuple[str, str, str], ...] = (
     ("t_ndrc", "fil", r"negociation et digitalisation"),
@@ -412,6 +406,8 @@ def build_index(con: duckdb.DuckDBPyConnection) -> Index:
         for tagstr, fld, rx in TAG_RULES:
             if re.search(rx, folded[fld]):
                 tags.update(tagstr.split())
+        if (folded["fili"] == "cpge" or folded["form"].startswith("classe preparatoire")) and PREPA_PRO_NOM.search(fold(d["lib_comp_voe_ins"])):
+            tags.add(PREPA_PRO)
         if fold(lieu.get("noms")).startswith("sciences po "):      # its double degrees are licences for the ministry (« Sciences Po Reims »)
             tags.add("t_scpo")
         for t in tags:
@@ -534,8 +530,27 @@ def _phrase_rx(ph: str) -> str:
 _PHRASE_RX = [(re.compile(rf"(?<= ){_phrase_rx(ph)}(?= )"), PHRASES[ph]) for ph in sorted(PHRASES, key=len, reverse=True)]
 
 
+# audit 14 (pedagogy 1): a prépa and a « bac pro » in one query, in any order and with any link word (« prépa après un bac pro », « bac pro
+# cuisine prépa »), are ONE concept: the classes whose official name says « destinée » or « réservée aux bacs professionnels ». A tag,
+# so the engine drops the specialty or the subject typed beside it, never « bac pro » (« prépa bac pro maths » listed 289 other prépas)
+PREPA_PRO, PREPA_PRO_NOM = "t_prepapro", re.compile(r"\b(?:destinee|reservee)s? aux? bacs? prof")
+_PP_PREPA = re.compile(r"(?<= )(?:classes? prepa(?:ratoires?)?(?: aux? (?:grandes ecoles|etudes superieures))?|prepas?|cpge)(?= )")
+_PP_BAC = re.compile(r"(?<= )(?:bacs? (?:pros?|professionnels?|professionnelles?)|bacpros?)(?= )")
+_PP_LIENS = re.compile(r"(?<= )(?:(?:reserve|destine|ouvert|accessible)e?s?|eleves?|bacheliers?|titulaires?|apres|post|avec|mon|son|(?:3|trois) ans?)(?= )")
+
+
+def _prepa_pro(padded: str) -> tuple[str, str | None]:
+    """(the query with the concept in place of its words, the words typed) or (the query, None)."""
+    bac, prepa = _PP_BAC.search(padded), _PP_PREPA.search(padded)
+    if not bac or " prepa integree " in padded or not (prepa or re.search(r" (?:tsi|ect) ", padded)):
+        return padded, None
+    dit = " ".join(m.group(0) for m in (prepa, bac) if m)
+    q = _PP_LIENS.sub("", _PP_BAC.sub("", _PP_PREPA.sub("", padded)))
+    return f" {PREPA_PRO} {' '.join(q.split())} ", dit
+
+
 def _apply_phrases(q: str, origin: dict[str, list[str]] | None = None) -> str:
-    padded = f" {q} "
+    padded, _ = _prepa_pro(f" {q} ")
     for rx, tag in _PHRASE_RX:
         if origin is not None and tag.startswith("t_"):
             for m in rx.finditer(padded):
@@ -559,7 +574,8 @@ for _tags, _fld, _rx in TAG_RULES:
 
 def _typed_phrases(text: str) -> dict[str, list[str]]:
     """tag -> the folded phrases of `text` the engine read as that tag, in order (« ecole de commerce » for t_ecom)."""
-    padded, typed = f" {' '.join(text.split())} ", {}
+    padded, dit = _prepa_pro(f" {' '.join(text.split())} ")
+    typed = {PREPA_PRO: [dit]} if dit else {}
     for rx, tag in _PHRASE_RX:
         if tag.startswith("t_"):
             for m in rx.finditer(padded):
@@ -589,6 +605,7 @@ def offer_terms(q: str) -> list[list[str]]:
     return out[:MAX_TERMS]
 
 
+PREPA_PRO_AILLEURS = "Aucune prépa destinée aux bacs professionnels à « {place} ». Voici celles des autres villes."
 PLACE_AS_WORDS = "Aucune formation à « {place} » ne correspond : ces mots sont lus comme une partie d'un nom."
 # words that start place names AND establishment names: a prefix of places only, never a place by itself
 NAME_STARTS = frozenset({"saint", "sainte", "st", "ste", "saints", "nouvelle", "nouveau", "grand", "grande", "petit", "mont", "port",
@@ -768,6 +785,10 @@ def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, a
         # places are matched on unstemmed words ("paris", "nantes", "tours"), then the rest is stemmed
         toks, place, place_ids = _extract_place(idx, _arr_tokens(phrased.split())) if places else (phrased.split(), None, None)
         toks = [t if t.startswith("t_") else stem(t) for t in toks]
+        if place and PREPA_PRO in toks and not set(place_ids) & idx.postings["tag"].get(PREPA_PRO, set()):
+            # a dozen classes in France: none there is said, and all of them are listed, never an empty page nor the town's ordinary prépas
+            notes.append(PREPA_PRO_AILLEURS.format(place=place))
+            place, place_ids = None, None
         place_w = place_ids or {}
         if place:
             base = set(place_ids)
