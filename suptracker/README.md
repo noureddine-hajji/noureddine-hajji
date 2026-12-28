@@ -7998,7 +7998,7 @@ the assets of a GitHub release, and Vercel is deployed from a GitHub Action. The
     60 newest `entrepot-*` releases: each pruned release goes with its tag, and other releases (`miroir-*`) are never touched.
     A network cut or a GitHub 5xx starts it again (4 tries, 28 December 2026: one upload timed out and a 75-minute build was
     lost). The same release is completed: a file GitHub holds whole is kept, a half-sent one is replaced; a refusal stops at once.
-    A call is given up after 3 silent minutes and no try starts after 15, so a long build and its publication fit in the job (120 minutes).
+    A call is given up after 3 silent minutes (a slow upload that moves goes on) and all stops after 30, so a long build and its publication fit in the job (120 minutes).
   - `recuperer`: downloads from `github.com` only. Each file goes to a temporary file, is checked against the pointer's size and
     digest, then is renamed into place. A wrong file is refused at once and the file in place is kept. A cut connection is tried
     again (4 tries). A file that already matches is not downloaded.

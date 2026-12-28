@@ -33,6 +33,7 @@ import importlib.util
 import json
 import os
 import re
+import socket
 import sys
 import tempfile
 import threading
@@ -539,7 +540,47 @@ def publish_ok(mod) -> tuple[bool, str]:
         mod._ouvrir = ouvrir
         if vus != [mod.SILENCE]:
             bad.append(f"the calls wait {vus} seconds")
-        if t[0] > mod.LIMITE + mod.SILENCE or 75 + (mod.LIMITE + mod.SILENCE) / 60 + 10 > int(job.group(1)):
+        # an upload slower than SILENCE that never stops goes through; past DUREE it stops, said, never tried again
+        gros = data / "gros.bin"
+        gros.write_bytes(b"x" * (24 << 20))
+        for duree, passe in ((60, True), (0.6, False)):
+            recu, garde = [0], (mod.SILENCE, mod.DUREE)
+            with socket.create_server(("127.0.0.1", 0)) as ecoute:
+                ecoute.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 16)
+
+                def lent():
+                    s, _ = ecoute.accept()
+                    with s:
+                        tete = b""
+                        while b"\r\n\r\n" not in tete:
+                            tete += s.recv(4096)
+                        recu[0] = len(tete.split(b"\r\n\r\n", 1)[1])
+                        try:
+                            while recu[0] < 24 << 20:
+                                b = s.recv(1 << 18)
+                                if not b:
+                                    return
+                                recu[0] += len(b)
+                                time.sleep(0.02)
+                            s.sendall(b"HTTP/1.1 201 Created\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}")
+                        except OSError:
+                            pass
+                fil = threading.Thread(target=lent, daemon=True)
+                fil.start()
+                mod.SILENCE = 0.8                            # the whole upload takes about 2 seconds
+                try:
+                    mod._upload({"upload_url": f"http://127.0.0.1:{ecoute.getsockname()[1]}/x{{?name,label}}"}, "gros.bin", gros, "jeton", time.monotonic() + duree)
+                    ok = True
+                except mod.Erreur:
+                    ok = False
+                except OSError as e:
+                    ok = f"cut ({e})"
+                mod.SILENCE = garde[0]
+                fil.join(5)
+            if ok is not passe or (passe and recu[0] != 24 << 20):
+                bad.append(f"a slow upload, {duree} s allowed: {ok}, {recu[0]} bytes received")
+        gros.unlink()
+        if t[0] > mod.DUREE + mod.SILENCE or 75 + (mod.DUREE + mod.SILENCE) / 60 + 10 > int(job.group(1)):
             bad.append(f"the tries take {t[0] / 60:.0f} minutes, the job {job.group(1)}")
         # a refusal is not a cut: said at once
         st6 = nouvel_etat()
@@ -787,6 +828,8 @@ SCRIPT_MUTANTS = [
     ("a cut upload loses the build", "except (OSError, http.client.HTTPException) as e:     #", "except ZeroDivisionError as e:     #", publish_ok),
     ("GitHub's 502 is a refusal", "    if code >= 500: ", "    if False: ", publish_ok),
     ("ten minutes of silence a try", "SILENCE = 180 ", "SILENCE = 1800 ", publish_ok),
+    ("the file sent in one write", "        return self.f.read(n)", "        return self.f.read()", publish_ok),
+    ("an endless slow upload", "        if time.monotonic() > self.fin:", "        if False:", publish_ok),
     ("the calls keep their old wait", "timeout=SILENCE", "timeout=600", publish_ok),
     ("the tag deleted after its release", '        _api("DELETE", f"{api}/repos/{depot}/git/refs/tags/{urllib.parse.quote(r[\'tag_name\'])}", jeton, attendu=(204, 404, 422))\n        _api("DELETE", f"{api}/repos/{depot}/releases/{r[\'id\']}", jeton, attendu=(204, 404))\n',
      '        _api("DELETE", f"{api}/repos/{depot}/releases/{r[\'id\']}", jeton, attendu=(204, 404))\n        _api("DELETE", f"{api}/repos/{depot}/git/refs/tags/{urllib.parse.quote(r[\'tag_name\'])}", jeton, attendu=(204, 404, 422))\n', publish_ok),
