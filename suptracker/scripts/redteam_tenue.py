@@ -71,6 +71,21 @@ class Ctx:
         return m
 
 
+def bas_de(con):
+    """(formation of stage 2, série) -> its rate is in a group where fewer than 70 comparable rates in 100 held, re-derived here
+    for the checks that re-read a zone's reliability (redteam_lecture, redteam_zone_paire)."""
+    ici = {r[0] for r in con.execute("SELECT table_name FROM information_schema.tables").fetchall()}
+    lignes = refait(con)["lignes"] if {"fiche_profil", "rapport_doublette"} <= ici else {}
+
+    def bas(f: dict, serie: str) -> bool:
+        z, t = f.get("taux_zone_source") or {}, f["taux_zone"]
+        src = {"fiche": "fiche", "paire": "ligne", "voie": "ligne"}.get(z.get("source"))
+        fam = next((k for k, v in FAM.items() if f["fili"] in v), None)
+        b = next((x for x in lignes.get(f"{serie}|{src}|{fam}", []) if t is not None and x[0] <= t and (t < x[1] or x[1] == 100)), None)
+        return b is not None and float(f"{100 * b[4] / b[3]:.0f}") < 70
+    return bas
+
+
 def refait(con) -> dict:
     """The same groups, without the module's SQL."""
     adm = {(c, b, s): v for c, s, *x in con.execute("SELECT cod_aff_form, session, acc_bg, acc_bt, acc_bp FROM core.formation_year").fetchall()
