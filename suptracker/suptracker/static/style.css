@@ -654,6 +654,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .kit-steps li, .kit-sheet ol li { margin-bottom: 8px; }
 .kit-check { list-style: none; padding-left: 0; }
 .kit-lignes { list-style: none; padding-left: 0; }
+.kit-nom { border-bottom: 1px solid var(--ink); }
 .kit-lignes li { padding-bottom: 1.5em; border-bottom: 1px solid var(--ink); margin-bottom: 8px; }
 .kit-adresse .qr-box svg { width: 96px; height: 96px; }
 .kit-check li { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 6px; }
@@ -735,6 +736,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
   .kit-sheet .qr-box { float: right; margin: 0 0 6px 12px; }
   .kit-sheet .qr-box svg { width: 96px; height: 96px; }
   .kit-sheet ol li, .kit-sheet ul li { margin-bottom: 3px; }
+  .kit-sheet p, .kit-sheet h3, .kit-sheet ul, .kit-sheet ol { margin-top: 6px; margin-bottom: 6px; }
   /* audit 8 fourth pass: a long card flows over pages (the shared list printed its table on page 2 and a blank page 3, the kit 4 sheets) */
   .card.print-flow { break-inside: auto; }
   .summary .sum-tile, .summary .sum-part, .zone-pill { background: #fff !important; color: #000 !important; }
@@ -1580,6 +1582,7 @@ table.dp-table tr.dp-acad th { text-align: left; padding-top: 18px; font-size: v
   table.dp-table td[data-label]:nth-child(n+4)::before { float: none; display: block; max-width: none; margin: 0; }
 }
 table.dp-table .dp-lib { display: block; }
+.dp-neuves ul { list-style: none; margin: 0; padding: 0; } .dp-neuves li { margin: 0 0 12px; }
 /* owner, 2026-12-05: the search names the one diploma page its formations belong to: a pale-yellow tile, ink text in both themes
    (never the selected violet, never the call-to-action yellow) */
 .dp-hint { background: var(--tile-yellow); border: var(--bw) solid var(--edge); border-radius: var(--r-sm); padding: 10px 14px; margin: 8px 0 12px;

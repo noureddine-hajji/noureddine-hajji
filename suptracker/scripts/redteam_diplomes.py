@@ -151,6 +151,9 @@ def dp1(c: Ctx):
             got.setdefault(r["cod"], []).append((p["diplome"], p["groupe"]))
         k, intro = new_want.get((p["diplome"], p["groupe"]), 0), text_of(c.dp.body(p)).split("L'essentiel")[0]
         said = f"{k} autre{'s' if k > 1 else ''} formation{'s' if k > 1 else ''} de la carte {year}"
+        if len({x["cod"] for x in p["nouvelles_liste"]}) != k or {x["cod"] for x in p["nouvelles_liste"]} & {r["cod"] for r in p["formations"]} \
+                or any(f'<a href="/formation/{x["cod"]}">' not in c.dp.body(p) for x in p["nouvelles_liste"][:3] + p["nouvelles_liste"][-3:]):
+            bad.append((p["url"], "the new formations of the map, linked", len(p["nouvelles_liste"]), k))
         if (p["nouvelles"], p["carte_annee"]) != (k, year) or (said in intro.replace("\u202f", "").replace("\xa0", "")) != bool(year and k) \
                 or ("Toutes les formations de ce diplôme" in intro) == bool(year) or bool(year) != (f"sur la carte Parcoursup {year}" in intro):
             bad.append((p["url"], "what the page lists", p["nouvelles"], k))
@@ -727,7 +730,7 @@ MUTANTS = [
     ("admits of the wrong column", "SELECT cod_aff_form, acc_tot, nb_voe_pp", "SELECT cod_aff_form, acc_neobac, nb_voe_pp", ["DP2"], None),
     ("index counts a double licence twice", '"n": len(cods[d]),', '"n": sum(x["n"] for x in gs),', ["DP1"], "groupe2"),
     ("mean in place of the median", "statistics.median(rates)", "statistics.mean(rates)", ["DP1"], None),
-    ("establishment not escaped", '>{e(r["etablissement"])}</a>', '>{r["etablissement"]}</a>', ["DP4"], None),
+    ("establishment not escaped", '>{e(r["etablissement"])}</a>{prec}', '>{r["etablissement"]}</a>{prec}', ["DP4"], None),
     ("figure cells without a label", ' data-label="{e(heads[i])}"', "", ["DP4"], None),
     ("caveat dropped", "<strong>{e(SEO.CAVEAT)}</strong>", "", ["DP4"], None),
     ("slug collision kept", 'out[lab] = s if n == 1 else f"{s}-{n}"[:SLUG_MAX]', "out[lab] = s", ["DP3"], None),
