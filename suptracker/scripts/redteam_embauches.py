@@ -20,7 +20,7 @@ EM4 what is served: the old trend (the main profession of the ROME sheet) never 
 EM5 real warehouse: every Onisep job has its row, and the name written in the table is the job's
 EM6 (--browser) six job pages, light, dark and phone: the fact is in the detail, no JS error, no sideways scroll, the link lands on its section
 EM7 mutants, in memory
-Usage: python scripts/redteam_embauches.py [--real] [--browser http://127.0.0.1:8000]"""
+Usage: python scripts/redteam_embauches.py [--real] [--browser [http://127.0.0.1:8000]]"""
 from __future__ import annotations
 
 import argparse
@@ -40,6 +40,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+from redteam_clavier_tel import server  # noqa: E402
 from redteam_zone_unique import node  # noqa: E402
 
 PACK, TABLE, SORTIE = ROOT / "data/sources/ia-metiers.zip", ROOT / "data/embauches/metier_profession.csv", ROOT / "data/embauches/metiers.json"
@@ -683,6 +684,14 @@ def em7(js: str, src: dict, lu) -> list:
     return bad
 
 
+def check(nom: str):
+    """The name of a browser check beside its body: browser_nightly.py and red team BN1 read it."""
+    def pose(f):
+        f.nom = nom
+        return f
+    return pose
+
+
 BROWSER = r"""
 const { chromium } = require('playwright');
 (async () => {
@@ -702,7 +711,17 @@ const { chromium } = require('playwright');
 """
 
 
-def em6(url: str, shots: str = "", large: str = "") -> tuple[list, str]:
+@check("EM6 six job pages in a browser: the fact in the detail, the link to the method; light, dark and phone, no JS error, no sideways scroll")
+def em6(url: str | bool, shots: str = "", large: str = "", db: Path = ROOT / "data" / "suptracker.duckdb") -> tuple[list, str]:
+    if not url:
+        return [], "skipped (no --browser)"
+    if url is True:      # the night's run and the pull request's job: no address given, the red team starts the site itself
+        srv, base = server(db)
+        try:
+            bad, txt = em6(base, shots)
+            return (bad, txt) if bad or em6(base, "", "large")[0] else (["a block wider than the screen is missed"], txt)
+        finally:
+            srv.terminate()
     d, t = json.loads(SORTIE.read_text(encoding="utf-8")), {r["metier"]: r["met_id"] for r in table()}
     ids = [t["architecte"], t["psychologue"], t["infirmier/ère"], t["chirurgien/ne-dentiste"], next(m for m, v in d["metiers"].items() if not v), next(m for m, v in d["metiers"].items() if len(v) > 1)]
     probe = ROOT / ".embauches_probe.js"
@@ -723,7 +742,7 @@ def em6(url: str, shots: str = "", large: str = "") -> tuple[list, str]:
     return bad, "18 pages, and the link to the method followed with the keyboard"
 
 
-def run(real: bool = False, browser: str = "", db: Path = ROOT / "data" / "suptracker.duckdb", shots: str = "") -> list[dict]:
+def run(real: bool = False, browser: str | bool = "", db: Path = ROOT / "data" / "suptracker.duckdb", shots: str = "") -> list[dict]:
     src, js, lu = {k: p.read_text(encoding="utf-8") for k, p in FILES.items()}, APP.read_text(encoding="utf-8"), lecture()
     out = []
 
@@ -742,11 +761,8 @@ def run(real: bool = False, browser: str = "", db: Path = ROOT / "data" / "suptr
     if real:
         bad, txt = em5(db)
         add("EM5 every job of the site has its row", bad, txt)
-    if browser:
-        bad, txt = em6(browser, shots)
-        if not bad and not em6(browser, "", "large")[0]:
-            bad = ["a block wider than the screen is missed"]
-        add("EM6 in the browser", bad, txt)
+    bad, txt = em6(browser, shots, db=db)
+    add(em6.nom, bad, txt)
     add("EM7 mutants", em7(js, src, lu), f"{len(MPY) + len(MJS) + 11} tried")
     return out
 
@@ -754,7 +770,7 @@ def run(real: bool = False, browser: str = "", db: Path = ROOT / "data" / "suptr
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--real", action="store_true")
-    ap.add_argument("--browser", default="")
+    ap.add_argument("--browser", nargs="?", const=True, default="")
     ap.add_argument("--shots", default="")
     ap.add_argument("--db", type=Path, default=ROOT / "data" / "suptracker.duckdb")
     a = ap.parse_args()
