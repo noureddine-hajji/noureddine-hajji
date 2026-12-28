@@ -467,7 +467,7 @@ function zoneWhyHtml(f, p, id) {
 const SOLIDE_BADGES = "Sécurité solide : un badge « Vœu de sécurité » (ou « Vœu de sécurité large ») suivi de « fiabilité : forte ». Avec « fiabilité : moyenne » ou « faible », ce n'est pas une sécurité solide.";
 function zoneLegend() {
   return `<details class="zone-legend"><summary>Que veulent dire les zones ?</summary><ul>${["securite", "ouvert", "cible", "ambitieux", "hors_profil"].map((z) =>
-    `<li>${zonePillHtml(z)} ${esc(zoneHelp(z))}</li>`).join("")}<li>${zonePillHtml("securite", false, true)} ${esc(zoneHelp("securite_large"))}</li></ul><p class="small">${esc(SOLIDE_BADGES)}</p><p class="small muted">${esc(zoneAxis())}</p><p class="small muted">${esc(ZONE_NOT_CHANCE)}</p></details>`;
+    `<li>${zonePillHtml(z)} ${esc(zoneHelp(z))}</li>`).join("")}<li>${zonePillHtml("securite", false, true)} ${esc(zoneHelp("securite_large"))}</li></ul><p class="small">${esc(SOLIDE_BADGES)}</p><p class="small">La fiabilité dit si nos chiffres suffisent pour lire la zone. Ce n'est pas une chance d'admission. Un vœu ambitieux avec une fiabilité forte est donc nettement ambitieux.</p><p class="small muted">${esc(zoneAxis())}</p><p class="small muted">${esc(ZONE_NOT_CHANCE)}</p></details>`;
 }
 // "Et maintenant ?": a few next actions, always ending with a person to talk to. Links only (no figure, no ranking).
 const AIDE_STEP = { href: "#/info/aide", text: "En parler à quelqu'un : professeur principal, psychologue de l'Éducation nationale, CIO, Mon orientation en ligne" };

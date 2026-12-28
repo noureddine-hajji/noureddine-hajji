@@ -30,10 +30,13 @@
       button usable again, and the only third-party host contacted on the home, a formation, the map and the contact page is
       the map's tile host, named in the privacy page
   QC11 mutation test of QC1-QC9 (mutants built in memory)
+  QC12 each page prints the date of its own last text: the text of a page cannot change without its date (three seeded bugs)
 """
 from __future__ import annotations
 
 import argparse
+import inspect
+import hashlib
 import contextlib
 import html as H
 import json
@@ -221,7 +224,7 @@ def qc3(c: Ctx):
         "limits": "Limites connues" in t and "carte" in t and "PDF" in t and "lecteur d'écran" in t,
         "contact": 'href="/contact"' in page,
         "defenseur": "Défenseur des droits" in t and "Libre réponse 71120" in t and LG.DEFENSEUR in page,
-        "date": LG.UPDATED in t,
+        "date": LG.UPDATED["accessibilite"] in t,
         "footer": "Accessibilité : non conforme" in LG.footer(),
     }
     bad = [k for k, v in need.items() if not v]
@@ -571,6 +574,38 @@ const AXE_PATH = __AXE__; const AXE = AXE_PATH ? require('fs').readFileSync(AXE_
   await b.close();
 })();
 """
+
+
+# ------------------------------------------------------------------ QC12 the date of each page
+# page: (its date, the digest of the source of its function). The text changed? Write the new date in legal.UPDATED, then both here.
+TEXTES = {
+    "a-propos": ("20 décembre 2026", "0316d4235864"),
+    "mentions-legales": ("20 décembre 2026", "2ef13cae074d"),
+    "confidentialite": ("28 décembre 2026", "567c77fcecef"),
+    "accessibilite": ("20 décembre 2026", "803e12e1ddb4"),
+}
+
+
+def textes_perimes(dates: dict, source) -> list:
+    """The dated pages whose text or date is not the one recorded, or that do not print their date."""
+    bad = []
+    for page, (jour, empreinte) in TEXTES.items():
+        src = source(page.replace("-", "_"))
+        if hashlib.sha256(src.encode("utf-8")).hexdigest()[:12] != empreinte or dates.get(page) != jour or f"{{UPDATED['{page}']}}" not in src:
+            bad.append(page)
+    return bad
+
+
+@check("QC12 each page prints the date of its own last text (the text cannot change without its date)")
+def qc12(c: Ctx):
+    source = lambda f: inspect.getsource(getattr(LG, f))  # noqa: E731
+    bad = textes_perimes(LG.UPDATED, source)
+    if any(LG.UPDATED[p] not in text_of(getattr(LG, p.replace("-", "_"))()) for p in TEXTES):
+        bad.append("a date not printed")
+    vus = [bool(textes_perimes(LG.UPDATED, lambda f: source(f).replace("Vercel", "X").replace("données", "infos"))),        # a text changed alone
+           bool(textes_perimes({**LG.UPDATED, "confidentialite": "20 décembre 2026"}, source)),                             # an old date
+           bool(textes_perimes(LG.UPDATED, lambda f: source(f).replace("['confidentialite']", "['a-propos']")))]            # the date of another page
+    return not bad and all(vus), f"to date again: {bad}; seeded bugs caught {vus}"
 
 
 # ------------------------------------------------------------------ QC11 mutation test

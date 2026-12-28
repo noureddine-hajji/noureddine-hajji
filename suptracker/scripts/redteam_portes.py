@@ -269,6 +269,7 @@ def client(db: Path):
     os.environ["SUPTRACKER_DB"] = str(db)
     from fastapi.testclient import TestClient
     from suptracker import api as A
+    A._con.cache_clear()          # the app keeps its connection: the run before this one read another warehouse
     return TestClient(A.app), A
 
 
