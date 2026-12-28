@@ -149,6 +149,37 @@ store.set("voeux", ["3"]); store.set("profile", { serie: "bp" }); sessionStorage
 out.c2 = partageClasse();                                // the next student opens #/classe in the tab left open
 out.classe = { ls: localStorage.keys(), ss: sessionStorage.keys(), voeux: store.get("voeux", null), dit: partageNeufHtml().includes("est effacé"), une: partageNeufHtml() };
 out.c3 = partageClasse();
+// owner, 2026-12-27: another tab says « C'est mon ordinateur : quitter ce mode » while the class tab is open
+localStorage = mk(); sessionStorage = mk();
+store.set("voeux", ["7"]); partageClasse(); store.set("voeux", ["3"]);
+const eleve = sessionStorage; sessionStorage = mk(); partagePurge(); store.set("voeux", ["4"]);    // Ctrl + click: a second tab of the student
+const deux = sessionStorage; sessionStorage = mk(); partagePurge(); partageQuitter();        // the other tab, opened in the mode too: it leaves
+const autre = { flag: partageOn(), voeux: store.get("voeux", null), seance: localStorage.getItem("ordiPartageSeance") };
+sessionStorage = deux; const second = { flag: partageOn(), voeux: store.get("voeux", null) }; store.set("voeux", ["4", "5"]); second.ls = localStorage.getItem("voeux");
+sessionStorage = eleve;                                                                      // back in the class tab
+const vu = { flag: partageOn(), voeux: store.get("voeux", null), avant: partageAvant(), carte: /id="pf-partage" checked disabled/.test(partageCard()) && partageCard().includes("il reste dans ce mode jusqu'à sa fermeture") };
+sessionStorage.setItem("metierQ", "infirmier");
+store.set("voeux", ["3", "4"]); partagePurge(); partageSet(false);
+const ecrit = { ls: localStorage.getItem("voeux"), ss: sessionStorage.getItem("voeux") };
+localStorage.setItem("ordiPartage", "1"); localStorage.setItem("ordiPartageAvant", "1"); eraseAllData(true);       // « de cet onglet » on screen, the box ticked again elsewhere
+const course = { ls: localStorage.getItem("voeux"), avant: localStorage.getItem("ordiPartageAvant") };
+localStorage.removeItem("ordiPartage"); localStorage.removeItem("ordiPartageAvant"); sessionStorage.setItem("metierQ", "infirmier"); store.set("voeux", ["3"]);
+eraseAllData();
+const fini = { mots: sessionStorage.getItem("metierQ"), ls: localStorage.getItem("voeux"), voeux: store.get("voeux", null), reste: hasSiteData() };
+store.set("voeux", ["5"]);                                                                   // the next student reopens #/classe in this tab
+const suivant = { neuf: partageClasse(), flag: localStorage.getItem("ordiPartage"), seance: localStorage.getItem("ordiPartageSeance") === new Date().toDateString(), avant: partageAvant(), voeux: store.get("voeux", null), ls: localStorage.getItem("voeux") };
+out.seule = { autre, second, vu, ecrit, course, fini, suivant };
+localStorage = mk(); sessionStorage = mk();
+partageClasse(); store.set("voeux", ["3"]); partageSet(false);                               // the box unticked in the class tab itself: as before
+out.decoche = { flag: partageOn(), ls: localStorage.keys(), ss: sessionStorage.keys() };
+localStorage = mk(); sessionStorage = mk();
+partageSet(true, true); const un = sessionStorage; sessionStorage = mk(); partagePurge();        // one's own computer: the box, then a second tab
+const chez = { pendant: partageOn() }; const bis = sessionStorage; sessionStorage = un; partageSet(false);
+sessionStorage = bis; partagePurge(); store.set("voeux", ["6"]);
+out.chezsoi = { ...chez, flag: partageOn(), ls: localStorage.getItem("voeux"), ss: sessionStorage.keys() };
+localStorage = mk(); sessionStorage = mk();
+partageClasse(); localStorage.setItem("ordiPartageSeance", "Mon Jan 04 2021"); sessionStorage = mk(); partagePurge();      // #/classe opened another day
+out.lendemain = { flag: partageOn(), ss: sessionStorage.keys() };
 localStorage = mk(); sessionStorage = mk();
 store.set("projet", { 1: "x" }); partageSet(true); eraseAllData();
 out.all = { ls: localStorage.keys(), avant: partageAvant() };
@@ -163,7 +194,7 @@ def node_mode(js: str):
     if not b:
         return {"error": "no helpers"}
     b = b.replace("partagePurge();\n", "")            # the load-time purge runs explicitly below
-    b += js[js.find("const partageNeufHtml"): js.find("function partageCard() {")]      # what the page then says
+    b += js[js.find("const partageNeufHtml"): js.find("function bindPartage(")]      # what the page then says
     r = nodefile.run([NODE, "-e", NODE_PROG.replace("__BLOCK__", b)], capture_output=True, text=True, timeout=60)
     return json.loads(r.stdout) if r.returncode == 0 else {"error": r.stderr[-300:]}
 
@@ -185,11 +216,19 @@ def pt2(c: Ctx):
         "refus": {"ss": [], "profile": None, "moi": False}, "moi": True,
         "quitte": {"ls": ["villeDepart", "voeux"], "ss": [], "voeux": ["7"], "flag": False, "avant": False},
         "c1": False, "c2": True, "c3": False,
-        "classe": {"ls": ["ordiPartage"], "ss": ["ordiPartageClasse", "ordiPartageNeuf"], "voeux": None, "dit": True, "une": ""},
+        "classe": {"ls": ["ordiPartage", "ordiPartageSeance"], "ss": ["ordiPartageClasse", "ordiPartageNeuf", "ordiPartageOnglet"], "voeux": None, "dit": True, "une": ""},
         "on": {"ls": ["ordiPartage"], "ss": ["profile", "voeux"], "profile": {"serie": "bg"}},
         "write": {"ls": ["ordiPartage"], "ss": ["profile", "villeDepart", "voeux"]},
         "newTab": {"profile": None, "flag": True},
         "purge": ["ordiPartage"],
+        "seule": {"autre": {"flag": False, "voeux": ["7"], "seance": None},                                          # the owner of the computer: back home
+                  "second": {"flag": True, "voeux": ["4"], "ls": '["7"]'}, "course": {"ls": '["7"]', "avant": "1"},      # their second tab; the race
+                  "vu": {"flag": True, "voeux": ["3"], "avant": False, "carte": True},                 # the student: nothing has changed
+                  "ecrit": {"ls": '["7"]', "ss": '["3","4"]'}, "fini": {"mots": None, "ls": '["7"]', "voeux": None, "reste": False},
+                  "suivant": {"neuf": True, "flag": "1", "seance": True, "avant": True, "voeux": None, "ls": '["7"]'}},
+        "chezsoi": {"pendant": True, "flag": False, "ls": '["6"]', "ss": []},      # the box ticked at home: no tab is left behind
+        "lendemain": {"flag": True, "ss": []},
+        "decoche": {"flag": False, "ls": ["voeux"], "ss": []},
         "off": {"ls": ["profile"], "ss": [], "profile": {"serie": "bt"}, "flag": False},
     }
     bad = [(k, o.get(k), v) for k, v in want.items() if o.get(k) != v]
@@ -212,7 +251,7 @@ const { chromium, devices } = require('playwright');
   await p.goto(base + '/#/classe'); await p.waitForSelector('#pf-avant', { timeout: 60000 });
   const blank = await p.evaluate(() => ({ profile: store.get('profile', null), voeux: voeux.get().length, tab: document.querySelector('#view').innerText.includes('technologique') && !!store.get('profile', null), offered: !!document.querySelector('#pf-avant-mine') }));
   await p.click('#pf-avant-del'); await p.waitForTimeout(300);
-  const gone = await p.evaluate(() => !document.querySelector('#pf-avant') && Object.keys(localStorage).join() === 'ordiPartage');
+  const gone = await p.evaluate(() => !document.querySelector('#pf-avant') && Object.keys(localStorage).sort().join() === 'ordiPartage,ordiPartageSeance');
   await p.evaluate((c) => { store.set('profile', { statut: 'terminale', serie: 'bg', spe1: 'MATHS', spe2: 'SES', mention: 'b' }); voeux.add(c); }, code);
   const ls = await p.evaluate(() => Object.keys(localStorage).sort());
   const ss = await p.evaluate(() => Object.keys(sessionStorage).filter((k) => !k.startsWith('fb:')).sort());
@@ -270,7 +309,7 @@ def pt3(c: Ctx):
     bad = []
     if o["blank"] != {"profile": None, "voeux": 0, "tab": False, "offered": False} or not o["gone"]:
         bad.append(("student B meets student A's data", o["blank"], o["gone"]))
-    if o["ls"] != ["ordiPartage"]:
+    if o["ls"] != ["ordiPartage", "ordiPartageSeance"]:        # the flag and the date of the class session
         bad.append(("localStorage", o["ls"]))
     if "profile" not in o["ss"] or "voeux" not in o["ss"]:
         bad.append(("sessionStorage", o["ss"]))
@@ -394,6 +433,8 @@ def pt5(c: Ctx):
         "6 months (code)": getattr(CT, "RETENTION_DAYS", None) == OWN_DAYS and CT.retention_months() == OWN_MONTHS,
         "6 months (contact page)": not tc or (f"{OWN_MONTHS} mois" in tc and "12 mois" not in tc),
         "Mes vœux": "si votre liste compte au moins un vœu de sécurité solide (oui ou non)" in c.js,
+        "the class tab erases itself only": all(c.js.count('Tout effacer de ${' + x + ' ? "cet onglet" : "ce navigateur"}') == 1 for x in ("ongletSeul()", "eraseSeul"))
+            and "eraseSeul = ongletSeul();" in c.js and "eraseAllData(eraseSeul);" in c.js and "eraseAllData(seul); all();" in c.js,
         "dashboard": "L'indicateur de réussite compte, une fois par visiteur et par jour" in c.stats_js
         and "${listeIndic(d.liste)}" in c.stats_js,
     }
@@ -496,12 +537,31 @@ MUTANTS = [
     ("#/classe forgets the job page's words", "js", "const avant = [...SITE_KEYS, ...SESSION_ONLY_KEYS].filter", "const avant = [...SITE_KEYS].filter", {"PT2"}),
     ("leaving the mode replaces the earlier list", "js", "if (v !== null && !plein(localStorage.getItem(k))) localStorage", "if (v !== null) localStorage", {"PT2"}),
     ("the earlier data imported (SC-11)", "js", "      if (!partageAvant()) SITE_KEYS.forEach((k) => localStorage.removeItem(k));\n      if (moi", "      partageMove(localStorage, sessionStorage);\n      if (moi", {"PT2"}),
-    ("the earlier data erased without a word", "js", "if (!partageOn() || partageAvant()) return;", "if (!partageOn()) return;", {"PT2"}),
-    ("the box hands the earlier data over", "js", "if (on === partageOn() || (!on && partageAvant())) return;", "if (on === partageOn()) return;", {"PT2"}),
+    ("the earlier data erased without a word", "js", "  if (partageAvant()) return;      // an earlier", "  // an earlier", {"PT2"}),
+    ("the box hands the earlier data over", "js", "if (on === partageFlag() || (!on && partageAvant())) return;", "if (on === partageFlag()) return;", {"PT2"}),
     ("a direct localStorage write left", "js", 'set(k, v) { try { lsStore().setItem(k, JSON.stringify(v)); }', 'set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); }', {"PT1"}),
     ("a key missing from SITE_KEYS", "js", '"villeDepart", "projet",', '"projet",', {"PT1", "PT2"}),
-    ("the flag kept in sessionStorage", "js", 'function partageOn() { try { return localStorage.getItem(PARTAGE_KEY) === "1"; }',
-     'function partageOn() { try { return sessionStorage.getItem(PARTAGE_KEY) === "1"; }', {"PT1", "PT2"}),
+    ("the flag kept in sessionStorage", "js", 'const partageFlag = () => { try { return localStorage.getItem(PARTAGE_KEY) === "1"; }',
+     'const partageFlag = () => { try { return sessionStorage.getItem(PARTAGE_KEY) === "1"; }', {"PT1", "PT2"}),
+    ("the class tab leaves the mode with the computer (27 December)", "js", "return partageFlag() || ongletPartage(); }", "return partageFlag(); }", {"PT2"}),
+    ("the class tab erases the computer's own list", "js", "seul || ongletSeul() ? [sessionStorage] : [localStorage, sessionStorage]", "[localStorage, sessionStorage]", {"PT2"}),
+    ("« tout effacer » forgets the job page's words", "js", "[...SITE_KEYS, ...SESSION_ONLY_KEYS].forEach((k) => lieux", "SITE_KEYS.forEach((k) => lieux", {"PT2"}),
+    ("the locked box gives no reason", "js", '${ongletSeul() ? \'<p class="small">Cet onglet', '${false ? \'<p class="small">Cet onglet', {"PT2"}),
+    ("the class tab claims to erase the whole browser", "js", 'id="pf-erase-all">Tout effacer de ${ongletSeul() ? "cet onglet" : "ce navigateur"}<', 'id="pf-erase-all">Tout effacer de ce navigateur<', {"PT5"}),
+    ("the class tab purges the computer's own list", "js", "  if (!partageFlag()) return;\n", "  if (!partageOn()) return;\n", {"PT2"}),
+    ("the class tab says the computer's own data are its own", "js", "(!ongletSeul() && localStorage.getItem(k) !== null)", "(localStorage.getItem(k) !== null)", {"PT2"}),
+    ("#/classe reopened does not put the computer back in the mode", "js", "    partageSet(true);                                  // the computer", "    // the computer", {"PT2"}),
+    ("unticking the box leaves the class tab stuck in the mode", "js", "(k) => localStorage.removeItem(k)); [CLASSE_KEY, ONGLET_KEY].forEach((k) => sessionStorage.removeItem(k)); }", "(k) => localStorage.removeItem(k)); }", {"PT2"}),
+    ("a second tab of the student leaves with the computer", "js", 'if (seanceDuJour()) sessionStorage.setItem(ONGLET_KEY, "1");', "", {"PT2"}),
+    ("the box ticked at home leaves its other tabs stuck in the mode", "js", 'if (seanceDuJour()) sessionStorage', "sessionStorage", {"PT2"}),
+    ("the class session not told from the box", "js", 'localStorage.setItem(SEANCE_KEY, new Date().toDateString());', "", {"PT2"}),
+    ("the class session never ends", "js", "localStorage.getItem(SEANCE_KEY) === new Date().toDateString();", "localStorage.getItem(SEANCE_KEY) !== null;", {"PT2"}),
+    ("the session outlives the mode (left)", "js", "[AVANT_KEY, PARTAGE_KEY, SEANCE_KEY]", "[AVANT_KEY, PARTAGE_KEY]", {"PT2"}),
+    ("the session outlives the mode (box unticked)", "js", "[PARTAGE_KEY, SEANCE_KEY].forEach", "[PARTAGE_KEY].forEach", {"PT2"}),
+    ("« Fin de séance » erases the computer's list when the box is ticked again meanwhile", "js", "eraseAllData(seul); all();", "eraseAllData(); all();", {"PT5"}),
+    ("one's own computer: the tab that leaves stays in the mode", "js", "[MOI_KEY, ONGLET_KEY].forEach", "[MOI_KEY].forEach", {"PT2"}),
+    ("« de cet onglet » erases the computer's list when the box is ticked again meanwhile", "js", "seul || ongletSeul() ? [sessionStorage]", "ongletSeul() ? [sessionStorage]", {"PT2"}),
+    ("a box that does nothing left clickable", "js", '${partageAvant() || ongletSeul() ? " disabled" : ""}', '${partageAvant() ? " disabled" : ""}', {"PT2"}),
     ("turning on copies instead of moving", "js", "if (v !== null) to.setItem(k, v); from.removeItem(k); });", "if (v !== null) to.setItem(k, v); });", {"PT2"}),
     ("no purge at load", "js", "  try { SITE_KEYS.forEach((k) => localStorage.removeItem(k)); } catch (_) { /* storage blocked */ }", "  return;", {"PT2"}),
     ("the indicator carries a code", "analytics", 'if not isinstance(sure, bool) or set(e) - {"t", "sure"}:', "if not isinstance(sure, bool):", {"PT4"}),

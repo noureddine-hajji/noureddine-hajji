@@ -565,7 +565,19 @@ const PARTAGE_KEY = "ordiPartage";
 const SITE_KEYS = ["profile", "voeux", "voeuxApp", "wishlist", "basket", "villeDepart", "projet", "profilDraft", "carteSel", "drill",
   "carteFiltres2", "gates", "guideVu", "guidePartage", "metierHome", "onlyHome", "premiere", "premiereAll", "reoAcademie", "reoSel", "allFilieres",
   "allPositions"];
-function partageOn() { try { return localStorage.getItem(PARTAGE_KEY) === "1"; } catch (_) { return false; } }
+const CLASSE_KEY = "ordiPartageClasse";      // audit 11, PR 7: a tab opened by #/classe never offers the earlier person's data
+const enClasse = () => { try { return sessionStorage.getItem(CLASSE_KEY) === "1"; } catch (_) { return false; } };
+const partageFlag = () => { try { return localStorage.getItem(PARTAGE_KEY) === "1"; } catch (_) { return false; } };      // the computer's
+// owner, 2026-12-27: « C'est mon ordinateur : quitter ce mode », clicked in another tab, made the class tab leave the mode without a
+// word: it showed the earlier person's list, and the student's next vœu was kept on the computer, mixed with it. So did a second tab
+// they had opened (Ctrl + click). The class tab, and every tab opened the day of the class session (SEANCE_KEY: its date), now
+// stays in the mode until it is closed or leaves it itself (ONGLET_KEY). The box ticked on one's own computer marks no tab: they
+// all come back with the computer. Once the computer has left it (`ongletSeul`), that tab neither reads, writes nor erases what the computer keeps
+const ONGLET_KEY = "ordiPartageOnglet", SEANCE_KEY = "ordiPartageSeance";
+const seanceDuJour = () => localStorage.getItem(SEANCE_KEY) === new Date().toDateString();      // over the next day: the flag is then only the box's
+const ongletPartage = () => { try { return sessionStorage.getItem(ONGLET_KEY) === "1"; } catch (_) { return false; } };
+const ongletSeul = () => ongletPartage() && !partageFlag();
+function partageOn() { return partageFlag() || ongletPartage(); }
 function lsStore() { return partageOn() ? sessionStorage : localStorage; }
 // SC-11 (owner, 2026-12-22, step 6 of the plan): the mode opens on a BLANK session. What an earlier person left in localStorage is
 // neither shown nor erased without a word: AVANT_KEY marks it, and the page asks (take it back in this tab, or erase it).
@@ -574,15 +586,13 @@ function lsStore() { return partageOn() ? sessionStorage : localStorage; }
 // them back. Elsewhere (#/classe, a new tab) the way to them is to say the computer is one's own, which leaves the mode
 // PERSO_KEYS = what is worth asking for; the other keys are display settings
 const AVANT_KEY = "ordiPartageAvant", MOI_KEY = "ordiPartageMoi", NEUF_KEY = "ordiPartageNeuf";
-const CLASSE_KEY = "ordiPartageClasse";      // audit 11, PR 7: a tab opened by #/classe never offers the earlier person's data
-const enClasse = () => { try { return sessionStorage.getItem(CLASSE_KEY) === "1"; } catch (_) { return false; } };
 const PERSO_KEYS = ["profile", "voeux", "voeuxApp", "wishlist", "basket", "villeDepart", "projet", "profilDraft"];
 const plein = (v) => v !== null && !["", "null", "[]", "{}", '""'].includes(v);
 function partageAvant() { try { return partageOn() && localStorage.getItem(AVANT_KEY) === "1"; } catch (_) { return false; } }
 function partageMove(from, to) { SITE_KEYS.forEach((k) => { const v = from.getItem(k); if (v !== null) to.setItem(k, v); from.removeItem(k); }); }
 const partageMoi = () => { try { return partageAvant() && sessionStorage.getItem(MOI_KEY) === "1"; } catch (_) { return false; } };
 function partageSet(on, moi) {      // moi: the box of « Mon profil », ticked by the person whose data the tab shows
-  if (on === partageOn() || (!on && partageAvant())) return;      // already so, or the earlier data's fate comes first
+  if (on === partageFlag() || (!on && partageAvant())) return;      // already so, or the earlier data's fate comes first
   try {
     if (on) {
       if (PERSO_KEYS.some((k) => plein(localStorage.getItem(k)))) localStorage.setItem(AVANT_KEY, "1");
@@ -590,7 +600,7 @@ function partageSet(on, moi) {      // moi: the box of « Mon profil », ticked 
       [...SITE_KEYS, ...SESSION_ONLY_KEYS].forEach((k) => sessionStorage.removeItem(k));
       if (!partageAvant()) SITE_KEYS.forEach((k) => localStorage.removeItem(k));
       if (moi && partageAvant()) sessionStorage.setItem(MOI_KEY, "1"); else sessionStorage.removeItem(MOI_KEY);
-    } else { partageMove(sessionStorage, localStorage); localStorage.removeItem(PARTAGE_KEY); }
+    } else { partageMove(sessionStorage, localStorage); [PARTAGE_KEY, SEANCE_KEY].forEach((k) => localStorage.removeItem(k)); [CLASSE_KEY, ONGLET_KEY].forEach((k) => sessionStorage.removeItem(k)); }
   } catch (_) { /* storage blocked: nothing is kept anyway */ }
 }
 function partageReprendre() {      // « ce sont les miennes »: they move to this tab, nothing stays for the next person
@@ -602,18 +612,22 @@ function partageQuitter() {
   if (!partageAvant()) return;
   try {
     SITE_KEYS.forEach((k) => { const v = sessionStorage.getItem(k); if (v !== null && !plein(localStorage.getItem(k))) localStorage.setItem(k, v); sessionStorage.removeItem(k); });
-    [AVANT_KEY, PARTAGE_KEY].forEach((k) => localStorage.removeItem(k)); sessionStorage.removeItem(MOI_KEY);
+    [AVANT_KEY, PARTAGE_KEY, SEANCE_KEY].forEach((k) => localStorage.removeItem(k)); [MOI_KEY, ONGLET_KEY].forEach((k) => sessionStorage.removeItem(k));
   } catch (_) { /* storage blocked */ }
 }
 // #/classe starts a session: in a tab left open, the previous student's session is erased (true when there was one). The page is then
 // loaded again: its memory (answers, filters, drafts) goes with it
+function partageSeance() { try { localStorage.setItem(SEANCE_KEY, new Date().toDateString()); } catch (_) { /* storage blocked */ } }
 function partageClasse() {
   const lue = typeof viewListe === "function" && listesLues.size > 0;   // the shared lists the previous student read are in memory only
   if (lue) listesLues.clear();
-  try { sessionStorage.setItem(CLASSE_KEY, "1"); } catch (_) { /* storage blocked */ }
-  if (!partageOn()) { partageSet(true); return false; }
+  const deja = partageOn();
+  try { [CLASSE_KEY, ONGLET_KEY].forEach((k) => sessionStorage.setItem(k, "1")); } catch (_) { /* storage blocked */ }
+  if (!deja) { partageSet(true); partageSeance(); return false; }
   try {
     const avant = [...SITE_KEYS, ...SESSION_ONLY_KEYS].filter((k) => sessionStorage.getItem(k) !== null);
+    partageSet(true);                                  // the computer left the mode since: it enters it again
+    partageSeance();
     [...avant, MOI_KEY].forEach((k) => sessionStorage.removeItem(k));
     if (!avant.length && !lue) return false;
     sessionStorage.setItem(NEUF_KEY, "1");
@@ -627,20 +641,23 @@ function partageEffacerAvant() {
 const SESSION_ONLY_KEYS = ["interetsSel", "metierQ", "metierInt", "metierNiv"];
 function hasSiteData() {
   try {
-    return SITE_KEYS.some((k) => localStorage.getItem(k) !== null || sessionStorage.getItem(k) !== null)
+    return SITE_KEYS.some((k) => (!ongletSeul() && localStorage.getItem(k) !== null) || sessionStorage.getItem(k) !== null)
       || SESSION_ONLY_KEYS.some((k) => sessionStorage.getItem(k) !== null) || (typeof viewListe === "function" && listesLues.size > 0);
   } catch (_) { return false; }
 }
-function eraseAllData() {
+function eraseAllData(seul = ongletSeul()) {      // seul: what the question on screen said, « de cet onglet »
   try {
-    SITE_KEYS.forEach((k) => { localStorage.removeItem(k); sessionStorage.removeItem(k); });
-    SESSION_ONLY_KEYS.forEach((k) => { sessionStorage.removeItem(k); localStorage.removeItem(k); });
-    localStorage.removeItem(AVANT_KEY); sessionStorage.removeItem(MOI_KEY);
+    const lieux = seul || ongletSeul() ? [sessionStorage] : [localStorage, sessionStorage];
+    [...SITE_KEYS, ...SESSION_ONLY_KEYS].forEach((k) => lieux.forEach((s) => s.removeItem(k)));
+    if (lieux.length > 1) localStorage.removeItem(AVANT_KEY);
+    sessionStorage.removeItem(MOI_KEY);
   } catch (_) { /* storage blocked */ }
   if (typeof viewListe === "function") listesLues.clear();      // the shared lists read on this computer go too
 }
 function partagePurge() {      // in the mode, the shared computer's own storage never holds the student's data, whatever wrote it
-  if (!partageOn() || partageAvant()) return;      // an earlier person's data waits for an answer, never erased without a word
+  if (!partageFlag()) return;
+  try { if (seanceDuJour()) sessionStorage.setItem(ONGLET_KEY, "1"); } catch (_) { /* storage blocked */ }
+  if (partageAvant()) return;      // an earlier person's data waits for an answer, never erased without a word
   try { SITE_KEYS.forEach((k) => localStorage.removeItem(k)); } catch (_) { /* storage blocked */ }
 }
 partagePurge();
@@ -659,7 +676,8 @@ function partageCard() {
   return `<div class="card" id="pf-partage-card"><h2>Ordinateur partagé</h2>
     <p class="small">Au CDI, en salle informatique ou à la bibliothèque, cochez cette case : votre profil et votre liste ne sont gardés que dans cet onglet, et s'effacent quand vous le fermez.</p>
     <p class="small">L'historique du navigateur garde pourtant les pages ouvertes. Pour ne rien laisser, ouvrez SupCompass dans une fenêtre de navigation privée.</p>
-    <p><label><input type="checkbox" id="pf-partage"${on ? " checked" : ""}${partageAvant() ? " disabled" : ""}> Je suis sur un ordinateur partagé</label></p>
+    <p><label><input type="checkbox" id="pf-partage"${on ? " checked" : ""}${partageAvant() || ongletSeul() ? " disabled" : ""}> Je suis sur un ordinateur partagé</label></p>
+    ${ongletSeul() ? '<p class="small">Cet onglet a été ouvert pour une séance en classe : il reste dans ce mode jusqu\'à sa fermeture.</p>' : ""}
     ${on ? `<p class="info small" role="status">Mode « ordinateur partagé » : fermez cet onglet en partant. Pour garder votre liste, utilisez « Transférer sur mon autre appareil » avant de le fermer.</p>${hasSiteData() ? `<p><button type="button" id="pf-partage-erase">Fin de séance : tout effacer maintenant</button></p>` : ""}` : ""}</div>`;
 }
 function bindPartage(redraw, onErase) {
@@ -672,7 +690,8 @@ function bindPartage(redraw, onErase) {
   const quit = document.getElementById("pf-avant-quitter");
   if (quit) quit.onclick = () => { partageQuitter(); all(); };
   const clr = document.getElementById("pf-partage-erase");
-  if (clr) clr.onclick = () => { eraseAllData(); all(); };
+  const seul = ongletSeul();                         // what the page says when it is drawn
+  if (clr) clr.onclick = () => { eraseAllData(seul); all(); };
 }
 
 // ---- comparator basket (per-viewer convenience only) -----------------------
@@ -8246,7 +8265,7 @@ async function viewProfil() {
   $view.dataset.rendered = "profil:loading";                           // marker before the first await (navigation races)
   JV = JV || await api("/api/journey/vocab");
   if ($view.dataset.rendered !== "profil:loading") return;
-  let draft = null, justSaved = false, confirmErase = false, confirmEraseAll = false;
+  let draft = null, justSaved = false, confirmErase = false, confirmEraseAll = false, eraseSeul = false;
   const sugg = store.get("profilDraft", null);                        // the lycée picked from a search, before any profile (review)
   if (sugg) {
     store.set("profilDraft", null);
@@ -8287,8 +8306,8 @@ async function viewProfil() {
       </ul>
       ${has ? (confirmErase ? `<p class="toolbar"><span class="small">Effacer votre profil de ce navigateur ? Votre liste de vœux est gardée.</span><button type="button" id="pf-erase-yes">Oui, effacer</button><button type="button" id="pf-erase-no">Annuler</button></p>`
         : `<p><button type="button" id="pf-erase">Effacer mon profil</button></p>`) : ""}
-      ${has || hasSiteData() ? (confirmEraseAll ? `<p class="toolbar"><span class="small">Tout effacer de ce navigateur (profil, vœux, brouillons, comparateur, ville, centres d'intérêt) ?</span><button type="button" id="pf-erase-all-yes">Oui, tout effacer</button><button type="button" id="pf-erase-all-no">Annuler</button></p>`
-        : `<p><button type="button" id="pf-erase-all">Tout effacer de ce navigateur</button></p>`) : ""}</div>
+      ${has || hasSiteData() ? (confirmEraseAll ? `<p class="toolbar"><span class="small">Tout effacer de ${eraseSeul ? "cet onglet" : "ce navigateur"} (profil, vœux, brouillons, comparateur, ville, centres d'intérêt) ?</span><button type="button" id="pf-erase-all-yes">Oui, tout effacer</button><button type="button" id="pf-erase-all-no">Annuler</button></p>`
+        : `<p><button type="button" id="pf-erase-all">Tout effacer de ${ongletSeul() ? "cet onglet" : "ce navigateur"}</button></p>`) : ""}</div>
     ${partageCard()}
     ${has ? transferCard() : ""}
     </div>`;
@@ -8404,9 +8423,9 @@ async function viewProfil() {
     const en = document.getElementById("pf-erase-no");
     if (en) en.onclick = () => { confirmErase = false; draw(); };
     const ea = document.getElementById("pf-erase-all");
-    if (ea) ea.onclick = () => { confirmEraseAll = true; confirmErase = false; draw(); document.getElementById("pf-erase-all-no")?.focus(); };
+    if (ea) ea.onclick = () => { confirmEraseAll = true; eraseSeul = ongletSeul(); confirmErase = false; draw(); document.getElementById("pf-erase-all-no")?.focus(); };
     const eay = document.getElementById("pf-erase-all-yes");
-    if (eay) eay.onclick = () => { confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; eraseAllData(); basket.render(); voeux.render(); profileBar.render(); draw(); };
+    if (eay) eay.onclick = () => { confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; eraseAllData(eraseSeul); basket.render(); voeux.render(); profileBar.render(); draw(); };
     const ean = document.getElementById("pf-erase-all-no");
     if (ean) ean.onclick = () => { confirmEraseAll = false; draw(); };
   };
