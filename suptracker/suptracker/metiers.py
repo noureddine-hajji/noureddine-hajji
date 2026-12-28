@@ -137,6 +137,12 @@ def _cle(x: str | None) -> str:
     return " ".join(re.sub(r"[-'’/]", " ", fold(x or "")).split())
 
 
+def _singulier(cle: str) -> str:
+    """The names and the typed words are compared without the final « s » of their words: a plural is read as its singular, the
+    ambiguity check included (« interprètes » gave the singer's job while « interprète » gave none: Codex, PR 366)."""
+    return re.sub(r"(?<=\w\w)s\b", "", cle)
+
+
 def _noms(con) -> dict:
     base = _db_key(con)                                    # the search index's own key: a rebuilt warehouse is read again
     lu = _NOMS.get(base)
@@ -146,7 +152,7 @@ def _noms(con) -> dict:
                 LEFT JOIN core.onisep_metier_libelle l USING (met_id)""").fetchall():
             for rang, x in ((0, nom), (0 if kind == "metier" else 1, lab)):       # « écrivain » is the masculine of « écrivain/e », a synonym of « critique d'art »
                 if x:
-                    out.setdefault(_cle(x), set()).add((rang, nom, mid))
+                    out.setdefault(_singulier(_cle(x)), set()).add((rang, nom, mid))
         lu = {k: sorted(v) for k, v in out.items()}
         _NOMS.clear()
         _NOMS[base] = lu                                   # returned as read: another request may empty the store meanwhile
@@ -168,12 +174,12 @@ def nommes(con, mots: str, limite: int = 2) -> list[list[str]]:
     IS the typed words (case, accents, hyphens, a final « s » and the little words around aside), never a near one. A job's own name
     (masculine, feminine) goes alone: its synonyms are other jobs. A synonym that is also a word of another job's own name
     is ambiguous: nothing is said. [[id, title], ...]"""
-    k = _cle(mots)
+    k = _singulier(_cle(mots))
     if len(k) < 3 or not _has(con):
         return []
     noms, vus = _noms(con), []
-    k = k if k in noms else sans_liaison(mots)             # « forgeron/ne industriel/le » ends with a little word of its own
-    trouves = sorted({x for f in (k, re.sub(r"s\b", "", k)) for x in noms.get(f, ())})
+    k = k if k in noms else _singulier(sans_liaison(mots))             # « forgeron/ne industriel/le » ends with a little word of its own
+    trouves = list(noms.get(k, ()))
     if trouves and trouves[0][0]:
         porteurs = {x[2] for cle, xs in noms.items() if re.search(rf"\b{re.escape(k)}\b", cle) for x in xs if not x[0]}
         siens = [t for t in trouves if t[2] in porteurs]   # « kinésithérapeute »: its job's own name carries the word

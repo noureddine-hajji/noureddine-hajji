@@ -10033,7 +10033,8 @@ second tab of theirs (Ctrl + click on a link).
   search label IS the typed words, places out; `/api/search/codes` sends it (`metiers`) and the page says « Vous cherchez le métier « … » ?
   Voir le métier et les études qui y mènent » above the results. Never a near name (« droit », « ingénieur » give none).
   The little words around are dropped (« dentiste à Marseille »), a job's own name goes alone (« écrivain » is also an Onisep synonym of
-  « critique d'art »), and « maçon » is not only the town Mâcon. A synonym that is a word of another job's name (« interprète ») says nothing.
+  « critique d'art »), and « maçon » is not only the town Mâcon. A synonym that is a word of another job's name (« interprète ») says nothing. Names
+  and typed words are compared at the singular, so « interprètes » says nothing either.
   A hyphenated place is dropped whole (« avocat Île-de-France »).
 - Left for after 11 March: saying « aucun BUT Informatique à moins de 50 km » when only a neighbouring diploma carries the word.
 - Red team `scripts/redteam_lieux_metiers.py` (LM1 to LM6); `tests/test_lieux_metiers.py`.
