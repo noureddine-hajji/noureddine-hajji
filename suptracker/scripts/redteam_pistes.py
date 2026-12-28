@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 import nodefile  # noqa: E402
 from redteam_transfert import top  # noqa: E402
+from redteam_unepage import sample_ids  # noqa: E402
 
 APP = ROOT / "suptracker" / "static" / "app.js"
 DB = ROOT / "data" / "suptracker.duckdb"
@@ -130,8 +131,9 @@ def pi3(js, node, fams) -> list:
     for x in (o["carte"], o["garder"]):
         if re.search(r"<b(?!utton\b)", x) or 'onclick="' in x:
             bad.append(("escape", x[-300:]))
-    if "Garder cette piste" not in o["garder"] or "Garder la piste : " not in o["garder"] or "Retirer cette piste" not in o["boutonPlein"][0] \
-            or "disabled" in o["boutonPlein"][0] or " disabled" not in o["boutonPlein"][1] or "Pistes : 10 au maximum" not in o["boutonPlein"][1]:
+    if ("Garder cette piste" not in o["garder"] or 'data-garder="1" aria-label="Garder cette piste : ' not in o["garder"] or 'data-garder="0" aria-label="Retirer cette piste : ' not in o["boutonPlein"][0]
+            or 'aria-label="Pistes : 10 au maximum. X" disabled' not in o["boutonPlein"][1] or "Retirer cette piste" not in o["boutonPlein"][0] \
+            or "disabled" in o["boutonPlein"][0] or " disabled" not in o["boutonPlein"][1] or "Pistes : 10 au maximum" not in o["boutonPlein"][1]):
         bad.append(("buttons", o["garder"], o["boutonPlein"]))
     ecrit = " ".join(top(js, n) for n in ("pisteBtn", "pistesParties", "pistesCarte", "upPistes", "UP_PISTES", "UP_QUESTIONS_PISTES"))
     if re.search(r"chances?\b|probabilit|garanti|%|\btu\b|\bton\b", ecrit) or "ne sont jamais envoyées" not in ecrit or "pas encore des vœux" not in ecrit:
@@ -151,15 +153,20 @@ def pi4(js, node, fams) -> list:
     c.js = js
     prog = """
 const D = JSON.parse(require('fs').readFileSync(0, 'utf8')); const out = [];
-for (const [raw, mode, mine] of D) { localStorage.setItem('pistes', JSON.stringify(mine)); const t = transferRead(raw); out.push(t && [t.pis, transferApply(t, mode).pistes, pistes.get()]); }
+for (const [raw, mode, mine] of D) { localStorage.setItem('pistes', JSON.stringify(mine)); localStorage.setItem('profile', '{"serie":"bg"}'); voeux.set(['7', '8']); voeuxApp.set(['9']); const t = transferRead(raw);
+  if (!t) { out.push(t); continue; } const r = transferApply(t, mode); out.push([t.pis, r.pistes, pistes.get(), r.refus, voeux.get(), voeuxApp.get(), store.get('profile', null).serie]); }
 out.push(transferLink([], null, [], ['a1', 'b2'])); out.push(transferLink(['1'], null, [], []));
 process.stdout.write(JSON.stringify(out));"""
     dix = [f"m{i}" for i in range(9)]
     cas = [["i=a1.b2", "replace", ["zz"]], ["i=a1.b2", "add", ["a1"]], ["l=5", "replace", ["zz"]], ["i=<img>.A.a1.a1", "replace", []], ["i=a1.b2.c3", "add", dix]]
     o = TR.harness(c, prog, cas, js)
-    want = [[["a1", "b2"], 2, ["zz", "a1", "b2"]], [["a1", "b2"], 1, ["a1", "b2"]], [[], 0, ["zz"]], [["a1"], 1, ["a1"]], [["a1", "b2", "c3"], 1, dix + ["a1"]]]
+    la = [["7", "8"], ["9"], "bg"]                                       # a link of pistes alone leaves this device's lists and profile
+    want = [[["a1", "b2"], 2, ["zz", "a1", "b2"], 0, *la], [["a1", "b2"], 1, ["a1", "b2"], 0, *la], [[], 0, ["zz"], 0, ["5"], [], "bg"], [["a1"], 1, ["a1"], 0, *la],
+            [["a1", "b2", "c3"], 1, dix + ["a1"], 2, *la]]
     if o[:5] != want or not o[5].endswith("#/transfert/i=a1.b2") or "i=" in o[6]:
         bad.append(("moving", o))
+    if 'pistes: ["interets", "une-page"]' not in top(js, "AUTRE_ONGLET"):
+        bad.append("another tab's change is not seen")
     if "pistes.get()" not in top(js, "transferRefresh") or "${esc(k)}" not in top(js, "pisteBtn"):
         bad.append("the link forgets them")
     if len(re.findall(r'api\("/api/interets"\)', top(js, "upPistes"))) != 1 or re.search(r"api\([^)]*pist", js):
@@ -216,6 +223,26 @@ const { chromium, devices } = require('playwright'); const base = process.argv[1
   await p.waitForFunction(pret); out.seule = await p.evaluate(() => [document.querySelector('h1').textContent, [...document.querySelectorAll('#up-pistes li')].map((x) => x.textContent)]);
   await p.evaluate(() => { localStorage.setItem('voeux', JSON.stringify(['4825'])); localStorage.setItem('profile', JSON.stringify({ serie: 'bg', spe1: 'MATHS', spe2: 'SES', mention: 'ab', statut: 'terminale' })); });
   await p.goto('about:blank'); await p.goto(base + '/#/une-page'); await p.waitForFunction(pret); out.avec = await p.evaluate(() => [document.querySelector('h1').textContent, document.querySelectorAll('#up-pistes li').length]);
+  // a link of pistes alone on a device with a list: one button, « Ajouter », the list untouched; the limit said; the same link again
+  const lire = () => p.evaluate(() => [localStorage.getItem('voeux'), JSON.parse(localStorage.getItem('pistes')).length, (document.querySelector('[role=status].info') || {}).textContent || '']);
+  const lien = async (i) => { await p.goto('about:blank'); await p.goto(base + '/#/transfert/i=' + i); await p.waitForSelector('#tf-install'); const t = await p.locator('main .toolbar button').allTextContents(); await p.click('#tf-install'); return [t, ...await lire()]; };
+  out.lien = await lien('a1.b2'); out.encore = await lien('a1.b2');
+  await p.evaluate(() => localStorage.setItem('pistes', JSON.stringify(Array.from({ length: 9 }, (_, i) => 'm' + i)))); out.plein = await lien('a1.b2.c3');
+  // two tabs: kept in one, the other tab's button is told, and a stale one never removes it
+  await p.evaluate(() => localStorage.setItem('pistes', '[]')); await p.goto(base + '/#/interets'); await p.waitForSelector('[data-piste]', { state: 'attached' });
+  const q = await c.newPage(); await q.goto(base + '/#/interets'); await q.waitForSelector('#int-form [data-int]', { state: 'attached' }); const k = await p.locator('#int-diplomes [data-piste]').first().getAttribute('data-piste');
+  await q.evaluate((x) => localStorage.setItem('pistes', JSON.stringify([x])), k); await p.waitForFunction((x) => (document.querySelector(`#int-diplomes [data-piste="${x}"]`) || {}).textContent === 'Retirer cette piste', k, { timeout: 5000 }).then(() => { out.onglet = true; }, () => { out.onglet = false; });
+  // the tenth, and a browser that refuses
+  await p.evaluate(() => localStorage.setItem('pistes', JSON.stringify(Array.from({ length: 9 }, (_, i) => 'm' + i)))); await p.reload(); await p.waitForSelector('#int-diplomes [data-piste]', { state: 'attached' });
+  await p.locator('#int-diplomes [data-piste]').first().click(); out.dixieme = await p.evaluate(() => document.getElementById('sr-status').textContent);
+  await p.evaluate(() => localStorage.setItem('pistes', '[]')); await p.reload(); await p.waitForSelector('#int-diplomes [data-piste]', { state: 'attached' });
+  await p.evaluate(() => { const s = Storage.prototype.setItem; Storage.prototype.setItem = function (a, v) { if (a === 'pistes') throw new Error('non'); return s.call(this, a, v); }; });
+  await p.locator('#int-diplomes [data-piste]').first().click(); out.refuse = await p.evaluate(() => document.getElementById('sr-status').textContent);
+  // ten vœux and ten pistes: one A4 page
+  await p.reload(); const dix = await p.evaluate(async (ids) => { const f = (await (await fetch('/api/interets')).json()).familles; const l = f.sort((x, y) => y[2].length - x[2].length).slice(0, 10).map(pisteCle);
+    localStorage.setItem('pistes', JSON.stringify(l)); localStorage.setItem('voeux', JSON.stringify(ids)); localStorage.setItem('profile', JSON.stringify({ serie: 'bg', spe1: 'MATHS', spe2: 'PC', mention: 'b', academie: 'Lyon', statut: 'terminale' })); return l.length; }, DIX);
+  const w = await c.newPage(); await w.setViewportSize({ width: 1100, height: 900 }); await w.goto(base + '/#/une-page'); await w.waitForFunction(pret); await w.waitForSelector('.up-table tbody tr'); await w.waitForTimeout(1500);
+  const pdf = (await w.pdf({ format: 'A4' })).toString('latin1'); out.papier = [dix, (pdf.match(/\/Type\s*\/Page[^s]/g) || []).length];
   await b.close(); process.stdout.write(JSON.stringify(out)); })().catch((e) => { console.error(e); process.exit(1); });
 """
 
@@ -237,7 +264,7 @@ def _5(c):
                 break
             except OSError:
                 time.sleep(0.5)
-        r = nodefile.run([c.node, "-e", BROWSER, f"http://127.0.0.1:{port}"], capture_output=True, text=True, timeout=150, cwd=ROOT)
+        r = nodefile.run([c.node, "-e", BROWSER.replace("DIX)", json.dumps(sample_ids(c.db)) + ")"), f"http://127.0.0.1:{port}"], capture_output=True, text=True, timeout=200, cwd=ROOT)
     finally:
         srv.terminate()
         srv.wait(timeout=20)
@@ -252,6 +279,13 @@ def _5(c):
         bad.append(("layout or error", o["boutons"], o["deborde"], o["err"]))
     if o["seule"] != ["Mes pistes à discuter", o["noms"]] or o["avec"] != ["Ma liste de vœux en une page", 2]:
         bad.append(("printed pages", o["seule"], o["avec"]))
+    if o["lien"] != [["Ajouter ces pistes"], '["4825"]', len(o["cles"]) + 2, "2 pistes sont maintenant sur cet appareil."] or o["encore"][1:] != ['["4825"]', len(o["cles"]) + 2, "Ces pistes étaient déjà sur cet appareil."] \
+            or o["plein"][1:] != ['["4825"]', 10, "1 piste est maintenant sur cet appareil. 2 pistes n'ont pas été ajoutées : 10 au maximum. Retirez-en une pour en garder une autre."]:
+        bad.append(("a link of pistes alone", o["lien"], o["encore"], o["plein"]))
+    if not o["onglet"] or o["dixieme"] != "Piste gardée. Vous en avez 10, le maximum." or o["refuse"] != "Piste non gardée : ce navigateur refuse d'enregistrer.":
+        bad.append(("another tab, the tenth, a refusal", o["onglet"], o["dixieme"], o["refuse"]))
+    if o["papier"] != [10, 1]:
+        bad.append(("ten vœux and ten pistes on paper", o["papier"]))
     if any(k in u for k in o["cles"] for u in o["req"]):
         bad.append("a kept diploma was sent")
     return not bad, str(bad or "kept, removed, printed")
@@ -265,9 +299,13 @@ MUTANTS = [
     ("PI2", "a diploma that left the map never said", "parties: v.filter((k) => !par.has(k))", "parties: []"),
     ("PI3", "a name printed raw on the card", "<strong>${esc(famNom(f[2]))}</strong>\n      <div", "<strong>${famNom(f[2])}</strong>\n      <div"),
     ("PI3", "a name printed raw on paper", "<li>${esc(famNom(f[2]))}</li>", "<li>${famNom(f[2])}</li>"),
-    ("PI3", "a name raw in the button", "la piste : ${esc(nom)}", "la piste : ${nom}"),
-    ("PI3", "the full list says nothing", '${full ? " disabled" : ""}>${on ? "Retirer cette piste"', '>${on ? "Retirer cette piste"'),
+    ("PI3", "a name raw in the button", '${full ? "." : " :"} ${esc(nom)}', '${full ? "." : " :"} ${nom}'),
+    ("PI3", "the full list says nothing", '${full ? " disabled" : ""}>${dit}</button>', '>${dit}</button>'),
     ("PI4", "the shared computer forgets them", '"carteSel", "drill", "pistes",', '"carteSel", "drill",'),
+    ("PI4", "a link of pistes erases the vœux", "  if (!t.ids.length && !app.length && !t.prof) return {", "  if (false) return {"),
+    ("PI4", "pistes refused, never said", "pis.filter((k) => !pistes.has(k)).length;", "0;"),
+    ("PI4", "another tab ignored", 'pistes: ["interets", "une-page"], ', ""),
+    ("PI3", "the button does the opposite of its words", 'data-garder="${on ? 0 : 1}"', 'data-garder="${on ? 1 : 0}"'),
     ("PI4", "a link erases them", "if (!pistes.has(k) && pistes.add(k)) np++;", "{ pistes.set([]); if (pistes.add(k)) np++; }"),
     ("PI4", "a link's codes not cleaned", 'pis = pistesPropres((q.get("i") || "").split("."), pistes.MAX)', 'pis = (q.get("i") || "").split(".")'),
     ("PI4", "the transfer forgets them", "voeuxApp.get(), pistes.get());", "voeuxApp.get());"),

@@ -878,7 +878,7 @@ function appVoeuBoutons() {
 // audit 10, PR 8: two tabs, one list. A change made in another tab was not seen here: the button said « Retirer » for a formation
 // already removed there, and the click put it back. The other tab's change is read at once: counters, buttons, and the pages that
 // draw the list or read the profile are drawn again. A page being typed in (profil, projet) is never drawn again.
-const AUTRE_ONGLET = { voeux: ["voeux", "une-page"], voeuxApp: ["voeux", "une-page"], basket: ["compare"], profile: ["voeux", "une-page", "f", "carte", "parcours", "compare"] };
+const AUTRE_ONGLET = { pistes: ["interets", "une-page"], voeux: ["voeux", "une-page"], voeuxApp: ["voeux", "une-page"], basket: ["compare"], profile: ["voeux", "une-page", "f", "carte", "parcours", "compare"] };
 function autreOnglet(k) {
   if (k !== null && !(k in AUTRE_ONGLET)) return;                       // null: everything was erased there
   voeux.render(); basket.render(); appVoeuBoutons();
@@ -11154,8 +11154,9 @@ function pistesLues(p) {                                                // the k
   return { lues: v.filter((k) => par.has(k)).map((k) => [k, par.get(k)]), parties: v.filter((k) => !par.has(k)) };
 }
 function pisteBtn(k, nom) {
-  const on = pistes.has(k), full = !on && pistes.get().length >= pistes.MAX;
-  return `<button type="button" class="small" data-piste="${esc(k)}" aria-label="${on ? "Retirer" : "Garder"} la piste : ${esc(nom)}"${full ? " disabled" : ""}>${on ? "Retirer cette piste" : full ? `Pistes : ${pistes.MAX} au maximum` : "Garder cette piste"}</button>`;
+  // the button carries what it does (data-garder), read by the click: another tab may have changed the list since; its name starts with its text
+  const on = pistes.has(k), full = !on && pistes.get().length >= pistes.MAX, dit = on ? "Retirer cette piste" : full ? `Pistes : ${pistes.MAX} au maximum` : "Garder cette piste";
+  return `<button type="button" class="small" data-piste="${esc(k)}" data-garder="${on ? 0 : 1}" aria-label="${dit}${full ? "." : " :"} ${esc(nom)}"${full ? " disabled" : ""}>${dit}</button>`;
 }
 const pistesParties = (n) => (n ? `<p class="small muted">${n > 1 ? `${fmt(n)} pistes gardées ne sont plus` : "Une piste gardée n'est plus"} sur la carte des formations. Vérifiez sur Parcoursup.</p>` : "");
 function pistesCarte(p) {
@@ -11296,9 +11297,10 @@ async function viewInterets() {
     if ($view !== el || el.dataset.rendered !== "interets") return;
     const b = e.target.closest("[data-piste]"), tri = e.target.closest("[data-pistes-parties]");
     if (!b && !tri) return;
-    const dedans = carte.contains(e.target), k = b && b.dataset.piste;
+    const dedans = carte.contains(e.target), k = b && b.dataset.piste, garder1 = !!b && b.dataset.garder === "1";
+    let ok = true;
     if (tri) { const { lues } = pistesLues(p); pistes.set(lues.map((x) => x[0])); }
-    else if (pistes.has(k)) pistes.remove(k); else pistes.add(k);
+    else if (garder1) ok = pistes.add(k); else pistes.remove(k);
     garde();
     el.querySelectorAll("#int-out [data-piste]").forEach((x) => {
       const f = p.familles.find((y) => pisteCle(y) === x.dataset.piste), ici = x === b;
@@ -11308,7 +11310,9 @@ async function viewInterets() {
       if (ici) neuf.focus();
     });
     if (dedans) (carte.querySelector("h2") || el.querySelector("#int-status")).focus();
-    dire(tri ? "Pistes mises à jour." : pistes.has(k) ? "Piste gardée." : "Piste retirée.");
+    const n = pistes.get().length;
+    dire(tri ? "Pistes mises à jour." : !garder1 ? "Piste retirée." : !ok ? (n >= pistes.MAX ? `Piste non gardée : ${pistes.MAX} au maximum.` : "Piste non gardée : ce navigateur refuse d'enregistrer.")
+      : n >= pistes.MAX ? `Piste gardée. Vous en avez ${pistes.MAX}, le maximum.` : "Piste gardée.");
   };
   carte.addEventListener("click", clic);
   el.querySelector("#int-out").addEventListener("click", clic);
@@ -11881,17 +11885,19 @@ function transferApply(t, mode) {
   const app = t.app || [], pis = t.pis || [];
   let np = 0;
   for (const k of pis) if (!pistes.has(k) && pistes.add(k)) np++;      // always added to this device's own, never erased by a link
+  const refus = pis.filter((k) => !pistes.has(k)).length;               // past the limit (or a browser that refuses): said on the page
   if (mode === "add") {
     let n = 0;
     for (const c of t.ids) if (voeux.add(c)) n++;
     for (const c of app) if (voeuxApp.add(c)) n++;
-    return { list: n, profile: false, pistes: np };
+    return { list: n, profile: false, pistes: np, refus };
   }
+  if (!t.ids.length && !app.length && !t.prof) return { list: 0, profile: false, pistes: np, refus };      // pistes alone: this device's list and profile stay
   voeux.set(t.ids.slice(0, voeux.MAX));
   voeuxApp.set(app.slice(0, voeuxApp.MAX));
   if (t.prof) store.set("profile", transferProfile(t.prof, store.get("profile", null)));
   voeux.render();
-  return { list: t.ids.length + app.length, profile: !!t.prof, pistes: np };
+  return { list: t.ids.length + app.length, profile: !!t.prof, pistes: np, refus };
 }
 let qrLoad = null;
 function loadQr() {                                                     // static/vendor/qrcode (MIT), loaded on demand only
@@ -11978,21 +11984,24 @@ async function viewTransfert(raw) {
   const nApp = (x) => (x.length ? ` et ${fmt(x.length)} vœu${x.length > 1 ? "x" : ""} en apprentissage` : "");
   const line = (p) => (p ? profileLine(p, p.serie) : "aucun profil");
   const notes = t.notes.map((n) => `<p class="warn small">${esc(n)}</p>`).join("");
-  const replaces = mine.length || mineApp.length || hasLocal;
+  const seules = !t.ids.length && !t.app.length && !t.prof;             // a link of pistes only: added, nothing to replace
+  const replaces = !seules && (mine.length || mineApp.length || hasLocal);
   const draw = (step, done) => {
     if ($view.dataset.rendered !== marker) return;
     $view.innerHTML = `${head}
       <p>Ce lien vient de votre autre appareil. Il contient ${t.ids.length ? `<strong>${fmt(t.ids.length)} formation${t.ids.length > 1 ? "s" : ""}</strong>` : "aucune formation"}${nApp(t.app)}${t.pis.length ? `, ${fmt(t.pis.length)} piste${t.pis.length > 1 ? "s" : ""} à discuter (ajoutée${t.pis.length > 1 ? "s" : ""} à celles de cet appareil)` : ""}, et ${t.prof ? `ce profil : <strong>${line(t.prof)}</strong>` : "aucun profil"}.</p>
       ${notes}
       <p class="small">Sur cet appareil : ${fmt(mine.length)} formation${mine.length > 1 ? "s" : ""}${nApp(mineApp)}, et ${hasLocal ? `ce profil : ${line(vxProfile(local))}` : "aucun profil"}.${hasLocal && local.academie ? " Votre académie, votre lycée et votre ville restent ceux de cet appareil." : ""}</p>
-      ${done ? `<p class="info" role="status">${done}</p><p class="toolbar"><a class="btnlink" href="#/voeux">Voir ma liste</a><a href="#/profil">Vérifier mon profil</a></p>`
+      ${done ? `<p class="info" role="status">${done}</p><p class="toolbar">${seules ? '<a class="btnlink" href="#/interets">Voir mes pistes</a>' : '<a class="btnlink" href="#/voeux">Voir ma liste</a><a href="#/profil">Vérifier mon profil</a>'}</p>`
         : step === "confirm" ? `<p class="toolbar"><span class="small">Remplacer la liste${t.prof ? " et le profil" : ""} de cet appareil par ceux du lien ?</span><button type="button" id="tf-yes">Oui, remplacer</button><button type="button" id="tf-no">Annuler</button></p>`
-        : `<p class="toolbar"><button type="button" id="tf-install">${replaces ? "Remplacer par le contenu du lien" : "Installer sur cet appareil"}</button>${(t.ids.length || t.app.length) && (mine.length || mineApp.length || hasLocal) ? '<button type="button" id="tf-add">Ajouter seulement les formations à ma liste</button>' : ""}</p>`}
+        : `<p class="toolbar"><button type="button" id="tf-install">${seules ? `Ajouter ${t.pis.length > 1 ? "ces pistes" : "cette piste"}` : replaces ? "Remplacer par le contenu du lien" : "Installer sur cet appareil"}</button>${(t.ids.length || t.app.length) && (mine.length || mineApp.length || hasLocal) ? '<button type="button" id="tf-add">Ajouter seulement les formations à ma liste</button>' : ""}</p>`}
       <p class="small muted">Rien n'a été envoyé au serveur : le contenu du lien est lu dans ce navigateur. Après l'installation, il est retiré de la barre d'adresse. Les brouillons de projets de formation motivés ne voyagent pas dans ce lien : pensez à les copier ou les télécharger depuis <a href="#/projet">« Projets motivés »</a>.</p></div>`;
     const finish = (r) => {
       try { history.replaceState(history.state, "", "#/transfert"); } catch (_) { /* old browser */ }
       const dits = [r.list || !r.pistes ? `${fmt(r.list)} formation${r.list > 1 ? "s" : ""}` : "", r.pistes ? `${fmt(r.pistes)} piste${r.pistes > 1 ? "s" : ""}` : "", r.profile ? "votre profil" : ""].filter(Boolean);
-      draw(null, `${dits.join(", ").replace(/, ([^,]*)$/, " et $1")} ${dits.length > 1 || r.list > 1 || r.pistes > 1 ? "sont" : "est"} maintenant sur cet appareil.`);
+      const plein = !r.refus ? "" : ` ${fmt(r.refus)} piste${r.refus > 1 ? "s n'ont" : " n'a"} pas été ajoutée${r.refus > 1 ? "s" : ""}${pistes.get().length >= pistes.MAX ? ` : ${pistes.MAX} au maximum. Retirez-en une pour en garder une autre` : ""}.`;
+      draw(null, (seules && !r.pistes ? (r.refus ? "" : "Ces pistes étaient déjà sur cet appareil.")
+        : `${dits.join(", ").replace(/, ([^,]*)$/, " et $1")} ${dits.length > 1 || r.list > 1 || r.pistes > 1 ? "sont" : "est"} maintenant sur cet appareil.`) + (seules && !r.pistes ? plein.trim() : plein));
     };
     const inst = document.getElementById("tf-install");
     if (inst) inst.onclick = () => { if (replaces) { draw("confirm"); document.getElementById("tf-no")?.focus(); } else finish(transferApply(t, "replace")); };
