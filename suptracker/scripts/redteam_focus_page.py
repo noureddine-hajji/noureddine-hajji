@@ -87,6 +87,8 @@ const { chromium } = require("playwright");
 (async () => {
   const [B, a, z] = [process.argv[1], process.argv[2], process.argv[3]];
   const b = await chromium.launch(), out = {}, errs = [];
+  // a page that reloads while the browser closes leaves a request without an answer: only then it is no failure (CI, 28 December: FP4 stopped on it)
+  let fini = false; process.on("unhandledRejection", (e) => { if (fini) return; console.error(e); process.exit(1); });
   const open = async (opts, url, prof) => {
     const c = await b.newContext(opts), p = await c.newPage();
     p.on("pageerror", (e) => errs.push(String(e)));
@@ -273,6 +275,7 @@ const { chromium } = require("playwright");
   };
   await Promise.all([parcours, reo, partage, lent, bulle].filter((f) => !process.argv[4] || f.name === process.argv[4]).map((f) => f().catch((e) => { out[f.name] = false; errs.push(f.name + " " + String(e).slice(0, 200)); })));
   console.log(JSON.stringify({ out, errs }));
+  fini = true;
   await b.close();
 })();
 """
