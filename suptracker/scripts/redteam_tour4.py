@@ -366,7 +366,7 @@ def _mut(s: str, old: str, new: str) -> str:
 
 
 def mutants(js: str, css: str):
-    yield "RQ1", "average's position dropped", dict(js=_mut(js, "map((c) => ({ ...unpool(c), position_moyenne: c._pm }))", "map(unpool)"))
+    yield "RQ1", "average's position dropped", dict(js=_mut(js, "const vue = (c) => ({ ...unpool(c), position_moyenne: c._pm }),", "const vue = unpool,"))
     yield "RQ1", "Compléter's own head", dict(js=_mut(js, 'const posHead = local ? "Admis sous votre moyenne"', 'const posHead = local ? "Position de votre moyenne"'))
     yield "RQ1", "cell without the average", dict(js=_mut(js, "${cartePosFigure(vxPos(f, local), true, serie)}", "${cartePosFigure(vxPos(f, false), false, serie)}"))
     yield "RQ1", "cell unlabelled", dict(js=_mut(js, '<td class="num" data-label="${posHead}">${cartePosFigure(', '<td class="num">${cartePosFigure('))

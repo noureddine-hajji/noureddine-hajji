@@ -615,3 +615,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   no apprenticeship, no agricultural or maritime BTS, no private school « hors contrat ») and links the ministry's note.
 - **28 December 2026 (owner: « Essaie d'être le plus autonome possible tout en me posant si besoin les questions clés pouvant impacter en profondeur
   l'app »)**: Claude goes ahead alone and keeps its questions for the choices that could change the app in depth.
+- 28 December 2026 (decision 2 of 27 December, built): in « Compléter ma liste », a filière with no solid sécurité near the student shows up to three
+  of the most reachable formations of that filière near them (sécurité on thin figures, « Accès très ouvert », cible, by rate), never called a
+  sécurité. A formation whose out-of-sector cap applies to the student comes after all the others (Claude's choice, told to the owner).
