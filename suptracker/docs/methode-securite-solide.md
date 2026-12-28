@@ -121,7 +121,7 @@ Re-measured by `scripts/redteam_fiabilite.py` (FB7).
 ## 4 quinquies. The measured stability, said by type of formation and level of the rate (27 December 2026)
 One word, « fiabilité : forte », covered very different facts. The owner decided to say the measure beside a solid sécurité. Rates published
 in 2025, with 20 candidates in both campaigns and 5 admits of the bac: how many were still at 70 % or more in 2026, by the level of the 2025 rate.
-In brackets, the rates counted. The upper end of a band is left out (85 % reads « from 85 to 90 % »).
+In brackets, the rates counted, on the warehouse of 28 December 2026 (the daily harvest of the fiches moves a few). The upper end of a band is left out (85 % reads « from 85 to 90 % »).
 
 The rate read on the fiche (the whole bac, one rate a formation):
 
@@ -142,12 +142,12 @@ The student's own line of the jury's report (a pair, a series, a specialty; one 
 
 | Bac | Type | rate from 80 to 85 % | from 85 to 90 % | 90 % or more |
 |---|---|---|---|---|
-| bac général | Licences | 64 % (216) | 76 % (218) | 95 % (2,233) |
+| bac général | Licences | 64 % (222) | 75 % (219) | 95 % (2,236) |
 | bac général | BTS | 53 % (60) from 80 to 90 % | 53 % (60) from 80 to 90 % | 72 % (86) |
 | bac général | BUT | 51 % (68) | 66 % (100) | 93 % (199) |
 | bac général | Preparatory classes | 86 % (104) | 97 % (143) | 99 % (366) |
 | bac général | Nursing (IFSI) | 40 % (97) | 64 % (118) | too few |
-| bac général | Engineering schools | 96 % (69) from 80 to 90 % | 96 % (69) from 80 to 90 % | 100 % (90) |
+| bac général | Engineering schools | 96 % (69) from 80 to 90 % | 96 % (69) from 80 to 90 % | 100 % (92) |
 | bac techno | Licences | too few | too few | 77 % (267) |
 | bac techno | BTS | 54 % (160) | 60 % (112) | 77 % (386) |
 | bac techno | BUT | 64 % (61) | 72 % (108) from 80 to 90 % | 96 % (57) |

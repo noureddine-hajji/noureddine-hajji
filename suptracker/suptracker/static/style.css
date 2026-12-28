@@ -1644,6 +1644,8 @@ table.dp-table .dp-lib { display: block; }
   .up-qr { max-width: 26mm; }
   .up-grid { grid-template-columns: minmax(0, 1fr) auto; }
   .up-table .badge.warnb { display: block; border: 0; padding: 0; }
+  .up-table .zfiab ~ .badge.warnb { display: inline; }      /* after the reliability it runs on: room for the longest real lists (one A4 page) */
+  .up-table .zfiab ~ .badge.warnb::before { content: "· "; }
   .up-page .up-zones { border: 0; box-shadow: none; padding: 0 10px; }
   .up-page .warn, .up-page .info { padding: 2px 8px; margin: 2px 0; }
   .up-page .warn::before, .up-page .info::before { display: none; }

@@ -10061,7 +10061,7 @@ second tab of theirs (Ctrl + click on a link).
   and with the arrows, and « Fermer », a tap elsewhere, Escape, Tab, a new page or a turned phone closes it, the keyboard back on its « i ». Other texts and computers keep the bubble.
   No text changed.
 - Known limit: with a slow answer, a student who went on with Tab comes back to the control they pressed.
-- Red team `scripts/redteam_focus_page.py` (FP1-FP4, 47 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
+- Red team `scripts/redteam_focus_page.py` (FP1-FP4, 50 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
   `tests/test_focus_page.py`. No real iPhone nor screen reader was tried.
 
 ## « Emploi stable » of a licence or a BUT counts only those who stop studying (owner, 27 December 2026)

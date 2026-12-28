@@ -142,6 +142,23 @@ def tableau(lignes) -> list[str]:
     return out
 
 
+def proche(ligne: str, note: str) -> bool:
+    """The note is dated, the fiches are harvested every day: a cell may move by 3 points and 10 % (5 at least) of the rates counted, or pass the
+    floor of 50 near it. A row missing, another band or a larger move means the note must be measured again."""
+    def cases(x):
+        return [(re.sub(r"[\d,]+ % \([\d,]+\)", "#", y), *map(int, (m[1], m[2].replace(",", "")))) if (m := re.search(r"(\d+) % \(([\d,]+)\)", y)) else (y, None, 0)
+                for y in x.strip("| ").split(" | ")]
+    moi = cases(ligne)
+    for x in note.splitlines():
+        lui = cases(x)
+        if len(lui) == len(moi) and x.startswith("|") and [a[0] for a in lui[:2]] == [a[0] for a in moi[:2]]:
+            if all((a[1] is None and b[1] is None and a[0] == b[0]) or (None not in (a[1], b[1]) and abs(a[1] - b[1]) <= 3 and abs(a[2] - b[2]) <= max(5, b[2] / 10)
+                                                                        and (a[0] == b[0] or abs(a[2] - 50) <= 5 or abs(b[2] - 50) <= 5))
+                   or (None in (a[1], b[1]) and max(a[2], b[2]) <= 55) for a, b in zip(moi[2:], lui[2:])):
+                return True
+    return False
+
+
 @check("TN1 --real: every served band re-derived; the bands differ enough to be said apart; the note prints them")
 def tn1(c: Ctx):
     if not c.real:
@@ -162,7 +179,7 @@ def tn1(c: Ctx):
     if "PASS" in c.mod().FAMILLES or "Licence_Las" in c.mod().FAMILLES:
         bad.append("a PASS or an L.AS counted as a licence")
     note = NOTE.read_text(encoding="utf-8")
-    bad += [("not in the method note", x) for x in tableau(got["lignes"]) if x not in note]
+    bad += [("not in the method note", x) for x in tableau(got["lignes"]) if not proche(x, note)]
     return not bad, f"{len(parts)} bands of {len(got['lignes'])} groups, from {parts[0]:.0f} to {parts[-1]:.0f} in 100; {str(bad)[:900]}"
 
 
@@ -384,7 +401,7 @@ def tn9(c: Ctx):
     if n != [1, 0]:
         bad.append(("« pas assez de chiffres publiés » for a measured one", n))
     msg = top(c.js, "vxMessages")
-    if "trop peu de taux comparables ont tenu d'une année à l'autre." not in msg:
+    if "des chiffres qui hésitent ou des taux comparables qui ont peu tenu." not in msg:
         bad.append("the alert of Mes vœux leaves the reason out")
     if "Sous ${fmt(R.solide_access)} %, une sécurité n'est jamais comptée solide." not in top(c.js, "zoneWhyHtml") or "comptée solide à partir de ${fmt(R.solide_access)}" in c.js:
         bad.append("80 % promised as enough")
@@ -471,7 +488,7 @@ def mutants(c: Ctx):
     yield "TN9", "a memory error kept as no measure", {"py": m_(py, "except duckdb.CatalogException:", "except duckdb.Error:")}
     yield "TN9", "« non mesurée » beside its measure", {"js": m_(js, 'L && L.bas && f.zone === "securite" ? "" : "stabilité non mesurée"', '"stabilité non mesurée"')}
     yield "TN9", "« pas assez de chiffres » for a measured one", {"js": m_(js, "&& !v.lec.une && !v.lec.bas &&", "&& !v.lec.une &&")}
-    yield "TN9", "the reason left out of the alert", {"js": m_(js, " Ou encore : trop peu de taux comparables ont tenu d'une année à l'autre.", "")}
+    yield "TN9", "the reason left out of the alert", {"js": m_(js, " ou des taux comparables qui ont peu tenu.", " ou autre chose.")}
     yield "TN2", "the pooled line counted", {"py": m_(py, "NOT a.autres AND NOT b.autres", "true")}
     yield "TN2", "few admits counted", {"py": m_(py, "not fam or (admis or 0) < J.SMALL_COHORT:", "not fam:")}
     yield "TN2", "a small end counted", {"py": m_(py, "a.candidats >= 20 AND b.candidats >= 20", "a.candidats >= 20")}
