@@ -10146,3 +10146,13 @@ Audit 13 said that the kit had never met a class: nothing before the session, no
   Parcoursup ». The official 2027 calendar names the tool. The fiche prevails.
 
 Red team `scripts/redteam_kit.py` (KC1-KC6, `--real`), test `tests/test_kit.py`.
+
+## « Je ne sais pas quoi faire » keeps your pistes (sprint 6, PR 6.2, 28 December 2026)
+
+- **Five diplomas first**, then « Voir les autres diplômes » (eight before): three interests gave 115 blocks.
+- **« Garder cette piste »** on each diploma, ten at most. The kept ones show at the top of the page, « Mes pistes à discuter », and print:
+  under the one-page list of vœux, or on a page of their own when there is no vœu yet, with three questions to ask.
+- **Where they live.** The browser keeps a short code of each diploma (its type and name, hashed), never sent; the names always come from the
+  server's list. A diploma that left the map is counted and said, never replaced by another. The key follows the shared computer's mode, « tout
+  effacer » and the transfer link, which ADDS them to those of the other device and never erases them.
+- Red team `scripts/redteam_pistes.py` (PI1 to PI6, 13 seeded bugs; `--real` reads the 187 diplomas, `--browser` a phone); `tests/test_pistes.py`.

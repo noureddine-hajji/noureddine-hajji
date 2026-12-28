@@ -11139,7 +11139,7 @@ const intPlural = (n, one, many) => `${fmt(n)} ${n > 1 ? many : one}`;
 const famNom = (t) => String(t || "").replace(/^BTS - BTSA - BTSM\b/, "BTS").replace(/\s+\/\s+/g, " ou ");
 // sprint 6, PR 6.2: « Garder cette piste ». The browser keeps a short code of the diploma (its type and name, hashed), never its text:
 // the names always come from the server's list, a diploma that left the map is said so. Printed on the one-page list; never sent
-const pisteCle = (fam) => { let h = 2166136261; for (const c of `${fam[0]}|${fam[1]}`) h = Math.imul(h ^ c.codePointAt(0), 16777619); return (h >>> 0).toString(36); };
+const pisteCle = (fam) => { let h = 2166136261; for (const c of `${fam[0]}|${fam[1] || ""}`) h = Math.imul(h ^ c.codePointAt(0), 16777619); return (h >>> 0).toString(36); };
 const pistesPropres = (v, max) => [...new Set((Array.isArray(v) ? v : []).filter((c) => typeof c === "string" && /^[0-9a-z]{1,7}$/.test(c)))].slice(0, max);
 const pistes = {
   MAX: 10,

@@ -74,7 +74,7 @@ class Ctx:
 
 
 # ------------------------------------------------------------------ the Node harness
-NAMES = ("MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "vxProfile", "isReo", "fusion", "shareCodes", "TRANSFER_KEYS", "TRANSFER_MAX",
+NAMES = ("pistesPropres", "pistes", "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "vxProfile", "isReo", "fusion", "shareCodes", "TRANSFER_KEYS", "TRANSFER_MAX",
          "voeuxApp", "transferLink", "transferRead", "SHARE_VAL_MAX", "transferProfile", "transferApply", "qrMatrix", "KIT_SESSIONS", "KIT_STEPS", "KIT_CHECK")
 STUB = r"""
 const location = { origin: "%s", pathname: "/" };
@@ -635,18 +635,18 @@ MUTANTS = [
     ("TF1", "« autre » travels", '      } else if (p.voie && p.voie !== "autre") q.set("v", p.voie);         // « autre »', '      } else if (p.voie) q.set("v", p.voie);         // « autre »'),
     ("TF2", "an unreadable average kept", "      if (m !== null) out.moyenne = m; else notes.push(", "      out.moyenne = Number(p.moyenne); if (m === null) notes.push("),
     ("TF2", "the codes not cleaned", '  const ids = shareCodes(q.get("l") || ""), app', '  const ids = (q.get("l") || "").split(",").filter(Boolean), app'),
-    ("TF10", "the apprenticeship codes not cleaned", 'app = shareCodes(q.get("p") || "", voeuxApp.MAX);', 'app = (q.get("p") || "").split(",").filter(Boolean);'),
+    ("TF10", "the apprenticeship codes not cleaned", 'app = shareCodes(q.get("p") || "", voeuxApp.MAX),', 'app = (q.get("p") || "").split(",").filter(Boolean),'),
     ("TF2", "no length cap", "  if (!s || s.length > TRANSFER_MAX) return null;", "  if (!s) return null;"),
     ("TF2", "a default mention", '  else if (["bg", "bt", "bp"].includes(p.serie) && (MENTION_CODES.includes(p.mention) || validMoyenne(p.moyenne) !== null)) {',
      '  else if (["bg", "bt", "bp"].includes(p.serie)) {'),
     ("TF2", "an unread route said nothing", '      else notes.push("La voie du bac du lien n\'a pas pu être lue : choisissez-la dans « Mon profil ».");\n', ""),
     ("TF3", "level L", '  const qr = qrcode(0, "M");', '  const qr = qrcode(0, "L");'),
-    ("TF2", "a pairless bac général profile installed", '        return ids.length || app.length ? { ids, app, prof: null, notes } : null;\n      }\n      out.spe1 = p.spe1;',
+    ("TF2", "a pairless bac général profile installed", '        return ids.length || app.length || pis.length ? { ids, app, pis, prof: null, notes } : null;\n      }\n      out.spe1 = p.spe1;',
      '      } else {\n      out.spe1 = p.spe1; }'),
     ("TF4", "add-only hidden for a profile without a list", "(mine.length || mineApp.length || hasLocal) ? '<button", "(mine.length || mineApp.length) ? '<button"),
     ("TF4", "this device's académie lost", '  for (const k of ["academie", "lycee", "boursier"])', '  for (const k of [])'),
-    ("TF4", "add replaces the profile", "    for (const c of app) if (voeuxApp.add(c)) n++;\n    return { list: n, profile: false };",
-     "    for (const c of app) if (voeuxApp.add(c)) n++;\n    if (t.prof) store.set(\"profile\", t.prof);\n    return { list: n, profile: false };"),
+    ("TF4", "add replaces the profile", "    for (const c of app) if (voeuxApp.add(c)) n++;\n    return { list: n, profile: false, pistes: np };",
+     "    for (const c of app) if (voeuxApp.add(c)) n++;\n    if (t.prof) store.set(\"profile\", t.prof);\n    return { list: n, profile: false, pistes: np };"),
     ("TF10", "the apprenticeship list left out of the link", '  if (app && app.length) q.set("p", app.join(","));', ""),
     ("TF10", "replace keeps the old apprenticeship list", "  voeuxApp.set(app.slice(0, voeuxApp.MAX));\n", ""),
     ("TF10", "add drops the apprenticeship list", "    for (const c of app) if (voeuxApp.add(c)) n++;\n", ""),
