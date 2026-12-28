@@ -10164,13 +10164,6 @@ Red team `scripts/redteam_cartes_courtes.py` (CC1 to CC6; `--real` reads real ro
 `tests/test_cartes_courtes.py`.
 
 
-## Around a town: the whole radius, on every screen (audit 14, 28 December 2026)
-
-The search list keeps what the map shows. The map was drawn at a fixed zoom, narrower on a phone than the chosen circle: « infirmier » within
-50 km of Rennes listed 3 formations of 5, « BTS » around Lille 444 of 531. The first view is now fitted to the circle (`carteCercle`), so the list
-holds every formation of the radius; moving the map still narrows it. Red team `scripts/redteam_rayon.py` (RA1 on 200 real places and five radii,
-RA2 `--browser` on two phones and a laptop, five seeded bugs); `tests/test_rayon.py`.
-
 ## An estimate is never the large figure (audit 14, 28 December 2026)
 
 For a bac techno or pro with no figure published for the formation, the search card printed the site's own estimate in large type (« 99,7 % »,
