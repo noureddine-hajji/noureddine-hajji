@@ -359,6 +359,7 @@ def page_prog(c: Ctx) -> str:
 NODE_HARNESS = r"""
 let JV = null, PAGE = 3, CALLS = [], PROFILE = null, VOEUX = [], PARCOURS = 0;
 const viewParcours = () => { PARCOURS++; };
+const gardeFocus = () => {};     // where the keyboard goes after a redraw (red team focus_page, in a browser)
 const loadVerifier = () => {};   // sprint 5's list check (redteam_liste reads it)
 const loadJpoListe = () => {};   // PR 16: the open days of the list (redteam_portes reads it)
 const APP_SECTION = ""; const loadAppVoeux = () => {}; const voeuxApp = { get: () => [], has: () => false, MAX: 10 };   // PR 18: the separate apprenticeship list (redteam_apprentissage_voeux reads it)
@@ -645,7 +646,7 @@ def e6(c: Ctx):
     r2 = "".join(top(js, n) for n in ("pickDoublette", "estimateSemblable", "ownHasBg", "pickRapport", "pickVoie",
                                        "VOIE_WORD", "RP_VOIE", "DBL_SEUIL", "profileRate", "profileRateAn", "PR_SOURCE", "PR_COUNTS", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "profileRateTile",
                                        "ACCES_EXPLAIN", "POS_EXPLAIN", "accesDuo", "POS_HALF", "POS_AMB", "CARTE_NOT_CHANCE", "reoShare", "ESTIM_SOURCES", "estimLead", "estimLeadTile", "tauxTousLigne", "accesTile", "ROB_PAS_RISQUE_COURT", "ECHELLE", "echIdx", "echelleSpan", "echelleWords", "echelleNote", "echelleJauge", "robNum", "ROB_MANQUE", "robManque", "robManqueHtml", "formationRobTile", "ROB_PAS_RISQUE",
-                                       "OBS_SRC", "obsSrc", "obsLabel", "obsRange", "obsValue", "obsWhen", "obsOrigin", "OBS_PORTEE", "obsNote", "observeeTile", "ficheLic"))
+                                       "OBS_SRC", "obsSrc", "obsLabel", "obsRange", "obsValue", "obsWhen", "obsOrigin", "obsApres", "OBS_ARRET", "OBS_PORTEE", "obsNote", "observeeTile", "ficheLic"))
     pre = r2 + page_prog(c)
     zones = "" if re.search(r"^const ZONES = ", pre, re.M) else re.search(r"^const ZONES = \{.*?^\};", js, re.M | re.S).group(0) + "\n"
     draw = "".join(top(js, n) for n in ("zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "FIAB_HELP", "fiabChip", "zonePillHtml", "ZONE_AXIS", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "zoneOffNote", "zoneAxisNote", "SOLIDE_BADGES") if not re.search(rf"^(?:const|function) {n}\b", pre, re.M))
@@ -794,8 +795,8 @@ JS_MUTANTS = [
     ("paging broken", "rows.slice(0, shown).map(row)", "rows.map(row)"),
     ("other-admits filter ignored", "(!onlyAutres || (f.reorientation && f.reorientation.autres_majoritaires))", "true"),
     ("académie sent", 'const qs = new URLSearchParams({ diplome: D.label });', 'const qs = new URLSearchParams({ diplome: D.label, academie: "x" });'),
-    ("back to terminale not redrawn on #/parcours", 'if (location.hash === "#/parcours") viewParcours(); else location.hash = "#/parcours";', 'location.hash = "#/parcours";'),
-    ("situation not stored", 'if (me) me.onclick = () => { setStatut("reorientation"); draw(); };', 'if (me) me.onclick = () => { draw(); };'),
+    ("back to terminale not redrawn on #/parcours", 'if (location.hash === "#/parcours") gardeFocus(viewParcours(), ["h1"]); else location.hash = "#/parcours";', 'location.hash = "#/parcours";'),
+    ("situation not stored", 'if (me) me.onclick = () => { setStatut("reorientation"); gardeFocus(', 'if (me) me.onclick = () => { gardeFocus('),
     ("Plan B for a reorientation profile", "  if (isReo(p)) {                                                     // sprint 21", "  if (false) {"),
     ("profile bar zone request", "    if (isReo(prof)) {                                                   // sprint 21", "    if (false) {"),
     ("status not validated", 'statut: p.statut === "reorientation" ? "reorientation" : "terminale" };', "statut: p.statut };"),

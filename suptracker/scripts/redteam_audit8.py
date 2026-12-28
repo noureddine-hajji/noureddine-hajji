@@ -190,7 +190,7 @@ def au7(c: Ctx):
     if not ent or not any(x["url"].endswith("/F31063") for x in ent["liens"]) or not any(k.endswith("/F31063") for k in ns["ADULTES_TITRES"]):
         bad.append("no entry for a student who changes course")
     reo = fn_body(c.js, "viewReorientation")
-    if "kept.filter((f) => withPaid || !isPaid(f))" not in reo or 'id="rpaid"' not in reo or "withPaid = true; draw();" not in reo:
+    if "kept.filter((f) => withPaid || !isPaid(f))" not in reo or 'id="rpaid"' not in reo or "withPaid = true; gardeFocus(draw()," not in reo:
         bad.append("« Je me réoriente » shows paid formations by default")
     if ("${r.src}${REO_VOIE_SCOLAIRE}" not in fn_body(c.js, "carteProfil") or "voie scolaire" not in body(c.js, "REO_VOIE_SCOLAIRE")
             or 'typeof ctx.app === "function" ? ctx.app() : null' not in fn_body(c.js, "carteProfil")
@@ -336,7 +336,7 @@ def au12(c: Ctx):
 
 
 @check("AU13 the shared list speaks of the student in the third person (LISTE_TIERS), names a whole-bac figure as such, "
-       "the kit says « Ordinateur partagé », an adult's calendar reads its own lines, the report's « Autres » row is named "
+       "the kit opens the class link first, an adult's calendar reads its own lines, the report's « Autres » row is named "
        "for the student's bac")
 def au13(c: Ctx):
     js, bad = c.js, []
@@ -345,7 +345,7 @@ def au13(c: Ctx):
     up = fn_body(js, "upFig")
     if up.count("tout le bac · fiche Parcoursup") < 2 or "tout le bac · rapport public" not in up:
         bad.append("a whole-bac figure named as the student's own")
-    if "coche d'abord « Ordinateur partagé »" not in js:
+    if "il ouvre d'abord le lien de classe" not in js:
         bad.append("the kit forgets the shared computer")
     if "CAL_REO[e.key] ? CAL_REO[e.key]" not in js:
         bad.append("an adult reads the lycée calendar lines")

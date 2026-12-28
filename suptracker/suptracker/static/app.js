@@ -682,13 +682,17 @@ function partageCard() {
 }
 function bindPartage(redraw, onErase) {
   const el = document.getElementById("pf-partage");
-  const all = () => { if (onErase) onErase(); basket.render(); voeux.render(); profileBar.render(); redraw(); };
-  if (el) el.onchange = () => { partageSet(el.checked, true); all(); };
+  // the focus goes to a heading, never to another control: a key pressed twice unticked the box after an erase (review of 28 December 2026)
+  const all = (...sels) => { if (onErase) onErase(); basket.render(); voeux.render(); profileBar.render();
+    gardeFocus(redraw(), [...sels, "#pf-partage-card h2"]); };
+  // the card of the data found on the computer is the first of the page: its buttons go to the title, « tout effacer » to its own card.
+  // the box itself keeps it; it may come back disabled, over the data found on the computer: then their own card
+  if (el) el.onchange = () => { partageSet(el.checked, true); all("#pf-partage", "#pf-avant h2"); };
   const mine = document.getElementById("pf-avant-mine"), del = document.getElementById("pf-avant-del");
-  if (mine) mine.onclick = () => { partageReprendre(); all(); };
-  if (del) del.onclick = () => { partageEffacerAvant(); all(); };
+  if (mine) mine.onclick = () => { partageReprendre(); all("h1"); };
+  if (del) del.onclick = () => { partageEffacerAvant(); all("h1"); };
   const quit = document.getElementById("pf-avant-quitter");
-  if (quit) quit.onclick = () => { partageQuitter(); all(); };
+  if (quit) quit.onclick = () => { partageQuitter(); all("h1"); };
   const clr = document.getElementById("pf-partage-erase");
   const seul = ongletSeul();                         // what the page says when it is drawn
   if (clr) clr.onclick = () => { eraseAllData(seul); all(); };
@@ -722,20 +726,27 @@ const basket = {
 // ---- sprint 11 "Mes vœux": the list stays in this browser (codes only) ------
 // step 10 (audit 9, accessibility 1): a redraw removes the button just pressed; the keyboard focus goes back to the same button, else
 // to a heading, and the change is said in the live region. `done`: what the redraw returns; `sels`: where the focus may go, in order.
-function gardeFocus(done, sels, msg) {
+function gardeFocus(done, sels, msg, bouge = true) {     // bouge = false: the caller scrolls the page itself
+  const geste = gardeFocus.geste;
   return Promise.resolve(done).then(() => {
     const st = document.getElementById("sr-status"), on = document.activeElement;
     if (msg && st) st.textContent = msg;
     if (on && on !== document.body && on.isConnected) return;          // the student is already somewhere else: never moved
-    const to = sels.map((q) => $view.querySelector(q)).find((x) => x && !x.disabled);
+    const to = sels.map((q) => (typeof q === "function" ? q() : $view.querySelector(q))).find((x) => x && !x.disabled);
     if (!to) return;
     if (!/^(BUTTON|A|INPUT|SELECT|SUMMARY)$/.test(to.tagName) && !to.hasAttribute("tabindex")) to.setAttribute("tabindex", "-1");
     to.focus({ preventScroll: true });
     // audit 10, PR 9: after « Retirer » the focused heading was above the screen: brought back only when it is out of it
     const r = to.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > window.innerHeight) to.scrollIntoView({ block: "center" });
+    const hors = r.bottom < 0 || r.top > window.innerHeight, coupe = r.top < 0 && r.height < window.innerHeight;     // coupe: a title half out of the screen
+    if (bouge && geste === gardeFocus.geste && (hors || coupe)) to.scrollIntoView({ block: hors ? "center" : "nearest" });
   });
 }
+// a student who scrolled while a slow answer came keeps the place they scrolled to
+for (const ev of ["wheel", "touchmove", "pointerdown", "keydown"]) window.addEventListener(ev, (e) => {
+  if (e.key && !/^(Page(Up|Down)|Home|End|Arrow(Up|Down))$/.test(e.key)) return;
+  gardeFocus.geste = (gardeFocus.geste || 0) + 1;
+}, { passive: true });
 // the button's own formation in its accessible name, the visible words first (WCAG 2.5.3): three « Retirer » are told apart
 const nomDe = (v, mots) => `aria-label="${esc(`${mots} : ${[v.formation || v.filiere, v.complement, v.etablissement].filter(Boolean).join(", ") || `formation ${v.cod_aff_form}`}`)}"`;
 // what a list gained or lost, in words; nothing when it did not change (full list, blocked storage)
@@ -1173,23 +1184,32 @@ const loinDe = (km, fAcademie, academie) => isNum(km) && km > LOIN_KM && !(acade
 function completerLocal(d, p, academie) {
   if (!d || !d.pool) return d;
   const { band, g } = lectureOf(p);
-  let hidden = 0;
+  let hidden = 0, hiddenAcces = 0;
   const filieres = (d.filieres || []).map((fl) => {
-    const pool = [];
+    let payants = 0;
+    const pool = [], sous = [], rang = ["securite", "ouvert", "cible"];                  // voeux.ATTEINDRE
     for (const c0 of fl.candidates || []) {
-      const c = relireVue(c0, band, g);
-      if (!pbUsable(c) || c.zone !== "securite" || c.uncertain) continue;
-      if (c.paid && !d.include_paid) { hidden += 1; continue; }
-      pool.push({ ...c, why: "securite", loin: loinDe(c.dist, c.academie, academie) });
+      const c = relireVue(c0, band, g), sure = c.zone === "securite" && !c.uncertain, far = loinDe(c.dist, c.academie, academie);
+      if (!pbUsable(c) || !rang.includes(c.zone)) continue;
+      if (c.paid && !d.include_paid) { if (sure) hidden++; else if (!far) payants++; continue; }
+      if (sure) pool.push({ ...c, why: "securite", loin: far });
+      else if (!far) sous.push({ ...c, why: null, loin: false });
     }
     pool.sort(pbOrder(academie, false, true));
     const { candidates, ...rest } = fl;
     // audit 7 round 4 (Léa): a suggestion keeps the average's position (voeuxLocal's position_moyenne), so « Compléter ma liste »
     // prints the figure Mes vœux prints for the same formation (cartePosFigure over vxPos), never the mention share beside it
-    return { ...rest, n_candidates: pool.length, formations: capPerEtab(pool, d.per_filiere).map((c) => ({ ...unpool(c), position_moyenne: c._pm })) };
+    const vue = (c) => ({ ...unpool(c), position_moyenne: c._pm }), formations = capPerEtab(pool, d.per_filiere).map(vue);
+    // owner, 27 December 2026: no solid sécurité near the student = the most reachable formations near them (voeux.completer's own order:
+    // those whose out-of-sector cap applies to the student come after all the others)
+    const cle = (c) => [c.hors_secteur ? 1 : 0, c.distance === "totale" ? 1 : 0, rang.indexOf(c.zone), -(tauxZone(c) || 0), isNum(c.dist) ? c.dist : Infinity, c.tb];
+    sous.sort((a, b) => { const x = cle(a), y = cle(b), i = x.findIndex((v, k) => v !== y[k]); return i < 0 ? 0 : x[i] < y[i] ? -1 : 1; });
+    const sansSolide = formations.every((f) => f.loin), pres = sansSolide ? capPerEtab(sous, d.per_filiere).map(vue) : [];
+    if (sansSolide) hiddenAcces += payants;
+    return { ...rest, n_candidates: pool.length, formations, ...(pres.length ? { atteignables: pres } : {}) };
   });
   const { pool, ...base } = d;
-  return { ...base, filieres, hidden_paid: hidden };
+  return { ...base, filieres, hidden_paid: hidden, hidden_paid_acces: hiddenAcces };
 }
 // the map: the zones read here from the answer's `lectures` (asked only when the profile has an average)
 // audit 10, PR 9: the ingredients come as one list per key (carte.colonnes): the plain answer again, value for value
@@ -3885,7 +3905,12 @@ async function viewCarte(dArg, mArg) {
     box.setAttribute("aria-label", "Carte des formations trouvées ; la liste les présente aussi");
     carteUI.map = L.map(box, { zoomControl: false }).fitBounds(CARTE_FRANCE);
     L.control.zoom({ zoomInTitle: "Zoomer", zoomOutTitle: "Dézoomer" }).addTo(carteUI.map);
-    L.tileLayer(CARTE_TILES, { maxZoom: 18, attribution: CARTE_ATTRIB }).addTo(carteUI.map);
+    // PR 5.1: the images are asked for when the map comes on the screen (on a phone it is below the list, thousands of pixels away):
+    // a student who never scrolls to it sends nothing to OpenStreetMap
+    const fond = L.tileLayer(CARTE_TILES, { maxZoom: 18, attribution: CARTE_ATTRIB }), porte = carteUI.map;
+    const poser = () => { if (porte === carteUI.map) fond.addTo(porte); };
+    if (!window.IntersectionObserver) poser();
+    else new IntersectionObserver((es, o) => { if (es.some((x) => x.isIntersecting)) { o.disconnect(); poser(); } }).observe(box);
     carteUI.layer = L.layerGroup().addTo(carteUI.map);
     const type = JSON.stringify(sel);
     // audit PR 4: a map left during its animated zoom saved NaN bounds, and fitBounds threw « Bounds are not valid. » on the way
@@ -4592,10 +4617,14 @@ function obsOrigin(e) {
   return `${e.stable ? "calculé par SupCompass à partir des taux publiés par InserSup" : "publié"}, ${promo}${e.une_seule ? (e.provisoire ? ", une seule promotion : chiffre provisoire" : ", une seule promotion publiée") : ""}`;
 }
 // whose figure a published one is (Codex, PR #236): InserSup gives a licence for the whole university, a school's level for all its programmes
-const OBS_PORTEE = {universite: "toute l'université", ecole: "toute l'école à ce niveau",
+// owner, 2026-12-27: a licence's or a BUT's figure counts only those who stop studying (about one graduate in six, one in three): said on
+// the tile and the card
+const obsApres = (e) => (e.sortants === "but" ? "le BUT" : "la licence");
+const OBS_ARRET = "seulement ceux qui arrêtent leurs études après la licence";
+const OBS_PORTEE = {universite: `${OBS_ARRET}, toute l'université`, ecole: "toute l'école à ce niveau",
   licence_master: "sortants de licence et diplômés de master mêlés"};
 function obsNote(e) {
-  const who = OBS_PORTEE[e.portee] ? `${OBS_PORTEE[e.portee]}, ` : "";
+  const who = OBS_PORTEE[e.portee] ? `${OBS_PORTEE[e.portee]}, ` : e.sortants ? `${OBS_ARRET.replace("la licence", obsApres(e))}, ` : "";
   return e.kind === "estime" ? `${esc(who)}${esc(obsOrigin(e))} ${estimTag("", false, true)}` : `${esc(who)}${esc(obsWhen(e))}, ${esc(obsOrigin(e).replace(/^(publié|calculé[^,]*), /, ""))}${e.stable ? ` ${estimTag("calculé à partir des taux publiés par InserSup", false, true)}` : ""}`;   // the card says « Publié » or « Calculé » (the phone's budget)
 }
 function observeeTile(o) {
@@ -4618,24 +4647,26 @@ function apresCard(o, rb) {
   const qui = e.portee === "universite" ? "des sortants de licence de cette université, toutes disciplines confondues,"
     : e.portee === "ecole" ? "des diplômés de cette école à ce niveau, toutes ses formations confondues,"
     : e.portee === "licence_master" ? "des anciens étudiants, sortis après la licence ou après un master de l'université,"
-    : e.sortants ? "des étudiants sortis des études après la licence"
+    : e.sortants ? `des étudiants sortis des études après ${obsApres(e)}`
     : "des anciens élèves sortis des études";
   const who = e.stable ? `${qui} ont un emploi stable (CDI, fonctionnaire ou indépendant)`
     : `${qui} ont un emploi salarié (le ministère ne publie pas s'il est stable)`;
-  const scope = e.portee === "licence_master" ? "Cette estimation mêle les sortants de licence et ceux qui ont obtenu ensuite un master de l'université. "
-    : e.portee ? `Le ministère ne publie pas ce chiffre pour cette formation seule : il vaut pour ${e.portee === "universite" ? "toute l'université" : "toute l'école"}. ` : "";
-  const bout = b ? `<p><strong>${nbspPct(`${fmt(b.taux)} %`)}</strong> ${esc(b.texte)}.${b.petit ? " Petite promotion : chiffre fragile." : ""}</p>`
+  // printed right under its own figure: lower, « ce chiffre » read as the master's (review of 27 December 2026)
+  const scope = e.portee === "licence_master" ? "Cette estimation mêle les sortants de licence et ceux qui ont obtenu ensuite un master de l'université."
+    : e.sortants ? `Ce chiffre ne compte que ceux qui arrêtent leurs études après ${obsApres(e)}. Ceux qui continuent, en master par exemple, n'y sont pas.`
+    : e.portee ? `${e.portee === "universite" ? "Ce chiffre ne compte que ceux qui arrêtent leurs études après la licence. Ceux qui continuent, en master par exemple, n'y sont pas. " : ""}Le ministère ne publie pas ce chiffre pour cette formation seule : il vaut pour ${e.portee === "universite" ? "toute l'université" : "toute l'école"}.` : "";
+  const bout = b ? `<p><strong>${nbspPct(`${fmt(b.taux)} %`)}</strong> ${esc(b.texte)}.${b.petit ? " Petite promotion : chiffre fragile." : ""}</p>${b.source ? `<p class="muted small">Source : <a href="${esc(b.source.url)}" target="_blank" rel="noopener">${esc(b.source.nom)} ↗</a>.</p>` : ""}`
     : `<p class="muted small">Aucun chiffre public ne dit quelle part des inscrits va au bout de cette formation.</p>`;
   const lic = m ? `<p class="small">Si vous obtenez ensuite un master de cette université : <strong>${m.plage ? obsRange(m.plage[0], m.plage[1]) : nbspPct(`${fmt(m.valeur)} %`)}</strong> en emploi stable${m.n_masters ? ` (moyenne de ses ${fmt(m.n_masters)} masters de la discipline)` : ""} ${estimTag("calculé à partir des taux publiés par InserSup", false, true)}.</p>` : "";
   const orig = o.emploi ? obsOrigin(e) : "";
-  const job = !o.emploi ? `<p class="small">${OBS_SANS[o.sans]}</p>` : `<p><strong>${obsValue(e)}</strong> ${who}, ${esc(obsWhen(e))}.</p><p class="small muted">${esc(orig.charAt(0).toUpperCase() + orig.slice(1))}.${e.kind === "estime" ? ` ${estimTag("", false, false)}` : ""}</p>${lic}`;
+  const job = !o.emploi ? `<p class="small">${OBS_SANS[o.sans]}</p>` : `<p><strong>${obsValue(e)}</strong> ${who}, ${esc(obsWhen(e))}.</p>${scope ? `<p class="small">${esc(scope)}</p>` : ""}<p class="small muted">${esc(orig.charAt(0).toUpperCase() + orig.slice(1))}.${e.kind === "estime" ? ` ${estimTag("", false, false)}` : ""}</p>${lic}`;
   const rob = rb && rb.score ? `<p class="small"><button type="button" class="linkish" data-goto="emploi" data-goto-card="robustesse">Voir la robustesse 2035 des métiers visés →</button></p>`
     : `<p class="small muted">Pas d'estimation de robustesse 2035 pour les métiers de cette formation.</p>`;
   return `<div class="card" id="apres"><h2>Après la formation</h2>
     <h3 class="small">Aller au bout</h3>${bout}
     <h3 class="small">Trouver un emploi</h3>${job}
     <h3 class="small">Les métiers visés en 2035</h3>${rob}
-    ${!o.emploi && !b ? "" : `<p class="muted small">${esc(scope)}Ces chiffres décrivent d'anciens élèves, pas ce que la formation vous apportera à vous. ${obsAbroad(e)} Ce sont des promotions passées, pas une promesse d'emploi.</p>`}
+    ${!o.emploi && !b ? "" : `<p class="muted small">Ces chiffres décrivent d'anciens élèves, pas ce que la formation vous apportera à vous. ${obsAbroad(e)} Ce sont des promotions passées, pas une promesse d'emploi.</p>`}
     <p class="muted small">${o.emploi ? "Sources : InserSup (ministère de l'Enseignement supérieur), Inserjeunes (ministère de l'Éducation nationale), Céreq ; la méthode" : "La méthode"} est sur la page <a href="/robustesse">Comment on calcule la robustesse 2035</a>.</p></div>`;
 }
 // owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel: its score (median of the three scenarios) and its two
@@ -7018,7 +7049,7 @@ const CQ_VS_WHO = {universite: "les sortants de licence de toute l'université",
   licence_master: "les sortants de licence et les diplômés de master de l'université"};
 function cqVsObs(e) {
   if (!e || !e.stable) return "";
-  return `<p class="small cq-vs">Ce tableau ne se compare pas à « Emploi stable » de L'essentiel : ici, tous les emplois des jeunes dont c'est le plus haut diplôme, France entière, 6 ans après ; là, seulement les CDI, fonctionnaires et indépendants, parmi ${CQ_VS_WHO[e.portee] || "d'anciens élèves de cette formation"}, ${esc(obsWhen(e))}.</p>`;
+  return `<p class="small cq-vs">Ce tableau ne se compare pas à « Emploi stable » de L'essentiel : ici, tous les emplois des jeunes dont c'est le plus haut diplôme, France entière, 6 ans après ; là, seulement les CDI, fonctionnaires et indépendants, parmi ${CQ_VS_WHO[e.portee] || (e.sortants ? `des étudiants qui ont arrêté leurs études après ${obsApres(e)}` : "d'anciens élèves de cette formation")}, ${esc(obsWhen(e))}.</p>`;
 }
 function cereqCard(c, folded, obs) {
   if (!c) return "";
@@ -7677,6 +7708,7 @@ function voieFromForm(fd, serie, label) {
 // it is used for, in the student's words (no column name). Only the fields of the chosen situation are drawn.
 // audit 7 (Yanis): the sticky bar is the button alone (its hint wrapped to a second line and the bar hid the field being filled on a
 // phone); the hint stays as a plain line just above it
+const PF_VIDE = { spe1: "Spécialité 1 : choisissez dans la liste.", spe2: "Spécialité 2 : choisissez dans la liste.", mention: "Choisissez votre mention probable, ou écrivez votre moyenne." };
 const PF_SAVE = `<p class="small muted pf-hint">Vérifiez chaque champ : rien n'est lu pour vous avant l'enregistrement.</p><div class="card pf-saved"><button class="primary">Enregistrer mon profil</button></div>`;
 // owner, 2026-11-12: in terminale a student keeps two DIFFERENT specialties of the three of première, and only one can be
 // artistic (the vocabulary has a single Arts code): the second list never offers the first choice. What the form shows is what is
@@ -8215,10 +8247,10 @@ async function viewParcours() {
     if (rerender) gardeFocus(viewParcours(), [`[data-pin="${f.cod_aff_form}"]`, "h1"], listeDit(false, true, voeux.get().length, "votre liste de vœux"));
   }
 
-  $view.querySelectorAll("[data-gate]").forEach((el) => { el.onchange = () => { el.checked ? show.add(el.dataset.gate) : show.delete(el.dataset.gate); store.set("gates", [...show]); viewParcours(); }; });
-  $view.querySelectorAll("[data-type]").forEach((el) => { el.onclick = async () => { store.set("drill", { type: el.dataset.type, label: el.dataset.label }); await viewParcours(); document.getElementById("stage3")?.scrollIntoView({ behavior: "smooth" }); }; });
-  const af = document.getElementById("allf"); if (af) af.onclick = () => { store.set("allFilieres", !allF); viewParcours(); };
-  const ap = document.getElementById("allpos"); if (ap) ap.onclick = () => { store.set("allPositions", !allPos); viewParcours(); };
+  $view.querySelectorAll("[data-gate]").forEach((el) => { el.onchange = () => { el.checked ? show.add(el.dataset.gate) : show.delete(el.dataset.gate); store.set("gates", [...show]); gardeFocus(viewParcours(), [`[data-gate="${el.dataset.gate}"]`, "h1"]); }; });
+  $view.querySelectorAll("[data-type]").forEach((el) => { el.onclick = async () => { store.set("drill", { type: el.dataset.type, label: el.dataset.label }); const geste = gardeFocus.geste; await viewParcours(); if (geste === gardeFocus.geste) document.getElementById("stage3")?.scrollIntoView({ behavior: "smooth" }); gardeFocus(null, ["#stage3 h2"], "", false); }; });
+  const af = document.getElementById("allf"); if (af) af.onclick = () => { store.set("allFilieres", !allF); gardeFocus(viewParcours(), [`table.stack tr:nth-child(${allF ? 16 : 17})`, "h1"]); };   // the first row added, or the last one kept (the heads are row 1): never the button, now far below
+  const ap = document.getElementById("allpos"); if (ap) ap.onclick = () => { store.set("allPositions", !allPos); gardeFocus(viewParcours(), [`#stage3 table.stack tr:nth-child(${allPos ? 21 : 22})`, "#stage3 h2"]); };
   // audit 8 seventh pass (Yanis, Inès): on a phone each row stacked nine figures; the zone, the rate read for the bac and the
   // admits at the mention stay, the others fold under « Plus de chiffres » (the same cells, moved; nothing recomputed)
   if (narrow()) $view.querySelectorAll("#stage3 table.stack tr").forEach((tr) => {
@@ -8261,7 +8293,7 @@ async function viewParcours() {
     };
   });
   $view.querySelectorAll("[data-pin]").forEach((el) => { el.onclick = () => pin(F.find((f) => f.cod_aff_form === el.dataset.pin)); });
-  const oh = document.getElementById("oh"); if (oh) oh.onchange = () => { store.set("onlyHome", oh.checked); viewParcours(); };
+  const oh = document.getElementById("oh"); if (oh) oh.onchange = () => { store.set("onlyHome", oh.checked); gardeFocus(viewParcours(), ["#oh", "#stage3 h2"]); };
 }
 
 // ---- R1 (owner, 2026-11-11): "Mon profil", the one place the profile is edited, every field explained -------------------
@@ -8343,6 +8375,19 @@ async function viewProfil() {
       el.focus();
       return true;
     };
+    // PR 5.1: a list left empty is said under itself, in French, and stays said: the browser's own bubble speaks the browser's language
+    // and leaves after a few seconds. The next choice redraws the form, without it
+    let premier = true;
+    form.querySelectorAll("[required]").forEach((el) => el.addEventListener("invalid", (e) => {
+      e.preventDefault();
+      const id = `pf-err-${el.name}`;
+      let ici = el.closest(".pf-pair, label") || el;
+      while (ici.nextElementSibling && ici.nextElementSibling.classList.contains("pf-err")) ici = ici.nextElementSibling;      // in the order of the lists
+      if (!document.getElementById(id)) ici.insertAdjacentHTML("afterend", `<span class="warn pf-err" id="${id}">${PF_VIDE[el.name] || "Choisissez dans la liste."}</span>`);
+      el.setAttribute("aria-invalid", "true");
+      el.setAttribute("aria-describedby", id);
+      if (premier) { premier = false; setTimeout(() => { premier = true; }, 0); el.focus(); }
+    }));
     let typedAt = 0, later = null, timer = 0, pointer = false;
     const flush = () => { clearTimeout(timer); if (pointer) return; const f = later; later = null; if (f && form.isConnected) f(); };
     const arm = () => { clearTimeout(timer); timer = setTimeout(flush, PF_TYPING); };
@@ -9254,7 +9299,8 @@ function cpDedup(filieres) {
   const seen = new Set();
   return filieres.map((g) => {
     const kept = g.formations.filter((f) => !seen.has(f.cod_aff_form) && seen.add(f.cod_aff_form));
-    return { ...g, formations: kept.map((f) => ({ ...f, km: best.get(f.cod_aff_form), loin: loin.get(f.cod_aff_form) })), deja: g.formations.length - kept.length };
+    const sous = (g.atteignables || []).filter((f) => !best.has(f.cod_aff_form) && !seen.has(f.cod_aff_form) && seen.add(f.cod_aff_form));
+    return { ...g, formations: kept.map((f) => ({ ...f, km: best.get(f.cod_aff_form), loin: loin.get(f.cod_aff_form) })), deja: g.formations.length - kept.length, ...(g.atteignables ? { atteignables: sous } : {}) };
   });
 }
 // audit 8 lot B: the suggestions near the student's vœux (or in the académie), then the far ones, each in the order served
@@ -9327,29 +9373,38 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   // audit 7 round 4 (Léa): the list's own heading and figure (Mes vœux, the search card), never a second name for it
   const posHead = local ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins", serie = vxProfile(prof).serie;
   const fsCp = cpDedup(d.filieres);
+  const solides = fsCp.some((g) => cpSplit(g.formations).proches.length);
   const groupe = (g) => {
     const title = g.titre ? esc(g.titre) : `${g.fili ? `${esc(FILI_TXT[g.fili] || g.fili)} · ` : ""}${esc(g.filiere)}`;
-    if (!g.formations.length && g.deja) return `<h3>${title}</h3><p class="muted small">Les sécurités de cette filière sont déjà proposées plus haut.</p>`;
-    if (!g.formations.length && g.lps) return `<h3>${title}</h3><p class="small">${lpsPhrase()}</p>`;
-    if (!g.formations.length) return `<h3>${title}</h3><p class="muted small">Aucune formation de cette filière n'est une sécurité solide pour votre profil, d'après les admis des campagnes passées.</p>`;
     const row = (f) => {
       // audit 8 ninth pass (Léa F2): a suggestion reached through a related filière (a double licence's other part, an alias) names
       // its OWN title: « Licence · Economie » under « Licence · Mathématiques » read as a maths licence, twice
       const own = f.filiere && foldTxt(f.filiere) !== foldTxt(g.filiere || "") ? `<div class="small cp-titre">${f.fili ? `${esc(f.fili)} · ` : ""}${esc(f.filiere)}</div>` : "";
       return `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>${own}<div class="muted small">${f.complement ? `${esc(f.complement)} · ` : ""}${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}${paidBadge(f, " · ")}${cpRemote(f)}${cpLoin(f)}</div></td>
-        <td data-label="Zone">${zoneBadge("securite", false, f.large, null, fiabiliteOf({ ...f, zone: f.zone || "securite" }))}${zoneAxisNote(f, null, true)}</td>
+        <td data-label="Zone">${zoneBadge(f.zone || "securite", !!f.uncertain, f.large, null, fiabiliteOf({ ...f, zone: f.zone || "securite" }))}${f.hors_secteur && f.plafond ? secteurBadge(f.plafond) : ""}${zoneAxisNote(f, null, true)}</td>
         <td class="num" data-label="${rate}">${serie === "bg" ? tauxTousCell(f.taux_acces_ens, d.session, f.taux_suivant) : isNum(tauxZone(f)) ? `${fmt(tauxZone(f))} %` : "—"}</td>
         <td class="num" data-label="${posHead}">${cartePosFigure(vxPos(f, local), true, serie)}${vxPos(f, local) ? posAmb(f.zone) : ""}</td>
         <td class="num" data-label="Vœu le plus proche">${f.km != null ? `${fmt(f.km)} km` : "—"}</td>
         <td class="acts"><button type="button" class="small" data-vxadd="${esc(f.cod_aff_form)}"${full ? " disabled" : ""}>ajouter à mes vœux</button></td></tr>`;
     };
     const table = (fs) => `<div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone pour votre profil</th><th class="num">${rate}${serie === "bg" ? "" : ` ${d.session}`}</th><th class="num">${posHead}</th><th class="num">Distance</th><th><span class="sr-only">Actions</span></th></tr>${fs.map(row).join("")}</table></div>`;
+    // owner, 27 December 2026: without a solid sécurité near the student, the most reachable formations near them, said for what they are
+    const sous = g.atteignables || [], suite = sous.slice(1);
+    // folded when another filière of the card has a solid sécurité near: those come first, and the student's own list stays close
+    const liste = sous.length ? `${table([sous[0]])}${suite.length ? `<details class="cp-more"><summary>Voir ${suite.length > 1 ? `les ${fmt(suite.length)} autres` : "l'autre"}</summary>${table(suite)}</details>` : ""}` : "";
+    const garde = "près de vos vœux ou dans votre académie. Ce ne sont pas des sécurités solides : gardez aussi un vœu plus sûr dans une autre filière.";
+    const acces = !sous.length ? "" : solides
+      ? `<details class="cp-acces"><summary>${g.formations.length || g.deja ? "Voir" : "Aucune sécurité solide ici : voir"} ${suite.length ? `les ${fmt(sous.length)} formations les plus accessibles` : "la formation la plus accessible"}</summary><p class="small">Pour votre profil, ${garde}</p>${table(sous)}</details>`
+      : `<div class="cp-acces"><p class="small"><strong>Les plus accessibles pour votre profil</strong>, ${garde}</p>${liste}</div>`;
+    if (!g.formations.length && g.deja) return `<h3>${title}</h3><p class="muted small">Les sécurités de cette filière sont déjà proposées plus haut.</p>${acces}`;
+    if (!g.formations.length && g.lps) return `<h3>${title}</h3><p class="small">${lpsPhrase()}</p>${acces}`;
+    if (!g.formations.length) return `<h3>${title}</h3>${acces && solides ? "" : `<p class="muted small">Aucune formation de cette filière n'est une sécurité solide pour votre profil, d'après les admis des campagnes passées.</p>`}${acces}`;
     // PR T5 (owner, 2026-12-03): the first suggestion of each filière, the others folded, so the student's own list comes soon;
     // audit 8 lot B (owner, 2026-12-14): one « loin de vos vœux » is never shown first, it waits behind « Voir quand même »
     const { proches, loin } = cpSplit(g.formations);
     const [first, ...others] = proches;
     const head = first ? table([first]) : `<p class="muted small cp-aucune-proche">Aucune suggestion à moins de ${fmt(LOIN_KM)} km de vos vœux ou dans votre académie.</p>`;
-    return `<h3>${title}</h3>${g.lps ? `<p class="small">${LPS_PHRASE} Voici d'autres formations.</p>` : ""}${head}${others.length ? `<details class="cp-more"><summary>Voir ${others.length > 1 ? `les ${fmt(others.length)} autres suggestions` : "l'autre suggestion"}</summary>${table(others)}</details>` : ""}${loin.length ? `<details class="cp-loin"><summary>Voir quand même ${loin.length > 1 ? `les ${fmt(loin.length)} suggestions loin de vos vœux` : "la suggestion loin de vos vœux"}</summary>${table(loin)}</details>` : ""}`;
+    return `<h3>${title}</h3>${g.lps ? `<p class="small">${LPS_PHRASE} Voici d'autres formations.</p>` : ""}${head}${acces}${others.length ? `<details class="cp-more"><summary>Voir ${others.length > 1 ? `les ${fmt(others.length)} autres suggestions` : "l'autre suggestion"}</summary>${table(others)}</details>` : ""}${loin.length ? `<details class="cp-loin"><summary>Voir quand même ${loin.length > 1 ? `les ${fmt(loin.length)} suggestions loin de vos vœux` : "la suggestion loin de vos vœux"}</summary>${table(loin)}</details>` : ""}`;
   };
   const groups = fsCp.map(groupe).join("");
   const sansProche = fsCp.filter((g) => !cpSplit(g.formations).proches.length && !g.deja).flatMap((g) => g.pour || []);
@@ -9365,11 +9420,12 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   // audit 10, PR 11 (produit M2): no suggestion near the student in ANY filière of the list = one button to the search, with the
   // two sécurité boxes ticked around the profile's town (else in the académie). It names no formation and no school
   const autour = cpAutour(fsCp, villeDepart(), carteAcadDe(prof));
-  const paidBox = d.include_paid || d.hidden_paid ? `<label class="small"><input type="checkbox" id="vx-paid"${d.include_paid ? " checked" : ""}> Montrer aussi les établissements privés payants${d.include_paid ? "" : ` (${fmt(d.hidden_paid)} écartés)`}</label>` : "";
+  const ecartes = (d.hidden_paid || 0) + (d.hidden_paid_acces || 0);
+  const paidBox = d.include_paid || ecartes ? `<label class="small"><input type="checkbox" id="vx-paid"${d.include_paid ? " checked" : ""}> Montrer aussi les établissements privés payants${d.include_paid ? "" : ` (${fmt(ecartes)} écartés)`}</label>` : "";
   box().innerHTML = `<h2>Compléter ma liste : ${cpHead}</h2>
     ${neuves}${ailleurs}${proches}${autour}${partielNote}${groups}${paidBox}
     <p class="muted small">Ce sont des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission ; vérifiez chaque fiche Parcoursup.${full ? ` Votre liste compte déjà ${voeux.MAX} formations : retirez-en une pour en ajouter une autre.` : ""}</p>
-    <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p><p class="muted small">Une zone lue sur la fiche Parcoursup repose sur le taux publié pour votre bac ; sa stabilité d'une année sur l'autre n'est pas mesurée.</p></details>`;
+    <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p><p class="muted small">Quand une filière n'a aucune sécurité solide près de vous, nous montrons les formations les plus accessibles près de vous. D'abord les sécurités dont la lecture est moins sûre, puis les accès très ouverts, puis les vœux cibles ; dans chaque groupe, du taux le plus élevé au plus bas. Une formation dont la fiche Parcoursup limite les candidats d'un autre secteur ou d'une autre académie vient après toutes les autres, si cette limite peut vous concerner. Son taux compte tous les candidats, d'ici et d'ailleurs.</p><p class="muted small">Une zone lue sur la fiche Parcoursup repose sur le taux publié pour votre bac ; sa stabilité d'une année sur l'autre n'est pas mesurée.</p></details>`;
   const ajouts = (el0) => el0.querySelectorAll("[data-vxadd]").forEach((el) => {
     el.onclick = () => { if (voeux.add(el.dataset.vxadd)) viewVoeux(); };
   });
@@ -10706,7 +10762,25 @@ async function viewReorientation(dArg, mArg) {
   // audit 8 (Sophie): paid private formations are hidden by default, as on the search page, and said with a button to show them
   let shown = searchPage(), onlyHome = false, onlyAutres = false, withPaid = false;
   const isPaid = (f) => f.paid === true || f.payant === true;
-  const draw = () => {
+  // audit 12: a word typed in « Votre académie » is ONE choice (« Paris » became Reims, saved: a new list at each letter started the search again).
+  // The three lists stay as they are, everything around them is drawn again.
+  const autour = (html) => {
+    const neuf = document.createElement("div");
+    neuf.innerHTML = html;
+    const change = (de, vers) => {
+      const garde = de.querySelector(":scope > .carte-pick"), avec = vers.querySelector(":scope > .carte-pick");
+      if (!garde || !avec) return de.replaceWith(vers);
+      [...de.children].forEach((x) => { if (x !== garde) x.remove(); });
+      let avant = true;
+      [...vers.children].forEach((x) => { if (x === avec) avant = false; else if (avant) garde.before(x); else de.append(x); });
+    };
+    const vieux = [...$view.children], suite = [...neuf.children];
+    if (vieux.length !== suite.length) { $view.innerHTML = html; return; }
+    vieux.forEach((x, k) => change(x, suite[k]));
+  };
+  const draw = (listes) => {
+    // another type or discipline is on its way: a redraw here threw its answer away, the lists saying one thing and the results another
+    if ($view.dataset.rendered !== marker) return;
     const raw = store.get("profile", null);
     const prof = raw && typeof raw === "object" && !Array.isArray(raw) ? vxProfile(raw) : null;
     const mine = isReo(prof);
@@ -10722,10 +10796,10 @@ async function viewReorientation(dArg, mArg) {
       <td class="num" data-label="${TOUS_HEAD}">${tauxTousCell(b && b.taux_acces_ens, d.session, f.taux_suivant)}</td>
       <td class="num" data-label="Admis hors nouveaux bacheliers">${reoAutres(b)}</td>
       <td class="acts" data-label="Mes vœux">${voeuButton(f.cod_aff_form)}</td></tr>`; };
-    $view.innerHTML = `<div class="card"><h1>Je me réoriente ou je reprends mes études</h1>
+    const page = `<div class="card"><h1>Je me réoriente ou je reprends mes études</h1>
       <p>Vous n'êtes plus en terminale : réorientation, reprise d'études, ou un autre parcours. Le ministère compte ces candidats ensemble et ne publie pas de taux d'accès pour eux. Cette page calcule une estimation pour chaque formation, avec les chiffres publiés.</p>
       <p class="small">${REO_NO_ZONE} Les chiffres ci-dessous sont des parts de candidats des campagnes passées, pas des chances d'admission.</p>
-      <div class="toolbar">${mine ? `<span class="badge exact">Votre situation : ${REO_LABEL}</span><button type="button" id="reo-back" class="small">Je suis en terminale</button>`
+      <div class="toolbar">${mine ? `<span class="badge exact" id="reo-etat">Votre situation : ${REO_LABEL}</span><button type="button" id="reo-back" class="small">Je suis en terminale</button>`
         : `<button type="button" id="reo-me">C'est ma situation</button><span class="muted small">« Où je me situe », la fiche des formations et « Mes vœux » afficheront alors l'accès estimé hors terminale, sans zone.</span>`}</div></div>
     ${reoAdultesCard()}
     <div class="card"><div class="carte-pick"><label class="small">Type de diplôme <select id="rdip">${FAC.diplomes.map((x) => `<option value="${esc(x.label)}" ${x.label === D.label ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select></label>
@@ -10734,7 +10808,7 @@ async function viewReorientation(dArg, mArg) {
       <div class="toolbar">${home ? `<label class="small"><input type="checkbox" id="rhome" ${onlyHome ? "checked" : ""}> Seulement l'académie ${acadDe(home)}</label>` : ""}
         <label class="small"><input type="checkbox" id="raut" ${onlyAutres ? "checked" : ""}> Seulement les formations où les admis hors nouveaux bacheliers sont majoritaires</label></div>
       <p class="small">${fmt(d.formations.length)} formation${d.formations.length > 1 ? "s" : ""} en ${esc(d.session)}${rows.length !== d.formations.length ? ` (${fmt(rows.length)} avec vos filtres)` : ""} · ${fmt(nEst)} avec un accès estimé hors terminale · ${fmt(nAut)} où les admis hors nouveaux bacheliers sont majoritaires. Ordre : ${home ? `l'académie ${acadDe(home)} d'abord, puis ` : ""}le nom de l'établissement, jamais les chiffres.</p></div>
-    <div class="card"><h2>Formations ${esc(D.label)}${mention ? ` · ${esc(mention)}` : ""}</h2>
+    <div class="card"><h2 id="rliste">Formations ${esc(D.label)}${mention ? ` · ${esc(mention)}` : ""}</h2>
       ${rows.length ? `<div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th class="num">Propositions reçues hors terminale ${d.session}</th><th class="num">${TOUS_HEAD}</th><th class="num">Admis hors nouveaux bacheliers</th><th><span class="sr-only">Actions</span></th></tr>
       ${rows.slice(0, shown).map(row).join("")}</table></div>` : `<p class="muted">Aucune formation pour ces filtres.</p>`}
       ${nPaid ? `<p class="small">${fmt(nPaid)} formation${nPaid > 1 ? "s" : ""} d'établissements privés payants masquée${nPaid > 1 ? "s" : ""} — <button type="button" class="linkish" id="rpaid">les afficher</button></p>` : ""}
@@ -10743,6 +10817,9 @@ async function viewReorientation(dArg, mArg) {
       ${tousNote(rows)}<p class="muted small">${REO_METHOD} Pas d'estimation sous ${d.min_candidats} candidats hors terminale.</p>
       <p class="muted small">Admis hors nouveaux bacheliers : les admis qui n'ont pas passé le bac l'année de leur admission. Le ministère publie leur nombre, sans détail.</p></div>
     ${nextSteps("reorientation")}${feedbackBox("reorientation")}`;
+    const pli = $view.querySelector(".reo-adultes[open]");              // the fold the student opened stays open: closed, it pulled the page up
+    if (listes === "gardees" && $view.querySelector(".carte-pick")) autour(page); else $view.innerHTML = page;
+    if (pli) $view.querySelector(".reo-adultes")?.setAttribute("open", "");
     $view.dataset.rendered = marker;
     document.getElementById("rdip").onchange = (e) => goTo(e.target.value, "");
     document.getElementById("rmen").onchange = (e) => goTo(D.label, e.target.value);
@@ -10750,15 +10827,18 @@ async function viewReorientation(dArg, mArg) {
       const p0 = store.get("profile", null);
       if (p0 && typeof p0 === "object" && !Array.isArray(p0)) store.set("profile", { ...p0, academie: e.target.value });
       else store.set("reoAcademie", e.target.value);                 // never a profile without a bac or a status
-      draw();
+      gardeFocus(draw("gardees"), ["#racad"]);
     };
     const h = document.getElementById("rhome");
-    if (h) h.onchange = () => { onlyHome = h.checked; shown = searchPage(); draw(); };
-    document.getElementById("raut").onchange = (e) => { onlyAutres = e.target.checked; shown = searchPage(); draw(); };
+    if (h) h.onchange = () => { onlyHome = h.checked; shown = searchPage(); gardeFocus(draw(), ["#rhome", "#racad"]); };
+    document.getElementById("raut").onchange = (e) => { onlyAutres = e.target.checked; shown = searchPage(); gardeFocus(draw(), ["#raut"]); };
     const showPaid = document.getElementById("rpaid");
-    if (showPaid) showPaid.onclick = () => { withPaid = true; draw(); };
+    if (showPaid) showPaid.onclick = () => {                                 // the rows are mixed in: the one that stands where the button was
+      const y = showPaid.getBoundingClientRect().top, la = () => { const l = [...$view.querySelectorAll("table.stack tr")]; return l.find((x) => x.getBoundingClientRect().bottom > y) || l.pop(); };
+      withPaid = true; gardeFocus(draw(), [la, "#rliste"]);
+    };
     const more = document.getElementById("rmore");
-    if (more) more.onclick = () => { shown += searchPage(); draw(); };
+    if (more) more.onclick = () => { const n = shown; shown += searchPage(); gardeFocus(draw(), [`table.stack tr:nth-child(${n + 2})`, "#rliste"]); };   // the first row added (the heads are row 1), not its link: a second Enter opened it
     const setStatut = (st) => {
       const raw0 = store.get("profile", null);
       const p0 = raw0 && typeof raw0 === "object" && !Array.isArray(raw0) ? raw0 : null;
@@ -10768,12 +10848,12 @@ async function viewReorientation(dArg, mArg) {
       else store.set("profile", null);                                  // none: "Mon parcours" asks for them, never invents them
     };
     const me = document.getElementById("reo-me");
-    if (me) me.onclick = () => { setStatut("reorientation"); draw(); };
+    if (me) me.onclick = () => { setStatut("reorientation"); gardeFocus(draw(), ["#reo-etat", "h1"]); };
     const back = document.getElementById("reo-back");
     if (back) back.onclick = () => {
       setStatut("terminale");
       // opened from "Mon parcours" the address is already #/parcours: no hashchange, so draw it here (Codex, PR #51)
-      if (location.hash === "#/parcours") viewParcours(); else location.hash = "#/parcours";
+      if (location.hash === "#/parcours") gardeFocus(viewParcours(), ["h1"]); else location.hash = "#/parcours";
     };
     bindVoeuButton(draw);
   };
@@ -11796,35 +11876,35 @@ const KIT_SESSIONS = {
     titre: "Avant l'ouverture des vœux", quand: "de l'ouverture de la carte des formations à l'inscription sur Parcoursup",
     steps: [
       ["5 min", "Présenter le site", "SupCompass lit les chiffres officiels de Parcoursup. Il montre où se situaient les admis des années passées : des repères, jamais des chances d'admission. Il ne crée pas de compte."],
-      ["5 min", "Créer son profil", "Chaque élève ouvre « Mon profil » et indique son bac, ses deux spécialités ou sa voie, et sa mention visée (ou « Je me réoriente » hors terminale). La moyenne est facultative et reste dans son navigateur. Sur un ordinateur de la salle, il coche d'abord « Ordinateur partagé »."],
+      ["5 min", "Créer son profil", "Chaque élève ouvre « Mon profil » et indique son bac, ses deux spécialités ou sa voie, et sa mention visée (ou « Je me réoriente » hors terminale). La moyenne est facultative et reste dans son navigateur. Sur un ordinateur de la salle, il ouvre d'abord le lien de classe."],
       ["15 min", "Explorer et choisir", "Les élèves cherchent des formations par mot, par ville ou sur la carte. Pas d'idée ? La page « Je ne sais pas quoi faire » part des centres d'intérêt, et MonProjetSup propose des pistes. Chacun en ajoute trois à cinq à « Mes vœux » et ouvre la fiche de chacune."],
       ["10 min", "Lire sa liste", "Dans « Mes vœux », chacun regarde ses zones. La liste contient-elle au moins un vœu de sécurité solide ? Hors terminale, le site n'affiche pas de zone : l'élève vérifie une piste réalisable et les frais. La carte « Avant de confirmer » rappelle les dates à ne pas manquer."],
       ["5 min", "Préparer la suite", "Chacun note les portes ouvertes de sa liste et les ajoute à son agenda. Il repère les attendus de chaque formation pour son projet motivé."],
       ["5 min en option", "Répondre aux questions", "S'il reste du temps : projetez la liste d'un élève inventé (lien en haut du kit en ligne) et faites expliquer une zone par la classe."],
-      ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique enfin sur « Tout effacer de ce navigateur » dans « Mon profil » et ferme l'onglet."],
+      ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique enfin sur « Fin de séance : tout effacer maintenant » dans « Mon profil » et ferme l'onglet."],
     ],
-    actions: ["Remplir « Mon profil » (sur un ordinateur de la salle, cocher aussi « Je suis sur un ordinateur partagé », en bas de la page)", "Mettre quelques formations dans « Mes vœux », dont au moins un vœu de sécurité solide, ou en parler avec mon professeur principal", "Noter les portes ouvertes de ma liste"],
+    actions: ["Remplir « Mon profil » (sur un ordinateur de la salle, ouvrir d'abord le lien de classe)", "Mettre quelques formations dans « Mes vœux », dont au moins un vœu de sécurité solide, ou en parler avec mon professeur principal", "Noter les portes ouvertes de ma liste"],
     check: ["Mon profil est rempli", "Ma liste contient au moins un vœu de sécurité solide, ou j'en ai parlé avec mon professeur principal", "J'ai ouvert la fiche Parcoursup de chaque formation",
       "J'ai noté les portes ouvertes de ma liste", "J'ai transféré ou partagé ma liste. Sur un ordinateur partagé, j'ai tout effacé puis fermé l'onglet."],
   },
   voeux: {
     titre: "Pendant la saisie des vœux", quand: "de l'ouverture des inscriptions au dernier jour pour formuler ses vœux",
     steps: [
-      ["5 min", "Rappeler le cadre", "Les vœux se formulent sur Parcoursup, pas sur SupCompass. Le site aide à relire sa liste : des repères, jamais des chances d'admission. Sur un ordinateur de la salle, chaque élève active d'abord « Ordinateur partagé »."],
+      ["5 min", "Rappeler le cadre", "Les vœux se formulent sur Parcoursup, pas sur SupCompass. Le site aide à relire sa liste : des repères, jamais des chances d'admission. Sur un ordinateur de la salle, chaque élève ouvre d'abord le lien de classe."],
       ["5 min", "Vérifier son profil", "Chaque élève relit « Mon profil » : son bac, ses spécialités ou sa voie, sa mention visée (ou « Je me réoriente » hors terminale). Une erreur change la lecture de toute sa liste."],
       ["15 min", "Relire sa liste", "Dans « Mes vœux », chacun regarde ses zones. Sans vœu de sécurité solide, « Compléter ma liste » propose des formations de la même filière. Hors terminale, l'élève compare les attendus et les frais."],
       ["10 min", "Lire les fiches", "Pour chaque vœu, l'élève ouvre la fiche Parcoursup : attendus, frais, lieu, critères du jury. La fiche fait foi."],
       ["5 min", "Commencer ses projets motivés", "La page « Préparer mes projets de formation motivés » rassemble les attendus et les critères de chaque vœu. L'élève écrit lui-même son texte."],
       ["5 min en option", "Répondre aux questions", "S'il reste du temps : projetez la liste d'un élève inventé (lien en haut du kit en ligne) et faites expliquer une zone par la classe."],
-      ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique sur « Tout effacer de ce navigateur » dans « Mon profil » et ferme l'onglet."],
+      ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique sur « Fin de séance : tout effacer maintenant » dans « Mon profil » et ferme l'onglet."],
     ],
     actions: [
-      "Sur un ordinateur de la salle, activer « Ordinateur partagé ». Puis relire « Mon profil ».",
+      "Sur un ordinateur de la salle, ouvrir le lien de classe. Puis relire « Mon profil ».",
       "Garder un vœu de sécurité solide dans « Mes vœux » (ou en parler au professeur principal). Hors terminale, vérifier une piste réalisable.",
       "Formuler mes vœux sur Parcoursup avant le dernier jour. Tout effacer en partant d'un poste partagé.",
     ],
     check: [
-      "Mon profil est juste. En salle informatique, « Ordinateur partagé » est coché.",
+      "Mon profil est juste. En salle informatique, j'ai ouvert le lien de classe.",
       "En terminale, j'ai un vœu de sécurité solide (ou j'en ai parlé au professeur principal). Hors terminale, j'ai vérifié une piste réalisable.",
       "J'ai lu la fiche Parcoursup de chaque vœu",
       "J'ai commencé mes projets motivés",
@@ -11834,16 +11914,16 @@ const KIT_SESSIONS = {
   confirmer: {
     titre: "Avant la confirmation des vœux", quand: "du dernier jour pour formuler ses vœux au dernier jour pour les confirmer",
     steps: [
-      ["5 min", "Rappeler la date", "Chaque vœu se confirme sur Parcoursup, avant la date du calendrier officiel. La carte « Avant de confirmer » de « Mes vœux » la rappelle. Sur un ordinateur de la salle, chacun active d'abord « Ordinateur partagé »."],
+      ["5 min", "Rappeler la date", "Chaque vœu se confirme sur Parcoursup, avant la date du calendrier officiel. La carte « Avant de confirmer » de « Mes vœux » la rappelle. Sur un ordinateur de la salle, chacun ouvre d'abord le lien de classe."],
       ["10 min", "Relire sa liste", "Dans « Mes vœux », chacun relit ses zones et les règles de la liste. Il vérifie qu'il garde au moins un vœu de sécurité solide (ou une piste réalisable vérifiée hors terminale)."],
       ["10 min", "Relire ses projets motivés", "La page « Préparer mes projets de formation motivés » rappelle les attendus de chaque vœu. L'élève relit son texte, qu'il a écrit lui-même, et note ce qu'il finira chez lui."],
       ["10 min", "Vérifier son dossier", "Sur Parcoursup, l'élève vérifie les pièces demandées par chaque formation. La fiche de la formation fait foi."],
       ["5 min", "Noter la suite", "L'élève ajoute les dates du calendrier à son agenda. Il lit la page « Après le 1er juin » : elle explique les réponses."],
       ["5 min en option", "Répondre aux questions", "S'il reste du temps : projetez la liste d'un élève inventé (lien en haut du kit en ligne) et faites expliquer une zone par la classe."],
-      ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique sur « Tout effacer de ce navigateur » dans « Mon profil » et ferme l'onglet."],
+      ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique sur « Fin de séance : tout effacer maintenant » dans « Mon profil » et ferme l'onglet."],
     ],
     actions: [
-      "Activer « Ordinateur partagé » en salle informatique. Puis relire « Mes vœux » et la carte « Avant de confirmer ».",
+      "En salle informatique, ouvrir le lien de classe. Puis relire « Mes vœux » et la carte « Avant de confirmer ».",
       "Finir mes projets motivés",
       "Confirmer chaque vœu sur Parcoursup avant le dernier jour. Tout effacer sur un ordinateur partagé.",
     ],
@@ -11877,7 +11957,7 @@ const KIT_VIGILANCE = [
   "La fiche de la formation sur Parcoursup fait foi, comme le calendrier officiel.",
   "Un élève qui n'est plus en terminale passe par « Je me réoriente » : le site ne lui montre pas de zone.",
   "Pour un bac professionnel sans mention, une sécurité solide est rare dans la plupart des filières : l'alerte « aucune sécurité » peut rester affichée. C'est un sujet à reprendre avec l'élève, pas une erreur de sa liste.",
-  "Sur un poste de la salle, activez d'abord « Ordinateur partagé ». En fin de séance, chaque élève transfère sa liste, clique sur « Tout effacer de ce navigateur » dans « Mon profil », puis ferme l'onglet.",
+  "Sur un poste de la salle, ouvrez d'abord le lien de classe : l'adresse du site suivie de « #/classe ». En fin de séance, chaque élève transfère sa liste, clique sur « Fin de séance : tout effacer maintenant » dans « Mon profil », puis ferme l'onglet.",
   "Aucune page ne demande de nom ou de rang. La moyenne visée est facultative dans « Mon profil » et n'est jamais envoyée au site. Deux liens peuvent la contenir : « Transférer sur mon autre appareil », pour l'élève seul, et le lien de partage de la liste, seulement si l'élève coche « Joindre aussi ma moyenne ». Un lien ne passe pas par le serveur.",
 ];
 const KIT_ORDER = ["decouvrir", "voeux", "confirmer", "reponses"];
@@ -11919,13 +11999,13 @@ async function viewKit(choix) {
   <section class="card print-flow"><h2>${esc(S.titre)} : le déroulé, minute par minute</h2><p class="small muted">Pour la période ${esc(S.quand)}.</p><ol class="kit-steps">${S.steps.map(([d, t, x]) => `<li><strong>${esc(d)} · ${esc(t)}</strong><br>${esc(x)}</li>`).join("")}</ol></section>
   <section class="card print-flow"><h2>Points de vigilance</h2><ul>${KIT_VIGILANCE.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
   <section class="card kit-sheet"><h2>Fiche élève</h2>
-    <p>Ouvrez SupCompass : <strong>${esc(site)}</strong>. Sur un poste de la salle, ouvrez <strong>${esc(site)}#/classe</strong> pour le mode ordinateur partagé.</p>
+    <p>Ouvrez SupCompass : <strong>${esc(site)}</strong>. Sur un poste de la salle, ouvrez d'abord le lien de classe : <strong>${esc(site)}#/classe</strong>.</p>
     <div id="kit-qr" class="qr-box" aria-live="polite"></div>
     <h3>Trois choses à faire</h3>
     <ol class="kit-actions">${S.actions.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
     <h3>Avant de partir</h3><ul class="kit-check">${S.check.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     <p class="small"><strong>En réorientation ou reprise d'études (hors terminale) :</strong> le site n'affiche pas de zone. Expliquez ce que mesure un taux d'accès. Vérifiez une piste réalisable (attendus et frais) sur Parcoursup. Notez qui contacter sur <a href="#/info/aide">Se faire aider</a>.</p>
-    <p class="small"><strong>Sur un ordinateur partagé :</strong> transférez votre liste sur votre téléphone. Cliquez ensuite sur « Tout effacer de ce navigateur » dans « Mon profil », puis fermez l'onglet.</p>
+    <p class="small"><strong>Sur un ordinateur partagé :</strong> transférez votre liste sur votre téléphone. Cliquez ensuite sur « Fin de séance : tout effacer maintenant » dans « Mon profil », puis fermez l'onglet.</p>
     ${cal ? `<p class="small">${calLine(cal, today, false)}</p>` : ""}
     <p class="small">Des parts d'admis des campagnes passées, pas des chances d'admission. La fiche de chaque formation sur Parcoursup fait foi.</p></section>`;
   document.getElementById("kit-print").onclick = () => window.print();
@@ -12253,12 +12333,69 @@ function a11yScrollRegions(root) {
 if (typeof MutationObserver !== "undefined") new MutationObserver(() => a11yScrollRegions($view)).observe($view, { childList: true, subtree: true });
 // the skip link focuses <main> (its "#view" target would otherwise be read as a route)
 document.querySelector(".skip")?.addEventListener("click", (e) => { e.preventDefault(); $view.focus(); });
+// a long explanation was cut on a small phone: the bubble is drawn by the style sheet, where a finger cannot scroll it. On a phone
+// it opens as a real panel over the page: it scrolls, and « Fermer », a tap elsewhere, Escape or a new page closes it (iOS gives a tapped button no focus,
+// so the tap itself is read)
+const TIP_LONG = 600;
+function tipPanneau(tip) {
+  const old = document.getElementById("tip-panneau"), meme = old && old.tipDe === tip;
+  if (old) {
+    const dedans = old.contains(document.activeElement);
+    old.remove(); old.tipDe.classList.remove("tip-ouvert");
+    // the page was drawn again under the panel (a slow answer): the same « i » of the new page
+    const t = old.tipDe.isConnected ? old.tipDe : [...$view.querySelectorAll(".tip")].find((x) => x.dataset.tip === old.tipDe.dataset.tip) || old.tipDe;
+    if (dedans && t.isConnected) t.focus({ preventScroll: true });
+    else if (dedans) gardeFocus(null, ["h1"], "", false);
+    if (t.matches(":hover, :focus")) t.classList.add("tip-off");        // closed: the cut bubble must not take the panel's place
+  }
+  if (!tip || meme) return;
+  tip.classList.remove("tip-off");
+  // shorter, but cut all the same: a very enlarged text, a very small window
+  const coupee = () => parseFloat(getComputedStyle(tip, "::after").top) < 0;
+  if (!narrow() || ((tip.dataset.tip || "").length <= TIP_LONG && !coupee())) return;
+  const el = document.createElement("div");
+  el.id = "tip-panneau"; el.className = "tip-panneau no-print"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Explication"); el.tipDe = tip;
+  el.innerHTML = `<div class="tip-texte" tabindex="0">${esc(tip.dataset.tip)}</div><button type="button">Fermer</button>`;
+  el.querySelector("button").onclick = () => tipPanneau(null);
+  tip.classList.add("tip-ouvert");
+  document.body.appendChild(el);
+  el.firstChild.focus({ preventScroll: true });          // the arrows scroll the text, Tab goes to « Fermer »; closed, the button has the focus back
+}
+// the phone turned: its wide screen has the bubble again, and turned back, the panel
+if (typeof matchMedia === "function") matchMedia("(max-width: 720px)").addEventListener?.("change", () => {
+  const el = document.getElementById("tip-panneau"), t = el && el.tipDe;
+  tipPanneau(null);
+  if (t) t.classList.remove("tip-off");                  // only the text being read: one the student closed stays closed
+  const lu = document.activeElement;
+  if (narrow() && lu && lu.matches(".tip:not(.tip-off)")) tipPanneau(lu);
+});
+document.addEventListener("click", (e) => { const t = e.target.closest && e.target.closest(".tip"); if (t) tipPanneau(t); });
+for (const ev of ["pointerdown", "focusin"]) document.addEventListener(ev, (e) => {
+  const el = document.getElementById("tip-panneau");
+  if (el && !el.contains(e.target) && !el.tipDe.contains(e.target)) tipPanneau(null);
+});
 // a tooltip can be dismissed with Escape (1.4.13), and comes back when the pointer or the focus leaves it
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") document.querySelectorAll(".tip:hover, .tip:focus").forEach((t) => t.classList.add("tip-off"));
+  if (e.key === "Escape") tipPanneau(null);
+  const el = document.getElementById("tip-panneau"), x = e.target;
+  // a key held on « Fermer » opened the panel again
+  if (e.key === "Enter" && e.repeat && x.closest && x.closest(".tip, #tip-panneau")) e.preventDefault();
+  // the panel is at the end of the page: Tab leaves it from its button, as if the panel stood there; Shift+Tab goes back to the button
+  if (e.key === "Tab" && el && x.parentNode === el && (e.shiftKey ? x === el.firstChild : x === el.lastChild)) {
+    if (e.shiftKey) e.preventDefault();
+    tipPanneau(null);
+  }
 });
-document.addEventListener("focusout", (e) => { if (e.target.classList && e.target.classList.contains("tip")) e.target.classList.remove("tip-off"); });
-document.addEventListener("mouseout", (e) => { if (e.target.classList && e.target.classList.contains("tip")) e.target.classList.remove("tip-off"); });
+// on a computer the pointer that comes back shows it again (on a phone the panel that goes away says « mouseover » too)
+document.addEventListener("mouseover", (e) => {
+  const t = !narrow() && e.target.closest && e.target.closest(".tip-off");
+  if (t && !(e.relatedTarget && t.contains(e.relatedTarget))) t.classList.remove("tip-off");
+});
+// the window left and found again also says « focusout »: a text closed on a button that still has the focus stays closed
+for (const ev of ["focusout", "mouseout"]) document.addEventListener(ev, (e) => {
+  if (e.target.classList && e.target.classList.contains("tip") && e.target !== document.activeElement) e.target.classList.remove("tip-off");
+});
 
 // each navigation gets its own number: a route that finishes after the student has left it (a slow
 // answer) must not move the focus, announce a page or show an error over the current one (Codex)
@@ -12294,6 +12431,7 @@ function setTrust(a) {
   el.hidden = !on;
 }
 async function route() {
+  tipPanneau(null);      // a help panel left open belongs to the page before
   const seq = ++routeSeq;
   if (location.pathname !== "/" && location.hash && location.hash !== "#") history.replaceState(null, "", "/" + location.hash);
   // plan, step 5: « #/carte?q=droit » (typed or pasted) stayed on « Chargement… » for ever: the page's own guards read the bare

@@ -606,3 +606,15 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   open days' mutation tests, Robustesse): the rule is now by file, and any data change runs everything. The gain on a pull request is
   therefore almost nothing: on the last twelve merged, one would have saved 10 minutes of 728 and the others none, not the third first
   hoped for. What the change brings is the nightly full run.
+- **28 December 2026 (owner: « Oui, corrige les deux consignes et fusionne dès que c'est vert »)**: the class kit sends to the class link (`#/classe`) instead of the
+  box, and names « Fin de séance : tout effacer maintenant » instead of « Tout effacer de ce navigateur ».
+- 27 December 2026 (« ajoute la même précision entre but et licence »): « Emploi stable » of a BUT says, like a licence's, that it counts only
+  those who stop studying (InserSup: about one BUT graduate in three; 820 formations). No figure changes.
+- **28 December 2026 (owner, shown the exact sentences: « Oui, fusionne la PR des deux textes dès qu'elle est verte »)**: (1) the pages Google reads say the report's rate counts
+  « tous les candidats », not « tous les candidats de terminale »; (2) the BTS share of « Aller au bout » says whom it counts (school status,
+  no apprenticeship, no agricultural or maritime BTS, no private school « hors contrat ») and links the ministry's note.
+- **28 December 2026 (owner: « Essaie d'être le plus autonome possible tout en me posant si besoin les questions clés pouvant impacter en profondeur
+  l'app »)**: Claude goes ahead alone and keeps its questions for the choices that could change the app in depth.
+- 28 December 2026 (decision 2 of 27 December, built): in « Compléter ma liste », a filière with no solid sécurité near the student shows up to three
+  of the most reachable formations of that filière near them (sécurité on thin figures, « Accès très ouvert », cible, by rate), never called a
+  sécurité. A formation whose out-of-sector cap applies to the student comes after all the others (Claude's choice, told to the owner).

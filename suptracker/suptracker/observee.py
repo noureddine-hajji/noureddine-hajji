@@ -47,13 +47,18 @@ GROUPES = ("bts", "licence", "licence_master", "ecoles")
 # « aller au bout »: national shares where no own figure exists (v28 6 compilation, owner upload of 2026-12-14). Each carries
 # what it measures, said on the card: only the BTS and the IFSI follow a cohort; social work and the DCG are exam pass rates.
 BOUT_NATIONAL = {
-    "BTS": (58.6, "cohorte", "des élèves entrés en BTS en 2022 l'ont obtenu en 2 ou 3 ans (en France)"),
+    "BTS": (58.6, "cohorte", "des élèves entrés en BTS en 2022 sous statut scolaire l'ont obtenu en 2 ou 3 ans (en France). Ce chiffre "
+                            "ne compte ni l'apprentissage, ni les BTS agricoles ou maritimes, ni les écoles privées hors contrat"),
     "IFSI": (76.0, "cohorte", "de diplômés en 2022 pour 100 entrés en 2019 en institut infirmier (en France)"),
     "EFTS": (89.0, "examen", "des candidats présentés aux diplômes du travail social les réussissent (en France) : ce n'est pas "
                              "la part des inscrits qui va au bout"),
     "DCG": (43.0, "examen", "des candidats présentés au DCG le réussissent (en France) : ce n'est pas la part des inscrits qui "
                             "va au bout"),
 }
+# the page where the share is printed, linked on the card (rule 6); only a source that was opened and read (the BTS note on
+# 2026-12-28: total 58,6, its « Champ » and « Méthodologie » give the three exclusions)
+BOUT_SOURCES = {"BTS": {"nom": "ministère de l'Enseignement supérieur (SIES), note flash n° 8 de 2026",
+                        "url": "https://www.enseignementsup-recherche.gouv.fr/sites/default/files/2026-05/nf-sies-2026-08-40206.pdf"}}
 _DCG = re.compile(r"dipl[ôo]me de comptabilit[ée] et de gestion", re.I)
 
 
@@ -366,7 +371,7 @@ def _bout(con, cod: str, fili: str, titre: str | None) -> dict | None:
     if key is None:
         return None
     t, m, txt = BOUT_NATIONAL[key]
-    return {"taux": t, "portee": "national", "mesure": m, "texte": txt}
+    return {"taux": t, "portee": "national", "mesure": m, "texte": txt, **({"source": BOUT_SOURCES[key]} if key in BOUT_SOURCES else {})}
 
 
 SANTE_SOCIAL = [420]        # the Céreq's group « diplômes bac+2 à bac+4 de la santé et du social »
@@ -400,6 +405,8 @@ def for_formation(con, cod: str, fili: str | None, titre: str | None = None) -> 
     g = groupe(fili or "")
     stable = not (fili == "BTS" or e.get("source") == "inserjeunes" or c.get("source") == "inserjeunes")
     emploi = {"stable": stable, "h": e.get("h"), "niveau": e.get("niveau"), "confiance": e.get("confiance")}
+    if g == "but":
+        emploi["sortants"] = "but"      # owner, 2026-12-27: InserSup follows the leavers (one BUT graduate in three), the ladder learnt them
     if e.get("niveau") == "A":
         val = c.get("e1_licence") if g == "licence" and c.get("e1_licence") is not None else e["e1"]
         emploi.update(kind="publie", valeur=round(val), promo=c.get("promo"), source=c.get("source"))
