@@ -128,6 +128,12 @@ for _acr in ("ndrc", "mco", "sio", "gpme", "sam", "ciel", "cg", "gea", "tc", "ge
              "dcg", "cmi", "cpes", "cupge", "but", "bts", "iut", "dut", "deust", "bpjeps", "licence"):
     PHRASES.setdefault(_acr, "t_" + _acr)
 
+# audit 14 (pedagogy 1): « prépa bac pro » dropped « pro » (« Ignoré : pro », 1,007 results) and « prépa réservée aux bacs pros » found
+# nothing: beside a prépa's name, the bac pro is the ministry's own word (« en 3 ans, destinée aux bacs professionnels »)
+for _p, _t in (("classe preparatoire", "t_cpge"), ("classe prepa", "t_cpge"), ("prepa", "t_cpge"), ("cpge", "t_cpge"), ("tsi", "t_tsi"), ("ect", "t_ect")):
+    for _m in ("", "pour ", "pour les ", "apres un ", "apres le ", "reservee aux ", "destinee aux ", "ouverte aux "):
+        PHRASES[f"{_p} {_m}bac pro"] = f"{_t} professionnel"
+
 # Document tags: (tag tokens, field, regex on the folded field). Deterministic, from labels.
 TAG_RULES: tuple[tuple[str, str, str], ...] = (
     ("t_ndrc", "fil", r"negociation et digitalisation"),
