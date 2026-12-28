@@ -559,13 +559,19 @@ def _lua_ecarts(A, script: str, plafond: int = 6) -> list:
 
     def joue(events, budget):
         r = [fakeredis.FakeRedis(decode_responses=True) for _ in range(2)]
-        n = [0, 0]
+        n, dit = [0, 0], [[], []]
         for k, lua in enumerate((pret(LUA_AVANT), pret(script))):
-            for v, kind, p in events:
+            for i, (v, kind, p) in enumerate(events):
+                if i == len(events) // 2 > 1:                   # the pseudonyms are half forgotten: never pushed back (48 h promise)
+                    [r[k].expire(x, 1000) for x in r[k].keys("st:seen:*")]
                 argv = [f"st:rl:{v}", budget, duree, d]
                 for op in A.ops_for(kind, p, v, day):
                     argv += [*op, *[""] * (5 - len(op))]
-                n[k] += 1 + abs(r[k].eval(lua, 0, *argv))
+                x = r[k].eval(lua, 0, *argv)
+                n[k] += 1 + abs(x)
+                dit[k].append(x > 0)                            # accepted, or over the budget
+        if dit[0] != dit[1]:
+            bad.append("not the same answer")
         return r, n
 
     def contenu(r):
@@ -582,14 +588,14 @@ def _lua_ecarts(A, script: str, plafond: int = 6) -> list:
         if contenu(a) != contenu(b):
             bad.append((tour, "not the same data"))
         for k in b.keys("*"):
-            if not 0 < b.ttl(k) <= a.ttl(k) or a.ttl(k) - b.ttl(k) > 60:
+            if b.ttl(k) <= 0 or abs(a.ttl(k) - b.ttl(k)) > 60:   # one script is replayed after the other: seconds apart on a busy machine
                 bad.append((tour, k, "expiry", b.ttl(k), a.ttl(k)))
         if nb >= na * .85:
             bad.append((tour, "commands", na, nb))
     # the first event of a day, alone: its keys have their expiry at once, whatever its kind
     for e in [*VISITE, ("out", {"cod": "123"}), ("search", {"q": "bts", "partial": False, "total": 0}), ("journey", {"stage": "stage1"})]:
         (a, b), _ = joue([("V", *e)], 300)
-        bad += [(e[0], k, "expiry", b.ttl(k)) for k in b.keys("*") if not 0 < b.ttl(k) <= a.ttl(k)] + ([(e[0], "data")] if contenu(a) != contenu(b) else [])
+        bad += [(e[0], k, "expiry", b.ttl(k)) for k in b.keys("*") if not 0 < b.ttl(k) <= a.ttl(k) + 60] + ([(e[0], "data")] if contenu(a) != contenu(b) else [])
     # an ordinary visit: someone else has already come that day (the first visitor of a day opens every counter)
     un, deux = joue([("V", *e) for e in VISITE], 300)[1], joue([(v, *e) for v in "VW" for e in VISITE], 300)[1]
     na, nb = deux[0] - un[0], deux[1] - un[1]
@@ -597,6 +603,8 @@ def _lua_ecarts(A, script: str, plafond: int = 6) -> list:
 
 
 LUA_MUTANTS = [
+    ("the pseudonyms kept longer at each visit", "if redis.call('TTL', ARGV[i+3]) < 0 then redis.call('EXPIRE', ARGV[i+3], %t) end", "redis.call('TTL', ARGV[i+3]); redis.call('EXPIRE', ARGV[i+3], %t)"),
+    ("over the budget reads as counted", "return 0", "return 1"),
     ("a counter without expiry", "if redis.call('HINCRBY', k, f, 1) == 1 then redis.call('EXPIRE', k, ttl) end", "redis.call('HINCRBY', k, f, 1)"),
     ("a visitor count without expiry", "if redis.call('PFADD', k, f) == 1 then redis.call('EXPIRE', k, ttl) end", "redis.call('PFADD', k, f)"),
     ("the pseudonyms without expiry", "      if redis.call('TTL', ARGV[i+3]) < 0 then redis.call('EXPIRE', ARGV[i+3], %t) end\n", ""),
