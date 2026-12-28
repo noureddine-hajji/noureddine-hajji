@@ -738,7 +738,8 @@ function gardeFocus(done, sels, msg, bouge = true) {     // bouge = false: the c
     to.focus({ preventScroll: true });
     // audit 10, PR 9: after « Retirer » the focused heading was above the screen: brought back only when it is out of it
     const r = to.getBoundingClientRect();
-    if (bouge && geste === gardeFocus.geste && (r.bottom < 0 || r.top > window.innerHeight)) to.scrollIntoView({ block: "center" });
+    const hors = r.bottom < 0 || r.top > window.innerHeight, coupe = r.top < 0 && r.height < window.innerHeight;     // coupe: a title half out of the screen
+    if (bouge && geste === gardeFocus.geste && (hors || coupe)) to.scrollIntoView({ block: hors ? "center" : "nearest" });
   });
 }
 // a student who scrolled while a slow answer came keeps the place they scrolled to
@@ -8241,9 +8242,9 @@ async function viewParcours() {
   }
 
   $view.querySelectorAll("[data-gate]").forEach((el) => { el.onchange = () => { el.checked ? show.add(el.dataset.gate) : show.delete(el.dataset.gate); store.set("gates", [...show]); gardeFocus(viewParcours(), [`[data-gate="${el.dataset.gate}"]`, "h1"]); }; });
-  $view.querySelectorAll("[data-type]").forEach((el) => { el.onclick = async () => { store.set("drill", { type: el.dataset.type, label: el.dataset.label }); await viewParcours(); document.getElementById("stage3")?.scrollIntoView({ behavior: "smooth" }); gardeFocus(null, ["#stage3 h2"], "", false); }; });
-  const af = document.getElementById("allf"); if (af) af.onclick = () => { store.set("allFilieres", !allF); gardeFocus(viewParcours(), [allF ? "#allf" : "table.stack tr:nth-child(17)", "h1"]); };   // the first row added (the heads are row 1): the button is now at the end of the list
-  const ap = document.getElementById("allpos"); if (ap) ap.onclick = () => { store.set("allPositions", !allPos); gardeFocus(viewParcours(), [allPos ? "#allpos" : "#stage3 table.stack tr:nth-child(22)", "#stage3 h2"]); };
+  $view.querySelectorAll("[data-type]").forEach((el) => { el.onclick = async () => { store.set("drill", { type: el.dataset.type, label: el.dataset.label }); const geste = gardeFocus.geste; await viewParcours(); if (geste === gardeFocus.geste) document.getElementById("stage3")?.scrollIntoView({ behavior: "smooth" }); gardeFocus(null, ["#stage3 h2"], "", false); }; });
+  const af = document.getElementById("allf"); if (af) af.onclick = () => { store.set("allFilieres", !allF); gardeFocus(viewParcours(), [`table.stack tr:nth-child(${allF ? 16 : 17})`, "h1"]); };   // the first row added, or the last one kept (the heads are row 1): never the button, now far below
+  const ap = document.getElementById("allpos"); if (ap) ap.onclick = () => { store.set("allPositions", !allPos); gardeFocus(viewParcours(), [`#stage3 table.stack tr:nth-child(${allPos ? 21 : 22})`, "#stage3 h2"]); };
   // audit 8 seventh pass (Yanis, Inès): on a phone each row stacked nine figures; the zone, the rate read for the bac and the
   // admits at the mention stay, the others fold under « Plus de chiffres » (the same cells, moved; nothing recomputed)
   if (narrow()) $view.querySelectorAll("#stage3 table.stack tr").forEach((tr) => {
@@ -10742,7 +10743,23 @@ async function viewReorientation(dArg, mArg) {
   // audit 8 (Sophie): paid private formations are hidden by default, as on the search page, and said with a button to show them
   let shown = searchPage(), onlyHome = false, onlyAutres = false, withPaid = false;
   const isPaid = (f) => f.paid === true || f.payant === true;
-  const draw = () => {
+  // audit 12: a word typed in « Votre académie » is ONE choice (« Paris » became Reims, saved: a new list at each letter started the search again).
+  // The three lists stay as they are, everything around them is drawn again.
+  const autour = (html) => {
+    const neuf = document.createElement("div");
+    neuf.innerHTML = html;
+    const change = (de, vers) => {
+      const garde = de.querySelector(":scope > .carte-pick"), avec = vers.querySelector(":scope > .carte-pick");
+      if (!garde || !avec) return de.replaceWith(vers);
+      [...de.children].forEach((x) => { if (x !== garde) x.remove(); });
+      let avant = true;
+      [...vers.children].forEach((x) => { if (x === avec) avant = false; else if (avant) garde.before(x); else de.append(x); });
+    };
+    const vieux = [...$view.children], suite = [...neuf.children];
+    if (vieux.length !== suite.length) { $view.innerHTML = html; return; }
+    vieux.forEach((x, k) => change(x, suite[k]));
+  };
+  const draw = (listes) => {
     const raw = store.get("profile", null);
     const prof = raw && typeof raw === "object" && !Array.isArray(raw) ? vxProfile(raw) : null;
     const mine = isReo(prof);
@@ -10758,7 +10775,7 @@ async function viewReorientation(dArg, mArg) {
       <td class="num" data-label="${TOUS_HEAD}">${tauxTousCell(b && b.taux_acces_ens, d.session, f.taux_suivant)}</td>
       <td class="num" data-label="Admis hors nouveaux bacheliers">${reoAutres(b)}</td>
       <td class="acts" data-label="Mes vœux">${voeuButton(f.cod_aff_form)}</td></tr>`; };
-    $view.innerHTML = `<div class="card"><h1>Je me réoriente ou je reprends mes études</h1>
+    const page = `<div class="card"><h1>Je me réoriente ou je reprends mes études</h1>
       <p>Vous n'êtes plus en terminale : réorientation, reprise d'études, ou un autre parcours. Le ministère compte ces candidats ensemble et ne publie pas de taux d'accès pour eux. Cette page calcule une estimation pour chaque formation, avec les chiffres publiés.</p>
       <p class="small">${REO_NO_ZONE} Les chiffres ci-dessous sont des parts de candidats des campagnes passées, pas des chances d'admission.</p>
       <div class="toolbar">${mine ? `<span class="badge exact" id="reo-etat">Votre situation : ${REO_LABEL}</span><button type="button" id="reo-back" class="small">Je suis en terminale</button>`
@@ -10779,6 +10796,7 @@ async function viewReorientation(dArg, mArg) {
       ${tousNote(rows)}<p class="muted small">${REO_METHOD} Pas d'estimation sous ${d.min_candidats} candidats hors terminale.</p>
       <p class="muted small">Admis hors nouveaux bacheliers : les admis qui n'ont pas passé le bac l'année de leur admission. Le ministère publie leur nombre, sans détail.</p></div>
     ${nextSteps("reorientation")}${feedbackBox("reorientation")}`;
+    if (listes === "gardees" && $view.querySelector(".carte-pick")) autour(page); else $view.innerHTML = page;
     $view.dataset.rendered = marker;
     document.getElementById("rdip").onchange = (e) => goTo(e.target.value, "");
     document.getElementById("rmen").onchange = (e) => goTo(D.label, e.target.value);
@@ -10786,7 +10804,7 @@ async function viewReorientation(dArg, mArg) {
       const p0 = store.get("profile", null);
       if (p0 && typeof p0 === "object" && !Array.isArray(p0)) store.set("profile", { ...p0, academie: e.target.value });
       else store.set("reoAcademie", e.target.value);                 // never a profile without a bac or a status
-      gardeFocus(draw(), ["#racad"]);
+      gardeFocus(draw("gardees"), ["#racad"]);
     };
     const h = document.getElementById("rhome");
     if (h) h.onchange = () => { onlyHome = h.checked; shown = searchPage(); gardeFocus(draw(), ["#rhome", "#racad"]); };
@@ -12296,9 +12314,12 @@ const TIP_LONG = 600;
 function tipPanneau(tip) {
   const old = document.getElementById("tip-panneau"), meme = old && old.tipDe === tip;
   if (old) {
-    const t = old.tipDe, dedans = old.contains(document.activeElement);
-    old.remove(); t.classList.remove("tip-ouvert");
-    if (dedans) t.focus({ preventScroll: true });
+    const dedans = old.contains(document.activeElement);
+    old.remove(); old.tipDe.classList.remove("tip-ouvert");
+    // the page was drawn again under the panel (a slow answer): the same « i » of the new page
+    const t = old.tipDe.isConnected ? old.tipDe : [...$view.querySelectorAll(".tip")].find((x) => x.dataset.tip === old.tipDe.dataset.tip) || old.tipDe;
+    if (dedans && t.isConnected) t.focus({ preventScroll: true });
+    else if (dedans) gardeFocus(null, ["h1"], "", false);
     if (t.matches(":hover, :focus")) t.classList.add("tip-off");        // closed: the cut bubble must not take the panel's place
   }
   if (!tip || meme) return;
@@ -12314,11 +12335,13 @@ function tipPanneau(tip) {
   document.body.appendChild(el);
   el.firstChild.focus({ preventScroll: true });          // the arrows scroll the text, Tab goes to « Fermer »; closed, the button has the focus back
 }
-// the phone turned: its wide screen has the bubble again
+// the phone turned: its wide screen has the bubble again, and turned back, the panel
 if (typeof matchMedia === "function") matchMedia("(max-width: 720px)").addEventListener?.("change", () => {
   const el = document.getElementById("tip-panneau"), t = el && el.tipDe;
   tipPanneau(null);
   if (t) t.classList.remove("tip-off");                  // only the text being read: one the student closed stays closed
+  const lu = document.activeElement;
+  if (narrow() && lu && lu.matches(".tip:not(.tip-off)")) tipPanneau(lu);
 });
 document.addEventListener("click", (e) => { const t = e.target.closest && e.target.closest(".tip"); if (t) tipPanneau(t); });
 for (const ev of ["pointerdown", "focusin"]) document.addEventListener(ev, (e) => {
@@ -12337,6 +12360,11 @@ document.addEventListener("keydown", (e) => {
     if (e.shiftKey) e.preventDefault();
     tipPanneau(null);
   }
+});
+// on a computer the pointer that comes back shows it again (on a phone the panel that goes away says « mouseover » too)
+document.addEventListener("mouseover", (e) => {
+  const t = !narrow() && e.target.closest && e.target.closest(".tip-off");
+  if (t && !(e.relatedTarget && t.contains(e.relatedTarget))) t.classList.remove("tip-off");
 });
 // the window left and found again also says « focusout »: a text closed on a button that still has the focus stays closed
 for (const ev of ["focusout", "mouseout"]) document.addEventListener(ev, (e) => {

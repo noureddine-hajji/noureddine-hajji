@@ -26,10 +26,10 @@ CHECKS: list = []
 REDRAWS = {
     "gate": 'gardeFocus(viewParcours(), [`[data-gate="${el.dataset.gate}"]`, "h1"])',
     "type": 'gardeFocus(null, ["#stage3 h2"], "", false)',
-    "allf": 'gardeFocus(viewParcours(), [allF ? "#allf" : "table.stack tr:nth-child(17)", "h1"])',
-    "allpos": 'gardeFocus(viewParcours(), [allPos ? "#allpos" : "#stage3 table.stack tr:nth-child(22)", "#stage3 h2"])',
+    "allf": 'gardeFocus(viewParcours(), [`table.stack tr:nth-child(${allF ? 16 : 17})`, "h1"])',
+    "allpos": 'gardeFocus(viewParcours(), [`#stage3 table.stack tr:nth-child(${allPos ? 21 : 22})`, "#stage3 h2"])',
     "oh": 'gardeFocus(viewParcours(), ["#oh", "#stage3 h2"])',
-    "racad": 'gardeFocus(draw(), ["#racad"])',
+    "racad": 'gardeFocus(draw("gardees"), ["#racad"])',
     "rhome": 'gardeFocus(draw(), ["#rhome", "#racad"])',
     "raut": 'gardeFocus(draw(), ["#raut"])',
     "rpaid": 'gardeFocus(draw(), [rows.length ? `table.stack tr:nth-child(${Math.min(rows.length, shown) + 1})` : "#rliste"])',
@@ -104,7 +104,7 @@ const { chromium } = require("playwright");
     await l.focus(); await p.waitForTimeout(100);
     const y = await p.evaluate(() => { document.activeElement.avant = true; return scrollY; });
     if (k === "ArrowDown") await l.selectOption({ index: 5 }); else await p.keyboard.press(k);
-    const ok = await p.waitForFunction((w) => { const x = document.activeElement, r = x.getBoundingClientRect(); return !x.avant && x !== document.body && x.matches(w) && r.bottom > 0 && r.top < innerHeight; }, wants, { timeout: 8000 }).then(() => true, () => false);
+    const ok = await p.waitForFunction((w) => { const x = document.activeElement, r = x.getBoundingClientRect(); return (!x.avant || x.id === "racad") && x !== document.body && x.matches(w) && r.bottom > 0 && r.top < innerHeight; }, wants, { timeout: 8000 }).then(() => true, () => false);
     await p.waitForTimeout(300);
     const y2 = await p.evaluate(() => scrollY), la = await p.evaluate((w) => document.activeElement.matches(w), wants);
     out[nom] = ok && la && (saut === null || Math.abs(y2 - y) <= saut);
@@ -114,10 +114,10 @@ const { chromium } = require("playwright");
     const [, p] = await open(wide, "/#/parcours", P);
     await press(p, "[data-gate]", "Space", "[data-gate]");
     await press(p, "#allf", "Enter", "#view table.stack tr:nth-child(17)");
-    await press(p, "#allf", "Enter", "#allf", null, "#allf reduit");
+    await press(p, "#allf", "Enter", "#view table.stack tr:nth-child(16)", null, "#allf reduit");
     await press(p, '[data-type="licence sciences juridiques"]', "Enter", "#stage3 h2", null);
     await press(p, "#allpos", "Enter", "#stage3 table.stack tr:nth-child(22)");
-    await press(p, "#allpos", "Enter", "#allpos", null, "#allpos reduit");
+    await press(p, "#allpos", "Enter", "#stage3 table.stack tr:nth-child(21)", null, "#allpos reduit");
     await press(p, "#oh", "Space", "#oh");
   };
   const reo = async () => {
@@ -137,6 +137,11 @@ const { chromium } = require("playwright");
     await d("#reo-me", "Enter", () => location.hash === "#/reorientation" && JSON.parse(localStorage.profile || "{}").statut === "reorientation");
     await d("#rmore", "Enter", () => location.hash === "#/reorientation");
     await d("#pf-partage-erase", "Space", () => document.getElementById("pf-partage").checked && localStorage.ordiPartage != null);
+    for (const mot of ["Paris", "Versailles", "Toulouse"]) {                 // one word, one choice: never the académie of its last letter
+      const [, q] = await open(wide, "/#/reorientation", P); await q.locator("#racad").focus(); await q.keyboard.type(mot, { delay: 120 }); await q.waitForTimeout(300);
+      out["mot " + mot] = await q.evaluate((m) => JSON.parse(localStorage.profile).academie === m && document.activeElement.id === "racad" && document.activeElement.value === m
+        && !!document.getElementById("rhome") && document.querySelectorAll("#racad").length === 1 && document.querySelectorAll("#rliste").length === 1, mot);
+    }
     const [, r] = await open(wide, "/#/parcours", { statut: "reorientation" });
     await press(r, "#reo-back", "Enter", "h1");
   };
@@ -154,12 +159,19 @@ const { chromium } = require("playwright");
     await q.route("**/api/journey/**", async (r) => { await new Promise((f) => setTimeout(f, 1200)); await r.continue(); });
     await (await d.newCDPSession(q)).send("Network.setCacheDisabled", { cacheDisabled: true });
     await q.locator("[data-gate]").first().focus(); await q.keyboard.press("Space"); await q.keyboard.press("PageDown"); await q.keyboard.press("PageDown"); await q.waitForTimeout(700);
-    const v = await q.evaluate(() => scrollY); await q.waitForTimeout(3300); out["lent clavier"] = v > 500 && await q.evaluate(() => scrollY) > v - 200;
+    const v = await q.evaluate(() => scrollY); await q.waitForTimeout(3300);
+    out["lent clavier"] = v > 500 && await q.evaluate(() => scrollY) > v - 200;
+    await q.locator("[data-type]").first().click(); await q.mouse.move(600, 400); await q.mouse.wheel(0, -3000); await q.waitForTimeout(500);
+    const h = await q.evaluate(() => scrollY); await q.waitForTimeout(3500); out["lent filiere"] = !!(await q.$("#stage3 h2")) && await q.evaluate(() => scrollY) === h;
   };
   const partage = async () => {
     const [, p] = await open(wide, "/#/profil", P);
     await press(p, "#pf-partage", "Space", "#pf-avant h2", null);
     await press(p, "#pf-avant-mine", "Enter", "h1");
+    const [, t] = await open({ viewport: { width: 390, height: 844 } }, "/#/profil", null);           // a phone: the title is read, not cut
+    await t.locator("#pf-partage").check(); await t.evaluate(() => { sessionStorage.setItem("profile", JSON.stringify({ serie: "bg", spe1: "MATHS", spe2: "PC", mention: "ab" })); viewProfil(); });
+    await press(t, "#pf-partage-erase", "Enter", "#pf-partage-card h2", null);       // the erased page is shorter
+    out["titre lu"] = await t.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return document.activeElement.tagName === "H2" && r.top >= 0 && r.bottom <= innerHeight; });
   };
   const bulle = async () => {
     const [c, p] = await open({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true }, "/#/parcours", P);
@@ -215,13 +227,21 @@ const { chromium } = require("playwright");
     out.tourne = ouv && !(await z.$("#tip-panneau")) && !(await z.$(".tip-off"));
     await z.setViewportSize({ width: 683, height: 330 }); await m.focus(); await z.keyboard.press("Enter"); await z.keyboard.press("Escape");
     await z.setViewportSize({ width: 844, height: 390 }); await z.waitForTimeout(300); out["tourne ferme"] = !!(await z.$(".tip-off"));      // closed by the student: stays closed
+    await z.setViewportSize({ width: 683, height: 330 }); await m.evaluate((e) => { e.blur(); e.focus(); }); await z.keyboard.press("Enter");
+    await z.setViewportSize({ width: 844, height: 390 }); await z.waitForTimeout(200); await z.setViewportSize({ width: 683, height: 330 }); await z.waitForTimeout(300);
+    out.retourne = !!(await z.$("#tip-panneau"));                              // turned back: the panel, not the cut bubble
+    // the page drawn again under the open panel: the keyboard goes back to the same « i » of the new page
+    const dit = await m.evaluate((e) => e.dataset.tip); await z.evaluate(() => viewParcours()); await z.waitForTimeout(800); await z.keyboard.press("Escape");
+    out.redessine = await z.evaluate((d) => document.activeElement.isConnected && document.activeElement.dataset.tip === d && !document.getElementById("tip-panneau"), dit);
     await z.setViewportSize({ width: 320, height: 256 }); await z.waitForTimeout(200);            // 400 %: a shorter text is cut too
     const s = await z.$$eval(".tip", (x) => x.findIndex((t) => t.dataset.tip.length > 450 && t.dataset.tip.length <= 600));
     await z.locator(".tip").nth(s).focus(); await z.keyboard.press("Enter"); out.court = s >= 0 && !!(await z.$("#tip-panneau"));
     const [, w] = await open(wide, "/#/parcours", P);
+    await w.waitForSelector(".tip[data-tip]"); const g = w.locator(".tip").first(), dw = () => g.evaluate((e) => getComputedStyle(e, "::after").display !== "none" && getComputedStyle(e, "::after").content !== "none");
+    await g.click(); await w.keyboard.press("Escape"); const cache = !(await dw()); await w.mouse.move(5, 5); await g.hover(); out.survol = cache && await dw();
     await w.waitForSelector(".tip[data-tip]"); await w.$$eval(".tip", (x) => x.forEach((t) => t.click())); out.ordinateur = !(await w.$("#tip-panneau"));
   };
-  await Promise.all([parcours, reo, partage, lent, bulle].map((f) => f().catch((e) => { out[f.name] = false; errs.push(f.name + " " + String(e).slice(0, 200)); })));
+  await Promise.all([parcours, reo, partage, lent, bulle].filter((f) => !process.argv[4] || f.name === process.argv[4]).map((f) => f().catch((e) => { out[f.name] = false; errs.push(f.name + " " + String(e).slice(0, 200)); })));
   console.log(JSON.stringify({ out, errs }));
   await b.close();
 })();
@@ -254,14 +274,14 @@ class Serveur:
         self.p.terminate()
 
 
-def navigue(base: str, avant: str = "", apres: str = "") -> dict:
-    r = nodefile.run(["node", "-e", BROWSER, base, avant, apres], capture_output=True, text=True, timeout=300)
+def navigue(base: str, avant: str = "", apres: str = "", scene: str = "") -> dict:
+    r = nodefile.run(["node", "-e", BROWSER, base, avant, apres, scene], capture_output=True, text=True, timeout=300)
     if r.returncode:
         raise RuntimeError(r.stderr[-400:])
     return json.loads(r.stdout)
 
 
-N_VUS = 37        # sixteen presses, three keys pressed twice, a slow answer twice, the panel's sixteen
+N_VUS = 46        # seventeen presses, three keys pressed twice, three words typed, a title read, three slow answers, the panel's nineteen
 
 
 @check("FP3 browser: the focus stays on the page after each press; the longest help text of a small phone is read whole and closes")
@@ -276,22 +296,31 @@ def fp3(c):
     return not bad and not d["errs"], bad or d["errs"][:3] or f"{len(d['out'])} results"
 
 
-MUTANTS = tuple((f"{k}: the focus is lost", v, re.sub(r"gardeFocus\(((?:viewParcours|draw|redraw)\(\)|null), .*$|all\(\S.*$", r"\1", v)) for k, v in REDRAWS.items()) + (
+MUTANTS = tuple((f"{k}: the focus is lost", v, re.sub(r"gardeFocus\(((?:viewParcours|draw|redraw)\([^)]*\)|null), .*$|all\(\S.*$", r"\1", v)) for k, v in REDRAWS.items()) + (
     ("the text of a panel raw", "${esc(tip.dataset.tip)}", "${tip.dataset.tip}"),
     ("the panel on a computer too", "!narrow() || ((tip.dataset.tip", "((tip.dataset.tip"),
     ("the panel stays on the next page", '  tipPanneau(null);      // a help panel left open belongs to the page before\n', ""),
 )
 # what only a browser sees: (name, anchor, replacement, results that must fail)
+SCENES = {"[data-gate]": "parcours", "#allf": "parcours", "#allpos": "parcours", '[data-type="licence sciences juridiques"]': "parcours",
+          "2x#rmore": "reo", "2x#reo-me": "reo", "2x#pf-partage-erase": "reo", "mot Paris": "reo", "#pf-partage": "partage", "#pf-avant-mine": "partage",
+          "titre lu": "partage", "lent": "lent", "lent clavier": "lent", "lent filiere": "lent"}          # the others: "bulle"
 VIVANTS = (
     ("the page is scrolled twice, the heading missed", '["#stage3 h2"], "", false)', '["#stage4 h2"], "", false)', '[data-type="licence sciences juridiques"]'),
     ("the wrong row after « Afficher de plus »", "tr:nth-child(${n + 2})`, \"#rliste\"", "tr:nth-child(${n + 2}) a`, \"#rliste\"", "2x#rmore"),
     ("the opposite button under the finger", '["#reo-etat", "h1"]', '["#reo-back", "h1"]', "2x#reo-me"),
     ("the box under the finger after an erase", '[...sels, "#pf-partage-card h2"]', '[...sels, "#pf-partage", "#pf-partage-card h2"]', "2x#pf-partage-erase"),
     ("a student who scrolled is pulled back", "bouge && geste === gardeFocus.geste", "bouge", "lent"),
-    ("the student thrown to the end of the longer list", 'allF ? "#allf" : "table.stack tr:nth-child(17)"', '"#allf"', "#allf"),
-    ("the same, formations", 'allPos ? "#allpos" : "#stage3 table.stack tr:nth-child(22)"', '"#allpos"', "#allpos"),
+    ("the student thrown to the end of the longer list", '`table.stack tr:nth-child(${allF ? 16 : 17})`', '"#allf"', "#allf"),
+    ("the same, formations", '`#stage3 table.stack tr:nth-child(${allPos ? 21 : 22})`', '"#allpos"', "#allpos"),
     ("the profile given back, out of sight", 'partageReprendre(); all("h1");', "partageReprendre(); all();", "#pf-avant-mine"),
     ("the gate redrawn without its place", 'gardeFocus(viewParcours(), [`[data-gate="${el.dataset.gate}"]`, "h1"])', "viewParcours()", "[data-gate]"),
+    ("a new list at each letter", 'draw("gardees")', "draw()", "mot Paris"),
+    ("a title half out of the screen", "r.top < 0 && r.height < window.innerHeight", "false", "titre lu"),
+    ("the filière pulls back a student who scrolled", 'if (geste === gardeFocus.geste) document.getElementById("stage3")', 'document.getElementById("stage3")', "lent filiere"),
+    ("the cut bubble on a phone turned back", 'if (narrow() && lu &&', "if (false && lu &&", "retourne"),
+    ("the « i » of the page before", "old.tipDe.isConnected ? old.tipDe :", "true ? old.tipDe :", "redessine"),
+    ("the bubble of a computer never comes back", 'document.addEventListener("mouseover"', 'document.addEventListener("jamais"', "survol"),
     ("only the finger scrolls", '"touchmove", "pointerdown", "keydown"', '"touchmove", "pointerdown"', "lent clavier"),
     ("Shift+Tab leaves for the footer", "if (e.shiftKey) e.preventDefault();", "", "arriere"),
     ("Tab leaves the page", "e.shiftKey ? x === el.firstChild : x === el.lastChild", "e.shiftKey && x === el.firstChild", "avant"),
@@ -307,7 +336,7 @@ VIVANTS = (
 )
 
 
-@check("FP4 mutants")
+@check("FP4 mutants: every seeded bug is caught, in the browser for what only it sees")
 def fp4(c):
     vrai, survivent = c.js, []
     for nom, a, z in MUTANTS:
@@ -322,11 +351,11 @@ def fp4(c):
     if c.browser:
         from concurrent.futures import ThreadPoolExecutor
         with Serveur() as base, ThreadPoolExecutor(2) as ex:
-            for (nom, _a, _z, attendu), d in zip(VIVANTS, ex.map(lambda m: navigue(base, m[1], m[2]), VIVANTS)):
+            for (nom, _a, _z, attendu), d in zip(VIVANTS, ex.map(lambda m: navigue(base, m[1], m[2], SCENES.get(m[3], "bulle")), VIVANTS)):
                 if d["out"].get(attendu) is not False or "anchor" in d["errs"]:
                     survivent.append(nom)
         n += len(VIVANTS)
-    return not survivent, f"{n - len(survivent)}/{n} caught; missed {survivent}"
+    return not survivent, f"{n - len(survivent)}/{n} caught; missed {survivent}{'' if c.browser else "; the browser's own skipped"}"
 
 
 def run(browser: bool = False, checks: set | None = None) -> list[dict]:
