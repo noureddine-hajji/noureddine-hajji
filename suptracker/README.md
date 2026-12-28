@@ -10068,6 +10068,20 @@ plus accessibles » (Mes vœux keeps its length on a phone, AL8); with none anyw
 With an average the page reads the same list itself (`completerLocal`), compared row by row by `redteam_lecture.py` LE5.
 Red team: CM8 and CM9 of `scripts/redteam_completer.py`.
 
+## The keyboard, the fields and the map on a phone (sprint 5, PR 5.1, 28 December 2026)
+
+Each point was seen in a browser first, at 320 and 390 px (the sixth of the plan, the « i » bubble, already measured 24 px).
+- **Mon profil**: a field the keyboard reaches stops above « Enregistrer mon profil », which hid up to three of them.
+- **An empty profile saved** says each missing list under it, in French, until the next choice (`PF_VIDE`, tied by `aria-describedby`): the
+  browser's own bubble spoke the browser's language and left after a few seconds.
+- **The tab bar**: each tab takes the width of its word, so the five hold on one line from 320 px (68 px high instead of 82); spaced-out text
+  (WCAG 1.4.12) goes to a second line, never over the next tab.
+- **Fields at 16 px** on a phone: under that, an iPhone zooms the page at every tap.
+- **OpenStreetMap** is asked for its images when the map comes on the screen: on a phone it is thousands of pixels below the list. The privacy
+  page says so.
+
+Red team `scripts/redteam_clavier_tel.py` (KT1 to KT3, seven bugs seeded in the browser, every night); `tests/test_clavier_tel.py`.
+
 ## « Fiabilité : forte » says how often such a rate held (owner, 27 December 2026)
 
 Beside a solid sécurité, « Mes vœux » and « Pourquoi cette zone ? » say how many of the published rates at that level still held at the

@@ -3926,7 +3926,12 @@ async function viewCarte(dArg, mArg) {
     box.setAttribute("aria-label", "Carte des formations trouvées ; la liste les présente aussi");
     carteUI.map = L.map(box, { zoomControl: false }).fitBounds(CARTE_FRANCE);
     L.control.zoom({ zoomInTitle: "Zoomer", zoomOutTitle: "Dézoomer" }).addTo(carteUI.map);
-    L.tileLayer(CARTE_TILES, { maxZoom: 18, attribution: CARTE_ATTRIB }).addTo(carteUI.map);
+    // PR 5.1: the images are asked for when the map comes on the screen (on a phone it is below the list, thousands of pixels away):
+    // a student who never scrolls to it sends nothing to OpenStreetMap
+    const fond = L.tileLayer(CARTE_TILES, { maxZoom: 18, attribution: CARTE_ATTRIB }), porte = carteUI.map;
+    const poser = () => { if (porte === carteUI.map) fond.addTo(porte); };
+    if (!window.IntersectionObserver) poser();
+    else new IntersectionObserver((es, o) => { if (es.some((x) => x.isIntersecting)) { o.disconnect(); poser(); } }).observe(box);
     carteUI.layer = L.layerGroup().addTo(carteUI.map);
     const type = JSON.stringify(sel);
     // audit PR 4: a map left during its animated zoom saved NaN bounds, and fitBounds threw « Bounds are not valid. » on the way
@@ -7728,6 +7733,7 @@ function voieFromForm(fd, serie, label) {
 // it is used for, in the student's words (no column name). Only the fields of the chosen situation are drawn.
 // audit 7 (Yanis): the sticky bar is the button alone (its hint wrapped to a second line and the bar hid the field being filled on a
 // phone); the hint stays as a plain line just above it
+const PF_VIDE = { spe1: "Spécialité 1 : choisissez dans la liste.", spe2: "Spécialité 2 : choisissez dans la liste.", mention: "Choisissez votre mention probable, ou écrivez votre moyenne." };
 const PF_SAVE = `<p class="small muted pf-hint">Vérifiez chaque champ : rien n'est lu pour vous avant l'enregistrement.</p><div class="card pf-saved"><button class="primary">Enregistrer mon profil</button></div>`;
 // owner, 2026-11-12: in terminale a student keeps two DIFFERENT specialties of the three of première, and only one can be
 // artistic (the vocabulary has a single Arts code): the second list never offers the first choice. What the form shows is what is
@@ -8394,6 +8400,19 @@ async function viewProfil() {
       el.focus();
       return true;
     };
+    // PR 5.1: a list left empty is said under itself, in French, and stays said: the browser's own bubble speaks the browser's language
+    // and leaves after a few seconds. The next choice redraws the form, without it
+    let premier = true;
+    form.querySelectorAll("[required]").forEach((el) => el.addEventListener("invalid", (e) => {
+      e.preventDefault();
+      const id = `pf-err-${el.name}`;
+      let ici = el.closest(".pf-pair, label") || el;
+      while (ici.nextElementSibling && ici.nextElementSibling.classList.contains("pf-err")) ici = ici.nextElementSibling;      // in the order of the lists
+      if (!document.getElementById(id)) ici.insertAdjacentHTML("afterend", `<span class="warn pf-err" id="${id}">${PF_VIDE[el.name] || "Choisissez dans la liste."}</span>`);
+      el.setAttribute("aria-invalid", "true");
+      el.setAttribute("aria-describedby", id);
+      if (premier) { premier = false; setTimeout(() => { premier = true; }, 0); el.focus(); }
+    }));
     let typedAt = 0, later = null, timer = 0, pointer = false;
     const flush = () => { clearTimeout(timer); if (pointer) return; const f = later; later = null; if (f && form.isConnected) f(); };
     const arm = () => { clearTimeout(timer); timer = setTimeout(flush, PF_TYPING); };
