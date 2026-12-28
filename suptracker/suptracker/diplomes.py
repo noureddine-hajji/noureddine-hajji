@@ -226,7 +226,7 @@ def ld(d: dict, page_url: str, base: str) -> dict:
 
 
 def index_title(c: dict) -> str:
-    """No year (sprint 7): the diplomas have 2025 figures, the newest ones of the map have no page yet (`index_body` says so)."""
+    """No year (sprint 7): the diplomas have 2025 figures, others of the map have none, so no page (`index_body` says so)."""
     return f"Les diplômes de Parcoursup : licences, BTS, BUT, écoles… | {SEO.SITE}"
 
 
@@ -245,7 +245,7 @@ def index_body(c: dict) -> str:
                                          for g in t["groupes"]) + "</ul></details>"
         for t in c["types"])
     y = c.get("carte_annee")
-    neufs = f" Les diplômes nouveaux sur la carte {e(y)} n'ont pas encore de chiffres, donc pas de page : cherchez-les sur la carte." if y else ""
+    neufs = f" D'autres diplômes de la carte {e(y)} n'ont pas de chiffres {e(c['session'])} du ministère, donc pas de page ici : cherchez-les sur la carte." if y else ""
     return f"""<article class="seo dp" data-seo="diplomes">
 <section class="card"><h1>Tous les diplômes</h1>
 <p>Chaque diplôme de Parcoursup en {e(c['session'])} a sa page : toutes ses formations, en France, avec leurs chiffres officiels côte à côte.{neufs}</p>
