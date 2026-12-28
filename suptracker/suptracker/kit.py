@@ -16,7 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 
 APP_JS = Path(__file__).parent / "static" / "app.js"
-NAMES = ("KIT_INTRO", "KIT_SESSIONS", "KIT_VIGILANCE", "KIT_ORDER")
+NAMES = ("KIT_INTRO", "KIT_SESSIONS", "KIT_VIGILANCE", "KIT_AVANT", "KIT_LIRE", "KIT_APRES", "KIT_ETAB", "KIT_SIMULATEUR", "KIT_ORDER")
 TITLE = "Kit pour une séance en classe"
 
 
@@ -114,12 +114,19 @@ def body(path: Path = APP_JS) -> str:
 <h3>Le déroulé, minute par minute</h3><ol class="kit-steps">{steps}</ol>
 <h3>Fiche élève : trois choses à faire</h3><ol class="kit-actions">{acts}</ol>
 <h3>Avant de partir</h3><ul class="kit-check">{check}</ul></section>""")
+    liste = lambda nom: "".join(f"<li>{esc(x)}</li>" for x in k[nom])   # noqa: E731
+    lire = "".join(f"<li><strong>{esc(t)}.</strong> {esc(x)}</li>" for t, x in k["KIT_LIRE"])
     return f"""<article class="seo" data-seo="kit">
 <div class="card"><h1>{TITLE}</h1><p>{esc(k['KIT_INTRO'])}</p>
 <p>Quatre séances, une par période du calendrier officiel de Parcoursup.</p>
 <p><a href="/#/kit">Ouvrir le kit complet</a> : la séance de la période, la fiche élève à imprimer et son QR code.</p></div>
+<section class="card"><h2>Avant la séance</h2><ul>{liste("KIT_AVANT")}</ul></section>
 {''.join(secs)}
-<section class="card"><h2>Points de vigilance</h2><ul>{"".join(f"<li>{esc(x)}</li>" for x in k["KIT_VIGILANCE"])}</ul></section>
+<section class="card"><h2>Lire une ligne de la liste en trois phrases</h2><ol class="kit-lire">{lire}</ol><p class="small">{esc(k["KIT_SIMULATEUR"])}</p></section>
+<section class="card"><h2>Points de vigilance</h2><ul>{liste("KIT_VIGILANCE")}</ul></section>
+<section class="card"><h2>Après la séance</h2><ul>{liste("KIT_APRES")}</ul></section>
+<section class="card"><h2>Pour votre établissement</h2><ul>{liste("KIT_ETAB")}</ul>
+<p class="small"><a href="/confidentialite">Confidentialité</a> · <a href="/mentions-legales">Mentions légales</a> · <a href="/contact">Contact</a></p></section>
 <p class="muted small">Des parts d'admis des campagnes passées, pas des chances d'admission. La fiche de chaque formation sur Parcoursup
 fait foi, comme le calendrier officiel publié sur parcoursup.gouv.fr.</p>
 </article>"""

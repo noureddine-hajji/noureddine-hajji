@@ -10131,3 +10131,18 @@ alert of « Mes vœux » names this reason. Method: `docs/methode-securite-solid
   Google ignores dates it finds unreliable.
 
 Red team `scripts/redteam_diffusion.py` (DF1 to DF4, 14 seeded bugs); `tests/test_diffusion.py`.
+
+## The class kit for a teacher who does not know the site (sprint 6, PR 6.1, 28 December 2026)
+
+Audit 13 said that the kit had never met a class: nothing before the session, nothing after it, one example only.
+
+- **Kit** (`#/kit`, and `/kit` without JavaScript, one source in `static/app.js`: `KIT_AVANT`, `KIT_LIRE`, `KIT_APRES`, `KIT_ETAB`):
+  « Avant la séance », « Lire une ligne de la liste en trois phrases », « Après la séance », « Pour votre établissement » (what the
+  privacy page says, in six lines). The paper version carries the kit's address and its QR code. The student sheet ends with three
+  lines to write on, and still holds on one A4 page.
+- **Two invented students** to project (`KIT_LISTES`): bac général maths-SES, and bac professionnel électricité. The kit asks the class
+  which of the two sécurités is solid; `--real` checks that one is.
+- **Parcoursup's own simulator** (`KIT_SIMULATEUR`): one sentence on the kit, « Accompagner un élève » and « Nos chiffres et ceux de
+  Parcoursup ». The official 2027 calendar names the tool. The fiche prevails.
+
+Red team `scripts/redteam_kit.py` (KC1-KC6, `--real`), test `tests/test_kit.py`.
