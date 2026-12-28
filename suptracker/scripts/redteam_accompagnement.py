@@ -395,7 +395,7 @@ const ZONES = { securite: { label: "Vœu de sécurité", color: "var(--zone-secu
 def page_prog(c: Ctx) -> str:
     js = c.js
     parts = [top(js, n) for n in ("fmt", "pct", "pct1", "pc1", "esc", "fusion", "ACAD_LABEL", "acadLabel", "acadDe", "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "mentionParams", "moyenneText", "MENTION_SHORT", "SPE_SHORT", "speName", "vxProfile", "vxQuery", "REO_LABEL", "isReo", "profileLine",
-                                  "REO_NO_ZONE", "reoWhy", "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "reoCell", "SUIV_EXPLAIN", "TOUS_HEAD", "suivPeu", "tauxTousCell", "tousNote",
+                                  "REO_NO_ZONE", "LPS_PHRASE", "lpsPhrase", "lpsListe", "reoWhy", "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "reoCell", "SUIV_EXPLAIN", "TOUS_HEAD", "suivPeu", "tauxTousCell", "tousNote",
                                   # R6: the list is read in the browser with the average the profile keeps
                                   "BAND_SIGMA", "erf", "withinBand", "bandParam", "localAverage", "ZONE_RULES", "MIN_BOUNDS_N",
                                   "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lecAt", "lire", "FIAB_ZONES", "relireVue", "presSeuil", "fiabiliteOf",

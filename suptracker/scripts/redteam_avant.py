@@ -154,7 +154,7 @@ def av2(con, A) -> tuple[list, str]:
 
 def av3(js: str) -> list:
     bad = []
-    names = [x for x in ("esc", "isNum", "fmt", "pct0", "RUPT_TAUX", "ruptureOf", "ruptureCut", "ruptureTxt", "RUPT_WHAT", "ruptureNote", "LPS_URL", "lpsText",
+    names = [x for x in ("esc", "isNum", "fmt", "pct0", "RUPT_TAUX", "ruptureOf", "ruptureCut", "ruptureTxt", "RUPT_WHAT", "ruptureNote", "LPS_URL", "lpsText", "LPS_PHRASE",
                          "AVANT_TXT", "avantFold", "avantHtml", "carteFiche", "apresHtml") if re.search(rf"(?:function|const) {x}\b", js)]
     d = {"genre": "sante", "autres": 2, "formations": [
         {"cod_aff_form": "1", "sigle": "PASS", "formation": HOSTILE, "etablissement": HOSTILE, "ville": "Lyon", "precision": None, "annees": [[2024, 40.4], [2025, None]]},
