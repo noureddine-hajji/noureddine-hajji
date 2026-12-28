@@ -359,6 +359,7 @@ def page_prog(c: Ctx) -> str:
 NODE_HARNESS = r"""
 let JV = null, PAGE = 3, CALLS = [], PROFILE = null, VOEUX = [], PARCOURS = 0;
 const viewParcours = () => { PARCOURS++; };
+const gardeFocus = () => {};     // where the keyboard goes after a redraw (red team focus_page, in a browser)
 const loadVerifier = () => {};   // sprint 5's list check (redteam_liste reads it)
 const loadJpoListe = () => {};   // PR 16: the open days of the list (redteam_portes reads it)
 const APP_SECTION = ""; const loadAppVoeux = () => {}; const voeuxApp = { get: () => [], has: () => false, MAX: 10 };   // PR 18: the separate apprenticeship list (redteam_apprentissage_voeux reads it)
@@ -795,7 +796,7 @@ JS_MUTANTS = [
     ("other-admits filter ignored", "(!onlyAutres || (f.reorientation && f.reorientation.autres_majoritaires))", "true"),
     ("académie sent", 'const qs = new URLSearchParams({ diplome: D.label });', 'const qs = new URLSearchParams({ diplome: D.label, academie: "x" });'),
     ("back to terminale not redrawn on #/parcours", 'if (location.hash === "#/parcours") viewParcours(); else location.hash = "#/parcours";', 'location.hash = "#/parcours";'),
-    ("situation not stored", 'if (me) me.onclick = () => { setStatut("reorientation"); draw(); };', 'if (me) me.onclick = () => { draw(); };'),
+    ("situation not stored", 'if (me) me.onclick = () => { setStatut("reorientation"); gardeFocus(', 'if (me) me.onclick = () => { gardeFocus('),
     ("Plan B for a reorientation profile", "  if (isReo(p)) {                                                     // sprint 21", "  if (false) {"),
     ("profile bar zone request", "    if (isReo(prof)) {                                                   // sprint 21", "    if (false) {"),
     ("status not validated", 'statut: p.statut === "reorientation" ? "reorientation" : "terminale" };', "statut: p.statut };"),

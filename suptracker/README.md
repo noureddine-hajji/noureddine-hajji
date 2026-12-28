@@ -10046,6 +10046,17 @@ second tab of theirs (Ctrl + click on a link).
 - Left for after 11 March: saying « aucun BUT Informatique à moins de 50 km » when only a neighbouring diploma carries the word.
 - Red team `scripts/redteam_lieux_metiers.py` (LM1 to LM6); `tests/test_lieux_metiers.py`.
 
+## The keyboard keeps its place, long explanations can be read on a phone (audit 12, lot 3, 28 December 2026)
+
+- **Focus**: thirteen controls of « Où je me situe », « Je me réoriente » and the shared-computer card redrew the page and sent the keyboard back to
+  its top. Each now goes through `gardeFocus`: the same control, else what it opened (the list's heading, the first row added by « Afficher de
+  plus », « Reprendre mes données »).
+- **Long explanations**: on a phone, the bubble of a text over 600 characters was cut at the top of the screen and could not be scrolled (it is drawn
+  by the style sheet). It opens as a panel over the page (`tipPanneau`): it scrolls, and « Fermer », a tap elsewhere, Escape or a new page
+  closes it. Shorter texts and computers keep the bubble. No text changed.
+- Red team `scripts/redteam_focus_page.py` (FP1-FP4, 21 mutants; FP3 presses real keys and drags a finger, in the browser suite);
+  `tests/test_focus_page.py`. No real screen reader was tried.
+
 ## « Emploi stable » of a licence or a BUT counts only those who stop studying (owner, 27 December 2026)
 
 InserSup follows the leavers: about one licence graduate in six, one BUT graduate in three. The tile of L'essentiel and the card « Après la formation » now say

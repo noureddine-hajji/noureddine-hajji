@@ -682,7 +682,9 @@ function partageCard() {
 }
 function bindPartage(redraw, onErase) {
   const el = document.getElementById("pf-partage");
-  const all = () => { if (onErase) onErase(); basket.render(); voeux.render(); profileBar.render(); redraw(); };
+  // the box may come back disabled, over the data found on the computer: then the first thing to decide about them, else the card
+  const all = () => { if (onErase) onErase(); basket.render(); voeux.render(); profileBar.render();
+    gardeFocus(redraw(), ["#pf-partage", "#pf-avant button", "#pf-partage-card h2"]); };
   if (el) el.onchange = () => { partageSet(el.checked, true); all(); };
   const mine = document.getElementById("pf-avant-mine"), del = document.getElementById("pf-avant-del");
   if (mine) mine.onclick = () => { partageReprendre(); all(); };
@@ -722,7 +724,7 @@ const basket = {
 // ---- sprint 11 "Mes vœux": the list stays in this browser (codes only) ------
 // step 10 (audit 9, accessibility 1): a redraw removes the button just pressed; the keyboard focus goes back to the same button, else
 // to a heading, and the change is said in the live region. `done`: what the redraw returns; `sels`: where the focus may go, in order.
-function gardeFocus(done, sels, msg) {
+function gardeFocus(done, sels, msg, bouge = true) {     // bouge = false: the caller scrolls the page itself
   return Promise.resolve(done).then(() => {
     const st = document.getElementById("sr-status"), on = document.activeElement;
     if (msg && st) st.textContent = msg;
@@ -733,7 +735,7 @@ function gardeFocus(done, sels, msg) {
     to.focus({ preventScroll: true });
     // audit 10, PR 9: after « Retirer » the focused heading was above the screen: brought back only when it is out of it
     const r = to.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > window.innerHeight) to.scrollIntoView({ block: "center" });
+    if (bouge && (r.bottom < 0 || r.top > window.innerHeight)) to.scrollIntoView({ block: "center" });
   });
 }
 // the button's own formation in its accessible name, the visible words first (WCAG 2.5.3): three « Retirer » are told apart
@@ -8221,10 +8223,10 @@ async function viewParcours() {
     if (rerender) gardeFocus(viewParcours(), [`[data-pin="${f.cod_aff_form}"]`, "h1"], listeDit(false, true, voeux.get().length, "votre liste de vœux"));
   }
 
-  $view.querySelectorAll("[data-gate]").forEach((el) => { el.onchange = () => { el.checked ? show.add(el.dataset.gate) : show.delete(el.dataset.gate); store.set("gates", [...show]); viewParcours(); }; });
-  $view.querySelectorAll("[data-type]").forEach((el) => { el.onclick = async () => { store.set("drill", { type: el.dataset.type, label: el.dataset.label }); await viewParcours(); document.getElementById("stage3")?.scrollIntoView({ behavior: "smooth" }); }; });
-  const af = document.getElementById("allf"); if (af) af.onclick = () => { store.set("allFilieres", !allF); viewParcours(); };
-  const ap = document.getElementById("allpos"); if (ap) ap.onclick = () => { store.set("allPositions", !allPos); viewParcours(); };
+  $view.querySelectorAll("[data-gate]").forEach((el) => { el.onchange = () => { el.checked ? show.add(el.dataset.gate) : show.delete(el.dataset.gate); store.set("gates", [...show]); gardeFocus(viewParcours(), [`[data-gate="${el.dataset.gate}"]`, "h1"]); }; });
+  $view.querySelectorAll("[data-type]").forEach((el) => { el.onclick = async () => { store.set("drill", { type: el.dataset.type, label: el.dataset.label }); await viewParcours(); document.getElementById("stage3")?.scrollIntoView({ behavior: "smooth" }); gardeFocus(null, ["#stage3 h2"], "", false); }; });
+  const af = document.getElementById("allf"); if (af) af.onclick = () => { store.set("allFilieres", !allF); gardeFocus(viewParcours(), ["#allf", "h1"]); };
+  const ap = document.getElementById("allpos"); if (ap) ap.onclick = () => { store.set("allPositions", !allPos); gardeFocus(viewParcours(), ["#allpos", "#stage3 h2"]); };
   // audit 8 seventh pass (Yanis, Inès): on a phone each row stacked nine figures; the zone, the rate read for the bac and the
   // admits at the mention stay, the others fold under « Plus de chiffres » (the same cells, moved; nothing recomputed)
   if (narrow()) $view.querySelectorAll("#stage3 table.stack tr").forEach((tr) => {
@@ -8267,7 +8269,7 @@ async function viewParcours() {
     };
   });
   $view.querySelectorAll("[data-pin]").forEach((el) => { el.onclick = () => pin(F.find((f) => f.cod_aff_form === el.dataset.pin)); });
-  const oh = document.getElementById("oh"); if (oh) oh.onchange = () => { store.set("onlyHome", oh.checked); viewParcours(); };
+  const oh = document.getElementById("oh"); if (oh) oh.onchange = () => { store.set("onlyHome", oh.checked); gardeFocus(viewParcours(), ["#oh", "#stage3 h2"]); };
 }
 
 // ---- R1 (owner, 2026-11-11): "Mon profil", the one place the profile is edited, every field explained -------------------
@@ -10740,7 +10742,7 @@ async function viewReorientation(dArg, mArg) {
       <div class="toolbar">${home ? `<label class="small"><input type="checkbox" id="rhome" ${onlyHome ? "checked" : ""}> Seulement l'académie ${acadDe(home)}</label>` : ""}
         <label class="small"><input type="checkbox" id="raut" ${onlyAutres ? "checked" : ""}> Seulement les formations où les admis hors nouveaux bacheliers sont majoritaires</label></div>
       <p class="small">${fmt(d.formations.length)} formation${d.formations.length > 1 ? "s" : ""} en ${esc(d.session)}${rows.length !== d.formations.length ? ` (${fmt(rows.length)} avec vos filtres)` : ""} · ${fmt(nEst)} avec un accès estimé hors terminale · ${fmt(nAut)} où les admis hors nouveaux bacheliers sont majoritaires. Ordre : ${home ? `l'académie ${acadDe(home)} d'abord, puis ` : ""}le nom de l'établissement, jamais les chiffres.</p></div>
-    <div class="card"><h2>Formations ${esc(D.label)}${mention ? ` · ${esc(mention)}` : ""}</h2>
+    <div class="card"><h2 id="rliste">Formations ${esc(D.label)}${mention ? ` · ${esc(mention)}` : ""}</h2>
       ${rows.length ? `<div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th class="num">Propositions reçues hors terminale ${d.session}</th><th class="num">${TOUS_HEAD}</th><th class="num">Admis hors nouveaux bacheliers</th><th><span class="sr-only">Actions</span></th></tr>
       ${rows.slice(0, shown).map(row).join("")}</table></div>` : `<p class="muted">Aucune formation pour ces filtres.</p>`}
       ${nPaid ? `<p class="small">${fmt(nPaid)} formation${nPaid > 1 ? "s" : ""} d'établissements privés payants masquée${nPaid > 1 ? "s" : ""} — <button type="button" class="linkish" id="rpaid">les afficher</button></p>` : ""}
@@ -10756,15 +10758,15 @@ async function viewReorientation(dArg, mArg) {
       const p0 = store.get("profile", null);
       if (p0 && typeof p0 === "object" && !Array.isArray(p0)) store.set("profile", { ...p0, academie: e.target.value });
       else store.set("reoAcademie", e.target.value);                 // never a profile without a bac or a status
-      draw();
+      gardeFocus(draw(), ["#racad"]);
     };
     const h = document.getElementById("rhome");
-    if (h) h.onchange = () => { onlyHome = h.checked; shown = searchPage(); draw(); };
-    document.getElementById("raut").onchange = (e) => { onlyAutres = e.target.checked; shown = searchPage(); draw(); };
+    if (h) h.onchange = () => { onlyHome = h.checked; shown = searchPage(); gardeFocus(draw(), ["#rhome", "#racad"]); };
+    document.getElementById("raut").onchange = (e) => { onlyAutres = e.target.checked; shown = searchPage(); gardeFocus(draw(), ["#raut"]); };
     const showPaid = document.getElementById("rpaid");
-    if (showPaid) showPaid.onclick = () => { withPaid = true; draw(); };
+    if (showPaid) showPaid.onclick = () => { withPaid = true; gardeFocus(draw(), ["#rliste"]); };
     const more = document.getElementById("rmore");
-    if (more) more.onclick = () => { shown += searchPage(); draw(); };
+    if (more) more.onclick = () => { const n = shown; shown += searchPage(); gardeFocus(draw(), [`table.stack tr:nth-child(${n + 2}) a`, "#rliste"]); };   // the first row added (the heads are row 1)
     const setStatut = (st) => {
       const raw0 = store.get("profile", null);
       const p0 = raw0 && typeof raw0 === "object" && !Array.isArray(raw0) ? raw0 : null;
@@ -10774,7 +10776,7 @@ async function viewReorientation(dArg, mArg) {
       else store.set("profile", null);                                  // none: "Mon parcours" asks for them, never invents them
     };
     const me = document.getElementById("reo-me");
-    if (me) me.onclick = () => { setStatut("reorientation"); draw(); };
+    if (me) me.onclick = () => { setStatut("reorientation"); gardeFocus(draw(), ["#reo-back", "h1"]); };
     const back = document.getElementById("reo-back");
     if (back) back.onclick = () => {
       setStatut("terminale");
@@ -12259,9 +12261,35 @@ function a11yScrollRegions(root) {
 if (typeof MutationObserver !== "undefined") new MutationObserver(() => a11yScrollRegions($view)).observe($view, { childList: true, subtree: true });
 // the skip link focuses <main> (its "#view" target would otherwise be read as a route)
 document.querySelector(".skip")?.addEventListener("click", (e) => { e.preventDefault(); $view.focus(); });
+// a long explanation was cut on a small phone: the bubble is drawn by the style sheet, where a finger cannot scroll it. On a phone
+// it opens as a real panel over the page: it scrolls, and « Fermer », a tap elsewhere, Escape or a new page closes it (iOS gives a tapped button no focus,
+// so the tap itself is read)
+const TIP_LONG = 600;
+function tipPanneau(tip) {
+  const old = document.getElementById("tip-panneau"), meme = old && old.tipDe === tip;
+  if (old) {
+    const t = old.tipDe;
+    old.remove(); t.classList.remove("tip-ouvert");
+    if (t.matches(":hover, :focus")) t.classList.add("tip-off");        // closed: the cut bubble must not take the panel's place
+  }
+  if (!tip || meme || !narrow() || (tip.dataset.tip || "").length <= TIP_LONG) return;
+  const el = document.createElement("div");
+  el.id = "tip-panneau"; el.className = "tip-panneau no-print"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Explication"); el.tipDe = tip;
+  el.innerHTML = `<div class="tip-texte">${esc(tip.dataset.tip)}</div><button type="button">Fermer</button>`;
+  el.querySelector("button").onclick = () => { tipPanneau(null); tip.focus({ preventScroll: true }); tip.classList.add("tip-off"); };
+  tip.classList.add("tip-ouvert");
+  document.body.appendChild(el);
+}
+document.addEventListener("click", (e) => { const t = e.target.closest && e.target.closest(".tip"); if (t) tipPanneau(t); });
+for (const ev of ["pointerdown", "focusin"]) document.addEventListener(ev, (e) => {
+  const el = document.getElementById("tip-panneau");
+  if (el && !el.contains(e.target) && !el.tipDe.contains(e.target)) tipPanneau(null);
+});
+window.addEventListener("hashchange", () => tipPanneau(null));
 // a tooltip can be dismissed with Escape (1.4.13), and comes back when the pointer or the focus leaves it
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") document.querySelectorAll(".tip:hover, .tip:focus").forEach((t) => t.classList.add("tip-off"));
+  if (e.key === "Escape") tipPanneau(null);
 });
 document.addEventListener("focusout", (e) => { if (e.target.classList && e.target.classList.contains("tip")) e.target.classList.remove("tip-off"); });
 document.addEventListener("mouseout", (e) => { if (e.target.classList && e.target.classList.contains("tip")) e.target.classList.remove("tip-off"); });

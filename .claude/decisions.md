@@ -613,3 +613,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **28 December 2026 (owner, shown the exact sentences: « Oui, fusionne la PR des deux textes dès qu'elle est verte »)**: (1) the pages Google reads say the report's rate counts
   « tous les candidats », not « tous les candidats de terminale »; (2) the BTS share of « Aller au bout » says whom it counts (school status,
   no apprenticeship, no agricultural or maritime BTS, no private school « hors contrat ») and links the ministry's note.
+- **28 December 2026 (owner: « Essaie d'être le plus autonome possible tout en me posant si besoin les questions clés pouvant impacter en profondeur
+  l'app »)**: Claude goes ahead alone and keeps its questions for the choices that could change the app in depth.
