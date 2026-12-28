@@ -1173,13 +1173,14 @@ const loinDe = (km, fAcademie, academie) => isNum(km) && km > LOIN_KM && !(acade
 function completerLocal(d, p, academie) {
   if (!d || !d.pool) return d;
   const { band, g } = lectureOf(p);
-  let hidden = 0;
+  let hidden = 0, hiddenAcces = 0;
   const filieres = (d.filieres || []).map((fl) => {
+    let payants = 0;
     const pool = [], sous = [], rang = ["securite", "ouvert", "cible"];                  // voeux.ATTEINDRE
     for (const c0 of fl.candidates || []) {
       const c = relireVue(c0, band, g), sure = c.zone === "securite" && !c.uncertain, far = loinDe(c.dist, c.academie, academie);
       if (!pbUsable(c) || !rang.includes(c.zone)) continue;
-      if (c.paid && !d.include_paid) { hidden += sure ? 1 : 0; continue; }
+      if (c.paid && !d.include_paid) { if (sure) hidden++; else if (!far) payants++; continue; }
       if (sure) pool.push({ ...c, why: "securite", loin: far });
       else if (!far) sous.push({ ...c, why: null, loin: false });
     }
@@ -1192,11 +1193,12 @@ function completerLocal(d, p, academie) {
     // those whose out-of-sector cap applies to the student come after all the others)
     const cle = (c) => [c.hors_secteur ? 1 : 0, c.distance === "totale" ? 1 : 0, rang.indexOf(c.zone), -(tauxZone(c) || 0), isNum(c.dist) ? c.dist : Infinity, c.tb];
     sous.sort((a, b) => { const x = cle(a), y = cle(b), i = x.findIndex((v, k) => v !== y[k]); return i < 0 ? 0 : x[i] < y[i] ? -1 : 1; });
-    const pres = formations.every((f) => f.loin) ? capPerEtab(sous, d.per_filiere).map(vue) : [];
+    const sansSolide = formations.every((f) => f.loin), pres = sansSolide ? capPerEtab(sous, d.per_filiere).map(vue) : [];
+    if (sansSolide) hiddenAcces += payants;
     return { ...rest, n_candidates: pool.length, formations, ...(pres.length ? { atteignables: pres } : {}) };
   });
   const { pool, ...base } = d;
-  return { ...base, filieres, hidden_paid: hidden };
+  return { ...base, filieres, hidden_paid: hidden, hidden_paid_acces: hiddenAcces };
 }
 // the map: the zones read here from the answer's `lectures` (asked only when the profile has an average)
 // audit 10, PR 9: the ingredients come as one list per key (carte.colonnes): the plain answer again, value for value
@@ -9344,7 +9346,6 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   const solides = fsCp.some((g) => cpSplit(g.formations).proches.length);
   const groupe = (g) => {
     const title = g.titre ? esc(g.titre) : `${g.fili ? `${esc(FILI_TXT[g.fili] || g.fili)} · ` : ""}${esc(g.filiere)}`;
-    if (!g.formations.length && g.deja) return `<h3>${title}</h3><p class="muted small">Les sécurités de cette filière sont déjà proposées plus haut.</p>`;
     const row = (f) => {
       // audit 8 ninth pass (Léa F2): a suggestion reached through a related filière (a double licence's other part, an alias) names
       // its OWN title: « Licence · Economie » under « Licence · Mathématiques » read as a maths licence, twice
@@ -9363,8 +9364,9 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
     const liste = sous.length ? `${table([sous[0]])}${suite.length ? `<details class="cp-more"><summary>Voir ${suite.length > 1 ? `les ${fmt(suite.length)} autres` : "l'autre"}</summary>${table(suite)}</details>` : ""}` : "";
     const garde = "près de vos vœux ou dans votre académie. Ce ne sont pas des sécurités solides : gardez aussi un vœu plus sûr dans une autre filière.";
     const acces = !sous.length ? "" : solides
-      ? `<details class="cp-acces"><summary>${g.formations.length ? "" : "Aucune sécurité solide ici : "}${g.formations.length ? "Voir" : "voir"} ${suite.length ? `les ${fmt(sous.length)} formations les plus accessibles` : "la formation la plus accessible"}</summary><p class="small">Pour votre profil, ${garde}</p>${table(sous)}</details>`
+      ? `<details class="cp-acces"><summary>${g.formations.length || g.deja ? "Voir" : "Aucune sécurité solide ici : voir"} ${suite.length ? `les ${fmt(sous.length)} formations les plus accessibles` : "la formation la plus accessible"}</summary><p class="small">Pour votre profil, ${garde}</p>${table(sous)}</details>`
       : `<div class="cp-acces"><p class="small"><strong>Les plus accessibles pour votre profil</strong>, ${garde}</p>${liste}</div>`;
+    if (!g.formations.length && g.deja) return `<h3>${title}</h3><p class="muted small">Les sécurités de cette filière sont déjà proposées plus haut.</p>${acces}`;
     if (!g.formations.length && g.lps) return `<h3>${title}</h3><p class="small">${lpsPhrase()}</p>${acces}`;
     if (!g.formations.length) return `<h3>${title}</h3>${acces && solides ? "" : `<p class="muted small">Aucune formation de cette filière n'est une sécurité solide pour votre profil, d'après les admis des campagnes passées.</p>`}${acces}`;
     // PR T5 (owner, 2026-12-03): the first suggestion of each filière, the others folded, so the student's own list comes soon;
@@ -9388,7 +9390,8 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   // audit 10, PR 11 (produit M2): no suggestion near the student in ANY filière of the list = one button to the search, with the
   // two sécurité boxes ticked around the profile's town (else in the académie). It names no formation and no school
   const autour = cpAutour(fsCp, villeDepart(), carteAcadDe(prof));
-  const paidBox = d.include_paid || d.hidden_paid ? `<label class="small"><input type="checkbox" id="vx-paid"${d.include_paid ? " checked" : ""}> Montrer aussi les établissements privés payants${d.include_paid ? "" : ` (${fmt(d.hidden_paid)} écartés)`}</label>` : "";
+  const ecartes = (d.hidden_paid || 0) + (d.hidden_paid_acces || 0);
+  const paidBox = d.include_paid || ecartes ? `<label class="small"><input type="checkbox" id="vx-paid"${d.include_paid ? " checked" : ""}> Montrer aussi les établissements privés payants${d.include_paid ? "" : ` (${fmt(ecartes)} écartés)`}</label>` : "";
   box().innerHTML = `<h2>Compléter ma liste : ${cpHead}</h2>
     ${neuves}${ailleurs}${proches}${autour}${partielNote}${groups}${paidBox}
     <p class="muted small">Ce sont des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission ; vérifiez chaque fiche Parcoursup.${full ? ` Votre liste compte déjà ${voeux.MAX} formations : retirez-en une pour en ajouter une autre.` : ""}</p>
