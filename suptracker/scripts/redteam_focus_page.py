@@ -2,10 +2,11 @@
 
     python scripts/redteam_focus_page.py [--browser]
 
-FP1 wiring: each of the thirteen controls that redraw « Où je me situe », « Je me réoriente » or the shared-computer card says where the focus goes
+FP1 wiring: each of the seventeen controls that redraw « Où je me situe », « Je me réoriente » or the shared-computer card says where the focus goes
 FP2 the panel of a long help text: its rules in the script and the style sheet (threshold, text escaped, closed by a new page)
 FP3 browser: with real key presses the focus is never on the page's body, on the element named here and on the screen; the longest text of
-    a small phone starts in sight, scrolls under a finger to its last line, and « Fermer », a tap elsewhere, Escape and a new page close it
+    a small phone starts in sight, scrolls under a finger and with the arrows to its last line, and « Fermer », a tap elsewhere, Escape, a new
+    page and a turned phone close it. A key pressed twice never undoes, erases or opens anything (review of 28 December 2026)
 FP4 mutants: the wiring in memory, the behaviour in the browser (--browser)
 """
 from __future__ import annotations
@@ -25,16 +26,18 @@ CHECKS: list = []
 REDRAWS = {
     "gate": 'gardeFocus(viewParcours(), [`[data-gate="${el.dataset.gate}"]`, "h1"])',
     "type": 'gardeFocus(null, ["#stage3 h2"], "", false)',
-    "allf": 'gardeFocus(viewParcours(), ["#allf", "h1"])',
-    "allpos": 'gardeFocus(viewParcours(), ["#allpos", "#stage3 h2"])',
+    "allf": 'gardeFocus(viewParcours(), [allF ? "#allf" : "table.stack tr:nth-child(17)", "h1"])',
+    "allpos": 'gardeFocus(viewParcours(), [allPos ? "#allpos" : "#stage3 table.stack tr:nth-child(22)", "#stage3 h2"])',
     "oh": 'gardeFocus(viewParcours(), ["#oh", "#stage3 h2"])',
     "racad": 'gardeFocus(draw(), ["#racad"])',
     "rhome": 'gardeFocus(draw(), ["#rhome", "#racad"])',
     "raut": 'gardeFocus(draw(), ["#raut"])',
-    "rpaid": 'gardeFocus(draw(), ["#rliste"])',
-    "rmore": 'gardeFocus(draw(), [`table.stack tr:nth-child(${n + 2}) a`, "#rliste"])',
-    "reo-me": 'gardeFocus(draw(), ["#reo-back", "h1"])',
-    "partage": 'gardeFocus(redraw(), ["#pf-partage", "#pf-avant button", "#pf-partage-card h2"])',
+    "rpaid": 'gardeFocus(draw(), [rows.length ? `table.stack tr:nth-child(${Math.min(rows.length, shown) + 1})` : "#rliste"])',
+    "rmore": 'gardeFocus(draw(), [`table.stack tr:nth-child(${n + 2})`, "#rliste"])',
+    "reo-me": 'gardeFocus(draw(), ["#reo-etat", "h1"])',
+    "reo-back": 'if (location.hash === "#/parcours") gardeFocus(viewParcours(), ["h1"])',
+    "partage": 'gardeFocus(redraw(), [...sels, "#pf-partage-card h2"])',                                       # five controls of the card
+    "partage-case": 'partageSet(el.checked, true); all("#pf-partage", "#pf-avant h2")',
 }
 
 
@@ -61,14 +64,19 @@ def fp1(c):
     bad += [("a bare redraw", m.group(0)[:80]) for m in re.finditer(bare, page)]
     if 'id="rliste"' not in c.js:
         bad.append("the list's heading has no name to go to")
-    return not bad, bad or f"{len(REDRAWS)} controls"
+    carte = c.js[c.js.index("function bindPartage("):c.js.index("// ---- comparator basket")]
+    if (carte.count("all();"), carte.count('all("h1");')) != (1, 3):                              # tout effacer; reprendre, effacer, quitter
+        bad.append("a button of the shared-computer card names another control")
+    return not bad, bad or f"{len(REDRAWS)} redraws"
 
 
 @check("FP2 the long help text: a phone only, from 600 characters, escaped, closed by a new page, scrolled inside")
 def fp2(c):
     js = c.js[c.js.index("const TIP_LONG = 600;"):c.js.index("// a tooltip can be dismissed with Escape")]
-    bad = [w for w in ("!narrow() ||", ".length <= TIP_LONG", "${esc(tip.dataset.tip)}", '"hashchange", () => tipPanneau(null)', ">Fermer</button>",
+    bad = [w for w in ("!narrow() ||", ".length <= TIP_LONG", "${esc(tip.dataset.tip)}", ">Fermer</button>", "el.firstChild.focus(",
                        '["pointerdown", "focusin"]') if js.count(w) != 1]
+    if "async function route() {\n  tipPanneau(null);" not in c.js:                     # every way to a new page, « Retour » included
+        bad.append("a new page leaves the panel")
     phone = c.css[c.css.index("on a phone a tooltip is a band above the tab bar"):][:2200]
     bad += [w for w in (".tip.tip-ouvert::after { display: none; }", ".tip-texte { overflow-y: auto;", "max-height: 65dvh;", "min-height: 44px;") if w not in phone]
     return not bad, bad
@@ -88,36 +96,70 @@ const { chromium } = require("playwright");
     return [c, p];
   };
   const P = { serie: "bg", spe1: "MATHS", spe2: "PC", mention: "ab", academie: "Lyon", statut: "terminale" }, wide = { viewport: { width: 1280, height: 800 } };
-  const press = async (p, sel, k, wants, n = 0) => {
+  // saut: how far the page may move, less than a screen (null: it is meant to). A redraw that throws the student to the end of a longer list keeps the focus too
+  const press = async (p, sel, k, wants, saut = 700, nom = sel) => {
+    const n = 0;
     const l = p.locator(sel).nth(n);
     await l.waitFor({ timeout: 15000 });
-    await l.focus();
+    await l.focus(); await p.waitForTimeout(100);
+    const y = await p.evaluate(() => { document.activeElement.avant = true; return scrollY; });
     if (k === "ArrowDown") await l.selectOption({ index: 5 }); else await p.keyboard.press(k);
-    const ok = await p.waitForFunction((w) => { const x = document.activeElement, r = x.getBoundingClientRect(); return x !== document.body && x.matches(w) && r.bottom > 0 && r.top < innerHeight; }, wants, { timeout: 8000 }).then(() => true, () => false);
+    const ok = await p.waitForFunction((w) => { const x = document.activeElement, r = x.getBoundingClientRect(); return !x.avant && x !== document.body && x.matches(w) && r.bottom > 0 && r.top < innerHeight; }, wants, { timeout: 8000 }).then(() => true, () => false);
     await p.waitForTimeout(300);
-    out[sel] = ok && await p.evaluate((w) => document.activeElement.matches(w), wants);
+    const y2 = await p.evaluate(() => scrollY), la = await p.evaluate((w) => document.activeElement.matches(w), wants);
+    out[nom] = ok && la && (saut === null || Math.abs(y2 - y) <= saut);
+    if (!out[nom]) errs.push([nom, ok, la, y, y2].join(" "));
   };
   const parcours = async () => {
     const [, p] = await open(wide, "/#/parcours", P);
     await press(p, "[data-gate]", "Space", "[data-gate]");
-    await press(p, "#allf", "Enter", "#allf");
-    await press(p, '[data-type="licence sciences juridiques"]', "Enter", "#stage3 h2");
-    await press(p, "#allpos", "Enter", "#allpos");
+    await press(p, "#allf", "Enter", "#view table.stack tr:nth-child(17)");
+    await press(p, "#allf", "Enter", "#allf", null, "#allf reduit");
+    await press(p, '[data-type="licence sciences juridiques"]', "Enter", "#stage3 h2", null);
+    await press(p, "#allpos", "Enter", "#stage3 table.stack tr:nth-child(22)");
+    await press(p, "#allpos", "Enter", "#allpos", null, "#allpos reduit");
     await press(p, "#oh", "Space", "#oh");
   };
   const reo = async () => {
     const [, p] = await open(wide, "/#/reorientation", null);
-    await press(p, "#rmore", "Enter", "table.stack a");
-    await press(p, "#rpaid", "Enter", "#rliste");
+    await press(p, "#rmore", "Enter", "table.stack tr");
+    await press(p, "#rpaid", "Enter", "table.stack tr:not(.stack-head)");
     await press(p, "#racad", "ArrowDown", "#racad");
     await press(p, "#rhome", "Space", "#rhome");
     await press(p, "#raut", "Space", "#raut");
-    await press(p, "#reo-me", "Enter", "#reo-back");
+    await press(p, "#reo-me", "Enter", "#reo-etat");
+    const d = async (sel, k, ok) => {                                     // a key pressed twice, as a hand that trembles does
+      const [, q] = await open(wide, sel.startsWith("#pf") ? "/#/profil" : "/#/reorientation", sel.startsWith("#pf") ? P : null);
+      if (sel === "#pf-partage-erase") { await q.locator("#pf-partage").check(); await q.locator("#pf-avant-mine").click(); await q.locator(sel).waitFor({ timeout: 5000 }); }
+      await q.locator(sel).focus(); await q.keyboard.press(k); await q.waitForTimeout(150); await q.keyboard.press(k); await q.waitForTimeout(700);
+      out["2x" + sel] = await q.evaluate(ok);
+    };
+    await d("#reo-me", "Enter", () => location.hash === "#/reorientation" && JSON.parse(localStorage.profile || "{}").statut === "reorientation");
+    await d("#rmore", "Enter", () => location.hash === "#/reorientation");
+    await d("#pf-partage-erase", "Space", () => document.getElementById("pf-partage").checked && localStorage.ordiPartage != null);
+    const [, r] = await open(wide, "/#/parcours", { statut: "reorientation" });
+    await press(r, "#reo-back", "Enter", "h1");
+  };
+  const lent = async () => {                                              // a slow answer: the student scrolled meanwhile
+    const [c, p] = await open({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }, "/#/parcours", P);
+    await p.route("**/api/journey/**", async (r) => { await new Promise((f) => setTimeout(f, 1200)); await r.continue(); });
+    const cdp = await c.newCDPSession(p); await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+    await p.locator("[data-gate]").first().tap();
+    const t = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 195, y }] });
+    for (let k = 0; k < 3; k++) { await t("touchStart", 700); for (let i = 1; i <= 6; i++) await t("touchMove", 700 - 100 * i); await t("touchEnd"); }
+    await p.waitForTimeout(500); const y = await p.evaluate(() => scrollY); await p.waitForTimeout(3500);
+    out.lent = y > 800 && await p.evaluate(() => scrollY) > y - 200;       // rows added above move it down, never back up
+    if (!out.lent) errs.push("lent " + y + " " + await p.evaluate(() => scrollY));
+    const [d, q] = await open(wide, "/#/parcours", P);                    // the same with the keyboard
+    await q.route("**/api/journey/**", async (r) => { await new Promise((f) => setTimeout(f, 1200)); await r.continue(); });
+    await (await d.newCDPSession(q)).send("Network.setCacheDisabled", { cacheDisabled: true });
+    await q.locator("[data-gate]").first().focus(); await q.keyboard.press("Space"); await q.keyboard.press("PageDown"); await q.keyboard.press("PageDown"); await q.waitForTimeout(700);
+    const v = await q.evaluate(() => scrollY); await q.waitForTimeout(3300); out["lent clavier"] = v > 500 && await q.evaluate(() => scrollY) > v - 200;
   };
   const partage = async () => {
     const [, p] = await open(wide, "/#/profil", P);
-    await press(p, "#pf-partage", "Space", "#pf-avant button");
-    await press(p, "#pf-avant-mine", "Enter", "#pf-partage");
+    await press(p, "#pf-partage", "Space", "#pf-avant h2", null);
+    await press(p, "#pf-avant-mine", "Enter", "h1");
   };
   const bulle = async () => {
     const [c, p] = await open({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true }, "/#/parcours", P);
@@ -152,10 +194,34 @@ const { chromium } = require("playwright");
     await p.evaluate(() => document.querySelector("h1").dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))); out.glisse = !(await st()) && !(await bulleVue());   // a finger that starts to scroll the page
     await ouvre(); await p.keyboard.press("Escape"); out.echap = !(await st());
     await ouvre(); await p.evaluate(() => { location.hash = "#/voeux"; }); await p.waitForTimeout(400); out.page = !(await st());
+    const [, z] = await open({ viewport: { width: 683, height: 330 } }, "/#/parcours", P);         // a laptop zoomed at 200 %, no mouse
+    await z.waitForSelector(".tip[data-tip]"); await z.waitForTimeout(500);
+    const j = await z.$$eval(".tip", (x) => x.findIndex((t) => t.dataset.tip.length > 600)), m = z.locator(".tip").nth(j);
+    await m.focus(); await z.keyboard.press("Enter"); await z.keyboard.press("End"); await z.waitForTimeout(500);
+    const bas = await z.evaluate(() => { const e = document.querySelector(".tip-texte"); return !!e && e.scrollTop > 0 && e.scrollHeight - e.clientHeight - e.scrollTop < 2; });
+    await z.keyboard.press("Tab"); const f = await z.evaluate(() => document.activeElement.textContent === "Fermer");
+    await z.keyboard.press("Escape"); out.clavier = bas && f && await m.evaluate((e) => document.activeElement === e && !document.getElementById("tip-panneau"));
+    const ferme = () => z.evaluate(() => !document.getElementById("tip-panneau"));
+    await z.keyboard.press("Enter"); await z.keyboard.press("Shift+Tab"); out.arriere = await m.evaluate((e) => document.activeElement === e) && await ferme();
+    await z.keyboard.press("Tab"); await z.evaluate(() => { window.suivant = document.activeElement; }); await m.focus();
+    await z.keyboard.press("Enter"); await z.keyboard.press("Tab"); await z.keyboard.press("Tab");
+    out.avant = await z.evaluate(() => document.activeElement === window.suivant) && await ferme();
+    await m.focus(); await z.keyboard.press("Enter"); await z.keyboard.press("Tab");
+    await z.keyboard.down("Enter"); await z.keyboard.down("Enter"); await z.keyboard.down("Enter"); await z.keyboard.up("Enter"); out.tenu = await ferme();
+    // closed, then the window left and found again (its « focusout »): the cut bubble stays closed
+    await m.evaluate((e) => e.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))); out.revenir = await m.evaluate((e) => document.activeElement === e && getComputedStyle(e, "::after").display === "none");
+    await z.keyboard.press("Enter"); const ouv = !!(await z.$("#tip-panneau"));
+    await z.setViewportSize({ width: 844, height: 390 }); await z.waitForTimeout(300);
+    out.tourne = ouv && !(await z.$("#tip-panneau")) && !(await z.$(".tip-off"));
+    await z.setViewportSize({ width: 683, height: 330 }); await m.focus(); await z.keyboard.press("Enter"); await z.keyboard.press("Escape");
+    await z.setViewportSize({ width: 844, height: 390 }); await z.waitForTimeout(300); out["tourne ferme"] = !!(await z.$(".tip-off"));      // closed by the student: stays closed
+    await z.setViewportSize({ width: 320, height: 256 }); await z.waitForTimeout(200);            // 400 %: a shorter text is cut too
+    const s = await z.$$eval(".tip", (x) => x.findIndex((t) => t.dataset.tip.length > 450 && t.dataset.tip.length <= 600));
+    await z.locator(".tip").nth(s).focus(); await z.keyboard.press("Enter"); out.court = s >= 0 && !!(await z.$("#tip-panneau"));
     const [, w] = await open(wide, "/#/parcours", P);
     await w.waitForSelector(".tip[data-tip]"); await w.$$eval(".tip", (x) => x.forEach((t) => t.click())); out.ordinateur = !(await w.$("#tip-panneau"));
   };
-  await Promise.all([parcours, reo, partage, bulle].map((f) => f().catch((e) => { out[f.name] = false; errs.push(f.name + " " + String(e).slice(0, 200)); })));
+  await Promise.all([parcours, reo, partage, lent, bulle].map((f) => f().catch((e) => { out[f.name] = false; errs.push(f.name + " " + String(e).slice(0, 200)); })));
   console.log(JSON.stringify({ out, errs }));
   await b.close();
 })();
@@ -195,7 +261,7 @@ def navigue(base: str, avant: str = "", apres: str = "") -> dict:
     return json.loads(r.stdout)
 
 
-N_VUS = 21        # thirteen presses, then the panel's eight
+N_VUS = 37        # sixteen presses, three keys pressed twice, a slow answer twice, the panel's sixteen
 
 
 @check("FP3 browser: the focus stays on the page after each press; the longest help text of a small phone is read whole and closes")
@@ -210,16 +276,31 @@ def fp3(c):
     return not bad and not d["errs"], bad or d["errs"][:3] or f"{len(d['out'])} results"
 
 
-MUTANTS = tuple((f"{k}: the focus is lost", v, re.sub(r"^gardeFocus\((.*?\)|null), .*$", r"(\1)", v)) for k, v in REDRAWS.items()) + (
+MUTANTS = tuple((f"{k}: the focus is lost", v, re.sub(r"gardeFocus\(((?:viewParcours|draw|redraw)\(\)|null), .*$|all\(\S.*$", r"\1", v)) for k, v in REDRAWS.items()) + (
     ("the text of a panel raw", "${esc(tip.dataset.tip)}", "${tip.dataset.tip}"),
-    ("the panel on a computer too", "!narrow() || (tip.dataset.tip", "(tip.dataset.tip"),
-    ("the panel stays on the next page", 'window.addEventListener("hashchange", () => tipPanneau(null));', ""),
+    ("the panel on a computer too", "!narrow() || ((tip.dataset.tip", "((tip.dataset.tip"),
+    ("the panel stays on the next page", '  tipPanneau(null);      // a help panel left open belongs to the page before\n', ""),
 )
 # what only a browser sees: (name, anchor, replacement, results that must fail)
 VIVANTS = (
     ("the page is scrolled twice, the heading missed", '["#stage3 h2"], "", false)', '["#stage4 h2"], "", false)', '[data-type="licence sciences juridiques"]'),
-    ("the wrong row after « Afficher de plus »", "tr:nth-child(${n + 2}) a`, \"#rliste\"", "tr:nth-child(${n + 9999}) a`, \"#rliste\"", "#rmore"),
-    ("the disabled box named alone", '["#pf-partage", "#pf-avant button", "#pf-partage-card h2"]', '["#pf-partage"]', "#pf-partage"),
+    ("the wrong row after « Afficher de plus »", "tr:nth-child(${n + 2})`, \"#rliste\"", "tr:nth-child(${n + 2}) a`, \"#rliste\"", "2x#rmore"),
+    ("the opposite button under the finger", '["#reo-etat", "h1"]', '["#reo-back", "h1"]', "2x#reo-me"),
+    ("the box under the finger after an erase", '[...sels, "#pf-partage-card h2"]', '[...sels, "#pf-partage", "#pf-partage-card h2"]', "2x#pf-partage-erase"),
+    ("a student who scrolled is pulled back", "bouge && geste === gardeFocus.geste", "bouge", "lent"),
+    ("the student thrown to the end of the longer list", 'allF ? "#allf" : "table.stack tr:nth-child(17)"', '"#allf"', "#allf"),
+    ("the same, formations", 'allPos ? "#allpos" : "#stage3 table.stack tr:nth-child(22)"', '"#allpos"', "#allpos"),
+    ("the profile given back, out of sight", 'partageReprendre(); all("h1");', "partageReprendre(); all();", "#pf-avant-mine"),
+    ("the gate redrawn without its place", 'gardeFocus(viewParcours(), [`[data-gate="${el.dataset.gate}"]`, "h1"])', "viewParcours()", "[data-gate]"),
+    ("only the finger scrolls", '"touchmove", "pointerdown", "keydown"', '"touchmove", "pointerdown"', "lent clavier"),
+    ("Shift+Tab leaves for the footer", "if (e.shiftKey) e.preventDefault();", "", "arriere"),
+    ("Tab leaves the page", "e.shiftKey ? x === el.firstChild : x === el.lastChild", "e.shiftKey && x === el.firstChild", "avant"),
+    ("a held key opens the panel again", 'if (e.key === "Enter" && e.repeat', 'if (e.key === "Entree" && e.repeat', "tenu"),
+    ("the cut bubble comes back with the window", ' && e.target !== document.activeElement) e.target', ") e.target", "revenir"),
+    ("the panel opens without the keyboard", "el.firstChild.focus({ preventScroll: true });", "", "clavier"),
+    ("a turned phone keeps the panel", 'addEventListener?.("change", () => {', 'addEventListener?.("jamais", () => {', "tourne"),
+    ("a shorter text stays cut", "<= TIP_LONG && !coupee()", "<= TIP_LONG", "court"),
+    ("the disabled box named alone", 'all("#pf-partage", "#pf-avant h2")', 'all("#pf-partage")', "#pf-partage"),
     ("a tap elsewhere leaves the panel", '["pointerdown", "focusin"]', "[]", "ailleurs"),
     ("the cut bubble comes back once closed", 'if (t.matches(":hover, :focus")) t.classList.add("tip-off");', "", "glisse"),
     ("the panel never opens", "if (t) tipPanneau(t); });", "});", "bulle"),

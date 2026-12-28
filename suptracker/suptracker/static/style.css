@@ -1303,6 +1303,7 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
     display: flex; flex-direction: column; gap: 10px; max-height: 65vh; max-height: 65dvh;
     background: var(--ink); color: var(--bg); border: 2px solid var(--edge); border-radius: var(--r-sm); font-size: var(--fs-xs); line-height: 1.45; }
   .tip-texte { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+  .tip-panneau :focus-visible { outline-color: var(--bg); }  /* the panel is dark on a light page, and the reverse */
   .tip-panneau button { flex: none; align-self: flex-end; min-height: 44px; }
   .tip { width: 24px; height: 24px; }   /* audit 3 (Yanis): a visible target a thumb finds (the 44 px zone stays its ::before) */
 }

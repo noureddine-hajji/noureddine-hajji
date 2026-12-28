@@ -795,7 +795,7 @@ JS_MUTANTS = [
     ("paging broken", "rows.slice(0, shown).map(row)", "rows.map(row)"),
     ("other-admits filter ignored", "(!onlyAutres || (f.reorientation && f.reorientation.autres_majoritaires))", "true"),
     ("académie sent", 'const qs = new URLSearchParams({ diplome: D.label });', 'const qs = new URLSearchParams({ diplome: D.label, academie: "x" });'),
-    ("back to terminale not redrawn on #/parcours", 'if (location.hash === "#/parcours") viewParcours(); else location.hash = "#/parcours";', 'location.hash = "#/parcours";'),
+    ("back to terminale not redrawn on #/parcours", 'if (location.hash === "#/parcours") gardeFocus(viewParcours(), ["h1"]); else location.hash = "#/parcours";', 'location.hash = "#/parcours";'),
     ("situation not stored", 'if (me) me.onclick = () => { setStatut("reorientation"); gardeFocus(', 'if (me) me.onclick = () => { gardeFocus('),
     ("Plan B for a reorientation profile", "  if (isReo(p)) {                                                     // sprint 21", "  if (false) {"),
     ("profile bar zone request", "    if (isReo(prof)) {                                                   // sprint 21", "    if (false) {"),

@@ -10048,14 +10048,18 @@ second tab of theirs (Ctrl + click on a link).
 
 ## The keyboard keeps its place, long explanations can be read on a phone (audit 12, lot 3, 28 December 2026)
 
-- **Focus**: thirteen controls of « Où je me situe », « Je me réoriente » and the shared-computer card redrew the page and sent the keyboard back to
-  its top. Each now goes through `gardeFocus`: the same control, else what it opened (the list's heading, the first row added by « Afficher de
-  plus », « Reprendre mes données »).
+- **Focus**: seventeen controls of « Où je me situe », « Je me réoriente » and the shared-computer card redrew the page and sent the keyboard back to
+  its top. Each now goes through `gardeFocus`: the same control, else a heading, a line of text or the first row a list gained, never another
+  control (a key pressed twice would use it: the review of 28 December found an erase followed by the box unticked). The page moves by less than a
+  screen, for the mouse and the finger too: a button under a list that grew is far below, so the focus goes to the row, not to the button. A student
+  who scrolled during a slow answer (wheel, finger, scroll bar or keys) stays where they are.
 - **Long explanations**: on a phone, the bubble of a text over 600 characters was cut at the top of the screen and could not be scrolled (it is drawn
-  by the style sheet). It opens as a panel over the page (`tipPanneau`): it scrolls, and « Fermer », a tap elsewhere, Escape or a new page
-  closes it. Shorter texts and computers keep the bubble. No text changed.
-- Red team `scripts/redteam_focus_page.py` (FP1-FP4, 21 mutants; FP3 presses real keys and drags a finger, in the browser suite);
-  `tests/test_focus_page.py`. No real screen reader was tried.
+  by the style sheet). It opens as a panel over the page (`tipPanneau`), like any bubble cut because the text is enlarged: it scrolls under a finger
+  and with the arrows, and « Fermer », a tap elsewhere, Escape, Tab, a new page or a turned phone closes it, the keyboard back on its « i ». Other texts and computers keep the bubble.
+  No text changed.
+- Known limit: with a slow answer, a student who went on with Tab comes back to the control they pressed.
+- Red team `scripts/redteam_focus_page.py` (FP1-FP4, 38 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
+  `tests/test_focus_page.py`. No real iPhone nor screen reader was tried.
 
 ## « Emploi stable » of a licence or a BUT counts only those who stop studying (owner, 27 December 2026)
 
