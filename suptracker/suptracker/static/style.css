@@ -1577,6 +1577,7 @@ table.dp-table tr.dp-acad th { text-align: left; padding-top: 18px; font-size: v
   table.dp-table td[data-label]:nth-child(n+4)::before { float: none; display: block; max-width: none; margin: 0; }
 }
 table.dp-table .dp-lib { display: block; }
+.dp-neuves ul { list-style: none; margin: 0; padding: 0; } .dp-neuves li { margin: 0 0 12px; }
 /* owner, 2026-12-05: the search names the one diploma page its formations belong to: a pale-yellow tile, ink text in both themes
    (never the selected violet, never the call-to-action yellow) */
 .dp-hint { background: var(--tile-yellow); border: var(--bw) solid var(--edge); border-radius: var(--r-sm); padding: 10px 14px; margin: 8px 0 12px;

@@ -10120,6 +10120,9 @@ alert of « Mes vœux » names this reason. Method: `docs/methode-securite-solid
 
 ## Google, the agenda and « Partager » (sprint 7, PR 7.1, 28 December 2026)
 
+Under its table, a diploma page lists the map's newest formations (no figure of the ministry yet) by académie, each linked to its own page: the
+number in the title is the number of links on the page (audit 14; checks DF1 and the diplomas' own red team).
+
 - **Titles.** The 399 diploma pages said « les N formations Parcoursup 2025 » in Google, though they list the formations of the 2027 map.
   They now say « N formations de la carte Parcoursup 2027 »: the rows of the table plus the map's newest formations, which the page counts under
   its title for want of a 2025 figure. The list of diplomas names no year, and says that the map's other diplomas, without a 2025 figure of the ministry, have no page.
