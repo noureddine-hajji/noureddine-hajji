@@ -3431,7 +3431,7 @@ const carteJuryMore = (f) => (carteJury(f) ? `<details class="cc-more"><summary 
 function carteMore(f, reo, rob, pos) {
   const app = appOffers(f.offres_app), jury = carteJury(f);
   const inner = `${pos || ""}${reo ? "" : `${carteBacs(f)}${carteMajo(f)}`}${jury}${app}${rob || ""}`;
-  const what = [pos ? "vos chiffres et leurs sources" : "", reo ? "" : "par bac, profil des admis", jury ? (reo ? "Ce que regarde le jury" : "jury") : "", app ? (reo && !jury ? "Aussi en apprentissage" : "aussi en apprentissage") : "",
+  const what = [pos ? (/<strong>/.test(pos) ? "vos chiffres et leurs sources" : / places?\b/.test(pos) ? "places, académie" : "académie") : "", reo ? "" : "par bac, profil des admis", jury ? (reo ? "Ce que regarde le jury" : "jury") : "", app ? (reo && !jury ? "Aussi en apprentissage" : "aussi en apprentissage") : "",
     rob ? "robustesse 2035" : ""].filter(Boolean).join(" · ");
   return inner ? `<details class="cc-more"><summary class="small">Détail<span class="sr-only"> : ${what.charAt(0).toLowerCase()}${what.slice(1)}</span></summary>${inner}<p class="small"><a href="#/f/${esc(f.cod_aff_form)}">Voir la fiche complète<span class="sr-only"> : ${esc(f.etablissement || "")}</span> →</a></p></details>` : "";
 }
@@ -3537,13 +3537,19 @@ const tousNote = (rows, tag = "p") => { const v = rows.find((x) => x.taux_suivan
 // published or estimated and its year; the counts, the all-candidates rate, the academy and the places are one tap
 // away. What would mislead if folded stays in sight: few candidates, the school route's note, the zone read on another figure
 const CARTE_AN = /(?:rapport public|rapport du jury|fiche Parcoursup|campagne)[^<0-9]{0,40}(20\d\d)/;
-function carteSrcCourt(P) {
+// audit 14 review: « Votre bac : 100 % » was the rate of EVERY bac pro on 8 cards of 10: the label says whose figure it is
+const carteQui = (P, ctx) => (P.kind === "publie" && !ctx.reo && ctx.serie !== "bg" && /tous les (?:lycéens|candidats) /.test(String(P.src || "")) ? `Tous les bacs ${ctx.serie === "bp" ? "pros" : "technos"}`
+  : P.k === "Paires peu fréquentes, dont la vôtre" ? "Autres paires, dont la vôtre" : P.k);
+function carteSrcCourt(P, ctx) {
   const src = String(P.src || ""), an = CARTE_AN.exec(src), peu = /chiffre fragile|peu de candidats/.test(src) ? " · peu de candidats" : "";
-  if (P.kind === "estimation") return estimTag(peu ? "peu de candidats" : "");
-  // two facts without which the figure misleads stay in sight: the zone read another year's rate; no proposal is rare, not closed
+  const quand = an ? an[1] : ctx && ctx.reo && ctx.session ? String(ctx.session) : "";      // the adults' counts are the last campaign's: their source has no year
+  // facts without which the figure misleads stay in sight: the zone read another year's rate; no proposal is rare, not closed
   const lu = /officiel (\d{4}) : ([^·<]*?), lu par votre zone/.exec(src), zero = /publié : 0 proposition pour ([^,<]*?) hors terminale/.exec(src);
-  if (zero) return `<div class="estim">publié : 0 proposition pour ${zero[1]}, rare cette année-là, pas forcément fermé</div>${src.includes(REO_VOIE_SCOLAIRE) ? REO_VOIE_SCOLAIRE : ""}`;
-  return `<div class="estim">${P.kind === "officiel" ? `tous candidats${lu ? ` · zone lue sur ${lu[1]} : ${lu[2]}` : ""}` : `publié${an ? `, ${an[1]}` : ""}`}${peu}</div>${src.includes(REO_VOIE_SCOLAIRE) ? REO_VOIE_SCOLAIRE : ""}`;
+  if (zero) return `<div class="estim">publié${/^\d{4}$/.test(quand) ? `, ${quand}` : ""} : 0 proposition pour ${zero[1]}, rare cette année-là, pas forcément fermé</div>${src.includes(REO_VOIE_SCOLAIRE) ? REO_VOIE_SCOLAIRE : ""}`;
+  if (P.kind === "publie" && /^(?:aucune|une seule) proposition/.test(String(P.v).replace(/<[^>]*>/g, "").trim())) {     // the same words as for an adult
+    return `<div class="estim">publié${an ? `, ${an[1]}` : ""} : rare, mais pas exclu</div>`;      // how many asked is in « Détail »
+  }
+  return `<div class="estim">${P.kind === "officiel" ? `tous candidats${lu ? ` · zone lue sur ${lu[1]} : ${lu[2]}` : ""}` : `publié${/^\d{4}$/.test(quand) ? `, ${quand}` : ""}`}${peu}</div>${src.includes(REO_VOIE_SCOLAIRE) ? REO_VOIE_SCOLAIRE : ""}`;
 }
 // a bac pro's note keeps its two facts in two lines instead of four (every word is in « Détail »); the other line is short already
 const carteZvue = (h) => (/zaxis-spe/.test(h) ? '<div class="small zaxis zaxis-spe">Zone lue sur le taux de votre spécialité, pas sur la part d\'admis.</div>' : /Zone lue sur le taux/.test(h) ? h : "");
@@ -3551,14 +3557,14 @@ function carteDetail(f, ctx) {
   if (f.stats === false) return "";
   const z = carteZone(f), P = carteProfil(f, ctx), zx = carteZaxis(f, z, ctx);
   const pos = ctx.reo || !ctx.ok ? null : cartePosition((ctx.lec || {})[f.cod_aff_form], f.taux_acces_ens, ctx.band, ctx.g);
-  return `${P ? `<div class="small"><strong>${esc(P.k)} :</strong> ${P.v}</div><div class="small">${P.src}</div>${P.officiel ? "" : `<div class="cof-petit small">${tauxTousLigne(f.taux_acces_ens, ctx.session, f.taux_suivant)}</div>`}` : ""}${pos ? `<div class="small"><strong>${ctx.g !== null && ctx.g !== undefined ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins"} :</strong> ${cartePosFigure(pos, true, ctx.serie)}${posAmb(z)}</div>` : ""}${carteZvue(zx) === zx ? "" : zx}<p class="small">${[f.capa_fin != null ? `${ICONS.places}${fmt(f.capa_fin)} places` : "", f.academie ? `académie ${acadDe(f.academie)}` : ""].filter(Boolean).join(" · ")}${RECO && RECO.cat[f.cod_aff_form] === "national" ? ` · ${recoBadge(f.cod_aff_form)}` : ""}</p>`;
+  return `${P ? `<div class="small"><strong>${esc(P.k)} :</strong> ${P.v}</div><div class="small">${P.kind === "estimation" ? `${ESTIM_SANS} : ` : ""}${P.src}</div>${P.officiel ? "" : `<div class="cof-petit small">${tauxTousLigne(f.taux_acces_ens, ctx.session, f.taux_suivant)}</div>`}` : ""}${pos ? `<div class="small"><strong>${ctx.g !== null && ctx.g !== undefined ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins"} :</strong> ${cartePosFigure(pos, true, ctx.serie)}${posAmb(z)}</div>` : ""}${carteZvue(zx) === zx ? "" : zx}<p class="small">${[f.capa_fin != null ? `${ICONS.places}${fmt(f.capa_fin)} places` : "", f.academie ? `académie ${acadDe(f.academie)}` : ""].filter(Boolean).join(" · ")}${RECO && RECO.cat[f.cod_aff_form] === "national" ? ` · ${recoBadge(f.cod_aff_form)}` : ""}</p>`;
 }
 // audit 14: the profile's figure is only an estimate: the card leads with the formation's own rate, as the formation page does
 // (estimLeadTile); the estimate keeps its line in « Détail » (carteDetail)
 function carteTous(f, ctx, zone) {
   const sv = f.taux_suivant && isNum(f.taux_suivant.taux) ? f.taux_suivant : null;
   return { k: sv ? `Taux d'accès ${sv.session}` : `Taux d'accès officiel ${ctx.session}`, v: pct(sv ? sv.taux : f.taux_acces_ens), kind: "publie", tous: true,
-    src: `<div class="estim">tous candidats${suivPeu(sv)} · ${ESTIM_SANS}${zoneEstimee(f, zone) ? " : zone lue sur une estimation" : ""}</div>` };
+    src: `<div class="estim">tous candidats${suivPeu(sv)} · ${zoneEstimee(f, zone) ? "zone estimée" : "pas votre bac"}</div>` };
 }
 // the card's figures: the profile's big, the official rate small (no profile: the official rate big, and the prompt)
 function carteFigures(f, ctx) {
@@ -3577,7 +3583,7 @@ function carteFigures(f, ctx) {
   const pos = ctx.reo ? "" : cartePosLine(f, ctx);
   const D = P.kind === "estimation" ? carteTous(f, ctx, z) : P;
   return `<div class="crates cprofil${pos ? " cduo" : ""}">
-    <div class="cprof" data-cfig="${esc(f.cod_aff_form)}"><span class="cf-k">${esc(D.k === "Paires peu fréquentes, dont la vôtre" ? "Autres paires, dont la vôtre" : D.k)}</span> <strong class="cf-big">${D.v}</strong><div class="cprof-src small">${D.wait || !D.kind || D.tous ? D.src : carteSrcCourt(D)}</div></div>${pos}</div>${carteZvue(carteZaxis(f, z, ctx))}${pos ? `<p class="small muted cnc">${nonSel ? `${nonSel.replace(/^ · n/, "N")}. ` : ""}<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : nonSel ? `<p class="small muted">${nonSel.replace(/^ · n/, "N")}.</p>` : ""}`;
+    <div class="cprof" data-cfig="${esc(f.cod_aff_form)}"><span class="cf-k">${esc(carteQui(D, ctx))}</span> <strong class="cf-big">${D.v}</strong><div class="cprof-src small">${D.wait || !D.kind || D.tous ? D.src : carteSrcCourt(D, ctx)}</div></div>${pos}</div>${carteZvue(carteZaxis(f, z, ctx))}${pos ? `<p class="small muted cnc">${nonSel ? `${nonSel.replace(/^ · n/, "N")}. ` : ""}<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : nonSel ? `<p class="small muted">${nonSel.replace(/^ · n/, "N")}.</p>` : ""}`;
 }
 function compareButton(cod) {
   const inB = basket.get().includes(cod), full = !inB && basket.get().length >= 6;
@@ -4724,8 +4730,8 @@ function apresCard(o, rb) {
     : e.portee === "licence_master" ? "des anciens étudiants, sortis après la licence ou après un master de l'université,"
     : e.sortants ? `des étudiants sortis des études après ${obsApres(e)}`
     : "des anciens élèves sortis des études";
-  const who = e.stable ? `${qui} ont un emploi stable (CDI, fonctionnaire ou indépendant)`
-    : `${qui} ont un emploi salarié (le ministère ne publie pas s'il est stable)`;
+  const who = e.stable ? ` ont un emploi stable (CDI, fonctionnaire ou indépendant)`
+    : ` ont un emploi salarié (le ministère ne publie pas s'il est stable)`;
   // printed right under its own figure: lower, « ce chiffre » read as the master's (review of 27 December 2026)
   const scope = e.portee === "licence_master" ? "Cette estimation mêle les sortants de licence et ceux qui ont obtenu ensuite un master de l'université."
     : e.sortants ? `Ce chiffre ne compte que ceux qui arrêtent leurs études après ${obsApres(e)}. Ceux qui continuent, en master par exemple, n'y sont pas.`
@@ -8303,7 +8309,7 @@ async function viewParcours() {
   ${lyceeCard(p)}
   ${s1 ? `<div class="card"><h2>2 · Filières qui recrutent ${serie === "bg" ? (hasProfile ? "vos deux spécialités" : "ces deux spécialités") : `les ${SERIE_SHORT[serie]}`} ${tip(serie === "bg" ? "journey_stage1" : "serie_offer")} ${tip("journey_gate")}</h2>${serie === "bg" ? exampleWords(stage1Matrix(s1, show, allF), hasProfile) : stage1SeriesMatrix(s1, show, allF)}</div>` : ""}
   ${s2 ? `<div class="card" id="stage3"><h2>3 · Positionnement : ${esc(typeName(drill.label))} ${tip("journey_cdf")} ${tip("journey_zones")}</h2>
-    <p class="small muted">Mention visée : ${esc(mLabel)}. ${fmt(F.length)} formations en ${s2.session}, profils cumulés sur ${yearsSpan()}. Chaque point est placé parmi les ${SERIE_SHORT[serie]} admis ; le trait vertical montre l'encadrement exact quand les données ne permettent pas d'être plus précis. Les formes pâles sont incertaines (avec une autre lecture des chiffres, la zone pourrait changer) ou comptent moins de ${SMALL_COHORT} admis de votre bac ; un anneau vide est hors de ces repères${serie !== "bg" ? " ; l'axe horizontal est l'accès estimé pour votre série, pas le taux d'accès officiel" : ""}${p.academie ? " ; les cercles épais sont dans votre académie" : ""}. Cliquez sur un point pour l'ajouter à « Mes vœux ».${closed ? ` ${closed} formation(s) fermées à votre série par leurs groupes d'appel${serie === "bg" ? ` ou parce que les bacheliers généraux y représentent moins de 5 % des admis ${yearsSpan()} (ex. CPGE ECT)` : ""} sont exclues.` : ""}</p>
+    <p class="small muted">Mention visée : ${esc(mLabel)}. ${fmt(F.length)} formations en ${s2.session}, profils cumulés sur ${yearsSpan()}. Chaque point est placé parmi les ${SERIE_SHORT[serie]} admis ; le trait vertical montre l'encadrement exact quand les données ne permettent pas d'être plus précis. Les formes pâles sont incertaines (avec une autre lecture des chiffres, la zone pourrait changer) ou ont fait entrer moins de ${SMALL_COHORT} élèves de votre bac ; un anneau vide est hors de ces repères${serie !== "bg" ? " ; l'axe horizontal est l'accès estimé pour votre série, pas le taux d'accès officiel" : ""}${p.academie ? " ; les cercles épais sont dans votre académie" : ""}. Cliquez sur un point pour l'ajouter à « Mes vœux ».${closed ? ` ${closed} formation(s) fermées à votre série par leurs groupes d'appel${serie === "bg" ? ` ou parce que les bacheliers généraux y représentent moins de 5 % des admis ${yearsSpan()} (ex. CPGE ECT)` : ""} sont exclues.` : ""}</p>
     <div class="toolbar">${p.academie ? `<label><input type="checkbox" id="oh" ${onlyHome ? "checked" : ""}> Seulement l'académie ${acadDe(p.academie)}</label>` : ""}<a href="#/carte/t/${encodeURIComponent(drill.type)}">Voir ces formations sur la carte →</a></div>
     <div class="legend">${Object.entries(ZONES).map(([k, z]) => `<span style="color:${z.color}">${zoneMark(k)}<span class="lg-text">${z.label} (${F.filter((f) => f.zone === k).length})</span></span>`).join("")}</div>
     ${F.some((f) => f.zone === "ouvert") ? '<p class="small muted">Le losange « Accès très ouvert » se lit sur le taux seul : il peut se trouver dans l\'aire d\'une autre zone.</p>' : ""}
@@ -11491,7 +11497,7 @@ function upOfficiel(v, serie, reo) {
   return serie === "bg" ? v.taux_acces_ens : v.taux_acces_all;
 }
 
-function upFig(v, prof, reo) {
+function upFig(v, prof, reo, papier) {
   const tag = (kind, txt) => (kind === "estimation" ? estimTag("", true, true) : `<div class="muted small">${esc(txt)}</div>`);
   if (reo) {
     const b = v.reorientation;
@@ -11514,7 +11520,8 @@ function upFig(v, prof, reo) {
   if (!isNum(v.taux_acces_ens)) return `<span class="muted small">${ESTIM_SANS}</span>`;
   // audit 8 tenth pass (M. Dubois m2): the zero is the ministry's count (the report may mask the row): never « rapport public »
   if (v.zero_publie) return 'aucune proposition<div class="muted small">chiffres du ministère</div>';
-  return `<span class="muted small">${ESTIM_SANS}</span>${estimTag(`${pct1(v.taux_acces_ens)}${v.rate_fragile ? " · peu de candidats" : ""}`, true, true)}`;
+  // on the one-page sheet ten such rows must stay on ONE A4 page (UP6): two words; the shared list has room for the reason and the zone
+  return `<span class="muted small">${papier ? "non publié" : ESTIM_SANS}</span>${estimTag(`${pct1(v.taux_acces_ens)}${v.rate_fragile ? " · peu de candidats" : ""}${!papier && zoneEstimee(v, v.zone) ? " · zone lue sur ce chiffre" : ""}`, true, true)}`;
 }
 // audit 8 (M. Dubois): ONE zone summary for the one-page list and the shared list: counts, « N solide(s), M incertaine(s) » named
 // like the badges below it (a sécurité drawn « Sécurité incertaine »: uncertain or a small cohort), the « aucune sécurité » alert
@@ -11584,7 +11591,7 @@ async function viewUnePage() {
     if (v.status === "absente" || (reo && !vxConnue(v))) return `<tr><td data-label="Formation" colspan="${reo ? 4 : 5}"><span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${esc(d.session)}</span></td></tr>`;
     const name = `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small up-what">${filiTxt(v)}${titreHtml(v.filiere || v.formation || "")}${v.complement ? ` · ${esc(v.complement)}` : ""}${v.ville ? ` · ${esc(v.ville)}` : ""}</div>${paidBadge(v)}`;
     const off = upOfficiel(v, serie, reo);
-    const fig = upFig(v, prof, reo);
+    const fig = upFig(v, prof, reo, true);
     const offTd = `<td class="num" data-label="${TOUS_HEAD}">${tauxTousCell(v.status === "ok" ? off : null, d.session, v.taux_suivant)}</td>`;
     const figTd = `<td class="num" data-label="${esc(figHead)}">${fig}</td>`;
     // audit 8 fifth pass (lot G, D4 on paper too): outside terminale the published share comes first, the official rate second

@@ -417,9 +417,9 @@ def mutants():
         ("top field = first, not ties", "js", "return w.filter(([, x]) => x === m).map(([t]) => esc(t)).join(\", \")",
          "return w.filter(([, x]) => x === m).slice(0, 1).map(([t]) => esc(t)).join(\", \")", "UP3"),
         ("reo official rate read at the top level", "js", "  if (reo) return v.reorientation ? v.reorientation.taux_acces_ens : null;", "  if (reo) return v.taux_acces_ens;", "UP3"),
-        ("estimate unlabelled", "js", '  return `<span class="muted small">${ESTIM_SANS}</span>${estimTag(`${pct1(v.taux_acces_ens)}${v.rate_fragile ? " · peu de candidats" : ""}`, true, true)}`;\n}', "  return `${pct1(v.taux_acces_ens)}`;\n}", "UP3"),
+        ("estimate unlabelled", "js", '  return `<span class="muted small">${papier ? "non publié" : ESTIM_SANS}</span>${estimTag(`${pct1(v.taux_acces_ens)}${v.rate_fragile ? " · peu de candidats" : ""}${!papier && zoneEstimee(v, v.zone) ? " · zone lue sur ce chiffre" : ""}`, true, true)}`;\n}', "  return `${pct1(v.taux_acces_ens)}`;\n}", "UP3"),
         ("the official rate not named", "js", '<div class="muted small">${p.suiv ? `tous candidats, ${esc(p.session)}` : "taux d\'accès officiel"}</div>`   // Codex', '`   // Codex', "UP3"),
-        ("the route's estimate read as published (bac techno)", "js", 'return `<span class="muted small">${ESTIM_SANS}</span>${estimTag(`${pct1(v.taux_acces_ens)}${v.rate_fragile ? " · peu de candidats" : ""}`, true, true)}`;',
+        ("the route's estimate read as published (bac techno)", "js", 'return `<span class="muted small">${papier ? "non publié" : ESTIM_SANS}</span>${estimTag(`${pct1(v.taux_acces_ens)}${v.rate_fragile ? " · peu de candidats" : ""}${!papier && zoneEstimee(v, v.zone) ? " · zone lue sur ce chiffre" : ""}`, true, true)}`;',
          "return `${pct1(v.taux_acces_ens)}${tag(\"publie\", \"rapport public\")}`;", "UP3"),
         ("default profile", "js", 'const ids = voeux.get(), raw = store.get("profile", null);', 'const ids = voeux.get(), raw = store.get("profile", { serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab" });', "UP4"),
         ("average printed at once", "js", "pour : <span id=\"up-who\">${who(false)}</span>", "pour : <span id=\"up-who\">${who(true)}</span>", "UP4"),
@@ -465,13 +465,13 @@ const { chromium } = require('playwright');
 (async () => {
   const [base, ids, cases] = [process.argv[2], JSON.parse(process.argv[3]), JSON.parse(process.argv[4])];
   const browser = await chromium.launch(); const errs = []; const out = {};
-  for (const [name, prof] of cases) {
+  for (const [name, prof, own] of cases) {
     for (const [cs, vp] of [['light', { width: 1280, height: 900 }], ['dark', { width: 393, height: 851 }]]) {
       const ctx = await browser.newContext({ viewport: vp, colorScheme: cs });
-      await ctx.addInitScript(([i, p]) => { localStorage.setItem('voeux', JSON.stringify(i)); localStorage.setItem('profile', JSON.stringify(p)); }, [ids, prof]);
+      await ctx.addInitScript(([i, p]) => { localStorage.setItem('voeux', JSON.stringify(i)); localStorage.setItem('profile', JSON.stringify(p)); }, [own || ids, prof]);
       const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(name + ' ' + String(e)));
       await page.goto(base + '/#/une-page'); await page.waitForSelector('.up-table', { timeout: 90000 });
-      await page.waitForFunction(() => !document.querySelector('#vx-verifier p.muted'), null, { timeout: 60000 }).catch(() => {});
+      await page.waitForFunction(() => { const v = document.querySelector('#vx-verifier'); return v && v.querySelector('li') && !/Chargement/i.test(v.textContent); }, null, { timeout: 60000 }).catch(() => {});
       await page.waitForFunction(() => document.querySelector('#up-qrbox svg'), null, { timeout: 20000 }).catch(() => {});
       const o = out[name + ':' + cs] = {};
       o.hs = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
@@ -486,6 +486,7 @@ const { chromium } = require('playwright');
           return els.length ? Math.round(Math.max(...els.map((e) => e.getBoundingClientRect().bottom + scrollY)) - Math.min(...els.map((e) => e.getBoundingClientRect().top + scrollY))) / 1069 : null; });
         await page.setViewportSize(vp);
         await page.emulateMedia({ media: 'screen' });
+        if (own) { await ctx.close(); continue; }          // the page's length only: these lists have no published grid to compare
         await page.goto(base + '/#/voeux'); await page.waitForSelector('#vx-jury', { timeout: 90000 }).catch(() => {});
         o.jury = await page.evaluate(() => { const t = document.querySelector('#vx-jury table.jury-liste'); if (!t) return null;
           return [...t.querySelectorAll('tr')].slice(1).map((r) => [...r.querySelectorAll('td strong')].reduce((s, x) => s + (parseInt(x.textContent, 10) || 0), 0)); });
@@ -522,7 +523,11 @@ def up6(c: Ctx):
     ids = sample_ids(c.db)
     cases = [["bg", {"serie": "bg", "spe1": "MATHS", "spe2": "PC", "mention": "b", "academie": "Lyon", "statut": "terminale"}],
              ["bt", {"serie": "bt", "voie": "stmg_merc", "mention": "ab", "statut": "terminale"}],
-             ["reo", {"statut": "reorientation", "academie": "Lille"}]]
+             ["reo", {"statut": "reorientation", "academie": "Lille"}],
+             # audit 14 review: ten vœux with only an estimate took two pages (one more line each)
+             ["bp estimés", {"serie": "bp", "voie": "metiers du commerce et de la vente option a animation et gestion d espace commercial", "mention": "ab", "academie": "Lyon", "statut": "terminale"},
+              ["33449", "3835", "28422", "32134", "7084", "3888", "9919", "28214", "5916", "2474"]],
+             ["bt estimés", {"serie": "bt", "voie": "stmg_merc", "mention": "ab", "statut": "terminale"}, ["47628", "3888", "49582", "24740", "13714", "3538", "39221", "6278", "10304", "39375"]]]
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
     port = s.getsockname()[1]
@@ -549,7 +554,7 @@ def up6(c: Ctx):
         return False, r.stderr[-300:]
     m = json.loads(r.stdout.strip().splitlines()[-1])
     bad = []
-    for name, _ in cases:
+    for name, *_ in cases:
         o = m[f"{name}:light"]
         if o.get("pages") != 1:
             bad.append((name, "pages", o.get("pages")))
@@ -562,7 +567,7 @@ def up6(c: Ctx):
                 bad.append((name, cs, "scroll or no QR"))
     if m["errs"]:
         bad.append(("errors", m["errs"][:2]))
-    return not bad, f"{len(ids)} vœux; pages {[m[f'{n}:light'].get('pages') for n, _ in cases]}; fill {[m[f'{n}:light'].get('fill') for n, _ in cases]}; problems {bad[:3]}"
+    return not bad, f"{len(ids)} vœux; pages {[m[f'{n}:light'].get('pages') for n, *_ in cases]}; fill {[m[f'{n}:light'].get('fill') for n, *_ in cases]}; problems {bad[:3]}"
 
 
 def run(db: Path | None = None, real: bool = False, checks: set | None = None, browser: bool = False) -> list[dict]:

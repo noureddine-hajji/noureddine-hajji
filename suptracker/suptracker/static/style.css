@@ -1764,6 +1764,13 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
 .carte-rc .ctools > .cc-more { margin: 0; }
 .carte-rc .ctools > .cc-more > summary { padding-inline: 6px; white-space: nowrap; min-width: 44px; justify-content: center; }
 .carte-rc .ctools > .cc-more[open] { flex: 1 0 100%; }
+/* open, « Détail » stays where it was tapped (a second tap closes it) and only its content takes the full width */
+@supports selector(::details-content) {
+  .carte-rc .ctools > .cc-more[open] { display: contents; }
+  .carte-rc .ctools > .cc-more[open] > summary { margin-bottom: 0; }
+  .carte-rc .ctools > .cc-more[open]::details-content { flex: 1 0 100%; min-width: 0; }
+}
+.carte-rc .ctools .cc-more .tip { border-width: 2px; border-radius: 50%; box-shadow: none; background: none; }   /* an « i », not a button of the row */
 .carte-rc .cduo .cf-k { font-size: var(--fs-xs); line-height: 1.2; }
 .carte-rc .cduo .cf-big, .carte-rc .cduo .cpos-v { font-size: var(--fs-md); }
 .carte-rc .cduo .estim .tip, .carte-rc .rc-tags .tip { margin-block: -5px; vertical-align: middle; }   /* 24 px on a phone (audit 3), without a taller line */

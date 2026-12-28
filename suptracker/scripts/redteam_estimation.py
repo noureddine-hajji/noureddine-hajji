@@ -35,7 +35,7 @@ DB = ROOT / "data" / "suptracker.duckdb"
 JS = ROOT / "suptracker" / "static" / "app.js"
 SANS = "pas de chiffre publié pour votre bac"
 NOMS = ("esc", "fmt", "pct", "isNum", "pct1", "ESTIM_DEF", "estimTag", "ESTIM_SANS", "zoneEstimee", "suivPeu", "nbspPct", "carteTous", "CARTE_AN",
-        "carteSrcCourt", "carteFigures", "vxVoieFigure", "upFig", "verifSecurite", "estimLeadTile")
+        "carteQui", "carteSrcCourt", "carteFigures", "vxVoieFigure", "upFig", "verifSecurite", "estimLeadTile")
 STUBS = r"""
 const ZONE_RULES = { securite_access: 70 }, PR_SOURCE = { voie: () => "estimation" }, REO_VOIE_SCOLAIRE = "~", CARTE_NOT_CHANCE = "";
 const zoneRatePick = () => null, carteZone = (f) => f.zone, cartePosLine = () => "", carteZvue = (h) => h, carteZaxis = () => "", zeroPublieTxt = () => "zero";
@@ -64,14 +64,15 @@ def es1(js):
     big = lambda h: nu(re.search(r'class="cf-big">(.*?)</strong>', h).group(1))  # noqa: E731
     bad = [k for k, ok in (("2026 large", big(a).startswith("18,2") and "Taux d'accès 2026" in nu(a).replace("&#39;", "'")), ("few candidates said", "11 candidats seulement" in a),
                            ("the ministry's when no 2026", big(b).startswith("81") and "officiel 2025" in b), ("a published figure stays large", big(d).startswith("42") and SANS not in d)) if not ok]
-    bad += [("the estimate in sight", i) for i, h in enumerate((a, b, c)) if "99,7" in h or SANS not in h]
+    bad += [("the estimate in sight", i) for i, h in enumerate((a, b, c)) if "99,7" in h or not re.search("tous candidats[^<]* · (?:pas votre bac|zone estimée)", nu(h))]
     return bad
 
 
 def es2(js):
     v = {"status": "ok", "taux_acces_ens": 99.7, "zone": "cible"}
     o = node(js, "D.map((v) => [vxVoieFigure(v, { serie: 'bp' }), upFig(v, { serie: 'bp' }, false)])", [v, {**v, "rate_fragile": True}, {**v, "taux_acces_ens": None}])
-    bad = []
+    papier = nu(node(js, "upFig(D, { serie: 'bp' }, false, true)", v))
+    bad = [] if papier.startswith("non publié") and "estimation" in papier and "99,7" in papier and "zone" not in papier else [("the printed sheet's two words", papier[:90])]
     for i, cells in enumerate(o):
         for j, h in enumerate(cells):
             t = nu(h)
@@ -92,9 +93,10 @@ def es3(js):
         for extra in ({}, {"taux_zone_source": {"source": "tous"}}, {"zone_tous": True}, {"hors_carte": 2027}):
             cas.append(({"zone": z, **extra}, z in ("securite", "cible", "ambitieux") and not extra))
     P = {"kind": "estimation", "k": "Votre bac", "v": "75 %", "src": "x"}
-    o = node(js, """D.map((f) => [/zone lue sur une estimation/.test(carteFigures({ ...f, taux_acces_ens: 50, P: f.P }, { session: 2025, ok: true })),
-      /votre zone est lue sur ce chiffre/.test(vxVoieFigure({ ...f, status: "ok", taux_acces_ens: 75 }, { serie: "bt" }))])""", [{**f, "P": P} for f, _ in cas])
-    bad = [(f, w, r) for (f, w), r in zip(cas, o) if r != [w, w]]
+    o = node(js, """D.map((f) => [/· zone estimée</.test(carteFigures({ ...f, taux_acces_ens: 50, P: f.P }, { session: 2025, ok: true })),
+      /votre zone est lue sur ce chiffre/.test(vxVoieFigure({ ...f, status: "ok", taux_acces_ens: 75 }, { serie: "bt" })),
+      /zone lue sur ce chiffre/.test(upFig({ ...f, status: "ok", taux_acces_ens: 75 }, { serie: "bt" }, false))])""", [{**f, "P": P} for f, _ in cas])
+    bad = [(f, w, r) for (f, w), r in zip(cas, o) if r != [w, w, w]]
     tuile = node(js, "estimLeadTile({ session: 2025, taux_acces_ens: 50 }, { source: 'voie', taux: 75, what: 'x' }, null)")
     if '<span id="est-zone" hidden>' not in tuile:
         bad.append("the formation page's sentence starts shown")
@@ -188,13 +190,15 @@ def es7():
 MUTANTS = [
     ("ES1", "the estimate large again", 'P.kind === "estimation" ? carteTous(f, ctx, z) : P', "P"),
     ("ES1", "the 2025 rate before the 2026 one", "v: pct(sv ? sv.taux : f.taux_acces_ens), kind", "v: pct(f.taux_acces_ens), kind"),
-    ("ES1", "few candidates unsaid", "tous candidats${suivPeu(sv)} · ${ESTIM_SANS}", "tous candidats · ${ESTIM_SANS}"),
+    ("ES1", "few candidates unsaid", "tous candidats${suivPeu(sv)} ·", "tous candidats ·"),
+    ("ES2", "the long reason on the printed sheet", 'papier ? "non publié" : ESTIM_SANS', "ESTIM_SANS"),
+    ("ES3", "the shared list silent on the zone", ' ? " · zone lue sur ce chiffre" : ""', ' ? "" : ""'),
     ("ES2", "the value before its reason", 'return `<span class="muted small">${ESTIM_SANS}</span>${estimTag(`${pct1(v.taux_acces_ens)}${v.rate_fragile ? " · peu de candidats de', 'return `${pct1(v.taux_acces_ens)}${estimTag(`${pct1(v.taux_acces_ens)}${v.rate_fragile ? " · peu de candidats de'),
     ("ES3", "a zone read elsewhere still names the estimate", " && !f.zone_tous && !f.taux_zone_source", ""),
     ("ES3", "every zone reads the estimate", '["securite", "cible", "ambitieux"].includes(zone)', "!!zone"),
     ("ES3", "the page's sentence always shown", '<span id="est-zone" hidden>', '<span id="est-zone">'),
     ("ES4", "the net forgotten", '? "ok" : (L.messages || []).some((m) => m.code === "filet_ouvert")', '? "ok" : [].some(() => false)'),
-    ("ES5", "ten again", "ou comptent moins de ${SMALL_COHORT} admis de votre bac ;", "ou ont moins de 10 ${SERIE_SHORT[serie]} admis ;"),
+    ("ES5", "ten again", "ou ont fait entrer moins de ${SMALL_COHORT} élèves de votre bac ;", "ou ont moins de 10 ${SERIE_SHORT[serie]} admis ;"),
 ]
 PURS = {"ES1": es1, "ES2": es2, "ES3": es3, "ES4": es4, "ES5": es5}
 CHECKS = []

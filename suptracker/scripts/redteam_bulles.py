@@ -270,7 +270,7 @@ def mutants(js: str, css: str):
     yield "BB1", "position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
     yield "BB1", "no « pas vos chances »", dict(js=_mut(js, '<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : nonSel', '</p>` : nonSel'))
     yield "BB1", "official rate lost from the detail", dict(js=_mut(js, '<div class="cof-petit small">${tauxTousLigne(f.taux_acces_ens, ctx.session, f.taux_suivant)}</div>', ""))
-    yield "BB1", "a published figure without its campaign", dict(js=_mut(js, "`publié${an ? `, ${an[1]}` : \"\"}`", '"publié"'))
+    yield "BB1", "a published figure without its campaign", dict(js=_mut(js, "`publié${/^\\d{4}$/.test(quand) ? `, ${quand}` : \"\"}`", '"publié"'))
     yield "BB1", "« % » may wrap alone", dict(js=_mut(js, 'replace(/(\\d) %/g, "$1\\u00a0%")', 'replace(/(\\d) %/g, "$1 %")'))
     yield "BB1", "bubbles unequal", dict(css=_mut(css, ".cprofil.cduo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);", ".cprofil.cduo { display: grid; grid-template-columns: auto 1fr;"))
     yield "BB2", "two bubbles without a profile", dict(js=_mut(js, "const accesDuo = (prof, pr) => !!prof && !isReo(prof)", "const accesDuo = (prof, pr) => !isReo(prof)"))
