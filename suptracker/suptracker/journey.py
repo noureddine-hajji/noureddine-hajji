@@ -611,6 +611,8 @@ ZONE_RULES = {
     # owner, 2026-12-27: a « cible » or « ambitieux » whose rate is under 5 points from the threshold it holds to is never « fiabilité
     # forte » (docs/methode-securite-solide.md, 4 quater: such a zone kept its category in 63 % / 48 % of cases, 86 % / 91 % far from it)
     "pres_seuil": 5.0,
+    # owner, 28 December 2026 (tenue.py): comparable rates in 100 that still held a year later; under it a sécurité is not solid
+    "tenue_min": 70.0,
     # owner, 2026-11-19: « sécurité large », a nuance of a SURE sécurité (never a zone of its own): a very high access rate AND,
     # even at the LOWER end of the 95 % interval of the share, a clear majority of admits at or below the student's level.
     # Chosen on the 2024-2025 back-test before use (README): 60 % of the sure safeties, 90 % still « sécurité » the next campaign
@@ -1116,6 +1118,8 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
     spe = tuple(dkey.split("+")) if dkey and serie == "bg" else None
     bg_struct = "{" + ", ".join(f"'{k}': fy.{k}" for k in BG_KEYS) + "}"
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    from . import tenue as TE      # it reads this module's rules
+    tenues = TE.lignes(con)
     rows = con.execute(f"""
     WITH target AS (
       SELECT l.lineage_id, fy.*
@@ -1296,6 +1300,10 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
         if (x["lec"]["une"] or x["lec"]["route"] or x["hors_secteur"]) and x["zone"] == "securite":
             x["uncertain"] = True
         if x["zone"] == "securite" and x["taux_zone"] < ZONE_RULES["solide_access"]:   # owner, 2026-12-24: too near the threshold
+            x["uncertain"] = True
+        # owner, 28 December 2026: at this level, fewer than 70 comparable rates in 100 held a year later (tenue.py)
+        x["lec"]["bas"] = TE.basse(tenues, serie, x["fili"], (x["taux_zone_source"] or {}).get("source"), x["taux_zone"])
+        if x["lec"]["bas"] and x["zone"] == "securite":
             x["uncertain"] = True
         if x["rate_fragile"] and x["zone"] != "non_ouvert":
             # 2 techno candidates, 2 proposals = "100 %": a handful of candidates cannot set a zone

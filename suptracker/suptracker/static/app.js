@@ -160,8 +160,8 @@ const SMALL_COHORT = 5;   // journey.SMALL_COHORT (owner, 2026-12-24; 10 before)
 // owner, 2026-12-26: or on the rate the fiche publishes for every techno (or pro), from solide_route at two campaigns running
 function solideDef(serie) {
   const R = ZONE_RULES;
-  if (serie === "bt" || serie === "bp") return `Pour un bac ${serie === "bt" ? "technologique" : "professionnel"}, un vœu de sécurité solide est une formation où le taux publié pour votre ${serie === "bt" ? "série" : "spécialité de bac pro"} dans le rapport du jury atteignait au moins ${R.solide_access} % à la dernière campagne publiée, et au moins ${R.securite_access} % à la précédente${serie === "bp" ? `. La part des admis avec votre mention n'est alors pas demandée : la ligne de votre spécialité dit déjà jusqu'où les candidats comme vous ont été appelés` : `, et où au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins`}. Si le rapport ne publie pas ce taux, c'est celui de tous les bacs ${serie === "bt" ? "technologiques" : "professionnels"} sur la fiche Parcoursup qui compte. Il doit alors atteindre au moins ${R.solide_route} % deux campagnes de suite${serie === "bp" ? `, et au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins` : ""}. Combien de ces taux ont tenu l'année suivante est écrit à côté de la zone, quand au moins 50 formations comparables permettent de le mesurer.`;
-  return `Un vœu de sécurité solide est une formation où, les années passées, le taux retenu pour votre profil atteignait au moins ${R.solide_access} % et au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins, sans incertitude et sur au moins ${SMALL_COHORT} admis de votre bac. Quand la fiche Parcoursup publie aussi le taux du bac général de la campagne précédente, il doit atteindre au moins ${R.securite_access} %. Le taux retenu est celui de vos deux spécialités ou de votre bac quand le rapport ou la fiche Parcoursup le publie, sinon le taux d'accès de la formation. C'est ${R.solide_access - R.securite_access} points de plus que le repère de la sécurité, parce qu'un taux bouge d'une campagne à l'autre.`;
+  if (serie === "bt" || serie === "bp") return `Pour un bac ${serie === "bt" ? "technologique" : "professionnel"}, un vœu de sécurité solide est une formation où le taux publié pour votre ${serie === "bt" ? "série" : "spécialité de bac pro"} dans le rapport du jury atteignait au moins ${R.solide_access} % à la dernière campagne publiée, et au moins ${R.securite_access} % à la précédente${serie === "bp" ? `. La part des admis avec votre mention n'est alors pas demandée : la ligne de votre spécialité dit déjà jusqu'où les candidats comme vous ont été appelés` : `, et où au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins`}. Si le rapport ne publie pas ce taux, c'est celui de tous les bacs ${serie === "bt" ? "technologiques" : "professionnels"} sur la fiche Parcoursup qui compte. Il doit alors atteindre au moins ${R.solide_route} % deux campagnes de suite${serie === "bp" ? `, et au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins` : ""}. Combien de ces taux ont tenu l'année suivante est écrit à côté de la zone, quand au moins 50 formations comparables permettent de le mesurer. Sous ${R.tenue_min} sur 100, la sécurité n'est pas solide.`;
+  return `Un vœu de sécurité solide est une formation où, les années passées, le taux retenu pour votre profil atteignait au moins ${R.solide_access} % et au moins ${Math.round(R.securite_cdf * 100)} admis sur 100 avaient votre mention ou moins, sans incertitude et sur au moins ${SMALL_COHORT} admis de votre bac. Quand la fiche Parcoursup publie aussi le taux du bac général de la campagne précédente, il doit atteindre au moins ${R.securite_access} %. Le taux retenu est celui de vos deux spécialités ou de votre bac quand le rapport ou la fiche Parcoursup le publie, sinon le taux d'accès de la formation. C'est ${R.solide_access - R.securite_access} points de plus que le repère de la sécurité, parce qu'un taux bouge d'une campagne à l'autre. La sécurité n'est pas solide non plus quand moins de ${R.tenue_min} taux comparables sur 100 ont tenu l'année suivante.`;
 }
 // ---- Sprint A3 « Chiffres justes » (owner, 2026-12-05): an indicator whose calculation changed (config.RUPTURES, served with
 // what rupture.py measured at build as META.ruptures). No curve joins the two sides, no sentence compares them, and every
@@ -218,7 +218,9 @@ const TENUE_TAUX = { fiche: { bg: "du bac général", bt: "des bacs technologiqu
 // the pill of the formation page (its tabs start within 2.2 phone screens, MB5), « Pourquoi cette zone ? » having the rest; raw, escaped where printed. n formations, m rates (a formation can publish several lines): the figure counts rates
 function tenueOf(f) {
   const T = typeof META !== "undefined" && META && META.tenue, s = f && f.taux_zone_source, fam = f && TENUE_FAM[f.fili], t = f && f.taux_zone;
-  if (!T || !T.lignes || !s || !fam || !Number.isFinite(t) || f.zone !== "securite" || f.uncertain || f.small_cohort || f.hors_carte || f.absente_carte || fiabiliteOf(f) !== "forte") return null;
+  if (!T || !T.lignes || !s || !fam || !Number.isFinite(t) || f.zone !== "securite" || f.hors_carte || f.absente_carte) return null;
+  const L = f.lec || {}, bas = !!L.bas && !(f.hesite || f.small_cohort || f.hors_secteur || L.une || L.route || L.sect);   // the measure itself makes it « moyenne »
+  if (!bas && fiabiliteOf(f) !== "forte") return null;
   const src = s.source === "fiche" ? "fiche" : s.source === "paire" || s.source === "voie" ? "ligne" : null;
   const r = src && (T.lignes[`${f.serie}|${src}|${fam[0]}`] || []).find((x) => t >= x[0] && (t < x[1] || x[1] >= 100));
   if (!r || !(r[3] > 0)) return null;
@@ -323,6 +325,7 @@ function zoneWhyData(f, p) {
   if (!unc && L.une && c.zone === "securite") unc = "une";       // owner's decision 2 (audit 8 sixth pass)
   if (!unc && L.route && c.zone === "securite") unc = "route";   // owner, audit 8 seventh pass: read on the route, not the series
   if (!unc && c.zone === "securite" && taux < ZONE_RULES.solide_access) unc = "proche";   // owner, 2026-12-24: too near the threshold
+  if (!unc && L.bas && c.zone === "securite") unc = "tenue";     // owner, 2026-12-28: the comparable rates held too rarely
   if (!unc && L.sect && c.zone === "securite") unc = "secteur";  // audit 11, PR 2: the fiche caps the candidates of another sector (said by its own line, whatever the reason named above)
   if (c.zone !== f.zone || !!unc !== !!f.uncertain) return null;
   return { zone: c.zone, unc, alt, altShare, taux, share: r.cz, ci: r.ciz, bounds: r.sp ? r.sp.bounds : null, avg, serie: f.serie, spe: !!L.spe,
@@ -439,6 +442,7 @@ function zoneWhyHtml(f, p, id) {
   if (x.unc === "une" && x.serie === "bg") more.push(`Incertaine : à la campagne précédente, le taux du bac général publié sur la fiche Parcoursup était sous ${fmt(R.securite_access)} %. Un taux qui vient de monter redescend plus souvent.`);
   else if (x.unc === "une") more.push(`Incertaine : à la campagne précédente, l'accès de votre bac n'atteignait pas ${fmt(R.securite_access)} % (ou n'est pas publié). Une sécurité d'un bac technologique ou professionnel est comptée solide seulement si elle tient deux campagnes de suite.`);
   if (x.unc === "proche") more.push(`Incertaine : ce taux est à moins de ${fmt(R.solide_access - R.securite_access)} points du repère de ${fmt(R.securite_access)} %. Entre ${fmt(R.securite_access)} et ${fmt(R.solide_access)} %, un taux est repassé sous ce repère environ une fois sur deux à la campagne suivante. Une sécurité est comptée solide à partir de ${fmt(R.solide_access)} %.`);
+  if (x.unc === "tenue") more.push(`Incertaine : parmi les taux comparables, moins de ${fmt(R.tenue_min)} sur 100 sont restés à ${fmt(R.securite_access)} % ou plus un an après. La fiabilité est donc au mieux moyenne.`);
   if (!x.unc && presSeuil(f)) more.push(`Taux proche d'une limite de zone : il est à moins de ${fmt(R.pres_seuil)} points du repère de ${fmt(x.taux < R.ambitieux_access + R.pres_seuil ? R.ambitieux_access : R.securite_access)} %. Un taux aussi proche passe souvent de l'autre côté à la campagne suivante. La fiabilité est donc au mieux moyenne.`);
   if (x.sect && x.sect.hors) more.push(`${plafondTxt(x.sect)} Votre académie n'est pas celle de la formation : cette limite peut vous concerner. Le taux affiché compte tous les candidats, d'ici et d'ailleurs. La fiabilité est donc au mieux moyenne.`);
   else if (x.sect && x.sect.inconnu) more.push(`${plafondTxt(x.sect)} Indiquez votre académie dans « Mon profil » pour savoir si cette limite peut vous concerner.`);
@@ -966,7 +970,7 @@ function vxQuery(ids, prof) {
 // ---- R6: the zone read in the browser, twin of journey.stage2 for an average (journey.zone_reading, series_position, wilson,
 // classify_zone; the uniform reading that makes a zone uncertain), of planb.plan_b, of voeux.read_list and voeux.completer.
 // The server's own reading with `moyenne` stays the reference the red team compares every twin with (redteam_lecture.py).
-const ZONE_RULES = { hors_profil_cdf: 0.02, ambitieux_access: 30.0, ambitieux_cdf: 0.15, securite_access: 70.0, securite_cdf: 0.50, solide_access: 80.0, solide_route: 90.0, pres_seuil: 5.0, large_access: 85.0, large_cdf_lo: 0.60, ouvert_access: 90.0 };
+const ZONE_RULES = { hors_profil_cdf: 0.02, ambitieux_access: 30.0, ambitieux_cdf: 0.15, securite_access: 70.0, securite_cdf: 0.50, solide_access: 80.0, solide_route: 90.0, pres_seuil: 5.0, tenue_min: 70.0, large_access: 85.0, large_cdf_lo: 0.60, ouvert_access: 90.0 };
 const MIN_BOUNDS_N = 10;                                                // journey.MIN_BG_FOR_BOUNDS
 const ZONE_RANK = { hors_profil: 0, ambitieux: 1, cible: 2, ouvert: 3, securite: 4 };
 const SAME_ZONE_ACCESS_GAIN = 15.0, MAX_PER_ETABLISSEMENT = 2, POS_EPS = 1e-9;          // planb.py (POS_EPS: equal positions up to float noise)
@@ -1038,6 +1042,7 @@ function lire(L, taux, band, g, bg) {
   const hesite0 = uncertain;   // journey.stage2: the reading itself hesitates (« fiabilité faible »)
   if ((L.une || L.route || L.sect) && zone === "securite") uncertain = true;   // journey: two campaigns, and the student's own series row           // journey: two campaigns (a bac général one: only when the fiche publishes the previous rate under the threshold)
   if (zone === "securite" && taux < ZONE_RULES.solide_access) uncertain = true;   // journey, owner 2026-12-24: too near the threshold
+  if (zone === "securite" && L.bas) uncertain = true;   // journey, owner 2026-12-28 (tenue.py): under 70 comparable rates in 100 held a year later
   if (L.fragile && zone !== "non_ouvert") { zone = "indetermine"; uncertain = true; }
   // owner, 2026-12-26 (journey.tres_ouvert): a non-selective licence of the student's secteur that called 90 % of their bac or more
   if (L.ouv && L.chez && ["cible", "ambitieux", "hors_profil"].includes(zone)) { zone = "ouvert"; uncertain = false; }
@@ -1226,7 +1231,7 @@ function completerLocal(d, p, academie) {
 }
 // the map: the zones read here from the answer's `lectures` (asked only when the profile has an average)
 // audit 10, PR 9: the ingredients come as one list per key (carte.colonnes): the plain answer again, value for value
-const LEC_DRAPEAUX = ["ferme", "rare", "une", "route", "spe", "fragile", "ouv", "bac"];
+const LEC_DRAPEAUX = ["ferme", "rare", "une", "route", "spe", "fragile", "ouv", "bac", "bas"];
 function lecturesDe(z) {
   if (!z || !z.col) return z;
   const { c, acces, tz, n, kt, kb, s, o } = z.col, lectures = {};
@@ -1234,7 +1239,7 @@ function lecturesDe(z) {
     cod += c[i];
     const f = o[i];
     lectures[cod] = { taux_acces_ens: acces[i], taux_zone: tz[i],
-      lec: { n: n[i], kt: kt[i], kb: kb[i], s: s[i], ferme: !!(f & 1), rare: !!(f & 2), une: !!(f & 4), route: !!(f & 8), spe: !!(f & 16), sect: false, chez: false, fragile: !!(f & 32), ouv: !!(f & 64), bac: !!(f & 128) } };   // sect, chez: no académie travels with the zones, the page compares (applyZones)
+      lec: { n: n[i], kt: kt[i], kb: kb[i], s: s[i], ferme: !!(f & 1), rare: !!(f & 2), une: !!(f & 4), route: !!(f & 8), spe: !!(f & 16), sect: false, chez: false, fragile: !!(f & 32), ouv: !!(f & 64), bac: !!(f & 128), bas: !!(f & 256) } };   // sect, chez: no académie travels with the zones, the page compares (applyZones)
   }
   return { zones: {}, petites: z.petites, sans_chiffres: z.sans_chiffres, tous: z.tous, zeros: z.zeros, lectures };
 }
@@ -2078,7 +2083,7 @@ const ailleurs = (a, moi) => !!a && !!moi && moi !== "Etranger" && a !== moi && 
 const secteurBadge = (c) => ` <span class="badge warnb" title="${esc(`${plafondTxt(c)} Votre académie n'est pas celle de la formation.`)}">${c.qui === "academie" ? "autre académie" : "autre secteur"} : ${fmt(c.taux, 1)}&nbsp;% au plus</span>`;
 const FIAB_HELP = {
   forte: "Fiabilité forte : la lecture est nette et assez d'admis de votre bac la soutiennent. Pour un vœu de sécurité, c'est une « sécurité solide ».",
-  moyenne: "Fiabilité moyenne : la zone repose sur peu d'admis de votre bac, sur une seule campagne ou sur un chiffre qui n'est pas celui de votre propre série. Ou bien, pour un vœu de sécurité, le taux est trop près du repère : il est sous 80 %. Pour un vœu cible ou ambitieux, le taux est à moins de 5 points d'une limite de zone. Ou encore, la fiche limite les candidats d'un autre secteur et votre académie n'est pas celle de la formation.",
+  moyenne: "Fiabilité moyenne : la zone repose sur peu d'admis de votre bac, sur une seule campagne ou sur un chiffre qui n'est pas celui de votre propre série. Ou bien, pour un vœu de sécurité, le taux est trop près du repère : il est sous 80 %, ou moins de 70 taux comparables sur 100 ont tenu l'année suivante. Pour un vœu cible ou ambitieux, le taux est à moins de 5 points d'une limite de zone. Ou encore, la fiche limite les candidats d'un autre secteur et votre académie n'est pas celle de la formation.",
   faible: "Fiabilité faible : les chiffres hésitent entre deux zones.",
 };
 function fiabChip(lvl) {

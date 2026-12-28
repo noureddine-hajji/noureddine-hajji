@@ -10070,6 +10070,10 @@ report), the type of formation and the level of that rate: 80 to 85, 85 to 90, 9
 (`tenue.py`, served once in `/api/meta`). It counts rates, not formations: « Pourquoi cette zone ? » gives both numbers. The zone tile of a
 formation page keeps two lines, for its tabs to stay near on a phone: « Notre calcul : 70 taux comparables sur 100 étaient encore à 70 % ou plus
 un an après. » Plan B, the comparator, « Où je me situe » and a shared list print the same figure inside their « lue sur… » line, when the
-zone reads the fiche or the row of a techno or pro series. No zone, no reliability and no rule changes; nothing is said for a band under 50 formations, a PASS, an L.AS, nor for
-« moyenne » or « faible ». Method: `docs/methode-securite-solide.md`, 4 quinquies. Red team `scripts/redteam_tenue.py` (TN1 to TN6);
+zone reads the fiche or the row of a techno or pro series. No zone changes; nothing is said for a band under 50 formations, a PASS, an L.AS, nor for
+another « moyenne » or a « faible ».
+
+Under 70 in 100 (owner, 28 December 2026) the sécurité is « fiabilité : moyenne », no longer solid, and the figure is its reason
+(`tenue.basse`, `lec.bas`, `ZONE_RULES.tenue_min`; 4 to 9 % of the solid sécurités of a bac général or techno, mostly BTS, BUT and IFSI).
+ Method: `docs/methode-securite-solide.md`, 4 quinquies. Red team `scripts/redteam_tenue.py` (TN1 to TN8);
 `tests/test_tenue.py`.

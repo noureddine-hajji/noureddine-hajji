@@ -14,7 +14,10 @@ holds the rate the zone reads; a band under MIN_FORMATIONS is not served, and th
 """
 from __future__ import annotations
 
+import duckdb
+
 from . import journey as J
+from . import tables as TB
 
 MIN_FORMATIONS = 50
 # not « Autre formation » (too many diplomas), PASS (no transition published) nor L.AS (its lines held 82 in 100, a licence's 91)
@@ -38,6 +41,34 @@ def bandes() -> tuple:
     bas, haut = int(J.ZONE_RULES["solide_access"]), int(J.ZONE_RULES["solide_route"])
     milieu = (bas + haut) // 2
     return (bas, milieu), (milieu, haut), (haut, 100), (bas, haut)
+
+
+_LIGNES: dict = {}
+
+
+def lignes(con) -> dict:
+    """The bands of `mesure`, once a warehouse; {} when it cannot be measured: no reliability changes then."""
+    def lire():
+        try:
+            return (mesure(con) or {}).get("lignes") or {}
+        except duckdb.Error:                               # a warehouse without the fiches or the reports
+            return {}
+    return TB.kept(_LIGNES, con, "tenue", lire)
+
+
+def bande(groupes: dict, serie: str, fili: str | None, source: str | None, taux: float | None) -> list | None:
+    """The band a page reads for this rate (twin: app.js tenueOf): the first one served that holds it."""
+    fam, src = FAMILLES.get(fili), {"fiche": "fiche", "paire": "ligne", "voie": "ligne"}.get(source)
+    if not fam or not src or taux is None:
+        return None
+    return next((b for b in groupes.get(f"{serie}|{src}|{fam}", []) if b[0] <= taux and (taux < b[1] or b[1] >= 100)), None)
+
+
+def basse(groupes: dict, serie: str, fili: str | None, source: str | None, taux: float | None) -> bool:
+    """Owner, 28 December 2026: do fewer than `tenue_min` in 100 of the comparable rates still hold a year later? On the rounded figure,
+    the one the page prints. The sécurité is then « fiabilité : moyenne » at best, so never « solide » (journey, lec.bas)."""
+    b = bande(groupes, serie, fili, source, taux)
+    return b is not None and int(100 * b[4] / b[3] + 0.5) < J.ZONE_RULES["tenue_min"]
 
 
 def mesure(con) -> dict | None:
