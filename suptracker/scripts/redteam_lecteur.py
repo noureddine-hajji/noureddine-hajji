@@ -1,0 +1,201 @@
+"""Red team of audit 14, keyboard and screen reader in the search (28 December 2026).
+
+LE1 the two buttons of a card name their formation, escaped, for the ear only; a button drawn again keeps the name; « Retirer… » has no
+    aria-pressed beside it; without a name the buttons are what they were
+LE2 the opener's link is kept in this tab's history only, and the focus goes to it only when it is in sight
+LE3 (--browser) the search on a computer and on a phone: one heading per card, no two cards with the same link or button name, the zone and
+    its reliability explained in « Détail »; a formation opened from the list or from « Mes vœux », then « Retour »: the focus is on
+    that formation's link, in sight, the page where it was; no horizontal scroll, no JS error
+LE4 mutants: each seeded bug is caught (those only a browser sees with --browser)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+from redteam_chiffres import top  # noqa: E402
+
+APP = ROOT / "suptracker" / "static" / "app.js"
+CHECKS = []
+
+
+def check(name):
+    return lambda fn: CHECKS.append((name, fn)) or fn
+
+
+class Ctx:
+    def __init__(self, browser: bool = False):
+        self.js, self.browser = APP.read_text(encoding="utf-8"), browser
+
+
+def boutons(js: str) -> list:
+    prog = """
+    const voeux = { MAX: 20, v: [], has(c) { return this.v.includes(c); }, get() { return this.v; } }, basket = { v: [], get() { return this.v; } };
+    const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    """ + "\n".join(top(js, n) for n in ("compareButton", "voeuButton")) + """
+    const N = 'BTS <b>"x"</b>, Lycée A', out = [];
+    for (const v of [[], ["1"], Array.from({ length: 20 }, (_, i) => String(i + 10))]) { voeux.v = v; basket.v = v; out.push([voeuButton("1", false, N), compareButton("1", N), voeuButton("1", true), compareButton("1")]); }
+    console.log(JSON.stringify(out));"""
+    r = subprocess.run(["node", "-e", prog], capture_output=True, text=True, timeout=60)
+    if r.returncode:
+        return [("does not run", r.stderr[-200:])]
+    bad, nom = [], 'BTS &lt;b&gt;&quot;x&quot;&lt;/b&gt;, Lycée A'
+    for k, (v, c, v0, c0) in enumerate(json.loads(r.stdout)):
+        for h in (v, c):
+            if f'<span class="sr-only"> : {nom}</span></button>' not in h or f'data-nom="{nom}"' not in h:
+                bad.append((k, "the name", h[:160]))
+        for h in (v, c, v0, c0):
+            if "aria-pressed" in h or "<b>" in h:
+                bad.append((k, "pressed or raw", h[:160]))
+        if "sr-only" in v0 + c0 or "data-nom" in v0 + c0:
+            bad.append((k, "a name nobody gave", v0[:120]))
+    i = js.index("function autreOnglet(k) {")
+    for bout in ("bouton(x.getAttribute(sel), x.dataset.nom)", "x.innerHTML = neuf.innerHTML", "voeuButton(c, false, n)"):
+        if bout not in js[i:i + 1600]:
+            bad.append(("the other tab's change drops the name", bout))
+    return bad
+
+
+@check("LE1 the buttons name their formation, escaped; kept when drawn again; no aria-pressed beside words that change")
+def le1(c):
+    bad = boutons(c.js)
+    return not bad, bad[:3]
+
+
+def retour(js: str) -> list:
+    bad = [b for b in ("history.replaceState({ ...(history.state || {}), de: ", "  routeDe = lienOuvert();\n", "r.height > 0 && r.bottom > 0 && r.top < window.innerHeight",
+                       "if (ici) return ici.focus({ preventScroll: true });") if js.count(b) != 1]
+    i = js.index("const lienOuvert"); j = js.index("let scrollSave = 0", i)
+    return bad + [w for w in ("localStorage", "sessionStorage", "store.", "fetch(", "api(", "track") if w in js[i:j]]
+
+
+@check("LE2 the opened link: in this tab's history only, focused only in sight")
+def le2(c):
+    bad = retour(c.js)
+    return not bad, bad
+
+
+PROG = r"""
+const { chromium } = require("playwright");
+(async () => {
+  const [B, a, z] = process.argv.slice(1), b = await chromium.launch(), out = {}, errs = [];
+  let fini = false; process.on("unhandledRejection", (e) => { if (fini) return; console.error(e); process.exit(1); });
+  const P = { serie: "bg", spe1: "MATHS", spe2: "PC", mention: "b", academie: "Lyon", statut: "terminale" };
+  for (const [nom, vp] of [["ordinateur", { width: 1280, height: 800 }], ["telephone", { width: 390, height: 844 }]]) {
+    const c = await b.newContext({ viewport: vp }), p = await c.newPage(); p.setDefaultTimeout(40000);
+    p.on("pageerror", (e) => errs.push(nom + " " + String(e)));
+    if (a) await p.route("**/app.js*", async (r) => { const s = await (await r.fetch()).text(); if (!s.includes(a)) errs.push("anchor"); await r.fulfill({ contentType: "text/javascript", body: s.replace(a, () => z) }); });
+    await p.addInitScript((x) => { if (!localStorage.profile) { localStorage.setItem("profile", JSON.stringify(x)); localStorage.setItem("voeux", JSON.stringify(["7377", "6834", "4157", "11259"])); } }, P);
+    const o = out[nom] = {};
+    await p.goto(B + "/#/s/licence%20droit"); await p.waitForSelector("#carte-items .carte-rc .zbadge"); await p.waitForTimeout(1500);
+    o.cartes = await p.$$eval("#carte-items .carte-rc", (x) => { const nu = (e) => e.textContent.replace(/\s+/g, " ").trim(), rc = x.map((e) => [e.querySelectorAll("h3 .rc-title").length, nu(e.querySelector(".rc-title")), e.dataset.pick, ...[...e.querySelectorAll("[data-voeu], [data-cmp]")].map(nu)]);
+      return { n: x.length, titres: rc.every((r) => r[0] === 1), nommes: rc.every((r) => r.slice(3).every((t) => t.includes(" : "))), pressed: document.querySelectorAll("#carte-items [data-cmp][aria-pressed], #carte-items [data-voeu][aria-pressed]").length }; });
+    o.sens = await p.$$eval("#carte-items .carte-rc", (x) => x.filter((e) => e.querySelector(".zbadge[title]") && e.querySelector(".cc-more")).map((e) => { const d = e.querySelector(".cc-more").textContent.replace(/\s+/g, " "), t = (q) => { const y = e.querySelector(q); return !y || d.includes(y.title.replace(/\s+/g, " ")); }; return t(".zbadge[title]") && t(".zfiab"); }));
+    // pressed, drawn again: the same formation is still named
+    const v = p.locator("#carte-items [data-voeu]").nth(2), cod = await v.getAttribute("data-voeu"), avant = await v.textContent(); await v.click(); await p.waitForTimeout(400);
+    const apres = await p.locator(`#carte-items [data-voeu="${cod}"]`).textContent(); o.garde = avant.split(" : ").slice(1).join() === apres.split(" : ").slice(1).join() && avant !== apres;
+    const aller = async (sel, n) => {
+      const l = p.locator(sel).nth(n); await l.scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
+      const h = await l.getAttribute("href"), y = await p.evaluate(() => scrollY); await l.focus(); await p.keyboard.press("Enter");
+      await p.waitForFunction((x) => location.hash === x, h); const h1 = await p.waitForFunction(() => document.activeElement.tagName === "H1", null, { timeout: 15000 }).then(() => "H1", () => "");
+      await p.goBack(); await p.waitForTimeout(2500);
+      return await p.evaluate(([x, y0]) => { const e = document.activeElement, r = e.getBoundingClientRect(); return [e.getAttribute("href") === x, r.top >= 0 && r.bottom <= innerHeight, Math.abs(scrollY - y0) < 400]; }, [h, y]).then((r) => [h1 === "H1", ...r]);
+    };
+    o.liste = await aller("#carte-items .rc-title", 8); await p.goto(B + "/#/voeux"); await p.waitForSelector('#view a[href="#/f/4157"]'); await p.waitForTimeout(1500);
+    o.voeux = await aller('#view a[href^="#/f/"]', 2);
+    o.deborde = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    await c.close();
+  }
+  console.log(JSON.stringify({ out, errs })); fini = true; await b.close();
+})().catch((e) => { console.error(e); process.exit(1); });
+"""
+
+
+def navigateur(base: str, a: str = "", z: str = "") -> list:
+    r = subprocess.run(["node", "-e", PROG, base, a, z], capture_output=True, text=True, timeout=280)
+    if r.returncode:
+        return [("crash", r.stderr[-300:])]
+    d = json.loads(r.stdout)
+    bad = [("JS", e) for e in d["errs"][:2]]
+    for nom, o in d["out"].items():
+        k = o["cartes"]
+        if k["n"] < 10 or not k["titres"] or not k["nommes"] or k["pressed"]:
+            bad.append((nom, "cards", k))
+        if len(o["sens"]) < 5 or not all(o["sens"]):
+            bad.append((nom, "zone not explained", len(o["sens"]), sum(o["sens"])))
+        bad += [(nom, w, o[w]) for w in ("liste", "voeux") if not all(o[w])]
+        if not o["garde"] or o["deborde"] > 0:
+            bad.append((nom, "name lost or scroll", o["garde"], o["deborde"]))
+    return bad
+
+
+@check("LE3 (--browser): headings, names, the zone explained in « Détail »; « Retour » gives the focus back to the formation opened")
+def le3(c):
+    if not c.browser:
+        return True, "skipped: --browser"
+    from redteam_focus_page import Serveur
+    with Serveur() as base:
+        bad = navigateur(base)
+    return not bad, bad[:4]
+
+
+MUTANTS = [
+    (boutons, "the name raw", '"Comparer"}${nom ? `<span class="sr-only"> : ${esc(nom)}</span>`', '"Comparer"}${nom ? `<span class="sr-only"> : ${nom}</span>`'),
+    (boutons, "the name lost when drawn again", "bouton(x.getAttribute(sel), x.dataset.nom)", "bouton(x.getAttribute(sel))"),
+    (boutons, "pressed again", '<button type="button" class="btn-sec" data-cmp="${esc(cod)}" ', '<button type="button" class="btn-sec" aria-pressed="${inB}" data-cmp="${esc(cod)}" '),
+    (retour, "a jump to a link out of sight", "r.height > 0 && r.bottom > 0 && r.top < window.innerHeight", "r.height > 0"),
+    (retour, "the opened link written in the browser's storage", "const lienOuvert = () =>", 'const lienOuvert = () => localStorage.setItem("de", "") ||'),
+]
+VIVANTS = [
+    ("the title takes the focus back", "if (ici) return ici.focus({ preventScroll: true });", ""),
+    ("the meaning left in the hover title", "carteDetail(f, ctx) + carteSens(f, z, ctx)", "carteDetail(f, ctx)"),
+    ("the cards' buttons without a name", "`${voeuButton(f.cod_aff_form, false, nom)}${compareButton(f.cod_aff_form, nom)}", "`${voeuButton(f.cod_aff_form)}${compareButton(f.cod_aff_form)}"),
+    ("no heading", '<h3 class="rc-h">', '<div class="rc-h">'),
+]
+
+
+@check("LE4 mutants: each seeded bug is caught")
+def le4(c):
+    manque = []
+    for f, nom, a, z in MUTANTS:
+        if c.js.count(a) != 1 or not f(c.js.replace(a, z)):
+            manque.append(f"{nom} ({c.js.count(a)})")
+    n = len(MUTANTS)
+    if c.browser:
+        from redteam_focus_page import Serveur
+        n += len(VIVANTS)
+        with Serveur() as base:
+            for nom, a, z in VIVANTS:
+                bad = navigateur(base, a, z)
+                if c.js.count(a) != 1 or not bad or any(x[0] in ("crash", "JS") for x in bad):
+                    manque.append(f"{nom} ({c.js.count(a)}) {bad[:1]}")
+    return not manque, f"{n - len(manque)}/{n} caught; missed {manque}"
+
+
+def run(real: bool = False, browser: bool = False, checks: set | None = None) -> list[dict]:
+    c, out = Ctx(browser), []
+    for name, fn in CHECKS:
+        if checks and name.split()[0] not in checks:
+            continue
+        try:
+            ok, d = fn(c)
+        except Exception as e:  # noqa: BLE001
+            ok, d = False, f"{type(e).__name__}: {e}"
+        out.append({"check": name, "ok": bool(ok), "detail": str(d)})
+    return out
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--browser", action="store_true")
+    ap.add_argument("--checks", default="")
+    a = ap.parse_args()
+    res = run(browser=a.browser, checks=set(filter(None, a.checks.split(","))) or None)
+    for r in res:
+        print("PASS" if r["ok"] else "FAIL", r["check"], "\n      ", r["detail"][:900])
+    sys.exit(0 if all(r["ok"] for r in res) else 1)

@@ -302,7 +302,7 @@ def page_problems(js: str) -> list:
     if '<p class="small muted">${esc(arriveeTxt(f, lastYear()))}</p>${avantFold(f.cod_aff_form)}`' not in card:
         bad.append("the new formation's note on its card")
     # audit 10, PR 2 (owner, 2026-12-24): a new formation joins Mes vœux and has its page (redteam_nouvelle.py); never the comparator
-    if '${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}"' not in card:
+    if '${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form, false, nom)}<a href="#/f/${esc(f.cod_aff_form)}"' not in card:
         bad.append("a new formation's card offers no vœu button or no page")
     if "carteFigures(f, ctx)" in card.split("f.stats === false && f.nouvelle ?")[1].split(": f.stats === false ?")[0]:
         bad.append("a figure on a new formation's card")
@@ -658,7 +658,7 @@ CA_MUTANTS = [
 ]
 JS_MUTANTS = [
     ("« fermée » softened", "formation sans doute fermée ou renommée. Elle", "elle a pu changer. Elle"),
-    ("no vœu button on new formations", '${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form)}', '${f.stats === false && f.nouvelle ? `'),
+    ("no vœu button on new formations", '${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form, false, nom)}', '${f.stats === false && f.nouvelle ? `'),
     ("retired page keeps the add button", 'd.carte && d.carte.retiree && !voeux.has(r.cod_aff_form) ? "" : `${voeuButton', 'false ? "" : `${voeuButton'),
     ("new ones counted as apprenticeship", 'nNew ? `${fmt(nNew)} sans', 'false ? `${fmt(nNew)} sans'),
     ("flag dropped", "retirees: !!d.retirees", "retirees: false"),

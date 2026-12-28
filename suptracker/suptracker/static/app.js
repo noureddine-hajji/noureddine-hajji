@@ -885,10 +885,9 @@ function autreOnglet(k) {
   if (k !== null && !(k in AUTRE_ONGLET)) return;                       // null: everything was erased there
   voeux.render(); basket.render(); appVoeuBoutons();
   // the page's own buttons say it: the same words and the same limit, the click already bound is kept
-  for (const [sel, bouton] of [["data-voeu", voeuButton], ["data-cmp", compareButton]]) document.querySelectorAll(`[${sel}]`).forEach((x) => {
-    const t = document.createElement("template"); t.innerHTML = bouton(x.getAttribute(sel)); const neuf = t.content.firstElementChild;
-    x.textContent = neuf.textContent; x.disabled = neuf.disabled;
-    if (neuf.hasAttribute("aria-pressed")) x.setAttribute("aria-pressed", neuf.getAttribute("aria-pressed"));
+  for (const [sel, bouton] of [["data-voeu", (c, n) => voeuButton(c, false, n)], ["data-cmp", compareButton]]) document.querySelectorAll(`[${sel}]`).forEach((x) => {
+    const t = document.createElement("template"); t.innerHTML = bouton(x.getAttribute(sel), x.dataset.nom); const neuf = t.content.firstElementChild;
+    x.innerHTML = neuf.innerHTML; x.disabled = neuf.disabled;
   });
   // the page as route() reads it: « /formation/123 » opened from a search engine has no hash (Codex, PR 318)
   const page = (pathRoute(location.pathname, location.hash) || location.hash.slice(1)).split(/[/?]/)[1] || "", pages = k === null ? AUTRE_ONGLET.profile : AUTRE_ONGLET[k];
@@ -3566,6 +3565,12 @@ function carteSrcCourt(P, ctx) {
 }
 // a bac pro's note keeps its two facts in two lines instead of four (every word is in « Détail »); the other line is short already
 const carteZvue = (h) => (/zaxis-spe/.test(h) ? '<div class="small zaxis zaxis-spe">Zone lue sur le taux de votre spécialité, pas sur la part d\'admis.</div>' : /Zone lue sur le taux/.test(h) ? h : "");
+// audit 14: what the badge and its reliability mean was in a hover title only: never read on a phone, with the keyboard or by a screen reader
+function carteSens(f, z, ctx) {
+  if (!ctx.ok || !ZONES[z] || z === "autre") return "";
+  const fi = fiabiliteOf({ ...f, zone: z });
+  return `<p class="small"><strong>${esc(ZONES[z].label)}${isLargeShown(z, f.uncertain, f.large) ? " large" : ""} :</strong> ${esc(zoneHelp(isLargeShown(z, f.uncertain, f.large) ? "securite_large" : z))}</p>${fi ? `<p class="small">${esc(FIAB_HELP[fi])}</p>` : ""}`;
+}
 function carteDetail(f, ctx) {
   if (f.stats === false) return "";
   const z = carteZone(f), P = carteProfil(f, ctx), zx = carteZaxis(f, z, ctx);
@@ -3598,9 +3603,11 @@ function carteFigures(f, ctx) {
   return `<div class="crates cprofil${pos ? " cduo" : ""}">
     <div class="cprof" data-cfig="${esc(f.cod_aff_form)}"><span class="cf-k">${esc(carteQui(D, ctx))}</span> <strong class="cf-big">${D.v}</strong><div class="cprof-src small">${D.wait || !D.kind || D.tous ? D.src : carteSrcCourt(D, ctx)}</div></div>${pos}</div>${carteZvue(carteZaxis(f, z, ctx))}${pos ? `<p class="small muted cnc">${nonSel ? `${nonSel.replace(/^ · n/, "N")}. ` : ""}<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : nonSel ? `<p class="small muted">${nonSel.replace(/^ · n/, "N")}.</p>` : ""}`;
 }
-function compareButton(cod) {
+// audit 14: forty « Ajouter à mes vœux » in a row told a screen reader nothing: `nom` says which formation, for the ear only (kept in
+// data-nom, so that a button drawn again keeps it). The words change with the state, so no aria-pressed (« Retirer… », pressed)
+function compareButton(cod, nom) {
   const inB = basket.get().includes(cod), full = !inB && basket.get().length >= 6;
-  return `<button type="button" class="btn-sec" data-cmp="${esc(cod)}" ${full ? 'disabled title="6 formations au plus dans le comparateur"' : ""} aria-pressed="${inB}">${inB ? "Retirer du comparateur" : full ? "Comparateur plein" : "Comparer"}</button>`;
+  return `<button type="button" class="btn-sec" data-cmp="${esc(cod)}" ${full ? 'disabled title="6 formations au plus dans le comparateur"' : ""} ${nom ? ` data-nom="${esc(nom)}"` : ""}>${inB ? "Retirer du comparateur" : full ? "Comparateur plein" : "Comparer"}${nom ? `<span class="sr-only"> : ${esc(nom)}</span>` : ""}</button>`;
 }
 // global audit 2026-12-20 (V6-01, Yanis, bac pro MELEC): rule 3 (owner, 2026-12-18) reads a bac pro sécurité on the access rate of the
 // student's own specialty alone, while the card and L'essentiel print the admits-under-your-average share beside it (« 17 % » read as
@@ -3626,8 +3633,11 @@ function carteZaxis(f, z, ctx) {
 function carteCard(f, ctx, pinned) {
   const z = carteZone(f), zc = ctx.ok && z !== "autre" ? ZONES[z].color : null;
   const url = f.stats === false ? carteFiche(f) : null;
-  const title = f.stats === false && !f.nouvelle ? (url ? `<a class="rc-title" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(f.etablissement)} ↗</a>` : `<span class="rc-title">${esc(f.etablissement)}</span>`)
-    : `<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>`;
+  // a heading per card (a screen reader goes from one to the next), its link naming the programme too: « Institut Catholique de Lyon » 18 times in a list
+  const quoi = titreCourt(String(f.formation || "").replace(/\s+/g, " ").trim()), nom = [quoi, f.etablissement].filter(Boolean).join(", ");
+  const dit = `${esc(f.etablissement)}${quoi ? `<span class="sr-only">, ${esc(quoi)}</span>` : ""}`;
+  const title = `<h3 class="rc-h">${f.stats === false && !f.nouvelle ? (url ? `<a class="rc-title" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${dit} ↗</a>` : `<span class="rc-title">${dit}</span>`)
+    : `<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${dit}</a>`}</h3>`;
   const sel = f.select_form === "formation sélective" ? '<span class="badge sel">Sélective</span>' : f.select_form === "formation non sélective" ? '<span class="badge" title="Non sélective : le dossier ne peut pas faire refuser un candidat. Quand il y a plus de candidats que de places, la formation les classe et les appelle dans l\'ordre.">Non sélective</span>' : "";
   return `<div class="result rc carte-rc${zc ? " rc-z" : ""}${pinned ? " carte-pinned" : ""}"${zc ? ` style="--zc:${zc}"` : ""} role="listitem" data-pick="${esc(f.cod_aff_form)}" data-rdip="${esc(f.diplome || "")}" data-groupe="${esc(f.groupe || "")}"${carteUI.sel === f.cod_aff_form ? ' aria-current="true"' : ""}>
     <div class="rc-badges">${f.stats === false ? (f.nouvelle ? arriveeBadge(f) : `<span class="badge">en apprentissage</span>${f.pas_encore ? ` <span class="badge warnb">pas encore sur la carte ${esc(ABS && ABS.session || "")}</span>` : ""}`) : `${ctx.ok && f.zone !== undefined && !(f.zone === null && typeof ctx.ready === "function" && !ctx.ready()) ? (z === "autre" ? carteZoneBadge(f.zone, CARTE_OTHER.label, f.uncertain, f.fiabilite) : zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort, hesite: f.hesite, pres_seuil: !!f.pres_seuil, hors_secteur: f.hors_secteur, plafond: f.plafond }, true)) : ""}${voieBadges(f)}${autresBadge(f)}${absBadge(f.cod_aff_form)}`}</div>
@@ -3637,7 +3647,7 @@ function carteCard(f, ctx, pinned) {
     </div>
     ${f.stats === false && f.nouvelle ? `${f.taux_suivant ? `<div class="crates"><div class="cofficiel"><span class="cf-k">Taux d'accès ${esc(f.taux_suivant.session)}</span> <strong class="cf-big">${pct(f.taux_suivant.taux)}</strong> <span class="muted small">tous candidats${suivPeu(f.taux_suivant)}</span></div></div>` : ""}<p class="small muted">${esc(arriveeTxt(f, lastYear()))}</p>${avantFold(f.cod_aff_form)}` : f.stats === false ? `<p class="small muted">${f.pas_encore ? `${esc(PAS_ENCORE_TXT(ABS && ABS.session || ""))} ` : ""}Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="i : explication" aria-description="${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `${carteFigures(f, ctx)}
     ${ctx.fold ? "" : robCardLine(f.cod_aff_form)}${carteAppTool(f)}`}
-    <div class="toolbar ctools">${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(f.etablissement || "")}">Fiche →</a>` : f.stats === false ? appVoeuButton(f.cod_aff_form) : `${voeuButton(f.cod_aff_form)}${compareButton(f.cod_aff_form)}${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", carteDetail(f, ctx))}`}${pinned ? '<button type="button" class="btn-sec" data-unpin>Fermer</button>' : ""}</div>
+    <div class="toolbar ctools">${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form, false, nom)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(nom)}">Fiche →</a>` : f.stats === false ? appVoeuButton(f.cod_aff_form) : `${voeuButton(f.cod_aff_form, false, nom)}${compareButton(f.cod_aff_form, nom)}${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", carteDetail(f, ctx) + carteSens(f, z, ctx))}`}${pinned ? '<button type="button" class="btn-sec" data-unpin>Fermer</button>' : ""}</div>
   </div>`;
 }
 // audit 7 round 8 (Yanis typed « apprentissage » and left with four vœux in lycées: the CFA's button was folded in « Voir le
@@ -8851,9 +8861,9 @@ function vxPos(v, withAverage) {
   return isNum(v.position) ? { lo: v.position, hi: v.position, serie: false, moyenne: false } : null;
 }
 // primary (sprint Q5): the formation page's one main action is adding the formation to Mes vœux
-function voeuButton(cod, primary) {
+function voeuButton(cod, primary, nom) {
   const inV = voeux.has(cod), full = !inV && voeux.get().length >= voeux.MAX;
-  return `<button type="button" data-voeu="${esc(cod)}"${primary && !inV && !full ? ' class="primary"' : ""} ${full ? `disabled title="${voeux.MAX} formations au maximum dans cette liste"` : ""}>${inV ? "Retirer de mes vœux" : full ? "Mes vœux : liste pleine" : "Ajouter à mes vœux"}</button>`;
+  return `<button type="button" data-voeu="${esc(cod)}"${primary && !inV && !full ? ' class="primary"' : ""} ${full ? `disabled title="${voeux.MAX} formations au maximum dans cette liste"` : ""}${nom ? ` data-nom="${esc(nom)}"` : ""}>${inV ? "Retirer de mes vœux" : full ? "Mes vœux : liste pleine" : "Ajouter à mes vœux"}${nom ? `<span class="sr-only"> : ${esc(nom)}</span>` : ""}</button>`;
 }
 function bindVoeuButton(after) {
   $view.querySelectorAll("[data-voeu]").forEach((el) => {
@@ -11551,7 +11561,8 @@ function upZonesHtml(L, vx, prof) {
     ? `<div class="warn vx-alert"><span>${vxPeuPublie(vx, prof || null) ? "Vœu de sécurité à confirmer : trop peu de chiffres sont publiés pour ce bac. À en parler en premier." : "Aucun vœu de sécurité solide dans cette liste : à en parler en premier."}${esc(ouvertPasFilet(L, vx, true))}${esc(vxSansMentionNote(prof || null))}${placesPrioNote(vx, prof, true)}</span></div>`
     : L.messages.some((m) => m.code === "filet_ouvert") ? `<p class="small">${esc(filetTxt(L, vx))}</p>` : "";
   const si = prof && !prof.academie ? vx.filter((v) => ouvertSiSecteur(v) || filetSiSecteur(v)).length : 0;      // « Accès très ouvert » cannot be read without the académie
-  return `<section class="card up-zones" aria-label="Zones de la liste"><p class="up-zline"><strong>Zones pour ce profil :</strong> ${zoneBadge("securite")} ${fmt(z.securite || 0)}${so}${z.ouvert ? ` · ${zoneBadge("ouvert")} ${fmt(z.ouvert)}` : ""} · ${zoneBadge("cible")} ${fmt(z.cible || 0)} · ${zoneBadge("ambitieux")} ${fmt(z.ambitieux || 0)} · autres ${fmt(other)}</p>${alert}${si ? `<p class="small">Pour ${si > 1 ? `${fmt(si)} licences` : "une licence"} de cette liste, la lecture dépend aussi de l'académie, qui n'est pas indiquée ici. C'est écrit à côté de ${si > 1 ? "leur" : "sa"} zone.</p>` : ""}
+  const zu = (k) => `<span class="nowrap">${zoneBadge(k)} ${fmt(z[k] || 0)}</span>`;      // a count never leaves its badge at the end of a line
+  return `<section class="card up-zones" aria-label="Zones de la liste"><p class="up-zline"><strong>Zones pour ce profil :</strong> ${zu("securite")}${so}${z.ouvert ? ` · ${zu("ouvert")}` : ""} · ${zu("cible")} · ${zu("ambitieux")} · autres ${fmt(other)}</p>${alert}${si ? `<p class="small">Pour ${si > 1 ? `${fmt(si)} licences` : "une licence"} de cette liste, la lecture dépend aussi de l'académie, qui n'est pas indiquée ici. C'est écrit à côté de ${si > 1 ? "leur" : "sa"} zone.</p>` : ""}
       <p class="muted small">Une zone dit où se situe ce profil parmi les admis des campagnes ${yearsSpan()}, pas une chance d'admission.</p></section>`;
 }
 // audit 8 third pass (Karim): the one-page list keeps the apprenticeship vœux (voeuxApp), names only: no zone, no rate (none is
@@ -12433,6 +12444,9 @@ function a11yAfterRoute() {
   if (a11yFirst) { a11yFirst = false; return; }
   const st = document.getElementById("sr-status");
   if (st) st.textContent = name ? `Page : ${name}` : "Page chargée";
+  const ici = routeDe === null ? null : [...$view.querySelectorAll("a[href]")].filter((x) => x.getAttribute("href") === routeDe)
+    .find((x) => { const r = x.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < window.innerHeight; });      // in sight only: never a jump
+  if (ici) return ici.focus({ preventScroll: true });
   const target = h || $view;
   if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
   target.focus({ preventScroll: true });
@@ -12525,7 +12539,14 @@ let routedF = null, pfOrigine = null;      // the formation on screen; the one �
 // where the student was. Red team U9.
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 const savedY = () => (history.state && Number.isFinite(history.state.y) ? history.state.y : null);
-let scrollSave = 0, routeBackTo = null;   // routeBackTo: restored by a11yAfterRoute, which only the route still current reaches
+// audit 14: the link that opened a page, kept beside the scroll position of the page it was on (this tab's history only, never sent): going
+// back, the keyboard and the screen reader are on that link again, not on the title far above the restored place
+const lienOuvert = () => (history.state && typeof history.state.de === "string" ? history.state.de : null);
+document.addEventListener("click", (e) => {
+  const l = e.target && e.target.closest ? e.target.closest('#view a[href^="#/"]') : null;
+  if (l) try { history.replaceState({ ...(history.state || {}), de: l.getAttribute("href").slice(0, 200) }, ""); } catch (_) { /* old browser */ }
+}, true);
+let scrollSave = 0, routeBackTo = null, routeDe = null;   // routeBackTo: restored by a11yAfterRoute, which only the route still current reaches
 window.addEventListener("scroll", () => {
   clearTimeout(scrollSave);
   scrollSave = setTimeout(() => { try { history.replaceState({ ...(history.state || {}), y: Math.round(window.scrollY) }, ""); } catch (e) { /* ignore */ } }, 100);
@@ -12563,6 +12584,7 @@ async function route() {
   const backTo = savedY();
   clearTimeout(scrollSave);
   routeBackTo = backTo;
+  routeDe = lienOuvert();
   if (backTo === null) window.scrollTo(0, 0);
   if (!pathRoute(location.pathname, location.hash)) document.title = HOME_TITLE;
   // Split before decoding: a pasted fiche URL is one %2F-encoded segment.

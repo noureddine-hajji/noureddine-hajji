@@ -10198,3 +10198,15 @@ the student's bac is now compared with the campaign before: in another band (und
 - Why: on the ministry's rates, a rate of 35 to 65 % stays between 30 and 70 % a year later clearly less often when the year before was outside.
 - `carte.LEC_DRAPEAUX` has a tenth flag: the stored zones are built with it, so this ships with a data rebuild (an older store is computed).
 Red team `scripts/redteam_saut.py` (SA1-SA6, `--real`); `tests/test_saut.py`.
+
+## The search with a keyboard and a screen reader (audit 14, 28 December 2026)
+
+- **« Retour »** gives the focus back to the formation just opened, in the search, in « Mes vœux » and on every list: the page came back to
+  its place, but the keyboard was on the title, thousands of pixels above, and the next key jumped to the top. The link is kept in this
+  tab's history beside the scroll position (`history.state.de`), never stored nor sent; it is focused only when it is in sight.
+- **A card** has a heading whose link names the school and the programme, and its buttons name the formation (for the ear only): a list
+  showed « Institut Catholique de Lyon » 18 times and « Ajouter à mes vœux » 40 times. « Retirer du comparateur » is no longer said « pressed ».
+- **« Détail »** says in words what the zone and its reliability mean: it was in a hover title, unread on a phone or with a keyboard.
+- On the one-page list a count never leaves its zone at the end of a line.
+
+Red team `scripts/redteam_lecteur.py` (LE1 to LE4, `--browser`), test `tests/test_lecteur.py`. No real screen reader has been run yet.

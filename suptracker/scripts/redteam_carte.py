@@ -382,7 +382,7 @@ def c6(c: Ctx):
     prog = helpers + "\n" + (z.group(0) if z else "") + "\n" + zone_shape(c.js) + """
 const store = { get: () => null }; const narrow = () => false; const searchPage = () => 40; const cartePage = () => 40;
 const fraisBadge = () => ""; const lasBadge = () => ""; const voeux = { has: () => false, get: () => [], MAX: 10 }; const appVoeuButton = (c) => `<button type="button" class="small" data-appvoeu="${c}">Ajouter à mes vœux en apprentissage</button>`; const ICONS = { places: "" }; const pct1 = (x) => String(x); const basket = { get: () => [] }; const recoBadge = () => ""; const tensionBadge = () => ""; const absBadge = () => ""; var RECO = null;
-""" + block(c.js, "function voeuButton(cod, primary) {", "\nfunction bindVoeuButton(") + "\n" + block(c.js, "const isNum = ", "\n") + "\n" + block(c.js, "const ficheTxt = ", "\n") + "\n" + block(c.js, "function dblParts(v) {", "\nfunction vxVoieCell(") + "\n" + js + """
+""" + block(c.js, "function voeuButton(cod, primary, nom) {", "\nfunction bindVoeuButton(") + "\n" + block(c.js, "const isNum = ", "\n") + "\n" + block(c.js, "const ficheTxt = ", "\n") + "\n" + block(c.js, "function dblParts(v) {", "\nfunction vxVoieCell(") + "\n" + js + """
 const [f] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const zs = ["securite", "cible", "ambitieux", null].map((zone) => ({ ...f, zone }));
 // R9: the page's context (profile read, figures per formation, reading ingredients)
@@ -609,7 +609,7 @@ def c9(c: Ctx):
 const store = { get: () => null }; const narrow = () => false; const searchPage = () => 40; const cartePage = () => 40;
 const fraisBadge = () => ""; const lasBadge = () => ""; const voeux = { has: () => false, get: () => [], MAX: 10 }; const appVoeuButton = (c) => `<button type="button" class="small" data-appvoeu="${c}">Ajouter à mes vœux en apprentissage</button>`; const ICONS = { places: "" }; const pct1 = (x) => String(x); const basket = { get: () => [] }; const recoBadge = () => ""; const tensionBadge = () => ""; const absBadge = () => ""; var RECO = null;
 const CTX = { ok: false, prof: {}, serie: "bg", chiffres: new Map(), lec: {}, band: "b", g: null, session: 2025 };
-""" + block(c.js, "function voeuButton(cod, primary) {", "\nfunction bindVoeuButton(") + "\n" + block(c.js, "const isNum = ", "\n") + "\n" + block(c.js, "const ficheTxt = ", "\n") + "\n" + block(c.js, "function dblParts(v) {", "\nfunction vxVoieCell(") + "\n" + js + """
+""" + block(c.js, "function voeuButton(cod, primary, nom) {", "\nfunction bindVoeuButton(") + "\n" + block(c.js, "const isNum = ", "\n") + "\n" + block(c.js, "const ficheTxt = ", "\n") + "\n" + block(c.js, "function dblParts(v) {", "\nfunction vxVoieCell(") + "\n" + js + """
 const fs = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 process.stdout.write(JSON.stringify(fs.map((f) => ({ d: carteCard(f, CTX, true), l: carteList([f], CTX), m: carteMarker(f) }))));"""
     good = {**CRAFT[6], "etablissement": HOSTILE, "formation": HOSTILE, "ville": HOSTILE, "contrat_etab": HOSTILE, "taux_acces_ens": None,
@@ -666,7 +666,7 @@ def c10(c: Ctx):
 const store = { get: () => null }; const narrow = () => false; const searchPage = () => 40; const cartePage = () => 40;
 const fraisBadge = () => ""; const lasBadge = () => ""; const voeux = { has: () => false, get: () => [], MAX: 10 }; const appVoeuButton = (c) => `<button type="button" class="small" data-appvoeu="${c}">Ajouter à mes vœux en apprentissage</button>`; const ICONS = { places: "" }; const pct1 = (x) => String(x); const basket = { get: () => [] }; const recoBadge = () => ""; const tensionBadge = () => ""; const absBadge = () => ""; var RECO = null;
 const CTX = { ok: false, prof: {}, serie: "bg", chiffres: new Map(), lec: {}, band: "b", g: null, session: 2025 };
-""" + block(c.js, "function voeuButton(cod, primary) {", "\nfunction bindVoeuButton(") + "\n" + block(c.js, "const isNum = ", "\n") + "\n" + block(c.js, "const ficheTxt = ", "\n") + "\n" + block(c.js, "function dblParts(v) {", "\nfunction vxVoieCell(") + "\n" + js + """
+""" + block(c.js, "function voeuButton(cod, primary, nom) {", "\nfunction bindVoeuButton(") + "\n" + block(c.js, "const isNum = ", "\n") + "\n" + block(c.js, "const ficheTxt = ", "\n") + "\n" + block(c.js, "function dblParts(v) {", "\nfunction vxVoieCell(") + "\n" + js + """
 const [f] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 process.stdout.write(JSON.stringify({ d: carteCard(f, CTX, true), l: carteList([f], CTX) }));"""
     f = {**CRAFT[8], "etablissement": HOSTILE, "offres_app": [{"cod_aff_form": "99", "etablissement": HOSTILE, "formation": "x", "ville": HOSTILE,
@@ -715,7 +715,7 @@ JS_MUTANTS = [
     ("unlocated formations dropped from the list", "kept.filter((f) => inView(f) || f.lat == null)", "kept.filter((f) => inView(f))"),
     ("IP note dropped", "qui voient votre adresse IP", "rapides"),
     ("Leaflet from a CDN", 'src: "/static/vendor/leaflet/leaflet.js"', 'src: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"'),
-    ("name unescaped", "<a class=\"rc-title\" href=\"#/f/${esc(f.cod_aff_form)}\">${esc(f.etablissement)}</a>`;", "<a class=\"rc-title\" href=\"#/f/${esc(f.cod_aff_form)}\">${f.etablissement}</a>`;"),
+    ("name unescaped", "const dit = `${esc(f.etablissement)}$", "const dit = `${f.etablissement}$"),
     ("marker without its zone", 'aria-label="${esc(f.etablissement)}${esc(carteMotZone(f))}${f.apprentissage', 'aria-label="${esc(f.etablissement)}${f.apprentissage'),
     ("one shape for all", ': zoneShape(z, 9, 9, z === "ambitieux" ? 7.2 : 6.8,', ': zoneShape("securite", 9, 9, z === "ambitieux" ? 7.2 : 6.8,'),
     ("caveat dropped", "à partir des admis des campagnes passées : ce ne sont pas des chances d'admission", "à partir des admis des campagnes passées : voici vos résultats"),

@@ -168,7 +168,7 @@ def al7(c: Ctx):
     # the phone's « i »: a 24 px glyph (audit 3) and an invisible zone of 24 + 2 x 14 px around it (FT4 taps it at 20 px)
     if ".tip { width: 24px; height: 24px; }" not in c.css or ".tip::before { content: \"\"; position: absolute; inset: -14px; }" not in c.css:
         bad.append("the « i » keeps a 24 px touch area")
-    if 'aria-label="Fiche : ${esc(f.etablissement || "")}"' not in c.js:
+    if 'aria-label="Fiche : ${esc(nom)}"' not in c.js:
         bad.append("the card's fiche link does not name its establishment")
     if '<th class="num">Pour votre profil</th>' not in c.js or 'serie === "bg" ? "Pour votre profil" : "Pour votre bac"' not in c.js:
         bad.append("the profile column is still « Vos deux spécialités »")

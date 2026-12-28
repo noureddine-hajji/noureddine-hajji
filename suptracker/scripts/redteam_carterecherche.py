@@ -629,9 +629,9 @@ process.stdout.write(JSON.stringify(out));"""
         "estimation starred and named": "88" in o["bacs"] and "(estimation)" in o["bacs"] and "*" in o["bacs"] and "peu de candidats" in o["bacs"],
         "line escaped, route and ex aequo": "&lt;img&gt;" in o["majo"] and "bac techno" in o["majo"] and "ex æquo" in o["majo"] and o["none"] == "",
         "statut words": o["statut"] == "Privé hors contrat (payant)",
-        "compare states": "Comparer" in o["cmp0"] and "aria-pressed=\"false\"" in o["cmp0"] and "Retirer du comparateur" in o["cmp1"] and "disabled" in o["cmp2"],
+        "compare states": "Comparer" in o["cmp0"] and "aria-pressed" not in o["cmp0"] + o["cmp1"] and "Retirer du comparateur" in o["cmp1"] and "disabled" in o["cmp2"],
         "sort ignores punctuation": o["sort"] == ["Alpha", "(CFA b)", "« Zeta »"],
-        "card shows statut, selectivity, rates, line, actions": all(x in card for x in ("STATUT_LABEL[f.statut]", "Sélective", "Non sélective", "carteMore(f, ctx.reo, ", "compareButton(f.cod_aff_form)", "voeuButton(f.cod_aff_form)"))
+        "card shows statut, selectivity, rates, line, actions": all(x in card for x in ("STATUT_LABEL[f.statut]", "Sélective", "Non sélective", "carteMore(f, ctx.reo, ", "compareButton(f.cod_aff_form, nom)", "voeuButton(f.cod_aff_form, false, nom)"))
             and all(x in RL.top(c.js, "carteMore") for x in ("carteBacs(f)", "carteMajo(f)")),       # lot 1, PR 11: folded in ONE <details>
         "compare wired": "basketAction(b.dataset.cmp, drawCards" in sec,
         "footnote says both sources": "le taux publié sur la fiche Parcoursup de la formation (lycéens de terminale)" in sec and "rapport du jury (candidats de terminale en France)" in sec and "* = ni l'un ni l'autre, accès estimé" in sec,
