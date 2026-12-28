@@ -18,6 +18,7 @@ import argparse
 import contextlib
 import hashlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -279,7 +280,7 @@ def ob5(c):
         bad.append(f"mixed horizons with no h_licence stored must say no month: {old}")
     for ok in (True, False):
         u = out[ok]["u"]["emploi"]
-        if not u.get("une_seule") or "plage" in u:
+        if not u.get("une_seule") or "plage" in u or u.get("sortants") != "but" or any("sortants" in (out[ok][k].get("emploi") or {}) for k in "ab"):
             bad.append(f"BUT: {u}")
     txt = json.dumps(out, ensure_ascii=False).lower()
     for w in ("chance", "probab", "score", "classe"):
@@ -344,6 +345,76 @@ def ob8(c, js: str | None = None):
     return not bad, bad
 
 
+def arret(e: dict) -> str:
+    return "ceux qui arrêtent leurs études après " + ("le BUT" if e.get("sortants") == "but" else "la licence")
+
+
+def licence_dite(js: str, blocs: list) -> list:
+    """For each served block: its tile and its card must say « only those who stop studying » exactly when it is a licence's or a BUT's own figure;
+    the card says whose figure it is right under that figure, before the master's rate and the 2035 jobs; the Céreq card names the same people."""
+    src = js[js.index("const OBS_SRC = {"):js.index("// owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel")]
+    pre = """const esc = (s) => String(s ?? "").replace(/</g, "&lt;"), fmt = String, nbspPct = (s) => s, isNum = Number.isFinite, estimTag = () => "[E]";\n"""
+    src += js[js.index("const CQ_VS_WHO = {"):js.index("function cereqCard(")]
+    r = nodefile.run(["node", "-e", f"{pre}{src}\nconsole.log(JSON.stringify(JSON.parse(require('fs').readFileSync(0, 'utf8')).map((o) => [observeeTile(o), apresCard(o, null), cqVsObs(o.emploi)])))"],
+                     input=json.dumps(blocs), capture_output=True, text=True, timeout=60)
+    if r.returncode:
+        return [r.stderr[-300:]]
+    bad = []
+    for o, (tile, card, cereq) in zip(blocs, json.loads(r.stdout)):
+        e = o["emploi"]
+        want, ARRET = e.get("portee") == "universite" or bool(e.get("sortants")), arret(e)
+        autre = "études après la licence" if e.get("sortants") == "but" else "études après le BUT"
+        if autre in tile + card + cereq:
+            bad.append((e.get("portee"), e.get("sortants"), "names the other diploma"))
+        if (f"seulement {ARRET}" in tile) != want or (f"Ce chiffre ne compte que {ARRET}. Ceux qui continuent" in card) != want:
+            bad.append((e.get("portee"), e.get("sortants"), tile[-220:]))
+        sous = card[card.index("Trouver un emploi</h3>"):card.index("Les métiers visés en 2035</h3>")].split("</p>")[1:2]   # the paragraph after the figure
+        dit = [t for t in (f"Ce chiffre ne compte que {ARRET}", "Le ministère ne publie pas ce chiffre", "Cette estimation mêle") if t in card]
+        if any(card.count(t) != 1 or t not in sous[0] for t in dit) or bool(dit) != (want or bool(e.get("portee"))):
+            bad.append((e.get("portee"), e.get("sortants"), "whose figure it is: not said right under the figure", dit))
+        if e.get("stable") and want and ("anciens élèves de cette formation" in cereq or not re.search(r"parmi (les sortants de licence|des étudiants qui ont arrêté leurs études après (la licence|le BUT))", cereq)):
+            bad.append((e.get("portee"), e.get("sortants"), "the Céreq card names other people", cereq[-160:]))
+    return bad
+
+
+@check("OB9 a licence's or a BUT's figure says it counts only those who stop studying, tile and card; no other formation says it (owner, 2026-12-27)")
+def ob9(c):
+    js = (ROOT / "suptracker" / "static" / "app.js").read_text(encoding="utf-8")
+    pub = {"kind": "publie", "stable": True, "h": 30, "niveau": "A", "promo": "2023", "valeur": 23}
+    est = {"kind": "estime", "stable": True, "bas": 20, "haut": 40, "h": 30, "niveau": "C", "confiance": "réduite"}
+    blocs = [{"emploi": e, "bout": None} for e in ({**pub, "portee": "universite", "master": {"valeur": 37, "n_masters": 3}}, {**est, "sortants": True}, {**est, "sortants": True, "portee": "licence_master"},
+                                                   {**pub, "portee": "ecole"}, {**pub, "sortants": "but"}, {**est, "sortants": "but"}, pub, {**est, "stable": False}, {**est, "portee": "licence_master"})]
+    blocs.pop(2)                       # v49 never serves both (OB7)
+    bad, n = licence_dite(js, blocs), 0
+    if c.real:
+        real = []
+        for cod, fili, titre in c.con.execute("""SELECT cod_aff_form, any_value(fili), any_value(lib_comp_voe_ins) FROM core.formation_year
+                WHERE session = (SELECT max(session) FROM core.formation_year) AND hash(cod_aff_form) % 7 = 0 GROUP BY 1""").fetchall():
+            o = O.for_formation(c.con, str(cod), fili, titre)
+            if o and o.get("emploi"):
+                real.append(o)
+                x = o["emploi"]
+                if ("Licence" in str(fili) or fili == "PASS") != (x.get("portee") == "universite" or x.get("sortants") is True) or (fili == "BUT") != (x.get("sortants") == "but"):
+                    bad.append((cod, fili, "a licence or a BUT without the words, or the words elsewhere"))
+        n = len(real)
+        bad += licence_dite(js, real)
+    vus = 0
+    for a, b in (('`${OBS_ARRET}, toute l\'université`', '"toute l\'université"'), ("e.sortants ? `${OBS_ARRET.replace(", "false ? `${OBS_ARRET.replace("), ('(e.sortants === "but" ? "le BUT" : "la licence")', '"la licence"'),
+                 ("e.sortants ? `Ce chiffre ne compte", "false ? `Ce chiffre ne compte"), ("${e.portee === \"universite\" ? \"Ce chiffre", "${false ? \"Ce chiffre"),
+                 ('ecole: "toute l\'école à ce niveau"', "ecole: `${OBS_ARRET}`"),
+                 ("(e.sortants ? `des étudiants qui ont arrêté", "(false ? `des étudiants qui ont arrêté")):
+        assert js.count(a) == 1, a
+        vus += bool(licence_dite(js.replace(a, b), blocs))
+    dessous = '${scope ? `<p class="small">${esc(scope)}</p>` : ""}'       # moved back under the 2035 jobs, or after the master's rate
+    assert js.count(dessous) == 1 and js.count('<p class="muted small">Ces chiffres décrivent d\'anciens') == 1 and js.count('` : ""}</p>${lic}`;') == 1
+    sans = js.replace(dessous, "")
+    vus += bool(licence_dite(sans.replace('<p class="muted small">Ces chiffres décrivent d\'anciens', '<p class="muted small">${esc(scope)} Ces chiffres décrivent d\'anciens'), blocs))
+    vus += bool(licence_dite(sans.replace('` : ""}</p>${lic}`;', '` : ""}</p>${lic}<p class="small">${esc(scope)}</p>`;'), blocs))
+    if vus != 9:
+        bad.append(f"mutants {vus}/9")
+    return not bad, bad[:4] or f"{n} real formations, 9/9 mutants"
+
+
 BTS_NOTE = {"taux": 58.6, "entree": "2022", "url": "https://www.enseignementsup-recherche.gouv.fr/sites/default/files/2026-05/nf-sies-2026-08-40206.pdf"}
 # typed again from the note (28 December 2026), not read from observee.py: total of its table, then its « Champ »
 
@@ -359,7 +430,7 @@ def _carte_bout(js: str, blocs: list) -> list[str]:
     return json.loads(r.stdout)
 
 
-def _ob9_carte(js: str) -> list:
+def _ob10_carte(js: str) -> list:
     b = O._bout(None, "1", "BTS", None)
     hostile = {"taux": 1, "texte": "x", "source": {"nom": "<img>", "url": '"><img>'}}
     c0, c1, c2 = _carte_bout(js, [b, O._bout(None, "1", "IFSI", None), hostile])
@@ -373,8 +444,8 @@ def _ob9_carte(js: str) -> list:
     return bad
 
 
-@check("OB9 « Aller au bout » of a BTS: the note's figure, whom it counts, its three exclusions, its link on the card")
-def ob9(c):
+@check("OB10 « Aller au bout » of a BTS: the note's figure, whom it counts, its three exclusions, its link on the card")
+def ob10(c):
     import re
     b = O._bout(None, "1", "BTS", None)
     bad = []
@@ -385,10 +456,10 @@ def ob9(c):
             bad.append(f"the sentence forgets « {w} »")
     bad += [f"over 30 words: {p[:40]}" for p in re.split(r"[.:] ", b["texte"]) if len(p.split()) > 30]
     js = (ROOT / "suptracker" / "static" / "app.js").read_text(encoding="utf-8")
-    bad += _ob9_carte(js)
+    bad += _ob10_carte(js)
     for name, a, z in (("source dropped", "${b.source ? `", "${false ? `"), ("source always", "${b.source ? `", "${(b.source = b.source || {}) ? `"),
                        ("address raw", "${esc(b.source.url)}", "${b.source.url}"), ("name raw", "${esc(b.source.nom)}", "${b.source.nom}")):
-        if js.count(a) != 1 or not _ob9_carte(js.replace(a, z)):
+        if js.count(a) != 1 or not _ob10_carte(js.replace(a, z)):
             bad.append(f"page mutant missed: {name}")
     if c.real:
         import duckdb

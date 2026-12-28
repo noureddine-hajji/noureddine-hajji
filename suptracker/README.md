@@ -8619,8 +8619,8 @@ failed its stability test (T3) and stays in shadow.
 - **Whom the BTS share counts (28 December 2026).** « 58,6 % » is the total of the SIES note flash n° 8 of May 2026, opened and read. Its
   field: students first entered in September 2022, the whole course under school status, State or private « sous contrat » schools,
   without agricultural or maritime BTS. The card now says so and links the note (`observee.BOUT_SOURCES`). The shares of the IFSI,
-  social work and DCG keep no link until their own document is opened. Check OB9.
-- Module `suptracker/observee.py` (`for_formation`, payload key `observee`); red team `scripts/redteam_observee.py` (OB1-OB9, 25
+  social work and DCG keep no link until their own document is opened. Check OB10.
+- Module `suptracker/observee.py` (`for_formation`, payload key `observee`); red team `scripts/redteam_observee.py` (OB1-OB10, 25
   mutants; OB6 in the browser suite); `tests/test_observee.py`.
 
 ## Robustesse 2035: judged with today's public data, the gate kept open (owner, 2026-12-15, pre-registration v50)
@@ -10045,3 +10045,11 @@ second tab of theirs (Ctrl + click on a link).
   A hyphenated place is dropped whole (« avocat Île-de-France »).
 - Left for after 11 March: saying « aucun BUT Informatique à moins de 50 km » when only a neighbouring diploma carries the word.
 - Red team `scripts/redteam_lieux_metiers.py` (LM1 to LM6); `tests/test_lieux_metiers.py`.
+
+## « Emploi stable » of a licence or a BUT counts only those who stop studying (owner, 27 December 2026)
+
+InserSup follows the leavers: about one licence graduate in six, one BUT graduate in three. The tile of L'essentiel and the card « Après la formation » now say
+« seulement ceux qui arrêtent leurs études après la licence » (« après le BUT »), for the published figure of the whole university and for the estimate of v49; for the 820 BUT, published or estimated.
+The card says it right under the figure it is about, before the rate after a master. The Céreq card names the same people.
+No figure changes. Checks: OB9 of `scripts/redteam_observee.py` (one formation in seven re-read with `--real`, nine seeded bugs) and C7 of
+`scripts/redteam_cereq.py`.

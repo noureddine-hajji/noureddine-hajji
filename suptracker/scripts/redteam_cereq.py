@@ -354,7 +354,7 @@ const esc = (x) => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const tip = () => ""; const CQ_RULE = {}; const CQ_ROWS = [["a3ans", "tx", "En emploi", "parmi tous"]]; const cqVal = () => "50";
 const grabConst = (n) => { const i = src.indexOf("const " + n + " = "); if (i < 0) throw new Error("missing " + n);
   let d = 0; for (let k = src.indexOf("{", i); k < src.length; k++) { if (src[k] === "{") d++; if (src[k] === "}" && !--d) return src.slice(i, k + 2); } };
-eval(grabConst("CQ_VS_WHO").replace(/^const /, "var ") + grab("ownInsertion") + grab("cqVsObs") + grab("cereqCard"));
+eval(grabConst("obsApres").replace(/^const /, "var ") + "\n" + grabConst("CQ_VS_WHO").replace(/^const /, "var ") + grab("ownInsertion") + grab("cqVsObs") + grab("cereqCard"));
 function obsWhen() { return "18 mois après la sortie"; }
 const c = { status: "ok", groupe: { label: "<b>BTS</b>" }, ensemble: { label: "Tous" }, generation: 2017, enquetes: { 3: 2020, 6: 2023 }, regle: "" };
 const cases = {
@@ -378,6 +378,8 @@ out.empty = cereqCard(null, true);
 out.vs = cereqCard(c, false, { stable: true, h: 18 }); out.vsSal = cereqCard(c, false, { stable: false, h: 18 });
 out.vsUni = cereqCard(c, false, { stable: true, h: 18, portee: "universite" });
 out.vsEcole = cereqCard(c, false, { stable: true, h: 18, portee: "ecole" });
+out.vsSortants = cereqCard(c, false, { stable: true, h: 30, kind: "estime", sortants: true });
+out.vsBut = cereqCard(c, false, { stable: true, h: 18, kind: "publie", sortants: "but" });
 out.vsNone = cereqCard(c, false); out.vsFold = cereqCard(c, true, { stable: true, h: 18 });
 console.log(JSON.stringify(out));
 """
@@ -402,7 +404,8 @@ def fold_check(js: str) -> tuple[bool, str]:
     if not ("ne se compare pas" in vs and "Emploi stable" in vs and "CDI" in vs and "18 mois" in vs and "6 ans" in vs):
         bad.append(("no comparison sentence beside a stable-employment tile", vs[-400:]))
     # Codex PR #250: a university's or a school's figure is never said to be this formation's own former students
-    for k, want in (("vsUni", "toute l'université"), ("vsEcole", "toute l'école")):
+    for k, want in (("vsUni", "toute l'université"), ("vsEcole", "toute l'école"),
+                    ("vsSortants", "parmi des étudiants qui ont arrêté leurs études après la licence, 18 mois"), ("vsBut", "parmi des étudiants qui ont arrêté leurs études après le BUT, 18 mois")):   # review of 27 December 2026: an estimated licence
         t = got.get(k) or ""
         if want not in t or "anciens élèves de cette formation" in t:
             bad.append((f"the comparison sentence misnames the {k} figure's population", t[-300:]))
@@ -421,7 +424,8 @@ FOLD_MUTANTS = [
     ("masters ignored", "  return bts || masters || butOwn;", "  return bts || butOwn;"),
     ("BUT ignored", "  return bts || masters || butOwn;", "  return bts || masters;"),
     ("comparison never said", '  if (!e || !e.stable) return "";\n  return `<p class="small cq-vs">', '  return "";\n  return `<p class="small cq-vs">'),
-    ("comparison ignores the figure's population", "parmi ${CQ_VS_WHO[e.portee] || \"d'anciens élèves de cette formation\"}", "parmi d'anciens élèves de cette formation"),
+    ("comparison ignores the figure's population", "${CQ_VS_WHO[e.portee] || (e.sortants ?", "${(e.sortants ?"),
+    ("comparison gives an estimated licence to its own former students", "(e.sortants ? `des étudiants qui ont arrêté", "(false ? `des étudiants qui ont arrêté"),
     ("comparison said for a salaried figure", '  if (!e || !e.stable) return "";', '  if (!e) return "";'),
     ("folded card drops the comparison", "const body = cereqCard(c, false, obs);", "const body = cereqCard(c, false);"),
     ("folded card loses its body", '      .replace(/<\\/div>$/, "</details>") : "";', '      .replace(/[\\s\\S]*<\\/h2>[\\s\\S]*$/, "</summary></details>") : "";'),
