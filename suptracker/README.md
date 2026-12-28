@@ -10164,8 +10164,10 @@ Red team `scripts/redteam_estimation.py` (ES1-ES8, `--real`, `--browser`); `test
 
 ## The prépas meant for bacs pros can be found (audit 14, 28 December 2026)
 
-Eleven CPGE « en 3 ans, destinée aux bacs professionnels » (TSI, ECT) take 220 of the 223 bacs pros admitted in CPGE in 2025. The search « prépa
-bac pro » ignored « pro » (1,007 results) and « prépa réservée aux bacs pros » found nothing: beside a prépa's name, the bac pro is now read as
-the ministry's word (`search.PHRASES`), and both list these classes. « Où je me situe » tells a bac pro student they exist, above a table that
-mixes them with every other prépa. Changing `search.py` changes the stored index: this ships with a data rebuild.
+Eleven CPGE « en 3 ans, destinée aux bacs professionnels » (TSI, ECT) take 220 of the 223 bacs pros admitted in CPGE in 2025; a twelfth class
+préparatoire, outside the CPGE, is reserved for them in Marseille. The search « prépa bac pro » ignored « pro » (1,007 results) and « prépa
+réservée aux bacs pros » found nothing. A prépa and a bac pro in one query are now one concept (`search._prepa_pro`, tag `t_prepapro`), in any
+order and with any link word: a specialty or a subject typed beside it is the word ignored, never « bac pro ». A town without such a class says
+so and lists the others. « Où je me situe » tells a bac pro student they exist, above a table that mixes them with every other prépa.
+Changing `search.py` changes the stored index: this ships with a data rebuild.
 Red team `scripts/redteam_bacpro_prepa.py` (BP1-BP5, `--real`); `tests/test_bacpro_prepa.py`.

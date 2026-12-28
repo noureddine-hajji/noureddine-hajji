@@ -3,9 +3,12 @@
 The CPGE « en 3 ans, destinée aux bacs professionnels » take nearly every bac pro admitted in prépa, but « prépa bac pro » ignored « pro » and
 « Où je me situe » said prépas are « peu courant » with no word on them.
 
-  BP1 every way a student writes it finds exactly the CPGE whose official name says « bacs professionnels » (an oracle on the warehouse's labels)
-  BP2 the other searches do not move: « prépa », « bts bac pro », « prépa commerce » read as before
-  BP3 « Où je me situe »: the line is there for a bac pro only, links to that search, and claims nothing the figures do not say
+  BP1 thirty wordings (any order, any link word, a specialty or a subject beside it, the label's own « réservée aux bacs professionnels ») are one
+      concept; --real: they list exactly the classes préparatoires whose official name says « bacs professionnels », the town's own when it has one,
+      and all of them, with a sentence, when it has none
+  BP2 the other searches do not move: « prépa », « bts bac pro », « prépa commerce », « prépa intégrée bac pro » read as before
+  BP3 « Où je me situe »: the line is there for a bac pro only, links to that search with no type of diploma left ticked, and claims nothing the
+      figures do not say
   BP4 (--real) the claim behind the line: these classes hold most of the bacs pros admitted in CPGE in the latest campaign
   BP5 mutation test
 
@@ -27,7 +30,11 @@ DB = ROOT / "data" / "suptracker.duckdb"
 JS = ROOT / "suptracker" / "static" / "app.js"
 PY = ROOT / "suptracker" / "search.py"
 TOUTES = ("prépa bac pro", "prépas bac pro", "prépa pour bac pro", "prépa pour les bacs pros", "prépa réservée aux bacs pros", "CPGE bac pro", "cpge destinée aux bacs pros",
-          "classe prépa bac pro", "classes préparatoires bac pro", "prépa après un bac pro", "PREPA BAC PRO", "CPGE bac professionnel")
+          "classe prépa bac pro", "classes préparatoires bac pro", "prépa après un bac pro", "prépa après bac pro", "prépa après mon bac pro", "PREPA BAC PRO", "CPGE bac professionnel",
+          "prépa réservée aux bacs professionnels", "prépa ouverte aux bacs professionnels", "prépa bacpro", "bac pro prépa", "bac pro cpge", "prépa avec un bac pro", "prépa des bacs pros",
+          "prépa en 3 ans pour bac pro", "prépa pour les élèves de bac pro", "classe préparatoire aux grandes écoles bac pro", "prépa accessible aux bacs pro")
+# a word beside it is the one ignored: « prépa bac pro maths » listed 289 prépas that admitted one bac pro in 6,772
+AVEC = ("prépa bac pro cuisine", "prépa bac pro électrotechnique", "prépa bac pro maths", "prépa bac pro littéraire", "prépa après bac pro commerce", "bac pro cuisine prépa", "prépa bac pro privé")
 
 
 def module(src: str):
@@ -45,23 +52,35 @@ def lire(m, q: str) -> str:
     return m._apply_phrases(m.fold(q))
 
 
+def utiles(m, q: str) -> set:
+    """The words the engine must find: stemmed first, then the stop words out, as search() does (« après » is « apre » there)."""
+    return {t if t.startswith("t_") else m.stem(t) for t in lire(m, q).split()} - m.STOP
+
+
 def bp1(src: str, real: bool) -> list:
     m = module(src)
-    bad = [(q, lire(m, q)) for q in TOUTES[:-1] if set(lire(m, q).split()) - m.STOP != {"t_cpge", "professionnel"}]
-    for q, tag in (("TSI bac pro", "t_tsi"), ("ECT réservée aux bacs pros", "t_ect")):
-        if set(lire(m, q).split()) - m.STOP != {tag, "professionnel"}:
-            bad.append((q, lire(m, q)))
+    bad = [(q, lire(m, q)) for q in TOUTES if utiles(m, q) != {"t_prepapro"}]
+    bad += [(q, lire(m, q)) for q, t in (("TSI bac pro", "t_tsi"), ("ECT réservée aux bacs professionnels", "t_ect")) if utiles(m, q) != {t, "t_prepapro"}]
+    bad += [(q, lire(m, q)) for q in AVEC if "t_prepapro" not in lire(m, q).split() or "pro" in lire(m, q).split()]
+    if m._typed_phrases(m.fold("prépa pour bac pro")).get("t_prepapro") != ["prepa bac pro"]:
+        bad.append("the chip does not say the typed words")
+    noms = {"CPGE - TSI - (en 3 ans, destinée aux bacs professionnels)": True, "Scientifique -  Réservée aux bac Professionnels": True,
+            "ECT - Option technologique - (réservée aux bacs technologiques)": False, "BTS - Services": False}
+    bad += [n for n, w in noms.items() if bool(m.PREPA_PRO_NOM.search(m.fold(n))) != w]
     if real:
         import duckdb
         from suptracker import search as SE
         con = duckdb.connect(str(DB), read_only=True)
-        want = {r[0] for r in con.execute("""select cod_aff_form from core.formation_year where session = (select max(session) from core.formation_year)
-            and fili = 'CPGE' and lower(lib_for_voe_ins) like '%bacs professionnels%'""").fetchall()}
-        for q in TOUTES:
+        want = {r[0]: r[1] for r in con.execute("""select cod_aff_form, ville_etab from core.formation_year where session = (select max(session) from core.formation_year)
+            and (fili = 'CPGE' or form_lib_voe_acc ilike 'classe préparatoire%') and regexp_matches(lower(lib_for_voe_ins), 'aux? bacs? professionnels?')""").fetchall()}
+        for q in (*TOUTES, *AVEC):
             r = SE.search(con, q)
-            got = {x["cod_aff_form"] for x in r["results"]}
-            if got != want or r["partial"] or len(want) < 5:
-                bad.append((q, len(got), len(want), r["partial"]))
+            if {x["cod_aff_form"] for x in r["results"]} != set(want) or len(want) < 8 or (r["partial"] and q in TOUTES):
+                bad.append((q, r["total"], len(want), r["partial"]))
+        for ville, mot in (("Marseille", "marseille"), ("Rennes", None)):
+            r, ici = SE.search(con, f"prépa bac pro {ville}"), {c for c, v in want.items() if mot and v.lower().startswith(mot)}
+            if {x["cod_aff_form"] for x in r["results"]} != (ici or set(want)) or bool(ici) == any("Aucune prépa destinée aux bacs professionnels" in n for n in r["notes"]):
+                bad.append((ville, r["total"], r["notes"]))
         con.close()
     return bad
 
@@ -69,7 +88,7 @@ def bp1(src: str, real: bool) -> list:
 def bp2(src: str, real: bool) -> list:
     m = module(src)
     return [(q, lire(m, q)) for q, w in (("prépa", "t_cpge"), ("bts bac pro", "t_bts bac pro"), ("prépa commerce", "t_ecg"), ("lycée professionnel", "lycee professionnel"),
-                                         ("prépa bac", "t_cpge bac")) if lire(m, q) != w]
+                                         ("prépa bac", "t_cpge bac"), ("prépa intégrée bac pro", "t_cpge integree bac pro"), ("ECT bac techno", "t_ect bac techno"), ("bac pro", "bac pro")) if lire(m, q) != w]
 
 
 def bp3(js: str) -> list:
@@ -77,7 +96,7 @@ def bp3(js: str) -> list:
     if not m:
         return ["no line"]
     h, txt = m.group(1), re.sub(r"<[^>]+>", " ", m.group(1))
-    if 'href="#/s/CPGE%20professionnel"' not in h:
+    if 'href="#/s/pr%C3%A9pa%20bac%20pro"' not in h or 'if (bpp) bpp.onclick = () => { store.set("carteSel", { d: [], m: {} }); carteUI.sel = null; };' not in js:
         bad.append("the link")
     if re.search(r"\d+ %|chance|garanti|réservé|\btu\b", txt) or any(len(s.split()) > 30 for s in re.split(r"[.?!]", txt)):
         bad.append(("the words", txt))
@@ -96,12 +115,17 @@ def bp4() -> list:
 
 
 MUTANTS = [
-    ("BP1", "py", "the phrase forgotten", '        PHRASES[f"{_p} {_m}bac pro"] = f"{_t} professionnel"', "        pass"),
-    ("BP1", "py", "« réservée aux » forgotten", '"reservee aux ", ', ""),
-    ("BP1", "py", "every prépa again", 'f"{_t} professionnel"', "_t"),
-    ("BP2", "py", "« bac » alone read as bac pro", '{_m}bac pro"]', '{_m}bac"]'),
+    ("BP1", "py", "the concept forgotten", "    if not bac or ", "    if True or "),
+    ("BP1", "py", "« après » kept as a word to find", "titulaires?|apres|post", "titulaires?|post"),
+    ("BP1", "py", "« bacs professionnels » forgotten", "pros?|professionnels?|professionnelles?", "pros?"),
+    ("BP1", "py", "one order only", "    if not bac or ", "    if not bac or (prepa and bac.start() < prepa.start()) or "),
+    ("BP1", "py", "the classes reserved for bacs technologiques too", r"s? aux? bacs? prof", r"s? aux? bacs? "),
+    ("BP1", "py", "the engine's tag on the chip", "typed = {PREPA_PRO: [dit]} if dit else {}", "typed = {}"),
+    ("BP2", "py", "the prépas intégrées swallowed", ' or " prepa integree " in padded', ""),
+    ("BP2", "py", "every bac pro search", 'not (prepa or re.search(r" (?:tsi|ect) ", padded))', "False"),
     ("BP3", "js", "said to every bac", '${s1.serie === "bp" ? BP_PREPAS : ""}<div', "${BP_PREPAS}<div"),
-    ("BP3", "js", "a link to every prépa", "#/s/CPGE%20professionnel", "#/s/CPGE"),
+    ("BP3", "js", "a link to every prépa", "#/s/pr%C3%A9pa%20bac%20pro", "#/s/CPGE"),
+    ("BP3", "js", "the type ticked earlier kept", "if (bpp) bpp.onclick", "if (false) bpp.onclick"),
 ]
 
 
@@ -110,7 +134,7 @@ def run(real: bool = False) -> list[dict]:
 
     def dit(nom, bad):
         out.append({"check": nom, "ok": not bad, "detail": str(bad)[:900]})
-    dit("BP1 every way a student writes it finds exactly these CPGE", bp1(src, real))
+    dit("BP1 thirty wordings find exactly these classes", bp1(src, real))
     dit("BP2 the other searches do not move", bp2(src, real))
     dit("BP3 « Où je me situe »: one line, for a bac pro only, with the right link", bp3(js))
     dit("BP4 most of the bacs pros admitted in CPGE are in these classes" + ("" if real else " (skipped: --real)"), bp4() if real else [])
