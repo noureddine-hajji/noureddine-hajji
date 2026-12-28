@@ -873,7 +873,7 @@ function appVoeuLabel(cod) {
 function appVoeuBoutons() {
   document.querySelectorAll("[data-appvoeu]").forEach((x) => {
     const l = appVoeuLabel(x.dataset.appvoeu);
-    x.textContent = l.text; x.setAttribute("aria-pressed", String(l.inV)); x.disabled = l.full;
+    x.innerHTML = `${l.text}${x.dataset.nom ? `<span class="sr-only"> : ${esc(x.dataset.nom)}</span>` : ""}`; x.disabled = l.full;
     if (l.full) x.title = `${voeuxApp.MAX} vœux en apprentissage au maximum dans cette liste`; else x.removeAttribute("title");
   });
 }
@@ -894,9 +894,9 @@ function autreOnglet(k) {
   if (META && pages.includes(page)) route();
 }
 if (typeof window !== "undefined") window.addEventListener("storage", (e) => { if (e.storageArea === localStorage && !partageOn()) autreOnglet(e.key); });
-function appVoeuButton(cod) {
+function appVoeuButton(cod, nom) {
   const l = appVoeuLabel(cod);
-  return `<button type="button" class="small" data-appvoeu="${esc(cod)}" aria-pressed="${l.inV}"${l.full ? ` disabled title="${voeuxApp.MAX} vœux en apprentissage au maximum dans cette liste"` : ""}>${l.text}</button>`;
+  return `<button type="button" class="small" data-appvoeu="${esc(cod)}"${nom ? ` data-nom="${esc(nom)}"` : ""}${l.full ? ` disabled title="${voeuxApp.MAX} vœux en apprentissage au maximum dans cette liste"` : ""}>${l.text}${nom ? `<span class="sr-only"> : ${esc(nom)}</span>` : ""}</button>`;
 }
 // one delegated handler: the button lives in cards drawn by several pages (search, map, formation page)
 // The .ics of the list is asked like the list (POST, codes in the body: never in an address), then saved from a blob.
@@ -3568,8 +3568,8 @@ const carteZvue = (h) => (/zaxis-spe/.test(h) ? '<div class="small zaxis zaxis-s
 // audit 14: what the badge and its reliability mean was in a hover title only: never read on a phone, with the keyboard or by a screen reader
 function carteSens(f, z, ctx) {
   if (!ctx.ok || !ZONES[z] || z === "autre") return "";
-  const fi = fiabiliteOf({ ...f, zone: z });
-  return `<p class="small"><strong>${esc(ZONES[z].label)}${isLargeShown(z, f.uncertain, f.large) ? " large" : ""} :</strong> ${esc(zoneHelp(isLargeShown(z, f.uncertain, f.large) ? "securite_large" : z))}</p>${fi ? `<p class="small">${esc(FIAB_HELP[fi])}</p>` : ""}`;
+  const fi = fiabiliteOf({ ...f, zone: z }), large = isLargeShown(z, !!f.uncertain || !!f.small_cohort, f.large);     // as the badge (zoneBadgeOf)
+  return `<p class="small"><strong>${esc(ZONES[z].label)}${large ? " large" : ""} :</strong> ${esc(zoneHelp(large ? "securite_large" : z))}</p>${fi ? `<p class="small">${esc(FIAB_HELP[fi])}</p>` : ""}`;
 }
 function carteDetail(f, ctx) {
   if (f.stats === false) return "";
@@ -3647,7 +3647,7 @@ function carteCard(f, ctx, pinned) {
     </div>
     ${f.stats === false && f.nouvelle ? `${f.taux_suivant ? `<div class="crates"><div class="cofficiel"><span class="cf-k">Taux d'accès ${esc(f.taux_suivant.session)}</span> <strong class="cf-big">${pct(f.taux_suivant.taux)}</strong> <span class="muted small">tous candidats${suivPeu(f.taux_suivant)}</span></div></div>` : ""}<p class="small muted">${esc(arriveeTxt(f, lastYear()))}</p>${avantFold(f.cod_aff_form)}` : f.stats === false ? `<p class="small muted">${f.pas_encore ? `${esc(PAS_ENCORE_TXT(ABS && ABS.session || ""))} ` : ""}Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="i : explication" aria-description="${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `${carteFigures(f, ctx)}
     ${ctx.fold ? "" : robCardLine(f.cod_aff_form)}${carteAppTool(f)}`}
-    <div class="toolbar ctools">${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form, false, nom)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(nom)}">Fiche →</a>` : f.stats === false ? appVoeuButton(f.cod_aff_form) : `${voeuButton(f.cod_aff_form, false, nom)}${compareButton(f.cod_aff_form, nom)}${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", carteDetail(f, ctx) + carteSens(f, z, ctx))}`}${pinned ? '<button type="button" class="btn-sec" data-unpin>Fermer</button>' : ""}</div>
+    <div class="toolbar ctools">${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form, false, nom)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(nom)}">Fiche →</a>` : f.stats === false ? appVoeuButton(f.cod_aff_form, nom) : `${voeuButton(f.cod_aff_form, false, nom)}${compareButton(f.cod_aff_form, nom)}${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", carteDetail(f, ctx) + carteSens(f, z, ctx))}`}${pinned ? '<button type="button" class="btn-sec" data-unpin>Fermer</button>' : ""}</div>
   </div>`;
 }
 // audit 7 round 8 (Yanis typed « apprentissage » and left with four vœux in lycées: the CFA's button was folded in « Voir le
@@ -3657,7 +3657,7 @@ const carteWantsApp = () => !!(carteUI.kw && carteUI.kw.app) || (((store.get("ca
 function carteAppTool(f) {
   const o = (Array.isArray(f.offres_app) ? f.offres_app : []).filter((x) => /^\d{1,9}$/.test(x.cod_aff_form || ""));
   if (!o.length || !carteWantsApp()) return "";
-  return `<div class="capp-tool small"><span class="muted">En apprentissage${o.length > 1 ? ` (${fmt(o.length)} offres, voir le détail)` : ` : ${esc(o[0].etablissement || "")}`}</span> ${appVoeuButton(o[0].cod_aff_form)}</div>`;
+  return `<div class="capp-tool small"><span class="muted">En apprentissage${o.length > 1 ? ` (${fmt(o.length)} offres, voir le détail)` : ` : ${esc(o[0].etablissement || "")}`}</span> ${appVoeuButton(o[0].cod_aff_form, o[0].etablissement)}</div>`;
 }
 // the two robustesse repères on a result card, in words, apart from the zone and the rates (never one mark); nothing when unknown
 // audit 10, PR 12: a diploma that opens one job has no level of its own (the scale counts the diversity of the jobs): its job's level
@@ -12497,12 +12497,11 @@ function a11yAfterRoute() {
   if (a11yFirst) { a11yFirst = false; return; }
   const st = document.getElementById("sr-status");
   if (st) st.textContent = name ? `Page : ${name}` : "Page chargée";
-  const ici = routeDe === null ? null : [...$view.querySelectorAll("a[href]")].filter((x) => x.getAttribute("href") === routeDe)
-    .find((x) => { const r = x.getBoundingClientRect(); return r.height > 0 && r.bottom > 0 && r.top < window.innerHeight; });      // in sight only: never a jump
-  if (ici) return ici.focus({ preventScroll: true });
+  if (routeDe && retourSurLien(routeDe)) return;
   const target = $view.querySelector("[data-arrivee]") || h || $view;      // the section the link named, else the page's heading
   if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
   target.focus({ preventScroll: true });
+  if (routeDe) retourAttendu(routeDe, target);
 }
 function a11yScrollRegions(root) {
   root.querySelectorAll(".scroll:not([tabindex])").forEach((el) => {
@@ -12594,11 +12593,31 @@ if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 const savedY = () => (history.state && Number.isFinite(history.state.y) ? history.state.y : null);
 // audit 14: the link that opened a page, kept beside the scroll position of the page it was on (this tab's history only, never sent): going
 // back, the keyboard and the screen reader are on that link again, not on the title far above the restored place
-const lienOuvert = () => (history.state && typeof history.state.de === "string" ? history.state.de : null);
+const lienOuvert = () => (history.state && history.state.de && typeof history.state.de.href === "string" ? history.state.de : null);
+const memesLiens = (href) => [...$view.querySelectorAll("a[href]")].filter((x) => x.getAttribute("href") === href);      // compared, never put in a selector
 document.addEventListener("click", (e) => {
-  const l = e.target && e.target.closest ? e.target.closest('#view a[href^="#/"]') : null;
-  if (l) try { history.replaceState({ ...(history.state || {}), de: l.getAttribute("href").slice(0, 200) }, ""); } catch (_) { /* old browser */ }
+  const l = e.target && e.target.closest ? e.target.closest('#view a[href^="#/"]') : null, href = l && l.getAttribute("href");
+  if (l) try { history.replaceState({ ...(history.state || {}), de: { href, n: memesLiens(href).indexOf(l), haut: Math.round(l.getBoundingClientRect().top), pli: !!l.closest("details") } }, ""); } catch (_) { /* old browser */ }
 }, true);
+// That very link (a page links a formation several times), put back where it was in the window if it is out of sight. Opened from a fold, closed
+// again since, it takes no focus: the title of its fold does. False: not on the page (yet), nothing moved.
+function retourSurLien(de) {
+  const x = memesLiens(de.href)[de.n];
+  if (!x) return false;
+  let d = null;
+  for (let e = x.closest("details:not([open])"); e; e = e.parentElement.closest("details:not([open])")) d = e;
+  const e = d ? d.querySelector("summary") : x, r = e ? e.getBoundingClientRect() : { height: 0 };
+  if (!r.height || (d && !de.pli)) return false;          // another link while the page is still filling
+  if (r.top < 0 || r.bottom > window.innerHeight) window.scrollBy(0, r.top - Math.min(Math.max(de.haut, 0), window.innerHeight - r.height));
+  e.focus({ preventScroll: true });
+  return document.activeElement === e;
+}
+// « Mes vœux » fills its cards after its heading: the link is waited for, five seconds at most, as long as the student does nothing
+function retourAttendu(de, pose) {
+  const fin = Date.now() + 5000, stop = () => { clearInterval(t); GESTES.forEach((k) => window.removeEventListener(k, stop, true)); }, GESTES = ["keydown", "pointerdown", "wheel", "touchstart", "hashchange"];
+  const t = setInterval(() => { if (Date.now() > fin || document.activeElement !== pose || retourSurLien(de)) stop(); }, 200);
+  GESTES.forEach((k) => window.addEventListener(k, stop, true));
+}
 let scrollSave = 0, routeBackTo = null, routeDe = null;   // routeBackTo: restored by a11yAfterRoute, which only the route still current reaches
 window.addEventListener("scroll", () => {
   clearTimeout(scrollSave);

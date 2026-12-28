@@ -509,7 +509,7 @@ def av7(c: Ctx, js: str | None = None):
         if body.count("${APP_SECTION}") != n or body.count("loadAppVoeux(") != n:
             bad.append(("both states of", v))
     card = top(js, "carteCard")
-    if ": f.stats === false ? appVoeuButton(f.cod_aff_form) :" not in card:   # a new 2027 formation: its fiche link (carte_suivie CV5)
+    if ": f.stats === false ? appVoeuButton(f.cod_aff_form, nom) :" not in card:   # a new 2027 formation: its fiche link (carte_suivie CV5)
         bad.append("the offer's search card has no button")
     ap = top(js, "apprentiCard")
     if "appVoeuButton(o.cod_aff_form)" not in ap or "${appOfficiel(a.officiel, false, adulte)}" not in ap:
@@ -585,7 +585,7 @@ MUTANTS = [
     ("AV7", "js", "no transfer for an apprenticeship-only list (outside terminale)",
      'formations suivies ici).</p>`;\n  if (!ids.length) {\n    $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}${transferCard()}`;',
      'formations suivies ici).</p>`;\n  if (!ids.length) {\n    $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}`;'),
-    ("AV7", "js", "the offer card without the button", ": f.stats === false ? appVoeuButton(f.cod_aff_form) :", ': f.stats === false ? "" :'),
+    ("AV7", "js", "the offer card without the button", ": f.stats === false ? appVoeuButton(f.cod_aff_form, nom) :", ': f.stats === false ? "" :'),
 ]
 
 

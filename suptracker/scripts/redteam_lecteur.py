@@ -35,24 +35,24 @@ class Ctx:
 
 def boutons(js: str) -> list:
     prog = """
-    const voeux = { MAX: 20, v: [], has(c) { return this.v.includes(c); }, get() { return this.v; } }, basket = { v: [], get() { return this.v; } };
+    const voeuxApp = { MAX: 20, v: [], has(c) { return this.v.includes(c); }, get() { return this.v; } }, voeux = { MAX: 20, v: [], has(c) { return this.v.includes(c); }, get() { return this.v; } }, basket = { v: [], get() { return this.v; } };
     const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    """ + "\n".join(top(js, n) for n in ("compareButton", "voeuButton")) + """
+    """ + "\n".join(top(js, n) for n in ("compareButton", "voeuButton", "appVoeuLabel", "appVoeuButton")) + """
     const N = 'BTS <b>"x"</b>, Lycée A', out = [];
-    for (const v of [[], ["1"], Array.from({ length: 20 }, (_, i) => String(i + 10))]) { voeux.v = v; basket.v = v; out.push([voeuButton("1", false, N), compareButton("1", N), voeuButton("1", true), compareButton("1")]); }
+    for (const v of [[], ["1"], Array.from({ length: 20 }, (_, i) => String(i + 10))]) { voeux.v = v; basket.v = v; voeuxApp.v = v; out.push([voeuButton("1", false, N), compareButton("1", N), appVoeuButton("1", N), voeuButton("1", true), compareButton("1"), appVoeuButton("1")]); }
     console.log(JSON.stringify(out));"""
     r = subprocess.run(["node", "-e", prog], capture_output=True, text=True, timeout=60)
     if r.returncode:
         return [("does not run", r.stderr[-200:])]
     bad, nom = [], 'BTS &lt;b&gt;&quot;x&quot;&lt;/b&gt;, Lycée A'
-    for k, (v, c, v0, c0) in enumerate(json.loads(r.stdout)):
-        for h in (v, c):
+    for k, (v, c, w, v0, c0, w0) in enumerate(json.loads(r.stdout)):
+        for h in (v, c, w):
             if f'<span class="sr-only"> : {nom}</span></button>' not in h or f'data-nom="{nom}"' not in h:
                 bad.append((k, "the name", h[:160]))
-        for h in (v, c, v0, c0):
+        for h in (v, c, w, v0, c0, w0):
             if "aria-pressed" in h or "<b>" in h:
                 bad.append((k, "pressed or raw", h[:160]))
-        if "sr-only" in v0 + c0 or "data-nom" in v0 + c0:
+        if "sr-only" in v0 + c0 + w0 or "data-nom" in v0 + c0 + w0:
             bad.append((k, "a name nobody gave", v0[:120]))
     i = js.index("function autreOnglet(k) {")
     for bout in ("bouton(x.getAttribute(sel), x.dataset.nom)", "x.innerHTML = neuf.innerHTML", "voeuButton(c, false, n)"):
@@ -68,8 +68,9 @@ def le1(c):
 
 
 def retour(js: str) -> list:
-    bad = [b for b in ("history.replaceState({ ...(history.state || {}), de: ", "  routeDe = lienOuvert();\n", "r.height > 0 && r.bottom > 0 && r.top < window.innerHeight",
-                       "if (ici) return ici.focus({ preventScroll: true });") if js.count(b) != 1]
+    bad = [b for b in ("history.replaceState({ ...(history.state || {}), de: { href, n: ", "  routeDe = lienOuvert();\n", "  if (routeDe && retourSurLien(routeDe)) return;\n",
+                       "return document.activeElement === e;", "document.activeElement !== pose ||", '"keydown", "pointerdown", "wheel", "touchstart", "hashchange"',
+                       "const fin = Date.now() + 5000") if js.count(b) != 1]
     i = js.index("const lienOuvert"); j = js.index("let scrollSave = 0", i)
     return bad + [w for w in ("localStorage", "sessionStorage", "store.", "fetch(", "api(", "track") if w in js[i:j]]
 
@@ -83,10 +84,10 @@ def le2(c):
 PROG = r"""
 const { chromium } = require("playwright");
 (async () => {
-  const [B, a, z] = process.argv.slice(1), b = await chromium.launch(), out = {}, errs = [];
+  const [B, a, z, seul] = process.argv.slice(1), b = await chromium.launch(), out = {}, errs = [];
   let fini = false; process.on("unhandledRejection", (e) => { if (fini) return; console.error(e); process.exit(1); });
   const P = { serie: "bg", spe1: "MATHS", spe2: "PC", mention: "b", academie: "Lyon", statut: "terminale" };
-  for (const [nom, vp] of [["ordinateur", { width: 1280, height: 800 }], ["telephone", { width: 390, height: 844 }]]) {
+  for (const [nom, vp] of [["ordinateur", { width: 1280, height: 800 }], ["telephone", { width: 390, height: 844 }]].filter((x) => !seul || x[0] === seul)) {
     const c = await b.newContext({ viewport: vp }), p = await c.newPage(); p.setDefaultTimeout(40000);
     p.on("pageerror", (e) => errs.push(nom + " " + String(e)));
     if (a) await p.route("**/app.js*", async (r) => { const s = await (await r.fetch()).text(); if (!s.includes(a)) errs.push("anchor"); await r.fulfill({ contentType: "text/javascript", body: s.replace(a, () => z) }); });
@@ -99,15 +100,18 @@ const { chromium } = require("playwright");
     // pressed, drawn again: the same formation is still named
     const v = p.locator("#carte-items [data-voeu]").nth(2), cod = await v.getAttribute("data-voeu"), avant = await v.textContent(); await v.click(); await p.waitForTimeout(400);
     const apres = await p.locator(`#carte-items [data-voeu="${cod}"]`).textContent(); o.garde = avant.split(" : ").slice(1).join() === apres.split(" : ").slice(1).join() && avant !== apres;
-    const aller = async (sel, n) => {
-      const l = p.locator(sel).nth(n); await l.scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
+    const aller = async (sel, n, pli, recharge) => {
+      const l = p.locator(sel).nth(n); if (pli) await l.evaluate((x) => { for (let d = x.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; }); await l.scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
       const h = await l.getAttribute("href"), y = await p.evaluate(() => scrollY); await l.focus(); await p.keyboard.press("Enter");
       await p.waitForFunction((x) => location.hash === x, h); const h1 = await p.waitForFunction(() => document.activeElement.tagName === "H1", null, { timeout: 15000 }).then(() => "H1", () => "");
-      await p.goBack(); await p.waitForTimeout(2500);
-      return await p.evaluate(([x, y0]) => { const e = document.activeElement, r = e.getBoundingClientRect(); return [e.getAttribute("href") === x, r.top >= 0 && r.bottom <= innerHeight, Math.abs(scrollY - y0) < 400]; }, [h, y]).then((r) => [h1 === "H1", ...r]);
+      if (recharge) { await p.reload(); await p.waitForSelector(".sum-tile"); }      // nothing kept in memory: the page fills again, card after card
+      await p.goBack(); await p.waitForTimeout(recharge ? 4500 : 2500);
+      return await p.evaluate(([x, y0, dans]) => { const e = document.activeElement, r = e.getBoundingClientRect(); return [dans ? e.tagName === "SUMMARY" && !!e.parentElement.querySelector(`a[href="${x}"]`) : e.getAttribute("href") === x, r.top >= 0 && r.bottom <= innerHeight, dans || Math.abs(scrollY - y0) < 400]; }, [h, y, !!pli]).then((r) => [h1 === "H1", ...r]);
     };
-    o.liste = await aller("#carte-items .rc-title", 8); await p.goto(B + "/#/voeux"); await p.waitForSelector('#view a[href="#/f/4157"]'); await p.waitForTimeout(1500);
-    o.voeux = await aller('#view a[href^="#/f/"]', 2);
+    o.liste = await aller("#carte-items .rc-title", 8); o.pli = await aller('#carte-items .cc-more a[href^="#/f/"]', 5, true); await p.goto(B + "/#/voeux"); await p.waitForSelector('#view a[href="#/f/4157"]'); await p.waitForTimeout(1500);
+    o.voeux = await aller('#view a[href^="#/f/"]', 2); await p.waitForSelector('.vx-jpo a[href="#/f/7377"], #vx-jpo a[href="#/f/7377"]').catch(() => 0);
+    const jpo = await p.evaluate(() => { const x = [...document.querySelectorAll('#view a[href="#/f/7377"]')].find((a) => !a.closest("details") && a.getBoundingClientRect().top + scrollY > 1500); if (x) x.id = "essai-jpo"; return !!x; });
+    o.bas = jpo ? await aller("#essai-jpo", 0, false, true) : ["no link far down the page"].map(() => false);
     o.deborde = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     await c.close();
   }
@@ -116,8 +120,8 @@ const { chromium } = require("playwright");
 """
 
 
-def navigateur(base: str, a: str = "", z: str = "") -> list:
-    r = subprocess.run(["node", "-e", PROG, base, a, z], capture_output=True, text=True, timeout=280)
+def navigateur(base: str, a: str = "", z: str = "", seul: str = "") -> list:
+    r = subprocess.run(["node", "-e", PROG, base, a, z, seul], capture_output=True, text=True, timeout=280)
     if r.returncode:
         return [("crash", r.stderr[-300:])]
     d = json.loads(r.stdout)
@@ -128,7 +132,7 @@ def navigateur(base: str, a: str = "", z: str = "") -> list:
             bad.append((nom, "cards", k))
         if len(o["sens"]) < 5 or not all(o["sens"]):
             bad.append((nom, "zone not explained", len(o["sens"]), sum(o["sens"])))
-        bad += [(nom, w, o[w]) for w in ("liste", "voeux") if not all(o[w])]
+        bad += [(nom, w, o[w]) for w in ("liste", "pli", "voeux", "bas") if not all(o[w])]
         if not o["garde"] or o["deborde"] > 0:
             bad.append((nom, "name lost or scroll", o["garde"], o["deborde"]))
     return bad
@@ -148,11 +152,15 @@ MUTANTS = [
     (boutons, "the name raw", '"Comparer"}${nom ? `<span class="sr-only"> : ${esc(nom)}</span>`', '"Comparer"}${nom ? `<span class="sr-only"> : ${nom}</span>`'),
     (boutons, "the name lost when drawn again", "bouton(x.getAttribute(sel), x.dataset.nom)", "bouton(x.getAttribute(sel))"),
     (boutons, "pressed again", '<button type="button" class="btn-sec" data-cmp="${esc(cod)}" ', '<button type="button" class="btn-sec" aria-pressed="${inB}" data-cmp="${esc(cod)}" '),
-    (retour, "a jump to a link out of sight", "r.height > 0 && r.bottom > 0 && r.top < window.innerHeight", "r.height > 0"),
+    (retour, "a link that takes no focus taken for a success", "return document.activeElement === e;", "return true;"),
+    (retour, "the focus taken from a student who moves", "document.activeElement !== pose ||", ""),
     (retour, "the opened link written in the browser's storage", "const lienOuvert = () =>", 'const lienOuvert = () => localStorage.setItem("de", "") ||'),
 ]
 VIVANTS = [
-    ("the title takes the focus back", "if (ici) return ici.focus({ preventScroll: true });", ""),
+    ("the title takes the focus back", "  if (routeDe && retourSurLien(routeDe)) return;\n", "  routeDe = null;\n"),
+    ("the first link to the formation, not the one opened", "const x = memesLiens(de.href)[de.n];", "const x = memesLiens(de.href)[0];"),
+    ("the cards still loading not waited for", "  if (routeDe) retourAttendu(routeDe, target);\n", ""),
+    ("the fold's title forgotten", 'const e = d ? d.querySelector("summary") : x', "const e = x"),
     ("the meaning left in the hover title", "carteDetail(f, ctx) + carteSens(f, z, ctx)", "carteDetail(f, ctx)"),
     ("the cards' buttons without a name", "`${voeuButton(f.cod_aff_form, false, nom)}${compareButton(f.cod_aff_form, nom)}", "`${voeuButton(f.cod_aff_form)}${compareButton(f.cod_aff_form)}"),
     ("no heading", '<h3 class="rc-h">', '<div class="rc-h">'),
@@ -171,7 +179,7 @@ def le4(c):
         n += len(VIVANTS)
         with Serveur() as base:
             for nom, a, z in VIVANTS:
-                bad = navigateur(base, a, z)
+                bad = navigateur(base, a, z, "telephone")
                 if c.js.count(a) != 1 or not bad or any(x[0] in ("crash", "JS") for x in bad):
                     manque.append(f"{nom} ({c.js.count(a)}) {bad[:1]}")
     return not manque, f"{n - len(manque)}/{n} caught; missed {manque}"
