@@ -613,3 +613,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **28 December 2026 (owner, shown the exact sentences: « Oui, fusionne la PR des deux textes dès qu'elle est verte »)**: (1) the pages Google reads say the report's rate counts
   « tous les candidats », not « tous les candidats de terminale »; (2) the BTS share of « Aller au bout » says whom it counts (school status,
   no apprenticeship, no agricultural or maritime BTS, no private school « hors contrat ») and links the ministry's note.
+- 28 December 2026 (decision 2 of 27 December, built): in « Compléter ma liste », a filière with no solid sécurité near the student shows up to three
+  of the most reachable formations of that filière near them (sécurité on thin figures, « Accès très ouvert », cible, by rate), never called a
+  sécurité. A formation whose out-of-sector cap applies to the student comes after all the others (Claude's choice, told to the owner).

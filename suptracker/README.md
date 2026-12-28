@@ -9946,7 +9946,7 @@ opened « 0 formations » and an empty table. MATHS + PC and PC + SVT, among the
 - **Lists.** Mes vœux, the shared list and the list of an adult say it once, whatever the number of PASS and L.AS; the sheet to print says it
   without the link. So does the page of a retired PASS or L.AS.
 - **Checked:** the two are the only filières of the 59 with no formation left on the map, so no other button opens an empty list.
-- Red team `scripts/redteam_sante_lps.py` (SP1-SP8, 20 mutants, `--real`), `tests/test_sante_lps.py`.
+- Red team `scripts/redteam_sante_lps.py` (SP1-SP8, 21 mutants, `--real`), `tests/test_sante_lps.py`.
 
 ## No proposal rate above 100 % (owner, 27 December 2026)
 
@@ -10053,3 +10053,17 @@ InserSup follows the leavers: about one licence graduate in six, one BUT graduat
 The card says it right under the figure it is about, before the rate after a master. The Céreq card names the same people.
 No figure changes. Checks: OB9 of `scripts/redteam_observee.py` (one formation in seven re-read with `--real`, nine seeded bugs) and C7 of
 `scripts/redteam_cereq.py`.
+
+## No solid sécurité nearby: the most reachable formations (owner, 27 December 2026)
+
+A bac pro, a bac technologique without a mention or an overseas student often read « aucune sécurité solide » with nothing under it: for a
+bac pro no BUT and most BTS have one. « Compléter ma liste » now shows, in each filière with no solid sécurité near the student, up to three
+formations of the same filière near their vœux or in their académie: a sécurité whose reading is less sure, then « Accès très ouvert », then
+the cibles, the highest rate first (`voeux.ATTEINDRE`). One whose fiche caps the candidates of another sector or académie, when the student
+is one of them, comes after all the others (a remote one included) with the badge « autre secteur : 5 % au plus »: its rate counts every
+candidate. The page writes this order. Each keeps its own zone and reliability, and the card says they are not solid sécurités. Never an
+ambitieux, a formation off the 2027 map, a far one, or a fee-charging school unless asked. No zone changes.
+When another filière of the card has a solid sécurité near, the list is folded under « Aucune sécurité solide ici : voir les 3 formations les
+plus accessibles » (Mes vœux keeps its length on a phone, AL8); with none anywhere it stays open.
+With an average the page reads the same list itself (`completerLocal`), compared row by row by `redteam_lecture.py` LE5.
+Red team: CM8 and CM9 of `scripts/redteam_completer.py`.

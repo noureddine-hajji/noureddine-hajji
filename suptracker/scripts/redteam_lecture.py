@@ -581,7 +581,7 @@ def completer_ok(c: Ctx, js: str, completer=VX.completer) -> tuple[bool, str]:
     out = run_node(js, cases)
     if out is None:
         return True, "skipped (node not installed)"
-    bad, n_needed, n_sugg = [], 0, 0
+    bad, n_needed, n_sugg, n_pres = [], 0, 0, 0
     order = out.pop()
     if order != ["far", "near"]:
         bad.append(("Compléter: the student's académie is not first", order))
@@ -607,10 +607,14 @@ def completer_ok(c: Ctx, js: str, completer=VX.completer) -> tuple[bool, str]:
                     not close(x.get(k), y.get(k)) for x, y in zip(a["formations"], b["formations"]) for k in VIEW_KEYS + ("loin",)):   # PR T5: the far flag too
                 bad.append((ids, prof, academie, paid, b["filiere"], [x.get("cod_aff_form") for x in a["formations"]],
                             [y["cod_aff_form"] for y in b["formations"]], a["n_candidates"], b["n_candidates"]))
+            pa, pb = a.get("atteignables") or [], b.get("atteignables") or []       # owner, 27 December 2026: the most reachable ones, the same too
+            n_pres += len(pb)
+            if len(pa) != len(pb) or any(not close(x.get(k), y.get(k)) for x, y in zip(pa, pb) for k in VIEW_KEYS + ("loin",)):
+                bad.append((ids, prof, academie, paid, b["filiere"], "atteignables", [x.get("cod_aff_form") for x in pa], [y["cod_aff_form"] for y in pb]))
         if len(bad) > 3:
             break
     ok = not bad and n_needed > 0 and n_sugg > 0
-    return ok, f"{len(oracles)} lists x averages, {n_needed} needing suggestions, {n_sugg} suggestions compared; problems {bad[:3]}"
+    return ok, f"{len(oracles)} lists x averages, {n_needed} needing suggestions, {n_sugg} suggestions and {n_pres} reachable ones compared; problems {bad[:3]}"
 
 
 @check("LE5 Compléter twin: asked only when the page's reading finds no sure safety; the same suggestions in the same order")
@@ -816,7 +820,7 @@ def js_mutants():
         ("the académie not first", "academie && c.academie === academie ? 0 : 1,", "0,", "cp"),
         ("three per establishment", "if ((per.get(k) || 0) >= MAX_PER_ETABLISSEMENT) continue;", "if ((per.get(k) || 0) >= 3) continue;", "pb"),
         ("the better zone not preferred", "withZone ? -ZONE_RANK[c.zone] : 0", "0", "pb"),
-        ("an uncertain safety suggested", 'c.zone !== "securite" || c.uncertain) continue;', 'c.zone !== "securite") continue;', "cp"),
+        ("an uncertain safety suggested", 'sure = c.zone === "securite" && !c.uncertain, far', 'sure = c.zone === "securite", far', "cp"),
         ("a list with an uncertain safety called safe", 'const ok = vx.filter((v) => v.zone === "securite" && !v.uncertain && !v.small_cohort && !v.absente_carte);',
          'const ok = vx.filter((v) => v.zone === "securite");', "vx"),
         ("the majority rule with >=", "n.ambitieux + n.hors_profil > situated / 2", "n.ambitieux + n.hors_profil >= situated / 2", "vx"),
