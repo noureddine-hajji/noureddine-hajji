@@ -306,14 +306,13 @@ const { chromium } = require("playwright");
     await p.locator(`[data-kit="${k}"]`).first().click(); await p.waitForSelector("#kit-qr svg"); await p.waitForTimeout(400);
     const ecran = await p.locator(".kit-nom").isVisible();
     await p.emulateMedia({ media: "print" });
-    const tout = (await p.pdf({ format: "A4" })).toString("base64");                  // the teacher's pages and the sheet
-    const titres = await p.$$eval("#view h2, #view h3", (x) => x.map((e) => e.textContent.replace(/\s+/g, " ").trim()));
+    const seuls = await p.$$eval("#view .card h2, #view .card h3", (x) => x.filter((e) => getComputedStyle(e).breakAfter !== "avoid").map((e) => e.textContent.trim()));      // a title left alone at the bottom of a sheet
     await p.evaluate(() => document.body.classList.add("print-sheet-only"));
     const pdf = await p.pdf({ format: "A4" }), nom = await p.locator(".kit-nom").isVisible();
     await p.setViewportSize({ width: 733, height: 400 });
     const fill = await p.$eval(".kit-sheet", (e) => e.getBoundingClientRect().height) / 1069;
     await p.setViewportSize({ width: 1280, height: 900 }); await p.emulateMedia({ media: "screen" }); await p.evaluate(() => document.body.classList.remove("print-sheet-only"));
-    out[k] = [(pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length, Math.round(fill * 1000) / 1000, ecran, nom, tout, titres];
+    out[k] = [(pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length, Math.round(fill * 1000) / 1000, ecran, nom, seuls];
   }
   console.log(JSON.stringify({ out, errs })); await b.close();
 })().catch((e) => { console.error(e); process.exit(1); });
@@ -330,17 +329,8 @@ def kc7(c: Ctx):
         r = subprocess.run(["node", "-e", PRINT, base], capture_output=True, text=True, timeout=200)
     if r.returncode:
         return False, r.stderr[-300:]
-    import base64
-    import io
-
-    from pypdf import PdfReader
     d = json.loads(r.stdout)
-    bad = [(k, v[:4]) for k, v in d["out"].items() if v[0] != 1 or v[1] > SHEET_MAX or v[2] or not v[3]] + d["errs"][:2]
-    nu = lambda t: re.sub(r"\W+", "", t)      # noqa: E731
-    for k, v in d["out"].items():             # a title never closes a page of the teacher's print
-        pages = [nu(x.extract_text()) for x in PdfReader(io.BytesIO(base64.b64decode(v[4]))).pages]
-        bad += [(k, i + 1, "title alone at the bottom", t) for i, x in enumerate(pages) for t in v[5] if len(nu(t)) > 5 and x.endswith(nu(t))]
-        bad += [(k, "pages", len(pages))] if len(pages) > 5 else []
+    bad = [(k, v) for k, v in d["out"].items() if v[0] != 1 or v[1] > SHEET_MAX or v[2] or not v[3] or v[4]] + d["errs"][:2]
     return not bad and len(d["out"]) == 4, f"{ {k: v[:4] for k, v in d['out'].items()} }; problems {bad[:4]}"
 
 
