@@ -5,8 +5,10 @@ fiche of each and the rules Parcoursup writes, quoted. No rate, no zone, nothing
 from __future__ import annotations
 
 from . import carte as CA
+from . import carte_suivie as CS
 from . import nouvelle as NV
 from . import seo as SEO
+from . import tables as TB
 from .search import LPS_REMPLACE
 
 # Parcoursup's own sentences, word for word (the same list as app.js LPS_REGLES; TX1 reads them in the stored page)
@@ -17,6 +19,27 @@ REGLES = (
     ("Première année validée sans être admis en santé : votre discipline continue.", "Vous avez validé votre première année de LPS : vous pouvez poursuivre en deuxième année de licence (L2) dans la discipline que vous avez étudiée et vous pourrez éventuellement présenter une seconde candidature aux études de santé à la fin de cette L2."),
     ("Redoubler ne permet pas de retenter tout de suite.", "vous ne pourrez pas candidater aux études de santé à l'issue de votre année de redoublement."),
 )
+
+
+# here and not in carte_suivie.py, whose text dates the stored search index (search.INDEX_VERSION)
+# owner, 2026-12-22 (their sentence) and 2026-12-27: the PASS and the L.AS leave Parcoursup, the Licence Portail Santé replaces them
+SANTE_FILI = ("PASS", "Licence_Las")
+SANTE_TYPES = ("pass", "licence l as")          # their two rows of « Où je me situe » (core.taxonomy_rule.spe_type_key)
+
+
+def sante_remplacee(con) -> bool:
+    """The newest map leads the lists, holds Licences Portail Santé and none of the latest campaign's PASS and L.AS: only then does
+    a page say that the one replaces the others. One PASS still on the map = the ordinary lists, never a sentence it contradicts."""
+    if not CS.etat(con)["actif"]:
+        return False
+
+    def build():
+        n, reste = con.execute("""SELECT count(*), count(*) FILTER (WHERE cod_aff_form IN (SELECT cod_aff_form FROM core.carto_nouvelle))
+            FROM (SELECT DISTINCT cod_aff_form FROM core.formation_year WHERE session = ? AND list_contains(?, fili))""",
+                               [CS._latest(con), list(SANTE_FILI)]).fetchone()
+        lps = con.execute("SELECT count(*) FROM core.carto_nouvelle WHERE nom_long LIKE 'Licence Portail Santé%' AND NOT coalesce(apprentissage, false)").fetchone()[0]
+        return bool(n and lps and not reste)
+    return TB.kept(CS._KEPT, con, "sante", build)
 
 
 def lignes(con) -> list[dict]:
