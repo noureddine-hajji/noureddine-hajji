@@ -2232,6 +2232,14 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 3689,2027,2,50,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 3690,2027,1,31,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 3690,2027,2,50,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+3691,2027,1,20,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+3691,2027,2,50,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+3693,2027,1,19,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+3693,2027,2,40,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+3694,2027,1,34,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+3694,2027,2,40,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+3695,2027,1,22,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+3695,2027,2,45,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 3696,2027,1,6,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 3696,2027,2,50,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 3697,2027,1,6,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -3672,6 +3680,8 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 4837,2027,2,60,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 4838,2027,1,16,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 4838,2027,2,60,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+4839,2027,1,21,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+4839,2027,2,35,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 4840,2027,1,25,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 4840,2027,2,35,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 4842,2027,1,25,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -4440,6 +4450,7 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 5486,2027,2,38,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 5487,2027,1,20,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 5487,2027,2,37,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+5488,2027,1,1,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 5489,2027,1,2,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 5492,2027,1,3,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 5493,2027,1,2,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -4900,6 +4911,7 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 5884,2027,1,20,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 5886,2027,1,8,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 5887,2027,1,9,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+5888,2027,1,14,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 5889,2026,1,8,de boursiers au minimum en 2026,boursiers,minimum,2026
 5890,2027,1,11,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 5891,2027,1,11,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -5065,6 +5077,10 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 6035,2027,1,8,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 6036,2027,1,15,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 6036,2027,2,50,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+6037,2027,1,9,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+6037,2027,2,15,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+6038,2027,1,18,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+6038,2027,2,40,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 6039,2027,1,12,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 6039,2027,2,50,Taux minimum de bacheliers technologiques pour cette formation de BUT en 2026,bacheliers technologiques,minimum,2026
 6040,2027,1,8,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -6006,6 +6022,8 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 6775,2027,2,59,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 6776,2027,1,30,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 6776,2027,2,47,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+6777,2027,1,27,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+6777,2027,2,61,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 6778,2027,1,30,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 6778,2027,2,64,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 6779,2027,1,21,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -8835,6 +8853,8 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 9327,2027,1,9,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 9328,2027,1,17,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 9328,2027,2,5,Taux maximum de candidats ayant leur résidence hors du secteur géographique de référence de la formation en 2026,candidats ayant leur résidence hors du secteur géographique de référence,maximum,2026
+9329,2027,1,14,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+9329,2027,2,50,Taux maximum de candidats ayant leur résidence hors du secteur géographique de référence de la formation en 2026,candidats ayant leur résidence hors du secteur géographique de référence,maximum,2026
 9330,2027,1,13,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 9331,2027,1,10,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 9334,2027,1,11,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -9037,6 +9057,8 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 9511,2027,2,42,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 9512,2027,1,20,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 9512,2027,2,36,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+9515,2027,1,20,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+9515,2027,2,50,Taux minimum de bacheliers technologiques pour cette formation de BUT en 2026,bacheliers technologiques,minimum,2026
 9516,2027,1,17,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 9516,2027,2,30,Taux minimum de bacheliers technologiques pour cette formation de BUT en 2026,bacheliers technologiques,minimum,2026
 9517,2027,1,17,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -9210,6 +9232,8 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 9643,2027,2,59,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 9644,2027,1,15,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 9644,2027,2,37,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+9645,2027,1,13,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+9645,2027,2,28,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 9647,2027,1,11,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 9647,2027,2,19,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 9649,2027,1,18,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -9298,6 +9322,12 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 9710,2027,2,25,Taux maximum de candidats ayant leur résidence hors du secteur géographique de référence de la formation en 2026,candidats ayant leur résidence hors du secteur géographique de référence,maximum,2026
 9715,2027,1,10,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 9715,2027,2,5,Taux maximum de candidats ayant leur résidence hors du secteur géographique de référence de la formation en 2026,candidats ayant leur résidence hors du secteur géographique de référence,maximum,2026
+9717,2027,1,15,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+9717,2027,2,40,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+9719,2027,1,20,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+9719,2027,2,45,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+9720,2027,1,14,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+9720,2027,2,55,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 9721,2027,1,3,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 9721,2027,2,25,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 9723,2027,1,11,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -9321,6 +9351,8 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 9754,2027,2,45,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 9755,2027,1,19,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 9755,2027,2,50,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+9756,2027,1,17,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+9756,2027,2,10,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 9757,2027,1,25,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 9757,2027,2,45,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 9758,2027,1,22,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -12317,6 +12349,8 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 13427,2027,2,40,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 13446,2027,1,5,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 13447,2027,1,7,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+13451,2027,1,15,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+13451,2027,2,30,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 13465,2027,1,21,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 13465,2027,2,25,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 13467,2027,1,13,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -12648,6 +12682,8 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 14770,2027,1,13,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 14781,2027,1,15,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 14781,2027,2,50,Taux minimum de bacheliers technologiques pour cette formation de BUT en 2026,bacheliers technologiques,minimum,2026
+14784,2027,1,28,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+14784,2027,2,25,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 14786,2027,1,31,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 14786,2027,2,46,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 14799,2027,1,25,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -12884,6 +12920,8 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 15893,2027,2,66,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 15901,2027,1,17,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 15901,2027,2,63,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+15903,2027,1,10,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+15903,2027,2,40,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 15911,2027,1,16,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 15911,2027,2,50,Taux maximum de candidats ayant leur résidence hors du secteur géographique de référence de la formation en 2026,candidats ayant leur résidence hors du secteur géographique de référence,maximum,2026
 15914,2027,1,7,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -17048,6 +17086,7 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 36019,2027,2,45,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 36020,2027,1,14,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 36027,2027,1,12,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+36037,2027,1,9,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 36040,2027,1,7,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 36041,2027,1,7,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 36049,2027,1,15,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -17098,6 +17137,7 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 36248,2027,1,13,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 36249,2027,1,11,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 36257,2027,1,5,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+36266,2027,1,11,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 36267,2027,1,12,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 36267,2027,2,5,Taux maximum de candidats ayant leur résidence hors du secteur géographique de référence de la formation en 2026,candidats ayant leur résidence hors du secteur géographique de référence,maximum,2026
 36277,2027,1,17,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -17192,6 +17232,7 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 38385,2027,2,33,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 38427,2027,1,4,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 38428,2027,1,13,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+38449,2027,1,13,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 38480,2027,1,1,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 38556,2027,1,13,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 38557,2027,1,13,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -17217,6 +17258,7 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 39087,2027,1,21,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 39087,2027,2,55,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 39089,2027,1,7,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+39090,2027,1,12,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 39091,2027,1,27,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 39092,2027,1,33,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 39110,2027,1,24,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -17390,6 +17432,8 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 39469,2027,2,5,Taux maximum de candidats ayant leur résidence hors du secteur géographique de référence de la formation en 2026,candidats ayant leur résidence hors du secteur géographique de référence,maximum,2026
 39470,2027,1,24,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 39470,2027,2,46,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+39473,2027,1,35,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+39473,2027,2,13,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 39476,2027,1,29,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 39476,2027,2,20,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 39479,2027,1,16,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -17755,6 +17799,7 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 43117,2027,1,2,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 43122,2027,1,20,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 43122,2027,2,55,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
+43123,2027,1,10,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 43126,2027,1,9,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 43129,2027,1,14,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 43129,2027,2,50,Taux maximum de candidats ayant leur résidence hors du secteur géographique de référence de la formation en 2026,candidats ayant leur résidence hors du secteur géographique de référence,maximum,2026
@@ -17788,6 +17833,8 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 43168,2027,2,50,Taux maximum de candidats ayant leur résidence hors du secteur géographique de référence de la formation en 2026,candidats ayant leur résidence hors du secteur géographique de référence,maximum,2026
 43173,2027,1,11,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 43173,2027,2,50,Taux maximum de candidats ayant leur résidence hors du secteur géographique de référence de la formation en 2026,candidats ayant leur résidence hors du secteur géographique de référence,maximum,2026
+43190,2027,1,16,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+43191,2027,1,15,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 43192,2027,1,3,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 43196,2027,1,5,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 43198,2027,1,12,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -17878,6 +17925,7 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 43341,2027,1,26,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 43341,2027,2,44,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
 43344,2027,1,27,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+43345,2027,1,12,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 43353,2027,1,10,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 43355,2027,1,13,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 43356,2027,1,25,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -18369,6 +18417,8 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 47638,2027,2,5,Taux maximum de candidats ayant leur résidence hors du secteur géographique de référence de la formation en 2026,candidats ayant leur résidence hors du secteur géographique de référence,maximum,2026
 47639,2027,1,19,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 47639,2027,2,5,Taux maximum de candidats ayant leur résidence hors du secteur géographique de référence de la formation en 2026,candidats ayant leur résidence hors du secteur géographique de référence,maximum,2026
+47708,2027,1,11,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+47709,2027,1,12,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 47710,2027,1,27,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 47711,2027,1,9,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 47715,2027,1,3,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -18390,6 +18440,7 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 47770,2027,1,14,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 47771,2027,1,14,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 47776,2027,1,14,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+47825,2027,1,12,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 47890,2027,1,4,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 47892,2027,1,10,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 47894,2027,1,4,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -18465,6 +18516,7 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 48156,2027,1,18,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 48156,2027,2,5,Taux maximum de candidats ayant leur résidence hors du secteur géographique de référence de la formation en 2026,candidats ayant leur résidence hors du secteur géographique de référence,maximum,2026
 48160,2027,1,6,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+48162,2027,1,12,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 48166,2027,1,6,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 48167,2027,1,9,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 48169,2027,1,9,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
@@ -18567,6 +18619,7 @@ cod_aff_form,session,rang,taux,texte,qui,sens,annee
 48533,2027,1,6,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 48534,2027,1,6,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 48535,2027,1,6,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
+48536,2027,1,11,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 48537,2027,1,6,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 48586,2027,1,16,Taux minimum de lycéens boursiers fixé pour cette formation en 2026,lycéens boursiers,minimum,2026
 48586,2027,2,30,Taux minimum de bacheliers professionnels pour cette formation de BTS en 2026,bacheliers professionnels,minimum,2026
