@@ -9942,7 +9942,7 @@ opened « 0 formations » and an empty table. MATHS + PC and PC + SVT, among the
 - **Lists.** Mes vœux, the shared list and the list of an adult say it once, whatever the number of PASS and L.AS; the sheet to print says it
   without the link. So does the page of a retired PASS or L.AS.
 - **Checked:** the two are the only filières of the 59 with no formation left on the map, so no other button opens an empty list.
-- Red team `scripts/redteam_sante_lps.py` (SP1-SP8, 20 mutants, `--real`), `tests/test_sante_lps.py`.
+- Red team `scripts/redteam_sante_lps.py` (SP1-SP8, 21 mutants, `--real`), `tests/test_sante_lps.py`.
 
 ## Four sentences put right (sprint 1 of January 2027, owner, 27 December 2026)
 
