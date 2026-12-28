@@ -317,7 +317,7 @@ def cm9(c: Ctx):
     if 'zoneBadge(f.zone || "securite", !!f.uncertain, f.large, null, fiabiliteOf({ ...f, zone: f.zone || "securite" }))' not in g:
         bad.append("a row does not carry its own zone")
     phrase = "Ce ne sont pas des sécurités solides : gardez aussi un vœu plus sûr dans une autre filière."
-    if "Ce ne sont pas des sécurités solides" not in g or 'const solides = fsCp.some((g) => cpSplit(g.formations).proches.length);' not in js or "Les plus accessibles pour votre profil" not in g or g.count("${acces}") != 2:
+    if "Ce ne sont pas des sécurités solides" not in g or 'const solides = fsCp.some((g) => cpSplit(g.formations).proches.length);' not in js or "Les plus accessibles pour votre profil" not in g or g.count("${acces}") != 3:   # with a suggestion, without, and after the sentence of a retired PASS or L.AS
         bad.append("the sentence or its place")
     regle = next((p for p in re.findall(r"<p[^>]*>([^<]*)</p>", js) if p.startswith("Quand une filière n'a aucune sécurité solide près de vous")), "")
     if ("les formations les plus accessibles près de vous. D'abord les sécurités dont la lecture est moins sûre, puis les accès très ouverts, puis les vœux "
