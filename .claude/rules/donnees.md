@@ -311,7 +311,7 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   (source "route", « ajusté à votre bac général : pas de chiffre pour vos deux spécialités », few candidates said), L'essentiel's
   `route()`. The group's national figures stay national (stage 1, « Détail national du groupe », the national curve); a year
   with no published line and no similar-formations estimate has no point on the pair's evolution chart.
-  Red team `redteam_doublettes.py` (D1-D11; D10 keeps the estimate removed), CJ3 (the validation: the access alone must stay no worse than the ratio was).
+  Red team `redteam_doublettes.py` (D1-D12; D10 keeps the estimate removed; D12: proposals above candidates: up to a tenth = 100 % (`cale`), beyond = no rate nor estimated access (`trop`), the page says why), CJ3 (the validation: the access alone must stay no worse than the ratio was).
 - **Rapports publics (each formation's own report).**
   - Source: the report PDFs archived by the Internet Archive, harvested by the `suptracker-rapports` workflow (resumable;
     push `data/rapports/request.json` to continue) into `data/rapports/harvest/`. The CDX query is a PATH prefix (the
