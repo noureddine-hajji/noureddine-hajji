@@ -8,6 +8,8 @@ Every figure is either PUBLISHED per formation by SIES or a sum / median of publ
         measures demand, never a difficulty or a chance (same wording as `tension.PRUDENCE`);
       - the MEDIAN of the official access rates (`taux_acces_ens`, never recomputed) over the formations that publish one;
       - the number of formations, because the offer changes from one campaign to the next (FCIL x4, new schools...).
+    A shared exam publishes ONE list of candidates under each of its schools (the 8 Sciences Po: 10,668 candidates printed eight
+    times in 2025): it is counted once, spread over its schools by their places (`VOEUX_SQL`), as `tension` does since January 2027.
     A type is followed only when it has at least MIN_TYPE formations in EVERY campaign.
   * Demande par académie (latest campaign, per type and for all types): the same ratio per académie of the formation, with its
     two counts; fewer than MIN_ACAD_FORMATIONS formations or MIN_ACAD_PLACES places = no figure (said). The académie labels
@@ -79,12 +81,16 @@ def labels(con) -> dict[str, str]:
     return {k: v[2] for k, v in best.items()}
 
 
+POOL = "OVER (PARTITION BY session, subwish_group_id)"
+VOEUX_SQL = f"CASE WHEN subwish_pool_flag THEN nb_voe_pp * capa_fin * 1.0 / nullif(sum(capa_fin) {POOL}, 0) ELSE nb_voe_pp END"
+
+
 def ratio(voeux: int, places: int) -> float | None:
     return round(voeux / places, 1) if places else None
 
 
 def _rows(con):
-    return con.execute("""SELECT session, fili, form_lib_voe_acc, fil_lib_voe_acc, lib_for_voe_ins, acad_mies, nb_voe_pp,
+    return con.execute(f"""SELECT session, fili, form_lib_voe_acc, fil_lib_voe_acc, lib_for_voe_ins, acad_mies, {VOEUX_SQL},
                                  capa_fin, taux_acces_ens, acc_neobac, acc_aca_orig, lat, lon
                           FROM core.formation_year""").fetchall()
 
@@ -96,8 +102,9 @@ def _part(num, den):
 def profils(con, sessions: list) -> dict:
     """Girls, bac routes and mentions of the admits per type (see the module text): published counts summed, coherent rows."""
     first, last = sessions[0], sessions[-1]
-    rows = con.execute("""SELECT session, fili, form_lib_voe_acc, fil_lib_voe_acc, lib_for_voe_ins, acc_tot, acc_tot_f, voe_tot,
-               voe_tot_f, acc_neobac, acc_bg, acc_bt, acc_bp, acc_sansmention, acc_ab, acc_b, acc_tb, acc_tbf,
+    once = "* 1.0 / CASE WHEN subwish_pool_flag THEN count(*) " + POOL + " ELSE 1 END"
+    rows = con.execute(f"""SELECT session, fili, form_lib_voe_acc, fil_lib_voe_acc, lib_for_voe_ins, acc_tot, acc_tot_f, voe_tot {once},
+               voe_tot_f {once}, acc_neobac, acc_bg, acc_bt, acc_bp, acc_sansmention, acc_ab, acc_b, acc_tb, acc_tbf,
                acc_mention_non_renseignee FROM core.formation_year WHERE session IN (?, ?)""", [first, last]).fetchall()
     fil: dict = {}
     bac: dict = {}
@@ -127,6 +134,9 @@ def profils(con, sessions: list) -> dict:
                 x["neo"] += neo
                 for m, v in zip(MENTIONS, m5):
                     x[m] += v
+
+    for x in fil.values():
+        x["voeux"], x["voeux_filles"] = round(x["voeux"]), round(x["voeux_filles"])
 
     def enough(x, total):
         return total >= MIN_NEOBAC and x["n"] >= MIN_PROX_FORMATIONS
@@ -201,6 +211,8 @@ def build(con) -> dict:
                 x["neobac"] += neo
                 x["meme_academie"] += aca
                 x["n"] += 1
+    for x in [t for by in trend.values() for t in by.values()] + [d for by in dem.values() for d in by.values()]:
+        x["voeux"] = round(x["voeux"])                          # a shared exam's spread leaves fractions; the rest are whole already
     tendances = []
     for typ, by in trend.items():
         if any(by.get(s, {}).get("n", 0) < MIN_TYPE for s in sessions):

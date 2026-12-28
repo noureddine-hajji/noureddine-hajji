@@ -50,9 +50,11 @@ def contexte(con, years: list[dict]) -> list[dict]:
         fil, fili, voeux, places, ranked, *ranks = row
         n, q1, med, q3, _ = _quantiles(con, s, "taux_acces_ens", "fil_lib_voe_acc = ? AND taux_acces_ens IS NOT NULL", [fil])
         filiere = {"libelle": fil, "n": n, "p25": q1, "p50": med, "p75": q3} if n >= MIN_FILIERE else {"libelle": fil, "n": n}
+        pool = TS.concours(con, cod, s) if places else None      # a shared exam: its candidates over the places of the whole exam
+        places = pool[0] if pool else places
         ratio = voeux / places if places and voeux is not None else None
         nt, _, tmed, _, t90 = _quantiles(con, s, "nb_voe_pp * 1.0 / capa_fin", "fili = ? AND capa_fin > 0 AND nb_voe_pp IS NOT NULL", [fili])
-        demande = {"voeux": voeux, "places": places, "par_place": ratio, "n_type": nt,
+        demande = {"voeux": voeux, "places": places, "par_place": ratio, "concours": pool[1] if pool else None, "n_type": nt,
                    "type_p50": tmed if nt >= TS.MIN_TYPE else None, "type_p90": t90 if nt >= TS.MIN_TYPE else None}
         given = [r for r in ranks if r is not None]
         d, whole = AP.depth(sum(given), ranked) if given else (None, False)

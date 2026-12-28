@@ -204,7 +204,7 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   - Counts that a CDN hit would skip are sent by the page (`journey` beacon), never by a cacheable endpoint.
   - `journey.public_stage2` drops only fields the page never reads; rounding is guarded so no printed number changes
     (`toLocaleString` rounds the exact double half away from zero). Plan B and Mes vœux use the full `stage2` rows.
-  - CI: branches through their PR, `main` weekly and on demand (no push trigger since 2026-11-27: a merge does not re-run the suite), stale runs cancelled. Ten shard runners
+  - CI: branches through their PR, `main` every night, every file (owner, 2026-12-27; weekly before), and on demand (no push trigger since 2026-11-27: a merge does not re-run the suite); a pull request leaves out the heavy files that reach no file it changed, by imports and file names, never by function (`tiers.skipped`; nothing left out on a `data/` path), a red or cancelled night opens an issue and `fraicheur.VEILLE` says a night that never started, stale runs cancelled. Ten shard runners
     (`pytest -n auto --dist loadfile --shard=i/10`, four since 2026-11-17 when two shards reached 41-45 min, five since 2026-11-19 before the vœux peak (slowest of 4: 34 of 45 min), six since 2026-11-23 (balanced shards of one plan ran 24-45 min from run to run), seven since 2026-11-24 (a shard of 4.8 thousand planned seconds hit 45 min on a slow runner), eight since 2026-11-26 (three shards
     hit 45 min on runners 1.5-2x slower on every file alike than the same files earlier that day), nine since 2026-12-12 (a different shard hit 45 min on each of four runs of PR #212, the others 17-34 min), ten since the same evening (owner, PR #213: shard 3 cut twice with no failing test, the suite measuring ~48 thousand seconds), files spread by `tests/durations.json`; a new test file goes in that table, with its
     measured seconds: each file's MINIMUM over several runs of the `measured-durations` line each CI shard prints, since the first file
@@ -311,7 +311,7 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   (source "route", « ajusté à votre bac général : pas de chiffre pour vos deux spécialités », few candidates said), L'essentiel's
   `route()`. The group's national figures stay national (stage 1, « Détail national du groupe », the national curve); a year
   with no published line and no similar-formations estimate has no point on the pair's evolution chart.
-  Red team `redteam_doublettes.py` (D1-D11; D10 keeps the estimate removed), CJ3 (the validation: the access alone must stay no worse than the ratio was).
+  Red team `redteam_doublettes.py` (D1-D12; D10 keeps the estimate removed; D12: proposals above candidates: up to a tenth = 100 % (`cale`), beyond = no rate nor estimated access (`trop`), the page says why), CJ3 (the validation: the access alone must stay no worse than the ratio was).
 - **Rapports publics (each formation's own report).**
   - Source: the report PDFs archived by the Internet Archive, harvested by the `suptracker-rapports` workflow (resumable;
     push `data/rapports/request.json` to continue) into `data/rapports/harvest/`. The CDX query is a PATH prefix (the
@@ -634,10 +634,14 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   <dep>) »; fiche reader version 5 keeps it with the formation line (`fiche_parse.voeu_multiple`, identite.csv, masked).
   `multiples.py`: a group = same fiche campaign + same name + same formation line, >= 2 formations (a lone name = no group);
   `compte` (twin `vxCompte`) counts each group once. Mes vœux « N formations, soit M vœux », one line per group, the concours
-  hedge only for formations no fiche groups; the formation page note (`vmNote`). Groups a student makes freely (same BTS in
-  several lycées) are never inferred; the sub-wish limit is not typed (« vérifiez sur parcoursup.gouv.fr »); the list keeps
-  10 formations. Fees: « X € (droits) + Y € (CVEC) » = ONE closed shape (`vie.montant_hors_cvec`), the CVEC then counted at its
-  official amount; other wordings stay text, tile « À lire ci-dessous », never a dash. Red team `redteam_multiples.py` (VM1-VM8).
+  hedge only for formations no fiche groups; the formation page note (`vmNote`). BTS, BUT, DN MADE, DCG, CPGE, the four
+  diplomas of social work and the DNA are grouped by RULE (owner, 2026-12-27, Parcoursup's page kept word for word in
+  `data/regles/sous_voeux_2027.txt`): `multiples.familles` reads the speciality on the NEWEST map (`mention_lib`, last item, never
+  the SIES label: BTS were renamed), one vœu per speciality, one sous-vœu per establishment (the ECG options of a lycée: one), 10 per
+  vœu, 20 in all (`sous_voeux`, twins `vxSous` / `vxLimites`). The rule comes before a name on the fiche; apprenticeship is counted
+  apart; off the newest map = no rule. The Licences Portail Santé of Île-de-France: one vœu, no
+  limit; a paramedical filière: 5 vœux (`paramedical`). The groups fiches name have no limit. Read the page again each campaign. Fees: « X € (droits) + Y € (CVEC) » = ONE closed shape (`vie.montant_hors_cvec`), the CVEC then counted at its
+  official amount; other wordings stay text, tile « À lire ci-dessous », never a dash. Red team `redteam_multiples.py` (VM1-VM12).
 - **Trust before the map opens (PR T1, 2026-12-02).** FastAPI's /docs, /redoc, /openapi.json are OFF (`docs_url=None`...; no
   CSP_DOCS, no cache rule; red teams read `api.app.openapi()` in memory). The privacy page reads the analytics code: the pseudonym
   changes daily (never « relier deux visites »), the search threshold is K_ANON VISITOR-DAYS, the day's pseudonym stays `SEEN_TTL`
@@ -651,7 +655,7 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   commit on a CONTENT path `harvest_fingerprint.sh` hashes, `fraicheur.input_paths`, never a date-only refresh: Codex), > 10 %
   fiches unread (newest map's formations only), an aid whose rule stopped matching (EN_ATTENTE never alarms), the map held while the site's
   list does not follow it (`fraicheur.carte_suivie_ok`, owner 2026-12-26), archive >= 3.5 GB. 2027 map guard: a carto session >= `CARTO_GUARD_FROM` (2027) is served only when it lists >= 80 % of the previous
-  session's formations (`harmonize.carto_guard`, `meta.carto_garde`; the lists follow the NEWEST map even while it is held: `carte_suivie.py`, red team `redteam_carte_suivie.py`, owner 2026-12-22, see the decisions journal; 80 %, owner-confirmed 2026-12-02, not 90 %: the complete 2026 map lists 89.5 % of 2025's, DS6). A HELD map is expected while a new campaign's map fills (owner, 2026-12-20: the 2027 map listed 72.7 % on 19 December): the checks then require the previous session served whole and the report saying it (`fraicheur.carte_retenue_problems`, red team donnees DS6 real, DS8 crafted), never a failing suite. Decision 9: archive >= 3.5 GB -> scheduled builds Mon/Wed/Fri
+  session's formations (`harmonize.carto_guard`, `meta.carto_garde`; the lists follow the NEWEST map even while it is held: `carte_suivie.py`, red team `redteam_carte_suivie.py`, owner 2026-12-22, see the decisions journal; the PASS and L.AS it no longer holds lead to the LPS, one sentence (`sante_remplacee`, `redteam_sante_lps.py`); 80 %, owner-confirmed 2026-12-02, not 90 %: the complete 2026 map lists 89.5 % of 2025's, DS6). A HELD map is expected while a new campaign's map fills (owner, 2026-12-20: the 2027 map listed 72.7 % on 19 December): the checks then require the previous session served whole and the report saying it (`fraicheur.carte_retenue_problems`, red team donnees DS6 real, DS8 crafted), never a failing suite. Decision 9: archive >= 3.5 GB -> scheduled builds Mon/Wed/Fri
   only (`fraicheur.py --rythme` in harvest-changed); weekly and manual builds never ask. Red team `redteam_donnees.py` (DS1-DS7).
 - **Ready for 2026 (PR T3, 2026-12-02).** Years come from `config.YEARS` only: `calibration.HOLDOUT` = latest, `CALIBRATION_TARGETS` =
   the two before, `PERSISTENCE_TARGETS` = the two latest transitions, `prevision.CALIBRATION_TARGET` = hold-out - 1. A student-facing

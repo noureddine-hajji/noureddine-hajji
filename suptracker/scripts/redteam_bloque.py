@@ -108,7 +108,7 @@ def bl2(c: Ctx):
             bad.append(("not wired", w))
     if 'for k in ("ifsi_test", "ifsi_max"):' not in c.src["aides"] or 'out[k] = A.get(k) if fili == "IFSI" else None' not in c.src["aides"]:
         bad.append("served to another filière")
-    if '"ifsi": _ifsi(con, ids)' not in c.src["liste"] or "fili = 'IFSI' AND cod_aff_form IN" not in c.src["liste"]:
+    if '"ifsi": _ifsi(con, ids, para)' not in c.src["liste"] or "HAVING arg_max(fili, session) = 'IFSI'" not in c.src["liste"]:
         bad.append("the list does not say it holds an IFSI")
     return not bad, bad or "card and list line, nothing for the rest"
 
@@ -236,7 +236,7 @@ MUTANTS = (
     ("aides", "the test read when it is optional", r"\bobligatoirement effectuer ce test\b", r"\beffectuer ce test\b", "BL1"),
     ("aides", "two limits, the first printed", " or len({", " or 0 > len({", "BL1"),
     ("aides", "the sentence for every filière", 'out[k] = A.get(k) if fili == "IFSI" else None', "out[k] = A.get(k)", "BL2"),
-    ("liste", "every list holds an IFSI", "fili = 'IFSI' AND cod_aff_form IN", "cod_aff_form IN", "BL2"),
+    ("liste", "every list holds an IFSI", " HAVING arg_max(fili, session) = 'IFSI'", "", "BL2"),
 )
 
 

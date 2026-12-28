@@ -710,7 +710,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   is in `SITE_KEYS` (a new key goes there too: PT1). « Mon profil » has the box (`partageCard`, `partageSet`, `partagePurge` at load).
   The indicator = ONE beacon `{t: "liste", sure}` from Mes vœux in terminale, closed (any other field refused), one answer per
   visitor-day, the dashboard shows nothing under K_ANON. Contact messages: 183 days (`contact.retention_months()` = 6). The privacy
-  page says all three. Red team `redteam_partage.py` (PT1-PT7).
+  page says all three. Red team `redteam_partage.py` (PT1-PT7). A tab opened during a class session (`#/classe`) stays in it until it
+  is closed, whatever another tab does (`partageOn` = the computer's flag or the tab's own mark; owner, 2026-12-27).
 - **Holding the peak (sprint 1, PR 1.3, owner 2026-11-29).** The monitor runs every hour from 15 January to 1 April included
   (`monitor.PEAK`, UTC: three cron lines on the hours the 4-hourly one skips), checks Mes vœux by POST and the search layer, and
   opens / comments / closes the issue « Site en panne ou dégradé » (never closed by a run that checked nothing). `docs/incident.md`

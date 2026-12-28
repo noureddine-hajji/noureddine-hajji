@@ -270,6 +270,18 @@ def py_lieux(rows, home):
     for f in rows:
         if f.get("ville") and f.get("lat") is not None:
             towns.setdefault(f["ville"], (f["lat"], f["lon"]))
+    # January 2027, sprint 2: a town filed by arrondissement only (Marseille) is one place, at the middle of its formations
+    parts = {}
+    for f in rows:
+        m = re.fullmatch(r"(.+?)\s+\d{1,2}\s*(?:er|e)\s+arrondissement", f.get("ville") or "", re.I)
+        if m and f.get("lat") is not None:
+            parts.setdefault(m.group(1), []).append((f["lat"], f["lon"]))
+    for town, pts in parts.items():
+        if town not in towns and fold(town) not in {fold(n) for n in deps.values()}:
+            la = lo = 0
+            for a, b in pts:
+                la, lo = la + a, lo + b
+            towns[town] = (la / len(pts), lo / len(pts))
     for r in regions:
         out[f"{REG(r)} (région)"] = {"t": "region", "v": r}
     for n, codes in OLD_REGIONS.items():                         # Sprint 1: the regions before 2016, when one of their deps is there
@@ -306,7 +318,7 @@ def py_lieu(lieux: dict, txt):
         bare = re.sub(r" \((?:région|ancienne région|[0-9][0-9AB]?[0-9]?)\)$", "", label)
         if fold(label) == k or fold(bare) == k or (x["t"] == "dep" and x["v"] == s.upper()):
             return x
-    return None
+    return next((x for label, x in lieux.items() if x["t"] == "ville" and re.sub(" arrondissement$", "", " ".join(fold(label).split())) == k), None)
 
 
 def py_in(f, L) -> bool:
@@ -343,6 +355,11 @@ def places_ok(c: Ctx, js: str) -> tuple[bool, str]:
         # a town spelt like a département's label never hides the département
         {"cod_aff_form": "7", "region": "Bretagne", "dep": "29", "dep_lib": "Finistère", "academie": "Rennes", "ville": "Finistère (29)", "lat": 48.0, "lon": -4.1},
         # Sprint 1: a département of a region before 2016 offers it (« Limousin (ancienne région) »)
+        {"cod_aff_form": "9", "region": "PACA", "dep": "13", "dep_lib": "Bouches-du-Rhône", "academie": "Aix-Marseille", "ville": "Marseille  5e  Arrondissement", "lat": 43.29, "lon": 5.4},
+        {"cod_aff_form": "10", "region": "PACA", "dep": "13", "dep_lib": "Bouches-du-Rhône", "academie": "Aix-Marseille", "ville": "Marseille 13e Arrondissement", "lat": 43.35, "lon": 5.44},
+        {"cod_aff_form": "11", "region": "Ile-de-France", "dep": "75", "dep_lib": "Paris", "academie": "Paris", "ville": "Paris  6e  Arrondissement", "lat": 48.84, "lon": 2.33},
+        # a city filed by arrondissement only, whose département has its name and which has no row of its own: the département keeps the name
+        {"cod_aff_form": "12", "region": "PACA", "dep": "96", "dep_lib": "Villetest", "academie": "Aix-Marseille", "ville": "Villetest 2e Arrondissement", "lat": 43.5, "lon": 5.5},
         {"cod_aff_form": "8", "region": "Nouvelle Aquitaine", "dep": "87", "dep_lib": "Haute-Vienne", "academie": "Limoges", "ville": "Limoges", "lat": 45.83, "lon": 1.26},
     ]
     sets = [("crafted", crafted, {"nom": "Brest", "dep": "29", "lat": 48.39, "lon": -4.49})]
@@ -352,7 +369,8 @@ def places_ok(c: Ctx, js: str) -> tuple[bool, str]:
     for name, rows, home in sets:
         regions = sorted({f["region"] for f in rows if f.get("region")})
         typed = ["Bretagne", "bretagne", "BRETAGNE (région)", "finistere", "Finistère (29)", "29", "2a", "Académie de Rennes", "academie de rennes",
-                 "Brest", "brest", "Nowhere", "Atlantide", "", "  ", HOSTILE, "Ma ville : Brest (29)", "Nord (59)", "nord", "59", "Lyon", "Île-de-France", "Limousin", "limousin (ancienne région)", "Picardie"]
+                 "Brest", "brest", "Nowhere", "Atlantide", "", "  ", HOSTILE, "Ma ville : Brest (29)", "Nord (59)", "nord", "59", "Lyon", "Île-de-France", "Limousin", "limousin (ancienne région)", "Picardie",
+                 "Marseille", "Paris", "marseille 99e", *(["marseille 13e", "paris 6e", "Villetest", "villetest 2e"] if name == "crafted" else [])]
         o = node(place_defs(js) + PLACE_PROG, {"rows": rows, "home": home, "typed": typed, "regions": regions})
         if o is None:
             return True, "node not installed"
@@ -834,6 +852,8 @@ JS_MUTANTS = [
     ("a second plain request beside the early reading", "else if (rienCoche) fetch(", "else if (rienCoche) fetch(`/api/x`), fetch(", "rs3"),
     ("places: accents kept", "if (lieuKey(label) === k || ", "if (label.toLowerCase() === k || ", "rs2"),
     ("places: a code alone ignored", ' || (x.t === "dep" && x.v === s.toUpperCase())', "", "rs2"),
+    ("places: Marseille by arrondissement only", "cites.forEach((c, v) => {", "new Map().forEach((c, v) => {", "rs2"),
+    ("places: Paris a town beside its département", "&& !nomsDep.has(lieuKey(v))", "", "rs2"),
     ("places: suffix not dropped", 'lieuKey(label.replace(/ \\((?:région|ancienne région|[0-9][0-9AB]?[0-9]?)\\)$/, "")) === k', "false", "rs2"),
     ("places: regions before 2016 not offered (sprint 1)", "out.set(`${n} (ancienne région)`, { t: \"anc\", v: n })", "0", "rs2"),
     ("places: a region before 2016 keeps nothing (sprint 1)", 'ANCIENNES_REGIONS[L.v] : []).includes(f.dep)', '[] : []).includes(f.dep)', "rs2"),

@@ -357,7 +357,7 @@ def observatoire_body(d: dict) -> str:
 <section class="hero obs-hero"><h1>Observatoire des formations</h1>
 <p>Six regards sur toutes les formations de Parcoursup, à partir des chiffres publiés par le ministère (SIES) pour les campagnes {esc(first)} à {esc(last)}.</p>
 <p class="small">{esc(CAVEAT)} <a href="/#/observatoire">Voir les graphiques et la carte</a></p></section>
-{sec(f"Les vœux par place, de {esc(first)} à {esc(last)}", "Vœux de la phase principale divisés par les places, et taux d'accès officiel médian, par type de formation.",
+{sec(f"Les vœux par place, de {esc(first)} à {esc(last)}", "Vœux de la phase principale divisés par les places, et taux d'accès officiel médian, par type de formation. Le concours commun à sept Sciences Po (huit sites), qui publie une seule liste de candidats, est compté une seule fois. Les autres concours communs (écoles d'ingénieurs, de commerce, vétérinaires) sont comptés dans chaque école.",
      _obs_table("Vœux par place et taux d'accès médian par type de formation", ["Type de formation", "Formations", "Vœux par place", "Taux d'accès médian"], t),
      "Ce sont des vœux, pas des personnes : chaque candidat fait plusieurs vœux. " + esc(d.get("prudence", "")) + rupt)}
 {sec(f"Où la demande est la plus forte ({esc(last)})", "Vœux par place de toutes les formations de chaque académie.",

@@ -6275,12 +6275,11 @@ counts them as ONE vœu multiple whose sub-wishes are the schools.
 - **Measured on 2026-11-25.** 289 vœux multiples group 1,763 formations: 329 of the 344 IFSI of 2025 (35 regroupements, up to 22
   schools each), 429 of 585 engineering schools (Puissance Alpha, Geipi Polytech, Avenir, Advance, CESI, INSA), 154 of 256
   business schools, 76 of 243 schools of social work, 50 of 287 PASS and 182 licences taught on several sites of one university.
-  No BTS, BUT or CPGE fiche names a group (those vœux multiples are the student's own choice).
+  No BTS, BUT or CPGE fiche names a group (Parcoursup groups them by a rule: see the last section).
 - **The groups.** `multiples.py` builds `core.voeu_multiple`. A group is the same name AND the same formation line in the same
   fiche campaign: Geipi's bac général and bac techno concours are two vœux. A group needs at least two formations; a name printed
   on one fiche alone is not counted as a group.
-- **Formations grouped freely are not fixed.** A student can also put the same BTS of several lycées together as a vœu multiple.
-  That choice is the student's and no fiche names it, so SupCompass counts these formations one by one.
+- **The same BTS in several lycées** was counted one by one until 27 December 2026. It is now one vœu, by Parcoursup's rule.
 - **What changes on the pages.**
   - Mes vœux, card « Avant de confirmer sur Parcoursup »: « Votre liste compte 5 formations, soit 3 vœux sur Parcoursup ». Each
     group of the list gets one line naming its formations: « sous-vœux du même vœu multiple « … » (nom écrit sur leurs fiches
@@ -6288,8 +6287,7 @@ counts them as ONE vœu multiple whose sub-wishes are the schools.
     only for the formations no fiche groups.
   - The formation page says it under its buttons.
   - The guide counts formations, not vœux.
-- **Not read.** The number of sub-wishes Parcoursup allows: the official calendar does not print it, so the card sends the student
-  to parcoursup.gouv.fr. The list still keeps at most 10 formations.
+- **The number of sub-wishes** Parcoursup allows is read since 27 December 2026 (« Vœux and sous-vœux by Parcoursup's rule »).
 
 **Small fixes found by the audit.**
 
@@ -7871,8 +7869,8 @@ job and 3 browser runners. The CI now has three tiers, chosen by `scripts/tiers.
 | Tier | When | What runs |
 |---|---|---|
 | **rapide** | a push to a **draft** pull request | the test files that read what the push changed, plus `test_release.py` and `test_shards.py` |
-| **complet** | a pull request **ready for review** (opened ready, `ready_for_review`, every push after), main's weekly run, a manual run | every shard, the timed job, the browser checks; only this tier writes the `test` check |
-| **nuit** | every night on main | the browser checks (`suptracker-browser.yml`), unchanged |
+| **complet** | a pull request **ready for review** (opened ready, `ready_for_review`, every push after), main's nightly run, a manual run | every shard, the timed job, the browser checks, less the heavy files a pull request does not touch (below); only this tier writes the `test` check |
+| **nuit** | every night on main | the whole « complet » tier, nothing left out, and the browser checks (`suptracker-browser.yml`) |
 
 **How « rapide » selects.** The diff is the push's own (`before..after`), so a fix round runs only the few files it
 concerns. The selection takes:
@@ -7890,6 +7888,25 @@ The timed files get their own runner. The browser red teams are those of the nig
 selected. Runners: one per ~3,000 planned seconds (at most 8), and at least one per file planned 400 seconds or more
 (`HEAVY_SECONDS`: the real-data mutant files vary 2-3x from run to run, four of them on one runner timed out on PR #179), and
 at most 3 browser runners.
+
+**Lighter pull requests** (owner, 27 December 2026). 26 heavy files, the split mutation tests and the Robustesse red teams, take 131 of
+the suite's 705 minutes (153 of 728 before the open-day check kept its reads, PR #362). A pull request ready for review leaves out those that reach no file the WHOLE pull request changed (the diff from its fork point with
+main, `tiers.skipped`). A heavy file reaches its red team, their helper scripts and the package modules, followed from import to import
+and from quoted file name to quoted file name. It also reaches the documents they name and the folders they list. Which function
+changed never counts: choosing by function name missed the map's and the open days' mutation tests on the very pull requests that
+changed them. Nothing is left out for a broad change, any path under `data/`, or no fork point. Each shard prints the files it
+leaves to the night.
+
+The rule is wide, so the gain is almost nothing. Replayed on 27 December on the last twelve pull requests merged (#346 to #357, their diffs,
+that day's tests), 1 would have saved 10 minutes (PR #354, two files), the 11 others nothing. 8 of those touch the build, the requirements, the test
+durations or the data; in 3, every heavy test reaches a changed file. That is under 1 minute of 728 a pull request on average. What this
+change really brings is the night: main now runs every file every night (once a week before), after the day's harvest. On 27 December two
+checks were red on the new data alone, and a pull request that had nothing to do with them paid for it.
+
+A red night opens the issue « Tests de la nuit en échec » (`suptracker-nuit.yml`, which checks no code out and may only read the runs and
+write issues); a green one closes it. A cancelled night speaks too (a manual run on main stops the one under way), unless a later night
+is already green. A night GitHub never started ends no run: `scripts/fraicheur.py` says it after 48 hours, in the issue « Données pas à
+jour », as for the other daily tasks. Red teams TI10 and TP6.
 
 **Broad changes.** A draft push that touches what every test reads runs « complet »: the build, the synthetic fixture,
 the sharding, the requirements, the workflow, the warehouses.
@@ -9877,6 +9894,34 @@ the zone and the page without a profile read the 2026 rate, 51 %. About one form
 - Red team `scripts/redteam_taux_tous.py` (TT1 the rule, TT2 the page, TT3 the lists, TT4 `--real` the page and the list agree on real
   answers, TT5 wiring and wording, TT6 mutants); `tests/test_taux_tous.py`. A zero rate reads « aucune proposition » in the lists too, as on the page (Codex; 41 formations have a zero 2025 rate).
 
+## Vœux and sous-vœux by Parcoursup's rule (owner, 27 December 2026)
+
+Mes vœux counted twelve BTS « Management Commercial Opérationnel » as twelve vœux. Parcoursup counts one vœu and twelve sous-vœux, and accepts
+ten. The owner supplied the official page « Formuler ses vœux » (campaign 2027); what bears on the count is kept word for word in
+`data/regles/sous_voeux_2027.txt`.
+
+- **The rule.** BTS, BUT, DN MADE, DCG, CPGE, the diplomas of social work (EFTS) and the DNA: one speciality = one vœu for the whole country, one
+  establishment = one sous-vœu, 10 sous-vœux per vœu at most, 20 in all. The IFSI, the concours communs and the schools of architecture
+  (one common vœu from 2027) have no such limit: their fiches name the group, as before.
+- **Where the speciality is read.** `multiples.familles` reads the newest map (`mention_lib`, its last item: a BUT lists its parcours
+  first). SIES keeps the old names of the renamed BTS (« Support à l'action managériale »), which would split one vœu in two.
+- **Measured.** 7,631 of the 7,874 SIES formations of these families are on the 2027 map, in 190 specialities; the other 243 are off it and
+  counted one by one. No other formation is caught by the rule.
+- **The Licences Portail Santé of Île-de-France** are one vœu for the region, without limit of sous-vœux: the page says so, no fiche does. Elsewhere
+  a university's group counts only when its fiches name it. **Paramedical filières:** 5 vœux at most in each; the page says when a list passes them.
+- **Four readings.** An institute on two sites whose fiches name one group (Berck and Loos in ergothérapie) stays one vœu. Two formations of one school in one speciality (three DNA options) may be one sous-vœu: the count is said
+  « jusqu'à 3 ». The four ECG option pairs of one lycée are one sous-vœu (the page says so). A BUT whose map prints the parcours in
+  its name (« Carrières sociales Parcours assistance sociale ») is one speciality of its own.
+- **On the pages.** The title and each row count these groups (« Mes 20 formations (4 vœux sur Parcoursup) »). « Avant de confirmer » gives one line
+  per speciality held twice or more, and the number of sous-vœux that count towards the 20 (nothing when no speciality is
+  held twice: no limit can be passed before the ten vœux). A limit passed is said at the top of the list, with the official
+  page linked. The formation page says it under its buttons. The counter of the student's Parcoursup file prevails.
+- Red team `scripts/redteam_multiples.py` (VM9 the rule against the official page, VM10 the families, VM11 the count and its twin, VM12 the page),
+  55 mutants. An independent review (74/100, then 89/100 once corrected) found the Île-de-France and paramedical rules missing, then the point below.
+- **The IFSI sentences** (compulsory test, 5 vœux) were shown to 165 other paramedical formations, which SIES filed under IFSI in 2024 alone. They now
+  follow the newest map, else the formation's last campaign (`liste._ifsi`).
+- **Left as it was:** a concours whose fiches were read in two campaigns is counted as two vœux until every fiche is read again.
+
 ## The fees of a formation new on the 2027 map (sprint 1 of January 2027, owner, 27 December 2026)
 
 The 1,708 formations new on the map had no cost section, and 303 of them (277 private under contract, 26 public) print a yearly fee of
@@ -9893,6 +9938,118 @@ The 1,708 formations new on the map had no cost section, and 303 of them (277 pr
 - `/lps` says the fee in the words of the badge (`vie.frais_mot`).
 - Computed when asked, from the warehouse as it is: no rebuild.
 - Red team `scripts/redteam_frais_nouvelles.py` (FN1 to FN7); the rule is re-derived on the new formations by `redteam_debloques.py` PD4.
+
+## PASS and L.AS lead to the Licence Portail Santé (owner, 27 December 2026)
+
+« Où je me situe » still offered « PASS, 287 établissements » and « Licence L.AS, 513 établissements ». None of the 800 is on the 2027 map: the button
+opened « 0 formations » and an empty table. MATHS + PC and PC + SVT, among the most common pairs, had them in their first rows.
+
+- **The rule.** `lps.sante_remplacee`: the newest map leads the lists, holds Licences Portail Santé, and none of the latest campaign's PASS
+  and L.AS. One of them back on the map, and the ordinary button returns by itself.
+- **The sentence** is the owner's of 22 December, one constant in app.js (`LPS_PHRASE`), followed by one link to `#/lps`. It takes the place of the button in
+  both tables. The past figures of the two rows stay as published.
+- **An earlier choice.** The page remembers the last filière opened: a student who had chosen PASS reads the sentence, no longer the empty card.
+- **« Compléter ma liste »** said of them « aucune formation de cette filière n'est une sécurité solide », as if they were too selective: it gives
+  the sentence instead (`_sante_completer`).
+- **Lists.** Mes vœux, the shared list and the list of an adult say it once, whatever the number of PASS and L.AS; the sheet to print says it
+  without the link. So does the page of a retired PASS or L.AS.
+- **Checked:** the two are the only filières of the 59 with no formation left on the map, so no other button opens an empty list.
+- Red team `scripts/redteam_sante_lps.py` (SP1-SP8, 20 mutants, `--real`), `tests/test_sante_lps.py`.
+
+## No proposal rate above 100 % (owner, 27 December 2026)
+
+« Quatre ans d'évolution » drew « Bac techno 2024 : 350 % »: 4 candidates and 14 proposals in the ministry's own file. In 2023 and 2024 only, 216
+points of the formations still present in 2025 have more proposals than candidates for a bac route, and 295 of the formations that ended before.
+
+- **Close to 100 %** (up to a tenth more proposals than candidates: 107 points of 86 formations of 2025): the rate reads 100 %, and the page says
+  « le ministère publie un peu plus de propositions que de candidats. Nous affichons donc 100 %. » Formation 8590, bac pro 2023: 55 proposals for
+  53 candidates. The estimated access reads the same 100 %, for the bac as for all candidates (`_acces_sql`).
+- **Beyond** (109 points of 78 formations, 10 of them with 20 candidates or more, 10 with no candidate at all): no point and no estimated access, and
+  the page says that the counts contradict each other. Where the official rate is 100 % the estimate goes too: one rule, one sentence.
+- The zones read the latest campaign, where the case does not exist. `calibration.py` still measures the reliability of the bac techno and bac pro zones
+  on the 2023 and 2024 estimates as they were: not measured again.
+- `doublettes.depasse` marks the campaign (`cale` / `trop`), its candidates are untouched; `voiesTrop` writes the sentences, naming the bac and the
+  years, only where it happens: under the chart, under the « Par voie de bac » table of a formation that ended with such a campaign, and
+  under « Votre bac, année par année » (`trop` only) for a year with neither a report nor an estimate.
+- « Candidats qui ne sont plus en terminale » compared with « 366,7 % pour l'ensemble des candidats » on three formations that ended in 2023: same rule
+  (`reorientation.block`), and the comparison is left out when there is no rate.
+- Red team `scripts/redteam_doublettes.py` (D4, D12, 14 more mutants): crafted counts, then marks, rates and estimates by SQL alone on every code of the
+  real warehouse, ended formations included; `redteam_reorientation.py` (E1, E6, 2 more mutants).
+
+## Four sentences put right (sprint 1 of January 2027, owner, 27 December 2026)
+
+Audit of 27 December 2026; each point was measured on the warehouse before it was changed.
+
+- **« Toute la liste a reçu une proposition »** was false on 2,885 formation pages: the last rank called says how far the list went, not
+  how many proposals left. It now reads « la liste a été appelée jusqu'au dernier des 6 039 candidats classés » with the reason.
+- **Two 2026 figures « (votre bac) »** stood one above the other (50612: 50,3 % and 37 %). The jury's report and the Parcoursup fiche
+  do not count the same candidates (the report counts more 97 times out of 100; the rates differ by 5 points or more one time in
+  seven). Once « Pour votre profil » is answered by a 2026 figure both blocks are folded, « pour comparer », and the page says why they
+  differ. They stay open when they are the only 2026 answer, also beside a 2025 figure for the profile (6853: 9 % in 2025, 65 % in 2026).
+  They read « Bac général (toutes spécialités confondues) », never « votre bac ».
+- **« Admis sous votre moyenne »** was « publié » and « estimation » on one figure in the shared list. With an average the bounds are read
+  inside the mention, so no source prints them: the list now reads « entre X et Y (calculé) ; avec votre moyenne : Z », under
+  « estimation ». « Où je me situe » keeps « (estimation) » in its header and on a phone; the cell no longer says « Valeur exacte ».
+  Open question for the owner: the search card, L'essentiel and « Mes vœux » still say « publié » on that range (their wording of 18 December 2026).
+- **Vœux per place of a shared exam**: the seven Sciences Po (eight sites) of the concours commun publish the same 10,668 candidates. They are divided
+  by the 1,163 places of the exam (9 per place), not by one school's (71). The eight lose « Forte demande », in the lists too.
+  `tension.PLACES_SQL` and `tension.concours`; right as soon as the server restarts, whatever class the warehouse stored. « 1 vœu ».
+- « Vraie sélectivité » prints the same 9,2 for these eight, « (tout le concours) » beside it (`concours` in `selectivite.points`).
+- Observatoire (`observatoire.VOEUX_SQL`): the Sciences Po exam's candidates were counted at each of its eight schools; counted once and
+  spread by places, the Sciences Po type goes from 39,8 to 13,5 vœux par place in 2025 (the girls' share of the vœux: once too).
+  Only this exam publishes one list. The others (Geipi, Avenir, business and veterinary schools) are still added up school by school:
+  the page and its indexed twin say both.
+- The two 2026 publications are folded only under a 2026 figure published for the profile (`suivant`), never under an estimate or a silent tile.
+- Red team `scripts/redteam_phrases.py` (PH1 to PH6), `scripts/redteam_observatoire.py`.
+- The open-day red team keeps what it has read of the warehouse between two seeded bugs (`redteam_portes.Lue`): each rebuilt agenda takes 6 seconds, not 260,
+  with the same answer. Its second half had grown to 43 minutes and was cut at the shard's limit. No mutant removed.
+
+## The class tab stays in the shared mode (owner, 27 December 2026)
+
+A tab opened by `#/classe` followed the computer: « C'est mon ordinateur : quitter ce mode », clicked in another tab, made it leave the mode
+without a word. The student then saw the earlier person's list, and the next vœu was kept on the computer, mixed with that list. So did a
+second tab of theirs (Ctrl + click on a link).
+
+- `partageOn()` is true for the computer's flag (`partageFlag`) or for a tab of a class session (`ongletPartage`): the tab of `#/classe`, and
+  every tab opened the same day (`ordiPartageSeance`: the date of the session, removed when the mode is left). Such a tab stays in the mode
+  until it is closed or leaves it itself. From the next day on, the flag is only the box's. The button to leave the mode stays where it was (24 December).
+- **The box ticked at home changes nothing:** no tab is marked, all of them leave the mode with the computer, and a vœu added in another
+  tab is kept (a review found that marking every tab lost it).
+- Once the computer has left the mode (`ongletSeul`), a tab of the session neither reads, writes, purges nor erases what the computer keeps.
+  The box of « Mon profil » has nothing left to do there: ticked and disabled, with its reason. « Tout effacer » then says « de cet onglet », and
+  both erase buttons do what the page said when it was drawn, even when the mode comes back in between.
+- Limits. A student who ticks the box in a school room, without `#/classe`, is not protected from another tab leaving the mode: the class link is
+  the way in. It is opened on the day itself: prepared the evening before, a second tab is not protected. At home, on the
+  day the class link was opened, a vœu added in a second tab goes with that tab. « Fin de séance », in a class tab, also erases what waits from the earlier person. The box unticked in the class tab itself, while the computer is in the mode, still leaves it. A tab opened before the session and
+  not reloaded since, or opened after the computer has left the mode, is an ordinary tab. A tab of the computer's owner reloaded during a
+  session counts as one of the session. The class kit names « Tout effacer de ce navigateur »: a tab left alone says « de cet onglet ».
+- `#/classe` opened again in that tab puts the computer back in the mode: the earlier data wait for an answer, as at a first opening.
+- Red team `scripts/redteam_partage.py` (PT2, PT5, 19 more mutants); followed in several tabs of a real browser, before and after.
+
+## « Retour » shows the page, and the profile leads back to the formation (sprint 2 of January 2027, owner, 27 December 2026)
+
+- **« Retour »**: a page with its own address (`/formation/<code>`, `/metier/<id>`, `/kit`, the guides) opens the app's links as `/#/…`
+  in the same document. Going back changed the address only: the browser fires `popstate`, the app listened to `hashchange`. The app now
+  redraws when the path changed (`routedPath`), once (`popHref`): a student coming from Google no longer stays on the wrong page.
+- **« Mon profil » opened from a formation** offers « Revenir à la formation que vous regardiez » once the profile is in place. The
+  formation is kept in this tab's memory only (`pfOrigine`): never stored, never sent, gone with a reload or when the profile is erased.
+- Red team `scripts/redteam_retour.py` (RB1 six journeys in a browser, RB2 the way back, RB3 nothing stored nor sent, RB4 wiring, RB5
+  mutants served in memory); `tests/test_retour.py`.
+
+## « Marseille » is a place, « dentiste » is a job (sprint 2 of January 2027, owner, 27 December 2026)
+
+- **Marseille**: the ministry files its formations by arrondissement only, so « Marseille » named no place and the whole country was
+  searched. `carteLieux` adds the city itself, at the middle of its formations, when no town nor département has that name (Lyon has its
+  own, Paris is its département). « Marseille 13e » is read without the word « arrondissement ».
+- **A job typed in the search** (« dentiste », « avocat », « notaire » gave 0 result): `metiers.nommes` finds the Onisep job whose name or
+  search label IS the typed words, places out; `/api/search/codes` sends it (`metiers`) and the page says « Vous cherchez le métier « … » ?
+  Voir le métier et les études qui y mènent » above the results. Never a near name (« droit », « ingénieur » give none).
+  The little words around are dropped (« dentiste à Marseille »), a job's own name goes alone (« écrivain » is also an Onisep synonym of
+  « critique d'art »), and « maçon » is not only the town Mâcon. A synonym that is a word of another job's name (« interprète ») says nothing. Names
+  and typed words are compared at the singular, so « interprètes » says nothing either.
+  A hyphenated place is dropped whole (« avocat Île-de-France »).
+- Left for after 11 March: saying « aucun BUT Informatique à moins de 50 km » when only a neighbouring diploma carries the word.
+- Red team `scripts/redteam_lieux_metiers.py` (LM1 to LM6); `tests/test_lieux_metiers.py`.
 
 ## Robustesse 2035: three messages or a silence for a formation (pre-registration v62, model 2027.13-f)
 
