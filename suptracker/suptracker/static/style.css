@@ -1298,6 +1298,13 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
 /* audit 3 (Yanis): on a phone a tooltip is a band above the tab bar, never cut by the screen's edge */
 @media (max-width: 720px) {
   .tip:hover::after, .tip:focus::after { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: auto; transform: none; z-index: 60; }
+  .tip.tip-ouvert::after { display: none; }                  /* its text is in the panel (app.js, tipPanneau) */
+  .tip-panneau { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 60; padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 10px; max-height: 65vh; max-height: 65dvh;
+    background: var(--ink); color: var(--bg); border: 2px solid var(--edge); border-radius: var(--r-sm); font-size: var(--fs-xs); line-height: 1.45; }
+  .tip-texte { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+  .tip-panneau :focus-visible { outline-color: var(--bg); }  /* the panel is dark on a light page, and the reverse */
+  .tip-panneau button { flex: none; align-self: flex-end; min-height: 44px; }
   .tip { width: 24px; height: 24px; }   /* audit 3 (Yanis): a visible target a thumb finds (the 44 px zone stays its ::before) */
 }
 /* audit 3 (Sarah, 1366 px): on a wide screen the formation tabs wrap to a second row rather than hide « Historique » */
