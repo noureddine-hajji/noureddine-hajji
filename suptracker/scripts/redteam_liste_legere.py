@@ -277,7 +277,7 @@ def routes(api, con) -> list:
             r = cl.get(u + an)
             if r.status_code != code or (code == 422) != (r.headers.get("cache-control") == "no-store"):
                 bad.append((u + an, r.status_code, r.headers.get("cache-control")))
-    if cl.post("/api/compare", json={"ids": cod, "session": 1}).status_code != 422 or cl.post("/api/compare", json={"ids": cod}).status_code != 200:
+    if cl.post("/api/compare", json={"params": f"ids={cod}&session=1"}).status_code != 422 or cl.post("/api/compare", json={"params": f"ids={cod}"}).status_code != 200:
         bad.append("the comparator's year")
     if cl.get("/").headers.get("cache-control") != CACHE.PAGE:
         bad.append("the home is not kept")
