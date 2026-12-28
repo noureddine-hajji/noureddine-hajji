@@ -7857,8 +7857,8 @@ job and 3 browser runners. The CI now has three tiers, chosen by `scripts/tiers.
 | Tier | When | What runs |
 |---|---|---|
 | **rapide** | a push to a **draft** pull request | the test files that read what the push changed, plus `test_release.py` and `test_shards.py` |
-| **complet** | a pull request **ready for review** (opened ready, `ready_for_review`, every push after), main's weekly run, a manual run | every shard, the timed job, the browser checks; only this tier writes the `test` check |
-| **nuit** | every night on main | the browser checks (`suptracker-browser.yml`), unchanged |
+| **complet** | a pull request **ready for review** (opened ready, `ready_for_review`, every push after), main's nightly run, a manual run | every shard, the timed job, the browser checks, less the heavy files a pull request does not touch (below); only this tier writes the `test` check |
+| **nuit** | every night on main | the whole « complet » tier, nothing left out, and the browser checks (`suptracker-browser.yml`) |
 
 **How « rapide » selects.** The diff is the push's own (`before..after`), so a fix round runs only the few files it
 concerns. The selection takes:
@@ -7876,6 +7876,25 @@ The timed files get their own runner. The browser red teams are those of the nig
 selected. Runners: one per ~3,000 planned seconds (at most 8), and at least one per file planned 400 seconds or more
 (`HEAVY_SECONDS`: the real-data mutant files vary 2-3x from run to run, four of them on one runner timed out on PR #179), and
 at most 3 browser runners.
+
+**Lighter pull requests** (owner, 27 December 2026). 26 heavy files, the split mutation tests and the Robustesse red teams, take 131 of
+the suite's 705 minutes (153 of 728 before the open-day check kept its reads, PR #362). A pull request ready for review leaves out those that reach no file the WHOLE pull request changed (the diff from its fork point with
+main, `tiers.skipped`). A heavy file reaches its red team, their helper scripts and the package modules, followed from import to import
+and from quoted file name to quoted file name. It also reaches the documents they name and the folders they list. Which function
+changed never counts: choosing by function name missed the map's and the open days' mutation tests on the very pull requests that
+changed them. Nothing is left out for a broad change, any path under `data/`, or no fork point. Each shard prints the files it
+leaves to the night.
+
+The rule is wide, so the gain is almost nothing. Replayed on 27 December on the last twelve pull requests merged (#346 to #357, their diffs,
+that day's tests), 1 would have saved 10 minutes (PR #354, two files), the 11 others nothing. 8 of those touch the build, the requirements, the test
+durations or the data; in 3, every heavy test reaches a changed file. That is under 1 minute of 728 a pull request on average. What this
+change really brings is the night: main now runs every file every night (once a week before), after the day's harvest. On 27 December two
+checks were red on the new data alone, and a pull request that had nothing to do with them paid for it.
+
+A red night opens the issue « Tests de la nuit en échec » (`suptracker-nuit.yml`, which checks no code out and may only read the runs and
+write issues); a green one closes it. A cancelled night speaks too (a manual run on main stops the one under way), unless a later night
+is already green. A night GitHub never started ends no run: `scripts/fraicheur.py` says it after 48 hours, in the issue « Données pas à
+jour », as for the other daily tasks. Red teams TI10 and TP6.
 
 **Broad changes.** A draft push that touches what every test reads runs « complet »: the build, the synthetic fixture,
 the sharding, the requirements, the workflow, the warehouses.

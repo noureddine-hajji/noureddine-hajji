@@ -593,5 +593,18 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 27 December 2026 (sprint 2, PR 2.2; plan approved by the owner): « Marseille » is a place of the search (the middle of its formations),
   and a typed job name leads to its page above the results, only when the words ARE its name. The « BUT informatique » near Rennes case
   waits for after 11 March (more than a small fix).
+- 27 December 2026 (owner, on the ten questions of audit 13): (1) « fiabilité forte » SHOWS the stability measured by filière, even though
+  it changes the rule « no stability figure » (to build); (2) a list with « aucune sécurité » is offered the most reachable formations, and
+  when none is a sécurité, the suitable ones closest to the student in zone cible (to build); (3) « Hors profil » on low-reliability
+  figures accepted as it is; (4) the « Emploi stable » tile of a licence says it counts only those who stop studying (to build); (5) Robustesse
+  2035: analyse what is missing for a high-quality, understandable indicator, then propose; (6) shorter search cards, checked on
+  iPhone, Pixel and Redmi Note screens (screenshots first); (7) a midday data rebuild during the peak accepted; (8) contacts in the
+  downloadable databases accepted; (9) the 26 December decision on the audience count stands. The report's « Autres » line: unchanged.
+- 27 December 2026 (sprint 3, PR 3.1; plan approved by the owner, « l'allègement des tests »): a pull request leaves out the heavy test files
+  that reach no file it changed; main runs every file every night instead of once a week, and a red or cancelled night opens an issue.
+  Reverses the weekly run of 27 November. No test is removed. The first version chose by function name and missed real readers (the map's and the
+  open days' mutation tests, Robustesse): the rule is now by file, and any data change runs everything. The gain on a pull request is
+  therefore almost nothing: on the last twelve merged, one would have saved 10 minutes of 728 and the others none, not the third first
+  hoped for. What the change brings is the nightly full run.
 - **28 December 2026 (owner: « Oui, corrige les deux consignes et fusionne dès que c'est vert »)**: the class kit sends to the class link (`#/classe`) instead of the
   box, and names « Fin de séance : tout effacer maintenant » instead of « Tout effacer de ce navigateur ».
