@@ -654,7 +654,7 @@ def mutants(c: Ctx):
     yield "JA4", "a full site never said", {"analytics": _mut(an, "refus > OCCUPE_PART * vues", "False")}
     yield "JA4", "a full site said for a handful", {"analytics": _mut(an, "refus >= ERR_MIN and ", "")}
     yield "JA4", "a refusal counted as a failure", {"analytics": _mut(an, '"err:occupe" if occupe else "err:server"', '"err:server"')}
-    yield "JA5", "« Compléter » unbounded", {"api": _mut(api, "        return LISTE_GARDE.run(lambda: VX.completer(", "        return (lambda f: f())(lambda: VX.completer(")}
+    yield "JA5", "« Compléter » unbounded", {"api": _mut(api, "LISTE_GARDE.run(lambda: VX.completer(", "(lambda f: f())(lambda: VX.completer(")}
     yield "JA5", "« Où je me situe » unbounded", {"api": _mut(api, "        return LISTE_GARDE.run(lambda: _stage2(", "        return (lambda f: f())(lambda: _stage2(")}
     yield "JA5", "the lists on the cards' turns", {"api": _mut(api, "        got = CHIFFRES_GARDE.run(calcule)", "        got = LISTE_GARDE.run(calcule)")}
     yield "JA10", "« Mes vœux » unbounded", {"api": _mut(api, "        res = VOEUX_GARDE.run(lambda: VX.evaluate(", "        res = (lambda f: f())(lambda: VX.evaluate(")}
