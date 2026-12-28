@@ -21,6 +21,16 @@ if (/^#\/./.test(location.hash)) {
     if (/\/static\/app\.js/.test((e.target && e.target.src) || e.filename || "")) dire();
   }, true);
   setTimeout(dire, 30000);
+} else {
+  // sprint 4: a page the server wrote stays readable without app.js, but its buttons do nothing: said above it
+  addEventListener("error", (e) => {
+    if (!/\/static\/app\.js/.test((e.target && e.target.src) || (/SyntaxError/.test(e.message) && e.filename) || "")) return;
+    const p = document.createElement("p");
+    p.className = "card";
+    p.setAttribute("role", "alert");
+    p.textContent = "Cette page n'a pas pu se charger en entier. Vérifiez votre connexion, puis rechargez-la.";
+    document.getElementById("view").prepend(p);
+  }, true);
 }
 // 2026-12-27: the search page needs /api/carte before its list, 2 to 5 s on a server that has just started; app.js asked it about 3 s
 // after the opening on a phone. Asked here, it is computed while app.js downloads (the same request as app.js's own: never twice)

@@ -290,7 +290,8 @@ def ad6(c: Ctx):
     pb = c.planb
     if "rel = VX.related_filieres(con, latest, filiere)" not in pb or pb.count('c["filiere"] not in fils') != 2 or 'c["filiere"] != filiere' in pb:
         bad.append("Plan B does not read the related filières")
-    if "J.stage2(con, dkey, mention, t, academie, serie=serie, moyenne=moyenne, only=only_t, voie=voie)" not in pb:
+    if "VX.lues(con, sorted(rel), types, [cod], dkey, mention, academie, serie=serie, moyenne=moyenne, voie=voie)" not in pb \
+            or "types = [type_key, *sorted({x or J.SANS_TYPE for tks in rel.values() for x in tks} - {type_key})]" not in pb:
         bad.append("a related filière is not read in its own type")
     import duckdb
     J = c.mod("journey")

@@ -194,6 +194,13 @@ const { chromium } = require('playwright'), D = JSON.parse(require('fs').readFil
   // app.js comes but an old browser cannot read it; app.js never answers: half a minute, then the message (the clock is advanced)
   await p.unroute(APP, retenir); await p.goto('about:blank');
   const casse = (r) => r.fulfill({ body: 'const a = ;', contentType: 'text/javascript' }), muet = () => {};
+  // sprint 4: a page the server wrote (the home, a formation), app.js cut or unreadable: the page stays, one message above it
+  const coupe = (r) => r.abort(); out.ecrites = {};
+  for (const [nom, u, f] of [['accueil', '/', coupe], ['fiche', '/formation/' + D.cod, coupe], ['vieux', '/', casse]]) {
+    await p.route(APP, f); await p.goto(D.base + u); await p.waitForTimeout(300);
+    out.ecrites[nom] = await p.evaluate(() => { const a = document.querySelectorAll('#view > [role=alert]'), s = document.querySelector('#view [data-seo]'); return { n: a.length, premier: a[0] === document.getElementById('view').firstElementChild, texte: a.length ? a[0].textContent : '', reste: !!s && s.offsetHeight > 0 }; });
+    await p.unroute(APP, f); await p.goto('about:blank');
+  }
   await p.route(APP, casse); await p.goto(D.base + '/#/calendrier'); await p.waitForTimeout(300); out.casse = await voir();
   await p.unroute(APP, casse); await p.goto('about:blank'); await p.route(APP, muet);
   const h = await b.newPage(); if (D.over.entree) await h.route(/\/static\/entree\.js/, (r) => r.fulfill({ body: D.over.entree, contentType: 'text/javascript' }));
@@ -246,7 +253,12 @@ def vi3(c: Ctx):
 def vi4(c: Ctx):
     if not c.browser:
         return True, "skipped: needs --browser"
-    o, bad = navigue(c, "arrivee"), []
+    o, bad = navigue(c, "arrivee", cod=codes(c.db)[0]), []
+    for k, v in o["ecrites"].items():
+        if v["n"] != 1 or not v["premier"] or not v["reste"] or "n'a pas pu se charger en entier" not in v["texte"]:
+            bad.append(("a page the server wrote, without app.js: " + k, v))
+    if "se charger en entier" in o["accueil"]["texte"]:
+        bad.append("the message on a home that works")
     if o["avantApp"]["accueil"] or "Chargement" not in o["avantApp"]["avant"]:
         bad.append(("before app.js", o["avantApp"]))
     if o["sansApp"]["arrive"] or "n'a pas pu se charger" not in o["sansApp"]["texte"] or "accueil" not in o["sansApp"]["texte"]:
@@ -284,6 +296,9 @@ def mutants(c: Ctx):
         yield "VI4", "the home shown first", {"entree": m_(c.entree, 'className = "arrive"', 'className = ""')}
         yield "VI4", "« Chargement… » for ever without app.js", {"entree": m_(c.entree, "v.replaceChildren(p);", "")}
         yield "VI4", "« Chargement… » for ever on an old browser", {"entree": m_(c.entree, ' || e.filename', "")}
+        yield "VI4", "the home's dead buttons never said", {"entree": m_(c.entree, 'document.getElementById("view").prepend(p);', "")}
+        yield "VI4", "the home replaced by the message", {"entree": m_(c.entree, "prepend(p)", "replaceChildren(p)")}
+        yield "VI4", "an old browser's home says nothing", {"entree": m_(c.entree, "(/SyntaxError/.test(e.message) && e.filename) || ", "")}
         yield "VI4", "« Chargement… » for ever when app.js never answers", {"entree": m_(c.entree, "setTimeout(dire, 30000);", "")}
         yield "VI4", "« Chargement… » for ever when the API refuses", {"js": m_(c.js, "arrivee(); showError(e)", "showError(e)")}
 

@@ -10038,3 +10038,16 @@ second tab of theirs (Ctrl + click on a link).
   A hyphenated place is dropped whole (« avocat Île-de-France »).
 - Left for after 11 March: saying « aucun BUT Informatique à moins de 50 km » when only a neighbouring diploma carries the word.
 - Red team `scripts/redteam_lieux_metiers.py` (LM1 to LM6); `tests/test_lieux_metiers.py`.
+
+## Holding the January peak: less work per visit (sprint 4, 28 December 2026)
+
+- **Plan B** placed every formation of the type (3,100 licences for one licence), then kept its own filières. It now places these filières
+  alone, in one reading (`voeux.lues`, shared with « Compléter ma liste »). Same answer byte for byte; on 72 formation and profile pairs, asked
+  both ways, the slowest twentieth went from 0.50 s to 0.16 s, the median from 0.16 s to 0.10 s.
+- Plan B, « Mes vœux » and « Compléter ma liste » ask the warehouse once what they ask twice (`tables.reponse_unique`): about a tenth less.
+- **The home** is kept by the CDN for one deployment, as the formation pages; browsers still revalidate it. A home written without its warehouse
+  is never kept.
+- **An absurd year** (`session` outside 2018-2100) is refused (422) and never kept, instead of an empty answer kept a day.
+- **Without `app.js`**, the home and the formation pages the server wrote stay readable and say « Cette page n'a pas pu se charger en entier.
+  Vérifiez votre connexion, puis rechargez-la. » (`entree.js`).
+- Red teams: LL5 and LL6 of `scripts/redteam_liste_legere.py`, VI4 of `scripts/redteam_vite11.py`; `tests/test_liste_legere.py`, `tests/test_vite11.py`.

@@ -241,7 +241,7 @@ def ab1(c: Ctx):
         bad.append("the figures endpoint takes the route key")
     if api.count("voie=VO.valid(_con().cursor(), serie, voie)") < 4:
         bad.append("a zone route without the route key")
-    for mod, s_ in (("planb", "only=only, voie=voie)"), ("voeux", "moyenne=moyenne, voie=voie, types=tks)"),
+    for mod, s_ in (("planb", "[cod], dkey, mention, academie, serie=serie, moyenne=moyenne, voie=voie)"), ("voeux", "moyenne=moyenne, voie=voie, types=tks)"),
                     ("voeux", "moyenne=moyenne, voie=voie)"), ("voeux", "_lues(con, plan, listed, dkey, mention, academie, serie=serie, moyenne=moyenne, voie=voie)"), ("carte", "limit=len(cods) + 1, voie=voie, villes=False)"),
                     ):
         if s_ not in (PKG / f"{mod}.py").read_text():
