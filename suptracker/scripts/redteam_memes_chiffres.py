@@ -124,7 +124,8 @@ def mc2(con, db: Path, cods: list[str]) -> list:
     from fastapi.testclient import TestClient
 
     from suptracker import carte_suivie as CS
-    from suptracker.api import app
+    from suptracker.api import _con, app
+    _con.cache_clear()            # the app keeps its connection: the run before this one read another warehouse
     cl, ref, out = TestClient(app), reference(con), []
     gone, e = set(CS.retirees(con)), CS.etat(con)
     for i in range(0, 12, 6):
