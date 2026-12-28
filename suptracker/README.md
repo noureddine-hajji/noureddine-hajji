@@ -7877,16 +7877,16 @@ selected. Runners: one per ~3,000 planned seconds (at most 8), and at least one 
 (`HEAVY_SECONDS`: the real-data mutant files vary 2-3x from run to run, four of them on one runner timed out on PR #179), and
 at most 3 browser runners.
 
-**Lighter pull requests** (owner, 27 December 2026). 26 heavy files, the split mutation tests and the Robustesse red teams, take 153 of
-the suite's 728 minutes. A pull request ready for review leaves out those that reach no file the WHOLE pull request changed (the diff from its fork point with
+**Lighter pull requests** (owner, 27 December 2026). 26 heavy files, the split mutation tests and the Robustesse red teams, take 131 of
+the suite's 705 minutes (153 of 728 before the open-day check kept its reads, PR #362). A pull request ready for review leaves out those that reach no file the WHOLE pull request changed (the diff from its fork point with
 main, `tiers.skipped`). A heavy file reaches its red team, their helper scripts and the package modules, followed from import to import
 and from quoted file name to quoted file name. It also reaches the documents they name and the folders they list. Which function
 changed never counts: choosing by function name missed the map's and the open days' mutation tests on the very pull requests that
 changed them. Nothing is left out for a broad change, any path under `data/`, or no fork point. Each shard prints the files it
 leaves to the night.
 
-The rule is wide, so the gain is almost nothing. Replayed on the last twelve pull requests merged (#346 to #357, their diffs,
-today's tests), 1 would have saved 10 minutes (PR #354, two files), the 11 others nothing. 8 of those touch the build, the requirements, the test
+The rule is wide, so the gain is almost nothing. Replayed on 27 December on the last twelve pull requests merged (#346 to #357, their diffs,
+that day's tests), 1 would have saved 10 minutes (PR #354, two files), the 11 others nothing. 8 of those touch the build, the requirements, the test
 durations or the data; in 3, every heavy test reaches a changed file. That is under 1 minute of 728 a pull request on average. What this
 change really brings is the night: main now runs every file every night (once a week before), after the day's harvest. On 27 December two
 checks were red on the new data alone, and a pull request that had nothing to do with them paid for it.
