@@ -368,9 +368,9 @@ def local_ok(js: str, analytics: str) -> tuple[bool, str]:
         if not re.search(r'store\.(get|set)\("guide(?:Vu|Partage)"', u) and u not in site_keys_block(js):   # PR 1.2b: SITE_KEYS names it
             bad.append(("a flag used outside the browser's store", u))
     sets = re.findall(r'store\.set\("(guideVu|guidePartage)", true\)', js)
-    if sorted(sets) != ["guidePartage", "guidePartage", "guideVu"]:
+    if sorted(sets) != ["guidePartage", "guidePartage", "guidePartage", "guideVu"]:
         bad.append(("the flags are not set by the formation page and the share card (copy and print)", sets))
-    if "store.set(\"guideVu\", true)" not in top(js, "viewFormation") or top(js, "bindShare").count("store.set(\"guidePartage\", true)") != 2:
+    if "store.set(\"guideVu\", true)" not in top(js, "viewFormation") or top(js, "bindShare").count("store.set(\"guidePartage\", true)") != 3:       # copied, printed, given to the phone's own list (PR 7.1)
         bad.append("a flag set elsewhere")
     vg = top(js, "viewGuide") + top(js, "guideHtml") + top(js, "guideState") + top(js, "guideCard")
     if "track(" in vg or "guideVu" in re.sub(r"guideFlags\(\)", "", vg):

@@ -574,6 +574,20 @@ async function api(path) {
   }
   return r.json();
 }
+// sprint 7 (PR 7.1): « Partager » opens the phone's own list (messages, mail…); without it, or when it fails, the link is copied, else shown to
+// copy by hand. Only the address of a public page leaves, by the application the student picks: nothing of the profile, nothing by the site
+async function partager(url, titre, dire) {
+  if (typeof navigator.share === "function") {
+    try { await navigator.share({ title: titre, url }); return; }
+    catch (e) { if (e && e.name === "AbortError") return; }             // closed by the student: not a failure, nothing copied
+  }
+  try { await navigator.clipboard.writeText(url); dire("Lien copié."); } catch (_) { dire(`Copiez ce lien : ${url}`); }
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-partager]");
+  if (!b) return;
+  partager(location.origin + b.dataset.partager, document.title, (t) => { const m = b.parentElement.querySelector("[data-partage-dit]"); if (m) m.textContent = t; });
+});
 // audit 8, eighth pass (speed): Mes vœux's three slow answers (« Compléter ma liste », « Avant de confirmer », the list's open
 // days) are kept in this tab's memory under their EXACT address (list + profile): a return to Mes vœux redraws at once. Never
 // stored on disk or sent anywhere; a failed answer is forgotten (asked again next time); the 8 latest addresses are kept.
@@ -884,20 +898,6 @@ function appVoeuButton(cod) {
   return `<button type="button" class="small" data-appvoeu="${esc(cod)}" aria-pressed="${l.inV}"${l.full ? ` disabled title="${voeuxApp.MAX} vœux en apprentissage au maximum dans cette liste"` : ""}>${l.text}</button>`;
 }
 // one delegated handler: the button lives in cards drawn by several pages (search, map, formation page)
-// sprint 7 (PR 7.1): « Partager » opens the phone's own list (messages, mail…); without it, or when it fails, the link is copied, else shown to
-// copy by hand. Only the address of a public page leaves, by the application the student picks: nothing of the profile, nothing by the site
-async function partager(url, titre, dire) {
-  if (typeof navigator.share === "function") {
-    try { await navigator.share({ title: titre, url }); return; }
-    catch (e) { if (e && e.name === "AbortError") return; }             // closed by the student: not a failure, nothing copied
-  }
-  try { await navigator.clipboard.writeText(url); dire("Lien copié."); } catch (_) { dire(`Copiez ce lien : ${url}`); }
-}
-document.addEventListener("click", (e) => {
-  const b = e.target.closest && e.target.closest("[data-partager]");
-  if (!b) return;
-  partager(location.origin + b.dataset.partager, document.title, (t) => { const m = b.parentElement.querySelector("[data-partage-dit]"); if (m) m.textContent = t; });
-});
 // The .ics of the list is asked like the list (POST, codes in the body: never in an address), then saved from a blob.
 document.addEventListener("click", async (e) => {
   const b = e.target && e.target.closest ? e.target.closest("[data-jpoics]") : null;
@@ -1541,6 +1541,7 @@ const ICONS = {
   reorientation: ICO('<path d="M4 17h9a4 4 0 0 0 0-8H7"/><path d="M10 6L7 9l3 3"/>'),
   profile: ICO('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>'),
   warn: ICO('<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.5v.5"/>'),
+  partager: ICO('<path d="M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1"/>'),
   filter: ICO('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),
   places: ICO('<rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 17v3M17 17v3M7 9V6.5A1.5 1.5 0 0 1 8.5 5h7A1.5 1.5 0 0 1 17 6.5V9"/>'),
   edit: ICO('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
@@ -6540,9 +6541,9 @@ async function viewFormation(cod, session, refresh) {
   ${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(d.carte.retiree ? RETIREE_TXT(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session) : absenteText(d.carte.session))}${d.carte.lps ? ` ${lpsPhrase()}` : ""}${apresHtml(d.carte.apres)}</div>` : ""}
   ${summaryBand(r, d)}
   <p class="small fhead-links"><label>Session <select id="sess">${years.map((y) => `<option ${y === r.session ? "selected" : ""}>${y}</option>`).join("")}</select></label>
+      <button type="button" class="btn-sec fh-partager" data-partager="/formation/${esc(r.cod_aff_form)}">${ICONS.partager}<span>Partager</span></button><span data-partage-dit role="status"></span>
       · <a href="#/evolution/${encodeURIComponent(r.cod_aff_form)}">Évolution 4 ans →</a>${diplomeLinks(d.diplomes)}
-      · <a href="${esc(r.fiche_url)}" data-cod="${esc(r.cod_aff_form)}" target="_blank" rel="noopener">Fiche Parcoursup ↗</a>${geo}
-      <button type="button" class="btn-sec" data-partager="/formation/${esc(r.cod_aff_form)}">Partager</button><span data-partage-dit role="status"></span></p>
+      · <a href="${esc(r.fiche_url)}" data-cod="${esc(r.cod_aff_form)}" target="_blank" rel="noopener">Fiche Parcoursup ↗</a>${geo}</p>
   ${tabbed("fiche", [
     ["admission", "Y entrer", `
   ${d.warnings.filter((w) => w.code === "low_n").map((w) => `<div class="warn">${ICONS.warn} ${esc(w.text)}</div>`).join("")}

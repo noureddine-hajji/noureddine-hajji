@@ -627,6 +627,10 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .sum-jury { margin: 8px 0 0; }
 .sum-jpo { margin: 4px 0 0; }     /* a harvested open day adds this line above the tabs: they stay within 2.2 screens (red team MB5) */
 .fhead-links { margin: 8px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+/* PR 7.1: « Partager » shares the session's line; on a phone the icon alone is drawn (its word stays for a screen reader), so the tabs do not move down */
+.fh-partager svg { margin-right: 6px; }
+@media (max-width: 720px) { .fh-partager { min-width: 44px; padding-inline: 8px; } .fh-partager svg { margin-right: 0; }
+  .fh-partager span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 
 /* ---- sprint 22: calendar, shared list, print ---- */
 .btnlink { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line);
