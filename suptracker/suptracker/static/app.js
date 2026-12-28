@@ -12034,7 +12034,7 @@ const KIT_AVANT = [
   "Ouvrez le site sur un poste de la salle : le réseau de l'établissement peut bloquer certaines adresses.",
   "Préparez le lien de classe à projeter ou à écrire au tableau : l'adresse du site suivie de « #/classe ».",
   "Imprimez une fiche élève par personne.",
-  "Tant que les vœux sont ouverts, demandez aux élèves de venir avec leur mention visée et deux ou trois idées, même vagues.",
+  "Jusqu'à la confirmation des vœux, demandez aux élèves de venir avec leur mention visée et deux ou trois idées, même vagues.",
 ];
 const KIT_LIRE = [
   ["La zone", "Vœu de sécurité, cible ou ambitieux : elle résume les résultats passés des candidats au même profil. C'est elle qu'on lit en premier."],
