@@ -9973,6 +9973,28 @@ Audit of 27 December 2026; each point was measured on the warehouse before it wa
 - The open-day red team keeps what it has read of the warehouse between two seeded bugs (`redteam_portes.Lue`): each rebuilt agenda takes 6 seconds, not 260,
   with the same answer. Its second half had grown to 43 minutes and was cut at the shard's limit. No mutant removed.
 
+## The class tab stays in the shared mode (owner, 27 December 2026)
+
+A tab opened by `#/classe` followed the computer: « C'est mon ordinateur : quitter ce mode », clicked in another tab, made it leave the mode
+without a word. The student then saw the earlier person's list, and the next vœu was kept on the computer, mixed with that list. So did a
+second tab of theirs (Ctrl + click on a link).
+
+- `partageOn()` is true for the computer's flag (`partageFlag`) or for a tab of a class session (`ongletPartage`): the tab of `#/classe`, and
+  every tab opened the same day (`ordiPartageSeance`: the date of the session, removed when the mode is left). Such a tab stays in the mode
+  until it is closed or leaves it itself. From the next day on, the flag is only the box's. The button to leave the mode stays where it was (24 December).
+- **The box ticked at home changes nothing:** no tab is marked, all of them leave the mode with the computer, and a vœu added in another
+  tab is kept (a review found that marking every tab lost it).
+- Once the computer has left the mode (`ongletSeul`), a tab of the session neither reads, writes, purges nor erases what the computer keeps.
+  The box of « Mon profil » has nothing left to do there: ticked and disabled, with its reason. « Tout effacer » then says « de cet onglet », and
+  both erase buttons do what the page said when it was drawn, even when the mode comes back in between.
+- Limits. A student who ticks the box in a school room, without `#/classe`, is not protected from another tab leaving the mode: the class link is
+  the way in. It is opened on the day itself: prepared the evening before, a second tab is not protected. At home, on the
+  day the class link was opened, a vœu added in a second tab goes with that tab. « Fin de séance », in a class tab, also erases what waits from the earlier person. The box unticked in the class tab itself, while the computer is in the mode, still leaves it. A tab opened before the session and
+  not reloaded since, or opened after the computer has left the mode, is an ordinary tab. A tab of the computer's owner reloaded during a
+  session counts as one of the session. The class kit names « Tout effacer de ce navigateur »: a tab left alone says « de cet onglet ».
+- `#/classe` opened again in that tab puts the computer back in the mode: the earlier data wait for an answer, as at a first opening.
+- Red team `scripts/redteam_partage.py` (PT2, PT5, 19 more mutants); followed in several tabs of a real browser, before and after.
+
 ## « Retour » shows the page, and the profile leads back to the formation (sprint 2 of January 2027, owner, 27 December 2026)
 
 - **« Retour »**: a page with its own address (`/formation/<code>`, `/metier/<id>`, `/kit`, the guides) opens the app's links as `/#/…`
