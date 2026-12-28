@@ -1148,7 +1148,7 @@ def zones_morceaux(con, pairs: list[str], mentions: tuple = J.MENTIONS, lire=Non
             textes.append(t)
         return rang[t]
 
-    out: dict = {"commun": None, "mentions": {}, "paires": {}, "ordre": None, "textes": textes}
+    out: dict = {"commun": None, "mentions": {}, "paires": {}, "ordre": None, "textes": textes, "drapeaux": list(LEC_DRAPEAUX)}
     for p, m in [(p, mentions[0]) for p in pairs] + [(pairs[0], m) for m in mentions[1:]]:
         d = lire(p, m)
         ordre = [[k for k in d if k != "col"], list(d["col"])]
@@ -1192,6 +1192,8 @@ def zones_pretes(con, key: tuple, dkey: str | None, mention_bac: str) -> bytes |
         return None if s is None else json.loads(gzip.decompress(s["gzip"]))
 
     z = once(_ZONES_PRETES, st, charge)
+    if z is not None and z.get("drapeaux") != list(LEC_DRAPEAUX):      # pieces built before a flag was added: computed, never a rule left out
+        return None
     raw = None if z is None else zones_joindre(z, dkey, mention_bac)
     if raw is None or key[0] == TOUS:
         return raw

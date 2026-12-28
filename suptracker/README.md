@@ -10061,7 +10061,7 @@ second tab of theirs (Ctrl + click on a link).
   and with the arrows, and « Fermer », a tap elsewhere, Escape, Tab, a new page or a turned phone closes it, the keyboard back on its « i ». Other texts and computers keep the bubble.
   No text changed.
 - Known limit: with a slow answer, a student who went on with Tab comes back to the control they pressed.
-- Red team `scripts/redteam_focus_page.py` (FP1-FP4, 47 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
+- Red team `scripts/redteam_focus_page.py` (FP1-FP4, 50 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
   `tests/test_focus_page.py`. No real iPhone nor screen reader was tried.
 
 ## « Emploi stable » of a licence or a BUT counts only those who stop studying (owner, 27 December 2026)
@@ -10114,8 +10114,10 @@ another « moyenne » or a « faible ».
 
 Under 70 in 100 (owner, 28 December 2026) the sécurité is « fiabilité : moyenne », no longer solid, and the figure is its reason
 (`tenue.basse`, `lec.bas`, `ZONE_RULES.tenue_min`; 4 to 9 % of the solid sécurités of a bac général or techno, mostly BTS, BUT and IFSI).
- Method: `docs/methode-securite-solide.md`, 4 quinquies. Red team `scripts/redteam_tenue.py` (TN1 to TN8);
+The search page's stored zones carry the list of flags they were built with: older ones are computed again, never served without the rule. The
+alert of « Mes vœux » names this reason. Method: `docs/methode-securite-solide.md`, 4 quinquies. Red team `scripts/redteam_tenue.py` (TN1 to TN9);
 `tests/test_tenue.py`.
+
 
 ## Search cards seen whole on a phone (owner, 27 December 2026)
 
