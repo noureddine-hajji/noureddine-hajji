@@ -158,27 +158,31 @@ def source_of(ref: str | None) -> str:
 #   ("w", key, field, setkey, token)   the same for TYPED WORDS: the key expires after QUERY_RETENTION_DAYS, not RETENTION_DAYS
 # The day's `seen` set expires SEEN_TTL after its FIRST token, never pushed back by later events (Codex, PR #151): every
 # pseudonym in it is gone at most SEEN_TTL after it was added, as the privacy page says. A HyperLogLog keeps no member.
+# The store bills every command, those inside a script included (audit 12, lot 6): an expiry is set only when the command before it
+# says that something new was written, which a new key always does, so no key is ever without one. A day key is written during its
+# day alone: its last new field is at most a day older than its last event.
 _LUA = """
 local ttl = tonumber(ARGV[3])
 local n = redis.call('INCR', ARGV[1])
 if n == 1 then redis.call('EXPIRE', ARGV[1], %t) end
 if n > tonumber(ARGV[2]) then
-  redis.call('HINCRBY', ARGV[4], 'q:ratelimited', 1); redis.call('EXPIRE', ARGV[4], ttl); return 0
+  if redis.call('HINCRBY', ARGV[4], 'q:ratelimited', 1) == 1 then redis.call('EXPIRE', ARGV[4], ttl) end
+  return 0
 end
 local i = 5
 while i <= #ARGV do
   local op, k, f = ARGV[i], ARGV[i+1], ARGV[i+2]
-  if op == 'h' then redis.call('HINCRBY', k, f, 1); redis.call('EXPIRE', k, ttl)
-  elseif op == 'p' then redis.call('PFADD', k, f); redis.call('EXPIRE', k, ttl)
+  if op == 'h' then if redis.call('HINCRBY', k, f, 1) == 1 then redis.call('EXPIRE', k, ttl) end
+  elseif op == 'p' then if redis.call('PFADD', k, f) == 1 then redis.call('EXPIRE', k, ttl) end
   elseif op == 'o' or op == 'w' then
     local kt = ttl
     if op == 'w' then kt = %w end
     if redis.call('SADD', ARGV[i+3], ARGV[i+4]) == 1 then
-      if redis.call('HEXISTS', k, f) == 1 or redis.call('HLEN', k) < %d then
-        redis.call('HINCRBY', k, f, 1); redis.call('EXPIRE', k, kt)
+      if redis.call('TTL', ARGV[i+3]) < 0 then redis.call('EXPIRE', ARGV[i+3], %t) end
+      if redis.call('HINCRBY', k, f, 1) == 1 then
+        if redis.call('HLEN', k) > %d then redis.call('HDEL', k, f) else redis.call('EXPIRE', k, kt) end
       end
     end
-    if redis.call('TTL', ARGV[i+3]) < 0 then redis.call('EXPIRE', ARGV[i+3], %t) end
   end
   i = i + 5
 end
@@ -445,7 +449,11 @@ class UpstashStore(Store):
 
     def purge_old_queries(self):
         """SCAN the typed-words day keys and DEL those past QUERY_RETENTION_DAYS (keys written before the 62-day rule kept a
-        400-day expiry: Codex, PR #173). SC-12: also HDEL sub-K_ANON singletons on closed past days."""
+        400-day expiry: Codex, PR #173). SC-12: also HDEL sub-K_ANON singletons on closed past days. Once a day for all the
+        instances (28 December 2026: each new one read every closed day again); marked done at the end only."""
+        fait = _key("purge", today())
+        if self._call("", ["GET", fait]).get("result") == "fait":
+            return 0
         old, closed = [], []
         for kind in QUERY_KINDS:
             cur = "0"
@@ -467,6 +475,7 @@ class UpstashStore(Store):
                      if (drop := [f for f, v in h.items() if v < K_ANON])]
             if hdels:
                 self._call("/pipeline", hdels)
+        self._call("", ["SET", fait, "fait", "EX", str(SEEN_TTL)])
         return len(old)
 
     def pfcount_many(self, groups):
@@ -502,7 +511,9 @@ def reset_store(s: Store | None = None) -> None:
 
 
 def enabled() -> bool:
-    return os.environ.get("SUPTRACKER_ANALYTICS", "on").lower() not in ("off", "0", "false")
+    """Off by choice, or on a Vercel preview: it holds the live site's store, and only our own checks open it (28 December 2026: from
+    30 November to 27 December, each preview checked counted as a visitor of the live site)."""
+    return os.environ.get("SUPTRACKER_ANALYTICS", "on").lower() not in ("off", "0", "false") and os.environ.get("VERCEL_ENV") != "preview"
 
 
 # ---------------------------------------------------------------------------- recording
@@ -829,7 +840,7 @@ _PURGED_ON: list = []
 
 
 def _purge_queries_daily(s: Store) -> None:
-    """The typed words past their retention are deleted, once a day per process (fail-open): on the dashboard's read, and on the
+    """The typed words past their retention are deleted, once a day (fail-open): on the dashboard's read, and on the
     speed check the monitor asks every four hours (health): never only when the owner opens the dashboard (audit 10, PR 7)."""
     if _PURGED_ON == [today(), id(s)]:
         return

@@ -66,3 +66,72 @@ def test_purge_old_queries_prunes_closed_day_singletons_in_sqlite(tmp_path, monk
         assert ht_q.get("singleton aujourdhui") == 1
     finally:
         A.reset_store(old_store)
+
+
+class _Upstash(A.UpstashStore):
+    """The Upstash store on a dictionary: only what the purge asks."""
+
+    def __init__(self, base, coupe=None):
+        super().__init__("https://x.test", "t")
+        self.base, self.asked, self.coupe = base, [], coupe
+
+    def _call(self, path, body):
+        out = []
+        for c in (body if path == "/pipeline" else [body]):
+            self.asked.append(c[0])
+            if c[0] == self.coupe:
+                raise RuntimeError("cut")
+            if c[0] == "SCAN":
+                kind = c[3].split(":")[1]
+                out.append({"result": ["0", [k for k in self.base if k.startswith(f"st:{kind}:")]]})
+            elif c[0] == "GET":
+                out.append({"result": self.base.get(c[1])})
+            elif c[0] == "SET":
+                assert c[3:] == ["EX", str(A.SEEN_TTL)]          # the mark goes by itself
+                self.base[c[1]] = c[2]
+            elif c[0] == "HGETALL":
+                out.append({"result": [x for kv in self.base[c[1]].items() for x in kv]})
+            elif c[0] == "HDEL":
+                [self.base[c[1]].pop(f) for f in c[2:]]
+            elif c[0] == "DEL":
+                self.base.pop(c[1])
+        return out if path == "/pipeline" else (out or [{}])[0]
+
+
+def test_the_purge_runs_once_a_day_for_all_the_instances(monkeypatch):
+    jour = [date(2026, 12, 28)]
+    monkeypatch.setattr(A, "today", lambda: jour[0])
+    base = {"st:q:2026-12-27": {"rare": "1", "commun": "3"}, "st:q0:2026-10-01": {"vieux": "5"}}
+    un = _Upstash(base, coupe="HDEL")
+    try:
+        un.purge_old_queries()
+    except RuntimeError:
+        pass
+    assert "st:purge:2026-12-28" not in base                     # cut before its end: the next instance does it again
+    deux, trois = _Upstash(base), _Upstash(base)
+    deux.purge_old_queries()
+    assert base["st:q:2026-12-27"] == {"commun": "3"} and "st:q0:2026-10-01" not in base
+    trois.purge_old_queries()
+    assert trois.asked == ["GET"]                                # one command, not every closed day read again
+    jour[0] += timedelta(days=1)
+    quatre = _Upstash(base)
+    quatre.purge_old_queries()
+    assert "SCAN" in quatre.asked
+
+
+def test_a_vercel_preview_counts_nothing(tmp_path, monkeypatch):
+    """A preview holds the live site's store: its checks are never visitors."""
+    monkeypatch.delenv("SUPTRACKER_ANALYTICS", raising=False)
+    vue = ("view", {"route": "home", "device": "mobile", "source": None}, _headers())
+    old_store = A._STORE
+    A.reset_store(A.SqliteStore(tmp_path / "an.sqlite"))
+    try:
+        monkeypatch.setenv("VERCEL_ENV", "preview")
+        assert A.record(*vue) == "off" and A.vitals_health() == {"mesure": False}
+        A.record_server_error()
+        A.record_invalid(_headers())
+        assert A._STORE.hgetall_many([A._day_keys(A.today())["d"]]) == [{}]
+        monkeypatch.setenv("VERCEL_ENV", "production")
+        assert A.record(*vue) == "ok"
+    finally:
+        A.reset_store(old_store)

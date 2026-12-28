@@ -249,6 +249,13 @@ Generate the secrets with `python -c "import secrets; print(secrets.token_urlsaf
 `make demo-stats` seeds 90 invented days into `/tmp/st-demo` and serves the dashboard with the
 token `demo-token-0123456789`.
 
+**Our own checks are not visitors (28 December 2026).** From 30 November to 27 December 2026, the browser that checked each Vercel
+preview (`scripts/apercu.py`) kept a phone's name and was counted: replayed on a test server, one preview is one visitor, nine page views and
+about 230 commands. The live store is most likely the previews' too (its curves follow them; not read on Vercel itself). With 844 previews
+from 1 to 27 December, about 196,000 of that month's 328,000 commands, **the audience figures of December 2026 are inflated: do not
+quote them**. A preview now counts nothing (`analytics.enabled`), and the check says it is a robot. The daily purge of
+the typed words runs once for all the server's instances (it was read again by each new one: about 55 commands each time).
+
 ### Red team (`scripts/redteam_analytics.py`, run in CI by `tests/test_analytics.py`)
 
 | # | Attack or promise | Result |
@@ -268,6 +275,7 @@ token `demo-token-0123456789`.
 | R18–R20 | Statistics (Wilson, z-test, Holm); empty period; side-effect-free reads | pass |
 | R21 | No proxy header (direct uvicorn, Docker) | visitors told apart by socket address, which a client cannot forge |
 | R22 | Outbound click with no recorded view (past midnight, lost beacon) | funnel stays nested, rates stay in [0, 1] |
+| R27 | Commands billed by the store (Upstash bills each command of the script) | an ordinary visit: 116 instead of 165, same data and expiries as the long form of the script (random events, 8 mutants) |
 
 ## Offer timing and offer options (A2, A4)
 
