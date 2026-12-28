@@ -9970,6 +9970,8 @@ Audit of 27 December 2026; each point was measured on the warehouse before it wa
   the page and its indexed twin say both.
 - The two 2026 publications are folded only under a 2026 figure published for the profile (`suivant`), never under an estimate or a silent tile.
 - Red team `scripts/redteam_phrases.py` (PH1 to PH6), `scripts/redteam_observatoire.py`.
+- The open-day red team keeps what it has read of the warehouse between two seeded bugs (`redteam_portes.Lue`): each rebuilt agenda takes 6 seconds, not 260,
+  with the same answer. Its second half had grown to 43 minutes and was cut at the shard's limit. No mutant removed.
 
 ## « Retour » shows the page, and the profile leads back to the formation (sprint 2 of January 2027, owner, 27 December 2026)
 
