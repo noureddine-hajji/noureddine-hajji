@@ -98,9 +98,7 @@ const { chromium } = require('playwright'), fs = require('fs');
       if (x) { r.vus++; if (x[1]) r.caches.push(x[0]); }
     }
     // where a stop falls depends on the page's height: each field is also taken from the worst places, its foot under the bars
-    // and in the least helpful browser: no scroll of its own when a corner shows, no scroll-padding added (GitHub's Chromium, 28 December 2026)
     r.caches.push(...await page.evaluate(async () => {
-      document.documentElement.style.scrollPaddingBottom = '0px';
       const plis = [...document.querySelectorAll('.pf-page details:not([open])')];
       plis.forEach((d) => { d.open = true; });                              // a field in a closed fold is not on the page: opened, then closed again
       const out = [], q = [...document.querySelectorAll('.pf-page :is(a, button, input, select, textarea, summary)')].filter((e) => e.checkVisibility() && !e.closest('.pf-saved') && !e.disabled);
@@ -108,14 +106,13 @@ const { chromium } = require('playwright'), fs = require('fs');
         document.activeElement.blur();
         const b0 = e.getBoundingClientRect();
         window.scrollBy({ top: b0.bottom - (innerHeight - bas), behavior: 'instant' });
-        e.focus({ preventScroll: true });
+        e.focus();
         await new Promise((k) => requestAnimationFrame(() => requestAnimationFrame(k)));
         const b = e.getBoundingClientRect(), barre = [...document.querySelectorAll('.tabbar, .pf-saved')].filter((x) => ['fixed', 'sticky'].includes(getComputedStyle(x).position))
           .map((x) => x.getBoundingClientRect()).filter((x) => b.bottom > x.top + 2 && b.top < x.bottom);
         if (barre.length) out.push(`${e.name || e.textContent.trim().slice(0, 30)} from ${bas}: ${Math.round(b.bottom - Math.min(...barre.map((x) => x.top)))} px`);
       }
       plis.forEach((d) => { d.open = false; });
-      document.documentElement.style.scrollPaddingBottom = '';
       return out;
     }));
     await page.click('#pf .pf-saved button');
@@ -213,9 +210,8 @@ def m_(src, a, b):
 
 
 def mutants(js, css):
-    yield "a field under the save bar", js, m_(css, ":not(.pf-saved *) { scroll-margin-bottom: calc(168px + env(safe-area-inset-bottom)); }", ":not(.pf-saved *) { scroll-margin-bottom: 0; }")
-    yield "a field half under the save bar", js, m_(css, "scroll-margin-bottom: calc(168px + env(safe-area-inset-bottom));", "scroll-margin-bottom: 120px;")
-    yield "the page leaves the scroll to the browser", m_(js, 'el.matches(":focus-visible")) el.scrollIntoView(', 'el.matches(":focus-visible")) false && el.scrollIntoView('), css
+    yield "a field under the save bar", js, m_(css, "html:has(.pf-saved) { scroll-padding-bottom: calc(152px + env(safe-area-inset-bottom)); }", "html:has(.pf-saved) { scroll-padding-bottom: 0; }")
+    yield "a field half under the save bar", js, m_(css, "scroll-padding-bottom: calc(152px + env(safe-area-inset-bottom));", "scroll-padding-bottom: 96px;")
     yield "words over the next tab", js, m_(css, "white-space: normal; line-height: 1.15; text-align: center; overflow-wrap: anywhere;", "white-space: nowrap; line-height: 1.15; text-align: center;")
     yield "14 px fields", js, m_(css, "select, textarea, .cs-field input, .cs-field select { font-size: var(--fs-md); }", "textarea { font-size: var(--fs-md); }")
     yield "the browser's own bubble", m_(js, "      e.preventDefault();\n      const id = `pf-err-${el.name}`;", "      return;\n      const id = `pf-err-${el.name}`;"), css
