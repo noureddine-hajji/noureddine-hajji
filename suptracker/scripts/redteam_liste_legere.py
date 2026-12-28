@@ -273,7 +273,7 @@ def routes(api, con) -> list:
     cl = TestClient(api.app, raise_server_exceptions=False)
     cod = con.execute("SELECT min(cod_aff_form) FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)").fetchone()[0]
     for u in (f"/api/formation/{cod}?", "/api/specialites?", "/api/filiere?fil=Droit&"):
-        for an, code in (("", 200), ("session=2025", 200), ("session=1", 422), ("session=99999999999999", 422), ("session=2101", 422)):
+        for an, code in (("", 200), ("session=2025", 200), ("session=1", 422), ("session=99999999999999", 422), ("session=2018", 422), ("session=2099", 422)):
             r = cl.get(u + an)
             if r.status_code != code or (code == 422) != (r.headers.get("cache-control") == "no-store"):
                 bad.append((u + an, r.status_code, r.headers.get("cache-control")))
@@ -281,17 +281,24 @@ def routes(api, con) -> list:
         bad.append("the comparator's year")
     if cl.get("/").headers.get("cache-control") != CACHE.PAGE:
         bad.append("the home is not kept")
-    vraie, api._recente = api._recente, lambda: None
+    from suptracker import profil_officiel as POF
+
+    def panne(_):
+        raise RuntimeError("no warehouse")
+    vraie = POF.recente
     try:
-        if cl.get("/").headers.get("cache-control") != "no-cache":
-            bad.append("a home without its warehouse is kept")
+        for f, want, mot in ((panne, "no-cache", "a home without its warehouse is kept"), (lambda _: None, CACHE.PAGE, "the home is no longer kept once the ministry has caught up")):
+            POF.recente = f
+            if cl.get("/").headers.get("cache-control") != want:
+                bad.append(mot)
     finally:
-        api._recente = vraie
+        POF.recente = vraie
     return bad
 
 
-API_MUTANTS = [("any year", "Query(ge=2018, le=2100)", "Query()"), ("one route without the bound", "def filiere(fil: str, session: Campagne", "def filiere(fil: str, session: int | None"),
-               ("the home never kept", 'CACHE.PAGE if recente else "no-cache"', '"no-cache"'), ("a poor home kept", 'CACHE.PAGE if recente else "no-cache"', "CACHE.PAGE")]
+API_MUTANTS = [("any year", "Query(ge=config.YEARS[0], le=config.LATEST_YEAR + 1)", "Query()"), ("one route without the bound", "def filiere(fil: str, session: Campagne", "def filiere(fil: str, session: int | None"),
+               ("the home never kept", '"no-cache" if lu == 0 else CACHE.PAGE', '"no-cache"'), ("a poor home kept", '"no-cache" if lu == 0 else CACHE.PAGE', "CACHE.PAGE"),
+               ("not kept once the ministry has caught up", '"no-cache" if lu == 0', '"no-cache" if not lu')]
 
 
 @check("LL6 real: the home kept for one deployment, never without its warehouse; an absurd year refused, never kept")
