@@ -10169,3 +10169,14 @@ bac pro » ignored « pro » (1,007 results) and « prépa réservée aux bacs p
 the ministry's word (`search.PHRASES`), and both list these classes. « Où je me situe » tells a bac pro student they exist, above a table that
 mixes them with every other prépa. Changing `search.py` changes the stored index: this ships with a data rebuild.
 Red team `scripts/redteam_bacpro_prepa.py` (BP1-BP5, `--real`); `tests/test_bacpro_prepa.py`.
+
+## « Fiabilité forte » also looks at the campaign before (owner, 28 December 2026)
+
+A BTS that called 8 % of the bacs pros in 2025 and 37 % in 2026 read « Vœu cible, fiabilité : forte ». The rate the fiche Parcoursup publishes for
+the student's bac is now compared with the campaign before: in another band (under 30 %, 30 to 70 %, from 70 %), a « cible » or an « ambitieux » is
+« fiabilité : moyenne » at best, and « Pourquoi cette zone ? » quotes the two rates (`journey.saut`, `lec.saut`, app.js `sautDe`, `sautTxt`).
+- The same figure at both campaigns, the whole bac's: never a pair's or a specialty's line against it. A missing figure is not judged.
+- No zone, no sécurité and no « incertain » moves. Among the « forte » cible and ambitieux of four profiles, 20 to 32 in 100 become « moyenne ».
+- Why: on the ministry's rates, a rate of 35 to 65 % stays between 30 and 70 % a year later clearly less often when the year before was outside.
+- `carte.LEC_DRAPEAUX` has a tenth flag: the stored zones are built with it, so this ships with a data rebuild (an older store is computed).
+Red team `scripts/redteam_saut.py` (SA1-SA6, `--real`); `tests/test_saut.py`.

@@ -103,7 +103,7 @@ def num(s: str) -> float:
     return float(s.replace(" ", "").replace(" ", "").replace(",", "."))
 
 
-def verify(html: str, zone: str, taux: float, share: float, unc: bool, small: bool, avg: bool) -> list:
+def verify(html: str, zone: str, taux: float, share: float, unc: bool, small: bool, avg: bool, saut: bool = False) -> list:
     """The explanation's text against the TRUE values (an independent reading of ZONE_RULES)."""
     bad = []
     t = text(html)
@@ -131,7 +131,11 @@ def verify(html: str, zone: str, taux: float, share: float, unc: bool, small: bo
     said = re.search(r"Taux proche d'une limite de zone : il est à moins de 5 points du repère de (\d+) %", t)
     if (int(said[1]) if said else None) != (None if unc else pres):
         bad.append(("near a threshold", zone, taux, pres, said and said[0]))
-    weak = unc or small or pres is not None
+    # owner, 28 December 2026: the bac's published rate changed band in one year: « moyenne » too, with the two rates (red team saut)
+    saut = saut and zone in ("cible", "ambitieux")
+    if bool(re.search(r"Le taux publié pour les bacs .*? est passé de|En \d{4}, le taux publié pour les bacs", t)) != (saut and not unc):
+        bad.append(("the change of band", zone, taux, saut))
+    weak = unc or small or pres is not None or saut
     m3 = re.search(r"Donc « (.*?) »", t)
     got = m3.group(1) if m3 else None
     if not got or not got.startswith(LABEL[zone]) or any(u in got for u in UNC.values()) \
@@ -265,13 +269,13 @@ def zw3(c: Ctx):
                     cases.append([f, {"band": band, "g": g} if g is not None else None])
                     sp = f.get("spos")
                     want.append((f["zone"], f.get("taux_zone"), sp["cdf_used"] if sp else f.get("cdf"), f["uncertain"],
-                                 bool(f.get("small_cohort")), g is not None))
+                                 bool(f.get("small_cohort")), g is not None, bool(f["lec"]["saut"])))
     con.close()
     if not cases:
         return False, "no rows sampled"
     out = node(c.js, RUN, cases)
     bad, n_read = [], 0
-    for (z, tz, share, unc, small, avg), (d, html) in zip(want, out):
+    for (z, tz, share, unc, small, avg, saut), (d, html) in zip(want, out):
         if not d or d["zone"] != z or not html:
             bad.append(("no or another explanation", z, d and d["zone"]))
             continue
@@ -279,7 +283,7 @@ def zw3(c: Ctx):
             n_read += 1
             if abs(d["taux"] - tz) > 1e-9 or abs(d["share"] - share) > 1e-9:
                 bad.append(("not the server's figures", z, tz, d["taux"], share, d["share"]))
-            bad += verify(html, z, tz, share, unc, small, avg)
+            bad += verify(html, z, tz, share, unc, small, avg, saut)
     return not bad, f"{len(cases)} rows ({n_read} situated) of {len(tks)} types; problems {bad[:4]}"
 
 
