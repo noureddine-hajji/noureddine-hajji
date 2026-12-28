@@ -44,6 +44,8 @@ GARDER = 60                  # releases kept (the newest by creation); the one j
 BLOC = 1 << 20
 ESSAIS = 4                   # network tries per file, with a growing wait (2, 4, 8 s)
 PAUSE = 10                   # a publication waits longer between two tries (20, 40, 80 s)
+SILENCE = 180                # seconds without one byte moving before a call to GitHub is given up (was 600: four tries left the job's time)
+LIMITE = 900                 # no new publication try after these seconds: LIMITE + one silent try fit in the data job (red team ET3)
 API = "https://api.github.com"
 TELECHARGEMENT = "https://github.com"
 VERSION = 1
@@ -190,7 +192,7 @@ def _api(methode: str, url: str, jeton: str, corps=None, type_contenu: str = "ap
         "Authorization": f"Bearer {jeton}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "suptracker-entrepot", "Content-Type": type_contenu})
     try:
-        with _ouvrir(req, timeout=600) as r:
+        with _ouvrir(req, timeout=SILENCE) as r:
             body = r.read()
             code = r.status
     except urllib.error.HTTPError as e:
@@ -241,16 +243,19 @@ def publier(depot: str, jeton: str, commit: str | None = None, data: Path = DATA
     A new try completes the same release: what GitHub holds whole is kept, what it holds in part is replaced. A refusal
     (Erreur) is never tried again."""
     jour = jour or dt.datetime.now(dt.timezone.utc).date()    # one day for every try, so one tag
-    derniere = None
+    derniere, debut, faits = None, time.monotonic(), 0
     for i in range(essais):
         if i:
+            if time.monotonic() - debut > LIMITE:
+                break
             print(f"entrepot: envoi coupé ({derniere}), nouvel essai", file=sys.stderr)
             time.sleep(PAUSE * 2 ** i)
+        faits += 1
         try:
             return _publier(depot, jeton, commit, data, jour, garder)
         except (OSError, http.client.HTTPException) as e:     # URLError, TimeoutError and ConnectionError are OSErrors
             derniere = e
-    raise Erreur(f"publication impossible après {essais} essais ({derniere})")
+    raise Erreur(f"publication impossible après {faits} essais ({derniere})")
 
 
 def _publier(depot: str, jeton: str, commit: str | None, data: Path, jour: dt.date, garder: int) -> str:
@@ -307,8 +312,9 @@ def elaguer(depot: str, jeton: str, garder: int, garde: str) -> list[str]:
     for r in ent[garder:]:
         if r["tag_name"] == garde:
             continue
-        _api("DELETE", f"{api}/repos/{depot}/releases/{r['id']}", jeton, attendu=(204, 404))
+        # the tag first: a cut between the two leaves the release, which the next try lists again; the other way round the tag stayed for good
         _api("DELETE", f"{api}/repos/{depot}/git/refs/tags/{urllib.parse.quote(r['tag_name'])}", jeton, attendu=(204, 404, 422))
+        _api("DELETE", f"{api}/repos/{depot}/releases/{r['id']}", jeton, attendu=(204, 404))
         supprimes.append(r["tag_name"])
     return supprimes
 

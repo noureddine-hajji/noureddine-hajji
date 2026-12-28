@@ -67,7 +67,7 @@ def charger(source: str | None = None, nom: str = "entrepot_rt"):
     m = importlib.util.module_from_spec(spec)
     m.__dict__["__file__"] = str(SCRIPT)
     exec(compile(src, str(SCRIPT), "exec"), m.__dict__)          # noqa: S102 (our own file)
-    m.time = type("T", (), {"sleep": staticmethod(lambda s: None), "time": time.time})
+    m.time = type("T", (), {"sleep": staticmethod(lambda s: None), "time": time.time, "monotonic": time.monotonic})
     return m
 
 
@@ -394,6 +394,9 @@ def fake_github(state: dict):
                 for r in state["rels"]:
                     r["assets"] = [a for a in r["assets"] if a["id"] != int(m.group(1))]
                 return self._send(204)
+            if state.get("pannes_supp", 0) > 0 and state.get("supp_sur", "") in self.path and "/releases/assets/" not in self.path:
+                state["pannes_supp"] -= 1
+                return self._send(502, {})
             m = re.fullmatch(rf"/repos/{re.escape(DEPOT)}/releases/(\d+)", self.path)
             if m:
                 state["rels"] = [r for r in state["rels"] if r["id"] != int(m.group(1))]
@@ -477,7 +480,7 @@ def publish_ok(mod) -> tuple[bool, str]:
             if (data / "entrepot.json").exists():
                 bad.append("a pointer was written though an upload failed")
         # the network cuts twice and GitHub answers 502 once (28 December 2026): the same release is completed, nothing sent twice
-        mod.PAUSE = 0
+        attente, mod.PAUSE = mod.PAUSE, 0
         for coupures, pannes, attendu_ok in (({"rapport_textes.duckdb": 2}, 1, True), ({"rapport_textes.duckdb": 99}, 0, False)):
             if (data / "entrepot.json").exists():
                 (data / "entrepot.json").unlink()
@@ -497,6 +500,47 @@ def publish_ok(mod) -> tuple[bool, str]:
                 bad.append(f"after a cut: {[n for n, _, _ in st5['uploads']]} sent, {len(st5['create'])} releases")
             if not attendu_ok and st5["coupures"]["rapport_textes.duckdb"] != 99 - mod.ESSAIS:
                 bad.append("an endless cut is not given up after the tries")
+        # GitHub answers 502 while an old release is pruned, on its tag or on itself: the next try finishes, no tag is left behind
+        for sur in ("/git/refs/tags/", "/releases/"):
+            anciennes = [r for r in old if r["tag_name"].startswith("entrepot-")][:8]
+            st7 = nouvel_etat([dict(r) for r in anciennes])
+            st7["pannes_supp"], st7["supp_sur"] = 1, sur
+            with serveur(fake_github(st7)) as (_, base):
+                os.environ["SUPTRACKER_GITHUB_API"] = base
+                mod.publier(DEPOT, "jeton", commit, data, dt.date(2026, 12, 30), garder=5)
+            restent = {r["tag_name"] for r in st7["rels"]}
+            if len(restent) != 5 or {r["tag_name"] for r in anciennes} - restent != set(st7["del_tag"]):
+                bad.append(f"502 on {sur}: {len(restent)} releases left, tags deleted {sorted(set(st7['del_tag']))}")
+        # the time: a silent GitHub, every try. A clock of our own; the job must hold a 75-minute build and all of it
+        t, vrai, pause = [0.0], mod._publier, mod.PAUSE
+        mod.PAUSE = attente
+        horloge = type("H", (), {"monotonic": staticmethod(lambda: t[0]), "sleep": staticmethod(lambda s: t.__setitem__(0, t[0] + s))})
+        def muet(*a):
+            t[0] += mod.SILENCE
+            raise TimeoutError("silence")
+        temps, mod.time, mod._publier = mod.time, horloge, muet
+        try:
+            mod.publier(DEPOT, "jeton", commit, data, dt.date(2026, 12, 30))
+            bad.append("a silent GitHub publishes")
+        except mod.Erreur:
+            pass
+        finally:
+            mod.time, mod._publier, mod.PAUSE = temps, vrai, pause
+        job = re.search(r"\n  build-data:\n.*?\n    timeout-minutes: (\d+)", (WORKFLOWS / "suptracker-data.yml").read_text(encoding="utf-8"), re.S)
+        vus, ouvrir = [], mod._ouvrir
+        def espion(req, timeout=None):
+            vus.append(timeout)
+            raise TimeoutError("silence")
+        mod._ouvrir = espion
+        try:
+            mod._api("GET", "http://127.0.0.1:1/x", "jeton")
+        except OSError:
+            pass
+        mod._ouvrir = ouvrir
+        if vus != [mod.SILENCE]:
+            bad.append(f"the calls wait {vus} seconds")
+        if t[0] > mod.LIMITE + mod.SILENCE or 75 + (mod.LIMITE + mod.SILENCE) / 60 + 10 > int(job.group(1)):
+            bad.append(f"the tries take {t[0] / 60:.0f} minutes, the job {job.group(1)}")
         # a refusal is not a cut: said at once
         st6 = nouvel_etat()
         with serveur(fake_github(st6)) as (_, base):
@@ -742,6 +786,10 @@ SCRIPT_MUTANTS = [
      "            pass\n        except Erreur:\n            return False", publish_ok),
     ("a cut upload loses the build", "except (OSError, http.client.HTTPException) as e:     #", "except ZeroDivisionError as e:     #", publish_ok),
     ("GitHub's 502 is a refusal", "    if code >= 500: ", "    if False: ", publish_ok),
+    ("ten minutes of silence a try", "SILENCE = 180 ", "SILENCE = 1800 ", publish_ok),
+    ("the calls keep their old wait", "timeout=SILENCE", "timeout=600", publish_ok),
+    ("the tag deleted after its release", '        _api("DELETE", f"{api}/repos/{depot}/git/refs/tags/{urllib.parse.quote(r[\'tag_name\'])}", jeton, attendu=(204, 404, 422))\n        _api("DELETE", f"{api}/repos/{depot}/releases/{r[\'id\']}", jeton, attendu=(204, 404))\n',
+     '        _api("DELETE", f"{api}/repos/{depot}/releases/{r[\'id\']}", jeton, attendu=(204, 404))\n        _api("DELETE", f"{api}/repos/{depot}/git/refs/tags/{urllib.parse.quote(r[\'tag_name\'])}", jeton, attendu=(204, 404, 422))\n', publish_ok),
     ("a refusal tried again", "except (OSError, http.client.HTTPException) as e:     #", "except Exception as e:     #", publish_ok),
     ("a stale asset reused", 'if a.get("size") != info["taille"] or', "if False or", publish_ok),
     ("pruning touches other releases", 'if TAG_RE.fullmatch(r.get("tag_name", ""))', "if True", publish_ok),

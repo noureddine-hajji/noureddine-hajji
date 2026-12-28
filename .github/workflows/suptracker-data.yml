@@ -112,7 +112,7 @@ jobs:
       always() && (inputs.probe_page == '' || inputs.probe_page == null) &&
       ((github.event_name != 'workflow_run' && github.event.schedule != '37 10 * * *') || needs.harvest-changed.outputs.changed == 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 90          # PR T2: the gate below adds a few minutes to the 20-37 of a build
+    timeout-minutes: 120         # a build took 75 minutes on 28 December 2026, and a cut publication may take 18 more (entrepot.py LIMITE)
     defaults:
       run:
         working-directory: suptracker
