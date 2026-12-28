@@ -214,6 +214,7 @@
  "tests/test_taux_suivant.py": 88,
  "tests/test_tauxprofil.py": 72,
  "tests/test_tenir.py": 243,
+ "tests/test_tenue.py": 6,
  "tests/test_tension_concours.py": 4,
  "tests/test_tension_niveau.py": 8,
  "tests/test_titres.py": 8,

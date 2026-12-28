@@ -155,7 +155,7 @@ def ligne(js, debut):
 def phrases(js):
     """The sentences a student reads, made by the page's own functions."""
     prog = "\n".join([ligne(js, "const ZONE_RULES = "), "const fmt = (v) => String(v), SMALL_COHORT = 5, store = {get: () => null}, isReo = () => false, isNum = Number.isFinite;",
-                      ligne(js, "const routeSolide = "), ligne(js, "const ROUTE_SINON = "), top(js, "solideDef"), top(js, "zoneStabTxt"), top(js, "vxVoieNote")])
+                      ligne(js, "const routeSolide = "), ligne(js, "const ROUTE_SINON = "), top(js, "solideDef"), "const tenueOf = () => null;", top(js, "zoneStabTxt"), top(js, "vxVoieNote")])
     prog += """
 const f = (serie, route, source, une = false) => ({serie, zone: "securite", lec: {route, une}, uncertain: false, small_cohort: false, taux_zone_source: {source}});
 console.log(JSON.stringify({bt: solideDef("bt"), bp: solideDef("bp"), bg: solideDef("bg"), sinon: ROUTE_SINON(), regle: ZONE_RULES.solide_route,
