@@ -10738,6 +10738,7 @@ function reoAppTool(f) {
   return `<div class="capp-tool small"><span class="muted">Aussi en apprentissage${o.length > 1 ? ` (${fmt(o.length)} offres, voir la fiche)` : ` : ${esc(o[0].etablissement || "")}`}</span> ${appVoeuButton(o[0].cod_aff_form)}</div>`;
 }
 async function viewReorientation(dArg, mArg) {
+  viewReorientation.attente = null;                                      // the two boxes ticked while the next list is on its way
   const first = `reorientation-load:${location.hash}`;                 // set before any await (review: a late answer for a
   $view.dataset.rendered = first;                                        // page left meanwhile must never draw)
   const [FAC, V] = await Promise.all([api("/api/carte"), JV ? Promise.resolve(JV) : api("/api/journey/vocab")]);
@@ -10760,7 +10761,8 @@ async function viewReorientation(dArg, mArg) {
   const goTo = (lab, m) => { location.hash = `#/reorientation/${encodeURIComponent(lab)}${m ? `/${encodeURIComponent(m)}` : ""}`; };
   const acads = [...new Set(d.formations.map((f) => f.academie).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
   // audit 8 (Sophie): paid private formations are hidden by default, as on the search page, and said with a button to show them
-  let shown = searchPage(), onlyHome = false, onlyAutres = false, withPaid = false;
+  const { ici = false, autres = false } = viewReorientation.attente || {};
+  let shown = searchPage(), onlyHome = ici, onlyAutres = autres, withPaid = false;
   const isPaid = (f) => f.paid === true || f.payant === true;
   // audit 12: a word typed in « Votre académie » is ONE choice (« Paris » became Reims, saved: a new list at each letter started the search again).
   // The three lists stay as they are, everything around them is drawn again.
@@ -10780,7 +10782,11 @@ async function viewReorientation(dArg, mArg) {
   };
   const draw = (listes) => {
     // another type or discipline is on its way: a redraw here threw its answer away, the lists saying one thing and the results another
-    if ($view.dataset.rendered !== marker) return;
+    // (a box ticked meanwhile goes with the student to the list that comes; the vœu buttons say what was done)
+    if ($view.dataset.rendered !== marker) {
+      $view.querySelectorAll("[data-voeu]").forEach((el) => { el.outerHTML = voeuButton(el.dataset.voeu); });
+      return bindVoeuButton(draw);
+    }
     const raw = store.get("profile", null);
     const prof = raw && typeof raw === "object" && !Array.isArray(raw) ? vxProfile(raw) : null;
     const mine = isReo(prof);
@@ -10829,9 +10835,10 @@ async function viewReorientation(dArg, mArg) {
       else store.set("reoAcademie", e.target.value);                 // never a profile without a bac or a status
       gardeFocus(draw("gardees"), ["#racad"]);
     };
+    const attend = () => { viewReorientation.attente = $view.dataset.rendered === marker ? null : { ici: onlyHome, autres: onlyAutres }; };
     const h = document.getElementById("rhome");
-    if (h) h.onchange = () => { onlyHome = h.checked; shown = searchPage(); gardeFocus(draw(), ["#rhome", "#racad"]); };
-    document.getElementById("raut").onchange = (e) => { onlyAutres = e.target.checked; shown = searchPage(); gardeFocus(draw(), ["#raut"]); };
+    if (h) h.onchange = () => { onlyHome = h.checked; shown = searchPage(); attend(); gardeFocus(draw(), ["#rhome", "#racad"]); };
+    document.getElementById("raut").onchange = (e) => { onlyAutres = e.target.checked; shown = searchPage(); attend(); gardeFocus(draw(), ["#raut"]); };
     const showPaid = document.getElementById("rpaid");
     if (showPaid) showPaid.onclick = () => {                                 // the rows are mixed in: the one that stands where the button was
       const y = showPaid.getBoundingClientRect().top, la = () => { const l = [...$view.querySelectorAll("table.stack tr")]; return l.find((x) => x.getBoundingClientRect().bottom > y) || l.pop(); };
@@ -10852,8 +10859,10 @@ async function viewReorientation(dArg, mArg) {
     const back = document.getElementById("reo-back");
     if (back) back.onclick = () => {
       setStatut("terminale");
+      const liste = document.getElementById("racad");
+      if (liste) liste.disabled = true;                                 // the next page is read with the académie of this moment
       // opened from "Mon parcours" the address is already #/parcours: no hashchange, so draw it here (Codex, PR #51)
-      if (location.hash === "#/parcours") gardeFocus(viewParcours(), ["h1"]); else location.hash = "#/parcours";
+      if (location.hash === "#/parcours") gardeFocus(viewParcours().catch((e) => { if ($view.dataset.rendered === "parcours:loading") showError(e, "parcours"); }), ["h1"]); else location.hash = "#/parcours";
     };
     bindVoeuButton(draw);
   };
