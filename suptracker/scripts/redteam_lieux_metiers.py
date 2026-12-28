@@ -134,7 +134,7 @@ def lm3(c: Ctx):
         got = MT.nommes(con, mots)
         if veut.startswith("MET.") and [g[0] for g in got] != [veut] or not veut.startswith("MET.") and not (got and veut.lower() in plat(got[0][1])):
             bad.append(f"{mots}: {got}")
-    vides = [x for x in ("droit", "de", "à", "ingénieur", "professeur", "bts mco", "dentist", "av", "", "interprète", "contrôleur", "analyste", "ingénieur d'affaires", "<b>avocat</b>", "%", "avocat' OR 1=1 --") if MT.nommes(con, x)]
+    vides = [x for x in ("droit", "de", "à", "ingénieur", "professeur", "bts mco", "dentist", "av", "", "interprète", "interprètes", "analystes", "contrôleur", "analyste", "ingénieur d'affaires", "<b>avocat</b>", "%", "avocat' OR 1=1 --") if MT.nommes(con, x)]
     if vides:
         bad.append(f"a job invented for {vides}")
     ech = sorted(k for k in noms if len(k) > 3)[::37]
@@ -151,7 +151,7 @@ def lm3(c: Ctx):
         if muet or len(got) > 2 or not got or not {g[0] for g in got} <= permis:
             bad.append(f"{k}: {got} vs {sorted(noms[k])[:3]}")
     con.close()
-    return not bad, f"16 jobs, 16 words that name none, {len(ech)} labels re-derived; problems {bad[:3]}"
+    return not bad, f"16 jobs, 18 words that name none, {len(ech)} labels re-derived; problems {bad[:3]}"
 
 
 @check("LM4 wiring and wording")
@@ -205,16 +205,17 @@ def mutants(c: Ctx):
     yield "LM1", "« 13e » unread", {"js": m(c.js, '  for (const [label, x] of lieux) if (x.t === "ville" && lieuKey(label).replace(/ arrondissement$/, "") === k) return x;\n', "")}
     yield "LM1", "the arrondissement before the town of that name", {"js": m(c.js, "if (lieuKey(label) === k || lieuKey(", 'if (lieuKey(label) === k || (x.t === "ville" && lieuKey(label).replace(/ arrondissement$/, "") === k) || lieuKey(')}
     yield "LM2", "Paris over its département, real", {"js": m(c.js, "&& !nomsDep.has(lieuKey(v))", "")}
-    yield "LM3", "near names", {"met": m(c.met, "for x in noms.get(f, ())}", "for n in noms if n.startswith(f) for x in noms[n]}")}
+    yield "LM3", "near names", {"met": m(c.met, "list(noms.get(k, ()))", "sorted({x for n in noms if n.startswith(k) for x in noms[n]})")}
     yield "LM3", "search labels unread", {"met": m(c.met, "(0 if kind == \"metier\" else 1, lab)):", "(0, nom)):")}
     yield "LM3", "synonyms beside the job itself", {"met": m(c.met, "if x[0] == trouves[0][0]]", "]")}
     yield "LM3", "its masculine read as a synonym", {"met": m(c.met, "(0 if kind == \"metier\" else 1, lab)", "(1, lab)")}
-    yield "LM6", "« à » kept", {"met": m(c.met, "k = k if k in noms else sans_liaison(mots)", "k = k")}
+    yield "LM6", "« à » kept", {"met": m(c.met, "k = k if k in noms else _singulier(sans_liaison(mots))", "k = k")}
     yield "LM6", "« maçon » only a town", {"api": m(c.api, "<= lieux)) or q),", "<= lieux))),")}
     yield "LM6", "the town kept", {"api": m(c.api, "if not (S.fold(w).split() and set(S.fold(w).split()) <= lieux)", "")}
     yield "LM6", "a hyphenated region kept", {"api": m(c.api, "if not (S.fold(w).split() and set(S.fold(w).split()) <= lieux)", "if S.fold(w).strip() not in lieux")}
     yield "LM3", "an ambiguous synonym answered", {"met": m(c.met, "if porteurs and not siens and k not in _SURS:", "if False:")}
-    yield "LM3", "plurals unread", {"met": m(c.met, 'for f in (k, re.sub(r"s\\b", "", k))', "for f in (k,)")}
+    yield "LM3", "plurals unread", {"met": m(c.met, "    k = _singulier(_cle(mots))\n", "    k = _cle(mots)\n").replace("else _singulier(sans_liaison(mots))", "else sans_liaison(mots)")}
+    yield "LM3", "a plural past the ambiguity check (Codex, PR 366)", {"met": m(c.met, 'rf"\\b{re.escape(k)}\\b", cle)', 'rf"\\b{re.escape(_cle(mots))}\\b", cle)')}
     yield "LM4", "unescaped", {"js": m(c.js, "le métier « ${esc(nom)} »", "le métier « ${nom} »")}
 
 
