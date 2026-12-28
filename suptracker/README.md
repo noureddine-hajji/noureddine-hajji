@@ -249,6 +249,12 @@ Generate the secrets with `python -c "import secrets; print(secrets.token_urlsaf
 `make demo-stats` seeds 90 invented days into `/tmp/st-demo` and serves the dashboard with the
 token `demo-token-0123456789`.
 
+**Our own checks are not visitors (28 December 2026).** From 30 November to 27 December 2026, the browser that checked each Vercel
+preview (`scripts/apercu.py`) kept a phone's name and wrote in the live site's store: every preview counted as one visitor and nine page
+views. In the week of 22-27 December the store's own curves are explained by those 100 previews alone, so **the dashboard's figures before
+28 December 2026 are not an audience**. A preview now counts nothing (`analytics.enabled`), and the check says it is a robot. The daily purge of
+the typed words runs once for all the server's instances (it was read again by each new one: about 55 commands each time).
+
 ### Red team (`scripts/redteam_analytics.py`, run in CI by `tests/test_analytics.py`)
 
 | # | Attack or promise | Result |

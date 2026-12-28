@@ -449,7 +449,11 @@ class UpstashStore(Store):
 
     def purge_old_queries(self):
         """SCAN the typed-words day keys and DEL those past QUERY_RETENTION_DAYS (keys written before the 62-day rule kept a
-        400-day expiry: Codex, PR #173). SC-12: also HDEL sub-K_ANON singletons on closed past days."""
+        400-day expiry: Codex, PR #173). SC-12: also HDEL sub-K_ANON singletons on closed past days. Once a day for all the
+        instances (28 December 2026: each new one read every closed day again); marked done at the end only."""
+        fait = _key("purge", today())
+        if self._call("", ["GET", fait]).get("result") == "fait":
+            return 0
         old, closed = [], []
         for kind in QUERY_KINDS:
             cur = "0"
@@ -471,6 +475,7 @@ class UpstashStore(Store):
                      if (drop := [f for f, v in h.items() if v < K_ANON])]
             if hdels:
                 self._call("/pipeline", hdels)
+        self._call("", ["SET", fait, "fait", "EX", str(SEEN_TTL)])
         return len(old)
 
     def pfcount_many(self, groups):
@@ -506,7 +511,9 @@ def reset_store(s: Store | None = None) -> None:
 
 
 def enabled() -> bool:
-    return os.environ.get("SUPTRACKER_ANALYTICS", "on").lower() not in ("off", "0", "false")
+    """Off by choice, or on a Vercel preview: it holds the live site's store, and only our own checks open it (28 December 2026: from
+    30 November to 27 December, each preview checked counted as a visitor of the live site)."""
+    return os.environ.get("SUPTRACKER_ANALYTICS", "on").lower() not in ("off", "0", "false") and os.environ.get("VERCEL_ENV") != "preview"
 
 
 # ---------------------------------------------------------------------------- recording
@@ -833,7 +840,7 @@ _PURGED_ON: list = []
 
 
 def _purge_queries_daily(s: Store) -> None:
-    """The typed words past their retention are deleted, once a day per process (fail-open): on the dashboard's read, and on the
+    """The typed words past their retention are deleted, once a day (fail-open): on the dashboard's read, and on the
     speed check the monitor asks every four hours (health): never only when the owner opens the dashboard (audit 10, PR 7)."""
     if _PURGED_ON == [today(), id(s)]:
         return
