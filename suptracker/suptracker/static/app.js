@@ -4527,10 +4527,14 @@ function obsOrigin(e) {
   return `${e.stable ? "calculé par SupCompass à partir des taux publiés par InserSup" : "publié"}, ${promo}${e.une_seule ? (e.provisoire ? ", une seule promotion : chiffre provisoire" : ", une seule promotion publiée") : ""}`;
 }
 // whose figure a published one is (Codex, PR #236): InserSup gives a licence for the whole university, a school's level for all its programmes
-const OBS_PORTEE = {universite: "toute l'université", ecole: "toute l'école à ce niveau",
+// owner, 2026-12-27: a licence's or a BUT's figure counts only those who stop studying (about one graduate in six, one in three): said on
+// the tile and the card
+const obsApres = (e) => (e.sortants === "but" ? "le BUT" : "la licence");
+const OBS_ARRET = "seulement ceux qui arrêtent leurs études après la licence";
+const OBS_PORTEE = {universite: `${OBS_ARRET}, toute l'université`, ecole: "toute l'école à ce niveau",
   licence_master: "sortants de licence et diplômés de master mêlés"};
 function obsNote(e) {
-  const who = OBS_PORTEE[e.portee] ? `${OBS_PORTEE[e.portee]}, ` : "";
+  const who = OBS_PORTEE[e.portee] ? `${OBS_PORTEE[e.portee]}, ` : e.sortants ? `${OBS_ARRET.replace("la licence", obsApres(e))}, ` : "";
   return e.kind === "estime" ? `${esc(who)}${esc(obsOrigin(e))} ${estimTag("", false, true)}` : `${esc(who)}${esc(obsWhen(e))}, ${esc(obsOrigin(e).replace(/^(publié|calculé[^,]*), /, ""))}${e.stable ? ` ${estimTag("calculé à partir des taux publiés par InserSup", false, true)}` : ""}`;   // the card says « Publié » or « Calculé » (the phone's budget)
 }
 function observeeTile(o) {
@@ -4553,24 +4557,26 @@ function apresCard(o, rb) {
   const qui = e.portee === "universite" ? "des sortants de licence de cette université, toutes disciplines confondues,"
     : e.portee === "ecole" ? "des diplômés de cette école à ce niveau, toutes ses formations confondues,"
     : e.portee === "licence_master" ? "des anciens étudiants, sortis après la licence ou après un master de l'université,"
-    : e.sortants ? "des étudiants sortis des études après la licence"
+    : e.sortants ? `des étudiants sortis des études après ${obsApres(e)}`
     : "des anciens élèves sortis des études";
   const who = e.stable ? `${qui} ont un emploi stable (CDI, fonctionnaire ou indépendant)`
     : `${qui} ont un emploi salarié (le ministère ne publie pas s'il est stable)`;
-  const scope = e.portee === "licence_master" ? "Cette estimation mêle les sortants de licence et ceux qui ont obtenu ensuite un master de l'université. "
-    : e.portee ? `Le ministère ne publie pas ce chiffre pour cette formation seule : il vaut pour ${e.portee === "universite" ? "toute l'université" : "toute l'école"}. ` : "";
+  // printed right under its own figure: lower, « ce chiffre » read as the master's (review of 27 December 2026)
+  const scope = e.portee === "licence_master" ? "Cette estimation mêle les sortants de licence et ceux qui ont obtenu ensuite un master de l'université."
+    : e.sortants ? `Ce chiffre ne compte que ceux qui arrêtent leurs études après ${obsApres(e)}. Ceux qui continuent, en master par exemple, n'y sont pas.`
+    : e.portee ? `${e.portee === "universite" ? "Ce chiffre ne compte que ceux qui arrêtent leurs études après la licence. Ceux qui continuent, en master par exemple, n'y sont pas. " : ""}Le ministère ne publie pas ce chiffre pour cette formation seule : il vaut pour ${e.portee === "universite" ? "toute l'université" : "toute l'école"}.` : "";
   const bout = b ? `<p><strong>${nbspPct(`${fmt(b.taux)} %`)}</strong> ${esc(b.texte)}.${b.petit ? " Petite promotion : chiffre fragile." : ""}</p>`
     : `<p class="muted small">Aucun chiffre public ne dit quelle part des inscrits va au bout de cette formation.</p>`;
   const lic = m ? `<p class="small">Si vous obtenez ensuite un master de cette université : <strong>${m.plage ? obsRange(m.plage[0], m.plage[1]) : nbspPct(`${fmt(m.valeur)} %`)}</strong> en emploi stable${m.n_masters ? ` (moyenne de ses ${fmt(m.n_masters)} masters de la discipline)` : ""} ${estimTag("calculé à partir des taux publiés par InserSup", false, true)}.</p>` : "";
   const orig = o.emploi ? obsOrigin(e) : "";
-  const job = !o.emploi ? `<p class="small">${OBS_SANS[o.sans]}</p>` : `<p><strong>${obsValue(e)}</strong> ${who}, ${esc(obsWhen(e))}.</p><p class="small muted">${esc(orig.charAt(0).toUpperCase() + orig.slice(1))}.${e.kind === "estime" ? ` ${estimTag("", false, false)}` : ""}</p>${lic}`;
+  const job = !o.emploi ? `<p class="small">${OBS_SANS[o.sans]}</p>` : `<p><strong>${obsValue(e)}</strong> ${who}, ${esc(obsWhen(e))}.</p>${scope ? `<p class="small">${esc(scope)}</p>` : ""}<p class="small muted">${esc(orig.charAt(0).toUpperCase() + orig.slice(1))}.${e.kind === "estime" ? ` ${estimTag("", false, false)}` : ""}</p>${lic}`;
   const rob = rb && rb.score ? `<p class="small"><button type="button" class="linkish" data-goto="emploi" data-goto-card="robustesse">Voir le repère Robustesse 2035 sur ses métiers →</button></p>`
     : `<p class="small muted">Pas d'estimation de robustesse 2035 pour les métiers de cette formation.</p>`;
   return `<div class="card" id="apres"><h2>Après la formation</h2>
     <h3 class="small">Aller au bout</h3>${bout}
     <h3 class="small">Trouver un emploi</h3>${job}
     <h3 class="small">Les métiers visés d'ici 2035</h3>${rob}
-    ${!o.emploi && !b ? "" : `<p class="muted small">${esc(scope)}Ces chiffres décrivent d'anciens élèves, pas ce que la formation vous apportera à vous. ${obsAbroad(e)} Ce sont des promotions passées, pas une promesse d'emploi.</p>`}
+    ${!o.emploi && !b ? "" : `<p class="muted small">Ces chiffres décrivent d'anciens élèves, pas ce que la formation vous apportera à vous. ${obsAbroad(e)} Ce sont des promotions passées, pas une promesse d'emploi.</p>`}
     <p class="muted small">${o.emploi ? "Sources : InserSup (ministère de l'Enseignement supérieur), Inserjeunes (ministère de l'Éducation nationale), Céreq ; la méthode" : "La méthode"} est sur la page <a href="/robustesse">Comment on calcule la robustesse 2035</a>.</p></div>`;
 }
 function summaryBand(r, d) {
@@ -6918,7 +6924,7 @@ const CQ_VS_WHO = {universite: "les sortants de licence de toute l'université",
   licence_master: "les sortants de licence et les diplômés de master de l'université"};
 function cqVsObs(e) {
   if (!e || !e.stable) return "";
-  return `<p class="small cq-vs">Ce tableau ne se compare pas à « Emploi stable » de L'essentiel : ici, tous les emplois des jeunes dont c'est le plus haut diplôme, France entière, 6 ans après ; là, seulement les CDI, fonctionnaires et indépendants, parmi ${CQ_VS_WHO[e.portee] || "d'anciens élèves de cette formation"}, ${esc(obsWhen(e))}.</p>`;
+  return `<p class="small cq-vs">Ce tableau ne se compare pas à « Emploi stable » de L'essentiel : ici, tous les emplois des jeunes dont c'est le plus haut diplôme, France entière, 6 ans après ; là, seulement les CDI, fonctionnaires et indépendants, parmi ${CQ_VS_WHO[e.portee] || (e.sortants ? `des étudiants qui ont arrêté leurs études après ${obsApres(e)}` : "d'anciens élèves de cette formation")}, ${esc(obsWhen(e))}.</p>`;
 }
 function cereqCard(c, folded, obs) {
   if (!c) return "";
@@ -11771,35 +11777,35 @@ const KIT_SESSIONS = {
     titre: "Avant l'ouverture des vœux", quand: "de l'ouverture de la carte des formations à l'inscription sur Parcoursup",
     steps: [
       ["5 min", "Présenter le site", "SupCompass lit les chiffres officiels de Parcoursup. Il montre où se situaient les admis des années passées : des repères, jamais des chances d'admission. Il ne crée pas de compte."],
-      ["5 min", "Créer son profil", "Chaque élève ouvre « Mon profil » et indique son bac, ses deux spécialités ou sa voie, et sa mention visée (ou « Je me réoriente » hors terminale). La moyenne est facultative et reste dans son navigateur. Sur un ordinateur de la salle, il coche d'abord « Ordinateur partagé »."],
+      ["5 min", "Créer son profil", "Chaque élève ouvre « Mon profil » et indique son bac, ses deux spécialités ou sa voie, et sa mention visée (ou « Je me réoriente » hors terminale). La moyenne est facultative et reste dans son navigateur. Sur un ordinateur de la salle, il ouvre d'abord le lien de classe."],
       ["15 min", "Explorer et choisir", "Les élèves cherchent des formations par mot, par ville ou sur la carte. Pas d'idée ? La page « Je ne sais pas quoi faire » part des centres d'intérêt, et MonProjetSup propose des pistes. Chacun en ajoute trois à cinq à « Mes vœux » et ouvre la fiche de chacune."],
       ["10 min", "Lire sa liste", "Dans « Mes vœux », chacun regarde ses zones. La liste contient-elle au moins un vœu de sécurité solide ? Hors terminale, le site n'affiche pas de zone : l'élève vérifie une piste réalisable et les frais. La carte « Avant de confirmer » rappelle les dates à ne pas manquer."],
       ["5 min", "Préparer la suite", "Chacun note les portes ouvertes de sa liste et les ajoute à son agenda. Il repère les attendus de chaque formation pour son projet motivé."],
       ["5 min en option", "Répondre aux questions", "S'il reste du temps : projetez la liste d'un élève inventé (lien en haut du kit en ligne) et faites expliquer une zone par la classe."],
-      ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique enfin sur « Tout effacer de ce navigateur » dans « Mon profil » et ferme l'onglet."],
+      ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique enfin sur « Fin de séance : tout effacer maintenant » dans « Mon profil » et ferme l'onglet."],
     ],
-    actions: ["Remplir « Mon profil » (sur un ordinateur de la salle, cocher aussi « Je suis sur un ordinateur partagé », en bas de la page)", "Mettre quelques formations dans « Mes vœux », dont au moins un vœu de sécurité solide, ou en parler avec mon professeur principal", "Noter les portes ouvertes de ma liste"],
+    actions: ["Remplir « Mon profil » (sur un ordinateur de la salle, ouvrir d'abord le lien de classe)", "Mettre quelques formations dans « Mes vœux », dont au moins un vœu de sécurité solide, ou en parler avec mon professeur principal", "Noter les portes ouvertes de ma liste"],
     check: ["Mon profil est rempli", "Ma liste contient au moins un vœu de sécurité solide, ou j'en ai parlé avec mon professeur principal", "J'ai ouvert la fiche Parcoursup de chaque formation",
       "J'ai noté les portes ouvertes de ma liste", "J'ai transféré ou partagé ma liste. Sur un ordinateur partagé, j'ai tout effacé puis fermé l'onglet."],
   },
   voeux: {
     titre: "Pendant la saisie des vœux", quand: "de l'ouverture des inscriptions au dernier jour pour formuler ses vœux",
     steps: [
-      ["5 min", "Rappeler le cadre", "Les vœux se formulent sur Parcoursup, pas sur SupCompass. Le site aide à relire sa liste : des repères, jamais des chances d'admission. Sur un ordinateur de la salle, chaque élève active d'abord « Ordinateur partagé »."],
+      ["5 min", "Rappeler le cadre", "Les vœux se formulent sur Parcoursup, pas sur SupCompass. Le site aide à relire sa liste : des repères, jamais des chances d'admission. Sur un ordinateur de la salle, chaque élève ouvre d'abord le lien de classe."],
       ["5 min", "Vérifier son profil", "Chaque élève relit « Mon profil » : son bac, ses spécialités ou sa voie, sa mention visée (ou « Je me réoriente » hors terminale). Une erreur change la lecture de toute sa liste."],
       ["15 min", "Relire sa liste", "Dans « Mes vœux », chacun regarde ses zones. Sans vœu de sécurité solide, « Compléter ma liste » propose des formations de la même filière. Hors terminale, l'élève compare les attendus et les frais."],
       ["10 min", "Lire les fiches", "Pour chaque vœu, l'élève ouvre la fiche Parcoursup : attendus, frais, lieu, critères du jury. La fiche fait foi."],
       ["5 min", "Commencer ses projets motivés", "La page « Préparer mes projets de formation motivés » rassemble les attendus et les critères de chaque vœu. L'élève écrit lui-même son texte."],
       ["5 min en option", "Répondre aux questions", "S'il reste du temps : projetez la liste d'un élève inventé (lien en haut du kit en ligne) et faites expliquer une zone par la classe."],
-      ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique sur « Tout effacer de ce navigateur » dans « Mon profil » et ferme l'onglet."],
+      ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique sur « Fin de séance : tout effacer maintenant » dans « Mon profil » et ferme l'onglet."],
     ],
     actions: [
-      "Sur un ordinateur de la salle, activer « Ordinateur partagé ». Puis relire « Mon profil ».",
+      "Sur un ordinateur de la salle, ouvrir le lien de classe. Puis relire « Mon profil ».",
       "Garder un vœu de sécurité solide dans « Mes vœux » (ou en parler au professeur principal). Hors terminale, vérifier une piste réalisable.",
       "Formuler mes vœux sur Parcoursup avant le dernier jour. Tout effacer en partant d'un poste partagé.",
     ],
     check: [
-      "Mon profil est juste. En salle informatique, « Ordinateur partagé » est coché.",
+      "Mon profil est juste. En salle informatique, j'ai ouvert le lien de classe.",
       "En terminale, j'ai un vœu de sécurité solide (ou j'en ai parlé au professeur principal). Hors terminale, j'ai vérifié une piste réalisable.",
       "J'ai lu la fiche Parcoursup de chaque vœu",
       "J'ai commencé mes projets motivés",
@@ -11809,16 +11815,16 @@ const KIT_SESSIONS = {
   confirmer: {
     titre: "Avant la confirmation des vœux", quand: "du dernier jour pour formuler ses vœux au dernier jour pour les confirmer",
     steps: [
-      ["5 min", "Rappeler la date", "Chaque vœu se confirme sur Parcoursup, avant la date du calendrier officiel. La carte « Avant de confirmer » de « Mes vœux » la rappelle. Sur un ordinateur de la salle, chacun active d'abord « Ordinateur partagé »."],
+      ["5 min", "Rappeler la date", "Chaque vœu se confirme sur Parcoursup, avant la date du calendrier officiel. La carte « Avant de confirmer » de « Mes vœux » la rappelle. Sur un ordinateur de la salle, chacun ouvre d'abord le lien de classe."],
       ["10 min", "Relire sa liste", "Dans « Mes vœux », chacun relit ses zones et les règles de la liste. Il vérifie qu'il garde au moins un vœu de sécurité solide (ou une piste réalisable vérifiée hors terminale)."],
       ["10 min", "Relire ses projets motivés", "La page « Préparer mes projets de formation motivés » rappelle les attendus de chaque vœu. L'élève relit son texte, qu'il a écrit lui-même, et note ce qu'il finira chez lui."],
       ["10 min", "Vérifier son dossier", "Sur Parcoursup, l'élève vérifie les pièces demandées par chaque formation. La fiche de la formation fait foi."],
       ["5 min", "Noter la suite", "L'élève ajoute les dates du calendrier à son agenda. Il lit la page « Après le 1er juin » : elle explique les réponses."],
       ["5 min en option", "Répondre aux questions", "S'il reste du temps : projetez la liste d'un élève inventé (lien en haut du kit en ligne) et faites expliquer une zone par la classe."],
-      ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique sur « Tout effacer de ce navigateur » dans « Mon profil » et ferme l'onglet."],
+      ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique sur « Fin de séance : tout effacer maintenant » dans « Mon profil » et ferme l'onglet."],
     ],
     actions: [
-      "Activer « Ordinateur partagé » en salle informatique. Puis relire « Mes vœux » et la carte « Avant de confirmer ».",
+      "En salle informatique, ouvrir le lien de classe. Puis relire « Mes vœux » et la carte « Avant de confirmer ».",
       "Finir mes projets motivés",
       "Confirmer chaque vœu sur Parcoursup avant le dernier jour. Tout effacer sur un ordinateur partagé.",
     ],
@@ -11852,7 +11858,7 @@ const KIT_VIGILANCE = [
   "La fiche de la formation sur Parcoursup fait foi, comme le calendrier officiel.",
   "Un élève qui n'est plus en terminale passe par « Je me réoriente » : le site ne lui montre pas de zone.",
   "Pour un bac professionnel sans mention, une sécurité solide est rare dans la plupart des filières : l'alerte « aucune sécurité » peut rester affichée. C'est un sujet à reprendre avec l'élève, pas une erreur de sa liste.",
-  "Sur un poste de la salle, activez d'abord « Ordinateur partagé ». En fin de séance, chaque élève transfère sa liste, clique sur « Tout effacer de ce navigateur » dans « Mon profil », puis ferme l'onglet.",
+  "Sur un poste de la salle, ouvrez d'abord le lien de classe : l'adresse du site suivie de « #/classe ». En fin de séance, chaque élève transfère sa liste, clique sur « Fin de séance : tout effacer maintenant » dans « Mon profil », puis ferme l'onglet.",
   "Aucune page ne demande de nom ou de rang. La moyenne visée est facultative dans « Mon profil » et n'est jamais envoyée au site. Deux liens peuvent la contenir : « Transférer sur mon autre appareil », pour l'élève seul, et le lien de partage de la liste, seulement si l'élève coche « Joindre aussi ma moyenne ». Un lien ne passe pas par le serveur.",
 ];
 const KIT_ORDER = ["decouvrir", "voeux", "confirmer", "reponses"];
@@ -11894,13 +11900,13 @@ async function viewKit(choix) {
   <section class="card print-flow"><h2>${esc(S.titre)} : le déroulé, minute par minute</h2><p class="small muted">Pour la période ${esc(S.quand)}.</p><ol class="kit-steps">${S.steps.map(([d, t, x]) => `<li><strong>${esc(d)} · ${esc(t)}</strong><br>${esc(x)}</li>`).join("")}</ol></section>
   <section class="card print-flow"><h2>Points de vigilance</h2><ul>${KIT_VIGILANCE.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
   <section class="card kit-sheet"><h2>Fiche élève</h2>
-    <p>Ouvrez SupCompass : <strong>${esc(site)}</strong>. Sur un poste de la salle, ouvrez <strong>${esc(site)}#/classe</strong> pour le mode ordinateur partagé.</p>
+    <p>Ouvrez SupCompass : <strong>${esc(site)}</strong>. Sur un poste de la salle, ouvrez d'abord le lien de classe : <strong>${esc(site)}#/classe</strong>.</p>
     <div id="kit-qr" class="qr-box" aria-live="polite"></div>
     <h3>Trois choses à faire</h3>
     <ol class="kit-actions">${S.actions.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
     <h3>Avant de partir</h3><ul class="kit-check">${S.check.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     <p class="small"><strong>En réorientation ou reprise d'études (hors terminale) :</strong> le site n'affiche pas de zone. Expliquez ce que mesure un taux d'accès. Vérifiez une piste réalisable (attendus et frais) sur Parcoursup. Notez qui contacter sur <a href="#/info/aide">Se faire aider</a>.</p>
-    <p class="small"><strong>Sur un ordinateur partagé :</strong> transférez votre liste sur votre téléphone. Cliquez ensuite sur « Tout effacer de ce navigateur » dans « Mon profil », puis fermez l'onglet.</p>
+    <p class="small"><strong>Sur un ordinateur partagé :</strong> transférez votre liste sur votre téléphone. Cliquez ensuite sur « Fin de séance : tout effacer maintenant » dans « Mon profil », puis fermez l'onglet.</p>
     ${cal ? `<p class="small">${calLine(cal, today, false)}</p>` : ""}
     <p class="small">Des parts d'admis des campagnes passées, pas des chances d'admission. La fiche de chaque formation sur Parcoursup fait foi.</p></section>`;
   document.getElementById("kit-print").onclick = () => window.print();

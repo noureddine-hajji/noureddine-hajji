@@ -400,6 +400,8 @@ def for_formation(con, cod: str, fili: str | None, titre: str | None = None) -> 
     g = groupe(fili or "")
     stable = not (fili == "BTS" or e.get("source") == "inserjeunes" or c.get("source") == "inserjeunes")
     emploi = {"stable": stable, "h": e.get("h"), "niveau": e.get("niveau"), "confiance": e.get("confiance")}
+    if g == "but":
+        emploi["sortants"] = "but"      # owner, 2026-12-27: InserSup follows the leavers (one BUT graduate in three), the ladder learnt them
     if e.get("niveau") == "A":
         val = c.get("e1_licence") if g == "licence" and c.get("e1_licence") is not None else e["e1"]
         emploi.update(kind="publie", valeur=round(val), promo=c.get("promo"), source=c.get("source"))

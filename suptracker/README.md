@@ -10022,8 +10022,11 @@ second tab of theirs (Ctrl + click on a link).
   the way in. It is opened on the day itself: prepared the evening before, a second tab is not protected. At home, on the
   day the class link was opened, a vœu added in a second tab goes with that tab. « Fin de séance », in a class tab, also erases what waits from the earlier person. The box unticked in the class tab itself, while the computer is in the mode, still leaves it. A tab opened before the session and
   not reloaded since, or opened after the computer has left the mode, is an ordinary tab. A tab of the computer's owner reloaded during a
-  session counts as one of the session. The class kit names « Tout effacer de ce navigateur »: a tab left alone says « de cet onglet ».
+  session counts as one of the session.
 - `#/classe` opened again in that tab puts the computer back in the mode: the earlier data wait for an answer, as at a first opening.
+- **The class kit** (owner, 28 December 2026): the four sessions, the student sheet and the public /kit page send to the class link
+  (`#/classe`), no longer to the box, and name the button that such a tab shows, « Fin de séance : tout effacer maintenant ». The box
+  stays on « Mon profil » and on the privacy page for a student alone at the CDI. Checked by PT9 (4 mutants).
 - Red team `scripts/redteam_partage.py` (PT2, PT5, 19 more mutants); followed in several tabs of a real browser, before and after.
 
 ## « Retour » shows the page, and the profile leads back to the formation (sprint 2 of January 2027, owner, 27 December 2026)
@@ -10050,6 +10053,14 @@ second tab of theirs (Ctrl + click on a link).
   A hyphenated place is dropped whole (« avocat Île-de-France »).
 - Left for after 11 March: saying « aucun BUT Informatique à moins de 50 km » when only a neighbouring diploma carries the word.
 - Red team `scripts/redteam_lieux_metiers.py` (LM1 to LM6); `tests/test_lieux_metiers.py`.
+
+## « Emploi stable » of a licence or a BUT counts only those who stop studying (owner, 27 December 2026)
+
+InserSup follows the leavers: about one licence graduate in six, one BUT graduate in three. The tile of L'essentiel and the card « Après la formation » now say
+« seulement ceux qui arrêtent leurs études après la licence » (« après le BUT »), for the published figure of the whole university and for the estimate of v49; for the 820 BUT, published or estimated.
+The card says it right under the figure it is about, before the rate after a master. The Céreq card names the same people.
+No figure changes. Checks: OB9 of `scripts/redteam_observee.py` (one formation in seven re-read with `--real`, nine seeded bugs) and C7 of
+`scripts/redteam_cereq.py`.
 
 ## Robustesse 2035: three messages or a silence for a formation (pre-registration v62, model 2027.13-f)
 
