@@ -358,7 +358,7 @@ def page_prog(c: Ctx) -> str:
 
 NODE_HARNESS = r"""
 let JV = null, PAGE = 3, CALLS = [], PROFILE = null, VOEUX = [], PARCOURS = 0;
-const viewParcours = () => { PARCOURS++; };
+const viewParcours = async () => { PARCOURS++; };
 const gardeFocus = () => {};     // where the keyboard goes after a redraw (red team focus_page, in a browser)
 const loadVerifier = () => {};   // sprint 5's list check (redteam_liste reads it)
 const loadJpoListe = () => {};   // PR 16: the open days of the list (redteam_portes reads it)
@@ -795,7 +795,7 @@ JS_MUTANTS = [
     ("paging broken", "rows.slice(0, shown).map(row)", "rows.map(row)"),
     ("other-admits filter ignored", "(!onlyAutres || (f.reorientation && f.reorientation.autres_majoritaires))", "true"),
     ("académie sent", 'const qs = new URLSearchParams({ diplome: D.label });', 'const qs = new URLSearchParams({ diplome: D.label, academie: "x" });'),
-    ("back to terminale not redrawn on #/parcours", 'if (location.hash === "#/parcours") gardeFocus(viewParcours(), ["h1"]); else location.hash = "#/parcours";', 'location.hash = "#/parcours";'),
+    ("back to terminale not redrawn on #/parcours", 'if (location.hash === "#/parcours") gardeFocus(viewParcours().catch((e) => { if ($view.dataset.rendered === "parcours:loading") showError(e, "parcours"); }), ["h1"]); else location.hash = "#/parcours";', 'location.hash = "#/parcours";'),
     ("situation not stored", 'if (me) me.onclick = () => { setStatut("reorientation"); gardeFocus(', 'if (me) me.onclick = () => { gardeFocus('),
     ("Plan B for a reorientation profile", "  if (isReo(p)) {                                                     // sprint 21", "  if (false) {"),
     ("profile bar zone request", "    if (isReo(prof)) {                                                   // sprint 21", "    if (false) {"),
