@@ -1150,7 +1150,7 @@ def reponses(job: dict | None) -> dict:
 
 def compact(con) -> dict:
     """What the lists read of every formation (sent inside /api/reconnaissance, no parameter, shared-cached): its message (v62),
-    {"message": {favorable | regarder | pas_net | pas_net_un (its one job) | non_calcule: "cod,cod"}}, and why there is none, {"manque": {reason: "cod,cod"}}.
+    {"message": {favorable | favorable_un | regarder | pas_net | pas_net_un (« _un »: its one job) | non_calcule: "cod,cod"}}, and why there is none, {"manque": {reason: "cod,cod"}}.
     Mes vœux shows it BESIDE each vœu's zone, never merged with it (owner, 2026-11-17); no search card, filter or sort reads it."""
     c, p = _src(con)
     acc: dict = {"message": {}, "manque": {}}
@@ -1159,8 +1159,8 @@ def compact(con) -> dict:
     for cod, data in c.execute(f"SELECT cod_aff_form, data FROM {p}r35_formation").fetchall():
         d = json.loads(data)
         if d.get("message"):                                              # v62: one message per scored formation
-            un = d["message"] == "pas_net" and (d.get("metiers") or {}).get("n") == 1        # « métier par métier » has no sense for one job
-            acc["message"].setdefault("pas_net_un" if un else d["message"], []).append(cod)
+            un = d["message"] in ("favorable", "pas_net") and (d.get("metiers") or {}).get("n") == 1        # « ses métiers » has no sense for one job
+            acc["message"].setdefault(f"{d['message']}_un" if un else d["message"], []).append(cod)
         elif not d.get("score") and (d.get("manque") or {}).get("cle"):   # owner, 2026-11-29: why there is none
             acc["manque"].setdefault(d["manque"]["cle"], []).append(cod)
     return {k: {lv: ",".join(sorted(v)) for lv, v in sorted(m.items())} for k, m in acc.items()}

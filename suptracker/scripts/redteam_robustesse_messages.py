@@ -459,7 +459,8 @@ def ms3(c: Ctx):
     con.executemany("INSERT INTO core.r35_formation VALUES (?, ?)", [(x, json.dumps(d)) for x, d in blocs.items()])
     con.executemany("INSERT INTO core.r35_metier VALUES (?, ?)", [(m, json.dumps(jb)) for m in ("MET.1", "MET.2", "MET.765")])
     k = rf.compact(con)
-    if k != {"message": {"favorable": "1", "pas_net_un": "2"}, "manque": {}}:
+    con.execute("INSERT INTO core.r35_formation VALUES ('4', ?)", [json.dumps({**blocs["2"], "message": "favorable", "cause": None})])
+    if k != {"message": {"favorable": "1", "pas_net_un": "2"}, "manque": {}} or rf.compact(con)["message"].get("favorable_un") != "4":
         bad.append(("lists", k))
     pages = {x: rf.for_formation(con, x) for x in blocs}
     for x, p in pages.items():
@@ -735,14 +736,35 @@ def ms8(c: Ctx):
     return not bad, bad[:5] or f"second seeds {n} and {m['graine_2']} changes; alarms {ring}; re-runs {m['reprises']['meme_juges']} ± {m['reprises']['marge']}; admits « à regarder » {al['admis_a_regarder']}"
 
 
+@check("MS16 real: the dated figures of the jury (28 December 2026): 7 lists of 21 silent among BTS and BUT alone, three favourable lists with the same measures")
+def ms16(c: Ctx):
+    if not c.real:
+        return True, "skipped (--real)"
+    k = reel()
+    court = {f: o for f, o in k["omega"].items() if (k["info"].get(f) or [None])[0] in ("BTS", "BUT")}
+    r = Regle(k["jobs"], court)
+    lu, vues, perdues, noms = r.lire(), set(), set(), set()
+    for f, i in r.de.items():
+        if k["rows"][f]["message"] in NETS:
+            vues.add(i)
+            if lu[i]["message"] not in NETS:
+                perdues.add(i)
+                noms.add(k["info"][f][2])
+    gel = json.loads((ROOT / "docs/robustesse/messages-v62.json").read_bytes())
+    parts = [json.dumps(a["familles"], sort_keys=True) for a in gel["assemblages"] if a["message"] == "favorable"]
+    memes = max(parts.count(x) for x in parts)
+    ok = (len(vues), len(perdues), len(parts), memes) == (21, 7, 10, 3) and all(any(x in n for n in noms) for x in ("Management Commercial", "Négociation et digitalisation"))
+    return ok or empreinte_donnees(k) != DONNEES_V62, (len(court), len(vues), len(perdues), len(parts), memes, sorted(noms))
+
+
 # ------------------------------------------------------------------------------------------- the screens (section 2.3 of the decision)
 HOSTILE = "<img src=x onerror=alert(1)>\"'&"
 # the words a student reads, typed here a second time: a text moved in app.js must be seen
 TITRES = {"favorable": "Signaux plutôt favorables pour ses métiers", "regarder": "Métiers à regarder de près",
           "pas_net": "Pas de tendance nette : regardez métier par métier", "non_calcule": "Pas de tendance calculée pour cette formation"}
 RAISONS = {
-    ("favorable", None): "Comparés à ceux de la plupart des autres formations, ses métiers sont moins exposés à l'IA générative et leurs besoins de recrutement sont plus forts.",
-    ("regarder", None): "Comparés à ceux de la plupart des autres formations, ses métiers sont plus exposés à l'IA générative et leurs besoins de recrutement sont plus faibles.",
+    ("favorable", None): "En moyenne, ses métiers sont moins exposés à l'IA générative que ceux de plus de la moitié des autres formations, et leurs besoins de recrutement sont plus forts.",
+    ("regarder", None): "En moyenne, ses métiers sont plus exposés à l'IA générative que ceux de plus de la moitié des autres formations, et leurs besoins de recrutement sont plus faibles.",
     ("pas_net", "milieu"): "Ses métiers se situent au milieu, quels que soient nos réglages.",
     ("pas_net", "partage"): "Nos mesures ne vont pas toutes dans le même sens : nous préférons ne pas trancher.",
     ("non_calcule", "masters"): "Les métiers d'une licence dépendent beaucoup du master choisi ensuite : nous ne donnons pas de tendance d'ensemble.",
@@ -754,22 +776,30 @@ T_UN = "Pas de tendance nette pour ce métier"
 R_COMMUNES = "Nos sources donnent les mêmes mesures à plusieurs de ses métiers, ou aucune mesure : c'est trop peu pour donner une tendance."
 UN = {("pas_net", "milieu"): (T_UN, "Ce métier se situe au milieu, quels que soient nos réglages."),
       ("pas_net", "partage"): (T_UN, "Pour ce métier, nos mesures ne vont pas toutes dans le même sens. Lisez ses deux réponses ci-dessous."),
-      ("non_calcule", "apres_etudes"): (TITRES["non_calcule"], "Ce diplôme mène à un seul métier. Notre source ne suffit pas pour donner une tendance : lisez ses deux réponses ci-dessous.")}
+      ("non_calcule", "apres_etudes"): (TITRES["non_calcule"], "Nos sources ne relient qu'un métier à ce diplôme, par un lien trop large pour donner une tendance. Lisez ses deux réponses ci-dessous."),
+      ("favorable", None): ("Signaux plutôt favorables pour ce métier", "Ce métier est moins exposé à l'IA générative que ceux de la plupart des autres formations, et ses besoins de recrutement sont un peu plus forts. Nos sources le mesurent avec des métiers voisins.")}
 R_PPPE = "Cette licence prépare à un seul métier, après un master et un concours : nous ne donnons pas de tendance d'ensemble."
-AJOUTS = {"favorable": "Ce n'est pas une promesse d'emploi. Les robots et les machines ne sont pas comptés.",
-          "regarder": "Si la formation vous plaît, gardez-la : demandez-vous surtout lequel de ces métiers vous visez.",
+L_LICENCES = "Nous ne jugeons pas les licences, les prépas et les grandes écoles : cela ne veut pas dire que leurs métiers sont mieux placés."
+AJOUTS = {"favorable": "Ce n'est ni une promesse d'emploi, ni une raison suffisante de choisir cette formation. De nos deux messages, c'est le plus fragile. Les robots et les machines ne sont pas comptés.",
+          "regarder": "Si la formation vous plaît, gardez-la : demandez-vous surtout lequel de ces métiers vous visez. Exposé veut dire que l'IA peut faire ou aider une partie des tâches, pas que le métier va disparaître. " + L_LICENCES,
           "pas_net": "Ce n'est ni un bon ni un mauvais signe.", "non_calcule": "Ce n'est ni un bon ni un mauvais signe."}
+# jury of 28 December 2026: too few jobs is our rule's silence, never « ni un bon ni un mauvais signe » above jobs that all point one way
+A_PEU = {True: "Ce silence vient de notre règle, pas des résultats de ce métier : lisez ses deux réponses ci-dessous.", False: "Ce silence vient de notre règle, pas des résultats de ces métiers : lisez les deux réponses de chacun ci-dessous."}
+L_AUTRES, L_PLUS = "Ce diplôme peut mener à d'autres métiers.", "Avec un diplôme de plus, d'autres métiers s'ouvrent."
+L_NOTE = "Chaque métier de la liste compte autant, même s'il embauche peu de diplômés."
+L_ESSAIS = ("La formation doit rester parmi les 30 % les mieux ou les moins bien placées dans au moins 8 tirages de poids sur 10. Elle doit y rester aussi dans six autres calculs, où une source est retirée ou remplacée. "
+            "La mesure de l'OCDE n'en fait pas partie : si elle ne confirme pas le message, nous le disons.")
 L_TOUS = "C'est une estimation sur des métiers, pas un avis sur vous, sur la formation ou sur l'établissement."
 L_NET = "Nous n'avons pas encore pu vérifier ce message sur l'emploi des diplômés."
-L_OCDE = "Une autre mesure de l'IA, celle de l'OCDE, ne confirme pas ce repère."
+L_OCDE = "Une autre mesure de l'IA, celle de l'OCDE, ne confirme pas ce message : prenez-le avec plus de prudence."
 L_SEUL = "Ce message parle des métiers accessibles avec ce diplôme seul."
-L_ABSENT = "Aucun chiffre d'emploi publié pour cette formation."
-L_SAISON = "Notre méthode a changé en janvier 2027. Ce n'est pas une nouvelle sur ces métiers."
-L_DETAIL = ("postes à pourvoir prévus (Cedefop 2035, Métiers 2030) et recrutements jugés difficiles par les employeurs (enquête BMO 2026). "
-            "La plupart des postes remplacent des départs.")
+L_ABSENT = "Aucun taux d'emploi publié pour cette formation."
+L_SAISON = "Notre méthode a changé pendant l'hiver 2026-2027. Ce n'est pas une nouvelle sur ces métiers."
+L_DETAIL = ("postes à pourvoir prévus par rapport au nombre d'emplois du métier (Cedefop 2035, Métiers 2030) et part des recrutements jugés difficiles (enquête BMO 2026). "
+            "Un grand métier peut offrir beaucoup de postes avec un taux faible. Un recrutement difficile peut aussi venir du salaire ou des conditions de travail. La plupart des postes remplacent des départs.")
 INTERDITS = re.compile(r"(?i)\bprotég|\bsûre?s?\b|sécurité|\bgaranti|à l'abri|\bmenac|grande partie des tâches|\bchances?\b(?! d'(?:admission|emploi))|\bprobabilité")
 VIEUX_MOTS = re.compile(r"(?i)très robuste|plus robuste\b|(?<!de )\brobuste\b(?! 2035)|dans la moyenne|très exposée?\b|\bplus exposée\b")
-JS_CARTE = ("fmt", "ROB_MANQUE", "robManque", "robManqueHtml", "ROB_MSG", "robMsg", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_POURQUOI", "robPourquoi", "ROB_AJOUT",
+JS_CARTE = ("fmt", "ROB_MANQUE", "robManque", "robManqueHtml", "ROB_MSG", "robMsg", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_POURQUOI", "robPourquoi", "ROB_AJOUT", "robAjout",
             "robDit", "ROB_SAISON", "robSaison", "robSuite", "ownInsertion", "robButChiffre", "robPub", "ROB_EXPO", "ROB_RECRUT", "robDeux", "robMetiers", "ROBF_METHODE", "ROBF_VOISINE", "robVoisine",
             "ROBF_LIEN", "robJobs", "robfFaits", "pc1d", "promoTxt", "robPc", "robInsPublie", "ROBF_ABSENT", "ROBF_TITRE", "formationRobustesseCard")
 JS_VOEUX = ("ROB_MANQUE", "robManque", "ROB_MSG", "robMsg", "robDecode", "robVoeuxCard")
@@ -832,16 +862,21 @@ def ms10(c: Ctx):
         return True, "node absent: not run"
     for (m, k), h in zip(RAISONS, out):
         t = texte(h)
-        lead = t.split("Voir ses")[0].split("Ses métiers, un par un")[0]
-        pos = [lead.find(x) for x in ("Les métiers visés d'ici 2035", "Repère Robustesse 2035, estimation de SupCompass.", TITRES[m], RAISONS[m, k], AJOUTS[m], L_TOUS)]
+        lead = t.split("Voir ses")[0].split("Les deux métiers reliés à ce diplôme dans nos sources")[0]
+        pos = [lead.find(x) for x in ("Les métiers visés d'ici 2035", "Repère Robustesse 2035, estimation de SupCompass.", TITRES[m], RAISONS[m, k], A_PEU[False] if k == "peu_de_metiers" else AJOUTS[m], L_TOUS)]
         if -1 in pos or pos != sorted(pos):
             bad.append((m, k, "a text missing or out of order", pos))
         if re.search(r'class="[^"]*\bech\b|--sec|--cib|--amb|⚠|class="[^"]*(?:warn|alert|badge-)', h.split("<details")[0]):
             bad.append((m, k, "a gauge, a zone colour or a warning on the message"))
-        if (L_NET in t) != (m in NETS) or (L_SEUL in t) != (m in NETS) or L_OCDE in t or L_ABSENT not in t or L_SAISON in t:
+        if (L_NET in t) != (m in NETS) or (L_SEUL in t) != (m in NETS) or (L_PLUS in t) != (m in NETS) or (L_NOTE in t) != (m in NETS) or L_OCDE in t or L_ABSENT not in t or L_SAISON in t:
             bad.append((m, k, "a conditional line said or missing out of turn"))
         if L_DETAIL not in t:
             bad.append((m, k, "the two sources of the recruitment answer are not said"))
+        if L_AUTRES not in t or L_ESSAIS not in t or "Ces essais portent sur la place de la formation" not in t:
+            bad.append((m, k, "two jobs of ours taken for all of them, or trials said of the whole message"))
+        # no trend given: no share of robust jobs nor a score that replaces it, inside the folds either
+        if ("2 métiers : 1 parmi les 20 %" in t.split("On regarde")[0]) == (m == "non_calcule") or ("ce score ne la remplace pas" in t) != (m == "non_calcule") or "points d'écart" in t:
+            bad.append((m, k, "a fold gives the trend the message refuses"))
         if "Exposition à l'IA générative : plus faible. Besoins de recrutement : proches." not in t or "Données insuffisantes." not in t:
             bad.append((m, k, "a job without its two answers, or an unknown one without its reason"))
         if [x for x in TITRES.values() if x in t] != [TITRES[m]]:
@@ -875,7 +910,7 @@ def ms10(c: Ctx):
         bad.append("an unknown message is not refused")
     if "le passage n'est pas automatique" not in voisin or 'href="#/f/12"' not in voisin:
         bad.append("a borrowed block does not say whose jobs it reads")
-    if "<h3>Un seul métier visé</h3>" not in un or "les deux peuvent différer" not in un:
+    if "<h3>Un seul métier visé</h3>" not in un or L_AUTRES in un or "les deux peuvent différer" not in un:
         bad.append("a one-profession diploma: its job and the two scales are not said")
     # one job, or several that our sources do not tell apart: never a sentence that the list below contradicts
     un = {"n": 1, "n_notes": 1, "n_haut": 0, "n_bas": 0, "principaux": [{"id": "MET.9", "nom": "ergothérapeute", "exposition_ia": "plus_faible", "recrutement": "proches"}]}
@@ -887,6 +922,11 @@ def ms10(c: Ctx):
         t = texte(h)
         if titre not in t or raison not in t or [x for x in RAISONS.values() if x in t and x != raison]:
             bad.append((b["message"], b["cause"], b["metiers"]["n"], "a reason the card contradicts"))
+        seul = (b.get("voisine") or {}).get("regle") == "pppe_professeur_ecoles"
+        if b["metiers"]["n"] == 1 and (("Un seul métier visé" in t) != seul or ("Le seul métier relié à ce diplôme dans nos sources" in t) == seul or (L_AUTRES in t) == seul or "Son métier" in t):
+            bad.append((b["cause"], "the only job our sources link, said the diploma's only one"))
+        if b["cause"] == "peu_de_metiers" and (A_PEU[b["metiers"]["n"] == 1] not in t or AJOUTS["non_calcule"] in t):
+            bad.append((b["metiers"]["n"], "too few jobs: the silence said neutral"))
         if b["metiers"]["n"] == 1 and re.search(r"trop divers|métier par métier|souvent après d'autres études|(?<!plusieurs de )ses métiers se", t):
             bad.append((b["cause"], "several jobs said of one"))
     # the /100 score is not the message: said before the figure; one job loses the variety's points; never « -0 »
@@ -901,8 +941,12 @@ def ms10(c: Ctx):
     for ins, publie in (({"specialite": lig}, False), ({"specialite": lig, "total": {**lig, "tx_sortants_en_emploi_sal_fr_18": 71.0}}, True), ({"specialite": {**lig, "tx_sortants_en_emploi_stable_18": 60.0}}, True), ({"france_specialite": {**lig, "tx_sortants_en_emploi_stable_18": 60.0}}, False)):
         h = cartes(c, [(net(), {"d": {"but": {"insertion": ins}}, "r": {"fili": "BUT"}}, None)])[0]
         vu = ins.get("specialite") or ins.get("total") or ins.get("france_specialite")
-        if (L_ABSENT not in texte(h)) != publie or (", insertion publiée</summary>" in h) != any(x is not None for x in vu.values()):
+        if (L_ABSENT not in texte(h)) != publie or (", insertion publiée</summary>" in h) != any(x is not None for x in vu.values()) or "poursuite d'études publiée" in h:
             bad.append(("a BUT's masked rates", ins))
+    # a BTS that publishes only its further study: the fold says so
+    for lignes_bts, dit in (([{"taux_poursuite": 41.0}], ", poursuite d'études publiée</summary>"), ([{"taux_poursuite": 41.0, "taux_emploi_6": 60.0}], ", insertion publiée</summary>"), ([{"taux_poursuite": None}], "Débouchés et compétences</summary>")):
+        if dit not in cartes(c, [(net(), {"d": {"insertion": {"annee": "cumul 2023-2024", "rows": lignes_bts}}, "r": {"fili": "BTS"}}, None)])[0]:
+            bad.append(("a BTS's fold", dit))
     return not bad, bad[:6] or f"{len(cas) + len(lignes) + len(speciaux) + 10} cards"
 
 
@@ -941,11 +985,11 @@ def ms11(c: Ctx):
     mr = c.module("mr")
     # the figures follow the stored block, the seed's noise never chooses the side of the bar, a failed test A is said (v63)
     vrai, dires = mr._messages_mesures, {}
-    faux = {"n": 100, "juges": 50, "comptes": {"favorable": 4, "regarder": 9}, "assemblages": {"favorable": 7, "regarder": 9}, "exposition_ocde": {"nets_gardes": 0.41}}
+    faux = {"n": 100, "juges": 50, "comptes": {"favorable": 4, "regarder": 9}, "assemblages": {"favorable": 7, "regarder": 9}, "exposition_ocde": {"nets_gardes": 0.41, "favorables_gardes": 0.0, "regarder_gardes": 0.5608}}
     for v, marge in ((0.892, 0.014), (0.903, 0.005), (0.88, 0.005), (0.93, 0.005)):
         a = {"formations": 40, "gardees": 30, "parties": 2, "opposees": 3, "assemblages_gardes": 5, "assemblages": 9, "bouges": ["D"], "reussi": v > 0.9}
         mr._messages_mesures = lambda v=v, marge=marge, a=a: {**faux, "test_a": a, "reprises": {"meme": 0.96, "meme_juges": v, "nets_gardes": 0.77, "favorables_gardes": 0.6, "regarder_gardes": 0.8, "opposes": 0, "n": 500,  # noqa: E731
-                                                              "marge": marge, "assemblages": {"10032": 0.61, "10015": 0.52, "11411": 0.33, "10963": 0.44}}}
+                                                              "marge": marge, "assemblages": {"10032": 0.61, "10015": 0.52, "11411": 0.33, "10963": 0.44, "23015": 0.66}}}
         dires[v] = [re.sub(r"\s+", " ", texte(x)) for x in (mr.stabilite_simple(), mr.messages_html(), mr.page())]
     mr._messages_mesures = vrai
     for v, simple, detail in ((0.892, "C'est à peu près ce que demande notre propre règle : 90 sur 100.", "cette mesure est à peu près à la barre"), (0.903, "C'est à peu près ce que demande notre propre règle : 90 sur 100.", "cette mesure est à peu près à la barre"),
@@ -962,9 +1006,16 @@ def ms11(c: Ctx):
         bad += [("method, too long", x) for x in longues(s + " " + p)]
         if re.search(r"résiste à nos essais|tient à tous les essais", p + " ".join(x[2] for x in mr.CHANGELOG)):
             bad.append("a clear message said to pass every trial")
+        # jury of 28 December 2026: only the PLACE is tried; the rule written after the data; the OECD's zero; the comparison's group
+        if "un message que s'il tient" in p or p.count("si la formation garde sa place, parmi les mieux ou les moins bien placées, quand nous changeons un peu le calcul") != 2 \
+                or "environ 2 messages sur 10 disparaîtraient" not in p or "Nous avons écrit cette règle après avoir vu les données : seuls des chiffres nouveaux pourront la vérifier." not in s \
+                or "Aucun message favorable ne le serait, contre 56 messages « à regarder » sur 100." not in s or "Les licences et les prépas y sont aussi" not in p or "pas que le métier va disparaître" not in p:
+            bad.append(("the jury's sentences", v))
+        if not all(x in d for x in ("dans 66 essais sur 100", "7 des 21 listes concernées", "dont trois ont exactement les mêmes mesures", "dans 17 % des cas environ : un résultat indécis ne validera donc rien", "perdre une seule grande liste")):
+            bad.append(("the jury's figures on the method page", v))
         if "seulement seulement" in p:
             bad.append("words")
-    if "Notre méthode a changé en janvier 2027" not in c.src["js"] or "Depuis janvier 2027, une formation ne se lit plus" not in dires[0.93][1] or "remplacés en décembre 2026" in re.sub(r"\s+", " ", c.src["mr"]):
+    if "Notre méthode a changé pendant l'hiver 2026-2027" not in c.src["js"] or "Depuis l'hiver 2026-2027, une formation ne se lit plus" not in dires[0.93][1] or "remplacés en décembre 2026" in re.sub(r"\s+", " ", c.src["mr"]):
         bad.append("two dates for one change of method")
     t = texte(mr.inconnues_html())
     dit = re.sub(r"\s+", " ", t)
@@ -986,8 +1037,8 @@ def ms12(c: Ctx):
       const dec = [robDecode({ message: { [D.h]: "1", constructor: "2", favorable: "3,,4" } }), robDecode({}), robDecode(null)];
       RECO = null; const attend = robVoeuxCard(D.v, null);
       process.stdout.write(JSON.stringify({ plein, sansZone, vide, raison, dec, attend }));"""
-    v = [{"cod_aff_form": str(i), "etablissement": "E" + str(i) + HOSTILE, "filiere": HOSTILE} for i in (3, 1, 4, 2, 5, 9, 6)]
-    o = RB.node(js_prog(c, JS_VOEUX, corps), {"k": {"message": {"favorable": "1", "regarder": "2", "pas_net": "3", "pas_net_un": "6", "non_calcule": "4"}, "manque": {"ia_inconnue": "5"}}, "v": v, "h": HOSTILE})
+    v = [{"cod_aff_form": str(i), "etablissement": "E" + str(i) + HOSTILE, "filiere": HOSTILE} for i in (3, 1, 4, 2, 5, 9, 6, 7)]
+    o = RB.node(js_prog(c, JS_VOEUX, corps), {"k": {"message": {"favorable": "1", "regarder": "2", "pas_net": "3", "pas_net_un": "6", "favorable_un": "7", "non_calcule": "4"}, "manque": {"ia_inconnue": "5"}}, "v": v, "h": HOSTILE})
     if o is None:
         return True, "node absent: not run"
     bad, h = [], o["plein"]
@@ -995,16 +1046,16 @@ def ms12(c: Ctx):
     veut = [TITRES["pas_net"], TITRES["favorable"], TITRES["non_calcule"], TITRES["regarder"]]
     if [html.unescape(re.sub(r"<[^>]+>", "", x)) for x in cel[:4]] != veut or not all(x.startswith('<span class="muted small">') and x.count("<") == 2 for x in cel):
         bad.append(("cells", cel))
-    if not re.search(r"Données insuffisantes : \w", cel[4]) or "Pas d&#39;estimation" not in cel[5] or T_UN not in cel[6]:
+    if not re.search(r"Données insuffisantes : \w", cel[4]) or "Pas d&#39;estimation" not in cel[5] or T_UN not in cel[6] or UN["favorable", None][0] not in cel[7]:
         bad.append(("no message", cel[4:]))
     if "ech" in re.findall(r'class="([^"]*)"', h) or 'class="ech' in h or "<img" in h or re.search(r"style=|zone-|badge", "".join(cel)):
         bad.append("a gauge, a colour or an unescaped string")
-    if [x for x in re.findall(r"ZONE(\d)", h)] != ["3", "1", "4", "2", "5", "9", "6"] or "ZONE" in "".join(cel) or "jamais réunis en une seule note" not in h:
+    if [x for x in re.findall(r"ZONE(\d)", h)] != ["3", "1", "4", "2", "5", "9", "6", "7"] or "ZONE" in "".join(cel) or "jamais réunis en une seule note" not in h:
         bad.append("the zone merged with the message, or the list re-ordered")
     dit = texte(h)
-    if "« Signaux plutôt favorables » : ses métiers sont moins exposés à l'IA générative que ceux de la plupart des formations. Leurs besoins de recrutement sont plus forts." not in dit \
-            or "« À regarder de près » : c'est l'inverse. Ses métiers sont plus exposés à l'IA générative et leurs besoins de recrutement sont plus faibles." not in dit \
-            or not dit.find("c'est l'inverse") < dit.find("Zone pour votre profil") or "la page de la formation dit pourquoi" not in dit:
+    if "« Signaux plutôt favorables » : en moyenne, ses métiers sont moins exposés à l'IA générative que ceux de plus de la moitié des autres formations. Leurs besoins de recrutement sont plus forts." not in dit \
+            or "« À regarder de près » : c'est l'inverse. En moyenne, ses métiers sont plus exposés à l'IA générative et leurs besoins de recrutement sont plus faibles." not in dit \
+            or not dit.find("c'est l'inverse") < dit.find("Zone pour votre profil") or "la page de la formation dit pourquoi" not in dit or L_LICENCES not in dit:
         bad.append("the two messages are not explained before the table")
     if "ni un bon ni un mauvais signe" not in h or "ZONE" in o["sansZone"] or o["vide"] != "" or "Données insuffisantes" not in o["raison"] or "data-rob-voeux" not in o["attend"]:
         bad.append("the card's edge cases")
@@ -1013,7 +1064,7 @@ def ms12(c: Ctx):
         bad.append(("decode", d))
     t = texte(h.replace(html.escape(HOSTILE, quote=True).replace("&#x27;", "&#39;"), ""))
     bad += [("banned", x.group(0)) for x in INTERDITS.finditer(t)] + [("old level", x.group(0)) for x in VIEUX_MOTS.finditer(t)] + [("too long", x) for x in longues(t)]
-    return not bad, bad[:5] or "seven vœux"
+    return not bad, bad[:5] or "eight vœux"
 
 
 @check("MS13 the search: no robustesse on a card, in a filter nor in a sort; an old link or a kept filter opens, the filter ignored")
@@ -1077,7 +1128,7 @@ def ms14(c: Ctx):
         for (g, v), h in zip(genres.items(), cartes(c, ch) or []):
             t = texte(h).split("Détail du calcul")[0]
             if g[2] == 1 and re.search(r"trop divers|métier par métier|souvent après d'autres études", t) or g[2] == 3 and "Trop peu de métiers différents" in t \
-                    or "undefined" in t or "null" in t or sum(x in t for x in (*TITRES.values(), T_UN)) != 1:
+                    or "undefined" in t or "null" in t or sum(x in t for x in (*TITRES.values(), T_UN, UN["favorable", None][0])) != 1:
                 bad.append((g, v[0], len(v), "the card contradicts its jobs"))
     return not bad, bad[:5] or "jobs"
 
@@ -1197,7 +1248,7 @@ MUTANTS = (
     ("js", "the caveats before the reason", "${sous}\n    ${tete}${suite}${ocde}${reserves}", "${sous}\n    ${reserves}${tete}${suite}${ocde}", "MS10"),
     ("js", "the two answers of a job swapped", "Exposition à l'IA générative : ${e}. Besoins de recrutement : ${b}", "Exposition à l'IA générative : ${b}. Besoins de recrutement : ${e}", "MS10"),
     ("js", "an unknown message read on the prototype", "Object.prototype.hasOwnProperty.call(ROB_MSG, k) ? ROB_MSG[k] : \"\"", "ROB_MSG[k] || \"\"", "MS10"),
-    ("js", "a banned word", "ses métiers sont moins exposés à l'IA générative et leurs", "ses métiers sont protégés de l'IA générative et leurs", "MS11"),
+    ("js", "a banned word", "favorable: \"En moyenne, ses métiers sont moins exposés à", "favorable: \"En moyenne, ses métiers sont protégés de", "MS11"),
     ("js", "an old level word", "Ses métiers se situent au milieu, quels", "Ses métiers sont dans la moyenne, quels", "MS11"),
     ("js", "a job's name unescaped", "${esc(j.nom || j.id)}</a><br>", "${j.nom || j.id}</a><br>", "MS11"),
     ("js", "the published year unescaped", "${p.suite ? ` ${esc(p.suite)}` : \"\"}", "${p.suite ? ` ${p.suite}` : \"\"}", "MS11"),
@@ -1210,7 +1261,7 @@ MUTANTS = (
     ("js", "the job's level without its scale", "<h3>Sa place parmi les métiers</h3>", "", "MS14"),
     ("mr", "the random deal not said", "La règle donnait alors 3,4 % de messages favorables en moyenne, et\njusqu'à 7,5 %.", "", "MS11"),
     ("mr", "the contested message not said", "Il touche les 350 BTS Management commercial opérationnel.", "", "MS11"),
-    ("rf", "the message missing from the lists", '            acc["message"].setdefault("pas_net_un" if un else d["message"], []).append(cod)', "            pass", "MS3"),
+    ("rf", "the message missing from the lists", '            acc["message"].setdefault(f"{d[\'message\']}_un" if un else d["message"], []).append(cod)', "            pass", "MS3"),
     ("rf", "a cut of the two answers moved", "COUPES_EXPOSITION, COUPES_DEMANDE = (0.29, 0.40), (47.2, 54.3)", "COUPES_EXPOSITION, COUPES_DEMANDE = (0.29, 0.41), (47.2, 54.3)", "MS3"),
     ("rm", "test A: a mix kept by one formation", "tenus.append(bool(restent) and ok == len(restent))", "tenus.append(ok > 0)", "MS4"),
     ("rm", "test A: 80 % of the formations are enough", "GARDE_MIN, ASSEMBLAGES_MIN = 0.90, 21", "GARDE_MIN, ASSEMBLAGES_MIN = 0.80, 21", "MS4"),
@@ -1231,14 +1282,24 @@ MUTANTS = (
     ("rd", "the alarm printed where nobody looks", "::warning title=Robustesse, messages des formations::", "ALERTE robustesse : ", "MS15"),
     ("rd", "test A not run by the build", '            out["messages"]["test_a"] = RM.test_a(json.loads(RM.GEL.read_text(encoding="utf-8")), forms)', "            pass", "MS15"),
     ("rf", "a job « peu exposé » said « plus forte »", '.get("regime_ia") == "peu_expose":', '.get("regime_ia") == "rien":', "MS3"),
-    ("rf", "Mes vœux: « métier par métier » for one job", '"pas_net_un" if un else d["message"]', 'd["message"]', "MS3"),
+    ("rf", "Mes vœux: « métier par métier » for one job", 'f"{d[\'message\']}_un" if un else d["message"]', 'd["message"]', "MS3"),
     ("js", "one job: several jobs said", 'if (n === 1 && (k === "milieu"', 'if (n === 0 && (k === "milieu"', "MS10"),
-    ("js", "one job: « regardez métier par métier »", 'robMsg(m === "pas_net" && unJob ? "pas_net_un" : m)', "robMsg(m)", "MS10"),
+    ("js", "one job: « regardez métier par métier »", 'robMsg(unJob && (m === "pas_net" || m === "favorable") ? `${m}_un` : m)', "robMsg(m)", "MS10"),
+    ("js", "« ni un bon ni un mauvais signe » above jobs that all point one way", "robDit(ROB_AJOUT, robAjout(r))", "robDit(ROB_AJOUT, m)", "MS10"),
+    ("js", "one linked job said to be the diploma's own", "Le seul métier relié à ce diplôme dans nos sources", "Son métier", "MS10"),
+    ("js", "no trend, but the shares that give one", 'r.message === "non_calcule" ? `${robNum(m.n)}', 'r.message === "x" ? `${robNum(m.n)}', "MS10"),
+    ("js", "the score not said to replace nothing", "ce score ne la remplace pas", "voici son score", "MS10"),
+    ("js", "the trials said of the message", "Ces essais portent sur la place de la formation, pas sur", "Ces essais portent sur le message et", "MS10"),
+    ("js", "the licences' silence not said beside « à regarder »", " Nous ne jugeons pas les licences, les prépas et les grandes écoles : cela ne veut pas dire que leurs métiers sont mieux placés.\",\n", "\",\n", "MS10"),
+    ("js", "Mes vœux: the licences' silence not said", "Nous ne jugeons pas les licences, les prépas et les grandes écoles : cela ne veut pas dire que leurs métiers sont mieux placés.</p>", "</p>", "MS12"),
+    ("js", "a rate of further study announced as jobs", "x.taux_emploi_6 != null", "x.taux_poursuite != null", "MS10"),
+    ("mr", "the zero of the OECD hidden behind a mean", 'autre += f" {fav}, contre', 'autre += "" and f" {fav}, contre', "MS11"),
+    ("mr", "the message said to pass the trials", "ne donne un message que si la formation garde sa place, parmi les mieux ou les moins bien placées, quand\nnous changeons", "ne donne un message que s'il tient, quand\nnous changeons", "MS11"),
     ("js", "« trop peu de métiers » above five jobs", 'k === "peu_de_metiers" && n >= 3 ? "mesures_communes" : k', "k", "MS10"),
     ("js", "the preparation for one job said to depend on the master", '=== "pppe_professeur_ecoles") return "pppe";', '=== "x") return "pppe";', "MS10"),
     ("js", "one job « souvent après d'autres études »", 'r.methode === "famille" && m.n === 1 ? "famille_un" : r.methode', "r.methode", "MS10"),
     ("js", "a masked BUT rate taken for a published figure", "robButChiffre(but.specialite) || robButChiffre(but.total)", "!!(but.specialite || but.total)", "MS10"),
-    ("js", "a fold that promises figures it does not have", 'publie && publie.includes("<strong>")', "publie", "MS10"),
+    ("js", "a fold that promises figures it does not have", '!publie.includes("<strong>") ? "" : bts', '!publie ? "" : bts', "MS10"),
     ("js", "« -0 »", '.replace(/^-0$/, "0")', "", "MS10"),
     ("js", "the score's warning after the figure dropped", "Ce score ne donne pas le message, et ne sert pas à comparer deux formations : il", "Il", "MS10"),
     ("js", "Mes vœux: the two messages not explained", "« À regarder de près » : c'est l'inverse.", "", "MS12"),

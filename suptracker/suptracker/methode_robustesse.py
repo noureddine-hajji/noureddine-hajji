@@ -40,8 +40,8 @@ from . import robustesse_projection_gel as PJ
 CHANGELOG = (
     ("2027.13-f", "27 décembre 2026",
      "Une formation ne se lit plus en cinq niveaux. Elle reçoit un message : « Signaux plutôt favorables pour ses métiers » ou "
-     "« Métiers à regarder de près ». Ce message n'est donné que s'il tient dans au moins 8 tirages de poids sur 10 et dans "
-     "chacune des six autres lectures des sources. Les deux questions doivent aussi être du bon côté. Sinon, la page dit qu'il n'y a pas de tendance nette, ou pas de "
+     "« Métiers à regarder de près ». Ce message n'est donné que si la place de la formation tient dans au moins 8 tirages de "
+     "poids sur 10 et dans chacune des six autres lectures des sources. Les deux questions doivent aussi être du bon côté. Sinon, la page dit qu'il n'y a pas de tendance nette, ou pas de "
      "tendance calculée. La variété des métiers ne compte plus dans cette lecture. Le score des métiers et leurs cinq niveaux ne "
      "changent pas (pré-enregistrements 62 et 63)."),
     ("2027.12-f", "17 décembre 2026",
@@ -2315,12 +2315,18 @@ def stabilite_simple() -> str:
             0: f"C'est à peu près ce que demande notre propre règle : {_sur100(seuil)}."}[_barre(p)]
     opp = ("Aucune n'est passée au message opposé." if not p.get("opposes") else
            "Quelques formations sont même passées au message opposé.")
-    oc = (m.get("exposition_ocde") or {}).get("nets_gardes")
+    o = m.get("exposition_ocde") or {}
+    oc = o.get("nets_gardes")
     autre = (f" Avec une autre mesure de l'IA, celle de l'OCDE, seulement {_sur100(oc)} seraient gardés." if oc is not None and oc < 0.6 else
              f" Avec une autre mesure de l'IA, celle de l'OCDE, {_sur100(oc)} seraient gardés." if oc is not None else "")
+    if oc is not None and o.get("favorables_gardes") is not None and o.get("regarder_gardes") is not None:      # the mean of 41 hid a zero
+        f100, r100 = round(100 * o["favorables_gardes"]), round(100 * o["regarder_gardes"])
+        fav = "Aucun message favorable ne le serait" if not f100 else f"Ce serait le cas de {f100} messages favorables sur 100"
+        autre += f" {fav}, contre {r100} messages « à regarder » sur 100."
     return (f"<li><strong>La stabilité des messages.</strong> Nous avons refait toute la règle avec d'autres poids. Parmi les formations "
             f"que nous pouvons juger, {_sur100(p['meme_juges'])} gardent la même réponse. {juge} Parmi les seuls messages nets, "
-            f"{_sur100(p['nets_gardes'])} sont gardés. {opp}{autre} <strong>Un message stable n'est pas un message vrai.</strong></li>")
+            f"{_sur100(p['nets_gardes'])} sont gardés. {opp}{autre} Nous avons écrit cette règle après avoir vu les données : seuls des chiffres nouveaux pourront la vérifier. "
+            "<strong>Un message stable n'est pas un message vrai.</strong></li>")
 
 
 def nouvelle_simple() -> str:
@@ -2346,14 +2352,14 @@ def _reponses_html() -> str:
     c, n = m.get("comptes") or {}, m.get("n") or 0
     tot = {"favorable": c.get("favorable", 0), "regarder": c.get("regarder", 0),
            "pas_net": sum(c.get(k, 0) for k in RM.CAUSES["pas_net"]), "non_calcule": sum(c.get(k, 0) for k in RM.CAUSES["non_calcule"])}
-    texte = {"favorable": "en moyenne, ses métiers sont moins exposés à l'IA générative que ceux de la plupart des formations. Leurs "
-                          "besoins de recrutement sont plus forts.",
-             "regarder": "en moyenne, ses métiers sont plus exposés à l'IA générative que ceux de la plupart des formations. Leurs "
-                         "besoins de recrutement sont plus faibles.",
-             "pas_net": "ses métiers se situent au milieu, ou nos mesures ne vont pas toutes dans le même sens.",
-             "non_calcule": "ses métiers dépendent trop des études suivantes, sont trop divers, ou sont trop peu nombreux."}
+    texte = {"favorable": "En moyenne, ses métiers sont moins exposés à l'IA générative que ceux de plus de la moitié des autres formations. "
+                          "Leurs besoins de recrutement sont plus forts.",
+             "regarder": "En moyenne, ses métiers sont plus exposés à l'IA générative que ceux de plus de la moitié des autres formations. "
+                         "Leurs besoins de recrutement sont plus faibles.",
+             "pas_net": "Ses métiers se situent au milieu, ou nos mesures ne vont pas toutes dans le même sens.",
+             "non_calcule": "Ses métiers dépendent trop des études suivantes, sont trop divers, ou sont trop peu nombreux."}
     return "".join(f"<li><strong>« {esc(MESSAGE_TITRES[k])} »"
-                   f"{f' ({round(100 * tot[k] / n)} % des formations)' if n else ''} :</strong> {texte[k]}</li>\n" for k in RM.MESSAGES)
+                   f"{f' ({round(100 * tot[k] / n)} % des formations)' if n else ''}.</strong> {texte[k]}</li>\n" for k in RM.MESSAGES)
 
 
 def page() -> str:
@@ -2366,8 +2372,10 @@ def page() -> str:
     ans = sorted(RJ.SOURCE_YEAR.values())
     m = _messages_mesures()
     listes, gardes = (m.get("assemblages") or {}).get("favorable"), (m.get("reprises") or {}).get("nets_gardes")
+    memes = " Trois d'entre elles ont exactement les mêmes mesures." if listes == 10 else ""       # the frozen file's three V3X71 lists
     fragile = (f"<li><strong>Le message favorable est le plus fragile.</strong> Il repose sur {nb(listes)} listes de métiers seulement, et le hasard en "
-               "donnerait presque autant.</li>\n" if listes else "")
+               f"donnerait presque autant.{memes}</li>\n" if listes else "")
+    perdus = (f" Si nous refaisions toute la règle avec d'autres poids, environ {round(10 * (1 - gardes))} messages sur 10 disparaîtraient." if gardes is not None else "")
     if gardes is not None:
         fragile += (f"<li>Un message peut dépendre de nos réglages : quand nous refaisons toute la règle avec d'autres poids de départ, "
                     f"{round(100 * (1 - gardes))} messages nets sur 100 disparaissent.</li>\n")
@@ -2376,11 +2384,13 @@ def page() -> str:
 <p><strong>En bref.</strong> La robustesse 2035 regarde les métiers auxquels mène une formation. Elle pose deux questions. Ces
 métiers sont-ils plus ou moins exposés à l'intelligence artificielle (IA) générative que les autres ? Leurs besoins de recrutement d'ici
 2035 sont-ils plus forts ou plus faibles ?</p>
-<p>La page d'une formation ne donne un message que s'il tient quand nous changeons les poids et les sources du calcul. Sinon, elle le
-dit et ne tranche pas. C'est une estimation sur des métiers, pas une note sur vous, ni une chance d'admission, ni une promesse d'emploi.</p>
+<p>La page d'une formation ne donne un message que si la formation garde sa place, parmi les mieux ou les moins bien placées, quand
+nous changeons un peu le calcul. Sinon, elle le dit et ne tranche pas.{perdus}</p>
+<p>« Exposé » veut dire que l'IA peut faire ou aider une partie des tâches, pas que le métier va disparaître. C'est une estimation sur des métiers, pas une note sur vous, ni une chance d'admission, ni une promesse d'emploi.</p>
 <h2>Les quatre réponses possibles</h2>
 <ul>
 {_reponses_html()}</ul>
+<p class="muted small">Ces parts ne comptent pas les offres qui reprennent le message d'un diplôme, comme celles en apprentissage.</p>
 <h2>À retenir</h2>
 <ul>
 <li>« Métiers à regarder de près » n'est pas une raison d'abandonner une formation qui vous plaît. Ce message pose une question
@@ -2395,12 +2405,13 @@ diplômés.</li>
 </ul>
 <h2>En trois phrases, pour les parents et les enseignants</h2>
 <p>La robustesse 2035 compare les métiers des formations sur deux questions : leur exposition à l'IA générative et leurs besoins de
-recrutement. Elle ne donne un message que s'il tient quand nous changeons les poids et les sources du calcul. Elle sert à poser des questions sur les métiers
+recrutement. Elle ne donne un message que si la formation garde sa place, parmi les mieux ou les moins bien placées, quand nous changeons un peu le
+calcul. Elle sert à poser des questions sur les métiers
 visés, pas à retirer un vœu qui plaît.</p>
 <h2>Votre vœu dit « Métiers à regarder de près » : que faire ?</h2>
 <ul>
-<li><strong>Ce que cela veut dire :</strong> en moyenne, ses métiers sont plus exposés à l'IA générative que ceux de la plupart des
-formations, et leurs besoins de recrutement sont plus faibles.</li>
+<li><strong>Ce que cela veut dire :</strong> en moyenne, ses métiers sont plus exposés à l'IA générative que ceux de plus de la moitié des autres
+formations. Leurs besoins de recrutement sont plus faibles.</li>
 <li><strong>Ce que cela ne veut pas dire :</strong> cela ne veut pas dire que le métier va disparaître, ni que la formation est
 moins bonne.</li>
 <li><strong>Trois questions à vous poser :</strong> quels métiers comptent dans le calcul ? Lequel visez-vous ? Une formation proche
@@ -2412,18 +2423,19 @@ formations.</li>
 nationale, au lycée ou dans un centre d'information et d'orientation (CIO).</li>
 </ul>
 <h2>Un exemple</h2>
-<p>Cet exemple est inventé pour expliquer. Une formation mène à trois métiers. En moyenne, ils sont plus exposés à l'IA que ceux de la
-plupart des formations, et leurs besoins de recrutement sont plus faibles. Elle reçoit « Métiers à regarder de près ». L'un des trois
+<p>Cet exemple est inventé pour expliquer. Une formation mène à trois métiers. En moyenne, ils sont plus exposés à l'IA que ceux de plus
+de la moitié des autres formations, et leurs besoins de recrutement sont plus faibles. Elle reçoit « Métiers à regarder de près ». L'un des trois
 recrute pourtant beaucoup : si c'est celui que vous visez, le message vous concerne moins.</p>
 <h2>Comment on calcule</h2>
 <ul>
 <li><strong>Pour un métier :</strong> on combine les deux questions, l'IA un peu plus que les besoins de recrutement.</li>
 <li><strong>Pour une formation :</strong> on fait la moyenne de ses métiers, puis on la compare à celle de toutes les autres
-formations.</li>
+formations. Les licences et les prépas y sont aussi, pas seulement les BTS et les BUT.</li>
 <li><strong>Un message demande quatre conditions.</strong> La formation est parmi les {pc(RM.PART)} les mieux placées, ou les {pc(RM.PART)}
 les moins bien placées. Elle y reste dans au moins {round(10 * RM.TENUE)} essais sur 10 quand on change les poids au hasard.</li>
-<li>Elle y reste aussi quand on retire ou remplace une source, une par une. Enfin, ses deux réponses, sur l'IA et sur les
+<li>Elle y reste aussi dans six autres calculs, où une source est retirée ou remplacée ; celle de l'OCDE est seulement montrée. Enfin, ses deux réponses, sur l'IA et sur les
 recrutements, vont toutes les deux dans le sens du message.</li>
+<li>Ces essais portent sur la place de la formation, pas sur chacune des deux réponses, dont l'écart peut être petit.</li>
 <li><strong>Quand nous ne jugeons pas :</strong> les licences, les formations reliées à une longue liste de métiers partagée, et celles
 qui ont moins de {_NOMBRES.get(RM.MIN_DISTINCTS, RM.MIN_DISTINCTS)} métiers différents. Un diplôme fait pour un seul métier, comme orthoprothésiste, peut avoir un
 message.</li>
@@ -2439,7 +2451,8 @@ prévision.</li>
 {fragile}<li>Une autre mesure de l'IA, celle de l'OCDE, ne confirme pas toujours nos messages. Quand c'est le cas, la page de la formation le
 dit.</li>
 <li>Depuis 2022, les métiers les plus exposés ont moins recruté. Le lien avec l'IA n'est pas prouvé.</li>
-<li>La plupart des postes prévus d'ici 2035 remplacent des départs : ce ne sont pas des emplois en plus.</li>
+<li>La plupart des postes prévus d'ici 2035 remplacent des départs : ce ne sont pas des emplois en plus. Un grand métier peut offrir beaucoup de
+postes avec un taux faible.</li>
 <li>La question sur l'IA porte sur les IA qui écrivent des textes ou répondent à des questions. Les robots, les machines, les
 salaires, les conditions de travail et les budgets publics ne sont pas comptés.</li>
 <li>La comparaison est nationale : elle ne tient pas compte de votre région. Les sources datent de {ans[0]} à {ans[-1]}. L'IA
@@ -2501,7 +2514,7 @@ une partie manque, on calcule avec les autres.</li>
 
 
 # the clear mixes whose fragility is said by name -> their first formation, the key of the stored `reprises.assemblages`
-ASSEMBLAGES_FRAGILES = {"mco": "10032", "tc": "10015", "froid": "11411", "mlt": "10963"}
+ASSEMBLAGES_FRAGILES = {"mco": "10032", "tc": "10015", "froid": "11411", "mlt": "10963", "ifsi": "23015"}
 
 
 def inconnues_html() -> str:
@@ -2516,6 +2529,7 @@ def inconnues_html() -> str:
     dit = {k: f"{round(100 * t[c])} essais sur 100" for k, c in ASSEMBLAGES_FRAGILES.items() if t.get(c) is not None}
     tenue = (f" Quand nous refaisons la règle avec d'autres poids, il tient dans {dit['mco']}. Pour le BUT Techniques de "
              f"commercialisation, c'est {dit['tc']}." if {"mco", "tc"} <= set(dit) else "")
+    ifsi = f" Pour elles, ce message tient dans {dit['ifsi']}." if "ifsi" in dit else ""
     peu = (f"<li><strong>Deux messages tiennent rarement.</strong> Le BTS Fluides, énergies, domotique option froid garde son message « plutôt "
            f"favorable » dans {dit['froid']}. Le BUT Management de la logistique et des transports garde le sien, « à regarder », dans "
            f"{dit['mlt']}.</li>" if {"froid", "mlt"} <= set(dit) else "")
@@ -2524,8 +2538,11 @@ def inconnues_html() -> str:
 <p>Ces chiffres ont été mesurés en décembre 2026, sur les messages gelés.</p>
 <ul>
 <li><strong>Un message stable n'est pas un message vrai.</strong> Personne ne sait encore quels métiers l'IA changera d'ici 2035.</li>
-<li><strong>Le message favorable repose sur peu de choses.</strong> Il vient de 10 listes de métiers seulement. Les formations d'infirmier (IFSI)
-font 58 % des formations concernées.</li>
+<li><strong>Le message favorable repose sur peu de choses.</strong> Il vient de 10 listes de métiers seulement, dont trois ont
+exactement les mêmes mesures. Les formations d'infirmier (IFSI) font 58 % des formations concernées.{ifsi}</li>
+<li><strong>Tout dépend aussi des formations comparées.</strong> Si nous ne comparions que les BTS et les BUT entre eux, 7 des 21 listes
+concernées n'auraient plus de message. Le BTS Management commercial opérationnel et le BTS Négociation et digitalisation de la relation client
+en font partie.</li>
 <li>Nous avons aussi distribué les métiers au hasard, 15 fois. La règle donnait alors 3,4 % de messages favorables en moyenne, et
 jusqu'à 7,5 %. Les vraies données en donnent 4,5 % : pas plus que le hasard.</li>
 <li>Pour « Métiers à regarder de près », le hasard donnait 4,3 % en moyenne et 10,5 % au plus. Les vraies données en donnent 11,8 %.</li>
@@ -2550,7 +2567,7 @@ def messages_html() -> str:
     lect = "".join(f"<li>{esc(LECTURE_NOMS[k])}</li>" for k in RM.LECTURES)
     m = _messages_mesures()
     out = f"""<h2>Le message d'une formation</h2>
-<p>Depuis janvier 2027, une formation ne se lit plus en cinq niveaux. Elle reçoit un message net, ou un silence expliqué. La règle a
+<p>Depuis l'hiver 2026-2027, une formation ne se lit plus en cinq niveaux. Elle reçoit un message net, ou un silence expliqué. La règle a
 été écrite après avoir vu les données : seuls de nouveaux chiffres pourront la valider (pré-enregistrements 62 et 63).</p>
 <p>La formation n'est pas jugée dans quatre cas. C'est une licence ou une licence option santé. Ses métiers viennent d'un lien par famille
 de formations. Ou elle a moins de {_NOMBRES.get(RM.MIN_DISTINCTS, RM.MIN_DISTINCTS)} métiers distincts, sauf si le diplôme est fait pour un seul métier.
@@ -2588,7 +2605,9 @@ dit mieux sur quoi repose un message.</p>
                ("Même mesure, messages nets gardés", p.get("nets_gardes")),
                ("dont « plutôt favorables »", p.get("favorables_gardes")), ("dont « à regarder »", p.get("regarder_gardes")),
                ("L'OCDE comme mesure centrale : messages nets gardés", oc.get("nets_gardes")),
-               ("Le LIFT comme mesure centrale : messages nets gardés", li.get("nets_gardes"))]
+               ("dont « plutôt favorables » (OCDE)", oc.get("favorables_gardes")), ("dont « à regarder » (OCDE)", oc.get("regarder_gardes")),
+               ("Le LIFT comme mesure centrale : messages nets gardés", li.get("nets_gardes")),
+               ("dont « plutôt favorables » (LIFT)", li.get("favorables_gardes")), ("dont « à regarder » (LIFT)", li.get("regarder_gardes"))]
         bar = ("" if p.get("meme_juges") is None or p.get("marge") is None else
                f"La deuxième ligne vaut {fr(100 * p['meme_juges'], 1)} %, à {fr(100 * p['marge'], 1)} point près. Notre barre est de {pct(RD.SAME_MIN)} : "
                + {-1: "cette mesure est en dessous.", 0: "cette mesure est à peu près à la barre.", 1: "cette mesure est au-dessus."}[_barre(p)])
@@ -2611,12 +2630,15 @@ règle ne les juge jamais. Le test sur le passé, T1-p, reste non concluant.</p>
 <ul>
 <li>Test A, lu à chaque nouvelle livraison d'une source : au moins 90 % des formations et 21 des 23 listes de métiers doivent garder leur
 message. Aucune ne doit passer à l'opposé. Une formation toujours sur Parcoursup, mais qui a perdu son message, ne l'a pas gardé. Un deuxième échec de suite
-retire les deux messages.</li>
+retire les deux messages : nous le ferons à la main.</li>
+<li>Le test A est exigeant : perdre une seule grande liste, comme le BTS Management commercial opérationnel ou les IFSI, suffit à le rater.</li>
 <li>Test B, quand la Dares publiera l'emploi de 2027 : les métiers « plutôt favorables » ont-ils gagné plus d'emplois que les métiers « à
 regarder » ? S'il est réfuté, les deux messages sont retirés.</li>
+<li>Le test B lit l'emploi total, pas les recrutements qui remplacent des départs. Il compare surtout la santé et le bâtiment à la gestion, au
+commerce, à la banque et aux transports.</li>
 </ul>
 {rate}<p>Le test B sera le plus souvent indécis. Avec un vrai écart de 1,5 point par an, il conclurait « confirmé » dans 27 % des cas
-environ. Un écart existait déjà par le passé, de 2012-2014 à 2022-2024 : +1,2 point par an, sans certitude statistique.</p>"""
+environ. S'il n'y avait aucun écart, il ne le montrerait que dans 17 % des cas environ : un résultat indécis ne validera donc rien. Un écart existait déjà par le passé, de 2012-2014 à 2022-2024 : +1,2 point par an, sans certitude statistique.</p>"""
     return out + inconnues_html()
 
 

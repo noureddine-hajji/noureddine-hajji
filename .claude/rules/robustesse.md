@@ -75,8 +75,8 @@ paths:
 
 Robustesse 2035: the student-facing model (jobs, formations) and the shadow remodel (pre-registrations, ladder, v16 chain, backtests). Loaded when a robustesse file is read or edited.
 
-- **What a formation says: a message or an explained silence (pre-registration v62, 27 December 2026, model 2027.13-f; prepared, the
-  owner's yes is pending).** It replaces the five levels, the tile, the search line and the search filter for FORMATIONS; a JOB keeps its
+- **What a formation says: a message or an explained silence (pre-registration v62, 27 December 2026, model 2027.13-f; published
+  on the owner's yes of 28 December 2026, once the expert jury validated it).** It replaces the five levels, the tile, the search line and the search filter for FORMATIONS; a JOB keeps its
   five levels, headed « Sa place parmi les métiers ». Where an older bullet below speaks of a formation's level or repère, this one wins.
   - `robustesse_message.py` (build only, NumPy): `favorable`, `regarder`, `pas_net` (`milieu`, `partage`), `non_calcule` (`masters`,
     `apres_etudes`, `peu_de_metiers`, `hors_comparaison`). A clear message needs four conditions: the outer 30 %, 80 % of 2,000 weight
@@ -96,7 +96,10 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
     each its own sentence, the stored `cause` does not change. No sentence may contradict the number of jobs printed below it.
   - `docs/robustesse/messages-v62.json` freezes the 23 clear mixes for tests A and B (`scripts/messages_v62.py`); never edit it.
     Every build runs test A and prints a GitHub warning when it fails or an alarm rings; what follows is decided by hand (README).
-  - Red team `redteam_robustesse_messages.py` (MS1-MS15).
+  - Words the jury of 28 December 2026 fixed: only the formation's PLACE is tried by the draws and the six readings, never « le message tient »;
+    one or two linked jobs are never « son métier »; the silence `peu_de_metiers` is our rule's, never « ni un bon ni un mauvais signe »; no
+    share of robust jobs in the folds of a formation without a trend; « en moyenne » before the two reasons.
+  - Red team `redteam_robustesse_messages.py` (MS1-MS16).
 - **Robustesse 2035 per job (owner's PRD, 2026-11-16).** `robustesse.py` (model 2027.1), jobs first, formations next. The owner
   LIFTED « never one composite score » for this feature only, with guardrails: « estimation du modèle », the MEDIAN of the three
   scenarios with min-max under it, components always shown, sources + years + model version, « données insuffisantes » (no number)

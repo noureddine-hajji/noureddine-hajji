@@ -142,7 +142,7 @@ def ex2(c: Ctx):
         bad.append(("one job", o[0][:300]))
     if "Un seul métier" in o[1] or "<img" in o[0] or o[2] != "":
         bad.append(("two jobs, a raw name, or nothing to list", o[1][:200]))
-    if "${robMetiers(r.metiers || {}, r.metier_seul)}" not in c.js:
+    if '${robMetiers(r.metiers || {}, r.metier_seul || (r.voisine || {}).regle === "pppe_professeur_ecoles")}' not in c.js:
         bad.append("not wired")
     return not bad, bad or "the formation's page"
 
