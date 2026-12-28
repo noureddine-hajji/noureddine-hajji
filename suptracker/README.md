@@ -10042,6 +10042,14 @@ second tab of theirs (Ctrl + click on a link).
 - Left for after 11 March: saying « aucun BUT Informatique à moins de 50 km » when only a neighbouring diploma carries the word.
 - Red team `scripts/redteam_lieux_metiers.py` (LM1 to LM6); `tests/test_lieux_metiers.py`.
 
+## « Emploi stable » of a licence or a BUT counts only those who stop studying (owner, 27 December 2026)
+
+InserSup follows the leavers: about one licence graduate in six, one BUT graduate in three. The tile of L'essentiel and the card « Après la formation » now say
+« seulement ceux qui arrêtent leurs études après la licence » (« après le BUT »), for the published figure of the whole university and for the estimate of v49; for the 820 BUT, published or estimated.
+The card says it right under the figure it is about, before the rate after a master. The Céreq card names the same people.
+No figure changes. Checks: OB9 of `scripts/redteam_observee.py` (one formation in seven re-read with `--real`, nine seeded bugs) and C7 of
+`scripts/redteam_cereq.py`.
+
 ## Holding the January peak: less work per visit (sprint 4, 28 December 2026)
 
 - **Plan B** placed every formation of the type (3,100 licences for one licence), then kept its own filières. It now places these filières
