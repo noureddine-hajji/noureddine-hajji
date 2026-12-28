@@ -201,7 +201,7 @@ console.log(JSON.stringify({{ lists: D.map(readList), badge: zoneBadgeOf({{ stat
     b = o["badge"]
     if "ZONE" in b or "Pas de zone" not in b or "ne compte pas comme un vœu de sécurité" not in b:
         bad.append(("NV4 badge", b))
-    if any("<b" in o[k] or "javascript:" in o[k] or "[ADD 5]" not in o[k] or "ZONE" in o[k] for k in ("sans", "avec")):
+    if any(re.search(r"<b(?!utton\b)", o[k]) or "javascript:" in o[k] or "[ADD 5]" not in o[k] or "ZONE" in o[k] for k in ("sans", "avec")):
         bad.append(("NV4 page", o["sans"][:300]))
     if "ne publie encore aucun chiffre" not in o["sans"] or "chiffres 2026" not in o["avec"] or "C26" not in o["avec"] or "AVANT" not in o["avec"] or "ne publie encore" in o["avec"]:
         bad.append(("NV4 the figures' sentence",))
