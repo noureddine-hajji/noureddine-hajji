@@ -144,7 +144,7 @@ def fr1(v) -> str:
 
 # ------------------------------------------------------------------------------------------------------- MC1 the card's figure
 CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "ficheTxt", "avantTxt", "dblParts",
-            "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "BT_SERIES", "carteProfil", "suivPeu", "tauxTousLigne", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct", "POS_AMB", "posAmb", "REO_VOIE_SCOLAIRE", "CARTE_AN", "carteSrcCourt", "carteZvue", "carteDetail"]
+            "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "BT_SERIES", "carteProfil", "suivPeu", "tauxTousLigne", "ESTIM_SANS", "zoneEstimee", "carteTous", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct", "POS_AMB", "posAmb", "REO_VOIE_SCOLAIRE", "CARTE_AN", "carteSrcCourt", "carteZvue", "carteDetail"]
 CARD_STUBS = """
 const ZERO_RARE = "rare";
 const carteZone = (f) => f.zone || "autre";
@@ -234,13 +234,18 @@ process.stdout.write(JSON.stringify(out));"""
                 bad.append((name, "a published zero", bigs[0]))
         else:
             v, kind = exp
+            # audit 14: the estimate is never the large figure: the formation's own rate is, and « Détail » keeps the labelled estimate
+            if kind == "estimation":
+                if bigs[0] != fr1(f["taux_acces_ens"]) or fr1(v) in html or "estim-tag" in html:
+                    bad.append((name, "the estimate in the card's figures", bigs[0]))
+                if "pas de chiffre publié pour votre bac" not in html or fr1(v) not in det or "estim-tag" not in det:
+                    bad.append((name, "the reason in sight, the labelled estimate in « Détail »"))
+                continue
             if bigs[0] != fr1(v):
                 bad.append((name, "figure", bigs[0], fr1(v)))
             src = html.split('class="cprof-src', 1)[1].split('class="cnc', 1)[0] if 'class="cprof-src' in html else ""
             if P["src"] not in det or P["k"] not in det.replace("&#39;", "'"):
                 bad.append((name, "the source's full words are not in the detail"))
-            if kind == "estimation" and "estim-tag" not in src:
-                bad.append((name, "a computed figure without its « estimation » label"))
             if kind == "publie" and ("publié" not in src or "estim-tag" in src):
                 bad.append((name, "a published figure must say « publié » and not « estimation »"))
             if kind == "officiel" and ("officiel" not in P["k"] or "officiel" not in P["src"] or "tous candidats" not in src or "estim-tag" in src or html.count(fr1(v)) != 1):
@@ -873,6 +878,7 @@ def mutants(c: Ctx):
     yield "MC1", "national group alone shown again", dict(js=_mut(js, "  if (!isNum(off)) return null;\n", "  if (v.doublette) return { v: pct1(v.doublette.taux), kind: \"estimation\", src: estimTag(\"x\", true) };\n  if (!isNum(off)) return null;\n"))
     yield "MC1", "the report's route total skipped (D1)", dict(js=_mut(js, ': B && isNum(B.taux) && (isNum(B.n) ? B.n : B.confirmes || 0) >= DBL_SEUIL ? "rapport_bac" : "taux";', ': "taux";'))
     yield "MC1", "the official rate not said official (D1)", dict(js=_mut(js, """src: `<div class="estim">taux d'accès officiel ${esc(session)} de la formation, tous candidats""", """src: `<div class="estim">taux de la formation, tous candidats"""))
+    yield "MC1", "the estimate large again", dict(js=_mut(js, 'P.kind === "estimation" ? carteTous(f, ctx, z) : P', "P"))
     yield "MC1", "the route's estimation said published", dict(js=_mut(js, '    return { k, v: pct1(r.acces), kind: "estimation", src: estimTag(', '    return { k, v: pct1(r.acces), kind: "publie", src: String('))
     yield "MC1", "an estimated route rate read as the report's", dict(js=_mut(js, '  const bac = b && b.source === "rapport" && !b.masque && isNum(b.taux)', '  const bac = b && isNum(b.taux)'))
     yield "MC1", "a failed load shown as loading", dict(js=_mut(js, "  if (ch === false) return { k, v: \"—\"", "  if (ch === 1) return { k, v: \"—\""))

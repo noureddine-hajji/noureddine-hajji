@@ -10151,3 +10151,13 @@ The search list keeps what the map shows. The map was drawn at a fixed zoom, nar
 50 km of Rennes listed 3 formations of 5, « BTS » around Lille 444 of 531. The first view is now fitted to the circle (`carteCercle`), so the list
 holds every formation of the radius; moving the map still narrows it. Red team `scripts/redteam_rayon.py` (RA1 on 200 real places and five radii,
 RA2 `--browser` on two phones and a laptop, five seeded bugs); `tests/test_rayon.py`.
+
+## An estimate is never the large figure (audit 14, 28 December 2026)
+
+For a bac techno or pro with no figure published for the formation, the search card printed the site's own estimate in large type (« 99,7 % »,
+from 9 candidates) while the formation page led with its 2026 rate (« 18,2 % »). Now the search card leads with the formation's rate too;
+in Mes vœux, the comparator, the printed list and the shared list the estimate follows « pas de chiffre publié pour votre bac », small and
+labelled. Where the zone was read on that estimate, the same line says so; the formation page no longer says it when no zone was read.
+Two texts follow (seen by the second audit): the checklist of Mes vœux names the net of a list without a solid sécurité, and the graph of
+« Où je me situe » says « moins de 5 élèves de votre bac », the real limit, for the three bacs.
+Red team `scripts/redteam_estimation.py` (ES1-ES8, `--real`, `--browser`); `tests/test_estimation.py`.

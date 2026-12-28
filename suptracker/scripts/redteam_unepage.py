@@ -276,7 +276,7 @@ const out = IN.rows.map(([v, prof, reo]) => ({ top: upJuryTop(v), fig: upFig(v, 
 process.stdout.write(JSON.stringify(out));
 """
 FIG_NAMES = ("esc", "fmt", "isNum", "pct1", "ZERO_RARE", "ESTIM_DEF", "estimTag", "JURY_KEYS", "JURY_LEVELS", "juryMeta", "rpLabel", "dblParts", "dblFigure",
-             "DBL_SEUIL", "nbspPct", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "zeroCampsTxt", "zeroPublieTxt", "voieFigure", "zoneRatePick", "vxVoieFigure", "reoWhy", "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "reoCell", "upJuryTop", "upFig", "upOfficiel")
+             "DBL_SEUIL", "nbspPct", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "zeroCampsTxt", "zeroPublieTxt", "voieFigure", "zoneRatePick", "ESTIM_SANS", "zoneEstimee", "vxVoieFigure", "reoWhy", "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "reoCell", "upJuryTop", "upFig", "upOfficiel")
 
 
 def lead(html: str) -> str:
@@ -417,9 +417,9 @@ def mutants():
         ("top field = first, not ties", "js", "return w.filter(([, x]) => x === m).map(([t]) => esc(t)).join(\", \")",
          "return w.filter(([, x]) => x === m).slice(0, 1).map(([t]) => esc(t)).join(\", \")", "UP3"),
         ("reo official rate read at the top level", "js", "  if (reo) return v.reorientation ? v.reorientation.taux_acces_ens : null;", "  if (reo) return v.taux_acces_ens;", "UP3"),
-        ("estimate unlabelled", "js", "  return `${pct1(v.taux_acces_ens)}${tag(\"estimation\")}`;\n}", "  return `${pct1(v.taux_acces_ens)}`;\n}", "UP3"),
+        ("estimate unlabelled", "js", '  return `<span class="muted small">${ESTIM_SANS}</span>${estimTag(`${pct1(v.taux_acces_ens)}${v.rate_fragile ? " · peu de candidats" : ""}`, true, true)}`;\n}', "  return `${pct1(v.taux_acces_ens)}`;\n}", "UP3"),
         ("the official rate not named", "js", '<div class="muted small">${p.suiv ? `tous candidats, ${esc(p.session)}` : "taux d\'accès officiel"}</div>`   // Codex', '`   // Codex', "UP3"),
-        ("the route's estimate read as published (bac techno)", "js", "return `${pct1(v.taux_acces_ens)}${tag(\"estimation\")}`;",
+        ("the route's estimate read as published (bac techno)", "js", 'return `<span class="muted small">${ESTIM_SANS}</span>${estimTag(`${pct1(v.taux_acces_ens)}${v.rate_fragile ? " · peu de candidats" : ""}`, true, true)}`;',
          "return `${pct1(v.taux_acces_ens)}${tag(\"publie\", \"rapport public\")}`;", "UP3"),
         ("default profile", "js", 'const ids = voeux.get(), raw = store.get("profile", null);', 'const ids = voeux.get(), raw = store.get("profile", { serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab" });', "UP4"),
         ("average printed at once", "js", "pour : <span id=\"up-who\">${who(false)}</span>", "pour : <span id=\"up-who\">${who(true)}</span>", "UP4"),

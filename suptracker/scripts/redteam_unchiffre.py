@@ -116,7 +116,7 @@ def uc1(c: Ctx):
              {"status": "ok", "rapport": None, "taux_acces_ens": 34.0, "rate_fragile": True},
              {"status": "ok", "rapport": None, "taux_acces_ens": None},
              {"status": "absente"}]
-    o = node(c.js, ("isNum", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "voieFigure", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "zoneRatePick", "vxVoieFigure"), READ_STDIN + """
+    o = node(c.js, ("isNum", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "voieFigure", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "zoneRatePick", "ESTIM_SANS", "zoneEstimee", "vxVoieFigure"), READ_STDIN + """
 const prof = { serie: 'bt', voie: 'stmg_merc' };
 process.stdout.write(JSON.stringify(D.map((v) => vxVoieFigure(v, prof))));""", cases)
     if o is None:
@@ -459,7 +459,7 @@ def uc8(c: Ctx):
 MUTANTS = [
     ("UC1", "both figures for a bac techno", '  if (pick === "ligne") return voieFigure(v.rapport, prof);',
      '  if (pick === "ligne") return voieFigure(v.rapport, prof) + pct1(v.taux_acces_ens);'),
-    ("UC1", "the estimate unlabelled", "${pct1(v.taux_acces_ens)}${estimTag(`accès estimé pour votre bac", "${pct1(v.taux_acces_ens)}${(`accès estimé pour votre bac"),
+    ("UC1", "the estimate unlabelled", "</span>${estimTag(`${pct1(v.taux_acces_ens)}${v.rate_fragile ? \" · peu de candidats de votre bac", "</span>${(`${pct1(v.taux_acces_ens)}${v.rate_fragile ? \" · peu de candidats de votre bac"),
     ("UC1", "the estimate back as the rate column", 'v.status === "ok" ? (serie === "bg" ? v.taux_acces_ens : v.taux_acces_all) : null, d.session', 'v.status === "ok" ? v.taux_acces_ens : null, d.session'),
     ("UC2", "Mes vœux prints the mention's bounds with an average", "  if (withAverage) {\n    const p = v.position_moyenne;",
      "  if (withAverage && false) {\n    const p = v.position_moyenne;"),
