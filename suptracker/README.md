@@ -10140,6 +10140,13 @@ The search page's stored zones carry the list of flags they were built with: old
 alert of « Mes vœux » names this reason. Method: `docs/methode-securite-solide.md`, 4 quinquies. Red team `scripts/redteam_tenue.py` (TN1 to TN9);
 `tests/test_tenue.py`.
 
+## Around a town: the whole radius, on every screen (audit 14, 28 December 2026)
+
+The search list keeps what the map shows. The map was drawn at a fixed zoom, narrower on a phone than the chosen circle: « infirmier » within
+50 km of Rennes listed 3 formations of 5, « BTS » around Lille 444 of 531. The first view is now fitted to the circle (`carteCercle`), so the list
+holds every formation of the radius; moving the map still narrows it. Red team `scripts/redteam_rayon.py` (RA1 on 200 real places and five radii,
+RA2 `--browser` on two phones and a laptop, five seeded bugs); `tests/test_rayon.py`.
+
 
 ## Search cards seen whole on a phone (owner, 27 December 2026)
 
@@ -10155,6 +10162,7 @@ Longer cards, by design: a bac pro's first card on a 360 px phone (445 px: the n
 apprenticeship search (up to 435 px).
 Red team `scripts/redteam_cartes_courtes.py` (CC1 to CC6; `--real` reads real rows, `--browser` measures fourteen screens and opens « Détail » on the card pinned from the map);
 `tests/test_cartes_courtes.py`.
+
 
 ## Around a town: the whole radius, on every screen (audit 14, 28 December 2026)
 
