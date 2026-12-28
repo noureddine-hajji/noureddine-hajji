@@ -9897,7 +9897,8 @@ The 1,708 formations new on the map had no cost section, and 303 of them (277 pr
 ## Robustesse 2035: three messages or a silence for a formation (pre-registration v62, model 2027.13-f)
 
 A formation no longer receives one of five levels. It receives one of three messages, or says that no tendency is computed. A **job**
-keeps its five levels and its score does not move. Rule frozen before the code: `docs/robustesse/preenregistrement-v62.md`.
+keeps its five levels and its score does not move. Rule frozen before the code: `docs/robustesse/preenregistrement-v62.md`, corrected on
+four points that do not touch the rule by `preenregistrement-v63.md` after two independent reviews.
 
 - **Rule** (`robustesse_message.py`, run at build after every block exists; NumPy is imported there only, never by the site):
   - Not judged (`non_calcule`): licences and L.AS (`masters`), family links (`apres_etudes`), fewer than 3 distinct scored jobs outside
@@ -9910,12 +9911,15 @@ keeps its five levels and its score does not move. Rule frozen before the code: 
     (cause `hors_comparaison` when no other cause applies).
 - **Measured on the 13,278 own blocks:** 598 `favorable` (10 job mixes), 1,562 `regarder` (13), 3,355 `pas_net` (136 `milieu`, 3,219
   `partage`), 7,763 `non_calcule` (3,521 / 2,624 / 1,618). With the inheriting offers: 737 and 4,879 clear.
-- **Its stability is published, not claimed as a pass:** the whole rule re-run with other central weights keeps the answer of 89 % of the
-  formations it can judge (its own bar is 90 %) and 77 % of the clear messages. With the OECD's index as the central one, 41 %.
+- **Its stability is published, not claimed as a pass:** the whole rule re-run 500 times with other central weights keeps the answer of 90.3 %
+  (± 0.5) of the formations it can judge, about its own bar of 90 %, and 80 % of the clear messages. The page compares with the bar only
+  outside that margin (60 re-runs gave 89 to 91 % depending on the seed). BTS MCO keeps its message in 62 % of the re-runs, BTS FED option
+  froid in 36 % and BUT MLT in 39 %: said on the method page. With the OECD's index as the central one, 41 %.
 - **What the pages receive:** `compact()` = `{message, manque}` for Mes vœux (`/api/reconnaissance`: 971,772 → 640,362 bytes, 139,799 →
   95,959 in brotli); on a formation `message`, `cause`, `ocde_confirme` and two answers per job (`exposition_ia`, `recrutement`). When
   the main jobs cannot be cut at eight without splitting a tie (5,019 formations, BTS MCO first), `metiers.liste` gives every job. `echelle`, `repere`, `repere_national` stay stored and are not sent.
-- **What a student reads** (`app.js`, `formationRobustesseCard`): the title, its reason, one added line; then the diploma-alone line on
+- **What a student reads** (`app.js`, `formationRobustesseCard`): the title, its reason, one added line (a diploma that leads to one job, or jobs that our
+  sources do not tell apart, get their own sentence: `robPourquoi`; the stored cause does not change); then the diploma-alone line on
   a BTS or BUT with the published share who go on studying, the OECD line when that measure does not confirm, the muted caveats; then the
   jobs one by one, and every detail folded. Mes vœux writes the message in muted text beside the zone. The search shows nothing and has
   no robustesse filter: an old link that carries it opens, the filter ignored. A job page keeps its five levels, headed « Sa place parmi
@@ -9923,9 +9927,13 @@ keeps its five levels and its score does not move. Rule frozen before the code: 
 - **What the method pages say is unknown** (`inconnues_html`): the thin favourable side, the contested BTS MCO, no proof on hiring, who
   receives the warning, no outside reader.
 - **The two tests that will judge the messages** (`scripts/messages_v62.py`): `docs/robustesse/messages-v62.json` freezes the 23 clear
-  mixes, their jobs, weights and Dares families, digest in `methode_robustesse.EMPREINTE_MESSAGES`. `test-a` runs on every build that
-  reads new source data, `test-b` once, on the first Dares file that contains 2027. The build prints an alert when a clear message has a
-  low confidence, depends on the ISCO codes chosen, enters or leaves.
+  mixes, their jobs, weights and Dares families, digest in `methode_robustesse.EMPREINTE_MESSAGES`. Every build runs test A
+  (`robustesse_message.test_a`), stores its result and prints a GitHub `::warning::` when it fails; the technical page then says so. The
+  same warning tells of a clear message with a low confidence, one that depends on the ISCO codes chosen, one that enters or leaves.
+  `test-b` runs once, on the first Dares file that contains 2027.
+- **By hand, not coded: what follows a failed test A.** A build does not know the previous one. The owner decides with v62, section 5:
+  a mix that moved to the opposite message is silenced until it holds in two builds in a row; a second failure in a row removes both messages.
 
-Red team `scripts/redteam_robustesse_messages.py` (MS1-MS14): the rule written a second time with its own draws, every real message
-re-derived, the two tests on crafted data, the wording, the screens cut from `app.js` and run in Node, 55 seeded defects.
+Red team `scripts/redteam_robustesse_messages.py` (MS1-MS15): the rule written a second time with its own draws, every real message
+and the published re-runs re-derived, the alarms and the two tests on crafted data, the wording, the screens cut from `app.js` and run in
+Node, 87 seeded defects. The counts of v62 are compared only on the data of v62 (a digest): a new campaign does not fail the tests.

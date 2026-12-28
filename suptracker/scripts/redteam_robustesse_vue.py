@@ -262,7 +262,7 @@ def rv4(c: Ctx):
                 n += 1
                 b = jd.get(j["id"]) or {}
                 e, w = ((b.get("composantes") or {}).get(k) if b.get("score") else None for k in ("exposition", "demande"))
-                want = (None if e is None else "plus_faible" if e < 0.29 else "proche" if e < 0.40 else "plus_forte",
+                want = (None if e is None else "plus_faible" if e < 0.29 else "proche" if e < 0.40 or b.get("regime_ia") == "peu_expose" else "plus_forte",
                         None if w is None else "plus_faibles" if w < 47.2 else "proches" if w < 54.3 else "plus_forts")
                 if "niveau" in j or (j.get("exposition_ia"), j.get("recrutement")) != want:
                     bad.append(f"{cod} {j['id']}: {j} instead of {want}")

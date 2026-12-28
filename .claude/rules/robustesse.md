@@ -90,9 +90,13 @@ Robustesse 2035: the student-facing model (jobs, formations) and the shadow remo
     message in muted text beside the zone, never merged with it. The score stays in « Détail du calcul »; `echelle`, `repere` and
     `repere_national` stay STORED (frozen versions read them) and are never sent to a page.
   - Words banned in every formation string: protégé, sûr, sécurité, garanti, à l'abri, menacé, « une grande partie des tâches », and the
-    five level words. Sentences of at most 30 words. Never claim that the stability test T3 is passed: 89 % for a bar of 90 %.
+    five level words. Sentences of at most 30 words. Never claim that the stability test T3 is passed. The published re-run (500, v63) is 90.3 ± 0.5 % for a bar of 90 %: « à peu
+    près la barre », never a side of it inside the margin.
+  - A diploma that leads to one job, a list of jobs that share their measures, the preparation for primary teaching: `robPourquoi` gives
+    each its own sentence, the stored `cause` does not change. No sentence may contradict the number of jobs printed below it.
   - `docs/robustesse/messages-v62.json` freezes the 23 clear mixes for tests A and B (`scripts/messages_v62.py`); never edit it.
-  - Red team `redteam_robustesse_messages.py` (MS1-MS14).
+    Every build runs test A and prints a GitHub warning when it fails or an alarm rings; what follows is decided by hand (README).
+  - Red team `redteam_robustesse_messages.py` (MS1-MS15).
 - **Robustesse 2035 per job (owner's PRD, 2026-11-16).** `robustesse.py` (model 2027.1), jobs first, formations next. The owner
   LIFTED « never one composite score » for this feature only, with guardrails: « estimation du modèle », the MEDIAN of the three
   scenarios with min-max under it, components always shown, sources + years + model version, « données insuffisantes » (no number)

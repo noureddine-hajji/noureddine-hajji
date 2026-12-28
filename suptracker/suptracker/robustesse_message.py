@@ -32,7 +32,8 @@ CONTROLE = "exposition_ocde"         # displayed only
 LICENCES = ("Licence", "Licence_Las")
 FAVORABLE, MILIEU, REGARDER = 0, 1, 2
 GEL = Path(__file__).resolve().parents[1] / "docs" / "robustesse" / "messages-v62.json"
-N_REPRISES, TIRAGES_REPRISE, GRAINE_REPRISES = 60, 100, 5      # the published re-run test (v62: described, never « T3 réussi »)
+N_REPRISES, TIRAGES_REPRISE, GRAINE_REPRISES = 500, 100, 5     # the published re-run test (v63, 1: described, never « T3 réussi »)
+GARDE_MIN, ASSEMBLAGES_MIN = 0.90, 21      # test A (v62, 5)
 N_ISCO, CONF_ALARME = 200, 0.5       # v62, 8: build alarms
 
 
@@ -193,14 +194,26 @@ def mesures(np, mod, forms: dict) -> dict | None:
                 "favorables_gardes": part(ok, ref == FAVORABLE), "regarder_gardes": part(ok, ref == REGARDER),
                 "opposes": int((np.abs(y.astype(int) - ref.astype(int)) == 2).sum())}
     rng = np.random.default_rng(GRAINE_REPRISES)
-    runs = []
+    runs, tenus = [], np.zeros(len(mod.W))
     for _ in range(N_REPRISES):
         w = tuple(RD.tirage_poids(np, rng, (RJ.W_IA, RJ.W_DEM), 1)[:, 0])
         wd = tuple(RD.tirage_poids(np, rng, (RJ.W_CED, RJ.W_M2030, RJ.W_BMO), 1)[:, 0])
         lu = lire(np, mod, w, wd, tirages=TIRAGES_REPRISE, graine=int(rng.integers(1_000_000_000)), publie=False)
-        runs.append(compare(_messages(np, mod, lu, juge)))
+        y = _messages(np, mod, lu, juge)
+        tenus += np.bincount(mod.f_map, (y == ref) & net, len(mod.W))         # never a licence that shares the list: silent, it always « keeps »
+        runs.append(compare(y))
     moy = lambda k: (lambda v: RD.r4(sum(v) / len(v)) if v else None)([r[k] for r in runs if r[k] is not None])  # noqa: E731
     out = {"reprises": {**{k: moy(k) for k in runs[0] if k != "opposes"}, "opposes": sum(r["opposes"] for r in runs), "n": N_REPRISES}}
+    # v63, 1: two standard errors of the published mean, so a page never reads the seed's noise as a side of the bar
+    v = np.array([r["meme_juges"] for r in runs if r["meme_juges"] is not None], float)
+    out["reprises"]["marge"] = RD.r4(2 * v.std(ddof=1) / len(v) ** 0.5) if len(v) > 1 else None
+    # each clear mix by its first formation: how often its own message comes back
+    effectif = np.bincount(mod.f_map, net, len(mod.W))
+    premier: dict = {}
+    for c, i, n in zip(mod.f_ids, mod.f_map, net):
+        if n:
+            premier.setdefault(int(i), c)
+    out["reprises"]["assemblages"] = {c: RD.r4(tenus[i] / effectif[i] / N_REPRISES) for i, c in sorted(premier.items(), key=lambda kv: kv[1])}
     for cle, nom in RD.INDEX_KEYS:
         lu = lire(np, mod, exp=RD.substituted(np, mod, cle), tirages=500, publie=False)
         out[nom] = compare(_messages(np, mod, lu, juge))
@@ -222,6 +235,38 @@ def debouches(np, mod) -> dict:
             "formations": {c: int(i) for c, i in zip(mod.f_ids, mod.f_map)}}
 
 
+def test_a(gel: dict, forms: dict) -> dict:
+    """Test A (v62, 5; v63, 2): the rule replayed on new data (the warehouse's own blocks) against the frozen messages. Only a formation
+    ABSENT from the data read has left; one still there without a message has not kept it."""
+    n = gardes = parties = opposes = 0
+    tenus = []
+    for a in gel["assemblages"]:
+        restent = [forms[c].get("message") for c in a["formations"] if c in forms]
+        ok = sum(m == a["message"] for m in restent)
+        n, gardes, parties = n + len(restent), gardes + ok, parties + len(a["formations"]) - len(restent)
+        opposes += sum(m in NETS and m != a["message"] for m in restent)
+        tenus.append(bool(restent) and ok == len(restent))
+    return {"formations": n, "gardees": gardes, "parties": parties, "opposees": opposes, "assemblages_gardes": sum(tenus),
+            "assemblages": len(tenus), "bouges": [a["diplomes"][0] for a, t in zip(gel["assemblages"], tenus) if not t],
+            "reussi": bool(n) and gardes / n >= GARDE_MIN and sum(tenus) >= ASSEMBLAGES_MIN and not opposes}
+
+
+def alertes(m: dict | None) -> list[str]:
+    """What a build tells the owner, one sentence each (v62, 8; v63, 2): a failed test A, then every alarm that rings. Printed by
+    robustesse_diagnostics.build as GitHub warnings; the page of method says a failed test A itself."""
+    m, out = m or {}, []
+    a = m.get("test_a")
+    if a and not a["reussi"]:
+        out.append(f"test A raté : {a['gardees']} formations sur {a['formations']} et {a['assemblages_gardes']} assemblages sur {a['assemblages']} gardent "
+                   f"leur message, {a['opposees']} passent à l'opposé ({', '.join(a['bouges'][:6])}). Suite à décider : docs/robustesse/preenregistrement-v62.md, section 5")
+    dit = {"confiance_basse": "messages nets de confiance basse", "isco_fragiles": "messages nets qui dépendent du code ISCO tiré",
+           "entrees": "formations qui reçoivent un message net nouveau", "sorties": "formations qui perdent leur message net gelé"}
+    for k, v in (m.get("alarmes") or {}).items():
+        if v and k in dit:
+            out.append(f"{len(v)} {dit[k]} ({', '.join(v[:10])})")
+    return out
+
+
 def alarmes(np, mod, forms: dict, admis: dict | None = None, gel: Path = GEL) -> dict:
     """v62, 8: what the owner is told at build; no message ever changes for it. admis: code -> (général, techno, pro) admits."""
     nets = [(i, c) for i, c in enumerate(mod.f_ids) if forms[c].get("message") in NETS]
@@ -235,7 +280,7 @@ def alarmes(np, mod, forms: dict, admis: dict | None = None, gel: Path = GEL) ->
         fige = {c: a["message"] for a in json.loads(gel.read_text(encoding="utf-8"))["assemblages"] for c in a["formations"]}
         now = {c: forms[c]["message"] for _, c in nets}
         out["entrees"] = sorted(c for c in now if fige.get(c) != now[c])
-        out["sorties"] = sorted(c for c in fige if c in forms and now.get(c) != fige[c])
+        out["sorties"] = sorted(c for c in fige if c in forms and now.get(c) != fige[c])     # still there, its message gone
     if admis:
         tot, reg = [0, 0, 0], [0, 0, 0]
         for c in mod.f_ids:

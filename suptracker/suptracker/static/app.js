@@ -2978,6 +2978,7 @@ const ROB_MSG = {
   favorable: "Signaux plutôt favorables pour ses métiers",
   regarder: "Métiers à regarder de près",
   pas_net: "Pas de tendance nette : regardez métier par métier",
+  pas_net_un: "Pas de tendance nette pour ce métier",            // the same answer for a diploma that leads to one job (robustesse_formation.compact)
   non_calcule: "Pas de tendance calculée pour cette formation",
 };
 const robMsg = (k) => (Object.prototype.hasOwnProperty.call(ROB_MSG, k) ? ROB_MSG[k] : "");
@@ -4897,8 +4898,10 @@ function robVoeuxCard(rows, zoneOf) {
   // PR T7 (owner, 2026-12-02, decision 4): folded (`vx-fold`, like the share and transfer cards); the list and its zones first, nothing removed
   return `<details class="card vx-fold" id="vx-robustesse"><summary><h2>Admission et avenir des métiers, côte à côte</h2></summary>
     <p class="small">${zcol ? "Pour chaque vœu, la zone dit où se situe votre profil parmi les admis. " : ""}Le repère Robustesse 2035 parle des métiers visés par la formation. ${zcol ? "Les deux ne sont jamais réunis en une seule note." : ""} ${estimTag("modèle de SupCompass")}</p>
+    <ul class="small"><li>« Signaux plutôt favorables » : ses métiers sont moins exposés à l'IA générative que ceux de la plupart des formations. Leurs besoins de recrutement sont plus forts.</li>
+      <li>« À regarder de près » : c'est l'inverse. Ses métiers sont plus exposés à l'IA générative et leurs besoins de recrutement sont plus faibles.</li></ul>
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th>${zcol ? "<th>Zone pour votre profil</th>" : ""}<th>Ses métiers d'ici 2035</th></tr>${body}</table></div>
-    <p class="muted small">« Pas de tendance » n'est ni un bon ni un mauvais signe. « À regarder de près » n'est pas une raison de retirer un vœu qui vous plaît.</p>
+    <p class="muted small">« Pas de tendance » n'est ni un bon ni un mauvais signe : la page de la formation dit pourquoi. « À regarder de près » n'est pas une raison de retirer un vœu qui vous plaît.</p>
     <p class="muted small">Ce ne sont ni des chances d'admission, ni des promesses d'emploi. L'ordre de la liste ne dépend d'aucun de ces repères. <a href="#/info/robustesse">Comment on calcule la robustesse</a></p></details>`;
 }
 // sprint A6 (owner, 2026-12-06): « Ce que regardent les jurys de ma liste ». The weights each formation's jury gives to the five
@@ -9602,7 +9605,7 @@ function robManque(m, kind) {
   return { court: t.court, long: `${subj}${t.corps} Nous préférons ne pas donner de ${kind === "metier" ? "niveau" : "message"}.`, detail };
 }
 const robManqueHtml = (x) => (x ? `<p class="small">${esc(x.long)}</p>${x.detail.length ? `<ul class="small">${x.detail.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}` : "");
-const robNum = (x) => (x === null || x === undefined ? "—" : Number(x).toLocaleString("fr-FR", { maximumFractionDigits: 0 }));
+const robNum = (x) => (x === null || x === undefined ? "—" : Number(x).toLocaleString("fr-FR", { maximumFractionDigits: 0 }).replace(/^-0$/, "0"));
 // owner, 2026-11-17: the scores form a tight bell, so the page leads with a repère in three levels and three plain facts;
 // the score, the scenarios and the components stay in « Détail du calcul ».
 const ROB_REPERE = {
@@ -9734,8 +9737,23 @@ const ROB_POURQUOI = {
   masters: "Les métiers d'une licence dépendent beaucoup du master choisi ensuite : nous ne donnons pas de tendance d'ensemble.",
   apres_etudes: "Cette formation mène à des métiers trop divers, ou choisis après d'autres études, pour donner une tendance d'ensemble.",
   peu_de_metiers: "Trop peu de métiers différents sont reliés à cette formation pour donner une tendance.",
-  hors_comparaison: "Cette formation n'entre pas dans notre comparaison : nous ne donnons pas de tendance d'ensemble.",
+  hors_comparaison: "Nous lisons ses métiers dans la fiche d'un diplôme du même nom ou d'une formation voisine : ce lien est trop indirect pour donner une tendance.",
+  // a diploma that leads to ONE job: the four reasons above speak of several
+  milieu_un: "Ce métier se situe au milieu, quels que soient nos réglages.",
+  partage_un: "Pour ce métier, nos mesures ne vont pas toutes dans le même sens. Lisez ses deux réponses ci-dessous.",
+  apres_etudes_un: "Ce diplôme mène à un seul métier. Notre source ne suffit pas pour donner une tendance : lisez ses deux réponses ci-dessous.",
+  // jobs in number, but that our sources do not tell apart, or do not measure
+  mesures_communes: "Nos sources donnent les mêmes mesures à plusieurs de ses métiers, ou aucune mesure : c'est trop peu pour donner une tendance.",
+  pppe: "Cette licence prépare à un seul métier, après un master et un concours : nous ne donnons pas de tendance d'ensemble.",
 };
+// the reason's key: the stored cause, said for what the card shows below it (one job, or jobs that share their measures)
+function robPourquoi(r) {
+  const n = (r.metiers || {}).n, k = r.cause;
+  if (r.message === "favorable" || r.message === "regarder") return r.message;
+  if (k === "masters" && (r.voisine || {}).regle === "pppe_professeur_ecoles") return "pppe";
+  if (n === 1 && (k === "milieu" || k === "partage" || k === "apres_etudes")) return `${k}_un`;
+  return k === "peu_de_metiers" && n >= 3 ? "mesures_communes" : k;
+}
 const ROB_AJOUT = {
   favorable: "Ce n'est pas une promesse d'emploi. Les robots et les machines ne sont pas comptés.",
   regarder: "Si la formation vous plaît, gardez-la : demandez-vous surtout lequel de ces métiers vous visez.",
@@ -9759,10 +9777,13 @@ function robSuite(d, fili) {
   const k = (d.but && d.but.kinds) || {}, own = k.poursuite && k.poursuite.taux_poursuite != null, p = own ? k.poursuite : ((d.but && d.but.national) || {}).poursuite;
   return p && p.taux_poursuite != null ? `${own ? "Dans cette université" : "En France"}, ${fmt(p.taux_poursuite, 1)}\u00a0% des diplômés de BUT ont continué leurs études l'année suivante (toutes spécialités, entrés en ${p.cohort}, ministère de l'Enseignement supérieur).` : "";
 }
+// a BUT row whose two employment rates are masked publishes no figure
+const robButChiffre = (x) => !!x && [`tx_sortants_en_emploi_sal_fr_${H}`, `tx_sortants_en_emploi_stable_${H}`].some((k) => x[k] != null);
 // what the card needs from the rest of the page: the published insertion shown beside, the share above, whether an employment figure exists
 function robPub(d, r) {
-  const e = d.observee && d.observee.emploi;
-  return { ins: d.insertion, but: d.but && d.but.insertion, suite: robSuite(d, r.fili), emploi: ownInsertion(d) || !!(e && e.kind === "publie") };
+  const e = d.observee && d.observee.emploi, but = d.but && d.but.insertion;
+  const own = but ? robButChiffre(but.specialite) || robButChiffre(but.total) : ownInsertion(d);
+  return { ins: d.insertion, but, suite: robSuite(d, r.fili), emploi: own || !!(e && e.kind === "publie") };
 }
 // each job's two answers, on fixed cuts (robustesse_formation.reponses), against the jobs, never against the formations
 const ROB_EXPO = { plus_faible: "plus faible", proche: "proche", plus_forte: "plus forte" };
@@ -9784,6 +9805,7 @@ const ROBF_METHODE = {
   direct: "les métiers de la fiche Onisep du diplôme",
   poursuite: "les métiers des masters de la même université et de la même discipline, pesés par leurs admis (MonMaster)",
   famille: "les métiers auxquels cette formation mène, souvent après d'autres études (lien moins direct)",
+  famille_un: "le métier que l'Onisep relie à ce type de formation (lien moins direct)",
   certification: "les métiers des codes de la certification RNCP du même intitulé (France Compétences ; lien moins direct)",
 };
 const ROBF_VOISINE = {
@@ -9808,7 +9830,7 @@ const ROBF_LIEN = { onisep: "lien donné par la fiche Onisep du diplôme", titre
 const robJobs = (j) => `${robNum(j.n)} métier${j.n > 1 ? "s" : ""}${j.n_notes < j.n ? ` (${robNum(j.n_notes)} estimé${j.n_notes > 1 ? "s" : ""})` : ""} : ${robNum(j.n_haut)} parmi les 20 % de métiers les plus robustes, ${robNum(j.n_bas)} parmi les 20 % les moins robustes`;
 function robfFaits(r) {
   const out = [], m = r.metiers || {}, c = r.competences, k = r.rncp || {};
-  if (m.n) out.push(`Débouchés : ${robJobs(m)}. On regarde ${ROBF_METHODE[r.methode] || ""}.`);
+  if (m.n) out.push(`Débouchés : ${robJobs(m)}. On regarde ${ROBF_METHODE[r.methode === "famille" && m.n === 1 ? "famille_un" : r.methode] || ""}.`);
   if (c && c.n) out.push(`Compétences : ${robNum(c.part_portable * 100)} sur 100 sont transférables d'un métier à l'autre (France Travail). ${robNum(c.numeriques)} touchent au numérique, ${robNum(c.ecologiques)} à la transition écologique.`);
   if (r.master && r.master.n_admis) out.push(`Après la licence : ${robNum(r.master.n_masters)} master${r.master.n_masters > 1 ? "s" : ""} de cette université dans la même discipline, ${robNum(r.master.n_admis)} admis la dernière session.`);
   // owner, 2026-11-18: too few documented masters to read the licence through them: said, the licence read on its own jobs
@@ -9849,11 +9871,11 @@ function formationRobustesseCard(r, pub, jour = localIso()) {
     return a ? `<div class="card" id="robustesse"><h2>${ROBF_TITRE}</h2>${sous}<p class="muted">${esc(a.long)}</p>${comment}</div>` : "";
   }
   const p = pub || {}, s = r.score, cp = r.composantes || {}, k = r.confiance || {}, faits = robfFaits(r), m = r.message;
-  const net = m === "favorable" || m === "regarder", titre = s ? robMsg(m) : "";
+  const net = m === "favorable" || m === "regarder", unJob = (r.metiers || {}).n === 1, titre = s ? robMsg(m === "pas_net" && unJob ? "pas_net_un" : m) : "";
   const tete = !s ? `<p class="muted">Données insuffisantes pour une estimation fiable : nous préférons ne pas situer cette formation.</p>${robManqueHtml(robManque(r.manque, "formation"))}`
     : !titre ? `<p class="muted">Ce repère n'est pas encore calculé pour cette formation.</p>`
     : `<p class="rob-lvl"><strong>${esc(titre)}</strong></p>
-    <p>${esc(robDit(ROB_POURQUOI, net ? m : r.cause))}</p>
+    <p>${esc(robDit(ROB_POURQUOI, robPourquoi(r)))}</p>
     <p class="small">${esc(robDit(ROB_AJOUT, m))}</p>`;
   // on a BTS or a BUT: the message reads the jobs open with the diploma alone, many go on studying (the published share)
   const suite = net && p.suite != null ? `<p class="small">Ce message parle des métiers accessibles avec ce diplôme seul.${p.suite ? ` ${esc(p.suite)}` : ""}</p>` : "";
@@ -9870,13 +9892,13 @@ function formationRobustesseCard(r, pub, jour = localIso()) {
   const am = r.master && r.master.apres_master;
   const gain = am && am.n ? `<h3>Après un master de l'université</h3><p class="small">${esc(robJobs(am))}${am.mediane != null ? `. Score médian : ${robNum(am.mediane)} sur 100${r.diplome_seul && r.diplome_seul.mediane != null ? `, contre ${robNum(r.diplome_seul.mediane)} avec la licence seule` : ""}` : ""}.${cp.insertion != null ? ` Emploi stable 18 mois après ces masters : ${robNum(cp.insertion)} % des diplômés salariés, ${r.master.insertion_masters > 1 ? `moyenne des ${robNum(r.master.insertion_masters)} masters publiés pesés par leurs admis` : "chiffre du seul master publié"} (InserSup ; ${estimTag("", false, true)}).` : ""}</p>` : "";
   const publie = robInsPublie(p.ins, p.but), plus = `${list}${publie}${seul}${gain}`;
-  const plusHtml = plus ? `<details class="more-card"><summary>Débouchés et compétences${publie ? ", insertion publiée" : ""}</summary>${plus}</details>` : "";
+  const plusHtml = plus ? `<details class="more-card"><summary>Débouchés et compétences${publie && publie.includes("<strong>") ? ", insertion publiée" : ""}</summary>${plus}</details>` : "";
   const rn = r.rncp || {};
   const num = /^RNCP\d+$/.test(rn.fiche || "") ? rn.fiche.slice(4) : null;
   const blocs = (rn.blocs || []).length ? `<details class="more-card"><summary>Les blocs de compétences du diplôme (RNCP)</summary><ul class="small">${rn.blocs.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>
       <p class="muted small">Tels que les publie France Compétences${rn.intitule ? ` pour « ${esc(rn.intitule)} »` : ""} (${esc(ROBF_LIEN[rn.lien] || "")})${num ? ` · <a href="https://www.francecompetences.fr/recherche/rncp/${num}/" target="_blank" rel="noopener">fiche RNCP ${esc(num)} ↗</a>` : ""}.</p></details>` : "";
-  const score = s ? `<p>Score : <strong>${robNum(s.median)}</strong> sur 100, médiane des trois scénarios. Selon le scénario, de <strong>${robNum(s.min)}</strong> à <strong>${robNum(s.max)}</strong>${s.dependance_scenario ? ' · <span class="badge">dépend du scénario</span>' : ""}. Un ou deux points d'écart ne veulent rien dire. ${estimTag("")}</p>
-      <p class="small">Ce score ne donne pas le message : il ajoute aux métiers les autres lignes ci-dessous.</p>` : "";
+  const score = s ? `<p class="small">Ce score ne donne pas le message, et ne sert pas à comparer deux formations : il ajoute aux métiers les autres lignes ci-dessous.${unJob ? " Un diplôme qui mène à un seul métier y perd les points de la diversité, sans que ce soit un défaut." : ""}</p>
+      <p>Score : <strong>${robNum(s.median)}</strong> sur 100, médiane des trois scénarios. Selon le scénario, de <strong>${robNum(s.min)}</strong> à <strong>${robNum(s.max)}</strong>${s.dependance_scenario ? ' · <span class="badge">dépend du scénario</span>' : ""}. Un ou deux points d'écart ne veulent rien dire. ${estimTag("")}</p>` : "";
   const scen = s && r.scenarios ? `<div class="scroll"><table><tr><th>Scénario</th><th class="num">Score</th></tr>
       ${["S1", "S2", "S3"].map((x) => `<tr><td>${esc(ROB_SCEN[x])}</td><td class="num" data-label="Score">${robNum(r.scenarios[x])}</td></tr>`).join("")}</table></div>` : "";
   const row = (lab, v) => `<tr><td>${lab}</td><td class="num" data-label="Sur 100">${v == null ? "—" : robNum(v)}</td></tr>`;
@@ -9886,7 +9908,7 @@ function formationRobustesseCard(r, pub, jour = localIso()) {
       <p class="small">Une ligne « — » n'est pas publiée pour cette formation : le score se calcule sur les autres lignes, et la couverture baisse.</p>`;
   const conf = `<p class="small"><strong>${esc(ROB_CONF[k.niveau] || "")}</strong>${k.valeur != null ? ` (${fmt2(k.valeur)} sur 1, la plus faible de quatre mesures : fraîcheur des sources ${fmt2(k.fraicheur)}, liens observés ${fmt2(k.donnees_observees)}, accord des sources ${fmt2(k.accord_sources)}, couverture ${fmt2(k.couverture)})` : ""}.</p>`;
   const src = `<details class="more-card"><summary>D'où vient ce repère ?</summary>
-      <p class="small">Chaque métier visé a son propre calcul (voir sa page) : son exposition à l'IA générative et ses besoins de recrutement d'ici 2035. Le message fait la moyenne des métiers de la formation et la compare à celle des autres formations. Il n'est donné que s'il tient quand nous changeons les poids et les sources. Version du modèle ${esc(r.model_version)}.</p>
+      <p class="small">Chaque métier visé a son propre calcul (voir sa page) : son exposition à l'IA générative et ses besoins de recrutement d'ici 2035. Le message fait la moyenne des métiers de la formation et la compare à celle des autres formations. Il n'est donné que s'il tient dans au moins 8 tirages de poids sur 10, et à chaque fois que nous retirons ou remplaçons une source. Version du modèle ${esc(r.model_version)}.</p>
       <p class="small">Le score du « Détail du calcul » pèse les métiers visés (60 %) et l'insertion publiée après le diplôme de sortie (10 %). Il ajoute la diversité des débouchés (15 %) et les compétences transférables (15 %). Le BTS, mesuré à 6 mois, reste à part. Les compétences viennent de la fiche RNCP du diplôme et du ROME 4.0 de France Travail. Une compétence est transférable quand France Travail la classe « transverse », ou quand au moins 20 fiches métiers la partagent.</p>
       <p class="muted small">Sources sur la formation : Onisep, Idéo (licence ODbL). France Compétences, RNCP, et France Travail, ROME 4.0 (Licence Ouverte). MonMaster et InserSup (MESR). Sources sur les métiers : OIT, Anthropic Economic Index, Cedefop, Dares, France Travail.</p></details>`;
   return `<div class="card" id="robustesse"><h2>${ROBF_TITRE}</h2>${sous}

@@ -1129,7 +1129,8 @@ def metier_seul(d: dict) -> str | None:
 
 
 # Pre-registration v62, section 4: each scored job of a formation's list gets two answers, on fixed cuts (never recomputed at build).
-# 0.40 is robustesse.regime's own cut: the job's page cannot contradict the list. 47.2 and 54.3: the thirds of the 1,010 scored jobs.
+# 0.40 is robustesse.regime's own cut, read there before the rounding: a job « peu exposé » on its page is never « plus forte » here (v63, 3).
+# 47.2 and 54.3: the thirds of the 1,010 scored jobs.
 COUPES_EXPOSITION, COUPES_DEMANDE = (0.29, 0.40), (47.2, 54.3)
 
 
@@ -1138,6 +1139,8 @@ def reponses(job: dict | None) -> dict:
     for a job without a score."""
     c = (job or {}).get("composantes") or {}
     e, d = (c.get("exposition"), c.get("demande")) if (job or {}).get("score") else (None, None)
+    if e is not None and (job or {}).get("regime_ia") == "peu_expose":
+        e = min(e, COUPES_EXPOSITION[1] - 1e-9)
 
     def lit(v, cuts, mots):
         return None if v is None else mots[sum(v >= x for x in cuts)]
@@ -1147,7 +1150,7 @@ def reponses(job: dict | None) -> dict:
 
 def compact(con) -> dict:
     """What the lists read of every formation (sent inside /api/reconnaissance, no parameter, shared-cached): its message (v62),
-    {"message": {favorable | regarder | pas_net | non_calcule: "cod,cod"}}, and why there is none, {"manque": {reason: "cod,cod"}}.
+    {"message": {favorable | regarder | pas_net | pas_net_un (its one job) | non_calcule: "cod,cod"}}, and why there is none, {"manque": {reason: "cod,cod"}}.
     Mes vœux shows it BESIDE each vœu's zone, never merged with it (owner, 2026-11-17); no search card, filter or sort reads it."""
     c, p = _src(con)
     acc: dict = {"message": {}, "manque": {}}
@@ -1156,7 +1159,8 @@ def compact(con) -> dict:
     for cod, data in c.execute(f"SELECT cod_aff_form, data FROM {p}r35_formation").fetchall():
         d = json.loads(data)
         if d.get("message"):                                              # v62: one message per scored formation
-            acc["message"].setdefault(d["message"], []).append(cod)
+            un = d["message"] == "pas_net" and (d.get("metiers") or {}).get("n") == 1        # « métier par métier » has no sense for one job
+            acc["message"].setdefault("pas_net_un" if un else d["message"], []).append(cod)
         elif not d.get("score") and (d.get("manque") or {}).get("cle"):   # owner, 2026-11-29: why there is none
             acc["manque"].setdefault(d["manque"]["cle"], []).append(cod)
     return {k: {lv: ",".join(sorted(v)) for lv, v in sorted(m.items())} for k, m in acc.items()}

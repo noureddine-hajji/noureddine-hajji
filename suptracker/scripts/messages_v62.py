@@ -1,7 +1,8 @@
 """Pre-registration v62: freeze today's clear messages, and the two tests that will judge them (docs/robustesse/preenregistrement-v62.md).
 
     python scripts/messages_v62.py geler      writes docs/robustesse/messages-v62.json ONCE (refuses when it exists)
-    python scripts/messages_v62.py test-a     test A: the frozen messages against the blocks of the warehouse opened (section 5)
+    python scripts/messages_v62.py test-a     test A: the frozen messages against the blocks of the warehouse opened (section 5); every
+                                              build runs the same function (robustesse_message.test_a) and stores its result
     python scripts/messages_v62.py passe      the gap of the frozen groups on PAST Dares employment (described, never a verdict)
     python scripts/messages_v62.py test-b     test B, only when the Dares file contains 2027 (section 6)
 
@@ -17,10 +18,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from suptracker.robustesse_message import test_a  # noqa: E402
 
 GEL = ROOT / "docs" / "robustesse" / "messages-v62.json"
 NETS = ("favorable", "regarder")
-GARDE_MIN, ASSEMBLAGES_MIN = 0.90, 21                          # test A
 AVANT, APRES = (2022, 2023, 2024), (2025, 2026, 2027)          # test B
 REPARTITION = (2019, 2020, 2021)                               # the years that split a job over its FAP families, frozen
 TIRAGES, GRAINE, REFUTE, COMPARABLES_MIN = 20000, 2031, 1.0, 0.80
@@ -106,22 +107,6 @@ def geler() -> int:
     GEL.write_bytes(encode(d))
     print(len(lignes), "assemblages,", sum(len(a["formations"]) for a in lignes), "formations ;", hashlib.sha256(GEL.read_bytes()).hexdigest())
     return 0
-
-
-# ------------------------------------------------------------------------------------------------------------ test A
-def test_a(gel: dict, forms: dict) -> dict:
-    """Section 5: the rule replayed on new data (the warehouse's own blocks) against the frozen messages."""
-    n = gardes = parties = opposes = 0
-    tenus = []
-    for a in gel["assemblages"]:
-        restent = [forms[c] for c in a["formations"] if (forms.get(c) or {}).get("message")]
-        ok = sum(b["message"] == a["message"] for b in restent)
-        n, gardes, parties = n + len(restent), gardes + ok, parties + len(a["formations"]) - len(restent)
-        opposes += sum(b["message"] in NETS and b["message"] != a["message"] for b in restent)
-        tenus.append(bool(restent) and ok == len(restent))
-    return {"formations": n, "gardees": gardes, "parties": parties, "opposees": opposes, "assemblages_gardes": sum(tenus),
-            "bouges": [a["diplomes"][0] for a, t in zip(gel["assemblages"], tenus) if not t],
-            "reussi": bool(n) and gardes / n >= GARDE_MIN and sum(tenus) >= ASSEMBLAGES_MIN and not opposes}
 
 
 # ------------------------------------------------------------------------------------------------------------ test B

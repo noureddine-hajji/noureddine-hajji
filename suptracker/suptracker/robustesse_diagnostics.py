@@ -575,6 +575,8 @@ def compute(con, jobs: dict, forms: dict, omega: dict, ced_isco2: dict, draws: i
     out["messages"] = RM.mesures(np, mod, forms) if ok else None
     if out["messages"]:
         out["messages"]["alarmes"] = RM.alarmes(np, mod, forms, admis_par_bac(con))
+        if RM.GEL.exists():                          # test A, read by every build (v63, 2)
+            out["messages"]["test_a"] = RM.test_a(json.loads(RM.GEL.read_text(encoding="utf-8")), forms)
         out["debouches"] = RM.debouches(np, mod)
     return out
 
@@ -610,9 +612,10 @@ def build(con, textes: Path | None, omega: dict, draws: int = N_DRAWS) -> dict:
     except Exception:  # noqa: BLE001
         return {"diagnostic": False}
     res = compute(con, jobs, forms, omega, ced, draws)
-    for k, v in (((res or {}).get("messages") or {}).get("alarmes") or {}).items():
-        if v and k != "admis_a_regarder":
-            print(f"ALERTE robustesse, messages v62: {k}: {len(v)} formations ({', '.join(v[:10])})")
+    if (res or {}).get("messages"):
+        from . import robustesse_message as RM
+        for a in RM.alertes(res["messages"]):        # a line that starts with ::warning is shown on the workflow run's page
+            print(f"::warning title=Robustesse, messages des formations::{a}")
     # the outlets apart: the method page reads the diagnostics at every rebuild, never this heavier row
     deb = res.pop("debouches", None) if res else None
     rows = [("robustesse_rm1", json.dumps(res, ensure_ascii=False, sort_keys=True))] if res else []

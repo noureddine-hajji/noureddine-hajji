@@ -502,7 +502,7 @@ def rf4(c: Ctx):
 # ------------------------------------------------------------------------------------------------------------- page
 # pre-registration v62: a formation says a message, never a level; why there is none stays (owner, 2026-11-29)
 MSG_NAMES = ("ROB_MSG", "robMsg") + RB.MANQUE_NAMES
-NAMES = MSG_NAMES + ("pc1d", "promoTxt", "robPc", "robInsPublie", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_POURQUOI", "ROB_AJOUT", "robDit", "ROB_SAISON", "robSaison",
+NAMES = MSG_NAMES + ("pc1d", "promoTxt", "robPc", "robInsPublie", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_POURQUOI", "robPourquoi", "ROB_AJOUT", "robDit", "ROB_SAISON", "robSaison",
                      "ROB_EXPO", "ROB_RECRUT", "robDeux", "robMetiers", "ROBF_METHODE", "ROBF_VOISINE", "robVoisine", "ROBF_ABSENT", "ROBF_LIEN", "robJobs", "robfFaits",
                      "ROBF_TITRE", "formationRobustesseCard")
 CARD_STUB = "const H = 18, localIso = () => '2026-12-27';\n"
@@ -707,10 +707,10 @@ def rf7(c: Ctx):
     con = duckdb.connect(str(c.db), read_only=True)
     try:
         names = dict(con.execute("SELECT met_id, nom FROM core.onisep_metier").fetchall())
-        def deux(m):                              # v62: each main job carries its two answers, on the frozen cuts, never its five-level word
+        def deux(m):                              # v62, v63: its two answers, on the frozen cuts, never its five-level word; « peu exposé » is never « plus forte »
             c_ = (jobs.get(m) or {}).get("composantes") or {}
             e, d = (c_.get("exposition"), c_.get("demande")) if (jobs.get(m) or {}).get("score") else (None, None)
-            return {"exposition_ia": None if e is None else "plus_faible" if e < 0.29 else "proche" if e < 0.40 else "plus_forte",
+            return {"exposition_ia": None if e is None else "plus_faible" if e < 0.29 else "proche" if e < 0.40 or (jobs.get(m) or {}).get("regime_ia") == "peu_expose" else "plus_forte",
                     "recrutement": None if d is None else "plus_faibles" if d < 47.2 else "proches" if d < 54.3 else "plus_forts"}
         for k in rnd.sample(sorted(rows), 40):
             api = F.for_formation(con.cursor(), k)
@@ -907,7 +907,9 @@ def rf10(c: Ctx):
     # the stored block, and the share on the formations the rule can judge, never the flattering one on all of them
     rp = ((M.RD.stored() or {}).get("messages") or {}).get("reprises")
     if rp and (f"{round(100 * rp['meme_juges'])} sur 100 gardent la même réponse" not in txt or f"{round(100 * rp['nets_gardes'])} sur 100 sont gardés" not in txt
-               or ("C'est moins que les 90 sur 100" in txt.replace("&#39;", "'")) != (rp["meme_juges"] < 0.9)):
+               or ("C'est moins que les 90 sur 100" in txt.replace("&#39;", "'")) != (rp["meme_juges"] + rp["marge"] < 0.9)
+               or ("C'est plus que les 90 sur 100" in txt.replace("&#39;", "'")) != (rp["meme_juges"] - rp["marge"] > 0.9)
+               or ("C'est à peu près ce que demande notre propre règle : 90 sur 100" in txt.replace("&#39;", "'")) != (abs(rp["meme_juges"] - 0.9) <= rp["marge"])):
         bad.append("the messages' stability is not said, or its shares are not read from the stored block")
     # the technical page keeps every control and every version
     if pct(RJ.REPERE_SHARE) not in tech:
@@ -1006,7 +1008,7 @@ def rf11(c: Ctx):
                                       and not re.search(r"rob[fn]:", RB.top(c.js, "FI_HELP")),
         "nothing on a card (v62)": "rob" not in (RB.top(c.js, "carteCard") + RB.top(c.js, "carteMore")).lower().replace("robustesse_", ""),
         "never sorted by a repère": "rob" not in sort.lower(),
-        "the formation page passes its insertion": "formationRobustesseCard(d.robustesse, robPub(d, r))" in c.js and "ins: d.insertion, but: d.but && d.but.insertion," in RB.top(c.js, "robPub"),
+        "the formation page passes its insertion": "formationRobustesseCard(d.robustesse, robPub(d, r))" in c.js and all(x in RB.top(c.js, "robPub") for x in ("ins: d.insertion, but, ", "but = d.but && d.but.insertion;")),
     }
     bad += [k for k, v in wiring.items() if not v]
     return not bad, f"differences {bad[:5]}"
@@ -1040,7 +1042,7 @@ SOURCE_MUTANTS = [
     ("js", "formation card without the reason", 'nous préférons ne pas situer cette formation.</p>${robManqueHtml(robManque(r.manque, "formation"))}`',
      'nous préférons ne pas situer cette formation.</p>`', "RF19"),
     ('js', 'payload reasons not decoded', 'const out = { message: {}, manque: {} };', 'const out = { message: {} }; out.manque = Object.freeze({});  // ', 'RF19'),
-    ('js', 'a message with no score', 'titre = s ? robMsg(m) : "";', 'titre = robMsg(m);', 'RF5'),
+    ('js', 'a message with no score', 'titre = s ? robMsg(m === "pas_net" && unJob ? "pas_net_un" : m) : "";', 'titre = robMsg(m);', 'RF5'),
     ("js", "tile back in the summary", '${""/* owner, 2026-12-18 (« Lancer le lot N', '${formationRobTile(d.robustesse)}${""/* owner, 2026-12-18 (« Lancer le lot N', "RF12"),
     ("robf", "portable threshold 19", "rome[\"partage\"].get(o, 0) >= PORTABLE_SHEETS", "rome[\"partage\"].get(o, 0) >= PORTABLE_SHEETS - 1", "RF1"),
     ("robf", "technique counted portable", 'C[o]["sous_cat"] == "Transverse" or', 'C[o]["sous_cat"] != "Technique expert" or', "RF1"),
@@ -1072,7 +1074,7 @@ SOURCE_MUTANTS = [
     ("robf", "filière lists unsorted", "    for ref in by.values():\n        ref.sort()\n", "", "RF4"),
     ("robf", "national ties count as below", "below = bisect.bisect_left(others, v) / n", "below = bisect.bisect_right(others, v) / n", "RF4"),
     ('js', 'no message on the card', '    ${tete}${suite}', '    ${suite}', 'RF5'),
-    ('js', 'the reason of the silence dropped', '<p>${esc(robDit(ROB_POURQUOI, net ? m : r.cause))}</p>', '', 'RF5'),
+    ('js', 'the reason of the silence dropped', '<p>${esc(robDit(ROB_POURQUOI, robPourquoi(r)))}</p>', '', 'RF5'),
     ('js', 'zone and message merged', '<td data-label="Ses métiers d\'ici 2035"><span class="muted small">', '<td data-label="Ses métiers d\'ici 2035">${zcol ? zoneOf(v) : ""}<span class="muted small">', 'RF9'),
     ('js', 'comparator rows sorted by message', 'const body = rows.map(', 'const body = [...rows].sort((a, b) => (R.message[b.cod_aff_form] || "z").localeCompare(R.message[a.cod_aff_form] || "z")).map(', 'RF9'),
     ("js", "comparator name unescaped", "${esc(v.etablissement || v.cod_aff_form)}", "${v.etablissement || v.cod_aff_form}", "RF9"),
@@ -1088,7 +1090,7 @@ SOURCE_MUTANTS = [
     ("methode", "no link to the technical page", 'href="/#/info/robustesse-technique"', 'href="/#/info/robustesse"', "RF10"),
     ("methode", "inconclusive tests said proven", 'if t.get("non concluant") == n:', 'if False:', "RF10"),
     ("methode", "closed gate not said", '    if porte.get("franchie"):', '    if True:', "RF10"),
-    ("methode", "the messages' instability hidden", '"C\'est moins que les " if p["meme_juges"] < seuil else', '"C\'est moins que les " if False else', "RF10"),
+    ("methode", "the messages' instability hidden", "return 0 if abs(e) <=", "return 1 if abs(e) <=", "RF10"),
     ("methode", "the flattering share, on every formation", "{_sur100(p['meme_juges'])}", "{_sur100(p['meme'])}", "RF10"),
     ("methode", "a job weight typed", "la question sur l'IA compte pour {pc(wi)}", "la question sur l'IA compte pour 60 %", "RF10"),
     ("methode", "the message said to read their variety", "Leur variété n'y compte pas.", "Leur variété compte aussi.", "RF10"),
@@ -1127,7 +1129,7 @@ SOURCE_MUTANTS = [
      'refs = {s: sorted(d["nationaux"]["S2"] for d in own) for s in ("S1", "S2", "S3")}', "RF18"),
     ("robf", "a level without a score", '        if not (d.get("score") and d.get("nationaux")) or len(own) < MIN_ECHELLE:',
      '        if not d.get("nationaux") or len(own) < MIN_ECHELLE:', "RF18"),
-    ("robf", "messages dropped from the payload", '            acc["message"].setdefault(d["message"], []).append(cod)', "            pass", "RF9"),
+    ("robf", "messages dropped from the payload", '            acc["message"].setdefault("pas_net_un" if un else d["message"], []).append(cod)', "            pass", "RF9"),
     ("robf", "neighbour confidence not lowered", '"mise_a_niveau_bts_mhr": VOISIN_WEIGHT, "bachelor', '"mise_a_niveau_bts_mhr": 1.0, "bachelor', "RF15"),
     ("robf", "bachelor confidence cut under the floor", '"bachelor_cycle_ingenieur": 1.0,', '"bachelor_cycle_ingenieur": VOISIN_WEIGHT,', "RF15"),
     ("robf", "bachelor confidence not said réduite", '        k["niveau"] = "reduite"', '        pass', "RF15"),

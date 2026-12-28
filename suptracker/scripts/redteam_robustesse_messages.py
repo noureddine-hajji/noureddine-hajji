@@ -1,4 +1,4 @@
-"""Red team of pre-registration v62: a formation reads one of three messages or a silence (docs/robustesse/preenregistrement-v62.md).
+"""Red team of pre-registrations v62 and v63: a formation reads one of three messages or a silence (docs/robustesse/preenregistrement-v62.md).
 
     python scripts/redteam_robustesse_messages.py [--real] [--checks MS1,MS3]
 
@@ -13,12 +13,13 @@ law's route and another seed), own readings, own outlets (the stored `debouches_
   MS5 the frozen file: its digest, its 23 mixes, the past gap printed beside any later verdict
   MS6 real: every stored message re-derived; the counts of the pre-registration
   MS7 real: a clear message only where it is allowed, true in each clause and in each of the six readings; one message per title
-  MS8 real: a second seed; the build alarms stored, none ringing; the offers' messages are their diploma's
+  MS8 real: a second seed; the build alarms stored; the published re-runs measured a second time; an offer's message is its diploma's
   MS9 mutation test: each seeded defect is caught
   MS10 the card, cut from app.js and run in Node: the four states word for word, the fixed lines exactly when they are due
   MS11 the words: 30 a sentence, none banned, no old level word, hostile strings escaped; the method page says what is unknown
   MS12 Mes vœux: muted text beside the zone, no colour nor gauge, never merged nor sorted
   MS13 the search: nothing on a card, no filter, no sort; an old link opens, its robustesse filter ignored
+  MS15 crafted: the published re-runs and every build alarm against the second writing; what the owner is told
   MS14 a job keeps its five levels under « Sa place parmi les métiers »; a formation lists every job of its diploma
 """
 from __future__ import annotations
@@ -46,6 +47,9 @@ SRC = {"rm": PKG / "robustesse_message.py", "rd": PKG / "robustesse_diagnostics.
        "t": ROOT / "scripts" / "messages_v62.py", "js": PKG / "static" / "app.js", "mr": PKG / "methode_robustesse.py"}
 DB = ROOT / "data" / "suptracker.duckdb"
 NETS = ("favorable", "regarder")
+# the counts of v62, 2.5, are those of ONE set of data: its digest (own formations, their step A inputs, their jobs' measures). Other data,
+# other counts: test A judges the moves, never this red team
+DONNEES_V62 = "f378d37456dbb439db66ade21b6c3e7ae30d7e16817af206e72b740406923a71"
 ATTENDU = {"favorable": 598, "regarder": 1562, "milieu": 136, "partage": 3219, "masters": 3521, "apres_etudes": 2624, "peu_de_metiers": 1618}
 CINQ = ("tres_robuste", "robuste", "moyenne", "plus_exposee", "tres_exposee")
 # the frozen numbers of v62, typed here on purpose: a constant moved in the code must be seen
@@ -145,34 +149,37 @@ class Regle:
         bas, haut = self.place(v)
         return np.where(bas >= 1 - PART, 1, np.where(haut >= 1 - PART, -1, 0))
 
-    def lectures(self):
-        d0, out = self.demande(), {}
-        ind = lambda bloc, k: {m: x for m in self.ids if (x := (self.j[m].get(bloc) or {}).get(k)) is not None}  # noqa: E731
-        for nom, vals in (("lift", ind("lift", "centile")), ("ocde", ind("ocde", "exposition"))):
-            r = rang(vals)
-            order = np.sort(self.expo)
-            e = self.expo.copy()                         # by rank, on the exposures of every scored job; unranked: its own exposure
-            for m, q in r.items():
-                e[self.pos[m]] = np.interp(q * (len(order) - 1), np.arange(len(order)), order)
-            out[nom] = self.score(self.ia(e), d0)
+    def index(self, bloc, k):
+        """The exposure replaced by another index, by rank on the exposures of every scored job; unranked: its own exposure."""
+        r = rang({m: x for m in self.ids if (x := (self.j[m].get(bloc) or {}).get(k)) is not None})
+        order, e = np.sort(self.expo), self.expo.copy()
+        for m, q in r.items():
+            e[self.pos[m]] = np.interp(q * (len(order) - 1), np.arange(len(order)), order)
+        return e
+
+    def lectures(self, w=POIDS, wd=DEM, e=None):
+        d0, out = self.demande(w=wd), {}
+        for nom, bloc, k in (("lift", "lift", "centile"), ("ocde", "ocde", "exposition")):
+            out[nom] = self.score(self.ia(self.index(bloc, k)), d0, w)
         for i, nom in enumerate(("sans_ced", "sans_m2030", "sans_bmo")):
             d = self.dem.copy()
             d[i] = np.nan
-            out[nom] = self.score(self.ia(), self.demande(d))
-        out["sans_aei"] = self.score(self.ia(aide=np.full(len(self.ids), self.aide.mean())), d0)
-        out["sans_arbitrage"] = self.score(self.ia(), self.demande(self.brut))
+            out[nom] = self.score(self.ia(e), self.demande(d, wd), w)
+        out["sans_aei"] = self.score(self.ia(e, np.full(len(self.ids), self.aide.mean())), d0, w)
+        out["sans_arbitrage"] = self.score(self.ia(e), self.demande(self.brut, wd), w)
         return out
 
-    def tirages(self, n=2000, graine=77):
+    @staticmethod
+    def poids(rng, w, n):
+        p = np.array(w) / sum(w)
+        a = max((1 - p.max()) / (p.max() * 0.0625) - 1, 0.5)               # a central weight drawn near 1: the law of v62 has no width left
+        g = rng.gamma(np.maximum(p * a, 1e-6), size=(n, len(p))) + 1e-300
+        return g / g.sum(1, keepdims=True)
+
+    def tirages(self, n=2000, graine=77, w=POIDS, wd=DEM, e=None):
         """Share of the draws at each end: Dirichlet by normalised Gamma variables, variation 0.25 on the largest weight."""
         rng = np.random.default_rng(graine)
-
-        def poids(w):
-            p = np.array(w) / sum(w)
-            a = (1 - p.max()) / (p.max() * 0.0625) - 1
-            g = rng.gamma(p * a, size=(n, len(p)))
-            return g / g.sum(1, keepdims=True)
-        a, q, ia, tot = poids(POIDS), poids(DEM), self.ia(), {k: np.zeros(len(self.mix)) for k in (-1, 0, 1)}
+        a, q, ia, tot = self.poids(rng, w, n), self.poids(rng, wd, n), self.ia(e), {k: np.zeros(len(self.mix)) for k in (-1, 0, 1)}
         for i in range(n):
             b = self.bout(self.moyenne(self.score(ia, self.demande(w=q[i]), a[i])))
             for k in tot:
@@ -195,6 +202,63 @@ class Regle:
                         "cause": None if net else "milieu" if c == 0 and t[0][i] >= SEUIL and six else "partage",
                         "ocde_confirme": bool(self.lect["ocde"][i] == c) if net else None, "marge": abs(self.tenue[i] - SEUIL)})
         return out
+
+
+    def refaite(self, w=POIDS, wd=DEM, e=None, n=100, graine=1):
+        """The whole rule from other central weights or another exposure: 1, -1 or 0 per mix (the published re-run, v63, 1)."""
+        expo = self.expo if e is None else e
+        c = self.bout(self.moyenne(self.score(self.ia(e), self.demande(w=wd), w)))
+        t = self.tirages(n, graine, w, wd, e)
+        ok = np.choose(c + 1, [t[-1], t[0], t[1]]) >= SEUIL - 1e-9
+        for k, s in self.lectures(w, wd, e).items():
+            ok &= (k == "ocde") | (self.bout(self.moyenne(s)) == c)
+        e_bas, e_haut = self.place(self.moyenne(expo, 4))
+        d_bas, d_haut = self.place(self.moyenne(self.demande(w=wd)))
+        ok &= np.where(c == 1, (e_haut >= 0.5) & (d_bas >= 0.5), (e_bas >= 0.5) & (d_haut >= 0.5))
+        return np.where(ok, c, 0)
+
+    def mesures(self, rows, n=100, graine=5) -> dict:
+        """The published table, a second time: {measure: (mean, standard error)}, and each clear mix's kept share by formation."""
+        codes = sorted(self.de)
+        i = np.array([self.de[f] for f in codes])
+        juge = np.array([rows[f]["message"] != "non_calcule" for f in codes])
+        ref = np.array([{"favorable": 1, "regarder": -1}.get(rows[f]["message"], 0) for f in codes])
+
+        def parts(y):
+            ok = np.where(juge, y[i], 0) == ref
+            return [ok.mean(), ok[juge].mean(), ok[ref != 0].mean(), ok[ref == 1].mean(), ok[ref == -1].mean()], ok
+        rng, runs, tenus = np.random.default_rng(graine), [], np.zeros(len(codes))
+        for _ in range(n):
+            w, wd = self.poids(rng, POIDS, 1)[0], self.poids(rng, DEM, 1)[0]
+            p, ok = parts(self.refaite(tuple(w), tuple(wd), graine=int(rng.integers(1 << 30))))
+            runs.append(p)
+            tenus += ok
+        r, noms = np.array(runs), ("meme", "meme_juges", "nets_gardes", "favorables_gardes", "regarder_gardes")
+        return {"reprises": {k: (m, s) for k, m, s in zip(noms, r.mean(0), r.std(0, ddof=1) / n ** 0.5)},
+                "exposition_ocde": dict(zip(noms, parts(self.refaite(e=self.index("ocde", "exposition"), n=500))[0])),
+                "exposition_lift": dict(zip(noms, parts(self.refaite(e=self.index("lift", "centile"), n=500))[0])),
+                "par_formation": {f: t / n for f, t, x in zip(codes, tenus, ref) if x}}
+
+
+def compare_mesures(m: dict, moi: dict, n: int) -> list:
+    """The stored block against the second writing: 4 standard errors of the difference; the two index tables within 1 point."""
+    bad, p = [], m["reprises"]
+    for k, (v, es) in moi["reprises"].items():
+        tol = 4 * es * (1 + n / p["n"]) ** 0.5 + 0.0005
+        if abs(p[k] - v) > tol:
+            bad.append(("re-runs", k, p[k], round(float(v), 4), f"tolerance {tol:.4f}"))
+    es = moi["reprises"]["meme_juges"][1] * n ** 0.5
+    if not 0.7 < p["marge"] / (2 * es / p["n"] ** 0.5) < 1.4:
+        bad.append(("margin", p["marge"], 2 * es / p["n"] ** 0.5))
+    for t in ("exposition_ocde", "exposition_lift"):
+        bad += [(t, k, m[t][k], round(float(v), 4)) for k, v in moi[t].items() if abs(m[t][k] - v) > 0.01]
+    for f, v in p["assemblages"].items():
+        w = moi["par_formation"].get(f, -1)
+        if abs(v - w) > 4 * (max(w * (1 - w), 0.02) * (1 / n + 1 / p["n"])) ** 0.5:
+            bad.append(("mix of", f, v, w))
+    if not p["assemblages"]:
+        bad.append("no clear mix measured")
+    return bad
 
 
 def distincts(mets, jobs) -> int:
@@ -328,6 +392,11 @@ def ms2(c: Ctx):
     ajoute("PASS", {**src, "methode": "famille"}, "PASS", om, "non_calcule", "apres_etudes")
     ajoute("DEUX", src, "BTS", {a: 1.0, b: 1.0}, "non_calcule", "peu_de_metiers")
     ajoute("JUMEAUX", src, "BTS", {a: 1.0, "MET.9900": 1.0, "MET.9901": 1.0}, "non_calcule", "peu_de_metiers")
+    # a licence is said a licence even when its jobs come by family; two jobs that differ by the BMO survey alone are two
+    ajoute("LICFAM", {**src, "methode": "famille"}, "Licence", om, "non_calcule", "masters")
+    jobs["MET.9902"], jobs["MET.9903"] = json.loads(json.dumps(jobs[a])), json.loads(json.dumps(jobs[a]))
+    jobs["MET.9902"]["composantes"]["tension"], jobs["MET.9903"]["composantes"]["tension"] = 11.1, 88.8
+    ajoute("BMO", src, "BTS", {a: 1.0, "MET.9902": 1.0, "MET.9903": 1.0}, "jugee")
     ajoute("SEUL", {**src, "metiers": {"n": 1, "n_notes": 1, "principaux": [["MET.9001", 1.0]]}}, "BTS", {"MET.9001": 1.0}, "non_calcule", "peu_de_metiers")
     ajoute("PROTHESE", {**src, "metiers": {"n": 1, "n_notes": 1, "principaux": [["MET.765", 1.0]]}}, "BTS", {"MET.765": 1.0}, "jugee")
     ajoute("VOISINE", {**src, "voisine": {"regle": "cmi_licence"}}, "BTS", None, "non_calcule", "hors_comparaison")
@@ -345,7 +414,7 @@ def ms2(c: Ctx):
         got = (rows[cod]["message"], rows[cod]["cause"])
         if v[0] == "jugee":
             if got[0] == "non_calcule":
-                bad.append((cod, got, "a diploma made for one profession is judged on its one job"))
+                bad.append((cod, got, "a formation the rule judges is silenced"))
         elif got != (v[0], v[1]):
             bad.append((cod, got, v[:2]))
         if (rows[cod]["ocde_confirme"] is None) != (got[0] not in NETS):
@@ -374,6 +443,9 @@ def ms3(c: Ctx):
         got = rf.reponses({"score": {"median": 1}, "composantes": {"exposition": e, "demande": d}})
         if (got["exposition_ia"], got["recrutement"]) != w:
             bad.append((e, d, got))
+    r4 = [rf.reponses({"score": {"median": 1}, "regime_ia": g, "composantes": {"exposition": 0.4, "demande": 50}})["exposition_ia"] for g in ("peu_expose", "mixte")]
+    if r4 != ["proche", "plus_forte"]:
+        bad.append(("a job « peu exposé » on its page and « plus forte » in the list", r4))
     if set(rf.reponses({"score": None, "composantes": {"exposition": 0.1, "demande": 90}}).values()) != {None}:
         bad.append("an answer for a job without a score")
     jb = {"score": {"median": 60}, "composantes": {"exposition": 0.1, "demande": 60.0}, "repere": {"niveau": "haut"}, "arbitrage": None}
@@ -387,7 +459,7 @@ def ms3(c: Ctx):
     con.executemany("INSERT INTO core.r35_formation VALUES (?, ?)", [(x, json.dumps(d)) for x, d in blocs.items()])
     con.executemany("INSERT INTO core.r35_metier VALUES (?, ?)", [(m, json.dumps(jb)) for m in ("MET.1", "MET.2", "MET.765")])
     k = rf.compact(con)
-    if k != {"message": {"favorable": "1", "pas_net": "2"}, "manque": {}}:
+    if k != {"message": {"favorable": "1", "pas_net_un": "2"}, "manque": {}}:
         bad.append(("lists", k))
     pages = {x: rf.for_formation(con, x) for x in blocs}
     for x, p in pages.items():
@@ -426,7 +498,7 @@ def gel_fictif(fav: float, reg: float, bruit: float, graine: int = 3, trous: int
 
 @check("MS4 tests A and B on crafted data: every verdict, one vote per mix, errors shared inside a Dares domain")
 def ms4(c: Ctx):
-    t, bad = c.module("t"), []
+    t, ra, bad = c.module("t"), c.module("rm").test_a, []
     gel, _ = gel_fictif(1, 0, 0)
     forms = {f: {"message": a["message"]} for a in gel["assemblages"] for f in a["formations"]}
     tot = len(forms)
@@ -437,21 +509,31 @@ def ms4(c: Ctx):
             for x in ([y for y in d if y.split("-")[0] == f[1:]]):
                 if v is None:
                     d.pop(x)
+                elif v == "muet":                      # still on Parcoursup, its score lost
+                    d[x] = {"message": None, "score": None}
                 else:
                     d[x]["message"] = v
-        r = t.test_a(gel, d)
+        r = ra(gel, d)
         return r["reussi"], r["formations"], r["gardees"], r["assemblages_gardes"], r["opposees"], r["parties"]
     for nom, ch, want in (("nothing moved", {}, (True, tot, tot, 23, 0, 0)), ("two small mixes silent", {"_3": "pas_net", "_4": "non_calcule"}, (True, tot, tot - 2, 21, 0, 0)),
                           ("three small mixes silent", {"_3": "pas_net", "_4": "pas_net", "_5": "pas_net"}, (False, tot, tot - 3, 20, 0, 0)),
                           ("the largest mix silent", {"_0": "pas_net"}, (False, tot, tot - 300, 22, 0, 0)), ("one opposite", {"_4": "regarder"}, (False, tot, tot - 1, 22, 1, 0)),
-                          ("a mix left Parcoursup", {"_4": None}, (True, tot - 1, tot - 1, 22, 0, 1))):
+                          ("a mix left Parcoursup", {"_4": None}, (True, tot - 1, tot - 1, 22, 0, 1)),
+                          ("the largest mix lost its score, still there", {"_0": "muet"}, (False, tot, tot - 300, 22, 0, 0))):
         if lu(**ch) != want:
             bad.append((nom, lu(**ch), want))
     # one formation of a mix moves: the whole mix is not kept
     d = {f: dict(b) for f, b in forms.items()}
     d["0-7"]["message"] = "pas_net"
-    if t.test_a(gel, d)["assemblages_gardes"] != 22:
+    if ra(gel, d)["assemblages_gardes"] != 22:
         bad.append("a mix is kept although one of its formations moved")
+    for q in range(45):                                     # 277 of 322: between 80 and 90 %, every other bar passed
+        d[f"0-{q}"]["message"] = "pas_net"
+    r = ra(gel, d)
+    if r["reussi"] or r["gardees"] != tot - 45 or r["assemblages_gardes"] != 22 or r["bouges"] != ["D0"]:
+        bad.append(("86 % of the formations kept", r))
+    if t.test_a.__code__.co_filename != str(SRC["rm"]):
+        bad.append("the command line runs another test A than the build")
     for nom, args, want in (("confirmed", (4, 0, 0.3), "confirmé"), ("refuted", (-1, 1, 0.3), "réfuté"), ("undecided", (1, 0, 6, 2), "indécis"),
                             ("both bounds inside (0, 1)", (0.5, 0, 0.01), "indécis"), ("too few comparable families", (4, 0, 0.3, 3, 13), "indécis")):
         g, emp = gel_fictif(*args)
@@ -481,7 +563,7 @@ def ms4(c: Ctx):
         if r["verdict"] != want or abs(r["G"] - G) > 0.006 or abs(r["erreur_type"] - es) > 0.006 or abs(r["comparables"] - part) > 0.001 \
                 or abs(r["haut"] - G - q) > 0.02 + 0.05 * q or abs(G - q - r["bas"]) > 0.02 + 0.05 * q:
             bad.append((nom, r, {"G": round(G, 3), "es": round(es, 3), "q": round(q, 3), "part": round(part, 3)}, want))
-    return not bad, bad[:3] or "7 cases of test A, 5 of test B"
+    return not bad, bad[:3] or "9 cases of test A, 5 of test B"
 
 
 @check("MS5 the frozen file: its published digest, 10 + 13 mixes and 2,160 formations, shares summing to one, the rule's constants")
@@ -499,6 +581,8 @@ def ms5(c: Ctx):
     bad += [(a["diplomes"][0], m) for a in g["assemblages"] for m in a["metiers"] if m not in g["metiers"]]
     if g["preenregistrement"] != {e[0]: e[3] for e in MR.PREENREGISTREMENT}["62"]:
         bad.append("another pre-registration")
+    if (rm.N_REPRISES, rm.TIRAGES_REPRISE, rm.GRAINE_REPRISES, rm.GARDE_MIN, rm.ASSEMBLAGES_MIN) != (500, 100, 5, 0.90, 21):
+        bad.append("a number of v63 or of test A moved since the freeze")
     if (rm.PART, rm.TENUE, rm.TIRAGES, rm.GRAINE, rm.MIN_DISTINCTS, rm.MOITIE) != (0.30, 0.80, 2000, 2027, 3, 0.50) or list(rm.LECTURES) != g["regle"]["lectures"] \
             or len(rm.LECTURES) != 6 or rm.CONTROLE in rm.LECTURES:
         bad.append("a number of the rule moved since the freeze")
@@ -561,12 +645,22 @@ def ms6(c: Ctx):
                 bad.append((f, got, w))
     if bord > 0.005 * len(k["omega"]):
         bad.append(("too many at the 80 % line", bord))
-    gel = json.loads(c.module("t").GEL.read_bytes())
-    from suptracker import robustesse as RJ
-    from suptracker import robustesse_formation as RF
-    if gel["modele"] == {"metiers": RJ.MODEL_VERSION, "formations": RF.MODEL_VERSION} and n != ATTENDU:       # another release may move them: test A
+    memes = empreinte_donnees(k) == DONNEES_V62
+    if memes and n != ATTENDU:
         bad.append(("counts", n))
-    return not bad, bad[:4] or f"{len(k['omega'])} formations {n}; {bord} at the 80 % line"
+    # one silent formation less: other data, and the counts of v62 no longer apply (the SIES switch must not fail here)
+    f = next(x for x in sorted(k["omega"]) if k["rows"][x]["message"] == "non_calcule")
+    if empreinte_donnees({**k, "omega": {x: o for x, o in k["omega"].items() if x != f}}) == DONNEES_V62:
+        bad.append("the digest does not see a formation leave")
+    return not bad, bad[:4] or f"{len(k['omega'])} formations {n}; {bord} at the 80 % line; {'the data of v62, its counts' if memes else 'other data than v62: counts not compared (test A)'}"
+
+
+def empreinte_donnees(k: dict) -> str:
+    """What decides the counts: each own formation's outlets, filière and method, and the measures of the jobs."""
+    f = [[x, sorted(o.items()), (k["info"].get(x) or [None])[0], k["rows"][x].get("methode")] for x, o in sorted(k["omega"].items())]
+    j = [[m, b["composantes"], b["scenarios"]["S2"], (b.get("arbitrage") or {}).get("source"), (b.get("lift") or {}).get("centile"), (b.get("ocde") or {}).get("exposition")]
+         for m, b in sorted(k["jobs"].items()) if b.get("score")]
+    return hashlib.sha256(json.dumps([f, j], sort_keys=True).encode()).hexdigest()
 
 
 def diplome_metier(d: dict) -> bool:
@@ -603,7 +697,7 @@ def ms7(c: Ctx):
     return not bad and not deux, (bad + deux)[:5] or f"{nets} clear messages (offers included); {len(titres)} (filière, title) pairs, none with two messages"
 
 
-@check("MS8 real: another seed under 0.5 %, the build alarms stored and silent, an offer's message is one of its diploma's")
+@check("MS8 real: another seed under 0.5 %, the build alarms stored, the published re-runs measured a second time, offers complete")
 def ms8(c: Ctx):
     if not c.real:
         return True, "skipped (--real)"
@@ -627,9 +721,18 @@ def ms8(c: Ctx):
             bad.append((f, "score and message do not go together"))
         if d.get("herite") and d["message"] in NETS and (d["cause"] or d["ocde_confirme"] is None):
             bad.append((f, "an incomplete copy"))
-    if m["juges"] != sum(k["rows"][f]["message"] != "non_calcule" for f in k["omega"]) or m["n"] != len(k["omega"]) or m["reprises"]["opposes"]:
-        bad.append(("published measures", m["juges"], m["n"], m["reprises"]))
-    return not bad, bad[:5] or f"second seeds {n} and {m['graine_2']} changes; alarms {ring}; admits « à regarder » {al['admis_a_regarder']}"
+    if m["juges"] != sum(k["rows"][f]["message"] != "non_calcule" for f in k["omega"]) or m["n"] != len(k["omega"]):
+        bad.append(("published measures", m["juges"], m["n"]))
+    if m["reprises"]["n"] != 500:
+        bad.append(("the re-runs of v63", m["reprises"]["n"]))
+    bad += compare_mesures(m, k["regle"].mesures(k["rows"], 100, 41), 100)
+    from suptracker import robustesse_message as RM
+    from suptracker import methode_robustesse as MR
+    if m.get("test_a") != RM.test_a(json.loads(RM.GEL.read_bytes()), k["rows"]):
+        bad.append(("test A is not stored", m.get("test_a")))
+    if empreinte_donnees(k) == DONNEES_V62 and (not m["test_a"]["reussi"] or not set(MR.ASSEMBLAGES_FRAGILES.values()) <= set(m["reprises"]["assemblages"])):
+        bad.append(("on the data of v62", m["test_a"], "a fragile mix named on the method page is not measured"))
+    return not bad, bad[:5] or f"second seeds {n} and {m['graine_2']} changes; alarms {ring}; re-runs {m['reprises']['meme_juges']} ± {m['reprises']['marge']}; admits « à regarder » {al['admis_a_regarder']}"
 
 
 # ------------------------------------------------------------------------------------------- the screens (section 2.3 of the decision)
@@ -645,7 +748,14 @@ RAISONS = {
     ("non_calcule", "masters"): "Les métiers d'une licence dépendent beaucoup du master choisi ensuite : nous ne donnons pas de tendance d'ensemble.",
     ("non_calcule", "apres_etudes"): "Cette formation mène à des métiers trop divers, ou choisis après d'autres études, pour donner une tendance d'ensemble.",
     ("non_calcule", "peu_de_metiers"): "Trop peu de métiers différents sont reliés à cette formation pour donner une tendance.",
-    ("non_calcule", "hors_comparaison"): "Cette formation n'entre pas dans notre comparaison : nous ne donnons pas de tendance d'ensemble."}
+    ("non_calcule", "hors_comparaison"): "Nous lisons ses métiers dans la fiche d'un diplôme du même nom ou d'une formation voisine : ce lien est trop indirect pour donner une tendance."}
+# one job, or jobs that share their measures: (message, cause, number of jobs) -> title, reason; the plural sentences are then false
+T_UN = "Pas de tendance nette pour ce métier"
+R_COMMUNES = "Nos sources donnent les mêmes mesures à plusieurs de ses métiers, ou aucune mesure : c'est trop peu pour donner une tendance."
+UN = {("pas_net", "milieu"): (T_UN, "Ce métier se situe au milieu, quels que soient nos réglages."),
+      ("pas_net", "partage"): (T_UN, "Pour ce métier, nos mesures ne vont pas toutes dans le même sens. Lisez ses deux réponses ci-dessous."),
+      ("non_calcule", "apres_etudes"): (TITRES["non_calcule"], "Ce diplôme mène à un seul métier. Notre source ne suffit pas pour donner une tendance : lisez ses deux réponses ci-dessous.")}
+R_PPPE = "Cette licence prépare à un seul métier, après un master et un concours : nous ne donnons pas de tendance d'ensemble."
 AJOUTS = {"favorable": "Ce n'est pas une promesse d'emploi. Les robots et les machines ne sont pas comptés.",
           "regarder": "Si la formation vous plaît, gardez-la : demandez-vous surtout lequel de ces métiers vous visez.",
           "pas_net": "Ce n'est ni un bon ni un mauvais signe.", "non_calcule": "Ce n'est ni un bon ni un mauvais signe."}
@@ -659,8 +769,8 @@ L_DETAIL = ("postes à pourvoir prévus (Cedefop 2035, Métiers 2030) et recrute
             "La plupart des postes remplacent des départs.")
 INTERDITS = re.compile(r"(?i)\bprotég|\bsûre?s?\b|sécurité|\bgaranti|à l'abri|\bmenac|grande partie des tâches|\bchances?\b(?! d'(?:admission|emploi))|\bprobabilité")
 VIEUX_MOTS = re.compile(r"(?i)très robuste|plus robuste\b|(?<!de )\brobuste\b(?! 2035)|dans la moyenne|très exposée?\b|\bplus exposée\b")
-JS_CARTE = ("fmt", "ROB_MANQUE", "robManque", "robManqueHtml", "ROB_MSG", "robMsg", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_POURQUOI", "ROB_AJOUT",
-            "robDit", "ROB_SAISON", "robSaison", "robSuite", "ownInsertion", "robPub", "ROB_EXPO", "ROB_RECRUT", "robDeux", "robMetiers", "ROBF_METHODE", "ROBF_VOISINE", "robVoisine",
+JS_CARTE = ("fmt", "ROB_MANQUE", "robManque", "robManqueHtml", "ROB_MSG", "robMsg", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_POURQUOI", "robPourquoi", "ROB_AJOUT",
+            "robDit", "ROB_SAISON", "robSaison", "robSuite", "ownInsertion", "robButChiffre", "robPub", "ROB_EXPO", "ROB_RECRUT", "robDeux", "robMetiers", "ROBF_METHODE", "ROBF_VOISINE", "robVoisine",
             "ROBF_LIEN", "robJobs", "robfFaits", "pc1d", "promoTxt", "robPc", "robInsPublie", "ROBF_ABSENT", "ROBF_TITRE", "formationRobustesseCard")
 JS_VOEUX = ("ROB_MANQUE", "robManque", "ROB_MSG", "robMsg", "robDecode", "robVoeuxCard")
 
@@ -767,7 +877,33 @@ def ms10(c: Ctx):
         bad.append("a borrowed block does not say whose jobs it reads")
     if "<h3>Un seul métier visé</h3>" not in un or "les deux peuvent différer" not in un:
         bad.append("a one-profession diploma: its job and the two scales are not said")
-    return not bad, bad[:6] or f"{len(cas) + len(lignes) + 5} cards"
+    # one job, or several that our sources do not tell apart: never a sentence that the list below contradicts
+    un = {"n": 1, "n_notes": 1, "n_haut": 0, "n_bas": 0, "principaux": [{"id": "MET.9", "nom": "ergothérapeute", "exposition_ia": "plus_faible", "recrutement": "proches"}]}
+    cinq = {"n": 5, "n_notes": 3, "n_haut": 0, "n_bas": 0, "principaux": dix[:5]}
+    speciaux = [(bloc(m, k, metiers=un, methode="famille" if k == "apres_etudes" else "direct"), t, x) for (m, k), (t, x) in UN.items()]
+    speciaux += [(bloc("non_calcule", "peu_de_metiers", metiers=cinq), TITRES["non_calcule"], R_COMMUNES), (bloc("non_calcule", "peu_de_metiers", metiers=un), TITRES["non_calcule"], RAISONS["non_calcule", "peu_de_metiers"]),
+                 (bloc("non_calcule", "masters", voisine={"regle": "pppe_professeur_ecoles"}, metiers=un), TITRES["non_calcule"], R_PPPE)]
+    for (b, titre, raison), h in zip(speciaux, cartes(c, [(b, IFSI, None) for b, _, _ in speciaux])):
+        t = texte(h)
+        if titre not in t or raison not in t or [x for x in RAISONS.values() if x in t and x != raison]:
+            bad.append((b["message"], b["cause"], b["metiers"]["n"], "a reason the card contradicts"))
+        if b["metiers"]["n"] == 1 and re.search(r"trop divers|métier par métier|souvent après d'autres études|(?<!plusieurs de )ses métiers se", t):
+            bad.append((b["cause"], "several jobs said of one"))
+    # the /100 score is not the message: said before the figure; one job loses the variety's points; never « -0 »
+    h = cartes(c, [(bloc("favorable", metiers=un, composantes={"metiers": 65.0, "insertion": None, "diversite": -0.0, "competences": -0.2}), IFSI, None)])[0]
+    t = texte(h)
+    if not 0 < t.find("Ce score ne donne pas le message, et ne sert pas à comparer deux formations") < t.find("Score : 60 sur 100") or "y perd les points de la diversité" not in t or "-0" in t or "−0" in t:
+        bad.append("the /100 score: its warning, its one-job line or its « -0 »")
+    if "y perd les points de la diversité" in texte(out[0]):
+        bad.append("the one-job line on a diploma of two jobs")
+    # a BUT whose rates are masked publishes no employment figure
+    lig = {"tx_sortants_en_emploi_sal_fr_18": None, "tx_sortants_en_emploi_stable_18": None}
+    for ins, publie in (({"specialite": lig}, False), ({"specialite": lig, "total": {**lig, "tx_sortants_en_emploi_sal_fr_18": 71.0}}, True), ({"specialite": {**lig, "tx_sortants_en_emploi_stable_18": 60.0}}, True), ({"france_specialite": {**lig, "tx_sortants_en_emploi_stable_18": 60.0}}, False)):
+        h = cartes(c, [(net(), {"d": {"but": {"insertion": ins}}, "r": {"fili": "BUT"}}, None)])[0]
+        vu = ins.get("specialite") or ins.get("total") or ins.get("france_specialite")
+        if (L_ABSENT not in texte(h)) != publie or (", insertion publiée</summary>" in h) != any(x is not None for x in vu.values()):
+            bad.append(("a BUT's masked rates", ins))
+    return not bad, bad[:6] or f"{len(cas) + len(lignes) + len(speciaux) + 10} cards"
 
 
 @check("MS11 the words: at most 30 a sentence, none of the banned ones, no old level word for a formation, nothing hostile unescaped")
@@ -777,7 +913,10 @@ def ms11(c: Ctx):
             ("cmi_licence", "mise_a_niveau_bts_mhr", "bachelor_cycle_ingenieur", "cupge_cpge", "pppe_professeur_ecoles")]
     cas += [(bloc("non_calcule", "hors_comparaison", methode="certification", certification={"via": "succession", "intitule": "Titre"}), VIDE, None),
             (bloc("non_calcule", "masters", methode="poursuite", master={"n_masters": 2, "n_admis": 26, "insertion_masters": 1, "apres_master": {"n": 8, "n_notes": 7, "n_haut": 1, "n_bas": 0, "mediane": 74.6}}), IFSI, None),
-            (bloc("non_calcule", "apres_etudes", methode="famille"), IFSI, None), ({"absent": "bachelor_ecole_ingenieur"}, VIDE, None)]
+            (bloc("non_calcule", "apres_etudes", methode="famille"), IFSI, None),
+            *[(bloc(m, k, metiers={"n": n, "n_notes": n, "n_haut": 0, "n_bas": 0, "principaux": [{"id": f"MET.{i}", "nom": "m", "exposition_ia": "proche", "recrutement": "proches"} for i in range(n)]},
+                    voisine={"regle": "pppe_professeur_ecoles"} if k == "masters" else None), IFSI, None)
+              for m, k, n in (("pas_net", "milieu", 1), ("pas_net", "partage", 1), ("non_calcule", "apres_etudes", 1), ("non_calcule", "peu_de_metiers", 3), ("non_calcule", "masters", 1), ("favorable", None, 1))], ({"absent": "bachelor_ecole_ingenieur"}, VIDE, None)]
     out = cartes(c, cas)
     if out is None:
         return True, "node absent: not run"
@@ -800,6 +939,33 @@ def ms11(c: Ctx):
             bad.append(("hostile", h[max(0, h.find("<img") - 60): h.find("<img") + 40]))
     # the method pages: what is not known is said, in the same plain words; never a claim that the stability test is passed
     mr = c.module("mr")
+    # the figures follow the stored block, the seed's noise never chooses the side of the bar, a failed test A is said (v63)
+    vrai, dires = mr._messages_mesures, {}
+    faux = {"n": 100, "juges": 50, "comptes": {"favorable": 4, "regarder": 9}, "assemblages": {"favorable": 7, "regarder": 9}, "exposition_ocde": {"nets_gardes": 0.41}}
+    for v, marge in ((0.892, 0.014), (0.903, 0.005), (0.88, 0.005), (0.93, 0.005)):
+        a = {"formations": 40, "gardees": 30, "parties": 2, "opposees": 3, "assemblages_gardes": 5, "assemblages": 9, "bouges": ["D"], "reussi": v > 0.9}
+        mr._messages_mesures = lambda v=v, marge=marge, a=a: {**faux, "test_a": a, "reprises": {"meme": 0.96, "meme_juges": v, "nets_gardes": 0.77, "favorables_gardes": 0.6, "regarder_gardes": 0.8, "opposes": 0, "n": 500,  # noqa: E731
+                                                              "marge": marge, "assemblages": {"10032": 0.61, "10015": 0.52, "11411": 0.33, "10963": 0.44}}}
+        dires[v] = [re.sub(r"\s+", " ", texte(x)) for x in (mr.stabilite_simple(), mr.messages_html(), mr.page())]
+    mr._messages_mesures = vrai
+    for v, simple, detail in ((0.892, "C'est à peu près ce que demande notre propre règle : 90 sur 100.", "cette mesure est à peu près à la barre"), (0.903, "C'est à peu près ce que demande notre propre règle : 90 sur 100.", "cette mesure est à peu près à la barre"),
+                              (0.88, "C'est moins que les 90 sur 100 que demande notre propre règle.", "cette mesure est en dessous"), (0.93, "C'est plus que les 90 sur 100 que demande notre propre règle.", "cette mesure est au-dessus")):
+        s, d, p = dires[v]
+        if simple not in s or detail not in d or simple not in p:
+            bad.append(("the bar", v, s[:200]))
+        if ("Le test A est raté sur les dernières données. 30 formations sur 40 et 5 listes sur 9 gardent leur message. 3 formations passent au message opposé." in d) != (v < 0.9):
+            bad.append(("a failed test A not said, or said for nothing", v))
+        if not all(x in d for x in ("il tient dans 61 essais sur 100", "Techniques de commercialisation, c'est 52 essais sur 100", "dans 33 essais sur 100", "dans 44 essais sur 100", "dans quatre cas")):
+            bad.append(("the fragile mixes", v))
+        if "Il repose sur 7 listes de métiers seulement, et le hasard en donnerait presque autant." not in p or "23 messages nets sur 100 disparaissent" not in p or "les métiers viennent d'une autre fiche que la sienne" not in p:
+            bad.append(("the simple page's limits", v))
+        bad += [("method, too long", x) for x in longues(s + " " + p)]
+        if re.search(r"résiste à nos essais|tient à tous les essais", p + " ".join(x[2] for x in mr.CHANGELOG)):
+            bad.append("a clear message said to pass every trial")
+        if "seulement seulement" in p:
+            bad.append("words")
+    if "Notre méthode a changé en janvier 2027" not in c.src["js"] or "Depuis janvier 2027, une formation ne se lit plus" not in dires[0.93][1] or "remplacés en décembre 2026" in re.sub(r"\s+", " ", c.src["mr"]):
+        bad.append("two dates for one change of method")
     t = texte(mr.inconnues_html())
     dit = re.sub(r"\s+", " ", t)
     bad += [("method", x) for x in ("Un message stable n'est pas un message vrai. Personne ne sait encore quels métiers l'IA changera d'ici 2035.", "58 %", "jusqu'à 7,5 %", "350 BTS Management commercial opérationnel",
@@ -820,8 +986,8 @@ def ms12(c: Ctx):
       const dec = [robDecode({ message: { [D.h]: "1", constructor: "2", favorable: "3,,4" } }), robDecode({}), robDecode(null)];
       RECO = null; const attend = robVoeuxCard(D.v, null);
       process.stdout.write(JSON.stringify({ plein, sansZone, vide, raison, dec, attend }));"""
-    v = [{"cod_aff_form": str(i), "etablissement": "E" + str(i) + HOSTILE, "filiere": HOSTILE} for i in (3, 1, 4, 2, 5, 9)]
-    o = RB.node(js_prog(c, JS_VOEUX, corps), {"k": {"message": {"favorable": "1", "regarder": "2", "pas_net": "3", "non_calcule": "4"}, "manque": {"ia_inconnue": "5"}}, "v": v, "h": HOSTILE})
+    v = [{"cod_aff_form": str(i), "etablissement": "E" + str(i) + HOSTILE, "filiere": HOSTILE} for i in (3, 1, 4, 2, 5, 9, 6)]
+    o = RB.node(js_prog(c, JS_VOEUX, corps), {"k": {"message": {"favorable": "1", "regarder": "2", "pas_net": "3", "pas_net_un": "6", "non_calcule": "4"}, "manque": {"ia_inconnue": "5"}}, "v": v, "h": HOSTILE})
     if o is None:
         return True, "node absent: not run"
     bad, h = [], o["plein"]
@@ -829,12 +995,17 @@ def ms12(c: Ctx):
     veut = [TITRES["pas_net"], TITRES["favorable"], TITRES["non_calcule"], TITRES["regarder"]]
     if [html.unescape(re.sub(r"<[^>]+>", "", x)) for x in cel[:4]] != veut or not all(x.startswith('<span class="muted small">') and x.count("<") == 2 for x in cel):
         bad.append(("cells", cel))
-    if not re.search(r"Données insuffisantes : \w", cel[4]) or "Pas d&#39;estimation" not in cel[5]:
+    if not re.search(r"Données insuffisantes : \w", cel[4]) or "Pas d&#39;estimation" not in cel[5] or T_UN not in cel[6]:
         bad.append(("no message", cel[4:]))
     if "ech" in re.findall(r'class="([^"]*)"', h) or 'class="ech' in h or "<img" in h or re.search(r"style=|zone-|badge", "".join(cel)):
         bad.append("a gauge, a colour or an unescaped string")
-    if [x for x in re.findall(r"ZONE(\d)", h)] != ["3", "1", "4", "2", "5", "9"] or "ZONE" in "".join(cel) or "jamais réunis en une seule note" not in h:
+    if [x for x in re.findall(r"ZONE(\d)", h)] != ["3", "1", "4", "2", "5", "9", "6"] or "ZONE" in "".join(cel) or "jamais réunis en une seule note" not in h:
         bad.append("the zone merged with the message, or the list re-ordered")
+    dit = texte(h)
+    if "« Signaux plutôt favorables » : ses métiers sont moins exposés à l'IA générative que ceux de la plupart des formations. Leurs besoins de recrutement sont plus forts." not in dit \
+            or "« À regarder de près » : c'est l'inverse. Ses métiers sont plus exposés à l'IA générative et leurs besoins de recrutement sont plus faibles." not in dit \
+            or not dit.find("c'est l'inverse") < dit.find("Zone pour votre profil") or "la page de la formation dit pourquoi" not in dit:
+        bad.append("the two messages are not explained before the table")
     if "ni un bon ni un mauvais signe" not in h or "ZONE" in o["sansZone"] or o["vide"] != "" or "Données insuffisantes" not in o["raison"] or "data-rob-voeux" not in o["attend"]:
         bad.append("the card's edge cases")
     d = o["dec"]
@@ -842,7 +1013,7 @@ def ms12(c: Ctx):
         bad.append(("decode", d))
     t = texte(h.replace(html.escape(HOSTILE, quote=True).replace("&#x27;", "&#39;"), ""))
     bad += [("banned", x.group(0)) for x in INTERDITS.finditer(t)] + [("old level", x.group(0)) for x in VIEUX_MOTS.finditer(t)] + [("too long", x) for x in longues(t)]
-    return not bad, bad[:5] or "six vœux"
+    return not bad, bad[:5] or "seven vœux"
 
 
 @check("MS13 the search: no robustesse on a card, in a filter nor in a sort; an old link or a kept filter opens, the filter ignored")
@@ -892,7 +1063,99 @@ def ms14(c: Ctx):
                 bad.append((cod, "« regardez métier par métier » without its jobs"))
         if vus < 4:
             bad.append("too few known formations")
+        # every kind of card the stored blocks can give: the sentence never contradicts the number of jobs below it
+        k = reel()
+        both = [m for m, b in k["jobs"].items() if b.get("regime_ia") == "peu_expose" and rf.reponses(b)["exposition_ia"] == "plus_forte"]
+        if both:
+            bad.append(("« peu exposé » on the job's page, « plus forte » in the lists", both[:4]))
+        genres = {}
+        for f, d in sorted(k["rows"].items()):
+            if d.get("message"):
+                n = d["metiers"]["n"]
+                genres.setdefault((d["message"], d["cause"], min(n, 3), d["methode"], (d.get("voisine") or {}).get("regle")), []).append(f)
+        ch = [(rf.for_formation(w, v[0]), IFSI, None) for v in genres.values()]
+        for (g, v), h in zip(genres.items(), cartes(c, ch) or []):
+            t = texte(h).split("Détail du calcul")[0]
+            if g[2] == 1 and re.search(r"trop divers|métier par métier|souvent après d'autres études", t) or g[2] == 3 and "Trop peu de métiers différents" in t \
+                    or "undefined" in t or "null" in t or sum(x in t for x in (*TITRES.values(), T_UN)) != 1:
+                bad.append((g, v[0], len(v), "the card contradicts its jobs"))
     return not bad, bad[:5] or "jobs"
+
+
+@check("MS15 crafted: the published re-runs and each build alarm against the second writing; a failed test A and an alarm reach the owner")
+def ms15(c: Ctx):
+    k, bad = craft(), []
+    rm, rd, r0 = c.module("rm"), c.module("rd"), k["regle"]
+    if "mesures" not in k:                                  # a third of the formations not judged: « judged » and « all » must differ
+        fili = {f: "Licence" if n % 3 == 0 else "BTS" for n, f in enumerate(sorted(k["omega"]))}
+        rows = {f: {**d, "message": "non_calcule", "cause": "masters", "ocde_confirme": None} if fili[f] == "Licence" else {**d, **{x: k["lu"][k["regle"].de[f]][x] for x in ("message", "cause", "ocde_confirme")}}
+                for f, d in k["rows"].items()}
+        k["lus"], k["mesures"] = rows, k["regle"].mesures(rows, 120, 41)
+    rows = k["lus"]
+    mod = rd.Model(np, k["jobs"], rows, k["omega"])
+    vus, lire, n0 = [], rm.lire, rm.N_REPRISES
+
+    def temoin(np_, mod_, w=POIDS, wd=DEM, **kw):
+        lu = lire(np_, mod_, w, wd, **kw)
+        vus.append((w, wd, kw, lu["centre"]))
+        return lu
+    rm.lire, rm.N_REPRISES = temoin, 120                    # as many as here: the test's time, not the published setting (MS5)
+    try:
+        m = rm.mesures(np, mod, rows)
+    finally:
+        rm.lire, rm.N_REPRISES = lire, n0
+    # the same weights in both writings: every re-run starts from ITS OWN places, never from the stored score
+    for w, wd, _, centre in vus[:25]:
+        moi = r0.bout(r0.moyenne(r0.score(r0.ia(), r0.demande(w=wd), w)))
+        faux = [f for f, i in zip(mod.f_ids, mod.f_map) if {0: 1, 1: 0, 2: -1}[int(centre[i])] != moi[r0.de[f]]]
+        if len(faux) > 0.002 * len(mod.f_ids):
+            bad.append(("a re-run's own places", len(faux)))
+            break
+    bad += compare_mesures(m, k["mesures"], 120)
+    if m["juges"] != sum(d["message"] != "non_calcule" for d in rows.values()) or m["assemblages"] != {x: len({k["regle"].de[f] for f, d in rows.items() if d["message"] == x}) for x in NETS}:
+        bad.append(("counts", m["juges"], m["assemblages"]))
+    # the alarms: a mix whose jobs have two ISCO codes far apart; a frozen message gone, one kept, one formation that left
+    r, nets = k["regle"], sorted(f for f, d in rows.items() if d["message"] in NETS)
+    x = next(f for f in nets if rows[f]["message"] == "favorable")
+    jobs = json.loads(json.dumps(k["jobs"]))
+    touches = [q for q in k["omega"][x] if jobs[q]["score"]]
+    for q in touches:
+        jobs[q]["isco"] = [{"poids": 1, "exposition": e, "augmentation": jobs[q]["composantes"]["augmentation"], "cedefop_postes": None} for e in (0.02, 0.95)]
+    muet = next(f for f, d in rows.items() if d["message"] == "pas_net")
+    fige = {"assemblages": [{"message": "favorable", "diplomes": ["A"], "formations": [x, muet, "PARTIE"]}]}
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        p = Path(t) / "gel.json"
+        p.write_text(json.dumps(fige))
+        bas = {**rows, x: {**rows[x], "confiance": {"valeur": 0.4}}}
+        admis = {x: (10, 0, 0), next(f for f in nets if rows[f]["message"] == "regarder"): (30, 5, 0), muet: (0, 15, 8)}
+        calme = rm.alarmes(np, mod, rows, admis, p)
+        a = rm.alarmes(np, rd.Model(np, jobs, rows, k["omega"]), bas, None, p)
+    if calme["isco_fragiles"] or calme["confiance_basse"] or calme["sorties"] != [muet] or calme["entrees"] != [f for f in nets if f != x]:
+        bad.append(("alarms that should not ring, or not see", {z: v[:3] for z, v in calme.items() if z != "admis_a_regarder"}))
+    if calme["admis_a_regarder"] != {"general": 0.75, "techno": 0.25, "pro": 0.0}:
+        bad.append(("admits", calme["admis_a_regarder"]))
+    jumeaux = [f for f in nets if r.de[f] == r.de[x]]
+    if not set(jumeaux) <= set(a["isco_fragiles"]) or a["confiance_basse"] != [x]:
+        bad.append(("a message that depends on the ISCO code, or of low confidence, not seen", len(a["isco_fragiles"]), a["confiance_basse"]))
+    # what the owner reads: one workflow warning per alarm, and nothing when all is quiet
+    ta = rm.test_a(fige, rows)
+    dit = rm.alertes({"alarmes": a, "test_a": ta})
+    if len(dit) != 5 or "test A raté" not in dit[0] or rm.alertes({"alarmes": {"entrees": [], "admis_a_regarder": {"pro": 1}}, "test_a": {**ta, "reussi": True}}) or rm.alertes(None):
+        bad.append(("alerts", dit))
+    import contextlib
+    import io
+    con, sortie = duckdb.connect(), io.StringIO()
+    con.execute("CREATE SCHEMA core; CREATE TABLE core.r35_metier (met_id VARCHAR, data VARCHAR); CREATE TABLE core.r35_formation (cod_aff_form VARCHAR, data VARCHAR); CREATE TABLE core.r35_cedefop (isco2 VARCHAR, postes DOUBLE)")
+    rd.compute = lambda *z, **zz: {"messages": {"alarmes": a, "test_a": ta}}
+    with contextlib.redirect_stdout(sortie):
+        rd.build(con, None, {})
+    if sum(ln.startswith("::warning ") for ln in sortie.getvalue().splitlines()) != 5:
+        bad.append(("the build warns nobody", sortie.getvalue()[:200]))
+    src = c.src["rd"]
+    if 'out["messages"]["test_a"] = RM.test_a(' not in src:
+        bad.append("test A is not run by the build")
+    return not bad, bad[:5] or f"{len(rows)} formations, re-runs {m['reprises']['meme_juges']} against {k['mesures']['reprises']['meme_juges'][0]:.4f}; 5 alerts"
 
 
 # ----------------------------------------------------------------------------------------------------------------- mutants
@@ -923,8 +1186,8 @@ MUTANTS = (
     ("rf", "a list of jobs of another warehouse", "return ids if len(ids) == n else []", "return ids", "MS14"),
     ("rf", "an older campaign's sheets read", "AND l.session = (SELECT max(session) FROM core.onisep_link) ", "", "MS14"),
     ("js", "the OECD line dropped", "r.ocde_confirme === false ?", "r.ocde_confirme === 0 ?", "MS10"),
-    ("js", "the OECD line removes the message", "const net = m === \"favorable\" || m === \"regarder\", titre = s ? robMsg(m)", "const net = m === \"favorable\" || m === \"regarder\", titre = s && r.ocde_confirme !== false ? robMsg(m)", "MS10"),
-    ("js", "a silence that ignores its cause", "robDit(ROB_POURQUOI, net ? m : r.cause)", "robDit(ROB_POURQUOI, net ? m : \"partage\")", "MS10"),
+    ("js", "the OECD line removes the message", "titre = s ? robMsg(", "titre = s && r.ocde_confirme !== false ? robMsg(", "MS10"),
+    ("js", "a silence that ignores its cause", "robDit(ROB_POURQUOI, robPourquoi(r))", "robDit(ROB_POURQUOI, net ? m : \"partage\")", "MS10"),
     ("js", "« not verified » forgotten", "net ? \"Nous n'avons pas encore pu vérifier ce message sur l'emploi des diplômés.\" : \"\"", "\"\"", "MS10"),
     ("js", "the diploma-alone line on every diploma", "  if (fili !== \"BUT\") return null;", "  if (fili !== \"BUT\") return \"\";", "MS10"),
     ("js", "the share who go on studying averaged", "const a = Math.min(...t), b = Math.max(...t);", "const a = t.reduce((x, y) => x + y) / t.length, b = a;", "MS10"),
@@ -947,10 +1210,43 @@ MUTANTS = (
     ("js", "the job's level without its scale", "<h3>Sa place parmi les métiers</h3>", "", "MS14"),
     ("mr", "the random deal not said", "La règle donnait alors 3,4 % de messages favorables en moyenne, et\njusqu'à 7,5 %.", "", "MS11"),
     ("mr", "the contested message not said", "Il touche les 350 BTS Management commercial opérationnel.", "", "MS11"),
-    ("rf", "the message missing from the lists", '            acc["message"].setdefault(d["message"], []).append(cod)', "            pass", "MS3"),
+    ("rf", "the message missing from the lists", '            acc["message"].setdefault("pas_net_un" if un else d["message"], []).append(cod)', "            pass", "MS3"),
     ("rf", "a cut of the two answers moved", "COUPES_EXPOSITION, COUPES_DEMANDE = (0.29, 0.40), (47.2, 54.3)", "COUPES_EXPOSITION, COUPES_DEMANDE = (0.29, 0.41), (47.2, 54.3)", "MS3"),
-    ("t", "test A: a mix kept by one formation", "tenus.append(bool(restent) and ok == len(restent))", "tenus.append(ok > 0)", "MS4"),
-    ("t", "test A: the opposite message tolerated", " and not opposes}", "}", "MS4"),
+    ("rm", "test A: a mix kept by one formation", "tenus.append(bool(restent) and ok == len(restent))", "tenus.append(ok > 0)", "MS4"),
+    ("rm", "test A: 80 % of the formations are enough", "GARDE_MIN, ASSEMBLAGES_MIN = 0.90, 21", "GARDE_MIN, ASSEMBLAGES_MIN = 0.80, 21", "MS4"),
+    ("rm", "test A: a formation that lost its message taken for one that left", 'for c in a["formations"] if c in forms]', 'for c in a["formations"] if (forms.get(c) or {}).get("message")]', "MS4"),
+    ("rm", "step A: the family link before the licence", '    if fili in LICENCES:\n        return "masters"\n    if d.get("methode") == "famille":\n        return "apres_etudes"\n',
+     '    if d.get("methode") == "famille":\n        return "apres_etudes"\n    if fili in LICENCES:\n        return "masters"\n', "MS2"),
+    ("rm", "distinct jobs without the BMO survey", '"m2030", "tension")])', '"m2030")])', "MS2"),
+    ("rm", "re-run read on the stored score", "graine=int(rng.integers(1_000_000_000)), publie=False)", "graine=int(rng.integers(1_000_000_000)), publie=True)", "MS15"),
+    ("rm", "re-run with the central weights: nothing moves", "lu = lire(np, mod, w, wd, tirages=TIRAGES_REPRISE", "lu = lire(np, mod, tirages=TIRAGES_REPRISE", "MS15"),
+    ("rm", "« judged » measured on every formation", '"meme_juges": part(ok, juge)', '"meme_juges": part(ok, np.ones(len(ref), bool))', "MS15"),
+    ("rm", "the OECD's and the LIFT's tables swapped", "exp=RD.substituted(np, mod, cle)", 'exp=RD.substituted(np, mod, "lift_centile" if cle == "ocde_exp" else "ocde_exp")', "MS15"),
+    ("rm", "the margin of the published share forgotten", "RD.r4(2 * v.std(ddof=1) / len(v) ** 0.5)", "RD.r4(2 * v.std(ddof=1))", "MS15"),
+    ("rm", "a mix's kept share not divided by its formations", "tenus[i] / effectif[i] / N_REPRISES", "tenus[i] / N_REPRISES", "MS15"),
+    ("rm", "a silent licence counted among a mix's kept messages", "(y == ref) & net, len(mod.W))", "y == ref, len(mod.W))", "MS15"),
+    ("rm", "the ISCO alarm never rings", "if tenu[mod.f_map[i]] < TENUE)", "if tenu[mod.f_map[i]] < 0)", "MS15"),
+    ("rm", "a lost message never listed", "if c in forms and now.get(c) != fige[c])", "if c not in forms and now.get(c) != fige[c])", "MS15"),
+    ("rm", "a failed test A kept quiet", 'if a and not a["reussi"]:', "if False:", "MS15"),
+    ("rd", "the alarm printed where nobody looks", "::warning title=Robustesse, messages des formations::", "ALERTE robustesse : ", "MS15"),
+    ("rd", "test A not run by the build", '            out["messages"]["test_a"] = RM.test_a(json.loads(RM.GEL.read_text(encoding="utf-8")), forms)', "            pass", "MS15"),
+    ("rf", "a job « peu exposé » said « plus forte »", '.get("regime_ia") == "peu_expose":', '.get("regime_ia") == "rien":', "MS3"),
+    ("rf", "Mes vœux: « métier par métier » for one job", '"pas_net_un" if un else d["message"]', 'd["message"]', "MS3"),
+    ("js", "one job: several jobs said", 'if (n === 1 && (k === "milieu"', 'if (n === 0 && (k === "milieu"', "MS10"),
+    ("js", "one job: « regardez métier par métier »", 'robMsg(m === "pas_net" && unJob ? "pas_net_un" : m)', "robMsg(m)", "MS10"),
+    ("js", "« trop peu de métiers » above five jobs", 'k === "peu_de_metiers" && n >= 3 ? "mesures_communes" : k', "k", "MS10"),
+    ("js", "the preparation for one job said to depend on the master", '=== "pppe_professeur_ecoles") return "pppe";', '=== "x") return "pppe";', "MS10"),
+    ("js", "one job « souvent après d'autres études »", 'r.methode === "famille" && m.n === 1 ? "famille_un" : r.methode', "r.methode", "MS10"),
+    ("js", "a masked BUT rate taken for a published figure", "robButChiffre(but.specialite) || robButChiffre(but.total)", "!!(but.specialite || but.total)", "MS10"),
+    ("js", "a fold that promises figures it does not have", 'publie && publie.includes("<strong>")', "publie", "MS10"),
+    ("js", "« -0 »", '.replace(/^-0$/, "0")', "", "MS10"),
+    ("js", "the score's warning after the figure dropped", "Ce score ne donne pas le message, et ne sert pas à comparer deux formations : il", "Il", "MS10"),
+    ("js", "Mes vœux: the two messages not explained", "« À regarder de près » : c'est l'inverse.", "", "MS12"),
+    ("mr", "the seed chooses the side of the bar", "return 0 if abs(e) <=", "return 0 if abs(e) < 0 *", "MS11"),
+    ("mr", "a failed test A not said on the page", 'if a and not a.get("reussi") else "")', 'if False else "")', "MS11"),
+    ("mr", "the fourth silence not said", "La formation n'est pas jugée dans quatre cas.", "La formation n'est pas jugée dans trois cas.", "MS11"),
+    ("mr", "the thin favourable side not said to families", "fragile = (f\"<li>", "fragile = (f\"\" and f\"<li>", "MS11"),
+    ("rm", "test A: the opposite message tolerated", " and not opposes}", "}", "MS4"),
     ("t", "test B: missing families not counted", '"indécis" if part < COMPARABLES_MIN or confirme == refute', '"indécis" if confirme == refute', "MS4"),
     ("t", "test B: two verdicts at once", "or confirme == refute else", "or (confirme and False) else", "MS4"),
 )

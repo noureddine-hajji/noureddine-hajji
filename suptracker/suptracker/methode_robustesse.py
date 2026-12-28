@@ -40,10 +40,10 @@ from . import robustesse_projection_gel as PJ
 CHANGELOG = (
     ("2027.13-f", "27 décembre 2026",
      "Une formation ne se lit plus en cinq niveaux. Elle reçoit un message : « Signaux plutôt favorables pour ses métiers » ou "
-     "« Métiers à regarder de près ». Ce message n'est donné que s'il tient à tous les essais : poids tirés au hasard, six autres "
-     "lectures des sources, et les deux questions du bon côté. Sinon, la page dit qu'il n'y a pas de tendance nette, ou pas de "
+     "« Métiers à regarder de près ». Ce message n'est donné que s'il tient dans au moins 8 tirages de poids sur 10 et dans "
+     "chacune des six autres lectures des sources. Les deux questions doivent aussi être du bon côté. Sinon, la page dit qu'il n'y a pas de tendance nette, ou pas de "
      "tendance calculée. La variété des métiers ne compte plus dans cette lecture. Le score des métiers et leurs cinq niveaux ne "
-     "changent pas (pré-enregistrement 62)."),
+     "changent pas (pré-enregistrements 62 et 63)."),
     ("2027.12-f", "17 décembre 2026",
      "Un cycle préparatoire scientifique de l'université (CUPGE) sans niveau prend celui de la classe préparatoire de sa discipline : "
      "MP2I pour l'informatique, BCPST pour les sciences de la vie, PCSI pour la chimie, PTSI pour les sciences de l'ingénieur, MPSI sinon. "
@@ -488,7 +488,10 @@ PREENREGISTREMENT = (("0", "6 décembre 2026", "docs/robustesse/preenregistremen
                       "d'études »"),
                      ("62", "27 décembre 2026", "docs/robustesse/preenregistrement-v62.md",
                       "bbddfb86dacc6d33938490eac0f3c7b9b6da241b1cf27f5cac0ee339aa7b0df2",
-                      "trois messages à la place des cinq niveaux des formations, et les deux tests qui les jugeront"))
+                      "trois messages à la place des cinq niveaux des formations, et les deux tests qui les jugeront"),
+                     ("63", "28 décembre 2026", "docs/robustesse/preenregistrement-v63.md",
+                      "6ed2bf0479f81055b60f0b0cab41208035385bf57c12809dc7ef098d0fb793a7",
+                      "quatre corrections à la version 62, sans changer sa règle"))
 
 # SHA-256 of docs/robustesse/messages-v62.json (robustesse_message.GEL): today's clear messages, frozen for tests A and B of v62
 EMPREINTE_MESSAGES: str | None = "94d009f5fccd1d27bcbf4f99be36928030ec18ed73efc86290ce0f7fac544683"
@@ -602,8 +605,8 @@ changent de deux niveaux. {verdict}</p>
     items = "\n".join(f"<p>{x}</p>" for x in p)
     return f"""<h2>Ce que nous avons vérifié sur ce calcul</h2>
 <p>Nous préparons une nouvelle version de la robustesse. Avant, nous avons mesuré les défauts du calcul actuel. Ces mesures
-ne changent rien à ce que lit un élève. Pour une formation, elles portent sur ses anciens cinq niveaux, remplacés en décembre
-2026 par un message ; ils restent calculés pour ces contrôles.</p>
+ne changent rien à ce que lit un élève. Pour une formation, elles portent sur ses anciens cinq niveaux, remplacés en janvier
+2027 par un message ; ils restent calculés pour ces contrôles.</p>
 {items}
 <details class="more-card"><summary>Le poids réel de chaque élément</summary>
 <p>Pour chaque élément, la part des écarts entre scores qu'il explique vraiment, à côté du poids prévu.</p>
@@ -2293,6 +2296,13 @@ def _sur100(x: float) -> str:
     return f"{round(100 * x)} sur 100"
 
 
+def _barre(p: dict) -> int:
+    """The judged formations' kept share against the bar of our own rule: -1 under, 1 over, 0 when the bar lies inside the margin of
+    the published mean (v63, 1): the seed must not choose the sentence."""
+    e = p["meme_juges"] - RD.SAME_MIN
+    return 0 if abs(e) <= (p.get("marge") or 0) else 1 if e > 0 else -1
+
+
 def stabilite_simple() -> str:
     """The messages' own stability (v62: the whole rule re-run with other central weights), said plainly: never « réussi », the
     kept answers are mostly silent by rule."""
@@ -2301,7 +2311,8 @@ def stabilite_simple() -> str:
     if p.get("meme_juges") is None or p.get("nets_gardes") is None:
         return ""
     seuil = RD.SAME_MIN
-    juge = ("C'est moins que les " if p["meme_juges"] < seuil else "C'est au moins les ") + _sur100(seuil) + " que demande notre propre règle."
+    juge = {-1: f"C'est moins que les {_sur100(seuil)} que demande notre propre règle.", 1: f"C'est plus que les {_sur100(seuil)} que demande notre propre règle.",
+            0: f"C'est à peu près ce que demande notre propre règle : {_sur100(seuil)}."}[_barre(p)]
     opp = ("Aucune n'est passée au message opposé." if not p.get("opposes") else
            "Quelques formations sont même passées au message opposé.")
     oc = (m.get("exposition_ocde") or {}).get("nets_gardes")
@@ -2353,13 +2364,20 @@ def page() -> str:
     p1, p2 = RF.ECHELLE_PARTS
     e1, e2, e3 = pc(p1), pc(p2 - p1), pc(1 - 2 * p2)
     ans = sorted(RJ.SOURCE_YEAR.values())
+    m = _messages_mesures()
+    listes, gardes = (m.get("assemblages") or {}).get("favorable"), (m.get("reprises") or {}).get("nets_gardes")
+    fragile = (f"<li><strong>Le message favorable est le plus fragile.</strong> Il repose sur {nb(listes)} listes de métiers seulement, et le hasard en "
+               "donnerait presque autant.</li>\n" if listes else "")
+    if gardes is not None:
+        fragile += (f"<li>Un message peut dépendre de nos réglages : quand nous refaisons toute la règle avec d'autres poids de départ, "
+                    f"{round(100 * (1 - gardes))} messages nets sur 100 disparaissent.</li>\n")
     verifs = stabilite_simple() + embauches_simple() + passe_simple() + nouvelle_simple()
     return f"""<h1>Comment on calcule la robustesse 2035</h1>
 <p><strong>En bref.</strong> La robustesse 2035 regarde les métiers auxquels mène une formation. Elle pose deux questions. Ces
 métiers sont-ils plus ou moins exposés à l'intelligence artificielle (IA) générative que les autres ? Leurs besoins de recrutement d'ici
 2035 sont-ils plus forts ou plus faibles ?</p>
-<p>La page d'une formation ne donne un message que s'il résiste à nos essais. Sinon, elle le dit et ne tranche pas. C'est une
-estimation sur des métiers, pas une note sur vous, ni une chance d'admission, ni une promesse d'emploi.</p>
+<p>La page d'une formation ne donne un message que s'il tient quand nous changeons les poids et les sources du calcul. Sinon, elle le
+dit et ne tranche pas. C'est une estimation sur des métiers, pas une note sur vous, ni une chance d'admission, ni une promesse d'emploi.</p>
 <h2>Les quatre réponses possibles</h2>
 <ul>
 {_reponses_html()}</ul>
@@ -2377,7 +2395,7 @@ diplômés.</li>
 </ul>
 <h2>En trois phrases, pour les parents et les enseignants</h2>
 <p>La robustesse 2035 compare les métiers des formations sur deux questions : leur exposition à l'IA générative et leurs besoins de
-recrutement. Elle ne donne un message que s'il résiste à nos essais. Elle sert à poser des questions sur les métiers
+recrutement. Elle ne donne un message que s'il tient quand nous changeons les poids et les sources du calcul. Elle sert à poser des questions sur les métiers
 visés, pas à retirer un vœu qui plaît.</p>
 <h2>Votre vœu dit « Métiers à regarder de près » : que faire ?</h2>
 <ul>
@@ -2409,6 +2427,8 @@ recrutements, vont toutes les deux dans le sens du message.</li>
 <li><strong>Quand nous ne jugeons pas :</strong> les licences, les formations reliées à une longue liste de métiers partagée, et celles
 qui ont moins de {_NOMBRES.get(RM.MIN_DISTINCTS, RM.MIN_DISTINCTS)} métiers différents. Un diplôme fait pour un seul métier, comme orthoprothésiste, peut avoir un
 message.</li>
+<li>Nous ne jugeons pas non plus une formation dont les métiers viennent d'une autre fiche que la sienne : celle d'une formation
+voisine, ou d'un diplôme du même nom.</li>
 <li><strong>La page d'un métier</strong> garde cinq niveaux, qui disent sa place parmi les métiers. Les voici : très robuste ({e1} des métiers),
 robuste ({e2}), dans la moyenne ({e3}), plus exposé ({e2}) et très exposé ({e1}).</li>
 </ul>
@@ -2416,7 +2436,7 @@ robuste ({e2}), dans la moyenne ({e3}), plus exposé ({e2}) et très exposé ({e
 <ul>
 <li>Quand la page de la formation publie l'emploi de ses diplômés, regardez-le d'abord : c'est un chiffre observé, pas une
 prévision.</li>
-<li>Une autre mesure de l'IA, celle de l'OCDE, ne confirme pas toujours nos messages. Quand c'est le cas, la page de la formation le
+{fragile}<li>Une autre mesure de l'IA, celle de l'OCDE, ne confirme pas toujours nos messages. Quand c'est le cas, la page de la formation le
 dit.</li>
 <li>Depuis 2022, les métiers les plus exposés ont moins recruté. Le lien avec l'IA n'est pas prouvé.</li>
 <li>La plupart des postes prévus d'ici 2035 remplacent des départs : ce ne sont pas des emplois en plus.</li>
@@ -2480,6 +2500,10 @@ une partie manque, on calcule avec les autres.</li>
 <a href="/#/info/robustesse-technique">la méthode détaillée, ses tests et ses versions</a>.</p>"""
 
 
+# the clear mixes whose fragility is said by name -> their first formation, the key of the stored `reprises.assemblages`
+ASSEMBLAGES_FRAGILES = {"mco": "10032", "tc": "10015", "froid": "11411", "mlt": "10963"}
+
+
 def inconnues_html() -> str:
     """What stays unknown (section 5 of the verdict that wrote v62). The shares of the admits follow the stored block; the other figures
     were measured once, on the messages frozen in docs/robustesse/messages-v62.json, and are dated."""
@@ -2488,6 +2512,13 @@ def inconnues_html() -> str:
            f"{pct(q['techno'])} des bacheliers technologiques et {pct(q['general'])} des bacheliers généraux. L'écart vient aussi de nos silences : les "
            "licences ne sont pas jugées. Le silence sur une licence ou une prépa ne veut pas dire qu'elle est mieux placée.</li>"
            if all(q.get(k) is not None for k in ("pro", "techno", "general")) else "")
+    t = ((_messages_mesures().get("reprises") or {}).get("assemblages")) or {}
+    dit = {k: f"{round(100 * t[c])} essais sur 100" for k, c in ASSEMBLAGES_FRAGILES.items() if t.get(c) is not None}
+    tenue = (f" Quand nous refaisons la règle avec d'autres poids, il tient dans {dit['mco']}. Pour le BUT Techniques de "
+             f"commercialisation, c'est {dit['tc']}." if {"mco", "tc"} <= set(dit) else "")
+    peu = (f"<li><strong>Deux messages tiennent rarement.</strong> Le BTS Fluides, énergies, domotique option froid garde son message « plutôt "
+           f"favorable » dans {dit['froid']}. Le BUT Management de la logistique et des transports garde le sien, « à regarder », dans "
+           f"{dit['mlt']}.</li>" if {"froid", "mlt"} <= set(dit) else "")
     return f"""
 <h3>Ce que nous ne savons pas</h3>
 <p>Ces chiffres ont été mesurés en décembre 2026, sur les messages gelés.</p>
@@ -2498,8 +2529,9 @@ font 58 % des formations concernées.</li>
 <li>Nous avons aussi distribué les métiers au hasard, 15 fois. La règle donnait alors 3,4 % de messages favorables en moyenne, et
 jusqu'à 7,5 %. Les vraies données en donnent 4,5 % : pas plus que le hasard.</li>
 <li>Pour « Métiers à regarder de près », le hasard donnait 4,3 % en moyenne et 10,5 % au plus. Les vraies données en donnent 11,8 %.</li>
-<li><strong>Le plus gros message est discuté.</strong> Il touche les 350 BTS Management commercial opérationnel. L'OCDE ne le confirme pas. Il
-tient dans la moitié seulement de nos nouveaux calculs. Le BUT Techniques de commercialisation est presque aussi fragile (52 %).</li>
+<li><strong>Le plus gros message est discuté.</strong> Il touche les 350 BTS Management commercial opérationnel. L'OCDE ne le confirme
+pas.{tenue}</li>
+{peu}
 <li><strong>L'IA et les embauches.</strong> Depuis 2022, les métiers les plus exposés ont moins recruté. Le lien
 avec l'IA n'est pas prouvé.</li>
 <li>Notre mesure des besoins de recrutement n'a pas de lien visible avec les embauches depuis 2022. La corrélation est de +0,03, avec un
@@ -2518,10 +2550,11 @@ def messages_html() -> str:
     lect = "".join(f"<li>{esc(LECTURE_NOMS[k])}</li>" for k in RM.LECTURES)
     m = _messages_mesures()
     out = f"""<h2>Le message d'une formation</h2>
-<p>Depuis décembre 2026, une formation ne se lit plus en cinq niveaux. Elle reçoit un message net, ou un silence expliqué. La règle a
-été écrite après avoir vu les données : seuls de nouveaux chiffres pourront la valider (pré-enregistrement 62).</p>
-<p>La formation n'est pas jugée dans trois cas. C'est une licence ou une licence option santé. Ses métiers viennent d'un lien par famille
-de formations. Ou elle a moins de {_NOMBRES.get(RM.MIN_DISTINCTS, RM.MIN_DISTINCTS)} métiers distincts, sauf si le diplôme est fait pour un seul métier.</p>
+<p>Depuis janvier 2027, une formation ne se lit plus en cinq niveaux. Elle reçoit un message net, ou un silence expliqué. La règle a
+été écrite après avoir vu les données : seuls de nouveaux chiffres pourront la valider (pré-enregistrements 62 et 63).</p>
+<p>La formation n'est pas jugée dans quatre cas. C'est une licence ou une licence option santé. Ses métiers viennent d'un lien par famille
+de formations. Ou elle a moins de {_NOMBRES.get(RM.MIN_DISTINCTS, RM.MIN_DISTINCTS)} métiers distincts, sauf si le diplôme est fait pour un seul métier.
+Quatrième cas : ses métiers viennent d'une formation voisine, de la fiche d'un diplôme du même nom ou d'une certification.</p>
 <p>Un message net demande quatre conditions, toutes à la fois :</p>
 <ul>
 <li>la moyenne des scores de ses métiers est parmi les {pc(RM.PART)} les plus hautes, ou les {pc(RM.PART)} les plus basses ;</li>
@@ -2556,24 +2589,33 @@ dit mieux sur quoi repose un message.</p>
                ("dont « plutôt favorables »", p.get("favorables_gardes")), ("dont « à regarder »", p.get("regarder_gardes")),
                ("L'OCDE comme mesure centrale : messages nets gardés", oc.get("nets_gardes")),
                ("Le LIFT comme mesure centrale : messages nets gardés", li.get("nets_gardes"))]
+        bar = ("" if p.get("meme_juges") is None or p.get("marge") is None else
+               f"La deuxième ligne vaut {fr(100 * p['meme_juges'], 1)} %, à {fr(100 * p['marge'], 1)} point près. Notre barre est de {pct(RD.SAME_MIN)} : "
+               + {-1: "cette mesure est en dessous.", 0: "cette mesure est à peu près à la barre.", 1: "cette mesure est au-dessus."}[_barre(p)])
         rows = "".join(f'<tr><td data-label="Mesure">{esc(t)}</td><td data-label="Résultat">{pct(v)}</td></tr>' for t, v in mes if v is not None)
         out += f"""
 <h3>Les messages tiennent-ils ?</h3>
 <table class="stack"><thead><tr class="stack-head"><th scope="col">Mesure</th><th scope="col">Résultat</th></tr></thead><tbody>{rows}</tbody></table>
+<p>La règle a été refaite {nb(p.get('n') or 0)} fois. {bar}</p>
 <p>Passages au message opposé : {nb(p.get('opposes') or 0)}. L'OCDE ne confirme pas {nb(m.get('ocde_non_confirmes') or 0)} messages nets.</p>
 <p>La première ligne ne veut pas dire que notre test de stabilité est réussi : beaucoup de formations gardent leur réponse parce que la
 règle ne les juge jamais. Le test sur le passé, T1-p, reste non concluant.</p>"""
     if EMPREINTE_MESSAGES:
+        a = m.get("test_a") or {}
+        rate = (f"<p><strong>Le test A est raté sur les dernières données.</strong> {nb(a['gardees'])} formations sur {nb(a['formations'])} et "
+                f"{nb(a['assemblages_gardes'])} listes sur {nb(a['assemblages'])} gardent leur message. {nb(a['opposees'])} formations passent au message opposé.</p>\n"
+                if a and not a.get("reussi") else "")
         out += f"""
 <h3>Les deux tests à venir</h3>
 <p>Les messages d'aujourd'hui sont gelés dans un fichier daté. Empreinte SHA-256 : <code class="empreinte">{esc(EMPREINTE_MESSAGES)}</code>.</p>
 <ul>
-<li>Test A, à la prochaine livraison d'une source : au moins 90 % des formations et 21 des 23 listes de métiers doivent garder leur
-message. Aucune ne doit passer à l'opposé. Un deuxième échec de suite retire les deux messages.</li>
+<li>Test A, lu à chaque nouvelle livraison d'une source : au moins 90 % des formations et 21 des 23 listes de métiers doivent garder leur
+message. Aucune ne doit passer à l'opposé. Une formation toujours sur Parcoursup, mais qui a perdu son message, ne l'a pas gardé. Un deuxième échec de suite
+retire les deux messages.</li>
 <li>Test B, quand la Dares publiera l'emploi de 2027 : les métiers « plutôt favorables » ont-ils gagné plus d'emplois que les métiers « à
 regarder » ? S'il est réfuté, les deux messages sont retirés.</li>
 </ul>
-<p>Le test B sera le plus souvent indécis. Avec un vrai écart de 1,5 point par an, il conclurait « confirmé » dans 27 % des cas
+{rate}<p>Le test B sera le plus souvent indécis. Avec un vrai écart de 1,5 point par an, il conclurait « confirmé » dans 27 % des cas
 environ. Un écart existait déjà par le passé, de 2012-2014 à 2022-2024 : +1,2 point par an, sans certitude statistique.</p>"""
     return out + inconnues_html()
 
