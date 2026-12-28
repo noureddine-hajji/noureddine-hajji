@@ -633,8 +633,7 @@ def cadence_hours(cron: str) -> int:
 
 
 EXEMPT = {"suptracker-fraicheur.yml": "the watcher itself, on the same scheduler: nothing here sees it stop; only the external probe of docs/incident.md does",
-          "suptracker-data.yml": "watched through its last result and the waiting inputs (fraicheur's first two checks)",
-          "suptracker.yml": "the weekly suite on main: a pull request runs it anyway"}
+          "suptracker-data.yml": "watched through its last result and the waiting inputs (fraicheur's first two checks)"}
 
 
 @check("TP6 a scheduled task that stopped is said: every scheduled workflow watched, limits above the schedule, crafted runs")
@@ -926,6 +925,7 @@ def mutants(c: Ctx):
     yield "TP5", "every file again", dict(py={"workflow": _mut(wf, "git ls-files -s -- $inputs scripts/verify_ground_truth.py scripts/verify_persona.py 'requirements*'", "git ls-files -s -- 'suptracker/*.py' scripts 'requirements*'")})
     yield "TP5", "the requirements out of the fingerprint", dict(py={"workflow": _mut(wf, "scripts/verify_persona.py 'requirements*' pyproject.toml data/sources", "scripts/verify_persona.py data/sources")})
     yield "TP6", "the monitor not watched", dict(py={"fraicheur": _mut(fr, '    "suptracker-monitor.yml": ("surveillance du site", 30 * H),\n', "")})
+    yield "TP6", "the nightly suite not watched", dict(py={"fraicheur": _mut(fr, '    "suptracker.yml": ("suite complète des tests de la nuit", 2 * D),\n', "")})
     yield "TP6", "a limit under the schedule", dict(py={"fraicheur": _mut(fr, '("récolte des portes ouvertes", 4 * D)', '("récolte des portes ouvertes", 2 * D)')})
     yield "TP6", "a limit of a year", dict(py={"fraicheur": _mut(fr, '("récolte des aides officielles", 9 * D)', '("récolte des aides officielles", 365 * D)')})
     yield "TP6", "late never said", dict(py={"fraicheur": _mut(fr, "        if hours > lim:\n", "        if False:\n")})

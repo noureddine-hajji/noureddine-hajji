@@ -9,8 +9,15 @@
    Codex), plus ALWAYS (the release and shard tables). The diff is the push's own
    (`before..after`), so a fix round runs the few files it concerns.
 2. « complet » — a pull request that is ready for review (opened ready, `ready_for_review`, any push after), main's
-   weekly run and a manual run: every shard, the timed job and the browser checks, as before. A PR is merged only on a
-   green `test` check, which only this tier writes.
+   nightly run and a manual run: every shard, the timed job and the browser checks. A PR is merged only on a green `test`
+   check, which only this tier writes.
+   « Lighter pull requests » (owner, 2026-12-27): on a pull request the HEAVY files (the split mutation tests and the
+   Robustesse red teams, a fifth of the suite's minutes) run only when the WHOLE pull request changes a file they reach
+   (`skipped`, the diff from the fork point with main): the test file, its red team, their helper scripts and the package
+   modules, followed from import to import and from file name to file name (`reach`), whatever function changed. A path
+   under suptracker/data/, a BROAD path or no fork point leaves nothing out. The rule is wide on purpose: it decides what a
+   merge does not test, so it leaves out little (README, « Lighter pull requests »: measured). The plan names the files
+   left out; main runs every file every night, and suptracker-nuit.yml opens an issue on a red or cancelled night.
    « Rapide first » (owner, 2026-12-19: a third of the PR minutes went to complet runs cancelled by the next push or a
    back-to-draft push): a push to a READY pull request (`synchronize`) first runs the parallel test files of its own
    diff, the same selection as a draft push (`first`); every complet job waits for that pre-check and is skipped when it
@@ -20,14 +27,16 @@
    (nothing reads the change: the pre-check would only delay the run) or planned over FIRST_MAX_SECONDS (the pre-check
    would cost a sizeable part of the run it guards). The timed and browser red teams of the selection are left to complet
    (13-20 minutes each: a pre-check that long would delay every green run).
-3. « nuit » — the nightly browser checks on main (suptracker-browser.yml), unchanged.
+3. « nuit » — main, every night: the whole « complet » tier, nothing left out, and the browser checks (suptracker-browser.yml).
 
 A draft push that touches what EVERY test reads (BROAD: the build, the synthetic fixture, the sharding, the
-requirements, this workflow, the warehouses) runs « complet ». Red team redteam_paliers.py (TI1-TI9).
+requirements, this workflow, the warehouses) runs « complet ». Red team redteam_paliers.py (TI1-TI10).
 """
 from __future__ import annotations
 
 import argparse
+import ast
+import fnmatch
 import json
 import math
 import re
@@ -43,6 +52,7 @@ import blast  # noqa: E402
 
 ALWAYS = ("tests/test_release.py", "tests/test_shards.py")
 TIMED = ("tests/test_analytics.py", "tests/test_janvier.py", "tests/test_planb.py", "tests/test_search.py")
+HEAVY = re.compile(r"^tests/test_(?:\w+_mutants_\d+|robustesse\w*)\.py$")
 BROAD = (
     re.compile(r"^suptracker/suptracker/(build|harmonize|ingest|config|schema|crosswalk|staging|precomp)\.py$"),
     re.compile(r"^suptracker/tests/(conftest|synthetic)\.py$"),
@@ -63,8 +73,8 @@ FIRST_MAX_SECONDS = 12000     # a ready push's pre-check only below this planned
 
 
 def changed(base: str, head: str, cwd: Path = REPO) -> list[str]:
-    """Every path the push changed (repository-relative)."""
-    out = blast.git("diff", "--name-only", base, head, cwd=cwd)
+    """Every path the push changed (repository-relative), the old name of a renamed file too."""
+    out = blast.git("diff", "--name-only", "--no-renames", base, head, cwd=cwd)
     return [f for f in out.splitlines() if f]
 
 
@@ -188,6 +198,112 @@ def first_plan(action: str, base: str, head: str, root: Path = ROOT) -> dict:
             "tests": par, "timed": [], "browser": [], "shards": list(range(1, shards(par, w) + 1)), "browser_parts": [1]}
 
 
+# ---------------------------------------------------------------- what a heavy test file reaches (nu1, nu2: never by function)
+FILE_NAME = re.compile(r"[\w./-]*\w\.\w+")
+LISTINGS = ("glob", "rglob", "iglob", "iterdir", "listdir", "scandir", "walk")
+
+
+class Reads:
+    """What one file's text reads: the words of its imports and its quoted words (a module name), the file names it quotes,
+    the patterns it lists a folder with or builds a name on. Docstrings and comments read nothing."""
+
+    def __init__(self, path: Path, package: bool):
+        text = path.read_text(encoding="utf-8")
+        self.package = package
+        self.words: set[str] = set()
+        self.patterns: set[str] = set()
+        if path.suffix != ".py":
+            self.names = {m.lstrip("./") for m in FILE_NAME.findall(text)}
+            return
+        tree = ast.parse(text)
+        docs = {id(n.value) for n in ast.walk(tree) if isinstance(n, ast.Expr)}
+        self.names: set[str] = set()
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Import):
+                self.words |= {w for a in n.names for w in a.name.split(".")}
+            elif isinstance(n, ast.ImportFrom):
+                self.words |= {*(n.module or "").split("."), *(a.name for a in n.names)}
+            elif isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in docs:
+                self.names |= {m.lstrip("./") for m in FILE_NAME.findall(n.value)}
+                for m in re.finditer(r"\b(?:import|from)\b[^\n]*", n.value):      # code given to another Python
+                    self.words |= set(re.findall(r"\w+", m.group(0)))
+                if not package:             # the package is served without the scripts and the tests: it loads none by name
+                    if re.fullmatch(r"\w+", n.value):
+                        self.words.add(n.value)
+                    if "ls-files" in n.value:
+                        self.patterns.add("*")
+            elif isinstance(n, ast.JoinedStr):      # f"redteam_{x}.py": any file of that shape
+                shape = "".join(str(v.value) if isinstance(v, ast.Constant) else "*" for v in n.values).rsplit("/", 1)[-1]
+                if re.fullmatch(r"[\w*.-]*\.\w+", shape):
+                    self.patterns.add(shape)
+            elif isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr in LISTINGS and ast.unparse(n.func.value) != "ast":
+                arg = n.args[0] if n.args and "glob" in n.func.attr else None
+                if isinstance(arg, ast.Constant):
+                    self.patterns.add(str(arg.value).rsplit("/", 1)[-1])
+                elif not package:           # a package module lists data/ only, and a data path leaves nothing out
+                    self.patterns.add("*")
+
+    def follows(self, path: str) -> bool:
+        """Does this text import or name the file at `path` (repository-relative)?"""
+        parts = path.split("/")
+        stem, _, suffix = parts[-1].rpartition(".")
+        if suffix == "py" and (parts[-2] if stem == "__init__" else stem) in self.words:
+            return True
+        return any("/".join(parts[i:]) in self.names for i in range(len(parts)))      # « app.js », « static/app.js », ...
+
+    def reads(self, path: str) -> bool:
+        """The same, or the file has the shape of a pattern."""
+        return self.follows(path) or any(fnmatch.fnmatch(Path(path).name, g) for g in self.patterns)
+
+
+def reach(test: str, code: dict[str, Path], cache: dict[str, Reads], package: str) -> set[str]:
+    """The files of `code` a test file reaches, itself included: import after import, file name after file name (a pattern is
+    not followed: it counts for the changed paths, in `left_out`). A module of the package leads to the package only."""
+    seen, todo = {test}, [test]
+    while todo:
+        f = todo.pop()
+        if f not in cache:
+            cache[f] = Reads(code[f], f.startswith(package))
+        new = {g for g in code if g not in seen and (g.startswith(package) or not cache[f].package) and cache[f].follows(g)}
+        seen |= new
+        todo += sorted(new)
+    return seen
+
+
+def reached(root: Path = ROOT, pre: str = "suptracker/") -> dict[str, list[tuple[str, Reads]]]:
+    """Every HEAVY test file -> the files it reaches (repository-relative), with what each one reads."""
+    code = {pre + str(p.relative_to(root)): p for d in ("tests", "scripts", "suptracker", "suptracker/static")
+            for p in sorted((root / d).glob("*")) if p.suffix in (".py", ".sh", ".js", ".mjs", ".cjs", ".html", ".css")}
+    cache: dict[str, Reads] = {}
+    return {f[len(pre):]: [(g, cache[g]) for g in sorted(reach(f, code, cache, pre + "suptracker/"))]
+            for f in sorted(code) if HEAVY.search(f[len(pre):])}
+
+
+def left_out(paths: list[str], heavy: dict[str, list[tuple[str, Reads]]]) -> list[str]:
+    """The HEAVY test files that reach none of the changed `paths` (repository-relative)."""
+    return [t for t, got in heavy.items() if not any(p == g or r.reads(p) for g, r in got for p in paths)]
+
+
+def skipped(base: str, head: str, root: Path = ROOT, cwd: Path = REPO) -> list[str]:
+    """The HEAVY test files a ready pull request may leave to main's nightly run: none when it touches a BROAD path or any
+    path under data/, else those that reach no file the whole pull request changed (base: its fork point with main)."""
+    paths = changed(base, head, cwd) if base else []
+    if not paths or broad(paths) or any(p.startswith("suptracker/data/") for p in paths):
+        return []
+    try:
+        return left_out(paths, reached(root))
+    except (SyntaxError, UnicodeDecodeError):        # a file that cannot be read: run everything, its own test says it
+        return []
+
+
+def fork_point(head: str) -> str:
+    """The pull request's fork point with main, '' when git cannot tell (then nothing is left out)."""
+    try:
+        return blast.git("merge-base", "origin/main", head).strip()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
 def resolve_base(base: str, head: str) -> str:
     """The push's own diff when `before` is an ancestor of the head, else the fork point with main."""
     if base and set(base) != {"0"}:
@@ -209,12 +325,15 @@ def main(argv=None) -> int:
     head = blast.git("rev-parse", a.head).strip()
     pre = a.event == "pull_request" and (a.draft or (a.action == "synchronize" and bool(a.base)))
     p = plan(a.event, a.draft, resolve_base(a.base, head) if pre else "", head, action=a.action)
+    fork = fork_point(head) if a.event == "pull_request" and not a.draft and p["mode"] == "complet" else ""
+    p["skip"] = skipped(fork, head) if fork else []
     print(json.dumps(p, ensure_ascii=False, indent=1))
     if a.github_output:
         with a.github_output.open("a") as f:
             f.write(f"mode={p['mode']}\n")
             f.write(f"first={'true' if p.get('first') else ''}\n")
             f.write(f"tests={' '.join(p.get('tests', []))}\n")
+            f.write(f"skip={' '.join(p['skip'])}\n")
             f.write(f"timed={' '.join(p.get('timed', []))}\n")
             f.write(f"browser={','.join(p.get('browser', []))}\n")
             f.write(f"shards={json.dumps(p.get('shards', [1]))}\n")
