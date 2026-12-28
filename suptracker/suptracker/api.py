@@ -1075,7 +1075,8 @@ def _formation(cod: str, session: int | None):
             # sprint 1: the cartographie's commune when the formation is taught far from the ministry's town (carte.ville_cours)
             "ville_cours": CA.ville_cours(_con().cursor()).get(rec["cod_aff_form"]),
             # lot 1, PR 12: in the latest Parcoursup map or not (liste.presence: the rule « Avant de confirmer » uses)
-            "carte": LST.presence(_con().cursor(), rec["cod_aff_form"]),
+            "carte": {**(ici := LST.presence(_con().cursor(), rec["cod_aff_form"])),
+                      "lps": ici["retiree"] and rec.get("fili") in LPSP.SANTE_FILI and LPSP.sante_remplacee(_con().cursor())},
             "vie": vie,
             # sprint F: the student aids as the official pages state them, adapted to this place and these fees
             "aides": AID.for_formation(_con().cursor(), rec["cod_aff_form"], vie),
@@ -1660,14 +1661,26 @@ def journey_stage1(spe1: str | None = None, spe2: str | None = None,
                    serie: str = Query("bg", pattern="^(bg|bt|bp)$")):
     _journey_ready()
     if serie != "bg":                    # B4: no specialties for bac technologique / professionnel
-        res = J.stage1_series(_con().cursor(), serie)
-        return res
+        return _sante(J.stage1_series(_con().cursor(), serie))
     if not spe1 or not spe2:
         raise HTTPException(422, "Choisir deux enseignements de spécialité distincts")
     res = J.stage1(_con().cursor(), _dkey(spe1, spe2))
     if not res["national"] or not res["national"]["candidates"]:
         raise HTTPException(404, f"Paire de spécialités absente des données SIES {config.years_span()}")
+    return _sante(res)
+
+
+def _sante_completer(res: dict) -> dict:
+    """« Compléter ma liste »: a PASS or L.AS group finds nothing because it left the map, not because it was too selective."""
+    if any(g.get("fili") in LPSP.SANTE_FILI for g in res["filieres"]) and LPSP.sante_remplacee(_con().cursor()):
+        res["filieres"] = [{**g, "lps": True} if g.get("fili") in LPSP.SANTE_FILI else g for g in res["filieres"]]
     return res
+
+
+def _sante(res: dict) -> dict:
+    """Owner, 2026-12-27: « Où je me situe » sent students to 287 PASS and 513 L.AS that Parcoursup no longer lists: the rows the
+    Licence Portail Santé replaces are named, and the page prints the owner's sentence in place of their button."""
+    return {**res, "lps": list(LPSP.SANTE_TYPES) if LPSP.sante_remplacee(_con().cursor()) else []}
 
 
 @app.get("/api/journey/stage2")
@@ -1828,7 +1841,8 @@ def _with_groups(voeux: list[dict]) -> list[dict]:
     # sprint A6 (owner, 2026-12-06): the weights the fiche's jury gives to its five fields, as published (jury.CHAMPS order;
     # None = no verified grid), read across the list by « Ce que regardent les jurys de ma liste » and the one-page list
     jw = JU.of_codes(_con().cursor(), codes)
-    return [{**v, "voeu_multiple": groups.get(v["cod_aff_form"]), "paramedical": para.get(v["cod_aff_form"]), "jury": jw.get(v["cod_aff_form"])} for v in voeux]
+    sante = LPSP.sante_remplacee(_con().cursor())       # owner, 2026-12-27: a list that holds a PASS or an L.AS names the LPS, once
+    return [{**v, **({"lps": True} if sante and v.get("fili") in LPSP.SANTE_FILI else {}), "voeu_multiple": groups.get(v["cod_aff_form"]), "paramedical": para.get(v["cod_aff_form"]), "jury": jw.get(v["cod_aff_form"])} for v in voeux]
 
 
 @app.get("/api/reorientation")
@@ -1995,9 +2009,9 @@ def voeux_completer(ids: str = Query("", max_length=299), mention: str | None = 
     dkey = _dkey(spe1, spe2) if serie == "bg" else None
     try:
         band, moy = _mention(mention, moyenne)
-        return LISTE_GARDE.run(lambda: VX.completer(_con().cursor(), ids.split(","), serie=serie, dkey=dkey, mention=band,
+        return _sante_completer(LISTE_GARDE.run(lambda: VX.completer(_con().cursor(), ids.split(","), serie=serie, dkey=dkey, mention=band,
                                                     academie=academie or None, include_paid=bool(paid), moyenne=moy, pool=pool,
-                                                    voie=VO.valid(_con().cursor(), serie, voie), plus=plus))
+                                                    voie=VO.valid(_con().cursor(), serie, voie), plus=plus)))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
     except GD.Occupe:
