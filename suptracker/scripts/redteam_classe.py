@@ -51,6 +51,7 @@ class Ctx:
         self.mod = types.ModuleType("zones_lues")
         self.mod.__dict__.update(json=json, gzip=gzip, J=J, TOUS="*")
         i = self.carte.index(DEBUT)
+        exec(re.search(r"^LEC_DRAPEAUX = .*?\)", self.carte, re.M).group(0), self.mod.__dict__)
         exec(compile("from __future__ import annotations\n" + self.carte[i:self.carte.index(FIN, i)], "carte.py", "exec"), self.mod.__dict__)
 
 
@@ -133,6 +134,10 @@ def cl3(c):
         if c.mod_pretes(k, ("*", None), "A+B", "b") is not None:
             bad.append("answered from another build's pieces")
         k.execute("UPDATE core.precomp_corps SET stamp = 'x1'")
+        k.execute("UPDATE core.precomp_corps SET gz = ?", [gzip.compress(json.dumps({**json.loads(z), "drapeaux": ["ferme"]}).encode())])
+        if c.mod_pretes(k, ("*", None), "A+B", "b") is not None:
+            bad.append("pieces built before a flag of the reading was added")
+        k.execute("UPDATE core.precomp_corps SET gz = ?", [gzip.compress(z)])
         if c.mod_pretes(k, ("*", None), "A+B", "b") != octets(faux("A+B", "b")) or c.mod_pretes(k, ("*", None), None, "b") is not None:
             bad.append("the stored pieces are not served")
     finally:
@@ -230,6 +235,7 @@ def cl7(c):
 
 
 MUTANTS = [
+    ("carte", 'z.get("drapeaux") != list(LEC_DRAPEAUX)', "False"),
     ("carte", '(out["commun"] or commun) != commun', "False"), ("carte", 'out["mentions"].get(m, ment) != ment', "False"),
     ("carte", 'out["paires"].get(p, refs) != refs', "False"), ("carte", 'ZP_MENTION = ("c", "acces", "n"), ("kt", "kb", "s")', 'ZP_MENTION = ("c", "acces", "n", "s"), ("kt", "kb")'),
     ("carte", '**z["mentions"][mention_bac]', '**z["mentions"]["b"]'), ("carte", 'if dkey not in z["paires"] or mention_bac not in z["mentions"]:', "if False:"),
