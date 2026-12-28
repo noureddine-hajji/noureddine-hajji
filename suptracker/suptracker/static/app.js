@@ -6534,7 +6534,6 @@ async function viewFormation(cod, session, refresh) {
     <div class="toolbar" style="margin-top:8px">
       ${d.carte && d.carte.retiree && !voeux.has(r.cod_aff_form) ? "" : `${voeuButton(r.cod_aff_form, true)}`}
       <button id="bask">${inBasket ? "Retirer du comparateur" : "Comparer"}</button>
-      <button type="button" data-partager="/formation/${esc(r.cod_aff_form)}">Partager</button><span class="small muted" data-partage-dit role="status"></span>
     </div>${vmNote(d.voeu_multiple)}
   </div>
   ${d.warnings.filter((w) => w.code !== "low_n").map((w) => `<div class="warn">${ICONS.warn} ${esc(w.text)}</div>`).join("")}
@@ -6542,7 +6541,8 @@ async function viewFormation(cod, session, refresh) {
   ${summaryBand(r, d)}
   <p class="small fhead-links"><label>Session <select id="sess">${years.map((y) => `<option ${y === r.session ? "selected" : ""}>${y}</option>`).join("")}</select></label>
       · <a href="#/evolution/${encodeURIComponent(r.cod_aff_form)}">Évolution 4 ans →</a>${diplomeLinks(d.diplomes)}
-      · <a href="${esc(r.fiche_url)}" data-cod="${esc(r.cod_aff_form)}" target="_blank" rel="noopener">Fiche Parcoursup ↗</a>${geo}</p>
+      · <a href="${esc(r.fiche_url)}" data-cod="${esc(r.cod_aff_form)}" target="_blank" rel="noopener">Fiche Parcoursup ↗</a>${geo}
+      <button type="button" class="btn-sec" data-partager="/formation/${esc(r.cod_aff_form)}">Partager</button><span data-partage-dit role="status"></span></p>
   ${tabbed("fiche", [
     ["admission", "Y entrer", `
   ${d.warnings.filter((w) => w.code === "low_n").map((w) => `<div class="warn">${ICONS.warn} ${esc(w.text)}</div>`).join("")}
