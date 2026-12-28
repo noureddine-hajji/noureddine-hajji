@@ -1744,3 +1744,17 @@ table.cmp th[scope="row"] { font-weight: 400; text-align: left; }
 /* audit 11, PR 10: entree.js, an address « #/… » opened: the home the server sent waits hidden until app.js draws the page */
 html.arrive #view > * { display: none; }
 html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
+
+/* PR 5.1 (28 December 2026), seen in a browser at 320 and 390 px */
+/* the fields the keyboard reaches on « Mon profil » stop above « Enregistrer mon profil », which sticks over the tab bar (WCAG 2.4.11) */
+.pf-page:has(.pf-saved) :is(a, button, input, select, textarea, summary):not(.pf-saved *) { scroll-margin-bottom: calc(168px + env(safe-area-inset-bottom)); }      /* the bar's 64 px over the 80 of the tabs, without counting on scroll-padding: some browsers do not add it on a focus */
+.pf-err { display: block; margin: 4px 0; font-size: var(--fs-sm); font-weight: 700; }
+@media (max-width: 720px) {
+  /* under 16 px an iPhone zooms the page on every tap in a field, and the student has to pinch it back */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea, .cs-field input, .cs-field select { font-size: var(--fs-md); }
+  /* a student who spaces out the text (WCAG 1.4.12): the words of the bar go to a second line, never over the next tab.
+     Each tab takes the width of its word: at 320 px the five now hold on one line (« Mon profil » took two, « Calendrier » ran over) */
+  .tabbar { gap: 0; padding-left: 0; padding-right: 0; }
+  .tabbar a, .tabbar button { flex: 1 1 auto; min-width: 44px; padding-left: 0; padding-right: 0; white-space: normal; line-height: 1.15; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
+}
+@media (max-width: 340px) { .tabbar a, .tabbar button { letter-spacing: -.03em; } }      /* the five words and « Plus » at 44 px on one line */
