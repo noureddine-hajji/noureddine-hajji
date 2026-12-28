@@ -945,7 +945,7 @@ def mutants():
         ("hold-out typed on the latest campaign", cal, "TAUX_HOLDOUT = TAUX_TARGETS[-1] if len(TAUX_TARGETS) > 1 else None ", "TAUX_HOLDOUT = HOLDOUT ", "CJ2"),
         ("similar estimate from the proposal rate", sem, 'return {"taux": round(min(100.0, series_bg["acces"] * r), 1), "base": series_bg["acces"]',
          'return {"taux": round(min(100.0, series_bg["taux"] * r), 1), "base": series_bg["taux"]', "CJ3"),
-        ("base = the official rate alone", dbl, "{J.series_access_sql(s)} AS a_{s}", "fy.taux_acces_ens AS a_{s}", "CJ3"),
+        ("base = the official rate alone", dbl, "{_acces_sql(s)} AS a_{s}", "fy.taux_acces_ens AS a_{s}", "CJ3"),
         ("page similar twin from the proposal rate", js, 'return { taux: cap(bg.acces), base: bg.acces, ratio: Math.round(r * 1000) / 1000, source: "semblables"',
          'return { taux: cap(bg.taux), base: bg.taux, ratio: Math.round(r * 1000) / 1000, source: "semblables"', "CJ3"),
         ("page similar twin trend from the proposal rate", js, "    trend: bg.trend.map((t) => ({ session: t.session, taux: cap(t.acces) })) };",
