@@ -10054,13 +10054,14 @@ second tab of theirs (Ctrl + click on a link).
   screen, for the mouse and the finger too: a button under a list that grew is far below, so the focus goes to the row, not to the button. A student
   who scrolled during a slow answer (wheel, finger, scroll bar or keys) stays where they are.
 - **« Votre académie »** of « Je me réoriente »: the three lists stay in place while the rest is drawn again (`autour`). A new list at each letter
-  started the browser's search again, and « Paris » became Reims.
+  started the browser's search again, and « Paris » became Reims. A choice made while another type or discipline is on its way is kept and read
+  by the page that comes; a redraw then threw the answer away. The fold « Se faire accompagner » stays open.
 - **Long explanations**: on a phone, the bubble of a text over 600 characters was cut at the top of the screen and could not be scrolled (it is drawn
   by the style sheet). It opens as a panel over the page (`tipPanneau`), like any bubble cut because the text is enlarged: it scrolls under a finger
   and with the arrows, and « Fermer », a tap elsewhere, Escape, Tab, a new page or a turned phone closes it, the keyboard back on its « i ». Other texts and computers keep the bubble.
   No text changed.
 - Known limit: with a slow answer, a student who went on with Tab comes back to the control they pressed.
-- Red team `scripts/redteam_focus_page.py` (FP1-FP4, 44 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
+- Red team `scripts/redteam_focus_page.py` (FP1-FP4, 47 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
   `tests/test_focus_page.py`. No real iPhone nor screen reader was tried.
 
 ## « Emploi stable » of a licence or a BUT counts only those who stop studying (owner, 27 December 2026)

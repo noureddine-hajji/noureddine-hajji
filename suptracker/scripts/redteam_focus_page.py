@@ -32,7 +32,7 @@ REDRAWS = {
     "racad": 'gardeFocus(draw("gardees"), ["#racad"])',
     "rhome": 'gardeFocus(draw(), ["#rhome", "#racad"])',
     "raut": 'gardeFocus(draw(), ["#raut"])',
-    "rpaid": 'gardeFocus(draw(), [rows.length ? `table.stack tr:nth-child(${Math.min(rows.length, shown) + 1})` : "#rliste"])',
+    "rpaid": 'gardeFocus(draw(), [la, "#rliste"])',
     "rmore": 'gardeFocus(draw(), [`table.stack tr:nth-child(${n + 2})`, "#rliste"])',
     "reo-me": 'gardeFocus(draw(), ["#reo-etat", "h1"])',
     "reo-back": 'if (location.hash === "#/parcours") gardeFocus(viewParcours(), ["h1"])',
@@ -144,6 +144,13 @@ const { chromium } = require("playwright");
       out["mot " + mot] = await q.evaluate((m) => JSON.parse(localStorage.profile).academie === m && document.activeElement.dataset.meme === "1" && document.activeElement.value === m
         && !!document.getElementById("rhome") && document.querySelectorAll("#racad").length === 1 && document.querySelectorAll("#rliste").length === 1, mot);
     }
+    // a phone: the paid schools shown, the row that stands where the button was (another one was more than a screen away)
+    const [, t] = await open({ viewport: { width: 360, height: 640 } }, "/#/reorientation/Licence", { ...P, academie: "Lille" });
+    await t.locator("#rmore").click(); await t.waitForTimeout(300); await press(t, "#rpaid", "Enter", "table.stack tr:not(.stack-head)", 200, "payantes au doigt");
+    // the fold read, then the académie chosen, in a browser that does not hold the page by itself (Safari)
+    await t.addStyleTag({ content: "*{overflow-anchor:none!important}" }); await t.locator(".reo-adultes summary").click();
+    const [h0, h1] = [await t.$eval("#racad", (e) => { e.focus(); return e.getBoundingClientRect().top; }), await t.locator("#racad").selectOption("Paris").then(() => t.waitForTimeout(300)).then(() => t.$eval("#racad", (e) => e.getBoundingClientRect().top))];
+    out.repli = Math.abs(h1 - h0) < 60 && await t.$eval(".reo-adultes", (e) => e.open);
     const [, r] = await open(wide, "/#/parcours", { statut: "reorientation" });
     await press(r, "#reo-back", "Enter", "h1");
   };
@@ -163,6 +170,14 @@ const { chromium } = require("playwright");
     await q.locator("[data-gate]").first().focus(); await q.keyboard.press("Space"); await q.keyboard.press("PageDown"); await q.keyboard.press("PageDown"); await q.waitForTimeout(700);
     const v = await q.evaluate(() => scrollY); await q.waitForTimeout(3300);
     out["lent clavier"] = v > 500 && await q.evaluate(() => scrollY) > v - 200;
+    // « Je me réoriente »: the académie chosen while the discipline, then the type, is on its way: lists and results agree
+    const [, s] = await open(wide, "/#/reorientation/Licence", P), dit = () => s.evaluate(() => [document.getElementById("rliste").textContent, document.getElementById("rdip").value, document.getElementById("rmen").value, document.getElementById("racad").value, JSON.parse(localStorage.profile).academie].join("|"));
+    await s.route("**/api/reorientation*", async (r) => { await new Promise((f) => setTimeout(f, 1500)); await r.continue(); });
+    for (const [nom, sel, v, aca] of [["lent discipline", "#rmen", "Droit", "Paris"], ["lent type", "#rdip", "BUT", "Lille"]]) {
+      await s.locator(sel).selectOption(v); await s.waitForTimeout(300); await s.locator("#racad").selectOption(aca); await s.waitForTimeout(3200);
+      const x = await dit(); out[nom] = x === (nom === "lent type" ? `Formations BUT|BUT||Lille|Lille` : `Formations Licence · Droit|Licence|Droit|Paris|Paris`);
+      if (!out[nom]) errs.push(nom + " " + x);
+    }
     await q.locator("[data-type]").first().click(); await q.mouse.move(600, 400); await q.mouse.wheel(0, -3000); await q.waitForTimeout(500);
     const h = await q.evaluate(() => scrollY); await q.waitForTimeout(3500); out["lent filiere"] = !!(await q.$("#stage3 h2")) && await q.evaluate(() => scrollY) === h;
   };
@@ -283,7 +298,7 @@ def navigue(base: str, avant: str = "", apres: str = "", scene: str = "") -> dic
     return json.loads(r.stdout)
 
 
-N_VUS = 46        # seventeen presses, three keys pressed twice, three words typed, a title read, three slow answers, the panel's nineteen
+N_VUS = 50        # eighteen presses, a fold that stays open, three keys pressed twice, three words typed, a title read, five slow answers, the panel's nineteen
 
 
 @check("FP3 browser: the focus stays on the page after each press; the longest help text of a small phone is read whole and closes")
@@ -305,7 +320,7 @@ MUTANTS = tuple((f"{k}: the focus is lost", v, re.sub(r"gardeFocus\(((?:viewParc
 )
 # what only a browser sees: (name, anchor, replacement, results that must fail)
 SCENES = {"[data-gate]": "parcours", "#allf": "parcours", "#allpos": "parcours", '[data-type="licence sciences juridiques"]': "parcours",
-          "2x#rmore": "reo", "2x#reo-me": "reo", "2x#pf-partage-erase": "reo", "mot Paris": "reo", "#pf-partage": "partage", "#pf-avant-mine": "partage",
+          "2x#rmore": "reo", "2x#reo-me": "reo", "2x#pf-partage-erase": "reo", "mot Paris": "reo", "payantes au doigt": "reo", "repli": "reo", "lent discipline": "lent", "#pf-partage": "partage", "#pf-avant-mine": "partage",
           "titre lu": "partage", "lent": "lent", "lent clavier": "lent", "lent filiere": "lent"}          # the others: "bulle"
 VIVANTS = (
     ("the page is scrolled twice, the heading missed", '["#stage3 h2"], "", false)', '["#stage4 h2"], "", false)', '[data-type="licence sciences juridiques"]'),
@@ -318,6 +333,9 @@ VIVANTS = (
     ("the profile given back, out of sight", 'partageReprendre(); all("h1");', "partageReprendre(); all();", "#pf-avant-mine"),
     ("the gate redrawn without its place", 'gardeFocus(viewParcours(), [`[data-gate="${el.dataset.gate}"]`, "h1"])', "viewParcours()", "[data-gate]"),
     ("a new list at each letter", 'draw("gardees")', "draw()", "mot Paris"),
+    ("the answer on its way thrown away", "if ($view.dataset.rendered !== marker) return;\n    const raw", "const raw", "lent discipline"),
+    ("the fold closed under the student", 'if (pli) $view', "if (false) $view", "repli"),
+    ("the paid schools throw the student further down", "gardeFocus(draw(), [la,", "gardeFocus(draw(), [`table.stack tr:nth-child(${Math.min(rows.length, shown) + 1})`,", "payantes au doigt"),
     ("a title half out of the screen", "r.top < 0 && r.height < window.innerHeight", "false", "titre lu"),
     ("the filière pulls back a student who scrolled", 'if (geste === gardeFocus.geste) document.getElementById("stage3")', 'document.getElementById("stage3")', "lent filiere"),
     ("the cut bubble on a phone turned back", 'if (narrow() && lu &&', "if (false && lu &&", "retourne"),

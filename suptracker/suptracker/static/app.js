@@ -732,7 +732,7 @@ function gardeFocus(done, sels, msg, bouge = true) {     // bouge = false: the c
     const st = document.getElementById("sr-status"), on = document.activeElement;
     if (msg && st) st.textContent = msg;
     if (on && on !== document.body && on.isConnected) return;          // the student is already somewhere else: never moved
-    const to = sels.map((q) => $view.querySelector(q)).find((x) => x && !x.disabled);
+    const to = sels.map((q) => (typeof q === "function" ? q() : $view.querySelector(q))).find((x) => x && !x.disabled);
     if (!to) return;
     if (!/^(BUTTON|A|INPUT|SELECT|SUMMARY)$/.test(to.tagName) && !to.hasAttribute("tabindex")) to.setAttribute("tabindex", "-1");
     to.focus({ preventScroll: true });
@@ -10760,6 +10760,8 @@ async function viewReorientation(dArg, mArg) {
     vieux.forEach((x, k) => change(x, suite[k]));
   };
   const draw = (listes) => {
+    // another type or discipline is on its way: a redraw here threw its answer away, the lists saying one thing and the results another
+    if ($view.dataset.rendered !== marker) return;
     const raw = store.get("profile", null);
     const prof = raw && typeof raw === "object" && !Array.isArray(raw) ? vxProfile(raw) : null;
     const mine = isReo(prof);
@@ -10796,7 +10798,9 @@ async function viewReorientation(dArg, mArg) {
       ${tousNote(rows)}<p class="muted small">${REO_METHOD} Pas d'estimation sous ${d.min_candidats} candidats hors terminale.</p>
       <p class="muted small">Admis hors nouveaux bacheliers : les admis qui n'ont pas passé le bac l'année de leur admission. Le ministère publie leur nombre, sans détail.</p></div>
     ${nextSteps("reorientation")}${feedbackBox("reorientation")}`;
+    const pli = $view.querySelector(".reo-adultes[open]");              // the fold the student opened stays open: closed, it pulled the page up
     if (listes === "gardees" && $view.querySelector(".carte-pick")) autour(page); else $view.innerHTML = page;
+    if (pli) $view.querySelector(".reo-adultes")?.setAttribute("open", "");
     $view.dataset.rendered = marker;
     document.getElementById("rdip").onchange = (e) => goTo(e.target.value, "");
     document.getElementById("rmen").onchange = (e) => goTo(D.label, e.target.value);
@@ -10810,7 +10814,10 @@ async function viewReorientation(dArg, mArg) {
     if (h) h.onchange = () => { onlyHome = h.checked; shown = searchPage(); gardeFocus(draw(), ["#rhome", "#racad"]); };
     document.getElementById("raut").onchange = (e) => { onlyAutres = e.target.checked; shown = searchPage(); gardeFocus(draw(), ["#raut"]); };
     const showPaid = document.getElementById("rpaid");
-    if (showPaid) showPaid.onclick = () => { withPaid = true; gardeFocus(draw(), [rows.length ? `table.stack tr:nth-child(${Math.min(rows.length, shown) + 1})` : "#rliste"]); };   // the rows are mixed in: the one that stands where the button was
+    if (showPaid) showPaid.onclick = () => {                                 // the rows are mixed in: the one that stands where the button was
+      const y = showPaid.getBoundingClientRect().top, la = () => { const l = [...$view.querySelectorAll("table.stack tr")]; return l.find((x) => x.getBoundingClientRect().bottom > y) || l.pop(); };
+      withPaid = true; gardeFocus(draw(), [la, "#rliste"]);
+    };
     const more = document.getElementById("rmore");
     if (more) more.onclick = () => { const n = shown; shown += searchPage(); gardeFocus(draw(), [`table.stack tr:nth-child(${n + 2})`, "#rliste"]); };   // the first row added (the heads are row 1), not its link: a second Enter opened it
     const setStatut = (st) => {
