@@ -241,7 +241,7 @@ NAMES = ("esc", "fmt", "pc1", "RUPT_TAUX", "ruptureOf", "ruptureCut", "ruptureTx
          "withinBand", "LADDER", "positionMoyenne", "moyenneText", "MENTION_SHORT", "isReo", "bacProfile", "vxProfile", "COLORS",
          "DASHES", "seriesDash", "chartName", "chartTable", "PHONE_CHART", "lineChart", "stackedBars", "legend", "lineLegend", "markKey", "EVO", "MENTIONS",
          "mentionYears", "mentionEvolutionCard", "VOIES", "DBL_SEUIL", "DBL_CAVEAT", "ownHasBg", "pickRapport", "profileDkey",
-         "pickDoublette", "estimateSemblable", "pairByYear", "doubletteCharts", "bandKey", "rangeKey",
+         "pickDoublette", "estimateSemblable", "pairByYear", "voiesTrop", "doubletteCharts", "bandKey", "rangeKey",
          "accesEvolutionCard", "VOIE_WORD", "pickVoie", "voieYears", "voieEvolutionCard", "demandeEvolutionCard", "APPEL_NOTE",
          "appelEvolutionCard", "TIMING", "timingEvolutionCard")
 

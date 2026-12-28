@@ -172,7 +172,7 @@ def series_many(con, cods: list[str], session: int | None = None) -> dict:
     # (journey.series_access_sql: the official access rate scaled to the route, the figure the zones and the search card read).
     # The estimates per pair start from the access scale: started from the proposal rate they stood 11 points under the
     # report figures they stand in for (measured on the 2025 reports, red team CJ3)
-    cols = ", ".join(f"{J.series_candidates_sql(s)} AS c_{s}, fy.prop_tot_{s} AS p_{s}, {J.series_access_sql(s)} AS a_{s}" for s in VOIES)
+    cols = ", ".join(f"{J.series_candidates_sql(s)} AS c_{s}, fy.prop_tot_{s} AS p_{s}, {_acces_sql(s)} AS a_{s}" for s in VOIES)
     par: dict = {}
     for col, args in (("l.lineage_id", sorted({x for x in lin.values() if x is not None})), ("fy.cod_aff_form", [c for c in cods if c not in lin])):
         if args:
@@ -182,11 +182,36 @@ def series_many(con, cods: list[str], session: int | None = None) -> dict:
     return {c: _voies(par.get(("l.lineage_id", lin[c]) if c in lin else ("fy.cod_aff_form", c), [])) for c in cods}
 
 
+# owner, 2026-12-27 (« si cela est proche de 100 % de le redresser et se caler à 100 % comme dans la formation 8590 »): up to one tenth
+# more proposals than candidates (55 for 53) reads 100 %, and the page says so; beyond, the counts say nothing
+PROCHE = 11                                    # proposals for 10 candidates
+
+
+def depasse(prop, cand) -> str | None:
+    """More proposals than candidates in the ministry's own counts (2023 and 2024 only):
+    "cale" = close to 100 %, read as 100 %; "trop" = too far, or proposals for no candidate at all: no rate."""
+    if cand is None or prop is None or prop <= cand:
+        return None
+    return "cale" if 10 * prop <= PROCHE * cand else "trop"
+
+
+def _acces_sql(s: str) -> str:
+    """The estimated access with both proposal rates, the route's and that of all candidates, never above 100 %."""
+    part, tous = J.series_rate_sql(s), "1.0 * fy.prop_tot / nullif(fy.nb_voe_pp + coalesce(fy.nb_voe_pc, 0), 0)"
+    return (J.series_access_sql(s).replace(part, f"CASE WHEN {part} > 100 THEN 100.0 ELSE {part} END")
+            .replace(tous, f"CASE WHEN {tous} > 1 THEN 1.0 ELSE {tous} END"))
+
+
 def _voies(rows: list) -> dict:
     out = {}
     for i, s in enumerate(VOIES):
-        trend = [{"session": r[0], "candidats": r[1 + 3 * i], "taux": rate(r[2 + 3 * i], r[1 + 3 * i]),
-                  "acces": None if r[3 + 3 * i] is None else round(r[3 + 3 * i], 1)} for r in rows]
+        # owner, 2026-12-27: no rate is drawn above 100 %; the campaign is marked (`cale`: 100 %; `trop`: no point) and the page says
+        # why. The estimated access (the official rate scaled by the same two counts) reads the same 100 % when they are `cale`
+        # (_acces_sql), and goes with the rate when they are `trop`
+        d = [depasse(r[2 + 3 * i], r[1 + 3 * i]) for r in rows]
+        trend = [{"session": r[0], "candidats": r[1 + 3 * i], "taux": {"trop": None, "cale": 100.0}[m] if m else rate(r[2 + 3 * i], r[1 + 3 * i]),
+                  "acces": None if r[3 + 3 * i] is None or m == "trop" else round(r[3 + 3 * i], 1),
+                  **({m: True} if m else {})} for r, m in zip(rows, d)]
         last = trend[-1] if trend else {"candidats": None, "taux": None, "acces": None}
         out[s] = {"label": J.SERIES_LABEL[s], "candidats": last["candidats"], "taux": last["taux"], "acces": last["acces"],
                   "fragile": (last["candidats"] or 0) < THRESHOLD, "trend": trend}

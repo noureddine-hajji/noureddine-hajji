@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from . import admis as ADM
 from . import carte as CA
+from . import doublettes as DB
 
 MIN_CANDIDATS = 20
 # the block keys a list row carries (the formation page and Mes vœux get the whole block)
@@ -37,7 +38,9 @@ def block(r: dict, session: int | None = None) -> dict:
     holds = (r.get("nb_voe_pp_at") is not None and r.get("prop_tot_at") is not None and r.get("prop_tot") is not None
              and 0 <= prop <= cand <= cand_all and prop <= z("prop_tot"))
     rate = round(100 * prop / cand, 1) if holds and cand else None
-    rate_all = round(100 * z("prop_tot") / cand_all, 1) if cand_all else None
+    # owner, 2026-12-27: no rate above 100 % (three formations that ended in 2023: « 366,7 % pour l'ensemble des candidats »)
+    trop = DB.depasse(z("prop_tot"), cand_all)
+    rate_all = {"cale": 100.0, "trop": None}[trop] if trop else round(100 * z("prop_tot") / cand_all, 1) if cand_all else None
     est, capped = None, False
     taux = r.get("taux_acces_ens")
     if holds and cand >= MIN_CANDIDATS and taux is not None and cand_all and z("prop_tot"):
