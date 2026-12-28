@@ -610,3 +610,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   box, and names « Fin de séance : tout effacer maintenant » instead of « Tout effacer de ce navigateur ».
 - 27 December 2026 (« ajoute la même précision entre but et licence »): « Emploi stable » of a BUT says, like a licence's, that it counts only
   those who stop studying (InserSup: about one BUT graduate in three; 820 formations). No figure changes.
+- **28 December 2026 (owner, shown the exact sentences: « Oui, fusionne la PR des deux textes dès qu'elle est verte »)**: (1) the pages Google reads say the report's rate counts
+  « tous les candidats », not « tous les candidats de terminale »; (2) the BTS share of « Aller au bout » says whom it counts (school status,
+  no apprenticeship, no agricultural or maritime BTS, no private school « hors contrat ») and links the ministry's note.
