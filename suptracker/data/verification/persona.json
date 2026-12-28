@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-28T15:20:20+00:00",
+  "generated_at": "2026-12-28T21:47:00+00:00",
   "persona": {
     "doublette": "MATHS+SES",
     "mention": "ab"
@@ -69,8 +69,8 @@
       "check": "taxonomy: MPSI and PCSI belong to the filtered CPGE S type",
       "ok": true,
       "detail": {
-        "MPSI": 498,
-        "PCSI": 549
+        "PCSI": 549,
+        "MPSI": 498
       }
     },
     {
@@ -128,7 +128,7 @@
     {
       "check": "stage2 Licence Pluri Sciences économiques - Gestion: majority cible / sécurité",
       "ok": true,
-      "detail": 0.86
+      "detail": 0.87
     },
     {
       "check": "maths invariants on every formation of the checked types",
