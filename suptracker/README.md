@@ -9925,6 +9925,26 @@ opened « 0 formations » and an empty table. MATHS + PC and PC + SVT, among the
 - **Checked:** the two are the only filières of the 59 with no formation left on the map, so no other button opens an empty list.
 - Red team `scripts/redteam_sante_lps.py` (SP1-SP8, 20 mutants, `--real`), `tests/test_sante_lps.py`.
 
+## No proposal rate above 100 % (owner, 27 December 2026)
+
+« Quatre ans d'évolution » drew « Bac techno 2024 : 350 % »: 4 candidates and 14 proposals in the ministry's own file. In 2023 and 2024 only, 216
+points of the formations still present in 2025 have more proposals than candidates for a bac route, and 295 of the formations that ended before.
+
+- **Close to 100 %** (up to a tenth more proposals than candidates: 107 points of 86 formations of 2025): the rate reads 100 %, and the page says
+  « le ministère publie un peu plus de propositions que de candidats. Nous affichons donc 100 %. » Formation 8590, bac pro 2023: 55 proposals for
+  53 candidates. The estimated access reads the same 100 %, for the bac as for all candidates (`_acces_sql`).
+- **Beyond** (109 points of 78 formations, 10 of them with 20 candidates or more, 10 with no candidate at all): no point and no estimated access, and
+  the page says that the counts contradict each other. Where the official rate is 100 % the estimate goes too: one rule, one sentence.
+- The zones read the latest campaign, where the case does not exist. `calibration.py` still measures the reliability of the bac techno and bac pro zones
+  on the 2023 and 2024 estimates as they were: not measured again.
+- `doublettes.depasse` marks the campaign (`cale` / `trop`), its candidates are untouched; `voiesTrop` writes the sentences, naming the bac and the
+  years, only where it happens: under the chart, under the « Par voie de bac » table of a formation that ended with such a campaign, and
+  under « Votre bac, année par année » (`trop` only) for a year with neither a report nor an estimate.
+- « Candidats qui ne sont plus en terminale » compared with « 366,7 % pour l'ensemble des candidats » on three formations that ended in 2023: same rule
+  (`reorientation.block`), and the comparison is left out when there is no rate.
+- Red team `scripts/redteam_doublettes.py` (D4, D12, 14 more mutants): crafted counts, then marks, rates and estimates by SQL alone on every code of the
+  real warehouse, ended formations included; `redteam_reorientation.py` (E1, E6, 2 more mutants).
+
 ## Four sentences put right (sprint 1 of January 2027, owner, 27 December 2026)
 
 Audit of 27 December 2026; each point was measured on the warehouse before it was changed.
