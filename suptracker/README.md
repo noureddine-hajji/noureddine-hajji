@@ -10131,3 +10131,15 @@ Longer cards, by design: a bac pro's first card on a 360 px phone (445 px: the n
 apprenticeship search (up to 435 px).
 Red team `scripts/redteam_cartes_courtes.py` (CC1 to CC6; `--real` reads real rows, `--browser` measures fourteen screens and opens « Détail » on the card pinned from the map);
 `tests/test_cartes_courtes.py`.
+
+## The search page answers a touch while it loads (sprint 5, PR 5.2, 28 December 2026)
+
+Audit 13 measured several freezes per load on a phone. The page did in one go what it now does in steps, with a pause (`souffle`)
+between two of them: the layer's 23,297 rows decoded by slices, the names ranked, the place list, the zones, the list, then the map's
+points (thousands of pixels under the cards on a phone). After each pause the page checks that it is still the one shown.
+The first list no longer waits for the map's zoom animation. The same rows, zones, order and counts: nothing a student reads changes.
+
+What stays: reading the JSON answer itself is one step of the browser, that a page cannot cut.
+
+Red team: `scripts/redteam_coherence.py` CO5 (slices = the whole, a pause without its check, an old draw's points) and CO6 (one full
+draw without a profile, two with one, the ranking apart). Owner's budgets unchanged (VT6).

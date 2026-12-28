@@ -452,7 +452,7 @@ def twins_run(js: str, base: dict, det: dict, slice_rows: int = 7):
     exe = shutil.which("node")
     if not exe:
         return None
-    src = "\n".join(top(js, n) for n in ("coucheDec", "coucheDecode", "coucheDetails", "coucheDetailsParts", "carteMerge", "setHtml"))
+    src = "\n".join(top(js, n) for n in ("souffle", "coucheDec", "coucheDecode", "coucheDetails", "coucheDetailsParts", "carteMerge", "setHtml"))
     src = re.sub(r"const CARTE_SLICE = \d+;", "", src)
     with tempfile.TemporaryDirectory() as d:
         Path(d, "b.json").write_text(json.dumps(base))
@@ -461,9 +461,14 @@ def twins_run(js: str, base: dict, det: dict, slice_rows: int = 7):
 const fs = require('fs');
 (async () => {
   const B = JSON.parse(fs.readFileSync(process.argv[2])), D = JSON.parse(fs.readFileSync(process.argv[3]));
-  const C1 = coucheDecode(B), C2 = coucheDecode(B);
-  coucheDetails(C1, coucheDecode(D));
+  // the reference decodes everything in one go, here; the page decodes in slices (sprint 5)
+  const enUn = (P) => { const K = { kinds: P.kinds, dict: new Set(P.dict_keys) };
+    return { session: P.session, offre_apprentissage: P.offre_apprentissage, rows: P.rows.map((r) => coucheDec(r, K, P.strings, true)) }; };
+  const C1 = enUn(B), ref = JSON.stringify(C1);
   let yields = 0; const st = global.setTimeout; global.setTimeout = (f, t) => { yields++; return st(f, t); };
+  const C2 = await coucheDecode(B), base = JSON.stringify(C2) === ref, pauses = yields;
+  yields = 0;
+  coucheDetails(C1, enUn(D));
   const same = await coucheDetailsParts(C2, D);
   global.setTimeout = st;
   const equal = JSON.stringify(C1) === JSON.stringify(C2);
@@ -475,7 +480,7 @@ const fs = require('fs');
   const el = { innerHTML: '', writes: 0 }; Object.defineProperty(el, 'innerHTML', { set(v) { this.writes++; this._h = v; }, get() { return this._h; } });
   setHtml(el, 'a'); setHtml(el, 'a'); setHtml(el, 'b'); setHtml(null, 'x');
   fs.writeFileSync(process.argv[4], JSON.stringify({ equal, details: C2.details === true && same === C2,
-    yields, n: C2.rows.length, identity, zone0, zone1,
+    base, pauses, yields, n: C2.rows.length, identity, zone0, zone1,
     reset: again.every((f) => f.zone === null && f.large === false), writes: el.writes, last: el._h }));
 })().catch((e) => { console.error(e); process.exit(1); });""")
         r = subprocess.run([exe, str(Path(d, "t.js")), str(Path(d, "b.json")), str(Path(d, "d.json")), str(Path(d, "o.json"))],
@@ -505,8 +510,16 @@ def co5_static(js: str) -> list[str]:
         bad.append("the details redraw the whole page")
     if '$view.dataset.rendered === "carte") drawCards();' not in fn_src(v, "figures") and '$view.dataset.rendered === "carte") drawCards();' not in v:
         bad.append("the figures redraw the whole page")
+    # sprint 5 (PR 5.2): a pause between the steps, and after each pause the page checks it is still the one shown
+    pas = v.split("await souffle();")
+    if len(pas) < 7 or any(not re.match(r"\s*(\}|carteNameRank\(C\); *$|if \((tour|seq|!R|!/\^#)[^\n]*return;)", x.lstrip("\n")) and "return;" not in x[:260] and "carteNameRank(C);" not in x[:40] for x in pas[1:]):
+        bad.append(("a pause without its check", len(pas) - 1))
+    if v.count("points(kept);") != 1 or v.find("points(kept);") < v.find("    drawCards();\n") or "tour !== carteUI.tour" not in v:
+        bad.append("the map's points hold the cards back, or an old draw's points replace a new one's")
+    if "const vif = lastCards ? {} : { animate: false };" not in v:
+        bad.append("the first list waits for a zoom animation")
     if "zonesP.then((zs) => { zonesEarly = zs; }, () => {});" not in v or "const early = ok && zonesEarly !== undefined;" not in v \
-            or "if (ok && !early) zonesP.then((zs) => {" not in v:
+            or "if (ok && !early) zonesP.then(async (zs) => {" not in v:
         bad.append("zones already here are not read before the first draw")
     return bad
 
@@ -522,6 +535,8 @@ def co5(c: Ctx):
             base = {**base, "rows": base["rows"][:400]}
         r = twins_run(c.js, base, det, slice_rows=7 if not c.real else 1500)
         want_yields = max(0, -(-len(det["rows"]) // (7 if not c.real else 1500)) - 1)
+        if not r["base"] or r["pauses"] != max(0, -(-len(base["rows"]) // (7 if not c.real else 1500)) - 1):
+            bad.append(("sliced layer", r["base"], r["pauses"]))
         if not r["equal"] or not r["details"] or r["yields"] != want_yields:
             bad.append(("sliced details", r["equal"], r["details"], r["yields"], want_yields))
         if not r["identity"] or r["zone0"] != "cible" or r["zone1"] is not None or not r["reset"]:
@@ -545,8 +560,8 @@ const { chromium, devices } = require('playwright');
     if (withProfile) await ctx.addInitScript((pr) => localStorage.setItem('profile', pr), JSON.stringify(prof));
     const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await p.addInitScript(() => { window.__long = []; new PerformanceObserver((l) => l.getEntries().forEach((e) => window.__long.push(Math.round(e.duration)))).observe({ type: 'longtask', buffered: true });
-      window.__n = { rank: 0, facets: 0 };
-      addEventListener('DOMContentLoaded', () => { for (const [k, fn] of [['rank', 'carteNameRank'], ['facets', 'carteFacets']]) { const f = window[fn]; window[fn] = function () { window.__n[k]++; return f.apply(this, arguments); }; } }); });
+      window.__n = { rank: 0, facets: 0, avant: 0 };      // avant: the names ranked once, apart, before the first draw (sprint 5)
+      addEventListener('DOMContentLoaded', () => { for (const [k, fn] of [['rank', 'carteNameRank'], ['facets', 'carteFacets']]) { const f = window[fn]; window[fn] = function () { window.__n[k === 'rank' && !arguments[0].nameRank ? 'avant' : k]++; return f.apply(this, arguments); }; } }); });
     await p.goto(base + '/#/carte');
     await p.waitForFunction(() => /formation/.test(document.getElementById('carte-count')?.textContent || ''), null, { timeout: 180000 });
     await p.waitForFunction(() => !document.querySelector('#carte-items .rc-bacs .muted')?.textContent?.includes('chargement'), null, { timeout: 180000 }).catch(() => {});
@@ -653,6 +668,8 @@ def co6(c: Ctx):
     d = json.loads(r.stdout)
     o, bad = d["o"], []
     s0, s1 = o["search"], o["searchP"]
+    if s0["n"]["avant"] != 1 or s1["n"]["avant"] != 1:
+        bad.append(("the names ranked inside a draw, or twice", s0["n"], s1["n"]))
     if s0["n"]["rank"] > 1 or s0["n"]["facets"] > 1:
         bad.append(("full draws without a profile", s0["n"]))
     if s1["n"]["rank"] > 2 or s1["n"]["facets"] > 2:
@@ -861,12 +878,17 @@ JS_MUTANTS = [
      "f.zone = ok ? (zones.get(f.cod_aff_form) || null) : null; f.uncertain = false;"),
     ("CO5", "details in one task", "api(\"/api/carte/couche?partie=details\").then((D) => coucheDetailsParts(C, D))",
      "api(\"/api/carte/couche?partie=details\").then((D) => coucheDetails(C, coucheDecode(D)))"),
-    ("CO5", "a slice lost", "    for (const r of P.rows.slice(i, i + CARTE_SLICE)) {", "    for (const r of P.rows.slice(i + 1, i + CARTE_SLICE)) {"),
+    ("CO5", "a slice lost", "    for (const r of P.rows.slice(i, i + CARTE_SLICE)) {\n      const x", "    for (const r of P.rows.slice(i + 1, i + CARTE_SLICE)) {\n      const x"),
+    ("CO5", "a slice of the layer lost", "    for (const r of P.rows.slice(i, i + CARTE_SLICE)) rows.push", "    for (const r of P.rows.slice(i + 1, i + CARTE_SLICE)) rows.push"),
+    ("CO5", "the layer decoded without a pause", "    if (i) await souffle();\n    for (const r of P.rows.slice(i, i + CARTE_SLICE)) rows.push", "    for (const r of P.rows.slice(i, i + CARTE_SLICE)) rows.push"),
     ("CO5", "setHtml writes always", "  if (!el || el.__html === html) return;", "  if (!el) return;"),
     ("CO5", "the suggestions with the page", "      <datalist id=\"cs-lieux\"></datalist>",
      "      <datalist id=\"cs-lieux\">${[...lieux.keys()].map((l) => `<option value=\"${esc(l)}\">`).join(\"\")}</datalist>"),
     ("CO5", "the details redraw everything", "    // the drawn rows ARE the layer's rows (carteMerge writes on them): coucheDetails filled them, only the cards change\n    drawCards();",
      "    // the drawn rows ARE the layer's rows (carteMerge writes on them): coucheDetails filled them, only the cards change\n    draw(false);"),
+    ("CO5", "a page left during a pause still drawn", "    await souffle();\n    if (seq !== carteUI.seq || $view.dataset.rendered !== \"carte\") return;\n    panel(); draw();", "    await souffle();\n    panel(); draw();"),
+    ("CO5", "an old draw's points on a new list", "    if (tour !== carteUI.tour || seq !== carteUI.seq", "    if (seq !== carteUI.seq"),
+    ("CO5", "the first list after the animation", "const vif = lastCards ? {} : { animate: false };", "const vif = {};"),
     ("CO5", "zones read after the first draw", "  const early = ok && zonesEarly !== undefined;", "  const early = false;"),
 ]
 PY_MUTANTS = [

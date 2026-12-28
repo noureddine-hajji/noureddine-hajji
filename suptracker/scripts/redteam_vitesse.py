@@ -123,6 +123,9 @@ def client(db: Path):
 
 
 def fn_src(js: str, name: str) -> str:
+    c = re.search(rf"^const {re.escape(name)} = .*$", js, re.M)
+    if c:
+        return c.group(0)
     m = re.search(rf"^(?:async )?function {re.escape(name)}\(", js, re.M)
     return js[m.start(): js.find("\n}", m.start()) + 2] if m else ""
 
@@ -142,15 +145,18 @@ def node_decode(c: Ctx, base: dict, details: dict) -> list | None:
     node = shutil.which("node")
     if not node:
         return None
-    src = "\n".join(fn_src(c.js, n) for n in ("coucheDec", "coucheDecode", "coucheDetails"))
+    src = "\n".join(fn_src(c.js, n) for n in ("souffle", "coucheDec", "coucheDecode", "coucheDetails"))
     with tempfile.TemporaryDirectory() as d:
         Path(d, "b.json").write_text(json.dumps(base))
         Path(d, "d.json").write_text(json.dumps(details))
         Path(d, "t.js").write_text(src + """
 const fs = require('fs');
-const C = coucheDecode(JSON.parse(fs.readFileSync(process.argv[2])));
-coucheDetails(C, coucheDecode(JSON.parse(fs.readFileSync(process.argv[3]))));
-fs.writeFileSync(process.argv[4], JSON.stringify(C.rows));""")
+const CARTE_SLICE = 1500;
+(async () => {
+  const C = await coucheDecode(JSON.parse(fs.readFileSync(process.argv[2])));
+  coucheDetails(C, await coucheDecode(JSON.parse(fs.readFileSync(process.argv[3]))));
+  fs.writeFileSync(process.argv[4], JSON.stringify(C.rows));
+})().catch((e) => { console.error(e); process.exit(1); });""")
         r = subprocess.run([node, str(Path(d, "t.js")), str(Path(d, "b.json")), str(Path(d, "d.json")), str(Path(d, "o.json"))],
                            capture_output=True, text=True, timeout=300)
         if r.returncode:
@@ -588,8 +594,8 @@ def vt9(c: Ctx):
         # never awaited before the first draw, the cards redrawn when they come and a kept robustesse filter applied again
         "badges after the list, never awaited": "recoP" not in view and "await recoLoad" not in view
                                                 and "const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), absLoad()]);" in view
-                                                and "if (!robReady()) recoLoad().then((R) => {" in view
-                                                and view.index("if (!robReady()) recoLoad().then((R) => {") > view.index("\n  panel();\n  draw();\n"),
+                                                and "if (!robReady()) recoLoad().then(async (R) => {" in view
+                                                and view.index("if (!robReady()) recoLoad().then(async (R) => {") > view.index("\n  panel();\n  draw();\n"),
         "a kept robustesse filter filters again, from page 1": "if (robF) { carteUI.page = 0; draw(); } else drawCards();" in view
                                                   and "const robF = (F.robn || []).length > 0" in view,
         "bounds read once per draw": "vb = carteUI.map && carteUI.map.getBounds();" in view and "getBounds().contains" not in view,
@@ -1049,7 +1055,7 @@ def mutants():
     # DICT_KEYS ever holds an integer; the build's round-trip check guards that case)
     page_mut("the page twin forgets the strings table", "o[cols[i]] = top && K.dict.has(cols[i]) && Number.isInteger(x) ? S[x]",
              "o[cols[i]] = top && K.dict.has(cols[i]) && Number.isInteger(x) ? x", {"VT1"})
-    page_mut("the page twin drops a null value", "return v;\n}\nfunction coucheDecode", "return v ?? undefined;\n}\nfunction coucheDecode", {"VT1"})
+    page_mut("the page twin drops a null value", "return v;\n}\n// sprint 5 (PR 5.2", "return v ?? undefined;\n}\n// sprint 5 (PR 5.2", {"VT1"})
     page_mut("the page twin forgets the details", "D.rows.forEach((x) => { const f = by.get(x.cod_aff_form); if (f) Object.assign(f, x); });",
              "", {"VT1"})
     page_mut("the map drawn before its sheet", "  if (carteUI.leafletP) return carteUI.leafletP;", "", {"VT4"})
