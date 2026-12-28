@@ -146,8 +146,8 @@ def code_ok(js: str) -> tuple[bool, str]:
         bad.append("tables drawn later are not made reachable")
     if 'role="listbox" aria-label="Lycées trouvés"' not in js:
         bad.append("the lycée list has no name")
-    if 'el.setAttribute("aria-invalid", "true");' not in js or 'el.removeAttribute("aria-invalid")' not in js:
-        bad.append("the average's error is not tied to its field")
+    if js.count('el.setAttribute("aria-invalid", "true");') < 2 or 'el.removeAttribute("aria-invalid")' not in js:
+        bad.append("the average's error, or a list left empty (PR 5.1), is not tied to its field")
     if "<th></th>" in js:
         bad.append("an empty table header")
     if 'document.querySelector(".skip")?.addEventListener("click", (e) => { e.preventDefault(); $view.focus(); });' not in js:
