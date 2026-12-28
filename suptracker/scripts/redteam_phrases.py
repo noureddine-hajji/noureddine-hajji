@@ -343,8 +343,11 @@ def mutants(c: Ctx):
 
 @check("PH6 mutation test: every seeded bug is caught by the check it targets")
 def ph6(c: Ctx):
-    missed, n = [], 0
+    missed, n, sautes, sans = [], 0, 0, con() is None
     for target, name, over in mutants(c):
+        if sans and target == "PH1":                 # PH1 reads the warehouse: skipped without it, its mutants too (Codex, PR 362)
+            sautes += 1
+            continue
         n += 1
         fn = next(f for f in CHECKS if f.check_name.split()[0] == target)
         try:
@@ -353,7 +356,7 @@ def ph6(c: Ctx):
             ok = False
         if ok:
             missed.append(f"{target}: {name}")
-    return not missed, f"{n - len(missed)}/{n} mutants caught; missed {missed}"
+    return not missed, f"{n - len(missed)}/{n} mutants caught; missed {missed}" + (f"; {sautes} left out: no warehouse" if sautes else "")
 
 
 def run(checks: set | None = None) -> list[dict]:
