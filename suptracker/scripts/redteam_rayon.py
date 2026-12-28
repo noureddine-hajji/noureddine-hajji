@@ -117,7 +117,8 @@ def navigateur() -> list:
     o = json.loads(r.stdout)
     import re
     lire = lambda t: [int(x.replace(" ", "")) for x in re.findall(r"(\d[\d ]*) formations? correspondant|(\d[\d ]*) dans la partie visible", t) for x in x if x]  # noqa: E731
-    bad = [("errors", o["errs"])] if o.pop("errs") else []
+    errs = o.pop("errs")
+    bad = [("errors", errs)] if errs else []
     for k, (avant, apres) in o.items():
         n = lire(avant)
         if len(n) != 2 or n[0] != n[1] or not n[0]:
