@@ -372,7 +372,7 @@ def mutants(c):
         assert s.count(a) >= 1, a
         return s.replace(a, b, 1)
     js, api, co = c.js, c.src["api"], c.src["coordonnees"]
-    yield "RE1", "the class is not noted", {"js": m_(js, 'sessionStorage.setItem(CLASSE_KEY, "1")', "0")}
+    yield "RE1", "the class is not noted", {"js": m_(js, '[CLASSE_KEY, ONGLET_KEY].forEach((k) => sessionStorage.setItem', '[ONGLET_KEY].forEach((k) => sessionStorage.setItem')}
     yield "RE1", "no way back anywhere", {"js": m_(js, "${enClasse() ? ", "${true ? ")}
     yield "RE2", "the address stays", {"js": m_(js, 'try { history.replaceState({ ...(history.state || {}), liste: n }, "", "#/liste"); }', "try { }")}
     yield "RE2", "the list survives the erasing", {"js": m_(js, 'if (typeof viewListe === "function") listesLues.clear();', "")}
