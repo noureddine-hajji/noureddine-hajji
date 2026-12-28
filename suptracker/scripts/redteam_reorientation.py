@@ -90,7 +90,9 @@ class Ctx:
                                  "taux_acces_ens": t, "admis": tot, "part_admis_autres": 100 * at / tot if coh and tot else None,
                                  "admis_autres": at if coh and tot else None,
                                  "autres_majoritaires": coh and tot >= 10 and at > neo,
-                                 "taux_proposition": round(100 * po / co, 1) if ok and co else None}
+                                 "taux_proposition": round(100 * po / co, 1) if ok and co else None,
+                                 # owner, 2026-12-27: never above 100 %: up to a tenth more reads 100 %, beyond nothing
+                                 "taux_proposition_tous": None if not ca or 10 * pa > 11 * ca else min(100.0, round(100 * pa / ca, 1))}
             self._truth = out
         return self._truth
 
@@ -99,7 +101,7 @@ def same(b: dict | None, t: dict, keys=None) -> bool:
     if b is None:
         return False
     for k in keys or ("candidats", "propositions", "acces_estime", "plafonne", "taux_acces_ens", "admis", "admis_autres",
-                      "part_admis_autres", "autres_majoritaires"):
+                      "part_admis_autres", "autres_majoritaires", "taux_proposition_tous"):
         x, y = b.get(k), t[k]
         if isinstance(y, float) or isinstance(x, float):
             if x is None or y is None or abs(x - y) > 0.051:
@@ -212,6 +214,10 @@ def e1(c: Ctx):
         cap += t["plafonne"]
         held += t["candidats"] is not None
     wrong = []
+    for prop, want in ((50, 50.0), (104, 100.0), (110, 100.0), (111, None)):      # owner, 2026-12-27: no rate above 100 %
+        got = R.block({"nb_voe_pp": 100, "prop_tot": prop, "taux_acces_ens": 60, "nb_voe_pp_at": 40, "prop_tot_at": 10}, 2025)["taux_proposition_tous"]
+        if got != want:
+            wrong.append((prop, got, want))
     for r, (cand, prop, acc, pl, part, maj) in EDGES:
         b = R.block(r, 2025)
         got = (b["candidats"], b["propositions"], b["acces_estime"], b["plafonne"], b["part_admis_autres"], b["autres_majoritaires"])
@@ -661,6 +667,7 @@ def e6(c: Ctx):
     store.set("profile", { statut: "terminale", serie: "bg" }); out.term = summaryBand(IN.d.record, IN.d);
     store.d = {}; out.nop = summaryBand(IN.d.record, IN.d);
     out.card = reoCard({ ...IN.d.reorientation, session: IN.hostile }); out.cardNone = reoCard(null);
+    out.cardSans = reoCard({ ...IN.d.reorientation, candidats: 5, propositions: 2, taux_proposition: 40, taux_proposition_tous: null });
     out.candFmt = fmt(IN.d.reorientation.candidats);
     console.log(JSON.stringify(out));
     """
@@ -690,6 +697,8 @@ def e6(c: Ctx):
         bad.append("in terminale: the zone tile is gone or the estimate shows")
     if "Propositions reçues hors terminale" in r["nop"]:
         bad.append("no profile: the estimate shows")
+    if ", contre" in r["cardSans"] or "ont reçu une proposition).</p>" not in r["cardSans"]:
+        bad.append("the card compares with a rate that is not shown")
     b = d["reorientation"]
     # lot 1, PR 12: outside terminale the calculation card opens « Y entrer » (before « Selon votre bac »); in terminale it
     # stays folded in « Plus de chiffres sur l'admission »
@@ -752,6 +761,7 @@ def e7(c: Ctx):
 
 # ---------------------------------------------------------------- mutation test
 PY_MUTANTS = [
+    ("a rate above 100 % for all the candidates", "    trop = DB.depasse(", "    trop = None and DB.depasse("),
     ("threshold lowered", "MIN_CANDIDATS = 20", "MIN_CANDIDATS = 2"),
     ("no cap", "est, capped = round(min(100.0, raw), 1), raw > 100", "est, capped = round(raw, 1), raw > 100"),
     ("cap flag at 100", "raw > 100", "raw >= 100"),
@@ -768,6 +778,7 @@ PY_MUTANTS = [
     ("estimate dropped from the list", 'LIST_KEYS = ("candidats", "propositions", "acces_estime", "plafonne"', 'LIST_KEYS = ("candidats", "propositions", "plafonne"'),
 ]
 JS_MUTANTS = [
+    ("« contre — pour l'ensemble » when there is no rate", "${b.taux_proposition_tous != null ? `, contre", "${true ? `, contre"),
     ("sorted by the estimate", '|| by(a).localeCompare(by(b), "fr", { sensitivity: "base" })',
      '|| ((b.reorientation || {}).acces_estime || 0) - ((a.reorientation || {}).acces_estime || 0) || by(a).localeCompare(by(b), "fr", { sensitivity: "base" })'),
     ("académie not first", "(home ? (b.academie === home) - (a.academie === home) : 0)", "0"),

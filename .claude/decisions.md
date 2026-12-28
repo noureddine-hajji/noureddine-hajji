@@ -577,6 +577,11 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **27 December 2026 (owner: « oui, prépare les trois corrections »), 1 of 3, PASS et L.AS vers la LPS**: « Où je me situe », the lists and the page of a
   retired PASS or L.AS give the owner's sentence of 22 December and the link to the Licences Portail Santé, in place of a button that
   opened an empty list. The past figures stay.
+- **27 December 2026 (owner: « oui, prépare les trois corrections »), 2 of 3, rates above 100 %**: in 2023 and 2024 the ministry publishes, for some
+  formations, more proposals than candidates for a bac. Same day: « Oui retire aussi cette estimation pour ces années-là si cela est
+  incompréhensible », then « garde en tête si cela est proche de 100% de le redresser et se caler a 100% comme dans la formation 8590 ». So: up to a
+  tenth more reads 100 %, and the page says so; beyond, neither rate nor estimated access, with the reason. The tenth is Claude's, told to the owner. The same rule
+  removes the « 366,7 % » of three ended formations outside terminale.
 - 27 December 2026 (sprint 1, PR 1.3; same go-ahead): the last rank called is never told as proposals; the two 2026 publications of the whole bac are folded and explained once « Pour votre profil » is answered by a 2026 figure (they stay open when they are the only 2026 answer, also beside a 2025 figure); a shared exam (seven Sciences Po, eight sites, the only one that publishes a single list) divides its candidates by the places of the whole exam, and the observatoire says that the other shared exams are counted in each school; « publié » and « estimation » never name one figure: with an average, « Où je me situe » keeps « (estimation) » and the shared list says « calculé » (open question for the owner: the card, L'essentiel and « Mes vœux » keep « publié » on that computed range, the wording chosen on 18 December 2026). Guarded by `scripts/redteam_phrases.py`.
 - 27 December 2026 (sprint 2, PR 2.1; plan approved by the owner): « Retour » redraws the page of the address (`popstate`), and a profile
   created from a formation page leads back to it. The formation is kept in the tab's memory only, not in `sessionStorage` as the plan
