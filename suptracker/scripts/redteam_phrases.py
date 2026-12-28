@@ -86,6 +86,15 @@ def pools(cn, session):
     return out
 
 
+class Ancienne:
+    """The warehouse, its mart.tension replaced by the temporary table « vieille »."""
+    def __init__(self, cn):
+        self.cn = cn
+
+    def execute(self, sql, *a):
+        return self.cn.execute(sql.replace("mart.tension", "vieille"), *a)
+
+
 @check("PH1 a shared exam's candidates over the places of the whole exam, on every page; the other formations unchanged")
 def ph1(c: Ctx):
     cn = con()
@@ -111,6 +120,12 @@ def ph1(c: Ctx):
     stored = {k for (k,) in cn.execute("SELECT cod_aff_form FROM mart.tension WHERE session = ? AND classe = 'tres'", [last]).fetchall()}
     if tres & (set(p) - want) or stored - set(p) - tres or tres - stored:
         bad.append(("« Forte demande » in the lists", sorted(tres & (set(p) - want))[:3], len(stored - set(p) - tres)))
+    # a warehouse older than the rule classed every school of the exam « tres »: its lists must not repeat it
+    cn.execute("CREATE OR REPLACE TEMP TABLE vieille AS SELECT * FROM mart.tension")
+    cn.execute("DELETE FROM vieille WHERE session = ? AND cod_aff_form IN (SELECT unnest(?))", [last, sorted(p)])
+    cn.executemany("INSERT INTO vieille VALUES (?, ?, 'tres')", [(k, last) for k in sorted(p)])
+    if (vieux := set(T.compact(Ancienne(cn))["tres"].split(","))) != want:
+        bad.append(("« Forte demande » repeated from an older warehouse", sorted(vieux ^ want)[:3]))
     for cod, v, pl in cn.execute("""SELECT cod_aff_form, nb_voe_pp, capa_fin FROM core.formation_year WHERE session = ? AND capa_fin > 0
             AND nb_voe_pp IS NOT NULL ORDER BY hash(cod_aff_form) LIMIT 40""", [last]).fetchall():
         t = T.for_formation(cn, cod, last)
