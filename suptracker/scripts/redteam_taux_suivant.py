@@ -355,7 +355,9 @@ def ts8_reel(con, CA, RP, step: int = 25) -> tuple[list, str]:
     for k, w in ((11, " · 11 candidats seulement : chiffre fragile"), (1, " · 1 candidat seulement : chiffre fragile"), (None, "")):
         if seo.suivant_peu({"peu": k} if k else {}) != w:
             bad.append(("the indexable page's words", k))
-    if 'phase principale" + suivant_peu(r["suivant"])' not in Path(seo.__file__).read_text(encoding="utf-8"):
+    page = Path(seo.__file__).read_text(encoding="utf-8")
+    # the report's total is every candidate (nb_voe_pp), former terminale students and reorientations included: never « de terminale »
+    if '"tous les candidats, phase principale" + suivant_peu(r["suivant"])' not in page or "tous les candidats de terminale" in page:
         bad.append("the indexable page does not say it")
     return bad, f"{len(want)} formations under {MIN} candidates of {len(n)}, {len(vus)} pages read"
 

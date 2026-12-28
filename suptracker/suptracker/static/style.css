@@ -1298,6 +1298,13 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
 /* audit 3 (Yanis): on a phone a tooltip is a band above the tab bar, never cut by the screen's edge */
 @media (max-width: 720px) {
   .tip:hover::after, .tip:focus::after { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: auto; transform: none; z-index: 60; }
+  .tip.tip-ouvert::after { display: none; }                  /* its text is in the panel (app.js, tipPanneau) */
+  .tip-panneau { position: fixed; left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 60; padding: 12px 14px;
+    display: flex; flex-direction: column; gap: 10px; max-height: 65vh; max-height: 65dvh;
+    background: var(--ink); color: var(--bg); border: 2px solid var(--edge); border-radius: var(--r-sm); font-size: var(--fs-xs); line-height: 1.45; }
+  .tip-texte { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+  .tip-panneau :focus-visible { outline-color: var(--bg); }  /* the panel is dark on a light page, and the reverse */
+  .tip-panneau button { flex: none; align-self: flex-end; min-height: 44px; }
   .tip { width: 24px; height: 24px; }   /* audit 3 (Yanis): a visible target a thumb finds (the 44 px zone stays its ::before) */
 }
 /* audit 3 (Sarah, 1366 px): on a wide screen the formation tabs wrap to a second row rather than hide « Historique » */
@@ -1764,3 +1771,17 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
 .carte-rc .cduo > .cprof, .carte-rc .cduo > .cpos { padding: 2px 6px; }
 .carte-rc .ctools > .cc-more:not([open]) > :not(summary) { display: none; }
 @media (max-width: 720px) { .result.rc.carte-rc { gap: 4px; } .carte-rc > p { margin-block: 2px; } }
+/* PR 5.1 (28 December 2026), seen in a browser at 320 and 390 px */
+/* the fields the keyboard reaches on « Mon profil » stop above « Enregistrer mon profil » (64 px), which sticks over the tab bar (80 px): the page
+   keeps room for both (WCAG 2.4.11). A margin on the field is not enough: Chromium 141 ignores it once the field is on the screen */
+@media (max-width: 720px) { html:has(.pf-saved) { scroll-padding-bottom: calc(152px + env(safe-area-inset-bottom)); } }
+.pf-err { display: block; margin: 4px 0; font-size: var(--fs-sm); font-weight: 700; }
+@media (max-width: 720px) {
+  /* under 16 px an iPhone zooms the page on every tap in a field, and the student has to pinch it back */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea, .cs-field input, .cs-field select { font-size: var(--fs-md); }
+  /* a student who spaces out the text (WCAG 1.4.12): the words of the bar go to a second line, never over the next tab.
+     Each tab takes the width of its word: at 320 px the five now hold on one line (« Mon profil » took two, « Calendrier » ran over) */
+  .tabbar { gap: 0; padding-left: 0; padding-right: 0; }
+  .tabbar a, .tabbar button { flex: 1 1 auto; min-width: 44px; padding-left: 0; padding-right: 0; white-space: normal; line-height: 1.15; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
+}
+@media (max-width: 340px) { .tabbar a, .tabbar button { letter-spacing: -.03em; } }      /* the five words and « Plus » at 44 px on one line */

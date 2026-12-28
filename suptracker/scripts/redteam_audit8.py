@@ -190,7 +190,7 @@ def au7(c: Ctx):
     if not ent or not any(x["url"].endswith("/F31063") for x in ent["liens"]) or not any(k.endswith("/F31063") for k in ns["ADULTES_TITRES"]):
         bad.append("no entry for a student who changes course")
     reo = fn_body(c.js, "viewReorientation")
-    if "kept.filter((f) => withPaid || !isPaid(f))" not in reo or 'id="rpaid"' not in reo or "withPaid = true; draw();" not in reo:
+    if "kept.filter((f) => withPaid || !isPaid(f))" not in reo or 'id="rpaid"' not in reo or "withPaid = true; gardeFocus(draw()," not in reo:
         bad.append("« Je me réoriente » shows paid formations by default")
     if ("${r.src}${REO_VOIE_SCOLAIRE}" not in fn_body(c.js, "carteProfil") or "voie scolaire" not in body(c.js, "REO_VOIE_SCOLAIRE")
             or 'typeof ctx.app === "function" ? ctx.app() : null' not in fn_body(c.js, "carteProfil")

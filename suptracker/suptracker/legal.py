@@ -222,7 +222,7 @@ le site (intérêt légitime de l'éditeur). Elles sont supprimées automatiquem
 abus, un compteur anonyme du nombre de messages envoyés dans la journée est gardé deux jours.</p>
 <p>Si vous avez moins de 15 ans, demandez l'accord d'un parent avant de laisser votre adresse e-mail.</p>
 <h2>4. Carte des formations</h2>
-<p>Quand vous ouvrez la carte, votre navigateur télécharge le fond de carte auprès des serveurs de
+<p>Quand la carte s'affiche à l'écran, votre navigateur télécharge le fond de carte auprès des serveurs de
 {esc(TILES['name'])} ({esc(TILES['country'])}), qui voient alors votre adresse IP, selon
 {_link(TILES['policy'], 'leur politique de confidentialité')}. La liste des formations fonctionne sans la carte. La
 recherche par lieu (ville, département, région) se fait dans votre navigateur : ce lieu n'est jamais envoyé à {SITE}. Les images de la carte demandées à

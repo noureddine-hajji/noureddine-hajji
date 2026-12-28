@@ -8616,7 +8616,11 @@ failed its stability test (T3) and stays in shadow.
   schools (344 IFSI, 243 EFTS, 181 other State diplomas), « 23 à 64 % » on 287 PASS. None of these publishes a figure to check it. They
   and the 304 CPGE at level D show no tile and no range; the card says why. A CPGE read on its students' next schools (level E) keeps
   its range. The ladder, its digests (v48, v49) and the Robustesse scores are untouched. Check OB8.
-- Module `suptracker/observee.py` (`for_formation`, payload key `observee`); red team `scripts/redteam_observee.py` (OB1-OB8, 22
+- **Whom the BTS share counts (28 December 2026).** « 58,6 % » is the total of the SIES note flash n° 8 of May 2026, opened and read. Its
+  field: students first entered in September 2022, the whole course under school status, State or private « sous contrat » schools,
+  without agricultural or maritime BTS. The card now says so and links the note (`observee.BOUT_SOURCES`). The shares of the IFSI,
+  social work and DCG keep no link until their own document is opened. Check OB10.
+- Module `suptracker/observee.py` (`for_formation`, payload key `observee`); red team `scripts/redteam_observee.py` (OB1-OB10, 25
   mutants; OB6 in the browser suite); `tests/test_observee.py`.
 
 ## Robustesse 2035: judged with today's public data, the gate kept open (owner, 2026-12-15, pre-registration v50)
@@ -10042,6 +10046,24 @@ second tab of theirs (Ctrl + click on a link).
 - Left for after 11 March: saying « aucun BUT Informatique à moins de 50 km » when only a neighbouring diploma carries the word.
 - Red team `scripts/redteam_lieux_metiers.py` (LM1 to LM6); `tests/test_lieux_metiers.py`.
 
+## The keyboard keeps its place, long explanations can be read on a phone (audit 12, lot 3, 28 December 2026)
+
+- **Focus**: seventeen controls of « Où je me situe », « Je me réoriente » and the shared-computer card redrew the page and sent the keyboard back to
+  its top. Each now goes through `gardeFocus`: the same control, else a heading, a line of text, the first row a list gained or the last one it kept, never another
+  control (a key pressed twice would use it: the review of 28 December found an erase followed by the box unticked). The page moves by less than a
+  screen, for the mouse and the finger too: a button under a list that grew is far below, so the focus goes to the row, not to the button. A student
+  who scrolled during a slow answer (wheel, finger, scroll bar or keys) stays where they are.
+- **« Votre académie »** of « Je me réoriente »: the three lists stay in place while the rest is drawn again (`autour`). A new list at each letter
+  started the browser's search again, and « Paris » became Reims. A choice made while another type or discipline is on its way is kept and read
+  by the page that comes; a redraw then threw the answer away. The fold « Se faire accompagner » stays open.
+- **Long explanations**: on a phone, the bubble of a text over 600 characters was cut at the top of the screen and could not be scrolled (it is drawn
+  by the style sheet). It opens as a panel over the page (`tipPanneau`), like any bubble cut because the text is enlarged: it scrolls under a finger
+  and with the arrows, and « Fermer », a tap elsewhere, Escape, Tab, a new page or a turned phone closes it, the keyboard back on its « i ». Other texts and computers keep the bubble.
+  No text changed.
+- Known limit: with a slow answer, a student who went on with Tab comes back to the control they pressed.
+- Red team `scripts/redteam_focus_page.py` (FP1-FP4, 47 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
+  `tests/test_focus_page.py`. No real iPhone nor screen reader was tried.
+
 ## « Emploi stable » of a licence or a BUT counts only those who stop studying (owner, 27 December 2026)
 
 InserSup follows the leavers: about one licence graduate in six, one BUT graduate in three. The tile of L'essentiel and the card « Après la formation » now say
@@ -10063,6 +10085,20 @@ When another filière of the card has a solid sécurité near, the list is folde
 plus accessibles » (Mes vœux keeps its length on a phone, AL8); with none anywhere it stays open.
 With an average the page reads the same list itself (`completerLocal`), compared row by row by `redteam_lecture.py` LE5.
 Red team: CM8 and CM9 of `scripts/redteam_completer.py`.
+
+## The keyboard, the fields and the map on a phone (sprint 5, PR 5.1, 28 December 2026)
+
+Each point was seen in a browser first, at 320 and 390 px (the sixth of the plan, the « i » bubble, already measured 24 px).
+- **Mon profil**: a field the keyboard reaches stops above « Enregistrer mon profil », which hid up to three of them.
+- **An empty profile saved** says each missing list under it, in French, until the next choice (`PF_VIDE`, tied by `aria-describedby`): the
+  browser's own bubble spoke the browser's language and left after a few seconds.
+- **The tab bar**: each tab takes the width of its word, so the five hold on one line from 320 px (68 px high instead of 82); spaced-out text
+  (WCAG 1.4.12) goes to a second line, never over the next tab.
+- **Fields at 16 px** on a phone: under that, an iPhone zooms the page at every tap.
+- **OpenStreetMap** is asked for its images when the map comes on the screen: on a phone it is thousands of pixels below the list. The privacy
+  page says so.
+
+Red team `scripts/redteam_clavier_tel.py` (KT1 to KT3, seven bugs seeded in the browser, every night); `tests/test_clavier_tel.py`.
 
 ## « Fiabilité : forte » says how often such a rate held (owner, 27 December 2026)
 
