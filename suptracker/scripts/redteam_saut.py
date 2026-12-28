@@ -93,8 +93,12 @@ def sa2(real: bool) -> list:
     r = dict((k, (n, m)) for k, n, m in con.execute("""WITH y AS (SELECT cod_aff_form c, session s, taux_acces_ens t FROM core.formation_year WHERE taux_acces_ens IS NOT NULL)
         SELECT a.t >= 30 AND a.t < 70, count(*), avg(CASE WHEN d.t >= 30 AND d.t < 70 THEN 1.0 ELSE 0 END) FROM y a JOIN y b ON b.c = a.c AND b.s = a.s + 1 JOIN y d ON d.c = a.c AND d.s = a.s + 2
         WHERE b.t >= 35 AND b.t < 65 GROUP BY 1""").fetchall())
+    # the same under 25 % (« ambitieux »): was the year before under 30 % too?
+    b = dict((k, (n, m)) for k, n, m in con.execute("""WITH y AS (SELECT cod_aff_form c, session s, taux_acces_ens t FROM core.formation_year WHERE taux_acces_ens IS NOT NULL)
+        SELECT a.t < 30, count(*), avg(CASE WHEN d.t < 30 THEN 1.0 ELSE 0 END) FROM y a JOIN y b ON b.c = a.c AND b.s = a.s + 1 JOIN y d ON d.c = a.c AND d.s = a.s + 2
+        WHERE b.t < 25 GROUP BY 1""").fetchall())
     con.close()
-    return [] if min(r[True][0], r[False][0]) > 300 and r[True][1] - r[False][1] > 0.15 else [r]
+    return [x for x in (r, b) if not (min(x[True][0], x[False][0]) > 100 and x[True][1] - x[False][1] > 0.15)]
 
 
 def sa3(s: dict) -> list:
@@ -135,12 +139,15 @@ def sa3(s: dict) -> list:
 def sa4(s: dict) -> list:
     cas = [({"taux": 37, "avant": 8, "session": 2026}, "bp", ("8 %", "37 %", "2025", "2026", "le repère de 30 %", "professionnels")),
            ({"taux": 12, "avant": 81, "session": 2026}, "bt", ("81 %", "12 %", "les repères de 30 % et de 70 %", "technologiques")),
-           ({"taux": 0, "avant": 40, "session": 2026, "propositions": 0, "candidats": 83}, "bg", ("40 %", "2025", "le repère de 30 %", "généraux")),
+           ({"taux": 0, "avant": 40, "session": 2026, "propositions": 0, "candidats": 83}, "bg", ("40 %", "2025", "le repère de 30 %", "généraux", "En 2026, aucun des 83 candidats n'a pu recevoir de proposition"), "voie"),
+           ({"taux": 1, "avant": 40, "session": 2026, "propositions": 1, "candidats": 59}, "bt", ("En 2026, un seul candidat sur 59 a pu recevoir une proposition",), "voie"),
            ({"taux": 72, "avant": 66, "session": 2026}, "bg", ("le repère de 70 %",))]
     bad = []
-    for (x, serie, mots), t in zip(cas, node(s["js"], MOTS, "IN.map(([x, s]) => sautTxt(x, s).replace(/\\u00a0|\\u202f/g, ' '))", [[c[0], c[1]] for c in cas])):
+    for (_x, _serie, mots, *_), t in zip(cas, node(s["js"], MOTS, "IN.map(([x, s, src]) => sautTxt(x, s, src).replace(/\\u00a0|\\u202f/g, ' '))", [[c[0], c[1], c[3] if len(c) > 3 else "fiche"] for c in cas])):
         if any(m not in t for m in mots) or re.search(r"(?<!\d)0 %|chance|garanti|probab|\btu\b|undefined|NaN", t) or any(len(p.split()) > 30 for p in re.split(r"[.?!:] ", t)):
             bad.append(t)
+    if "candidats" in node(s["js"], MOTS, "sautTxt(IN, 'bg', 'fiche')", cas[2][0]):
+        bad.append("said twice beside the fiche's own line")
     m = re.search(r'^  moyenne: "(.*)",$', s["js"], re.M)
     if not m or "de l'autre côté l'année d'avant" not in m.group(1) or any(len(p.split()) > 30 for p in re.split(r"[.?!:] ", m.group(1))):
         bad.append("the definition")
@@ -149,7 +156,7 @@ def sa4(s: dict) -> list:
 
 def sa5(s: dict, real: bool) -> list:
     bad = []
-    for k, w in (("js", "if (!x.unc && sautDe(f) && f.saut) more.push(sautTxt(f.saut, x.serie));"), ("js", "presSeuil(target) || sautDe(target)"),
+    for k, w in (("js", "if (!x.unc && sautDe(f) && f.saut) more.push(sautTxt(f.saut, x.serie, x.src && x.src.source));"), ("js", "presSeuil(target) || sautDe(target)"),
                  ("voeux", '**({"saut": f["saut"]} if f.get("saut") else {})'), ("planb", 'v["saut"] = f["saut"]')):
         if s[k].count(w) != 1:
             bad.append((k, w))
@@ -158,6 +165,16 @@ def sa5(s: dict, real: bool) -> list:
         from suptracker import voeux as V
         con = duckdb.connect(str(DB), read_only=True)
         f = V.evaluate(con, ["6438"], serie="bp", mention="ab")["voeux"][0]
+        # Plan B and « Compléter ma liste »: rows without `lec`, then with an average the page strips it (unpool): the badge drawn is the server's
+        from suptracker import planb as PB, voeux as VX  # noqa: F401
+        vues = [c for cible, serie, dk in (("11263", "bg", "MATHS+PC"), ("11432", "bg", "MATHS+PC"), ("15691", "bp", None), ("11432", "bp", None))
+                for c in PB.plan_b(con, cible, serie=serie, dkey=dk, mention="ab")["alternatives"]]
+        d = VX.completer(con, ["10845"], serie="bg", dkey="MATHS+PC", mention="ab")
+        vues += [c for g in d["filieres"] for c in (*g["formations"], *g.get("atteignables", []))]
+        vu = node(s["js"], LIRE, "IN.map((f) => fiabiliteOf(f))", [{k: v for k, v in c.items() if k != "lec"} for c in vues])
+        n = sum(1 for c in vues if c.get("saut"))
+        if n < 3 or any(a != c["fiabilite"] for a, c in zip(vu, vues)):
+            bad.append(("Plan B, Compléter", n, [(c["cod_aff_form"], c["fiabilite"], a) for a, c in zip(vu, vues) if a != c["fiabilite"]][:4]))
         con.close()
         if f.get("saut") != {"taux": 37.0, "avant": 8.0, "session": 2026} or f["fiabilite"] != "moyenne" or not f["lec"]["saut"]:
             bad.append((f.get("saut"), f["fiabilite"]))
@@ -175,6 +192,8 @@ MUTANTS = [
     ("SA3", "js", "another bit", "saut: !!(f & 512)", "saut: !!(f & 256)"),
     ("SA3", "js", "the map with an average", " || sautDe({ zone: r.zone, lec: x.lec })) proches", ") proches"),
     ("SA3", "carte", "the map without an average", ' or (f["lec"]["saut"] and f["zone"] in ("cible", "ambitieux"))', ""),
+    ("SA5r", "js", "Plan B's rows, without `lec`", "(f.saut || (f.lec && f.lec.saut))", "(f.lec && f.lec.saut)"),
+    ("SA4", "js", "the 2026 result unsaid", ' && src !== "fiche" ? ` En', ' && false ? ` En'),
     ("SA4", "js", "« 0 % » printed", "${isNum(s.propositions) ? `En", "${false ? `En"),
     ("SA4", "js", "the wrong threshold", "(s.avant < v) !== (s.taux < v)", "true"),
     ("SA4", "js", "the wrong year", "en ${s.session - 1} à", "en ${s.session} à"),
@@ -193,11 +212,11 @@ def run(real: bool = False) -> list[dict]:
     dit("SA4 the words", sa4(s))
     dit("SA5 the two rates reach the pages that explain the zone", sa5(s, real))
     manque, vus = [], 0
-    faits = {"SA1": lambda x: sa1(x, real, PROFILS[2:3]), "SA3": sa3, "SA4": sa4, "SA5": lambda x: sa5(x, False)}
+    faits = {"SA1": lambda x: sa1(x, real, PROFILS[2:3]), "SA3": sa3, "SA4": sa4, "SA5": lambda x: sa5(x, False), "SA5r": lambda x: sa5(x, True)}
     for cible, ou, nom, a, b in MUTANTS:
         if s[ou].count(a) != 1:
             manque.append((nom, "anchor", s[ou].count(a)))
-        elif cible == "SA1" and not real:
+        elif cible in ("SA1", "SA5r") and not real:
             continue
         elif not faits[cible]({**s, ou: s[ou].replace(a, b)}):
             manque.append(nom)
