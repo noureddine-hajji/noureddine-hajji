@@ -138,8 +138,10 @@ const { chromium } = require("playwright");
     await d("#rmore", "Enter", () => location.hash === "#/reorientation");
     await d("#pf-partage-erase", "Space", () => document.getElementById("pf-partage").checked && localStorage.ordiPartage != null);
     for (const mot of ["Paris", "Versailles", "Toulouse"]) {                 // one word, one choice: never the académie of its last letter
-      const [, q] = await open(wide, "/#/reorientation", P); await q.locator("#racad").focus(); await q.keyboard.type(mot, { delay: 120 }); await q.waitForTimeout(300);
-      out["mot " + mot] = await q.evaluate((m) => JSON.parse(localStorage.profile).academie === m && document.activeElement.id === "racad" && document.activeElement.value === m
+      const [, q] = await open(wide, "/#/reorientation", P); await q.locator("#racad").focus();
+      await q.$eval("#racad", (e) => { e.dataset.meme = "1"; });                 // the same list to the last letter, whatever the speed of the machine
+      await q.keyboard.type(mot, { delay: 120 }); await q.waitForTimeout(300);
+      out["mot " + mot] = await q.evaluate((m) => JSON.parse(localStorage.profile).academie === m && document.activeElement.dataset.meme === "1" && document.activeElement.value === m
         && !!document.getElementById("rhome") && document.querySelectorAll("#racad").length === 1 && document.querySelectorAll("#rliste").length === 1, mot);
     }
     const [, r] = await open(wide, "/#/parcours", { statut: "reorientation" });
@@ -353,7 +355,7 @@ def fp4(c):
         with Serveur() as base, ThreadPoolExecutor(2) as ex:
             for (nom, _a, _z, attendu), d in zip(VIVANTS, ex.map(lambda m: navigue(base, m[1], m[2], SCENES.get(m[3], "bulle")), VIVANTS)):
                 if d["out"].get(attendu) is not False or "anchor" in d["errs"]:
-                    survivent.append(nom)
+                    survivent.append(f"{nom} ({attendu}: {d['out'].get(attendu, 'absent')} {d['errs'][:2]})")
         n += len(VIVANTS)
     return not survivent, f"{n - len(survivent)}/{n} caught; missed {survivent}{'' if c.browser else "; the browser's own skipped"}"
 
