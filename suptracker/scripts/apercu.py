@@ -109,7 +109,9 @@ const VERCEL_TOOLBAR = /^Refused to load the script 'https:\/\/vercel\.live\/_ne
 (async () => {
   const b = await chromium.launch(); const out = [];
   for (const [screen, dev] of [['téléphone', devices['Pixel 5']], ['grand écran', { viewport: { width: 1280, height: 900 } }]]) {
-    const ctx = await b.newContext({ ...dev });
+    // never counted as a visitor: a robot's name (the server's filter) and doNotTrack (the page then sends nothing)
+    const ctx = await b.newContext({ ...dev, userAgent: (dev.userAgent || devices['Desktop Chrome'].userAgent) + ' SupCompassMonitor/1.0 (+preview check; bot)' });
+    await ctx.addInitScript(() => Object.defineProperty(navigator, 'doNotTrack', { get: () => '1' }));
     // only the deployment itself is reached: the map tiles and any other host aborted; the bypass cookie is scoped to its host
     if (cookies.length) await ctx.addCookies(cookies);
     await ctx.route('**/*', (r) => (new URL(r.request().url()).origin === base ? r.continue() : r.abort()));
