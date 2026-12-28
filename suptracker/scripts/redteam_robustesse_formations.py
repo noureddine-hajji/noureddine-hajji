@@ -503,7 +503,7 @@ def rf4(c: Ctx):
 # pre-registration v62: a formation says a message, never a level; why there is none stays (owner, 2026-11-29)
 MSG_NAMES = ("ROB_MSG", "robMsg") + RB.MANQUE_NAMES
 NAMES = MSG_NAMES + ("pc1d", "promoTxt", "robPc", "robInsPublie", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_POURQUOI", "robPourquoi", "ROB_AJOUT", "robDit", "ROB_SAISON", "robSaison",
-                     "ROB_EXPO", "ROB_RECRUT", "robDeux", "robMetiers", "ROBF_METHODE", "ROBF_VOISINE", "robVoisine", "ROBF_ABSENT", "ROBF_LIEN", "robJobs", "robfFaits",
+                     "ROB_EXPO", "ROB_RECRUT", "robDeux", "robMetiers", "ROBF_METHODE", "ROBF_VOISINE", "robVoisine", "ROBF_ABSENT", "ROBF_LIEN", "robJobs", "robN", "robfFaits",
                      "ROBF_TITRE", "formationRobustesseCard")
 CARD_STUB = "const H = 18, localIso = () => '2026-12-27';\n"
 

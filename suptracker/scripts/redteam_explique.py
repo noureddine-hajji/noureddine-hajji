@@ -138,7 +138,7 @@ def ex2(c: Ctx):
         robMetiers({{n: 2, principaux: [{json.dumps(un)}, {json.dumps(un)}]}}, false), robMetiers({{n: 1, principaux: []}}, true)]""")
     bad = []
     if "<h3>Un seul métier visé</h3>" not in o[0] or "Exposition à l'IA générative : plus faible. Besoins de recrutement : proches." not in o[0] \
-            or "Le message, lui, compare des formations : les deux peuvent différer." not in o[0]:
+            or "Le message, lui, compare des formations\u00a0: les deux peuvent différer." not in o[0]:
         bad.append(("one job", o[0][:300]))
     if "Un seul métier" in o[1] or "<img" in o[0] or o[2] != "":
         bad.append(("two jobs, a raw name, or nothing to list", o[1][:200]))
@@ -252,7 +252,7 @@ MUTANTS = (
     ("js", "the masters' figure said published", 'masters de la discipline)` : ""} ${estimTag("calculé à partir des taux publiés par InserSup", false, true)}', 'masters de la discipline)` : ""}', "EX3"),
     ("robf", "one job listed read as one job opened", "un in METIERS_DIPLOME and", "un and", "EX1"),
     ("robf", "a job after other studies", ' and d.get("methode") != "poursuite"', "", "EX1"),
-    ("js", "the two scales not told apart", "Le message, lui, compare des formations : les deux peuvent différer.", "", "EX2"),
+    ("js", "the two scales not told apart", "Le message, lui, compare des formations\\u00a0: les deux peuvent différer.", "", "EX2"),
     ("avant", "sorted on « et »", " - set(_mention(nom).split()) - VIDES", "", "EX5"),
     ("js", "the plural for one licence", 'une ? "mention1" : d.genre', "d.genre", "EX5"),
     ("chiffres", "the zones stop at the last ministry year", "Nos zones lisent d'abord le taux d'accès de {esc(camp - 1)}", "Nos zones lisent le taux d'accès de {esc(latest)}", "EX4"),

@@ -2448,8 +2448,8 @@ robuste ({e2}), dans la moyenne ({e3}), plus exposé ({e2}) et très exposé ({e
 <ul>
 <li>Quand la page de la formation publie l'emploi de ses diplômés, regardez-le d'abord : c'est un chiffre observé, pas une
 prévision.</li>
-{fragile}<li>Une autre mesure de l'IA, celle de l'OCDE, ne confirme pas toujours nos messages. Quand c'est le cas, la page de la formation le
-dit.</li>
+{fragile}<li>Avec une autre mesure de l'IA, celle de l'OCDE, certaines formations perdent leur place : leur page le dit. D'autres gardent leur place,
+mais une autre condition de notre règle ne tient plus : leur page ne le dit pas.</li>
 <li>Depuis 2022, les métiers les plus exposés ont moins recruté. Le lien avec l'IA n'est pas prouvé.</li>
 <li>La plupart des postes prévus d'ici 2035 remplacent des départs : ce ne sont pas des emplois en plus. Un grand métier peut offrir beaucoup de
 postes avec un taux faible.</li>
@@ -2466,7 +2466,7 @@ diplôme. À défaut, ceux de sa fiche officielle de diplôme.</li>
 <li>Licence : ses métiers dépendent beaucoup du master choisi ensuite. Nous ne donnons donc pas de tendance d'ensemble.</li>
 <li>Prépa et formations sans fiche : les métiers dont les études peuvent commencer par ce type de formation. Ce lien est trop large pour
 donner une tendance.</li>
-<li>Chaque métier de la liste compte autant, quel que soit le nombre de diplômés qui y vont.</li>
+<li>Chaque métier mesuré compte autant, quel que soit le nombre de diplômés qui y vont.</li>
 <li>Une offre en apprentissage du même diplôme reprend le message de ce diplôme.</li>
 </ul>
 </details>
@@ -2581,7 +2581,8 @@ Quatrième cas : ses métiers viennent d'une formation voisine, de la fiche d'un
 </ul>
 <p>Les six lectures :</p>
 <ul>{lect}</ul>
-<p>La mesure de l'OCDE est montrée, jamais décisive : quand elle ne confirme pas un message, la page de la formation le dit.</p>
+<p>La mesure de l'OCDE est montrée, jamais décisive : quand la formation y perd sa place, sa page le dit. Une formation qui garde sa place peut
+pourtant perdre son message si toute la règle est refaite avec cette mesure : sa page ne le dit pas.</p>
 <p>Chaque métier de la liste reçoit deux réponses. Son exposition à l'IA est « plus faible » sous {fr(RF.COUPES_EXPOSITION[0], 2)} et « plus
 forte » à partir de {fr(RF.COUPES_EXPOSITION[1], 2)}. Ses besoins de recrutement sont « plus faibles » sous {fr(RF.COUPES_DEMANDE[0], 1)} et « plus forts » à
 partir de {fr(RF.COUPES_DEMANDE[1], 1)}, sur 100.</p>"""

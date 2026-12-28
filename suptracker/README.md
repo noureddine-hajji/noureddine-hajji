@@ -10095,8 +10095,8 @@ four points that do not touch the rule by `preenregistrement-v63.md` after two i
   favourable side is printed beside its mean of 41 %; one or two linked jobs are « the jobs our sources link », never « its » jobs; « too few
   jobs » is said to be our rule's silence, never « ni un bon ni un mauvais signe »; without a trend the folds give no share of robust jobs;
   « à regarder » says that licences and prépas are not judged; the comparison group is named (among BTS and BUT alone, 7 of the 21 lists would lose
-  their message: MS16 recomputes it).
+  their message: MS16 recomputes it). Second reading, the same day: the four experts vote « publier »; their last points of wording are in.
 
 Red team `scripts/redteam_robustesse_messages.py` (MS1-MS16): the rule written a second time with its own draws, every real message
 and the published re-runs re-derived, the alarms and the two tests on crafted data, the wording, the screens cut from `app.js` and run in
-Node, 97 seeded defects. The counts of v62 are compared only on the data of v62 (a digest): a new campaign does not fail the tests.
+Node, 98 seeded defects. The counts of v62 are compared only on the data of v62 (a digest): a new campaign does not fail the tests.
