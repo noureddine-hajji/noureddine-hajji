@@ -18,6 +18,8 @@ TN6 mutants, in memory
 TN8 owner, 28 December 2026: under 70 in 100 a sécurité is « moyenne », never solid: the server's rule on the printed figure and its ends;
     --real: every solid sécurité of five profiles reads 70 or more, or a silent band; the page's twin (with an average), the map's compact
     answer, the reason and the figure said together; every definition says it
+TN9 the rule never goes out by itself: a harvest that starts, two sources a year apart, a memory error; and no page gives another reason
+    (« stabilité non mesurée », « pas assez de chiffres publiés », 80 % said to be enough) for a sécurité this measure holds back
 TN7 a row of « Où je me situe » as the server sends it still says the figure (the type of formation is served)
 """
 from __future__ import annotations
@@ -69,12 +71,26 @@ class Ctx:
         return m
 
 
+def bas_de(con):
+    """(formation of stage 2, série) -> its rate is in a group where fewer than 70 comparable rates in 100 held, re-derived here
+    for the checks that re-read a zone's reliability (redteam_lecture, redteam_zone_paire)."""
+    ici = {r[0] for r in con.execute("SELECT table_name FROM information_schema.tables").fetchall()}
+    lignes = refait(con)["lignes"] if {"fiche_profil", "rapport_doublette"} <= ici else {}
+
+    def bas(f: dict, serie: str) -> bool:
+        z, t = f.get("taux_zone_source") or {}, f["taux_zone"]
+        src = {"fiche": "fiche", "paire": "ligne", "voie": "ligne"}.get(z.get("source"))
+        fam = next((k for k, v in FAM.items() if f["fili"] in v), None)
+        b = next((x for x in lignes.get(f"{serie}|{src}|{fam}", []) if t is not None and x[0] <= t and (t < x[1] or x[1] == 100)), None)
+        return b is not None and float(f"{100 * b[4] / b[3]:.0f}") < 70
+    return bas
+
+
 def refait(con) -> dict:
     """The same groups, without the module's SQL."""
-    an = con.execute("SELECT max(annee) FROM core.fiche_profil").fetchone()[0]
-    adm = {(c, b): v for c, *x in con.execute("SELECT cod_aff_form, acc_bg, acc_bt, acc_bp FROM core.formation_year WHERE session = ?", [an - 1]).fetchall()
+    adm = {(c, b, s): v for c, s, *x in con.execute("SELECT cod_aff_form, session, acc_bg, acc_bt, acc_bp FROM core.formation_year").fetchall()
            for b, v in zip(("bg", "bt", "bp"), x)}
-    fam = {c: next((k for k, v in FAM.items() if f in v), None) for c, f in con.execute("SELECT cod_aff_form, fili FROM core.formation_year WHERE session = ?", [an - 1]).fetchall()}
+    fam = {(c, s): next((k for k, v in FAM.items() if f in v), None) for c, s, f in con.execute("SELECT cod_aff_form, session, fili FROM core.formation_year").fetchall()}
     lus = defaultdict(dict)
     for c, a, b, n, t in con.execute("SELECT cod_aff_form, annee, bac, candidats, taux FROM core.fiche_profil").fetchall():
         if n is not None and n >= 20 and t is not None:
@@ -82,12 +98,23 @@ def refait(con) -> dict:
     for c, a, b, lib, autres, n, k in con.execute("SELECT cod_aff_form, session, bac, libelle, autres, confirmes, en_position FROM core.rapport_doublette").fetchall():
         if not autres and n is not None and n >= 20 and k is not None and k <= n:
             lus["ligne", c, b, lib][a] = 100.0 * k / n
-    g = defaultdict(lambda: defaultdict(lambda: [set(), 0, 0]))
+    pub = defaultdict(set)
+    for (src, c, _, _), t in lus.items():
+        for a in t:
+            if a + 1 in t:
+                pub[src, a].add(c)
+    lu = {}
+    for src in ("fiche", "ligne"):
+        tailles = {a: len(v) for (s, a), v in pub.items() if s == src}
+        if tailles:
+            lu[src] = sorted(a for a, k in tailles.items() if k >= max(tailles.values()) / 2)[-1]
+    g, vues = defaultdict(lambda: defaultdict(lambda: [set(), 0, 0])), {}
     for (src, c, b, _), t in lus.items():
-        if an - 1 in t and an in t and t[an - 1] >= 80 and fam.get(c) and (adm.get((c, b)) or 0) >= 5:
-            v = t[an - 1]
+        an = lu.get(src, 0) + 1
+        if an - 1 in t and an in t and t[an - 1] >= 80 and fam.get((c, an - 1)) and (adm.get((c, b, an - 1)) or 0) >= 5:
+            v, vues[src] = t[an - 1], [an - 1, an]
             for bande in ([80, 85] if v < 85 else [85, 90] if v < 90 else [90, 100], *([[80, 90]] if v < 90 else [])):
-                x = g[f"{b}|{src}|{fam[c]}"][tuple(bande)]
+                x = g[f"{b}|{src}|{fam[c, an - 1]}"][tuple(bande)]
                 x[0].add(c)
                 x[1] += 1
                 x[2] += t[an] >= 70
@@ -98,7 +125,7 @@ def refait(con) -> dict:
             out.append([80, 90, len(d[80, 90][0]), d[80, 90][1], d[80, 90][2]])
         if out:
             lignes[k] = out
-    return {"de": an - 1, "a": an, "lignes": lignes}
+    return {"annees": vues, "lignes": lignes}
 
 
 def tableau(lignes) -> list[str]:
@@ -124,7 +151,7 @@ def tn1(c: Ctx):
         got, want = c.mod().mesure(con), refait(con)
     finally:
         con.close()
-    bad = [] if got == want else [("differs", {k: (got["lignes"].get(k), want["lignes"].get(k)) for k in {*got["lignes"], *want["lignes"]} if got["lignes"].get(k) != want["lignes"].get(k)}, got["de"], want["de"])]
+    bad = [] if got == want else [("differs", {k: (got["lignes"].get(k), want["lignes"].get(k)) for k in {*got["lignes"], *want["lignes"]} if got["lignes"].get(k) != want["lignes"].get(k)}, got["annees"], want["annees"])]
     parts = sorted(100 * x[4] / x[3] for g in got["lignes"].values() for x in g)
     if len(parts) < 30 or parts[-1] - parts[0] < 40:
         bad.append(("one figure would do", parts))
@@ -184,14 +211,14 @@ def tn2(c: Ctx):
     k.execute("DELETE FROM core.fiche_profil WHERE annee = 2024")
     vide = c.mod().mesure(k)
     k.close()
-    want = {"de": 2025, "a": 2026, "lignes": {"bg|fiche|cpge": [[80, 85, 60, 60, 60], [85, 90, 60, 60, 60], [90, 100, 60, 60, 60]],
+    want = {"annees": {"fiche": [2025, 2026], "ligne": [2025, 2026]}, "lignes": {"bg|fiche|cpge": [[80, 85, 60, 60, 60], [85, 90, 60, 60, 60], [90, 100, 60, 60, 60]],
                                            "bg|fiche|licence": [[85, 90, 55, 55, 0], [90, 100, 55, 55, 55], [80, 90, 85, 85, 30]],
                                            "bt|fiche|bts": [[80, 85, 60, 60, 45], [80, 90, 60, 60, 45]], "bt|ligne|bts": [[90, 100, 60, 60, 30]]}}
     return got == want and vide is None, f"{got}; one campaign alone: {vide}"
 
 
 # the figures of the warehouse on 27 December 2026, and an invented one (bp|fiche|bts: none held)
-META = {"tenue": {"de": 2025, "a": 2026, "lignes": {
+META = {"tenue": {"annees": {"fiche": [2025, 2026], "ligne": [2025, 2026]}, "lignes": {
     "bt|fiche|bts": [[80, 85, 165, 165, 98], [85, 90, 141, 141, 92], [90, 100, 461, 461, 362]], "bt|ligne|bts": [[80, 85, 154, 160, 87], [90, 100, 352, 386, 297]],
     "bg|ligne|cpge": [[80, 85, 86, 104, 89], [90, 100, 200, 366, 361]], "bg|fiche|licence": [[80, 85, 86, 86, 60], [85, 90, 76, 76, 57], [90, 100, 1159, 1159, 1120]],
     "bg|ligne|ifsi": [[80, 85, 73, 97, 39], [85, 90, 77, 118, 76]], "bg|fiche|but": [[85, 90, 52, 52, 35], [90, 100, 95, 95, 84], [80, 90, 88, 88, 59]], "bp|fiche|bts": [[90, 100, 60, 60, 0]]}}}
@@ -312,6 +339,58 @@ def tn8(c: Ctx):
     return not bad, f"{vus[0]} solid sécurités read, {vus[1]} held back; {str(bad)[:800]}"
 
 
+@check("TN9 the rule never goes out by itself: a campaign being harvested, two sources a year apart, a memory error; no false reason")
+def tn9(c: Ctx):
+    M, bad, k = c.mod(), [], entrepot()
+    try:
+        avant = M.mesure(k)
+        for i in range(5):                                     # five reports of the next campaign: the harvest has just started
+            k.execute("INSERT INTO core.rapport_doublette VALUES (?, 2027, 'bt', 'STI2D', false, 40, 40)", [f"b{i}"])
+            k.execute("INSERT INTO core.formation_year VALUES (?, 2026, 'BTS', 9, 9, 9)", [f"b{i}"])
+        if M.mesure(k) != avant or refait(k) != avant:
+            bad.append("a few new reports change the measure")
+        for i in range(5, 60):                                 # then all of them, the fiches being a year behind
+            k.execute("INSERT INTO core.rapport_doublette VALUES (?, 2027, 'bt', 'STI2D', false, 40, 40)", [f"b{i}"])
+            k.execute("INSERT INTO core.formation_year VALUES (?, 2026, 'BTS', 9, 9, 9)", [f"b{i}"])
+        k.execute("UPDATE core.rapport_doublette SET en_position = 40 WHERE session = 2026")
+        apres = M.mesure(k) or {"lignes": {}}
+        if apres.get("annees") != {"fiche": [2025, 2026], "ligne": [2026, 2027]} or apres["lignes"].get("bt|ligne|bts") != [[90, 100, 60, 60, 60]]:
+            bad.append(("two sources a year apart", apres.get("annees"), (apres.get("lignes") or {}).get("bt|ligne|bts")))
+        if any(apres["lignes"].get(x) != v for x, v in avant["lignes"].items() if "|fiche|" in x):
+            bad.append("the fiches' groups lost")
+        k.execute("DROP TABLE core.rapport_doublette")
+        if M.lignes(k) != {}:
+            bad.append("a warehouse without the reports")
+    finally:
+        k.close()
+
+    class Pleine:
+        def execute(self, *a):
+            raise duckdb.OutOfMemoryException("full")
+    M.TB = types.SimpleNamespace(kept=lambda cache, con, key, f: f())
+    try:
+        M.lignes(Pleine())
+        bad.append("a memory error read as « no measure », and kept")
+    except duckdb.OutOfMemoryException:
+        pass
+    # a sécurité of a small cohort held back by the measure too: not « non mesurée » beside a panel that gives the measure
+    f = vue(serie="bg", fili="Licence", taux_zone=83, taux_zone_source={"source": "fiche", "taux": 83, "session": 2026}, uncertain=True, small_cohort=True)
+    out = page(c.js, META, "IN.map((f) => zoneAxisNote(f))", [{**f, "lec": {"bas": True}}, {**f, "lec": {"bas": False}}], NOMS + LIGNE)
+    if "non mesurée" in out[0] or "non mesurée" not in out[1]:
+        bad.append(("said not measured", out))
+    v = {"zone": "securite", "serie": "bt", "taux_zone": 88, "taux_acces_ens": 88}
+    n = node(c.js, ("isNum", "isReo", "tauxZone", "ZONE_RULES", "vxPeuPublie"), "IN.map((v) => vxPeuPublie([v], { serie: 'bt', voie: 'stmg_merc' }))",
+             [{**v, "lec": {"route": True, "bas": False}}, {**v, "lec": {"route": True, "bas": True}}])
+    if n != [1, 0]:
+        bad.append(("« pas assez de chiffres publiés » for a measured one", n))
+    msg = top(c.js, "vxMessages")
+    if "des chiffres qui hésitent ou des taux comparables qui ont peu tenu." not in msg:
+        bad.append("the alert of Mes vœux leaves the reason out")
+    if "Sous ${fmt(R.solide_access)} %, une sécurité n'est jamais comptée solide." not in top(c.js, "zoneWhyHtml") or "comptée solide à partir de ${fmt(R.solide_access)}" in c.js:
+        bad.append("80 % promised as enough")
+    return not bad, str(bad)[:900]
+
+
 def phrases(t) -> list[str]:
     return [x for x in re.split(r"(?<=\.)\s+", t) if x]
 
@@ -326,7 +405,7 @@ def tn4(c: Ctx):
     fiche = vue(serie="bg", fili="Licence", taux_zone=83, taux_zone_source=src("fiche", 83))
     paire = vue(serie="bg", fili="IFSI", taux_zone=82, taux_zone_source=src("paire", 82))
     techno = vue(lec={"route": False, "une": False})
-    out = page(c.js, {"tenue": {**META["tenue"], "a": "<b>2026"}}, "[tenueHtml(IN[0]), tenueHtml(IN[0], 'a\"b'), zoneAxisNote(IN[0]), zoneAxisNote(IN[1])]", [fiche, techno], NOMS + LIGNE)
+    out = page(c.js, {"tenue": {**META["tenue"], "annees": {"fiche": [2025, "<b>2026"]}}}, "[tenueHtml(IN[0]), tenueHtml(IN[0], 'a\"b'), zoneAxisNote(IN[0]), zoneAxisNote(IN[1])]", [fiche, techno], NOMS + LIGNE)
     bad = [h for h in out if "<b>" in h or 'a"b' in h]
     vus = page(c.js, META, "IN.map((f) => { const t = tenueOf(f); return [t.txt, t.n, t.m, zoneAxisNote(f), zoneAxisNote(f, null, false, true), tenueHtml(f, 'sum-tenue')]; })", [fiche, paire, techno], NOMS + LIGNE)
     for (txt, n, m, seule, avec, tuile), (source, nm) in zip(vus, (("des fiches Parcoursup", [86, 86]), ("des rapports publics des formations", [73, 97]), ("des fiches Parcoursup", [461, 461]))):
@@ -387,9 +466,14 @@ def m_(s, a, b):
 
 def mutants(c: Ctx):
     js, py = c.js, c.py
-    yield "TN2", "an older transition", {"py": m_(py, "max(annee) - 1 FROM core.fiche_profil", "max(annee) - 2 FROM core.fiche_profil")}
-    yield "TN2", "the pooled line counted", {"py": m_(py, " AND NOT a.autres AND NOT b.autres", "")}
-    yield "TN2", "few admits counted", {"py": m_(py, "if not fam or (admis or 0) < J.SMALL_COHORT:", "if not fam:")}
+    yield "TN9", "an older transition", {"py": m_(py, "return max((a for a, c in par_an", "return min((a for a, c in par_an")}
+    yield "TN9", "a harvest that starts replaces the measure", {"py": m_(py, "if 2 * len(c) >= max(map(len, par_an.values()))", "if c")}
+    yield "TN9", "a memory error kept as no measure", {"py": m_(py, "except duckdb.CatalogException:", "except duckdb.Error:")}
+    yield "TN9", "« non mesurée » beside its measure", {"js": m_(js, 'L && L.bas && f.zone === "securite" ? "" : "stabilité non mesurée"', '"stabilité non mesurée"')}
+    yield "TN9", "« pas assez de chiffres » for a measured one", {"js": m_(js, "&& !v.lec.une && !v.lec.bas &&", "&& !v.lec.une &&")}
+    yield "TN9", "the reason left out of the alert", {"js": m_(js, " ou des taux comparables qui ont peu tenu.", " ou autre chose.")}
+    yield "TN2", "the pooled line counted", {"py": m_(py, "NOT a.autres AND NOT b.autres", "true")}
+    yield "TN2", "few admits counted", {"py": m_(py, "not fam or (admis or 0) < J.SMALL_COHORT:", "not fam:")}
     yield "TN2", "a small end counted", {"py": m_(py, "a.candidats >= 20 AND b.candidats >= 20", "a.candidats >= 20")}
     yield "TN2", "a small group served", {"py": m_(py, "MIN_FORMATIONS = 50", "MIN_FORMATIONS = 40")}
     yield "TN2", "held at 80", {"py": m_(py, "g[2] += t1 >= repere", "g[2] += t1 >= 80")}

@@ -774,6 +774,8 @@ def _tenue() -> dict | None:
     try:
         con = _con().cursor()
         return CA.once(_TENUE, CA._fingerprint(con), lambda: TE.mesure(con))
+    except duckdb.OutOfMemoryException:                   # never an answer without it, kept a day by the CDN
+        raise
     except Exception:  # noqa: BLE001  one sentence beside a zone, never the page itself
         return None
 

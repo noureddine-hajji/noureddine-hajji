@@ -170,7 +170,7 @@ def crafted():
     rows.append((R("indetermine", None, lec(4000, 2400), uncertain=True), None, "indetermine", ["taux d'accès de cette formation n'est pas publié"]))
     # the pair rate, its session hostile: escaped; the official rate is not the one the zone read
     rows.append((R("securite", 40, lec(4000, 2400), taux_zone=75, uncertain=True, taux_zone_source={"source": "paire", "taux": 75, "session": HOSTILE}),
-                 None, "securite", ["taux de vos deux spécialités", "moins de 10 points du repère", "solide à partir de 80 %"]))   # owner, 2026-12-24
+                 None, "securite", ["taux de vos deux spécialités", "moins de 10 points du repère", "Sous 80 %, une sécurité n'est jamais comptée solide"]))   # owner, 2026-12-24
     rows.append((R("cible", 69.6, lec(4000, 2400)), None, "cible", ["Entre 30 % et 70 %"]))      # never printed « 70 % »
     for z, x, w in (("cible", 30, 30), ("cible", 34.9, 30), ("cible", 65.1, 70), ("ambitieux", 25.1, 30)):      # owner, 2026-12-27
         rows.append((R(z, x, lec(4000, 2400)), None, z, [f"du repère de {w} %", "au mieux moyenne"]))

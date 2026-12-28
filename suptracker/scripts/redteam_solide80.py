@@ -85,7 +85,7 @@ def so1(c: FB.Ctx):
             if f["zone"] != brut["zone"]:
                 bad.append(("zone moved", f["cod_aff_form"], f["zone"], brut["zone"]))
             if f["zone"] == "securite":
-                want = brut["uncertain"] or bool(L["une"]) or bool(L["route"]) or f["taux_zone"] < SOLIDE
+                want = brut["uncertain"] or bool(L["une"]) or bool(L["route"]) or bool(L["bas"]) or f["taux_zone"] < SOLIDE      # lec.bas: re-derived in redteam_tenue TN8
                 if f["uncertain"] != want or f["hesite"] != brut["uncertain"] or (sous_solide(f) and f["large"]):
                     bad.append(("sécurité", f["cod_aff_form"], f["taux_zone"], f["uncertain"], want))
                 if (f["fiabilite"] == "forte") != (not want and not f["small_cohort"]):
@@ -140,7 +140,7 @@ def so3(c: FB.Ctx):
         bad.append("the panel does not print the reason")
     else:
         t = node(c.js, ("fmt", "ZONE_RULES"), f"((R) => {m.group(1)})(ZONE_RULES)")
-        if not all(w in t for w in ("moins de 10 points", "repère de 70 %", "Entre 70 et 80 %", "une fois sur deux", "à partir de 80 %")) or re.search(r"\b[78]0\b", m.group(1)):
+        if not all(w in t for w in ("moins de 10 points", "repère de 70 %", "Entre 70 et 80 %", "une fois sur deux", "Sous 80 %", "jamais comptée solide")) or re.search(r"\b[78]0\b", m.group(1)):
             bad.append(("reason", t))
         if any(len(s.split()) > 30 for s in re.split(r"(?<=\.)\s", t)) or re.search(r"chances? d|probabilit|\btu\b", t):
             bad.append(("sentence", t))
@@ -296,7 +296,7 @@ MUTANTS = [
     ("one solid safety is enough (server)", "voeux", "if sure == 1:", "if False:", "SO10"),
     ("one solid safety is enough (page)", A_, 'if (sure === 1) msgs.push', 'if (sure === -1) msgs.push', "SO10"),
     ("a list without its series is said unconfirmed", A_, '!["bt", "bp"].includes(p.serie) || !p.voie) return 0;', '!["bt", "bp"].includes(p.serie)) return 0;', "SO10"),
-    ("a previous campaign known to be low is called a missing figure", A_, "&& !v.lec.une && (v.lec.route", "&& (v.lec.route", "SO10"),
+    ("a previous campaign known to be low is called a missing figure", A_, "&& !v.lec.une && !v.lec.bas && (v.lec.route", "&& !v.lec.bas && (v.lec.route", "SO10"),
     ("a low rate said high", A_, "&& tauxZone(v) >= ZONE_RULES.solide_access && !v.lec.une", "&& !v.lec.une", "SO10"),
     ("the bac techno definition forgets the campaign before", A_, ", et au moins ${R.securite_access} % à la précédente", "", "SO3"),
 ]
