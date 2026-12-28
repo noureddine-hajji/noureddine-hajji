@@ -296,10 +296,10 @@ def mutants(c: Ctx):
     yield "FN2", "« pour les autres » not read as outside the EU", {"vie": m(vie, "            if _POUR_UE.search(ref):", "            if False:")}
     yield "FN2", "« pour les autres » always outside the EU", {"vie": m(vie, "            if _POUR_UE.search(ref):", "            if i:")}
     yield "FN2", "« les autres » of the boursiers left out", {"vie": m(vie, "(?!.*(?:bours|", "(?!.*(?:nope|")}
-    carte = 'f.stats === false ? (f.nouvelle ? fraisBadge(f.cod_aff_form) : "") : recoBadge('
-    yield "FN7", "the search card silent on a new formation", {"js": m(js, carte, 'f.stats === false ? "" : recoBadge(')}
+    carte = 'f.stats === false ? (f.nouvelle ? fraisBadge(f.cod_aff_form) : "") : (RECO &&'
+    yield "FN7", "the search card silent on a new formation", {"js": m(js, carte, 'f.stats === false ? "" : (RECO &&')}
     yield "FN7", "the pinned card silent", {"js": m(js, carte, carte.replace("(f.nouvelle ?", "(f.nouvelle && !pinned ?"))}
-    yield "FN7", "an apprenticeship offer with the badge", {"js": m(js, carte, "f.stats === false ? fraisBadge(f.cod_aff_form) : recoBadge(")}
+    yield "FN7", "an apprenticeship offer with the badge", {"js": m(js, carte, "f.stats === false ? fraisBadge(f.cod_aff_form) : (RECO &&")}
     yield "FN3", "a line unescaped", {"js": m(js, "<li><strong>${esc(l.rubrique)}</strong> : ${esc(fraisTexte(l.texte))}</li>", "<li><strong>${esc(l.rubrique)}</strong> : ${fraisTexte(l.texte)}</li>")}
     yield "FN3", "the whole card, empty tiles included", {"js": m(js, "  if (v.seuls) return fr ?", "  if (v.nope) return fr ?")}
     yield "FN3", "an empty card", {"js": m(js, "« Financer ses études »</a></p></div>` : \"\";", "« Financer ses études »</a></p></div>` : \"<div></div>\";")}

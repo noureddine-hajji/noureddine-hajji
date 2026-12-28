@@ -1755,6 +1755,24 @@ table.cmp th[scope="row"] { font-weight: 400; text-align: left; }
 html.arrive #view > * { display: none; }
 html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
 
+/* owner, 2026-12-27 (decision 6): the search card seen whole on an iPhone, a Pixel, a Redmi Note. « Détail » sits on the row of the buttons
+   and opens under it, on the full width */
+.carte-rc .rc-tags .rc-ville { color: var(--ink); }
+.carte-rc .rc-tags .rc-ville + .badge::before { content: " · "; white-space: pre-wrap; }   /* the line may break after the dot: 1 px too wide at 320 px */
+.carte-rc .rc-badges { row-gap: 2px; }
+.carte-rc .ctools { align-items: center; }
+.carte-rc .ctools > .cc-more { margin: 0; }
+.carte-rc .ctools > .cc-more > summary { padding-inline: 6px; white-space: nowrap; min-width: 44px; justify-content: center; }
+.carte-rc .ctools > .cc-more[open] { flex: 1 0 100%; }
+.carte-rc .cduo .cf-k { font-size: var(--fs-xs); line-height: 1.2; }
+.carte-rc .cduo .cf-big, .carte-rc .cduo .cpos-v { font-size: var(--fs-md); }
+.carte-rc .cduo .estim .tip, .carte-rc .rc-tags .tip { margin-block: -5px; vertical-align: middle; }   /* 24 px on a phone (audit 3), without a taller line */
+.carte-rc .ctools { margin: 0; }
+.carte-rc .ctools > button { margin-block: 0; }
+@media (max-width: 380px) { .carte-rc .ctools { gap: 4px; } .carte-rc .ctools > button { padding-inline: 2px; font-size: var(--fs-xs); } .carte-rc .ctools > .cc-more > summary { padding-inline: 0; } }
+.carte-rc .cduo > .cprof, .carte-rc .cduo > .cpos { padding: 2px 6px; }
+.carte-rc .ctools > .cc-more:not([open]) > :not(summary) { display: none; }
+@media (max-width: 720px) { .result.rc.carte-rc { gap: 4px; } .carte-rc > p { margin-block: 2px; } }
 /* PR 5.1 (28 December 2026), seen in a browser at 320 and 390 px */
 /* the fields the keyboard reaches on « Mon profil » stop above « Enregistrer mon profil » (64 px), which sticks over the tab bar (80 px): the page
    keeps room for both (WCAG 2.4.11). A margin on the field is not enough: Chromium 141 ignores it once the field is on the screen */

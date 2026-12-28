@@ -3424,9 +3424,9 @@ const carteJuryMore = (f) => (carteJury(f) ? `<details class="cc-more"><summary 
 function carteMore(f, reo, rob, pos) {
   const app = appOffers(f.offres_app), jury = carteJury(f);
   const inner = `${pos || ""}${reo ? "" : `${carteBacs(f)}${carteMajo(f)}`}${jury}${app}${rob || ""}`;
-  const what = [pos ? "votre mention parmi les admis" : "", reo ? "" : "par bac, profil des admis", jury ? (reo ? "Ce que regarde le jury" : "jury") : "", app ? (reo && !jury ? "Aussi en apprentissage" : "aussi en apprentissage") : "",
+  const what = [pos ? "vos chiffres et leurs sources" : "", reo ? "" : "par bac, profil des admis", jury ? (reo ? "Ce que regarde le jury" : "jury") : "", app ? (reo && !jury ? "Aussi en apprentissage" : "aussi en apprentissage") : "",
     rob ? "robustesse 2035" : ""].filter(Boolean).join(" · ");
-  return inner ? `<details class="cc-more"><summary class="small">Voir le détail : ${what.charAt(0).toLowerCase()}${what.slice(1)}</summary>${inner}</details>` : "";
+  return inner ? `<details class="cc-more"><summary class="small">Détail<span class="sr-only"> : ${what.charAt(0).toLowerCase()}${what.slice(1)}</span></summary>${inner}<p class="small"><a href="#/f/${esc(f.cod_aff_form)}">Voir la fiche complète<span class="sr-only"> : ${esc(f.etablissement || "")}</span> →</a></p></details>` : "";
 }
 function carteMajo(f) {
   const m = f.majo;
@@ -3502,7 +3502,12 @@ const nbspPct = (h) => String(h).replace(/(\d) %/g, "$1\u00a0%");
 function cartePosLine(f, ctx) {
   if (f.stats === false || ctx.reo || !ctx.ok) return "";
   const pos = cartePosition((ctx.lec || {})[f.cod_aff_form], f.taux_acces_ens, ctx.band, ctx.g);
-  return `<div class="cpos"><span class="cf-k">${ctx.g !== null && ctx.g !== undefined ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins"}</span> <strong class="cpos-v">${nbspPct(cartePosFigure(pos, true, ctx.serie))}</strong>${pos ? posAmb(carteZone(f)) : ""}</div>`;
+  // the figure alone, estimated or published; whose admits and the ambitious zone's note are in « Détail » (carteDetail)
+  const court = (t) => t.replace(/^entre (.+) et (.+)$/, "$1 à $2").replace(/^([\d,]+) % – ([\d,]+ %)$/, "$1 à $2");
+  const v = pos ? court(pos.moyenne ? posMainTxt(pos) : mentionShareTxt(pos.lo, pos.hi)) : "—";
+  // our count over several campaigns, never « publié »; a wide range is not the estimate: the average's own reading follows it, tagged
+  const tous = pos && !pos.serie ? "tous bacs" : "", seule = pos && pos.moyenne && posMainTxt(pos) !== mentionShareTxt(pos.lo, pos.hi) ? `<div>avec votre moyenne : ${nbspPct(court(mentionShareTxt(pos.lo, pos.hi)))}</div>` : "";
+  return `<div class="cpos"><span class="cf-k">${ctx.g !== null && ctx.g !== undefined ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins"}${tous && pos.moyenne ? ", tous bacs" : ""}</span> <strong class="cpos-v">${nbspPct(v)}</strong><div class="cprof-src small">${!pos ? '<div class="estim">non publié</div>' : pos.moyenne ? `${seule}${estimTag(posFragile(pos) ? `peu d'admis (${fmt(pos.n)})` : "")}` : `<div class="estim">${tous ? `${tous}, ` : ""}campagnes réunies</div>`}</div></div>`;
 }
 // owner, 2026-12-22: the rate of the campaign the ministry has not published yet, by the ministry's own ratio over the counts of the
 // formation's report (carte.suivants): a computed figure, always tagged and with its year
@@ -3521,6 +3526,26 @@ function tauxTousCell(taux, session, sv) {
   return isNum(taux) ? `${nbspPct(pct(taux))}<div class="muted small tous-src">${esc(session)} (officiel)</div>` : "—";
 }
 const tousNote = (rows, tag = "p") => { const v = rows.find((x) => x.taux_suivant); return v ? `<${tag} class="muted small tous-note">${SUIV_EXPLAIN(v.taux_suivant.session)}</${tag}>` : ""; };
+// owner, 2026-12-27 (decision 6: cards seen whole on an iPhone, a Pixel, a Redmi Note): the card keeps the figure, whether it is
+// published or estimated and its year; the counts, the all-candidates rate, the academy and the places are one tap
+// away. What would mislead if folded stays in sight: few candidates, the school route's note, the zone read on another figure
+const CARTE_AN = /(?:rapport public|rapport du jury|fiche Parcoursup|campagne)[^<0-9]{0,40}(20\d\d)/;
+function carteSrcCourt(P) {
+  const src = String(P.src || ""), an = CARTE_AN.exec(src), peu = /chiffre fragile|peu de candidats/.test(src) ? " · peu de candidats" : "";
+  if (P.kind === "estimation") return estimTag(peu ? "peu de candidats" : "");
+  // two facts without which the figure misleads stay in sight: the zone read another year's rate; no proposal is rare, not closed
+  const lu = /officiel (\d{4}) : ([^·<]*?), lu par votre zone/.exec(src), zero = /publié : 0 proposition pour ([^,<]*?) hors terminale/.exec(src);
+  if (zero) return `<div class="estim">publié : 0 proposition pour ${zero[1]}, rare cette année-là, pas forcément fermé</div>${src.includes(REO_VOIE_SCOLAIRE) ? REO_VOIE_SCOLAIRE : ""}`;
+  return `<div class="estim">${P.kind === "officiel" ? `tous candidats${lu ? ` · zone lue sur ${lu[1]} : ${lu[2]}` : ""}` : `publié${an ? `, ${an[1]}` : ""}`}${peu}</div>${src.includes(REO_VOIE_SCOLAIRE) ? REO_VOIE_SCOLAIRE : ""}`;
+}
+// a bac pro's note keeps its two facts in two lines instead of four (every word is in « Détail »); the other line is short already
+const carteZvue = (h) => (/zaxis-spe/.test(h) ? '<div class="small zaxis zaxis-spe">Zone lue sur le taux de votre spécialité, pas sur la part d\'admis.</div>' : /Zone lue sur le taux/.test(h) ? h : "");
+function carteDetail(f, ctx) {
+  if (f.stats === false) return "";
+  const z = carteZone(f), P = carteProfil(f, ctx), zx = carteZaxis(f, z, ctx);
+  const pos = ctx.reo || !ctx.ok ? null : cartePosition((ctx.lec || {})[f.cod_aff_form], f.taux_acces_ens, ctx.band, ctx.g);
+  return `${P ? `<div class="small"><strong>${esc(P.k)} :</strong> ${P.v}</div><div class="small">${P.src}</div>${P.officiel ? "" : `<div class="cof-petit small">${tauxTousLigne(f.taux_acces_ens, ctx.session, f.taux_suivant)}</div>`}` : ""}${pos ? `<div class="small"><strong>${ctx.g !== null && ctx.g !== undefined ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins"} :</strong> ${cartePosFigure(pos, true, ctx.serie)}${posAmb(z)}</div>` : ""}${carteZvue(zx) === zx ? "" : zx}<p class="small">${[f.capa_fin != null ? `${ICONS.places}${fmt(f.capa_fin)} places` : "", f.academie ? `académie ${acadDe(f.academie)}` : ""].filter(Boolean).join(" · ")}${RECO && RECO.cat[f.cod_aff_form] === "national" ? ` · ${recoBadge(f.cod_aff_form)}` : ""}</p>`;
+}
 // the card's figures: the profile's big, the official rate small (no profile: the official rate big, and the prompt)
 function carteFigures(f, ctx) {
   if (f.stats === false) return "";
@@ -3537,8 +3562,7 @@ function carteFigures(f, ctx) {
   // Two key figures, never a chance: the line under them says so
   const pos = ctx.reo ? "" : cartePosLine(f, ctx);
   return `<div class="crates cprofil${pos ? " cduo" : ""}">
-    <div class="cprof" data-cfig="${esc(f.cod_aff_form)}"><span class="cf-k">${esc(P.k)}</span> <strong class="cf-big">${P.v}</strong><div class="cprof-src small">${P.src}</div>
-    ${P.officiel ? "" : `<div class="cof-petit small">${tauxTousLigne(f.taux_acces_ens, ctx.session, f.taux_suivant)}<span class="muted">${pos ? "" : nonSel}</span></div>`}</div>${pos}</div>${carteZaxis(f, z, ctx)}${pos ? `<p class="small muted cnc">${nonSel ? `${nonSel.replace(/^ · n/, "N")}. ` : ""}<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : ""}`;
+    <div class="cprof" data-cfig="${esc(f.cod_aff_form)}"><span class="cf-k">${esc(P.k === "Paires peu fréquentes, dont la vôtre" ? "Autres paires, dont la vôtre" : P.k)}</span> <strong class="cf-big">${P.v}</strong><div class="cprof-src small">${P.wait || !P.kind ? P.src : carteSrcCourt(P)}</div></div>${pos}</div>${carteZvue(carteZaxis(f, z, ctx))}${pos ? `<p class="small muted cnc">${nonSel ? `${nonSel.replace(/^ · n/, "N")}. ` : ""}<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : nonSel ? `<p class="small muted">${nonSel.replace(/^ · n/, "N")}.</p>` : ""}`;
 }
 function compareButton(cod) {
   const inB = basket.get().includes(cod), full = !inB && basket.get().length >= 6;
@@ -3575,13 +3599,11 @@ function carteCard(f, ctx, pinned) {
     <div class="rc-badges">${f.stats === false ? (f.nouvelle ? arriveeBadge(f) : `<span class="badge">en apprentissage</span>${f.pas_encore ? ` <span class="badge warnb">pas encore sur la carte ${esc(ABS && ABS.session || "")}</span>` : ""}`) : `${ctx.ok && f.zone !== undefined && !(f.zone === null && typeof ctx.ready === "function" && !ctx.ready()) ? (z === "autre" ? carteZoneBadge(f.zone, CARTE_OTHER.label, f.uncertain, f.fiabilite) : zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort, hesite: f.hesite, pres_seuil: !!f.pres_seuil, hors_secteur: f.hors_secteur, plafond: f.plafond }, true)) : ""}${voieBadges(f)}${autresBadge(f)}${absBadge(f.cod_aff_form)}`}</div>
     <div class="rc-main">${title}
       <div class="rc-sub">${titreHtml(f.formation)}${f.diplome === "Licence Accès Santé (L.AS)" && !/\bL\.?AS\b/i.test(String(f.formation || "")) ? " (L.AS)" : ""}${carteMentionTail(f)}</div>${f.precision ? `<div class="small rc-prec">${esc(f.precision)}</div>` : ""}${f.stats === false && appParcours(f) ? `<div class="small">En apprentissage : ${appParcours(f)}</div>` : ""}
-      <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` · académie ${acadDe(f.academie)}` : ""}${lieuxTxt(f.lieux)}</span>${f.dist != null ? `<span>${fmt(f.dist)} km${f.distDe ? ` de ${esc(f.distDe)}` : ""}</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>
-      <div class="rc-tags small"><span class="badge statut st-${esc(f.statut || "")}">${esc(STATUT_LABEL[f.statut] || f.contrat_etab || "")}</span>${sel}${lasBadge(f.diplome === "Licence Accès Santé (L.AS)")}${f.stats === false ? (f.nouvelle ? fraisBadge(f.cod_aff_form) : "") : recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + fraisBadge(f.cod_aff_form)}${f.lat == null ? '<span class="badge">non localisée</span>' : ""}</div>
+      <div class="rc-tags small"><span class="rc-ville">${esc(f.ville)}${f.stats === false && f.academie ? `, académie ${acadDe(f.academie)}` : ""}${lieuxTxt(f.lieux)}${f.dist != null ? `, à ${fmt(f.dist)} km${f.distDe ? ` de ${esc(f.distDe)}` : ""}` : ""}${f.stats === false && f.capa_fin != null ? ` · ${fmt(f.capa_fin)} places` : ""}</span><span class="badge statut st-${esc(f.statut || "")}">${esc(STATUT_LABEL[f.statut] || f.contrat_etab || "")}</span>${sel}${lasBadge(f.diplome === "Licence Accès Santé (L.AS)")}${f.stats === false ? (f.nouvelle ? fraisBadge(f.cod_aff_form) : "") : (RECO && RECO.cat[f.cod_aff_form] === "national" ? "" : recoBadge(f.cod_aff_form)) + tensionBadge(f.cod_aff_form) + fraisBadge(f.cod_aff_form)}${f.lat == null ? '<span class="badge">non localisée</span>' : ""}</div>
     </div>
     ${f.stats === false && f.nouvelle ? `${f.taux_suivant ? `<div class="crates"><div class="cofficiel"><span class="cf-k">Taux d'accès ${esc(f.taux_suivant.session)}</span> <strong class="cf-big">${pct(f.taux_suivant.taux)}</strong> <span class="muted small">tous candidats${suivPeu(f.taux_suivant)}</span></div></div>` : ""}<p class="small muted">${esc(arriveeTxt(f, lastYear()))}</p>${avantFold(f.cod_aff_form)}` : f.stats === false ? `<p class="small muted">${f.pas_encore ? `${esc(PAS_ENCORE_TXT(ABS && ABS.session || ""))} ` : ""}Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="i : explication" aria-description="${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `${carteFigures(f, ctx)}
-    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "")}
     ${ctx.fold ? "" : robCardLine(f.cod_aff_form)}${carteAppTool(f)}`}
-    <div class="toolbar ctools">${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(f.etablissement || "")}">Fiche →</a>` : f.stats === false ? appVoeuButton(f.cod_aff_form) : `${voeuButton(f.cod_aff_form)}${compareButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(f.etablissement || "")}">Fiche →</a>`}${pinned ? '<button type="button" class="btn-sec" data-unpin>Fermer</button>' : ""}</div>
+    <div class="toolbar ctools">${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(f.etablissement || "")}">Fiche →</a>` : f.stats === false ? appVoeuButton(f.cod_aff_form) : `${voeuButton(f.cod_aff_form)}${compareButton(f.cod_aff_form)}${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", carteDetail(f, ctx))}`}${pinned ? '<button type="button" class="btn-sec" data-unpin>Fermer</button>' : ""}</div>
   </div>`;
 }
 // audit 7 round 8 (Yanis typed « apprentissage » and left with four vœux in lycées: the CFA's button was folded in « Voir le
@@ -4269,7 +4291,7 @@ async function viewCarte(dArg, mArg) {
       const top = document.getElementById("carte-count"), un = cartePage(), de = carteUI.page * un + 1;
       dire(`Page ${fmt(carteUI.page + 1)} : formations ${fmt(de)} à ${fmt(Math.min(de + un - 1, lastCards.listed.length))} sur ${fmt(lastCards.listed.length)}`);
       if (top) { focusLa(top); top.scrollIntoView({ block: "start" }); } }; });   // audit 5 (Yanis): the new page from its top
-    document.querySelectorAll("[data-pick]").forEach((el) => { el.onclick = (e) => { if (e.target.closest("a,button")) return; carteUI.sel = el.dataset.pick; showSel(false); }; });
+    document.querySelectorAll("[data-pick]").forEach((el) => { el.onclick = (e) => { if (e.target.closest("a,button,details")) return; carteUI.sel = el.dataset.pick; showSel(false); }; });
   }
   // R10: a formation chosen on the MAP is pinned at the top of the list (its card, with a close button); one chosen in the
   // list is only marked there. Its figures are asked whatever chose it (Codex, R9).

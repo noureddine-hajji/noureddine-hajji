@@ -134,7 +134,7 @@ def ch1(c: Ctx):
     if "mentionShareTxt(pos.lo, pos.hi)" not in fig or fig.count("mentionWho(pos.serie, serie)") < 1 \
             or "${posWhoTxt(pos, serie, compact)}" not in fig or "return mentionWho(pos.serie, serie)" not in c.js:   # pass 11: short on a card
         bad.append("the card's mention share is not drawn by the shared formatter with who it counts")
-    if '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"' not in mes or "cartePosFigure(pos, true, ctx.serie)" not in mes \
+    if '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"' not in mes or "cartePosFigure(pos, true, ctx.serie)" not in top(js, "carteDetail") \
             or "cartePosLine(f, ctx)" not in top(js, "carteFigures"):   # owner, 2026-12-13 (option A): the card's second bubble
         bad.append("the card's label is not the shared one")
     # lot 1, PR 11: Mes vœux draws the card's figure through the card's own formatter (vxPos -> cartePosFigure)

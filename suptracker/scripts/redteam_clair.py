@@ -144,7 +144,7 @@ def fr1(v) -> str:
 
 # ------------------------------------------------------------------------------------------------------- MC1 the card's figure
 CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "ficheTxt", "avantTxt", "dblParts",
-            "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "BT_SERIES", "carteProfil", "suivPeu", "tauxTousLigne", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct"]
+            "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "BT_SERIES", "carteProfil", "suivPeu", "tauxTousLigne", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct", "POS_AMB", "posAmb", "REO_VOIE_SCOLAIRE", "CARTE_AN", "carteSrcCourt", "carteZvue", "carteDetail"]
 CARD_STUBS = """
 const ZERO_RARE = "rare";
 const carteZone = (f) => f.zone || "autre";
@@ -153,6 +153,8 @@ const reoWhy = () => "pas assez de candidats";
 
 const cartePosition = (L, taux) => (L ? { lo: L.lo, hi: L.hi } : null);
 const cartePosFigure = (pos) => (pos ? `${pos.lo}-${pos.hi}` : "—");
+const mentionShareTxt = (lo, hi) => `${lo}-${hi}`, posMainTxt = (p) => `${p.lo}-${p.hi}`, posFragile = () => "";
+const acadDe = (a) => a, recoBadge = () => "", ICONS = { places: "" }, RECO = null;
 """
 
 
@@ -200,13 +202,15 @@ const out = IN.cases.map(([name, f, x]) => {
   const ctx = { ok: x.ok !== false, reo: !!x.reo, serie: x.serie || "bg", session: 2025, prof: { voie: x.voie || null },
     chiffres: new Map(x.ch === undefined ? [] : [[f.cod_aff_form, x.ch]]), lec: {}, band: "ab", g: null };
   const P = carteProfil(f, ctx);
-  return { name, P, html: carteFigures(f, ctx) };
+  return { name, P, html: carteFigures(f, ctx), det: carteDetail(f, ctx) };
 });
 process.stdout.write(JSON.stringify(out));"""
     cases = card_cases()
     res = node(prog, {"cases": [[n, f, x] for n, f, x, _ in cases]})
     for (name, f, x, exp), r in zip(cases, res):
-        html, P = r["html"], r["P"]
+        # owner, 2026-12-27 (cards seen whole on a phone): in sight, the figure and whether it is published or estimated; the source's
+        # words, the counts and the all-candidates rate in « Détail » (`det`)
+        html, P, det = r["html"], r["P"], r["det"]
         bigs = re.findall(r'class="cf-big">(.*?)</strong>', html)
         if len(bigs) != 1:
             bad.append((name, "big figures", len(bigs)))
@@ -215,8 +219,8 @@ process.stdout.write(JSON.stringify(out));"""
             if P is not None or fr1(f["taux_acces_ens"]) != bigs[0] or 'href="#/profil"' not in html or "cprof" in html:
                 bad.append((name, "no profile: the official rate big and the prompt", bigs[0]))
             continue
-        if exp[-1] != "officiel" and ("cprof" not in html or f"<strong>{fr1(f['taux_acces_ens'])}</strong>" not in html or "officiel" not in html):
-            bad.append((name, "the official rate small under the figure"))
+        if exp[-1] != "officiel" and ("cprof" not in html or f"<strong>{fr1(f['taux_acces_ens'])}</strong>" not in det or "officiel" not in det):
+            bad.append((name, "the official rate in the detail"))
         if exp[0] == "wait":
             if "…" not in bigs[0] or "chargement" not in html:
                 bad.append((name, "not loaded must say « … » and « chargement »", bigs[0]))
@@ -232,14 +236,16 @@ process.stdout.write(JSON.stringify(out));"""
             v, kind = exp
             if bigs[0] != fr1(v):
                 bad.append((name, "figure", bigs[0], fr1(v)))
-            src = html.split('class="cprof-src', 1)[1].split('class="cof-petit', 1)[0] if 'class="cprof-src' in html else ""
+            src = html.split('class="cprof-src', 1)[1].split('class="cnc', 1)[0] if 'class="cprof-src' in html else ""
+            if P["src"] not in det or P["k"] not in det.replace("&#39;", "'"):
+                bad.append((name, "the source's full words are not in the detail"))
             if kind == "estimation" and "estim-tag" not in src:
                 bad.append((name, "a computed figure without its « estimation » label"))
-            if kind == "publie" and (("publié" not in src and "rapport public" not in src) or "estim-tag" in src):
+            if kind == "publie" and ("publié" not in src or "estim-tag" in src):
                 bad.append((name, "a published figure must say « publié » and not « estimation »"))
-            if kind == "officiel" and ("officiel" not in src or "estim-tag" in src or html.count(fr1(v)) != 1):
+            if kind == "officiel" and ("officiel" not in P["k"] or "officiel" not in P["src"] or "tous candidats" not in src or "estim-tag" in src or html.count(fr1(v)) != 1):
                 bad.append((name, "the official rate as the figure: said official, once, no estimate"))
-            if kind == "reo" and ("publié" not in src or "estim-tag" not in src or "31,5" not in src or src.find("publié") > src.find("31,5")):
+            if kind == "reo" and ("publié" not in src or "estim-tag" in src or "31,5" in html or "estim-tag" not in det or "31,5" not in det or det.find("publié") > det.find("31,5")):
                 bad.append((name, "outside terminale: the published share, then the labelled estimate"))
         if re.search(r"chances? d'admission|probabilit", html, re.I) and "pas" not in html:
             bad.append((name, "a chance"))
@@ -247,7 +253,7 @@ process.stdout.write(JSON.stringify(out));"""
     o = node(prog, {"cases": [["hostile", {"cod_aff_form": HOSTILE, "taux_acces_ens": 50, "stats": True, "bacs": {}},
                                 {"serie": "bt", "voie": "X", "ch": {"voies": {"session": HOSTILE, "doublettes": {"bt": [
                                     {"voie": "X", "libelle": HOSTILE, "taux": 10, "en_position": 3, "confirmes": 30}]}}}}]]})   # D1: a strong line is the one printed
-    if "<img" in o[0]["html"]:
+    if "<img" in o[0]["html"] + o[0]["det"]:
         bad.append("a stored string unescaped in the card")
     return not bad, f"{len(cases)} crafted cards; problems {bad[:5]}"
 
@@ -265,7 +271,7 @@ def mc2(c: Ctx):
             bad.append(f"carteFigures calls {fn}: it belongs in the fold")
     if fig.count("cartePosLine(f, ctx)") != 1 or 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);' not in fig or "${pos}</div>" not in fig:
         bad.append("carteFigures does not draw the position as the second bubble")
-    if "cartePosLine(" in card or not re.search(r"\$\{carteMore\(f, ctx\.reo, ctx\.fold \? robCardLine\(f\.cod_aff_form\) : \"\"\)\}", card):
+    if "cartePosLine(" in card or not re.search(r"\$\{carteMore\(f, ctx\.reo, ctx\.fold \? robCardLine\(f\.cod_aff_form\) : \"\", carteDetail\(f, ctx\)\)", card):
         bad.append("carteCard still folds the position, or lost its fold")
     if "carteBacs(f)" not in more or "carteMajo(f)" not in more:
         bad.append("carteMore lost a block")
@@ -880,7 +886,7 @@ def mutants(c: Ctx):
     yield "MC2", "the position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
     yield "MC2", "the position for a student outside terminale", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = cartePosLine(f, ctx);'))
     yield "MC2", "per-bac rates beside the figure", dict(js=_mut(js, '  return `<div class="crates cprofil${pos ? " cduo" : ""}">', '  return `${carteBacs(f)}<div class="crates cprofil${pos ? " cduo" : ""}">'))
-    yield "MC2", "no « pas vos chances » under the two figures", dict(js=_mut(js, '<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : ""}', '</p>` : ""}'))
+    yield "MC2", "no « pas vos chances » under the two figures", dict(js=_mut(js, '<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : nonSel', '</p>` : nonSel'))
     yield "MC3", "no chance caveat", dict(js=_mut(js, '  A.admission += " Des résultats passés, pas vos chances d\'admission.";', ""))
     yield "MC3", "the lowest weight", dict(js=_mut(js, "const top = Math.max(...champs.map((c) => c.poids))", "const top = Math.min(...champs.map((c) => c.poids))"))
     yield "MC3", "a field unescaped", dict(js=_mut(js, "`« <strong>${esc(c.champ)}</strong> »`", "`« <strong>${c.champ}</strong> »`"))

@@ -42,6 +42,7 @@
  "tests/test_carte_mutants_3.py": 276,
  "tests/test_carte_suivie.py": 6,
  "tests/test_carterecherche.py": 112,
+ "tests/test_cartes_courtes.py": 30,
  "tests/test_cereq.py": 304,
  "tests/test_chiffres.py": 557,
  "tests/test_clair.py": 138,

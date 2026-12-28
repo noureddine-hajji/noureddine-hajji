@@ -10129,6 +10129,22 @@ The search page's stored zones carry the list of flags they were built with: old
 alert of « Mes vœux » names this reason. Method: `docs/methode-securite-solide.md`, 4 quinquies. Red team `scripts/redteam_tenue.py` (TN1 to TN9);
 `tests/test_tenue.py`.
 
+
+## Search cards seen whole on a phone (owner, 27 December 2026)
+
+A result card now fits under half of the screen of an iPhone, a Pixel or a Redmi Note: about 250 to 290 px instead of 497 to 570 (a small
+360 px phone: under 390 instead of 595 to 666). In sight: the zone and its reliability, the school, the course, the town and distance, the status,
+the fees, the profile's figure and the admits' share, the rate « publié » with its campaign or « estimation ». What prevents a misreading stays in
+sight too: few candidates, a zone read on another rate or another year (« zone lue sur 2025 : 44 % »), a published zero (« rare cette année-là,
+pas forcément fermé »), a non-selective course with more candidates than places. The admits' share is our count over several campaigns: it reads
+« campagnes réunies » (« tous bacs » when it counts every bac), never « publié »; a wide range is followed by the average's own estimate. « Détail », beside the buttons,
+opens the rest on the card's full width: the source's own words and counts, the all-candidates rate, places, académie, « Diplôme national »,
+the rates per bac, the jury, apprenticeship offers, Robustesse 2035 and the link to the page. Nothing was removed.
+Longer cards, by design: a bac pro's first card on a 360 px phone (445 px: the note on its zone and the sentence said once for the list) and an
+apprenticeship search (up to 435 px).
+Red team `scripts/redteam_cartes_courtes.py` (CC1 to CC6; `--real` reads real rows, `--browser` measures fourteen screens and opens « Détail » on the card pinned from the map);
+`tests/test_cartes_courtes.py`.
+
 ## Around a town: the whole radius, on every screen (audit 14, 28 December 2026)
 
 The search list keeps what the map shows. The map was drawn at a fixed zoom, narrower on a phone than the chosen circle: « infirmier » within

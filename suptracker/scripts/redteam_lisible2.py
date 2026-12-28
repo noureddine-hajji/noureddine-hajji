@@ -152,7 +152,7 @@ def rl3(c: Ctx):
     if any(o[k] for k in (2, 3, 4, 5)):
         bad.append(("a line where nothing contradicts", o[2:6]))
     card = top(c.js, "carteFigures")                              # sprint A4: the figures block of the card
-    if "${pos}</div>${carteZaxis(f, z, ctx)}" not in card:   # option A (2026-12-13): under the two bubbles, full width
+    if "${pos}</div>${carteZvue(carteZaxis(f, z, ctx))}" not in card or '${carteZvue(zx) ? "" : zx}' not in top(c.js, "carteDetail"):   # option A (2026-12-13): under the two bubbles, full width
         bad.append("the card does not print it in the official rate's block")
     return not bad, f"{len(bad)} problems {bad}"
 
@@ -373,7 +373,7 @@ def rl12(c: Ctx):
     vf = top(c.js, "viewFormation")
     if " : esc(r.ville_etab)}${lieuxTxt(d.lieux)} · académie ${acadDe(r.acad_mies)} · " not in vf:
         bad.append("the header prints the académie bare (« Nantes · Nantes »)")
-    if 'summary class="small">Voir le détail : ' not in top(c.js, "carteMore"):
+    if 'summary class="small">Détail<span class="sr-only"> : ' not in top(c.js, "carteMore"):
         bad.append("the card's fold does not say it opens")
     m = re.search(r'const FC_TOTAL_REO = "([^"]*)";', c.js)
     if not m or "reprenez vos études" not in m.group(1) or "formation continue" not in m.group(1) or re.search(r"\d", m.group(1)):
@@ -400,7 +400,8 @@ def mutants(js: str):
     yield "RL3", "line on every sécurité", dict(js=_js_mut(js, ' || !(f.taux_acces_ens < ZONE_RULES.securite_access)) return "";', ') return "";'))
     yield "RL3", "line with no official rate", dict(js=_js_mut(js, ' || typeof f.taux_acces_ens !== "number"', ""))
     yield "RL3", "line without a profile", dict(js=_js_mut(js, 'if (!ctx.ok || z !== "securite"', 'if (z !== "securite"'))
-    yield "RL3", "card does not call it", dict(js=_js_mut(js, "${pos}</div>${carteZaxis(f, z, ctx)}", "${pos}</div>"))
+    yield "RL3", "card does not call it", dict(js=_js_mut(js, "${pos}</div>${carteZvue(carteZaxis(f, z, ctx))}", "${pos}</div>"))
+    yield "RL3", "the axis said nowhere when it only explains", dict(js=_js_mut(js, '${carteZvue(zx) ? "" : zx}', ""))
     yield "RL4", "line back under the cards", dict(js=_js_mut(js, "  ${lmJobsHint(d.licence_master)}\n  ${metiersCard(d.metiers)}\n  ${apresCard(d.observee, d.robustesse)}\n  ${insertionCard(d.insertion)}\n",
                                                                "  ${metiersCard(d.metiers)}\n  ${apresCard(d.observee, d.robustesse)}\n  ${insertionCard(d.insertion)}\n  ${lmJobsHint(d.licence_master)}\n"))
     yield "RL5", "point rounded to 4 decimals", dict(vie_round=4)
@@ -420,7 +421,7 @@ def mutants(js: str):
     yield "RL11", "short list folded", dict(js=_js_mut(js, "${li.length <= 10 ?", "${li.length <= 0 ?"))
     yield "RL12", "two « dont »", dict(js=_js_mut(js, '(so ? ` (${large === sure', '(false ? ` (${large === sure'))
     yield "RL12", "académie bare", dict(js=_js_mut(js, " : esc(r.ville_etab)}${lieuxTxt(d.lieux)} · académie ${acadDe(r.acad_mies)} · ", " : esc(r.ville_etab)}${lieuxTxt(d.lieux)} · ${esc(acadLabel(r.acad_mies))} · "))
-    yield "RL12", "fold unlabelled", dict(js=_js_mut(js, 'summary class="small">Voir le détail : ', 'summary class="small">'))
+    yield "RL12", "fold unlabelled", dict(js=_js_mut(js, 'summary class="small">Détail<span class="sr-only"> : ', 'summary class="small">'))
     yield "RL12", "adult note with an amount", dict(js=_js_mut(js, "peut être celui qui vous concerne", "de 9 000 € peut être celui qui vous concerne"))
     yield "RL7", "an amount typed", dict(js=_js_mut(js, '(le tarif de formation continue, souvent plus élevé, est indiqué plus loin)"', '(le tarif de formation continue est de 9 000 €)"'))
 
