@@ -12277,6 +12277,12 @@ document.querySelector(".skip")?.addEventListener("click", (e) => { e.preventDef
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") document.querySelectorAll(".tip:hover, .tip:focus").forEach((t) => t.classList.add("tip-off"));
 });
+// PR 5.1: on « Mon profil » two bars cover the foot of the screen. Some browsers leave a field where it is as soon as a corner of it shows:
+// the page brings it above them itself, for the keyboard only (a finger must not see its target move)
+document.addEventListener("focusin", (e) => {
+  const el = e.target;
+  if (el.closest && el.closest(".pf-page") && !el.closest(".pf-saved") && el.matches(":focus-visible")) el.scrollIntoView({ block: "nearest" });
+});
 document.addEventListener("focusout", (e) => { if (e.target.classList && e.target.classList.contains("tip")) e.target.classList.remove("tip-off"); });
 document.addEventListener("mouseout", (e) => { if (e.target.classList && e.target.classList.contains("tip")) e.target.classList.remove("tip-off"); });
 

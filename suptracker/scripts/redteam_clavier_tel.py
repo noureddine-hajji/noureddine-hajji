@@ -98,7 +98,7 @@ const { chromium } = require('playwright'), fs = require('fs');
       if (x) { r.vus++; if (x[1]) r.caches.push(x[0]); }
     }
     // where a stop falls depends on the page's height: each field is also taken from the worst places, its foot under the bars
-    // and without the page's scroll-padding, which an older Chromium does not add on a focus (GitHub's, 28 December 2026)
+    // and in the least helpful browser: no scroll of its own when a corner shows, no scroll-padding added (GitHub's Chromium, 28 December 2026)
     r.caches.push(...await page.evaluate(async () => {
       document.documentElement.style.scrollPaddingBottom = '0px';
       const plis = [...document.querySelectorAll('.pf-page details:not([open])')];
@@ -108,7 +108,7 @@ const { chromium } = require('playwright'), fs = require('fs');
         document.activeElement.blur();
         const b0 = e.getBoundingClientRect();
         window.scrollBy({ top: b0.bottom - (innerHeight - bas), behavior: 'instant' });
-        e.focus();
+        e.focus({ preventScroll: true });
         await new Promise((k) => requestAnimationFrame(() => requestAnimationFrame(k)));
         const b = e.getBoundingClientRect(), barre = [...document.querySelectorAll('.tabbar, .pf-saved')].filter((x) => ['fixed', 'sticky'].includes(getComputedStyle(x).position))
           .map((x) => x.getBoundingClientRect()).filter((x) => b.bottom > x.top + 2 && b.top < x.bottom);
@@ -179,7 +179,7 @@ def fautes(mesures) -> list:
     for m in mesures:
         w = m["w"]
         if m["caches"] or m["vus"] < 15:
-            bad.append((w, "a field under a bar", m["caches"][:4], m["vus"]))
+            bad.append((w, "a field under a bar", m["caches"][:6], len(m["caches"]), m["vus"]))
         if not m["police"]:
             bad.append((w, "the site's own font not loaded: the tabs were measured in another one"))
         if m["barre"]["deborde"] or m["barre"]["h"] > 75 or m["barre"]["etroit"] or m["espace"]["deborde"]:
@@ -215,6 +215,7 @@ def m_(src, a, b):
 def mutants(js, css):
     yield "a field under the save bar", js, m_(css, ":not(.pf-saved *) { scroll-margin-bottom: calc(168px + env(safe-area-inset-bottom)); }", ":not(.pf-saved *) { scroll-margin-bottom: 0; }")
     yield "a field half under the save bar", js, m_(css, "scroll-margin-bottom: calc(168px + env(safe-area-inset-bottom));", "scroll-margin-bottom: 120px;")
+    yield "the page leaves the scroll to the browser", m_(js, 'el.matches(":focus-visible")) el.scrollIntoView(', 'el.matches(":focus-visible")) false && el.scrollIntoView('), css
     yield "words over the next tab", js, m_(css, "white-space: normal; line-height: 1.15; text-align: center; overflow-wrap: anywhere;", "white-space: nowrap; line-height: 1.15; text-align: center;")
     yield "14 px fields", js, m_(css, "select, textarea, .cs-field input, .cs-field select { font-size: var(--fs-md); }", "textarea { font-size: var(--fs-md); }")
     yield "the browser's own bubble", m_(js, "      e.preventDefault();\n      const id = `pf-err-${el.name}`;", "      return;\n      const id = `pf-err-${el.name}`;"), css
