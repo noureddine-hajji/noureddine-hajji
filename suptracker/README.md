@@ -10116,6 +10116,12 @@ Red team `scripts/redteam_clavier_tel.py` (KT1 to KT3, seven bugs seeded in the 
 The privacy page said « 20 décembre 2026 » after four changes of its text (24, 24, 26 and 28 December). `legal.UPDATED` now holds one date a page,
 and QC12 of `scripts/redteam_conformite.py` fails when the text of a dated page changes without its date.
 
+## What « fiabilité » says beside a zone (audit 12, owner, 28 December 2026)
+
+« Vœu ambitieux » beside « fiabilité : forte » could be read as good chances. « Que veulent dire les zones ? » now says that the reliability
+tells whether our figures are enough to read the zone, that it is not a chance of admission, and that an ambitieux with a « forte » reliability
+is clearly ambitieux (one under 5 points from a limit is never « forte »: `journey.ZONE_RULES`, `pres_seuil`). Red team: AD4 of `scripts/redteam_audit8d.py`.
+
 ## « Fiabilité : forte » says how often such a rate held (owner, 27 December 2026)
 
 Beside a solid sécurité, « Mes vœux » and « Pourquoi cette zone ? » say how many of the published rates at that level still held at the
