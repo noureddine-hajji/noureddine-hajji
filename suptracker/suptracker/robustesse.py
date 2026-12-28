@@ -1067,6 +1067,16 @@ def for_metier(con, met_id: str) -> dict | None:
     if not r:
         return None
     out = json.loads(r[0])
+    # owner, 2026-12-28: the hiring trend stored at build is the main profession of the ROME sheet, often another occupation than
+    # the job's (the gardeners' for an architect). It is never served: the page reads the reviewed table (embauches.py)
+    if out.get("lift"):
+        out["lift"] = {k: v for k, v in out["lift"].items() if k not in ("embauches", "jeunes_min", "jeunes_max")}
+    from . import embauches
+    out["embauches"] = embauches.for_metier(met_id)
+    if out["embauches"] and out["embauches"]["professions"] and "lift" not in out.get("sources", []):
+        out["sources"] = [*out.get("sources", []), "lift"]
     out["sources_detail"] = [{"id": k, "libelle": SOURCES[k], "annee": SOURCE_YEAR[k]} for k in out.get("sources", [])]
+    if out["embauches"] and (out["embauches"]["compte"] or out["embauches"]["public"]):     # quoted beside the hiring figure, never in the score
+        out["sources_detail"].append({"id": "portraits", "libelle": embauches.SOURCE_PARTS, "annee": 2025})
     out["echelle"] = echelles(con).get(met_id)
     return out

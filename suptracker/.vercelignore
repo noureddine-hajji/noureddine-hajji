@@ -31,6 +31,7 @@ requirements-pipeline.lock
 **/docs/robustesse/demande-offre-projection-formations-v51-code-fautif.json
 **/docs/robustesse/liens-v52-a-valider.xlsx
 **/data/francetravail/
+**/data/embauches/*.csv
 README.md
 **/docs/robustesse/observee-stabilite-code-fautif.json
 **/docs/robustesse/liens-v54-a-reprendre.xlsx
