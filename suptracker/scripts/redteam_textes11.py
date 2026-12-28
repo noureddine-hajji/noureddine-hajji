@@ -203,8 +203,9 @@ def tx4(c: Ctx):
     textes = "".join(c.src.values())
     if re.search(r"séance d'une heure|PT60M", textes) or '"PT45M"' not in c.src["kit"] or "séance de 45 minutes" not in c.src["kit"]:
         bad.append("one hour is still said")
-    m = re.search(r'href="#/liste/([\d,]+)/([^"]+)">la liste d\'un élève inventé<', top(js, "viewKit"))
-    if not m or 'href="#/interets"' not in top(js, "viewKit"):
+    # sprint 6: two invented students now (KIT_LISTES); this check keeps the first, redteam_kit.py reads both
+    m = re.search(r'^const KIT_LISTES = \[\n  \["bac général[^"]+", "#/liste/([\d,]+)/([^"]+)"\]', js, flags=re.M)
+    if not m or "KIT_LISTES.map(" not in top(js, "viewKit") or 'href="#/interets"' not in top(js, "viewKit"):
         return False, "no example to project, or no way for the undecided"
     codes = m.group(1).split(",")
     if m.group(2) != "s=bg&m=ab&a=MATHS&b=SES" or len(codes) < 3:
