@@ -265,7 +265,7 @@ def aj6(c: Ctx):
         bad.append("the kit still promises the average never leaves the browser")
     if "(ou la série technologique, la spécialité de bac pro)" not in js:
         bad.append("the parents' page omits the techno / pro route among what is sent")
-    if 'actions: ["Remplir « Mon profil » (sur un ordinateur de la salle, cocher aussi « Je suis sur un ordinateur partagé »' not in js:
+    if 'actions: ["Remplir « Mon profil » (sur un ordinateur de la salle, ouvrir d\'abord le lien de classe)"' not in js:
         bad.append("the student sheet does not start with the shared computer")
     if "pas encore intégrée" in js or "· étape ${esc(s.sprint)}" in js:
         bad.append("the source register prints internal statuses")

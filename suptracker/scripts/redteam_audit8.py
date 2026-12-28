@@ -336,7 +336,7 @@ def au12(c: Ctx):
 
 
 @check("AU13 the shared list speaks of the student in the third person (LISTE_TIERS), names a whole-bac figure as such, "
-       "the kit says « Ordinateur partagé », an adult's calendar reads its own lines, the report's « Autres » row is named "
+       "the kit opens the class link first, an adult's calendar reads its own lines, the report's « Autres » row is named "
        "for the student's bac")
 def au13(c: Ctx):
     js, bad = c.js, []
@@ -345,7 +345,7 @@ def au13(c: Ctx):
     up = fn_body(js, "upFig")
     if up.count("tout le bac · fiche Parcoursup") < 2 or "tout le bac · rapport public" not in up:
         bad.append("a whole-bac figure named as the student's own")
-    if "coche d'abord « Ordinateur partagé »" not in js:
+    if "il ouvre d'abord le lien de classe" not in js:
         bad.append("the kit forgets the shared computer")
     if "CAL_REO[e.key] ? CAL_REO[e.key]" not in js:
         bad.append("an adult reads the lycée calendar lines")

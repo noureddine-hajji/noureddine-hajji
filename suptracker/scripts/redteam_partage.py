@@ -18,7 +18,8 @@
   PT6 wiring and docs: README section, CLAUDE.md rule, test file and its CI duration, PT3 in the nightly browser suite
   PT8 messages stored under the former 12-month TTL (Codex, PR #139): every read of the messages deletes the ones past their day
       + 183 days and caps the others' expiry (SQLite store, and an Upstash store through a fake endpoint)
-  PT7 mutation test of PT1-PT6 and PT8 (mutants built in memory)
+  PT9 the class kit leads to the class link, never to the box, and names the button as « Mon profil » prints it
+  PT7 mutation test of PT1-PT6, PT8 and PT9 (mutants built in memory)
 """
 from __future__ import annotations
 
@@ -530,7 +531,27 @@ def pt8(c: Ctx):
 
 
 # ------------------------------------------------------------------ PT7
+@check("PT9 the class kit leads to the class link, never to the box, and names the button that a class tab shows")
+def pt9(c: Ctx):
+    i, j = c.js.index("const KIT_INTRO"), c.js.index("async function viewKit")
+    kit, sheet = c.js[i:j], c.js[j:j + 6000]
+    fin, bad = "« Fin de séance : tout effacer maintenant »", []
+    for old in ("Tout effacer de ce navigateur", "Je suis sur un ordinateur partagé", "« Ordinateur partagé »"):
+        if old in kit or old in sheet:
+            bad.append(("the kit still says", old))
+    got = (kit.count("lien de classe"), kit.count(fin), sheet.count(fin), kit.count("l'adresse du site suivie de « #/classe »"))
+    if got != (8, 4, 1, 1) or "ouvrez d'abord le lien de classe : <strong>${esc(site)}#/classe</strong>" not in sheet:
+        bad.append(("class link, button in the kit, on the sheet, address told", got))
+    if 'id="pf-partage-erase">' + fin.strip("« »") + "</button>" not in c.js:
+        bad.append("the button named by the kit is not on « Mon profil »")
+    return not bad, f"{bad}" if bad else f"{got[0]} mentions of the class link, the button named {got[1] + got[2]} times as « Mon profil » prints it"
+
+
 MUTANTS = [
+    ("the kit sends back to the box", "js", "il ouvre d'abord le lien de classe.", "il coche d'abord « Ordinateur partagé ».", {"PT9"}),
+    ("the kit names a button a class tab does not show", "js", "il clique enfin sur « Fin de séance : tout effacer maintenant »", "il clique enfin sur « Tout effacer de ce navigateur »", {"PT9"}),
+    ("the sheet does not give the class address", "js", "<strong>${esc(site)}#/classe</strong>", "<strong>${esc(site)}</strong>", {"PT9"}),
+    ("the button renamed without the kit", "js", 'id="pf-partage-erase">Fin de séance : tout effacer maintenant', 'id="pf-partage-erase">Tout effacer', {"PT9"}),
     ("any tab may take the earlier data (audit 10)", "js", "  if (!partageMoi()) return;\n", "  if (!partageAvant()) return;\n", {"PT2"}),
     ("every tab is said to be theirs", "js", 'if (moi && partageAvant()) sessionStorage.setItem(MOI_KEY, "1"); else', 'if (partageAvant()) sessionStorage.setItem(MOI_KEY, "1"); else', {"PT2"}),
     ("#/classe keeps the session of the tab left open", "js", "    [...avant, MOI_KEY].forEach((k) => sessionStorage.removeItem(k));\n", "", {"PT2"}),
