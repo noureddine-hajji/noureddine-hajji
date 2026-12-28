@@ -168,7 +168,7 @@ __CODE__
 
 
 def partage(js: str) -> list:
-    code = coupe(js, "async function partager(", "// The .ics of the list is asked") + coupe(js, "function bindShare(", "// audit 11, PR 7: on a shared computer")
+    code = coupe(js, "async function partager(", "// audit 8, eighth pass (speed)") + coupe(js, "function bindShare(", "// audit 11, PR 7: on a shared computer")
     with tempfile.TemporaryDirectory() as t:
         f = Path(t) / "h.js"
         f.write_text(HARNAIS.replace("__CODE__", code), encoding="utf-8")
