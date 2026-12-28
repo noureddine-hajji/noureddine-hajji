@@ -4234,7 +4234,8 @@ CC BY 4.0 according to the pack's README, with the pack author's derived tables 
    repères). On the 2026-11-28 build: 973 jobs with LIFT rows, 956 ranked, Spearman OIT / LIFT 0.67, 429 jobs more than 15 points
    apart, 71 agreements lowered; 25 jobs and 864 formations move from « haute » to « moyenne » confidence; no score, repère or
    five-level placement moves.
-2. **Young people's CDI hiring, a plain fact.** For each sheet, its main Insee profession (largest share of employees, ties
+2. **Young people's CDI hiring, a plain fact.** (Replaced on the job page on 28 December 2026 by the job's reviewed profession: see
+   « The hiring figure of a job page is the job's own profession ». What follows is what the warehouse still stores.) For each sheet, its main Insee profession (largest share of employees, ties
    kept), read through its PCS 2003 code then its PCS 2020 codes, directly or through the professions file's grouped row; the
    Dares series published by the LIFT, latest month (March 2026), change since November 2022, by age (21-29, 30-49, 50+). The job
    card says it before « Détail du calcul » (a range when the job's sheets lead to several professions, « ce n'est pas un effet
@@ -10139,6 +10140,59 @@ Under 70 in 100 (owner, 28 December 2026) the sécurité is « fiabilité : moye
 The search page's stored zones carry the list of flags they were built with: older ones are computed again, never served without the rule. The
 alert of « Mes vœux » names this reason. Method: `docs/methode-securite-solide.md`, 4 quinquies. Red team `scripts/redteam_tenue.py` (TN1 to TN9);
 `tests/test_tenue.py`.
+
+## The hiring figure of a job page is the job's own profession, compared with 2019 (owner, 28 December 2026)
+
+**The fault.** The youth hiring line of a job page read the Insee profession weighing the most in the job's ROME sheet. That is often another
+occupation: an architect had the gardeners' figure, a dental assistant the care assistants', a hospital director the home helps'. Two
+independent readings of the 1,124 jobs agreed on it: 475 of the 832 figures shown belonged to another profession. The Robustesse score was never
+touched: it does not read this figure.
+
+**The table.** `data/embauches/metier_profession.csv` gives each job its profession(s), or none, with the reason. Two AI readers classified every
+job separately; a third one tried to refute the 530 links they agreed on, an arbiter settled 165 disagreements, and a last reader checked a
+sample (14 jobs lost their profession, 6 got back the only one Insee's own index of titles gives). A second review then checked every kept title
+against that index, small linking words left aside (23 reviewed exceptions, written in the red team) and gave three jobs their profession back. 430 jobs keep a profession, 408 have a
+figure. The others say why, from a closed list: no sure profession, no published series, recruitment by competition, short contracts,
+employers out of the source's field (the army, families, farms, town halls), a job mostly done on one's own account (ski instructor; podiatrist, speech
+therapist and orthoptist, whose Insee profession is mostly other jobs), or the Covid fall. A job whose professions do not all have a figure has none.
+
+**The figure.** `scripts/embauches_metiers.py` writes `data/embauches/metiers.json` from the table and the LIFT pack (Dares, private sector without
+agriculture, temp agencies and private-household employers): the mean of the last twelve months against 2019, and against November 2022. Against 2019
+it is a **range**. The source publishes smoothed trends by profession, and the Covid fall of 2020 leaks into the end of 2019: the first 6, 9 or
+12 months of that year do not give the same change, and the range holds the three. The pack also gives raw counts, by fifth of exposure and never by
+profession. On its 120 comparable series, against the change measured on the raw calendar 2019:
+
+| Months of 2019 counted | 3 | 6 | 9 | 12 |
+| --- | --- | --- | --- | --- |
+| Mean gap, in points | -5.6 | -2.6 | +0.4 | +3.5 |
+
+So the first three months, too low on every series, are not in the range. They still tell whether 2019 is a base at all: when the four readings
+spread over more than 20 printed points, the smoothed year halves under the Covid fall, and there is no figure (waiters, cooks, hotel staff: 14 jobs).
+This control is made on large groups, never by profession: the page of the method says that the range does not measure every uncertainty.
+
+**Who is left out.** The source counts neither the self-employed nor the public sector. The page quotes two Dares figures (portraits statistiques
+des métiers, 2023-2025), from 25 % on: the share of the self-employed (65 jobs: architects, hairdressers, plumbers...) and the share of employees
+whose employer is public (33 jobs: nurses, youth workers...). The first line then says « salariés seulement », « dans le privé seulement » or both.
+The share is said of the family, never of the job. A detailed family without a published share takes the one above it, under its own name. `data/embauches/famille_dares.csv` is
+the reviewed link between a job, or its profession, and the Dares family; the family is named on the page. It has a row for every profession whose
+first Dares family reaches the threshold: a family, or the reason why none is named (the family of jurists is mostly barristers).
+
+**The page** says a word, names the closest Insee profession, and rounds the figures to 5 points. The word is chosen on the rounded range: « nettement »
+(30 % and more) and « à peu près autant » (10 % and less) only when both ends say it; one end « autant », the other lower: « à peu près autant, ou moins ». A job with
+several professions has one word when their words agree or their printed ranges follow one another; otherwise « dont les chiffres diffèrent ». It is
+labelled as an estimate and says that it does not enter the score. It says what happened after the end of 2022, when hires stood above 2019 then (for one profession, or
+several that moved alike, and only when the printed figures say so too), that fewer hires are not fewer jobs beside any fall of 15 % or more or of the 30-49, that these hires fell in most professions since the end of 2022 beside a fall since then (owner, 28 December:
+193 of the 289 professions of the source are down 15 % or more; counted by the script, unsaid if it stops being most), and
+when fewer than 3,000 employees are under 30. Its link opens the section of the method page, which takes the focus. The check of that page
+(« Notre vérification avec les embauches ») keeps November 2022, the date of its stored conclusion, and says so.
+
+**Serving.** `embauches.for_metier` puts it in `robustesse.embauches`; the trend stored in the warehouse (`lift.embauches`) no longer leaves the server.
+No rebuild is needed. After a new LIFT pack: run the script (`--verifier` says whether the file is up to date).
+
+Red team `scripts/redteam_embauches.py` (EM1-EM11: ranges re-derived by another reading, the three readings measured on the raw counts, the known
+faults cannot come back, every kept title against Insee's index, 40 well-known jobs written by hand and the whole table sealed by a digest, the
+Dares shares read again from the workbooks, every threshold, both dates, escaping, the 408 pages read as printed, browser on light, dark and phone, 88 mutants);
+test `tests/test_embauches.py`.
 
 ## Around a town: the whole radius, on every screen (audit 14, 28 December 2026)
 
