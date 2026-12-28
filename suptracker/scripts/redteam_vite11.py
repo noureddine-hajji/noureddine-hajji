@@ -131,6 +131,9 @@ def vi2(c: Ctx):
           '  l.crossOrigin = "anonymous";\n  l.href = "/api/carte";\n  document.head.appendChild(l);\n}\n'
     if tot not in c.entree or c.entree.count("/api/") != 2 or "return ctrl ? fetch(path, sig) : fetch(path);" not in c.js:
         bad.append("the search page's early request")
+    # one scope for both scripts: a name declared in the two is a syntax error that stops the whole site (seen on « dire », 2026-12-28)
+    if re.search(r"^(?:const|let|var|function|async function|class)\b", c.entree, re.M):
+        bad.append("entree.js declares a name app.js could declare too")
     if len(c.entree) > 2500 or re.search(r"innerHTML|eval|localStorage|fetch", c.entree.replace(tot, "")):
         bad.append("entree.js does more than its part")
     pub = (ROOT / "README.md").read_text(encoding="utf-8"), json.loads((ROOT / "tests" / "durations.json").read_text())
@@ -295,6 +298,7 @@ def mutants(c: Ctx):
     yield "VI2", "the list waits again", {"js": m_(c.js, "  recoLoad().then(recoFill);\n", "  await recoLoad();\n")}
     yield "VI2", "the script after the sheet", {"html": m_(c.html, '<script src="/static/entree.js"></script>\n', "").replace("</head>", '<script src="/static/entree.js"></script>\n</head>')}
     yield "VI2", "app.js asks in another mode, so twice", {"js": m_(c.js, "return ctrl ? fetch(path, sig) : fetch(path);", 'return fetch(path, { ...sig, credentials: "omit" });')}
+    yield "VI2", "a name of entree.js shared with app.js", {"entree": m_(c.entree, "\n  const dire = ", "\n}\nconst dire = ")}
     yield "VI2", "the filters asked late again", {"entree": m_(c.entree, "  document.head.appendChild(l);\n", "")}
     yield "VI2", "the filters asked on every page", {"entree": m_(c.entree, "if (/^#\\/(carte|recherche|s)(\\/|$)/.test(location.hash)) {", "{")}
     yield "VI2", "asked in another mode, so twice", {"entree": m_(c.entree, '  l.crossOrigin = "anonymous";\n', "")}
