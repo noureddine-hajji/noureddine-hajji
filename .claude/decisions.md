@@ -618,6 +618,9 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 28 December 2026 (decision 2 of 27 December, built): in « Compléter ma liste », a filière with no solid sécurité near the student shows up to three
   of the most reachable formations of that filière near them (sécurité on thin figures, « Accès très ouvert », cible, by rate), never called a
   sécurité. A formation whose out-of-sector cap applies to the student comes after all the others (Claude's choice, told to the owner).
+- **28 December 2026 (owner, shown the exact sentences: « oui, publie les deux textes dès que c'est vert »)**: (1) the privacy page prints the date of its own
+  last text (one date a page); (2) « Que veulent dire les zones ? » says that the reliability tells whether our figures are enough to read the
+  zone, that it is not a chance of admission, and that an ambitieux with a « forte » reliability is clearly ambitieux.
 - 28 December 2026 (owner: « Stabilité mesuré : oui cela me convient », after the screenshots): the zone's explanation shows how often comparable rates held from 2025 to 2026, and a « vœu de sécurité » whose comparable rates held fewer than 70 times in 100 reads « fiabilité : moyenne », never « forte », and no longer counts as a solid sécurité (`journey.ZONE_RULES["tenue_min"]`, `tenue.basse`, the rounded share a student reads). Measured on five profiles: 0 to 9 % of the solid sécurités change, none for the bac pro one. Extends the decision of 27 December (« fiabilité moyenne », PR 357). Guarded by `scripts/redteam_tenue.py` (TN8).
 
 - 27 December 2026 (decision 6, on captures; « Les cartes de recherche plus courtes me conviennent »): the search card shows its essentials and

@@ -460,7 +460,7 @@ function zoneWhyHtml(f, p, id) {
 const SOLIDE_BADGES = "Sécurité solide : un badge « Vœu de sécurité » (ou « Vœu de sécurité large ») suivi de « fiabilité : forte ». Avec « fiabilité : moyenne » ou « faible », ce n'est pas une sécurité solide.";
 function zoneLegend() {
   return `<details class="zone-legend"><summary>Que veulent dire les zones ?</summary><ul>${["securite", "ouvert", "cible", "ambitieux", "hors_profil"].map((z) =>
-    `<li>${zonePillHtml(z)} ${esc(zoneHelp(z))}</li>`).join("")}<li>${zonePillHtml("securite", false, true)} ${esc(zoneHelp("securite_large"))}</li></ul><p class="small">${esc(SOLIDE_BADGES)}</p><p class="small muted">${esc(zoneAxis())}</p><p class="small muted">${esc(ZONE_NOT_CHANCE)}</p></details>`;
+    `<li>${zonePillHtml(z)} ${esc(zoneHelp(z))}</li>`).join("")}<li>${zonePillHtml("securite", false, true)} ${esc(zoneHelp("securite_large"))}</li></ul><p class="small">${esc(SOLIDE_BADGES)}</p><p class="small">La fiabilité dit si nos chiffres suffisent pour lire la zone. Ce n'est pas une chance d'admission. Un vœu ambitieux avec une fiabilité forte est donc nettement ambitieux.</p><p class="small muted">${esc(zoneAxis())}</p><p class="small muted">${esc(ZONE_NOT_CHANCE)}</p></details>`;
 }
 // "Et maintenant ?": a few next actions, always ending with a person to talk to. Links only (no figure, no ranking).
 const AIDE_STEP = { href: "#/info/aide", text: "En parler à quelqu'un : professeur principal, psychologue de l'Éducation nationale, CIO, Mon orientation en ligne" };
@@ -3066,6 +3066,12 @@ const autresLieux = (f) => (f.lieux && f.lieux.points) || [];
 const carteInLieu = (f, L) => !L || lieuTient(f, L) || autresLieux(f).some((p) => lieuTient({ dep: p[2], region: p[3], academie: p[4] }, L));
 // the points a place moves the map to: with a place, only the campuses that are in it (Codex, PR 327: « Marne » centred on Paris); without, every campus in France
 const carteVise = (f, L) => [...(!L || lieuTient(f, L) ? [[f.lat, f.lon]] : []), ...autresLieux(f).filter((p) => (L ? lieuTient({ dep: p[2], region: p[3], academie: p[4] }, L) : p[2] && p[2] !== "99")).map((p) => [p[0], p[1]])];
+// audit 14 (Rennes, 50 km, « infirmier » on a phone: 3 of the 5 listed): the square around the radius, so that every formation kept by the
+// place filter is on the map's first view. 2 % wider: a formation on the edge is never lost to a rounding
+function carteCercle(a) {
+  const dLat = a.km * 1.02 / 111.2, dLon = dLat / Math.max(0.05, Math.cos(a.lat * Math.PI / 180));
+  return [[a.lat - dLat, a.lon - dLon], [a.lat + dLat, a.lon + dLon]];
+}
 const carteKm = (o, f) => autresLieux(f).reduce((k, p) => Math.min(k, haversineKm(o.lat, o.lon, p[0], p[1])), haversineKm(o.lat, o.lon, f.lat, f.lon));
 // an apprenticeship offer is not in the search engine's index (no SIES statistics): it is kept when its own name has every word
 const kwWords = (q) => foldText(q).split(/[^a-z0-9]+/).filter((w) => w.length > 1);
@@ -4115,7 +4121,7 @@ async function viewCarte(dArg, mArg) {
     if (carteUI.fit && carteUI.map) {
       carteUI.fit = false;
       const pts = kept.filter((f) => f.lat != null).flatMap((f) => carteVise(f, F.lieu));
-      if (F.autour) { carteUI.map.setView([F.autour.lat, F.autour.lon], F.autour.km <= 10 ? 11 : F.autour.km <= 25 ? 10 : F.autour.km <= 50 ? 9 : F.autour.km <= 100 ? 8 : 7); return; }
+      if (F.autour) { carteUI.map.fitBounds(carteCercle(F.autour)); return; }      // the whole circle, whatever the screen: the list is what the map shows
       if ((kw || F.lieu) && pts.length) { carteUI.map.fitBounds(pts, { maxZoom: 12, padding: [24, 24] }); return; }   // moveend draws again
     }
     const vb = carteUI.map && carteUI.map.getBounds();

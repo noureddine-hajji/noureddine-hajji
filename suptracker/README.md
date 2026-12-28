@@ -249,6 +249,13 @@ Generate the secrets with `python -c "import secrets; print(secrets.token_urlsaf
 `make demo-stats` seeds 90 invented days into `/tmp/st-demo` and serves the dashboard with the
 token `demo-token-0123456789`.
 
+**Our own checks are not visitors (28 December 2026).** From 30 November to 27 December 2026, the browser that checked each Vercel
+preview (`scripts/apercu.py`) kept a phone's name and was counted: replayed on a test server, one preview is one visitor, nine page views and
+about 230 commands. The live store is most likely the previews' too (its curves follow them; not read on Vercel itself). With 844 previews
+from 1 to 27 December, about 196,000 of that month's 328,000 commands, **the audience figures of December 2026 are inflated: do not
+quote them**. A preview now counts nothing (`analytics.enabled`), and the check says it is a robot. The daily purge of
+the typed words runs once for all the server's instances (it was read again by each new one: about 55 commands each time).
+
 ### Red team (`scripts/redteam_analytics.py`, run in CI by `tests/test_analytics.py`)
 
 | # | Attack or promise | Result |
@@ -268,6 +275,7 @@ token `demo-token-0123456789`.
 | R18–R20 | Statistics (Wilson, z-test, Holm); empty period; side-effect-free reads | pass |
 | R21 | No proxy header (direct uvicorn, Docker) | visitors told apart by socket address, which a client cannot forge |
 | R22 | Outbound click with no recorded view (past midnight, lost beacon) | funnel stays nested, rates stay in [0, 1] |
+| R27 | Commands billed by the store (Upstash bills each command of the script) | an ordinary visit: 116 instead of 165, same data and expiries as the long form of the script (random events, 8 mutants) |
 
 ## Offer timing and offer options (A2, A4)
 
@@ -7996,6 +8004,9 @@ the assets of a GitHub release, and Vercel is deployed from a GitHub Action. The
     the repository's « latest » release. The workflow uploads the three files, checks the size and digest GitHub stored, and only
     then writes the pointer `data/entrepot.json` (tag, each file's SHA-256 and size), committed with the databases. It keeps the
     60 newest `entrepot-*` releases: each pruned release goes with its tag, and other releases (`miroir-*`) are never touched.
+    A network cut or a GitHub 5xx starts it again (4 tries, 28 December 2026: one upload timed out and a 75-minute build was
+    lost). The same release is completed: a file GitHub holds whole is kept, a half-sent one is replaced; a refusal stops at once.
+    A call is given up after 3 silent minutes (a slow upload that moves goes on) and all stops after 30, so a long build and its publication fit in the job (120 minutes).
   - `recuperer`: downloads from `github.com` only. Each file goes to a temporary file, is checked against the pointer's size and
     digest, then is renamed into place. A wrong file is refused at once and the file in place is kept. A cut connection is tried
     again (4 tries). A file that already matches is not downloaded.
@@ -10100,6 +10111,17 @@ Each point was seen in a browser first, at 320 and 390 px (the sixth of the plan
 
 Red team `scripts/redteam_clavier_tel.py` (KT1 to KT3, seven bugs seeded in the browser, every night); `tests/test_clavier_tel.py`.
 
+## Each page prints the date of its own text (audit 12, 28 December 2026)
+
+The privacy page said « 20 décembre 2026 » after four changes of its text (24, 24, 26 and 28 December). `legal.UPDATED` now holds one date a page,
+and QC12 of `scripts/redteam_conformite.py` fails when the text of a dated page changes without its date.
+
+## What « fiabilité » says beside a zone (audit 12, owner, 28 December 2026)
+
+« Vœu ambitieux » beside « fiabilité : forte » could be read as good chances. « Que veulent dire les zones ? » now says that the reliability
+tells whether our figures are enough to read the zone, that it is not a chance of admission, and that an ambitieux with a « forte » reliability
+is clearly ambitieux (one under 5 points from a limit is never « forte »: `journey.ZONE_RULES`, `pres_seuil`). Red team: AD4 of `scripts/redteam_audit8d.py`.
+
 ## « Fiabilité : forte » says how often such a rate held (owner, 27 December 2026)
 
 Beside a solid sécurité, « Mes vœux » and « Pourquoi cette zone ? » say how many of the published rates at that level still held at the
@@ -10118,6 +10140,12 @@ The search page's stored zones carry the list of flags they were built with: old
 alert of « Mes vœux » names this reason. Method: `docs/methode-securite-solide.md`, 4 quinquies. Red team `scripts/redteam_tenue.py` (TN1 to TN9);
 `tests/test_tenue.py`.
 
+## Around a town: the whole radius, on every screen (audit 14, 28 December 2026)
+
+The search list keeps what the map shows. The map was drawn at a fixed zoom, narrower on a phone than the chosen circle: « infirmier » within
+50 km of Rennes listed 3 formations of 5, « BTS » around Lille 444 of 531. The first view is now fitted to the circle (`carteCercle`), so the list
+holds every formation of the radius; moving the map still narrows it. Red team `scripts/redteam_rayon.py` (RA1 on 200 real places and five radii,
+RA2 `--browser` on two phones and a laptop, five seeded bugs); `tests/test_rayon.py`.
 
 ## Search cards seen whole on a phone (owner, 27 December 2026)
 
