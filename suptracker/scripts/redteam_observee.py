@@ -344,6 +344,65 @@ def ob8(c, js: str | None = None):
     return not bad, bad
 
 
+BTS_NOTE = {"taux": 58.6, "entree": "2022", "url": "https://www.enseignementsup-recherche.gouv.fr/sites/default/files/2026-05/nf-sies-2026-08-40206.pdf"}
+# typed again from the note (28 December 2026), not read from observee.py: total of its table, then its « Champ »
+
+
+def _carte_bout(js: str, blocs: list) -> list[str]:
+    src = js[js.index("const OBS_SRC = {"):js.index("// owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel")]
+    pre = """const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"), fmt = String, nbspPct = (s) => s, isNum = Number.isFinite, estimTag = () => "[E]";\n"""
+    o = [{"emploi": None, "sans": "sante_social", "bout": b} for b in blocs]
+    r = nodefile.run(["node", "-e", f"{pre}{src}\nconsole.log(JSON.stringify({json.dumps(o)}.map((o) => apresCard(o, null))))"],
+                     capture_output=True, text=True, timeout=60)
+    if r.returncode:
+        raise RuntimeError(r.stderr[-300:])
+    return json.loads(r.stdout)
+
+
+def _ob9_carte(js: str) -> list:
+    b = O._bout(None, "1", "BTS", None)
+    hostile = {"taux": 1, "texte": "x", "source": {"nom": "<img>", "url": '"><img>'}}
+    c0, c1, c2 = _carte_bout(js, [b, O._bout(None, "1", "IFSI", None), hostile])
+    bad = []
+    if f'<a href="{BTS_NOTE["url"]}" target="_blank" rel="noopener">' not in c0 or "Source : <a" not in c0 or "note flash n° 8 de 2026" not in c0:
+        bad.append("the card does not link the note")
+    if "Source : <a" in c1 or "undefined" in c0 + c1:
+        bad.append("a source printed where none was read")
+    if "<img>" in c2:
+        bad.append("source not escaped")
+    return bad
+
+
+@check("OB9 « Aller au bout » of a BTS: the note's figure, whom it counts, its three exclusions, its link on the card")
+def ob9(c):
+    import re
+    b = O._bout(None, "1", "BTS", None)
+    bad = []
+    if b["taux"] != BTS_NOTE["taux"] or b["portee"] != "national" or (b.get("source") or {}).get("url") != BTS_NOTE["url"]:
+        bad.append(f"not the note's figure or link: {b}")
+    for w in (BTS_NOTE["entree"], "sous statut scolaire", "2 ou 3 ans", "ni l'apprentissage", "agricoles ou maritimes", "privées hors contrat"):
+        if w not in b["texte"]:
+            bad.append(f"the sentence forgets « {w} »")
+    bad += [f"over 30 words: {p[:40]}" for p in re.split(r"[.:] ", b["texte"]) if len(p.split()) > 30]
+    js = (ROOT / "suptracker" / "static" / "app.js").read_text(encoding="utf-8")
+    bad += _ob9_carte(js)
+    for name, a, z in (("source dropped", "${b.source ? `", "${false ? `"), ("source always", "${b.source ? `", "${(b.source = b.source || {}) ? `"),
+                       ("address raw", "${esc(b.source.url)}", "${b.source.url}"), ("name raw", "${esc(b.source.nom)}", "${b.source.nom}")):
+        if js.count(a) != 1 or not _ob9_carte(js.replace(a, z)):
+            bad.append(f"page mutant missed: {name}")
+    if c.real:
+        import duckdb
+        from suptracker import config
+        con = duckdb.connect(str(config.DB_PATH), read_only=True)
+        O.reset()
+        cods = [x for (x,) in con.execute("""SELECT DISTINCT cod_aff_form FROM core.formation_year WHERE fili = 'BTS'
+                    AND session = (SELECT max(session) FROM core.formation_year) ORDER BY 1""").fetchall()]
+        ko = [x for x in cods[::40] if ((O.for_formation(con, str(x), "BTS") or {}).get("bout") or {}).get("source", {}).get("url") != BTS_NOTE["url"]]
+        if len(cods) < 5000 or ko:
+            bad.append(f"{len(ko)} BTS pages without the source, of {len(cods)}")
+    return not bad, bad[:6]
+
+
 BROWSER = r"""
 const { chromium } = require("playwright");
 (async () => {
@@ -629,11 +688,15 @@ def mutants():
         "v49 units read the pooled E1": ("licence_sortants", _lic_pooled),
         "v49 level D without δ": ("licence_sortants", lambda inp12, lad, t_d: LIC(inp12, lad, dict(t_d, delta=0.0))),
         "v49 file ignored on the page": ("licence_resultat", lambda: None),
+        "a BTS's share said of every BTS student": ("BOUT_NATIONAL", dict(BN, BTS=(58.6, "cohorte", "des élèves entrés en BTS en 2022 l'ont obtenu en 2 ou 3 ans (en France)"))),
+        "a BTS's share rounded": ("BOUT_NATIONAL", dict(BN, BTS=(59.0, *BN["BTS"][1:]))),
+        "a BTS's source dropped": ("BOUT_SOURCES", {}),
         "v49 no-figure target falls back to the pooled range": ("licence_resultat", _lic_drop_none),
     }
 
 
 LIC = O.licence_sortants
+BN = O.BOUT_NATIONAL
 SANS = O.sans_estimation
 LIC_RES = O.licence_resultat
 
@@ -703,7 +766,7 @@ def run_mutants(c) -> list[str]:
             val = _paires_first if val == "first" else _paires_no_horizon
         setattr(O, attr, val)
         try:
-            ok = all(f(c)[0] for n, f in CHECKS if n.startswith(("OB1", "OB2", "OB5", "OB7")))
+            ok = all(f(c)[0] for n, f in CHECKS if n.startswith(("OB1", "OB2", "OB5", "OB7", "OB9")))
         except Exception:  # noqa: BLE001 - a crash is a catch
             ok = False
         finally:
