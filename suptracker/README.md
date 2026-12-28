@@ -10150,3 +10150,5 @@ Audit 13 said that the kit had never met a class: nothing before the session, no
   (`--real`). The fiche prevails.
 
 Red team `scripts/redteam_kit.py` (KC1-KC6, `--real`), test `tests/test_kit.py`.
+Audit 14: the paper sheet starts with « Nom et classe : », written by hand and absent from the screen (nobody types a name on the site); the four
+sheets each hold on one A4 page, measured in the browser (KC7, `python scripts/redteam_kit.py --browser`).

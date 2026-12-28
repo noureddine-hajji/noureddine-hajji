@@ -8,6 +8,7 @@ KC3 the school's lines say what the privacy page says, sentence by sentence; not
 KC4 Parcoursup's own simulator: one sentence, three pages, and the official calendar names the tool
 KC5 plain French: sentences of at most 30 words, vous, never a chance, no figure
 KC6 mutants: each seeded bug is caught
+KC7 (--browser) the student sheet of each session prints on ONE A4 page, its name line written on paper and absent from the screen
 """
 from __future__ import annotations
 
@@ -87,6 +88,8 @@ def source(js: str) -> list:
     ul = re.search(r'<ul class="kit-lignes">(.*?)</ul>', sheet)
     if not ul or ul.group(1) != "${S.lignes.map((x) => `<li>${esc(x)}</li>`).join(\"\")}":
         bad.append("three lines to write")
+    if '<p class="print-only kit-nom">Nom et classe :</p>' not in sheet or "<input" in sheet:       # on paper only: nobody types a name on the site
+        bad.append("no name on the paper, or a name asked on the site")
     for cle, s in k["KIT_SESSIONS"].items():        # one set of lines a session, on both twins: after the last day to add a vœu, no sécurité to look for
         if len(s["lignes"]) != 3 or body.count("<ul>" + "".join(f"<li>{H.escape(x)}</li>" for x in s["lignes"]) + "</ul>") < 1:
             bad.append((cle, "lines to write"))
@@ -251,6 +254,8 @@ MUTANTS = [
     ("source", "a line unescaped", '${KIT_ETAB.map((x) => `<li>${esc(x)}</li>`', '${KIT_ETAB.map((x) => `<li>${x}</li>`'),
     ("source", "two sentences only", "${KIT_LIRE.map(", "${KIT_LIRE.slice(1).map("),
     ("source", "no line to write on", '<ul class="kit-lignes">${S.lignes.map(', '<ul class="kit-lignes">${[].map('),
+    ("source", "sheets without a name", '<p class="print-only kit-nom">Nom et classe :</p>', ""),
+    ("source", "a name typed on the site", 'kit-nom">Nom et classe :</p>', 'kit-nom">Nom et classe :</p><input>'),
     ("source", "June asks for a sécurité", '"Ma proposition, ou « en attente » :"', '"Mon vœu de sécurité solide, ou « à trouver » :"'),
     ("source", "March asks for a sécurité", '"Les vœux que je confirme :"', '"Mon vœu de sécurité solide, ou « à trouver » :"'),
     ("confiance", "what the logged address holds left out", " Celle-ci peut contenir le bac, les spécialités, la mention et l'académie, jamais la liste.", ""),
@@ -290,9 +295,49 @@ def kc6(c: Ctx):
     return not manque, f"{len(lots) - len(manque)}/{len(lots)} caught; missed {manque}"
 
 
-def run(db: Path = DB, real: bool = False) -> list[dict]:
+SHEET_MAX = 0.95    # at least 5 % of the page free: another Chromium lays the sheet out a little longer
+PRINT = r"""
+const { chromium } = require("playwright");
+(async () => {
+  const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 1280, height: 900 } })).newPage(), out = {}, errs = [];
+  p.on("pageerror", (e) => errs.push(String(e)));
+  await p.goto(process.argv[1] + "/#/kit");
+  for (const k of ["decouvrir", "voeux", "confirmer", "reponses"]) {
+    await p.locator(`[data-kit="${k}"]`).first().click(); await p.waitForSelector("#kit-qr svg"); await p.waitForTimeout(400);
+    const ecran = await p.locator(".kit-nom").isVisible();
+    await p.evaluate(() => document.body.classList.add("print-sheet-only")); await p.emulateMedia({ media: "print" });
+    const pdf = await p.pdf({ format: "A4" }), nom = await p.locator(".kit-nom").isVisible();
+    await p.setViewportSize({ width: 733, height: 400 });
+    const fill = await p.$eval(".kit-sheet", (e) => e.getBoundingClientRect().height) / 1069;
+    await p.setViewportSize({ width: 1280, height: 900 }); await p.emulateMedia({ media: "screen" }); await p.evaluate(() => document.body.classList.remove("print-sheet-only"));
+    out[k] = [(pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length, Math.round(fill * 1000) / 1000, ecran, nom];
+  }
+  console.log(JSON.stringify({ out, errs })); await b.close();
+})().catch((e) => { console.error(e); process.exit(1); });
+"""
+
+
+@check("KC7 (--browser): the student sheet of each session on ONE A4 page, the name line on paper only")
+def kc7(c: Ctx):
+    if not c.browser:
+        return True, "skipped: --browser"
+    import subprocess
+    from redteam_focus_page import Serveur
+    with Serveur() as base:
+        r = subprocess.run(["node", "-e", PRINT, base], capture_output=True, text=True, timeout=200)
+    if r.returncode:
+        return False, r.stderr[-300:]
+    d = json.loads(r.stdout)
+    bad = [(k, v) for k, v in d["out"].items() if v[0] != 1 or v[1] > SHEET_MAX or v[2] or not v[3]] + d["errs"][:2]
+    return not bad and len(d["out"]) == 4, f"{d['out']}; problems {bad}"
+
+
+def run(db: Path = DB, real: bool = False, browser: bool = False, checks: set | None = None) -> list[dict]:
     c, out = Ctx(db, real), []
+    c.browser = browser
     for nom, f in CHECKS:
+        if checks and nom.split()[0] not in checks:
+            continue
         try:
             ok, d = f(c)
         except Exception as e:  # noqa: BLE001
@@ -304,9 +349,11 @@ def run(db: Path = DB, real: bool = False) -> list[dict]:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--real", action="store_true")
+    ap.add_argument("--browser", action="store_true")
+    ap.add_argument("--checks", default="")
     ap.add_argument("--db", type=Path, default=DB)
     a = ap.parse_args()
-    res = run(a.db, a.real)
+    res = run(a.db, a.real, a.browser, set(filter(None, a.checks.split(","))) or None)
     for x in res:
         print("PASS" if x["ok"] else "FAIL", x["check"], "\n      ", str(x["detail"])[:900])
     sys.exit(0 if all(x["ok"] for x in res) else 1)

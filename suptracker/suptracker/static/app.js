@@ -12042,7 +12042,7 @@ const KIT_LIRE = [
   ["Le chiffre du profil", "C'est la part des candidats du même bac, ou de la même spécialité, qui pouvaient recevoir une proposition. Sa source est écrite à côté. Le taux « tous candidats » mélange tous les bacs. Il ne sert à la zone que si aucun chiffre récent n'existe pour ce bac, ou s'il montre que l'accès a baissé depuis."],
 ];
 const KIT_APRES = [
-  "Relevez les trois lignes écrites au bas des fiches élève : elles disent où chacun en est.",
+  "Relevez les trois lignes écrites au bas des fiches élève : elles disent où chacun en est. Le nom s'écrit sur le papier, jamais sur le site.",
   "Revoyez d'abord les élèves sans vœu de sécurité solide et ceux qui n'ont aucune idée. Pendant les réponses, commencez par ceux qui n'ont pas de proposition.",
   "Vérifiez les postes de la salle : plus aucune liste ne doit s'ouvrir dans « Mes vœux ».",
   "Une phrase ou une page a gêné la classe ? Dites-le avec le formulaire de contact du site.",
@@ -12107,6 +12107,7 @@ async function viewKit(choix) {
   <section class="card print-flow"><h2>Pour votre établissement</h2><ul>${KIT_ETAB.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     <p class="small no-print"><a href="#/info/confidentialite">Confidentialité</a> · <a href="#/info/mentions-legales">Mentions légales</a> · <a href="#/info/contact">Contact</a></p></section>
   <section class="card kit-sheet"><h2>Fiche élève</h2>
+    <p class="print-only kit-nom">Nom et classe :</p>
     <p>Ouvrez SupCompass : <strong>${esc(site)}</strong>. Sur un poste de la salle, ouvrez d'abord le lien de classe : <strong>${esc(site)}#/classe</strong>.</p>
     <div id="kit-qr" class="qr-box" aria-live="polite"></div>
     <h3>Trois choses à faire</h3>
