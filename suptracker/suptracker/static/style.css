@@ -1751,7 +1751,7 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
 .pf-err { display: block; margin: 4px 0; font-size: var(--fs-sm); font-weight: 700; }
 @media (max-width: 720px) {
   /* under 16 px an iPhone zooms the page on every tap in a field, and the student has to pinch it back */
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea, .cs-field input, .cs-field select { font-size: 16px; }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea, .cs-field input, .cs-field select { font-size: var(--fs-md); }
   /* a student who spaces out the text (WCAG 1.4.12): the words of the bar go to a second line, never over the next tab.
      Each tab takes the width of its word: at 320 px the five now hold on one line (« Mon profil » took two, « Calendrier » ran over) */
   .tabbar { gap: 0; padding-left: 0; padding-right: 0; }

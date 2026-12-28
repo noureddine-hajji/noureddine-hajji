@@ -188,7 +188,7 @@ def m_(src, a, b):
 def mutants(js, css):
     yield "a field under the save bar", js, m_(css, ":not(.pf-saved *) { scroll-margin-bottom: 120px; }", ":not(.pf-saved *) { scroll-margin-bottom: 0; }")
     yield "words over the next tab", js, m_(css, "white-space: normal; line-height: 1.15; text-align: center; overflow-wrap: anywhere;", "white-space: nowrap; line-height: 1.15; text-align: center;")
-    yield "14 px fields", js, m_(css, "select, textarea, .cs-field input, .cs-field select { font-size: 16px; }", "textarea { font-size: 16px; }")
+    yield "14 px fields", js, m_(css, "select, textarea, .cs-field input, .cs-field select { font-size: var(--fs-md); }", "textarea { font-size: var(--fs-md); }")
     yield "the browser's own bubble", m_(js, "      e.preventDefault();\n      const id = `pf-err-${el.name}`;", "      return;\n      const id = `pf-err-${el.name}`;"), css
     yield "a message tied to nothing", m_(js, '      el.setAttribute("aria-describedby", id);\n', ""), css
     yield "the map's images at once", m_(js, "    if (!window.IntersectionObserver) poser();\n    else new", "    poser();\n    if (window.IntersectionObserver) new"), css
