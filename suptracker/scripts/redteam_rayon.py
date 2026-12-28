@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import shutil
 import socket
 import subprocess
 import sys
@@ -24,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 import nodefile  # noqa: E402
 
+DB = ROOT / "data" / "suptracker.duckdb"
 JS = ROOT / "suptracker" / "static" / "app.js"
 RAYONS = (10, 25, 50, 100, 200)
 VILLES = {"Rennes": (48.1173, -1.6778), "Lille": (50.6292, 3.0573), "Lyon": (45.764, 4.8357), "Cayenne": (4.9224, -52.3135),
@@ -134,18 +136,44 @@ MUTANTS = [
 ]
 
 
-def run(real: bool = False, browser: bool = False) -> list[dict]:
-    js, db = JS.read_text(encoding="utf-8"), None
-    if real:
-        db = str(ROOT / "data" / "suptracker.duckdb")
-    out = []
+CHECKS = []
 
-    def ajoute(nom, bad):
-        out.append({"check": nom, "ok": not bad, "detail": str(bad)[:900]})
-    ajoute("RA1 the first view holds every formation of the radius", cercle(js, db))
-    ajoute("RA2 phone, small phone, laptop: the list counts the whole radius" + ("" if browser else " (skipped: --browser)"), navigateur() if browser else [])
+
+def check(name):
+    def deco(fn):
+        fn.check_name = name
+        CHECKS.append(fn)
+        return fn
+    return deco
+
+
+@check("RA1 the first view holds every formation of the radius")
+def ra1(js, db, browser):
+    return cercle(js, db), "every circle whole"
+
+
+@check("RA2 (--browser) phone, small phone, laptop: the list counts the whole radius")
+def ra2(js, db, browser):
+    if not browser:
+        return [], "skipped: --browser"
+    if not DB.is_file() or not shutil.which("node"):
+        return ["Playwright, node or the warehouse is missing"], ""
+    return navigateur(), "three screens, three searches"
+
+
+@check("RA3 mutation test: every seeded bug is caught by RA1")
+def ra3(js, db, browser):
     manque = [n for n, a, b in MUTANTS if js.count(a) != 1 or not cercle(js.replace(a, b), None)]
-    ajoute(f"RA3 mutants: {len(MUTANTS) - len(manque)}/{len(MUTANTS)} caught", manque)
+    return manque, f"{len(MUTANTS) - len(manque)}/{len(MUTANTS)} caught"
+
+
+def run(real: bool = False, browser: bool = False, checks: set | None = None) -> list[dict]:
+    js, out = JS.read_text(encoding="utf-8"), []
+    for fn in CHECKS:
+        if checks and fn.check_name.split()[0] not in checks:
+            continue
+        bad, dit = fn(js, str(DB) if real else None, browser)
+        out.append({"check": fn.check_name, "ok": not bad, "detail": str(bad)[:900] if bad else dit})
     return out
 
 
@@ -156,5 +184,5 @@ if __name__ == "__main__":
     a = ap.parse_args()
     res = run(a.real, a.browser)
     for x in res:
-        print("PASS" if x["ok"] else "FAIL", x["check"], "" if x["ok"] else "\n       " + x["detail"])
+        print("PASS" if x["ok"] else "FAIL", x["check"], "·" if x["ok"] else "\n       ", x["detail"])
     sys.exit(0 if all(x["ok"] for x in res) else 1)
