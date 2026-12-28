@@ -10122,7 +10122,7 @@ alert of « Mes vœux » names this reason. Method: `docs/methode-securite-solid
 
 - **Titles.** The 399 diploma pages said « les N formations Parcoursup 2025 » in Google, though they list the formations of the 2027 map.
   They now say « N formations de la carte Parcoursup 2027 »: the rows of the table plus the map's newest formations, which the page counts under
-  its title for want of a 2025 figure. The list of diplomas names no year, and says that the map's new diplomas have no page yet.
+  its title for want of a 2025 figure. The list of diplomas names no year, and says that the map's other diplomas, without a 2025 figure of the ministry, have no page.
 - **Agenda.** Each date of `/api/calendrier.ics` links the calendar page and rings the day before at 9 a.m.
 - **« Partager »** on a formation page, a new formation's page and « Mes vœux » opens the phone's own list (messages, mail…). Closed by the
   student, it does nothing; where there is none, the link is copied, or shown to copy by hand. A formation's link is its public address; the
@@ -10139,7 +10139,7 @@ Audit 13 said that the kit had never met a class: nothing before the session, no
 - **Kit** (`#/kit`, and `/kit` without JavaScript, one source in `static/app.js`: `KIT_AVANT`, `KIT_LIRE`, `KIT_APRES`, `KIT_ETAB`):
   « Avant la séance », « Lire une ligne de la liste en trois phrases », « Après la séance », « Pour votre établissement » (what the
   privacy page says, in six lines). The paper version carries the kit's address and its QR code. The student sheet ends with three
-  lines to write on (`KIT_SESSIONS[…].lignes`: during the answers, the proposal and its last day), and still holds on one A4 page.
+  lines to write on (`KIT_SESSIONS[…].lignes`: at the confirmation, what is left to finish; during the answers, the proposal and its last day), and still holds on one A4 page.
 - **Two invented students** to project (`KIT_LISTES`): bac général maths-SES, and bac professionnel électricité. The kit asks the class
   which of the two sécurités is solid; `--real` checks that one is.
 - **Parcoursup's own simulator** (`KIT_SIMULATEUR`): one sentence on the kit, « Accompagner un élève » and « Nos chiffres et ceux de

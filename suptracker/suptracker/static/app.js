@@ -12079,7 +12079,7 @@ const KIT_SESSIONS = {
       "Chaque vœu est confirmé sur Parcoursup",
       "J'ai noté les dates des réponses dans mon agenda. Sur un ordinateur partagé, j'ai tout effacé.",
     ],
-    lignes: ["La formation que je veux le plus :", "Mon vœu de sécurité, ou « à trouver » :", "Ma question pour mon professeur principal :"],
+    lignes: ["Les vœux que je confirme :", "Ce qu'il me reste à finir (projet motivé, pièces du dossier) :", "Ma question pour mon professeur principal :"],
   },
   reponses: {
     titre: "Pendant les réponses", quand: "après la confirmation des vœux, jusqu'à la fin de la phase complémentaire",
