@@ -223,11 +223,12 @@ function tenueOf(f) {
   if (!bas && fiabiliteOf(f) !== "forte") return null;
   const src = s.source === "fiche" ? "fiche" : s.source === "paire" || s.source === "voie" ? "ligne" : null;
   const r = src && (T.lignes[`${f.serie}|${src}|${fam[0]}`] || []).find((x) => t >= x[0] && (t < x[1] || x[1] >= 100));
-  if (!r || !(r[3] > 0)) return null;
+  const an = src && (T.annees || {})[src];
+  if (!r || !(r[3] > 0) || !an) return null;
   const niveau = r[1] >= 100 ? `d'au moins ${fmt(r[0])} %` : `entre ${fmt(r[0])} et ${fmt(r[1])} %`;
-  const part = fmt(Math.round(100 * r[4] / r[3])), encore = `étaient encore à ${fmt(ZONE_RULES.securite_access)} % ou plus en ${T.a}`;
-  return { n: r[2], m: r[3], txt: `Taux ${TENUE_TAUX[src][f.serie]} ${niveau} en ${T.de}, ${fam[1]} : ${part} sur 100 ${encore}. Notre calcul, à partir ${src === "fiche" ? "des fiches Parcoursup" : "des rapports publics des formations"}.`,
-    court: `${fam[1]}, sur 100 taux ${niveau} en ${T.de}, ${part} ${encore} (notre calcul)`,
+  const part = fmt(Math.round(100 * r[4] / r[3])), encore = `étaient encore à ${fmt(ZONE_RULES.securite_access)} % ou plus en ${an[1]}`;
+  return { n: r[2], m: r[3], txt: `Taux ${TENUE_TAUX[src][f.serie]} ${niveau} en ${an[0]}, ${fam[1]} : ${part} sur 100 ${encore}. Notre calcul, à partir ${src === "fiche" ? "des fiches Parcoursup" : "des rapports publics des formations"}.`,
+    court: `${fam[1]}, sur 100 taux ${niveau} en ${an[0]}, ${part} ${encore} (notre calcul)`,
     mini: `Notre calcul : ${part} taux comparables sur 100 étaient encore à ${fmt(ZONE_RULES.securite_access)} % ou plus un an après.` };
 }
 const tenueHtml = (f, id) => { const t = tenueOf(f); return t ? `<div class="muted small zaxis zn-tenue"${id ? ` id="${esc(id)}"` : ""}>${esc(id ? t.mini : t.txt)}</div>` : ""; };
@@ -267,7 +268,7 @@ const routeSolide = (f) => !!f && (f.serie === "bt" || f.serie === "bp") && !!f.
 function zoneStabTxt(f, dit) {
   const L = f && f.lec, tn = tenueOf(f), mesure = tn && !dit ? esc(tn.court) : "";
   return (f.serie === "bt" || f.serie === "bp") && f.zone === "securite" && L && L.une === false && !f.uncertain && !f.small_cohort
-    ? (routeSolide(f) ? `au moins ${fmt(ZONE_RULES.solide_route)} % aussi à la campagne précédente` : `accès de votre bac d'au moins ${fmt(ZONE_RULES.securite_access)} % aussi à la campagne précédente`) + (mesure && ` · ${mesure}`) : tn ? mesure : "stabilité non mesurée";
+    ? (routeSolide(f) ? `au moins ${fmt(ZONE_RULES.solide_route)} % aussi à la campagne précédente` : `accès de votre bac d'au moins ${fmt(ZONE_RULES.securite_access)} % aussi à la campagne précédente`) + (mesure && ` · ${mesure}`) : tn ? mesure : L && L.bas && f.zone === "securite" ? "" : "stabilité non mesurée";   // lec.bas: measured, « Pourquoi cette zone ? » says it
 }
 function zoneAxisNote(f, beside, court, dit) {
   const s = f && !f.hors_carte && f.taux_zone_source;
@@ -441,7 +442,7 @@ function zoneWhyHtml(f, p, id) {
   else if (x.unc === "route") more.push(`Incertaine : le rapport de la formation ne publie pas de ligne d'au moins 20 candidats pour votre série ou votre spécialité. La zone est lue sur tous les bacs ${zoneSerie() === "bp" ? "professionnels" : "technologiques"}. Une sécurité est comptée solide si elle est lue sur votre propre ${zoneSerie() === "bp" ? "spécialité" : "série"}. ${ROUTE_SINON()}`);
   if (x.unc === "une" && x.serie === "bg") more.push(`Incertaine : à la campagne précédente, le taux du bac général publié sur la fiche Parcoursup était sous ${fmt(R.securite_access)} %. Un taux qui vient de monter redescend plus souvent.`);
   else if (x.unc === "une") more.push(`Incertaine : à la campagne précédente, l'accès de votre bac n'atteignait pas ${fmt(R.securite_access)} % (ou n'est pas publié). Une sécurité d'un bac technologique ou professionnel est comptée solide seulement si elle tient deux campagnes de suite.`);
-  if (x.unc === "proche") more.push(`Incertaine : ce taux est à moins de ${fmt(R.solide_access - R.securite_access)} points du repère de ${fmt(R.securite_access)} %. Entre ${fmt(R.securite_access)} et ${fmt(R.solide_access)} %, un taux est repassé sous ce repère environ une fois sur deux à la campagne suivante. Une sécurité est comptée solide à partir de ${fmt(R.solide_access)} %.`);
+  if (x.unc === "proche") more.push(`Incertaine : ce taux est à moins de ${fmt(R.solide_access - R.securite_access)} points du repère de ${fmt(R.securite_access)} %. Entre ${fmt(R.securite_access)} et ${fmt(R.solide_access)} %, un taux est repassé sous ce repère environ une fois sur deux à la campagne suivante. Sous ${fmt(R.solide_access)} %, une sécurité n'est jamais comptée solide.`);
   if (x.unc === "tenue") more.push(`Incertaine : parmi les taux comparables, moins de ${fmt(R.tenue_min)} sur 100 sont restés à ${fmt(R.securite_access)} % ou plus un an après. La fiabilité est donc au mieux moyenne.`);
   if (!x.unc && presSeuil(f)) more.push(`Taux proche d'une limite de zone : il est à moins de ${fmt(R.pres_seuil)} points du repère de ${fmt(x.taux < R.ambitieux_access + R.pres_seuil ? R.ambitieux_access : R.securite_access)} %. Un taux aussi proche passe souvent de l'autre côté à la campagne suivante. La fiabilité est donc au mieux moyenne.`);
   if (x.sect && x.sect.hors) more.push(`${plafondTxt(x.sect)} Votre académie n'est pas celle de la formation : cette limite peut vous concerner. Le taux affiché compte tous les candidats, d'ici et d'ailleurs. La fiabilité est donc au mieux moyenne.`);
@@ -9071,7 +9072,7 @@ function vxPeuPublie(vx, given) {
   const raw = given !== undefined ? given : store.get("profile", null), p = raw && typeof raw === "object" && !Array.isArray(raw) && !isReo(raw) ? raw : null;
   if (!p || !["bt", "bp"].includes(p.serie) || !p.voie) return 0;
   return (vx || []).filter((v) => v && v.zone === "securite" && !v.absente_carte && !v.hesite && v.lec && isNum(tauxZone(v))
-    && tauxZone(v) >= ZONE_RULES.solide_access && !v.lec.une && (v.lec.route || v.small_cohort)).length;
+    && tauxZone(v) >= ZONE_RULES.solide_access && !v.lec.une && !v.lec.bas && (v.lec.route || v.small_cohort)).length;
 }
 function vxSansMentionNote(given) {
   const raw = given !== undefined ? given : store.get("profile", null), p = raw && typeof raw === "object" && !Array.isArray(raw) && !isReo(raw) ? vxProfile(raw) : null;
@@ -9131,7 +9132,7 @@ function vxMessages(L, phone, vx) {
   // becomes a column of its own; its reason names the reliability the rows show (Inès M2), never only « moins de 10 admis »
   const peu = vxPeuPublie(vx);
   const one = (m) => m.code === "aucune_securite" && peu ? `<div class="warn vx-alert"><span>${esc(vxPeuTxt(peu))}${esc(ouvertPasFilet(L, vx))}${placesPrioNote(vx)}</span></div>`
-    : `<div class="${m.niveau === "warn" ? "warn" : "info"}${m.code === "aucune_securite" ? " vx-alert" : ""}"><span>${esc(m.code === "filet_ouvert" ? filetTxt(L, vx) : VX_MSG[m.code] || "")}${m.code === "hors_carte" && lpsListe(vx) ? ` ${lpsListe(vx)}` : ""}${m.code === "aucune_securite" ? `${esc(ouvertPasFilet(L, vx))}${placesPrioNote(vx)}` : ""}${(m.code === "aucune_securite" || m.code === "filet_ouvert") && (L.zones.securite || 0) > 0 ? ` Vos vœux de sécurité ont une fiabilité moyenne ou faible : ils ne comptent donc pas comme solides. La raison peut être un taux sous ${fmt(ZONE_RULES.solide_access)} %, peu d'admis de votre bac, une seule campagne ou des chiffres qui hésitent. Ce peut être aussi un chiffre qui n'est pas celui de votre propre série, ou une limite pour les candidats d'un autre secteur.` : ""}${m.code === "aucune_securite" ? vxSansMentionNote() + vxVoieNote() : ""}</span></div>`;
+    : `<div class="${m.niveau === "warn" ? "warn" : "info"}${m.code === "aucune_securite" ? " vx-alert" : ""}"><span>${esc(m.code === "filet_ouvert" ? filetTxt(L, vx) : VX_MSG[m.code] || "")}${m.code === "hors_carte" && lpsListe(vx) ? ` ${lpsListe(vx)}` : ""}${m.code === "aucune_securite" ? `${esc(ouvertPasFilet(L, vx))}${placesPrioNote(vx)}` : ""}${(m.code === "aucune_securite" || m.code === "filet_ouvert") && (L.zones.securite || 0) > 0 ? ` Vos vœux de sécurité ont une fiabilité moyenne ou faible : ils ne comptent donc pas comme solides. La raison peut être un taux sous ${fmt(ZONE_RULES.solide_access)} %, peu d'admis de votre bac, une seule campagne ou des chiffres qui hésitent. Ce peut être aussi un chiffre qui n'est pas celui de votre propre série, ou une limite pour les candidats d'un autre secteur. Ou encore : trop peu de taux comparables ont tenu d'une année à l'autre.` : ""}${m.code === "aucune_securite" ? vxSansMentionNote() + vxVoieNote() : ""}</span></div>`;
   const open = L.messages.filter((m) => m.niveau === "warn" || m.code === "aucune_securite" || m.code === "filet_ouvert"), info = L.messages.filter((m) => !open.includes(m));
   if (!phone || info.length < 2) return L.messages.map(one).join("");
   return `${open.map(one).join("")}<details class="vx-infos"><summary class="small">${fmt(info.length)} remarques sur votre liste</summary>${info.map(one).join("")}</details>`;

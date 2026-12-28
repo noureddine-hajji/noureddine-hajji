@@ -7,7 +7,7 @@ published rates of formations, never a student's chance. Method and limits: docs
 
 Two sources, as the zone reads them: `fiche` (the rate of the whole bac on the fiche Parcoursup) and `ligne` (the student's own pair, series
 or specialty in the jury's report, never the pooled « Autres » line; a formation can publish several lines, so the rates are counted, and
-the formations beside them). The latest transition only, 20 candidates at both ends, 5 admits of the bac at the first.
+the formations beside them). One transition per source, the latest that is complete (see `derniere`), 20 candidates at both ends, 5 admits of the bac at the first.
 
 Bands: 80 to 85, 85 to 90, 90 % and more, and 80 to 90 only when one of its halves is too small. The page takes the first band served that
 holds the rate the zone reads; a band under MIN_FORMATIONS is not served, and the page then says nothing.
@@ -26,12 +26,12 @@ FAMILLES = {"Licence": "licence", "BTS": "bts", "BUT": "but", "CPGE": "cpge", "I
 SOURCES = {
     "fiche": """SELECT a.cod_aff_form, a.bac, a.annee, a.taux, b.taux FROM core.fiche_profil a JOIN core.fiche_profil b
         ON a.cod_aff_form = b.cod_aff_form AND a.bac = b.bac AND b.annee = a.annee + 1
-        WHERE a.annee = (SELECT max(annee) - 1 FROM core.fiche_profil) AND a.candidats >= 20 AND b.candidats >= 20
+        WHERE a.candidats >= 20 AND b.candidats >= 20
           AND a.taux IS NOT NULL AND b.taux IS NOT NULL""",
     "ligne": """SELECT a.cod_aff_form, a.bac, a.session, 100.0 * a.en_position / a.confirmes, 100.0 * b.en_position / b.confirmes
         FROM core.rapport_doublette a JOIN core.rapport_doublette b ON a.cod_aff_form = b.cod_aff_form AND b.session = a.session + 1
           AND a.bac = b.bac AND a.libelle = b.libelle
-        WHERE a.session = (SELECT max(session) - 1 FROM core.rapport_doublette) AND NOT a.autres AND NOT b.autres
+        WHERE NOT a.autres AND NOT b.autres
           AND a.confirmes >= 20 AND b.confirmes >= 20 AND a.en_position <= a.confirmes AND b.en_position <= b.confirmes""",
 }
 
@@ -51,8 +51,8 @@ def lignes(con) -> dict:
     def lire():
         try:
             return (mesure(con) or {}).get("lignes") or {}
-        except duckdb.Error:                               # a warehouse without the fiches or the reports
-            return {}
+        except duckdb.CatalogException:                    # a warehouse without the fiches or the reports; any other error (memory) is
+            return {}                                      # raised: kept, it would switch the rule off until the next restart
     return TB.kept(_LIGNES, con, "tenue", lire)
 
 
@@ -71,17 +71,27 @@ def basse(groupes: dict, serie: str, fili: str | None, source: str | None, taux:
     return b is not None and int(100 * b[4] / b[3] + 0.5) < J.ZONE_RULES["tenue_min"]
 
 
+def derniere(rows: list) -> int | None:
+    """The first campaign of the transition to read: the latest one published by at least half as many formations as the largest. The day the
+    harvest starts on a new campaign, a few hundred formations must not replace the measure, nor make it disappear."""
+    par_an: dict = {}
+    for r in rows:
+        par_an.setdefault(r[2], set()).add(r[0])
+    return max((a for a, c in par_an.items() if 2 * len(c) >= max(map(len, par_an.values()))), default=None)
+
+
 def mesure(con) -> dict | None:
-    """{de, a, lignes: {"bt|fiche|bts": [[from, to, formations, rates read, rates that held], ...]}}, the narrow bands first; None without
+    """{annees: {"fiche": [from, to], "ligne": [from, to]}, lignes: {"bt|fiche|bts": [[from, to, formations, rates read, rates that held], ...]}}, the narrow bands first; None without
     two campaigns of either source."""
-    groupes, annees = {}, set()
+    groupes, annees = {}, {}
     paliers, repere = bandes(), J.ZONE_RULES["securite_access"]
     for source, sql in SOURCES.items():
         rows = con.execute(f"""SELECT q.*, f.fili, CASE q.bac WHEN 'bg' THEN f.acc_bg WHEN 'bt' THEN f.acc_bt WHEN 'bp' THEN f.acc_bp END
             FROM ({sql}) q(cod, bac, an, t0, t1) JOIN core.formation_year f ON f.cod_aff_form = q.cod AND f.session = q.an""").fetchall()
+        an_lu = derniere(rows)
         for cod, bac, an, t0, t1, fili, admis in rows:
             fam = FAMILLES.get(fili)
-            if not fam or (admis or 0) < J.SMALL_COHORT:
+            if an != an_lu or not fam or (admis or 0) < J.SMALL_COHORT:
                 continue
             for b in paliers:
                 if b[0] <= t0 and (t0 < b[1] or b[1] == 100):
@@ -89,7 +99,7 @@ def mesure(con) -> dict | None:
                     g[0].add(cod)
                     g[1] += 1
                     g[2] += t1 >= repere
-                    annees.add(an)
+                    annees[source] = [an, an + 1]
     lignes = {}
     for k, g in sorted(groupes.items()):
         ok = [b for b in paliers if b in g and len(g[b][0]) >= MIN_FORMATIONS]
@@ -97,7 +107,4 @@ def mesure(con) -> dict | None:
             ok.remove(paliers[3])                          # no rate would read it
         if ok:
             lignes[k] = [[*b, len(g[b][0]), g[b][1], g[b][2]] for b in ok]
-    if not lignes or len(annees) != 1:
-        return None
-    an = annees.pop()
-    return {"de": an, "a": an + 1, "lignes": lignes}
+    return {"annees": annees, "lignes": lignes} if lignes else None

@@ -173,7 +173,8 @@ no evidence. The figure is one transition of one year; the next campaign moves t
 exist, so this condition is not in the figure; nor is the 90 % asked at two campaigns of a bac techno or pro. With the ministry's rate of
 2024 in the place of the missing fiches, the figures from 80 % were up to 12 points higher: what is shown is on the careful side.
 
-Computed from the warehouse by `tenue.py`, so the next campaign replaces it by itself; re-derived by `scripts/redteam_tenue.py`, which also
+Computed from the warehouse by `tenue.py`, so the next campaign replaces it by itself: each source reads its latest transition published by at
+least half as many formations as its largest, so a harvest that has just started neither replaces nor empties the measure; re-derived by `scripts/redteam_tenue.py`, which also
 checks these tables against the warehouse.
 
 ## 5. Limits
