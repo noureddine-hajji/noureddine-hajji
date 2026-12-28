@@ -765,14 +765,14 @@ def sources_register():
     return SRC.public_view()
 
 
-def _recente() -> int | None:
-    """The campaign the fiches publish before the ministry's files (profil_officiel.recente); None when it cannot be read: the home
-    opens without the warehouse."""
+def _recente(illisible=None) -> int | None:
+    """The campaign the fiches publish before the ministry's files (profil_officiel.recente), None when they publish none newer;
+    `illisible` when the warehouse cannot be read: the home opens without it."""
     from . import profil_officiel as POF
     try:
         return POF.recente(_con().cursor())
     except Exception:  # noqa: BLE001  one sentence of the home, never the home itself
-        return None
+        return illisible
 
 
 @app.get("/api/meta")
@@ -810,7 +810,7 @@ def meta():
 # optional average (8-20) that places them inside their band (journey.resolve_mention). The average is used for this answer only:
 # never stored, never in an audience event (every route that takes it is no-store, cache.py).
 MENTION_PATTERN = "^(rattrapage|sansmention|ab|b|tb|tbf)$"
-Campagne = Annotated[int | None, Query(ge=2018, le=2100)]   # sprint 4: Parcoursup opened in 2018; an absurd year is refused, never an empty answer the CDN keeps a day
+Campagne = Annotated[int | None, Query(ge=config.YEARS[0], le=config.LATEST_YEAR + 1)]   # sprint 4: a campaign the site does not hold is refused, never an empty answer the CDN keeps a day (one more: the fiches come before the ministry's files)
 MOYENNE = Query(None, ge=8, le=20)
 
 
@@ -2309,11 +2309,12 @@ def _base(request: Request) -> str:
 
 @app.get("/")
 def index(request: Request):
-    base, recente = _base(request), _recente()
+    base, lu = _base(request), _recente(illisible=0)
+    recente = lu or None
     html = SEO.page(_shell(), SEO.home_head(base + "/", recente), SEO.home_body(recente))
     # it points to the current asset fingerprint: browsers revalidate it each time, the CDN keeps it for the deployment (sprint 4, as
     # /formation/...: the January peak opens it most); never the home written without its warehouse (a sentence is missing)
-    return Response(html, media_type="text/html", headers={"Cache-Control": CACHE.PAGE if recente else "no-cache"})
+    return Response(html, media_type="text/html", headers={"Cache-Control": "no-cache" if lu == 0 else CACHE.PAGE})
 
 
 # ---- Sprint 17: one indexable page per formation and per job, a sitemap and robots.txt (see seo.py) ----

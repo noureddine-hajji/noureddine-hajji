@@ -12476,4 +12476,7 @@ async function boot() {
   arrivee();
   basket.render(); voeux.render(); route();
 }
+// sprint 4: the last line that runs says so to entree.js, which then never speaks on a page the server wrote; a late start clears it
+document.documentElement.dataset.app = "1";
+if (document.getElementById("entree-dit")) document.getElementById("entree-dit").remove();
 boot();
