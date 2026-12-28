@@ -350,6 +350,9 @@ def fake_github(state: dict):
             if self.headers.get("Authorization") != "Bearer jeton":
                 return self._send(401, {})
             if self.path == f"/repos/{DEPOT}/releases":
+                if state.get("pannes_502", 0) > 0:           # GitHub's own trouble
+                    state["pannes_502"] -= 1
+                    return self._send(502, {})
                 j = json.loads(body)
                 state["create"].append(j)
                 rid = state["next"] = state["next"] + 1
@@ -360,6 +363,14 @@ def fake_github(state: dict):
             if m:
                 r = next(r for r in state["rels"] if r["id"] == int(m.group(1)))
                 name = urllib.parse.unquote(m.group(2))
+                if state.get("coupures", {}).get(name, 0) > 0:   # the connection dies on the way, half a file stays on GitHub
+                    state["coupures"][name] -= 1
+                    aid = state["next"] = state["next"] + 1
+                    r["assets"] = [x for x in r["assets"] if x["name"] != name] + [
+                        {"id": aid, "name": name, "size": len(body) // 2, "state": "starter", "digest": None}]
+                    self.close_connection = True
+                    self.connection.close()
+                    return
                 state["uploads"].append((name, self.headers.get("Content-Type"), body))
                 size = len(body) - (1 if state.get("tronque") == name else 0)
                 stocke = body[:size]
@@ -465,6 +476,38 @@ def publish_ok(mod) -> tuple[bool, str]:
                 pass
             if (data / "entrepot.json").exists():
                 bad.append("a pointer was written though an upload failed")
+        # the network cuts twice and GitHub answers 502 once (28 December 2026): the same release is completed, nothing sent twice
+        mod.PAUSE = 0
+        for coupures, pannes, attendu_ok in (({"rapport_textes.duckdb": 2}, 1, True), ({"rapport_textes.duckdb": 99}, 0, False)):
+            if (data / "entrepot.json").exists():
+                (data / "entrepot.json").unlink()
+            st5 = nouvel_etat()
+            st5["coupures"], st5["pannes_502"] = dict(coupures), pannes
+            with serveur(fake_github(st5)) as (_, base):
+                os.environ["SUPTRACKER_GITHUB_API"] = base
+                try:
+                    ok = mod.publier(DEPOT, "jeton", commit, data, dt.date(2026, 12, 30), garder=60) == tag
+                except mod.Erreur:
+                    ok = False
+                except OSError as e:
+                    ok = f"crash {type(e).__name__}"
+            if ok is not attendu_ok or (data / "entrepot.json").exists() is not attendu_ok:
+                bad.append(f"cuts {coupures}: published {ok}, expected {attendu_ok}")
+            if attendu_ok and (sorted(n for n, _, _ in st5["uploads"]) != sorted(NOMS) or len(st5["create"]) != 1):
+                bad.append(f"after a cut: {[n for n, _, _ in st5['uploads']]} sent, {len(st5['create'])} releases")
+            if not attendu_ok and st5["coupures"]["rapport_textes.duckdb"] != 99 - mod.ESSAIS:
+                bad.append("an endless cut is not given up after the tries")
+        # a refusal is not a cut: said at once
+        st6 = nouvel_etat()
+        with serveur(fake_github(st6)) as (_, base):
+            os.environ["SUPTRACKER_GITHUB_API"] = base
+            try:
+                mod.publier(DEPOT, "mauvais", commit, data, dt.date(2026, 12, 30), garder=60)
+                bad.append("a wrong token publishes")
+            except mod.Erreur:
+                pass
+            if len(st6["log"]) != 1:
+                bad.append(f"a refusal is tried again ({len(st6['log'])} calls)")
         # GitHub gives no digest (Codex, PR #186): the content is downloaded and hashed; a same-size wrong asset fails, no pointer
         for corrompu in (None, "rapport_textes.duckdb"):
             if (data / "entrepot.json").exists():
@@ -486,21 +529,24 @@ def publish_ok(mod) -> tuple[bool, str]:
                     bad.append(f"without a digest, the right assets are not downloaded and accepted ({st4['telecharges']}, ok={ok})")
                 if corrompu is not None and (ok or (data / "entrepot.json").exists()):
                     bad.append("without a digest, a same-size wrong asset is accepted and the pointer written")
-        # a missing database: nothing created
-        (data / "sources_brutes.duckdb").unlink()
-        st3 = nouvel_etat()
-        with serveur(fake_github(st3)) as (_, base):
-            os.environ["SUPTRACKER_GITHUB_API"] = base
-            try:
-                mod.publier(DEPOT, "jeton", commit, data, dt.date(2026, 12, 30), garder=60)
-                bad.append("a missing database is published")
-            except mod.Erreur:
-                pass
-            if st3["create"] or st3["uploads"]:
-                bad.append("a release was created for a missing database")
+        # a missing or empty database: nothing created
+        for cas in ("missing", "empty"):
+            (data / "sources_brutes.duckdb").unlink()
+            if cas == "empty":
+                (data / "sources_brutes.duckdb").write_bytes(b"")
+            st3 = nouvel_etat()
+            with serveur(fake_github(st3)) as (_, base):
+                os.environ["SUPTRACKER_GITHUB_API"] = base
+                try:
+                    mod.publier(DEPOT, "jeton", commit, data, dt.date(2026, 12, 30), garder=60)
+                    bad.append(f"a {cas} database is published")
+                except mod.Erreur:
+                    pass
+                if st3["create"] or st3["uploads"]:
+                    bad.append(f"a release was created for a {cas} database")
+            (data / "sources_brutes.duckdb").write_bytes(files["sources_brutes.duckdb"])
         # another API host: refused
         os.environ["SUPTRACKER_GITHUB_API"] = "http://example.org:80"
-        (data / "sources_brutes.duckdb").write_bytes(files["sources_brutes.duckdb"])
         try:
             mod.publier(DEPOT, "jeton", commit, data, dt.date(2026, 12, 30), garder=60)
             bad.append("another API host accepted")
@@ -694,6 +740,9 @@ SCRIPT_MUTANTS = [
     ("an asset without digest accepted on its size", "    return _distant_ok(depot, tag, nom, info)", "    return True", publish_ok),
     ("the downloaded asset not hashed", "            telecharger(url, Path(t) / nom, info)\n        except Erreur:\n            return False",
      "            pass\n        except Erreur:\n            return False", publish_ok),
+    ("a cut upload loses the build", "except (OSError, http.client.HTTPException) as e:     #", "except ZeroDivisionError as e:     #", publish_ok),
+    ("GitHub's 502 is a refusal", "    if code >= 500: ", "    if False: ", publish_ok),
+    ("a refusal tried again", "except (OSError, http.client.HTTPException) as e:     #", "except Exception as e:     #", publish_ok),
     ("a stale asset reused", 'if a.get("size") != info["taille"] or', "if False or", publish_ok),
     ("pruning touches other releases", 'if TAG_RE.fullmatch(r.get("tag_name", ""))', "if True", publish_ok),
     ("pruning keeps the release, deletes only the tag",
