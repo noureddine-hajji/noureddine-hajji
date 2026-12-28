@@ -143,7 +143,7 @@ def fr1(v) -> str:
 
 
 # ------------------------------------------------------------------------------------------------------- MC1 the card's figure
-CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "ficheTxt", "avantTxt", "dblParts",
+CARD_FNS = ["carteQui", "esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "ficheTxt", "avantTxt", "dblParts",
             "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "BT_SERIES", "carteProfil", "suivPeu", "tauxTousLigne", "ESTIM_SANS", "zoneEstimee", "carteTous", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct", "POS_AMB", "posAmb", "REO_VOIE_SCOLAIRE", "CARTE_AN", "carteSrcCourt", "carteZvue", "carteDetail"]
 CARD_STUBS = """
 const ZERO_RARE = "rare";
@@ -238,7 +238,7 @@ process.stdout.write(JSON.stringify(out));"""
             if kind == "estimation":
                 if bigs[0] != fr1(f["taux_acces_ens"]) or fr1(v) in html or "estim-tag" in html:
                     bad.append((name, "the estimate in the card's figures", bigs[0]))
-                if "pas de chiffre publié pour votre bac" not in html or fr1(v) not in det or "estim-tag" not in det:
+                if not re.search("· (?:pas votre bac|zone estimée)", html) or fr1(v) not in det or "estim-tag" not in det or "pas de chiffre publié pour votre bac" not in det:
                     bad.append((name, "the reason in sight, the labelled estimate in « Détail »"))
                 continue
             if bigs[0] != fr1(v):

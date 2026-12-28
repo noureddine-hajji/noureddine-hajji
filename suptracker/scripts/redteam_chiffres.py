@@ -329,7 +329,8 @@ def ch4(c: Ctx):
     if first_pct(o["card"]["bg"]) is None or first_pct(o["card"]["bg"]) != first_pct(o["fiche"]["bg"]):
         bad.append(("bac général: card vs formation page", o["card"]["bg"], o["fiche"]["bg"]))
     cm, vm = figs.get("Admis avec votre mention ou moins"), o["voeux"]["mention"]
-    if not cm or not vm or re.sub(r"\s", "", cm) != re.sub(r"\s", "", vm):
+    chif = lambda t: re.findall(r"\d+(?:,\d+)?", t or "")  # noqa: E731  « 67,1 à 72 % » on the short card, « entre 67,1 % et 72 % » in Mes vœux
+    if not chif(cm) or chif(cm) != chif(vm):
         bad.append(("mention share: card vs Mes vœux", cm, vm))
     cp, vp = first_pct(figs.get("Vos deux spécialités")), first_pct(o["voeux"].get("pair"))
     pp = first_pct(((o["fiche"]["profil"] or "").split("Pour votre profil") + [""])[1])   # the tile's figure, not its explanation

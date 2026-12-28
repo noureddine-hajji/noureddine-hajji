@@ -10150,26 +10150,30 @@ RA2 `--browser` on two phones and a laptop, five seeded bugs); `tests/test_rayon
 
 ## Search cards seen whole on a phone (owner, 27 December 2026)
 
-A result card now fits under half of the screen of an iPhone, a Pixel or a Redmi Note: about 250 to 290 px instead of 497 to 570 (a small
-360 px phone: under 390 instead of 595 to 666). In sight: the zone and its reliability, the school, the course, the town and distance, the status,
-the fees, the profile's figure and the admits' share, the rate « publié » with its campaign or « estimation ». What prevents a misreading stays in
-sight too: few candidates, a zone read on another rate or another year (« zone lue sur 2025 : 44 % »), a published zero (« rare cette année-là,
-pas forcément fermé »), a non-selective course with more candidates than places. The admits' share is our count over several campaigns: it reads
-« campagnes réunies » (« tous bacs » when it counts every bac), never « publié »; a wide range is followed by the average's own estimate. « Détail », beside the buttons,
+A result card now usually fits under half of the screen of an iPhone, a Pixel or a Redmi Note: about 250 to 320 px instead of 497 to 570
+(a small 360 px phone: usually under 410 instead of 595 to 666). In sight: the zone and its reliability, the school, the course, the town and distance, the status,
+the fees, the profile's figure and the admits' share, the rate « publié » with its campaign or « estimation », and « Tous les bacs pros »
+or « technos » when the figure counts them all. What prevents a misreading stays in
+sight too: few candidates, a zone read on another rate or another year (« zone lue sur 2025 : 44 % »), a published zero (« rare,
+mais pas exclu »), a non-selective course with more candidates than places. The admits' share is our count over several campaigns: it reads
+« campagnes réunies » or « estimation » (« tous bacs » when it counts every bac), never « publié »; a wide range is followed by the average's own estimate. « Détail », beside the buttons,
 opens the rest on the card's full width: the source's own words and counts, the all-candidates rate, places, académie, « Diplôme national »,
 the rates per bac, the jury, apprenticeship offers, Robustesse 2035 and the link to the page. Nothing was removed.
 Longer cards, by design: a bac pro's first card on a 360 px phone (445 px: the note on its zone and the sentence said once for the list) and an
-apprenticeship search (up to 435 px).
-Red team `scripts/redteam_cartes_courtes.py` (CC1 to CC6; `--real` reads real rows, `--browser` measures fourteen screens and opens « Détail » on the card pinned from the map);
+apprenticeship search (up to about 460 px), and the cards with long badges (« moins de 5 de votre bac… », « Majorité d'admis hors nouveaux
+bacheliers »: up to 470 px on « école art design »).
+Red team `scripts/redteam_cartes_courtes.py` (CC1 to CC6; `--real` reads real rows, `--browser` measures sixteen screens and opens « Détail » on the card pinned from the map);
 `tests/test_cartes_courtes.py`.
 
 
 ## An estimate is never the large figure (audit 14, 28 December 2026)
 
 For a bac techno or pro with no figure published for the formation, the search card printed the site's own estimate in large type (« 99,7 % »,
-from 9 candidates) while the formation page led with its 2026 rate (« 18,2 % »). Now the search card leads with the formation's rate too;
+from 9 candidates) while the formation page led with its 2026 rate (« 18,2 % »). Now the search card leads with the formation's rate too
+(« tous candidats · pas votre bac », or « zone estimée »; « Détail » gives the reason and the estimate);
 in Mes vœux, the comparator, the printed list and the shared list the estimate follows « pas de chiffre publié pour votre bac », small and
-labelled. Where the zone was read on that estimate, the same line says so; the formation page no longer says it when no zone was read.
+labelled. Where the zone was read on that estimate, the same line says so (the printed sheet keeps two words, « non publié »,
+to stay on one A4 page); the formation page no longer says it when no zone was read.
 Two texts follow (seen by the second audit): the checklist of Mes vœux names the net of a list without a solid sécurité, and the graph of
 « Où je me situe » says « moins de 5 élèves de votre bac », the real limit, for the three bacs.
 Red team `scripts/redteam_estimation.py` (ES1-ES8, `--real`, `--browser`); `tests/test_estimation.py`.
