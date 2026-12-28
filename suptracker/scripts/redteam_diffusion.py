@@ -1,7 +1,7 @@
 """Red team of sprint 7, PR 7.1 (28 December 2026): what leaves the site, to Google, to an agenda and to a friend.
 
 DF1 titles: every diploma page and the list of diplomas name the newest map's year, with the number of rows the page really lists (plain SQL and
-    the page's own table), never « les N formations » (the map's newest ones are not in the table)
+    the page's own table) plus the map's newest ones, never more than the map holds; the list of diplomas names no year
 DF2 agenda: each verified date carries the calendar page's address and one reminder, the day before; without an address, no empty link
 DF3 « Partager » (the page's own code, run by Node): the phone's list when there is one; closed by the student = nothing copied; refused or
     absent = the link copied, else shown; the address only, never the profile; Mes vœux shares exactly the link its boxes describe
@@ -52,30 +52,34 @@ def module(nom: str, src: str):
 def titres(src: str, con=None) -> list:
     D, bad = module("diplomes", src), []
     base = {"diplome": "BUT", "groupe": "Informatique", "dnom": "BUT", "nom": "Informatique", "session": 2025}
-    for n, an, want in ((13, 2027, "13 formations de la carte Parcoursup 2027"), (1, 2027, "1 formation de la carte Parcoursup 2027"),
-                        (13, None, "13 formations Parcoursup 2025")):
-        t = D.title({**base, "n": n, "carte_annee": an})
+    for n, neuves, an, want in ((13, 0, 2027, ": 13 formations de la carte Parcoursup 2027"), (1, 0, 2027, ": 1 formation de la carte Parcoursup 2027"),
+                                (3, 20, 2027, ": 23 formations de la carte Parcoursup 2027"), (13, 4, None, ": 13 formations Parcoursup 2025")):
+        t = D.title({**base, "n": n, "nouvelles": neuves, "carte_annee": an})
         if want not in t or "les 1" in t or t.count("Informatique") != 1:
             bad.append((n, an, t))
-    if "2027" not in D.index_title({"session": 2025, "carte_annee": 2027}) or "2025" in D.index_title({"session": 2025, "carte_annee": 2027}):
+    if re.search(r"\d{4}", D.index_title({"session": 2025, "carte_annee": 2027})):      # the list is neither all of 2027 nor only of 2025
         bad.append(("index", D.index_title({"session": 2025, "carte_annee": 2027})))
-    if "2025" not in D.index_title({"session": 2025, "carte_annee": None}):
-        bad.append(("index without a map", D.index_title({"session": 2025, "carte_annee": None})))
+    vide = {"session": 2025, "types": []}
+    if "nouveaux sur la carte 2027 n'ont pas encore de chiffres" not in D.index_body({**vide, "carte_annee": 2027}) or "nouveaux" in D.index_body({**vide, "carte_annee": None}):
+        bad.append("the diplomas without a page never said")
     if con is not None:
         an = con.execute("SELECT max(carto_session) FROM core.carto_nouvelle").fetchone()[0]
         cat = D.catalogue(con)
-        if str(an) not in D.index_title(cat):
-            bad.append(("index", D.index_title(cat), an))
+        sur_carte = dict(con.execute("SELECT 'n', count(DISTINCT cod_aff_form) FROM core.carto_nouvelle").fetchall())["n"]
+        total = 0
         for t in cat["types"]:
             for g in t["groupes"]:
                 p = D.page(con, *g["url"].split("/")[2:4])
-                ti, lignes = re.sub(r"[\u202f\xa0]", "", D.title(p)), D.body(p).count('<a href="/formation/')
+                ti, lignes = re.sub(r"[\u202f\xa0]", "", D.title(p)), D.body(p).count('<a href="/formation/') + p["nouvelles"]
+                total += lignes
                 if f" : {lignes} formation{'s' if lignes > 1 else ''} de la carte Parcoursup {an} | " not in ti:
                     bad.append((g["url"], ti, lignes))
+        if total > sur_carte:
+            bad.append(("more formations in the titles than on the map", total, sur_carte))
     return bad
 
 
-@check("DF1 titles: the newest map's year, the rows the page lists, never « les N formations »")
+@check("DF1 titles: the newest map's year and its own number of formations; the list of diplomas without a year")
 def df1(c: Ctx):
     con = None
     if c.real:
@@ -103,7 +107,7 @@ def agenda(src: str) -> list:
         if len(evs) != 2:
             bad.append((base, "events", len(evs)))
         for e in evs:
-            if e.count("BEGIN:VALARM\nACTION:DISPLAY\nDESCRIPTION:Demain : Formuler mes vœux\\; vite\\, bien\nTRIGGER:-P1D\nEND:VALARM\nEND:VEVENT") != 1 \
+            if e.count("BEGIN:VALARM\nACTION:DISPLAY\nDESCRIPTION:Demain : Formuler mes vœux\\; vite\\, bien\nTRIGGER:-PT15H\nEND:VALARM\nEND:VEVENT") != 1 \
                     or e.count("BEGIN:VALARM") != 1:
                 bad.append((base, "reminder", e[-160:]))
             if base and (e.count(f"\nURL:{BASE}/calendrier\n") != 1 or f"\\n{BASE}/calendrier\n" not in e):
@@ -131,7 +135,7 @@ def coupe(js: str, debut: str, fin: str) -> str:
 HARNAIS = r"""
 const out = {};
 const cas = { ouvre: { share: async (x) => { vu.push(x); } }, ferme: { share: async () => { const e = new Error("x"); e.name = "AbortError"; throw e; } },
-  refuse: { share: async () => { throw new Error("NotAllowedError"); } }, absent: {}, sans: { clipboard: { writeText: async () => { throw new Error("non"); } } } };
+  double: { share: async () => { const e = new Error("x"); e.name = "InvalidStateError"; throw e; } }, refuse: { share: async () => { throw new Error("NotAllowedError"); } }, absent: {}, sans: { clipboard: { writeText: async () => { throw new Error("non"); } } } };
 let vu, copie, dit;
 const $doc = {};
 globalThis.document = { title: "BUT Informatique | SupCompass", addEventListener: (t, f) => { $doc[t] = f; }, getElementById: (id) => els[id] || null };
@@ -176,7 +180,7 @@ def partage(js: str) -> list:
     if r.returncode:
         return [r.stderr[-400:]]
     o, bad, lien = json.loads(r.stdout), [], f"{BASE}/formation/4157"
-    want = {"ouvre": ([{"title": "BUT Informatique | SupCompass", "url": lien}], [], ""), "ferme": ([], [], ""), "refuse": ([], [lien], "Lien copié."),
+    want = {"ouvre": ([{"title": "BUT Informatique | SupCompass", "url": lien}], [], ""), "ferme": ([], [], ""), "double": ([], [], ""), "refuse": ([], [lien], "Lien copié."),
             "absent": ([], [lien], "Lien copié."), "sans": ([], [], f"Copiez ce lien : {lien}")}
     for k, (vu, copie, dit) in want.items():
         if (o[k]["vu"], o[k]["copie"], o[k]["dit"]) != (vu, copie, dit):
@@ -206,15 +210,17 @@ def df3(c: Ctx):
 # ------------------------------------------------------------------------------------------------ DF4
 MUTANTS = [
     ("the figures' year in the titles", "dp", """if d.get("carte_annee") else f"Parcoursup {d['session']}"\n""", """if False else f"Parcoursup {d['session']}"\n"""),
-    ("« les N formations »", "dp", "{name(d)} : {SEO.num(d['n'])} formation{", "{name(d)} : les {SEO.num(d['n'])} formation{"),
-    ("no plural", "dp", "formation{'s' if d['n'] > 1 else ''} {an}", "formations {an}"),
-    ("the list of diplomas in 2025", "dp", 'if c.get("carte_annee") else f"Parcoursup', 'if False else f"Parcoursup'),
-    ("no reminder", "cal", '"TRIGGER:-P1D"', '"TRIGGER:P1D"'),
+    ("the map's newest formations left out", "dp", 'n = d["n"] + (', 'n = d["n"] + 0 * ('),
+    ("no plural", "dp", "formation{'s' if n > 1 else ''} {an} |", "formations {an} |"),
+    ("the list of diplomas dated", "dp", "Les diplômes de Parcoursup : licences", "Les diplômes de Parcoursup 2027 : licences"),
+    ("the diplomas without a page never said", "dp", "{neufs}</p>", "</p>"),
+    ("no reminder", "cal", '"TRIGGER:-PT15H"', '"TRIGGER:-P1D"'),
     ("the reminder not escaped", "cal", "{_ics_text('Demain : ' + e['libelle'])}", "{'Demain : ' + e['libelle']}"),
     ("an empty link", "cal", 'lien = f"{base}/calendrier" if base else ""', 'lien = f"{base}/calendrier"'),
     ("no link", "cal", '*([f"URL:{lien}"] if lien else []),', ""),
-    ("a closed list copies the link", "js", 'if (e && e.name === "AbortError") return;', ""),
-    ("a refusal says nothing", "js", 'catch (e) { if (e && e.name === "AbortError") return; }', "catch (e) { return; }"),
+    ("a closed list copies the link", "js", '(e.name === "AbortError" || e.name === "Inv', '(e.name === "Inv'),
+    ("a second tap copies the link", "js", ' || e.name === "InvalidStateError"', ""),
+    ("a refusal says nothing", "js", 'catch (e) { if (e && (e.name === "AbortError" || e.name === "InvalidStateError")) return; }', "catch (e) { return; }"),
     ("a failed copy says « copié »", "js", 'dire("Lien copié."); } catch (_) { dire(`Copiez ce lien : ${url}`); }', 'dire("Lien copié."); } catch (_) { dire("Lien copié."); }'),
     ("the app's address with its fragment", "js", "partager(location.origin + b.dataset.partager,", "partager(location.href,"),
     ("the list shared before its boxes are read", "js", "tel.onclick = () => { refresh(); store", "tel.onclick = () => { store"),

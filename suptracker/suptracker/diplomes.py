@@ -123,10 +123,11 @@ def name(d: dict) -> str:
 
 
 def title(d: dict) -> str:
-    """The year is the map's, which the page lists (sprint 7: « 2025 », the figures' year, looked out of date). Never « les N formations »
-    of that map: its newest ones have no 2025 figure and are not in the table (`_intro` counts them)."""
+    """The year and the number are the map's (sprint 7: « 2025 », the figures' year, looked out of date): the table's rows plus the newest
+    formations, which have no 2025 figure and are counted under the title (`_intro`)."""
+    n = d["n"] + ((d.get("nouvelles") or 0) if d.get("carte_annee") else 0)
     an = f"de la carte Parcoursup {d['carte_annee']}" if d.get("carte_annee") else f"Parcoursup {d['session']}"
-    return f"{name(d)} : {SEO.num(d['n'])} formation{'s' if d['n'] > 1 else ''} {an} | {SEO.SITE}"
+    return f"{name(d)} : {SEO.num(n)} formation{'s' if n > 1 else ''} {an} | {SEO.SITE}"
 
 
 def description(d: dict) -> str:
@@ -225,7 +226,8 @@ def ld(d: dict, page_url: str, base: str) -> dict:
 
 
 def index_title(c: dict) -> str:
-    return f"Les diplômes de {f"la carte Parcoursup {c['carte_annee']}" if c.get("carte_annee") else f"Parcoursup {c['session']}"} : licences, BTS, BUT, écoles… | {SEO.SITE}"
+    """No year (sprint 7): the diplomas have 2025 figures, the newest ones of the map have no page yet (`index_body` says so)."""
+    return f"Les diplômes de Parcoursup : licences, BTS, BUT, écoles… | {SEO.SITE}"
 
 
 def index_description(c: dict) -> str:
@@ -242,9 +244,11 @@ def index_body(c: dict) -> str:
         f'<ul class="dp-list">' + "".join(f'<li><a href="{e(g["url"])}">{e(g.get("nom", g["groupe"]))}</a> <span class="muted small">{e(num(g["n"]))}</span></li>'
                                          for g in t["groupes"]) + "</ul></details>"
         for t in c["types"])
+    y = c.get("carte_annee")
+    neufs = f" Les diplômes nouveaux sur la carte {e(y)} n'ont pas encore de chiffres, donc pas de page : cherchez-les sur la carte." if y else ""
     return f"""<article class="seo dp" data-seo="diplomes">
 <section class="card"><h1>Tous les diplômes</h1>
-<p>Chaque diplôme de Parcoursup en {e(c['session'])} a sa page : toutes ses formations, en France, avec leurs chiffres officiels côte à côte.</p>
+<p>Chaque diplôme de Parcoursup en {e(c['session'])} a sa page : toutes ses formations, en France, avec leurs chiffres officiels côte à côte.{neufs}</p>
 <p class="small">{e(SEO.CAVEAT)} <a href="/#/carte">Chercher une formation sur la carte</a></p></section>
 {secs}
 </article>"""

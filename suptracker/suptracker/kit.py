@@ -93,7 +93,7 @@ def _read(path: str, _mtime: float) -> dict:
 
 
 def kit(path: Path = APP_JS) -> dict:
-    """{"KIT_INTRO": str, "KIT_SESSIONS": {key: {titre, quand, steps, actions, check}}, "KIT_ORDER": [key, …]}."""
+    """{"KIT_INTRO": str, "KIT_SESSIONS": {key: {titre, quand, steps, actions, check, lignes}}, "KIT_ORDER": [key, …]}."""
     return _read(str(path), path.stat().st_mtime)
 
 
@@ -110,10 +110,12 @@ def body(path: Path = APP_JS) -> str:
         steps = "".join(f"<li><strong>{esc(d)} · {esc(t)}</strong><br>{esc(x)}</li>" for d, t, x in s["steps"])
         acts = "".join(f"<li>{esc(x)}</li>" for x in s["actions"])
         check = "".join(f"<li>{esc(x)}</li>" for x in s["check"])
+        ecrire = "".join(f"<li>{esc(x)}</li>" for x in s["lignes"])
         secs.append(f"""<section class="card"><h2>{esc(s['titre'])}</h2><p class="small muted">Pour la période {esc(s['quand'])}.</p>
 <h3>Le déroulé, minute par minute</h3><ol class="kit-steps">{steps}</ol>
 <h3>Fiche élève : trois choses à faire</h3><ol class="kit-actions">{acts}</ol>
-<h3>Avant de partir</h3><ul class="kit-check">{check}</ul></section>""")
+<h3>Avant de partir</h3><ul class="kit-check">{check}</ul>
+<h3>À écrire en bas de la fiche</h3><ul>{ecrire}</ul></section>""")
     liste = lambda nom: "".join(f"<li>{esc(x)}</li>" for x in k[nom])   # noqa: E731
     lire = "".join(f"<li><strong>{esc(t)}.</strong> {esc(x)}</li>" for t, x in k["KIT_LIRE"])
     return f"""<article class="seo" data-seo="kit">

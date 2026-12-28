@@ -579,7 +579,7 @@ async function api(path) {
 async function partager(url, titre, dire) {
   if (typeof navigator.share === "function") {
     try { await navigator.share({ title: titre, url }); return; }
-    catch (e) { if (e && e.name === "AbortError") return; }             // closed by the student: not a failure, nothing copied
+    catch (e) { if (e && (e.name === "AbortError" || e.name === "InvalidStateError")) return; }      // closed by the student, or tapped twice while it opens: nothing copied
   }
   try { await navigator.clipboard.writeText(url); dire("Lien copié."); } catch (_) { dire(`Copiez ce lien : ${url}`); }
 }
@@ -12029,6 +12029,7 @@ const KIT_SESSIONS = {
     actions: ["Remplir « Mon profil » (sur un ordinateur de la salle, ouvrir d'abord le lien de classe)", "Mettre quelques formations dans « Mes vœux », dont au moins un vœu de sécurité solide, ou en parler avec mon professeur principal", "Noter les portes ouvertes de ma liste"],
     check: ["Mon profil est rempli", "Ma liste contient au moins un vœu de sécurité solide, ou j'en ai parlé avec mon professeur principal", "J'ai ouvert la fiche Parcoursup de chaque formation",
       "J'ai noté les portes ouvertes de ma liste", "J'ai transféré ou partagé ma liste. Sur un ordinateur partagé, j'ai tout effacé puis fermé l'onglet."],
+    lignes: ["La formation que je veux le plus :", "Mon vœu de sécurité, ou « à trouver » :", "Ma question pour mon professeur principal :"],
   },
   voeux: {
     titre: "Pendant la saisie des vœux", quand: "de l'ouverture des inscriptions au dernier jour pour formuler ses vœux",
@@ -12053,6 +12054,7 @@ const KIT_SESSIONS = {
       "J'ai commencé mes projets motivés",
       "J'ai transféré ou partagé ma liste. Sur un ordinateur partagé, j'ai tout effacé puis fermé l'onglet.",
     ],
+    lignes: ["La formation que je veux le plus :", "Mon vœu de sécurité, ou « à trouver » :", "Ma question pour mon professeur principal :"],
   },
   confirmer: {
     titre: "Avant la confirmation des vœux", quand: "du dernier jour pour formuler ses vœux au dernier jour pour les confirmer",
@@ -12077,6 +12079,7 @@ const KIT_SESSIONS = {
       "Chaque vœu est confirmé sur Parcoursup",
       "J'ai noté les dates des réponses dans mon agenda. Sur un ordinateur partagé, j'ai tout effacé.",
     ],
+    lignes: ["La formation que je veux le plus :", "Mon vœu de sécurité, ou « à trouver » :", "Ma question pour mon professeur principal :"],
   },
   reponses: {
     titre: "Pendant les réponses", quand: "après la confirmation des vœux, jusqu'à la fin de la phase complémentaire",
@@ -12092,6 +12095,7 @@ const KIT_SESSIONS = {
     actions: ["Répondre à chaque proposition dans les délais affichés sur Parcoursup", "Lire la page « Après le 1er juin »", "Sans proposition, regarder la phase complémentaire"],
     check: ["Je sais où lire mes réponses", "Je connais mes délais pour répondre", "Je sais ce qu'est la phase complémentaire",
       "Je sais à qui demander de l'aide", "Les dates sont dans mon agenda"],
+    lignes: ["Ma proposition, ou « en attente » :", "Mon dernier jour pour répondre :", "Ma question pour mon professeur principal :"],
   },
 };
 // audit 8 fifth pass (teacher m1: the public /kit left them out): ONE list for the app's kit and kit.py's /kit page
@@ -12109,16 +12113,16 @@ const KIT_AVANT = [
   "Ouvrez le site sur un poste de la salle : le réseau de l'établissement peut bloquer certaines adresses.",
   "Préparez le lien de classe à projeter ou à écrire au tableau : l'adresse du site suivie de « #/classe ».",
   "Imprimez une fiche élève par personne.",
-  "Demandez aux élèves de venir avec leur mention visée et deux ou trois idées, même vagues.",
+  "Tant que les vœux sont ouverts, demandez aux élèves de venir avec leur mention visée et deux ou trois idées, même vagues.",
 ];
 const KIT_LIRE = [
   ["La zone", "Vœu de sécurité, cible ou ambitieux : elle résume les résultats passés des candidats au même profil. C'est elle qu'on lit en premier."],
-  ["La fiabilité", "Forte, moyenne ou faible : elle dit si la zone repose sur assez de candidats et sur des années qui se ressemblent."],
-  ["Le chiffre du profil", "C'est la part des candidats du même bac, ou de la même spécialité, qui pouvaient recevoir une proposition. Sa source est écrite à côté. Le taux « tous candidats » mélange tous les bacs : il ne sert à la zone que si aucun chiffre n'existe pour ce bac."],
+  ["La fiabilité", "Forte, moyenne ou faible : elle baisse quand peu d'élèves de ce bac y sont entrés, quand le taux est trop près d'une limite, ou quand les chiffres récents hésitent. Une sécurité n'est solide qu'avec une fiabilité forte."],
+  ["Le chiffre du profil", "C'est la part des candidats du même bac, ou de la même spécialité, qui pouvaient recevoir une proposition. Sa source est écrite à côté. Le taux « tous candidats » mélange tous les bacs. Il ne sert à la zone que si aucun chiffre récent n'existe pour ce bac, ou s'il montre que l'accès a baissé depuis."],
 ];
 const KIT_APRES = [
   "Relevez les trois lignes écrites au bas des fiches élève : elles disent où chacun en est.",
-  "Revoyez d'abord les élèves sans vœu de sécurité solide et ceux qui n'ont aucune idée.",
+  "Revoyez d'abord les élèves sans vœu de sécurité solide et ceux qui n'ont aucune idée. Pendant les réponses, commencez par ceux qui n'ont pas de proposition.",
   "Vérifiez les postes de la salle : plus aucune liste ne doit s'ouvrir dans « Mes vœux ».",
   "Une phrase ou une page a gêné la classe ? Dites-le avec le formulaire de contact du site.",
 ];
@@ -12126,12 +12130,12 @@ const KIT_ETAB = [
   "Le site est gratuit, sans compte et sans publicité.",
   "Le profil et la liste de l'élève restent dans son navigateur. Avec le lien de classe, ils s'effacent quand l'onglet se ferme.",
   "Pour calculer les zones, le site reçoit le bac, les spécialités, la mention, l'académie et les numéros des formations, sans nom ni identifiant. Il ne les conserve pas.",
-  "L'hébergeur, lui, peut garder brièvement l'adresse IP et la page demandée dans ses journaux techniques.",
+  "L'hébergeur, lui, peut garder brièvement l'adresse IP et l'adresse demandée. Celle-ci peut contenir le bac, les spécialités, la mention et l'académie, jamais la liste.",
   "Les visites sont comptées sans cookie et sans enregistrer d'adresse IP. Les recherches tapées sont comptées aussi.",
   "Le détail est dans la page « Confidentialité », l'éditeur et l'hébergeur dans les « Mentions légales ».",
 ];
 // the official calendar 2027: « Pour réfléchir à vos vœux et estimer vos possibilités d'admission, consultez le “simulateur” des admissions sur la fiche formation »
-const KIT_SIMULATEUR = "Parcoursup propose un « simulateur » des admissions sur la fiche de chaque formation. Il répond pour une formation ; SupCompass relit la liste entière. En cas d'écart, la fiche Parcoursup fait foi.";
+const KIT_SIMULATEUR = "Parcoursup propose un « simulateur » des admissions sur la fiche de beaucoup de formations, mais pas pour tous les bacs. Il répond pour une formation ; SupCompass relit la liste entière. En cas d'écart, la fiche Parcoursup fait foi.";
 const KIT_LISTES = [
   ["bac général, mathématiques et SES, mention assez bien", "#/liste/8279,39677,5310,35609/s=bg&m=ab&a=MATHS&b=SES"],
   ["bac professionnel, métiers de l'électricité, mention assez bien", "#/liste/7377,6794,6812,6956/s=bp&m=ab&v=metiers+de+l+electricite+et+de+ses+environnements+connectes"],
@@ -12187,7 +12191,7 @@ async function viewKit(choix) {
     <h3>Trois choses à faire</h3>
     <ol class="kit-actions">${S.actions.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
     <h3>Avant de partir</h3><ul class="kit-check">${S.check.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-    <ul class="kit-lignes"><li>La formation que je veux le plus :</li><li>Mon vœu de sécurité, ou « à trouver » :</li><li>Ma question pour mon professeur principal :</li></ul>
+    <ul class="kit-lignes">${S.lignes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     <p class="small"><strong>En réorientation ou reprise d'études (hors terminale) :</strong> le site n'affiche pas de zone. Expliquez ce que mesure un taux d'accès. Vérifiez une piste réalisable (attendus et frais) sur Parcoursup. Notez qui contacter sur <a href="#/info/aide">Se faire aider</a>.</p>
     <p class="small"><strong>Sur un ordinateur partagé :</strong> transférez votre liste sur votre téléphone. Cliquez ensuite sur « Fin de séance : tout effacer maintenant » dans « Mon profil », puis fermez l'onglet.</p>
     ${cal ? `<p class="small">${calLine(cal, today, false)}</p>` : ""}

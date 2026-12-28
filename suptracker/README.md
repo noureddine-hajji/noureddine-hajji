@@ -10121,16 +10121,16 @@ alert of « Mes vœux » names this reason. Method: `docs/methode-securite-solid
 ## Google, the agenda and « Partager » (sprint 7, PR 7.1, 28 December 2026)
 
 - **Titles.** The 399 diploma pages said « les N formations Parcoursup 2025 » in Google, though they list the formations of the 2027 map.
-  They now say « N formations de la carte Parcoursup 2027 », N being the rows of the page. Never « les N »: the map's newest formations have
-  no 2025 figure and are counted under the title, not listed (190 pages have some). `diplomes.title`, `index_title`.
-- **Agenda.** Each date of `/api/calendrier.ics` links the calendar page and rings the day before.
+  They now say « N formations de la carte Parcoursup 2027 »: the rows of the table plus the map's newest formations, which the page counts under
+  its title for want of a 2025 figure. The list of diplomas names no year, and says that the map's new diplomas have no page yet.
+- **Agenda.** Each date of `/api/calendrier.ics` links the calendar page and rings the day before at 9 a.m.
 - **« Partager »** on a formation page, a new formation's page and « Mes vœux » opens the phone's own list (messages, mail…). Closed by the
   student, it does nothing; where there is none, the link is copied, or shown to copy by hand. A formation's link is its public address; the
   list's link holds what its two boxes say, as before: the average only when ticked.
 - **Not done: a date of update per page in the sitemap.** No table says when a page really changed. One date on 17,000 pages would be false, and
   Google ignores dates it finds unreliable.
 
-Red team `scripts/redteam_diffusion.py` (DF1 to DF4, 14 seeded bugs); `tests/test_diffusion.py`.
+Red team `scripts/redteam_diffusion.py` (DF1 to DF4, 16 seeded bugs); `tests/test_diffusion.py`.
 
 ## The class kit for a teacher who does not know the site (sprint 6, PR 6.1, 28 December 2026)
 
@@ -10139,11 +10139,12 @@ Audit 13 said that the kit had never met a class: nothing before the session, no
 - **Kit** (`#/kit`, and `/kit` without JavaScript, one source in `static/app.js`: `KIT_AVANT`, `KIT_LIRE`, `KIT_APRES`, `KIT_ETAB`):
   « Avant la séance », « Lire une ligne de la liste en trois phrases », « Après la séance », « Pour votre établissement » (what the
   privacy page says, in six lines). The paper version carries the kit's address and its QR code. The student sheet ends with three
-  lines to write on, and still holds on one A4 page.
+  lines to write on (`KIT_SESSIONS[…].lignes`: during the answers, the proposal and its last day), and still holds on one A4 page.
 - **Two invented students** to project (`KIT_LISTES`): bac général maths-SES, and bac professionnel électricité. The kit asks the class
   which of the two sécurités is solid; `--real` checks that one is.
 - **Parcoursup's own simulator** (`KIT_SIMULATEUR`): one sentence on the kit, « Accompagner un élève » and « Nos chiffres et ceux de
-  Parcoursup ». The official 2027 calendar names the tool. The fiche prevails.
+  Parcoursup ». The official 2027 calendar names the tool; the harvest of the fiches says it is on many of them, not for every bac
+  (`--real`). The fiche prevails.
 
 Red team `scripts/redteam_kit.py` (KC1-KC6, `--real`), test `tests/test_kit.py`.
 
