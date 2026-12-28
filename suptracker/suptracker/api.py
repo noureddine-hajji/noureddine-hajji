@@ -223,14 +223,15 @@ METHODOLOGY = {
         "Cible : tous les autres cas. Une formation est marquée « incertaine » quand une valeur "
         "comprise dans l'intervalle à 95 % la placerait dans une autre zone. Une sécurité est « solide » à partir de 80 % : d'une "
         "campagne à l'autre, un taux bouge souvent de plus de 10 points, quel que soit le nombre de candidats. Entre 70 et 80 %, il est "
-        "repassé sous 70 % environ une fois sur deux. Sécurité large : une sécurité solide (sans incertitude), "
+        "repassé sous 70 % environ une fois sur deux. Elle n'est pas solide non plus quand moins de 70 taux comparables sur 100 (même "
+        "bac, même type de formation, même niveau) étaient encore à 70 % ou plus un an après. Sécurité large : une sécurité solide (sans incertitude), "
         "avec un taux d'accès d'au moins 85 % et, même au bas de l'intervalle à 95 %, au moins 60 % des admis "
         "avec votre mention ou moins (bac général). Le taux lu est celui de vos deux spécialités quand le "
         "rapport public de la formation le publie pour au moins 20 candidats. Sinon, c'est le taux du bac général publié "
         "sur la fiche Parcoursup, puis le taux d'accès officiel. Pour un bac technologique ou professionnel, le taux lu est "
         "celui de votre bac publié sur la fiche Parcoursup, puis le total de votre bac dans le rapport public, sinon "
-        "l'accès estimé de votre bac (une estimation). La stabilité d'une zone lue sur la fiche n'est pas mesurée : la "
-        "fiche ne publie ce taux que pour une campagne."),
+        "l'accès estimé de votre bac (une estimation). La stabilité d'une zone lue sur la fiche n'est mesurée que pour "
+        "une sécurité solide, sur les deux dernières campagnes publiées, quand au moins 50 formations comparables le permettent."),
     "journey_groups": (
         "Groupe d'appel : le groupe de classement Parcoursup qui s'applique à un bachelier "
         f"général, avec le rang du dernier candidat appelé dans ce groupe. Dans les données SIES {config.years_span()}, "
@@ -765,6 +766,21 @@ def sources_register():
     return SRC.public_view()
 
 
+_TENUE: dict = {}
+
+
+def _tenue() -> dict | None:
+    """tenue.mesure, once a warehouse; None when it cannot be read: the page then says nothing about it."""
+    from . import tenue as TE
+    try:
+        con = _con().cursor()
+        return CA.once(_TENUE, CA._fingerprint(con), lambda: TE.mesure(con))
+    except duckdb.OutOfMemoryException:                   # never an answer without it, kept a day by the CDN
+        raise
+    except Exception:  # noqa: BLE001  one sentence beside a zone, never the page itself
+        return None
+
+
 def _recente(illisible=None) -> int | None:
     """The campaign the fiches publish before the ministry's files (profil_officiel.recente), None when they publish none newer;
     `illisible` when the warehouse cannot be read: the home opens without it."""
@@ -799,6 +815,7 @@ def meta():
         "reprise": {"intro": AIDE.ADULTES_INTRO, "verifie": AIDE.ADULTES_CHECKED, "services": AIDE.ADULTES},
         # PR T4 (owner, 2026-12-02): how often a « sécurité solide » stayed a sécurité the next campaign, MEASURED at build
         "solide": CAL.solide(_con().cursor()),
+        "tenue": _tenue(),        # owner, 27 December 2026: how often a solid sécurité's rate held, per bac, type of formation and level of the rate
         # sprint A3 (owner, 2026-12-05): the indicators whose calculation changed, with what was measured at build
         "ruptures": RUPT.served(_con().cursor()),
         "fusions": CSV.lieux(_con().cursor()),   # owner, 2026-12-25: {another Parcoursup number of a formation: the formation's}

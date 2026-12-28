@@ -67,7 +67,7 @@ def top(js: str, name: str) -> str:
 NAMES = ("esc", "fmt", "isNum", "pct1", "POS_WIDE", "posWide", "ZONES", "ZONE_RULES", "MIN_BOUNDS_N", "BANDS", "BAND_SIGMA", "erf", "wilsonCI", "seriesPos", "lecAt",
          "zoneOf", "classifyZone", "withinBand", "tauxZone", "mentionWho", "SMALL_COHORT", "SMALL_COHORT_TXT", "ZONE_NOT_CHANCE",
          "zwNum", "zoneSerie", "routeSolide", "ROUTE_SINON", "zoneWhyData", "ZW_NO_ZONE", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "FIAB_ZONES", "presSeuil", "fiabiliteOf", "isLarge", "lire", "mentionShareOf", "cartePosition", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt",
-         "smallCohortTxt", "plafondTxt", "zoneWhyHtml")
+         "smallCohortTxt", "plafondTxt", "TENUE_FAM", "TENUE_TAUX", "tenueOf", "zoneWhyHtml")
 
 
 def node(js: str, prog: str, data):
@@ -170,7 +170,7 @@ def crafted():
     rows.append((R("indetermine", None, lec(4000, 2400), uncertain=True), None, "indetermine", ["taux d'accès de cette formation n'est pas publié"]))
     # the pair rate, its session hostile: escaped; the official rate is not the one the zone read
     rows.append((R("securite", 40, lec(4000, 2400), taux_zone=75, uncertain=True, taux_zone_source={"source": "paire", "taux": 75, "session": HOSTILE}),
-                 None, "securite", ["taux de vos deux spécialités", "moins de 10 points du repère", "solide à partir de 80 %"]))   # owner, 2026-12-24
+                 None, "securite", ["taux de vos deux spécialités", "moins de 10 points du repère", "Sous 80 %, une sécurité n'est jamais comptée solide"]))   # owner, 2026-12-24
     rows.append((R("cible", 69.6, lec(4000, 2400)), None, "cible", ["Entre 30 % et 70 %"]))      # never printed « 70 % »
     for z, x, w in (("cible", 30, 30), ("cible", 34.9, 30), ("cible", 65.1, 70), ("ambitieux", 25.1, 30)):      # owner, 2026-12-27
         rows.append((R(z, x, lec(4000, 2400)), None, z, [f"du repère de {w} %", "au mieux moyenne"]))

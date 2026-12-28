@@ -215,7 +215,7 @@ def complement_fiche(rec: dict) -> str | None:
 
 def _view(f: dict, reason: str | None, km: float | None = None) -> dict:
     keys = ("cod_aff_form", "etablissement", "ville", "academie", "filiere", "complement", "zone", "uncertain", "large", "hesite", "fiabilite",
-            "taux_acces_ens", "taux_zone", "taux_zone_source", "taux_acces_all", "serie", "internat", "distance", "apprentissage",
+            "taux_acces_ens", "taux_zone", "taux_zone_source", "taux_acces_all", "serie", "internat", "distance", "apprentissage", "fili",
             # audit 8 tenth pass (Inès M1): the published zero reaches « Pourquoi cette zone ? » of the formation page, never an estimate
             "zero_publie", "plafond", "hors_secteur")
     v = {k: f.get(k) for k in keys}

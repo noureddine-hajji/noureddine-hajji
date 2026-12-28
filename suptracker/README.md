@@ -10061,7 +10061,7 @@ second tab of theirs (Ctrl + click on a link).
   and with the arrows, and « Fermer », a tap elsewhere, Escape, Tab, a new page or a turned phone closes it, the keyboard back on its « i ». Other texts and computers keep the bubble.
   No text changed.
 - Known limit: with a slow answer, a student who went on with Tab comes back to the control they pressed.
-- Red team `scripts/redteam_focus_page.py` (FP1-FP4, 47 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
+- Red team `scripts/redteam_focus_page.py` (FP1-FP4, 50 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
   `tests/test_focus_page.py`. No real iPhone nor screen reader was tried.
 
 ## « Emploi stable » of a licence or a BUT counts only those who stop studying (owner, 27 December 2026)
@@ -10099,6 +10099,24 @@ Each point was seen in a browser first, at 320 and 390 px (the sixth of the plan
   page says so.
 
 Red team `scripts/redteam_clavier_tel.py` (KT1 to KT3, seven bugs seeded in the browser, every night); `tests/test_clavier_tel.py`.
+
+## « Fiabilité : forte » says how often such a rate held (owner, 27 December 2026)
+
+Beside a solid sécurité, « Mes vœux » and « Pourquoi cette zone ? » say how many of the published rates at that level still held at the
+next campaign: « Taux du bac général entre 80 et 85 % en 2025, en licence : 70 sur 100 étaient encore à 70 % ou plus en 2026. Notre calcul, à
+partir des fiches Parcoursup. » The figure follows the student's bac, the rate the zone reads (the fiche's, or the student's own line of the
+report), the type of formation and the level of that rate: 80 to 85, 85 to 90, 90 % and more, or 80 to 90 when a half is too small
+(`tenue.py`, served once in `/api/meta`). It counts rates, not formations: « Pourquoi cette zone ? » gives both numbers. The zone tile of a
+formation page keeps two lines, for its tabs to stay near on a phone: « Notre calcul : 70 taux comparables sur 100 étaient encore à 70 % ou plus
+un an après. » Plan B, the comparator, « Où je me situe » and a shared list print the same figure inside their « lue sur… » line, when the
+zone reads the fiche or the row of a techno or pro series. No zone changes; nothing is said for a band under 50 formations, a PASS, an L.AS, nor for
+another « moyenne » or a « faible ».
+
+Under 70 in 100 (owner, 28 December 2026) the sécurité is « fiabilité : moyenne », no longer solid, and the figure is its reason
+(`tenue.basse`, `lec.bas`, `ZONE_RULES.tenue_min`; 4 to 9 % of the solid sécurités of a bac général or techno, mostly BTS, BUT and IFSI).
+The search page's stored zones carry the list of flags they were built with: older ones are computed again, never served without the rule. The
+alert of « Mes vœux » names this reason. Method: `docs/methode-securite-solide.md`, 4 quinquies. Red team `scripts/redteam_tenue.py` (TN1 to TN9);
+`tests/test_tenue.py`.
 
 ## Holding the January peak: less work per visit (sprint 4, 28 December 2026)
 
