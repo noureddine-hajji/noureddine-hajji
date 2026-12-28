@@ -376,7 +376,7 @@ def doc_problems(doc: str, mon: str, mir: str, m) -> list:
     bad = []
     need = ["vercel-status.com", "**Deployments**", "**Instant Rollback**", "une version plus ancienne", "402",
             "**Disable workflow**", "**Enable workflow**", "**Promote**", "**Revert**", "/readyz", "5 minutes",
-            "du 18 janvier au 11 mars", f"« {ISSUE} »", "`miroir-AAAA-MM-JJ`", "SHA256SUMS", "trois dernières"]
+            "du 18 janvier au 11 mars", "sans l'accord écrit de Vercel", "**Vous seul dites oui**", "**Le contrôle `test` doit être vert**", f"« {ISSUE} »", "`miroir-AAAA-MM-JJ`", "SHA256SUMS", "trois dernières"]
     bad += [("missing", x) for x in need if x not in doc]
     (m1, d1), (m2, d2) = m.PEAK
     mois = {1: "janvier", 2: "février", 3: "mars", 4: "avril"}

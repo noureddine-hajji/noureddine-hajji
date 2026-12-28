@@ -34,6 +34,7 @@ import os
 import re
 import socket
 import sys
+import tempfile
 import threading
 import time
 import types
@@ -345,7 +346,7 @@ def ja4(c: Ctx):
     vus = []
 
     class S:
-        def bump(self, k, f):
+        def bump(self, k, *f):
             vus.append(f)
     A.reset_store(S())
     env = os.environ.pop("SUPTRACKER_ANALYTICS", None)
@@ -356,8 +357,20 @@ def ja4(c: Ctx):
         A.reset_store(None)
         if env is not None:
             os.environ["SUPTRACKER_ANALYTICS"] = env
-    if vus != ["err:server", "err:occupe"]:
+    # sprint 4: a refusal also counted by hour, in the same call (the site is at its busiest), a failure never
+    if len(vus) != 2 or vus[0] != ("err:server",) or len(vus[1]) != 2 or vus[1][0] != "err:occupe" or not re.fullmatch(r"occ:([01]\d|2[0-3])", vus[1][1]):
         bad.append(("counted as", vus))
+    with tempfile.TemporaryDirectory() as tmp:                 # both stores keep the two counts of one call
+        s = A.SqliteStore(str(Path(tmp) / "a.sqlite"))
+        s.bump("k", "err:occupe", "occ:18")
+        s.bump("k", "err:occupe", "occ:19")
+        if s.hgetall_many(["k"]) != [{"err:occupe": 2, "occ:18": 1, "occ:19": 1}]:
+            bad.append(("sqlite", s.hgetall_many(["k"])))
+    u, envoi = object.__new__(A.UpstashStore), []
+    u._compte = lambda chemin, corps: envoi.append(corps)
+    u.bump("k", "err:occupe", "occ:18")
+    if len(envoi) != 1 or [x[:3] for x in envoi[0]] != [["HINCRBY", "k", "err:occupe"], ["HINCRBY", "k", "occ:18"], ["EXPIRE", "k", str(A.RETENTION_DAYS * 86400)]]:
+        bad.append(("upstash", envoi))
     if 'A.record_server_error, resp.status_code == 503 and "retry-after" in resp.headers' not in c.src("api"):
         bad.append("the site's own refusal counted as a failure")
     return not bad, f"{len(cas)} crafted fortnights; problems {bad[:3]}"
@@ -642,7 +655,7 @@ def mutants(c: Ctx):
     yield "JA1", "no limit at once", {"analytics": _mut(an, "        if not self._places.acquire(blocking=False):", "        if not self._places.acquire(blocking=True):")}
     yield "JA1", "every count is a trial after the pause", {"analytics": _mut(an, "                self._reprise = now + COUPE_S  ", "                pass  ")}
     yield "JA1", "a success forgotten", {"analytics": _mut(an, "        with self._lock:\n            self._echecs = 0\n        return res", "        return res")}
-    yield "JA1", "the counts sent by the plain call", {"analytics": _mut(an, 'self._compte("/pipeline", [["HINCRBY", key, field, "1"]', 'self._call("/pipeline", [["HINCRBY", key, field, "1"]')}
+    yield "JA1", "the counts sent by the plain call", {"analytics": _mut(an, 'self._compte("/pipeline", [*(["HINCRBY", key, field, "1"]', 'self._call("/pipeline", [*(["HINCRBY", key, field, "1"]')}
     yield "JA2", "the dashboard paused too", {"analytics": _mut(an, 'self._call("/pipeline", [["HGETALL", k]', 'self._compte("/pipeline", [["HGETALL", k]')}
     yield "JA3", "a store down reads as off", {"api": _mut(api, '{"mesure": False, "magasin": "injoignable"}', '{"mesure": False}')}
     yield "JA3", "the monitor green on a store down", {"monitor": _mut(mo, 'v.get("magasin") == "injoignable"', "False")}
@@ -653,7 +666,9 @@ def mutants(c: Ctx):
     yield "JA4", "a count leaves the server", {"analytics": _mut(an, "        out[nom] = a >= ERR_MIN and a * max(vb, 1) > ERR_FOIS * b * max(va, 1)", "        out[nom] = a")}
     yield "JA4", "a full site never said", {"analytics": _mut(an, "refus > OCCUPE_PART * vues", "False")}
     yield "JA4", "a full site said for a handful", {"analytics": _mut(an, "refus >= ERR_MIN and ", "")}
-    yield "JA4", "a refusal counted as a failure", {"analytics": _mut(an, '"err:occupe" if occupe else "err:server"', '"err:server"')}
+    yield "JA4", "a refusal counted as a failure", {"analytics": _mut(an, ' if occupe else ("err:server",)))', ' if False else ("err:server",)))')}
+    yield "JA4", "the hour of a refusal lost", {"analytics": _mut(an, '("err:occupe", f"occ:{datetime.now(_TZ).hour:02d}")', '("err:occupe",)')}
+    yield "JA4", "one count of the call lost", {"analytics": _mut(an, "            for field in fields:\n", "            for field in fields[:1]:\n")}
     yield "JA5", "« Compléter » unbounded", {"api": _mut(api, "LISTE_GARDE.run(TB.reponse_unique(lambda: VX.completer(", "(lambda f: f())(TB.reponse_unique(lambda: VX.completer(")}
     yield "JA5", "« Où je me situe » unbounded", {"api": _mut(api, "        return LISTE_GARDE.run(lambda: _stage2(", "        return (lambda f: f())(lambda: _stage2(")}
     yield "JA5", "the lists on the cards' turns", {"api": _mut(api, "        got = CHIFFRES_GARDE.run(calcule)", "        got = LISTE_GARDE.run(calcule)")}

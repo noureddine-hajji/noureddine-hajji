@@ -231,7 +231,7 @@ class Store:
     persistent = True
 
     def apply(self, rl_key: str, day_key: str, ops: list[tuple]) -> bool: ...
-    def bump(self, key: str, field: str) -> None: ...
+    def bump(self, key: str, *fields: str) -> None: ...        # one call for all of them: a refusal comes when the site is busiest
     def hgetall_many(self, keys: list[str]) -> list[dict[str, int]]: ...
     def pfcount_many(self, groups: list[list[str]]) -> list[int]: ...  # distinct members of each union
     def purge_old_queries(self) -> int: ...  # typed-words day keys past QUERY_RETENTION_DAYS deleted; their count
@@ -335,9 +335,10 @@ class SqliteStore(Store):
         c.execute("INSERT INTO h VALUES (?, ?, 1, ?) ON CONFLICT (k, f) DO UPDATE SET n = n + 1, exp = ?",
                   [k, f, exp, exp])
 
-    def bump(self, key, field):
+    def bump(self, key, *fields):
         with self._lock, self._db() as c:
-            self._hincr(c, key, field, time.time() + RETENTION_DAYS * 86400)
+            for field in fields:
+                self._hincr(c, key, field, time.time() + RETENTION_DAYS * 86400)
 
     def hgetall_many(self, keys):
         with self._db() as c:
@@ -430,8 +431,8 @@ class UpstashStore(Store):
         res = self._compte("", ["EVAL", lua_script(), "0", *argv])
         return res.get("result") == 1
 
-    def bump(self, key, field):
-        self._compte("/pipeline", [["HINCRBY", key, field, "1"], ["EXPIRE", key, str(RETENTION_DAYS * 86400)]])
+    def bump(self, key, *fields):
+        self._compte("/pipeline", [*(["HINCRBY", key, field, "1"] for field in fields), ["EXPIRE", key, str(RETENTION_DAYS * 86400)]])
 
     def hgetall_many(self, keys):
         if not keys:
@@ -664,10 +665,11 @@ def record_invalid(headers) -> None:
 
 
 def record_server_error(occupe: bool = False) -> None:
-    """`occupe`: the site's own « très demandé, réessayez » (503 with Retry-After), counted apart from a real failure."""
+    """`occupe`: the site's own « très demandé, réessayez » (503 with Retry-After), counted apart from a real failure, and by hour
+    of Paris (sprint 4): a count of the server, with nothing about the visitor."""
     try:
         if enabled():
-            store().bump(_day_keys(today())["d"], "err:occupe" if occupe else "err:server")
+            store().bump(_day_keys(today())["d"], *(("err:occupe", f"occ:{datetime.now(_TZ).hour:02d}") if occupe else ("err:server",)))
     except Exception:  # noqa: BLE001
         pass
 
@@ -954,6 +956,7 @@ def summarize(days: int = 30, end: date | None = None, labels=None) -> dict:
     quality = {"bots_filtered": C.get("q:bot", 0), "opt_out": C.get("q:optout", 0),
                "invalid": C.get("q:invalid", 0), "rate_limited": C.get("q:ratelimited", 0),
                "js_errors": C.get("err:js", 0), "server_errors": C.get("err:server", 0), "occupe": C.get("err:occupe", 0),
+               "occupe_heures": [C.get(f"occ:{h:02d}", 0) for h in range(24)],
                "hidden_queries": tq_hidden, "hidden_zero_queries": zq_hidden, "hidden_fiches": tf_hidden}
     res = {
         "period": {"start": cur[0].isoformat(), "end": end.isoformat(), "days": days,

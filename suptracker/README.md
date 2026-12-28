@@ -10051,3 +10051,13 @@ second tab of theirs (Ctrl + click on a link).
 - **Without `app.js`**, the home and the formation pages the server wrote stay readable and say « Cette page n'a pas pu se charger en entier.
   Vérifiez votre connexion, puis rechargez-la. » (`entree.js`).
 - Red teams: LL5 and LL6 of `scripts/redteam_liste_legere.py`, VI4 of `scripts/redteam_vite11.py`; `tests/test_liste_legere.py`, `tests/test_vite11.py`.
+
+## Holding the January peak: the guide and the refusals by hour (sprint 4, 28 December 2026)
+
+- `docs/incident.md` says the fast lane of a fix during the freeze: roll back first, one change with a check that failed before, a green `test`, the
+  owner's yes; and that no load is ever sent to Vercel, preview included, without its written agreement.
+- The site's own refusals (« très demandé, réessayez ») are counted by hour of Paris too, in the same call to the store as before (a refusal
+  comes when the site is busiest). The private dashboard names the three busiest hours. A count of the server, with nothing about the visitor.
+- Not done, on purpose: asking the periodic monitor for the exact version. The deployment already checks it, and a rollback, a merge whose
+  deployment is on its way or a commit that deploys nothing would each open a false alert.
+- Red teams: JA4 of `scripts/redteam_janvier.py`, PI5 of `scripts/redteam_pic.py`.

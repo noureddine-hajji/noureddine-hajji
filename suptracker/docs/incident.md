@@ -56,6 +56,18 @@ Le retour arrière de Vercel (« Instant Rollback ») remet en ligne la version 
    nouveau déploiement de production, puis **Promote** (promouvoir en production).
 6. Vous pouvez aussi demander à Claude : « le site est en panne depuis la PR n° …, annule-la ». Il fera les étapes 1 à 3.
 
+## Pendant le gel : la voie rapide d'une correction
+
+Du 18 janvier au 11 mars, une correction urgente suit toujours le même chemin.
+
+1. **D'abord, faites cesser la panne** : le retour arrière de l'étape 3 prend une minute. Une correction en prend au moins quarante.
+2. Demandez la correction à Claude. Elle ne change qu'une chose, avec un contrôle qui échoue avant et réussit après.
+3. **Le contrôle `test` doit être vert** sur la pull request, suite complète comprise (30 à 45 minutes). Aucun test n'est sauté ni désactivé.
+4. **Vous seul dites oui** à la fusion. Une correction urgente ne se fusionne jamais sans votre réponse.
+5. Après la fusion, vérifiez le code du commit en bas de page. Si vous aviez arrêté les mises en ligne, refaites l'étape 4.
+
+Un chiffre faux, une page qui ne s'ouvre pas ou une fuite de données : c'est urgent. Une phrase à améliorer peut attendre le 12 mars.
+
 ## Cas particuliers
 
 - **Le compte Vercel est bloqué** (toutes les pages répondent **402**, ou le site est « en pause »). C'est arrivé le 7 décembre 2026,
@@ -63,6 +75,9 @@ Le retour arrière de Vercel (« Instant Rollback ») remet en ligne la version 
   Ouvrez ensuite **Spend Management** : si un plafond de dépenses met le site en pause, relevez-le ou retirez la pause.
 - **Beaucoup de pages disent « très demandé, réessayez ».** Le site se protège : il refuse quelques demandes lourdes pour que les
   autres pages répondent. La page redemande toute seule. Si cela dure plus d'une heure, prévenez Claude.
+  Votre tableau d'audience (« Qualité de la mesure ») dit combien de fois, et à quelles heures.
+- **Vous voulez savoir si le site tiendrait plus de monde.** N'envoyez jamais de visites en masse sur l'adresse du site, ni sur un aperçu
+  Vercel, sans l'accord écrit de Vercel : ses protections pourraient prendre l'essai pour une attaque et bloquer le site.
 
 - **Le site répond mais il est lent.** Regardez l'onglet **Observability** ou **Logs** du projet Vercel. Si une seule page est
   lente, ce n'est pas urgent : ouvrez un ticket pour Claude.
@@ -74,7 +89,7 @@ Le retour arrière de Vercel (« Instant Rollback ») remet en ligne la version 
 - **Le ticket dit « errors met by visitors ».** Des élèves rencontrent trois fois plus d'erreurs que la semaine d'avant. Regardez si
   une mise en ligne a eu lieu juste avant (étape 2), sinon demandez à Claude d'en chercher la cause.
   Si le ticket dit « occupe », rien n'est cassé : le site refuse trop souvent des élèves (« très demandé »). Il est trop petit pour
-  l'affluence : regardez l'offre Vercel (mémoire et nombre d'instances), puis relancez `scripts/charge.py` sur un aperçu.
+  l'affluence : regardez l'offre Vercel (mémoire et nombre d'instances), puis demandez à Claude de mesurer la charge sur sa propre machine.
 - **Des chiffres sont faux après la mise à jour des données** (commit « Refresh SIES warehouse »). Faites d'abord le retour
   arrière de l'étape 3, puis demandez à Claude d'annuler ce commit de données.
 - **GitHub est en panne.** Le site n'est pas touché : seuls les contrôles et les mises à jour de données attendent.

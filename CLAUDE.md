@@ -78,5 +78,5 @@ When a principle and a detail seem to conflict, the principle wins and you tell 
 ## 6. Status
 - Live on main: every feature listed in the README. Campaigns 2022-2025; `config.YEARS` ends in 2025 until SIES publishes 2026
   (then switch, freeze or not). The Parcoursup map opened on 17 December 2026 (campaign 2027).
-- Open: rule 6 (2026 fiche figures quoted with their year), the map layer from stored bodies, the external uptime probe,
-  the class test in January.
+- Open: the sprints of `suptracker/docs/sprints_janvier_2027.md`, the load test Vercel must first accept in writing, the class test in January.
+- The external probe (UptimeRobot on `/readyz`, every 5 minutes) is live; an incident follows `suptracker/docs/incident.md`.
