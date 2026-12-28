@@ -230,6 +230,15 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
     cur = c.con.cursor()
     bad, n_rows = [], 0
     a_fiches = cur.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = 'fiche_profil'").fetchone()[0]
+    import redteam_tenue as TN
+    a_lignes = cur.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = 'rapport_doublette'").fetchone()[0]
+    tenues = TN.refait(cur)["lignes"] if a_fiches and a_lignes else {}
+
+    def bas(f, serie):                 # owner, 28 December 2026: under 70 comparable rates in 100 held (the figure as printed)
+        z, t = f.get("taux_zone_source") or {}, f["taux_zone"]
+        src, fam = {"fiche": "fiche", "paire": "ligne", "voie": "ligne"}.get(z.get("source")), next((k for k, v in TN.FAM.items() if f["fili"] in v), None)
+        b = next((x for x in tenues.get(f"{serie}|{src}|{fam}", []) if t is not None and x[0] <= t and (t < x[1] or x[1] == 100)), None)
+        return b is not None and float(f"{100 * b[4] / b[3]:.0f}") < 70
     for tk in sample_types(c, 3 if c.quick else 6):
         for serie, dkey in SERIES:
             for band in ("sansmention", "ab", "tb"):
@@ -294,7 +303,7 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
                             # audit 11, PR 2: this check asks without an académie, so no candidate is « from another sector »
                             "sect": False,
                             # owner, 2026-12-26: an open licence, the PUBLISHED rate of the profile at 90 % or more over 20 candidates; no académie here
-                            "ouv": ouvert_lu(f), "chez": False, "bac": serie == "bg" and ouvert_lu(f) and tout_bac(cur, f)}
+                            "ouv": ouvert_lu(f), "chez": False, "bac": serie == "bg" and ouvert_lu(f) and tout_bac(cur, f), "bas": bas(f, serie)}
                     if jsonable(L) != jsonable(want):
                         bad.append((tk, serie, band, f["cod_aff_form"], L, want))
                     elif not (0 <= kb <= kt <= n) or any(not (0 <= a <= b_ <= g) for a, b_, *_, g in s) \
