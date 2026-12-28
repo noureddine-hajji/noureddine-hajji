@@ -12,6 +12,7 @@ KC6 mutants: each seeded bug is caught
 from __future__ import annotations
 
 import argparse
+import csv
 import html as H
 import json
 import re
@@ -84,8 +85,13 @@ def source(js: str) -> list:
             bad.append(("order", pos))
     sheet = v[v.index("kit-sheet"):]
     ul = re.search(r'<ul class="kit-lignes">(.*?)</ul>', sheet)
-    if not ul or ul.group(1).count("<li>") != 3:
+    if not ul or ul.group(1) != "${S.lignes.map((x) => `<li>${esc(x)}</li>`).join(\"\")}":
         bad.append("three lines to write")
+    for cle, s in k["KIT_SESSIONS"].items():        # one set of lines a session, on both twins: after the vœux close, no sécurité to look for
+        if len(s["lignes"]) != 3 or body.count("<ul>" + "".join(f"<li>{H.escape(x)}</li>" for x in s["lignes"]) + "</ul>") < 1:
+            bad.append((cle, "lines to write"))
+        if ("sécurité" in " ".join(s["lignes"])) == (cle == "reponses"):
+            bad.append((cle, "lines of another period"))
     if 'qrSvg(`${site}kit`' not in v or "${esc(site)}kit</strong>" not in v:
         bad.append("the paper has no address of the kit")
     return bad
@@ -153,7 +159,9 @@ APPUIS = [
     ("quand l'onglet se ferme", ["s'effacent quand vous le fermez"]),
     ("sans nom ni identifiant", ["sans aucun identifiant"]),
     ("Il ne les conserve pas", ["ne les conserve pas"]),
-    ("L'hébergeur, lui, peut garder brièvement l'adresse IP et la page demandée", ["reçoit l'adresse IP et la page demandée à chaque visite et peut les garder brièvement"]),
+    ("L'hébergeur, lui, peut garder brièvement l'adresse IP et l'adresse demandée", ["reçoit l'adresse IP et la page demandée à chaque visite et peut les garder brièvement"]),
+    ("Celle-ci peut contenir le bac, les spécialités, la mention et l'académie, jamais la liste", ["peut aussi garder ces adresses, avec l'adresse IP, brièvement dans ses journaux techniques",
+                                                                                                "figurent donc pas dans les journaux techniques de l'hébergeur"]),
     ("sans cookie et sans enregistrer d'adresse IP", ["sans cookie", "Aucune adresse IP et aucun identifiant de navigateur n'est enregistré"]),
     ("Les recherches tapées sont comptées aussi", ["Il compte les recherches tapées"]),
 ]
@@ -184,6 +192,8 @@ def kc3(c: Ctx):
 def simulateur(js: str, officiel: str, chiffres: str) -> list:
     k, body = lire(js)
     s, bad = k["KIT_SIMULATEUR"], []
+    if "chaque formation" in s or "beaucoup de formations, mais pas pour tous les bacs" not in s:
+        bad.append("said to be on every fiche")
     if "simulateur" not in s or "fait foi" not in s:
         bad.append("sentence")
     i = js.index("function viewAccompagner(")
@@ -199,6 +209,13 @@ def simulateur(js: str, officiel: str, chiffres: str) -> list:
 @check("KC4 Parcoursup's simulator: one sentence on three pages, named by the official calendar")
 def kc4(c: Ctx):
     bad = simulateur(c.js, CALENDRIER.read_text(encoding="utf-8"), CH.page())
+    if c.real:                                       # the harvest of the fiches says where the tool is: many formations, not all, less for a bac pro
+        with open(ROOT / "data" / "fiches" / "profil" / "profil.csv", encoding="utf-8", newline="") as f:
+            lignes = [r for r in csv.DictReader(f)]
+        an = max(r["annee"] for r in lignes)
+        tous, avec = {r["cod_aff_form"] for r in lignes if r["annee"] == an}, {r["cod_aff_form"] for r in lignes if r["annee"] == an and r["simulateur"] == "oui"}
+        if not 0.5 < len(avec) / len(tous) < 0.98:
+            bad.append(("the sentence no longer fits", len(avec), len(tous)))
     return not bad, f"problems {bad}"
 
 
@@ -214,8 +231,11 @@ def langue(js: str) -> list:
         if re.search(r"\btu\b|\bton\b|\btes\b|chances? d|probabilit|doublette|\d\s?%", t, flags=re.I):
             bad.append(("word", t[:50]))
     lire_ = dict(k["KIT_LIRE"])
-    if "que si aucun chiffre n'existe pour ce bac" not in lire_.get("Le chiffre du profil", ""):
-        bad.append("the all-candidates rate said never used")     # it is the zone's last resort (journey, source « tous »)
+    if "que si aucun chiffre récent n'existe pour ce bac, ou s'il montre que l'accès a baissé depuis" not in lire_.get("Le chiffre du profil", ""):
+        bad.append("when the all-candidates rate decides")        # journey, source « tous »: the last resort, or a recent fall (formation 7307)
+    fiab = lire_.get("La fiabilité", "")
+    if any(x not in fiab for x in ("peu d'élèves de ce bac y sont entrés", "trop près d'une limite", "hésitent", "n'est solide qu'avec une fiabilité forte")):
+        bad.append("the reasons of the reliability")              # = app.js FIAB_HELP
     return bad
 
 
@@ -230,14 +250,18 @@ MUTANTS = [
     ("source", "before dropped from the app", '${KIT_AVANT.map((x) => `<li>${esc(x)}</li>`).join("")}', ""),
     ("source", "a line unescaped", '${KIT_ETAB.map((x) => `<li>${esc(x)}</li>`', '${KIT_ETAB.map((x) => `<li>${x}</li>`'),
     ("source", "two sentences only", "${KIT_LIRE.map(", "${KIT_LIRE.slice(1).map("),
-    ("source", "no line to write on", '<li>Ma question pour mon professeur principal :</li></ul>', "</ul>"),
+    ("source", "no line to write on", '<ul class="kit-lignes">${S.lignes.map(', '<ul class="kit-lignes">${[].map('),
+    ("source", "June asks for a sécurité", '"Ma proposition, ou « en attente » :"', '"Mon vœu de sécurité, ou « à trouver » :"'),
+    ("confiance", "what the logged address holds left out", " Celle-ci peut contenir le bac, les spécialités, la mention et l'académie, jamais la liste.", ""),
+    ("simulateur", "on every fiche", "sur la fiche de beaucoup de formations, mais pas pour tous les bacs", "sur la fiche de chaque formation"),
+    ("langue", "the threshold left out", "quand le taux est trop près d'une limite, ", ""),
     ("source", "no address on paper", "qrSvg(`${site}kit`", "qrSvg(site"),
     ("confiance", "« anonyme »", "Les visites sont comptées sans cookie", "Les visites sont anonymes, sans cookie"),
     ("confiance", "the host's logs forgotten", "  \"L'hébergeur, lui, peut garder brièvement", "  \"L'hébergeur ne garde jamais"),
     ("simulateur", "the fiche no longer prevails", "En cas d'écart, la fiche Parcoursup fait foi.\";", "\";"),
     ("simulateur", "gone from the adults' page", "<p>${esc(KIT_SIMULATEUR)}</p></section>", "</section>"),
     ("langue", "a chance", "elle résume les résultats passés", "elle donne les chances d'admission, d'après les résultats passés"),
-    ("langue", "the last resort denied", "il ne sert à la zone que si aucun chiffre n'existe pour ce bac", "il ne décide pas de la zone"),
+    ("langue", "the last resort denied", "Il ne sert à la zone que si aucun chiffre récent n'existe pour ce bac, ou s'il montre que l'accès a baissé depuis", "Il ne décide pas de la zone"),
 ]
 
 
