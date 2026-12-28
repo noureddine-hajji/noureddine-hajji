@@ -98,10 +98,13 @@ def page(con, t: str, g: str) -> dict | None:
                      "payant": bool(x.get("payant")), "selective": x.get("select_form") == "formation sélective",
                      "taux": x.get("taux_acces_ens"), "places": x.get("capa_fin"), "admis": fig.get("acc_tot"),
                      "precision": x.get("precision")})
+    neuves = [{"cod": x["cod_aff_form"], "etablissement": SEO.tidy(x.get("etablissement") or ""), "ville": SEO.tidy(x.get("ville") or ""),
+               "academie": x.get("academie"), "formation": SEO.tidy(x.get("formation") or "")}
+              for x in sorted(c["nouvelles"].get((d, grp), []), key=_row_key)]
     rates = [r["taux"] for r in rows if r["taux"] is not None]
     places = [r["places"] for r in rows if r["places"] is not None]
     return {"diplome": d, "groupe": grp, "dnom": p["dnom"], "nom": p["nom"], "slug": [t, g], "url": url(t, g), "session": c["session"], "formations": rows,
-            "carte_annee": c["carte_annee"], "nouvelles": c["nouvelles"].get((d, grp), 0),
+            "carte_annee": c["carte_annee"], "nouvelles": len(neuves), "nouvelles_liste": neuves,
             "n": len(rows), "academies": len({r["academie"] for r in rows if r["academie"]}),
             "places": sum(places) if places else None, "places_n": len(places), "selectives": sum(r["selective"] for r in rows),
             "payants": sum(r["payant"] for r in rows), "taux_median": statistics.median(rates) if rates else None, "taux_n": len(rates),
@@ -160,9 +163,25 @@ def _intro(d: dict) -> str:
         return f"<p>Toutes les formations de ce diplôme sur Parcoursup en {SEO.esc(d['session'])}, avec leurs chiffres officiels côte à côte.</p>"
     more = "" if not n else (f"<p>{SEO.esc(SEO.num(n))} autre{'s' if n > 1 else ''} formation{'s' if n > 1 else ''} de la carte {SEO.esc(y)} "
                              f"{"ne sont" if n > 1 else "n'est"} pas dans ce tableau, faute de chiffres {SEO.esc(d['session'])} du ministère. "
-                             f"Vous {'les' if n > 1 else 'la'} trouverez sur la carte.</p>")
+                             f"Vous {'les' if n > 1 else 'la'} trouverez sous le tableau.</p>")
     return (f"<p>Les formations de ce diplôme présentes sur la carte Parcoursup {SEO.esc(y)}, avec leurs chiffres officiels "
             f"{SEO.esc(d['session'])} côte à côte.</p>{more}")
+
+
+def _neuves(d: dict) -> str:
+    """The map's formations without a figure of the ministry, by académie, each linked to its own page."""
+    e, rows = SEO.esc, d.get("nouvelles_liste") or []
+    if not rows or not d.get("carte_annee"):
+        return ""
+    par: dict = {}
+    for r in rows:
+        lib = "" if _plain(r["formation"], d) else f' <span class="muted small">{e(r["formation"])}</span>'
+        ville = f' ({e(r["ville"])})' if r["ville"] and r["ville"].lower() not in r["etablissement"].lower() else ""      # « CESI … (Aix-en-Provence - 13) » says it
+        par.setdefault(r["academie"], []).append(f'<li><a href="/formation/{e(r["cod"])}">{e(r["etablissement"])}</a>{ville}{lib}</li>')
+    blocs = "".join(f'<h3>{f"Académie {acad_de(a)}" if a else "Académie non publiée"}</h3><ul>{"".join(v)}</ul>' for a, v in par.items())
+    n = len(rows)
+    return (f'<details class="card dp-type dp-neuves"{" open" if n <= 12 else ""}><summary><h2>{e(SEO.num(n))} autre{"s" if n > 1 else ""} formation{"s" if n > 1 else ""} de la carte '
+            f'{e(d["carte_annee"])}, sans chiffres {e(d["session"])}</h2></summary>{blocs}</details>')
 
 
 def body(d: dict) -> str:
@@ -215,6 +234,7 @@ def body(d: dict) -> str:
 <section class="card summary" aria-label="L'essentiel"><h2>L'essentiel · campagne {e(d['session'])}</h2><div class="sum-grid">{tiles}</div>{paid}</section>
 <section class="card"><h2>Les {e(num(d['n']))} formations, par académie</h2>{table}
 <p class="muted small">{e(NOTE.format(s=d['session']))}</p></section>
+{_neuves(d)}
 {vois_html}
 </article>"""
 

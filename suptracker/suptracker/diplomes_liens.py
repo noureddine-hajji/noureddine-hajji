@@ -88,13 +88,15 @@ def accents(label: str, words: Counter) -> str:
 
 
 def _nouvelles(con) -> dict:
-    """{(type, group): how many new formations of the newest Parcoursup map} (PR 288): no figure yet, so counted, not listed."""
-    out: Counter = Counter()
+    """{(type, group): the new formations of the newest Parcoursup map} (PR 288): no figure of the ministry yet, so listed apart from
+    the table, each with its page (audit 14: 634 in the title, 391 on the page, the others without a link)."""
+    out: dict = {}
     for d, rows in CA.once(CA._LAYER, CA._fingerprint(con), lambda: CA._layer(con))[0].items():
         for x in rows:
             if x.get("nouvelle"):
-                out.update({(d, g) for g in (x["groupe"], x.get("groupe2")) if g})
-    return dict(out)
+                for g in {x["groupe"], x.get("groupe2")} - {None, ""}:
+                    out.setdefault((d, g), []).append(x)
+    return out
 
 
 def _build(con) -> dict:

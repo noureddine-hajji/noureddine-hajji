@@ -62,6 +62,14 @@ def titres(src: str, con=None) -> list:
     vide = {"session": 2025, "types": []}
     if "D&#x27;autres diplômes de la carte 2027 n&#x27;ont pas de chiffres 2025" not in D.index_body({**vide, "carte_annee": 2027}).replace("'", "&#x27;") or "D'autres" in D.index_body({**vide, "carte_annee": None}):
         bad.append("the diplomas without a page never said")
+    # the map's newest formations: shown, linked, escaped, by académie; the number of the title is the number of links
+    neuf = {"cod": "50001", "etablissement": "Lycée <b>X</b> (Pau - 64)", "ville": "Pau", "academie": "Bordeaux", "formation": "BUT - Informatique - Parcours & Co"}
+    p = {**base, "slug": ("but", "informatique"), "formations": [], "n": 0, "nouvelles": 2, "nouvelles_liste": [neuf, {**neuf, "cod": "50002", "etablissement": "IUT", "academie": None}],
+         "carte_annee": 2027, "places": None, "places_n": 0, "academies": 0, "taux_median": None, "payants": 0, "voisins": [], "carte": "/#/recherche/x"}
+    b = D.body(p)
+    if b.count('<a href="/formation/') != 2 or '<a href="/formation/50001">Lycée &lt;b&gt;X&lt;/b&gt; (Pau - 64)</a> <span' not in b or "<b>X" in b or '<a href="/formation/50002">IUT</a> (Pau)' not in b \
+            or "2 autres formations de la carte 2027, sans chiffres 2025" not in b or "Académie de Bordeaux" not in b or "Académie non publiée" not in b or "Parcours &amp; Co" not in b:
+        bad.append(("the newest formations", b[-900:]))
     if con is not None:
         an = con.execute("SELECT max(carto_session) FROM core.carto_nouvelle").fetchone()[0]
         cat = D.catalogue(con)
@@ -70,7 +78,7 @@ def titres(src: str, con=None) -> list:
         for t in cat["types"]:
             for g in t["groupes"]:
                 p = D.page(con, *g["url"].split("/")[2:4])
-                ti, lignes = re.sub(r"[\u202f\xa0]", "", D.title(p)), D.body(p).count('<a href="/formation/') + p["nouvelles"]
+                ti, lignes = re.sub(r"[\u202f\xa0]", "", D.title(p)), D.body(p).count('<a href="/formation/')
                 total += lignes
                 if f" : {lignes} formation{'s' if lignes > 1 else ''} de la carte Parcoursup {an} | " not in ti:
                     bad.append((g["url"], ti, lignes))
@@ -209,6 +217,8 @@ def df3(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------ DF4
 MUTANTS = [
+    ("new formations counted, not shown", "dp", "{_neuves(d)}\n", ""),
+    ("a new formation without its link", "dp", '<li><a href="/formation/{e(r["cod"])}">{e(r["etablissement"])}</a>{ville}', '<li>{e(r["etablissement"])}{ville}'),
     ("the figures' year in the titles", "dp", """if d.get("carte_annee") else f"Parcoursup {d['session']}"\n""", """if False else f"Parcoursup {d['session']}"\n"""),
     ("the map's newest formations left out", "dp", 'n = d["n"] + (', 'n = d["n"] + 0 * ('),
     ("no plural", "dp", "formation{'s' if n > 1 else ''} {an} |", "formations {an} |"),
