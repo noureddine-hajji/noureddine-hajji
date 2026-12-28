@@ -514,6 +514,10 @@ def co5_static(js: str) -> list[str]:
     pas = v.split("await souffle();")
     if len(pas) < 7 or any(not re.match(r"\s*(\}|carteNameRank\(C\); *$|if \((tour|seq|!R|!/\^#)[^\n]*return;)", x.lstrip("\n")) and "return;" not in x[:260] and "carteNameRank(C);" not in x[:40] for x in pas[1:]):
         bad.append(("a pause without its check", len(pas) - 1))
+    # a filter ticked redraws the page: from its answer to the drawn panel and list, no pause unless the page is being entered
+    neuf = v[v.find("carteUI.kw = F.q ? await kwLoad"):v.find("  panel();\n  draw();\n")]
+    if re.search(r"^  await souffle\(\);", neuf, re.M) or neuf.count("if (fresh) await souffle();") != 2 or "  if (fresh) {\n    await souffle();\n" not in neuf:
+        bad.append("a second tick is lost while the page is redrawn")
     if v.count("points(kept);") != 1 or v.find("points(kept);") < v.find("    drawCards();\n") or "tour !== carteUI.tour" not in v:
         bad.append("the map's points hold the cards back, or an old draw's points replace a new one's")
     if "const vif = lastCards ? {} : { animate: false };" not in v:
@@ -887,6 +891,8 @@ JS_MUTANTS = [
     ("CO5", "the details redraw everything", "    // the drawn rows ARE the layer's rows (carteMerge writes on them): coucheDetails filled them, only the cards change\n    drawCards();",
      "    // the drawn rows ARE the layer's rows (carteMerge writes on them): coucheDetails filled them, only the cards change\n    draw(false);"),
     ("CO5", "a page left during a pause still drawn", "    await souffle();\n    if (seq !== carteUI.seq || $view.dataset.rendered !== \"carte\") return;\n    panel(); draw();", "    await souffle();\n    panel(); draw();"),
+    ("CO5", "a pause with an empty panel on a re-render", "  if (fresh) {\n    await souffle();\n", "  {\n    await souffle();\n"),
+    ("CO5", "a filter of the old page lost", "whatever the type ticked\n  if (fresh) await souffle();", "whatever the type ticked\n  await souffle();"),
     ("CO5", "an old draw's points on a new list", "    if (tour !== carteUI.tour || seq !== carteUI.seq", "    if (seq !== carteUI.seq"),
     ("CO5", "the first list after the animation", "const vif = lastCards ? {} : { animate: false };", "const vif = {};"),
     ("CO5", "zones read after the first draw", "  const early = ok && zonesEarly !== undefined;", "  const early = false;"),

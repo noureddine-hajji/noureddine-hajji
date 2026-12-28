@@ -3888,11 +3888,13 @@ async function viewCarte(dArg, mArg) {
     mots: new Map(Array.isArray(d.mots) && d.mots.length === d.codes.length ? d.codes.map((c, i) => [c, d.mots[i]]) : []),
     terms: Array.isArray(d.terms) ? d.terms : kwWords(q).map((w) => [w]), app: !!d.apprentissage, internat: !!d.internat, interp: d.interpretation || [], notes: d.notes || [], metiers: Array.isArray(d.metiers) ? d.metiers : [] })));
   carteUI.kw = F.q ? await kwLoad(F.q).catch(() => null) : null;
-  await souffle();
+  // the pauses of this function are for entering the page only (`fresh`): on a re-render the old page is still there, or its panel is
+  // empty for a moment, and a second tap would be lost
+  if (fresh) await souffle();
   if (!/^#\/carte(\/|$)/.test(location.hash) || seq !== carteUI.seq) return;
   const reselect = () => { carteUI.dit = true; store.set("carteSel", sel); carteUI.sel = null; carteUI.page = 0; history.replaceState(null, "", carteHash(sel)); viewCarte("", ""); };
   const home = villeDepart(), lieux = carteLieux(C.rows, home);          // the place list: every formation, whatever the type ticked
-  await souffle();
+  if (fresh) await souffle();
   if (!/^#\/carte(\/|$)/.test(location.hash) || seq !== carteUI.seq) return;
   const kwTown = (k) => (k && !F.autour ? k.interp.filter((i) => i.type === "lieu").map((i) => carteLieu(lieux, i.value)).find((L) => L && L.t === "ville") || null : null);
   // sprint A4 (owner, 2026-12-06): a first visit (no filter ever stored, no shared link, no old « #/s/ » link) starts from the
@@ -4413,8 +4415,10 @@ async function viewCarte(dArg, mArg) {
   // audit PR 8: zones already here (a cached answer, a quick server) are read before the first draw: one full draw, not two
   const early = ok && zonesEarly !== undefined;
   if (early && applyZones(zonesEarly)) track("journey", { stage: "stage2" });
-  await souffle();
-  if (seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
+  if (fresh) {
+    await souffle();
+    if (seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
+  }
   panel();
   draw();
   // sprint Q3: the cards' keys after the list (one cached answer); a failure leaves the rates out, never "chargement…" forever
