@@ -85,8 +85,8 @@ def test_kit_sessions_cover_shared_mode_erase_all_and_returning_learners():
     for key in ("decouvrir", "voeux", "confirmer"):
         s = k["KIT_SESSIONS"][key]
         joined = " ".join([x for st in s["steps"] for x in st[1:]] + s["actions"] + s["check"])
-        assert "Ordinateur partagé" in joined, f"{key} missing Ordinateur partagé"
-        assert "Tout effacer de ce navigateur" in joined, f"{key} missing erase-all"
+        assert "lien de classe" in joined, f"{key} missing the class link"   # owner, 28 December 2026
+        assert "« Fin de séance : tout effacer maintenant »" in joined, f"{key} missing erase-all"
         assert "hors terminale" in joined.lower(), f"{key} missing hors-terminale branch"
 
     js = APP_JS.read_text(encoding="utf-8")
