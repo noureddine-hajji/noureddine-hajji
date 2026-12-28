@@ -10024,12 +10024,6 @@ The card says it right under the figure it is about, before the rate after a mas
 No figure changes. Checks: OB9 of `scripts/redteam_observee.py` (one formation in seven re-read with `--real`, nine seeded bugs) and C7 of
 `scripts/redteam_cereq.py`.
 
-## « Emploi stable » of a licence counts only those who stop studying (owner, 27 December 2026)
-
-InserSup follows the leavers: about one licence graduate in six. The tile of L'essentiel and the card « Après la formation » now say
-« seulement ceux qui arrêtent leurs études après la licence », for the published figure of the whole university and for the estimate of v49.
-No figure changes. Check OB9 of `scripts/redteam_observee.py` (one formation in seven re-read with `--real`, five seeded bugs).
-
 ## No solid sécurité nearby: the most reachable formations (owner, 27 December 2026)
 
 A bac pro, a bac technologique without a mention or an overseas student often read « aucune sécurité solide » with nothing under it: for a
