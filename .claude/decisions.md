@@ -593,3 +593,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 27 December 2026 (sprint 2, PR 2.2; plan approved by the owner): « Marseille » is a place of the search (the middle of its formations),
   and a typed job name leads to its page above the results, only when the words ARE its name. The « BUT informatique » near Rennes case
   waits for after 11 March (more than a small fix).
+- **28 December 2026 (owner: « Oui, corrige les deux consignes et fusionne dès que c'est vert »)**: the class kit sends to the class link (`#/classe`) instead of the
+  box, and names « Fin de séance : tout effacer maintenant » instead of « Tout effacer de ce navigateur ».
