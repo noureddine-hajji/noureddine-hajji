@@ -87,10 +87,10 @@ def source(js: str) -> list:
     ul = re.search(r'<ul class="kit-lignes">(.*?)</ul>', sheet)
     if not ul or ul.group(1) != "${S.lignes.map((x) => `<li>${esc(x)}</li>`).join(\"\")}":
         bad.append("three lines to write")
-    for cle, s in k["KIT_SESSIONS"].items():        # one set of lines a session, on both twins: after the vœux close, no sécurité to look for
+    for cle, s in k["KIT_SESSIONS"].items():        # one set of lines a session, on both twins: after the last day to add a vœu, no sécurité to look for
         if len(s["lignes"]) != 3 or body.count("<ul>" + "".join(f"<li>{H.escape(x)}</li>" for x in s["lignes"]) + "</ul>") < 1:
             bad.append((cle, "lines to write"))
-        if ("sécurité" in " ".join(s["lignes"])) == (cle == "reponses"):
+        if ("sécurité" in " ".join(s["lignes"])) == (cle in ("confirmer", "reponses")):
             bad.append((cle, "lines of another period"))
     if 'qrSvg(`${site}kit`' not in v or "${esc(site)}kit</strong>" not in v:
         bad.append("the paper has no address of the kit")
@@ -252,6 +252,7 @@ MUTANTS = [
     ("source", "two sentences only", "${KIT_LIRE.map(", "${KIT_LIRE.slice(1).map("),
     ("source", "no line to write on", '<ul class="kit-lignes">${S.lignes.map(', '<ul class="kit-lignes">${[].map('),
     ("source", "June asks for a sécurité", '"Ma proposition, ou « en attente » :"', '"Mon vœu de sécurité, ou « à trouver » :"'),
+    ("source", "March asks for a sécurité", '"Les vœux que je confirme :"', '"Mon vœu de sécurité, ou « à trouver » :"'),
     ("confiance", "what the logged address holds left out", " Celle-ci peut contenir le bac, les spécialités, la mention et l'académie, jamais la liste.", ""),
     ("simulateur", "on every fiche", "sur la fiche de beaucoup de formations, mais pas pour tous les bacs", "sur la fiche de chaque formation"),
     ("langue", "the threshold left out", "quand le taux est trop près d'une limite, ", ""),

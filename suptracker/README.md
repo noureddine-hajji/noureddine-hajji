@@ -10139,7 +10139,7 @@ Audit 13 said that the kit had never met a class: nothing before the session, no
 - **Kit** (`#/kit`, and `/kit` without JavaScript, one source in `static/app.js`: `KIT_AVANT`, `KIT_LIRE`, `KIT_APRES`, `KIT_ETAB`):
   « Avant la séance », « Lire une ligne de la liste en trois phrases », « Après la séance », « Pour votre établissement » (what the
   privacy page says, in six lines). The paper version carries the kit's address and its QR code. The student sheet ends with three
-  lines to write on (`KIT_SESSIONS[…].lignes`: during the answers, the proposal and its last day), and still holds on one A4 page.
+  lines to write on (`KIT_SESSIONS[…].lignes`: at the confirmation, what is left to finish; during the answers, the proposal and its last day), and still holds on one A4 page.
 - **Two invented students** to project (`KIT_LISTES`): bac général maths-SES, and bac professionnel électricité. The kit asks the class
   which of the two sécurités is solid; `--real` checks that one is.
 - **Parcoursup's own simulator** (`KIT_SIMULATEUR`): one sentence on the kit, « Accompagner un élève » and « Nos chiffres et ceux de
