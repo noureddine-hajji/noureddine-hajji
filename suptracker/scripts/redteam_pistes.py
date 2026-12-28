@@ -220,9 +220,9 @@ const { chromium, devices } = require('playwright'); const base = process.argv[1
   out.focus2 = await p.evaluate(() => document.activeElement.textContent); out.deborde = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   out.noms = await p.evaluate(() => [...document.querySelectorAll('#int-pistes strong')].map((x) => x.textContent)); out.cles = JSON.parse(await p.evaluate(() => localStorage.getItem('pistes')));
   await p.click('#int-pistes a.btnlink'); const pret = () => /\(\d+\)/.test((document.querySelector('#up-pistes h2') || {}).textContent || '');
-  await p.waitForFunction(pret); out.seule = await p.evaluate(() => [document.querySelector('h1').textContent, [...document.querySelectorAll('#up-pistes li')].map((x) => x.textContent)]);
+  await p.waitForFunction(pret); out.seule = await p.evaluate(() => [document.querySelector('h1').textContent, [...document.querySelectorAll('#up-pistes .up-app-list li')].map((x) => x.textContent)]);
   await p.evaluate(() => { localStorage.setItem('voeux', JSON.stringify(['4825'])); localStorage.setItem('profile', JSON.stringify({ serie: 'bg', spe1: 'MATHS', spe2: 'SES', mention: 'ab', statut: 'terminale' })); });
-  await p.goto('about:blank'); await p.goto(base + '/#/une-page'); await p.waitForFunction(pret); out.avec = await p.evaluate(() => [document.querySelector('h1').textContent, document.querySelectorAll('#up-pistes li').length]);
+  await p.goto('about:blank'); await p.goto(base + '/#/une-page'); await p.waitForFunction(pret); out.avec = await p.evaluate(() => [document.querySelector('h1').textContent, document.querySelectorAll('#up-pistes .up-app-list li').length]);
   // a link of pistes alone on a device with a list: one button, « Ajouter », the list untouched; the limit said; the same link again
   const lire = () => p.evaluate(() => [localStorage.getItem('voeux'), JSON.parse(localStorage.getItem('pistes')).length, (document.querySelector('[role=status].info') || {}).textContent || '']);
   const lien = async (i) => { await p.goto('about:blank'); await p.goto(base + '/#/transfert/i=' + i); await p.waitForSelector('#tf-install'); const t = await p.locator('main .toolbar button').allTextContents(); await p.click('#tf-install'); return [t, ...await lire()]; };
@@ -238,11 +238,11 @@ const { chromium, devices } = require('playwright'); const base = process.argv[1
   await p.evaluate(() => localStorage.setItem('pistes', '[]')); await p.reload(); await p.waitForSelector('#int-diplomes [data-piste]', { state: 'attached' });
   await p.evaluate(() => { const s = Storage.prototype.setItem; Storage.prototype.setItem = function (a, v) { if (a === 'pistes') throw new Error('non'); return s.call(this, a, v); }; });
   await p.locator('#int-diplomes [data-piste]').first().click(); out.refuse = await p.evaluate(() => document.getElementById('sr-status').textContent);
-  // ten vœux and ten pistes: one A4 page
+  // ten vœux and the ten longest names: the list alone on its page, the pistes on the second
   await p.reload(); const dix = await p.evaluate(async (ids) => { const f = (await (await fetch('/api/interets')).json()).familles; const l = f.sort((x, y) => y[2].length - x[2].length).slice(0, 10).map(pisteCle);
     localStorage.setItem('pistes', JSON.stringify(l)); localStorage.setItem('voeux', JSON.stringify(ids)); localStorage.setItem('profile', JSON.stringify({ serie: 'bg', spe1: 'MATHS', spe2: 'PC', mention: 'b', academie: 'Lyon', statut: 'terminale' })); return l.length; }, DIX);
   const w = await c.newPage(); await w.setViewportSize({ width: 1100, height: 900 }); await w.goto(base + '/#/une-page'); await w.waitForFunction(pret); await w.waitForSelector('.up-table tbody tr'); await w.waitForTimeout(1500);
-  const pdf = (await w.pdf({ format: 'A4' })).toString('latin1'); out.papier = [dix, (pdf.match(/\/Type\s*\/Page[^s]/g) || []).length];
+  const pdf = (await w.pdf({ format: 'A4' })).toString('latin1'); out.papier = [dix, await w.evaluate(() => document.querySelector('.up-page').lastElementChild.id), (pdf.match(/\/Type\s*\/Page[^s]/g) || []).length];
   await b.close(); process.stdout.write(JSON.stringify(out)); })().catch((e) => { console.error(e); process.exit(1); });
 """
 
@@ -284,7 +284,7 @@ def _5(c):
         bad.append(("a link of pistes alone", o["lien"], o["encore"], o["plein"]))
     if not o["onglet"] or o["dixieme"] != "Piste gardée. Vous en avez 10, le maximum." or o["refuse"] != "Piste non gardée : ce navigateur refuse d'enregistrer.":
         bad.append(("another tab, the tenth, a refusal", o["onglet"], o["dixieme"], o["refuse"]))
-    if o["papier"] != [10, 1]:
+    if o["papier"] != [10, "up-pistes", 2]:
         bad.append(("ten vœux and ten pistes on paper", o["papier"]))
     if any(k in u for k in o["cles"] for u in o["req"]):
         bad.append("a kept diploma was sent")

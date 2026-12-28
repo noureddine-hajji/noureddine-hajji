@@ -11583,7 +11583,7 @@ async function upPistes(marker) {
   const { lues, parties } = pistesLues(INTERETS);
   box().innerHTML = `<h2>Mes pistes à discuter (${fmt(lues.length + parties.length)})</h2>
     <ul class="small up-app-list">${lues.map(([, f]) => `<li>${esc(famNom(f[2]))}</li>`).join("")}</ul>${pistesParties(parties.length)}
-    <p class="muted small">Des diplômes gardés depuis « Je ne sais pas quoi faire », pas encore des vœux.</p>`;
+    <p class="muted small">Des diplômes gardés depuis « Je ne sais pas quoi faire », pas encore des vœux.</p>${document.querySelector(".up-table") ? `<div class="print-only"><ul class="up-q">${UP_QUESTIONS_PISTES.map((q) => `<li>${esc(q)}</li>`).join("")}</ul><div class="up-notes" aria-hidden="true">Notes :</div></div>` : ""}`;
 }
 async function viewUnePage() {
   const ids = voeux.get(), raw = store.get("profile", null);
@@ -11653,7 +11653,6 @@ async function viewUnePage() {
     <div class="scroll"><table class="stack up-table"><tr class="stack-head"><th>Formation</th>${reo ? "" : "<th>Zone</th>"}${reo ? `<th class="num">${esc(figHead)}</th><th class="num">${TOUS_HEAD}</th>` : `<th class="num">${TOUS_HEAD}</th><th class="num">${esc(figHead)}</th>`}<th>Le jury regarde surtout</th></tr>${rows}</table></div>
     <p class="small up-foot">${lpsListe(d.voeux) ? `${lpsListe(d.voeux, false)} ` : ""}${!reo && licenceDe(d.voeux) && d.reussite_licence ? `${licencePhrase(d.reussite_licence, prof.serie)}. ` : ""}${reo ? "Des parts de candidats des campagnes passées" : "Des parts d'admis des campagnes passées"}, pas des chances d'admission.${reo ? "" : "<span class=\"print-only\"> Les parts d'admis sous une moyenne ou une mention sont des estimations du site.</span>"}${reo ? "" : " La zone croise deux chiffres : le taux d'accès lu pour ce bac et la part des admis à cette mention ou moins."}${tousNote(d.voeux, "span")} « Le jury regarde surtout » : le critère auquel la fiche Parcoursup donne le plus de poids${META && META.jury && META.jury.session ? ` (fiches de la campagne ${esc(META.jury.session)})` : ""}. La fiche Parcoursup de chaque formation fait foi.</p></section>
   ${voeuxApp.get().length ? `<section class="card up-app" id="up-app"><h2>Mes vœux en apprentissage (${fmt(voeuxApp.get().length)})</h2><p class="muted small">Lecture…</p></section>` : ""}
-  ${pistes.get().length ? UP_PISTES : ""}
   <section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section>
   <section class="card up-talk"><h2>À en parler</h2><div class="up-grid"><div class="up-left">
     <ul class="up-q">${qsList.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>
@@ -11663,6 +11662,7 @@ async function viewUnePage() {
     <p class="no-print"><button type="button" id="up-copy">Copier le lien</button> <span class="small muted" id="up-copy-msg" aria-live="polite"></span></p>
     ${reo ? "" : '<label class="small no-print"><input type="checkbox" id="up-prof"> Joindre mon profil au QR code</label>'}
     ${moy ? '<label class="small no-print"><input type="checkbox" id="up-pmoy" disabled> Joindre aussi ma moyenne au QR code</label>' : ""}</div></div></section>
+  ${pistes.get().length ? UP_PISTES : ""}
 </div>`;
   const prt = document.getElementById("up-print");
   if (prt) prt.onclick = () => window.print();

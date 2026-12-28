@@ -10152,8 +10152,9 @@ Red team `scripts/redteam_kit.py` (KC1-KC6, `--real`), test `tests/test_kit.py`.
 
 - **Five diplomas first**, then « Voir les autres diplômes » (eight before): three interests gave 115 blocks.
 - **« Garder cette piste »** on each diploma, ten at most. The kept ones show at the top of the page, « Mes pistes à discuter », and print:
-  under the one-page list of vœux, or on a page of their own when there is no vœu yet, with three questions to ask.
+  on a sheet of their own after the one-page list of vœux (which keeps its one page), or alone when there is no vœu yet, with three questions to ask.
 - **Where they live.** The browser keeps a short code of each diploma (its type and name, hashed), never sent; the names always come from the
   server's list. A diploma that left the map is counted and said, never replaced by another. The key follows the shared computer's mode, « tout
-  effacer » and the transfer link, which ADDS them to those of the other device and never erases them.
-- Red team `scripts/redteam_pistes.py` (PI1 to PI6, 13 seeded bugs; `--real` reads the 187 diplomas, `--browser` a phone); `tests/test_pistes.py`.
+  effacer » and the transfer link, which ADDS them to those of the other device and never erases them. A link of pistes alone leaves the
+  other device's vœux and profile as they are; what the limit of ten refuses is said.
+- Red team `scripts/redteam_pistes.py` (PI1 to PI6, 17 seeded bugs; `--real` reads the 187 diplomas, `--browser` a phone); `tests/test_pistes.py`.
