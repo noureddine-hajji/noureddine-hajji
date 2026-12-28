@@ -205,7 +205,7 @@ def ics(cal: dict, base: str = "") -> str:
                    f"DTSTART;VALUE=DATE:{d1:%Y%m%d}", f"DTEND;VALUE=DATE:{end:%Y%m%d}",
                    f"SUMMARY:{_ics_text('Parcoursup ' + str(cal['campagne']) + ' : ' + e['libelle'])}",
                    f"DESCRIPTION:{_ics_text(desc)}", *([f"URL:{lien}"] if lien else []),
-                   "BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{_ics_text('Demain : ' + e['libelle'])}", "TRIGGER:-P1D", "END:VALARM", "END:VEVENT"):
+                   "BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{_ics_text('Demain : ' + e['libelle'])}", "TRIGGER:-PT15H", "END:VALARM", "END:VEVENT"):
             lines.extend(_fold_line(ln))
     lines.append("END:VCALENDAR")
     return "\r\n".join(lines) + "\r\n"

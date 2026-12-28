@@ -579,7 +579,7 @@ async function api(path) {
 async function partager(url, titre, dire) {
   if (typeof navigator.share === "function") {
     try { await navigator.share({ title: titre, url }); return; }
-    catch (e) { if (e && e.name === "AbortError") return; }             // closed by the student: not a failure, nothing copied
+    catch (e) { if (e && (e.name === "AbortError" || e.name === "InvalidStateError")) return; }      // closed by the student, or tapped twice while it opens: nothing copied
   }
   try { await navigator.clipboard.writeText(url); dire("Lien copié."); } catch (_) { dire(`Copiez ce lien : ${url}`); }
 }
