@@ -487,6 +487,20 @@ const NEXT_STEPS = {
 };
 const NEXT_KINDS = Object.keys(NEXT_STEPS);
 const NEXT_SELF = { voeux: "#/voeux", parcours: "#/parcours", chiffres: "#/chiffres", observatoire: "#/observatoire", premiere: "#/premiere", apresjuin: "#/apres-juin" };
+// sprint 7 (PR 7.1): « Partager » opens the phone's own list (messages, mail…); without it, or when it fails, the link is copied, else shown to
+// copy by hand. Only the address of a public page leaves, by the application the student picks: nothing of the profile, nothing by the site
+async function partager(url, titre, dire) {
+  if (typeof navigator.share === "function") {
+    try { await navigator.share({ title: titre, url }); return; }
+    catch (e) { if (e && (e.name === "AbortError" || e.name === "InvalidStateError")) return; }      // closed by the student, or tapped twice while it opens: nothing copied
+  }
+  try { await navigator.clipboard.writeText(url); dire("Lien copié."); } catch (_) { dire(`Copiez ce lien : ${url}`); }
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-partager]");
+  if (!b) return;
+  partager(location.origin + b.dataset.partager, document.title, (t) => { const m = b.parentElement.querySelector("[data-partage-dit]"); if (m) m.textContent = t; });
+});
 // audit 5 (Sarah): outside terminale, a page's next steps are the adult's (no « vœu de sécurité », no professeur principal)
 function nextSteps(kind, extra) {
   const reo = typeof isReo === "function" && typeof store !== "undefined" && isReo(store.get("profile", null));
@@ -574,20 +588,6 @@ async function api(path) {
   }
   return r.json();
 }
-// sprint 7 (PR 7.1): « Partager » opens the phone's own list (messages, mail…); without it, or when it fails, the link is copied, else shown to
-// copy by hand. Only the address of a public page leaves, by the application the student picks: nothing of the profile, nothing by the site
-async function partager(url, titre, dire) {
-  if (typeof navigator.share === "function") {
-    try { await navigator.share({ title: titre, url }); return; }
-    catch (e) { if (e && (e.name === "AbortError" || e.name === "InvalidStateError")) return; }      // closed by the student, or tapped twice while it opens: nothing copied
-  }
-  try { await navigator.clipboard.writeText(url); dire("Lien copié."); } catch (_) { dire(`Copiez ce lien : ${url}`); }
-}
-document.addEventListener("click", (e) => {
-  const b = e.target.closest && e.target.closest("[data-partager]");
-  if (!b) return;
-  partager(location.origin + b.dataset.partager, document.title, (t) => { const m = b.parentElement.querySelector("[data-partage-dit]"); if (m) m.textContent = t; });
-});
 // audit 8, eighth pass (speed): Mes vœux's three slow answers (« Compléter ma liste », « Avant de confirmer », the list's open
 // days) are kept in this tab's memory under their EXACT address (list + profile): a return to Mes vœux redraws at once. Never
 // stored on disk or sent anywhere; a failed answer is forgotten (asked again next time); the 8 latest addresses are kept.
