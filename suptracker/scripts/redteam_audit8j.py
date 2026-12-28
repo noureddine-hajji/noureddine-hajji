@@ -139,7 +139,7 @@ def aj1(c: Ctx):
 @check("AJ2 bac techno / pro: the previous campaign said beside a solid sécurité, « non mesurée » otherwise")
 def aj2(c: Ctx):
     bad = []
-    o = node(c.js, ["fmt", "routeSolide", "zoneStabTxt"], """[
+    o = node(c.js, ["fmt", "isNum", "FIAB_ZONES", "presSeuil", "fiabiliteOf", "TENUE_FAM", "TENUE_TAUX", "tenueOf", "routeSolide", "zoneStabTxt"], """[
       zoneStabTxt({ serie: "bt", zone: "securite", lec: { une: false } }),
       zoneStabTxt({ serie: "bp", zone: "securite", lec: { une: false }, uncertain: true }),
       zoneStabTxt({ serie: "bg", zone: "securite", lec: { une: false } }),
@@ -152,7 +152,7 @@ def aj2(c: Ctx):
         if o[i] != "stabilité non mesurée":
             bad.append((why, o[i]))
     js = code(c.js)
-    if "· ${zoneStabTxt(f)}</div>" not in js:
+    if "const stab = zonePublie(s) ? zoneStabTxt(f, dit) : \"\";" not in js or "${stab && ` · ${stab}`}</div>" not in js:
         bad.append("the zone line does not read zoneStabTxt")
     if 'prevOk: (f.serie === "bt" || f.serie === "bp") && c.zone === "securite" && !unc && L.une === false' not in js \
             or "if (x.prevOk) more.push(`Tenue sur deux campagnes" not in js:
