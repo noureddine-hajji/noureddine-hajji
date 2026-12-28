@@ -159,7 +159,7 @@ def sp3(c):
             "async function viewVoeuxReo(": ["lpsListe(d.voeux) ? `<p class=\"small\">${lpsListe(d.voeux)}</p>`"],
             "async function viewUnePage()": ["${lpsListe(d.voeux) ? `${lpsListe(d.voeux, false)} ` : \"\"}"],
             "async function viewListe(": ["lpsListe(d.voeux) ? `<p class=\"small\">${lpsListe(d.voeux)}</p>`"]}
-    want["async function loadCompleter("] = ['if (!g.formations.length && g.lps) return `<h3>${title}</h3><p class="small">${lpsPhrase()}</p>`;',
+    want["async function loadCompleter("] = ['if (!g.formations.length && g.lps) return `<h3>${title}</h3><p class="small">${lpsPhrase()}</p>${acces}`;',
                                              "esc(FILI_TXT[g.fili] || g.fili)", "${g.lps ? `<p class=\"small\">${LPS_PHRASE} Voici d'autres formations.</p>` : \"\"}${head}",
                                              '${d.filieres.every((g) => g.lps) ? "" : ` Ce n\'est pas un jugement']
     for f, textes in want.items():
@@ -235,6 +235,7 @@ def sp6(c):
 
 # ------------------------------------------------------------------ SP7
 MUTANTS = [
+    ("js", "the reachable formations hidden by the sentence", "${lpsPhrase()}</p>${acces}`", "${lpsPhrase()}</p>`", "SP3"),
     ("js", "« Compléter ma liste » calls a PASS too selective again", "if (!g.formations.length && g.lps) return", "if (false) return", "SP3"),
     ("js", "an internal label shown", "esc(FILI_TXT[g.fili] || g.fili)", "esc(g.fili)", "SP3"),
     ("api", "« Compléter ma liste » no longer told", "return _sante_completer(LISTE_GARDE.run(TB", "return (LISTE_GARDE.run(TB", "SP4"),

@@ -607,15 +607,16 @@ def v8(c: Ctx):
 
 
 COMPLETER_MUTANTS = [
-    ("uncertain safety proposed", 'if f["zone"] != "securite" or f["uncertain"]:', 'if f["zone"] != "securite":'),
-    ("target zone proposed", 'if f["zone"] != "securite" or f["uncertain"]:', 'if f["zone"] not in ("securite", "cible") or f["uncertain"]:'),
+    ("uncertain safety proposed", 'sure = f["zone"] == "securite" and not f["uncertain"]', 'sure = f["zone"] == "securite"'),
+    ("target zone proposed", 'sure = f["zone"] == "securite" and not f["uncertain"]', 'sure = f["zone"] in ("securite", "cible") and not f["uncertain"]'),
     ("fragile reading proposed", 'or not PB.usable(f):', ':'),
     ("another programme proposed", 'if f["filiere"] not in rel or f["cod_aff_form"]', 'if f["cod_aff_form"]'),
     ("paid institutions not hidden", "if PB.paid(f) and not include_paid:", "if False:"),
     ("same concours pool proposed", "if any(PB.same_pool(t, f) for t in targets):", "if False:"),
     ("no cap per establishment", "if per_etab.get(key, 0) >= PB.MAX_PER_ETABLISSEMENT:", "if False:"),
     ("académie ignored", '0 if academie and x[0]["academie"] == academie else 1,', "0,"),
-    ("farthest vœu instead of nearest", "pool_.append((f, min(kms) if kms else None))", "pool_.append((f, max(kms) if kms else None))"),
+    ("farthest vœu instead of nearest", "(pool_ if sure else sous).append((f, min(kms) if kms else None))",
+     "(pool_ if sure else sous).append((f, max(kms) if kms else None))"),
     ("suggests even with a sure safety", "    if not needed:\n        return base", "    if False:\n        return base"),
 ]
 COMPLETER_UI_MUTANTS = [
