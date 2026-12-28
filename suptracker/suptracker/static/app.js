@@ -11950,7 +11950,7 @@ const KIT_SESSIONS = {
     actions: ["Remplir « Mon profil » (sur un ordinateur de la salle, ouvrir d'abord le lien de classe)", "Mettre quelques formations dans « Mes vœux », dont au moins un vœu de sécurité solide, ou en parler avec mon professeur principal", "Noter les portes ouvertes de ma liste"],
     check: ["Mon profil est rempli", "Ma liste contient au moins un vœu de sécurité solide, ou j'en ai parlé avec mon professeur principal", "J'ai ouvert la fiche Parcoursup de chaque formation",
       "J'ai noté les portes ouvertes de ma liste", "J'ai transféré ou partagé ma liste. Sur un ordinateur partagé, j'ai tout effacé puis fermé l'onglet."],
-    lignes: ["La formation que je veux le plus :", "Mon vœu de sécurité, ou « à trouver » :", "Ma question pour mon professeur principal :"],
+    lignes: ["La formation que je veux le plus :", "Mon vœu de sécurité solide, ou « à trouver » :", "Ma question pour mon professeur principal :"],
   },
   voeux: {
     titre: "Pendant la saisie des vœux", quand: "de l'ouverture des inscriptions au dernier jour pour formuler ses vœux",
@@ -11975,7 +11975,7 @@ const KIT_SESSIONS = {
       "J'ai commencé mes projets motivés",
       "J'ai transféré ou partagé ma liste. Sur un ordinateur partagé, j'ai tout effacé puis fermé l'onglet.",
     ],
-    lignes: ["La formation que je veux le plus :", "Mon vœu de sécurité, ou « à trouver » :", "Ma question pour mon professeur principal :"],
+    lignes: ["La formation que je veux le plus :", "Mon vœu de sécurité solide, ou « à trouver » :", "Ma question pour mon professeur principal :"],
   },
   confirmer: {
     titre: "Avant la confirmation des vœux", quand: "du dernier jour pour formuler ses vœux au dernier jour pour les confirmer",
@@ -12100,7 +12100,7 @@ async function viewKit(choix) {
     <div class="print-only kit-adresse"><div id="kit-qr-kit" class="qr-box"></div><p>Ce kit en ligne, avec les deux listes à projeter : <strong>${esc(site)}kit</strong></p></div></div>
   <section class="card print-flow"><h2>Avant la séance</h2><ul>${KIT_AVANT.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
   <section class="card print-flow"><h2>${esc(S.titre)} : le déroulé, minute par minute</h2><p class="small muted">Pour la période ${esc(S.quand)}.</p><ol class="kit-steps">${S.steps.map(([d, t, x]) => `<li><strong>${esc(d)} · ${esc(t)}</strong><br>${esc(x)}</li>`).join("")}</ol></section>
-  <section class="card print-flow"><h2>Lire une ligne de la liste en trois phrases</h2><p class="small">Projetez une des deux listes et prenez la première ligne. Puis comparez les vœux de sécurité des deux élèves : lequel est solide, et pourquoi ?</p>
+  <section class="card print-flow"><h2>Lire une ligne de la liste en trois phrases</h2><p class="small">Projetez une des deux listes et prenez la première ligne. Puis cherchez un vœu de sécurité solide dans les deux listes : lequel, et pourquoi ?</p>
     <ol class="kit-lire">${KIT_LIRE.map(([t, x]) => `<li><strong>${esc(t)}.</strong> ${esc(x)}</li>`).join("")}</ol><p class="small">${esc(KIT_SIMULATEUR)}</p></section>
   <section class="card print-flow"><h2>Points de vigilance</h2><ul>${KIT_VIGILANCE.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
   <section class="card print-flow"><h2>Après la séance</h2><ul>${KIT_APRES.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
