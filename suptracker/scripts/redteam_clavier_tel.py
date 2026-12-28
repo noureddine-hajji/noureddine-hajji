@@ -77,9 +77,13 @@ const { chromium } = require('playwright'), fs = require('fs');
     await page.route('**/static/style.css*', (q) => q.fulfill({ contentType: 'text/css', body: fs.readFileSync(css, 'utf8') }));
     await page.goto(base + '/#/profil');
     await page.waitForSelector('#pf .pf-saved', { timeout: 60000 });
+    // the machine's own font changed the verdict (GitHub, 28 December 2026): the tabs are measured in the font the site ships, as wide as a phone's
+    await page.addStyleTag({ content: '.tabbar, .tabbar * { font-family: "Space Grotesk" !important; }' });
+    r.police = await page.evaluate(async () => (await document.fonts.load('700 13px "Space Grotesk"')).length);
     await page.waitForTimeout(400);
     const barre = () => page.evaluate(() => { const q = [...document.querySelectorAll('.tabbar a, .tabbar button')];
-      return { h: Math.round(q[0].closest('.tabbar').getBoundingClientRect().height), deborde: q.filter((e) => e.scrollWidth > e.clientWidth).length, etroit: q.filter((e) => e.getBoundingClientRect().width < 43.5).length }; });
+      return { h: Math.round(q[0].closest('.tabbar').getBoundingClientRect().height), deborde: q.filter((e) => e.scrollWidth > e.clientWidth).length, etroit: q.filter((e) => e.getBoundingClientRect().width < 43.5).length,
+        mots: q.map((e) => { const o = e.style.cssText; e.style.cssText = 'flex:none;width:max-content;min-width:0;white-space:nowrap'; const x = e.getBoundingClientRect().width; e.style.cssText = o; return Math.round(10 * x) / 10; }) }; });
     const petits = () => page.evaluate(() => [...document.querySelectorAll('input, select, textarea')].filter((e) => e.offsetParent && !['checkbox', 'radio', 'hidden', 'range', 'file'].includes(e.type)
       && parseFloat(getComputedStyle(e).fontSize) < 16).map((e) => e.id || e.name));
     r.barre = await barre();
@@ -89,10 +93,31 @@ const { chromium } = require('playwright'), fs = require('fs');
     for (let i = 0; i < 60; i++) {
       await page.keyboard.press('Tab');
       const x = await page.evaluate(() => { const e = document.activeElement; if (!e || !e.closest('.pf-page') || e.closest('.pf-saved')) return null;
-        const b = e.getBoundingClientRect(), t = document.elementFromPoint(b.left + Math.min(b.width / 2, 150), (b.top + b.bottom) / 2);
-        return [e.name || e.textContent.trim().slice(0, 30), !!t && !!t.closest('.tabbar, .pf-saved')]; });
+        const b = e.getBoundingClientRect(), sous = (y) => { const t = document.elementFromPoint(b.left + Math.min(b.width / 2, 150), y); return !!t && !!t.closest('.tabbar, .pf-saved'); };
+        return [e.name || e.textContent.trim().slice(0, 30), sous((b.top + b.bottom) / 2) || sous(b.bottom - 3)]; });      // its foot too: half a field hidden is hidden
       if (x) { r.vus++; if (x[1]) r.caches.push(x[0]); }
     }
+    // where a stop falls depends on the page's height: each field is also taken from the worst places, its foot under the bars
+    // and without the page's scroll-padding, which an older Chromium does not add on a focus (GitHub's, 28 December 2026)
+    r.caches.push(...await page.evaluate(async () => {
+      document.documentElement.style.scrollPaddingBottom = '0px';
+      const plis = [...document.querySelectorAll('.pf-page details:not([open])')];
+      plis.forEach((d) => { d.open = true; });                              // a field in a closed fold is not on the page: opened, then closed again
+      const out = [], q = [...document.querySelectorAll('.pf-page :is(a, button, input, select, textarea, summary)')].filter((e) => e.checkVisibility() && !e.closest('.pf-saved') && !e.disabled);
+      for (const e of q) for (const bas of [6, 24, 60, 100, 140]) {
+        document.activeElement.blur();
+        const b0 = e.getBoundingClientRect();
+        window.scrollBy({ top: b0.bottom - (innerHeight - bas), behavior: 'instant' });
+        e.focus();
+        await new Promise((k) => requestAnimationFrame(() => requestAnimationFrame(k)));
+        const b = e.getBoundingClientRect(), barre = [...document.querySelectorAll('.tabbar, .pf-saved')].filter((x) => ['fixed', 'sticky'].includes(getComputedStyle(x).position))
+          .map((x) => x.getBoundingClientRect()).filter((x) => b.bottom > x.top + 2 && b.top < x.bottom);
+        if (barre.length) out.push(`${e.name || e.textContent.trim().slice(0, 30)} from ${bas}: ${Math.round(b.bottom - Math.min(...barre.map((x) => x.top)))} px`);
+      }
+      plis.forEach((d) => { d.open = false; });
+      document.documentElement.style.scrollPaddingBottom = '';
+      return out;
+    }));
     await page.click('#pf .pf-saved button');
     await page.waitForTimeout(300);
     r.dits = await page.evaluate(() => [...document.querySelectorAll('.pf-err')].map((e) => e.textContent));
@@ -155,6 +180,8 @@ def fautes(mesures) -> list:
         w = m["w"]
         if m["caches"] or m["vus"] < 15:
             bad.append((w, "a field under a bar", m["caches"][:4], m["vus"]))
+        if not m["police"]:
+            bad.append((w, "the site's own font not loaded: the tabs were measured in another one"))
         if m["barre"]["deborde"] or m["barre"]["h"] > 75 or m["barre"]["etroit"] or m["espace"]["deborde"]:
             bad.append((w, "the tab bar", m["barre"], m["espace"]))
         if m["petits"]:
@@ -186,7 +213,8 @@ def m_(src, a, b):
 
 
 def mutants(js, css):
-    yield "a field under the save bar", js, m_(css, ":not(.pf-saved *) { scroll-margin-bottom: 120px; }", ":not(.pf-saved *) { scroll-margin-bottom: 0; }")
+    yield "a field under the save bar", js, m_(css, ":not(.pf-saved *) { scroll-margin-bottom: calc(168px + env(safe-area-inset-bottom)); }", ":not(.pf-saved *) { scroll-margin-bottom: 0; }")
+    yield "a field half under the save bar", js, m_(css, "scroll-margin-bottom: calc(168px + env(safe-area-inset-bottom));", "scroll-margin-bottom: 120px;")
     yield "words over the next tab", js, m_(css, "white-space: normal; line-height: 1.15; text-align: center; overflow-wrap: anywhere;", "white-space: nowrap; line-height: 1.15; text-align: center;")
     yield "14 px fields", js, m_(css, "select, textarea, .cs-field input, .cs-field select { font-size: var(--fs-md); }", "textarea { font-size: var(--fs-md); }")
     yield "the browser's own bubble", m_(js, "      e.preventDefault();\n      const id = `pf-err-${el.name}`;", "      return;\n      const id = `pf-err-${el.name}`;"), css
