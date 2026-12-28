@@ -607,7 +607,7 @@ function apiKept(path) {
 // then, and is gone when the tab closes. Every read and write of the student's data goes through lsStore(); SITE_KEYS lists
 // them all (red team PT1: a key the page stores and the list misses fails).
 const PARTAGE_KEY = "ordiPartage";
-const SITE_KEYS = ["profile", "voeux", "voeuxApp", "wishlist", "basket", "villeDepart", "projet", "profilDraft", "carteSel", "drill",
+const SITE_KEYS = ["profile", "voeux", "voeuxApp", "wishlist", "basket", "villeDepart", "projet", "profilDraft", "carteSel", "drill", "pistes",
   "carteFiltres2", "gates", "guideVu", "guidePartage", "metierHome", "onlyHome", "premiere", "premiereAll", "reoAcademie", "reoSel", "allFilieres",
   "allPositions"];
 const CLASSE_KEY = "ordiPartageClasse";      // audit 11, PR 7: a tab opened by #/classe never offers the earlier person's data
@@ -631,7 +631,7 @@ function lsStore() { return partageOn() ? sessionStorage : localStorage; }
 // them back. Elsewhere (#/classe, a new tab) the way to them is to say the computer is one's own, which leaves the mode
 // PERSO_KEYS = what is worth asking for; the other keys are display settings
 const AVANT_KEY = "ordiPartageAvant", MOI_KEY = "ordiPartageMoi", NEUF_KEY = "ordiPartageNeuf";
-const PERSO_KEYS = ["profile", "voeux", "voeuxApp", "wishlist", "basket", "villeDepart", "projet", "profilDraft"];
+const PERSO_KEYS = ["profile", "voeux", "voeuxApp", "wishlist", "basket", "villeDepart", "projet", "profilDraft", "pistes"];
 const plein = (v) => v !== null && !["", "null", "[]", "{}", '""'].includes(v);
 function partageAvant() { try { return partageOn() && localStorage.getItem(AVANT_KEY) === "1"; } catch (_) { return false; } }
 function partageMove(from, to) { SITE_KEYS.forEach((k) => { const v = from.getItem(k); if (v !== null) to.setItem(k, v); from.removeItem(k); }); }
@@ -8400,7 +8400,7 @@ async function viewProfil() {
       </ul>
       ${has ? (confirmErase ? `<p class="toolbar"><span class="small">Effacer votre profil de ce navigateur ? Votre liste de vœux est gardée.</span><button type="button" id="pf-erase-yes">Oui, effacer</button><button type="button" id="pf-erase-no">Annuler</button></p>`
         : `<p><button type="button" id="pf-erase">Effacer mon profil</button></p>`) : ""}
-      ${has || hasSiteData() ? (confirmEraseAll ? `<p class="toolbar"><span class="small">Tout effacer de ${eraseSeul ? "cet onglet" : "ce navigateur"} (profil, vœux, brouillons, comparateur, ville, centres d'intérêt) ?</span><button type="button" id="pf-erase-all-yes">Oui, tout effacer</button><button type="button" id="pf-erase-all-no">Annuler</button></p>`
+      ${has || hasSiteData() ? (confirmEraseAll ? `<p class="toolbar"><span class="small">Tout effacer de ${eraseSeul ? "cet onglet" : "ce navigateur"} (profil, vœux, brouillons, comparateur, ville, centres d'intérêt, pistes) ?</span><button type="button" id="pf-erase-all-yes">Oui, tout effacer</button><button type="button" id="pf-erase-all-no">Annuler</button></p>`
         : `<p><button type="button" id="pf-erase-all">Tout effacer de ${ongletSeul() ? "cet onglet" : "ce navigateur"}</button></p>`) : ""}</div>
     ${partageCard()}
     ${has ? transferCard() : ""}
@@ -11087,7 +11087,7 @@ async function viewCalendrier() {
 // (the oracle): jobs carrying ALL the ticked interests first, then two, then one (owner), equal ones in the served order (title);
 // families of the best jobs first, then the most specific (integers only), general routes apart. Counts of jobs, never an
 // admission figure, a chance or advice. Red team redteam_interets.py (IN8-IN12).
-const INT_MAX = 3, INT_JOBS = 8, INT_FAMS = 8, INT_PRECIS = 12;
+const INT_MAX = 3, INT_JOBS = 8, INT_FAMS = 5, INT_PRECIS = 12;
 let INTERETS = null;
 function interetsChoix(p, raw) {
   const out = [];
@@ -11137,6 +11137,37 @@ const intPlural = (n, one, many) => `${fmt(n)} ${n > 1 ? many : one}`;
 // a family's links: its formations in the search page (the shared-search address) and, when it has one, its diploma page
 // audit 8 (Léa): the map's type words as a student reads them (display only; the keys and links keep the raw label)
 const famNom = (t) => String(t || "").replace(/^BTS - BTSA - BTSM\b/, "BTS").replace(/\s+\/\s+/g, " ou ");
+// sprint 6, PR 6.2: « Garder cette piste ». The browser keeps a short code of the diploma (its type and name, hashed), never its text:
+// the names always come from the server's list, a diploma that left the map is said so. Printed on the one-page list; never sent
+const pisteCle = (fam) => { let h = 2166136261; for (const c of `${fam[0]}|${fam[1]}`) h = Math.imul(h ^ c.codePointAt(0), 16777619); return (h >>> 0).toString(36); };
+const pistesPropres = (v, max) => [...new Set((Array.isArray(v) ? v : []).filter((c) => typeof c === "string" && /^[0-9a-z]{1,7}$/.test(c)))].slice(0, max);
+const pistes = {
+  MAX: 10,
+  get() { try { return pistesPropres(JSON.parse(lsStore().getItem("pistes")), this.MAX); } catch (_) { return []; } },
+  set(v) { garder("pistes", v); },
+  has(k) { return this.get().includes(k); },
+  add(k) { const v = this.get(); if (!v.includes(k) && v.length < this.MAX) { v.push(k); this.set(v); } return this.has(k); },
+  remove(k) { this.set(this.get().filter((c) => c !== k)); },
+};
+function pistesLues(p) {                                                // the kept diplomas, in the order they were kept, and how many left the map
+  const par = new Map(p.familles.map((f) => [pisteCle(f), f])), v = pistes.get();
+  return { lues: v.filter((k) => par.has(k)).map((k) => [k, par.get(k)]), parties: v.filter((k) => !par.has(k)) };
+}
+function pisteBtn(k, nom) {
+  const on = pistes.has(k), full = !on && pistes.get().length >= pistes.MAX;
+  return `<button type="button" class="small" data-piste="${esc(k)}" aria-label="${on ? "Retirer" : "Garder"} la piste : ${esc(nom)}"${full ? " disabled" : ""}>${on ? "Retirer cette piste" : full ? `Pistes : ${pistes.MAX} au maximum` : "Garder cette piste"}</button>`;
+}
+const pistesParties = (n) => (n ? `<p class="small muted">${n > 1 ? `${fmt(n)} pistes gardées ne sont plus` : "Une piste gardée n'est plus"} sur la carte des formations. Vérifiez sur Parcoursup.</p>` : "");
+function pistesCarte(p) {
+  const { lues, parties } = pistesLues(p), n = lues.length + parties.length;
+  if (!n) return "";
+  return `<h2 tabindex="-1">Mes pistes à discuter (${fmt(n)})</h2>
+    <p class="small">Elles restent dans ce navigateur et ne sont jamais envoyées. Parlez-en avec un parent, un professeur ou un conseiller.</p>
+    <ul class="int-fams">${lues.map(([k, f]) => `<li class="int-fam"><strong>${esc(famNom(f[2]))}</strong>
+      <div class="small"><a href="${esc(f[4].replace(/^\//, ""))}">Voir ces formations</a></div><p class="toolbar">${pisteBtn(k, famNom(f[2]))}</p></li>`).join("")}</ul>
+    ${pistesParties(parties.length)}${parties.length ? `<p class="toolbar"><button type="button" class="small" data-pistes-parties>Retirer de mes pistes ce qui n'est plus sur la carte</button></p>` : ""}
+    <p><a class="btnlink" href="#/une-page">Imprimer mes pistes</a></p>`;
+}
 function interetsFamille(p, lec, f, n, tier, suite) {
   const fam = p.familles[f];
   const ex = lec.metiers.filter(([i]) => p.metiers[i][suite ? 5 : 4].includes(f)).slice(0, 3).map(([i]) => esc(p.metiers[i][1]));
@@ -11144,7 +11175,8 @@ function interetsFamille(p, lec, f, n, tier, suite) {
   const best = tier !== null && lec.choix > 1 && tier === lec.choix ? ` · <span class="badge">vos ${lec.choix} choix sur ${lec.choix}</span>` : "";
   return `<li class="int-fam"><strong>${esc(famNom(fam[2]))}</strong>${best}
     <div class="small">${suite ? `Utile pour ${intPlural(n, "métier", "métiers")} de votre sélection` : `${intPlural(n, "métier de votre sélection commence", "métiers de votre sélection commencent")} par là`}${!suite && fam[6] > n ? `, sur les ${fmt(fam[6])} auxquels ce diplôme mène` : ""}${ex.length ? `, par exemple : ${ex.join(", ")}` : ""}.</div>
-    <div class="small">${intPlural(fam[5], "formation", "formations")} sur Parcoursup · <a href="${esc(fam[4].replace(/^\//, ""))}">Voir ces formations</a>${page}</div></li>`;
+    <div class="small">${intPlural(fam[5], "formation", "formations")} sur Parcoursup · <a href="${esc(fam[4].replace(/^\//, ""))}">Voir ces formations</a>${page}</div>
+    <p class="toolbar">${pisteBtn(pisteCle(fam), famNom(fam[2]))}</p></li>`;
 }
 function interetsResult(p, sel) {
   if (!sel.length) return `<div class="card"><p class="muted">Cochez un premier centre d'intérêt pour voir des métiers et des diplômes.</p></div>`;
@@ -11225,7 +11257,8 @@ async function viewInterets() {
         <summary><span>${esc(name)}</span><span class="small muted" data-int-n></span></summary>
         <div class="obs-pills mt-pills int-pick" role="group" aria-label="${esc(name)}">${ids.map(pill).join("")}</div></details>`).join("")}</div>`
     : `<div class="obs-pills mt-pills int-pick" role="group" aria-label="Centres d'intérêt">${order.map(([i]) => pill(i)).join("")}</div>`}
-      <p class="small" id="int-status" role="status"></p></section>
+      <p class="small" id="int-status" role="status" tabindex="-1"></p></section>
+    <section class="card" id="int-pistes" hidden></section>
     <div id="int-out"></div>
     <p class="small"><a href="#/metiers">Chercher un métier par son nom</a> · <a href="#/carte">Chercher une formation</a></p>`;
   const draw = () => {
@@ -11256,6 +11289,30 @@ async function viewInterets() {
     } else if (e.target.closest("[data-int-clear]")) { sel = []; draw(); }
     else if (e.target.closest("[data-int-go]")) { const o = el.querySelector("#int-out"); if (o) o.scrollIntoView({ block: "start" }); }
   });
+  const carte = el.querySelector("#int-pistes");
+  const garde = () => { carte.innerHTML = pistesCarte(p); carte.hidden = !carte.innerHTML; };
+  // a kept or removed diploma changes its own buttons only: the opened lists stay open, the keyboard stays where it is
+  const clic = (e) => {
+    if ($view !== el || el.dataset.rendered !== "interets") return;
+    const b = e.target.closest("[data-piste]"), tri = e.target.closest("[data-pistes-parties]");
+    if (!b && !tri) return;
+    const dedans = carte.contains(e.target), k = b && b.dataset.piste;
+    if (tri) { const { lues } = pistesLues(p); pistes.set(lues.map((x) => x[0])); }
+    else if (pistes.has(k)) pistes.remove(k); else pistes.add(k);
+    garde();
+    el.querySelectorAll("#int-out [data-piste]").forEach((x) => {
+      const f = p.familles.find((y) => pisteCle(y) === x.dataset.piste), ici = x === b;
+      x.insertAdjacentHTML("afterend", pisteBtn(x.dataset.piste, famNom(f[2])));
+      const neuf = x.nextElementSibling;
+      x.remove();
+      if (ici) neuf.focus();
+    });
+    if (dedans) (carte.querySelector("h2") || el.querySelector("#int-status")).focus();
+    dire(tri ? "Pistes mises à jour." : pistes.has(k) ? "Piste gardée." : "Piste retirée.");
+  };
+  carte.addEventListener("click", clic);
+  el.querySelector("#int-out").addEventListener("click", clic);
+  garde();
   draw();
 }
 const CHIFFRES_PAGES = [
@@ -11502,12 +11559,37 @@ async function upApp(marker) {
   box().innerHTML = `<h2>Mes vœux en apprentissage (${fmt(d.voeux.length)})</h2><ul class="small up-app-list">${li}</ul>
     <p class="muted small">Pas de zone ni de taux : ces offres ne publient aucune statistique d'admission. Il faut aussi signer un contrat avec un employeur.</p>`;
 }
+const UP_PISTES = '<section class="card up-app" id="up-pistes"><h2>Mes pistes à discuter</h2><p class="muted small">Lecture…</p></section>';
+const UP_QUESTIONS_PISTES = ["Quelles matières ou quelles activités de ces diplômes me plaisent ?", "Quels métiers viennent après, et par quelles autres voies ?",
+  "Où aller voir : portes ouvertes, salon, journée d'immersion ?"];
+async function upPistes(marker) {
+  const box = () => document.getElementById("up-pistes");
+  if (!box()) return;
+  try { if (!INTERETS) INTERETS = await api("/api/interets"); } catch (e) { if ($view.dataset.rendered === marker && box()) box().innerHTML = `<h2>Mes pistes à discuter</h2>${errBox(e)}`; return; }
+  if ($view.dataset.rendered !== marker || !box()) return;
+  const { lues, parties } = pistesLues(INTERETS);
+  box().innerHTML = `<h2>Mes pistes à discuter (${fmt(lues.length + parties.length)})</h2>
+    <ul class="small up-app-list">${lues.map(([, f]) => `<li>${esc(famNom(f[2]))}</li>`).join("")}</ul>${pistesParties(parties.length)}
+    <p class="muted small">Des diplômes gardés depuis « Je ne sais pas quoi faire », pas encore des vœux.</p>`;
+}
 async function viewUnePage() {
   const ids = voeux.get(), raw = store.get("profile", null);
   const marker = `une-page:${ids.join(",")}`;
   $view.dataset.rendered = marker;
   const intro = `<p class="small no-print">Une page à imprimer, ou à montrer sur cet écran, pour parler de votre liste avec ${isReo(raw) ? "la personne qui vous accompagne, un proche ou un conseiller" : "votre professeur principal, un parent ou un conseiller"}.</p>`;
   const h1 = '<h1>Ma liste de vœux en une page</h1>';
+  if (!ids.length && pistes.get().length) {                             // no vœu yet: the kept diplomas alone are worth a page to talk about
+    $view.innerHTML = `<div class="up-page"><div class="card up-head"><h1>Mes pistes à discuter</h1>
+      <p class="small no-print">Une page à imprimer, ou à montrer sur cet écran, pour en parler avec un parent, un professeur ou un conseiller.</p>
+      <p class="small">Pistes gardées sur SupCompass, page imprimée le ${esc(frDate(localIso()))}.<span class="print-only up-nom"> Nom : ____________________ Classe : ________</span></p>
+      <p class="no-print"><button type="button" id="up-print">Imprimer cette page</button> <a class="small" href="#/interets">Retour à mes pistes</a></p></div>
+      ${UP_PISTES}
+      <section class="card up-talk"><h2>À en parler</h2><ul class="up-q">${UP_QUESTIONS_PISTES.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>
+        <div class="print-only up-notes" aria-hidden="true">Notes :</div></section></div>`;
+    document.getElementById("up-print").onclick = () => window.print();
+    upPistes(marker);
+    return;
+  }
   if (!ids.length) {
     $view.innerHTML = `<div class="card">${h1}${intro}<p class="muted">Votre liste est vide : ajoutez des formations depuis leur fiche, puis revenez ici.</p><p><a href="#/voeux">Mes vœux</a></p></div>`;
     return;
@@ -11558,6 +11640,7 @@ async function viewUnePage() {
     <div class="scroll"><table class="stack up-table"><tr class="stack-head"><th>Formation</th>${reo ? "" : "<th>Zone</th>"}${reo ? `<th class="num">${esc(figHead)}</th><th class="num">${TOUS_HEAD}</th>` : `<th class="num">${TOUS_HEAD}</th><th class="num">${esc(figHead)}</th>`}<th>Le jury regarde surtout</th></tr>${rows}</table></div>
     <p class="small up-foot">${lpsListe(d.voeux) ? `${lpsListe(d.voeux, false)} ` : ""}${!reo && licenceDe(d.voeux) && d.reussite_licence ? `${licencePhrase(d.reussite_licence, prof.serie)}. ` : ""}${reo ? "Des parts de candidats des campagnes passées" : "Des parts d'admis des campagnes passées"}, pas des chances d'admission.${reo ? "" : "<span class=\"print-only\"> Les parts d'admis sous une moyenne ou une mention sont des estimations du site.</span>"}${reo ? "" : " La zone croise deux chiffres : le taux d'accès lu pour ce bac et la part des admis à cette mention ou moins."}${tousNote(d.voeux, "span")} « Le jury regarde surtout » : le critère auquel la fiche Parcoursup donne le plus de poids${META && META.jury && META.jury.session ? ` (fiches de la campagne ${esc(META.jury.session)})` : ""}. La fiche Parcoursup de chaque formation fait foi.</p></section>
   ${voeuxApp.get().length ? `<section class="card up-app" id="up-app"><h2>Mes vœux en apprentissage (${fmt(voeuxApp.get().length)})</h2><p class="muted small">Lecture…</p></section>` : ""}
+  ${pistes.get().length ? UP_PISTES : ""}
   <section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section>
   <section class="card up-talk"><h2>À en parler</h2><div class="up-grid"><div class="up-left">
     <ul class="up-q">${qsList.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>
@@ -11599,6 +11682,7 @@ async function viewUnePage() {
   calFill(marker);
   upDates(marker);
   upApp(marker);
+  upPistes(marker);
   loadVerifier(ids, marker, { noms, unePage: true, securite: !L ? null : L.securite_sure ? "ok" : "aucune" });
 }
 function shareLink(ids, prof, withAvg) {
@@ -11734,10 +11818,11 @@ const LISTE_TIERS = [["vos deux spécialités", "ses deux spécialités"], ["Vos
 // server, nothing stored. The other device replaces its list and profile only after a second click; its académie, lycée and town stay.
 const TRANSFER_KEYS = { s: "serie", a: "spe1", b: "spe2", m: "mention", n: "moyenne", t: "statut", v: "voie", x: "maths_expertes" };
 const TRANSFER_MAX = 2048;                                               // a longer link is not read
-function transferLink(ids, prof, app) {
+function transferLink(ids, prof, app, pis) {
   const q = new URLSearchParams();
   if (ids.length) q.set("l", ids.join(","));
   if (app && app.length) q.set("p", app.join(","));                    // PR 18: the separate apprenticeship list
+  if (pis && pis.length) q.set("i", pis.join("."));                    // PR 6.2: the kept diplomas, as their short codes
   if (prof) {
     if (isReo(prof)) q.set("t", "r");
     else {
@@ -11757,7 +11842,7 @@ function transferRead(raw) {
   if (!s || s.length > TRANSFER_MAX) return null;
   const q = new URLSearchParams(s), p = {}, notes = [];
   for (const [k, f] of Object.entries(TRANSFER_KEYS)) { const v = q.get(k); if (v && v.length <= SHARE_VAL_MAX) p[f] = v; }
-  const ids = shareCodes(q.get("l") || ""), app = shareCodes(q.get("p") || "", voeuxApp.MAX);
+  const ids = shareCodes(q.get("l") || ""), app = shareCodes(q.get("p") || "", voeuxApp.MAX), pis = pistesPropres((q.get("i") || "").split("."), pistes.MAX);
   let prof = null;
   if (p.statut === "r") prof = vxProfile({ statut: "reorientation" });
   else if (["bg", "bt", "bp"].includes(p.serie) && (MENTION_CODES.includes(p.mention) || validMoyenne(p.moyenne) !== null)) {
@@ -11772,7 +11857,7 @@ function transferRead(raw) {
       if (!(codes && codes.has(p.spe1) && codes.has(p.spe2) && p.spe1 !== p.spe2)) {
         // no pair, no bac général profile (Codex): the pages would read it with a default pair the student never chose
         notes.push("Les spécialités du lien n'ont pas pu être vérifiées : le profil n'est pas repris. Indiquez-le dans « Mon profil ».");
-        return ids.length || app.length ? { ids, app, prof: null, notes } : null;
+        return ids.length || app.length || pis.length ? { ids, app, pis, prof: null, notes } : null;
       }
       out.spe1 = p.spe1; out.spe2 = p.spe2;
       out.maths_expertes = p.maths_expertes === "1";
@@ -11783,7 +11868,7 @@ function transferRead(raw) {
     }
     prof = vxProfile(out);                                              // an average always sets its band (R5)
   } else if (Object.keys(p).length) notes.push("Le profil du lien n'a pas pu être lu : il n'est pas repris.");
-  return ids.length || app.length || prof ? { ids, app, prof, notes } : null;
+  return ids.length || app.length || pis.length || prof ? { ids, app, pis, prof, notes } : null;
 }
 // what the other device keeps of its own profile: the académie, the lycée, the « boursier » box (never in the link)
 function transferProfile(prof, local) {
@@ -11793,18 +11878,20 @@ function transferProfile(prof, local) {
   return { ...prof, ...keep };
 }
 function transferApply(t, mode) {
-  const app = t.app || [];
+  const app = t.app || [], pis = t.pis || [];
+  let np = 0;
+  for (const k of pis) if (!pistes.has(k) && pistes.add(k)) np++;      // always added to this device's own, never erased by a link
   if (mode === "add") {
     let n = 0;
     for (const c of t.ids) if (voeux.add(c)) n++;
     for (const c of app) if (voeuxApp.add(c)) n++;
-    return { list: n, profile: false };
+    return { list: n, profile: false, pistes: np };
   }
   voeux.set(t.ids.slice(0, voeux.MAX));
   voeuxApp.set(app.slice(0, voeuxApp.MAX));
   if (t.prof) store.set("profile", transferProfile(t.prof, store.get("profile", null)));
   voeux.render();
-  return { list: t.ids.length + app.length, profile: !!t.prof };
+  return { list: t.ids.length + app.length, profile: !!t.prof, pistes: np };
 }
 let qrLoad = null;
 function loadQr() {                                                     // static/vendor/qrcode (MIT), loaded on demand only
@@ -11831,10 +11918,10 @@ function qrSvg(text, label) {                                           // black
   return `<svg class="qr" viewBox="0 0 ${n + 2 * q} ${n + 2 * q}" role="img" aria-label="${esc(label)}" shape-rendering="crispEdges"><rect class="qr-bg" width="100%" height="100%"/><path class="qr-ink" d="${d}"/></svg>`;
 }
 function transferCard() {
-  const ids = voeux.get(), app = voeuxApp.get(), prof = store.get("profile", null);
-  if (!ids.length && !app.length && !prof) return "";
+  const ids = voeux.get(), app = voeuxApp.get(), prof = store.get("profile", null), pis = pistes.get();
+  if (!ids.length && !app.length && !prof && !pis.length) return "";
   const hasProf = !!prof && typeof prof === "object" && !Array.isArray(prof);
-  const what = [ids.length ? `vos ${fmt(ids.length)} formation${ids.length > 1 ? "s" : ""}` : "", app.length ? `vos ${fmt(app.length)} vœu${app.length > 1 ? "x" : ""} en apprentissage` : "", hasProf ? (isReo(prof) ? "votre situation" : "votre profil, moyenne comprise") : ""].filter(Boolean).join(" et ");
+  const what = [ids.length ? `vos ${fmt(ids.length)} formation${ids.length > 1 ? "s" : ""}` : "", app.length ? `vos ${fmt(app.length)} vœu${app.length > 1 ? "x" : ""} en apprentissage` : "", pis.length ? `vos ${fmt(pis.length)} piste${pis.length > 1 ? "s" : ""} à discuter` : "", hasProf ? (isReo(prof) ? "votre situation" : "votre profil, moyenne comprise") : ""].filter(Boolean).join(" et ");
   return `<details class="card no-print vx-fold" id="vx-transfer"><summary><h2>Transférer sur mon autre appareil</h2></summary>
     <p class="small">Pour retrouver votre liste et votre profil sur votre téléphone ou sur un autre ordinateur, ouvrez ce lien sur l'autre appareil, ou scannez le QR code avec lui. Le lien contient ${what}. Il ne contient ni votre académie, ni votre lycée, ni votre ville : indiquez-les à nouveau dans « Mon profil ».</p>
     <p class="small"><strong>Ce lien est pour vous seul</strong>${hasProf && !isReo(prof) ? " : il contient votre moyenne" : ""}. Pour montrer votre liste à un proche, utilisez plutôt « Partager ou imprimer ma liste ».</p>
@@ -11850,7 +11937,7 @@ function transferRefresh() {
   const url = document.getElementById("tr-url");
   if (!url) return;
   const prof = store.get("profile", null);
-  const link = transferLink(voeux.get(), prof && typeof prof === "object" && !Array.isArray(prof) ? prof : null, voeuxApp.get());
+  const link = transferLink(voeux.get(), prof && typeof prof === "object" && !Array.isArray(prof) ? prof : null, voeuxApp.get(), pistes.get());
   if (url.value === link) return;
   url.value = link;
   const box = document.getElementById("tr-qrbox"), btn = document.getElementById("tr-qr");
@@ -11895,7 +11982,7 @@ async function viewTransfert(raw) {
   const draw = (step, done) => {
     if ($view.dataset.rendered !== marker) return;
     $view.innerHTML = `${head}
-      <p>Ce lien vient de votre autre appareil. Il contient ${t.ids.length ? `<strong>${fmt(t.ids.length)} formation${t.ids.length > 1 ? "s" : ""}</strong>` : "aucune formation"}${nApp(t.app)}, et ${t.prof ? `ce profil : <strong>${line(t.prof)}</strong>` : "aucun profil"}.</p>
+      <p>Ce lien vient de votre autre appareil. Il contient ${t.ids.length ? `<strong>${fmt(t.ids.length)} formation${t.ids.length > 1 ? "s" : ""}</strong>` : "aucune formation"}${nApp(t.app)}${t.pis.length ? `, ${fmt(t.pis.length)} piste${t.pis.length > 1 ? "s" : ""} à discuter (ajoutée${t.pis.length > 1 ? "s" : ""} à celles de cet appareil)` : ""}, et ${t.prof ? `ce profil : <strong>${line(t.prof)}</strong>` : "aucun profil"}.</p>
       ${notes}
       <p class="small">Sur cet appareil : ${fmt(mine.length)} formation${mine.length > 1 ? "s" : ""}${nApp(mineApp)}, et ${hasLocal ? `ce profil : ${line(vxProfile(local))}` : "aucun profil"}.${hasLocal && local.academie ? " Votre académie, votre lycée et votre ville restent ceux de cet appareil." : ""}</p>
       ${done ? `<p class="info" role="status">${done}</p><p class="toolbar"><a class="btnlink" href="#/voeux">Voir ma liste</a><a href="#/profil">Vérifier mon profil</a></p>`
@@ -11904,7 +11991,8 @@ async function viewTransfert(raw) {
       <p class="small muted">Rien n'a été envoyé au serveur : le contenu du lien est lu dans ce navigateur. Après l'installation, il est retiré de la barre d'adresse. Les brouillons de projets de formation motivés ne voyagent pas dans ce lien : pensez à les copier ou les télécharger depuis <a href="#/projet">« Projets motivés »</a>.</p></div>`;
     const finish = (r) => {
       try { history.replaceState(history.state, "", "#/transfert"); } catch (_) { /* old browser */ }
-      draw(null, `${fmt(r.list)} formation${r.list > 1 ? "s" : ""} ${r.profile ? "et votre profil " : ""}${r.list > 1 || r.profile ? "sont" : "est"} maintenant sur cet appareil.`);
+      const dits = [r.list || !r.pistes ? `${fmt(r.list)} formation${r.list > 1 ? "s" : ""}` : "", r.pistes ? `${fmt(r.pistes)} piste${r.pistes > 1 ? "s" : ""}` : "", r.profile ? "votre profil" : ""].filter(Boolean);
+      draw(null, `${dits.join(", ").replace(/, ([^,]*)$/, " et $1")} ${dits.length > 1 || r.list > 1 || r.pistes > 1 ? "sont" : "est"} maintenant sur cet appareil.`);
     };
     const inst = document.getElementById("tf-install");
     if (inst) inst.onclick = () => { if (replaces) { draw("confirm"); document.getElementById("tf-no")?.focus(); } else finish(transferApply(t, "replace")); };
