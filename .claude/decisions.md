@@ -587,3 +587,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   is closed, even when another tab says « C'est mon ordinateur ». The button of 24 December stays. Extended by Claude after
   the review to the tabs opened during the class session (a student's second tab had the same defect), told to the owner. The box ticked
   at home marks no tab.
+- 27 December 2026 (sprint 2, PR 2.1; plan approved by the owner): « Retour » redraws the page of the address (`popstate`), and a profile
+  created from a formation page leads back to it. The formation is kept in the tab's memory only, not in `sessionStorage` as the plan
+  said: nothing to erase on a shared computer.

@@ -9994,3 +9994,13 @@ second tab of theirs (Ctrl + click on a link).
   session counts as one of the session. The class kit names « Tout effacer de ce navigateur »: a tab left alone says « de cet onglet ».
 - `#/classe` opened again in that tab puts the computer back in the mode: the earlier data wait for an answer, as at a first opening.
 - Red team `scripts/redteam_partage.py` (PT2, PT5, 19 more mutants); followed in several tabs of a real browser, before and after.
+
+## « Retour » shows the page, and the profile leads back to the formation (sprint 2 of January 2027, owner, 27 December 2026)
+
+- **« Retour »**: a page with its own address (`/formation/<code>`, `/metier/<id>`, `/kit`, the guides) opens the app's links as `/#/…`
+  in the same document. Going back changed the address only: the browser fires `popstate`, the app listened to `hashchange`. The app now
+  redraws when the path changed (`routedPath`), once (`popHref`): a student coming from Google no longer stays on the wrong page.
+- **« Mon profil » opened from a formation** offers « Revenir à la formation que vous regardiez » once the profile is in place. The
+  formation is kept in this tab's memory only (`pfOrigine`): never stored, never sent, gone with a reload or when the profile is erased.
+- Red team `scripts/redteam_retour.py` (RB1 six journeys in a browser, RB2 the way back, RB3 nothing stored nor sent, RB4 wiring, RB5
+  mutants served in memory); `tests/test_retour.py`.
