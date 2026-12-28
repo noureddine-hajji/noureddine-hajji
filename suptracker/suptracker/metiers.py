@@ -24,7 +24,7 @@ from . import ia_exposition as IA
 from . import nomenclatures as NM
 from . import onisep as ON
 from . import parcours as PA
-from .search import clean_complement, fold
+from .search import _db_key, clean_complement, fold
 
 MET_ID = re.compile(r"^MET\.\d{1,6}$")
 ORDER = {"direct": 0, None: 1, "poursuite": 2}
@@ -123,6 +123,73 @@ def catalogue(con) -> dict:
     return {"fields": ["id", "nom", "niveau_acces_min", "n_diplomes", "n_formations", "libelles", "titre", "statut", "n_depart",
                        "accroche", "interets", "niveau_rang"],
             "interets": [[i, seen[i][0], seen[i][1]] for i in order], "rows": rows}
+
+
+_NOMS: dict = {}            # {warehouse: {name: [(0 the job's own name / 1 an Onisep synonym, nom, id)]}}, read once (42 ms otherwise, at every search)
+_LIAISON = {"a", "au", "aux", "en", "dans", "sur", "pres", "de", "d", "du", "des", "le", "la", "les", "l", "vers", "metier", "metiers", "devenir"}      # « dentiste à Marseille »
+
+# a synonym that is also a word of another job's name says nothing (« interprète »), except these, whose job is the one everybody means
+_SURS = {"policier", "policiere", "juge", "enseignant", "enseignante", "auteur", "biologiste", "physicien", "physicienne", "codeur", "codeuse",
+         "restaurateur", "restauratrice", "surveillant", "surveillante", "charge de communication", "chargee de communication"}
+
+
+def _cle(x: str | None) -> str:
+    return " ".join(re.sub(r"[-'’/]", " ", fold(x or "")).split())
+
+
+def _singulier(cle: str) -> str:
+    """The names and the typed words are compared without the final « s » of their words: a plural is read as its singular, the
+    ambiguity check included (« interprètes » gave the singer's job while « interprète » gave none: Codex, PR 366)."""
+    return re.sub(r"(?<=\w\w)s\b", "", cle)
+
+
+def _noms(con) -> dict:
+    base = _db_key(con)                                    # the search index's own key: a rebuilt warehouse is read again
+    lu = _NOMS.get(base)
+    if lu is None:
+        out: dict = {}
+        for mid, nom, lab, kind in con.execute("""SELECT m.met_id, m.nom, l.libelle, l.kind FROM core.onisep_metier m
+                LEFT JOIN core.onisep_metier_libelle l USING (met_id)""").fetchall():
+            for rang, x in ((0, nom), (0 if kind == "metier" else 1, lab)):       # « écrivain » is the masculine of « écrivain/e », a synonym of « critique d'art »
+                if x:
+                    out.setdefault(_singulier(_cle(x)), set()).add((rang, nom, mid))
+        lu = {k: sorted(v) for k, v in out.items()}
+        _NOMS.clear()
+        _NOMS[base] = lu                                   # returned as read: another request may empty the store meanwhile
+    return lu
+
+
+def sans_liaison(mots: str) -> str:
+    """The words without the little ones at both ends (« dentiste à » once the town is out, « le métier de notaire »)."""
+    w = _cle(mots).split()
+    while w and w[0] in _LIAISON:
+        w.pop(0)
+    while w and w[-1] in _LIAISON:
+        w.pop()
+    return " ".join(w)
+
+
+def nommes(con, mots: str, limite: int = 2) -> list[list[str]]:
+    """January 2027, sprint 2 (audit 13: « dentiste », « avocat », « notaire » found nothing): the jobs whose name or Onisep search label
+    IS the typed words (case, accents, hyphens, a final « s » and the little words around aside), never a near one. A job's own name
+    (masculine, feminine) goes alone: its synonyms are other jobs. A synonym that is also a word of another job's own name
+    is ambiguous: nothing is said. [[id, title], ...]"""
+    k = _singulier(_cle(mots))
+    if len(k) < 3 or not _has(con):
+        return []
+    noms, vus = _noms(con), []
+    k = k if k in noms else _singulier(sans_liaison(mots))             # « forgeron/ne industriel/le » ends with a little word of its own
+    trouves = list(noms.get(k, ()))
+    if trouves and trouves[0][0]:
+        porteurs = {x[2] for cle, xs in noms.items() if re.search(rf"\b{re.escape(k)}\b", cle) for x in xs if not x[0]}
+        siens = [t for t in trouves if t[2] in porteurs]   # « kinésithérapeute »: its job's own name carries the word
+        if porteurs and not siens and k not in _SURS:
+            return []                                      # « interprète »: a synonym of « chanteur », a word of « traducteur-interprète »
+        trouves = siens or trouves
+    for _rang, nom, mid in [x for x in trouves if x[0] == trouves[0][0]]:
+        if mid not in [m for m, _n in vus]:
+            vus.append((mid, nom))
+    return [[mid, titre(nom, *_genres(con, mid).get(mid, (None, None)))] for mid, nom in vus[:limite]]
 
 
 def detail(con, met_id: str) -> dict | None:

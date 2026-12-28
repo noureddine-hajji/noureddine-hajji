@@ -2883,14 +2883,20 @@ const ANCIENNES_REGIONS = {
   "Rhône-Alpes": ["01", "07", "26", "38", "42", "69", "73", "74"],
 };
 function carteLieux(rows, home) {
-  const out = new Map(), regions = new Set(), deps = new Map(), acads = new Set(), towns = new Map();
+  const out = new Map(), regions = new Set(), deps = new Map(), acads = new Set(), towns = new Map(), cites = new Map();
   if (home) out.set(`Ma ville : ${villeLabel(home)}`, { t: "ville", v: villeLabel(home), lat: home.lat, lon: home.lon });
   rows.forEach((f) => {
     if (f.region) regions.add(f.region);
     if (f.dep && f.dep_lib) deps.set(f.dep, f.dep_lib);
     if (f.academie) acads.add(f.academie);
     if (f.ville && f.lat != null && !towns.has(f.ville)) towns.set(f.ville, { lat: f.lat, lon: f.lon });
+    // January 2027, sprint 2 (audit 13): the ministry files Marseille by arrondissement only: « Marseille » named no place and the whole
+    // country was searched. The city is the middle of its formations; Lyon has its own name in the data, Paris its département
+    const arr = f.ville && f.lat != null && /^(.+?)\s+\d{1,2}\s*(?:er|e)\s+arrondissement$/i.exec(f.ville);
+    if (arr) { const c = cites.get(arr[1]) || { lat: 0, lon: 0, n: 0 }; cites.set(arr[1], { lat: c.lat + f.lat, lon: c.lon + f.lon, n: c.n + 1 }); }
   });
+  const nomsDep = new Set([...deps.values()].map(lieuKey));
+  cites.forEach((c, v) => { if (!towns.has(v) && !nomsDep.has(lieuKey(v))) towns.set(v, { lat: c.lat / c.n, lon: c.lon / c.n }); });
   [...regions].sort((a, b) => FR_COLL.compare(regionNom(a), regionNom(b))).forEach((r) => out.set(`${regionNom(r)} (région)`, { t: "region", v: r }));
   Object.entries(ANCIENNES_REGIONS).filter(([, codes]) => codes.some((c) => deps.has(c)))
     .sort((a, b) => FR_COLL.compare(a[0], b[0])).forEach(([n]) => out.set(`${n} (ancienne région)`, { t: "anc", v: n }));
@@ -2962,6 +2968,8 @@ function carteLieu(lieux, txt) {
   for (const [label, x] of lieux) {
     if (lieuKey(label) === k || lieuKey(label.replace(/ \((?:région|ancienne région|[0-9][0-9AB]?[0-9]?)\)$/, "")) === k || (x.t === "dep" && x.v === s.toUpperCase())) return x;
   }
+  // « Paris 5e » is also a town's own name in the map's layer: the arrondissement is read only when no name is exactly the typed one
+  for (const [label, x] of lieux) if (x.t === "ville" && lieuKey(label).replace(/ arrondissement$/, "") === k) return x;
   return null;
 }
 // owner, 2026-11-16: a search shared as a link (#/recherche/<parameters>). Everything travels after "#" (never sent to a server,
@@ -3796,7 +3804,7 @@ async function viewCarte(dArg, mArg) {
     rank: new Map(d.codes.map((c, i) => [c, i])), words: kwWords(q),
     // lot 1, PR 13: how many typed words each formation's names carry (api.words_matched); « tous vos mots » before the distance
     mots: new Map(Array.isArray(d.mots) && d.mots.length === d.codes.length ? d.codes.map((c, i) => [c, d.mots[i]]) : []),
-    terms: Array.isArray(d.terms) ? d.terms : kwWords(q).map((w) => [w]), app: !!d.apprentissage, internat: !!d.internat, interp: d.interpretation || [], notes: d.notes || [] })));
+    terms: Array.isArray(d.terms) ? d.terms : kwWords(q).map((w) => [w]), app: !!d.apprentissage, internat: !!d.internat, interp: d.interpretation || [], notes: d.notes || [], metiers: Array.isArray(d.metiers) ? d.metiers : [] })));
   carteUI.kw = F.q ? await kwLoad(F.q).catch(() => null) : null;
   if (!/^#\/carte(\/|$)/.test(location.hash) || seq !== carteUI.seq) return;
   const reselect = () => { carteUI.dit = true; store.set("carteSel", sel); carteUI.sel = null; carteUI.page = 0; history.replaceState(null, "", carteHash(sel)); viewCarte("", ""); };
@@ -4092,6 +4100,8 @@ async function viewCarte(dArg, mArg) {
       kw && ADULT_WORDS.test(F.q || "") ? `<div class="info">${ADULT_NOTE}</div>` : "",
       carteUI.kwErr ? `<p class="warn small">La recherche par mot-clé n'a pas abouti : ${esc(carteUI.kwErr)}. La liste montre toutes les formations.</p>` : "",
       carteUI.lieuBad ? `<p class="warn small">Lieu non reconnu : « ${esc(carteUI.lieuBad)} ». Choisissez une ville, un département, une académie ou une région dans la liste.</p>` : "",
+      // January 2027, sprint 2 (audit 13): « dentiste », « avocat », « notaire » name a job, no formation: the way to its page and studies
+      kw && (kw.metiers || []).length ? kw.metiers.map(([id, nom]) => `<p class="info small cs-metier">Vous cherchez le métier « ${esc(nom)} » ? <a class="btnlink" href="#/metiers/${encodeURIComponent(id)}">Voir le métier et les études qui y mènent</a></p>`).join("") : "",
       // audit 11, PR 4: a list ordered « close to my vœux » that has none of them says so, never languages above a management vœu unexplained
       voisin && listed.length && !listed.some((f) => rang(f) > 0) ? `<p class="info small cs-voisin">Aucune formation de cette liste n'est dans les filières de vos vœux${reliees ? ", ni dans une filière qui mène aux mêmes métiers" : ""}. Élargissez le rayon ou retirez le filtre par zone pour en voir.</p>` : "",
       noGridN ? `<p class="small muted cs-nogrid">${fmt(noGridN)} formation${noGridN > 1 ? "s" : ""} sans grille publiée sur leur fiche ${noGridN > 1 ? "ne sont" : "n'est"} pas retenue${noGridN > 1 ? "s" : ""} par le filtre « Ce que regarde le jury ».</p>` : "",
