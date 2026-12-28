@@ -1173,23 +1173,32 @@ const loinDe = (km, fAcademie, academie) => isNum(km) && km > LOIN_KM && !(acade
 function completerLocal(d, p, academie) {
   if (!d || !d.pool) return d;
   const { band, g } = lectureOf(p);
-  let hidden = 0;
+  let hidden = 0, hiddenAcces = 0;
   const filieres = (d.filieres || []).map((fl) => {
-    const pool = [];
+    let payants = 0;
+    const pool = [], sous = [], rang = ["securite", "ouvert", "cible"];                  // voeux.ATTEINDRE
     for (const c0 of fl.candidates || []) {
-      const c = relireVue(c0, band, g);
-      if (!pbUsable(c) || c.zone !== "securite" || c.uncertain) continue;
-      if (c.paid && !d.include_paid) { hidden += 1; continue; }
-      pool.push({ ...c, why: "securite", loin: loinDe(c.dist, c.academie, academie) });
+      const c = relireVue(c0, band, g), sure = c.zone === "securite" && !c.uncertain, far = loinDe(c.dist, c.academie, academie);
+      if (!pbUsable(c) || !rang.includes(c.zone)) continue;
+      if (c.paid && !d.include_paid) { if (sure) hidden++; else if (!far) payants++; continue; }
+      if (sure) pool.push({ ...c, why: "securite", loin: far });
+      else if (!far) sous.push({ ...c, why: null, loin: false });
     }
     pool.sort(pbOrder(academie, false, true));
     const { candidates, ...rest } = fl;
     // audit 7 round 4 (Léa): a suggestion keeps the average's position (voeuxLocal's position_moyenne), so « Compléter ma liste »
     // prints the figure Mes vœux prints for the same formation (cartePosFigure over vxPos), never the mention share beside it
-    return { ...rest, n_candidates: pool.length, formations: capPerEtab(pool, d.per_filiere).map((c) => ({ ...unpool(c), position_moyenne: c._pm })) };
+    const vue = (c) => ({ ...unpool(c), position_moyenne: c._pm }), formations = capPerEtab(pool, d.per_filiere).map(vue);
+    // owner, 27 December 2026: no solid sécurité near the student = the most reachable formations near them (voeux.completer's own order:
+    // those whose out-of-sector cap applies to the student come after all the others)
+    const cle = (c) => [c.hors_secteur ? 1 : 0, c.distance === "totale" ? 1 : 0, rang.indexOf(c.zone), -(tauxZone(c) || 0), isNum(c.dist) ? c.dist : Infinity, c.tb];
+    sous.sort((a, b) => { const x = cle(a), y = cle(b), i = x.findIndex((v, k) => v !== y[k]); return i < 0 ? 0 : x[i] < y[i] ? -1 : 1; });
+    const sansSolide = formations.every((f) => f.loin), pres = sansSolide ? capPerEtab(sous, d.per_filiere).map(vue) : [];
+    if (sansSolide) hiddenAcces += payants;
+    return { ...rest, n_candidates: pool.length, formations, ...(pres.length ? { atteignables: pres } : {}) };
   });
   const { pool, ...base } = d;
-  return { ...base, filieres, hidden_paid: hidden };
+  return { ...base, filieres, hidden_paid: hidden, hidden_paid_acces: hiddenAcces };
 }
 // the map: the zones read here from the answer's `lectures` (asked only when the profile has an average)
 // audit 10, PR 9: the ingredients come as one list per key (carte.colonnes): the plain answer again, value for value
@@ -9160,7 +9169,8 @@ function cpDedup(filieres) {
   const seen = new Set();
   return filieres.map((g) => {
     const kept = g.formations.filter((f) => !seen.has(f.cod_aff_form) && seen.add(f.cod_aff_form));
-    return { ...g, formations: kept.map((f) => ({ ...f, km: best.get(f.cod_aff_form), loin: loin.get(f.cod_aff_form) })), deja: g.formations.length - kept.length };
+    const sous = (g.atteignables || []).filter((f) => !best.has(f.cod_aff_form) && !seen.has(f.cod_aff_form) && seen.add(f.cod_aff_form));
+    return { ...g, formations: kept.map((f) => ({ ...f, km: best.get(f.cod_aff_form), loin: loin.get(f.cod_aff_form) })), deja: g.formations.length - kept.length, ...(g.atteignables ? { atteignables: sous } : {}) };
   });
 }
 // audit 8 lot B: the suggestions near the student's vœux (or in the académie), then the far ones, each in the order served
@@ -9233,29 +9243,38 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   // audit 7 round 4 (Léa): the list's own heading and figure (Mes vœux, the search card), never a second name for it
   const posHead = local ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins", serie = vxProfile(prof).serie;
   const fsCp = cpDedup(d.filieres);
+  const solides = fsCp.some((g) => cpSplit(g.formations).proches.length);
   const groupe = (g) => {
     const title = g.titre ? esc(g.titre) : `${g.fili ? `${esc(FILI_TXT[g.fili] || g.fili)} · ` : ""}${esc(g.filiere)}`;
-    if (!g.formations.length && g.deja) return `<h3>${title}</h3><p class="muted small">Les sécurités de cette filière sont déjà proposées plus haut.</p>`;
-    if (!g.formations.length && g.lps) return `<h3>${title}</h3><p class="small">${lpsPhrase()}</p>`;
-    if (!g.formations.length) return `<h3>${title}</h3><p class="muted small">Aucune formation de cette filière n'est une sécurité solide pour votre profil, d'après les admis des campagnes passées.</p>`;
     const row = (f) => {
       // audit 8 ninth pass (Léa F2): a suggestion reached through a related filière (a double licence's other part, an alias) names
       // its OWN title: « Licence · Economie » under « Licence · Mathématiques » read as a maths licence, twice
       const own = f.filiere && foldTxt(f.filiere) !== foldTxt(g.filiere || "") ? `<div class="small cp-titre">${f.fili ? `${esc(f.fili)} · ` : ""}${esc(f.filiere)}</div>` : "";
       return `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>${own}<div class="muted small">${f.complement ? `${esc(f.complement)} · ` : ""}${esc(f.ville)}${f.academie ? ` (${esc(acadLabel(f.academie))})` : ""}${paidBadge(f, " · ")}${cpRemote(f)}${cpLoin(f)}</div></td>
-        <td data-label="Zone">${zoneBadge("securite", false, f.large, null, fiabiliteOf({ ...f, zone: f.zone || "securite" }))}${zoneAxisNote(f, null, true)}</td>
+        <td data-label="Zone">${zoneBadge(f.zone || "securite", !!f.uncertain, f.large, null, fiabiliteOf({ ...f, zone: f.zone || "securite" }))}${f.hors_secteur && f.plafond ? secteurBadge(f.plafond) : ""}${zoneAxisNote(f, null, true)}</td>
         <td class="num" data-label="${rate}">${serie === "bg" ? tauxTousCell(f.taux_acces_ens, d.session, f.taux_suivant) : isNum(tauxZone(f)) ? `${fmt(tauxZone(f))} %` : "—"}</td>
         <td class="num" data-label="${posHead}">${cartePosFigure(vxPos(f, local), true, serie)}${vxPos(f, local) ? posAmb(f.zone) : ""}</td>
         <td class="num" data-label="Vœu le plus proche">${f.km != null ? `${fmt(f.km)} km` : "—"}</td>
         <td class="acts"><button type="button" class="small" data-vxadd="${esc(f.cod_aff_form)}"${full ? " disabled" : ""}>ajouter à mes vœux</button></td></tr>`;
     };
     const table = (fs) => `<div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone pour votre profil</th><th class="num">${rate}${serie === "bg" ? "" : ` ${d.session}`}</th><th class="num">${posHead}</th><th class="num">Distance</th><th><span class="sr-only">Actions</span></th></tr>${fs.map(row).join("")}</table></div>`;
+    // owner, 27 December 2026: without a solid sécurité near the student, the most reachable formations near them, said for what they are
+    const sous = g.atteignables || [], suite = sous.slice(1);
+    // folded when another filière of the card has a solid sécurité near: those come first, and the student's own list stays close
+    const liste = sous.length ? `${table([sous[0]])}${suite.length ? `<details class="cp-more"><summary>Voir ${suite.length > 1 ? `les ${fmt(suite.length)} autres` : "l'autre"}</summary>${table(suite)}</details>` : ""}` : "";
+    const garde = "près de vos vœux ou dans votre académie. Ce ne sont pas des sécurités solides : gardez aussi un vœu plus sûr dans une autre filière.";
+    const acces = !sous.length ? "" : solides
+      ? `<details class="cp-acces"><summary>${g.formations.length || g.deja ? "Voir" : "Aucune sécurité solide ici : voir"} ${suite.length ? `les ${fmt(sous.length)} formations les plus accessibles` : "la formation la plus accessible"}</summary><p class="small">Pour votre profil, ${garde}</p>${table(sous)}</details>`
+      : `<div class="cp-acces"><p class="small"><strong>Les plus accessibles pour votre profil</strong>, ${garde}</p>${liste}</div>`;
+    if (!g.formations.length && g.deja) return `<h3>${title}</h3><p class="muted small">Les sécurités de cette filière sont déjà proposées plus haut.</p>${acces}`;
+    if (!g.formations.length && g.lps) return `<h3>${title}</h3><p class="small">${lpsPhrase()}</p>${acces}`;
+    if (!g.formations.length) return `<h3>${title}</h3>${acces && solides ? "" : `<p class="muted small">Aucune formation de cette filière n'est une sécurité solide pour votre profil, d'après les admis des campagnes passées.</p>`}${acces}`;
     // PR T5 (owner, 2026-12-03): the first suggestion of each filière, the others folded, so the student's own list comes soon;
     // audit 8 lot B (owner, 2026-12-14): one « loin de vos vœux » is never shown first, it waits behind « Voir quand même »
     const { proches, loin } = cpSplit(g.formations);
     const [first, ...others] = proches;
     const head = first ? table([first]) : `<p class="muted small cp-aucune-proche">Aucune suggestion à moins de ${fmt(LOIN_KM)} km de vos vœux ou dans votre académie.</p>`;
-    return `<h3>${title}</h3>${g.lps ? `<p class="small">${LPS_PHRASE} Voici d'autres formations.</p>` : ""}${head}${others.length ? `<details class="cp-more"><summary>Voir ${others.length > 1 ? `les ${fmt(others.length)} autres suggestions` : "l'autre suggestion"}</summary>${table(others)}</details>` : ""}${loin.length ? `<details class="cp-loin"><summary>Voir quand même ${loin.length > 1 ? `les ${fmt(loin.length)} suggestions loin de vos vœux` : "la suggestion loin de vos vœux"}</summary>${table(loin)}</details>` : ""}`;
+    return `<h3>${title}</h3>${g.lps ? `<p class="small">${LPS_PHRASE} Voici d'autres formations.</p>` : ""}${head}${acces}${others.length ? `<details class="cp-more"><summary>Voir ${others.length > 1 ? `les ${fmt(others.length)} autres suggestions` : "l'autre suggestion"}</summary>${table(others)}</details>` : ""}${loin.length ? `<details class="cp-loin"><summary>Voir quand même ${loin.length > 1 ? `les ${fmt(loin.length)} suggestions loin de vos vœux` : "la suggestion loin de vos vœux"}</summary>${table(loin)}</details>` : ""}`;
   };
   const groups = fsCp.map(groupe).join("");
   const sansProche = fsCp.filter((g) => !cpSplit(g.formations).proches.length && !g.deja).flatMap((g) => g.pour || []);
@@ -9271,11 +9290,12 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   // audit 10, PR 11 (produit M2): no suggestion near the student in ANY filière of the list = one button to the search, with the
   // two sécurité boxes ticked around the profile's town (else in the académie). It names no formation and no school
   const autour = cpAutour(fsCp, villeDepart(), carteAcadDe(prof));
-  const paidBox = d.include_paid || d.hidden_paid ? `<label class="small"><input type="checkbox" id="vx-paid"${d.include_paid ? " checked" : ""}> Montrer aussi les établissements privés payants${d.include_paid ? "" : ` (${fmt(d.hidden_paid)} écartés)`}</label>` : "";
+  const ecartes = (d.hidden_paid || 0) + (d.hidden_paid_acces || 0);
+  const paidBox = d.include_paid || ecartes ? `<label class="small"><input type="checkbox" id="vx-paid"${d.include_paid ? " checked" : ""}> Montrer aussi les établissements privés payants${d.include_paid ? "" : ` (${fmt(ecartes)} écartés)`}</label>` : "";
   box().innerHTML = `<h2>Compléter ma liste : ${cpHead}</h2>
     ${neuves}${ailleurs}${proches}${autour}${partielNote}${groups}${paidBox}
     <p class="muted small">Ce sont des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission ; vérifiez chaque fiche Parcoursup.${full ? ` Votre liste compte déjà ${voeux.MAX} formations : retirez-en une pour en ajouter une autre.` : ""}</p>
-    <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p><p class="muted small">Une zone lue sur la fiche Parcoursup repose sur le taux publié pour votre bac ; sa stabilité d'une année sur l'autre n'est pas mesurée.</p></details>`;
+    <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p><p class="muted small">Quand une filière n'a aucune sécurité solide près de vous, nous montrons les formations les plus accessibles près de vous. D'abord les sécurités dont la lecture est moins sûre, puis les accès très ouverts, puis les vœux cibles ; dans chaque groupe, du taux le plus élevé au plus bas. Une formation dont la fiche Parcoursup limite les candidats d'un autre secteur ou d'une autre académie vient après toutes les autres, si cette limite peut vous concerner. Son taux compte tous les candidats, d'ici et d'ailleurs.</p><p class="muted small">Une zone lue sur la fiche Parcoursup repose sur le taux publié pour votre bac ; sa stabilité d'une année sur l'autre n'est pas mesurée.</p></details>`;
   const ajouts = (el0) => el0.querySelectorAll("[data-vxadd]").forEach((el) => {
     el.onclick = () => { if (voeux.add(el.dataset.vxadd)) viewVoeux(); };
   });
