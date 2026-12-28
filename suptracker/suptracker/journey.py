@@ -829,6 +829,28 @@ def prev_route(con, pub: dict, codes: list[str], latest: int, serie: str = "bg")
     return out
 
 
+def tranche(taux: float | None) -> int | None:
+    """0, 1, 2: under the « ambitieux » access threshold, between the two, from the sécurité one."""
+    return None if taux is None else 0 if taux < ZONE_RULES["ambitieux_access"] else 1 if taux < ZONE_RULES["securite_access"] else 2
+
+
+def saut(con, pub: dict, avant: dict, latest: int, serie: str = "bg") -> dict:
+    """Owner, 28 December 2026 (audit 14): {code: {"taux", "avant", "session"}}, the formations whose fiche Parcoursup publishes a rate for the
+    student's bac in another band (tranche) than the campaign before. The SAME figure at both campaigns: never a pair's or a specialty's
+    line against the whole bac. A missing figure is not judged. Such a « cible » or « ambitieux » is never « fiabilité forte »."""
+    from . import profil_officiel as PO
+    par, out = {}, {}
+    for c in avant:
+        par.setdefault(int((pub.get(c) or {}).get("session") or latest), []).append(c)
+    for y, cs in par.items():
+        # after the ministry's latest campaign, the fiche's rate as the zones read it (rates_next: « Aucun candidat sur 83 » included)
+        now = rates_next(con, cs, latest, serie, None, None) if y > latest else PO.route(con, cs, serie, y)
+        for c, f in now.items():
+            if f.get("source", "fiche") == "fiche" and tranche(float(f["taux"])) != tranche(avant[c]):
+                out[c] = {"taux": float(f["taux"]), "avant": avant[c], "session": y, **{k: f[k] for k in ("propositions", "candidats") if f.get("propositions") is not None}}
+    return out
+
+
 def route_solide(lu: dict | None, avant: float | None) -> bool:
     """Owner, 2026-12-26: the zone reads (`lu`, zone_rate) the rate the fiche publishes for the whole techno or pro route, 90 % or more,
     and the fiche of the campaign before published 90 % or more too (`avant`, prev_route). Never the report's total, never an estimate."""
@@ -1078,7 +1100,7 @@ def fiabilite(zone: str | None, hesite: bool, uncertain: bool, small_cohort: boo
     not small (for a sécurité: exactly « sécurité solide », the alert's rule, unchanged); « faible » = the reading itself
     hesitates between two zones; « moyenne » = every other uncertain or small-cohort zone (one campaign, the route's rate
     instead of the student's own series row, fewer than SMALL_COHORT admits of the student's bac, a fiche that caps the
-    candidates of another sector when the student lives in another académie, or a rate near the zone's threshold, `pres`: pres_seuil).
+    candidates of another sector when the student lives in another académie, or, `pres`, a « cible » or « ambitieux » whose rate is near the zone's threshold, pres_seuil, or changed band in one year, saut).
     None outside a reading zone."""
     if zone not in RELIABILITY_ZONES:
         return None
@@ -1177,6 +1199,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
     pub = {**orates, **prates, **rates_next(con, [r[0] for r in rows], latest, serie, dkey, voie)}
     avant = prev_route(con, pub, [r[0] for r in rows], latest, serie)
     confirme = bac_ouvert(con, pub, latest) if serie == "bg" else {}
+    sauts = saut(con, pub, avant, latest, serie)
     tous = tous_next(con, [r[0] for r in rows], latest)
     from . import quotas as QU             # audit 11, PR 2: the fiche's cap on candidates from another sector
     caps = QU.plafonds(con, [r[0] for r in rows])
@@ -1282,10 +1305,14 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
                     # the safety net (voeux.filet): the rate of the whole bac général at 90 % or more too
                     "bac": serie == "bg" and tres_ouvert(x["fili"], x["select_form"], lu)
                            and (lu["source"] in ("fiche", "rapport_bac") or confirme.get(x["cod_aff_form"], 0) >= ZONE_RULES["ouvert_access"]),
+                    # owner, 28 December 2026: the rate published for the student's bac was in another band the campaign before (saut)
+                    "saut": x["cod_aff_form"] in sauts,
                     "chez": bool(academie) and bool(x["academie"]) and not QU.ailleurs(x["academie"], academie),
                     "fragile": rare_bg or (serie != "bg" and (x["serie_candidates"] or 0) < MIN_SERIES_CANDIDATES)},
         })
         x.pop("s_sum")
+        if x["lec"]["saut"]:                                   # quoted by « Pourquoi cette zone ? »
+            x["saut"] = sauts[x["cod_aff_form"]]
         if x["lec"]["ouv"] and serie == "bg" and not x["lec"]["bac"] and x["cod_aff_form"] in confirme:      # the reason is quoted, never vague
             x["taux_zone_source"] = {**lu, "tout_bac": confirme[x["cod_aff_form"]]}
         lo_u = lo_zone
@@ -1312,7 +1339,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             x["zone"], x["uncertain"] = "ouvert", False      # read on the rate alone: no share of admits, nothing to hesitate on
         x["hesite"] = hesite and x["zone"] in RELIABILITY_ZONES
         x["fiabilite"] = fiabilite(x["zone"], x["hesite"], x["uncertain"], x["small_cohort"], x["hors_secteur"],
-                                   pres_seuil(x["zone"], x["taux_zone"]))
+                                   pres_seuil(x["zone"], x["taux_zone"]) or (x["lec"]["saut"] and x["zone"] in ("cible", "ambitieux")))
         # « sécurité large » (owner, 2026-11-19): read under BOTH within-band hypotheses, like « incertain »; bac général only
         # (its thresholds were chosen on the bac général back-test; bac techno / pro read an ESTIMATED access rate)
         x["large"] = (serie == "bg" and is_large(x["zone"], x["uncertain"], x["taux_zone"], lo_zone)

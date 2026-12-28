@@ -121,7 +121,7 @@ def evaluate(con, ids: list[str], *, serie: str = "bg", dkey: str | None = None,
                         **{k: meta[c][k] for k in ("filiere", "etablissement", "ville", "capa_fin", "paid")}})
         else:
             f = rows[c]
-            out.append({"status": "ok", **{k: f.get(k) for k in ROW_KEYS},
+            out.append({"status": "ok", **{k: f.get(k) for k in ROW_KEYS}, **({"saut": f["saut"]} if f.get("saut") else {}),
                         "complement": PB._view(f, None)["complement"],      # cleaned exactly as Plan B shows it
                         "position": position(f), "paid": meta[c]["paid"],
                         "absente_carte": c in absent,                       # Wave 0 (SC-02): unverified in active map
