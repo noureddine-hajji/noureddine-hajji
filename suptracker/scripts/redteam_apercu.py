@@ -33,6 +33,7 @@ import os
 import re
 import shutil
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -232,6 +233,8 @@ def ap2(c: Ctx):
     no_secret = "x-vercel-protection-bypass" not in b and "extraHTTPHeaders" not in b and "setExtraHTTPHeaders" not in b \
         and "if (cookies.length) await ctx.addCookies(cookies);" in b and "bypass_cookies(url, bypass)" in c.src \
         and "json.dumps(cookies)" in c.src
+    if "+ ' SupCompassMonitor/1.0 (+preview check; bot)' });" not in b or "defineProperty(navigator, 'doNotTrack', { get: () => '1' })" not in b:
+        bad.append("the check counts as a visitor")
     if not own_only:
         bad.append("the browser reaches other hosts")
     if not no_secret:
@@ -307,8 +310,10 @@ def ap5(c: Ctx):
     s.bind(("127.0.0.1", 0))
     port = s.getsockname()[1]
     s.close()
+    compte = tempfile.TemporaryDirectory()                     # what the server counts of this check: never a page view
     srv = subprocess.Popen([sys.executable, "-m", "uvicorn", "suptracker.api:app", "--port", str(port)], cwd=str(ROOT),
-                           env={**os.environ, "SUPTRACKER_DB": str(c.db), "SUPTRACKER_COMMIT": "abcdef0123"},
+                           env={**{k: v for k, v in os.environ.items() if k not in ("SUPTRACKER_ANALYTICS", "VERCEL_ENV")},
+                                "SUPTRACKER_DB": str(c.db), "SUPTRACKER_COMMIT": "abcdef0123", "SUPTRACKER_ANALYTICS_DIR": compte.name},
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
         for _ in range(120):
@@ -323,6 +328,11 @@ def ap5(c: Ctx):
         srv.terminate()
     pages = re.findall(r"(?m)^- (ok|\*\*ÉCHEC\*\*) page (.*)$", r.stdout)
     bad = [p for s_, p in pages if s_ != "ok"]
+    base = Path(compte.name) / "counters.sqlite"
+    vus = sorted(f for (f,) in sqlite3.connect(base).execute("SELECT DISTINCT f FROM h")) if base.exists() else []
+    compte.cleanup()
+    if not set(vus) <= {"q:bot", "q:optout"}:
+        bad.append(f"counted as a visitor: {vus[:6]}")
     ok = r.returncode == 0 and len(pages) == 16 and not bad
     return ok, f"exit {r.returncode}; {len(pages)} pages, failed {bad[:3]}; {r.stdout.strip().splitlines()[0][:160] if r.stdout.strip() else r.stderr[-300:]}"
 
@@ -377,6 +387,8 @@ MUTANTS = [
     ("src", "a path accepted", " or u.path not in (\"\", \"/\")", "", "AP1"),
     ("src", "plain http accepted", "if u.scheme != \"https\" or", "if u.scheme not in (\"https\", \"http\") or", "AP1"),
     ("src", "other hosts reached by the browser", "(new URL(r.request().url()).origin === base ? r.continue() : r.abort())", "r.continue()", "AP2"),
+    ("src", "the check counted as a visitor", " + ' SupCompassMonitor/1.0 (+preview check; bot)'", "", "AP2"),
+    ("src", "the page's own counts sent", "defineProperty(navigator, 'doNotTrack', { get: () => '1' })", "keys({})", "AP2"),
     ("src", "the secret given to the browser", "bypass_cookies(url, bypass))", "bypass)", "AP2"),
     ("mon", "a redirect to another host followed with the secret", "            return None\n        return super().redirect_request(", "        return super().redirect_request(", "AP2"),
     ("mon", "the secret through the plain opener", "(SAME_ORIGIN.open if EXTRA or ONLY_SAME_ORIGIN else urllib.request.urlopen)", "urllib.request.urlopen", "AP2"),

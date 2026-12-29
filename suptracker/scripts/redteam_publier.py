@@ -177,7 +177,7 @@ def pu4(c: Ctx):
         A.monitor.checks = vrai
     A.monitor.EXTRA.clear()
     A.monitor.ONLY_SAME_ORIGIN = False
-    ok = code == 0 and len(res) == 1 and len(M.VECU) == 3
+    ok = code == 0 and len(res) == 1 and len(M.VECU) == 4
     return ok, f"code {code}, {len(res)} check(s) kept of {1 + len(M.VECU)}"
 
 

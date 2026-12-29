@@ -566,15 +566,21 @@ app = FastAPI(title="SupCompass", version="1.0", docs_url=None, redoc_url=None, 
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 
 
+def _signature(exc, statut: int, request: Request) -> str:
+    """The route's template (`/api/formation/{cod}`), never the address asked."""
+    return A.signature_erreur(exc, statut, getattr(request.scope.get("route"), "path", None))
+
+
 @app.middleware("http")
 async def _count_server_errors(request: Request, call_next):
     try:
         resp = await call_next(request)
-    except Exception:
-        await run_in_threadpool(A.record_server_error)
+    except Exception as e:
+        await run_in_threadpool(A.record_server_error, False, _signature(e, 500, request))
         raise
     if resp.status_code >= 500:
-        await run_in_threadpool(A.record_server_error, resp.status_code == 503 and "retry-after" in resp.headers)
+        await run_in_threadpool(A.record_server_error, resp.status_code == 503 and "retry-after" in resp.headers,
+                                _signature(None, resp.status_code, request))
     return resp
 
 
@@ -712,8 +718,26 @@ def healthz():
 
 @app.api_route("/readyz", methods=["GET", "HEAD"])
 def readyz():
-    _con().cursor().execute("SELECT 1").fetchone()  # raises WarehouseMissing -> 503 until the build has finished
-    return {"status": "ready"}
+    """Asked every 5 minutes by the outside probe (docs/incident.md). It reads one real formation of the latest campaign, the search
+    engines' page and the tables of the site's own record, not a bare `SELECT 1`: data that no longer read turn it red in minutes. The answer names
+    nothing and counts no visit."""
+    try:
+        con = _con().cursor()                       # WarehouseMissing -> 503 until the build has finished
+        cod = con.execute("""SELECT min(cod_aff_form) FROM core.formation_year
+                             WHERE session = (SELECT max(session) FROM core.formation_year)""").fetchone()[0]
+        r = SEO.formation(con, cod)
+        lue = bool(r) and bool(r["g_ea_lib_vx"]) and cod in SEO.formation_body(r)
+        rec = _record(cod, None)                    # the site's own record (its whole answer would cost five times more, 288 times a day)
+        lue = lue and bool(con.execute("SELECT count(*) FROM mart.peer_rank WHERE session = ? AND cod_aff_form = ?",
+                                       [rec["session"], cod]).fetchone()[0])
+    except duckdb.OutOfMemoryException:             # « très demandé », 503 with Retry-After: the handler above
+        raise
+    except WarehouseMissing:                        # not built yet: its own handler
+        raise
+    except Exception:  # noqa: BLE001 - whatever the failure, the answer is the same; the host's log says which
+        logging.getLogger("suptracker").exception("/readyz: a formation could not be read")
+        lue = False
+    return {"status": "ready"} if lue else JSONResponse({"status": "unreadable"}, status_code=503)
 
 
 @app.get("/api/sante/vitesse")

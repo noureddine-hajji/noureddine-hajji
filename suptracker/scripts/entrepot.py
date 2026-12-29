@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -42,6 +43,9 @@ DEPOT_RE = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*/[A-Za-z0-9_-][A-Za-z0-9_.-]
 GARDER = 60                  # releases kept (the newest by creation); the one just published is never deleted
 BLOC = 1 << 20
 ESSAIS = 4                   # network tries per file, with a growing wait (2, 4, 8 s)
+PAUSE = 10                   # a publication waits longer between two tries (20, 40, 80 s)
+SILENCE = 180                # seconds without one byte moving before a call to GitHub is given up; a slow upload that moves goes on
+DUREE = 1800                 # no new try and no more bytes after these seconds: DUREE + one silence fit in the data job (red team ET3)
 API = "https://api.github.com"
 TELECHARGEMENT = "https://github.com"
 VERSION = 1
@@ -180,29 +184,51 @@ def verifier(data: Path = DATA, pointeur: Path | None = None) -> list[str]:
 
 
 # ------------------------------------------------------------------------------------------------------ publishing (data workflow)
+class _Envoi:
+    """A file sent block by block: one single write of 80 MB would make SILENCE the time of the whole upload (http.client reads the
+    blocks, each with its own wait). Past `fin` the publication stops."""
+
+    def __init__(self, path: Path, fin: float):
+        self.f, self.taille, self.fin = open(path, "rb"), path.stat().st_size, fin
+
+    def read(self, n: int = -1) -> bytes:
+        if time.monotonic() > self.fin:
+            raise Erreur(f"publication trop lente : arrêtée après {DUREE // 60} minutes")
+        return self.f.read(n)
+
+
 def _api(methode: str, url: str, jeton: str, corps=None, type_contenu: str = "application/json", attendu=(200, 201, 204)):
     data = None
-    if corps is not None:
+    if isinstance(corps, _Envoi):
+        data = corps
+    elif corps is not None:
         data = corps if isinstance(corps, (bytes, bytearray)) else json.dumps(corps).encode()
     req = urllib.request.Request(url, data=data, method=methode, headers={
         "Authorization": f"Bearer {jeton}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "suptracker-entrepot", "Content-Type": type_contenu})
+        "User-Agent": "suptracker-entrepot", "Content-Type": type_contenu,
+        **({"Content-Length": str(corps.taille)} if isinstance(corps, _Envoi) else {})})
     try:
-        with _ouvrir(req, timeout=600) as r:
+        with _ouvrir(req, timeout=SILENCE) as r:
             body = r.read()
             code = r.status
     except urllib.error.HTTPError as e:
         code, body = e.code, e.read()
+    if code >= 500:                                          # GitHub's own trouble: a network hiccup, « publier » starts again
+        raise ConnectionError(f"GitHub {methode} {url.split('?')[0]} : {code}")
     if code not in attendu:
         raise Erreur(f"GitHub {methode} {url.split('?')[0]} : {code} {body[:300]!r}")
     return code, (json.loads(body) if body.strip() else None)
 
 
-def _upload(release: dict, nom: str, path: Path, jeton: str) -> dict:
+def _upload(release: dict, nom: str, path: Path, jeton: str, fin: float) -> dict:
     url = re.sub(r"\{\?[^}]*\}$", "", release["upload_url"]) + "?" + urllib.parse.urlencode({"name": nom})
     if not (url.startswith("https://uploads.github.com/") or re.match(r"http://127\.0\.0\.1:\d{2,5}/", url)):
         raise Erreur(f"adresse d'envoi refusée : {url}")
-    _, a = _api("POST", url, jeton, corps=path.read_bytes(), type_contenu="application/octet-stream", attendu=(201,))
+    envoi = _Envoi(path, fin)
+    try:
+        _, a = _api("POST", url, jeton, corps=envoi, type_contenu="application/octet-stream", attendu=(201,))
+    finally:
+        envoi.f.close()
     return a
 
 
@@ -232,7 +258,27 @@ def _distant_ok(depot: str, tag: str, nom: str, info: dict) -> bool:
 
 
 def publier(depot: str, jeton: str, commit: str | None = None, data: Path = DATA, jour: dt.date | None = None,
-            garder: int = GARDER) -> str:
+            garder: int = GARDER, essais: int = ESSAIS) -> str:
+    """Publish, and start again after a network cut (28 December 2026: one upload timed out and a 75-minute build was lost).
+    A new try completes the same release: what GitHub holds whole is kept, what it holds in part is replaced. A refusal
+    (Erreur) is never tried again."""
+    jour = jour or dt.datetime.now(dt.timezone.utc).date()    # one day for every try, so one tag
+    derniere, fin, faits = None, time.monotonic() + DUREE, 0
+    for i in range(essais):
+        if i:
+            if time.monotonic() > fin:
+                break
+            print(f"entrepot: envoi coupé ({derniere}), nouvel essai", file=sys.stderr)
+            time.sleep(PAUSE * 2 ** i)
+        faits += 1
+        try:
+            return _publier(depot, jeton, commit, data, jour, garder, fin)
+        except (OSError, http.client.HTTPException) as e:     # URLError, TimeoutError and ConnectionError are OSErrors
+            derniere = e
+    raise Erreur(f"publication impossible après {faits} essais ({derniere})")
+
+
+def _publier(depot: str, jeton: str, commit: str | None, data: Path, jour: dt.date, garder: int, fin: float) -> str:
     """Create (or complete) the release of these files, write the pointer, then prune the oldest releases. Returns the tag."""
     if not DEPOT_RE.fullmatch(depot):
         raise Erreur(f"dépôt invalide : {depot}")
@@ -242,7 +288,7 @@ def publier(depot: str, jeton: str, commit: str | None = None, data: Path = DATA
         if not f.exists() or f.stat().st_size == 0:
             raise Erreur(f"{n} absent ou vide : rien n'est publié")
         infos[n] = {"sha256": sha256(f), "taille": f.stat().st_size}
-    tag = tag_of({n: infos[n]["sha256"] for n in FICHIERS}, jour or dt.datetime.now(dt.timezone.utc).date())
+    tag = tag_of({n: infos[n]["sha256"] for n in FICHIERS}, jour)
     api = _base_api()
     code, rel = _api("GET", f"{api}/repos/{depot}/releases/tags/{tag}", jeton, attendu=(200, 404))
     if code == 404:
@@ -263,7 +309,7 @@ def publier(depot: str, jeton: str, commit: str | None = None, data: Path = DATA
             continue
         if a is not None:                                    # a half-sent or different file under this name: replaced
             _api("DELETE", f"{api}/repos/{depot}/releases/assets/{a['id']}", jeton, attendu=(204,))
-        a = _upload(rel, n, data / n, jeton)
+        a = _upload(rel, n, data / n, jeton, fin)
         if not _asset_ok(a, infos[n], depot, tag, n):
             raise Erreur(f"{n} : GitHub a reçu {a.get('size')} octets ({a.get('digest')}), pas le fichier local")
     ecrire_pointeur(depot, tag, infos, data / "entrepot.json")
@@ -286,8 +332,9 @@ def elaguer(depot: str, jeton: str, garder: int, garde: str) -> list[str]:
     for r in ent[garder:]:
         if r["tag_name"] == garde:
             continue
-        _api("DELETE", f"{api}/repos/{depot}/releases/{r['id']}", jeton, attendu=(204, 404))
+        # the tag first: a cut between the two leaves the release, which the next try lists again; the other way round the tag stayed for good
         _api("DELETE", f"{api}/repos/{depot}/git/refs/tags/{urllib.parse.quote(r['tag_name'])}", jeton, attendu=(204, 404, 422))
+        _api("DELETE", f"{api}/repos/{depot}/releases/{r['id']}", jeton, attendu=(204, 404))
         supprimes.append(r["tag_name"])
     return supprimes
 
