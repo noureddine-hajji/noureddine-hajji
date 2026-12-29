@@ -645,7 +645,7 @@ def e6(c: Ctx):
     # sprint R2: the summary's "Pour votre profil" tile and the page's own helpers it calls
     r2 = "".join(top(js, n) for n in ("pickDoublette", "estimateSemblable", "ownHasBg", "pickRapport", "pickVoie",
                                        "VOIE_WORD", "RP_VOIE", "DBL_SEUIL", "profileRate", "profileRateAn", "PR_SOURCE", "PR_COUNTS", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "profileRateTile",
-                                       "ACCES_EXPLAIN", "POS_EXPLAIN", "accesDuo", "POS_HALF", "POS_AMB", "CARTE_NOT_CHANCE", "reoShare", "ESTIM_SOURCES", "estimLead", "estimLeadTile", "tauxTousLigne", "accesTile", "ROB_PAS_RISQUE_COURT", "ECHELLE", "echIdx", "echelleSpan", "echelleWords", "echelleNote", "echelleJauge", "robNum", "ROB_MANQUE", "robManque", "robManqueHtml", "formationRobTile", "ROB_PAS_RISQUE",
+                                       "ACCES_EXPLAIN", "POS_EXPLAIN", "accesDuo", "POS_HALF", "POS_AMB", "CARTE_NOT_CHANCE", "reoShare", "ESTIM_SOURCES", "estimLead", "estimEcart", "estimLeadTile", "tauxTousLigne", "accesTile", "ROB_PAS_RISQUE_COURT", "ECHELLE", "echIdx", "echelleSpan", "echelleWords", "echelleNote", "echelleJauge", "robNum", "ROB_MANQUE", "robManque", "robManqueHtml", "formationRobTile", "ROB_PAS_RISQUE",
                                        "OBS_SRC", "obsSrc", "obsLabel", "obsRange", "obsValue", "obsWhen", "obsOrigin", "obsApres", "OBS_ARRET", "OBS_PORTEE", "obsNote", "observeeTile", "ficheLic"))
     pre = r2 + page_prog(c)
     zones = "" if re.search(r"^const ZONES = ", pre, re.M) else re.search(r"^const ZONES = \{.*?^\};", js, re.M | re.S).group(0) + "\n"
