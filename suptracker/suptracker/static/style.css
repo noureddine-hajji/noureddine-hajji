@@ -1627,7 +1627,7 @@ table.dp-table .dp-lib { display: block; }
   .up-table .badge { white-space: normal; }
   .up-table td[data-label="Zone"] > .small { display: inline; }   /* audit 8 seventh pass: the zone's notes and second figure run on, still one A4 page */
   .up-table td[data-label="Zone"] > .small + .small::before { content: " · "; }
-  .up-table td[data-label="Zone"] { width: 32%; }
+  .up-table td[data-label="Zone"] { width: 35%; }
   .up-table .zfiab { margin-left: 0; }
   .up-table .zs-line .estim { display: none; }
   .up-foot .print-only { display: inline; }   /* audit 8 eleventh pass: on paper the tag is said once, under the table (one A4 page) */   /* owner, 2026-12-16: the reliability runs on after the badge, still one A4 page */
@@ -1647,7 +1647,7 @@ table.dp-table .dp-lib { display: block; }
   .up-page .up-table td { line-height: 1.05; --fs-xs: 9px; }   /* the table's notes (.small, badges) read the scaled token */
   .up-page h2 { margin: 0 0 2px; }
   .up-page .card { margin: 0 0 3px; }
-  .up-table th:nth-child(1) { width: 28%; }
+  .up-table th:nth-child(1) { width: 27%; }
   .up-table th:nth-child(2) { width: 23%; }
   .up-table th.num { width: 9%; }
   .up-table th:nth-child(3):not(:last-child) { width: 14.5%; } .up-table th.num:nth-child(4) { width: 12.5%; }      /* audit 10, PR 4: the rate's two years, one line each on paper */
