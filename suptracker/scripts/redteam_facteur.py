@@ -178,7 +178,7 @@ def fa1(c: Ctx):
     body = fa[fa.find("\ndef build("):fa.find("\ndef stored(")]
     if not body or "estimer(" in body or "publie(" not in body:
         bad.append("the build estimates the model (hours) instead of reading the published result")
-    if "docs/robustesse/facteur-resultat.json" not in c.src["wf"].split("git ls-files -s --", 1)[-1].split("\n", 1)[0]:
+    if "docs/robustesse/facteur-resultat.json" not in c.src["wf"].split("git ls-files -s -- $inputs scripts/", 1)[-1].split("\n", 1)[0]:
         bad.append("the data fingerprint ignores the published result: committing it would rebuild nothing")
     return not bad, "; ".join(bad) or "built after the comparison; method page only"
 
