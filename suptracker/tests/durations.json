@@ -242,6 +242,7 @@
  "tests/test_vente.py": 41,
  "tests/test_vercel_ignore.py": 14,
  "tests/test_versions.py": 165,
+ "tests/test_vers_carte.py": 2,
  "tests/test_vie.py": 48,
  "tests/test_viser.py": 6,
  "tests/test_visuel.py": 6,
