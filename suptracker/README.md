@@ -10239,6 +10239,27 @@ Two texts follow (seen by the second audit): the checklist of Mes vœux names th
 « Où je me situe » says « moins de 5 élèves de votre bac », the real limit, for the three bacs.
 Red team `scripts/redteam_estimation.py` (ES1-ES8, `--real`, `--browser`); `tests/test_estimation.py`.
 
+## 44 px under the thumb (audit 12, lot 3 [f], 28 December 2026)
+
+Measured at 390 px: 293 links of the list of diplomas were 21 px high, the zoom of the map 30 px (our 44 px rule lost to `leaflet.css`, read after
+ours), the logo 36 px, the boxes of « Mon profil » 32 px, the title of a search card 21 or 42 px, the formations of a job page and of the tables 21
+px. On a phone's screen they now answer a finger over 44 px in height. Paper and a computer's page do not move, except the zoom of the map (44 px
+everywhere).
+
+Where a taller line would lengthen the page, the link is padded (an inline link's padding moves nothing) or has an invisible zone: no page of the
+red team wins more than 160 px with its folds closed; an open group of diplomas is about half as long again. `.lien-seul` marks a link alone on its
+line, `.liens-rang` a line of links. In a `.liens-rang` and under the title of a fiche the « · » is no longer drawn on a phone (`font-size: 0`: red
+team X9 accepts it for these two only; the text stays in the page).
+
+Not changed: a phone held sideways (over 720 px wide); links inside a sentence and the footer (24 px, WCAG 2.5.8); the small links of the open days
+(32 px); the pins of the map; the list of the health licences (`/lps`, 337 lines of 18 px) and the glossary's table of sources, which would grow by
+several screens.
+
+Red team `scripts/redteam_pouce.py`, on twenty-three pages at 320, 360 and 390 px, asks the browser what answers 21 px above and below each target, at
+its start and near its end; that its words are drawn; that no invisible zone lies over a neighbour (PO2). A link that is the whole of its cell, line
+or paragraph, or one of a line of links, is never short, whatever its name. The keyboard's ring goes around the words, never through them. Nothing
+moves at 721 px (PO3). Forty-two seeded bugs, every night; `tests/test_pouce.py`.
+
 ## The prépas meant for bacs pros can be found (audit 14, 28 December 2026)
 
 Eleven CPGE « en 3 ans, destinée aux bacs professionnels » (TSI, ECT) take 220 of the 223 bacs pros admitted in CPGE in 2025; a twelfth class
