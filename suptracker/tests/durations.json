@@ -67,6 +67,7 @@
  "tests/test_taux_tous.py": 60,
  "tests/test_vite11.py": 12,
  "tests/test_textes11.py": 25,
+ "tests/test_textes14.py": 30,
  "tests/test_compris.py": 4,
  "tests/test_confiance.py": 1,
  "tests/test_conformite.py": 38,

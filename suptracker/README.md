@@ -10265,3 +10265,16 @@ Red team `scripts/redteam_saut.py` (SA1-SA6, `--real`); `tests/test_saut.py`.
 - On the one-page list a count never leaves its zone at the end of a line.
 
 Red team `scripts/redteam_lecteur.py` (LE1 to LE4, `--browser`), test `tests/test_lecteur.py`. No real screen reader has been run yet.
+
+## False or outdated texts (audit 14, 29 December 2026)
+
+- **A BTS's employment figure** pools the leavers of two years (InserJeunes, « cumul 2023-2024 ») and counts only those who stop studying: the
+  tile says both, where it said « une seule promotion » (`observee._annees_bts`, `emploi.cumul`).
+- **The glossary** gives the main phase the months of the official calendar, and says what the figures can tell apart: the ministry's only have
+  three routes, the jury's report also the séries.
+- **LPS**: a sixth rule, Parcoursup's own sentence, says it is a non-selective licence.
+- **Google's page of a new formation** prints its 2026 rate, when its report gives one, and the fees its fiche prints.
+- **« Portes ouvertes » and « première »** no longer promise what the site does not do. One vœu is « Mon vœu ». The offer's source is dated.
+- The frame around a page's title shows only for a keyboard (`:focus-visible`).
+
+Red team `scripts/redteam_textes14.py` (TF1-TF6, `--real`); `tests/test_textes14.py`.
