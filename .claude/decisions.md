@@ -647,6 +647,10 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 29 December 2026 (owner: « Oui fait les quatre améliorations, une PR chacune, et fusionne les dès que c'est vert »), improvement 1: on a phone, the two
   lists of « Où je me situe » open on five rows and grow in three steps (filières 5, 15, all; formations 5, 20, 80 or all). A computer keeps 15 and
   20. The order of 25 December stays (académie, then distance, never chances); the first five are never called the best.
+- 29 December 2026 (owner: « Oui fait les quatre améliorations, une PR chacune, et fusionne les dès que c'est vert »), improvement 2: on a phone, « Voir la
+  carte » under the count of the search page and « Revenir à la liste » above the map. The list stays before the map (16 November 2026), no switch, the
+  count's sentence unchanged. Claude's own choice: on a phone the map's legend goes under the map, so that the map is seen whole. The link
+  « Voir ces formations sur la carte → » of « Où je me situe » now lands on the map on a phone (it landed at the top of the page, the list before the map). `redteam_vers_carte.py`.
 - 28 December 2026 (owner, on the recommendations of audit 14: « On est d'accord avec deux des trois recommandations : fiabilité et pistes sauf les adresses personnelles »): (1) a « cible » or an « ambitieux » is never « fiabilité : forte » when the rate published for the student's bac was in another band (under 30 %, 30 to 70 %, from 70 %) the campaign before; no zone moves (`journey.saut`, red team `redteam_saut.py`). (2) The privacy page names the « pistes » a student keeps in the browser (with the pistes PR). (3) Refused: the public email addresses of the formations' contacts stay in the public files as the source prints them; do not propose it again.
 - 28 December 2026 (owner, on audit 14's three recommendations: « On est d'accord avec deux des trois recommandations : fiabilité et pistes sauf les
   adresses personnelles »): the ideas kept in « Je ne sais pas quoi faire » (up to ten diplomas, in this browser) are named on the privacy page, which says
