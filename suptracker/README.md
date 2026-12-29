@@ -10065,7 +10065,8 @@ second tab of theirs (Ctrl + click on a link).
   text in place, and the moved height was saved over the good one. Each entry of the history now keeps, beside its height `y`, three texts of the top of the
   screen (`state.r`, `reperes`: their tag, length, number, rank and height, never their words) and the folds left open on the screen.
   Back and forward put the first one the page holds at the same height (`retour`), and hold it there while late answers arrive, on Safari
-  too, which does not hold the scroll by itself. Meanwhile nothing is saved, so the error can no longer add up. Until one of the three texts is there (a screen
+  too, which does not hold the scroll by itself. Meanwhile nothing is saved, so the error can no longer add up. The heights are kept to a tenth of a pixel
+  and put back from half a pixel: rounded to the pixel, a page with fractional heights slipped by one pixel at each « back ». Until one of the three texts is there (a screen
   full of Plan B), the height `y` is put back; the profile's bar that grows above and the phone turned move nothing either, and another page opened over it ends the hold.
   The « i » left for its method goes through the same function. The student's first gesture ends it, as does a scroll without a gesture (a screen reader,
   the top of an iPhone), in a page still loading too. No storage, no request, no measure, the same address and focus. A list
