@@ -374,7 +374,9 @@ def dp5(c: Ctx):
         bad.append("h1 / noindex")
     ld = [json.loads(x) for x in re.findall(r'<script type="application/ld\+json">(.*?)</script>', t, re.S)]
     items = [x for x in ld if x.get("@type") == "ItemList"]
-    if not items or [i["url"].rsplit("/", 1)[1] for i in items[0]["itemListElement"]] != [x["cod"] for x in p["formations"]]:
+    # every formation the page links: the table's, then the map's newest ones listed under it (sprint 7)
+    lies = [x["cod"] for x in p["formations"]] + [x["cod"] for x in (p.get("nouvelles_liste") or [] if p.get("carte_annee") else [])]
+    if not items or [i["url"].rsplit("/", 1)[1] for i in items[0]["itemListElement"]] != lies or items[0]["numberOfItems"] != len(lies):
         bad.append("ItemList")
     pol = CACHE.policy(p["url"])
     if not pol or pol[0] != CACHE.PAGE or r.headers.get("cache-control") != CACHE.PAGE:
