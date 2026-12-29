@@ -73,8 +73,12 @@ Le retour arrière de Vercel (« Instant Rollback ») remet en ligne la version 
   relancez `suptracker-deploiement`.
 - **Le ticket dit « errors met by visitors ».** Des élèves rencontrent trois fois plus d'erreurs que la semaine d'avant. Regardez si
   une mise en ligne a eu lieu juste avant (étape 2), sinon demandez à Claude d'en chercher la cause.
-  Si le ticket dit « occupe », rien n'est cassé : le site refuse trop souvent des élèves (« très demandé »). Il est trop petit pour
+  Si le ticket dit « occupe », rien n'est cassé : le site refuse trop souvent des élèves (« très demandé »), sur deux jours ou pendant une heure de pointe. Il est trop petit pour
   l'affluence : regardez l'offre Vercel (mémoire et nombre d'instances), puis relancez `scripts/charge.py` sur un aperçu.
+- **Le ticket dit « new server error ».** Une erreur nouvelle, ou devenue dix fois plus fréquente, touche des élèves. Le ticket nomme
+  l'endroit du programme qui échoue. Donnez cette ligne à Claude : c'est le point de départ de sa recherche. N'attendez pas :
+  au bout d'une semaine environ, le contrôle repasse au vert même si l'erreur dure. Après la correction, il peut rester rouge
+  jusqu'à deux jours : il lit aujourd'hui et hier.
 - **Des chiffres sont faux après la mise à jour des données** (commit « Refresh SIES warehouse »). Faites d'abord le retour
   arrière de l'étape 3, puis demandez à Claude d'annuler ce commit de données.
 - **GitHub est en panne.** Le site n'est pas touché : seuls les contrôles et les mises à jour de données attendent.
@@ -93,6 +97,7 @@ Elle est en place sur UptimeRobot depuis décembre 2026. Si vous devez la recré
 site suivie de `/readyz`, un intervalle de **5 minutes**, et votre adresse e-mail comme contact d'alerte.
 
 L'adresse `/readyz` ne compte aucune visite et n'envoie aucune donnée personnelle : la sonde ne fausse pas l'audience.
+Elle lit aussi une vraie fiche. Si cette fiche ne se lit plus, vous recevez un e-mail en quelques minutes.
 
 ## Restaurer les données
 

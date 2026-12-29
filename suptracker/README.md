@@ -5246,6 +5246,9 @@ within the hour when it does not.
   Rollback (on Hobby, only to the previous production deployment), the deploy workflow disabled first (since audit 10 PR 14 every
   production run promotes its version, so a rollback alone would not hold), the GitHub Revert of the faulty pull request, what an Upstash, data or GitHub outage means, and an external probe to
   install once (a free uptime service on `/readyz` every 5 minutes: GitHub's schedules can be late and stop when GitHub is down).
+  Since audit 12, `/readyz` reads one real formation of the latest campaign (its public page and the main tables of the site's own record):
+  503 when it no longer reads, a warehouse that is empty or cannot be opened included. A crowded site stays green there: that is the
+  « très demandé » alarm of `/api/sante/vitesse`. Damage that spares this formation is not seen: the monitor's own checks come on top.
 - **A monthly mirror** (`suptracker-miroir.yml`, the 3rd of every month and by hand): one GitHub release `miroir-YYYY-MM-DD` with
   `suptracker/data` minus the warehouses (owner uploads, harvested fiches and reports, official pages read) and the three
   warehouses, with their SHA-256; the three latest are kept, no other release is touched. It survives a rewrite of the Git history
@@ -9515,7 +9518,11 @@ Red team: `python scripts/redteam_explique.py` (EX1-EX6). The lists' levels are 
 - **It is said**: `/api/sante/vitesse` answers `magasin: injoignable`, and the monitor's « statistics and contact store » turns red.
 - **Errors met by visitors** turn the monitor red when they are three times more frequent per page seen than the week before, from 20 in two
   days (`_erreurs`: yes or no, never a count). The site's own « très demandé, réessayez » (503 with Retry-After) is counted apart, and
-  turns the monitor red above 3 answers per 100 pages seen, from 20 in two days.
+  turns the monitor red above 3 answers per 100 pages seen, from 20 in two days, or from 30 within one hour (`occ:HH`, one more field of the same
+  command: nothing more is billed): an hour of crowd used to drown in two days of pages.
+- **A new failure is named** (audit 12, lot 2): `/api/sante/vitesse` lists under `nouvelles` the failures met at least 3 times in two days and
+  new (or ten times more frequent than the week before), as « type in module.function, route template » (`analytics.signature_erreur`): never a message, an address or a
+  count. The monitor's « new server error » puts them in the issue (JA12).
 - **« Mes vœux » and « Plan B »** run under one bound (`VOEUX_GARDE`: 12 at once, 5 waiting), and DuckDB's memory limit answers « très demandé »
   on every route. Measured on one processor, 30 students at once: up to 15 errors (500) before, none after; those turned away are served by the
   page's own second request.
