@@ -68,7 +68,7 @@ def le1(c):
 
 
 def retour(js: str) -> list:
-    bad = [b for b in ("history.replaceState({ ...(history.state || {}), de: { href, n: ", "  routeDe = lienOuvert();\n", "  if (routeDe && retourSurLien(routeDe)) return;\n",
+    bad = [b for b in ("s.de = { href, y, n: ", "d.y === s.y ? d : null", "  if (!l && !s.de) return;\n  delete s.de;\n", "!(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)", "  routeDe = lienOuvert();\n", "  if (routeDe && retourSurLien(routeDe)) return;\n",
                        "return document.activeElement === e;", "document.activeElement !== pose ||", '"keydown", "pointerdown", "wheel", "touchstart", "hashchange"',
                        "const fin = Date.now() + 5000") if js.count(b) != 1]
     i = js.index("const lienOuvert"); j = js.index("let scrollSave = 0", i)
@@ -108,7 +108,15 @@ const { chromium } = require("playwright");
       await p.goBack(); await p.waitForTimeout(recharge ? 4500 : 2500);
       return await p.evaluate(([x, y0, dans]) => { const e = document.activeElement, r = e.getBoundingClientRect(); return [dans ? e.tagName === "SUMMARY" && !!e.parentElement.querySelector(`a[href="${x}"]`) : e.getAttribute("href") === x, r.top >= 0 && r.bottom <= innerHeight, dans || Math.abs(scrollY - y0) < 400]; }, [h, y, !!pli]).then((r) => [h1 === "H1", ...r]);
     };
-    o.liste = await aller("#carte-items .rc-title", 8); o.pli = await aller('#carte-items .cc-more a[href^="#/f/"]', 5, true); await p.goto(B + "/#/voeux"); await p.waitForSelector('#view a[href="#/f/4157"]'); await p.waitForTimeout(1500);
+    o.liste = await aller("#carte-items .rc-title", 8); o.pli = await aller('#carte-items .cc-more a[href^="#/f/"]', 5, true); o.plifrais = await aller('#carte-items .cc-more a[href^="#/f/"]', 4, true, true); await p.goto(B + "/#/voeux"); await p.waitForSelector('#view a[href="#/f/4157"]'); await p.waitForTimeout(1500);
+    // left another way (an address), further down than the link opened before: the place read comes back, no older link takes it; a new tab keeps no link
+    o.barre = [];
+    await aller('#view a[href^="#/f/"]', 1); await p.evaluate(() => window.scrollTo(0, 1500)); await p.waitForTimeout(400);
+    const lu = await p.evaluate(() => scrollY); await p.evaluate(() => { location.hash = "#/carte"; });
+    await p.waitForFunction(() => location.hash === "#/carte"); await p.waitForTimeout(800); await p.goBack(); await p.waitForTimeout(2000);
+    o.barre.push(Math.abs(await p.evaluate(() => scrollY) - lu) < 60);
+    await p.evaluate(() => document.querySelector('#view a[href^="#/f/"]').dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true }))); o.barre.push(await p.evaluate(() => !(history.state || {}).de));
+    await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
     o.voeux = await aller('#view a[href^="#/f/"]', 2); await p.waitForSelector('.vx-jpo a[href="#/f/7377"], #vx-jpo a[href="#/f/7377"]').catch(() => 0);
     const jpo = await p.evaluate(() => { const x = [...document.querySelectorAll('#view a[href="#/f/7377"]')].find((a) => !a.closest("details") && a.getBoundingClientRect().top + scrollY > 1500); if (x) x.id = "essai-jpo"; return !!x; });
     o.bas = jpo ? await aller("#essai-jpo", 0, false, true) : ["no link far down the page"].map(() => false);
@@ -132,7 +140,7 @@ def navigateur(base: str, a: str = "", z: str = "", seul: str = "") -> list:
             bad.append((nom, "cards", k))
         if len(o["sens"]) < 5 or not all(o["sens"]):
             bad.append((nom, "zone not explained", len(o["sens"]), sum(o["sens"])))
-        bad += [(nom, w, o[w]) for w in ("liste", "pli", "voeux", "bas") if not all(o[w])]
+        bad += [(nom, w, o[w]) for w in ("liste", "pli", "plifrais", "barre", "voeux", "bas") if not all(o[w])]
         if not o["garde"] or o["deborde"] > 0:
             bad.append((nom, "name lost or scroll", o["garde"], o["deborde"]))
     return bad
@@ -155,12 +163,15 @@ MUTANTS = [
     (retour, "a link that takes no focus taken for a success", "return document.activeElement === e;", "return true;"),
     (retour, "the focus taken from a student who moves", "document.activeElement !== pose ||", ""),
     (retour, "the opened link written in the browser's storage", "const lienOuvert = () =>", 'const lienOuvert = () => localStorage.setItem("de", "") ||'),
+    (retour, "a link opened in a new tab kept", "!(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)", "true"),
 ]
 VIVANTS = [
     ("the title takes the focus back", "  if (routeDe && retourSurLien(routeDe)) return;\n", "  routeDe = null;\n"),
     ("the first link to the formation, not the one opened", "const x = memesLiens(de.href)[de.n];", "const x = memesLiens(de.href)[0];"),
     ("the cards still loading not waited for", "  if (routeDe) retourAttendu(routeDe, target);\n", ""),
     ("the fold's title forgotten", 'const e = d ? d.querySelector("summary") : x', "const e = x"),
+    ("an older link takes the place read since", "d.y === s.y ? d : null", "d.y !== undefined ? d : null"),
+    ("the fold's title lost when the cards are drawn again", "if (b) b.focus({ preventScroll: true }); }\n    if (cle)", "}\n    if (cle)"),
     ("the meaning left in the hover title", "carteDetail(f, ctx) + carteSens(f, z, ctx)", "carteDetail(f, ctx)"),
     ("the cards' buttons without a name", "`${voeuButton(f.cod_aff_form, false, nom)}${compareButton(f.cod_aff_form, nom)}", "`${voeuButton(f.cod_aff_form)}${compareButton(f.cod_aff_form)}"),
     ("no heading", '<h3 class="rc-h">', '<div class="rc-h">'),
