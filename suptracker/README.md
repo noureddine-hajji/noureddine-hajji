@@ -10200,3 +10200,20 @@ The search list keeps what the map shows. The map was drawn at a fixed zoom, nar
 50 km of Rennes listed 3 formations of 5, « BTS » around Lille 444 of 531. The first view is now fitted to the circle (`carteCercle`), so the list
 holds every formation of the radius; moving the map still narrows it. Red team `scripts/redteam_rayon.py` (RA1 on 200 real places and five radii,
 RA2 `--browser` on two phones and a laptop, five seeded bugs); `tests/test_rayon.py`.
+
+## Search cards seen whole on a phone (owner, 27 December 2026)
+
+A result card now usually fits under half of the screen of an iPhone, a Pixel or a Redmi Note: about 250 to 320 px instead of 497 to 570
+(a small 360 px phone: usually under 410 instead of 595 to 666). In sight: the zone and its reliability, the school, the course, the town and distance, the status,
+the fees, the profile's figure and the admits' share, the rate « publié » with its campaign or « estimation », and « Tous les bacs pros »
+or « technos » when the figure counts them all. What prevents a misreading stays in
+sight too: few candidates, a zone read on another rate or another year (« zone lue sur 2025 : 44 % »), a published zero (« rare,
+mais pas exclu »), a non-selective course with more candidates than places. The admits' share is our count over several campaigns: it reads
+« campagnes réunies » or « estimation » (« tous bacs » when it counts every bac), never « publié »; a wide range is followed by the average's own estimate. « Détail », beside the buttons,
+opens the rest on the card's full width: the source's own words and counts, the all-candidates rate, places, académie, « Diplôme national »,
+the rates per bac, the jury, apprenticeship offers, Robustesse 2035 and the link to the page. Nothing was removed.
+Longer cards, by design: a bac pro's first card on a 360 px phone (445 px: the note on its zone and the sentence said once for the list) and an
+apprenticeship search (up to about 460 px), and the cards with long badges (« moins de 5 de votre bac… », « Majorité d'admis hors nouveaux
+bacheliers »: up to 470 px on « école art design »).
+Red team `scripts/redteam_cartes_courtes.py` (CC1 to CC6; `--real` reads real rows, `--browser` measures sixteen screens and opens « Détail » on the card pinned from the map);
+`tests/test_cartes_courtes.py`.

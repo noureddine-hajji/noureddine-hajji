@@ -635,3 +635,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 28 December 2026 (owner, shown the exact sentence: « Oui ajoute cette phrase sur les fiches métiers »): beside a fall of 15 % or more since the end
   of 2022, a job page says « Ces embauches ont baissé dans la plupart des professions depuis fin 2022. » The script counts it at each new
   delivery; the page stops saying it if it is no longer true.
+- 27 December 2026 (decision 6, on captures; « Les cartes de recherche plus courtes me conviennent »): the search card shows its essentials and
+  folds the rest under « Détail », on every screen. Reverses, for the card only, option A of 13 December on two points: the all-candidates rate and
+  the source's full words are no longer inside the bubbles. A height budget is checked on four phones (`redteam_cartes_courtes.py`).
