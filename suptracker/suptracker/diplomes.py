@@ -226,7 +226,7 @@ def body(d: dict) -> str:
                    for v in d["voisins"])
     vois_html = f'<section class="card"><h2>Dans la même discipline</h2><ul>{vois}</ul></section>' if vois else ""
     return f"""<article class="seo dp" data-seo="diplome" data-key="{e(d['slug'][0])}/{e(d['slug'][1])}">
-<section class="card"><p class="small"><a href="/diplomes">Tous les diplômes</a> › {e(d.get('dnom', d['diplome']))}</p>
+<section class="card"><p class="small"><a class="lien-seul" href="/diplomes">Tous les diplômes</a> › {e(d.get('dnom', d['diplome']))}</p>
 <h1>{e(name(d))}</h1>
 {_intro(d)}
 <p class="small"><strong>{e(SEO.CAVEAT)}</strong> Taux d'accès officiel : {e(GL.GLOSSARY["taux_acces"][1])}</p>
