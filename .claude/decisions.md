@@ -652,3 +652,10 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   count's sentence unchanged. Claude's own choice: on a phone the map's legend goes under the map, so that the map is seen whole. The link
   « Voir ces formations sur la carte → » of « Où je me situe » now lands on the map on a phone (it landed at the top of the page, the list before the map). `redteam_vers_carte.py`.
 - 28 December 2026 (owner, on the recommendations of audit 14: « On est d'accord avec deux des trois recommandations : fiabilité et pistes sauf les adresses personnelles »): (1) a « cible » or an « ambitieux » is never « fiabilité : forte » when the rate published for the student's bac was in another band (under 30 %, 30 to 70 %, from 70 %) the campaign before; no zone moves (`journey.saut`, red team `redteam_saut.py`). (2) The privacy page names the « pistes » a student keeps in the browser (with the pistes PR). (3) Refused: the public email addresses of the formations' contacts stay in the public files as the source prints them; do not propose it again.
+- **29 December 2026 (owner: « Oui fait les quatre améliorations, une PR chacune, et fusionne les dès que c'est vert »)**: the site says how
+  wrong its own estimate can be, in the fold « Estimation pour votre profil » of the formation page only, for a bac techno or pro. The owner
+  approved the idea on two example figures (one time in ten from 20 candidates of the bac, one in five below) and was told that the true ones
+  would be written if the measure differed. It does: those figures mixed the estimates of 100 %, nearly always right, with the others. The
+  page says, beyond 13 points: one time in three under 20 candidates, one in four from 20 to 49, one in ten from 50, nothing for an estimate
+  of 100 % (measured on 2025, `redteam_estimation.py` ES10). The rejection of 24 December stands: no margin beside a figure, none on an
+  official one.
