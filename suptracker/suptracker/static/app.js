@@ -4711,9 +4711,21 @@ const ZONE_MINI = '<div class="sum-zone-mini small" id="sum-zone-mini" hidden><s
 // estimate is folded under it (the zone still reads it, said in « Pourquoi cette zone ? »)
 const ESTIM_SOURCES = ["semblables", "voie"];
 const estimLead = (pr, duo) => duo && !!pr && ESTIM_SOURCES.includes(pr.source) && isNum(pr.taux) && pr.taux > 0;
+// 29 December 2026 (owner): how wrong the estimate can be, said in its fold only (24 December: no margin beside a figure). One sentence by
+// the number of candidates of the student's bac here, measured on estimates under 100 %, where the fiche publishes the rate of that bac
+// (redteam_estimation ES10). At 100 % the gap is rarer than any of the three sentences: nothing is said. Bac techno and pro only
+// (source « voie »); an unknown number says nothing
+function estimEcart(pr) {
+  const n = pr && pr.source === "voie" ? pr.candidats : null;
+  if (!Number.isInteger(n) || n <= 0 || !isNum(pr.taux) || !(pr.taux < 100)) return "";
+  const [qui, fois] = n < DBL_SEUIL ? [`moins de ${DBL_SEUIL} candidats de votre bac`, "trois"]
+    : n < 50 ? [`${DBL_SEUIL} à 49 candidats de votre bac`, "quatre"] : ["50 candidats de votre bac ou plus", "dix"];
+  return `Là où Parcoursup publie le chiffre, une estimation comme celle-ci (${qui}) s'en écarte de plus de 13 points environ une fois sur ${fois}.`;
+}
 function estimLeadTile(r, pr, sv) {
+  const ecart = estimEcart(pr);
   return `<div class="sum-part sum-profil sum-estlead"><span class="sum-label">Taux d'accès ${sv ? esc(sv.session) : `officiel ${esc(r.session)}`}</span><span class="sum-value">${pct(sv ? sv.taux : r.taux_acces_ens)}</span><span class="sum-note">${sv ? `officiel ${esc(r.session)} : ${nbspPct(pct(r.taux_acces_ens))} · ` : ""}tous candidats, phase principale : aucun chiffre publié pour ${esc(pr.what)}${suivPeu(sv)}</span>
-    <details class="sum-est small"><summary>Estimation pour votre profil</summary><p>${pct1(pr.taux)} · ${PR_SOURCE[pr.source](pr)}.${sv && sv.taux < ZONE_RULES.securite_access && pr.taux >= ZONE_RULES.securite_access ? "" : '<span id="est-zone" hidden> Votre zone se lit sur ce chiffre.</span>'}</p></details></div>`;
+    <details class="sum-est small"><summary>Estimation pour votre profil</summary><p>${pct1(pr.taux)} · ${PR_SOURCE[pr.source](pr)}.${sv && sv.taux < ZONE_RULES.securite_access && pr.taux >= ZONE_RULES.securite_access ? "" : '<span id="est-zone" hidden> Votre zone se lit sur ce chiffre.</span>'}</p>${ecart ? `<p class="est-ecart">${ecart}</p>` : ""}</details></div>`;
 }
 function accesTile(r, d, prof, pr) {
   const c26 = d.campagne_suivante, sv = c26 && isNum(c26.taux) ? c26 : null;
