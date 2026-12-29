@@ -167,6 +167,8 @@ process.stdout.write(JSON.stringify(out));"""
         bad.append(("moving", o))
     if 'pistes: ["interets", "une-page"]' not in top(js, "AUTRE_ONGLET"):
         bad.append("another tab's change is not seen")
+    if "transferRefresh();" not in top(js, "autreOnglet"):
+        bad.append("another tab's change leaves the transfer link and its QR code as they were")
     if "pistes.get()" not in top(js, "transferRefresh") or "${esc(k)}" not in top(js, "pisteBtn"):
         bad.append("the link forgets them")
     if len(re.findall(r'api\("/api/interets"\)', top(js, "upPistes"))) != 1 or re.search(r"api\([^)]*pist", js):
@@ -237,6 +239,12 @@ const { chromium, devices } = require('playwright'); const base = process.argv[1
   await p.evaluate(() => localStorage.setItem('pistes', '[]')); await p.goto(base + '/#/interets'); await p.waitForSelector('[data-piste]', { state: 'attached' });
   const q = await c.newPage(); await q.goto(base + '/#/interets'); await q.waitForSelector('#int-form [data-int]', { state: 'attached' }); const k = await p.locator('#int-diplomes [data-piste]').first().getAttribute('data-piste');
   await q.evaluate((x) => localStorage.setItem('pistes', JSON.stringify([x])), k); await p.waitForFunction((x) => (document.querySelector(`#int-diplomes [data-piste="${x}"]`) || {}).textContent === 'Retirer cette piste', k, { timeout: 5000 }).then(() => { out.onglet = true; }, () => { out.onglet = false; });
+  // a transfer QR code on screen follows what the other tab does (Codex, PR 403), on both pages that show it
+  out.qr = []; for (const page of ['voeux', 'profil']) { await q.evaluate(() => localStorage.setItem('pistes', '["a1"]')); await p.goto('about:blank'); await p.goto(base + '/#/' + page);
+    await p.waitForFunction(() => /i=a1(&|$)/.test((document.getElementById('tr-url') || {}).value || '')); await p.evaluate(() => { document.querySelectorAll('details').forEach((d) => { d.open = true; }); document.getElementById('tr-qr').click(); });
+    await p.waitForFunction(() => document.getElementById('tr-qrbox').children.length); await q.evaluate(() => localStorage.setItem('pistes', '["a1","b2"]'));
+    out.qr.push(await p.waitForFunction(() => /i=a1\.b2(&|$)/.test(document.getElementById('tr-url').value) && !document.getElementById('tr-qrbox').children.length, null, { timeout: 5000 }).then(() => true, () => false)); }
+  await p.goto('about:blank'); await p.goto(base + '/#/interets');
   // the tenth, and a browser that refuses
   await p.evaluate(() => localStorage.setItem('pistes', JSON.stringify(Array.from({ length: 9 }, (_, i) => 'm' + i)))); await p.reload(); await p.waitForSelector('#int-diplomes [data-piste]', { state: 'attached' });
   await p.locator('#int-diplomes [data-piste]').first().click(); out.dixieme = await p.evaluate(() => document.getElementById('sr-status').textContent);
@@ -291,6 +299,8 @@ def _5(c):
         bad.append(("a link of pistes alone", o["lien"], o["encore"], o["plein"]))
     if not o["onglet"] or o["dixieme"] != "Piste gardée. Vous en avez 10, le maximum." or o["refuse"] != "Piste non gardée : ce navigateur refuse d'enregistrer.":
         bad.append(("another tab, the tenth, a refusal", o["onglet"], o["dixieme"], o["refuse"]))
+    if o["qr"] != [True, True]:
+        bad.append(("a stale transfer QR code (Mes vœux, Mon profil)", o["qr"]))
     if o["papier"] != [10, "up-pistes", 2]:
         bad.append(("ten vœux and ten pistes on paper", o["papier"]))
     if any(k in u for k in o["cles"] for u in o["req"]):
@@ -312,6 +322,7 @@ MUTANTS = [
     ("PI4", "a link of pistes erases the vœux", "  if (!t.ids.length && !app.length && !t.prof) return {", "  if (false) return {"),
     ("PI4", "pistes refused, never said", "pis.filter((k) => !pistes.has(k)).length;", "0;"),
     ("PI4", "another tab ignored", 'pistes: ["interets", "une-page"], ', ""),
+    ("PI4", "a stale transfer QR code", "appVoeuBoutons(); transferRefresh();   // the transfer link", "appVoeuBoutons();   // the transfer link"),
     ("PI3", "the button does the opposite of its words", 'data-garder="${on ? 0 : 1}"', 'data-garder="${on ? 1 : 0}"'),
     ("PI4", "a link erases them", "if (!pistes.has(k) && pistes.add(k)) np++;", "{ pistes.set([]); if (pistes.add(k)) np++; }"),
     ("PI4", "a link's codes not cleaned", 'pis = pistesPropres((q.get("i") || "").split("."), pistes.MAX)', 'pis = (q.get("i") || "").split(".")'),

@@ -10616,9 +10616,9 @@ sheets each hold on one A4 page, measured in the browser (KC7, `python scripts/r
   on a sheet of their own after the one-page list of vœux (which keeps its one page), or alone when there is no vœu yet, with three questions to ask.
 - **Where they live.** The browser keeps a short code of each diploma (its type and name, hashed), never sent; the names always come from the
   server's list. A diploma that left the map is counted and said, never replaced by another. The key follows the shared computer's mode, « tout
-  effacer » and the transfer link, which ADDS them to those of the other device and never erases them. A link of pistes alone leaves the
+  effacer » and the transfer link, which ADDS them to those of the other device and never erases them; a link or QR code on screen follows a change made in another tab. A link of pistes alone leaves the
   other device's vœux and profile as they are; what the limit of ten refuses is said.
-- Red team `scripts/redteam_pistes.py` (PI1 to PI6, 17 seeded bugs; `--real` reads the 187 diplomas, `--browser` a phone); `tests/test_pistes.py`.
+- Red team `scripts/redteam_pistes.py` (PI1 to PI6, 18 seeded bugs; `--real` reads the 187 diplomas, `--browser` a phone); `tests/test_pistes.py`.
 
 ## Who pays, and what happens to your data, in plain words (sprint 7, PR 7.2)
 
