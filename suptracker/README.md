@@ -10251,6 +10251,35 @@ Two texts follow (seen by the second audit): the checklist of Mes vœux names th
 « Où je me situe » says « moins de 5 élèves de votre bac », the real limit, for the three bacs.
 Red team `scripts/redteam_estimation.py` (ES1-ES8, `--real`, `--browser`); `tests/test_estimation.py`.
 
+**How wrong the estimate can be (owner, 29 December 2026).** The fold « Estimation pour votre profil » of the formation page ends on one
+sentence (`estimEcart`), chosen by the number of candidates of the student's bac there: beyond 13 points about one time in three under 20
+candidates, one in four from 20 to 49, one in ten from 50. An estimate of 100 % gets no sentence: its gap is rarer than any of the three. Bac
+techno and pro only (a bac général student is never shown an estimate there). It stays in the closed fold: never a margin beside a figure
+(24 December), never on an official figure, never a chance. An unknown number says nothing (none on the data). Every sentence opens with « Là où
+Parcoursup publie le chiffre », because the fold stands under « aucun chiffre publié ».
+
+Measured on the 2025 campaign: the site's estimate, which reads the ministry's counts and no published figure of the bac, against the rate the
+Parcoursup fiche publishes for that bac (share beyond 13 points). « Like the folds shown » gives each fold the page really shows the share of the
+comparisons with as many candidates in the main phase, the only ones the fiche counts.
+
+| Candidates of the bac | The page says | Techno, all comparisons | Techno, like the folds shown | Pro, all comparisons | Pro, like the folds shown |
+|---|---|---|---|---|---|
+| under 20, estimate under 100 % | one in three | 31.1 % of 833 | 33.5 % (938 folds) | 34.6 % of 1,027 | 37.2 % (1,208 folds) |
+| 20 to 49, under 100 % | one in four | 20.2 % of 1,829 | 23.6 % (227 folds) | 19.0 % of 1,887 | 22.5 % (194 folds) |
+| 50 or more, under 100 % | one in ten | 9.2 % of 6,154 | 13.0 % (134 folds) | 9.7 % of 4,082 | 12.1 % (46 folds) |
+| any, estimate of 100 % | nothing | 3.7 % of 1,895 | | 7.0 % of 1,913 | |
+
+The owner had approved the idea on two example figures (one in ten from 20 candidates, one in five below). They averaged opposite cases the page
+can tell apart, so they were adapted. From 20 to 49 candidates, one in four rather than one in five: more than a third of those folds have
+fewer than 20 candidates in the main phase, and miss more often. The reports' own counts agree (20.7 % for the techno groups of 20
+to 49, 9.6 % and 10.2 % from 50). The counts are those of 2025; a formation
+that ended in 2022-2024 shows the same fold, and the sentences hold there too. Limits, not said on the page: under 10 candidates the gap is wider still (37 % techno, 45 % pro);
+under 20, an estimate from 90 to 99.9 % misses far less often (10 % techno, 14 % pro) than the one in three it is given; from 50
+candidates a pro estimate of 100 % is beyond 13 points 14 % of the time (5 folds shown); the published rate of a small group moves by 5 points or
+more with one candidate; the gap is measured within one campaign, and the next campaign's rate moves more than that. ES10 (`--real`) measures
+all this again under the sentence the page itself writes, and fails when one stops being true (share outside 0.7 to 1.4 times what it says);
+ES9 checks the texts and the closed fold, ES11 (`--browser`) the screens.
+
 ## « Quels métiers après chaque parcours ? » (owner, 28 December 2026)
 
 The owner asked for a table that places jobs beside the studies that lead to them, for pupils, parents and teachers, and chose the first of three
