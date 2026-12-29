@@ -4755,8 +4755,8 @@ function apresCard(o, rb) {
     : e.portee === "licence_master" ? "des anciens étudiants, sortis après la licence ou après un master de l'université,"
     : e.sortants ? `des étudiants sortis des études après ${obsApres(e)}`
     : "des anciens élèves sortis des études";
-  const who = e.stable ? ` ont un emploi stable (CDI, fonctionnaire ou indépendant)`
-    : ` ont un emploi salarié (le ministère ne publie pas s'il est stable)`;
+  const who = e.stable ? `${qui} ont un emploi stable (CDI, fonctionnaire ou indépendant)`
+    : `${qui} ont un emploi salarié (le ministère ne publie pas s'il est stable)`;
   // printed right under its own figure: lower, « ce chiffre » read as the master's (review of 27 December 2026)
   const scope = e.portee === "licence_master" ? "Cette estimation mêle les sortants de licence et ceux qui ont obtenu ensuite un master de l'université."
     : e.sortants ? `Ce chiffre ne compte que ceux qui arrêtent leurs études après ${obsApres(e)}. Ceux qui continuent, en master par exemple, n'y sont pas.`
