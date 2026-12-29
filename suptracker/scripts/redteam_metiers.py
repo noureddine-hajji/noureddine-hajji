@@ -392,7 +392,7 @@ def m7(c: Ctx):
 UI_MUTANTS = [
     ("unescaped establishment", '<a href="#/f/${esc(cod)}">${esc(etab)}</a>', '<a href="#/f/${esc(cod)}">${etab}</a>'),
     ("unescaped diploma label", '<span class="dip-title">${esc(x.libelle)}</span>', '<span class="dip-title">${x.libelle}</span>'),
-    ("external link without noopener", '<a href="${esc(x.url)}" target="_blank" rel="noopener">Fiche diplôme Onisep', '<a href="${esc(x.url)}" target="_blank">Fiche diplôme Onisep'),
+    ("external link without noopener", '<a class="lien-seul" href="${esc(x.url)}" target="_blank" rel="noopener">Fiche diplôme Onisep', '<a class="lien-seul" href="${esc(x.url)}" target="_blank">Fiche diplôme Onisep'),
     ("national-list caveat dropped", "Liste nationale : un établissement figure parce qu'il prépare le diplôme, pas parce que ses étudiants exercent ce métier. ", ""),
     ("ranking caveat dropped", "Les formations sont rangées par distance de votre ville, ou par académie et par ville, pas par chances d'admission.", ""),
     ("privacy note dropped", "La recherche se fait dans votre navigateur : ce que vous tapez ou choisissez n'est pas envoyé au site. ", ""),

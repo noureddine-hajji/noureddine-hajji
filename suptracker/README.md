@@ -5246,6 +5246,9 @@ within the hour when it does not.
   Rollback (on Hobby, only to the previous production deployment), the deploy workflow disabled first (since audit 10 PR 14 every
   production run promotes its version, so a rollback alone would not hold), the GitHub Revert of the faulty pull request, what an Upstash, data or GitHub outage means, and an external probe to
   install once (a free uptime service on `/readyz` every 5 minutes: GitHub's schedules can be late and stop when GitHub is down).
+  Since audit 12, `/readyz` reads one real formation of the latest campaign (its public page and the main tables of the site's own record):
+  503 when it no longer reads, a warehouse that is empty or cannot be opened included. A crowded site stays green there: that is the
+  « très demandé » alarm of `/api/sante/vitesse`. Damage that spares this formation is not seen: the monitor's own checks come on top.
 - **A monthly mirror** (`suptracker-miroir.yml`, the 3rd of every month and by hand): one GitHub release `miroir-YYYY-MM-DD` with
   `suptracker/data` minus the warehouses (owner uploads, harvested fiches and reports, official pages read) and the three
   warehouses, with their SHA-256; the three latest are kept, no other release is touched. It survives a rewrite of the Git history
@@ -9515,7 +9518,11 @@ Red team: `python scripts/redteam_explique.py` (EX1-EX6). The lists' levels are 
 - **It is said**: `/api/sante/vitesse` answers `magasin: injoignable`, and the monitor's « statistics and contact store » turns red.
 - **Errors met by visitors** turn the monitor red when they are three times more frequent per page seen than the week before, from 20 in two
   days (`_erreurs`: yes or no, never a count). The site's own « très demandé, réessayez » (503 with Retry-After) is counted apart, and
-  turns the monitor red above 3 answers per 100 pages seen, from 20 in two days.
+  turns the monitor red above 3 answers per 100 pages seen, from 20 in two days, or from 30 within one hour (`occ:HH`, one more field of the same
+  command: nothing more is billed): an hour of crowd used to drown in two days of pages.
+- **A new failure is named** (audit 12, lot 2): `/api/sante/vitesse` lists under `nouvelles` the failures met at least 3 times in two days and
+  new (or ten times more frequent than the week before), as « type in module.function, route template » (`analytics.signature_erreur`): never a message, an address or a
+  count. The monitor's « new server error » puts them in the issue (JA12).
 - **« Mes vœux » and « Plan B »** run under one bound (`VOEUX_GARDE`: 12 at once, 5 waiting), and DuckDB's memory limit answers « très demandé »
   on every route. Measured on one processor, 30 students at once: up to 15 errors (500) before, none after; those turned away are served by the
   page's own second request.
@@ -10200,6 +10207,103 @@ The search list keeps what the map shows. The map was drawn at a fixed zoom, nar
 50 km of Rennes listed 3 formations of 5, « BTS » around Lille 444 of 531. The first view is now fitted to the circle (`carteCercle`), so the list
 holds every formation of the radius; moving the map still narrows it. Red team `scripts/redteam_rayon.py` (RA1 on 200 real places and five radii,
 RA2 `--browser` on two phones and a laptop, five seeded bugs); `tests/test_rayon.py`.
+
+
+## Search cards seen whole on a phone (owner, 27 December 2026)
+
+A result card now usually fits under half of the screen of an iPhone, a Pixel or a Redmi Note: about 250 to 320 px instead of 497 to 570
+(a small 360 px phone: usually under 410 instead of 595 to 666). In sight: the zone and its reliability, the school, the course, the town and distance, the status,
+the fees, the profile's figure and the admits' share, the rate « publié » with its campaign or « estimation », and « Tous les bacs pros »
+or « technos » when the figure counts them all. What prevents a misreading stays in
+sight too: few candidates, a zone read on another rate or another year (« zone lue sur 2025 : 44 % »), a published zero (« rare,
+mais pas exclu »), a non-selective course with more candidates than places. The admits' share is our count over several campaigns: it reads
+« campagnes réunies » or « estimation » (« tous bacs » when it counts every bac), never « publié »; a wide range is followed by the average's own estimate. « Détail », beside the buttons,
+opens the rest on the card's full width: the source's own words and counts, the all-candidates rate, places, académie, « Diplôme national »,
+the rates per bac, the jury, apprenticeship offers, Robustesse 2035 and the link to the page. Nothing was removed.
+Longer cards, by design: a bac pro's first card on a 360 px phone (445 px: the note on its zone and the sentence said once for the list) and an
+apprenticeship search (up to about 460 px), and the cards with long badges (« moins de 5 de votre bac… », « Majorité d'admis hors nouveaux
+bacheliers »: up to 470 px on « école art design »).
+Red team `scripts/redteam_cartes_courtes.py` (CC1 to CC6; `--real` reads real rows, `--browser` measures sixteen screens and opens « Détail » on the card pinned from the map);
+`tests/test_cartes_courtes.py`.
+
+
+## An estimate is never the large figure (audit 14, 28 December 2026)
+
+For a bac techno or pro with no figure published for the formation, the search card printed the site's own estimate in large type (« 99,7 % »,
+from 9 candidates) while the formation page led with its 2026 rate (« 18,2 % »). Now the search card leads with the formation's rate too
+(« tous candidats · pas votre bac », or « zone estimée »; « Détail » gives the reason and the estimate);
+in Mes vœux, the comparator, the printed list and the shared list the estimate follows « pas de chiffre publié pour votre bac », small and
+labelled. Where the zone was read on that estimate, the same line says so (the printed sheet keeps two words, « non publié »,
+to stay on one A4 page); the formation page no longer says it when no zone was read.
+Two texts follow (seen by the second audit): the checklist of Mes vœux names the net of a list without a solid sécurité, and the graph of
+« Où je me situe » says « moins de 5 élèves de votre bac », the real limit, for the three bacs.
+Red team `scripts/redteam_estimation.py` (ES1-ES8, `--real`, `--browser`); `tests/test_estimation.py`.
+
+## « Quels métiers après chaque parcours ? » (owner, 28 December 2026)
+
+The owner asked for a table that places jobs beside the studies that lead to them, for pupils, parents and teachers, and chose the first of three
+proposals: `#/metiers-apres`. Two starting points: a diploma (371 lines) or a job (918).
+
+**A diploma.** Its jobs, by what is still to be studied: with this diploma, after a licence professionnelle, a licence, an engineering school,
+a master... The routes are the job pages' own (`core.parcours_metier`, Onisep), read by `suptracker/apres.py`; the shortest way is kept. The last
+diploma of a route may be the family's own (orthophonists, architects): « Avec ce diplôme ». A job above the diploma's level never stands there; a
+route borrowed from a neighbouring job, or that ends with another school's own diploma, is left out. The jobs open without studies after the bac
+stand apart. The schools of commerce are three diplomas (three, four, five years): a job above the years of a bachelor is « after a master ».
+The number of formations of a line is the number its link opens in the search (new ones and apprenticeships included). Diplomas of one type whose ten or more jobs are the same share one line (scientific prépas).
+
+**The reviewed table.** Onisep's links have gaps and odd ends (a khâgne without a job, a computer job after a BCPST). Five AI readers read all 3,686
+pairs against Onisep's own text on how one enters each job, two others tried to refute each correction (55 dropped of 1,599), and the rules the readers
+gave were applied everywhere. The result is `data/apres/paires.csv`, 2,824 rows with their reason: 779 pairs removed, about 1,120 added, the rest a
+better step or a short condition (« Avec l'option réseaux (SISR). »). It has the last word on Onisep's routes. It lives here only: the job pages keep Onisep's links.
+`data/apres/acces.csv` gives one sentence on the way in to a job that no diploma of Parcoursup reaches (50 today). The 14 diplomas still without a job
+(FCIL, preparatory years...) keep a line that says so. The page says that AI readings corrected the links and that the list is not complete.
+
+**A job.** Its minimum level (Onisep), whether one enters by a competition (41 jobs, reviewed one by one), and whether young people are hired more or
+less than in 2019: the word and the rules of the job page (`embauches.py`), on a neutral five-box scale. No figure: the reason, in a few words.
+The list is in alphabetical order, never ranked by hires. It is said to be past facts, not a forecast nor chances of being hired.
+
+**Search.** By the names pupils type (médecine, STAPS, SIO, IFSI) besides the official ones. What is typed stays in the browser. Each diploma has its own
+address (`#/metiers-apres/licence-droit`), a formation page opens its diploma (`#/metiers-apres/<code>`), and the pupil's own vœux come first, read in
+the browser: the codes of every line are sent whole (31 kB, only when the browser holds a saved formation). Coming back from a job page finds the same lines open.
+
+**Serving.** `/api/metiers-apres` (61 kB) and `/api/metiers-apres/codes` take no parameter, are shared-cached and warmed. No rebuild is needed.
+
+Red team `scripts/redteam_apres.py` (MA1-MA7: every diploma / job pair re-derived by another road, 21 known pairs by hand, names and search, texts,
+wiring, browser on light, dark and phone, 80 mutants); test `tests/test_apres.py`.
+
+## 44 px under the thumb (audit 12, lot 3 [f], 28 December 2026)
+
+Measured at 390 px: 293 links of the list of diplomas were 21 px high, the zoom of the map 30 px (our 44 px rule lost to `leaflet.css`, read after
+ours), the logo 36 px, the boxes of « Mon profil » 32 px, the title of a search card 21 or 42 px, the formations of a job page and of the tables 21
+px. On a phone's screen they now answer a finger over 44 px in height. Paper and a computer's page do not move, except the zoom of the map (44 px
+everywhere).
+
+Where a taller line would lengthen the page, the link is padded (an inline link's padding moves nothing) or has an invisible zone: no page of the
+red team wins more than 160 px with its folds closed; an open group of diplomas is about half as long again. `.lien-seul` marks a link alone on its
+line, `.liens-rang` a line of links. In a `.liens-rang` and under the title of a fiche the « · » is no longer drawn on a phone (`font-size: 0`: red
+team X9 accepts it for these two only; the text stays in the page).
+
+Not changed: a phone held sideways (over 720 px wide); links inside a sentence and the footer (24 px, WCAG 2.5.8); the small links of the open days
+(32 px); the pins of the map; the list of the health licences (`/lps`, 337 lines of 18 px) and the glossary's table of sources, which would grow by
+several screens.
+
+Red team `scripts/redteam_pouce.py`, on twenty-five pages at 320, 360 and 390 px, asks the browser what answers 21 px above and below each target, at
+its start and near its end; that its words are drawn; that no invisible zone lies over a neighbour (PO2). A link that is the whole of its cell, line
+or paragraph, or one of a line of links, is never short, whatever its name. The keyboard's ring goes around the words, never through them. Nothing
+moves at 721 px (PO3). Forty-three seeded bugs, every night; `tests/test_pouce.py`.
+
+moves at 721 px (PO3). Forty-two seeded bugs, every night; `tests/test_pouce.py`.
+
+## The prépas meant for bacs pros can be found (audit 14, 28 December 2026)
+
+Eleven CPGE « en 3 ans, destinée aux bacs professionnels » (TSI, ECT) take 220 of the 223 bacs pros admitted in CPGE in 2025; a twelfth class
+préparatoire, outside the CPGE, is reserved for them in Marseille. The search « prépa bac pro » ignored « pro » (1,007 results) and « prépa
+réservée aux bacs pros » found nothing. A prépa and a bac pro in one query are now one concept (`search._prepa_pro`, tag `t_prepapro`), in any
+order and with any link word: a specialty or a subject typed beside it is the word ignored, never « bac pro », even when it is also a diploma's
+name (CIEL, MCO). A town without such a class says
+so and lists the others. « Où je me situe » tells a bac pro student they exist, above a table that mixes them with every other prépa.
+Changing `search.py` changes the stored index: this ships with a data rebuild.
+Red team `scripts/redteam_bacpro_prepa.py` (BP1-BP6, `--real`); `tests/test_bacpro_prepa.py`.
 
 ## The data build never holds the key that puts the site online (audit 14, 29 December 2026)
 

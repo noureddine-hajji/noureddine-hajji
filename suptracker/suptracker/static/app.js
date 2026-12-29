@@ -130,6 +130,13 @@ function estimTag(detail, block, plain) {
   const tipBtn = plain ? "" : `<button type="button" class="tip" aria-label="i : explication" aria-description="${esc(ESTIM_DEF)}" data-tip="${esc(ESTIM_DEF)}">i</button>`;
   return `<${t} class="estim"><span class="estim-tag">estimation</span>${tipBtn}${detail ? ` · ${detail}` : ""}</${t}>`;
 }
+// audit 14 (28 December 2026; the owner's rule of 18 and 24 December: ONE large figure, the newest all-candidates rate, never the site's
+// estimate): when no figure is published for the student's bac, the estimate is small everywhere (search card, Mes vœux, comparator,
+// printed and shared lists), after the words that say so, and the zone that reads it says so. Before: « 99,7 % » on the card from 9
+// candidates, « 18,2 % » on the formation page. Red team scripts/redteam_estimation.py
+const ESTIM_SANS = "pas de chiffre publié pour votre bac";
+// a zone read on the estimate: the three zones a rate decides, no published figure read instead (taux_zone_source, zone_tous)
+const zoneEstimee = (f, zone) => ["securite", "cible", "ambitieux"].includes(zone) && !f.zone_tous && !f.taux_zone_source && !f.hors_carte;
 // what each zone means, in words, from the zone rules themselves (journey.py constants, mirrored in ZONE_RULES)
 // PR T4 (owner, 2026-12-02): the zone texts follow the student's bac: « vos deux spécialités » only for a bac général; for a bac techno
 // or pro the rate a zone reads is the estimated access of the bac (journey.series_access_sql), said as such. No profile = bac général
@@ -1764,7 +1771,7 @@ async function viewProjet(cod) {
   const dlAll = res.some(Boolean) ? `<p class="toolbar"><button type="button" id="pj-dl-all">Télécharger tous mes brouillons (.txt)</button></p>` : "";
   $view.innerHTML = `${head}${dlAll}${res.map((d, i) => d ? projetCard(d, saved[String(d.cod)] || {}, String(d.cod) === open)
     : `<div class="card"><p class="muted">Impossible de charger la fiche de la formation ${esc(ids[i])} pour l'instant.</p></div>`).join("")}
-    <p><a href="#/voeux">Retour à mes vœux</a></p>`;
+    <p><a class="lien-seul" href="#/voeux">Retour à mes vœux</a></p>`;
   // The form is authoritative even if the last storage write failed.
   const entry = (c) => {
     const card = document.getElementById(`pj-${c}`);
@@ -1933,10 +1940,10 @@ function viewHome() {
     <a class="door door-wide" href="#/interets"><span class="door-ico" aria-hidden="true">${ICONS.idea}</span><strong>Je ne sais pas quoi faire</strong>
       <span>Partez de ce que vous aimez : des métiers, puis les diplômes qui y mènent.</span></a>
   </div>
-  <p class="home-more small"><a href="#/premiere">En seconde ou en première ? Comparez les paires possibles de vos spécialités</a> · <a href="#/calendrier">Calendrier Parcoursup</a> · <a href="#/accompagner">Parents et professeurs</a></p>
+  <p class="home-more small liens-rang"><a href="#/premiere">En seconde ou en première ? Comparez les paires possibles de vos spécialités</a> · <a href="#/calendrier">Calendrier Parcoursup</a> · <a href="#/accompagner">Parents et professeurs</a></p>
   <div class="card"><h2>Idées de recherche</h2>
     <div class="toolbar">${HOME_EXAMPLES.map((e) => `<a class="badge" href="#/s/${encodeURIComponent(e)}">${esc(e)}</a>`).join("")}</div>
-    ${n ? `<p><a href="#/voeux">Vous avez ${n} formation${n > 1 ? "s" : ""} dans votre liste →</a></p>` : ""}</div>`;
+    ${n ? `<p><a class="lien-seul" href="#/voeux">Vous avez ${n} formation${n > 1 ? "s" : ""} dans votre liste →</a></p>` : ""}</div>`;
   $view.dataset.rendered = "home";
   calFill("home");                                                      // PR T8: the next official step, under the hero
 }
@@ -3424,9 +3431,9 @@ const carteJuryMore = (f) => (carteJury(f) ? `<details class="cc-more"><summary 
 function carteMore(f, reo, rob, pos) {
   const app = appOffers(f.offres_app), jury = carteJury(f);
   const inner = `${pos || ""}${reo ? "" : `${carteBacs(f)}${carteMajo(f)}`}${jury}${app}${rob || ""}`;
-  const what = [pos ? "votre mention parmi les admis" : "", reo ? "" : "par bac, profil des admis", jury ? (reo ? "Ce que regarde le jury" : "jury") : "", app ? (reo && !jury ? "Aussi en apprentissage" : "aussi en apprentissage") : "",
+  const what = [pos ? (/<strong>/.test(pos) ? "vos chiffres et leurs sources" : / places?\b/.test(pos) ? "places, académie" : "académie") : "", reo ? "" : "par bac, profil des admis", jury ? (reo ? "Ce que regarde le jury" : "jury") : "", app ? (reo && !jury ? "Aussi en apprentissage" : "aussi en apprentissage") : "",
     rob ? "robustesse 2035" : ""].filter(Boolean).join(" · ");
-  return inner ? `<details class="cc-more"><summary class="small">Voir le détail : ${what.charAt(0).toLowerCase()}${what.slice(1)}</summary>${inner}</details>` : "";
+  return inner ? `<details class="cc-more"><summary class="small">Détail<span class="sr-only"> : ${what.charAt(0).toLowerCase()}${what.slice(1)}</span></summary>${inner}<p class="small"><a href="#/f/${esc(f.cod_aff_form)}">Voir la fiche complète<span class="sr-only"> : ${esc(f.etablissement || "")}</span> →</a></p></details>` : "";
 }
 function carteMajo(f) {
   const m = f.majo;
@@ -3502,7 +3509,12 @@ const nbspPct = (h) => String(h).replace(/(\d) %/g, "$1\u00a0%");
 function cartePosLine(f, ctx) {
   if (f.stats === false || ctx.reo || !ctx.ok) return "";
   const pos = cartePosition((ctx.lec || {})[f.cod_aff_form], f.taux_acces_ens, ctx.band, ctx.g);
-  return `<div class="cpos"><span class="cf-k">${ctx.g !== null && ctx.g !== undefined ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins"}</span> <strong class="cpos-v">${nbspPct(cartePosFigure(pos, true, ctx.serie))}</strong>${pos ? posAmb(carteZone(f)) : ""}</div>`;
+  // the figure alone, estimated or published; whose admits and the ambitious zone's note are in « Détail » (carteDetail)
+  const court = (t) => t.replace(/^entre (.+) et (.+)$/, "$1 à $2").replace(/^([\d,]+) % – ([\d,]+ %)$/, "$1 à $2");
+  const v = pos ? court(pos.moyenne ? posMainTxt(pos) : mentionShareTxt(pos.lo, pos.hi)) : "—";
+  // our count over several campaigns, never « publié »; a wide range is not the estimate: the average's own reading follows it, tagged
+  const tous = pos && !pos.serie ? "tous bacs" : "", seule = pos && pos.moyenne && posMainTxt(pos) !== mentionShareTxt(pos.lo, pos.hi) ? `<div>avec votre moyenne : ${nbspPct(court(mentionShareTxt(pos.lo, pos.hi)))}</div>` : "";
+  return `<div class="cpos"><span class="cf-k">${ctx.g !== null && ctx.g !== undefined ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins"}${tous && pos.moyenne ? ", tous bacs" : ""}</span> <strong class="cpos-v">${nbspPct(v)}</strong><div class="cprof-src small">${!pos ? '<div class="estim">non publié</div>' : pos.moyenne ? `${seule}${estimTag(posFragile(pos) ? `peu d'admis (${fmt(pos.n)})` : "")}` : `<div class="estim">${tous ? `${tous}, ` : ""}campagnes réunies</div>`}</div></div>`;
 }
 // owner, 2026-12-22: the rate of the campaign the ministry has not published yet, by the ministry's own ratio over the counts of the
 // formation's report (carte.suivants): a computed figure, always tagged and with its year
@@ -3521,6 +3533,39 @@ function tauxTousCell(taux, session, sv) {
   return isNum(taux) ? `${nbspPct(pct(taux))}<div class="muted small tous-src">${esc(session)} (officiel)</div>` : "—";
 }
 const tousNote = (rows, tag = "p") => { const v = rows.find((x) => x.taux_suivant); return v ? `<${tag} class="muted small tous-note">${SUIV_EXPLAIN(v.taux_suivant.session)}</${tag}>` : ""; };
+// owner, 2026-12-27 (decision 6: cards seen whole on an iPhone, a Pixel, a Redmi Note): the card keeps the figure, whether it is
+// published or estimated and its year; the counts, the all-candidates rate, the academy and the places are one tap
+// away. What would mislead if folded stays in sight: few candidates, the school route's note, the zone read on another figure
+const CARTE_AN = /(?:rapport public|rapport du jury|fiche Parcoursup|campagne)[^<0-9]{0,40}(20\d\d)/;
+// audit 14 review: « Votre bac : 100 % » was the rate of EVERY bac pro on 8 cards of 10: the label says whose figure it is
+const carteQui = (P, ctx) => (P.kind === "publie" && !ctx.reo && ctx.serie !== "bg" && /tous les (?:lycéens|candidats) /.test(String(P.src || "")) ? `Tous les bacs ${ctx.serie === "bp" ? "pros" : "technos"}`
+  : P.k === "Paires peu fréquentes, dont la vôtre" ? "Autres paires, dont la vôtre" : P.k);
+function carteSrcCourt(P, ctx) {
+  const src = String(P.src || ""), an = CARTE_AN.exec(src), peu = /chiffre fragile|peu de candidats/.test(src) ? " · peu de candidats" : "";
+  const quand = an ? an[1] : ctx && ctx.reo && ctx.session ? String(ctx.session) : "";      // the adults' counts are the last campaign's: their source has no year
+  // facts without which the figure misleads stay in sight: the zone read another year's rate; no proposal is rare, not closed
+  const lu = /officiel (\d{4}) : ([^·<]*?), lu par votre zone/.exec(src), zero = /publié : 0 proposition pour ([^,<]*?) hors terminale/.exec(src);
+  if (zero) return `<div class="estim">publié${/^\d{4}$/.test(quand) ? `, ${quand}` : ""} : 0 proposition pour ${zero[1]}, rare cette année-là, pas forcément fermé</div>${src.includes(REO_VOIE_SCOLAIRE) ? REO_VOIE_SCOLAIRE : ""}`;
+  if (P.kind === "publie" && /^(?:aucune|une seule) proposition/.test(String(P.v).replace(/<[^>]*>/g, "").trim())) {     // the same words as for an adult
+    return `<div class="estim">publié${an ? `, ${an[1]}` : ""} : rare, mais pas exclu</div>`;      // how many asked is in « Détail »
+  }
+  return `<div class="estim">${P.kind === "officiel" ? `tous candidats${lu ? ` · zone lue sur ${lu[1]} : ${lu[2]}` : ""}` : `publié${/^\d{4}$/.test(quand) ? `, ${quand}` : ""}`}${peu}</div>${src.includes(REO_VOIE_SCOLAIRE) ? REO_VOIE_SCOLAIRE : ""}`;
+}
+// a bac pro's note keeps its two facts in two lines instead of four (every word is in « Détail »); the other line is short already
+const carteZvue = (h) => (/zaxis-spe/.test(h) ? '<div class="small zaxis zaxis-spe">Zone lue sur le taux de votre spécialité, pas sur la part d\'admis.</div>' : /Zone lue sur le taux/.test(h) ? h : "");
+function carteDetail(f, ctx) {
+  if (f.stats === false) return "";
+  const z = carteZone(f), P = carteProfil(f, ctx), zx = carteZaxis(f, z, ctx);
+  const pos = ctx.reo || !ctx.ok ? null : cartePosition((ctx.lec || {})[f.cod_aff_form], f.taux_acces_ens, ctx.band, ctx.g);
+  return `${P ? `<div class="small"><strong>${esc(P.k)} :</strong> ${P.v}</div><div class="small">${P.kind === "estimation" ? `${ESTIM_SANS} : ` : ""}${P.src}</div>${P.officiel ? "" : `<div class="cof-petit small">${tauxTousLigne(f.taux_acces_ens, ctx.session, f.taux_suivant)}</div>`}` : ""}${pos ? `<div class="small"><strong>${ctx.g !== null && ctx.g !== undefined ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins"} :</strong> ${cartePosFigure(pos, true, ctx.serie)}${posAmb(z)}</div>` : ""}${carteZvue(zx) === zx ? "" : zx}<p class="small">${[f.capa_fin != null ? `${ICONS.places}${fmt(f.capa_fin)} places` : "", f.academie ? `académie ${acadDe(f.academie)}` : ""].filter(Boolean).join(" · ")}${RECO && RECO.cat[f.cod_aff_form] === "national" ? ` · ${recoBadge(f.cod_aff_form)}` : ""}</p>`;
+}
+// audit 14: the profile's figure is only an estimate: the card leads with the formation's own rate, as the formation page does
+// (estimLeadTile); the estimate keeps its line in « Détail » (carteDetail)
+function carteTous(f, ctx, zone) {
+  const sv = f.taux_suivant && isNum(f.taux_suivant.taux) ? f.taux_suivant : null;
+  return { k: sv ? `Taux d'accès ${sv.session}` : `Taux d'accès officiel ${ctx.session}`, v: pct(sv ? sv.taux : f.taux_acces_ens), kind: "publie", tous: true,
+    src: `<div class="estim">tous candidats${suivPeu(sv)} · ${zoneEstimee(f, zone) ? "zone estimée" : "pas votre bac"}</div>` };
+}
 // the card's figures: the profile's big, the official rate small (no profile: the official rate big, and the prompt)
 function carteFigures(f, ctx) {
   if (f.stats === false) return "";
@@ -3536,9 +3581,9 @@ function carteFigures(f, ctx) {
   // source and the official rate in small type under it; the admits at or below the student's level (the zone's reading) beside it.
   // Two key figures, never a chance: the line under them says so
   const pos = ctx.reo ? "" : cartePosLine(f, ctx);
+  const D = P.kind === "estimation" ? carteTous(f, ctx, z) : P;
   return `<div class="crates cprofil${pos ? " cduo" : ""}">
-    <div class="cprof" data-cfig="${esc(f.cod_aff_form)}"><span class="cf-k">${esc(P.k)}</span> <strong class="cf-big">${P.v}</strong><div class="cprof-src small">${P.src}</div>
-    ${P.officiel ? "" : `<div class="cof-petit small">${tauxTousLigne(f.taux_acces_ens, ctx.session, f.taux_suivant)}<span class="muted">${pos ? "" : nonSel}</span></div>`}</div>${pos}</div>${carteZaxis(f, z, ctx)}${pos ? `<p class="small muted cnc">${nonSel ? `${nonSel.replace(/^ · n/, "N")}. ` : ""}<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : ""}`;
+    <div class="cprof" data-cfig="${esc(f.cod_aff_form)}"><span class="cf-k">${esc(carteQui(D, ctx))}</span> <strong class="cf-big">${D.v}</strong><div class="cprof-src small">${D.wait || !D.kind || D.tous ? D.src : carteSrcCourt(D, ctx)}</div></div>${pos}</div>${carteZvue(carteZaxis(f, z, ctx))}${pos ? `<p class="small muted cnc">${nonSel ? `${nonSel.replace(/^ · n/, "N")}. ` : ""}<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : nonSel ? `<p class="small muted">${nonSel.replace(/^ · n/, "N")}.</p>` : ""}`;
 }
 function compareButton(cod) {
   const inB = basket.get().includes(cod), full = !inB && basket.get().length >= 6;
@@ -3575,13 +3620,11 @@ function carteCard(f, ctx, pinned) {
     <div class="rc-badges">${f.stats === false ? (f.nouvelle ? arriveeBadge(f) : `<span class="badge">en apprentissage</span>${f.pas_encore ? ` <span class="badge warnb">pas encore sur la carte ${esc(ABS && ABS.session || "")}</span>` : ""}`) : `${ctx.ok && f.zone !== undefined && !(f.zone === null && typeof ctx.ready === "function" && !ctx.ready()) ? (z === "autre" ? carteZoneBadge(f.zone, CARTE_OTHER.label, f.uncertain, f.fiabilite) : zoneBadgeOf({ zone: z, uncertain: f.uncertain, large: f.large, small_cohort: f.small_cohort, hesite: f.hesite, pres_seuil: !!f.pres_seuil, hors_secteur: f.hors_secteur, plafond: f.plafond }, true)) : ""}${voieBadges(f)}${autresBadge(f)}${absBadge(f.cod_aff_form)}`}</div>
     <div class="rc-main">${title}
       <div class="rc-sub">${titreHtml(f.formation)}${f.diplome === "Licence Accès Santé (L.AS)" && !/\bL\.?AS\b/i.test(String(f.formation || "")) ? " (L.AS)" : ""}${carteMentionTail(f)}</div>${f.precision ? `<div class="small rc-prec">${esc(f.precision)}</div>` : ""}${f.stats === false && appParcours(f) ? `<div class="small">En apprentissage : ${appParcours(f)}</div>` : ""}
-      <div class="rc-meta muted small"><span>${esc(f.ville)}${f.academie ? ` · académie ${acadDe(f.academie)}` : ""}${lieuxTxt(f.lieux)}</span>${f.dist != null ? `<span>${fmt(f.dist)} km${f.distDe ? ` de ${esc(f.distDe)}` : ""}</span>` : ""}${f.capa_fin != null ? `<span>${ICONS.places}${fmt(f.capa_fin)} places</span>` : ""}</div>
-      <div class="rc-tags small"><span class="badge statut st-${esc(f.statut || "")}">${esc(STATUT_LABEL[f.statut] || f.contrat_etab || "")}</span>${sel}${lasBadge(f.diplome === "Licence Accès Santé (L.AS)")}${f.stats === false ? (f.nouvelle ? fraisBadge(f.cod_aff_form) : "") : recoBadge(f.cod_aff_form) + tensionBadge(f.cod_aff_form) + fraisBadge(f.cod_aff_form)}${f.lat == null ? '<span class="badge">non localisée</span>' : ""}</div>
+      <div class="rc-tags small"><span class="rc-ville">${esc(f.ville)}${f.stats === false && f.academie ? `, académie ${acadDe(f.academie)}` : ""}${lieuxTxt(f.lieux)}${f.dist != null ? `, à ${fmt(f.dist)} km${f.distDe ? ` de ${esc(f.distDe)}` : ""}` : ""}${f.stats === false && f.capa_fin != null ? ` · ${fmt(f.capa_fin)} places` : ""}</span><span class="badge statut st-${esc(f.statut || "")}">${esc(STATUT_LABEL[f.statut] || f.contrat_etab || "")}</span>${sel}${lasBadge(f.diplome === "Licence Accès Santé (L.AS)")}${f.stats === false ? (f.nouvelle ? fraisBadge(f.cod_aff_form) : "") : (RECO && RECO.cat[f.cod_aff_form] === "national" ? "" : recoBadge(f.cod_aff_form)) + tensionBadge(f.cod_aff_form) + fraisBadge(f.cod_aff_form)}${f.lat == null ? '<span class="badge">non localisée</span>' : ""}</div>
     </div>
     ${f.stats === false && f.nouvelle ? `${f.taux_suivant ? `<div class="crates"><div class="cofficiel"><span class="cf-k">Taux d'accès ${esc(f.taux_suivant.session)}</span> <strong class="cf-big">${pct(f.taux_suivant.taux)}</strong> <span class="muted small">tous candidats${suivPeu(f.taux_suivant)}</span></div></div>` : ""}<p class="small muted">${esc(arriveeTxt(f, lastYear()))}</p>${avantFold(f.cod_aff_form)}` : f.stats === false ? `<p class="small muted">${f.pas_encore ? `${esc(PAS_ENCORE_TXT(ABS && ABS.session || ""))} ` : ""}Pas de statistiques d'admission publiées pour l'apprentissage <button type="button" class="tip" aria-label="i : explication" aria-description="${esc(CARTE_APP_NOTE)}" data-tip="${esc(CARTE_APP_NOTE)}">i</button></p>${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `${carteFigures(f, ctx)}
-    ${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "")}
     ${ctx.fold ? "" : robCardLine(f.cod_aff_form)}${carteAppTool(f)}`}
-    <div class="toolbar ctools">${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(f.etablissement || "")}">Fiche →</a>` : f.stats === false ? appVoeuButton(f.cod_aff_form) : `${voeuButton(f.cod_aff_form)}${compareButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(f.etablissement || "")}">Fiche →</a>`}${pinned ? '<button type="button" class="btn-sec" data-unpin>Fermer</button>' : ""}</div>
+    <div class="toolbar ctools">${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}" aria-label="Fiche : ${esc(f.etablissement || "")}">Fiche →</a>` : f.stats === false ? appVoeuButton(f.cod_aff_form) : `${voeuButton(f.cod_aff_form)}${compareButton(f.cod_aff_form)}${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", carteDetail(f, ctx))}`}${pinned ? '<button type="button" class="btn-sec" data-unpin>Fermer</button>' : ""}</div>
   </div>`;
 }
 // audit 7 round 8 (Yanis typed « apprentissage » and left with four vœux in lycées: the CFA's button was folded in « Voir le
@@ -3624,6 +3667,12 @@ function setHtml(el, html) {
   if (!el || el.__html === html) return;
   el.__html = html;
   el.innerHTML = html;
+}
+// a late answer (figures, zones) draws the cards again: a « Détail » the student has just opened stays open
+function gardeOuverts(box, dessine) {
+  const code = (d) => (d.closest("[data-pick]") || { dataset: {} }).dataset.pick, ouverts = new Set([...box.querySelectorAll(".cc-more[open]")].map(code));
+  dessine();
+  if (ouverts.size) box.querySelectorAll(".cc-more").forEach((d) => { if (ouverts.has(code(d))) d.open = true; });
 }
 function carteList(rows, ctx, empty) {
   const PAGE = cartePage(), start = carteUI.page * PAGE, part = rows.slice(start, start + PAGE);
@@ -4262,21 +4311,22 @@ async function viewCarte(dArg, mArg) {
     // step 10: a late answer (figures, zones) redraws the cards: the button or link that held the keyboard focus gets it back
     const items = document.getElementById("carte-items"), on = items.contains(document.activeElement) ? document.activeElement : null;
     const cle = on && ["data-voeu", "data-cmp", "data-appvoeu", "href"].find((k) => on.hasAttribute(k)), val = cle && on.getAttribute(cle);
-    items.innerHTML = carteList(lastCards.listed, ctx, lastCards.empty);
+    gardeOuverts(items, () => { items.innerHTML = carteList(lastCards.listed, ctx, lastCards.empty); });
     if (cle) { const b = [...items.querySelectorAll(`[${cle}]`)].find((x) => x.getAttribute(cle) === val); if (b) b.focus({ preventScroll: true }); }
     bindCarte();
     document.querySelectorAll("[data-cpage]").forEach((b) => { b.onclick = () => { carteUI.page = Math.max(0, carteUI.page + Number(b.dataset.cpage)); drawCards(); figuresPage();
       const top = document.getElementById("carte-count"), un = cartePage(), de = carteUI.page * un + 1;
       dire(`Page ${fmt(carteUI.page + 1)} : formations ${fmt(de)} à ${fmt(Math.min(de + un - 1, lastCards.listed.length))} sur ${fmt(lastCards.listed.length)}`);
       if (top) { focusLa(top); top.scrollIntoView({ block: "start" }); } }; });   // audit 5 (Yanis): the new page from its top
-    document.querySelectorAll("[data-pick]").forEach((el) => { el.onclick = (e) => { if (e.target.closest("a,button")) return; carteUI.sel = el.dataset.pick; showSel(false); }; });
+    document.querySelectorAll("[data-pick]").forEach((el) => { el.onclick = (e) => { if (e.target.closest("a,button,details")) return; carteUI.sel = el.dataset.pick; showSel(false); }; });
   }
   // R10: a formation chosen on the MAP is pinned at the top of the list (its card, with a close button); one chosen in the
   // list is only marked there. Its figures are asked whatever chose it (Codex, R9).
   function showSel(fromMap) {
     const f = rows.find((x) => x.cod_aff_form === carteUI.sel);
     if (fromMap !== undefined) carteUI.pin = !!fromMap;
-    document.getElementById("carte-sel").innerHTML = f && carteUI.pin ? carteCard(f, ctx, true) : "";
+    const epingle = document.getElementById("carte-sel");
+    gardeOuverts(epingle, () => { epingle.innerHTML = f && carteUI.pin ? carteCard(f, ctx, true) : ""; });
     bindCarte();
     document.querySelectorAll(".carte-rc").forEach((el) => el.toggleAttribute("aria-current", el.dataset.pick === carteUI.sel));
     if (f) figures([f]);          // a marker's formation may be on no loaded page of the list (Codex): its figures too
@@ -4605,7 +4655,7 @@ const ESTIM_SOURCES = ["semblables", "voie"];
 const estimLead = (pr, duo) => duo && !!pr && ESTIM_SOURCES.includes(pr.source) && isNum(pr.taux) && pr.taux > 0;
 function estimLeadTile(r, pr, sv) {
   return `<div class="sum-part sum-profil sum-estlead"><span class="sum-label">Taux d'accès ${sv ? esc(sv.session) : `officiel ${esc(r.session)}`}</span><span class="sum-value">${pct(sv ? sv.taux : r.taux_acces_ens)}</span><span class="sum-note">${sv ? `officiel ${esc(r.session)} : ${nbspPct(pct(r.taux_acces_ens))} · ` : ""}tous candidats, phase principale : aucun chiffre publié pour ${esc(pr.what)}${suivPeu(sv)}</span>
-    <details class="sum-est small"><summary>Estimation pour votre profil</summary><p>${pct1(pr.taux)} · ${PR_SOURCE[pr.source](pr)}.${sv && sv.taux < ZONE_RULES.securite_access && pr.taux >= ZONE_RULES.securite_access ? "" : " Votre zone se lit sur ce chiffre."}</p></details></div>`;
+    <details class="sum-est small"><summary>Estimation pour votre profil</summary><p>${pct1(pr.taux)} · ${PR_SOURCE[pr.source](pr)}.${sv && sv.taux < ZONE_RULES.securite_access && pr.taux >= ZONE_RULES.securite_access ? "" : '<span id="est-zone" hidden> Votre zone se lit sur ce chiffre.</span>'}</p></details></div>`;
 }
 function accesTile(r, d, prof, pr) {
   const c26 = d.campagne_suivante, sv = c26 && isNum(c26.taux) ? c26 : null;
@@ -4794,6 +4844,8 @@ function fillZoneTile(target, panne) {
   const mini = document.getElementById("sum-zone-mini");
   if (mini && z) { mini.querySelector(".szm-v").innerHTML = zonePillHtml(target.zone, weak, target.large && !weak, fiab); mini.hidden = false; }
   fillPosHalf(target, panne);
+  const lue = document.getElementById("est-zone");      // audit 14: no zone, or one read elsewhere: never « votre zone se lit sur ce chiffre »
+  if (lue) lue.hidden = !(target && zoneEstimee(target, target.zone));
   if (panne) { el.querySelector(".sum-note").textContent = PANNE_TXT; return; }
   // the server is back (Codex, PR 318): the failure's sentence goes, even when the answer has no note of its own
   el.querySelector(".sum-note").textContent = "selon votre profil, d'après les admis passés";
@@ -5331,7 +5383,7 @@ function jpoConcours(k, today, ctx) {
     <p class="small">${ctx === "agenda" ? `Le ${esc(k.nom)}, commun à plusieurs écoles, organise ses propres webinaires et journées d'information.` : `Cette formation recrute par le ${esc(k.nom)}, commun à plusieurs écoles : il organise aussi ses propres webinaires et journées d'information.`}</p>
     ${(k.dates || []).length ? `<ul class="jpo-list">${k.dates.map(li).join("")}</ul>`
       : `<p class="small muted">Aucune date de webinaire ou de journée d'information n'a été trouvée pour l'instant${site ? " sur le site officiel du concours" : ""}.</p>`}
-    ${site ? `<p class="small"><a href="${esc(site)}" target="_blank" rel="noopener">Site officiel du ${esc(k.nom)} ↗<span class="sr-only"> (nouvel onglet)</span></a>${k.lu_le ? ` <span class="muted">(consulté le ${esc(frDate(k.lu_le))})</span>` : ""}</p>` : ""}`;
+    ${site ? `<p class="small"><a class="lien-seul" href="${esc(site)}" target="_blank" rel="noopener">Site officiel du ${esc(k.nom)} ↗<span class="sr-only"> (nouvel onglet)</span></a>${k.lu_le ? ` <span class="muted">(consulté le ${esc(frDate(k.lu_le))})</span>` : ""}</p>` : ""}`;
 }
 // PR 16 (owner, 2026-11-27): « Portes ouvertes et webinaires de ma liste ». The formation page's blocks (jpo.for_list = for_formation
 // for each code), coming dates only, ONE line per establishment, day and kind with the formations of the list it concerns; the
@@ -5712,7 +5764,7 @@ async function viewApresJuin() {
     <p class="muted small">Ce n'est pas une prévision : SupCompass ne compare jamais ces chiffres à votre place sur une liste d'attente.</p></section>
   <section class="card"><h2>La phase complémentaire</h2>
     <p>${comp && comp.verifie ? `À partir du ${esc(frDate(comp.debut))}` : "Pendant la phase complémentaire"}, la liste officielle des formations qui ont encore des places est sur Parcoursup.${g.complementaire_max ? ` Vous pouvez y formuler jusqu'à ${fmt(g.complementaire_max)} nouveaux vœux.` : " Le nombre de nouveaux vœux possibles est sur parcoursup.gouv.fr."}</p>
-    <p><a href="${esc(d.liens.parcoursup)}" target="_blank" rel="noopener">Parcoursup ↗</a> · <a href="${AJ_SANS_PROPOSITION}" target="_blank" rel="noopener">Sans proposition : les solutions officielles ↗</a></p>
+    <p class="liens-rang"><a href="${esc(d.liens.parcoursup)}" target="_blank" rel="noopener">Parcoursup ↗</a> · <a href="${AJ_SANS_PROPOSITION}" target="_blank" rel="noopener">Sans proposition : les solutions officielles&nbsp;↗</a></p>
     ${ajPersistance(d.persistance)}</section>
   ${nextSteps("apresjuin")}`;
 }
@@ -7041,7 +7093,7 @@ const ON_ACCES = { direct: "accessible avec ce diplôme", poursuite: "après une
 function metiersCard(m) {
   if (!m) return "";
   const head = `Les métiers visés ${tip("metiers")}`;
-  if (m.status !== "ok") return `<div class="card"><h2>${head}</h2><p class="small muted">L'Onisep ne publie pas de fiche pour ce diplôme : pas de liste de métiers.</p></div>`;
+  if (m.status !== "ok") return `<div class="card"><h2>${head}</h2><p class="small muted">L'Onisep ne publie pas de fiche pour ce diplôme : pas de liste de métiers.</p>${m.cod ? `<p class="small"><a href="#/metiers-apres/${esc(m.cod)}">Chercher des métiers après ce parcours</a></p>` : ""}</div>`;
   const dips = m.diplomes.map((d) => `<a href="${esc(d.url)}" target="_blank" rel="noopener">${esc(d.libelle)}</a>`).join(", ");
   // audit 7 round 3 (Yanis): 26 jobs pushed the insertion figures screens down; past 10, the first 8 stay and the others are
   // folded under a counted summary (never removed)
@@ -7050,6 +7102,7 @@ function metiersCard(m) {
     <p class="small">D'après la fiche Onisep du diplôme : ${dips}.${m.diplomes.length > 1 ? " Ce diplôme a plusieurs options ou parcours : métiers de toutes ses fiches." : ""}</p>
     ${li.length <= 10 ? `<ul class="small">${li.join("")}</ul>` : `<ul class="small">${li.slice(0, 8).join("")}</ul><details class="jobs-more"><summary class="small">Voir les ${fmt(li.length - 8)} autres métiers</summary><ul class="small">${li.slice(8).join("")}</ul></details>`}
     <p class="muted small">Liste nationale du diplôme, pas propre à cet établissement. Le niveau d'accès vient de la fiche métier de l'Onisep. Ce n'est pas une promesse d'emploi.</p>
+    ${m.cod ? `<p class="small"><a href="#/metiers-apres/${esc(m.cod)}">Voir les embauches de jeunes dans les métiers après ce parcours</a></p>` : ""}
     <p class="muted small">Source : Onisep, Idéo (licence ODbL).</p></div>`;
 }
 
@@ -7458,7 +7511,7 @@ async function viewEvolution(cod) {
     .map(([k, color, dash]) => ({ name: label(k), color, dash, values: col(k), hollow }));
   $view.innerHTML = `
   <div class="card"><h1>Évolution de la cohorte ${yearsSpan()}</h1>
-    <div><a href="#/f/${esc(f.record.cod_aff_form)}">${esc(f.record.g_ea_lib_vx)}</a> · ${titreHtml(f.record.lib_for_voe_ins)}</div>
+    <div><a class="lien-seul" href="#/f/${esc(f.record.cod_aff_form)}">${esc(f.record.g_ea_lib_vx)}</a> · ${titreHtml(f.record.lib_for_voe_ins)}</div>
     ${evoTakeaway(years, col("taux_acces_ens"))}
     <div class="muted small">${f.record.lineage_confidence === "inferred_uai_track_match" ? "La même formation suivie d'une année à l'autre : son code a changé, le lien est déduit" : "La même formation, avec le même code, chaque année"}
     ${lin.missing_years.length ? ` · absente en ${lin.missing_years.join(", ")} (aucune interpolation)` : ""}</div></div>
@@ -7992,12 +8045,15 @@ function stage1Matrix(s1, show, all) {
 
 // A1 left open (2026-12-12): stacked on a phone, the header row (and its « i ») is hidden; the estimate's « i » then sits in
 // each cell (`.tip-stack`, shown only where the table stacks)
+// audit 14 (pedagogy 1): the CPGE of three years meant for bacs pros take nearly all the bacs pros admitted in prépa, and the type rows
+// below (« CPGE S : peu courant avec votre bac ») mix them with every other: the one line that says they exist, with their list
+const BP_PREPAS = '<p class="info small" id="bp-prepas">Des classes préparatoires en 3 ans sont destinées aux bacs professionnels. Dans le tableau, elles sont comptées avec toutes les prépas, sous « Peu courant avec votre bac ». <a href="#/s/pr%C3%A9pa%20bac%20pro">Voir ces prépas</a></p>';
 function stage1SeriesMatrix(s1, show, all) {
   const kept = s1.filieres.filter((f) => show.has(f.gate));
   const rows = all ? kept : kept.slice(0, 15);
   const max = Math.max(0.01, ...rows.map((f) => f.destination_share || 0));
   const sl = SERIE_SHORT[s1.serie];
-  return `<div class="legend">${Object.entries(GATES).map(([k, g]) => `<label style="cursor:pointer"><input type="checkbox" data-gate="${k}" ${show.has(k) ? "checked" : ""}> <i style="background:${g.color}"></i>${gateLabel(k, s1.serie)} (${s1.filieres.filter((f) => f.gate === k).length})</label>`).join("")}</div>
+  return `${s1.serie === "bp" ? BP_PREPAS : ""}<div class="legend">${Object.entries(GATES).map(([k, g]) => `<label style="cursor:pointer"><input type="checkbox" data-gate="${k}" ${show.has(k) ? "checked" : ""}> <i style="background:${g.color}"></i>${gateLabel(k, s1.serie)} (${s1.filieres.filter((f) => f.gate === k).length})</label>`).join("")}</div>
   <div class="scroll"><table class="stack"><tr class="stack-head"><th>Filière</th><th>Où vont les ${sl} admis</th><th class="num">Part des ${sl} parmi les admis</th><th class="num">Par rapport à toutes les filières</th><th class="num">Accès estimé ${sl} (médiane) ${tip("serie_offer")}</th><th><span class="sr-only">Actions</span></th></tr>
   ${rows.map((f) => `<tr><td><span class="badge gbadge" style="--zc:${GATES[f.gate].color}">${gateLabel(f.gate, s1.serie)}</span><br>${esc(typeName(f.label))}<div class="muted small">${fmt(f.accepted)} ${sl} admis · ${f.years} campagne${f.years > 1 ? "s" : ""}</div></td>
     <td data-label="Où vont les ${sl} admis" style="min-width:130px"><svg viewBox="0 0 100 10" preserveAspectRatio="none" style="width:100%;height:10px;display:block"><rect width="${100 * (f.destination_share || 0) / max}" height="10" fill="${GATES[f.gate].color}"/></svg><span class="small">${pc1(f.destination_share)}</span></td>
@@ -8187,7 +8243,7 @@ function scatter(F, onPick) {
     // R4 (review): the three zones are filled shapes (paler when uncertain or under 10 admits), every other reading an empty ring
     const c = ZONES[f.zone].color, filled = ZONE_FILLED.includes(f.zone), weak = f.uncertain || f.small_cohort;
     if (f.spos && f.spos.width >= 0.01) g += `<line x1="${x(tx)}" x2="${x(tx)}" y1="${y(f.spos.bounds[0])}" y2="${y(f.spos.bounds[1])}" stroke="${c}" stroke-width="2" opacity=".55"/>`;
-    g += zoneShape(f.zone, x(tx), y(pos(f)), f.home_academie ? 6 : 4.5, `data-i="${i}" fill="${filled ? c : "var(--surface)"}"${filled && weak ? ' fill-opacity=".35"' : ""} stroke="${c}" stroke-width="${filled ? (f.home_academie ? 3 : 1.5) : 2}" style="cursor:pointer"`).replace(/^<(\w+)([^]*)\/>$/, (_, tag, attrs) => `<${tag}${attrs}><title>${esc(f.etablissement)} — ${esc(f.filiere)}\nTaux d'accès ${fmt(f.taux_acces_ens)} %${f.taux_zone_source ? ` · ${zonePublie(f.taux_zone_source) ? `taux lu en ${esc(f.taux_zone_source.session)}` : f.taux_zone_source.source === "autres" ? "ligne « autres paires »" : "votre paire"} ${ficheTxt(f.taux_zone_source)}` : ""} · ${f.position && avg ? "sous votre moyenne (estim.)" : "avec votre mention ou moins"} ${f.spos ? `${pc1(f.spos.bounds[0])}–${pc1(f.spos.bounds[1])} des ${SERIE_SHORT[f.serie || "bg"]}` : `${pc1(f.cdf)} (tous bacs)`}\n${ZONES[f.zone].label}${f.uncertain ? " (incertain)" : ""}${f.small_cohort ? " · moins de 10 admis bac général" : ""}</title></${tag}>`);
+    g += zoneShape(f.zone, x(tx), y(pos(f)), f.home_academie ? 6 : 4.5, `data-i="${i}" fill="${filled ? c : "var(--surface)"}"${filled && weak ? ' fill-opacity=".35"' : ""} stroke="${c}" stroke-width="${filled ? (f.home_academie ? 3 : 1.5) : 2}" style="cursor:pointer"`).replace(/^<(\w+)([^]*)\/>$/, (_, tag, attrs) => `<${tag}${attrs}><title>${esc(f.etablissement)} — ${esc(f.filiere)}\nTaux d'accès ${fmt(f.taux_acces_ens)} %${f.taux_zone_source ? ` · ${zonePublie(f.taux_zone_source) ? `taux lu en ${esc(f.taux_zone_source.session)}` : f.taux_zone_source.source === "autres" ? "ligne « autres paires »" : "votre paire"} ${ficheTxt(f.taux_zone_source)}` : ""} · ${f.position && avg ? "sous votre moyenne (estim.)" : "avec votre mention ou moins"} ${f.spos ? `${pc1(f.spos.bounds[0])}–${pc1(f.spos.bounds[1])} des ${SERIE_SHORT[f.serie || "bg"]}` : `${pc1(f.cdf)} (tous bacs)`}\n${ZONES[f.zone].label}${f.uncertain ? " (incertain)" : ""}${f.small_cohort ? ` · ${SMALL_COHORT_TXT}` : ""}</title></${tag}>`);
   });
   setTimeout(() => document.querySelectorAll("svg.positioning [data-i]").forEach((el) => { el.onclick = () => onPick(F[+el.dataset.i]); }));
   return `<svg class="chart positioning" viewBox="0 0 ${W} ${H}" style="max-width:760px" role="img" aria-label="Où je me situe : chaque formation selon son taux d'accès et la part des admis avec votre mention ou moins, sa forme et sa couleur donnent sa zone">${g}</svg>`;
@@ -8261,7 +8317,7 @@ async function viewParcours() {
   ${lyceeCard(p)}
   ${s1 ? `<div class="card"><h2>2 · Filières qui recrutent ${serie === "bg" ? (hasProfile ? "vos deux spécialités" : "ces deux spécialités") : `les ${SERIE_SHORT[serie]}`} ${tip(serie === "bg" ? "journey_stage1" : "serie_offer")} ${tip("journey_gate")}</h2>${serie === "bg" ? exampleWords(stage1Matrix(s1, show, allF), hasProfile) : stage1SeriesMatrix(s1, show, allF)}</div>` : ""}
   ${s2 ? `<div class="card" id="stage3"><h2>3 · Positionnement : ${esc(typeName(drill.label))} ${tip("journey_cdf")} ${tip("journey_zones")}</h2>
-    <p class="small muted">Mention visée : ${esc(mLabel)}. ${fmt(F.length)} formations en ${s2.session}, profils cumulés sur ${yearsSpan()}. Chaque point est placé parmi les ${SERIE_SHORT[serie]} admis ; le trait vertical montre l'encadrement exact quand les données ne permettent pas d'être plus précis. Les formes pâles sont incertaines (avec une autre lecture des chiffres, la zone pourrait changer) ou ont moins de 10 ${SERIE_SHORT[serie]} admis ; un anneau vide est hors de ces repères${serie !== "bg" ? " ; l'axe horizontal est l'accès estimé pour votre série, pas le taux d'accès officiel" : ""}${p.academie ? " ; les cercles épais sont dans votre académie" : ""}. Cliquez sur un point pour l'ajouter à « Mes vœux ».${closed ? ` ${closed} formation(s) fermées à votre série par leurs groupes d'appel${serie === "bg" ? ` ou parce que les bacheliers généraux y représentent moins de 5 % des admis ${yearsSpan()} (ex. CPGE ECT)` : ""} sont exclues.` : ""}</p>
+    <p class="small muted">Mention visée : ${esc(mLabel)}. ${fmt(F.length)} formations en ${s2.session}, profils cumulés sur ${yearsSpan()}. Chaque point est placé parmi les ${SERIE_SHORT[serie]} admis ; le trait vertical montre l'encadrement exact quand les données ne permettent pas d'être plus précis. Les formes pâles sont incertaines (avec une autre lecture des chiffres, la zone pourrait changer) ou ont fait entrer moins de ${SMALL_COHORT} élèves de votre bac ; un anneau vide est hors de ces repères${serie !== "bg" ? " ; l'axe horizontal est l'accès estimé pour votre série, pas le taux d'accès officiel" : ""}${p.academie ? " ; les cercles épais sont dans votre académie" : ""}. Cliquez sur un point pour l'ajouter à « Mes vœux ».${closed ? ` ${closed} formation(s) fermées à votre série par leurs groupes d'appel${serie === "bg" ? ` ou parce que les bacheliers généraux y représentent moins de 5 % des admis ${yearsSpan()} (ex. CPGE ECT)` : ""} sont exclues.` : ""}</p>
     <div class="toolbar">${p.academie ? `<label><input type="checkbox" id="oh" ${onlyHome ? "checked" : ""}> Seulement l'académie ${acadDe(p.academie)}</label>` : ""}<a href="#/carte/t/${encodeURIComponent(drill.type)}">Voir ces formations sur la carte →</a></div>
     <div class="legend">${Object.entries(ZONES).map(([k, z]) => `<span style="color:${z.color}">${zoneMark(k)}<span class="lg-text">${z.label} (${F.filter((f) => f.zone === k).length})</span></span>`).join("")}</div>
     ${F.some((f) => f.zone === "ouvert") ? '<p class="small muted">Le losange « Accès très ouvert » se lit sur le taux seul : il peut se trouver dans l\'aire d\'une autre zone.</p>' : ""}
@@ -8291,6 +8347,8 @@ async function viewParcours() {
 
   $view.querySelectorAll("[data-gate]").forEach((el) => { el.onchange = () => { el.checked ? show.add(el.dataset.gate) : show.delete(el.dataset.gate); store.set("gates", [...show]); gardeFocus(viewParcours(), [`[data-gate="${el.dataset.gate}"]`, "h1"]); }; });
   $view.querySelectorAll("[data-type]").forEach((el) => { el.onclick = async () => { store.set("drill", { type: el.dataset.type, label: el.dataset.label }); const geste = gardeFocus.geste; await viewParcours(); if (geste === gardeFocus.geste) document.getElementById("stage3")?.scrollIntoView({ behavior: "smooth" }); gardeFocus(null, ["#stage3 h2"], "", false); }; });
+  // a type of diploma ticked earlier (« BTS ») would leave this list empty: cleared, as the job pages' button does
+  const bpp = $view.querySelector("#bp-prepas a"); if (bpp) bpp.onclick = () => { store.set("carteSel", { d: [], m: {} }); carteUI.sel = null; };
   const af = document.getElementById("allf"); if (af) af.onclick = () => { store.set("allFilieres", !allF); gardeFocus(viewParcours(), [`table.stack tr:nth-child(${allF ? 16 : 17})`, "h1"]); };   // the first row added, or the last one kept (the heads are row 1): never the button, now far below
   const ap = document.getElementById("allpos"); if (ap) ap.onclick = () => { store.set("allPositions", !allPos); gardeFocus(viewParcours(), [`#stage3 table.stack tr:nth-child(${allPos ? 21 : 22})`, "#stage3 h2"]); };
   // audit 8 seventh pass (Yanis, Inès): on a phone each row stacked nine figures; the zone, the rate read for the bac and the
@@ -8765,9 +8823,9 @@ function vxVoieFigure(v, prof) {
   if (pick === "ligne") return voieFigure(v.rapport, prof);
   if (pick === "fiche") return `${ficheTxt(v.fiche)}<div class="estim">${ficheSrc(v.fiche, prof.serie)}</div>`;
   if (pick === "rapport_bac") return `${v.rapport_bac.taux === 0 ? "aucune proposition" : pct1(v.rapport_bac.taux)}<div class="estim">publié · rapport du jury${v.rapport_bac.session ? ` ${esc(v.rapport_bac.session)}` : ""} · tous les candidats de votre bac${isNum(v.rapport_bac.n) ? ` (${fmt(v.rapport_bac.n)} confirmés)` : ""}</div>`;
-  if (!isNum(v.taux_acces_ens)) return '<span class="muted small">pas de chiffre publié pour votre bac</span>';
+  if (!isNum(v.taux_acces_ens)) return `<span class="muted small">${ESTIM_SANS}</span>`;
   if (v.zero_publie) return `aucune proposition<div class="muted small">${esc(zeroPublieTxt(v.zero_publie.candidats, v.zero_publie.session, v.zero_publie))}</div>`;
-  return `${pct1(v.taux_acces_ens)}${estimTag(`accès estimé pour votre bac, sans chiffre publié pour lui${v.rate_fragile ? " · peu de candidats de votre bac" : ""}`, true)}`;
+  return `<span class="muted small">${ESTIM_SANS}</span>${estimTag(`${pct1(v.taux_acces_ens)}${v.rate_fragile ? " · peu de candidats de votre bac" : ""}${zoneEstimee(v, v.zone) ? " · votre zone est lue sur ce chiffre" : ""}`, true)}`;
 }
 // audit 11, PR 6 (pedagogy M3): for a bac techno or pro a green sécurité in licence said nothing of what follows. The ministry's own
 // national share, quoted with its cohort; no zone changes
@@ -8859,7 +8917,7 @@ async function viewVoeux() {
   const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? (p.spe1 && p.spe2 ? ` ${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}` : "") : prof.voie_label ? `, ${esc(prof.voie_label)}` : ""}, ${mentionWords(p)}${p.academie ? `, académie ${acadDe(p.academie)}` : ""}`;
   // owner, 2026-12-13 (option A): on a phone the three tools fold under one line (never removed)
   const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>
-    <p class="small no-print">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p>${overTen}${narrow() ? '<details class="vx-outils no-print"><summary class="small">Outils : les 5 étapes, vos projets motivés, la liste en une page</summary>' : ""}<p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p>${narrow() ? "</details>" : ""}<p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
+    <p class="small no-print">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p>${overTen}${narrow() ? '<details class="vx-outils no-print"><summary class="small">Outils : les 5 étapes, vos projets motivés, la liste en une page</summary>' : ""}<p class="small no-print liens-rang"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p>${narrow() ? "</details>" : ""}<p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
   const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche, « Où je me situe » ou un plan B (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici). Sur Parcoursup, les vœux ne sont pas classés : l'ordre de votre liste ne compte pas.</p>`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}${transferCard()}`;
@@ -8933,7 +8991,7 @@ async function viewVoeux() {
   }
   vxLimitesFill(d.voeux);
   loadVerifier(ids, marker, { noms: vxNoms(d.voeux.filter((v) => v.status !== "absente")),
-    securite: L.securite_sure ? "ok" : "aucune" });
+    securite: verifSecurite(L) });
   // PR 1.2b (owner, 2026-11-29): the site's success indicator, oui / non only, the server keeps the first of the day
   track("liste", { sure: L.securite_sure > 0 });
   loadJpoListe(ids, marker);
@@ -9274,6 +9332,7 @@ function verifierCard(ids, f, cal, opts) {
     else items.push(li(ok, `Tous vos vœux figurent dans la carte des formations Parcoursup ${esc(f.carte_session)}.`));
   }
   if (opts.securite === "aucune") items.push(li(look, `Aucun vœu de votre liste n'est une sécurité solide pour votre profil. ${opts.unePage ? 'La carte « Compléter ma liste » de <a href="#/voeux">Mes vœux</a> en cherche.' : "Voyez « Compléter ma liste » sur cette page."}`));
+  else if (opts.securite === "filet") items.push(li(look, "Aucune sécurité solide dans votre liste, mais au moins une licence à l'accès très ouvert sert de filet. Cela décrit l'entrée, pas la réussite en première année."));
   else if (opts.securite === "ok") items.push(li(ok, "Votre liste contient au moins une sécurité solide pour votre profil : un repère tiré des admis passés, pas une promesse d'admission."));
   if (f.ifsi) ifsiRegles(f.ifsi.test, f.ifsi.max).forEach((x) => items.push(li(look, `Vœu en IFSI&nbsp;: ${x}`)));
   const P = projetLoad(), nDraft = ids.filter((c) => P[c] && P[c].brouillon).length;
@@ -9290,6 +9349,8 @@ function verifierCard(ids, f, cal, opts) {
     <ul class="vf-list">${items.join("")}</ul>
     <p class="muted small">SupCompass ne voit pas votre dossier Parcoursup&nbsp;: ces repères ne remplacent pas la confirmation de chaque vœu. Règles et dates lues sur le calendrier officiel Parcoursup${cal && cal.campagne ? ` ${esc(cal.campagne)}` : ""}, qui fait foi.</p></section>`;
 }
+// audit 14 (Antigravity v8): the checklist said « aucune sécurité solide » and forgot the net the alert above it names
+const verifSecurite = (L) => (L.securite_sure ? "ok" : (L.messages || []).some((m) => m.code === "filet_ouvert") ? "filet" : "aucune");
 async function loadVerifier(ids, marker, opts) {
   const box = $view.querySelector("#vx-verifier");
   let f, cal;
@@ -9571,7 +9632,8 @@ async function viewMetiers(id, from = "") {
   const pill = ([i, x]) => `<button type="button" data-mt-int="${i}" aria-pressed="${st.interet === String(i)}">${esc(x[1])} <span class="muted small">${fmt(x[2])}</span></button>`;
   $view.innerHTML = `${explorerViews("metiers")}<div class="card"><h1>Du métier aux formations ${tip("du_metier_aux_formations")}</h1>
     <p class="small">Cherchez un métier, ou partez de ce que vous aimez : la page d'un métier montre les études qui y mènent et les formations Parcoursup où elles commencent.</p>
-    <p class="small"><a href="#/interets">Vous ne savez pas quoi faire ? Partez de plusieurs centres d'intérêt à la fois</a></p>
+    <p class="small liens-rang"><a href="#/interets">Vous ne savez pas quoi faire ? Partez de plusieurs centres d'intérêt à la fois</a>
+      · <a href="#/metiers-apres">Vous avez déjà une idée d'études ? Voyez les métiers après chaque parcours</a></p>
     <input id="mq" class="wide" type="search" placeholder="Ex. infirmière, comptable, développeur web…" value="${esc(st.q)}" autocomplete="off" aria-label="Métier recherché">
     <fieldset class="mt-niv"><legend class="small">Niveau d'études minimum</legend><div class="obs-pills mt-pills">
       <button type="button" data-mt-niv="" aria-pressed="${st.niveau === ""}">Tous</button>
@@ -9819,7 +9881,7 @@ async function viewMetier(id, from = "") {
   // PR M3: the diplomas Onisep ties to the job, folded under one heading: their formations are listed once, under the routes
   // (every one of them is in a route: measured on 2026-12-01, red team MQ3), so the page no longer lists them twice
   const dip = (x) => `<li><span class="dip-title">${esc(x.libelle)}</span> <span class="muted small">(${esc(x.niveau || "niveau non précisé")})${x.parcoursup ? ` · ${fmt(x.formations.length)} formation${x.formations.length > 1 ? "s" : ""} Parcoursup` : " · hors Parcoursup"}</span>
-      · <a href="${esc(x.url)}" target="_blank" rel="noopener">Fiche diplôme Onisep ↗</a>${x.acces ? ` · <strong>${esc(MT_ACCES[x.acces])}</strong>` : ""}</li>`;
+      · <a class="lien-seul" href="${esc(x.url)}" target="_blank" rel="noopener">Fiche diplôme Onisep ↗</a>${x.acces ? ` · <strong>${esc(MT_ACCES[x.acces])}</strong>` : ""}</li>`;
   const dips = d.diplomes.length ? `<details class="dip"><summary>Les diplômes cités par l'Onisep (${fmt(d.diplomes.length)})</summary><ul class="small mt-dips">${d.diplomes.map(dip).join("")}</ul></details>` : "";
   const ville = villeDepart();
   const status = d.status === "sans_diplome" ? `<div class="info">L'Onisep ne relie aucune fiche diplôme à ce métier.</div>`
@@ -9845,10 +9907,10 @@ async function viewMetier(id, from = "") {
   // PR M3: the sheet's own presentation and Onisep's interests under it, as published (ODbL)
   const ints = Array.isArray(d.interets) ? d.interets : [];
   const assoc = Array.isArray(d.associes) ? d.associes : [];
-  $view.innerHTML = `<div class="card"><p class="small"><a href="#/metiers">← Autres métiers</a></p>
+  $view.innerHTML = `<div class="card"><p class="small"><a class="lien-seul" href="#/metiers">← Autres métiers</a></p>
     <h1>${esc(d.titre || d.nom)}</h1>
     ${d.accroche_courte ? `<p class="mt-accroche">${esc(d.accroche_courte)}</p>` : ""}
-    <p class="small"><a href="${esc(d.url)}" target="_blank" rel="noopener">Fiche métier Onisep ↗</a>${d.accroche ? ` <span class="muted">· présentation : Onisep, Idéo (licence ODbL)</span>` : ""}</p>
+    <p class="small"><a class="lien-seul" href="${esc(d.url)}" target="_blank" rel="noopener">Fiche métier Onisep ↗</a>${d.accroche ? ` <span class="muted">· présentation : Onisep, Idéo (licence ODbL)</span>` : ""}</p>
     </div>
     ${summary}${tabbed("metier", [
       ["formations", "Comment y arriver", `${metierBref(d, ints)}${parcoursCard(d.parcours, d, from)}${status}
@@ -10735,7 +10797,7 @@ function reoAdultesCard() {
   const R = typeof META !== "undefined" && META && META.reprise;
   if (!R || !Array.isArray(R.services) || !R.services.length) return "";
   const svc = (s) => `<li class="reo-svc"><strong>${esc(s.titre)}</strong><div class="small">${esc(s.pour)} ${esc(s.comment)}</div>
-    <div class="small">${(s.liens || []).filter((x) => /^https:\/\//.test(String(x.url || ""))).map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.texte)}</a>`).join(" · ")}</div></li>`;
+    <div class="small liens-rang">${(s.liens || []).filter((x) => /^https:\/\//.test(String(x.url || ""))).map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.texte)}</a>`).join(" · ")}</div></li>`;
   return `<details class="card reo-adultes"><summary><h2>Se faire accompagner pour reprendre des études</h2></summary>
     <p class="small">${esc(R.intro)}</p><ul class="reo-svcs">${R.services.map(svc).join("")}</ul>
     <p class="muted small">Pages officielles lues le ${esc(R.verifie)}. <a href="#/info/aide">Tous les services qui aident à choisir</a></p></details>`;
@@ -10773,7 +10835,7 @@ function ifsiFpcCard(a) {
   return `<div class="card" id="ifsi-fpc"><h2>Vous travaillez déjà ? Une voie d'entrée hors Parcoursup</h2>
     ${typeof x.reprise === "string" && x.reprise ? `<blockquote class="small ifsi-reprise">« ${esc(x.reprise)} »</blockquote>` : ""}
     <blockquote class="small">« ${esc(x.texte)} »</blockquote>
-    <p class="small"><a href="${esc(x.source)}" target="_blank" rel="noopener">Lire la page officielle de Parcoursup ↗</a> · <a href="#/info/aide">Se faire aider</a></p>
+    <p class="small liens-rang"><a href="${esc(x.source)}" target="_blank" rel="noopener">Lire la page officielle de Parcoursup ↗</a> · <a href="#/info/aide">Se faire aider</a></p>
     ${trois}
     <p class="small">${esc(IFSI_PTP)} <a href="#/info/aide">« Se faire aider »</a>.</p>
     <p class="muted small">${typeof x.reprise === "string" && x.reprise || trois ? "Phrases recopiées" : "Phrase recopiée"} ${trois ? "des pages officielles, qui font foi" : "de la page officielle, qui fait foi"}. Les dates et les épreuves sont données par chaque institut.</p></div>`;
@@ -10962,7 +11024,7 @@ async function viewReorientation(dArg, mArg) {
 // Mes vœux outside terminale: the estimated access of each vœu, no zone tiles, no alert, no Plan B, no "Compléter ma liste"
 async function viewVoeuxReo(ids, prof, overTen = "") {
   const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>${overTen}
-    <p class="small no-print">Lue pour votre situation : ${REO_LABEL}${prof.academie ? `, académie ${acadDe(prof.academie)}` : ""}. <a href="#/profil">Modifier dans « Mon profil »</a></p><p class="small no-print"><a href="#/une-page">Ma liste en une page, à montrer à la personne qui vous accompagne</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
+    <p class="small no-print">Lue pour votre situation : ${REO_LABEL}${prof.academie ? `, académie ${acadDe(prof.academie)}` : ""}. <a href="#/profil">Modifier dans « Mon profil »</a></p><p class="small no-print"><a class="lien-seul" href="#/une-page">Ma liste en une page, à montrer à la personne qui vous accompagne</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
   const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche ou depuis « Je me réoriente » (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici).</p>`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}${transferCard()}`;
@@ -11097,7 +11159,7 @@ function calBourse(b, today) {
   const l = (u, t) => (/^https:\/\/[a-z0-9.-]+\.gouv\.fr\//.test(u || "") ? `<a href="${esc(u)}" target="_blank" rel="noopener">${t} ↗</a>` : "");
   if (!b || typeof b.demande !== "string" || !b.demande) return "";
   return `<section class="card" id="cal-bourse"><h2>Demander une bourse</h2><p>La demande se fait à part, en ligne, dans le dossier social étudiant (DSE). ${esc(dseDemande(b.annee, b.demande, today))}</p>
-    <p class="small">${[l(b.dse, "Faire la demande"), l(b.source, "Service-public : la bourse sur critères sociaux")].filter(Boolean).join(" · ")}</p></section>`;
+    <p class="small liens-rang">${[l(b.dse, "Faire la demande"), l(b.source, "Service-public : la bourse sur critères sociaux")].filter(Boolean).join(" · ")}</p></section>`;
 }
 async function viewCalendrier() {
   const marker = "calendrier";
@@ -11114,7 +11176,7 @@ async function viewCalendrier() {
     return `<li class="cal-item cal-${st}"${next && e.key === next.key ? ' aria-current="step"' : ""}>
       <div class="cal-when"><strong>${when(e)}</strong> <span class="badge">${STATE[st]}</span></div>
       <div class="cal-what">${esc(e.libelle)}</div>
-      <p class="small muted">Sur SupCompass : ${esc(isReo(store.get("profile", null)) && CAL_REO[e.key] ? CAL_REO[e.key] : e.sur_supcompass)}${CAL_LINKS[e.key] ? ` <a href="${CAL_LINKS[e.key]}">Y aller</a>` : ""}</p></li>`;
+      <p class="small muted">Sur SupCompass : ${esc(isReo(store.get("profile", null)) && CAL_REO[e.key] ? CAL_REO[e.key] : e.sur_supcompass)}${CAL_LINKS[e.key] ? ` <a class="lien-seul" href="${CAL_LINKS[e.key]}">Y&nbsp;aller</a>` : ""}</p></li>`;
   };
   const steps = Object.keys(d.etapes).map(Number).sort((a, b) => a - b);
   const nOk = d.evenements.filter((e) => e.verifie).length;
@@ -11275,7 +11337,7 @@ async function viewInterets() {
     : `<div class="obs-pills mt-pills int-pick" role="group" aria-label="Centres d'intérêt">${order.map(([i]) => pill(i)).join("")}</div>`}
       <p class="small" id="int-status" role="status"></p></section>
     <div id="int-out"></div>
-    <p class="small"><a href="#/metiers">Chercher un métier par son nom</a> · <a href="#/carte">Chercher une formation</a></p>`;
+    <p class="small liens-rang"><a href="#/metiers">Chercher un métier par son nom</a> · <a href="#/carte">Chercher une formation</a></p>`;
   const draw = () => {
     mtSession("interetsSel", JSON.stringify(sel));
     const full = sel.length >= INT_MAX;
@@ -11306,6 +11368,344 @@ async function viewInterets() {
   });
   draw();
 }
+// ---- « Quels métiers après chaque parcours ? » (owner, 2026-12-28: « construis le tableau avec 2019 comme année de comparaison ») ----
+// The diplomas of Parcoursup, the jobs they lead to and the word of the job page on the CDI hires of young people against 2019. Read in the
+// browser from two answers without a parameter: a search, a vœu are never sent. Diplomas by name, jobs by title inside each step: never
+// ranked by a hiring figure. The gauge repeats the words, it never replaces them.
+const AP_FIRST = 6, AP_SANS_ETUDES = 3, AP_PAGE = 40, AP_LIGNES = 20, AP_VOEUX = 6, AP_FILTRE = 30;
+let AP_VERS = "";      // the job whose diploma is being opened: its step is the one shown open
+let APRES = null, APRES_CODES = null, AP_ETATS = {};      // AP_ETATS: what was open at each address of the page, for a return
+// the types as a student names them, for the pills: [key, label, types of diplomes.py]
+const AP_TYPES = [["bts", "BTS", /^BTS/], ["but", "BUT", /^BUT/], ["licence", "Licence", /^Licence(?! Portail)|^Double licence/], ["prepa", "Prépa", /^CPGE|^CUPGE|^CPES/], ["sante", "Santé, social", /^Études de santé|^Formations du travail social|^Licence Portail/], ["ecoles", "Écoles, art", /^Écoles|^Sciences Po|^Formations Bac \+ 5|^Formations des écoles|^Formations d'art/], ["autres", "Autres", null]];
+const apType = (d) => (AP_TYPES.find((t) => t[2] && t[2].test(d)) || AP_TYPES[AP_TYPES.length - 1])[0];
+// the names a pupil reads: the official group, its type said once; the few lines that gather several groups have their own name
+const AP_NOMS = [[/^Écoles d'ingénieurs · .*Bac\s?\+\s?3/, "École d'ingénieurs, bachelor en trois ans (sans le titre d'ingénieur)"], [/^Écoles d'ingénieurs · .*Bac\s?\+\s?4/, "École d'ingénieurs, formation en quatre ans (sans le titre d'ingénieur)"],
+  [/^CPGE ECG/, "Prépa commerce ECG"], [/^CPGE ECT/, "Prépa commerce ECT"], [/^CPGE littéraire · Lettres$/, "Prépa littéraire (hypokhâgne, khâgne)"], [/^CPGE littéraire · B\/L/, "Prépa littéraire B/L, lettres et sciences sociales"],
+  [/^Écoles d'ingénieurs · .*Bac\s?\+\s?5/, "École d'ingénieurs après le bac"], [/^Écoles de commerce.*Bac\s?\+\s?5/, "École de commerce après le bac, en cinq ans"], [/^Écoles de commerce.*Bac\s?\+\s?3.*Bac\s?\+\s?4/, "École de commerce, en trois ou quatre ans (bachelor)"],
+  [/^Écoles de commerce.*Bac\s?\+\s?4/, "École de commerce, en quatre ans"], [/^Écoles de commerce.*Bac\s?\+\s?3/, "École de commerce, en trois ans (bachelor)"], [/^Écoles de commerce/, "École de commerce après le bac"], [/^Formations préparatoires.*Hôtellerie restauration/, "Mise à niveau en hôtellerie restauration, avant le BTS"], [/^Formations d'art et de design · Diplôme National d'Art/, "École d'art (DNA, DNSEP)"], [/écoles supérieure d'art Bac \+ 3/, "École supérieure d'art, en trois ans"], [/écoles supérieure d'art Bac \+ 5/, "École supérieure d'art, en cinq ans"],
+  [/^Sciences Po.*Grade Licence/, "Sciences Po, premier cycle (grade de licence)"], [/^Sciences Po.*Grade Master/, "Sciences Po, cursus en cinq ans (grade de master)"], [/^Sciences Po/, "Sciences Po et instituts d'études politiques"], [/^Formations Bac \+ 5 · Architecture$/, "École d'architecture"], [/vétérinaires/, "École vétérinaire après le bac"], [/^DCG/, "DCG, comptabilité et gestion"],
+  [/^Formations aux métiers du sport/, "Formation d'éducateur sportif (BPJEPS)"], [/ · FCIL$/, "FCIL (formation complémentaire d'initiative locale)"], [/^Licence professionnelle/, "Licence professionnelle"], [/Portail Santé/, "Licence Portail Santé (LPS)\u00a0: médecine, pharmacie, dentaire, sage-femme, kiné"],
+  [/^BTS.*Cybersécurité/, "BTS CIEL\u00a0: cybersécurité, informatique et réseaux, électronique"],
+  [/^Licence · Langues étrangères appliquées/, "Licence LEA (langues étrangères appliquées)"], [/^Licence · .*civilisations étrangères/, "Licence LLCER (langue, littérature et civilisation)"], [/^Licence · Mathématiques et informatique appliquées/, "Licence MIASHS (maths et informatique appliquées)"],
+  [/^CPGE économique.*ENS Cachan D2/, "Prépa économie et gestion D2 (ENS Paris-Saclay)"], [/^CPGE économique.*ENS Rennes D1/, "Prépa droit et économie D1 (ENS Rennes)"], [/BTS MASEN$/, "Mise à niveau, avant le BTS maintenance des systèmes électro-navals"], [/Université - PAREO$/, "DU PAREO, un an pour préciser son projet d'études"],
+  [/^Formations Bac \+ 5 · Paysage/, "École de paysage"], [/^Formations Bac \+ 5 · Bicursus/, "Double diplôme d'architecte et d'ingénieur"], [/^Formations Bac \+ 5 · Conservation/, "École de conservation-restauration du patrimoine"]];
+// the short name everyone uses, after the official one
+const AP_SIGLES = [[/Services informatiques aux/, "SIO"], [/Management Commercial Opé/i, "MCO"], [/Négociation et digit/, "NDRC"], [/action managériale/, "SAM"], [/Gestion de la PME/, "GPME"], [/^BTS.*secteurs sanitaire et social/, "SP3S"], [/^BTS.*conomie sociale fam/, "ESF"], [/^BTS.*Management en hôtellerie/, "MHR"],
+  [/^BUT.*Gestion des entreprises et des adm/, "GEA"], [/^BUT.*Gestion administrative et com/, "GACO"], [/^BUT.*Techniques de commercialisation/, "TC"], [/^BUT.*multimédia et de l'internet/, "MMI"], [/^BUT.*mécanique et productique/, "GMP"], [/^BUT.*électrique et informatique ind/, "GEII"], [/^Licence.*Administration économique et sociale/, "AES"]];
+const AP_COURT = [[/^BTS - BTSA - BTSM$/, "BTS\u00a0: "], [/^CPGE scientifique$/, "Prépa scientifique\u00a0: "], [/^CPGE littéraire$/, "Prépa littéraire\u00a0: "], [/^CPGE économique/, "Prépa économique\u00a0: "],
+  [/^Formations préparatoires/, ""], [/^C\.M\.I/, "CMI\u00a0: "], [/^Diplôme de spécialisation/, "DSP\u00a0: "], [/^Certificats de spécialisation et FCIL$/, "Certificat de spécialisation\u00a0: "], [/^Formations d'art et de design$/, "DN MADE\u00a0: "], [/^(Études de santé|Formations du travail social)/, ""]];
+// the agricultural diplomas are called BTSA by pupils, schools and the ministry of agriculture
+const AP_BTSA = /^(Agronomie|Aménagements paysagers|Analyse, conduite|Analyses biologiques|Aquaculture|Développement et animation de projets|Génie des équipements agricoles|Gestion et ma[iî]trise de l'eau|Gestion et protection de la nature|Gestion forestière|Métiers de l'élevage|Métiers du [Vv]égétal|QUalité, ALim|Technico-commercial|Viticulture)/i;
+// letters and spaces of the source
+const AP_LETTRES = [[/([^\s\u00a0]): /gu, "$1\u00a0: "], [/maitrise de l'eau/, "maîtrise de l'eau"], [/oenologie/, "œnologie"], [/ - 1ère année commune$| \(1ère année commune\)$/, ""], [/^(Classe préparatoire aux études supérieures) - /, "$1\u00a0: "], [/Techn\. en/, "Technicien en"]];
+function apNom(f) {
+  const d = String(f[0]), g = f[1].map((x) => titreCourt(x).replace(/^DSP - /, "").replace(/^D\.E\.? (.*)$/, "$1 (diplôme d'État)")).join(", "), tout = `${d} · ${f[1].join(", ")}`;
+  const btsa = d === "BTS - BTSA - BTSM" && AP_BTSA.test(g), n = AP_NOMS.find((x) => x[0].test(tout)), sg = AP_SIGLES.find((x) => x[0].test(tout)), c = AP_COURT.find((x) => x[0].test(d)), t = n ? n[1] : !g ? d : g.startsWith(d) ? g : `${btsa ? "BTSA\u00a0: " : c ? c[1] : `${d}\u00a0: `}${g}`;
+  // the source's capitals: without their accent (« Educateur », « Echanges »), or in the middle of a name (« Commercial Opérationnel »)
+  const accent = t.replace(/(^|[^\p{L}])E(?=(?:co|du|di|le|t[ua]|ch)[a-zéè])/gu, "$1É");
+  const bas = /^(BTS|BUT|Licence$|Études de santé|Formations du travail)/.test(d) && !n ? accent.replace(/QUalité, ALim/, "Qualité, alim").replace(/([^:] |\/|-|')(?!État)(\p{Lu})(?=\p{Ll}{2,})/gu, (_, a, l) => a + l.toLowerCase()) : accent;
+  const u = bas + (sg && !t.includes(sg[1]) ? ` (${sg[1]})` : "");
+  const net = AP_LETTRES.reduce((x, [a, b]) => x.replace(a, b), u);
+  return net.charAt(0).toUpperCase() + net.slice(1);
+}
+// the address of a line, from its name: « #/metiers-apres/licence-droit »
+const apSlug = (nom) => mfold(nom).replace(/ /g, "-");
+// one sentence under a diploma whose list needs it; « inge »: a way to the engineering schools that Onisep's links do not carry
+const AP_MOTS = [[/^Écoles d'ingénieurs/, "Chaque école prépare à une partie de ces métiers, selon sa spécialité."], [/^Écoles de commerce/, "Ces métiers dépendent de l'école et de la spécialité."], [/^Sciences Po/, "Beaucoup de ces métiers demandent d'aller jusqu'au bout des cinq ans."],
+  [/^CPGE (scientifique|EC)/, "Ces métiers dépendent de l'école que vous rejoindrez après la prépa."], [/^CPGE/, "Après la prépa, on rejoint une licence, ou une école sur concours. Les métiers dépendent de ce choix."],
+  [/^BUT/, "Ces métiers dépendent aussi du parcours choisi dans le BUT."], [/^BTS.* · (Métiers de l'audio|Management en hôtellerie|Maintenance des systèmes$|Fluide|Services informatiques|Technico-commercial)/, "Ces métiers dépendent aussi de l'option choisie dans le BTS."],
+  [/^C\.M\.I/, "Le CMI (cursus master en ingénierie) dure cinq ans à l'université\u00a0: une licence renforcée, puis un master."], [/^DEUST/, "Le DEUST est un diplôme de l'université, en deux ans."], [/DSP\b/, "Le DSP (diplôme de spécialisation professionnelle) se prépare en un an, juste après le bac."],
+  [/^Licence · (Arts$|Lettres, langues|Pluridisciplinaire|Langues, litt)/, "Ces métiers dépendent du parcours choisi dans la licence."], [/^Certificats de spé/, "Ce certificat se prépare en un an, après un premier diplôme du même domaine."], [/Portail Santé/, "Cette licence remplace le PASS et les L.AS. Médecin, dentiste, pharmacien, sage-femme, kiné\u00a0: chaque filière a ses propres métiers. Cherchez le vôtre ci-dessous."], [/^Formations d'art et de design · (?!Diplôme)/, "Cette liste vaut pour cette mention. Les autres mentions du DN MADE mènent à d'autres métiers."]];
+const AP_INGE = /^BUT · (Chimie|Génie|Informatique|Mesures|Métiers de la Transition|Packaging|Qualité|Réseaux|Science)|^BTS.* · (Aéronautique|Agronomie|Analyses|Assistance technique|Bâtiment|Bioanalyses|Biotechnologie|Concept|Contrôle industriel|Cybersécurité|Electrotechnique|Fluide|Maintenance des systèmes|Métiers de la (chimie|mesure)|Métiers du géomètre|Motorisations|Photonique|Pilotage|Services informatiques|Traitement des mat|Travaux publics)|^Licence · (Chimie|Electronique|Génie|Informatique|Math|Mécanique|Physique|Sciences (de la (vie|terre|Terre)|et technologies|pour l'ing))/;
+const AP_COMMERCE = /^BUT · (Gestion|Information|Techniques de com)|^Licence · (Administration [ée]conomique|[EÉ]conomie|Gestion)/;
+// what pupils type for a diploma whose official name does not hold the word; the official groups are always searched too
+const AP_ALIAS = [[/Portail Santé/, "médecine médecin pass las l.as pharmacie pharmacien dentaire dentiste sage-femme kiné études de santé"], [/Activités Physiques et Sportives/i, "staps sport eps"], [/^Écoles de commerce/, "commerce management bachelor business"], [/^CPGE EC/, "commerce management hec cpge"],
+  [/^CPGE/, "prépa cpge"], [/^CPGE scientifique/, "maths maths sup ingénieur"], [/^CPGE littéraire/, "khâgne hypokhâgne ens"], [/Services informatiques aux/, "sio"], [/^BTS.*Cybersécurité/, "ciel"], [/Management Commercial Opé/, "mco vente commerce"],
+  [/Négociation et digit/, "ndrc vente commerce"], [/Gestion de la PME/, "gpme"], [/action managériale/, "sam assistant direction"], [/^BTS.*secteurs sanitaire et social/, "sp3s"], [/^BTS.*(Electrotechnique|Électrotechnique)/, "électricité électricien"], [/^BTS.*(véhicules|automobile)/i, "automobile mécanique garage"],
+  [/^BTS.*Management en hôtellerie/i, "mhr hôtellerie cuisine"], [/^BTS.*[EÉ]conomie sociale fam/i, "esf cesf"], [/^BTS.*coiffure/i, "coiffure coiffeur"], [/^BTS.*(Travaux publics|Bâtiment)|^BUT.*[Gg]énie [Cc]ivil/, "btp chantier"], [/^BTS.*(agricole|agronomie|productions animales|Viticulture)/i, "agriculture btsa agricole"],
+  [/^BUT/, "dut iut"], [/Techniques de commercialisation/, "tc vente commerce"], [/Gestion des entreprises et des adm/, "gea rh ressources humaines"], [/multimédia et de l'internet/i, "mmi"], [/^BUT.*Information.communication/i, "infocom journalisme journaliste"], [/^Licence.*Information.*communication/i, "infocom journalisme journaliste"],
+  [/Langues étrangères appliquées/, "lea anglais espagnol allemand"], [/civilisations étrangères/, "llcer anglais espagnol allemand"], [/Infirmier/, "infirmière école d'infirmière ifsi"], [/^Formations d'art/, "design art beaux-arts dnmade"], [/vétérinaires/, "véto animaux"], [/^BTS.*(élevage|animales)/i, "animaux"], [/^Formations d'art.*Graphisme/, "graphiste designer"], [/Sciences? des données/i, "data"], [/^Écoles d'ingénieurs/, "insa"], [/Opticien/i, "optique"],
+  [/Administration économique et sociale/, "aes"], [/Professorat des [EÉ]coles/i, "prof professeur enseignant maître maîtresse"], [/^Licence · Math/, "maths"], [/^Licence · .*Sciences de la vie/, "svt biologie biologiste"], [/^Licence · .*Physique/, "physique"], [/^Licence · Droit/, "notariat notaire avocat juriste magistrat police"],
+  [/^Licence professionnelle/, "licence pro"], [/^Licence · Musicologie/, "musique"], [/^Formations Bac \+ 5 · Architecture$/, "architecte"], [/^DCG|Comptabilité et gestion$/, "comptable compta expert-comptable"], [/^Licence · Psychologie/, "psychologue psy"], [/^BUT · Techniques de commercialisation|Management Commercial Opé|^Licence · Gestion/, "marketing"],
+  [/^Licence · ([EÉ]conomie|Gestion)|^BTS.*Banque|^BUT · Gestion des ent/, "finance banque"], [/^Licence · Langues étrangères appliquées/, "traducteur traductrice"], [/action managériale|Gestion de la PME/, "secrétaire"], [/^Licence · Géographie/, "urbanisme urbaniste"], [/^BTS.*Maintenance des véhicules/, "mécanicien"], [/^Licence · /, "double licence"], [/^Sciences Po/, "iep"], [/Assistant de Service Social/i, "assistante sociale"], [/[EÉ]ducateur de Jeunes Enfants/i, "eje éducatrice"], [/^Formations aux métiers du sport/, "bpjeps coach sportif"], [/^Licence · Sciences de l'[ée]ducation/i, "professeur enseignant"]];
+const apAlias = (f) => { const t = `${f[0]} · ${f[1].join(" · ")}`; return AP_ALIAS.filter((x) => x[0].test(t)).map((x) => x[1]).join(" "); };
+const apCherchable = (f) => { const t = `${f[0]} · ${f[1].join(" · ")}`; return [apNom(f), t, apAlias(f)].join(" "); };
+// why a job has no figure, in a few words (the closed list of embauches.py; the job page says it in full)
+const AP_SANS = { serie: "aucun chiffre publié", concours: "recrutement surtout par concours, pas de chiffre", courts: "surtout des contrats courts, pas de chiffre",
+  champ: "employeurs absents de la source, pas de chiffre", independants: "métier exercé surtout à son compte, pas de chiffre", covid: "comparaison faussée par le Covid, pas de chiffre" };
+// five boxes for the seven words of the job page, in the order of the server: « autant ou moins » fills two of them
+const AP_CASES = [[0, 0], [1, 1], [1, 2], [2, 2], [2, 3], [3, 3], [4, 4]];
+const apChiffre = (e) => Array.isArray(e);
+function apEmbauche(e, an) {
+  if (!apChiffre(e)) return `Embauches de jeunes\u00a0: ${(typeof e === "string" && Object.prototype.hasOwnProperty.call(AP_SANS, e) && AP_SANS[e]) || "pas de chiffre sûr pour ce métier"}.`;
+  const [mots, petite, publics, seuls] = e, dits = Object.values(EMB_MOTS), a = mots[0], z = mots[mots.length - 1];
+  const large = AP_CASES[z][1] - AP_CASES[a][0] > 1;      // three boxes or more out of five read as a high score: the words alone
+  // two neighbours that share « à peu près autant » are one word; at the end of a range it is said short
+  const un = a === z ? a : a === 3 && z === 4 ? 4 : a === 2 && z === 3 ? 2 : -1, court = (i) => ((i === z && a < 2 && i === 2) || (i === a && z > 4 && i === 4) ? dits[3] : dits[i]);
+  const txt = un >= 0 ? `<strong>${embMot(Object.keys(EMB_MOTS)[un], esc(an))}</strong>` : `${large ? "très variables selon le poste, " : ""}<strong>de «\u00a0${court(a)}\u00a0» à «\u00a0${court(z)}\u00a0»</strong> qu'en ${esc(an)}${large ? "" : ", selon le poste"}`;
+  return `${large ? "" : `<div class="ap-jauge" aria-hidden="true">${[0, 1, 2, 3, 4].map((i) => `<i${i >= AP_CASES[a][0] && i <= AP_CASES[z][1] ? ' class="on"' : ""}></i>`).join("")}</div><div class="ap-ech" aria-hidden="true"><span>moins</span><span>comme en ${esc(an)}</span><span>plus</span></div>`}
+    <p class="small">Embauches de jeunes en CDI\u00a0: ${txt}.${publics ? " Embauches du public non comptées." : ""}${seuls ? " Indépendants non comptés." : ""}${petite ? " Chiffre fragile." : ""}</p>`;
+}
+const apBac = (n) => (n > 0 ? `bac\u00a0+\u00a0${n}` : "le bac");
+// `k`: the step it is listed under (null: listed by itself). A job open earlier by another way says so: « après un master », « bac + 2 »
+// side by side read as a contradiction
+function apMetier(p, id, k = null, plus = "", mot = "", muet = false) {
+  const m = p.metiers[id], e = apEmbauche(m[3], p.base), chiffre = apChiffre(m[3]), avant = k !== null && p.niveaux[k] > m[5] && m[1];
+  const niveau = !m[1] ? "Niveau non précisé" : avant ? `Aussi accessible dès ${m[5] < 0 ? "un CAP" : apBac(m[5])}, par une autre voie` : `Niveau minimum\u00a0: ${esc(m[1])}`;
+  const conc = m[4] >= 2 ? (k !== null && p.cles[k] === "concours" ? "" : ` Concours ouvert ${m[4] === 3 ? "aux licences STAPS" : "à toutes les licences"}, dès la troisième année.`) : m[3] === "concours" ? " Recrutement surtout par concours." : m[4] ? " Accès sur concours." : "";
+  return `<li class="ap-m"><a class="ap-t" href="#/metiers/${esc(id)}">${esc(m[0])}</a>
+    <p class="small muted">${niveau}.${conc}${chiffre ? "" : muet ? "" : m[3] === "concours" ? " Pas de chiffre d'embauche." : ` ${e}`}</p>${mot ? `<p class="small">${esc(mot)}</p>` : ""}${chiffre ? e : ""}${plus}</li>`;
+}
+const apIds = (f) => f[4].flatMap((x) => x[1]);
+// one step of a diploma, folded; `o`: what the reader opened in this line ({etapes, vus, q})
+const apTitre = (p, f, k) => (/^Licence$/.test(f[0]) && p.cles[k] === "licpro" ? "Avec une licence professionnelle, après deux ans de licence" : p.etapes[k]);
+const apDebut = (cle) => (/s$/.test(cle) ? AP_SANS_ETUDES : AP_FIRST);      // the jobs open without studies are said short: they are not why one reads the page
+function apEtape(p, f, k, ids, o) {
+  const besoin = ids.filter((i) => !p.metiers[i][2]), sans = ids.filter((i) => p.metiers[i][2]), n = ids.length, reperes = ids.filter((i) => apChiffre(p.metiers[i][3])).length, muet = n > 1 && !reperes;
+  const liste = (l, cle) => {
+    const vus = l.length <= apDebut(cle) + 2 ? l.length : o.vus[cle] || apDebut(cle), reste = l.length - vus;
+    return `<ul class="ap-l">${l.slice(0, vus).map((i) => apMetier(p, i, k, "", (f[5] || {})[i], muet)).join("")}</ul>${reste > 0 ? `<button type="button" class="btn-sec" data-ap-plus="${cle}">${reste === 1 ? "Voir l'autre métier"
+      : reste <= AP_PAGE ? `Voir les ${fmt(reste)} autres métiers` : `Voir ${fmt(AP_PAGE)} métiers de plus, sur ${fmt(reste)}`}</button>` : ""}`;
+  };
+  return `<details class="ap-e" data-ap-e="${k}"${o.etapes.has(k) ? " open" : ""}><summary><span><h3>${esc(apTitre(p, f, k))}</h3> <span class="small">${fmt(n)} métier${n > 1 ? "s" : ""}${reperes ? `, ${fmt(reperes)} avec un repère d'embauche` : ""}</span></span></summary>${p.cles[k] === "concours" ? `<p class="small">La réussite ouvre un master de deux ans, rémunéré.</p>` : ""}${muet ? `<p class="small muted">Pas de chiffre d'embauche sûr pour ces métiers.</p>` : ""}
+    ${besoin.length ? liste(besoin, `${k}`) : ""}${sans.length ? `<p class="small"><strong>Aussi accessibles sans études après le bac</strong></p>${liste(sans, `${k}s`)}` : ""}</details>`;
+}
+// the word of the field for the jobs that do not hold it: « médecine » showed two jobs, « médecin » thirteen
+const AP_METIER_ALIAS = [[/^Médecin|^Chirurgien \/|^Pédiatre|^Psychiatre/, "médecine"], [/^Journaliste/, "journalisme"], [/clientèle banque|^Guichetier|agence bancaire/, "banquier banquière banque"], [/^Psychologue/, "psychologie psy"],
+  [/^Vétérinaire/, "véto"], [/^Comptable|^Expert-comptable|^Chef \/ Cheffe comptable|expertise comptable/, "comptabilité compta"]];
+const apTitres = (p, i) => `${p.metiers[i][0]} ${p.metiers[i][7] || ""} ${AP_METIER_ALIAS.filter((x) => x[0].test(p.metiers[i][0])).map((x) => x[1]).join(" ")}`;      // its title and the words of its other names
+function apEtapes(p, f, o) {
+  const q = mfold(o.q);
+  if (!q) return f[4].map(([k, ids]) => apEtape(p, f, k, ids, o)).join("");
+  const l = f[4].map(([k, ids]) => [k, apTrouve(o.q, ids.map((i) => apTitres(p, i))).map((i) => ids[i])]).filter((x) => x[1].length), tout = { etapes: new Set(l.map((x) => x[0])), vus: o.vus };
+  return l.length ? l.map(([k, ids]) => apEtape(p, f, k, ids, tout)).join("") : `<p class="small muted">Aucun métier de ce nom après ce parcours.</p>`;
+}
+// the order of what a search finds: the diploma that starts by the words, then a school, then any other that has them whole in its name or its
+// aliases, then the one that has them in part, then the others; the most formations first
+function apOrdre(p, noms, q, l) {
+  // singular or plural alike; « (sans le titre d'ingénieur) » is not a course for an engineer
+  const un = (t) => mfold(String(t).replace(/\(sans [^)]*\)/g, "")).replace(/([a-z]{3,})[sx]\b/g, "$1"), w = un(q), propres = new Set(apTrouve(q, noms)), dans = (t) => ` ${un(t)} `.includes(` ${w} `);
+  const rang = (i) => { const f = p.familles[i], debut = mfold(noms[i].split("\u00a0: ").pop()); return `${debut} `.startsWith(`${mfold(q)} `) ? 5 : !dans(noms[i]) && !dans(apAlias(f)) ? (debut.startsWith(w) ? 2 : propres.has(i) ? 1 : 0) : apType(f[0]) === "ecoles" ? 4 : 3; };
+  return [...l].sort((a, b) => rang(b) - rang(a) || p.familles[b][3] - p.familles[a][3] || a - b);
+}
+// a diploma Onisep links to no job: said, never silently absent
+function apVide(f) {
+  return /^CPGE|^CUPGE|^CPES|préparatoires/.test(f[0]) ? "Cette classe prépare à des écoles ou à l'université\u00a0: les métiers dépendent des études choisies ensuite."
+    : "L'Onisep n'a pas relié ce parcours à ses fiches métiers. Il mène quand même à des métiers\u00a0: posez la question lors d'une journée portes ouvertes.";
+}
+function apFamille(p, f, o) {
+  const n = apIds(f).length, lien = `<p class="small"><a href="${esc(f[2])}">${f[3] > 1 ? `Voir les ${fmt(f[3])} formations` : "Voir la formation"} dans la recherche</a></p>`;
+  if (!n) return `<p class="small">${apVide(f)}</p>${lien}`;
+  const tout = `${f[0]} · ${f[1].join(", ")}`, mot = AP_MOTS.find((x) => x[0].test(tout)), suite = AP_INGE.test(tout) ? ["ingénieurs", /^Écoles d'ingénieurs.*Bac\s?\+\s?5/] : AP_COMMERCE.test(tout) ? ["commerce", /^Écoles de commerce.*Bac\s?\+\s?5/] : null, ecole = suite && p.familles.find((x) => suite[1].test(`${x[0]} · ${x[1].join(", ")}`) && x[4].length), peu = n <= 3 && f[3] >= 20;
+  return `${mot ? `<p class="small">${mot[1]}</p>` : ""}${n > AP_FILTRE ? `<input class="wide" type="search" autocomplete="off" data-ap-filtre aria-label="Chercher un métier dans ce parcours" placeholder="Un métier parmi ${fmt(n)}" value="${esc(o.q)}">` : ""}
+    <div class="ap-es">${apEtapes(p, f, o)}</div>${ecole ? `<p class="small">Après ce parcours, on peut aussi demander une école ${suite[0] === "commerce" ? "de commerce" : "d'ingénieurs"}.</p><p class="small"><a href="#/metiers-apres/${esc(apSlug(apNom(ecole)))}">Voir les métiers après une école ${suite[0] === "commerce" ? "de commerce" : "d'ingénieurs"}</a></p>` : ""}<p class="small${peu ? "" : " muted"}">${peu ? "L'Onisep relie très peu de métiers à ce parcours. Il mène aussi à d'autres métiers." : "Liste incomplète\u00a0: ce parcours peut mener à d'autres métiers."}${/^Licence$/.test(f[0]) && !f[4].some(([k]) => p.cles[k] === "concours") ? " Une licence permet aussi de passer les concours de professeur des écoles, de professeur et de CPE (vie scolaire)." : ""}</p>${lien}${o.seul ? "" : `<p class="small"><a href="#/metiers-apres/${esc(apSlug(apNom(f)))}">Ouvrir la page de ce parcours (son adresse se partage)</a></p>`}`;
+}
+function apLigne(p, f, i, o, cle = i) {
+  const ids = apIds(f), n = ids.length, k = ids.filter((x) => apChiffre(p.metiers[x][3])).length;
+  return `<details class="ap-f" data-ap-f="${cle}"${o ? " open" : ""}><summary><span><strong>${esc(apNom(f))}</strong>
+    <span class="small">${n ? `${fmt(n)} métier${n > 1 ? "s" : ""}, ${!k ? "sans repère d'embauche" : k < n ? `${fmt(k)} avec un repère d'embauche` : `${n > 1 ? "tous " : ""}avec un repère d'embauche`}` : "Aucun métier relié"}</span></span></summary><div class="ap-b">${o ? apFamille(p, f, o) : ""}</div></details>`;
+}
+// what the search reads: the indexes of the names where every word typed starts a word; a word of up to three letters
+// that exists as such is read whole (« pro », « tc »)
+function apCherche(q, noms, libre = false) {
+  const lu = (x) => mfold(String(x).replace(/\bl\.?\s?as\b/gi, "las")), mots = lu(q).split(" ").filter((w) => w && !["de", "du", "des", "en", "et", "la", "le", "les", "d", "l", "un", "une"].includes(w));
+  if (!mots.length) return [];
+  const lus = noms.map((n) => lu(n).split(" ")), entier = mots.map((x) => !libre && x.length <= 3 && lus.some((w) => w.includes(x)));
+  return lus.map((w, i) => [mots.every((x, j) => (entier[j] ? w.includes(x) : w.some((y) => y.startsWith(x)))), i]).filter((x) => x[0]).map((x) => x[1]);
+}
+// a short word begins a longer one (« jeu vidéo », « jeux vidéo ») and a plural finds the singular (« avocats »), only when the word as typed finds nothing
+function apTrouve(q, noms) {
+  const un = String(q).replace(/(\p{L}{3,})[sx](?=\s|$)/gu, "$1");
+  for (const [x, libre] of [[q, false], [q, true], [un, false], [un, true]]) { const l = apCherche(x, noms, libre); if (l.length) return l; }
+  return [];
+}
+// the lines of the student's formations, and how many of these formations are on no line
+function apMiens(lignes, codes) {
+  const vus = new Set(), l = [];
+  (lignes || []).forEach((ecarts, i) => {
+    let c = 0;
+    const ici = ecarts.map((e) => String(c += e)).filter((x) => codes.has(x));
+    if (ici.length) l.push(i);
+    ici.forEach((x) => vus.add(x));
+  });
+  return { lignes: l, sans: codes.size - vus.size };
+}
+// the diplomas that lead to a job, step by step, each one a link to its line
+function apFaitPour(p, i, k) {
+  const t = `${p.familles[i][0]} · ${p.familles[i][1].join(" · ")}`;
+  return p.cles[k] === "sante" ? Number(/Portail Santé/.test(t)) : p.cles[k] === "concours" ? (/Professorat des [EÉ]coles/i.test(t) ? 2 : Number(/Sciences de l'éducation/.test(t))) : 0;
+}
+function apVoies(p, noms, voies, ouvert, id) {
+  const acces = p.metiers[id][6];
+  if (!voies || !voies.length) return `<p class="small">${esc(acces || "L'Onisep ne relie aucun parcours de Parcoursup à ce métier. Sa fiche dit comment y accéder.")}</p>`;
+  const par = new Map(), mot = (i) => (p.familles[i][5] || {})[id], lien = (i) => `<a href="#/metiers-apres/${esc(apSlug(noms[i]))}">${esc(noms[i])}</a>${mot(i) ? ` <span class="ap-p muted">${esc(mot(i))}</span>` : ""}`;
+  voies.forEach(([k, i]) => par.set(k, [...(par.get(k) || []), i]));
+  const rang = (k) => (p.cles[k] === "suite" ? p.cles.length : k);      // a change of studies after the usual way: a notary starts by the licence of law
+  return `<div class="ap-v">${acces ? `<p class="small">${esc(acces)}</p>` : ""}${[...par].sort((a, b) => rang(a[0]) - rang(b[0])).map(([k, l]) => {
+    // the diploma made for the job is never folded behind the alphabet: the health licence, the licence of the primary school teachers
+    const tri = [...l].sort((a, b) => apFaitPour(p, b, k) - apFaitPour(p, a, k) || a - b), tete = tri.slice(0, 4), reste = tri.slice(4);
+    return `<p class="small"><strong>${k === 0 ? "Parcours qui y mènent directement" : p.cles[k] === "concours" ? "Licences les plus proches de ce concours" : `${esc(p.etapes[k])}, en partant de`}</strong></p><ul class="small">${tete.map((i) => `<li>${lien(i)}</li>`).join("")}</ul>${reste.length
+      ? `<details data-ap-v="${esc(id)}:${k}"${ouvert.has(`${id}:${k}`) ? " open" : ""}><summary class="small">et ${fmt(reste.length)} autre${reste.length > 1 ? "s" : ""}</summary><ul class="small">${reste.map((i) => `<li>${lien(i)}</li>`).join("")}</ul></details>` : ""}`;
+  }).join("")}</div>`;
+}
+async function viewMetiersApres(cod = "") {
+  const el = $view, marque = `metiers-apres:${cod}`, code = /^\d{1,9}$/.test(cod);
+  if (cod && !code && !/^[a-z0-9-]{2,160}$/.test(cod)) return viewIntrouvable();
+  el.innerHTML = `<div class="card"><h1>Quels métiers après chaque parcours ?</h1><p class="muted">Chargement…</p></div>`;
+  el.dataset.rendered = marque;
+  const siens = new Set((code ? [cod] : cod ? [] : [...voeux.get(), ...voeuxApp.get()]).map(String));
+  const [p0, c0] = await Promise.all([APRES || api("/api/metiers-apres"), !siens.size ? null : APRES_CODES || api("/api/metiers-apres/codes").then((x) => x.lignes, () => null)]);
+  APRES = p0; if (c0) APRES_CODES = c0;
+  if (el.dataset.rendered !== marque) return;
+  const p = APRES, noms = p.familles.map(apNom), mots = p.familles.map(apCherchable), ids = Object.keys(p.metiers).sort((a, b) => FR_COLL.compare(p.metiers[a][0], p.metiers[b][0]));
+  const choisi = cod && !code ? noms.findIndex((n) => apSlug(n) === cod) : -1;
+  const perdu = !!cod && !code && choisi < 0;      // a well-formed address whose diploma changed its name
+  const miens = apMiens(APRES_CODES, siens), titres = ids.map((i) => apTitres(p, i));
+  // back from a job page: the same lines open, the same search. A new visit starts afresh
+  const retour = !!(AP_ETATS[cod] && history.state && history.state.ap);
+  const st = AP_ETATS[cod] = retour ? AP_ETATS[cod] : { mode: "parcours", q: "", type: "", n: AP_LIGNES, lignes: {}, voies: new Set() };
+  if (perdu && !retour && apTrouve(cod.replace(/-/g, " "), mots).length) st.q = cod.replace(/-/g, " ");
+  const seul = choisi >= 0 ? choisi : code && miens.lignes.length === 1 ? miens.lignes[0] : -1;      // the diploma of the address, shown first
+  try { history.replaceState({ ...(history.state || {}), ap: 1 }, ""); } catch (e) { /* ignore */ }
+  const voulu = AP_VERS; AP_VERS = "";
+  const neuve = (i) => {
+    const e = p.familles[i][4], x = (i === seul && e.find((y) => y[1].includes(voulu))) || e[0], n = x ? x[1].indexOf(voulu) + 1 : 0;      // far enough in the list for this job to be seen
+    return { etapes: new Set(x ? [x[0]] : []), vus: n > AP_SANS_ETUDES ? { [x[0]]: Math.max(n, AP_FIRST), [`${x[0]}s`]: n } : {}, q: "", seul: i === choisi };
+  };
+  if (!retour && seul >= 0) st.lignes.c = neuve(seul);
+  const vers = {};                                                     // job -> [step, diploma] of every way to it
+  p.familles.forEach((f, i) => f[4].forEach(([k, l]) => l.forEach((m) => (vers[m] = vers[m] || []).push([k, i]))));
+  el.innerHTML = `${explorerViews("metiers")}<div class="card" id="ap"><h1${choisi >= 0 ? ` data-title="${esc(`Métiers après ${noms[choisi].replace("\u00a0:", "")}`)}"` : ""}>Quels métiers après chaque parcours ?${choisi >= 0 ? `<span class="sr-only"> Parcours choisi\u00a0: ${esc(noms[choisi])}</span>` : ""}</h1>
+    <p class="small">Voyez où mène un parcours, ou quels parcours mènent à un métier. Pour certains métiers, un repère compare les embauches de jeunes à celles de ${esc(p.base)}. ${estimTag("", false, true)}</p>
+    ${seul >= 0 ? `<div id="ap-seul"><h2>${code ? "Le parcours de cette formation" : "Le parcours choisi"}</h2>${apLigne(p, p.familles[seul], seul, st.lignes.c, "c")}</div><h2>Chercher un autre parcours ou un métier</h2>` : ""}${perdu ? `<p>Ce parcours a changé d'adresse, ou n'existe pas. Cherchez son nom ci-dessous.</p>` : ""}
+    <div class="ap-modes" role="group" aria-label="Point de départ"><button type="button" data-ap-mode="parcours" aria-pressed="true">Par parcours</button>
+      <button type="button" data-ap-mode="metier" aria-pressed="false">Par métier</button></div>
+    <input id="ap-q" class="wide" type="search" autocomplete="off">
+    <div class="obs-pills mt-pills" id="ap-types" role="group" aria-label="Type de parcours">${AP_TYPES.map(([k, l]) => `<button type="button" data-ap-type="${k}" aria-pressed="false">${l}</button>`).join("")}</div>
+    <p class="sr-only" role="status" id="ap-dit"></p><div id="ap-out"></div>
+    <p class="small muted" id="ap-groupe">Le repère d'embauche vaut pour un groupe de métiers proches\u00a0: tous les juristes, par exemple, ont le même.</p>
+    <details class="more-card"><summary>Comment lire ces repères ?</summary>
+      <p class="small">Nous comparons les embauches en CDI des 21-29 ans, sur les douze mois jusqu'à ${robMois(p.mois)}, à celles de ${esc(p.base)}. La case du milieu veut dire «\u00a0à peu près autant\u00a0». À gauche, moins d'embauches\u00a0; à droite, plus.</p>
+      <p class="small">«\u00a0À peu près autant\u00a0»\u00a0: 10\u00a0% d'écart au plus. «\u00a0Nettement\u00a0»\u00a0: 30\u00a0% ou plus.</p>
+      <p class="small">«\u00a0À peu près autant, ou moins\u00a0» (ou plus)\u00a0: le résultat dépend des mois de ${esc(p.base)} que l'on compte. La source lisse ses courbes\u00a0: la chute de 2020 déborde sur la fin de ${esc(p.base)}.</p>
+      <p class="small">Seuls les salariés du privé sont comptés, hors agriculture, intérim et particuliers employeurs. Les fonctionnaires et les indépendants n'y sont pas. Ce sont des faits passés, pas une prévision ni des chances d'embauche.</p>
+      <p class="small">Les métiers et les parcours viennent de l'Onisep. Des relectures par IA ont corrigé des liens manquants ou trompeurs. Les métiers sont rangés par nom, jamais par niveau d'embauche.</p>
+      <p class="small">Sources\u00a0: <a href="https://heclift.github.io/website/ai-trackers/metiers-exposes/" target="_blank" rel="noopener">LIFT, HEC Paris ↗</a> d'après la Dares (CC BY 4.0), estimation SupCompass\u00a0; Onisep, Idéo (licence ODbL). <a href="#/info/robustesse-technique/embauches">Comment ce chiffre est calculé</a></p></details></div>`;
+  const page = el.querySelector("#ap"), box = el.querySelector("#ap-out"), input = el.querySelector("#ap-q"), types = el.querySelector("#ap-types"), dit = el.querySelector("#ap-dit");
+  let pause = 0;
+  const annonce = (t) => { clearTimeout(pause); pause = setTimeout(() => { dit.textContent = t; }, 400); };      // once, when the typing stops
+  const suite = (reste, quoi) => (reste > 0 ? `<button type="button" class="btn-sec" data-ap-suite>Voir plus de ${quoi} (${fmt(reste)})</button>` : "");
+  const lignes = (l) => l.slice(0, st.n).map((i) => apLigne(p, p.familles[i], i, st.lignes[i])).join("") + suite(l.length - st.n, "parcours");
+  const voirMetiers = (n) => `<button type="button" class="btn-sec" data-ap-metiers>Voir ${n > 1 ? `les ${fmt(n)} métiers trouvés` : "le métier trouvé"} avec ce mot</button>`;
+  const cherches = () => {
+    let l = p.familles.map((_, i) => i);
+    if (mfold(st.q)) l = apOrdre(p, noms, st.q, apTrouve(st.q, mots));
+    if (st.type) l = l.filter((i) => apType(p.familles[i][0]) === st.type);
+    if (!mfold(st.q)) l.sort((a, b) => FR_COLL.compare(noms[a], noms[b]));
+    if (st.type === "licence" && !mfold(st.q)) l.sort((a, b) => /^Double/.test(p.familles[a][0]) - /^Double/.test(p.familles[b][0]) || a - b);      // the ordinary licences first
+    return l;
+  };
+  const parcours = () => {
+    const q = !!mfold(st.q);
+    if (!q && !st.type) {
+      if (seul >= 0) return `<p class="small">Tapez un nom, ou choisissez un type de parcours ci-dessus.</p>`;
+      const l = [...miens.lignes].sort((a, b) => !p.familles[a][4].length - !p.familles[b][4].length || a - b), m = l.slice(0, st.tous ? l.length : AP_VOEUX);
+      if (l.length === 1 && !st.vu) { st.vu = 1; st.lignes[l[0]] = st.lignes[l[0]] || neuve(l[0]); }
+      const rate = siens.size > 0 && !APRES_CODES;
+      const manque = !code && APRES_CODES && miens.sans ? `<p class="small">${miens.sans > 1 ? `${fmt(miens.sans)} formations de vos vœux ne sont` : "Une formation de vos vœux n'est"} pas dans cette page.</p>` : "";
+      return m.length ? `<h2>${code ? "Le parcours de cette formation" : "Les parcours de vos vœux"}</h2>${m.map((i) => apLigne(p, p.familles[i], i, st.lignes[i])).join("")}${l.length > m.length
+        ? `<button type="button" class="btn-sec" data-ap-tous>Voir les ${fmt(l.length)} parcours de vos vœux</button>` : ""}${manque}`
+        : `${manque}<p class="small">${rate ? `${code ? "Le parcours de cette formation n'a pas pu être chargé" : "Les parcours de vos vœux n'ont pas pu être chargés"}. Rechargez la page, ou cherchez ici. ` : code ? "Nous ne relions pas cette formation à des métiers. " : ""}Tapez un nom, ou choisissez un type de parcours ci-dessus.</p>`;
+    }
+    const aussi = q ? apTrouve(st.q, titres).length : 0;
+    const tous = cherches(), pleins = tous.filter((i) => p.familles[i][4].length), l = q ? [...pleins, ...tous.filter((i) => !p.familles[i][4].length)] : pleins, vides = tous.length - l.length;
+    if (l.length) {
+      if (q && l.length === 1 && !(l[0] in st.lignes)) st.lignes[l[0]] = neuve(l[0]);
+      annonce(`${fmt(l.length)} parcours`);
+      return `<h2>${fmt(l.length)} parcours</h2>${aussi ? voirMetiers(aussi) : ""}${lignes(l)}${vides ? `<p class="small">L'Onisep ne relie aucun métier à ${vides > 1 ? `${fmt(vides)} autres parcours` : "un autre parcours"} de ce type.</p>` : ""}`;
+    }
+    const ailleurs = st.type ? apTrouve(st.q, mots).length : 0;
+    annonce("Aucun parcours trouvé");
+    return `<p class="muted">${aussi && !ailleurs ? "Aucun parcours ne porte ce nom, mais des métiers oui." : `Aucun parcours trouvé${st.type ? " dans ce type" : ""}. ${ailleurs ? "" : mfold(st.q).includes(" ") ? "Essayez un seul mot, ou le nom d'une matière." : "Essayez le nom d'une matière ou d'un diplôme, ou vérifiez l'orthographe."}`}</p>${ailleurs ? `<button type="button" class="btn-sec" data-ap-type="${esc(st.type)}">Chercher dans tous les parcours (${fmt(ailleurs)})</button>` : ""}${aussi
+      ? voirMetiers(aussi) : `<p class="small"><a href="#/metiers" data-ap-tout>Vous cherchez un métier ? Chercher parmi tous les métiers</a></p>`}`;
+  };
+  const metiers = () => {
+    if (!mfold(st.q)) return `<p class="small">Tapez le nom d'un métier.</p><p class="small"><a href="#/metiers">Pas d'idée précise ? Parcourir tous les métiers</a></p>`;
+    const t = new Set(apTrouve(st.q, ids.map((i) => p.metiers[i][0]))), tous = apTrouve(st.q, titres), propres = tous.filter((i) => t.has(i)).map((i) => ids[i]);
+    const l = [...propres, ...tous.filter((i) => !t.has(i)).map((i) => ids[i])], par = l.length ? 0 : apTrouve(st.q, mots).length, n = propres.length;
+    const cartes = (x) => (x.length ? `<ul class="ap-l">${x.map((m) => apMetier(p, m, null, apVoies(p, noms, vers[m], st.voies, m))).join("")}</ul>` : "");
+    annonce(l.length ? `${fmt(l.length)} métier${l.length > 1 ? "s" : ""}` : "Aucun métier trouvé");
+    return l.length ? `<h2>${fmt(l.length)} métier${l.length > 1 ? "s" : ""}</h2><p class="small">Listes incomplètes\u00a0: d'autres parcours peuvent mener à ${l.length > 1 ? "ces métiers" : "ce métier"}.</p>${cartes(l.slice(0, Math.min(n, st.n)))}${l.length > n && st.n > n ? `<p class="small">${n ? "D'autres métiers proches de ce mot" : "Métiers proches de ce mot"}\u00a0:</p>${cartes(l.slice(n, st.n))}` : ""}${suite(l.length - st.n, "métiers")}`
+      : (par ? `<p class="muted">Aucun métier trouvé avec ce mot, mais des parcours oui.</p><button type="button" class="btn-sec" data-ap-parcours>Voir ${par > 1 ? `les ${fmt(par)} parcours trouvés` : "le parcours trouvé"} avec ce mot</button>`
+        : `<p class="muted">Aucun métier trouvé avec ce mot. Vérifiez l'orthographe, ou essayez un mot plus court.</p><p class="small">Cette page montre surtout les métiers qui demandent des études après le bac.</p><p class="small"><a href="#/metiers" data-ap-tout>Chercher parmi tous les métiers</a></p>`);
+  };
+  const dessine = () => {
+    const par = st.mode === "parcours";
+    clearTimeout(pause);
+    dit.textContent = "";
+    input.placeholder = par ? "Ex. droit, BTS informatique…" : "Ex. infirmière, architecte…";
+    input.setAttribute("aria-label", par ? "Parcours recherché" : "Métier recherché");
+    types.hidden = !par || (!!mfold(st.q) && !st.type);
+    el.querySelectorAll("[data-ap-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.apMode === st.mode)));
+    types.querySelectorAll("[data-ap-type]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.apType === st.type)));
+    box.innerHTML = par ? parcours() : metiers();
+    groupe();
+  };
+  const groupe = () => { page.querySelector("#ap-groupe").hidden = !page.querySelector(".ap-jauge"); };      // what a mark covers: said once one is on the page
+  const ligneDe = (x) => { const d = x.closest(".ap-f"), c = d.dataset.apF; return [c === "c" ? seul : Number(c), st.lignes[c], d]; };
+  input.value = st.q;
+  input.oninput = () => { st.q = input.value; st.n = AP_LIGNES; dessine(); };
+  page.addEventListener("input", (ev) => {
+    if (!ev.target.matches("[data-ap-filtre]")) return;
+    const [i, o, d] = ligneDe(ev.target);
+    o.q = ev.target.value;
+    d.querySelector(".ap-es").innerHTML = apEtapes(p, p.familles[i], o);
+    const k = d.querySelectorAll(".ap-m").length;
+    annonce(!mfold(o.q) ? "" : k ? `${fmt(k)} métier${k > 1 ? "s" : ""}` : "Aucun métier de ce nom");
+  });
+  page.addEventListener("click", (ev) => {
+    const ici = ev.target.closest('a[href^="#/metiers-apres/"]'), de = ici && ici.closest(".ap-m");
+    AP_VERS = de ? de.querySelector(".ap-t").getAttribute("href").split("/").pop() : "";
+    if (ici && seul >= 0 && ici.getAttribute("href") === location.hash) {      // the diploma already shown above: the address does not change, the page goes up to it
+      ev.preventDefault();
+      const d = page.querySelector("#ap-seul .ap-f"), s = d.querySelector("summary");
+      AP_VERS = "";
+      d.open = true; s.scrollIntoView({ block: "center" }); s.focus({ preventScroll: true });
+      return;
+    }
+    if (ev.target.closest("[data-ap-tout]")) { mtSession("metierQ", st.q); mtSession("metierInt", ""); mtSession("metierNiv", ""); }      // the word typed follows, in this tab only
+    const b = ev.target.closest("button");
+    if (!b) return;
+    if (b.dataset.apMode) { st.mode = b.dataset.apMode; st.type = ""; st.n = AP_LIGNES; dessine(); }
+    else if (b.dataset.apType) { const ici = box.contains(b); st.type = st.type === b.dataset.apType ? "" : b.dataset.apType; st.n = AP_LIGNES; dessine(); if (ici) (box.querySelector(".ap-f > summary") || input).focus(); }
+    else if (b.hasAttribute("data-ap-metiers") || b.hasAttribute("data-ap-parcours")) { st.mode = b.hasAttribute("data-ap-metiers") ? "metier" : "parcours"; st.type = ""; st.n = AP_LIGNES; dessine(); input.focus(); }
+    else if (b.hasAttribute("data-ap-tous")) { st.tous = 1; dessine(); const x = box.querySelectorAll(".ap-f > summary")[AP_VOEUX]; if (x) x.focus(); }
+    else if (b.hasAttribute("data-ap-suite")) { const n = st.n; st.n += AP_LIGNES; dessine(); const x = box.querySelectorAll(st.mode === "parcours" ? ".ap-f > summary" : ".ap-m > .ap-t")[n]; if (x) x.focus(); }
+    else if (b.dataset.apPlus) {
+      const [i, o, d] = ligneDe(b), cle = b.dataset.apPlus, n = o.vus[cle] || apDebut(cle), ul = [...d.querySelectorAll("[data-ap-plus]")].indexOf(b);
+      const place = [...d.querySelectorAll(".ap-l")].indexOf(b.previousElementSibling);
+      o.vus[cle] = n + AP_PAGE;
+      if (ul >= 0) { d.querySelector(".ap-es").innerHTML = apEtapes(p, p.familles[i], o); const x = d.querySelectorAll(".ap-l")[place].children[n]; if (x) x.querySelector("a").focus(); }
+    }
+  });
+  // a diploma's jobs are drawn when it is opened (276 jobs after an engineering school); what is open is kept for the return
+  page.addEventListener("toggle", (ev) => {
+    const d = ev.target;
+    if (!d.isConnected || !d.matches) return;
+    if (d.matches(".ap-f")) {
+      const c = d.dataset.apF, [i] = ligneDe(d), b = d.querySelector(".ap-b");
+      if (!d.open) { delete st.lignes[c]; b.innerHTML = ""; return; }
+      if (st.lignes[c] && b.firstElementChild) return;
+      st.lignes[c] = st.lignes[c] || { ...neuve(i), seul: c === "c" && choisi >= 0 };
+      b.innerHTML = apFamille(p, p.familles[i], st.lignes[c]);
+      groupe();
+    } else if (d.matches(".ap-e")) {
+      const [, o] = ligneDe(d), k = Number(d.dataset.apE);
+      if (o && !mfold(o.q)) o.etapes[d.open ? "add" : "delete"](k);
+    } else if (d.dataset.apV) st.voies[d.open ? "add" : "delete"](d.dataset.apV);
+  }, true);
+  dessine();
+}
 const CHIFFRES_PAGES = [
   { href: "#/comprendre", title: "Comprendre l'appel", text: "Jusqu'où chaque liste a été appelée, et quand les propositions arrivent, par type de formation." },
   { href: "#/selectivite", title: "Vraie sélectivité", text: "Le taux d'accès officiel à côté des mentions des admis : deux façons de lire une même formation." },
@@ -11329,6 +11729,7 @@ function viewAccompagner() {
     <div class="toolbar no-print"><button type="button" id="acc-print">Imprimer cette page</button></div></div>
   <section class="card"><h2>Quel site pour quoi faire ?</h2><ul>
     <li><strong>Trouver des idées :</strong> <a href="https://app.avenirs.onisep.fr/" target="_blank" rel="noopener">MonProjetSup, sur la plateforme publique Avenir(s) de l'Onisep ↗</a>. L'élève part de ses goûts et découvre des formations.</li>
+    <li><strong>Partir d'un métier ou d'un diplôme :</strong> <a href="#/metiers-apres">Quels métiers après chaque parcours ?</a>, sur SupCompass. La page montre où mène chaque parcours et quels parcours mènent à un métier.</li>
     <li><strong>Relire sa liste :</strong> SupCompass. Il montre plusieurs années de chiffres, lit la liste entière pour le profil de l'élève et propose un plan B.</li>
     <li><strong>Candidater :</strong> <a href="https://www.parcoursup.gouv.fr/" target="_blank" rel="noopener">Parcoursup ↗</a>. Sa fiche fait foi, et tous les vœux se font là.</li></ul></section>
   <section class="card"><h2>Ce que montre SupCompass</h2><ul>
@@ -11353,8 +11754,9 @@ function viewAccompagner() {
     <li>Si la réponse est « non » ou « en attente » partout, quelle formation de la liste reste un bon choix ?</li>
     <li>Le coût (logement, transport, frais d'un établissement privé) a-t-il été regardé ?</li></ul>
     <p class="small muted">Aucune de ces questions n'appelle une « bonne » réponse : elles servent à préparer les vœux, pas à les juger.</p></section>
-  <section class="card"><h2>Pages utiles</h2><ul>
+  <section class="card"><h2>Pages utiles</h2><ul class="liens-desc">
     <li><a href="#/calendrier">Calendrier Parcoursup</a> : les dates officielles, à ajouter à un agenda.</li>
+    <li><a href="#/metiers-apres">Quels métiers après chaque parcours ?</a> : les métiers où mène chaque diplôme, et les embauches de jeunes depuis 2019.</li>
     <li><a href="#/premiere">En seconde ou en première</a> : les filières où l'on trouve les paires de spécialités possibles.</li>
     <li><a href="#/reorientation">Je me réoriente ou je reprends mes études</a> : pour un élève qui n'est plus en terminale.</li>
     <li><a href="#/glossaire">Glossaire</a> : le sens de chaque mot et de chaque chiffre.</li></ul></section>`;
@@ -11493,7 +11895,7 @@ function upOfficiel(v, serie, reo) {
   return serie === "bg" ? v.taux_acces_ens : v.taux_acces_all;
 }
 
-function upFig(v, prof, reo) {
+function upFig(v, prof, reo, papier) {
   const tag = (kind, txt) => (kind === "estimation" ? estimTag("", true, true) : `<div class="muted small">${esc(txt)}</div>`);
   if (reo) {
     const b = v.reorientation;
@@ -11513,10 +11915,11 @@ function upFig(v, prof, reo) {
   if (pick === "ligne") return `${pct1(v.rapport.taux)}${tag("publie", "rapport public")}`;
   if (pick === "fiche") return `${ficheTxt(v.fiche)}${tag("publie", "tout le bac · fiche Parcoursup")}`;
   if (pick === "rapport_bac") return `${v.rapport_bac.taux === 0 ? "aucune proposition" : pct1(v.rapport_bac.taux)}${tag("publie", "tout le bac · rapport public")}`;
-  if (!isNum(v.taux_acces_ens)) return '<span class="muted small">pas de chiffre publié pour votre bac</span>';
+  if (!isNum(v.taux_acces_ens)) return `<span class="muted small">${ESTIM_SANS}</span>`;
   // audit 8 tenth pass (M. Dubois m2): the zero is the ministry's count (the report may mask the row): never « rapport public »
   if (v.zero_publie) return 'aucune proposition<div class="muted small">chiffres du ministère</div>';
-  return `${pct1(v.taux_acces_ens)}${tag("estimation")}`;
+  // on the one-page sheet ten such rows must stay on ONE A4 page (UP6): two words; the shared list has room for the reason and the zone
+  return `<span class="muted small">${papier ? "non publié" : ESTIM_SANS}</span>${estimTag(`${pct1(v.taux_acces_ens)}${v.rate_fragile ? " · peu de candidats" : ""}${!papier && zoneEstimee(v, v.zone) ? " · zone lue sur ce chiffre" : ""}`, true, true)}`;
 }
 // audit 8 (M. Dubois): ONE zone summary for the one-page list and the shared list: counts, « N solide(s), M incertaine(s) » named
 // like the badges below it (a sécurité drawn « Sécurité incertaine »: uncertain or a small cohort), the « aucune sécurité » alert
@@ -11586,7 +11989,7 @@ async function viewUnePage() {
     if (v.status === "absente" || (reo && !vxConnue(v))) return `<tr><td data-label="Formation" colspan="${reo ? 4 : 5}"><span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${esc(d.session)}</span></td></tr>`;
     const name = `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small up-what">${filiTxt(v)}${titreHtml(v.filiere || v.formation || "")}${v.complement ? ` · ${esc(v.complement)}` : ""}${v.ville ? ` · ${esc(v.ville)}` : ""}</div>${paidBadge(v)}`;
     const off = upOfficiel(v, serie, reo);
-    const fig = upFig(v, prof, reo);
+    const fig = upFig(v, prof, reo, true);
     const offTd = `<td class="num" data-label="${TOUS_HEAD}">${tauxTousCell(v.status === "ok" ? off : null, d.session, v.taux_suivant)}</td>`;
     const figTd = `<td class="num" data-label="${esc(figHead)}">${fig}</td>`;
     // audit 8 fifth pass (lot G, D4 on paper too): outside terminale the published share comes first, the official rate second
@@ -11599,7 +12002,7 @@ async function viewUnePage() {
   <div class="card up-head">${h1}${intro}
     <p class="small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}, pour : <span id="up-who">${who(false)}</span>.<span class="print-only up-nom"> Nom : ____________________ Classe : ________</span></p>
     ${moy ? '<label class="small no-print"><input type="checkbox" id="up-moy"> Montrer ma moyenne sur cette page</label>' : ""}
-    <p class="no-print"><button type="button" id="up-print">Imprimer cette page</button> <a class="small" href="#/voeux">Retour à Mes vœux</a></p></div>
+    <p class="no-print liens-rang"><button type="button" id="up-print">Imprimer cette page</button> <a class="small" href="#/voeux">Retour à Mes vœux</a></p></div>
   ${zones}
   <section class="card"><h2>${vxTitre(d.voeux)}</h2>
     <div class="scroll"><table class="stack up-table"><tr class="stack-head"><th>Formation</th>${reo ? "" : "<th>Zone</th>"}${reo ? `<th class="num">${esc(figHead)}</th><th class="num">${TOUS_HEAD}</th>` : `<th class="num">${TOUS_HEAD}</th><th class="num">${esc(figHead)}</th>`}<th>Le jury regarde surtout</th></tr>${rows}</table></div>
@@ -11646,7 +12049,7 @@ async function viewUnePage() {
   calFill(marker);
   upDates(marker);
   upApp(marker);
-  loadVerifier(ids, marker, { noms, unePage: true, securite: !L ? null : L.securite_sure ? "ok" : "aucune" });
+  loadVerifier(ids, marker, { noms, unePage: true, securite: !L ? null : verifSecurite(L) });
 }
 function shareLink(ids, prof, withAvg) {
   const base = `${location.origin}${location.pathname === "/" ? "/" : location.pathname}#/liste/${ids.join(",")}`;
@@ -11675,7 +12078,7 @@ function shareCard(ids, withProfile) {
       <button type="button" id="share-copy">Copier le lien</button><button type="button" id="share-print">Imprimer sur une page</button></div>
     ${partageAppHtml(voeuxApp.get().length)}
     <p class="small muted" id="share-msg" aria-live="polite"></p>
-    <p class="small"><a href="#/une-page">Ma liste en une page, à imprimer</a> · <a href="#/accompagner">Ce que l'adulte qui vous accompagne trouvera sur SupCompass</a></p></details>`;
+    <p class="small liens-rang"><a href="#/une-page">Ma liste en une page, à imprimer</a> · <a href="#/accompagner">Ce que l'adulte qui vous accompagne trouvera sur SupCompass</a></p></details>`;
 }
 function bindShare(ids, prof) {
   const box = document.getElementById("share-prof"), url = document.getElementById("share-url"), msg = document.getElementById("share-msg");
@@ -12320,7 +12723,7 @@ const TAB_OF = { info: "info", s: "home", recherche: "home", f: "home", evolutio
   carte: "home", compare: "compare", specialites: "chiffres", qualite: "chiffres", glossaire: "glossaire", stats: "stats",
   comprendre: "chiffres", selectivite: "chiffres", observatoire: "chiffres", reorientation: "profil", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "profil", liste: "liste", guide: "voeux", projet: "voeux",
-  "portes-ouvertes": "calendrier", transfert: "voeux", kit: "accompagner", "apres-juin": "calendrier", diplome: "home", lps: "home", diplomes: "home", "une-page": "voeux", interets: "home" };
+  "portes-ouvertes": "calendrier", transfert: "voeux", kit: "accompagner", "apres-juin": "calendrier", diplome: "home", lps: "home", diplomes: "home", "une-page": "voeux", "metiers-apres": "home", interets: "home" };
 const COMP_TABS = ["compare", "chiffres", "glossaire"];   // "Comprendre" on a wide screen (PR T7: the five pages behind « chiffres »)
 const MORE_TABS = [...COMP_TABS, "accompagner", "aide"];                                                   // "Plus" on a phone
 function markTab(tab) {
@@ -12347,7 +12750,7 @@ const ROUTE_NAME = { lps: "diplome", info: "info", s: "search", recherche: "sear
   qualite: "qualite", parcours: "parcours", stats: "stats", glossaire: "glossaire", voeux: "voeux", metiers: "metiers", carte: "carte",
   comprendre: "comprendre", selectivite: "selectivite", observatoire: "observatoire", reorientation: "reorientation", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "premiere", liste: "liste", profil: "profil", guide: "guide", projet: "projet",
-  "portes-ouvertes": "portesouvertes", transfert: "transfert", kit: "kit", "apres-juin": "apresjuin", diplome: "diplome", diplomes: "diplome", "une-page": "unepage", interets: "interets" };
+  "portes-ouvertes": "portesouvertes", transfert: "transfert", kit: "kit", "apres-juin": "apresjuin", diplome: "diplome", diplomes: "diplome", "une-page": "unepage", "metiers-apres": "metiersapres", interets: "interets" };
 // Sprint 17: a formation or job opened at its indexable address (/formation/<code>, /metier/<id>) is the same view as its
 // hash route; once the visitor navigates inside the app, the address goes back to "/#/…" so links stay the usual ones.
 function pathRoute(pathname, hash) {
@@ -12378,7 +12781,7 @@ function viewIntrouvable(what) {
     <p>Le lien est peut-être incomplet, ou la page n’existe plus.</p>
     <form class="nf-search" role="search" aria-label="Rechercher une formation"><label for="nf-q">Chercher une formation</label>
       <div class="lyc-row"><input id="nf-q" type="search" autocomplete="off" placeholder="ex. BTS NDRC, licence de droit, kiné"><button type="submit">Rechercher</button></div></form>
-    <p><a href="#/metiers">Chercher un métier</a> · <a href="#/">Retour à l’accueil</a></p></div>`;
+    <p class="liens-rang"><a href="#/metiers">Chercher un métier</a> · <a href="#/">Retour à l’accueil</a></p></div>`;
   $view.dataset.rendered = "introuvable";
   const form = $view.querySelector(".nf-search");
   form.onsubmit = (ev) => { ev.preventDefault(); const q = form.querySelector("input").value.trim().slice(0, 200); location.hash = q ? `#/s/${encodeURIComponent(q)}` : "#/carte"; };
@@ -12637,6 +13040,7 @@ async function routeView(a, b, c) {
     if (a === "portes-ouvertes") return await viewPortesOuvertes();
     if (a === "apres-juin") return await viewApresJuin();
     if (a === "metiers") return await viewMetiers(b || "", c || "");
+    if (a === "metiers-apres") return await viewMetiersApres(b || "");
     if (a === "glossaire") return viewGlossaire(b || "");
     if (a === "info") return await viewInfo(b || "", c || "");
     // sprint A4: an address the app does not know (a cut link, an old page) says so; only the empty address is the home

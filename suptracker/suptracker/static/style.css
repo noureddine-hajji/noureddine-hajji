@@ -267,7 +267,7 @@ html { scroll-padding-top: 72px; scroll-padding-bottom: 96px; }
   .more-menu a { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 14px; border-radius: var(--r-md); text-decoration: none; color: var(--ink); }
   .more-menu a[aria-current="page"] { color: var(--accent); }
   /* every control a thumb can hit: at least 44 px high (Apple / WCAG 2.5.5) */
-  button, select, .search input, .search button, summary, a.badge, .toolbar a, input[type="search"], input[type="text"] { min-height: 44px; }
+  button, select, .search input, .search button, summary, a.badge, .toolbar a, input[type="search"], input[type="text"], input[type="email"] { min-height: 44px; }
   a.badge, .toolbar a { display: inline-flex; align-items: center; padding: 0 14px; }
   label:has(> input[type="checkbox"]) { display: inline-flex; align-items: center; min-height: 44px; }
   input[type="checkbox"] { width: 22px; height: 22px; }
@@ -563,7 +563,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .carte-osm { height: 40vh; min-height: 260px; }
 .carte-pin { background: none; border: 0; }
 .carte-pin svg { display: block; overflow: visible; }
-.carte-osm .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; }
+.carte-osm.leaflet-container .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; }   /* one class more than leaflet.css, read after this file */
 .legend i.lg-securite, .legend i.lg-autre { border-radius: 50%; }
 .legend i.lg-autre { background: transparent !important; box-shadow: inset 0 0 0 2px var(--zone-autre); }   /* a ring */
 .legend i.lg-cible { border-radius: 2px; }
@@ -1626,7 +1626,7 @@ table.dp-table .dp-lib { display: block; }
   .up-table .badge { white-space: normal; }
   .up-table td[data-label="Zone"] > .small { display: inline; }   /* audit 8 seventh pass: the zone's notes and second figure run on, still one A4 page */
   .up-table td[data-label="Zone"] > .small + .small::before { content: " · "; }
-  .up-table td[data-label="Zone"] { width: 32%; }
+  .up-table td[data-label="Zone"] { width: 35%; }
   .up-table .zfiab { margin-left: 0; }
   .up-table .zs-line .estim { display: none; }
   .up-foot .print-only { display: inline; }   /* audit 8 eleventh pass: on paper the tag is said once, under the table (one A4 page) */   /* owner, 2026-12-16: the reliability runs on after the badge, still one A4 page */
@@ -1646,7 +1646,7 @@ table.dp-table .dp-lib { display: block; }
   .up-page .up-table td { line-height: 1.05; --fs-xs: 9px; }   /* the table's notes (.small, badges) read the scaled token */
   .up-page h2 { margin: 0 0 2px; }
   .up-page .card { margin: 0 0 3px; }
-  .up-table th:nth-child(1) { width: 28%; }
+  .up-table th:nth-child(1) { width: 27%; }
   .up-table th:nth-child(2) { width: 23%; }
   .up-table th.num { width: 9%; }
   .up-table th:nth-child(3):not(:last-child) { width: 14.5%; } .up-table th.num:nth-child(4) { width: 12.5%; }      /* audit 10, PR 4: the rate's two years, one line each on paper */
@@ -1755,6 +1755,32 @@ table.cmp th[scope="row"] { font-weight: 400; text-align: left; }
 html.arrive #view > * { display: none; }
 html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
 
+/* owner, 2026-12-27 (decision 6): the search card seen whole on an iPhone, a Pixel, a Redmi Note. « Détail » sits on the row of the buttons
+   and opens under it, on the full width */
+.carte-rc .rc-tags .rc-ville { color: var(--ink); }
+.carte-rc .rc-tags .rc-ville + .badge::before { content: " · "; white-space: pre-wrap; }   /* the line may break after the dot: 1 px too wide at 320 px */
+.carte-rc .rc-badges { row-gap: 2px; }
+.carte-rc .ctools { align-items: center; }
+.carte-rc .ctools > .cc-more { margin: 0; }
+.carte-rc .ctools > .cc-more > summary { padding-inline: 6px; white-space: nowrap; min-width: 44px; justify-content: center; }
+.carte-rc .ctools > .cc-more[open] { flex: 1 0 100%; }
+/* open, « Détail » stays where it was tapped (a second tap closes it) and only its content takes the full width */
+@supports selector(::details-content) {
+  .carte-rc .ctools > .cc-more[open] { display: contents; }
+  .carte-rc .ctools > .cc-more[open] > summary { margin-bottom: 0; }
+  .carte-rc .ctools > .cc-more[open]::details-content { flex: 1 0 100%; min-width: 0; }
+}
+.carte-rc .ctools .cc-more .tip { border-width: 2px; border-radius: 50%; box-shadow: none; background: none; }   /* an « i », not a button of the row */
+.carte-rc .cduo .cf-k { font-size: var(--fs-xs); line-height: 1.2; }
+.carte-rc .cduo .cf-big, .carte-rc .cduo .cpos-v { font-size: var(--fs-md); }
+.carte-rc .cduo .estim .tip, .carte-rc .rc-tags .tip { margin-block: -5px; vertical-align: middle; }   /* 24 px on a phone (audit 3), without a taller line */
+.carte-rc .ctools { margin: 0; }
+.carte-rc .ctools > button { margin-block: 0; }
+/* the row takes 6 px of the card's edge on each side: the three buttons held on one line by less than 1 px, and an older Chrome (141) wrapped them */
+@media (max-width: 380px) { .carte-rc .ctools { gap: 4px; margin-inline: -6px; } .carte-rc .ctools > button { padding-inline: 2px; font-size: var(--fs-xs); } .carte-rc .ctools > .cc-more > summary { padding-inline: 0; } }
+.carte-rc .cduo > .cprof, .carte-rc .cduo > .cpos { padding: 2px 6px; }
+.carte-rc .ctools > .cc-more:not([open]) > :not(summary) { display: none; }
+@media (max-width: 720px) { .result.rc.carte-rc { gap: 4px; } .carte-rc > p { margin-block: 2px; } }
 /* PR 5.1 (28 December 2026), seen in a browser at 320 and 390 px */
 /* the fields the keyboard reaches on « Mon profil » stop above « Enregistrer mon profil » (64 px), which sticks over the tab bar (80 px): the page
    keeps room for both (WCAG 2.4.11). A margin on the field is not enough: Chromium 141 ignores it once the field is on the screen */
@@ -1769,3 +1795,81 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
   .tabbar a, .tabbar button { flex: 1 1 auto; min-width: 44px; padding-left: 0; padding-right: 0; white-space: normal; line-height: 1.15; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
 }
 @media (max-width: 340px) { .tabbar a, .tabbar button { letter-spacing: -.03em; } }      /* the five words and « Plus » at 44 px on one line */
+/* « Quels métiers après chaque parcours ? » (owner, 2026-12-28): one neutral gauge of five steps, the words always beside it */
+.ap-modes { display: flex; gap: 8px; margin: 12px 0; max-width: 420px; }
+.ap-modes button { min-height: 44px; flex: 1; font-weight: 700; }
+.ap-modes button[aria-pressed="true"] { background: var(--select); color: var(--select-ink); }
+#ap-out > h2, #ap-seul + h2 { margin-top: 20px; }
+.ap-f { border: var(--bw) solid var(--edge); border-radius: var(--r-sm); background: var(--surface); margin: 10px 0; }
+.ap-f > summary { min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 8px 12px; cursor: pointer; list-style: none; }
+.ap-f > summary::-webkit-details-marker { display: none; }
+.ap-f > summary > span { min-width: 0; }
+.ap-f > summary .small { display: block; }
+.ap-f > summary::after { content: "+"; content: "+" / ""; margin-left: auto; font-size: var(--fs-lg); font-weight: 700; }
+.ap-f[open] > summary::after { content: "\2212"; content: "\2212" / ""; }
+.ap-b { padding: 0 12px 12px; }
+.ap-b > p > a, #ap-out > p > a, .ap-v li a, .ap-v summary { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 0; }
+.ap-e { border-top: 1px solid var(--line); }
+.ap-e > summary { min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 8px 0; cursor: pointer; list-style: none; }
+.ap-e > summary::-webkit-details-marker { display: none; }
+.ap-e > summary::after { content: "+"; content: "+" / ""; margin-left: auto; font-size: var(--fs-lg); font-weight: 700; }
+.ap-e[open] > summary::after { content: "\2212"; content: "\2212" / ""; }
+.ap-e > summary h3 { margin: 0; }
+.ap-p { display: block; margin: -2px 0 8px; }
+.ap-v ul { margin: 0; padding-left: 0; list-style: none; }
+.ap-v summary { text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ap-l { list-style: none; margin: 0; padding: 0; }
+.ap-m { border-top: 1px solid var(--line); padding: 10px 0; }
+.ap-m p { margin: 4px 0 0; }
+.ap-e > .btn-sec { margin: 8px 0 16px; }
+.ap-t { font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; margin: -8px 0; padding: 6px 0; position: relative; z-index: 1; }      /* over the line below it, which took 8 px of its 44 */
+.ap-jauge { display: flex; gap: 4px; max-width: 320px; margin-top: 6px; }
+.ap-jauge i { flex: 1; height: 10px; border: 2px solid var(--ink); border-radius: var(--r-sm); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.ap-jauge i.on { background: var(--ink); }
+.ap-ech { display: flex; justify-content: space-between; max-width: 320px; font-size: var(--fs-xs); color: var(--muted); }
+@media (forced-colors: active) { .ap-jauge i.on { forced-color-adjust: none; background: CanvasText; } }
+@media (min-width: 721px) { .ap-l { columns: 2; column-gap: 28px; } .ap-m { break-inside: avoid; } }
+#ap-types[hidden] { display: none; }
+#ap input::placeholder { color: var(--muted); opacity: 1; }
+/* audit 12, lot 3 [f] (28 December 2026): on a phone, a link or a box that stands alone is 44 px for a thumb. Links inside a sentence and the
+   footer (24 px, WCAG 2.5.8) stay as they are. « screen »: an A4 sheet is under 720 px wide, and paper has no thumb */
+@media screen and (max-width: 720px) {
+  .fhead-links > a, .report-link > a, .liens-rang > a, :is(.next-steps, .aide-adulte, .aide-financer) li > a:only-child {
+    display: inline-flex; align-items: center; min-height: 44px; }
+  .tip + .tip { margin-left: 26px; }      /* two « i » side by side: each keeps its own zone */
+  .liens-rang { display: flex; flex-wrap: wrap; margin-right: -16px; }      /* gives back the margin of the last link; never more than the 16 px of #view, or the page slides sideways */
+  .liens-rang:has(> button) { margin-top: 12px; }      /* « font-size: 0 » takes the paragraph's own margins, and a button shows its border */
+  .liens-rang, .fhead-links { font-size: 0; }      /* each link on its own line or side by side: the « · » between them is not drawn */
+  .liens-rang > a { font-size: var(--fs-sm); margin-right: 16px; padding-block: 4px; }      /* 44 px on one line; on two, some air before the next link */
+  .liens-rang:not(.small) > a:not(.small) { font-size: var(--fs-md); }
+  .liens-rang > button { font-size: var(--fs-md); margin-right: 8px; }
+  /* the taller links keep the tabs within 2.2 screens (red team MB5): their own height is the space around them */
+  .fhead-links { gap: 0; margin-top: 0; margin-right: -16px; }
+  .fhead-links > * { font-size: var(--fs-sm); }
+  .fhead-links > :is(a, label) { min-width: 44px; margin-right: 16px; }
+  .fhead > .toolbar:last-child { margin-bottom: 0; }
+  .summary > :is(.sum-jury, .sum-jpo) { margin: clamp(0px, 385px - 100vw, 6px) 0 0; }      /* 6 px up to 379 px wide, where both wrap; none above: the tabs stay within 2.2 screens (MB5) */
+  .summary > :is(.sum-jury, .sum-jpo) + p.muted:last-child { margin: 4px 0 0; }
+  /* an inline link padded above and below: the finger finds it, and nothing on the page moves */
+  .lien-seul { position: relative; padding-block: 14px; }
+  .dp-list li > a, .chiffres-list li > a:first-child, .liens-desc li > a:first-child, .aj-voeux li > a:first-child, .pa-f-main > a:first-child { position: relative; padding-block: 12.5px; }
+  table.stack td > a:only-child { position: relative; padding-block: 12.5px; }
+  table.stack td > a:first-child:has(+ .muted.small) { position: relative; padding-block: 12.5px; }      /* alone: a browser without :has() drops this rule only */
+  .liens-desc li { padding-block: 6px; }
+  :is(.zwhy, .cc-more):not([open]) > summary { position: relative; z-index: 1; }      /* the line under it, or an « i » above, took some of its 44 px */
+  .dp-list { margin-top: 4px; }
+  .dp-list li { padding: 11px 0; break-inside: avoid; }
+  details > .scroll { margin-top: 6px; }                                               /* the first name of a table stays clear of the fold's title */
+  /* « privé payant » and its « i » go under the name, clear of its zone */
+  .pa-f-main:has(> .tip) > a:first-child { display: block; width: fit-content; margin-top: -12.5px; }
+  .pa-f-main .tip { margin-top: 2px; vertical-align: baseline; }
+  .pa-f-main .tip::before { inset: 0 -14px -28px; }      /* its 44 px go down, over the description: the name just above keeps its own */
+  /* by keyboard the ring stays around the words, as on a computer: on the padded box it struck through the lines above and below */
+  .lien-seul:focus-visible, table.stack td > a:only-child:focus-visible, .dp-list li > a:focus-visible, .chiffres-list li > a:first-child:focus-visible, .liens-desc li > a:first-child:focus-visible, .aj-voeux li > a:first-child:focus-visible { padding-block: 0; }
+  .pa-f-main:not(:has(> .tip)) > a:first-child:focus-visible, table.stack td > a:first-child:has(+ .muted.small):focus-visible { padding-block: 0; }
+  .pa-f-main:has(> .tip) > a:first-child:focus-visible { padding-block: 0; margin-block: 0 12.5px; }      /* the same place, without the padding */
+  label.pf-check { align-items: flex-start; justify-content: center; min-height: 44px; }      /* a column, like every label of the form */
+  .brand, a.rc-title { position: relative; }
+  a.rc-title { display: inline-block; }
+  .brand::after, a.rc-title::before { content: ""; position: absolute; left: 0; right: 0; top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px)); }
+}

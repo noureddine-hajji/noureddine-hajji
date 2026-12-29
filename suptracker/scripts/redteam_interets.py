@@ -711,7 +711,7 @@ WIRING = [
     ("the tab (Explorer)", 'interets: "home" }'),
     ("the closed analytics route name", 'interets: "interets" }'),
     ("the home door", '<a class="door door-wide" href="#/interets">'),
-    ("the jobs page's link", '<a href="#/interets">Vous ne savez pas quoi faire ?'),
+    ("the jobs page's link", '<p class="small liens-rang"><a href="#/interets">Vous ne savez pas quoi faire ?'),
     ("the one request, without a parameter", 'INTERETS = await api("/api/interets");'),
     ("a stored choice never trusted", 'let sel = interetsChoix(p, stored);'),
     ("the click handler on the page's own section (Codex)", 'el.querySelector("#int-form").addEventListener("click", (e) => {'),
@@ -740,7 +740,7 @@ def in9(c: Ctx):
     if home.count('<a class="door') != 5 or home.count("primary") != 0 or "homeCta()" not in home:
         bad.append("the home: five doors, the hero's one primary action")
     i = js.index("// ---- « Je ne sais pas quoi faire »")
-    block = js[i: js.index("const CHIFFRES_PAGES = [", i)]
+    block = js[i: js.index("\n// ---- ", i)]            # up to the next page's own section
     if block.count("api(") != 1 or "fetch(" in block or "track(" in block or "localStorage" in block or "lsStore" in block:
         bad.append("the page: one parameter-less request, no event, no stored key outside the session")
     if "el.addEventListener(" in block or "$view.addEventListener(" in block or "document.addEventListener(" in block:

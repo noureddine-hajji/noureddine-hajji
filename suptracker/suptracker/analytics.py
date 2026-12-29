@@ -56,7 +56,7 @@ MAX_QUERY = 80
 
 ROUTES = ("home", "info", "search", "fiche", "evolution", "compare", "specialites", "qualite", "parcours", "stats", "glossaire",
           "voeux", "metiers", "carte", "comprendre", "selectivite", "observatoire", "reorientation",
-          "calendrier", "accompagner", "premiere", "liste", "profil", "guide", "projet", "portesouvertes", "transfert", "kit", "apresjuin", "chiffres", "diplome", "unepage", "interets")
+          "calendrier", "accompagner", "premiere", "liste", "profil", "guide", "projet", "portesouvertes", "transfert", "kit", "apresjuin", "chiffres", "diplome", "unepage", "interets", "metiersapres")
 DEVICES = ("mobile", "tablet", "desktop")
 FEEDBACK_PAGES = ("fiche", "parcours", "search", "voeux", "reorientation")
 # sprint 18 (owner, 2026-11-11): three student actions, counted without the formation they concern
@@ -235,7 +235,7 @@ class Store:
     persistent = True
 
     def apply(self, rl_key: str, day_key: str, ops: list[tuple]) -> bool: ...
-    def bump(self, key: str, field: str) -> None: ...
+    def bump(self, key: str, *fields: str) -> None: ...
     def hgetall_many(self, keys: list[str]) -> list[dict[str, int]]: ...
     def pfcount_many(self, groups: list[list[str]]) -> list[int]: ...  # distinct members of each union
     def purge_old_queries(self) -> int: ...  # typed-words day keys past QUERY_RETENTION_DAYS deleted; their count
@@ -339,9 +339,10 @@ class SqliteStore(Store):
         c.execute("INSERT INTO h VALUES (?, ?, 1, ?) ON CONFLICT (k, f) DO UPDATE SET n = n + 1, exp = ?",
                   [k, f, exp, exp])
 
-    def bump(self, key, field):
+    def bump(self, key, *fields):
         with self._lock, self._db() as c:
-            self._hincr(c, key, field, time.time() + RETENTION_DAYS * 86400)
+            for field in fields:
+                self._hincr(c, key, field, time.time() + RETENTION_DAYS * 86400)
 
     def hgetall_many(self, keys):
         with self._db() as c:
@@ -434,8 +435,8 @@ class UpstashStore(Store):
         res = self._compte("", ["EVAL", lua_script(), "0", *argv])
         return res.get("result") == 1
 
-    def bump(self, key, field):
-        self._compte("/pipeline", [["HINCRBY", key, field, "1"], ["EXPIRE", key, str(RETENTION_DAYS * 86400)]])
+    def bump(self, key, *fields):
+        self._compte("/pipeline", [*(["HINCRBY", key, f, "1"] for f in fields), ["EXPIRE", key, str(RETENTION_DAYS * 86400)]])
 
     def hgetall_many(self, keys):
         if not keys:
@@ -674,11 +675,30 @@ def record_invalid(headers) -> None:
         pass
 
 
-def record_server_error(occupe: bool = False) -> None:
+_AIDES = ("rows", "_rows", "_fingerprint_now", "once")       # helpers every page shares: their name says nothing of the cause
+
+
+def signature_erreur(exc: BaseException | None, statut: int, route: str | None) -> str:
+    """Where the server failed, in names of our own code only: `KeyError in journey.stage2, /api/journey/stage2`, or `500, /api/x` for
+    an answer returned as a failure. Never a value: no message, no address asked, no formation (audit 12, lot 2)."""
+    ou = aide = ""
+    tb = getattr(exc, "__traceback__", None)
+    while tb is not None:                           # the deepest function of our own package
+        f = Path(tb.tb_frame.f_code.co_filename)
+        if f.parent == Path(__file__).parent:
+            nom = tb.tb_frame.f_code.co_name
+            aide = f" in {f.stem}.{nom}"
+            ou = ou if nom in _AIDES else aide
+        tb = tb.tb_next
+    ou = ou or aide
+    return re.sub(r"[^A-Za-z0-9_.,/{} -]", "", f"{type(exc).__name__ if exc else statut}{ou}, {route or 'unknown route'}")[:120]
+
+
+def record_server_error(occupe: bool = False, signature: str | None = None) -> None:
     """`occupe`: the site's own « très demandé, réessayez » (503 with Retry-After), counted apart from a real failure."""
     try:
         if enabled():
-            store().bump(_day_keys(today())["d"], "err:occupe" if occupe else "err:server")
+            store().bump(_day_keys(today())["d"], *(["err:occupe", f"occ:{datetime.now(_TZ):%H}"] if occupe else ["err:server"] + ([f"esg:{signature}"] if signature else [])))
     except Exception:  # noqa: BLE001
         pass
 
@@ -815,25 +835,52 @@ def vitals_health(end: date | None = None) -> dict:
             out["degrade"] = out["degrade"] or worse
         out["appareils"][d] = row
     out["erreurs"] = _erreurs(got[:len(recent)], got[len(recent):])
+    out["nouvelles"] = _nouvelles(got[:len(recent)], got[len(recent):])
     return out
 
 
 OCCUPE_PART = 0.03                      # audit 11: « très demandé » in more than 3 answers per 100 pages seen, from 20 in two days
+OCCUPE_HEURE = 30                       # or 30 times within one hour: an hour of crowd drowns in two days of pages
 ERR_MIN, ERR_FOIS = 20, 3               # an alarm needs 20 errors in two days, three times as often per page seen as the week before
 
 
 def _erreurs(recent: list[dict], ref: list[dict]) -> dict:
     """{"serveur": bool, "js": bool}: are failures clearly more frequent than in the seven days before? Yes or no only, never a count
     (audit 10, PR 13, ingénierie 8: they were read on the owner's dashboard alone). `occupe` (audit 11): the site turned visitors away
-    often enough to say it is too small for its peak; its own share, no week before needed."""
+    often enough to say it is too small for its peak; its own share, or its worst hour, no week before needed."""
     out = {}
     for nom, k in (("serveur", "err:server"), ("js", "err:js")):
         a, va = (sum(h.get(x, 0) for h in recent) for x in (k, "pv"))
         b, vb = (sum(h.get(x, 0) for h in ref) for x in (k, "pv"))
         out[nom] = a >= ERR_MIN and a * max(vb, 1) > ERR_FOIS * b * max(va, 1)
     refus, vues = (sum(h.get(x, 0) for h in recent) for x in ("err:occupe", "pv"))
-    out["occupe"] = refus >= ERR_MIN and refus > OCCUPE_PART * vues
+    pire = max((v for h in recent for k, v in h.items() if k.startswith("occ:")), default=0)       # the worst hour, by day and by hour
+    out["occupe"] = pire >= OCCUPE_HEURE or (refus >= ERR_MIN and refus > OCCUPE_PART * vues)
     return out
+
+
+NOUV_MIN, NOUV_MAX = 3, 5                # a new failure is named from 3 times in two days; five names at most
+NOUV_FOIS = 10                           # a known one is named again when ten times more frequent than on the seven days before together
+
+
+def _nouvelles(recent: list[dict], ref: list[dict]) -> list[str]:
+    """The failures of our own code met at least NOUV_MIN times in the last two days and new: `ref` (the seven days before, the latest
+    first) holds none, or an unbroken run up to now that the two OLDEST days do not know (« absent from the whole week before » would
+    have gone silent after two days). One that comes and goes is known, unless NOUV_FOIS times more frequent. No count leaves the server."""
+    if any(h.get("err:server") and not any(k.startswith("esg:") for k in h) for h in ref):
+        return []                                   # days counted before the names existed: nothing can be called new
+    n: dict = {}
+    for h in recent:
+        for k, v in h.items():
+            if k.startswith("esg:"):
+                n[k] = n.get(k, 0) + v
+
+    def connue(k: str) -> bool:
+        jours = [k in h for h in ref]
+        suite = jours.index(False) if False in jours else len(jours)          # days in a row up to now
+        return (any(jours[-2:]) or any(jours[suite:])) and n[k] < NOUV_FOIS * sum(h.get(k, 0) for h in ref)
+    vues = sorted((k for k, v in n.items() if v >= NOUV_MIN and not connue(k)), key=lambda k: (-n[k], k))
+    return [k[4:] for k in vues[:NOUV_MAX]]
 
 
 _PURGED_ON: list = []

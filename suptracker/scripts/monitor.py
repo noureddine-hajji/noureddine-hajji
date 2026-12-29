@@ -93,7 +93,7 @@ def listed(body: bytes | None, cod) -> bool:
 
 
 # read of the last two days or of a service beside the site: they say nothing of the version just put online
-VECU = ("speed lived by visitors", "statistics and contact store", "errors met by visitors")
+VECU = ("speed lived by visitors", "statistics and contact store", "errors met by visitors", "new server error")
 
 
 def checks(base: str, max_s: float, fetch=get, expected_commit: str | None = None) -> list[tuple[str, bool, str]]:
@@ -187,6 +187,9 @@ def checks(base: str, max_s: float, fetch=get, expected_commit: str | None = Non
         f"{st}, " + ("invalid JSON payload" if not valid_vitesse else "no measure (audience store off)" if v.get("mesure") is False else f"degraded {worse}" if v.get("degrade") or worse else "not degraded"))
     add("statistics and contact store", not perdu, "the store (Upstash) does not answer: visits not counted, contact form closed" if perdu else "answers, or off by choice")
     add("errors met by visitors", not err, f"three times the week before, or many visitors turned away (occupe): {', '.join(err)}" if err else "not more than the week before")
+    neuves = (v or {}).get("nouvelles") or []
+    neuves = [re.sub(r"[^A-Za-z0-9_.,/{} -]", "", str(x))[:120] for x in neuves[:5]] if isinstance(neuves, list) else ["unreadable list"]
+    add("new server error", not neuves, "Erreur nouvelle du serveur : " + " ; ".join(f"`{x}`" for x in neuves) if neuves else "none")
     return out
 
 
