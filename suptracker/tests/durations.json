@@ -9,6 +9,7 @@
  "tests/test_allege.py": 2,
  "tests/test_annees.py": 25,
  "tests/test_apercu.py": 27,
+ "tests/test_apres.py": 70,
  "tests/test_appel.py": 61,
  "tests/test_apport.py": 5,
  "tests/test_apprentissage_voeux.py": 5,
