@@ -602,7 +602,7 @@ def x13(c: Ctx):
 
 # ------------------------------------------------------------------ sprint 19: a shorter formation page
 # January 2027, sprint 9: what decides stays in view, every other card is folded under its own title (`pli`), none dropped
-Y_SHOWN = ["${enBrefCard(r, d, ANS)}", "${ifsiTestCard(d.aides)}", "${reoFirst ? reoCard(d.reorientation)", '${plPlie ? "" : places}', '<div id="planb"></div>']
+Y_SHOWN = ['${reoFirst ? "" : enBrefCard(r, d, ANS)}', '${reoFirst ? enBrefCard(r, d, ANS) : ""}', "${ifsiTestCard(d.aides)}", "${reoFirst ? reoCard(d.reorientation)", '${plPlie ? "" : places}', '<div id="planb"></div>']
 Y_PLIS = ['<div class="card"><h2>Chiffres officiels du ministère', "${doubletteCard(d.doublettes, (d.suivant && d.suivant.rapport) || d.rapport, d.semblables, profileRate(d, bacProfile()))}",
           "${plie26(`${campagneCard(d.campagne_suivante, r)}${ficheSuivanteCard(d.fiche_suivante, r)}`)}", "${appelCard(d.appel)}", "${jpoCard(d.jpo)}",
           "${decouvrirCard(d.immersion, d.handicap)}", "${offerCard(r, d.apprentissage)}", "pli(places, "]
@@ -618,8 +618,8 @@ def short_fiche(js: str) -> tuple[bool, str]:
     shown, folded = y.split('<details class="more-card">', 1)
     folded = folded.split("</details>", 1)[0]
     vue, plis = shown.split("${pli(", 1) if "${pli(" in shown else (shown, "")
-    n_cards = len(re.findall(r'<div class="card">|<div id="planb"></div>|\$\{(?:enBrefCard|doubletteCard|appelCard|offerCard|previsionCard|timingCard|lyceeHere)\(', vue))
-    in_view = all(x in vue for x in Y_SHOWN) and all(plis.count(x) == 1 and x not in vue for x in Y_PLIS) and n_cards == 2
+    n_cards = len(re.findall(r'<div class="card">|<div id="planb"></div>|\$\{(?:doubletteCard|appelCard|offerCard|previsionCard|timingCard|lyceeHere)\(|enBrefCard\(r', vue))
+    in_view = all(x in vue for x in Y_SHOWN) and all(plis.count(x) == 1 and x not in vue for x in Y_PLIS) and n_cards == 3
     out = all(x in folded and x not in shown for x in Y_FOLDED)
     # the fiche's grid first (owner, 2026-11-13), then the own report, else the similar formations' reports
     # owner, 2026-11-18: the fiche and the own report in ONE card (juryMerged) when the formation has both

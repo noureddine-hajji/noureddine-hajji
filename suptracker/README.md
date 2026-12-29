@@ -10560,7 +10560,7 @@ On a phone the page took 7 to 11 screens with « Y entrer » open, and repeated 
 
 - « Y entrer » opens on « Dates, coût, dossier » (`enBrefCard`): the next open day, the fees and the cost, what the jury expects. The four links that
   stood under L'essentiel (jury, apprenticeship, open days, distance) stand there, once.
-- Then the student's own estimate outside terminale, the places kept for their bac, and Plan B.
+- Outside terminale the student's own estimate comes before it (owner, 26 November 2026). Then the places kept for their bac, and Plan B.
 - Every other card is the same card, folded under its own title (`pli`): « Tous les taux d'accès », « Places réservées », « Jusqu'où la liste a été
   appelée », « Portes ouvertes et webinaires », « Immersions », « Bon à savoir », then « Plus de chiffres sur l'admission » as before.
 - A link to a folded card opens its folds; printing opens them all and closes them afterwards. On a phone the plans B are one tap away.

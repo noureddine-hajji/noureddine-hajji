@@ -142,7 +142,7 @@ def onglet(js: str) -> str:
 @check("FC1 wiring: what decides first, every former card once and folded, opened for paper and by a link")
 def fc1(c: Ctx):
     y, bad = onglet(c.js), []
-    ordre = ["${enBrefCard(r, d, ANS)}", "${ifsiTestCard(d.aides)}", "${reoFirst ? reoCard(", '${plPlie ? "" : places}', '<div id="planb"></div>', "${doubletteCard(",
+    ordre = ['${reoFirst ? "" : enBrefCard(r, d, ANS)}', "${ifsiTestCard(d.aides)}", "${reoFirst ? reoCard(", '${reoFirst ? enBrefCard(r, d, ANS) : ""}', '${plPlie ? "" : places}', '<div id="planb"></div>', "${doubletteCard(",
              "Chiffres officiels du ministère", "${plie26(", '${plPlie ? pli(places, '] + PLIS + ["Plus de chiffres sur l'admission"]
     pos = [y.find(x) for x in ordre]
     if -1 in pos or pos != sorted(pos) or any(y.count(x) != 1 for x in ordre):
@@ -180,7 +180,8 @@ def fc2(c: Ctx):
         manque = [x for x in f if not re.search(rf"(?<![\d,]){re.escape(x)}(?!\d)", o["texte"])]
         if manque:
             bad.append((ou, "figures lost", manque[:4]))
-        if o["premier"] != "en-bref":
+        # owner, 2026-11-26: outside terminale the tab opens on the student's own estimate
+        if o["premier"] != ("reo-card" if o["pr"] == "reo" else "en-bref"):
             bad.append((ou, "opens on", o["premier"]))
         # in view: the card of the dates, the student's own estimate outside terminale, IFSI, the places kept for their bac, Plan B, the profile's invitation
         if len(o["vus"]) > 4 or any("Chiffres officiels" in x or "Selon votre bac" in x for x in o["vus"]):

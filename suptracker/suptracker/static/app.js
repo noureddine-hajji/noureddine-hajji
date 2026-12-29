@@ -6609,9 +6609,10 @@ async function viewFormation(cod, session, refresh) {
   ${tabbed("fiche", [
     ["admission", "Y entrer", `
   ${d.warnings.filter((w) => w.code === "low_n").map((w) => `<div class="warn">${ICONS.warn} ${esc(w.text)}</div>`).join("")}
-  ${enBrefCard(r, d, ANS)}
+  ${reoFirst ? "" : enBrefCard(r, d, ANS)}
   ${ifsiTestCard(d.aides)}
   ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + (ifsiFpcCard(d.aides) ? "" : reoVaeCard()) : (store.get("profile", null) ? "" : ifsiFpcCard(d.aides))}
+  ${reoFirst ? enBrefCard(r, d, ANS) : ""}
   ${plPlie ? "" : places}
   <div id="planb"></div>
   ${pli(`${profileLead(pr26) ? "" : `<p class="tab-answer">${ANS.admission}</p>`}
