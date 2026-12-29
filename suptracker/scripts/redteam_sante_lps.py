@@ -101,7 +101,7 @@ STUB = """
 const GATES = {predilection:{label:'P',color:'a'},accessible:{label:'A',color:'b'},atypique:{label:'T',color:'c'},insuffisant:{label:'I',color:'d'}};
 const DBL_SEUIL = 20, GATE_MIN = 100, SERIE_SHORT = {bt:'bacs technos', bp:'bacs pros'}, S1_PLUSIEURS = '';
 const pct1 = (x) => x + ' %', pc1 = (x) => (x == null ? '—' : 100 * x + ' %'), rateBar = () => '', estimTag = (x) => x, typeName = (x) => x, isNum = (x) => typeof x === 'number';
-const yearsSpan = () => '2022-2025', gateLabel = (k) => k, tip = () => '';
+const yearsSpan = () => '2022-2025', gateLabel = (k) => k, tip = () => '', narrow = () => false;
 """
 
 
@@ -119,7 +119,7 @@ def sp2(c):
                                 ("cpge", "CPGE", "accessible", 0))]
     data = {"on": {"serie": "bt", "filieres": fil, "lps": TYPES}, "off": {"serie": "bt", "filieres": fil, "lps": []},
             "vieux": {"serie": "bt", "filieres": fil}}
-    corps = "\n".join(top(c.js, n) for n in ("esc", "fmt", "LPS_PHRASE", "lpsPhrase", "stage1Matrix", "stage1SeriesMatrix"))
+    corps = "\n".join(top(c.js, n) for n in ("esc", "fmt", "LPS_PHRASE", "lpsPhrase", "PAS_GARDE", "pasDeListe", "pasCompte", "pasBouton", "stage1Matrix", "stage1SeriesMatrix"))
     out = node(c.js, (), f"(() => {{ {STUB}\n{corps}\nconst S = new Set(['predilection', 'accessible']); return Object.fromEntries(Object.entries(IN).map(([k, s]) => "
                        "[k, [stage1Matrix(s, S, true), stage1SeriesMatrix(s, S, true)]])); })()", data)
     bad = []

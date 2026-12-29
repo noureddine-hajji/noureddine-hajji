@@ -28,7 +28,7 @@ RETIRES = {"complement", "contrat_etab", "fiche_url", "select_form", "subwish_fl
 SOUS = {"trend": {"acc_tot"}, "group": {"group", "specialty_split"}}
 # what a row of the list goes through in app.js, from the answer to the cell
 PAGE = ("stage2Local", "relire", "lire", "lecturesDe", "zoneBadgeOf", "zoneAxisNote", "situeTaux", "bgCell", "moyRange", "scatter",
-        "carteSortName", "spark", "offerBadges", "offerList", "repereCell", "presSeuil", "fiabiliteOf")
+        "carteSortName", "spark", "offerBadges", "offerList", "repereCell", "presSeuil", "sautDe", "fiabiliteOf")
 
 
 def check(name):

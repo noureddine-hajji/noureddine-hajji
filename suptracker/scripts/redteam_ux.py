@@ -506,7 +506,7 @@ let PROFILE = null;
 const store = { get: (k, d) => (k === "profile" ? PROFILE : d) };
 const ZONES = { cible: { label: "Vœu cible", color: "var(--zone-cible)" }, indetermine: { label: "Indéterminé", color: "var(--zone-autre)" } };
 const els = {}, document = { getElementById: (id) => els[id] || null, querySelectorAll: () => [] };
-""" + "\n".join(top_def(js, n) for n in ("ZONE_RULES", "ouvertSiSecteur", "zonePublie", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "zoneLegend", "SOLIDE_BADGES", "ESTIM_DEF", "estimTag", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "READ_ZONES", "FIAB_ZONES", "isNum", "tauxZone", "presSeuil", "fiabiliteOf", "FIAB_HELP", "fiabChip", "zonePillHtml")) + "\n" + r2_defs(js) + blk + """
+""" + "\n".join(top_def(js, n) for n in ("ZONE_RULES", "ouvertSiSecteur", "zonePublie", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "zoneLegend", "SOLIDE_BADGES", "ESTIM_DEF", "estimTag", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "READ_ZONES", "FIAB_ZONES", "isNum", "tauxZone", "presSeuil", "sautDe", "fiabiliteOf", "FIAB_HELP", "fiabChip", "zonePillHtml")) + "\n" + r2_defs(js) + blk + """
 const out = {};
 out.noProfile = summaryBand(P.r, P.d);
 PROFILE = { serie: "bg" };
@@ -718,7 +718,7 @@ process.stdout.write(JSON.stringify(out));"""
         return len(cells) == 1                                 # only the formation cell has no label
     vx_ok = labelled(vx, r"return `<tr><td>\$\{name\}\$\{vmRowTag\(v, d\.voeux\)\}</td>.*?</tr>`;") and '<section class="card summary vx-read" aria-label="Lecture de votre liste">' in vx and "${zoneTiles(z, z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe + (z.hors_carte || 0) + (z.nouvelle || 0), L.securite_large, vxCompte(d.voeux) === d.voeux.length ? \"vœu\" : \"formation\", L.securite_sure)}" in vx
     pc_ok = (labelled(pc) and "${hasProfile ? `<p class=\"home-profile\"><span>Lu pour : <strong>${profileLine(vp, serie)}</strong></span><a class=\"btnlink\" href=\"#/profil\">Modifier mon profil</a></p>`" in pc
-             and 'const hasProfile = !!store.get("profile", null);' in pc and ".slice(0, allPos ? 80 : 20)" in pc and 'id="allpos"' in pc)
+             and 'const hasProfile = !!store.get("profile", null);' in pc and ".slice(0, pas.montre)" in pc and 'pasDeListe(F.length, store.get("allPositions", false), 20, 80)' in pc and 'pasBouton("allpos", pas,' in pc)
     vs_ok = ("const PAGE = cartePage(), start = carteUI.page * PAGE, part = rows.slice(start, start + PAGE);" in vs and 'data-cpage="1"' in vs
              and 'data-cpage="-1"' in vs and "const cartePage = () => (narrow() ? 10 : 40);" in js)
     cmp_ok = '<table class="cmp">' in cmp
@@ -741,7 +741,7 @@ LOT3_MUTANTS = [
     ("académie unescaped", 'p.academie ? `académie ${acadDe(p.academie)}` : ""]\n', 'p.academie ? `académie de ${p.academie}` : ""]\n', ("js", (x14,))),
     ("a figure loses its label", '<td class="num vx-places" data-label="Places">', '<td class="num vx-places">', ("js", (x14,))),
     ("stored profile never read back on Où je me situe", "${hasProfile ? `<p class=\"home-profile\">", "${false ? `<p class=\"home-profile\">", ("js", (x14,))),
-    ("every positioning row at once", ".slice(0, allPos ? 80 : 20)", ".slice(0, 80)", ("js", (x14,))),
+    ("every positioning row at once", ".slice(0, pas.montre).map(", ".slice(0, 80).map(", ("js", (x14,))),
     ("40 results on a phone", "const searchPage = () => (narrow() ? 20 : 40);", "const searchPage = () => 40;", ("js", (x14,))),
     ("40 search cards on a phone", "const cartePage = () => (narrow() ? 10 : 40);", "const cartePage = () => 40;", ("js", (x14,))),
     ("header row shown on a phone", "  table.stack tr.stack-head { display: none; }\n", "", ("css", (x14,))),

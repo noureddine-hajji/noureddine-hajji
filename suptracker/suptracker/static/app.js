@@ -394,6 +394,14 @@ function ouvertWhy(x) {
     ${isNum(x.share) ? `<li><strong>${x.avg ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins"} : ${pc1(x.share)}</strong>${x.avg ? ' <span class="muted small">(estimation)</span>' : ""}<div class="small">Cette part ne décide pas du repère ici.</div></li>` : ""}</ul>
     <p class="small">${esc(filet)}</p><p class="small">${esc(OUVERT_REUSSITE)}</p>`;
 }
+// journey.saut, quoted: the same published figure at two campaigns, and the threshold(s) it crossed
+function sautTxt(s, serie, src) {
+  const lim = [ZONE_RULES.ambitieux_access, ZONE_RULES.securite_access].filter((v) => (s.avant < v) !== (s.taux < v)).map((v) => `${fmt(v)} %`);
+  // « aucun candidat », never « 0 % »; the line of the rate already says it when the zone reads the fiche itself
+  const rien = isNum(s.propositions) && src !== "fiche" ? ` En ${s.session}, ${s.propositions ? `un seul candidat sur ${fmt(s.candidats)} a pu recevoir une proposition` : `aucun des ${fmt(s.candidats)} candidats n'a pu recevoir de proposition`}.` : "";
+  const qui = `les bacs ${serie === "bt" ? "technologiques" : serie === "bp" ? "professionnels" : "généraux"}`;      // the whole bac, even when the zone reads the student's own line
+  return `${isNum(s.propositions) ? `En ${s.session - 1}, le taux publié pour ${qui} était de ${pct1(s.avant)}.${rien}` : `Le taux publié pour ${qui} est passé de ${pct1(s.avant)} en ${s.session - 1} à ${pct1(s.taux)} en ${s.session}.`} Il a donc franchi ${lim.length > 1 ? "les repères" : "le repère"} de ${lim.join(" et de ")}. Un taux qui vient de franchir un repère le repasse plus souvent : la fiabilité est au mieux moyenne.`;
+}
 function zoneWhyHtml(f, p, id) {
   const x = zoneWhyData(f, p);
   if (!x) return "";
@@ -452,6 +460,7 @@ function zoneWhyHtml(f, p, id) {
   if (x.unc === "proche") more.push(`Incertaine : ce taux est à moins de ${fmt(R.solide_access - R.securite_access)} points du repère de ${fmt(R.securite_access)} %. Entre ${fmt(R.securite_access)} et ${fmt(R.solide_access)} %, un taux est repassé sous ce repère environ une fois sur deux à la campagne suivante. Sous ${fmt(R.solide_access)} %, une sécurité n'est jamais comptée solide.`);
   if (x.unc === "tenue") more.push(`Incertaine : parmi les taux comparables, moins de ${fmt(R.tenue_min)} sur 100 sont restés à ${fmt(R.securite_access)} % ou plus un an après. La fiabilité est donc au mieux moyenne.`);
   if (!x.unc && presSeuil(f)) more.push(`Taux proche d'une limite de zone : il est à moins de ${fmt(R.pres_seuil)} points du repère de ${fmt(x.taux < R.ambitieux_access + R.pres_seuil ? R.ambitieux_access : R.securite_access)} %. Un taux aussi proche passe souvent de l'autre côté à la campagne suivante. La fiabilité est donc au mieux moyenne.`);
+  if (!x.unc && sautDe(f) && f.saut) more.push(sautTxt(f.saut, x.serie, x.src && x.src.source));
   if (x.sect && x.sect.hors) more.push(`${plafondTxt(x.sect)} Votre académie n'est pas celle de la formation : cette limite peut vous concerner. Le taux affiché compte tous les candidats, d'ici et d'ailleurs. La fiabilité est donc au mieux moyenne.`);
   else if (x.sect && x.sect.inconnu) more.push(`${plafondTxt(x.sect)} Indiquez votre académie dans « Mon profil » pour savoir si cette limite peut vous concerner.`);
   if (x.small) more.push(`Lecture moins solide : ${x.zero ? smallCohortTxt({ zero_publie: x.zero }) : `${SMALL_COHORT_TXT} lors de la dernière campagne`}. Elle n'est jamais comptée comme sécurité solide.`);
@@ -1252,7 +1261,7 @@ function completerLocal(d, p, academie) {
 }
 // the map: the zones read here from the answer's `lectures` (asked only when the profile has an average)
 // audit 10, PR 9: the ingredients come as one list per key (carte.colonnes): the plain answer again, value for value
-const LEC_DRAPEAUX = ["ferme", "rare", "une", "route", "spe", "fragile", "ouv", "bac", "bas"];
+const LEC_DRAPEAUX = ["ferme", "rare", "une", "route", "spe", "fragile", "ouv", "bac", "bas", "saut"];
 function lecturesDe(z) {
   if (!z || !z.col) return z;
   const { c, acces, tz, n, kt, kb, s, o } = z.col, lectures = {};
@@ -1260,7 +1269,7 @@ function lecturesDe(z) {
     cod += c[i];
     const f = o[i];
     lectures[cod] = { taux_acces_ens: acces[i], taux_zone: tz[i],
-      lec: { n: n[i], kt: kt[i], kb: kb[i], s: s[i], ferme: !!(f & 1), rare: !!(f & 2), une: !!(f & 4), route: !!(f & 8), spe: !!(f & 16), sect: false, chez: false, fragile: !!(f & 32), ouv: !!(f & 64), bac: !!(f & 128), bas: !!(f & 256) } };   // sect, chez: no académie travels with the zones, the page compares (applyZones)
+      lec: { n: n[i], kt: kt[i], kb: kb[i], s: s[i], ferme: !!(f & 1), rare: !!(f & 2), une: !!(f & 4), route: !!(f & 8), spe: !!(f & 16), sect: false, chez: false, fragile: !!(f & 32), ouv: !!(f & 64), bac: !!(f & 128), bas: !!(f & 256), saut: !!(f & 512) } };   // sect, chez: no académie travels with the zones, the page compares (applyZones)
   }
   return { zones: {}, petites: z.petites, sans_chiffres: z.sans_chiffres, tous: z.tous, zeros: z.zeros, lectures };
 }
@@ -1274,7 +1283,7 @@ function carteZonesLocal(z, p) {
     if (r.large) larges.push(cod);
     if (r.uncertain) incertaines.push(cod);
     if (r.hesite) hesitantes.push(cod);
-    if (presSeuil({ zone: r.zone, taux_zone: x.taux_zone, taux_acces_ens: x.taux_acces_ens })) proches.push(cod);
+    if (presSeuil({ zone: r.zone, taux_zone: x.taux_zone, taux_acces_ens: x.taux_acces_ens }) || sautDe({ zone: r.zone, lec: x.lec })) proches.push(cod);
     if (x.lec.ouv && ["cible", "ambitieux", "hors_profil"].includes(r.zone)) ouvertes.push(cod);      // the académie is compared by applyZones
   }
   // PR T4: fewer than 10 admits of the student's bac does not depend on the average: the server's list is kept
@@ -2091,10 +2100,14 @@ function presSeuil(f) {
   if (!isNum(t)) return false;
   return f.zone === "ambitieux" ? bas - d < t && t < bas : (bas <= t && t < bas + d) || (haut - d < t && t < haut);
 }
+// owner, 28 December 2026 (journey.saut): the rate the fiche publishes for the student's bac was in another band (under 30 %, 30 to 70 %, from
+// 70 %) the campaign before: a « cible » or an « ambitieux » is then never « fiabilité forte »
+// Plan B and « Compléter ma liste » send the two rates (`saut`), without `lec`
+const sautDe = (f) => !!(f && (f.saut || (f.lec && f.lec.saut))) && (f.zone === "cible" || f.zone === "ambitieux");
 function fiabiliteOf(f) {
   if (!f || !FIAB_ZONES.includes(f.zone)) return null;
   if (f.hesite) return "faible";
-  return f.uncertain || f.small_cohort || f.hors_secteur || presSeuil(f) ? "moyenne" : "forte";
+  return f.uncertain || f.small_cohort || f.hors_secteur || presSeuil(f) || sautDe(f) ? "moyenne" : "forte";
 }
 // audit 11, PR 2 (quotas.py): the cap the fiche prints on the candidates of another sector (or académie). `plafond` is served for
 // everyone; whether the student lives elsewhere is read in the page where the zones are asked without the académie (the map)
@@ -2104,7 +2117,7 @@ const ailleurs = (a, moi) => !!a && !!moi && moi !== "Etranger" && a !== moi && 
 const secteurBadge = (c) => ` <span class="badge warnb" title="${esc(`${plafondTxt(c)} Votre académie n'est pas celle de la formation.`)}">${c.qui === "academie" ? "autre académie" : "autre secteur"} : ${fmt(c.taux, 1)}&nbsp;% au plus</span>`;
 const FIAB_HELP = {
   forte: "Fiabilité forte : la lecture est nette et assez d'admis de votre bac la soutiennent. Pour un vœu de sécurité, c'est une « sécurité solide ».",
-  moyenne: "Fiabilité moyenne : la zone repose sur peu d'admis de votre bac, sur une seule campagne ou sur un chiffre qui n'est pas celui de votre propre série. Ou bien, pour un vœu de sécurité, le taux est trop près du repère : il est sous 80 %, ou moins de 70 taux comparables sur 100 ont tenu l'année suivante. Pour un vœu cible ou ambitieux, le taux est à moins de 5 points d'une limite de zone. Ou encore, la fiche limite les candidats d'un autre secteur et votre académie n'est pas celle de la formation.",
+  moyenne: "Fiabilité moyenne : la zone repose sur peu d'admis de votre bac, sur une seule campagne ou sur un chiffre qui n'est pas celui de votre propre série. Ou bien, pour un vœu de sécurité, le taux est trop près du repère : il est sous 80 %, ou moins de 70 taux comparables sur 100 ont tenu l'année suivante. Pour un vœu cible ou ambitieux, le taux est à moins de 5 points d'une limite de zone, ou il était de l'autre côté l'année d'avant. Ou encore, la fiche limite les candidats d'un autre secteur et votre académie n'est pas celle de la formation.",
   faible: "Fiabilité faible : les chiffres hésitent entre deux zones.",
 };
 function fiabChip(lvl) {
@@ -4875,7 +4888,7 @@ function fillZoneTile(target, panne) {
     // audit 7 (Yanis): « moins de 10 admis » beside « N classés assez haut »: the tile's help says that classed is not admitted (a
     // title, not a line: the phone's tabs stay within 2.2 screens, MB5)
   if (small) el.title = SMALL_COHORT_HELP;
-  else if (target && (target.uncertain || presSeuil(target)) && fiab) el.querySelector(".sum-note").textContent = `fiabilité ${fiab} : la raison est dans « Pourquoi cette zone ? »`;
+  else if (target && (target.uncertain || presSeuil(target) || sautDe(target)) && fiab) el.querySelector(".sum-note").textContent = `fiabilité ${fiab} : la raison est dans « Pourquoi cette zone ? »`;
   else if (target && target.uncertain) el.querySelector(".sum-note").textContent = "pas de zone lue : la raison est dans « Pourquoi cette zone ? »";
   else if (target && zonePublie(target.taux_zone_source)) el.querySelector(".sum-note").textContent = target.taux_zone_source.source === "fiche"
     ? `lue sur ${zoneTauxTxt(target)} : ${isNum(target.taux_zone_source.propositions) ? `${zonePublieTxt(target.taux_zone_source, target.serie)}` : "le taux de votre bac publié sur la fiche Parcoursup"}`
@@ -8005,7 +8018,7 @@ function mathsExpertesNote(p, serie) {
 
 // audit 8 tenth pass (mesures m4): the example profile (no profile stored) is never read in « vos » words
 const exampleWords = (html, mine) => (mine ? html : html.replace(/vos deux spécialités/g, "ces deux spécialités"));
-function stage1Matrix(s1, show, all) {
+function stage1Matrix(s1, show, garde) {
   // sprint "Doublettes": when EVERY filière is "insuffisant" (< 100 candidates of the doublette, hidden by default), the view is
   // empty whatever the filters, so those filières are shown anyway; a filter that hides filières which exist stays honoured (Codex).
   // The note says which case it is from the rows' own `rare` flags (< 20 candidates), never from the gate.
@@ -8013,7 +8026,7 @@ function stage1Matrix(s1, show, all) {
   const allRare = fewOnly && s1.filieres.every((f) => f.rare);
   const kept = fewOnly ? s1.filieres.filter((f) => f.gate === "insuffisant").sort((a, b) => (b.candidates || 0) - (a.candidates || 0) || ((b.autres && b.autres.candidats) || 0) - ((a.autres && a.autres.candidats) || 0))
     : s1.filieres.filter((f) => show.has(f.gate));
-  const rows = all ? kept : kept.slice(0, 15);
+  const pas = pasDeListe(kept.length, garde, 15), rows = kept.slice(0, pas.montre);
   const max = Math.max(0.01, ...rows.map((f) => f.destination_share || 0));
   // sprint "Doublettes": the proposal rate of the student's doublette comes first; a doublette with fewer than DBL_SEUIL
   // candidates in a filière shows that filière's "Autres doublettes" bucket, flagged as an estimation
@@ -8040,17 +8053,32 @@ function stage1Matrix(s1, show, all) {
   </table></div>
   <p class="muted small">${S1_PLUSIEURS}</p>
   <p class="muted small">Taux de proposition : parmi les candidats ayant vos deux spécialités et au moins un vœu dans cette filière (toute la France, ${yearsSpan()}), part ayant reçu au moins une proposition. Pas des chances d'admission.</p>
-  ${kept.length > 15 ? `<button id="allf">${all ? "Réduire" : `Afficher les ${kept.length} filières`}</button>` : ""}`;
+  ${pasCompte(pas, kept.length)}${pasBouton("allf", pas, "filières", `Afficher les ${kept.length} filières`, "Réduire")}`;
 }
+
+// owner, 2026-12-29: on a phone the two lists of « Où je me situe » open in three steps, five rows first; a computer keeps its two
+// (`milieu` first, then all). A step never adds one lone row: 6 are shown at once, and 16 filières follow the first five in one go.
+const PAS_GARDE = [false, "suite", true];                              // what the browser keeps; true and false are the values of before
+function pasDeListe(n, garde, milieu, max = n) {
+  const phone = narrow(), fin = Math.min(n, max);
+  const paliers = [...(phone ? [5, milieu] : [milieu]).filter((x) => n > x + (phone ? 1 : 0)), fin];
+  const i = Math.min(phone ? Math.max(0, PAS_GARDE.indexOf(garde)) : garde === true ? 1 : 0, paliers.length - 1);
+  const montre = paliers[i], suite = paliers[i + 1] || 0;
+  // `ligne`: where the keyboard goes, the first row added (the heads are row 1) or the last one kept, whatever the width by then
+  return { montre, suite, un: phone && i === 0, garde: suite ? (phone ? PAS_GARDE[i + 1] : true) : false, ligne: suite ? `tr:nth-child(${montre + 2})` : "tr:last-child", bouton: paliers.length > 1 };
+}
+// on a phone the number of filières is said before the first press (the formations' own sentence says theirs)
+const pasCompte = (pas, n) => (narrow() && pas.montre < n ? `<p class="muted small pas-compte">${fmt(pas.montre)} filières affichées sur ${fmt(n)}.</p>` : "");
+const pasBouton = (id, pas, nom, tout, moins) => (pas.bouton ? `<button type="button" id="${id}" data-garde="${esc(JSON.stringify(pas.garde))}" data-ligne="${esc(pas.ligne)}">${pas.un ? `Afficher ${fmt(pas.suite - pas.montre)} ${nom} de plus` : pas.suite ? tout : moins}</button>` : "");
 
 // A1 left open (2026-12-12): stacked on a phone, the header row (and its « i ») is hidden; the estimate's « i » then sits in
 // each cell (`.tip-stack`, shown only where the table stacks)
 // audit 14 (pedagogy 1): the CPGE of three years meant for bacs pros take nearly all the bacs pros admitted in prépa, and the type rows
 // below (« CPGE S : peu courant avec votre bac ») mix them with every other: the one line that says they exist, with their list
 const BP_PREPAS = '<p class="info small" id="bp-prepas">Des classes préparatoires en 3 ans sont destinées aux bacs professionnels. Dans le tableau, elles sont comptées avec toutes les prépas, sous « Peu courant avec votre bac ». <a href="#/s/pr%C3%A9pa%20bac%20pro">Voir ces prépas</a></p>';
-function stage1SeriesMatrix(s1, show, all) {
+function stage1SeriesMatrix(s1, show, garde) {
   const kept = s1.filieres.filter((f) => show.has(f.gate));
-  const rows = all ? kept : kept.slice(0, 15);
+  const pas = pasDeListe(kept.length, garde, 15), rows = kept.slice(0, pas.montre);
   const max = Math.max(0.01, ...rows.map((f) => f.destination_share || 0));
   const sl = SERIE_SHORT[s1.serie];
   return `${s1.serie === "bp" ? BP_PREPAS : ""}<div class="legend">${Object.entries(GATES).map(([k, g]) => `<label style="cursor:pointer"><input type="checkbox" data-gate="${k}" ${show.has(k) ? "checked" : ""}> <i style="background:${g.color}"></i>${gateLabel(k, s1.serie)} (${s1.filieres.filter((f) => f.gate === k).length})</label>`).join("")}</div>
@@ -8060,7 +8088,7 @@ function stage1SeriesMatrix(s1, show, all) {
     <td class="num" data-label="Part des ${sl} parmi les admis">${pc1(f.share)}</td><td class="num" data-label="Par rapport à toutes les filières">${fmt(f.lift, 2)} fois leur part toutes filières confondues</td><td class="num" data-label="Accès estimé ${sl} (médiane)"><strong>${f.access_median != null ? `${fmt(f.access_median)} %` : "—"}</strong><span class="tip-stack"> ${tip("serie_offer")}</span></td>
     <td class="acts">${f.gate === "atypique" || f.gate === "insuffisant" ? "" : (s1.lps || []).includes(f.type_key) ? `<span class="small">${lpsPhrase()}</span>` : f.n_formations ? `<button data-type="${esc(f.type_key)}" data-label="${esc(f.label)}">${fmt(f.n_formations)} établissements →</button>` : ""}</td></tr>`).join("")}
   </table></div>
-  ${kept.length > 15 ? `<button id="allf">${all ? "Réduire" : `Afficher les ${kept.length} filières`}</button>` : ""}`;
+  ${pasCompte(pas, kept.length)}${pasBouton("allf", pas, "filières", `Afficher les ${kept.length} filières`, "Réduire")}`;
 }
 
 // A3 / B4: position among admits of the student's series when it can be bounded, else all nouveaux bacheliers
@@ -8278,7 +8306,6 @@ async function viewParcours() {
   const p = store.get("profile", { spe1: "MATHS", spe2: "SES", mention: "ab", academie: "", boursier: false });
   const show = new Set(store.get("gates", ["predilection", "accessible"]));
   const allF = store.get("allFilieres", false);
-  const allPos = store.get("allPositions", false);                    // lot 3: 20 rows first, the rest on request
   const serie = ["bg", "bt", "bp"].includes(p.serie) ? p.serie : "bg";   // stored profile: never trusted
   const sq = serie === "bg" ? `spe1=${encodeURIComponent(p.spe1)}&spe2=${encodeURIComponent(p.spe2)}` : `serie=${encodeURIComponent(serie)}`;
   const pairOk = serie !== "bg" || p.spe1 !== p.spe2;
@@ -8299,6 +8326,7 @@ async function viewParcours() {
   const onlyHome = !!p.academie && store.get("onlyHome", false);   // never filter without an académie
   const F = s2 ? s2.formations.filter((f) => f.zone !== "non_ouvert" && (!onlyHome || f.home_academie)) : [];
   const closed = s2 ? s2.formations.filter((f) => f.zone === "non_ouvert").length : 0;
+  const pas = pasDeListe(F.length, store.get("allPositions", false), 20, 80);   // lot 3: 20 rows first (5 on a phone), the rest on request
   const vp = vxProfile(p);                                           // R5: the band set by the average, when there is one
   const mLabel = `${JV.mentions.find((m) => m.code === vp.mention)?.label || ""}${vp.moyenne !== null ? `, moyenne visée ${moyenneText(vp.moyenne)}` : ""}`;
   // audit 11, PR 4: the list went from the easiest to the hardest without saying it; the search never ranks by chances, this page no more
@@ -8307,6 +8335,7 @@ async function viewParcours() {
   await lyP;
   if ($view.dataset.rendered !== mk) return;
   $view.dataset.rendered = "parcours";
+  const nuage = s2 ? scatter(F, (f) => pin(f)) : "", points = nuage.split(' data-i="').length - 1;      // a formation without a figure has no point; drawn after the last wait, its clicks are bound right after
   $view.innerHTML = `<div class="card"><h1>Où je me situe</h1><p class="small">Les filières qui recrutent votre profil, puis chaque formation située parmi ses admis des années passées. Des repères, pas des chances d'admission.</p></div>
   <div class="card"><h2>1 · Mon profil</h2>${hasProfile ? `<p class="home-profile"><span>Lu pour : <strong>${profileLine(vp, serie)}</strong></span><a class="btnlink" href="#/profil">Modifier mon profil</a></p>`
       : `<p class="home-profile"><span>Exemple avec un bac général Mathématiques + SES, mention assez bien : <strong>créez votre profil</strong> pour lire ces chiffres pour vous.</span><a class="btnlink" href="#/profil">Créer mon profil</a></p>`}${mathsExpertesNote(p, serie)}
@@ -8323,9 +8352,9 @@ async function viewParcours() {
     ${F.some((f) => f.zone === "ouvert") ? '<p class="small muted">Le losange « Accès très ouvert » se lit sur le taux seul : il peut se trouver dans l\'aire d\'une autre zone.</p>' : ""}
     ${zoneLegend()}
     ${repereNote(s2.calibration) ? `<details class="more-card"><summary class="small">Comment les fourchettes « Repère » ont été testées</summary>${repereNote(s2.calibration)}</details>` : ""}
-    ${narrow() ? `<details class="pc-plot"><summary>Voir le nuage de points</summary>${scatter(F, (f) => pin(f))}</details>` : scatter(F, (f) => pin(f))}
+    ${narrow() ? `<details class="pc-plot"><summary>Voir le nuage de points</summary>${nuage}</details>` : nuage}
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone</th><th class="num">Taux lu pour votre bac ${tip("serie_offer")}</th><th class="num">${serie === "bg" ? "Bacs généraux" : serie === "bt" ? "Bacs technos" : "Bacs pros"} admis ${vp.moyenne !== null ? "sous votre moyenne (estimation)" : "avec votre mention ou moins"} ${tip("journey_bg")}</th><th class="num">Mention exacte</th><th class="num">${serie === "bg" ? "Bac général" : `Part ${SERIE_SHORT[serie]}`}</th><th class="num">${p.boursier ? "<strong>Boursiers</strong>" : "Boursiers"}</th><th>Votre groupe d'appel ${tip("journey_groups")}</th>${s2.calibration && !s2.calibration.passee ? `<th>Repère ${esc(s2.calibration.target)} ${tip("repere")}</th>` : ""}<th>Évolution</th><th><span class="sr-only">Actions</span></th></tr>
-    ${F.slice().sort((a, b) => (b.home_academie ? 1 : 0) - (a.home_academie ? 1 : 0) || kmPos(a) - kmPos(b) || FR_COLL.compare(carteSortName(a), carteSortName(b))).slice(0, allPos ? 80 : 20).map((f) => `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${esc(f.filiere)} · ${esc(f.ville)}${f.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${p.lycee && f.cod_uai === p.lycee.uai ? ` · <span class="badge exact">dans votre lycée${f.pct_etab_orig != null ? ` · ${fmt(f.pct_etab_orig)} % des admis en venaient` : ""}</span>` : ""}${f.non_selective && f.home_academie ? ` · ${fmt(f.pct_aca_orig)} % d'admis de l'académie` : ""}</div>${offerBadges(f, true)}</td>
+    ${F.slice().sort((a, b) => (b.home_academie ? 1 : 0) - (a.home_academie ? 1 : 0) || kmPos(a) - kmPos(b) || FR_COLL.compare(carteSortName(a), carteSortName(b))).slice(0, pas.montre).map((f) => `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${esc(f.filiere)} · ${esc(f.ville)}${f.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${p.lycee && f.cod_uai === p.lycee.uai ? ` · <span class="badge exact">dans votre lycée${f.pct_etab_orig != null ? ` · ${fmt(f.pct_etab_orig)} % des admis en venaient` : ""}</span>` : ""}${f.non_selective && f.home_academie ? ` · ${fmt(f.pct_aca_orig)} % d'admis de l'académie` : ""}</div>${offerBadges(f, true)}</td>
       <td data-label="Zone">${zoneBadgeOf(f)}${zoneAxisNote(f)}${f.rate_fragile ? ' <span class="badge warnb" title="Moins de 20 candidats de votre série : taux fragile">peu de candidats</span>' : ""}${f.rare_for_serie ? ` <span class="badge warnb" title="Moins de 5 % des admis ${yearsSpan()} viennent de votre série">rare pour les ${SERIE_SHORT[serie]}</span>` : ""}${f.limited_comparability && !f.spos ? ' <span class="badge warnb" title="Moins de 50 % de bacheliers généraux parmi les admis : la distribution des mentions mêle surtout d\'autres séries">peu de bacheliers généraux parmi les admis</span>' : ""}</td>
       <td class="num" data-label="Taux lu pour votre bac">${situeTaux(f, serie)}</td><td class="num" data-label="${vp.moyenne !== null ? "Admis sous votre moyenne (estimation)" : "Admis avec votre mention ou moins"}">${bgCell(f)}${moyRange(f.position)}</td>
       <td class="num" data-label="Mention exacte">${pc1(f.exact_share)}</td><td class="num" data-label="${serie === "bg" ? "Bac général" : "Part de votre série"}">${pc1(serie === "bg" ? f.pct_bg : f.pct_serie)}</td><td class="num" data-label="Boursiers">${pc1(f.pct_boursiers)}</td>
@@ -8333,8 +8362,9 @@ async function viewParcours() {
       ${s2.calibration && !s2.calibration.passee ? `<td class="small" data-label="Repère">${repereCell(f, serie)}</td>` : ""}
       <td data-label="Évolution">${spark(f.trend, "cdf")}${spark(f.trend, "taux_acces_ens", 100, RUPT_TAUX)}</td>
       <td class="acts"><button data-pin="${esc(f.cod_aff_form)}" class="small">${W.includes(f.cod_aff_form) ? "dans mes vœux" : "ajouter à mes vœux"}</button>${PLANB_ZONES.includes(f.zone) ? `<button type="button" data-planb="${esc(f.cod_aff_form)}" class="small planb-btn" aria-expanded="false">Voir un plan B</button>` : ""}</td></tr>`).join("")}
-    </table></div>${F.length > 20 ? `<p><button type="button" id="allpos">${allPos ? "Afficher les 20 premières" : `Afficher ${F.length > 80 ? "les 80 premières" : `les ${fmt(F.length)}`} formations`}</button></p>` : ""}
-    ${F.length > (allPos ? 80 : 20) ? `<p class="muted small">${allPos ? 80 : 20} premières formations affichées ; le nuage de points les montre toutes.</p>` : ""}
+    </table></div>${pas.bouton ? `<p>${pasBouton("allpos", pas, "formations", `Afficher ${F.length > 80 ? "les 80 premières" : `les ${fmt(F.length)}`} formations`, narrow() ? "Réduire" : "Afficher les 20 premières formations")}</p>` : ""}
+    ${F.length > pas.montre ? `<p class="muted small">${narrow() ? `${pas.montre} formations affichées sur ${fmt(F.length)}. Le nuage de points, à ouvrir plus haut, ${points === F.length ? "les montre toutes" : `montre toutes celles dont nous avons les chiffres (${fmt(points)})`}.`
+      : `${pas.montre} premières formations affichées ; le nuage de points les montre toutes.`}</p>` : ""}
     <p class="muted small" id="pc-ordre">Ordre de la liste : ${p.academie ? "votre académie d'abord, puis " : ""}${chez ? `de la plus proche à la plus éloignée de ${esc(chez.nom)}` : "par nom"}, jamais par chances.</p>
     ${p.boursier ? `<p class="small muted">Boursier : la part de boursiers parmi les admis est affichée à titre d'information. Les taux minimaux de boursiers fixés par les recteurs ne sont pas publiés formation par formation dans ces données ; aucun ajustement n'est appliqué.</p>` : ""}</div>` : lps ? `<div class="card" id="stage3"><h2>3 · Positionnement : ${esc(typeName(drill.label))}</h2><p>${lpsPhrase()}</p></div>` : s1 ? `<div class="card" id="stage3-vide"><h2>3 · Positionnement</h2><p class="muted">Choisissez une filière ci-dessus pour voir où vous vous situez dans chacune de ses formations.</p></div>` : ""}
   <div class="card"><h2>4 · Mes vœux</h2><p id="wishlist">${W.length ? `${fmt(W.length)} formation${W.length > 1 ? "s" : ""} dans votre liste.` : "Votre liste est vide : ajoutez des formations depuis le tableau ou un plan B."} <a href="#/voeux">Voir la lecture de ma liste pour ce profil →</a></p>
@@ -8346,11 +8376,13 @@ async function viewParcours() {
   }
 
   $view.querySelectorAll("[data-gate]").forEach((el) => { el.onchange = () => { el.checked ? show.add(el.dataset.gate) : show.delete(el.dataset.gate); store.set("gates", [...show]); gardeFocus(viewParcours(), [`[data-gate="${el.dataset.gate}"]`, "h1"]); }; });
-  $view.querySelectorAll("[data-type]").forEach((el) => { el.onclick = async () => { store.set("drill", { type: el.dataset.type, label: el.dataset.label }); const geste = gardeFocus.geste; await viewParcours(); if (geste === gardeFocus.geste) document.getElementById("stage3")?.scrollIntoView({ behavior: "smooth" }); gardeFocus(null, ["#stage3 h2"], "", false); }; });
+  $view.querySelectorAll("[data-type]").forEach((el) => { el.onclick = async () => { if (narrow() && !(drill && drill.type === el.dataset.type)) store.set("allPositions", false); store.set("drill", { type: el.dataset.type, label: el.dataset.label }); const geste = gardeFocus.geste; await viewParcours(); if (geste === gardeFocus.geste) document.getElementById("stage3")?.scrollIntoView({ behavior: "smooth" }); gardeFocus(null, ["#stage3 h2"], "", false); }; });
   // a type of diploma ticked earlier (« BTS ») would leave this list empty: cleared, as the job pages' button does
   const bpp = $view.querySelector("#bp-prepas a"); if (bpp) bpp.onclick = () => { store.set("carteSel", { d: [], m: {} }); carteUI.sel = null; };
-  const af = document.getElementById("allf"); if (af) af.onclick = () => { store.set("allFilieres", !allF); gardeFocus(viewParcours(), [`table.stack tr:nth-child(${allF ? 16 : 17})`, "h1"]); };   // the first row added, or the last one kept (the heads are row 1): never the button, now far below
-  const ap = document.getElementById("allpos"); if (ap) ap.onclick = () => { store.set("allPositions", !allPos); gardeFocus(viewParcours(), [`#stage3 table.stack tr:nth-child(${allPos ? 21 : 22})`, "#stage3 h2"]); };
+  // the first row added, or the last one kept: never the button, now far below
+  const lierPas = (id, garde, table, titre) => { const b = document.getElementById(id); if (b) b.onclick = () => { garde(JSON.parse(b.dataset.garde)); gardeFocus(viewParcours(), [`${table} ${b.dataset.ligne}`, titre]); }; };
+  lierPas("allf", (v) => store.set("allFilieres", v), "table.stack", "h1");
+  lierPas("allpos", (v) => store.set("allPositions", v), "#stage3 table.stack", "#stage3 h2");
   // audit 8 seventh pass (Yanis, Inès): on a phone each row stacked nine figures; the zone, the rate read for the bac and the
   // admits at the mention stay, the others fold under « Plus de chiffres » (the same cells, moved; nothing recomputed)
   if (narrow()) $view.querySelectorAll("#stage3 table.stack tr").forEach((tr) => {
@@ -8534,7 +8566,10 @@ async function viewProfil() {
       e.preventDefault();
       if (badMoyenne()) return;
       const np = readForm(new FormData(e.target), p, serie, lyc, e.target, has ? raw : null);
-      if (np.serie !== serie || np.spe1 !== p.spe1 || np.spe2 !== p.spe2) store.set("drill", null);
+      if (np.serie !== serie || np.spe1 !== p.spe1 || np.spe2 !== p.spe2) {
+        store.set("drill", null);
+        if (narrow()) { store.set("allFilieres", false); store.set("allPositions", false); }   // other lists: a phone opens them on five rows again
+      }
       if (!np.academie) store.set("onlyHome", false);
       justSaved = !has; draft = null;
       const at = !e.submitter && pfHold(form, document.activeElement);
