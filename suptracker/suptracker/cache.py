@@ -97,6 +97,8 @@ POLICY = [
     (r"/api/calendrier", PUBLIC, "sprint 22: the official campaign calendar (no parameter)"),
     (r"/api/calendrier\.ics", PUBLIC, "sprint 22: the same calendar as an .ics file (no parameter)"),
     (r"/api/interets", PUBLIC, "interests -> jobs -> families of diplomas (no parameter: the ticks stay in the browser)"),
+    (r"/api/metiers-apres", PUBLIC, "owner, 2026-12-28: the jobs after each diploma (no parameter)"),
+    (r"/api/metiers-apres/codes", PUBLIC, "the diploma of each formation, whole (no parameter)"),
     (r"/api/metiers", PUBLIC, "job catalogue (no parameter: searched in the browser)"),
     (r"/api/reconnaissance", PUBLIC, "sprint V1: the State-label badge and tuition of every read fiche (no parameter)"),
     (r"/api/transports", PUBLIC, "owner 2026-11-18: TGV fares, stations, fuel prices for the trip computed in the browser (no parameter)"),

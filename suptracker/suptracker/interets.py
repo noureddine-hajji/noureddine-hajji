@@ -48,7 +48,15 @@ def type_link(d: str) -> str:
     return "/#/recherche/" + quote(urlencode([("d", d)]), safe="")
 
 
-def _familles(con) -> tuple[dict, dict]:
+_FAM: dict = {}
+
+
+def _familles(con) -> tuple[dict, dict, dict, dict]:
+    """Read once per warehouse: two pages ask for it (the interests, the jobs after each diploma)."""
+    return CA.once(_FAM, CA._fingerprint(con), lambda: _lire_familles(con))
+
+
+def _lire_familles(con) -> tuple[dict, dict, dict, dict]:
     """({entry: [family key]}, {family key: its row}). A family key is (type, group) or (type, None) for a whole type."""
     cat = D._cat(con)
     session, by_cod = cat["session"], cat["by_cod"]

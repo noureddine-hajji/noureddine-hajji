@@ -276,7 +276,7 @@ const base = process.argv[2], cod = process.argv[3], axePath = process.argv[4];
 const AXE = axePath ? fs.readFileSync(axePath, 'utf8') : null;
 const PAGES = ["#/", "#/s/bts%20informatique", "#/f/" + cod, "#/parcours", "#/profil", "#/voeux", "#/guide", "#/carte", "#/metiers",
   "#/compare", "#/chiffres", "#/comprendre", "#/selectivite", "#/observatoire", "#/specialites", "#/qualite", "#/glossaire", "#/calendrier", "#/accompagner",
-  "#/premiere", "#/reorientation", "#/liste/" + cod, "#/evolution/" + cod];
+  "#/premiere", "#/reorientation", "#/liste/" + cod, "#/evolution/" + cod, "#/metiers-apres", "#/metiers-apres/licence-droit"];
 (async () => {
   const b = await chromium.launch(); const o = { axe: [], h1: [], title: [], reflow: [], errs: [] };
   for (const [mode, vp, scheme] of [["phone-light", { width: 390, height: 844 }, "light"], ["wide-dark", { width: 1280, height: 900 }, "dark"]]) {
