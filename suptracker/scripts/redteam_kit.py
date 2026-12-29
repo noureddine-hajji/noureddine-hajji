@@ -24,6 +24,7 @@ from urllib.parse import parse_qs
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import nodefile  # noqa: E402
 from suptracker import chiffres as CH  # noqa: E402
 from suptracker import kit as KIT  # noqa: E402
 from suptracker import legal as L  # noqa: E402
@@ -323,10 +324,9 @@ const { chromium } = require("playwright");
 def kc7(c: Ctx):
     if not c.browser:
         return True, "skipped: --browser"
-    import subprocess
     from redteam_focus_page import Serveur
     with Serveur() as base:
-        r = subprocess.run(["node", "-e", PRINT, base], capture_output=True, text=True, timeout=200)
+        r = nodefile.run(["node", "-e", PRINT, base], capture_output=True, text=True, timeout=200)
     if r.returncode:
         return False, r.stderr[-300:]
     d = json.loads(r.stdout)
