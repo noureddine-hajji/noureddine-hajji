@@ -73,7 +73,7 @@ def node(c: Ctx, names, expr: str, pre: str = ""):
     return json.loads(r.stdout)
 
 
-@check("EX1 a diploma that opens ONE job has no level of its own: its job's level, everywhere the level is read")
+@check("EX1 a diploma that opens ONE job has no repère among formations: its job is named with its two answers (v62)")
 def ex1(c: Ctx):
     R, bad = c.module("robf", ROBF), []
     one = {"score": {"median": 58}, "metiers": {"n": 1, "principaux": [["MET.765", 1.0]]}}
@@ -87,7 +87,7 @@ def ex1(c: Ctx):
     con.execute("CREATE TABLE core.r35_formation (cod_aff_form VARCHAR, data VARCHAR)")
     con.execute("CREATE TABLE core.onisep_metier (met_id VARCHAR, nom VARCHAR)")
     con.execute("INSERT INTO core.onisep_metier VALUES ('MET.765', 'orthophoniste'), ('MET.2', 'autre')")
-    base = {"echelle": {"niveaux": ["plus_exposee"], "n_formations": 9}, "repere": {"niveau": "bas"}, "repere_national": {"niveau": "bas", "apres_etudes": "autres"}, "manque": None}
+    base = {"message": "regarder", "echelle": {"niveaux": ["plus_exposee"], "n_formations": 9}, "repere": {"niveau": "bas"}, "repere_national": {"niveau": "bas", "apres_etudes": "autres"}, "manque": None}
     two = {**base, "score": {"median": 58}, "metiers": {"n": 2, "principaux": [["MET.765", .5], ["MET.2", .5]]}}
     con.executemany("INSERT INTO core.r35_formation VALUES (?, ?)", [["1", json.dumps({**base, **one})], ["2", json.dumps(two)], ["3", json.dumps({**base, **lone})]])
 
@@ -101,14 +101,16 @@ def ex1(c: Ctx):
             return None, None
     R.RJ = Fake
     k = R.compact(con)
-    if k["seul"] != {"robuste": "1"} or k["echelle"] != {"plus_exposee": "2,3"} or k["national"] != {"bas": "2,3"} or k["filiere"] != {"bas": "2,3"}:
+    # pre-registration v62: a message for every formation, the one-job diploma included; no level reaches the lists any more
+    if "seul" in k or "echelle" in k or k != {"message": {"regarder": "1,2,3"}, "manque": {}}:
         bad.append(("lists", k))
     a, b = R.for_formation(con, "1"), R.for_formation(con, "2")
-    if a["echelle"] or a["repere"] or a["repere_national"] or a["metier_seul"]["nom"] != "orthophoniste" or a["metier_seul"]["niveau"] != "robuste":
+    if {"echelle", "repere", "repere_national"} & set(a) or a["metier_seul"]["nom"] != "orthophoniste" or "niveau" in a["metier_seul"] \
+            or "exposition_ia" not in a["metier_seul"] or "recrutement" not in a["metier_seul"]:
         bad.append(("page", a))
-    if b.get("metier_seul") or b["echelle"]["niveaux"] != ["plus_exposee"]:
+    if b.get("metier_seul") or {"echelle", "repere", "repere_national"} & set(b) or b["message"] != "regarder":
         bad.append(("two jobs", b))
-    note = "one job: its level; two: the formation's"
+    note = "one job: its two answers; two: the formation's message"
     if DB.exists():
         db = duckdb.connect(str(DB), read_only=True)
         noms = dict(db.execute("SELECT met_id, nom FROM core.onisep_metier").fetchall())
@@ -129,26 +131,20 @@ def _src_reel(con):
     return RF._src(con)
 
 
-@check("EX2 the page says it in the four places, escaped, and never a formation level beside")
+@check("EX2 a one-job diploma: its card names the job with its two answers, escaped, says the two scales apart, and never a level")
 def ex2(c: Ctx):
-    m = re.search(r"^const ECHELLE_M = \{.*?^\};", c.js, re.S | re.M).group(0)
-    pre = m + "\nconst estimTag = () => '[estimation]', echelleWords = () => 'MOT', echelleJauge = () => '', echelleNote = () => '', ROBF_ABSENT = {}, robManque = () => null, metierNiveau = null;"
-    o = node(c, ["robSeulMot", "robSeulTxt", "robCardLine", "formationRobTile"], f"""[robCardLine('1'), robCardLine('2'),
-        formationRobTile({{score: {{}}, metier_seul: {{nom: {json.dumps(HOSTILE)}, niveau: 'robuste'}}, echelle: null}}), formationRobTile({{score: {{}}, metier_seul: {{nom: 'x', niveau: null}}}}),
-        formationRobTile({{score: {{}}, echelle: {{niveaux: ['robuste']}}}}), robCardLine('3'), robCardLine('4')]""",
-             pre + "\nconst RECO = {rob: {seul: {1: 'robuste', 2: 'inconnu', 3: 'robuste', 4: 'robuste'}, echelle: {}, manque: {}, herite: {3: 'diplome'}, voisine: {}, certification: {4: 'rncp'}}};")
+    un = {"id": "MET.765", "nom": HOSTILE, "exposition_ia": "plus_faible", "recrutement": "proches"}
+    o = node(c, ["ROB_EXPO", "ROB_RECRUT", "robDit", "robDeux", "robMetiers"], f"""[robMetiers({{n: 1, principaux: [{json.dumps(un)}]}}, true),
+        robMetiers({{n: 2, principaux: [{json.dumps(un)}, {json.dumps(un)}]}}, false), robMetiers({{n: 1, principaux: []}}, true)]""")
     bad = []
-    if "un seul métier, <strong>robuste</strong>" not in o[0] or "pas de niveau propre" not in o[1] or "MOT" in "".join(o[:4]) or "MOT" not in o[4]:
-        bad.append(o)
-    # the warnings on a borrowed or a less sure reading stay on the card of a one-job diploma (.claude/rules/robustesse.md)
-    if "Repères du diplôme" not in o[5] or "lien moins sûr" not in o[6] or "un seul métier" not in o[5] or "un seul métier" not in o[6]:
-        bad.append(("warning lost", o[5:]))
-    if "<img" in o[2] or ">Robuste<" not in o[2] or "niveau du seul métier visé" not in o[2] or any("[estimation]" not in x for x in o[:4]):
-        bad.append(("tile", o[2:4]))
-    for w in ("Un seul métier visé : ${esc(ms.nom || \"\")}", "robSeulTxt(seul(cod))", "manque: {}, seul: {} };", '${ms ? "" : head}${nat}${score}'):
-        if w not in c.js:
-            bad.append(("not wired", w))
-    return not bad, bad or "card, tile, list and formation's page"
+    if "<h3>Un seul métier visé</h3>" not in o[0] or "Exposition à l'IA générative : plus faible. Besoins de recrutement : proches." not in o[0] \
+            or "Le message, lui, compare des formations\u00a0: les deux peuvent différer." not in o[0]:
+        bad.append(("one job", o[0][:300]))
+    if "Un seul métier" in o[1] or "<img" in o[0] or o[2] != "":
+        bad.append(("two jobs, a raw name, or nothing to list", o[1][:200]))
+    if '${robMetiers(r.metiers || {}, r.metier_seul || (r.voisine || {}).regle === "pppe_professeur_ecoles")}' not in c.js:
+        bad.append("not wired")
+    return not bad, bad or "the formation's page"
 
 
 @check("EX3 « Emploi stable » of a published source is said as computed, and who works abroad is counted")
@@ -243,10 +239,10 @@ def ex5(c: Ctx):
 MUTANTS = (
     ("robf", "a level for one job again", 'if d.get("score") and m.get("n") == 1 and', 'if False and m.get("n") == 1 and', "EX1"),
     ("robf", "every formation reads its first job", 'm.get("n") == 1 and', 'm.get("n") and', "EX1"),
-    ("robf", "the formation's level kept beside", 'out["echelle"] = out["repere"] = out["repere_national"] = None', "pass", "EX1"),
-    ("robf", "the lists keep it", 'q, n, d["echelle"] = {}, {}, None', "pass", "EX1"),
-    ("js", "the job's name printed raw", 'niveau du seul métier visé, ${esc(ms.nom || "")}', 'niveau du seul métier visé, ${ms.nom || ""}', "EX2"),
-    ("js", "the search card silent", "const seul = R && R.seul && R.seul[cod];", "const seul = null;", "EX2"),
+    ("robf", "the formation's repères kept beside", 'for k in ("echelle", "repere", "repere_national", "score_national"):', 'for k in ("echelle", "score_national"):', "EX1"),
+    ("robf", "the five levels sent again", 'for k in ("echelle", "repere",', 'for k in ("repere",', "EX1"),
+    ("js", "the job's name printed raw", "${esc(j.nom || j.id)}</a><br>", "${j.nom || j.id}</a><br>", "EX2"),
+    ("js", "the one job not said", 'seul ? "Un seul métier visé"', 'false ? "Un seul métier visé"', "EX2"),
     ("js", "« publié » again", '${e.stable ? "calculé par SupCompass à partir des taux publiés par InserSup" : "publié"}', "publié", "EX3"),
     ("js", "a published rate said computed", '${e.stable ? "calculé par SupCompass', '${true ? "calculé par SupCompass', "EX3"),
     ("js", "abroad not counted again", "comptent comme sans emploi en France", "ne comptent pas", "EX3"),
@@ -256,7 +252,7 @@ MUTANTS = (
     ("js", "the masters' figure said published", 'masters de la discipline)` : ""} ${estimTag("calculé à partir des taux publiés par InserSup", false, true)}', 'masters de la discipline)` : ""}', "EX3"),
     ("robf", "one job listed read as one job opened", "un in METIERS_DIPLOME and", "un and", "EX1"),
     ("robf", "a job after other studies", ' and d.get("methode") != "poursuite"', "", "EX1"),
-    ("js", "the warning lost on a one-job card", '${robSeulTxt(seul)}.${dip ? `<br>${esc(dip.trim())}` : ""}</p>`', "${robSeulTxt(seul)}.</p>`", "EX2"),
+    ("js", "the two scales not told apart", "Le message, lui, compare des formations\\u00a0: les deux peuvent différer.", "", "EX2"),
     ("avant", "sorted on « et »", " - set(_mention(nom).split()) - VIDES", "", "EX5"),
     ("js", "the plural for one licence", 'une ? "mention1" : d.genre', "d.genre", "EX5"),
     ("chiffres", "the zones stop at the last ministry year", "Nos zones lisent d'abord le taux d'accès de {esc(camp - 1)}", "Nos zones lisent le taux d'accès de {esc(latest)}", "EX4"),

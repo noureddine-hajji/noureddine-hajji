@@ -155,7 +155,7 @@ def rv1(c: Ctx):
     return not bad, f"crafted {len(got)} jobs, real {n}; {bad[:4]}"
 
 
-PAGE = ("esc", "fmt", "fmt2", "robNum", "ECHELLE", "echIdx", "echelleSpan", "echelleJauge", "ECHELLE_M", "ROB_SI", "metierNiveau",
+PAGE = ("esc", "fmt", "fmt2", "robNum", "ECH_KEYS", "echelleJauge", "ECHELLE_M", "ROB_SI", "metierNiveau",
         "ROB_REGIME", "ROB_REGIME_COURT", "ROB_MANQUE", "robManque", "robManqueHtml", "robustesseTile", "ROB_PAS_RISQUE", "metierIaTile",
         "metierEmploiTile", "metierSources")
 STUB = 'const estimTag = (d) => `<span class="estim">estimation</span> ${d || ""}`;\n' \
@@ -167,8 +167,7 @@ STUB = 'const estimTag = (d) => `<span class="estim">estimation</span> ${d || ""
 def rv2(c: Ctx):
     prog = STUB + defs(c.js, PAGE) + """
       const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-      process.stdout.write(JSON.stringify({ n: D.cases.map(metierNiveau), j: D.cases.map((e) => { const x = metierNiveau(e); return x ? echelleJauge(x.niv, true) : ""; }),
-        f: echelleJauge(["robuste"]) }));"""
+      process.stdout.write(JSON.stringify({ n: D.cases.map(metierNiveau), j: D.cases.map((e) => { const x = metierNiveau(e); return x ? echelleJauge(x.niv) : ""; }) }));"""
     sc = lambda a, b, d: {"central": b, "scenarios": {"S1": a, "S2": b, "S3": d}, "n_metiers": 882}  # noqa: E731
     cases = [sc("moyenne", "moyenne", "moyenne"), sc("plus_exposee", "moyenne", "moyenne"), sc("moyenne", "moyenne", "robuste"),
              sc("tres_exposee", "moyenne", "robuste"), {"central": "x", "scenarios": {}}, None, {"central": "moyenne"},
@@ -189,8 +188,8 @@ def rv2(c: Ctx):
     if n[7] is None or n[7]["autres"] != [] or n[7]["mot"] != "Robuste":
         bad.append("an unknown scenario level is said")
     on = [x.count(' on"') for x in j[:4]]
-    if on != [1, 2, 2, 4] or "exposé<" not in j[0] or "exposée" in j[0] or "exposée<" not in out["f"]:
-        bad.append(f"gauge cells {on} or the word for a job / a formation")
+    if on != [1, 2, 2, 4] or "exposé<" not in j[0] or "exposée" in j[0]:
+        bad.append(f"gauge cells {on} or the word for a job")
     return not bad, f"{len(cases)} cases; {bad[:4]}"
 
 
@@ -248,19 +247,25 @@ def rv4(c: Ctx):
     order = [view.find(x) for x in ("${robustesseTile(d.robustesse)}", "${metierIaTile(", "${metierEmploiTile(")]
     if -1 in order or order != sorted(order) or "Tâches exposées à l'IA" in view:
         bad.append("L'essentiel: the three tiles missing, out of order, or the old AI tile back")
-    if "ECHELLE_M[j.niveau][0].toLowerCase()" not in js or "parmi les plus robustes\", moyen" in js:
-        bad.append("the formation page's main jobs do not read their job's level")
+    # v62: a formation's jobs carry two answers each, never the job page's level (.claude/rules/robustesse.md)
+    if "ECHELLE_M" in defs(js, ("robDeux", "robMetiers", "formationRobustesseCard")) or "${robDeux(j)}" not in js:
+        bad.append("the formation page's jobs read a level, or lost their two answers")
     n = 0
-    if c.real:
-        ech = RB.echelles(c.con)
+    if c.real:                                     # v62: two answers per job, re-read here from its own block, on the frozen cuts
+        jc, jp = RB._src(c.con)
+        jd = {m: json.loads(d) for m, d in jc.execute(f"SELECT met_id, data FROM {jp}r35_metier").fetchall()}
         src_, p = RF._src(c.con)
         codes = [r for (r,) in src_.execute(f"SELECT cod_aff_form FROM {p}r35_formation ORDER BY cod_aff_form").fetchall()]
         for cod in random.Random(4).sample(codes, min(40, len(codes))):
             f = RF.for_formation(c.con, cod) or {}
             for j in (f.get("metiers") or {}).get("principaux") or []:
                 n += 1
-                if j.get("niveau") != (ech.get(j["id"]) or {}).get("central"):
-                    bad.append(f"{cod} {j['id']}: {j.get('niveau')}")
+                b = jd.get(j["id"]) or {}
+                e, w = ((b.get("composantes") or {}).get(k) if b.get("score") else None for k in ("exposition", "demande"))
+                want = (None if e is None else "plus_faible" if e < 0.29 else "proche" if e < 0.40 or b.get("regime_ia") == "peu_expose" else "plus_forte",
+                        None if w is None else "plus_faibles" if w < 47.2 else "proches" if w < 54.3 else "plus_forts")
+                if "niveau" in j or (j.get("exposition_ia"), j.get("recrutement")) != want:
+                    bad.append(f"{cod} {j['id']}: {j} instead of {want}")
     return not bad, f"{n} main jobs checked; {bad[:4]}"
 
 
@@ -294,7 +299,7 @@ def rv5(c: Ctx):
             missed.append(name)
     js = [
         ("the scenario that differs not said", lambda s: s.replace(".filter((k) => ECHELLE_M[e.scenarios[k]] && e.scenarios[k] !== e.central)", ".filter((k) => false)", 1), rv2),
-        ("a job written « exposée »", lambda s: s.replace('${metier ? "exposé" : "exposée"}', "exposée", 1), rv2),
+        ("a job written « exposée »", lambda s: s.replace('<span class="ech-end">exposé</span>', '<span class="ech-end">exposée</span>', 1), rv2),
         ("the gauge marks the central level only", lambda s: s.replace('const niv = [...new Set(["S1", "S2", "S3"].map((k) => e.scenarios[k]).filter((k) => ECHELLE_M[k]))];', "const niv = [e.central];", 1), rv2),
         ("employment negative", lambda s: s.replace("`${robNum(Math.max(0, c.cedefop_taux * 100))} pour 100`", "`${robNum(c.cedefop_taux * 100)} pour 100`", 1), rv3),
         ("AI tile unescaped", lambda s: s.replace("`<span class=\"text\">${esc(iaSpan)}</span>`", "`<span class=\"text\">${iaSpan}</span>`", 1), rv3),
