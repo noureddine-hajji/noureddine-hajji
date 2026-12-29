@@ -13,7 +13,7 @@ from .search import LPS_REMPLACE
 
 # Parcoursup's own sentences, word for word (the same list as app.js LPS_REGLES; TX1 reads them in the stored page)
 REGLES = (
-    ("Une licence non sélective.", "Non, le nouveau parcours d’accès, licence portail santé (LPS), est une licence non sélective."),
+    ("Une licence non sélective.", "Non, le nouveau parcours d'accès, licence portail santé (LPS), est une licence non sélective."),
     ("Entrer en santé n'est pas garanti.", "L'inscription en licence portail santé ne garantit pas une admission en études de santé."),
     ("Il faut tout valider.", "vous devez obtenir 60 crédits ECTS et valider le bloc santé et le bloc disciplinaire, sans compensation possible."),
     ("Le classement final ne lit que la santé.", "les étudiants des différentes disciplines sont ensuite interclassés à partir des notes obtenues dans le bloc santé uniquement."),

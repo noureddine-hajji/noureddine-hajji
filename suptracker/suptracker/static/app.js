@@ -34,7 +34,7 @@ const LAS_HELP = "Formation avec option « accès santé » (L.AS) : la formatio
 const LPS_URL = "https://www.parcoursup.gouv.fr/trouver-une-formation/zoom-sur-des-formations-en-sante-lps-et-ifsi/comment-acceder-aux-etudes-de-5689";
 // audit 11, PR 6: the reform was named, its rules were not. Each sentence between « » is Parcoursup's own page (10 December 2026, kept in
 // data/sources), word for word (red team TX1): the bold words are the site's
-const LPS_REGLES = [["Une licence non sélective.", "Non, le nouveau parcours d’accès, licence portail santé (LPS), est une licence non sélective."],
+const LPS_REGLES = [["Une licence non sélective.", "Non, le nouveau parcours d'accès, licence portail santé (LPS), est une licence non sélective."],
   ["Entrer en santé n'est pas garanti.", "L'inscription en licence portail santé ne garantit pas une admission en études de santé."],
   ["Il faut tout valider.", "vous devez obtenir 60 crédits ECTS et valider le bloc santé et le bloc disciplinaire, sans compensation possible."],
   ["Le classement final ne lit que la santé.", "les étudiants des différentes disciplines sont ensuite interclassés à partir des notes obtenues dans le bloc santé uniquement."],
@@ -4716,7 +4716,7 @@ function obsWhen(e) {
 }
 function obsOrigin(e) {
   if (e.kind === "estime") return `estimé ${obsSrc(e)}, confiance ${e.confiance || "réduite"}`;
-  const promo = e.cumul ? (e.plage ? "selon les années de sortie (les deux dernières publications)" : `sorties de ${obsAnnees(e.cumul)} réunies`) : e.plage ? "selon la promotion (les deux dernières)" : e.promo ? `promotion ${e.promo}` : "dernière promotion publiée";
+  const promo = e.cumul ? (e.plage ? "selon les années de sortie (les deux dernières publications)" : `sorties de ${String(e.cumul).replace("-", " et ")} réunies`) : e.plage ? "selon la promotion (les deux dernières)" : e.promo ? `promotion ${e.promo}` : "dernière promotion publiée";
   // audit 10, PR 12 (données F6): InserSup prints the share in salaried work, the stable share AMONG them and the self-employed; the share
   // of all the leavers in a stable job is worked out from them: said as computed, never « publié »
   return `${e.stable ? "calculé par SupCompass à partir des taux publiés par InserSup" : "publié"}, ${promo}${e.une_seule ? (e.provisoire ? ", une seule promotion : chiffre provisoire" : ", une seule promotion publiée") : ""}`;
@@ -4725,8 +4725,7 @@ function obsOrigin(e) {
 // owner, 2026-12-27: a licence's or a BUT's figure counts only those who stop studying (about one graduate in six, one in three): said on
 // the tile and the card
 const obsApres = (e) => (e.sortants === "but" ? "le BUT" : e.sortants === "bts" ? "le BTS" : "la licence");
-// audit 14 (données, 4): the ministry pools two years for a BTS (« cumul 2023-2024 »): never « une seule promotion »
-const obsAnnees = (t) => String(t).replace("-", " et ");
+// audit 14 (données, 4): the ministry pools two years for a BTS (« cumul 2023-2024 »): never « une seule promotion » (obsOrigin)
 const OBS_ARRET = "seulement ceux qui arrêtent leurs études après la licence";
 const OBS_PORTEE = {universite: `${OBS_ARRET}, toute l'université`, ecole: "toute l'école à ce niveau",
   licence_master: "sortants de licence et diplômés de master mêlés"};

@@ -343,7 +343,7 @@ def _annees_bts(con) -> str | None:
     """The school years of leavers the ministry pools in the BTS rates served (« 2023-2024 »); None when it names no pool of two."""
     if "an" not in _DET:
         try:
-            a = con.execute("SELECT max(annee) FROM core.inserjeunes_bts").fetchone()[0] or ""
+            a = (con.execute("SELECT max(annee) FROM core.inserjeunes_bts").fetchone() or ("",))[0] or ""
         except duckdb.CatalogException:       # a warehouse without the source
             a = ""
         m = re.fullmatch(r"cumul (\d{4}-\d{4})", a)
