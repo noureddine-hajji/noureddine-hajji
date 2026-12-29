@@ -381,7 +381,7 @@ def doc_problems(doc: str, mon: str, mir: str, m) -> list:
     bad = []
     need = ["vercel-status.com", "**Deployments**", "**Instant Rollback**", "une version plus ancienne", "402",
             "**Disable workflow**", "**Enable workflow**", "**Promote**", "**Revert**", "/readyz", "5 minutes",
-            "du 18 janvier au 11 mars", f"« {ISSUE} »", "`miroir-AAAA-MM-JJ`", "SHA256SUMS", "trois dernières"]
+            "du 18 janvier au 11 mars", "sans l'accord écrit de Vercel", "**Vous seul dites oui**", "**seulement les points 4 et 5 de l'étape 4**", "passent la nuit suivante", "**Le contrôle `test` doit être vert**", f"« {ISSUE} »", "`miroir-AAAA-MM-JJ`", "SHA256SUMS", "trois dernières"]
     bad += [("missing", x) for x in need if x not in doc]
     (m1, d1), (m2, d2) = m.PEAK
     mois = {1: "janvier", 2: "février", 3: "mars", 4: "avril"}
@@ -392,6 +392,8 @@ def doc_problems(doc: str, mon: str, mir: str, m) -> list:
         bad.append("issue title differs from the workflow's")
     if 'echo "tag=miroir-$day"' not in mir or "tail -n +4" not in mir:
         bad.append("release names or count differ from the workflow's")
+    if re.search(r"charge\.py`? sur un aperçu|refaites l'étape 4", doc):      # a load test Vercel has not accepted; the fix itself reverted
+        bad.append("an instruction that would do harm")
     if TU.search(doc):
         bad.append(("tutoiement", TU.search(doc).group(0)))
     if re.search(r"\]\(http://|<http://", doc):
