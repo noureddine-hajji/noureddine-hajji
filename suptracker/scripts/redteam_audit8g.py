@@ -246,7 +246,7 @@ def ag5(c: Ctx):
 def ag6(c: Ctx):
     bad = []
     vp = top(c.js, "viewParcours")
-    if 'narrow() ? `<details class="pc-plot"><summary>Voir le nuage de points</summary>${scatter(' not in vp:
+    if 'narrow() ? `<details class="pc-plot"><summary>Voir le nuage de points</summary>${nuage}</details>` : nuage}' not in vp:
         bad.append("the plot is not folded on a phone")
     if "PC_MORE.includes(td.dataset.label)" not in vp or "Plus de chiffres" not in vp:
         bad.append("the rows do not fold their secondary figures")
@@ -305,7 +305,7 @@ def mutants(c: Ctx):
     yield "AG5", "age hidden", {"js": m(js, "Condition d'âge, d'après Service-public", "Condition")}
     yield "AG5", "correction hidden", {"js": m(js, ", corrigées vers le bas : là où des formations publient leurs chiffres, elles sont en dessous de ces enquêtes", "")}
     yield "AG5", "estimate first", {"js": m(js, "Hors terminale, lisez d'abord la part publiée", "Hors terminale, lisez d'abord l'estimation")}
-    yield "AG6", "plot open", {"js": m(js, 'narrow() ? `<details class="pc-plot"><summary>Voir le nuage de points</summary>${scatter(', 'false ? `<details class="pc-plot"><summary>Voir le nuage de points</summary>${scatter(')}
+    yield "AG6", "plot open", {"js": m(js, 'narrow() ? `<details class="pc-plot"><summary>Voir le nuage de points</summary>${nuage}</details>` : nuage}', 'false ? `<details class="pc-plot"><summary>Voir le nuage de points</summary>${nuage}</details>` : nuage}')}
     yield "AG6", "rows full", {"js": m(js, 'const PC_MORE = ["Mention exacte", ', 'const PC_MORE = [')}
     yield "AG7", "all ages only", {"js": m(js, "${line(\"prive\", \"Privé\")}${m30}", "${line(\"prive\", \"Privé\")}")}
     yield "AG7", "no parcours", {"api": m(c.api, "fil_lib_voe_acc AS filiere, lib_comp_voe_ins AS complement, ", "")}

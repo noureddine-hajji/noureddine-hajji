@@ -42,7 +42,7 @@ from suptracker import journey as J  # noqa: E402
 PY = ROOT / "suptracker" / "tenue.py"
 APP = ROOT / "suptracker" / "static" / "app.js"
 JPY = ROOT / "suptracker" / "journey.py"
-NOMS = ("META", "isNum", "fmt", "esc", "ZONE_RULES", "FIAB_ZONES", "presSeuil", "fiabiliteOf", "TENUE_FAM", "TENUE_TAUX", "tenueOf", "tenueHtml")
+NOMS = ("META", "isNum", "fmt", "esc", "ZONE_RULES", "FIAB_ZONES", "presSeuil", "sautDe", "fiabiliteOf", "TENUE_FAM", "TENUE_TAUX", "tenueOf", "tenueHtml")
 LIRE = ("isNum", "ZONE_RULES", "FIAB_ZONES", "MIN_BOUNDS_N", "BANDS", "BAND_SIGMA", "erf", "withinBand", "wilsonCI", "zoneOf", "classifyZone", "isLarge", "seriesPos", "lecAt", "lire")
 LIGNE = ("zonePublie", "ZONE_BAC_NOM", "pct1", "ficheTxt", "avantTxt", "zonePublieTxt", "zoneOffNote", "routeSolide", "zoneStabTxt", "zoneAxisNote")
 NOTE = ROOT / "docs" / "methode-securite-solide.md"

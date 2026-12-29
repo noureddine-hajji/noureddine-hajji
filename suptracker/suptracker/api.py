@@ -14,6 +14,7 @@ import time
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 from urllib.parse import quote
 
 import duckdb
@@ -805,14 +806,14 @@ def _tenue() -> dict | None:
         return None
 
 
-def _recente() -> int | None:
-    """The campaign the fiches publish before the ministry's files (profil_officiel.recente); None when it cannot be read: the home
-    opens without the warehouse."""
+def _recente(illisible=None) -> int | None:
+    """The campaign the fiches publish before the ministry's files (profil_officiel.recente), None when they publish none newer;
+    `illisible` when the warehouse cannot be read: the home opens without it."""
     from . import profil_officiel as POF
     try:
         return POF.recente(_con().cursor())
     except Exception:  # noqa: BLE001  one sentence of the home, never the home itself
-        return None
+        return illisible
 
 
 @app.get("/api/meta")
@@ -851,6 +852,7 @@ def meta():
 # optional average (8-20) that places them inside their band (journey.resolve_mention). The average is used for this answer only:
 # never stored, never in an audience event (every route that takes it is no-store, cache.py).
 MENTION_PATTERN = "^(rattrapage|sansmention|ab|b|tb|tbf)$"
+Campagne = Annotated[int | None, Query(ge=config.YEARS[0], le=config.LATEST_YEAR + 1)]   # sprint 4: a campaign the site does not hold is refused, never an empty answer the CDN keeps a day (one more: the fiches come before the ministry's files)
 MOYENNE = Query(None, ge=8, le=20)
 
 
@@ -1051,7 +1053,7 @@ def _grouped(rec: dict) -> dict:
 
 
 @app.get("/api/formation/{cod}")
-def formation(cod: str, session: int | None = None):
+def formation(cod: str, session: Campagne = None):
     with TB.une_reponse():          # audit 12, lot 2: the blocks below ask the warehouse the same things many times over
         return _formation(cod, session)
 
@@ -1328,12 +1330,12 @@ def _compare_answer(ids: str, session: int | None = None):
 
 
 @app.get("/api/compare")
-def compare(ids: str = Query(..., max_length=299), session: int | None = None):   # the bound of every list route
+def compare(ids: str = Query(..., max_length=299), session: Campagne = None):   # the bound of every list route
     return _compare_answer(ids, session)
 
 
 @app.get("/api/specialites")
-def specialites(session: int | None = None, formation_type: str | None = None):
+def specialites(session: Campagne = None, formation_type: str | None = None):
     """Admission profile by Terminale specialty doublette, for one type of formation.
 
     The SIES specialty exports publish, per (type of formation, doublette), the candidates
@@ -1363,7 +1365,7 @@ def specialites(session: int | None = None, formation_type: str | None = None):
 
 
 @app.get("/api/filiere")
-def filiere(fil: str, session: int | None = None):
+def filiere(fil: str, session: Campagne = None):
     """National track totals. Sub-wishes of one concours commun are counted once."""
     session = session or config.LATEST_YEAR
     r = rows("""
@@ -1829,9 +1831,9 @@ def planb(cod: str, mention: str | None = Query(None, pattern=MENTION_PATTERN),
     dkey = _dkey(spe1, spe2) if serie == "bg" else None
     try:
         band, moy = _mention(mention, moyenne)
-        return {**VOEUX_GARDE.run(lambda: PB.plan_b(_con().cursor(), cod, serie=serie, dkey=dkey, mention=band, academie=academie,
+        return {**VOEUX_GARDE.run(TB.reponse_unique(lambda: PB.plan_b(_con().cursor(), cod, serie=serie, dkey=dkey, mention=band, academie=academie,
                                                     include_paid=include_paid, moyenne=moy, pool=pool,
-                                                    voie=VO.valid(_con().cursor(), serie, voie))),
+                                                    voie=VO.valid(_con().cursor(), serie, voie)))),
                 "moyenne": moyenne}   # R5 (review): the average given
     except GD.Occupe:
         return _occupe()
@@ -1880,8 +1882,8 @@ def voeux(ids: str = Query("", max_length=299), mention: str | None = Query(None
     dkey = _dkey(spe1, spe2) if serie == "bg" else None
     try:
         band, moy = _mention(mention, moyenne)
-        res = VOEUX_GARDE.run(lambda: VX.evaluate(_con().cursor(), ids.split(","), serie=serie, dkey=dkey, mention=band,
-                                                  academie=academie or None, voie=VO.valid(_con().cursor(), serie, voie), moyenne=moy))
+        res = VOEUX_GARDE.run(TB.reponse_unique(lambda: VX.evaluate(_con().cursor(), ids.split(","), serie=serie, dkey=dkey, mention=band,
+                                                  academie=academie or None, voie=VO.valid(_con().cursor(), serie, voie), moyenne=moy)))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
     except GD.Occupe:
@@ -2067,9 +2069,9 @@ def voeux_completer(ids: str = Query("", max_length=299), mention: str | None = 
     dkey = _dkey(spe1, spe2) if serie == "bg" else None
     try:
         band, moy = _mention(mention, moyenne)
-        return _sante_completer(LISTE_GARDE.run(lambda: VX.completer(_con().cursor(), ids.split(","), serie=serie, dkey=dkey, mention=band,
+        return _sante_completer(LISTE_GARDE.run(TB.reponse_unique(lambda: VX.completer(_con().cursor(), ids.split(","), serie=serie, dkey=dkey, mention=band,
                                                     academie=academie or None, include_paid=bool(paid), moyenne=moy, pool=pool,
-                                                    voie=VO.valid(_con().cursor(), serie, voie), plus=plus)))
+                                                    voie=VO.valid(_con().cursor(), serie, voie), plus=plus))))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
     except GD.Occupe:
@@ -2378,10 +2380,12 @@ def _base(request: Request) -> str:
 
 @app.get("/")
 def index(request: Request):
-    base, recente = _base(request), _recente()
+    base, lu = _base(request), _recente(illisible=0)
+    recente = lu or None
     html = SEO.page(_shell(), SEO.home_head(base + "/", recente), SEO.home_body(recente))
-    # the page itself must never be cached: it is what points to the current asset fingerprint
-    return Response(html, media_type="text/html", headers={"Cache-Control": "no-cache"})
+    # it points to the current asset fingerprint: browsers revalidate it each time, the CDN keeps it for the deployment (sprint 4, as
+    # /formation/...: the January peak opens it most); never the home written without its warehouse (a sentence is missing)
+    return Response(html, media_type="text/html", headers={"Cache-Control": "no-cache" if lu == 0 else CACHE.PAGE})
 
 
 # ---- Sprint 17: one indexable page per formation and per job, a sitemap and robots.txt (see seo.py) ----

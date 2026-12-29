@@ -112,17 +112,13 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
     rel = VX.related_filieres(con, latest, filiere)
     fils = set(rel)
     # R9: a formation with no SIES type (CPES, CMI...) is read with the untyped formations of its own filière AND of the related
-    # ones (Codex, PR 232: the untyped pool is read once, so it must hold every related filière's untyped codes)
-    only = J.untyped_codes(con, sorted(rel)) if type_key is None else None
+    # ones (Codex, PR 232)
     type_key = type_key or J.SANS_TYPE
-    res = J.stage2(con, dkey, mention, type_key, academie, serie=serie, moyenne=moyenne, only=only, voie=voie)   # R5; audit 8 lot B
-    rows, seen = list(res["formations"]), {f["cod_aff_form"] for f in res["formations"]}
-    for t in sorted({x or J.SANS_TYPE for tks in rel.values() for x in tks} - {type_key}, key=str):
-        only_t = J.untyped_codes(con, sorted(rel)) if t == J.SANS_TYPE else None
-        for f in J.stage2(con, dkey, mention, t, academie, serie=serie, moyenne=moyenne, only=only_t, voie=voie)["formations"]:
-            if f["cod_aff_form"] not in seen:
-                seen.add(f["cod_aff_form"])
-                rows.append(f)
+    types = [type_key, *sorted({x or J.SANS_TYPE for tks in rel.values() for x in tks} - {type_key})]
+    # sprint 4 (peak of January): only the formations of these filières are placed, in one reading (voeux.lues), not every formation
+    # of the type (3,100 licences for one licence): the rest was thrown away below. A row read alone is the row of its type (R5; V2)
+    par_type = VX.lues(con, sorted(rel), types, [cod], dkey, mention, academie, serie=serie, moyenne=moyenne, voie=voie)
+    rows = [f for t in types for f in par_type.get(t, [])]
     by_cod = {f["cod_aff_form"]: f for f in rows}
     target = by_cod.get(cod)
     if target is None:
@@ -223,6 +219,8 @@ def _view(f: dict, reason: str | None, km: float | None = None) -> dict:
             # audit 8 tenth pass (Inès M1): the published zero reaches « Pourquoi cette zone ? » of the formation page, never an estimate
             "zero_publie", "plafond", "hors_secteur")
     v = {k: f.get(k) for k in keys}
+    if f.get("saut"):                                    # owner, 28 December 2026: the two rates « Pourquoi cette zone ? » quotes
+        v["saut"] = f["saut"]
     v["small_cohort"] = bool(f.get("small_cohort"))     # PR T4: L'essentiel's zone tile says it, as every page that draws the zone
     v["complement"] = complement_of({"lib_comp_voe_ins": f.get("complement"), "g_ea_lib_vx": f.get("etablissement"),
                                      "fili": f.get("fili"), "fil_lib_voe_acc": f.get("filiere"),

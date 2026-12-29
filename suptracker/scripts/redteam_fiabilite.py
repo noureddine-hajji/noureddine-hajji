@@ -89,6 +89,11 @@ def rows(c: Ctx, J, k):
     return out
 
 
+def saute(z, lec) -> bool:
+    """Owner, 28 December 2026: the bac's published rate changed band in one year (the flag itself is re-derived by redteam_saut SA1)."""
+    return z in ("cible", "ambitieux") and bool(lec["saut"])
+
+
 @check("FB1 server rule: forte / moyenne / faible re-derived; a forte sécurité is exactly a sécurité solide")
 def fb1(c: Ctx):
     J = c.mod("journey")
@@ -116,7 +121,7 @@ def fb1(c: Ctx):
             L = f["lec"]
             rd = JR.zone_reading(serie, "ab", L["kt"], L["n"], [], 1.0, L["s"])
             hes = JR.classify_zone(f["taux_zone"], rd["cdf_zone"], *rd["ci_zone"])["uncertain"]
-            want = "faible" if hes else "moyenne" if f["uncertain"] or f["small_cohort"] or near(z, f["taux_zone"]) else "forte"
+            want = "faible" if hes else "moyenne" if f["uncertain"] or f["small_cohort"] or near(z, f["taux_zone"]) or saute(z, L) else "forte"
             if f.get("fiabilite") != want or bool(f.get("hesite")) != hes:
                 bad.append((serie, f["cod_aff_form"], z, f.get("fiabilite"), want))
             solid = z == "securite" and not f["uncertain"] and not f["small_cohort"]
@@ -130,7 +135,7 @@ def fb1(c: Ctx):
 
 
 PAGE = ("esc", "fmt", "isNum", "ZONES", "ZONE_RULES", "MIN_BOUNDS_N", "BANDS", "BAND_SIGMA", "erf", "wilsonCI", "seriesPos", "lecAt",
-        "zoneOf", "classifyZone", "withinBand", "isLarge", "READ_ZONES", "FIAB_ZONES", "presSeuil", "fiabiliteOf", "tauxZone", "lire", "relire")
+        "zoneOf", "classifyZone", "withinBand", "isLarge", "READ_ZONES", "FIAB_ZONES", "presSeuil", "sautDe", "fiabiliteOf", "tauxZone", "lire", "relire")
 
 
 @check("FB2 page twin: the page reads the server's level for an average")
@@ -167,7 +172,7 @@ def fb2(c: Ctx):
 def fb3(c: Ctx):
     bad = []
     try:
-        o = node(c.js, ("esc", "ZONES", "READ_ZONES", "FIAB_ZONES", "presSeuil", "fiabiliteOf", "FIAB_HELP", "fiabChip", "isLargeShown", "zoneMark",
+        o = node(c.js, ("esc", "ZONES", "READ_ZONES", "FIAB_ZONES", "presSeuil", "sautDe", "fiabiliteOf", "FIAB_HELP", "fiabChip", "isLargeShown", "zoneMark",
                         "zoneShape", "ZONE_FILLED", "zoneHelp", "zoneSerie", "ZONE_TAUX", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP",
                         "SMALL_COHORT_COURT", "smallCohortBadge", "ZONE_RULES", "zoneBadge", "zoneBadgeOf"),
                  "[zoneBadgeOf({zone:'securite',uncertain:true,hesite:true}), zoneBadgeOf({zone:'cible',uncertain:true}), "
@@ -230,7 +235,7 @@ def fb6(c: Ctx):
     want = [near(z, t) for z, t in cas]
     if [bool(J.pres_seuil(z, t)) for z, t in cas] != want:
         bad.append(("server", [x for x, w in zip(cas, want) if bool(J.pres_seuil(*x)) != w][:4]))
-    noms = ("isNum", "ZONE_RULES", "tauxZone", "FIAB_ZONES", "presSeuil", "fiabiliteOf")
+    noms = ("isNum", "ZONE_RULES", "tauxZone", "FIAB_ZONES", "presSeuil", "sautDe", "fiabiliteOf")
     out = node(c.js, noms, "[IN.map(([zone, t]) => presSeuil({ zone, taux_zone: t })), IN.map(([zone, t]) => presSeuil({ zone, taux_acces_ens: t })), "
                "IN.map(([zone, t]) => fiabiliteOf({ zone, taux_zone: t })), [presSeuil({ zone: 'cible', pres_seuil: true }), presSeuil({ zone: 'cible', "
                "taux_acces_ens: 68, pres_seuil: false }), presSeuil({ zone: 'securite', pres_seuil: true }), presSeuil(null)]]", cas)
@@ -241,9 +246,9 @@ def fb6(c: Ctx):
     if out[3] != [True, False, False, False]:
         bad.append(("a card's flag", out[3]))
     w = top(c.js, "zoneWhyHtml")
-    if "if (!x.unc && presSeuil(f)) more.push(`Taux proche d'une limite de zone" not in w or "(target.uncertain || presSeuil(target)) && fiab" not in top(c.js, "fillZoneTile"):
+    if "if (!x.unc && presSeuil(f)) more.push(`Taux proche d'une limite de zone" not in w or "(target.uncertain || presSeuil(target) || sautDe(target)) && fiab" not in top(c.js, "fillZoneTile"):
         bad.append("the reason is not said")
-    if "Pour un vœu cible ou ambitieux, le taux est à moins de 5 points d'une limite de zone." not in c.js:
+    if "Pour un vœu cible ou ambitieux, le taux est à moins de 5 points d'une limite de zone, ou il était de l'autre côté l'année d'avant." not in c.js:
         bad.append("the chip's help forgets the rule")
     if ("f.pres_seuil = ok && proches.has(f.cod_aff_form);" not in c.js or "(Z.proches || []).forEach((c) => proches.add(c));" not in c.js
             or "hesite: f.hesite, pres_seuil: !!f.pres_seuil, hors_secteur" not in c.js):
@@ -257,7 +262,7 @@ def fb6(c: Ctx):
                                                ORDER BY hash(cod_aff_form) LIMIT 1500""").fetchall()]
             for m, g in (("ab", None), ("ab", 12.4)):
                 d = CA.zones(k, CA.TOUS, None, dk, m, "bg", g, lecture=True, codes=cods)
-                proches = sorted(x for x, z in d["zones"].items() if near(z, d["lectures"][x]["taux_zone"]))
+                proches = sorted(x for x, z in d["zones"].items() if near(z, d["lectures"][x]["taux_zone"]) or saute(z, d["lectures"][x]["lec"]))
                 n += len(proches)
                 if d.get("proches") != proches:
                     bad.append(("map", m, g, len(d.get("proches") or []), len(proches)))
@@ -321,19 +326,19 @@ def mutants(c: Ctx):
     yield "FB3", "Plan B view", {"planb": m(c.planb, '"hesite", "fiabilite",', "")}
     yield "FB3", "Mes vœux rows", {"voeux": m(c.voeux, '"hesite", "fiabilite",', "")}
     yield "FB3", "one-page count", {"js": m(js, '(dont ${fmt(sure)} solide${sure > 1 ? "s" : ""})', "(dont ${fmt(sure)})")}
-    yield "FB1", "the rule not wired", {"journey": m(jy, 'pres_seuil(x["zone"], x["taux_zone"]))', 'False)')}
-    yield "FB1", "the official rate read", {"journey": m(jy, 'pres_seuil(x["zone"], x["taux_zone"]))', 'pres_seuil(x["zone"], x["taux_acces_ens"]))')}
+    yield "FB1", "the rule not wired", {"journey": m(jy, 'pres_seuil(x["zone"], x["taux_zone"]) or', 'False or')}
+    yield "FB1", "the official rate read", {"journey": m(jy, 'pres_seuil(x["zone"], x["taux_zone"]) or', 'pres_seuil(x["zone"], x["taux_acces_ens"]) or')}
     yield "FB6", "wider on the server", {"journey": m(jy, '"pres_seuil": 5.0', '"pres_seuil": 6.0')}
     yield "FB6", "an ambitieux held by the share", {"journey": m(jy, "return bas - d < taux < bas\n", "return bas - d < taux < bas + d\n")}
     yield "FB6", "30 % itself forgotten", {"journey": m(jy, "(bas <= taux < bas + d or", "(bas < taux < bas + d or")}
     yield "FB6", "wider in the page", {"js": m(js, "pres_seuil: 5.0,", "pres_seuil: 10.0,")}
-    yield "FB6", "the page forgets the level", {"js": m(js, "|| f.hors_secteur || presSeuil(f) ?", "|| f.hors_secteur ?")}
+    yield "FB6", "the page forgets the level", {"js": m(js, "|| f.hors_secteur || presSeuil(f) ||", "|| f.hors_secteur ||")}
     yield "FB6", "the page forgets 65-70 %", {"js": m(js, "(bas <= t && t < bas + d) || (haut - d < t && t < haut);", "(bas <= t && t < bas + d);")}
     yield "FB6", "a card's flag ignored", {"js": m(js, '  if (typeof f.pres_seuil === "boolean") return f.pres_seuil;\n', "")}
     yield "FB6", "the reason unsaid", {"js": m(js, "  if (!x.unc && presSeuil(f)) more.push(", "  if (false) more.push(")}
-    yield "FB6", "the tile silent", {"js": m(js, "(target.uncertain || presSeuil(target)) && fiab", "target.uncertain && fiab")}
+    yield "FB6", "the tile silent", {"js": m(js, "(target.uncertain || presSeuil(target) || sautDe(target)) && fiab", "target.uncertain && fiab")}
     yield "FB6", "the card loses it", {"js": m(js, "hesite: f.hesite, pres_seuil: !!f.pres_seuil, hors_secteur", "hesite: f.hesite, hors_secteur")}
-    yield "FB6", "the map's list wrong", {"carte": m(c.carte, 'if J.pres_seuil(f["zone"], f["taux_zone"]):', 'if J.pres_seuil(f["zone"], f["taux_acces_ens"]):')}
+    yield "FB6", "the map's list wrong", {"carte": m(c.carte, 'if J.pres_seuil(f["zone"], f["taux_zone"]) or', 'if J.pres_seuil(f["zone"], f["taux_acces_ens"]) or')}
     yield "FB6", "the map's list dropped", {"carte": m(c.carte, ', "proches": sorted(proches),', ",")}
     yield "FB6", "with an average, the page's list wrong", {"js": m(js, "if (presSeuil({ zone: r.zone, taux_zone: x.taux_zone,", "if (presSeuil({ zone: r.zone, taux_zone: null,")}
     yield "FB4", "forte unnamed", {"js": m(js, " Pour un vœu de sécurité, c'est une « sécurité solide ».", "")}

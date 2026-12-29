@@ -111,7 +111,7 @@ def test_page_versions_its_assets_and_is_not_cached(monkeypatch):
     r = c.get("/")
     refs = re.findall(r'(?:src|href)="(/static/[^"]+)"', r.text)
     assert refs and all("?v=" in u for u in refs), refs
-    assert r.headers["cache-control"] == "no-cache"
+    assert r.headers["cache-control"] in ("public, max-age=0, must-revalidate, s-maxage=86400", "no-cache")   # sprint 4: as every page the server writes; browsers revalidate
     v = c.get("/api/version")
     assert v.headers["cache-control"] == "no-store"
     body = v.json()
