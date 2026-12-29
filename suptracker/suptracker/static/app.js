@@ -1771,7 +1771,7 @@ async function viewProjet(cod) {
   const dlAll = res.some(Boolean) ? `<p class="toolbar"><button type="button" id="pj-dl-all">Télécharger tous mes brouillons (.txt)</button></p>` : "";
   $view.innerHTML = `${head}${dlAll}${res.map((d, i) => d ? projetCard(d, saved[String(d.cod)] || {}, String(d.cod) === open)
     : `<div class="card"><p class="muted">Impossible de charger la fiche de la formation ${esc(ids[i])} pour l'instant.</p></div>`).join("")}
-    <p><a href="#/voeux">Retour à mes vœux</a></p>`;
+    <p><a class="lien-seul" href="#/voeux">Retour à mes vœux</a></p>`;
   // The form is authoritative even if the last storage write failed.
   const entry = (c) => {
     const card = document.getElementById(`pj-${c}`);
@@ -1940,10 +1940,10 @@ function viewHome() {
     <a class="door door-wide" href="#/interets"><span class="door-ico" aria-hidden="true">${ICONS.idea}</span><strong>Je ne sais pas quoi faire</strong>
       <span>Partez de ce que vous aimez : des métiers, puis les diplômes qui y mènent.</span></a>
   </div>
-  <p class="home-more small"><a href="#/premiere">En seconde ou en première ? Comparez les paires possibles de vos spécialités</a> · <a href="#/calendrier">Calendrier Parcoursup</a> · <a href="#/accompagner">Parents et professeurs</a></p>
+  <p class="home-more small liens-rang"><a href="#/premiere">En seconde ou en première ? Comparez les paires possibles de vos spécialités</a> · <a href="#/calendrier">Calendrier Parcoursup</a> · <a href="#/accompagner">Parents et professeurs</a></p>
   <div class="card"><h2>Idées de recherche</h2>
     <div class="toolbar">${HOME_EXAMPLES.map((e) => `<a class="badge" href="#/s/${encodeURIComponent(e)}">${esc(e)}</a>`).join("")}</div>
-    ${n ? `<p><a href="#/voeux">Vous avez ${n} formation${n > 1 ? "s" : ""} dans votre liste →</a></p>` : ""}</div>`;
+    ${n ? `<p><a class="lien-seul" href="#/voeux">Vous avez ${n} formation${n > 1 ? "s" : ""} dans votre liste →</a></p>` : ""}</div>`;
   $view.dataset.rendered = "home";
   calFill("home");                                                      // PR T8: the next official step, under the hero
 }
@@ -5383,7 +5383,7 @@ function jpoConcours(k, today, ctx) {
     <p class="small">${ctx === "agenda" ? `Le ${esc(k.nom)}, commun à plusieurs écoles, organise ses propres webinaires et journées d'information.` : `Cette formation recrute par le ${esc(k.nom)}, commun à plusieurs écoles : il organise aussi ses propres webinaires et journées d'information.`}</p>
     ${(k.dates || []).length ? `<ul class="jpo-list">${k.dates.map(li).join("")}</ul>`
       : `<p class="small muted">Aucune date de webinaire ou de journée d'information n'a été trouvée pour l'instant${site ? " sur le site officiel du concours" : ""}.</p>`}
-    ${site ? `<p class="small"><a href="${esc(site)}" target="_blank" rel="noopener">Site officiel du ${esc(k.nom)} ↗<span class="sr-only"> (nouvel onglet)</span></a>${k.lu_le ? ` <span class="muted">(consulté le ${esc(frDate(k.lu_le))})</span>` : ""}</p>` : ""}`;
+    ${site ? `<p class="small"><a class="lien-seul" href="${esc(site)}" target="_blank" rel="noopener">Site officiel du ${esc(k.nom)} ↗<span class="sr-only"> (nouvel onglet)</span></a>${k.lu_le ? ` <span class="muted">(consulté le ${esc(frDate(k.lu_le))})</span>` : ""}</p>` : ""}`;
 }
 // PR 16 (owner, 2026-11-27): « Portes ouvertes et webinaires de ma liste ». The formation page's blocks (jpo.for_list = for_formation
 // for each code), coming dates only, ONE line per establishment, day and kind with the formations of the list it concerns; the
@@ -5764,7 +5764,7 @@ async function viewApresJuin() {
     <p class="muted small">Ce n'est pas une prévision : SupCompass ne compare jamais ces chiffres à votre place sur une liste d'attente.</p></section>
   <section class="card"><h2>La phase complémentaire</h2>
     <p>${comp && comp.verifie ? `À partir du ${esc(frDate(comp.debut))}` : "Pendant la phase complémentaire"}, la liste officielle des formations qui ont encore des places est sur Parcoursup.${g.complementaire_max ? ` Vous pouvez y formuler jusqu'à ${fmt(g.complementaire_max)} nouveaux vœux.` : " Le nombre de nouveaux vœux possibles est sur parcoursup.gouv.fr."}</p>
-    <p><a href="${esc(d.liens.parcoursup)}" target="_blank" rel="noopener">Parcoursup ↗</a> · <a href="${AJ_SANS_PROPOSITION}" target="_blank" rel="noopener">Sans proposition : les solutions officielles ↗</a></p>
+    <p class="liens-rang"><a href="${esc(d.liens.parcoursup)}" target="_blank" rel="noopener">Parcoursup ↗</a> · <a href="${AJ_SANS_PROPOSITION}" target="_blank" rel="noopener">Sans proposition : les solutions officielles&nbsp;↗</a></p>
     ${ajPersistance(d.persistance)}</section>
   ${nextSteps("apresjuin")}`;
 }
@@ -7510,7 +7510,7 @@ async function viewEvolution(cod) {
     .map(([k, color, dash]) => ({ name: label(k), color, dash, values: col(k), hollow }));
   $view.innerHTML = `
   <div class="card"><h1>Évolution de la cohorte ${yearsSpan()}</h1>
-    <div><a href="#/f/${esc(f.record.cod_aff_form)}">${esc(f.record.g_ea_lib_vx)}</a> · ${titreHtml(f.record.lib_for_voe_ins)}</div>
+    <div><a class="lien-seul" href="#/f/${esc(f.record.cod_aff_form)}">${esc(f.record.g_ea_lib_vx)}</a> · ${titreHtml(f.record.lib_for_voe_ins)}</div>
     ${evoTakeaway(years, col("taux_acces_ens"))}
     <div class="muted small">${f.record.lineage_confidence === "inferred_uai_track_match" ? "La même formation suivie d'une année à l'autre : son code a changé, le lien est déduit" : "La même formation, avec le même code, chaque année"}
     ${lin.missing_years.length ? ` · absente en ${lin.missing_years.join(", ")} (aucune interpolation)` : ""}</div></div>
@@ -8916,7 +8916,7 @@ async function viewVoeux() {
   const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? (p.spe1 && p.spe2 ? ` ${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}` : "") : prof.voie_label ? `, ${esc(prof.voie_label)}` : ""}, ${mentionWords(p)}${p.academie ? `, académie ${acadDe(p.academie)}` : ""}`;
   // owner, 2026-12-13 (option A): on a phone the three tools fold under one line (never removed)
   const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>
-    <p class="small no-print">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p>${overTen}${narrow() ? '<details class="vx-outils no-print"><summary class="small">Outils : les 5 étapes, vos projets motivés, la liste en une page</summary>' : ""}<p class="small no-print"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p>${narrow() ? "</details>" : ""}<p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
+    <p class="small no-print">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p>${overTen}${narrow() ? '<details class="vx-outils no-print"><summary class="small">Outils : les 5 étapes, vos projets motivés, la liste en une page</summary>' : ""}<p class="small no-print liens-rang"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p>${narrow() ? "</details>" : ""}<p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
   const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche, « Où je me situe » ou un plan B (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici). Sur Parcoursup, les vœux ne sont pas classés : l'ordre de votre liste ne compte pas.</p>`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}${transferCard()}`;
@@ -9631,7 +9631,7 @@ async function viewMetiers(id, from = "") {
   const pill = ([i, x]) => `<button type="button" data-mt-int="${i}" aria-pressed="${st.interet === String(i)}">${esc(x[1])} <span class="muted small">${fmt(x[2])}</span></button>`;
   $view.innerHTML = `${explorerViews("metiers")}<div class="card"><h1>Du métier aux formations ${tip("du_metier_aux_formations")}</h1>
     <p class="small">Cherchez un métier, ou partez de ce que vous aimez : la page d'un métier montre les études qui y mènent et les formations Parcoursup où elles commencent.</p>
-    <p class="small"><a href="#/interets">Vous ne savez pas quoi faire ? Partez de plusieurs centres d'intérêt à la fois</a></p>
+    <p class="small"><a class="lien-seul" href="#/interets">Vous ne savez pas quoi faire ? Partez de plusieurs centres d'intérêt à la fois</a></p>
     <input id="mq" class="wide" type="search" placeholder="Ex. infirmière, comptable, développeur web…" value="${esc(st.q)}" autocomplete="off" aria-label="Métier recherché">
     <fieldset class="mt-niv"><legend class="small">Niveau d'études minimum</legend><div class="obs-pills mt-pills">
       <button type="button" data-mt-niv="" aria-pressed="${st.niveau === ""}">Tous</button>
@@ -9879,7 +9879,7 @@ async function viewMetier(id, from = "") {
   // PR M3: the diplomas Onisep ties to the job, folded under one heading: their formations are listed once, under the routes
   // (every one of them is in a route: measured on 2026-12-01, red team MQ3), so the page no longer lists them twice
   const dip = (x) => `<li><span class="dip-title">${esc(x.libelle)}</span> <span class="muted small">(${esc(x.niveau || "niveau non précisé")})${x.parcoursup ? ` · ${fmt(x.formations.length)} formation${x.formations.length > 1 ? "s" : ""} Parcoursup` : " · hors Parcoursup"}</span>
-      · <a href="${esc(x.url)}" target="_blank" rel="noopener">Fiche diplôme Onisep ↗</a>${x.acces ? ` · <strong>${esc(MT_ACCES[x.acces])}</strong>` : ""}</li>`;
+      · <a class="lien-seul" href="${esc(x.url)}" target="_blank" rel="noopener">Fiche diplôme Onisep ↗</a>${x.acces ? ` · <strong>${esc(MT_ACCES[x.acces])}</strong>` : ""}</li>`;
   const dips = d.diplomes.length ? `<details class="dip"><summary>Les diplômes cités par l'Onisep (${fmt(d.diplomes.length)})</summary><ul class="small mt-dips">${d.diplomes.map(dip).join("")}</ul></details>` : "";
   const ville = villeDepart();
   const status = d.status === "sans_diplome" ? `<div class="info">L'Onisep ne relie aucune fiche diplôme à ce métier.</div>`
@@ -9905,10 +9905,10 @@ async function viewMetier(id, from = "") {
   // PR M3: the sheet's own presentation and Onisep's interests under it, as published (ODbL)
   const ints = Array.isArray(d.interets) ? d.interets : [];
   const assoc = Array.isArray(d.associes) ? d.associes : [];
-  $view.innerHTML = `<div class="card"><p class="small"><a href="#/metiers">← Autres métiers</a></p>
+  $view.innerHTML = `<div class="card"><p class="small"><a class="lien-seul" href="#/metiers">← Autres métiers</a></p>
     <h1>${esc(d.titre || d.nom)}</h1>
     ${d.accroche_courte ? `<p class="mt-accroche">${esc(d.accroche_courte)}</p>` : ""}
-    <p class="small"><a href="${esc(d.url)}" target="_blank" rel="noopener">Fiche métier Onisep ↗</a>${d.accroche ? ` <span class="muted">· présentation : Onisep, Idéo (licence ODbL)</span>` : ""}</p>
+    <p class="small"><a class="lien-seul" href="${esc(d.url)}" target="_blank" rel="noopener">Fiche métier Onisep ↗</a>${d.accroche ? ` <span class="muted">· présentation : Onisep, Idéo (licence ODbL)</span>` : ""}</p>
     </div>
     ${summary}${tabbed("metier", [
       ["formations", "Comment y arriver", `${metierBref(d, ints)}${parcoursCard(d.parcours, d, from)}${status}
@@ -10795,7 +10795,7 @@ function reoAdultesCard() {
   const R = typeof META !== "undefined" && META && META.reprise;
   if (!R || !Array.isArray(R.services) || !R.services.length) return "";
   const svc = (s) => `<li class="reo-svc"><strong>${esc(s.titre)}</strong><div class="small">${esc(s.pour)} ${esc(s.comment)}</div>
-    <div class="small">${(s.liens || []).filter((x) => /^https:\/\//.test(String(x.url || ""))).map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.texte)}</a>`).join(" · ")}</div></li>`;
+    <div class="small liens-rang">${(s.liens || []).filter((x) => /^https:\/\//.test(String(x.url || ""))).map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.texte)}</a>`).join(" · ")}</div></li>`;
   return `<details class="card reo-adultes"><summary><h2>Se faire accompagner pour reprendre des études</h2></summary>
     <p class="small">${esc(R.intro)}</p><ul class="reo-svcs">${R.services.map(svc).join("")}</ul>
     <p class="muted small">Pages officielles lues le ${esc(R.verifie)}. <a href="#/info/aide">Tous les services qui aident à choisir</a></p></details>`;
@@ -10833,7 +10833,7 @@ function ifsiFpcCard(a) {
   return `<div class="card" id="ifsi-fpc"><h2>Vous travaillez déjà ? Une voie d'entrée hors Parcoursup</h2>
     ${typeof x.reprise === "string" && x.reprise ? `<blockquote class="small ifsi-reprise">« ${esc(x.reprise)} »</blockquote>` : ""}
     <blockquote class="small">« ${esc(x.texte)} »</blockquote>
-    <p class="small"><a href="${esc(x.source)}" target="_blank" rel="noopener">Lire la page officielle de Parcoursup ↗</a> · <a href="#/info/aide">Se faire aider</a></p>
+    <p class="small liens-rang"><a href="${esc(x.source)}" target="_blank" rel="noopener">Lire la page officielle de Parcoursup ↗</a> · <a href="#/info/aide">Se faire aider</a></p>
     ${trois}
     <p class="small">${esc(IFSI_PTP)} <a href="#/info/aide">« Se faire aider »</a>.</p>
     <p class="muted small">${typeof x.reprise === "string" && x.reprise || trois ? "Phrases recopiées" : "Phrase recopiée"} ${trois ? "des pages officielles, qui font foi" : "de la page officielle, qui fait foi"}. Les dates et les épreuves sont données par chaque institut.</p></div>`;
@@ -11022,7 +11022,7 @@ async function viewReorientation(dArg, mArg) {
 // Mes vœux outside terminale: the estimated access of each vœu, no zone tiles, no alert, no Plan B, no "Compléter ma liste"
 async function viewVoeuxReo(ids, prof, overTen = "") {
   const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>${overTen}
-    <p class="small no-print">Lue pour votre situation : ${REO_LABEL}${prof.academie ? `, académie ${acadDe(prof.academie)}` : ""}. <a href="#/profil">Modifier dans « Mon profil »</a></p><p class="small no-print"><a href="#/une-page">Ma liste en une page, à montrer à la personne qui vous accompagne</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
+    <p class="small no-print">Lue pour votre situation : ${REO_LABEL}${prof.academie ? `, académie ${acadDe(prof.academie)}` : ""}. <a href="#/profil">Modifier dans « Mon profil »</a></p><p class="small no-print"><a class="lien-seul" href="#/une-page">Ma liste en une page, à montrer à la personne qui vous accompagne</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
   const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche ou depuis « Je me réoriente » (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici).</p>`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}${transferCard()}`;
@@ -11157,7 +11157,7 @@ function calBourse(b, today) {
   const l = (u, t) => (/^https:\/\/[a-z0-9.-]+\.gouv\.fr\//.test(u || "") ? `<a href="${esc(u)}" target="_blank" rel="noopener">${t} ↗</a>` : "");
   if (!b || typeof b.demande !== "string" || !b.demande) return "";
   return `<section class="card" id="cal-bourse"><h2>Demander une bourse</h2><p>La demande se fait à part, en ligne, dans le dossier social étudiant (DSE). ${esc(dseDemande(b.annee, b.demande, today))}</p>
-    <p class="small">${[l(b.dse, "Faire la demande"), l(b.source, "Service-public : la bourse sur critères sociaux")].filter(Boolean).join(" · ")}</p></section>`;
+    <p class="small liens-rang">${[l(b.dse, "Faire la demande"), l(b.source, "Service-public : la bourse sur critères sociaux")].filter(Boolean).join(" · ")}</p></section>`;
 }
 async function viewCalendrier() {
   const marker = "calendrier";
@@ -11174,7 +11174,7 @@ async function viewCalendrier() {
     return `<li class="cal-item cal-${st}"${next && e.key === next.key ? ' aria-current="step"' : ""}>
       <div class="cal-when"><strong>${when(e)}</strong> <span class="badge">${STATE[st]}</span></div>
       <div class="cal-what">${esc(e.libelle)}</div>
-      <p class="small muted">Sur SupCompass : ${esc(isReo(store.get("profile", null)) && CAL_REO[e.key] ? CAL_REO[e.key] : e.sur_supcompass)}${CAL_LINKS[e.key] ? ` <a href="${CAL_LINKS[e.key]}">Y aller</a>` : ""}</p></li>`;
+      <p class="small muted">Sur SupCompass : ${esc(isReo(store.get("profile", null)) && CAL_REO[e.key] ? CAL_REO[e.key] : e.sur_supcompass)}${CAL_LINKS[e.key] ? ` <a class="lien-seul" href="${CAL_LINKS[e.key]}">Y&nbsp;aller</a>` : ""}</p></li>`;
   };
   const steps = Object.keys(d.etapes).map(Number).sort((a, b) => a - b);
   const nOk = d.evenements.filter((e) => e.verifie).length;
@@ -11335,7 +11335,7 @@ async function viewInterets() {
     : `<div class="obs-pills mt-pills int-pick" role="group" aria-label="Centres d'intérêt">${order.map(([i]) => pill(i)).join("")}</div>`}
       <p class="small" id="int-status" role="status"></p></section>
     <div id="int-out"></div>
-    <p class="small"><a href="#/metiers">Chercher un métier par son nom</a> · <a href="#/carte">Chercher une formation</a></p>`;
+    <p class="small liens-rang"><a href="#/metiers">Chercher un métier par son nom</a> · <a href="#/carte">Chercher une formation</a></p>`;
   const draw = () => {
     mtSession("interetsSel", JSON.stringify(sel));
     const full = sel.length >= INT_MAX;
@@ -11413,7 +11413,7 @@ function viewAccompagner() {
     <li>Si la réponse est « non » ou « en attente » partout, quelle formation de la liste reste un bon choix ?</li>
     <li>Le coût (logement, transport, frais d'un établissement privé) a-t-il été regardé ?</li></ul>
     <p class="small muted">Aucune de ces questions n'appelle une « bonne » réponse : elles servent à préparer les vœux, pas à les juger.</p></section>
-  <section class="card"><h2>Pages utiles</h2><ul>
+  <section class="card"><h2>Pages utiles</h2><ul class="liens-desc">
     <li><a href="#/calendrier">Calendrier Parcoursup</a> : les dates officielles, à ajouter à un agenda.</li>
     <li><a href="#/premiere">En seconde ou en première</a> : les filières où l'on trouve les paires de spécialités possibles.</li>
     <li><a href="#/reorientation">Je me réoriente ou je reprends mes études</a> : pour un élève qui n'est plus en terminale.</li>
@@ -11660,7 +11660,7 @@ async function viewUnePage() {
   <div class="card up-head">${h1}${intro}
     <p class="small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}, pour : <span id="up-who">${who(false)}</span>.<span class="print-only up-nom"> Nom : ____________________ Classe : ________</span></p>
     ${moy ? '<label class="small no-print"><input type="checkbox" id="up-moy"> Montrer ma moyenne sur cette page</label>' : ""}
-    <p class="no-print"><button type="button" id="up-print">Imprimer cette page</button> <a class="small" href="#/voeux">Retour à Mes vœux</a></p></div>
+    <p class="no-print liens-rang"><button type="button" id="up-print">Imprimer cette page</button> <a class="small" href="#/voeux">Retour à Mes vœux</a></p></div>
   ${zones}
   <section class="card"><h2>${vxTitre(d.voeux)}</h2>
     <div class="scroll"><table class="stack up-table"><tr class="stack-head"><th>Formation</th>${reo ? "" : "<th>Zone</th>"}${reo ? `<th class="num">${esc(figHead)}</th><th class="num">${TOUS_HEAD}</th>` : `<th class="num">${TOUS_HEAD}</th><th class="num">${esc(figHead)}</th>`}<th>Le jury regarde surtout</th></tr>${rows}</table></div>
@@ -11736,7 +11736,7 @@ function shareCard(ids, withProfile) {
       <button type="button" id="share-copy">Copier le lien</button><button type="button" id="share-print">Imprimer sur une page</button></div>
     ${partageAppHtml(voeuxApp.get().length)}
     <p class="small muted" id="share-msg" aria-live="polite"></p>
-    <p class="small"><a href="#/une-page">Ma liste en une page, à imprimer</a> · <a href="#/accompagner">Ce que l'adulte qui vous accompagne trouvera sur SupCompass</a></p></details>`;
+    <p class="small liens-rang"><a href="#/une-page">Ma liste en une page, à imprimer</a> · <a href="#/accompagner">Ce que l'adulte qui vous accompagne trouvera sur SupCompass</a></p></details>`;
 }
 function bindShare(ids, prof) {
   const box = document.getElementById("share-prof"), url = document.getElementById("share-url"), msg = document.getElementById("share-msg");
@@ -12439,7 +12439,7 @@ function viewIntrouvable(what) {
     <p>Le lien est peut-être incomplet, ou la page n’existe plus.</p>
     <form class="nf-search" role="search" aria-label="Rechercher une formation"><label for="nf-q">Chercher une formation</label>
       <div class="lyc-row"><input id="nf-q" type="search" autocomplete="off" placeholder="ex. BTS NDRC, licence de droit, kiné"><button type="submit">Rechercher</button></div></form>
-    <p><a href="#/metiers">Chercher un métier</a> · <a href="#/">Retour à l’accueil</a></p></div>`;
+    <p class="liens-rang"><a href="#/metiers">Chercher un métier</a> · <a href="#/">Retour à l’accueil</a></p></div>`;
   $view.dataset.rendered = "introuvable";
   const form = $view.querySelector(".nf-search");
   form.onsubmit = (ev) => { ev.preventDefault(); const q = form.querySelector("input").value.trim().slice(0, 200); location.hash = q ? `#/s/${encodeURIComponent(q)}` : "#/carte"; };
