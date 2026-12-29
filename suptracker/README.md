@@ -10239,6 +10239,38 @@ Two texts follow (seen by the second audit): the checklist of Mes vœux names th
 « Où je me situe » says « moins de 5 élèves de votre bac », the real limit, for the three bacs.
 Red team `scripts/redteam_estimation.py` (ES1-ES8, `--real`, `--browser`); `tests/test_estimation.py`.
 
+## « Quels métiers après chaque parcours ? » (owner, 28 December 2026)
+
+The owner asked for a table that places jobs beside the studies that lead to them, for pupils, parents and teachers, and chose the first of three
+proposals: `#/metiers-apres`. Two starting points: a diploma (371 lines) or a job (918).
+
+**A diploma.** Its jobs, by what is still to be studied: with this diploma, after a licence professionnelle, a licence, an engineering school,
+a master... The routes are the job pages' own (`core.parcours_metier`, Onisep), read by `suptracker/apres.py`; the shortest way is kept. The last
+diploma of a route may be the family's own (orthophonists, architects): « Avec ce diplôme ». A job above the diploma's level never stands there; a
+route borrowed from a neighbouring job, or that ends with another school's own diploma, is left out. The jobs open without studies after the bac
+stand apart. The schools of commerce are three diplomas (three, four, five years): a job above the years of a bachelor is « after a master ».
+The number of formations of a line is the number its link opens in the search (new ones and apprenticeships included). Diplomas of one type whose ten or more jobs are the same share one line (scientific prépas).
+
+**The reviewed table.** Onisep's links have gaps and odd ends (a khâgne without a job, a computer job after a BCPST). Five AI readers read all 3,686
+pairs against Onisep's own text on how one enters each job, two others tried to refute each correction (55 dropped of 1,599), and the rules the readers
+gave were applied everywhere. The result is `data/apres/paires.csv`, 2,824 rows with their reason: 779 pairs removed, about 1,120 added, the rest a
+better step or a short condition (« Avec l'option réseaux (SISR). »). It has the last word on Onisep's routes. It lives here only: the job pages keep Onisep's links.
+`data/apres/acces.csv` gives one sentence on the way in to a job that no diploma of Parcoursup reaches (50 today). The 14 diplomas still without a job
+(FCIL, preparatory years...) keep a line that says so. The page says that AI readings corrected the links and that the list is not complete.
+
+**A job.** Its minimum level (Onisep), whether one enters by a competition (41 jobs, reviewed one by one), and whether young people are hired more or
+less than in 2019: the word and the rules of the job page (`embauches.py`), on a neutral five-box scale. No figure: the reason, in a few words.
+The list is in alphabetical order, never ranked by hires. It is said to be past facts, not a forecast nor chances of being hired.
+
+**Search.** By the names pupils type (médecine, STAPS, SIO, IFSI) besides the official ones. What is typed stays in the browser. Each diploma has its own
+address (`#/metiers-apres/licence-droit`), a formation page opens its diploma (`#/metiers-apres/<code>`), and the pupil's own vœux come first, read in
+the browser: the codes of every line are sent whole (31 kB, only when the browser holds a saved formation). Coming back from a job page finds the same lines open.
+
+**Serving.** `/api/metiers-apres` (61 kB) and `/api/metiers-apres/codes` take no parameter, are shared-cached and warmed. No rebuild is needed.
+
+Red team `scripts/redteam_apres.py` (MA1-MA7: every diploma / job pair re-derived by another road, 21 known pairs by hand, names and search, texts,
+wiring, browser on light, dark and phone, 80 mutants); test `tests/test_apres.py`.
+
 ## 44 px under the thumb (audit 12, lot 3 [f], 28 December 2026)
 
 Measured at 390 px: 293 links of the list of diplomas were 21 px high, the zoom of the map 30 px (our 44 px rule lost to `leaflet.css`, read after
@@ -10255,10 +10287,31 @@ Not changed: a phone held sideways (over 720 px wide); links inside a sentence a
 (32 px); the pins of the map; the list of the health licences (`/lps`, 337 lines of 18 px) and the glossary's table of sources, which would grow by
 several screens.
 
-Red team `scripts/redteam_pouce.py`, on twenty-three pages at 320, 360 and 390 px, asks the browser what answers 21 px above and below each target, at
+Red team `scripts/redteam_pouce.py`, on twenty-five pages at 320, 360 and 390 px, asks the browser what answers 21 px above and below each target, at
 its start and near its end; that its words are drawn; that no invisible zone lies over a neighbour (PO2). A link that is the whole of its cell, line
 or paragraph, or one of a line of links, is never short, whatever its name. The keyboard's ring goes around the words, never through them. Nothing
+moves at 721 px (PO3). Forty-three seeded bugs, every night; `tests/test_pouce.py`.
+
 moves at 721 px (PO3). Forty-two seeded bugs, every night; `tests/test_pouce.py`.
+
+## The prépas meant for bacs pros can be found (audit 14, 28 December 2026)
+
+Eleven CPGE « en 3 ans, destinée aux bacs professionnels » (TSI, ECT) take 220 of the 223 bacs pros admitted in CPGE in 2025; a twelfth class
+préparatoire, outside the CPGE, is reserved for them in Marseille. The search « prépa bac pro » ignored « pro » (1,007 results) and « prépa
+réservée aux bacs pros » found nothing. A prépa and a bac pro in one query are now one concept (`search._prepa_pro`, tag `t_prepapro`), in any
+order and with any link word: a specialty or a subject typed beside it is the word ignored, never « bac pro », even when it is also a diploma's
+name (CIEL, MCO). A town without such a class says
+so and lists the others. « Où je me situe » tells a bac pro student they exist, above a table that mixes them with every other prépa.
+Changing `search.py` changes the stored index: this ships with a data rebuild.
+Red team `scripts/redteam_bacpro_prepa.py` (BP1-BP6, `--real`); `tests/test_bacpro_prepa.py`.
+
+## « Mes vœux » also says when a student may aim higher (29 December 2026)
+
+Every message of the page asked for more safety; none said that aiming high costs nothing once the net is there (audit 14, pedagogy). The owner
+chose the sentence: « Votre liste a une sécurité solide. Il vous reste 4 vœux : une formation qui vous attire vraiment, même ambitieuse, ne retire
+rien aux autres. » The number is 10 minus the list's vœux (sub-wishes of one vœu multiple count once). It is said only with a solid sécurité and
+vœux left, two at least while the page still advises a second sécurité, and never to a list already mostly ambitious. After the official last day
+to make a vœu it leaves the page. Red team `scripts/redteam_viser.py` (VI1-VI5); `tests/test_viser.py`.
 
 ## Google, the agenda and « Partager » (sprint 7, PR 7.1, 28 December 2026)
 

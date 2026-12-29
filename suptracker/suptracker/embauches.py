@@ -83,6 +83,12 @@ def _donnees() -> dict:
         return {}
 
 
+def dates() -> dict:
+    """The base and the period of every figure ({} without the file)."""
+    d = _donnees()
+    return {k: d[k] for k in ("base", "reference", "debut", "mois", "livraison", "periode") if k in d}
+
+
 def for_metier(met_id: str) -> dict | None:
     """The job's professions with their change and its word; {'professions': [], 'sans': why} for a job without a sure figure; None for
     a job the table does not know (or no file): the page then says nothing."""
@@ -99,4 +105,4 @@ def for_metier(met_id: str) -> dict | None:
     hors = d["hors_champ"].get(met_id, {})
     return {"professions": pros, "sans": d["sans"].get(met_id), "palier": commun([d["professions"][p]["jeunes"] for p in d["metiers"][met_id]]) if pros else None,
             "compte": hors.get("compte"), "public": hors.get("public"), "generale": 2 * d["ensemble"]["baisses"] > d["ensemble"]["professions"],
-            **{k: d[k] for k in ("base", "reference", "debut", "mois", "livraison", "periode")}}
+            **dates()}

@@ -450,6 +450,7 @@ ALLOWED = {"AUTRE_ONGLET", "appVoeuBoutons",      # audit 10, PR 8: another tab'
            "transferRefresh", "viewTransfert",
            # audit 8 third pass (Karim): the one-page list names the apprenticeship vœux through their own route, no zone or rate
            "upApp", "viewUnePage",
+           "viewMetiersApres",   # « Quels métiers après chaque parcours ? »: the diplomas of the saved vœux come first, no zone or rate
            "PERSO_KEYS",         # SC-11: the keys worth asking about when a session starts on a shared computer (names, never a read)
            "SITE_KEYS"}          # PR 1.2b: the closed list of keys the shared-computer mode moves (a name, never a read)
 

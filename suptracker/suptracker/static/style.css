@@ -1807,6 +1807,42 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
   .tabbar a, .tabbar button { flex: 1 1 auto; min-width: 44px; padding-left: 0; padding-right: 0; white-space: normal; line-height: 1.15; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
 }
 @media (max-width: 340px) { .tabbar a, .tabbar button { letter-spacing: -.03em; } }      /* the five words and « Plus » at 44 px on one line */
+/* « Quels métiers après chaque parcours ? » (owner, 2026-12-28): one neutral gauge of five steps, the words always beside it */
+.ap-modes { display: flex; gap: 8px; margin: 12px 0; max-width: 420px; }
+.ap-modes button { min-height: 44px; flex: 1; font-weight: 700; }
+.ap-modes button[aria-pressed="true"] { background: var(--select); color: var(--select-ink); }
+#ap-out > h2, #ap-seul + h2 { margin-top: 20px; }
+.ap-f { border: var(--bw) solid var(--edge); border-radius: var(--r-sm); background: var(--surface); margin: 10px 0; }
+.ap-f > summary { min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 8px 12px; cursor: pointer; list-style: none; }
+.ap-f > summary::-webkit-details-marker { display: none; }
+.ap-f > summary > span { min-width: 0; }
+.ap-f > summary .small { display: block; }
+.ap-f > summary::after { content: "+"; content: "+" / ""; margin-left: auto; font-size: var(--fs-lg); font-weight: 700; }
+.ap-f[open] > summary::after { content: "\2212"; content: "\2212" / ""; }
+.ap-b { padding: 0 12px 12px; }
+.ap-b > p > a, #ap-out > p > a, .ap-v li a, .ap-v summary { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 0; }
+.ap-e { border-top: 1px solid var(--line); }
+.ap-e > summary { min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 8px 0; cursor: pointer; list-style: none; }
+.ap-e > summary::-webkit-details-marker { display: none; }
+.ap-e > summary::after { content: "+"; content: "+" / ""; margin-left: auto; font-size: var(--fs-lg); font-weight: 700; }
+.ap-e[open] > summary::after { content: "\2212"; content: "\2212" / ""; }
+.ap-e > summary h3 { margin: 0; }
+.ap-p { display: block; margin: -2px 0 8px; }
+.ap-v ul { margin: 0; padding-left: 0; list-style: none; }
+.ap-v summary { text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.ap-l { list-style: none; margin: 0; padding: 0; }
+.ap-m { border-top: 1px solid var(--line); padding: 10px 0; }
+.ap-m p { margin: 4px 0 0; }
+.ap-e > .btn-sec { margin: 8px 0 16px; }
+.ap-t { font-weight: 700; display: inline-flex; align-items: center; min-height: 44px; margin: -8px 0; padding: 6px 0; position: relative; z-index: 1; }      /* over the line below it, which took 8 px of its 44 */
+.ap-jauge { display: flex; gap: 4px; max-width: 320px; margin-top: 6px; }
+.ap-jauge i { flex: 1; height: 10px; border: 2px solid var(--ink); border-radius: var(--r-sm); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.ap-jauge i.on { background: var(--ink); }
+.ap-ech { display: flex; justify-content: space-between; max-width: 320px; font-size: var(--fs-xs); color: var(--muted); }
+@media (forced-colors: active) { .ap-jauge i.on { forced-color-adjust: none; background: CanvasText; } }
+@media (min-width: 721px) { .ap-l { columns: 2; column-gap: 28px; } .ap-m { break-inside: avoid; } }
+#ap-types[hidden] { display: none; }
+#ap input::placeholder { color: var(--muted); opacity: 1; }
 /* audit 12, lot 3 [f] (28 December 2026): on a phone, a link or a box that stands alone is 44 px for a thumb. Links inside a sentence and the
    footer (24 px, WCAG 2.5.8) stay as they are. « screen »: an A4 sheet is under 720 px wide, and paper has no thumb */
 @media screen and (max-width: 720px) {

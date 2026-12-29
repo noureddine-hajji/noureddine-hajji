@@ -3,7 +3,7 @@
     python scripts/redteam_pouce.py [--real] [--browser] [--db data/suptracker.duckdb]
 
 PO1 the rules live inside the phone query of a screen (never on paper), and none of them names the footer or the links inside a sentence
-PO2 (--browser) at 320, 360 and 390 px, on twenty-three pages: a finger 21 px above or below the middle of each target, at its start and near its end, still
+PO2 (--browser) at 320, 360 and 390 px, on twenty-five pages: a finger 21 px above or below the middle of each target, at its start and near its end, still
     opens THAT target (measured by what the browser answers at the point, never by the CSS), and its words are drawn (12 px or more); every
     other control still answers at its own middle and near its corners, so no invisible zone lies over a neighbour; the page is not longer by
     more than GAGNE px than without the rules; the zoom of the map is 44 px although leaflet.css is read after ours; 0 JS error, no horizontal scroll
@@ -33,7 +33,9 @@ CIBLES = {"/#/f/10": {".brand": 1, ".fhead-links > a": 2, ".report-link > a": 1,
           "/#/une-page": {".liens-rang > a": 1},
           "/#/diplome/but/carrieres-juridiques": {"a.lien-seul": 1, "table.stack td > a:only-child": 8},
           "/#/evolution/10": {"a.lien-seul": 1},
-          "/#/metiers": {"a.lien-seul": 1},
+          "/#/metiers": {".liens-rang > a": 2},
+          "/#/metiers-apres": {".ap-modes button": 2},
+          "/#/metiers-apres/licence-droit": {".ap-modes button": 2, ".ap-t": 5},
           "/#/calendrier": {".liens-rang > a": 1, "a.lien-seul": 5},
           "/#/info/contact": {"input[type=email]": 1},
           "/#/reorientation": {".next-steps li > a": 2, ".liens-rang > a": 6, "table.stack td > a:first-child:has(+ .muted.small)": 5},
@@ -188,7 +190,7 @@ def fautes(mesures, cibles: dict = CIBLES) -> list:
     return bad
 
 
-@check("PO2 (--browser) at 320, 360 and 390 px, twenty-three pages: 44 px under the finger, no zone over a neighbour, no longer page")
+@check("PO2 (--browser) at 320, 360 and 390 px, twenty-five pages: 44 px under the finger, no zone over a neighbour, no longer page")
 def po2(c: K.Ctx):
     if not c.browser or not shutil.which("node"):
         return True, "skipped (no --browser)"
@@ -288,6 +290,7 @@ def mutants(css):
     yield "/#/", "a ring through the words", css + "\n.liens-rang > a:focus-visible { outline-offset: -8px; }\n"
     yield "/#/", "a line of links wider than the page", m(css, "flex-wrap: wrap; margin-right: -16px; }", "flex-wrap: wrap; margin-right: -20px; }")
     yield "/#/voeux", "a fold under the line below it", m(css, "  :is(.zwhy, .cc-more):not([open]) > summary { position: relative; z-index: 1; }", "")
+    yield "/#/metiers-apres/licence-droit", "the name of a job under the line below it", m(css, "padding: 6px 0; position: relative; z-index: 1; }", "padding: 6px 0; }")
     yield "/#/carte", "« Détail » of a card under the « i » above it", m(css, "  :is(.zwhy, .cc-more):not([open]) > summary { position", "  .zwhy:not([open]) > summary { position")
     yield "/#/accompagner", "the useful pages at 22 px", m(css, ".liens-desc li > a:first-child, .aj-voeux li > a:first-child, .pa-f-main", ".aj-voeux li > a:first-child, .pa-f-main")
     yield "/#/f/10", "the word « Session » not drawn", m(css, ".fhead-links > * { font-size", ".fhead-links > a { font-size")
