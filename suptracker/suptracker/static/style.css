@@ -267,7 +267,7 @@ html { scroll-padding-top: 72px; scroll-padding-bottom: 96px; }
   .more-menu a { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 14px; border-radius: var(--r-md); text-decoration: none; color: var(--ink); }
   .more-menu a[aria-current="page"] { color: var(--accent); }
   /* every control a thumb can hit: at least 44 px high (Apple / WCAG 2.5.5) */
-  button, select, .search input, .search button, summary, a.badge, .toolbar a, input[type="search"], input[type="text"] { min-height: 44px; }
+  button, select, .search input, .search button, summary, a.badge, .toolbar a, input[type="search"], input[type="text"], input[type="email"] { min-height: 44px; }
   a.badge, .toolbar a { display: inline-flex; align-items: center; padding: 0 14px; }
   label:has(> input[type="checkbox"]) { display: inline-flex; align-items: center; min-height: 44px; }
   input[type="checkbox"] { width: 22px; height: 22px; }
@@ -563,7 +563,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .carte-osm { height: 40vh; min-height: 260px; }
 .carte-pin { background: none; border: 0; }
 .carte-pin svg { display: block; overflow: visible; }
-.carte-osm .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; }
+.carte-osm.leaflet-container .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; }   /* one class more than leaflet.css, read after this file */
 .legend i.lg-securite, .legend i.lg-autre { border-radius: 50%; }
 .legend i.lg-autre { background: transparent !important; box-shadow: inset 0 0 0 2px var(--zone-autre); }   /* a ring */
 .legend i.lg-cible { border-radius: 2px; }
@@ -1795,3 +1795,45 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
   .tabbar a, .tabbar button { flex: 1 1 auto; min-width: 44px; padding-left: 0; padding-right: 0; white-space: normal; line-height: 1.15; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
 }
 @media (max-width: 340px) { .tabbar a, .tabbar button { letter-spacing: -.03em; } }      /* the five words and « Plus » at 44 px on one line */
+/* audit 12, lot 3 [f] (28 December 2026): on a phone, a link or a box that stands alone is 44 px for a thumb. Links inside a sentence and the
+   footer (24 px, WCAG 2.5.8) stay as they are. « screen »: an A4 sheet is under 720 px wide, and paper has no thumb */
+@media screen and (max-width: 720px) {
+  .fhead-links > a, .report-link > a, .liens-rang > a, :is(.next-steps, .aide-adulte, .aide-financer) li > a:only-child {
+    display: inline-flex; align-items: center; min-height: 44px; }
+  .tip + .tip { margin-left: 26px; }      /* two « i » side by side: each keeps its own zone */
+  .liens-rang { display: flex; flex-wrap: wrap; margin-right: -16px; }      /* gives back the margin of the last link; never more than the 16 px of #view, or the page slides sideways */
+  .liens-rang:has(> button) { margin-top: 12px; }      /* « font-size: 0 » takes the paragraph's own margins, and a button shows its border */
+  .liens-rang, .fhead-links { font-size: 0; }      /* each link on its own line or side by side: the « · » between them is not drawn */
+  .liens-rang > a { font-size: var(--fs-sm); margin-right: 16px; padding-block: 4px; }      /* 44 px on one line; on two, some air before the next link */
+  .liens-rang:not(.small) > a:not(.small) { font-size: var(--fs-md); }
+  .liens-rang > button { font-size: var(--fs-md); margin-right: 8px; }
+  /* the taller links keep the tabs within 2.2 screens (red team MB5): their own height is the space around them */
+  .fhead-links { gap: 0; margin-top: 0; margin-right: -16px; }
+  .fhead-links > * { font-size: var(--fs-sm); }
+  .fhead-links > :is(a, label) { min-width: 44px; margin-right: 16px; }
+  .fhead > .toolbar:last-child { margin-bottom: 0; }
+  .summary > :is(.sum-jury, .sum-jpo) { margin: clamp(0px, 385px - 100vw, 6px) 0 0; }      /* 6 px up to 379 px wide, where both wrap; none above: the tabs stay within 2.2 screens (MB5) */
+  .summary > :is(.sum-jury, .sum-jpo) + p.muted:last-child { margin: 4px 0 0; }
+  /* an inline link padded above and below: the finger finds it, and nothing on the page moves */
+  .lien-seul { position: relative; padding-block: 14px; }
+  .dp-list li > a, .chiffres-list li > a:first-child, .liens-desc li > a:first-child, .aj-voeux li > a:first-child, .pa-f-main > a:first-child { position: relative; padding-block: 12.5px; }
+  table.stack td > a:only-child { position: relative; padding-block: 12.5px; }
+  table.stack td > a:first-child:has(+ .muted.small) { position: relative; padding-block: 12.5px; }      /* alone: a browser without :has() drops this rule only */
+  .liens-desc li { padding-block: 6px; }
+  :is(.zwhy, .cc-more):not([open]) > summary { position: relative; z-index: 1; }      /* the line under it, or an « i » above, took some of its 44 px */
+  .dp-list { margin-top: 4px; }
+  .dp-list li { padding: 11px 0; break-inside: avoid; }
+  details > .scroll { margin-top: 6px; }                                               /* the first name of a table stays clear of the fold's title */
+  /* « privé payant » and its « i » go under the name, clear of its zone */
+  .pa-f-main:has(> .tip) > a:first-child { display: block; width: fit-content; margin-top: -12.5px; }
+  .pa-f-main .tip { margin-top: 2px; vertical-align: baseline; }
+  .pa-f-main .tip::before { inset: 0 -14px -28px; }      /* its 44 px go down, over the description: the name just above keeps its own */
+  /* by keyboard the ring stays around the words, as on a computer: on the padded box it struck through the lines above and below */
+  .lien-seul:focus-visible, table.stack td > a:only-child:focus-visible, .dp-list li > a:focus-visible, .chiffres-list li > a:first-child:focus-visible, .liens-desc li > a:first-child:focus-visible, .aj-voeux li > a:first-child:focus-visible { padding-block: 0; }
+  .pa-f-main:not(:has(> .tip)) > a:first-child:focus-visible, table.stack td > a:first-child:has(+ .muted.small):focus-visible { padding-block: 0; }
+  .pa-f-main:has(> .tip) > a:first-child:focus-visible { padding-block: 0; margin-block: 0 12.5px; }      /* the same place, without the padding */
+  label.pf-check { align-items: flex-start; justify-content: center; min-height: 44px; }      /* a column, like every label of the form */
+  .brand, a.rc-title { position: relative; }
+  a.rc-title { display: inline-block; }
+  .brand::after, a.rc-title::before { content: ""; position: absolute; left: 0; right: 0; top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px)); }
+}

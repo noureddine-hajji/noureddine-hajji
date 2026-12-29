@@ -212,6 +212,7 @@
  "tests/test_stock_lisse.py": 56,
  "tests/test_success.py": 576,
  "tests/test_clavier_tel.py": 1,
+ "tests/test_pouce.py": 1,
  "tests/test_classe.py": 40,
  "tests/test_solide_voies.py": 45,
  "tests/test_taux_bas.py": 6,
