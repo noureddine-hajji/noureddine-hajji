@@ -1089,7 +1089,7 @@ def mutants():
     page_mut("the badges delay the heading again", '  const FAC = await api("/api/carte");\n', '  const FAC = await api("/api/carte");\n  await recoLoad();\n', {"VT9"})
     page_mut("the badges awaited with the layer again", "const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), absLoad()]);",
              "const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), recoLoad().catch(() => null), absLoad()]);", {"VT9"})
-    page_mut("the badges never drawn on the cards", '=== "carte") drawCards(); });', '=== "carte") void 0; });', {"VT9"})
+    page_mut("the badges never drawn on the cards", '!== "carte") return;\n    drawCards();\n  });', '!== "carte") return;\n    void 0;\n  });', {"VT9"})
     page_mut("the panel filters once per option again", "const n = facets[gr].get(o);",
              "const n = carteFilter(base, F, gr, kw).filter((f) => carteHas(f, gr, o)).length;", {"VT9"})
     page_mut("Mes vœux asks the same query again", "const req = profileBar.key === qs.toString() && profileBar.req ? profileBar.req : api(`/api/voeux?${qs}`);",
