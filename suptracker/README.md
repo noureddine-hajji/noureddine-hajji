@@ -10531,6 +10531,17 @@ Red team `scripts/redteam_robustesse_messages.py` (MS1-MS16): the rule written a
 and the published re-runs re-derived, the alarms and the two tests on crafted data, the wording, the screens cut from `app.js` and run in
 Node, 98 seeded defects. The counts of v62 are compared only on the data of v62 (a digest): a new campaign does not fail the tests.
 
+## The search page answers a touch while it loads (sprint 5, PR 5.2, 28 December 2026)
+
+Audit 13 measured several freezes per load on a phone. The page did in one go what it now does in steps, with a pause (`souffle`)
+between two of them: the layer's 23,297 rows decoded by slices, the names ranked, the place list, the zones, the list, then the map's
+points (thousands of pixels under the cards on a phone). After each pause the page checks that it is still the one shown.
+The first list no longer waits for the map's zoom animation. The same rows, zones, order and counts: nothing a student reads changes.
+
+What stays: reading the JSON answer itself is one step of the browser, that a page cannot cut.
+
+Red team: `scripts/redteam_coherence.py` CO5 (slices = the whole, a pause without its check, an old draw's points) and CO6 (one full
+draw without a profile, two with one, the ranking apart). Owner's budgets unchanged (VT6).
 ## « Oui, si » explained by SupCompass (owner, 29 December 2026)
 
 The official calendar names the answer « oui, si »; no page the site quotes says what it means. The owner approved a text (« Texte validé »), then

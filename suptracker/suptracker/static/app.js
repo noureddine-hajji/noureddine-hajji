@@ -2881,9 +2881,17 @@ function coucheDec(v, K, S, top) {
   }
   return v;
 }
-function coucheDecode(P) {
-  const K = { kinds: P.kinds, dict: new Set(P.dict_keys) };
-  return { session: P.session, offre_apprentissage: P.offre_apprentissage, rows: P.rows.map((r) => coucheDec(r, K, P.strings, true)) };
+// sprint 5 (PR 5.2, audit 13: the search page froze a phone 0.3 s several times while it loaded): a pause in which the page answers a
+// touch, between two steps of a long computation. `scheduler.yield` puts the rest right after it; elsewhere a timer does
+const souffle = () => (typeof scheduler !== "undefined" && scheduler.yield ? scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
+const CARTE_SLICE = 1500;
+async function coucheDecode(P) {
+  const K = { kinds: P.kinds, dict: new Set(P.dict_keys) }, rows = [];
+  for (let i = 0; i < P.rows.length; i += CARTE_SLICE) {
+    if (i) await souffle();
+    for (const r of P.rows.slice(i, i + CARTE_SLICE)) rows.push(coucheDec(r, K, P.strings, true));
+  }
+  return { session: P.session, offre_apprentissage: P.offre_apprentissage, rows };
 }
 // the cards' keys (rates per bac, most represented line, apprenticeship offers, Parcoursup page) come in a second answer: they
 // are added to the SAME row objects (the cached layer then holds whole formations, as /api/carte/formations served them)
@@ -2893,14 +2901,13 @@ function coucheDetails(C, D) {
   C.details = true;
   return C;
 }
-// audit PR 8: the same as coucheDetails(C, coucheDecode(P)), in slices of CARTE_SLICE rows with a pause between them (the
+// audit PR 8: the same as coucheDetails(C, await coucheDecode(P)), in slices of CARTE_SLICE rows with a pause between them (the
 // page stays responsive while 21,000 cards' details are decoded on a phone)
-const CARTE_SLICE = 1500;
 async function coucheDetailsParts(C, P) {
   const K = { kinds: P.kinds, dict: new Set(P.dict_keys) };
   const by = new Map(C.rows.map((f) => [f.cod_aff_form, f]));
   for (let i = 0; i < P.rows.length; i += CARTE_SLICE) {
-    if (i) await new Promise((r) => setTimeout(r, 0));
+    if (i) await souffle();
     for (const r of P.rows.slice(i, i + CARTE_SLICE)) {
       const x = coucheDec(r, K, P.strings, true), f = by.get(x.cod_aff_form);
       if (f) Object.assign(f, x);
@@ -3795,6 +3802,7 @@ async function viewCarte(dArg, mArg) {
   // 2026-12-08: the cards' badges (/api/reconnaissance, 131 KB) are no longer awaited with the layer: on a phone's slow line
   // they shared its bandwidth and the list went past 9 s (VT6); asked once the layer is in, the cards redrawn when they come
   const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), absLoad()]);
+  if (!C.nameRank) { await souffle(); carteNameRank(C); await souffle(); }      // sprint 5: the names ranked before the first draw, apart from it
   if (!/^#\/carte(\/|$)/.test(location.hash) || seq !== carteUI.seq) return;        // the visitor left while the map loaded
   // Codex (PR #140): the cards' reading ingredients are kept like the figures (per profile and mention band): leaving the search
   // page and coming back, or ticking a diploma, must not lose them (the light zones answer no longer carries them)
@@ -3905,9 +3913,14 @@ async function viewCarte(dArg, mArg) {
     mots: new Map(Array.isArray(d.mots) && d.mots.length === d.codes.length ? d.codes.map((c, i) => [c, d.mots[i]]) : []),
     terms: Array.isArray(d.terms) ? d.terms : kwWords(q).map((w) => [w]), app: !!d.apprentissage, internat: !!d.internat, interp: d.interpretation || [], notes: d.notes || [], metiers: Array.isArray(d.metiers) ? d.metiers : [] })));
   carteUI.kw = F.q ? await kwLoad(F.q).catch(() => null) : null;
+  // the pauses of this function are for entering the page only (`fresh`): on a re-render the old page is still there, or its panel is
+  // empty for a moment, and a second tap would be lost
+  if (fresh) await souffle();
   if (!/^#\/carte(\/|$)/.test(location.hash) || seq !== carteUI.seq) return;
   const reselect = () => { carteUI.dit = true; store.set("carteSel", sel); carteUI.sel = null; carteUI.page = 0; history.replaceState(null, "", carteHash(sel)); viewCarte("", ""); };
   const home = villeDepart(), lieux = carteLieux(C.rows, home);          // the place list: every formation, whatever the type ticked
+  if (fresh) await souffle();
+  if (!/^#\/carte(\/|$)/.test(location.hash) || seq !== carteUI.seq) return;
   const kwTown = (k) => (k && !F.autour ? k.interp.filter((i) => i.type === "lieu").map((i) => carteLieu(lieux, i.value)).find((L) => L && L.t === "ville") || null : null);
   // sprint A4 (owner, 2026-12-06): a first visit (no filter ever stored, no shared link, no old « #/s/ » link) starts from the
   // profile's town (CARTE_KM_DEFAULT around it), else from its académie: written in the place field and said with a one-click
@@ -4141,8 +4154,10 @@ async function viewCarte(dArg, mArg) {
     if (carteUI.fit && carteUI.map) {
       carteUI.fit = false;
       const pts = kept.filter((f) => f.lat != null).flatMap((f) => carteVise(f, F.lieu));
-      if (F.autour) { carteUI.map.fitBounds(carteCercle(F.autour)); return; }      // the whole circle, whatever the screen: the list is what the map shows
-      if ((kw || F.lieu) && pts.length) { carteUI.map.fitBounds(pts, { maxZoom: 12, padding: [24, 24] }); return; }   // moveend draws again
+      // sprint 5: no zoom animation while the page has no list yet: its end drew the list 0.25 s later, a second time when the zones came first
+      const vif = lastCards ? {} : { animate: false };
+      if (F.autour) { carteUI.map.fitBounds(carteCercle(F.autour), vif); return; }      // the whole circle, whatever the screen: the list is what the map shows
+      if ((kw || F.lieu) && pts.length) { carteUI.map.fitBounds(pts, { maxZoom: 12, padding: [24, 24], ...vif }); return; }   // moveend draws again
     }
     const tient = carteTient();
     const vb = carteUI.map && carteUI.map.getBounds();
@@ -4263,23 +4278,6 @@ async function viewCarte(dArg, mArg) {
       });
     }
     setHtml(document.getElementById("carte-legend"), ok && !zonesReady ? `<span class="muted">${zonesKo ? "Zones indisponibles pour le moment." : "Zones en cours de chargement…"}</span>` : ok ? carteLegende(counts) : `<span><i class="lg-autre" style="background:var(--muted)"></i>${isReo(store.get("profile", null)) ? "Formation (pas de zone hors terminale)" : "Formation (sans profil, pas de zone)"}</span>`);
-    if (carteUI.map) {
-      carteUI.layer.clearLayers();
-      const map = carteUI.map, un = (gp) => { const vus = new Set(); return gp.filter((p) => !vus.has(p.f) && vus.add(p.f)); },      // one formation counted once in a circle
-        pts = kept.filter((f) => f.lat != null).flatMap((f) => [[f.lat, f.lon], ...autresLieux(f)].map(([lat, lon]) => { const p = map.latLngToLayerPoint([lat, lon]); return { x: p.x, y: p.y, f, lat, lon }; }));
-      // from zoom 16 every formation is drawn on its own (several in one building would never split otherwise)
-      for (const gp of (map.getZoom() >= 16 ? pts.map((p) => [p]) : carteClusters(pts, map.getZoom() >= 13 ? 20 : 52).map(un))) {
-        if (gp.length === 1) {
-          const f = gp[0].f;
-          L.marker([gp[0].lat, gp[0].lon], { icon: L.divIcon({ className: "carte-pin", html: carteMarker(f), iconSize: [18, 18] }), keyboard: true, title: zonesKo ? f.etablissement : `${f.etablissement}${carteMotZone(f)}` })
-            .on("click", () => { carteUI.sel = f.cod_aff_form; showSel(true); }).on("keydown", pinTouche).addTo(carteUI.layer);
-        } else {
-          const lat = gp.reduce((a, p) => a + p.lat, 0) / gp.length, lon = gp.reduce((a, p) => a + p.lon, 0) / gp.length, ring = carteRing(gp);
-          L.marker([lat, lon], { icon: L.divIcon({ className: "carte-pin", html: ring.html, iconSize: [ring.size, ring.size] }), keyboard: true, title: `${gp.length} formations` })
-            .on("click", () => map.setView([lat, lon], Math.min(map.getZoom() + 2, 18))).on("keydown", pinTouche).addTo(carteUI.layer);
-        }
-      }
-    }
     const lieuDit = (F.lieu || F.autour) && F.lieuTxt ? F.lieuTxt.replace(MA_VILLE, "") : "";
     lastCards = { listed, empty: !kept.length && paid
       ? `Aucune formation publique ou privée sous contrat ne correspond : ${paid > 1 ? `les ${fmt(paid)} trouvées sont` : "la seule trouvée est"} dans des établissements privés payants (voir ci-dessus).`
@@ -4298,9 +4296,32 @@ async function viewCarte(dArg, mArg) {
     if (vers && surCarte && narrow() && vers.geste === gardeFocus.geste) { box.dataset.arrivee = "1"; carteVers(true); }
     vers = null;
     if (fetch) figuresPage();
+    points(kept);
     // audit 10, PR 9: a filter, an order or a type ticked says its new count (a blind student did not know the list was empty)
     if (carteUI.dit && !carteUI.jump) dire(resultatsTxt(kept.length));
     carteUI.dit = false;
+  }
+  // sprint 5: the map's points in a step of their own, after the cards (on a phone the map is thousands of pixels under them); a newer
+  // draw or another page replaces a step that has not run yet
+  async function points(kept) {
+    const tour = (carteUI.tour = (carteUI.tour || 0) + 1);
+    await souffle();
+    if (tour !== carteUI.tour || seq !== carteUI.seq || !carteUI.map || $view.dataset.rendered !== "carte") return;
+    carteUI.layer.clearLayers();
+    const map = carteUI.map, un = (gp) => { const vus = new Set(); return gp.filter((p) => !vus.has(p.f) && vus.add(p.f)); },      // one formation counted once in a circle
+      pts = kept.filter((f) => f.lat != null).flatMap((f) => [[f.lat, f.lon], ...autresLieux(f)].map(([lat, lon]) => { const p = map.latLngToLayerPoint([lat, lon]); return { x: p.x, y: p.y, f, lat, lon }; }));
+    // from zoom 16 every formation is drawn on its own (several in one building would never split otherwise)
+    for (const gp of (map.getZoom() >= 16 ? pts.map((p) => [p]) : carteClusters(pts, map.getZoom() >= 13 ? 20 : 52).map(un))) {
+      if (gp.length === 1) {
+        const f = gp[0].f;
+        L.marker([gp[0].lat, gp[0].lon], { icon: L.divIcon({ className: "carte-pin", html: carteMarker(f), iconSize: [18, 18] }), keyboard: true, title: zonesKo ? f.etablissement : `${f.etablissement}${carteMotZone(f)}` })
+          .on("click", () => { carteUI.sel = f.cod_aff_form; showSel(true); }).on("keydown", pinTouche).addTo(carteUI.layer);
+      } else {
+        const lat = gp.reduce((a, p) => a + p.lat, 0) / gp.length, lon = gp.reduce((a, p) => a + p.lon, 0) / gp.length, ring = carteRing(gp);
+        L.marker([lat, lon], { icon: L.divIcon({ className: "carte-pin", html: ring.html, iconSize: [ring.size, ring.size] }), keyboard: true, title: `${gp.length} formations` })
+          .on("click", () => map.setView([lat, lon], Math.min(map.getZoom() + 2, 18))).on("keydown", pinTouche).addTo(carteUI.layer);
+      }
+    }
   }
   function figuresPage() {
     const l = lastCards.listed;
@@ -4437,6 +4458,10 @@ async function viewCarte(dArg, mArg) {
   // audit PR 8: zones already here (a cached answer, a quick server) are read before the first draw: one full draw, not two
   const early = ok && zonesEarly !== undefined;
   if (early && applyZones(zonesEarly)) track("journey", { stage: "stage2" });
+  if (fresh) {
+    await souffle();
+    if (seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
+  }
   panel();
   draw();
   // sprint Q3: the cards' keys after the list (one cached answer); a failure leaves the rates out, never "chargement…" forever
@@ -4450,13 +4475,19 @@ async function viewCarte(dArg, mArg) {
     rows.forEach((f) => { if (f.bacs === undefined) { f.bacs = null; f.bacsKo = true; } if (f.reo === undefined) f.reo = false; });
     drawCards();
   });
-  if (ok && !early) zonesP.then((zs) => {
+  if (ok && !early) zonesP.then(async (zs) => {
     if (seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
     if (applyZones(zs)) track("journey", { stage: "stage2" });
+    await souffle();
+    if (seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
     panel(); draw();          // a saved zone filter reveals its cards only now: fetch their figures (cached codes are skipped; Codex)
   });
-  // the badges after the list (above): the cards are redrawn when they come
-  if (!RECO) recoLoad().then((R) => { if (R && seq === carteUI.seq && $view.dataset.rendered === "carte") drawCards(); });
+  // the badges after the list (above), one breath later: the cards are redrawn when they come
+  if (!RECO) recoLoad().then(async (R) => {
+    await souffle();
+    if (!R || seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
+    drawCards();
+  });
 }
 // lot N part 2: the sentence under the list says the order chosen (« Trier par »); the official rate is never the chances
 // audit 10, PR 11 (produit M6): the ways on from a search without a result: the same words without the place (with their count,
@@ -5114,11 +5145,12 @@ let RECO = null, RECO_P = null;
 function recoLoad() {
   if (RECO) return Promise.resolve(RECO);
   if (!RECO_P) {
-    RECO_P = api("/api/reconnaissance").then((d) => {
+    RECO_P = api("/api/reconnaissance").then(async (d) => {
       const cat = {};
       for (const [k, v] of Object.entries(d.codes || {})) for (const c of String(v).split(",")) if (c) cat[c] = k;
       const ens = (x) => new Set(String(x || "").split(",").filter(Boolean));
       const t = d.tension || {};
+      await souffle();
       RECO = { cat, sans: ens(d.sans_bourse), frais: d.frais || {}, lib: d.categories || {}, exp: d.explications || {},
         // sprint V2: the formations of strong demand (tension.py) and those that can be done as an apprentice (apprentissage.py)
         tres: ens(t.tres), tresLib: t.libelle || "Forte demande", tresExp: t.explication || "", app: ens(d.apprentissage),
@@ -12949,6 +12981,9 @@ function a11yAfterRoute() {
   const st = document.getElementById("sr-status");
   if (st) st.textContent = name ? `Page : ${name}` : "Page chargée";
   if (i) return;
+  // sprint 5, PR 5.2: the page is drawn in several steps, so a tap may already have opened one of its fields: the student keeps it
+  const act = document.activeElement;
+  if (!$view.querySelector("[data-arrivee]") && act && act.matches && $view.contains(act) && act.matches("input, select, textarea")) return;
   const target = $view.querySelector("[data-arrivee]") || h || $view;      // the section the link named, else the page's heading
   if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
   target.focus({ preventScroll: true });

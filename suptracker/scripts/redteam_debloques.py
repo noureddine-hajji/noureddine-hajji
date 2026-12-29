@@ -729,7 +729,7 @@ def mutants(c: Ctx):
     yield "PD4", "pounds missed", dict(py={"vie": _mut(vie, '("£" in t and any(', '(False and any(')})
     yield "PD4", "a year read as a fee", dict(py={"vie": _mut(vie, " or (re.fullmatch(r\"\\d{4}\", m.group(0)) and 1900 <= int(digits) <= 2100 and m.start() > 0)", "")})
     yield "PD4", "a long line read whole", dict(py={"vie": _mut(vie, "    ms = [m for m in _EUROS.finditer(t) if len(re.sub(r\"\\D\", \"\", m.group(1))) <= 9]", "    ms = list(_EUROS.finditer(t))").replace("FRAIS_TEXTE_MAX = 2000", "FRAIS_TEXTE_MAX = 10 ** 9", 1)})
-    yield "PD4", "the search list waits for the fees", dict(js=_mut(js, 'RECO_P = api("/api/reconnaissance").then((d) => {', 'RECO_P = Promise.all([api("/api/reconnaissance"), fraisLoad()]).then(([d]) => {'))
+    yield "PD4", "the search list waits for the fees", dict(js=_mut(js, 'RECO_P = api("/api/reconnaissance").then(async (d) => {', 'RECO_P = Promise.all([api("/api/reconnaissance"), fraisLoad()]).then(async ([d]) => {'))
     yield "PD4", "the fees asked by nobody", dict(js=_mut(js, '    if (typeof fraisLoad === "function") fraisLoad();\n', ""))
     yield "PD4", "the fees asked before every page's first screen", dict(js=_mut(js, "  fraisFill();                                                       // sprint A1", "  fraisLoad(); fraisFill();                                                       // sprint A1"))
     yield "PD4", "the marks never filled", dict(js=_mut(js, "FRAIS.lu = true;\n    fraisFill();", "FRAIS.lu = true;"))

@@ -97,6 +97,33 @@ def a1(c: Ctx):
 
 
 # ------------------------------------------------------------------ A2 the page code
+FOCUS_JS = r"""
+// what holds the focus once a11yAfterRoute has run: a field of the new page the student already opened keeps it (sprint 5, PR 5.2)
+const el = (nom, tag, dans) => ({ nom, dans, dataset: {}, textContent: nom, hasAttribute: () => true, setAttribute() {}, focus() { document.activeElement = this; },
+  matches: (s) => s.split(",").map((x) => x.trim()).includes(tag) });
+const fraisFill = () => {}, pathRoute = () => null, location = { pathname: "/", hash: "" }, HOME_TITLE = ""; let a11yFirst = false, routeBackTo = null, routeBackI = null; const tipRetour = () => null;
+const titre = el("titre", "h1", true), arrivee = el("arrivee", "section", true); let vers = false;
+const $view = { querySelector: (s) => s === "h1" ? titre : s === "[data-arrivee]" ? (vers ? arrivee : null) : null, contains: (x) => x.dans };
+const document = { title: "", getElementById: () => null, activeElement: null };
+AFTER
+const out = [];
+for (const [act, v] of [[el("champ", "input", true), false], [el("liste", "select", true), false], [el("texte", "textarea", true), false], [el("bouton", "button", true), false],
+                        [el("ailleurs", "input", false), false], [null, false], [el("champ", "input", true), true]]) {
+  document.activeElement = act; vers = v; a11yAfterRoute(); out.push(document.activeElement.nom);
+}
+console.log(JSON.stringify(out));
+"""
+
+
+def focus_ko(after: str) -> list:
+    if not shutil.which("node"):
+        return []
+    r = nodefile.run(["node", "-e", FOCUS_JS.replace("AFTER", after)], capture_output=True, text=True, timeout=60)
+    got = json.loads(r.stdout) if not r.returncode else r.stderr[-300:]
+    # a button is the link that led here, or nothing the student types in: the heading takes over; a named section always does
+    return [] if got == ["champ", "liste", "texte", "titre", "titre", "titre", "arrivee"] else [got]
+
+
 def code_ok(js: str) -> tuple[bool, str]:
     bad = []
     if not re.search(r'<form id="cs-form"[^>]*role="search" aria-label="[^"]+"', js):
@@ -137,6 +164,7 @@ def code_ok(js: str) -> tuple[bool, str]:
             bad.append(("a11yAfterRoute", why))
     if after.index("document.title") > after.index("if (a11yFirst)"):
         bad.append("the first page gets no title")
+    bad += [("focus after a navigation", x) for x in focus_ko(after)]
     regions = top(js, "a11yScrollRegions")
     for need in ('el.setAttribute("tabindex", "0");', 'el.setAttribute("role", "region");', "while (root.querySelector(",
                  'el.setAttribute("aria-label", name);'):
@@ -423,6 +451,9 @@ MUTANTS = [
     ("js", "the tooltip's text hidden from screen readers", 'aria-label="i : explication" aria-description="Méthodologie : ${esc(t)}"', 'aria-label="i : explication"'),
     ("js", "Escape keeps the tooltip", 'forEach((t) => t.classList.add("tip-off"));', "forEach((t) => t);"),
     ("js", "no announcement after a failed page", "  } catch (e) {\n    if (seq === routeSeq) showError(e, a);\n  }\n  // a page that does not exist shows no source block\n  if (seq === routeSeq && $view.dataset.rendered === \"introuvable\") { setTrust(\"\"); markTab(\"\"); }\n  nfServer = \"\";\n  if (seq === routeSeq) a11yAfterRoute();", "    if (seq === routeSeq) a11yAfterRoute();\n  } catch (e) {\n    if (seq === routeSeq) showError(e, a);\n  }\n  nfServer = \"\";"),
+    ("js", "the heading takes the focus from the field just opened", 'act.matches("input, select, textarea")) return;', "false) return;"),
+    ("js", "a named section no longer reached", "if (!$view.querySelector(\"[data-arrivee]\") && act && act.matches", "if (act && act.matches"),
+    ("js", "a field of the page left keeps the focus", " && $view.contains(act) &&", " &&"),
     ("js", "a page left early takes the focus (Codex)", "  if (seq === routeSeq) a11yAfterRoute();", "  a11yAfterRoute();"),
     ("js", "a page left early shows its error (Codex)", "    if (seq === routeSeq) showError(e, a);", "    showError(e, a);"),
     ("js", "every navigation shares one number", "  const seq = ++routeSeq;", "  const seq = routeSeq;"),
