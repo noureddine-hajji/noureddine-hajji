@@ -394,6 +394,14 @@ function ouvertWhy(x) {
     ${isNum(x.share) ? `<li><strong>${x.avg ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins"} : ${pc1(x.share)}</strong>${x.avg ? ' <span class="muted small">(estimation)</span>' : ""}<div class="small">Cette part ne décide pas du repère ici.</div></li>` : ""}</ul>
     <p class="small">${esc(filet)}</p><p class="small">${esc(OUVERT_REUSSITE)}</p>`;
 }
+// journey.saut, quoted: the same published figure at two campaigns, and the threshold(s) it crossed
+function sautTxt(s, serie, src) {
+  const lim = [ZONE_RULES.ambitieux_access, ZONE_RULES.securite_access].filter((v) => (s.avant < v) !== (s.taux < v)).map((v) => `${fmt(v)} %`);
+  // « aucun candidat », never « 0 % »; the line of the rate already says it when the zone reads the fiche itself
+  const rien = isNum(s.propositions) && src !== "fiche" ? ` En ${s.session}, ${s.propositions ? `un seul candidat sur ${fmt(s.candidats)} a pu recevoir une proposition` : `aucun des ${fmt(s.candidats)} candidats n'a pu recevoir de proposition`}.` : "";
+  const qui = `les bacs ${serie === "bt" ? "technologiques" : serie === "bp" ? "professionnels" : "généraux"}`;      // the whole bac, even when the zone reads the student's own line
+  return `${isNum(s.propositions) ? `En ${s.session - 1}, le taux publié pour ${qui} était de ${pct1(s.avant)}.${rien}` : `Le taux publié pour ${qui} est passé de ${pct1(s.avant)} en ${s.session - 1} à ${pct1(s.taux)} en ${s.session}.`} Il a donc franchi ${lim.length > 1 ? "les repères" : "le repère"} de ${lim.join(" et de ")}. Un taux qui vient de franchir un repère le repasse plus souvent : la fiabilité est au mieux moyenne.`;
+}
 function zoneWhyHtml(f, p, id) {
   const x = zoneWhyData(f, p);
   if (!x) return "";
@@ -452,6 +460,7 @@ function zoneWhyHtml(f, p, id) {
   if (x.unc === "proche") more.push(`Incertaine : ce taux est à moins de ${fmt(R.solide_access - R.securite_access)} points du repère de ${fmt(R.securite_access)} %. Entre ${fmt(R.securite_access)} et ${fmt(R.solide_access)} %, un taux est repassé sous ce repère environ une fois sur deux à la campagne suivante. Sous ${fmt(R.solide_access)} %, une sécurité n'est jamais comptée solide.`);
   if (x.unc === "tenue") more.push(`Incertaine : parmi les taux comparables, moins de ${fmt(R.tenue_min)} sur 100 sont restés à ${fmt(R.securite_access)} % ou plus un an après. La fiabilité est donc au mieux moyenne.`);
   if (!x.unc && presSeuil(f)) more.push(`Taux proche d'une limite de zone : il est à moins de ${fmt(R.pres_seuil)} points du repère de ${fmt(x.taux < R.ambitieux_access + R.pres_seuil ? R.ambitieux_access : R.securite_access)} %. Un taux aussi proche passe souvent de l'autre côté à la campagne suivante. La fiabilité est donc au mieux moyenne.`);
+  if (!x.unc && sautDe(f) && f.saut) more.push(sautTxt(f.saut, x.serie, x.src && x.src.source));
   if (x.sect && x.sect.hors) more.push(`${plafondTxt(x.sect)} Votre académie n'est pas celle de la formation : cette limite peut vous concerner. Le taux affiché compte tous les candidats, d'ici et d'ailleurs. La fiabilité est donc au mieux moyenne.`);
   else if (x.sect && x.sect.inconnu) more.push(`${plafondTxt(x.sect)} Indiquez votre académie dans « Mon profil » pour savoir si cette limite peut vous concerner.`);
   if (x.small) more.push(`Lecture moins solide : ${x.zero ? smallCohortTxt({ zero_publie: x.zero }) : `${SMALL_COHORT_TXT} lors de la dernière campagne`}. Elle n'est jamais comptée comme sécurité solide.`);
@@ -1254,7 +1263,7 @@ function completerLocal(d, p, academie) {
 }
 // the map: the zones read here from the answer's `lectures` (asked only when the profile has an average)
 // audit 10, PR 9: the ingredients come as one list per key (carte.colonnes): the plain answer again, value for value
-const LEC_DRAPEAUX = ["ferme", "rare", "une", "route", "spe", "fragile", "ouv", "bac", "bas"];
+const LEC_DRAPEAUX = ["ferme", "rare", "une", "route", "spe", "fragile", "ouv", "bac", "bas", "saut"];
 function lecturesDe(z) {
   if (!z || !z.col) return z;
   const { c, acces, tz, n, kt, kb, s, o } = z.col, lectures = {};
@@ -1262,7 +1271,7 @@ function lecturesDe(z) {
     cod += c[i];
     const f = o[i];
     lectures[cod] = { taux_acces_ens: acces[i], taux_zone: tz[i],
-      lec: { n: n[i], kt: kt[i], kb: kb[i], s: s[i], ferme: !!(f & 1), rare: !!(f & 2), une: !!(f & 4), route: !!(f & 8), spe: !!(f & 16), sect: false, chez: false, fragile: !!(f & 32), ouv: !!(f & 64), bac: !!(f & 128), bas: !!(f & 256) } };   // sect, chez: no académie travels with the zones, the page compares (applyZones)
+      lec: { n: n[i], kt: kt[i], kb: kb[i], s: s[i], ferme: !!(f & 1), rare: !!(f & 2), une: !!(f & 4), route: !!(f & 8), spe: !!(f & 16), sect: false, chez: false, fragile: !!(f & 32), ouv: !!(f & 64), bac: !!(f & 128), bas: !!(f & 256), saut: !!(f & 512) } };   // sect, chez: no académie travels with the zones, the page compares (applyZones)
   }
   return { zones: {}, petites: z.petites, sans_chiffres: z.sans_chiffres, tous: z.tous, zeros: z.zeros, lectures };
 }
@@ -1276,7 +1285,7 @@ function carteZonesLocal(z, p) {
     if (r.large) larges.push(cod);
     if (r.uncertain) incertaines.push(cod);
     if (r.hesite) hesitantes.push(cod);
-    if (presSeuil({ zone: r.zone, taux_zone: x.taux_zone, taux_acces_ens: x.taux_acces_ens })) proches.push(cod);
+    if (presSeuil({ zone: r.zone, taux_zone: x.taux_zone, taux_acces_ens: x.taux_acces_ens }) || sautDe({ zone: r.zone, lec: x.lec })) proches.push(cod);
     if (x.lec.ouv && ["cible", "ambitieux", "hors_profil"].includes(r.zone)) ouvertes.push(cod);      // the académie is compared by applyZones
   }
   // PR T4: fewer than 10 admits of the student's bac does not depend on the average: the server's list is kept
@@ -2093,10 +2102,14 @@ function presSeuil(f) {
   if (!isNum(t)) return false;
   return f.zone === "ambitieux" ? bas - d < t && t < bas : (bas <= t && t < bas + d) || (haut - d < t && t < haut);
 }
+// owner, 28 December 2026 (journey.saut): the rate the fiche publishes for the student's bac was in another band (under 30 %, 30 to 70 %, from
+// 70 %) the campaign before: a « cible » or an « ambitieux » is then never « fiabilité forte »
+// Plan B and « Compléter ma liste » send the two rates (`saut`), without `lec`
+const sautDe = (f) => !!(f && (f.saut || (f.lec && f.lec.saut))) && (f.zone === "cible" || f.zone === "ambitieux");
 function fiabiliteOf(f) {
   if (!f || !FIAB_ZONES.includes(f.zone)) return null;
   if (f.hesite) return "faible";
-  return f.uncertain || f.small_cohort || f.hors_secteur || presSeuil(f) ? "moyenne" : "forte";
+  return f.uncertain || f.small_cohort || f.hors_secteur || presSeuil(f) || sautDe(f) ? "moyenne" : "forte";
 }
 // audit 11, PR 2 (quotas.py): the cap the fiche prints on the candidates of another sector (or académie). `plafond` is served for
 // everyone; whether the student lives elsewhere is read in the page where the zones are asked without the académie (the map)
@@ -2106,7 +2119,7 @@ const ailleurs = (a, moi) => !!a && !!moi && moi !== "Etranger" && a !== moi && 
 const secteurBadge = (c) => ` <span class="badge warnb" title="${esc(`${plafondTxt(c)} Votre académie n'est pas celle de la formation.`)}">${c.qui === "academie" ? "autre académie" : "autre secteur"} : ${fmt(c.taux, 1)}&nbsp;% au plus</span>`;
 const FIAB_HELP = {
   forte: "Fiabilité forte : la lecture est nette et assez d'admis de votre bac la soutiennent. Pour un vœu de sécurité, c'est une « sécurité solide ».",
-  moyenne: "Fiabilité moyenne : la zone repose sur peu d'admis de votre bac, sur une seule campagne ou sur un chiffre qui n'est pas celui de votre propre série. Ou bien, pour un vœu de sécurité, le taux est trop près du repère : il est sous 80 %, ou moins de 70 taux comparables sur 100 ont tenu l'année suivante. Pour un vœu cible ou ambitieux, le taux est à moins de 5 points d'une limite de zone. Ou encore, la fiche limite les candidats d'un autre secteur et votre académie n'est pas celle de la formation.",
+  moyenne: "Fiabilité moyenne : la zone repose sur peu d'admis de votre bac, sur une seule campagne ou sur un chiffre qui n'est pas celui de votre propre série. Ou bien, pour un vœu de sécurité, le taux est trop près du repère : il est sous 80 %, ou moins de 70 taux comparables sur 100 ont tenu l'année suivante. Pour un vœu cible ou ambitieux, le taux est à moins de 5 points d'une limite de zone, ou il était de l'autre côté l'année d'avant. Ou encore, la fiche limite les candidats d'un autre secteur et votre académie n'est pas celle de la formation.",
   faible: "Fiabilité faible : les chiffres hésitent entre deux zones.",
 };
 function fiabChip(lvl) {
@@ -4920,7 +4933,7 @@ function fillZoneTile(target, panne) {
     // audit 7 (Yanis): « moins de 10 admis » beside « N classés assez haut »: the tile's help says that classed is not admitted (a
     // title, not a line: the phone's tabs stay within 2.2 screens, MB5)
   if (small) el.title = SMALL_COHORT_HELP;
-  else if (target && (target.uncertain || presSeuil(target)) && fiab) el.querySelector(".sum-note").textContent = `fiabilité ${fiab} : la raison est dans « Pourquoi cette zone ? »`;
+  else if (target && (target.uncertain || presSeuil(target) || sautDe(target)) && fiab) el.querySelector(".sum-note").textContent = `fiabilité ${fiab} : la raison est dans « Pourquoi cette zone ? »`;
   else if (target && target.uncertain) el.querySelector(".sum-note").textContent = "pas de zone lue : la raison est dans « Pourquoi cette zone ? »";
   else if (target && zonePublie(target.taux_zone_source)) el.querySelector(".sum-note").textContent = target.taux_zone_source.source === "fiche"
     ? `lue sur ${zoneTauxTxt(target)} : ${isNum(target.taux_zone_source.propositions) ? `${zonePublieTxt(target.taux_zone_source, target.serie)}` : "le taux de votre bac publié sur la fiche Parcoursup"}`

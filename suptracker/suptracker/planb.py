@@ -219,6 +219,8 @@ def _view(f: dict, reason: str | None, km: float | None = None) -> dict:
             # audit 8 tenth pass (Inès M1): the published zero reaches « Pourquoi cette zone ? » of the formation page, never an estimate
             "zero_publie", "plafond", "hors_secteur")
     v = {k: f.get(k) for k in keys}
+    if f.get("saut"):                                    # owner, 28 December 2026: the two rates « Pourquoi cette zone ? » quotes
+        v["saut"] = f["saut"]
     v["small_cohort"] = bool(f.get("small_cohort"))     # PR T4: L'essentiel's zone tile says it, as every page that draws the zone
     v["complement"] = complement_of({"lib_comp_voe_ins": f.get("complement"), "g_ea_lib_vx": f.get("etablissement"),
                                      "fili": f.get("fili"), "fil_lib_voe_acc": f.get("filiere"),
