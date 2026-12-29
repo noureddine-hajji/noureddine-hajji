@@ -1710,14 +1710,29 @@ def journey_stage2(type: str, mention: str | None = Query(None, pattern=MENTION_
     if serie == "bg" and (not spe1 or not spe2):
         raise HTTPException(422, "Choisir deux enseignements de spécialité distincts")
     dkey = _dkey(spe1, spe2) if serie == "bg" else None
-    given = moyenne
+    given, acad = moyenne, _academie(academie)
     mention, moyenne = _mention(mention, moyenne, default=None)
     try:
-        return LISTE_GARDE.run(lambda: _stage2(dkey, mention, type, academie, sex, serie, moyenne, voie, given))
+        return LISTE_GARDE.run(lambda: _stage2(dkey, mention, type, acad, sex, serie, moyenne, voie, given))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     except GD.Occupe:
         return _occupe()
+
+
+@lru_cache(maxsize=1)
+def _academies(db: str) -> frozenset:
+    return frozenset(r["acad_mies"] for r in rows("SELECT DISTINCT acad_mies FROM core.formation_year WHERE acad_mies IS NOT NULL"))
+
+
+def _academie(nom: str | None) -> str | None:
+    """Audit 14: an académie the ministry's files never named is refused (422). Each invented value was a new answer to compute, kept apart by
+    the edge cache; the names of all campaigns count (« Besançon » and « Besancon »), and none is « no académie »."""
+    if not nom:
+        return None
+    if nom not in _academies(str(_db_path())):
+        raise HTTPException(422, "académie inconnue")
+    return nom
 
 
 def _stage2(dkey, mention, type, academie, sex, serie, moyenne, voie, given) -> Response:
@@ -1782,13 +1797,14 @@ def planb(cod: str, mention: str | None = Query(None, pattern=MENTION_PATTERN),
     _journey_ready()
     if not cod.isdigit() or len(cod) > 9:
         raise HTTPException(422, "code formation invalide")
+    academie = _academie(academie)
     cod = CSV.principal(_con().cursor(), cod)
     if serie == "bg" and (not spe1 or not spe2):
         raise HTTPException(422, "Choisir deux enseignements de spécialité distincts")
     dkey = _dkey(spe1, spe2) if serie == "bg" else None
     try:
         band, moy = _mention(mention, moyenne)
-        return {**VOEUX_GARDE.run(lambda: PB.plan_b(_con().cursor(), cod, serie=serie, dkey=dkey, mention=band, academie=academie or None,
+        return {**VOEUX_GARDE.run(lambda: PB.plan_b(_con().cursor(), cod, serie=serie, dkey=dkey, mention=band, academie=academie,
                                                     include_paid=include_paid, moyenne=moy, pool=pool,
                                                     voie=VO.valid(_con().cursor(), serie, voie))),
                 "moyenne": moyenne}   # R5 (review): the average given
