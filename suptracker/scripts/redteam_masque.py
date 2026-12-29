@@ -202,8 +202,8 @@ def mq1(c: Ctx):
 
 
 # ------------------------------------------------------------------ MQ2 the page's twin
-STUBS = """const CARTE_R3 = [], fiOptions = () => [], filtreBand = () => null, robReady = () => false, robLevel = () => "",
-  haversineKm = () => 0, carteZone = (f) => f.zone || "autre", FI_TITLE = {}, CARTE_ROB = [];
+STUBS = """const CARTE_R3 = [], fiOptions = () => [], filtreBand = () => null,
+  haversineKm = () => 0, carteZone = (f) => f.zone || "autre", FI_TITLE = {};
 """
 NAMES = ("ACAD_LABEL", "acadLabel", "acadDe", "foldText", "CARTE_DEFAULT", "CARTE_GROUPS", "CARTE_ACADS", "JURY_KEYS", "JURY_LEVELS", "juryMeta", "juryLevel", "juryGroups", "juryCuts", "carteGroups", "CARTE_FGROUPS", "carteHas",
          "carteFolded", "carteText", "carteOfferMatch", "KW_INTERNAT", "autresLieux", "lieuTient", "carteKm", "carteInLieu", "carteCommon", "carteFilter", "carteHiddenPaid", "carteActive")

@@ -189,6 +189,7 @@
  "tests/test_robustesse_emprunts.py": 4,
  "tests/test_robustesse_facteur.py": 140,
  "tests/test_robustesse_formations.py": 594,
+ "tests/test_robustesse_messages.py": 165,
  "tests/test_robustesse_mutants_1.py": 1430,
  "tests/test_robustesse_mutants_2.py": 1062,
  "tests/test_robustesse_mutants_3.py": 1127,
