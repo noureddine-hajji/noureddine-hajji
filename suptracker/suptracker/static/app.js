@@ -6558,7 +6558,7 @@ async function viewFormation(cod, session, refresh) {
     d = await api(`/api/formation/${encodeURIComponent(cod)}${session ? `?session=${session}` : ""}`);
   } catch (e) {
     // audit 8 tenth pass (mesures m1): an old shared link names a campaign no longer published: the latest campaign, said
-    if (!session || e.status !== 404) throw e;
+    if (!session || (e.status !== 404 && e.status !== 422)) throw e;
     d = await api(`/api/formation/${encodeURIComponent(cod)}`);
     oldSession = session;
   }
@@ -7695,7 +7695,7 @@ async function viewSpecialites(session, ftype) {
   const seq = typeof routeSeq === "number" ? routeSeq : 0;
   // product audit (2026-11-10): an empty "session=" is a 422 for the API, and the page showed "[object Object]"
   const sq = new URLSearchParams();
-  if (/^\d{4}$/.test(String(session || ""))) sq.set("session", session);
+  if (META.years.some((y) => String(y) === String(session))) sq.set("session", session);      // another year: the latest campaign, never a refusal
   if (ftype) sq.set("formation_type", ftype);
   const d = await api(`/api/specialites${sq.toString() ? `?${sq}` : ""}`);
   if (typeof routeSeq === "number" && seq !== routeSeq) return;
@@ -9030,6 +9030,8 @@ async function viewVoeux() {
     det.addEventListener("toggle", () => { if (det.open && !det.dataset.lu) { det.dataset.lu = "1"; loadCompleter(`${qs}&plus=true`, marker, rate, false, prof); } });
   }
   vxLimitesFill(d.voeux);
+  // its own reading of the calendar: the checklist below may fail while the calendar answers (Codex, PR 388)
+  if (haut) calLoad().then((cal) => { if ($view.dataset.rendered === marker) plusHautClos(cal, localIso()); }, () => {});
   loadVerifier(ids, marker, { noms: vxNoms(d.voeux.filter((v) => v.status !== "absente")),
     securite: verifSecurite(L) });
   // PR 1.2b (owner, 2026-11-29): the site's success indicator, oui / non only, the server keeps the first of the day
@@ -9405,7 +9407,6 @@ async function loadVerifier(ids, marker, opts) {
   }
   if ($view.dataset.rendered !== marker || !box || !box.isConnected) return;   // the student left or changed the list meanwhile
   box.outerHTML = verifierCard(ids, f, cal, opts);
-  plusHautClos(cal, localIso());
 }
 
 // "Compléter ma liste" (owner, 2026-11-10): with no sure safety in the list, safety vœux of the same filières, read by the
@@ -13207,4 +13208,7 @@ async function boot() {
   arrivee();
   basket.render(); voeux.render(); route();
 }
+// sprint 4: the last line that runs says so to entree.js, which then never speaks on a page the server wrote; a late start clears it
+document.documentElement.dataset.app = "1";
+if (document.getElementById("entree-dit")) document.getElementById("entree-dit").remove();
 boot();

@@ -40,6 +40,14 @@ def une_reponse():
         _REPONSE.reset(jeton)
 
 
+def reponse_unique(build):
+    """`build` inside une_reponse(), for the keepers that call it later (garde.Memo.run)."""
+    def une():
+        with une_reponse():
+            return build()
+    return une
+
+
 def _une_fois(key, compute):
     garde = _REPONSE.get()
     if garde is None:

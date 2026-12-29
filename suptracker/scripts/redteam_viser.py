@@ -4,7 +4,7 @@
   VI2 said only with a solid sécurité and vœux left: never without one, nor on a full list, nor with a single vœu left while a second
       sécurité is still advised, nor to a list already mostly ambitious; sub-wishes of one vœu multiple count once
   VI3 after the official last day it leaves the page; that day, before it, or without the calendar it stays
-  VI4 wired once in Mes vœux, removed by the official calendar's date; no promise, no probability, sentences of 30 words at most
+  VI4 wired once in Mes vœux, removed by the official calendar's date, even when the checklist below did not load; no promise, no probability, sentences of 30 words at most
   VI5 mutation test
 
 Run: python scripts/redteam_viser.py
@@ -68,9 +68,10 @@ def vi3(js):
 
 def vi4(js):
     vue, charge = top(js, "viewVoeux"), top(js, "loadVerifier")
+    lit = "if (haut) calLoad().then((cal) => { if ($view.dataset.rendered === marker) plusHautClos(cal, localIso()); }, () => {});"
     bad = [m for m, ok in (("computed from the list read", "const haut = plusHautTxt(L, d.voeux);" in vue),
                            ("shown under the count of sécurités", vue.count('${haut ? `<div class="info" data-plus-haut>${haut}</div>` : ""}') == 1),
-                           ("the official date", "plusHautClos(cal, localIso());" in charge), ("one place", js.count("plusHautTxt(") == 2)) if not ok]
+                           ("the official date, whatever happens to the checklist", vue.count(lit) == 1 and "plusHautClos" not in charge), ("one place", js.count("plusHautTxt(") == 2)) if not ok]
     if re.search(r"de chances|chances d'être|probabilit|garanti", PHRASE):
         bad.append("a promise")
     return bad + [("long sentence", p) for p in PHRASE.split(". ") if len(re.findall(r"[\w'’-]+", p)) > 30]
@@ -83,7 +84,8 @@ MUTANTS = [("VI1", "the sentence changed", "ne retire rien aux autres", "n'enlè
            ("VI2", "a full list", "reste < (solides > 1 ? 1 : 2)", "false"), ("VI2", "a mostly ambitious list", 'm.code === "majorite_ambitieuse"', "false"),
            ("VI2", "sub-wishes counted apart", "VOEUX_PARCOURSUP_MAX - vxCompte(vx)", "VOEUX_PARCOURSUP_MAX - vx.length"),
            ("VI3", "gone on the last day", "today > fin) el.remove", "today >= fin) el.remove"), ("VI3", "never gone", "if (el && fin && today > fin)", "if (false)"),
-           ("VI4", "not shown", "const haut = plusHautTxt(L, d.voeux);", 'const haut = "";'), ("VI4", "the date forgotten", "  plusHautClos(cal, localIso());\n", "")]
+           ("VI4", "not shown", "const haut = plusHautTxt(L, d.voeux);", 'const haut = "";'), ("VI4", "the date forgotten", "  if (haut) calLoad()", "  if (false) calLoad()"),
+           ("VI4", "another page changed", "if ($view.dataset.rendered === marker) plusHautClos", "plusHautClos")]
 
 
 def run() -> list:

@@ -10311,7 +10311,23 @@ Every message of the page asked for more safety; none said that aiming high cost
 chose the sentence: « Votre liste a une sécurité solide. Il vous reste 4 vœux : une formation qui vous attire vraiment, même ambitieuse, ne retire
 rien aux autres. » The number is 10 minus the list's vœux (sub-wishes of one vœu multiple count once). It is said only with a solid sécurité and
 vœux left, two at least while the page still advises a second sécurité, and never to a list already mostly ambitious. After the official last day
+to make a vœu it leaves the page, even when the checklist below did not load. Red team `scripts/redteam_viser.py` (VI1-VI5); `tests/test_viser.py`.
+
 to make a vœu it leaves the page. Red team `scripts/redteam_viser.py` (VI1-VI5); `tests/test_viser.py`.
+
+## Holding the January peak: less work per visit (sprint 4, 28 December 2026)
+
+- **Plan B** placed every formation of the type (3,100 licences for one licence), then kept its own filières. It now places these filières
+  alone, in one reading (`voeux.lues`, shared with « Compléter ma liste »). Same answer byte for byte; on 72 formation and profile pairs, asked
+  both ways, the slowest twentieth went from 0.50 s to 0.16 s, the median from 0.16 s to 0.10 s.
+- Plan B, « Mes vœux » and « Compléter ma liste » ask the warehouse once what they ask twice (`tables.reponse_unique`): about a tenth less.
+- **The home** is kept by the CDN for one deployment, as the formation pages; browsers still revalidate it. A home written without its warehouse
+  is never kept.
+- **An absurd year** (`session` outside the campaigns the site holds and the next one, 2022 to 2026 today) is refused (422) and never kept, instead of an
+  empty answer kept a day. An old link with such a year still opens the formation on its latest campaign, and says so.
+- **Without `app.js`**, the home and the formation pages the server wrote stay readable and say « Cette page n'a pas pu se charger en entier.
+  Vérifiez votre connexion, puis rechargez-la. » (`entree.js`).
+- Red teams: LL5 and LL6 of `scripts/redteam_liste_legere.py`, VI4 of `scripts/redteam_vite11.py`; `tests/test_liste_legere.py`, `tests/test_vite11.py`.
 
 Red team `scripts/redteam_bacpro_prepa.py` (BP1-BP5, `--real`); `tests/test_bacpro_prepa.py`.
 

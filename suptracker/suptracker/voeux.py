@@ -367,9 +367,11 @@ def related_filieres(con, latest, fil: str) -> dict:
 
 def _lues(con, plan, listed, dkey, mention, academie, **kw) -> dict:
     """{type key: rows} of the formations « Compléter ma liste » can need: the filières of `plan`, and the list itself."""
-    labels, types_ = sorted({x for p in plan for x in p[3]}), sorted({t for p in plan for t in p[4]})
-    if not plan:
-        return {}
+    return lues(con, sorted({x for p in plan for x in p[3]}), sorted({t for p in plan for t in p[4]}), listed, dkey, mention, academie, **kw) if plan else {}
+
+
+def lues(con, labels, types_, listed, dkey, mention, academie, **kw) -> dict:
+    """{type key: rows} of the formations of these filières (`labels`) and of these codes (`listed`), in these types: one reading."""
     codes = dict(con.execute(f"""SELECT fy.cod_aff_form, coalesce(r.spe_type_key, '{J.SANS_TYPE}') FROM core.formation_year fy
         LEFT JOIN core.taxonomy_link t USING (session, cod_aff_form) LEFT JOIN core.taxonomy_rule r USING (rule_id)
         WHERE fy.session = (SELECT max(session) FROM core.formation_year) AND list_contains($t, coalesce(r.spe_type_key, '{J.SANS_TYPE}'))
