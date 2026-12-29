@@ -634,7 +634,7 @@ def js_order(js: str):
     if not exe:
         return None
     grab = lambda pat: re.search(pat, js, re.M | re.S).group(0)  # noqa: E731
-    src = "\n".join([grab(r"^const ligneForte = .*?$"), grab(r"^const FICHE_BAC = .*?$"), grab(r"^const ficheWho = .*?$"),
+    src = "\n".join([grab(r"^const ESTIM_SANS = .*?$"), grab(r"^const zoneEstimee = .*?$"), grab(r"^const ligneForte = .*?$"), grab(r"^const FICHE_BAC = .*?$"), grab(r"^const ficheWho = .*?$"),
                      grab(r"^const ficheSrc = .*?$"), grab(r"^const ficheTxt = .*?$"), grab(r"^function dblParts\(v\) \{.*?^\}"),
                      grab(r"^function voieFigure\(r, prof\) \{.*?^\}"), grab(r"^function vxVoieFigure\(v, prof\) \{.*?^\}"),
                      grab(r"^function zoneRatePick\(serie, line, fiche, bac\) \{.*?^\}")])

@@ -10208,6 +10208,7 @@ The search list keeps what the map shows. The map was drawn at a fixed zoom, nar
 holds every formation of the radius; moving the map still narrows it. Red team `scripts/redteam_rayon.py` (RA1 on 200 real places and five radii,
 RA2 `--browser` on two phones and a laptop, five seeded bugs); `tests/test_rayon.py`.
 
+
 ## Search cards seen whole on a phone (owner, 27 December 2026)
 
 A result card now usually fits under half of the screen of an iPhone, a Pixel or a Redmi Note: about 250 to 320 px instead of 497 to 570
@@ -10224,3 +10225,16 @@ apprenticeship search (up to about 460 px), and the cards with long badges (« m
 bacheliers »: up to 470 px on « école art design »).
 Red team `scripts/redteam_cartes_courtes.py` (CC1 to CC6; `--real` reads real rows, `--browser` measures sixteen screens and opens « Détail » on the card pinned from the map);
 `tests/test_cartes_courtes.py`.
+
+
+## An estimate is never the large figure (audit 14, 28 December 2026)
+
+For a bac techno or pro with no figure published for the formation, the search card printed the site's own estimate in large type (« 99,7 % »,
+from 9 candidates) while the formation page led with its 2026 rate (« 18,2 % »). Now the search card leads with the formation's rate too
+(« tous candidats · pas votre bac », or « zone estimée »; « Détail » gives the reason and the estimate);
+in Mes vœux, the comparator, the printed list and the shared list the estimate follows « pas de chiffre publié pour votre bac », small and
+labelled. Where the zone was read on that estimate, the same line says so (the printed sheet keeps two words, « non publié »,
+to stay on one A4 page); the formation page no longer says it when no zone was read.
+Two texts follow (seen by the second audit): the checklist of Mes vœux names the net of a list without a solid sécurité, and the graph of
+« Où je me situe » says « moins de 5 élèves de votre bac », the real limit, for the three bacs.
+Red team `scripts/redteam_estimation.py` (ES1-ES8, `--real`, `--browser`); `tests/test_estimation.py`.

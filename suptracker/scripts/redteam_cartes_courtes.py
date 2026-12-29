@@ -107,7 +107,8 @@ def cc1(c):
             [BASE, {"serie": "bp", "ch": {"fiche": {"annee": 2026, "taux": 0, "candidats": 33, "propositions": 0}}}],    # 16 a published zero, en terminale
             [BASE, {"serie": "bg", "ch": {"fiche": {"annee": 2026, "taux": 0, "candidats": 44, "propositions": 0}}}],    # 17
             [{**BASE, "reo": {"acces_estime": 31.5, "propositions": 11, "candidats": 40}}, {"reo": True}],               # 18 the adults' figure is dated
-            [{**BASE, "bacs": {"bt": {"source": "rapport", "taux": 41, "n": 60, "session": 2025}}}, {"serie": "bt", "ch": {}}]]   # 19 the report's total
+            [{**BASE, "bacs": {"bt": {"source": "rapport", "taux": 41, "n": 60, "session": 2025}}}, {"serie": "bt", "ch": {}}],   # 19 the report's total
+            [{**BASE, "taux_suivant": {"taux": 50, "session": 2026, "peu": 11}}, {"ch": {}}]]                                             # 20 a published rate on 11 candidates
     try:
         r = cards(c.js, rows)
     except RuntimeError as e:
@@ -115,8 +116,11 @@ def cc1(c):
     v = [x["vue"] for x in r]
     if "58,1" not in v[0] or "publié, 2025" not in v[0] or "estim-tag" in v[0].split("cpos")[0]:
         bad.append(("published figure and its campaign", v[0][:300]))
-    if "23,5" not in v[1] or "estim-tag" not in v[1] or "peu de candidats" not in v[1]:
+    # audit 14: only an estimate for the student's bac: the formation's rate leads, the estimate (12 candidates) is in the fold
+    if "23,5" in v[1] or "40 %" not in v[1].replace("\u00a0", " ") or "zone estimée" not in v[1] or not all(x in r[1]["pli"] for x in ("23,5", "estim-tag", "peu de candidats")):
         bad.append(("estimate on 12 candidates", v[1][:400]))
+    if "peu de candidats" not in v[20]:
+        bad.append(("a rate on 11 candidates", v[20][:300]))
     if "peu de candidats" in v[0]:
         bad.append("« peu de candidats » said for 43 candidates")
     if "Zone lue sur le taux de votre spécialité, pas sur la part d'admis." not in v[2] or "AXE SPE" not in r[2]["pli"] or "Zone lue sur le taux 2026" not in v[13] or "Zone lue sur le taux 2026" in r[13]["pli"]:
@@ -124,7 +128,7 @@ def cc1(c):
     if "AXE BANAL" in v[3] or "AXE BANAL" not in r[3]["pli"]:
         bad.append("a plain axis line belongs in the fold, once")
     vu = [re.sub(r"<[^>]+>", " ", x).replace("\u00a0", " ") for x in v]
-    for k, mot in ((14, "Tous les bacs pros"), (14, "publié, 2026"), (15, "Tous les bacs technos"), (19, "Tous les bacs technos"), (19, "publié, 2025"), (1, "Votre bac"), (17, "Votre bac général"), (18, "publié, 2025"),
+    for k, mot in ((14, "Tous les bacs pros"), (14, "publié, 2026"), (15, "Tous les bacs technos"), (19, "Tous les bacs technos"), (19, "publié, 2025"), (17, "Votre bac général"), (18, "publié, 2025"),
                    (16, "Tous les bacs pros"), (16, "publié, 2026 : rare, mais pas exclu"), (17, "publié, 2026 : rare, mais pas exclu")):
         if mot not in vu[k]:
             bad.append(("whose figure, its year, or a zero that reads as closed", k, vu[k][:260]))
@@ -362,7 +366,7 @@ def _mut(text, old, new):
 
 MUTANTS = [
     ("CC1", "few candidates folded", '? " · peu de candidats" : ""', '? "" : ""'),
-    ("CC1", "an estimate shown as published", 'if (P.kind === "estimation") return estimTag', 'if (P.kind === "jamais") return estimTag'),
+    ("CC1", "an estimate in large", 'P.kind === "estimation" ? carteTous(f, ctx, z) : P', "P"),
     ("CC1", "the campaign dropped", 'an ? an[1] : ctx && ctx.reo', 'false ? an[1] : ctx && ctx.reo'),
     ("CC1", "every bac pro's rate said as the student's own", '`Tous les bacs ${ctx.serie === "bp" ? "pros" : "technos"}`', '"Votre bac"'),
     ("CC1", "a zero left bare en terminale", ' : rare, mais pas exclu</div>`;', '</div>`;'),
@@ -377,7 +381,7 @@ MUTANTS = [
     ("CC1", "our count told as published", 'campagnes réunies</div>`}', 'publié</div>`}'),
     ("CC1", "every bac not said", '? "tous bacs" : ""', '? "" : ""'),
     ("CC1", "the average's estimate folded, its tag on the range", "${seule}${estimTag(", "${estimTag("),
-    ("CC2", "the source's words dropped", '<div class="small">${P.src}</div>', ""),
+    ("CC2", "the source's words dropped", ': ""}${P.src}</div>', ""),
     ("CC2", "the all-candidates rate dropped", '<div class="cof-petit small">${tauxTousLigne(f.taux_acces_ens, ctx.session, f.taux_suivant)}</div>', ""),
     ("CC2", "places dropped", 'f.capa_fin != null ? `${ICONS.places}${fmt(f.capa_fin)} places` : ""', '""'),
     ("CC2", "académie dropped", 'f.academie ? `académie ${acadDe(f.academie)}` : ""].filter', '""].filter'),
