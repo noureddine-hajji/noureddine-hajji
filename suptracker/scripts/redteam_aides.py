@@ -20,18 +20,31 @@
       on a sample of real formations.
   AI7 plumbing: workflow (official hosts, request on a claude/ branch), build, API, fingerprint, source register, docs, tests.
   AI8 mutation test.
+  AI10 the fetcher run on a fake network: an official PDF is read page by page; an address in .pdf answering a web page, a
+      damaged, locked or empty PDF writes nothing, keeps the text read before and never stops the run. An answer without text, of
+      another type, cut short or under half as long as the text kept does not replace it; with no text kept, the shorter page is
+      accepted. No address elsewhere of a chain of redirects is requested, the sign-in page first. The owner's copy serves a refusal only.
+      Hostile answers: too big, slow to start or to arrive, a page that keeps the regular expressions busy, a charset Python cannot
+      decode, half a character, a PDF of too many pages, too long to read or too heavy for the memory, a reader that dies: one
+      named row each, the page asked for after them is still read. A run out of time writes what it read and names the rest.
 """
 from __future__ import annotations
 
 import argparse
 import copy
+import functools
+import gzip
 import json
+import os
 import re
+import resource
 import shutil
+import signal
 import sys
 import tempfile
 import time
 import types
+import zlib
 from pathlib import Path
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
@@ -72,6 +85,7 @@ class Ctx:
     def __init__(self, db: Path | None = None, real: bool = False):
         self.db = db if db and db.exists() else None
         self.real = real
+        self.held = {}                      # {check: held on the unmutated code}: AI8 does not run them a second time
         self.src = {k: (ROOT / "suptracker" / f"{f}.py").read_text() for k, f in (("ai", "aides"), ("vie", "vie"), ("build", "build"))}
         self.src["fetch"] = (ROOT / "scripts" / "aides_fetch.py").read_text()
         self.js = (ROOT / "suptracker" / "static" / "app.js").read_text()
@@ -236,18 +250,18 @@ def ai2(c: Ctx):
             d = Path(tmp)
             (d / fe.DEPOT).mkdir()
             (d / fe.DEPOT / "copie.html").write_text(page(canon))
-            row = fe.depot_row(d, url, 403)
-            if bool(row) != want:
-                bad.append(f"owner copy with canonical {canon}: used = {bool(row)}")
-            if row and (row.get("via") != "depot" or row.get("live_status") != 403 or (d / fe.name_of(url)).read_text() != fe.page_text(page(canon))):
-                bad.append(f"owner copy row {row}")
-            if not row and (d / fe.name_of(url)).exists():
-                bad.append("a refused owner copy still wrote its text")
+            got = fe.depot_answer(d, url, 403)
+            if bool(got) != want:
+                bad.append(f"owner copy with canonical {canon}: used = {bool(got)}")
+            if got and (got.get("via") != "depot" or got.get("live_status") != 403 or got.get("text") != fe.page_text(page(canon))):
+                bad.append(f"owner copy answer {got}")
+            if [f.name for f in d.iterdir()] != [fe.DEPOT]:
+                bad.append("reading an owner copy wrote a file")
     with tempfile.TemporaryDirectory() as tmp:
         d = Path(tmp)
         (d / fe.DEPOT).mkdir()
         (d / fe.DEPOT / "copie.html").write_text(page("https://example.com/x"))
-        if fe.depot_row(d, "https://example.com/x", 403):
+        if fe.depot_answer(d, "https://example.com/x", 403):
             bad.append("an owner copy of a non-official page is used")
     for r in json.loads((DIR / "fetch_log.json").read_text()):
         if r.get("via") == "depot":
@@ -261,8 +275,6 @@ def ai2(c: Ctx):
     req = json.loads((DIR / "request.json").read_text())["urls"]
     if any(not u.startswith(fe.ALLOWED) for u in req):
         bad.append("a requested page is not on an official host")
-    if "refused: redirected to" not in c.src["fetch"] or "not str(r.url).startswith(ALLOWED)" not in c.src["fetch"]:
-        bad.append("the fetcher does not refuse a redirect to another host")
     t = fe.page_text(f"<p>a&nbsp;b</p><script>alert(1)</script><style>x{{}}</style><div>c {HOSTILE}</div>")
     if "alert(1)" in t.split("img")[0] or "x{}" in t or "a b" not in t:
         bad.append(f"page_text: {t!r}")
@@ -549,6 +561,263 @@ def ai7(c: Ctx):
     return not bad, f"{bad[:4]}"
 
 
+# ---------------------------------------------------------------- AI10
+
+@functools.lru_cache(maxsize=None)
+def raw_page(program: bytes, times: int) -> bytes:
+    return zlib.compress(program * times, 6)
+
+
+def small_pdf(pages: list) -> bytes:
+    """A real PDF written by hand here (one line of text per page), so the fetcher's library is tested on a known text.
+    A page given as bytes is a drawing program already compressed (`raw_page`): how a small file asks for a long reading."""
+    objs = [b"<< /Type /Catalog /Pages 2 0 R >>",
+            b"<< /Type /Pages /Count %d /Kids [%s] >>" % (len(pages), b" ".join(b"%d 0 R" % (4 + 2 * i) for i in range(len(pages)))),
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"]
+    for i, t in enumerate(pages):
+        raw = isinstance(t, bytes)
+        body = t if raw else b"BT /F1 12 Tf 40 700 Td (" + t.encode("cp1252") + b") Tj ET" if t else b""
+        objs.append(b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 600 800] /Resources << /Font << /F1 3 0 R >> >> /Contents %d 0 R >>" % (5 + 2 * i))
+        objs.append(b"<< /Length %d%s >>\nstream\n%s\nendstream" % (len(body), b" /Filter /FlateDecode" if raw else b"", body))
+    out, at = b"%PDF-1.4\n", []
+    for i, o in enumerate(objs, 1):
+        at.append(len(out))
+        out += b"%d 0 obj\n%s\nendobj\n" % (i, o)
+    xref = len(out)
+    return out + b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % x for x in at) \
+        + b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
+
+
+def fake_run(fe, answers: dict, arrivals: dict, depot: dict, before: dict) -> tuple[int, dict, dict, list]:
+    """The fetcher's `main` on a network that knows only `answers` ({url: (status, headers, body)}, all asked for)
+    and `arrivals` (the same, where redirects lead): (code, {url: log row}, {file: text}, [address requested]). A header given as
+    None is not sent. An answer may be a function, called
+    when the address is asked for; so may its body, which then returns an iterator (a body that arrives in pieces). The fetcher reads
+    each address in a fork of this process: the fake network is there too, and the memory limit is counted above what we hold."""
+    import httpx
+    import pdfplumber  # noqa: F401  (loaded once here, not again in each child process)
+
+    asked = tempfile.TemporaryFile()            # shared with the child processes
+
+    class Body(httpx.SyncByteStream):           # as it comes from a network: not read nor decompressed before the fetcher does it
+        def __init__(self, pieces):
+            self.pieces = pieces
+
+        def __iter__(self):
+            yield from self.pieces
+
+    def handler(request):
+        u = str(request.url)
+        os.write(asked.fileno(), u.encode() + b"\n")
+        if request.headers["accept-encoding"] != "gzip":
+            raise AssertionError("a compression the fetcher does not read is asked for")
+        a = answers.get(u) or arrivals[u]
+        st, headers, body = a() if callable(a) else a
+        end = {"transfer-encoding": "chunked"} if callable(body) else {"content-length": str(len(body))}
+        return httpx.Response(st, headers={k: v for k, v in {**end, **headers}.items() if v is not None},
+                              stream=Body(body() if callable(body) else [body]))
+    real, mem = fe.httpx, fe.MAX_MEM
+    def client(**k):
+        if k.get("timeout") is not fe.TIMEOUT:
+            raise AssertionError("the client does not use the timeouts")
+        return httpx.Client(transport=httpx.MockTransport(handler), **k)
+    fe.httpx = types.SimpleNamespace(Client=client, URL=httpx.URL, InvalidURL=httpx.InvalidURL)
+    fe.MAX_MEM = mem + int(Path("/proc/self/statm").read_text().split()[0]) * resource.getpagesize()
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "request.json").write_text(json.dumps({"urls": list(answers)}))
+            (d / "depot").mkdir()
+            for f, t in depot.items():
+                (d / "depot" / f).write_text(t)
+            for u, t in before.items():
+                (d / fe.name_of(u)).write_text(t)
+            code = fe.main(tmp)
+            log = d / "fetch_log.json"
+            return code, {r["url"]: r for r in json.loads(log.read_text())} if log.exists() else {}, \
+                {f.name: f.read_text() for f in d.iterdir() if f.is_file()}, (asked.seek(0), asked.read().decode().split())[1]
+    finally:
+        fe.httpx, fe.MAX_MEM = real, mem
+
+
+def limits(fe) -> list:
+    """The hostile answers, each before an ordinary page: one named row each, their text read before kept, and the last page read. The
+    limits are lowered here so the run is short; the real ones are checked against the workflow's ten minutes. A failure returns at
+    once, and every slow answer ends by itself: the mutation test stays short."""
+    import httpx
+    import moisson
+    bad, www, H, P = [], "https://www.parcoursup.gouv.fr/", {"content-type": "text/html; charset=utf-8"}, {"content-type": "application/pdf"}
+    urls = json.loads((DIR / "request.json").read_text())["urls"]
+    connect = getattr(fe.TIMEOUT, "connect", None) or 999
+    job = 60 * int(re.search(r"timeout-minutes: (\d+)", (REPO / ".github" / "workflows" / "suptracker-aides.yml").read_text()).group(1))
+    if not 4 * fe.MAX_URL_S <= fe.MAX_RUN_S <= job - 180 or len(urls) * connect > fe.MAX_RUN_S:
+        bad.append("the run's time leaves under 3 minutes to the workflow, or is spent by a few slow addresses or by silent hosts")
+    if len(urls) * 2 * fe.MAX_KEPT > moisson.MAX_TOTAL or 2 * fe.MAX_KEPT > moisson.MAX_FICHIER or fe.MAX_KEPT < 1_000_000:
+        bad.append("what is kept could pass moisson.py's own limits, or a real page would not be kept")
+    if fe.MAX_BYTES < 10_000_000 or not 100 <= fe.MAX_PAGES <= 1000 or not 10 * fe.MAX_BYTES <= fe.MAX_MEM <= 4_000_000_000:
+        bad.append("a limit is too low for a real presentation, or too high for the workflow's machine")
+    here, seen = os.getpid(), tempfile.TemporaryFile()          # `seen` is shared with the child processes: a byte for each piece sent
+    page = lambda charset, body: (200, {"content-type": "text/html; charset=" + charset}, body)  # noqa: E731
+
+    def pieces(n, size, wait=0.0):
+        def gen():
+            for _ in range(n):
+                os.write(seen.fileno(), b".")
+                time.sleep(wait)
+                yield b"a" * size
+        return gen
+
+    def silent():
+        raise httpx.ConnectTimeout("silent host")
+
+    def late():
+        time.sleep(8)
+        return 200, H, b"<p>Trop tard.</p>"
+
+    def killed():                               # as when the system stops a process for its memory; never this one
+        if os.getpid() != here:
+            os.kill(os.getpid(), signal.SIGKILL)
+        raise RuntimeError("read outside a child process")
+    apres = {"apres.pdf": ((200, P, small_pdf(["Texte officiel"])), 200), "apres": ((200, H, b"<p>Texte officiel.</p>"), 200)}
+
+    def case(want: dict, url_s: float, run_s: float = 600) -> bool:
+        fe.MAX_URL_S, fe.MAX_RUN_S = url_s, run_s
+        code, log, files, _ = fake_run(fe, {www + k: a for k, (a, _) in want.items()}, {www + "suite": (200, H, b"<p>La suite.</p>")}, {},
+                                    {www + k: "Texte lu avant.\n" for k in want})
+        if code != 0 or len(log) != len(want):
+            bad.append(f"limits: the run stopped, code {code}, {len(log)} rows for {len(want)}")
+            return False
+        for k, (_, status) in want.items():
+            got, text = log[www + k].get("status"), files[fe.name_of(www + k)]
+            if isinstance(status, str):
+                ok = str(got).startswith(status) and text == "Texte lu avant.\n" and "file" not in log[www + k]
+            else:
+                ok = got == 200 and text != "Texte lu avant.\n" and (status == 200 or text == status[1])
+            if not ok:
+                bad.append(f"limits: {k}: {got!r}")
+        return not bad
+    fe.MAX_BYTES, fe.MAX_PAGES, fe.MAX_KEPT, fe.MAX_MEM = 3_000_000, 4, 1000, 200_000_000
+    if bad or not case({
+            "gros": ((200, H, pieces(12, 1_000_000)), "refused: body over 3000000 bytes"),
+            "renvoi": ((302, {"location": www + "suite"}, pieces(12, 1_000_000)), 200),
+            "boucle": ((302, {"location": www + "boucle"}, b""), "refused: over 5 redirects"),
+            "muet": (silent, "error ConnectTimeout"), "tue": (killed, "error reader stopped (code -9)"),
+            "hex": (page("hex", b"<p>ab</p>"), "error "), "idna": (page("idna", b"<p>\xff</p>"), "error "),
+            "moitie": (page("utf-7", b"<p>demi a+2AA-b</p>"), (200, "demi a?b\n")),
+            "moitie-lien": (page("unicode_escape", b'<p>demi a\\ud800b</p><a href="/x">\\udfff</a>'), (200, "demi a?b\n?\n")),
+            "bavard": ((200, H, b"<p>" + b"mot " * 400 + b"</p>"), "refused: text over 1000 bytes"),
+            "bavard.pdf": ((200, P, small_pdf(["mot " * 100] * 3)), "refused: text over 1000 bytes"),
+            "liens": ((200, H, b"".join(b'<a href="/%d">x</a>' % i for i in range(40))), "refused: text over 1000 bytes"),
+            "epais.pdf": ((200, P, small_pdf(["x"] * 5)), "refused: PDF of 5 pages, over 4"), **apres}, 30):
+        return bad
+    if (n := seen.seek(0, 2)) > 5:
+        return bad + [f"limits: {n} pieces of a big body, or of a redirect's body, were read"]
+    # out of time: the page read is written, the address in progress is stopped, the next one is not asked for
+    if not case({"avant": apres["apres"], "lent": ((200, H, pieces(12, 10, 0.4)), "error too long: over "),
+                 "jamais": ((200, H, b"<p>Pas demande.</p>"), "error not asked: the run took over 3 s")}, 30, 3):
+        return bad
+    if not case({"enorme.pdf": ((200, P, small_pdf([raw_page(b" ", 300_000_000)])), "error PdfminerException"), **apres}, 15):
+        return bad
+    for k, a in (("lent", (200, H, pieces(12, 10, 0.4))), ("debut", late), ("balises", (200, H, b"<script" * 25_000)),
+                 ("lourd.pdf", (200, P, small_pdf([raw_page(b"q Q ", 1_200_000)])))):
+        if not case({k: (a, "error too long: over 2 s"), **apres}, 2):
+            return bad
+    return bad
+
+
+@check("AI10 the fetcher on a fake network: an official PDF read, a false or damaged one refused, no address elsewhere requested, a good text never replaced by a bad answer, no answer ends or hangs the run")
+def ai10(c: Ctx):
+    fe, bad = c.mod("fetch"), []
+    www, sso = "https://www.parcoursup.gouv.fr/", "https://dossier.parcoursup.fr/Candidat/authentification"
+    pdf, page_ok = small_pdf(["Première page officielle", "Deuxième page"]), "<p>Texte officiel.</p>".encode()
+    P = {"content-type": "application/pdf"}
+    H = {"content-type": "text/html; charset=utf-8"}
+    to = lambda u: (302, {"location": u}, b"")  # noqa: E731
+    locked = pdf.replace(b"/Root 1 0 R", b"/Root 1 0 R /Encrypt << /Filter /Standard /V 1 /R 2 /O (" + b"a" * 32 + b") /U (" + b"b" * 32 + b") /P -4 >> /ID [(a) (a)]")
+    copy_of = lambda k, t="Copie gardée.": f'<html><head><link rel="canonical" href="{www}{k}"></head><body><p>{t}</p></body></html>'  # noqa: E731
+    saved, sp, gz = copy_of("faq/x"), "https://www.service-public.gouv.fr/", {**H, "content-encoding": "gzip"}
+    zipped = gzip.compress(page_ok)
+    answers = {
+        www + "a.pdf": (200, P, pdf), www + "sans-extension": (200, P, pdf), www + "page.pdf": (200, H, b"<p>Connectez-vous</p>"),
+        www + "menteur.pdf": (200, P, b"<p>Connectez-vous</p>"), www + "abime.pdf": (200, P, b"%PDF-1.4 reste perdu"),
+        www + "verrou.pdf": (200, P, locked), www + "images.pdf": (200, P, small_pdf(["", ""])), www + "absent.pdf": (404, H, b"non"),
+        www + "court.pdf": to("https://parcoursup.gouv.fr/court.pdf"), www + "session.pdf": to(sso), www + "faq/x": to(sso), www + "faq/y": to(sso),
+        www + "faux.pdf": to("https://parcoursup.gouv.fr.example.com/x.pdf"), www + "clair.pdf": to("http://parcoursup.gouv.fr/x.pdf"),
+        sp + "z": to("https://parcoursup.gouv.fr/z"), sp + "ok": (200, H, page_ok),
+        # an answer that must not replace the text kept (15 characters), and those that may
+        www + "vide": (200, H, b""), www + "script": (200, H, b"<html><script>defi()</script></html>"), www + "image": (200, {"content-type": "image/png"}, page_ok),
+        www + "sans-type": (200, {}, page_ok), www + "br": (200, {**H, "content-encoding": "br"}, page_ok),
+        www + "coupe": (200, gz, gzip.compress(page_ok * 50)[:-12]), www + "gz-abime": (200, gz, page_ok), www + "sans-fin": (200, {**H, "content-length": None}, page_ok),
+        www + "raccourci": (200, H, b"<p>Sept ca</p>"), www + "moitie": (200, H, b"<p>Huit car</p>"), www + "gz": (200, gz, zipped),
+        www + "gz-ferme": (200, {**gz, "content-length": None}, zipped), sp + "raccourci": (200, H, b"<p>Sept ca</p>"), sp + "vide": (200, H, b""),
+        # chains: each address is checked before it is asked for
+        www + "faq/retour": to(sso + "?r=1"), www + "faq/ticket": to(sso + "?r=2"), www + "interne": to("http://169.254.169.254/latest"),
+        www + "faq/accueil": to(www), www + "faq/dossier/page": to(www + "faq"), www + "faq/session": to("https://parcoursup.gouv.fr/authentification"), www + "deplacee": to(www + "nouvelle"),
+        "https://cvec.etudiant.gouv.fr/": to(sp),
+        # the owner's copy: after a refusal only, and never an empty one
+        www + "faq/403": (403, H, b"non"), www + "faq/503": (503, H, b"panne"), www + "faq/copie-vide": (403, H, b"non")}
+    ends = {"https://parcoursup.gouv.fr/court.pdf": (200, P, pdf), sso: (200, H, b"<p>Connexion candidat</p>"), "https://parcoursup.gouv.fr.example.com/x.pdf": (200, P, pdf),
+            "http://parcoursup.gouv.fr/x.pdf": (200, P, pdf), "https://parcoursup.gouv.fr/z": (200, H, page_ok), sso + "?r=1": to(www + "nouvelle"),
+            sso + "?r=2": to(www + "faq/ticket?ticket=ST-1"), www + "faq/ticket?ticket=ST-1": (200, H, page_ok), "http://169.254.169.254/latest": to(www + "nouvelle"),
+            www: (200, H, page_ok), "https://parcoursup.gouv.fr/authentification": (200, H, b"<p>Connectez-vous</p>"), www + "nouvelle": (200, H, page_ok), sp: (200, H, page_ok)}
+    copies = {"copie.html": saved, "403.html": copy_of("faq/403"), "503.html": copy_of("faq/503"), "vide.html": copy_of("faq/copie-vide", "")}
+    code, log, files, asked = fake_run(fe, answers, ends, copies, {u: "Texte lu avant.\n" for u in answers if u.startswith(www)})
+    if code != 0 or len(log) != len(answers):
+        return False, f"the run stopped: code {code}, {len(log)} rows for {len(answers)} pages"
+    want_pdf = "--- page 1 ---\nPremière page officielle\n\n--- page 2 ---\nDeuxième page\n"
+    for u in (www + "a.pdf", www + "sans-extension", www + "court.pdf"):
+        r = log[u]
+        if r.get("status") != 200 or r.get("kind") != "pdf" or r.get("pages") != 2 or files[fe.name_of(u)] != want_pdf:
+            bad.append(f"{u}: PDF not read ({r}, {files[fe.name_of(u)]!r})")
+    refused = {"page.pdf": "refused: not a PDF", "menteur.pdf": "refused: not a PDF", "abime.pdf": "error Pdf", "verrou.pdf": "error Pdf",
+               "images.pdf": "error PDF without text", "session.pdf": "refused: redirected to dossier.parcoursup.fr",
+               "faq/y": "refused: redirected to dossier.parcoursup.fr", "faux.pdf": "refused: redirected to parcoursup.gouv.fr.example.com",
+               "clair.pdf": "refused: redirected to parcoursup.gouv.fr", "vide": "error page without text", "script": "error page without text",
+               "image": "refused: neither a web page nor a PDF", "sans-type": "refused: neither a web page nor a PDF", "br": "refused: a compression not asked for",
+               "coupe": "refused: incomplete answer", "gz-abime": "refused: damaged compression", "sans-fin": "refused: nothing says where the answer ends",
+               "raccourci": f"refused: 7 characters, under half of the 15 kept (delete {fe.name_of(www + 'raccourci')} to accept)",
+               "faq/retour": "refused: redirected to dossier.parcoursup.fr", "faq/ticket": "refused: redirected to dossier.parcoursup.fr",
+               "interne": "refused: redirected to 169.254.169.254", "faq/accueil": "refused: redirected to www.parcoursup.gouv.fr (home page)",
+               "faq/dossier/page": "refused: redirected to www.parcoursup.gouv.fr (home page)",
+               "faq/session": "refused: redirected to parcoursup.gouv.fr", "faq/503": "503", "faq/copie-vide": "error page without text"}
+    for k, start in refused.items():
+        r = log[www + k]
+        if not str(r.get("status")).startswith(start) or "file" in r or "stopped" in str(r.get("status")):
+            bad.append(f"{k}: {r}")
+        if files[fe.name_of(www + k)] != "Texte lu avant.\n":
+            bad.append(f"{k}: the text read before was replaced")
+    if log[www + "absent.pdf"].get("status") != 404 or files[fe.name_of(www + "absent.pdf")] != "Texte lu avant.\n":
+        bad.append("a missing PDF is not said")
+    if not str(log[sp + "z"]["status"]).startswith("refused: redirected"):
+        bad.append("another official site may redirect to Parcoursup")
+    for u, t in ((www + "moitie", "Huit car\n"), (www + "gz", "Texte officiel.\n"), (www + "gz-ferme", "Texte officiel.\n"), (www + "deplacee", "Texte officiel.\n"),
+                 ("https://cvec.etudiant.gouv.fr/", "Texte officiel.\n"), (sp + "raccourci", "Sept ca\n"), (www + "faq/403", "Copie gardée.\n")):
+        if log[u].get("status") != 200 or files.get(fe.name_of(u)) != t:         # sp + "raccourci": no text kept any more, so it is accepted
+            bad.append(f"{u}: a good answer is not kept ({log[u]})")
+    if log[sp + "vide"].get("status") != "error page without text" or fe.name_of(sp + "vide") in files:
+        bad.append("an empty page is written as a first text")
+    if log[www + "faq/403"].get("live_status") != 403:
+        bad.append("the copy read after a 403 does not say so")
+    if elsewhere := [u for u in asked if not (u in answers or u in (www + "nouvelle", sp, "https://parcoursup.gouv.fr/court.pdf"))]:
+        bad.append(f"addresses requested that had to be refused first: {elsewhere}")
+    r = log[www + "faq/x"]
+    if (r.get("status"), r.get("via"), r.get("live_status")) != (200, "depot", "redirected to dossier.parcoursup.fr") or files[fe.name_of(www + "faq/x")] != fe.page_text(saved):
+        bad.append(f"the owner's copy of a redirected page is not used: {r}")
+    if any("Connexion candidat" in t or "Connectez-vous" in t for t in files.values()):
+        bad.append("a sign-in page was kept as an official text")
+    if any(f.endswith(".pdf") for f in files):
+        bad.append("the PDF itself is kept")
+    if fe.PARCOURSUP_REDIRECT != "https://parcoursup.gouv.fr/" or not (REPO / ".github" / "workflows" / "suptracker-aides.yml").read_text().count("pip install --require-hashes -r requirements-pipeline.lock"):
+        bad.append("the redirect named, or the pinned library of the workflow")
+    if not re.search(r"^pdfplumber==[\d.]+ ", (ROOT / "requirements-pipeline.lock").read_text(), re.M):
+        bad.append("pdfplumber is not pinned for the workflow")
+    names = [fe.name_of(u) for u in json.loads((DIR / "request.json").read_text())["urls"]]
+    if len(set(names)) != len(names):
+        bad.append("two requested pages share one file")
+    bad = bad or limits(fe)                    # slow on purpose (answers read until their time is up): only when the rest holds
+    return not bad, f"{len(answers)} answers; {bad[:4]}"
+
+
 # ---------------------------------------------------------------- AI8
 
 SOURCE_MUTANTS = [
@@ -585,6 +854,46 @@ SOURCE_MUTANTS = [
     ("fetch", "owner copy of any page", "        if canonical(html) != url or not url.startswith(ALLOWED):", "        if not url.startswith(ALLOWED):", "AI2"),
     ("fetch", "owner copy of any host", "        if canonical(html) != url or not url.startswith(ALLOWED):", "        if canonical(html) != url:", "AI2"),
     ("fetch", "any host fetched", '    "https://www.messervices.etudiant.gouv.fr/")', '    "https://www.messervices.etudiant.gouv.fr/", "https://example.com/")', "AI2"),
+    ("fetch", "the sign-in host accepted", "(to.startswith(ALLOWED) and", '(to.startswith(ALLOWED + ("https://dossier.parcoursup.fr/",)) and', "AI10"),
+    ("fetch", "any redirect accepted", "        if not redirect_ok(url, str(req.url)):", "        if False:", "AI10"),
+    ("fetch", "only the last address of a chain checked", "            return r\n        r.close()\n        req = r.next_request\n        if not redirect_ok(url, str(req.url)):",
+     "            if redirect_ok(url, str(r.url)):\n                return r\n        r.close()\n        req = r.next_request or r.request\n        if r.next_request is None:", "AI10"),
+    ("fetch", "the named redirect to any page, from any site", "to == url.replace(PARCOURSUP, PARCOURSUP_REDIRECT, 1)", "to.startswith(PARCOURSUP_REDIRECT)", "AI10"),
+    ("fetch", "the named redirect refused", "to == url.replace(PARCOURSUP, PARCOURSUP_REDIRECT, 1) or ", "", "AI10"),
+    ("fetch", "a home page kept as the page", " and not above(url, to))", ")", "AI10"),
+    ("fetch", "a page without text kept", '    if not text.strip():\n        return "error page', '    if False:\n        return "error page', "AI10"),
+    ("fetch", "a text far shorter kept", "    if 2 * len(text.strip()) < old:", "    if False:", "AI10"),
+    ("fetch", "any shorter text refused", "    if 2 * len(text.strip()) < old:", "    if len(text.strip()) < old:", "AI10"),
+    ("fetch", "how to accept a shorter page not said", " (delete {kept.name} to accept)", "", "AI10"),
+    ("fetch", "any type of content read", '    if not re.match(r"(text/html|', '    if False and not re.match(r"(text/html|', "AI10"),
+    ("fetch", "a compressed answer cut short read", "    if gz and (not gz.eof or gz.unused_data):", "    if False:", "AI10"),
+    ("fetch", "an answer without an announced end read", '    if not gz and "content-length" not in', '    if False and "content-length" not in', "AI10"),
+    ("fetch", "any compression read as text", '    if coding not in ("", "identity", "gzip"):', "    if False:", "AI10"),
+    ("fetch", "a compression asked for and not read", '"Accept-Encoding": "gzip"', '"Accept-Encoding": "gzip, br"', "AI10"),
+    ("fetch", "the owner's copy read after a passing failure", "(r.status_code == 403 and depot_answer(d, url, 403))", "depot_answer(d, url, r.status_code)", "AI10"),
+    ("fetch", "a web page kept as a PDF", '    if not content.startswith(b"%PDF"):\n        raise Limit("refused: not a PDF")\n', "", "AI10"),
+    ("fetch", "a .pdf address read as a page", ' or httpx.URL(url).path.lower().endswith(".pdf"):', ":", "AI10"),
+    ("fetch", "a PDF read as a web page", '    if content.startswith(b"%PDF") or httpx.URL(url).path.lower().endswith(".pdf"):', "    if False:", "AI10"),
+    ("fetch", "a PDF of images read as empty", '    if not re.sub(r"--- page \\d+ ---", "", text).strip():', "    if False:", "AI10"),
+    ("fetch", "the first page only", "        for p in pdf.pages:", "        for p in pdf.pages[:1]:", "AI10"),
+    ("fetch", "owner copy forgotten on a redirect", "return depot_answer(d, url, str(e)) or {", "return {", "AI10"),
+    ("fetch", "a failure replaces the text read before", '    if row["status"] == 200:\n        (d / name_of(url)).write_text(text)\n',
+     '    (d / name_of(url)).write_text(text or "")\n    if row["status"] == 200:\n', "AI10"),
+    ("fetch", "no limit on the body's size", "        if len(out) > MAX_BYTES:", "        if False:", "AI10"),
+    ("fetch", "the body of a redirect read", "stream=True, follow_redirects=False", "stream=True, follow_redirects=True", "AI10"),
+    ("fetch", "a silent host waited for a minute", "connect=8)", "connect=60)", "AI10"),
+    ("fetch", "the timeouts not used", "httpx.Client(timeout=TIMEOUT,", "httpx.Client(timeout=30,", "AI10"),
+    ("fetch", "no limit on the pages of a PDF", "        if len(pdf.pages) > MAX_PAGES:", "        if False:", "AI10"),
+    ("fetch", "no limit on the text kept", "    if len(raw) > MAX_KEPT:", "    if False:", "AI10"),
+    ("fetch", "no limit on the memory", "    resource.setrlimit(resource.RLIMIT_AS, (MAX_MEM, MAX_MEM))\n", "", "AI10"),
+    ("fetch", "no limit on the time of an address", "        p.join(seconds)\n", "        p.join()\n", "AI10"),
+    ("fetch", "the time of the run forgotten by an address", "min(MAX_URL_S, left)", "MAX_URL_S", "AI10"),
+    ("fetch", "an address asked for past the run's time", "        elif left <= 0:", "        elif False:", "AI10"),
+    ("fetch", "a run longer than the workflow", "MAX_RUN_S = 420 ", "MAX_RUN_S = 570 ", "AI10"),
+    ("fetch", "one address takes the whole run", "MAX_URL_S, MAX_MEM = 90,", "MAX_URL_S, MAX_MEM = 400,", "AI10"),
+    ("fetch", "only the network's errors named", "    except Exception as e:  # noqa: BLE001", "    except httpx.InvalidURL as e:  # noqa: BLE001", "AI10"),
+    ("fetch", "half a character stops the reader", '.encode("utf-8", "replace")', '.encode("utf-8")', "AI10"),
+    ("fetch", "a reader that dies stops the run", "        if p.exitcode != 0:", "        if False:", "AI10"),
 ]
 
 
@@ -635,7 +944,7 @@ def ai9(c: Ctx):
 
 @check("AI8 mutation test: reading, rules, page, coherence and plumbing mutants each caught")
 def ai8(c: Ctx):
-    base_bad = [fn.check_name.split()[0] for fn in CHECKS if fn.check_name[:3] != "AI8" and not fn(c)[0]]
+    base_bad = [fn.check_name.split()[0] for fn in CHECKS if fn.check_name[:3] != "AI8" and not (c.held[fn] if fn in c.held else fn(c)[0])]
     if base_bad:
         return False, f"the unmutated code fails {base_bad}: mutants not counted"
     caught, missed = 0, []
@@ -669,6 +978,7 @@ def run(db: Path | None = None, real: bool = False) -> list[dict]:
             ok, detail = fn(c)
         except Exception as e:  # noqa: BLE001
             ok, detail = False, f"error {type(e).__name__}: {e}"
+        c.held[fn] = ok
         out.append({"check": fn.check_name, "ok": ok, "detail": detail, "s": round(time.time() - t, 1)})
     return out
 
