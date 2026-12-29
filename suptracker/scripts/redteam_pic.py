@@ -372,6 +372,11 @@ def pi4(c: Ctx):
 TU = re.compile(r"\b(tu|ton|ta|tes|toi)\b", re.I)
 
 
+def compte_une_visite(src: str) -> bool:
+    """Any use of the audience module (`A` in api.py); `_record`, which reads a formation, is not one."""
+    return bool(re.search(r"\bA\.|analytics|(?<!_)\brecord\w*\(", src))
+
+
 def doc_problems(doc: str, mon: str, mir: str, m) -> list:
     bad = []
     need = ["vercel-status.com", "**Deployments**", "**Instant Rollback**", "une version plus ancienne", "402",
@@ -395,8 +400,10 @@ def doc_problems(doc: str, mon: str, mir: str, m) -> list:
     from suptracker import api
     import inspect
     src = inspect.getsource(api.readyz)
-    if "record" in src or "analytics" in src or "AN." in src:
+    if compte_une_visite(src):
         bad.append("/readyz records an audience event")
+    if not all(map(compte_une_visite, ("A.record('view')", "A.store().bump(k, f)", "record_server_error()", "x = analytics.store()"))):
+        bad.append("an audience event would not be seen")
     return bad
 
 

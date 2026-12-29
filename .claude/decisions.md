@@ -618,7 +618,29 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 28 December 2026 (decision 2 of 27 December, built): in « Compléter ma liste », a filière with no solid sécurité near the student shows up to three
   of the most reachable formations of that filière near them (sécurité on thin figures, « Accès très ouvert », cible, by rate), never called a
   sécurité. A formation whose out-of-sector cap applies to the student comes after all the others (Claude's choice, told to the owner).
+- **28 December 2026 (owner, shown the exact sentences: « oui, publie les deux textes dès que c'est vert »)**: (1) the privacy page prints the date of its own
+  last text (one date a page); (2) « Que veulent dire les zones ? » says that the reliability tells whether our figures are enough to read the
+  zone, that it is not a chance of admission, and that an ambitieux with a « forte » reliability is clearly ambitieux.
 - 28 December 2026 (owner: « Stabilité mesuré : oui cela me convient », after the screenshots): the zone's explanation shows how often comparable rates held from 2025 to 2026, and a « vœu de sécurité » whose comparable rates held fewer than 70 times in 100 reads « fiabilité : moyenne », never « forte », and no longer counts as a solid sécurité (`journey.ZONE_RULES["tenue_min"]`, `tenue.basse`, the rounded share a student reads). Measured on five profiles: 0 to 9 % of the solid sécurités change, none for the bac pro one. Extends the decision of 27 December (« fiabilité moyenne », PR 357). Guarded by `scripts/redteam_tenue.py` (TN8).
+<<<<<<< HEAD
 - 28 December 2026 (owner, on audit 14's three recommendations: « On est d'accord avec deux des trois recommandations : fiabilité et pistes sauf les
   adresses personnelles »): the ideas kept in « Je ne sais pas quoi faire » (up to ten diplomas, in this browser) are named on the privacy page, which says
   they are never sent to the site and that the transfer link carries them. The establishments' addresses stay in the public files as they are.
+=======
+- **28 December 2026 (owner, told that 475 of the 832 hiring figures of the job pages were another profession's: « oui, corrige les fiches métier puis
+  construis le tableau avec 2019 comme année de comparaison sur tout le site »)**: a job page shows the youth CDI hires of the job's own Insee
+  profession (reviewed table), named, compared with 2019 instead of November 2022 (kept in the detail). No sure profession: no figure.
+  Reverses the choice of 28 November (main profession of the ROME sheet). Claude's own choices: words instead of an exact percentage, twelve
+  months instead of the last one, no figure for public researchers and the technicians of shows and films. Against 2019 the page gives a range,
+  because the source's smoothing puts the Covid fall in the end of that year (first 6, 9 or 12 months; the first 3 are too low on every series the
+  raw counts can check); no figure when 2019 moves by more than 20 points (waiters, cooks, hotel staff). No figure for the podiatrist, the speech
+  therapist and the orthoptist, mostly on their own account and under other jobs' figure. From a quarter of the Dares family on, the page says
+  who is not counted (own account, public employers), with the Dares share. Civil servants and soldiers read « concours » or
+  « employeurs non comptés », no longer « no sure figure ». The check of the method page keeps November 2022 and says so.
+- 28 December 2026 (owner, shown the exact sentence: « Oui ajoute cette phrase sur les fiches métiers »): beside a fall of 15 % or more since the end
+  of 2022, a job page says « Ces embauches ont baissé dans la plupart des professions depuis fin 2022. » The script counts it at each new
+  delivery; the page stops saying it if it is no longer true.
+- 27 December 2026 (decision 6, on captures; « Les cartes de recherche plus courtes me conviennent »): the search card shows its essentials and
+  folds the rest under « Détail », on every screen. Reverses, for the card only, option A of 13 December on two points: the all-candidates rate and
+  the source's full words are no longer inside the bubbles. A height budget is checked on four phones (`redteam_cartes_courtes.py`).
+>>>>>>> kit-local

@@ -134,7 +134,7 @@ def ch1(c: Ctx):
     if "mentionShareTxt(pos.lo, pos.hi)" not in fig or fig.count("mentionWho(pos.serie, serie)") < 1 \
             or "${posWhoTxt(pos, serie, compact)}" not in fig or "return mentionWho(pos.serie, serie)" not in c.js:   # pass 11: short on a card
         bad.append("the card's mention share is not drawn by the shared formatter with who it counts")
-    if '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"' not in mes or "cartePosFigure(pos, true, ctx.serie)" not in mes \
+    if '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"' not in mes or "cartePosFigure(pos, true, ctx.serie)" not in top(js, "carteDetail") \
             or "cartePosLine(f, ctx)" not in top(js, "carteFigures"):   # owner, 2026-12-13 (option A): the card's second bubble
         bad.append("the card's label is not the shared one")
     # lot 1, PR 11: Mes vœux draws the card's figure through the card's own formatter (vxPos -> cartePosFigure)
@@ -329,7 +329,8 @@ def ch4(c: Ctx):
     if first_pct(o["card"]["bg"]) is None or first_pct(o["card"]["bg"]) != first_pct(o["fiche"]["bg"]):
         bad.append(("bac général: card vs formation page", o["card"]["bg"], o["fiche"]["bg"]))
     cm, vm = figs.get("Admis avec votre mention ou moins"), o["voeux"]["mention"]
-    if not cm or not vm or re.sub(r"\s", "", cm) != re.sub(r"\s", "", vm):
+    chif = lambda t: re.findall(r"\d+(?:,\d+)?", t or "")  # noqa: E731  « 67,1 à 72 % » on the short card, « entre 67,1 % et 72 % » in Mes vœux
+    if not chif(cm) or chif(cm) != chif(vm):
         bad.append(("mention share: card vs Mes vœux", cm, vm))
     cp, vp = first_pct(figs.get("Vos deux spécialités")), first_pct(o["voeux"].get("pair"))
     pp = first_pct(((o["fiche"]["profil"] or "").split("Pour votre profil") + [""])[1])   # the tile's figure, not its explanation

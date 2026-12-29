@@ -411,7 +411,7 @@ def sl5(c: Ctx):
     if missing:
         bad.append(f"zone spots without the flag {missing[:3]}")
     txt = re.sub(r"<[^>]+>", " ", helpl + msg + legend)
-    if re.search(r"\b(tu|ton|ta|tes|toi)\b", txt, re.I) or re.search(r"chance", txt.replace("jamais une chance", ""), re.I):
+    if re.search(r"\b(tu|ton|ta|tes|toi)\b", txt, re.I) or re.search(r"chance", txt.replace("jamais une chance", "").replace("Ce n'est pas une chance d'admission.", ""), re.I):      # the two sentences that deny it, whole
         bad.append("tutoiement or a chance")
     if H in pill_l:
         bad.append("unescaped")
