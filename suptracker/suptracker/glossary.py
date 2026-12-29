@@ -7,6 +7,14 @@ import unicodedata
 from . import config
 from . import prevision as PV  # PR T3 (Codex): the hold-out year is read, never typed
 
+# The name of the answer « oui, si »: the box of « Après le 1er juin » and the two entries below follow this line. Parcoursup may now call it
+# otherwise; once its new name is read in an official text (owner, 29 December 2026), it goes here, in the two sentences of app.js that name
+# the answer, and in the red team's NOM (redteam_ouisi.py). SYNONYMES does not move: students will still type the former name
+OUI_SI = "« oui, si »"
+
+# what the search of the glossary page also finds an entry by; never displayed
+SYNONYMES = {"oui_si": "Réponse « oui, si »", "proposition": "Réponse « oui, si »"}
+
 GLOSSARY = {
     "voeu": ("Vœu", "Une demande d'admission que vous faites sur Parcoursup pour une formation. Vous pouvez formuler jusqu'à "
              "10 vœux (hors sous-vœux). Les chiffres de candidatures sont des vœux, pas des personnes : un même élève "
@@ -16,8 +24,12 @@ GLOSSARY = {
                   "Dans un concours commun, les candidatures sont partagées entre les écoles et ne s'additionnent pas.", "subwish"),
     "phase_principale": ("Phase principale", "La période où les formations envoient leurs propositions d'admission, de "
                          "fin mai à mi-juillet. La phase complémentaire, ensuite, concerne les places restées libres.", "timing"),
-    "proposition": ("Proposition d'admission", "Une réponse « oui » ou « oui si » d'une formation à un vœu. L'élève peut "
-                    "l'accepter ou la refuser ; les admis sont ceux qui ont accepté.", None),
+    "proposition": ("Proposition d'admission", f"Une réponse « oui » ou {OUI_SI} d'une formation à un vœu. Vous pouvez "
+                    "l'accepter ou y renoncer. Les admis sont ceux qui ont accepté.", None),
+    # owner, 29 December 2026 (« Texte validé »), word for word; red team scripts/redteam_ouisi.py
+    "oui_si": (f"Réponse {OUI_SI}", "Une proposition d'admission à condition de suivre un accompagnement, par exemple des cours de "
+               "remise à niveau. Dans certaines formations, les études durent alors un an de plus. Lisez la proposition dans votre "
+               "dossier Parcoursup avant de répondre.", None),
     "admis": ("Admis", "Les candidats qui ont accepté définitivement la proposition d'une formation (phase principale et "
               "complémentaire).", None),
     "taux_acces": ("Taux d'accès", "Indicateur officiel publié par le ministère. C'est la part des candidats de la phase "
@@ -213,9 +225,11 @@ def _ordre(terme: str) -> str:
 
 
 def as_list() -> list[dict]:
-    """`ancre`: the one entry per method that the link of its bubble opens (the first written above, when two words share a method)."""
+    """`ancre`: the one entry per method that the link of its bubble opens (the first written above, when two words share a method).
+    `cherche`: the entry's synonym, on the entries that have one."""
     premier: dict = {}
     for k, (_t, _d, m) in GLOSSARY.items():
         premier.setdefault(m, k)
-    return [{"key": k, "terme": t, "definition": d, "methode": m, "ancre": bool(m) and premier[m] == k}
+    return [{"key": k, "terme": t, "definition": d, "methode": m, "ancre": bool(m) and premier[m] == k,
+             **({"cherche": SYNONYMES[k]} if k in SYNONYMES else {})}
             for k, (t, d, m) in sorted(GLOSSARY.items(), key=lambda kv: _ordre(kv[1][0]))]

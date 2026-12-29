@@ -5685,15 +5685,32 @@ function poConcKeep(k, F, today) {
 }
 // PR 19 (owner, 2026-11-28): « Après le 1er juin ». The answers' meaning and the deadlines are QUOTED from official pages (the
 // calendar PDF's sentences, service-public's « Première inscription » read by aides.r_reponses); what SupCompass adds is said as
-// its own. Per vœu only its name and a link to its own page (how far its list was called): never a rank asked, no depth beside
-// the list. The complementary phase: the official live list first, then the formations that admitted in it in the latest
-// campaign (the search page's filter) with how often that repeated, measured (counts, never a promise of places).
+// its own, the explanation of « oui, si » included (ajOuiSi). Per vœu only its name and a link to its own page (how far its list
+// was called): never a rank asked, no depth beside the list. The complementary phase: the official live list first, then the
+// formations that admitted in it in the latest campaign (the search page's filter) with how often that repeated, measured (counts,
+// never a promise of places).
 const AJ_PC_SEARCH = `#/recherche/${encodeURIComponent("f_complementaire=oui")}`;
 const AJ_SANS_PROPOSITION = "https://www.parcoursup.gouv.fr/contenus/les-solutions-si-vous-n-avez-pas-recu-de-proposition-d-admission-3456";
 // the calendar prints the year once, at the range's end (« Entre le vendredi 4 juin et le lundi 7 juin 2027 inclus »)
 const ajDay = (iso) => fr1er(new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }));
 function ajQuote(t) { return `<blockquote class="quote">« ${esc(t)} »</blockquote>`; }
-function ajReponses(R) {
+// owner, 29 December 2026 (« Texte validé »): the official pages name « oui, si » and do not explain it, so SupCompass does, in the
+// owner's words (red team redteam_ouisi.py) and marked as its own. It points to the quotes above it: drawn only under them. The
+// answer's name comes with the data, glossary.OUI_SI. A link that could not be read leaves its words.
+function ajOuiSi(O, spUrl) {
+  if (!O || !O.nom) return "";
+  const lien = (url, t) => (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${t}&nbsp;↗</a>` : t);
+  const cal = /^https:\/\/www\.parcoursup\.gouv\.fr\/[^\s"'<>]*$/.test(O.calendrier || "") ? O.calendrier : null;
+  const fiche = (cod, t) => lien(ficheLink((O.fiches || {})[cod]), t);
+  return `<div class="info aj-ouisi"><h3>La réponse ${esc(O.nom)}</h3>
+    <p class="muted small"><em>Explication de SupCompass</em></p>
+    <p>C'est une proposition d'admission, comme un «&nbsp;oui&nbsp;» : les règles citées plus haut s'appliquent. La formation vous admet à condition de suivre un accompagnement, par exemple des cours de remise à niveau.</p>
+    <p><strong>Si vous acceptez</strong>, vous acceptez aussi cet accompagnement. Des formations écrivent clairement qu'il est obligatoire. Parfois, la licence dure 4 ans au lieu de 3 : une année de plus. Dans des licences d'Aix-Marseille, vos cours peuvent aussi avoir lieu sur un autre campus que celui que vous avez choisi.</p>
+    <p><strong>Si vous renoncez</strong>, vous perdez cette proposition.</p>
+    <p><strong>Notre conseil :</strong> lisez la proposition dans votre dossier Parcoursup, car, le plus souvent, la fiche de la formation n'en parle pas. Demandez à la formation ce qui n'est pas clair : contenu, durée, lieu, possibilité de changer ensuite. Répondez dans les délais.</p>
+    <p class="muted small">Sources : ${lien(cal, "calendrier Parcoursup")} ; ${lien(spUrl, "service-public.gouv.fr")} ; fiches ${fiche("20394", "Chimie, Avignon")}, ${fiche("39155", "Chimie, Aix-Marseille")} et ${fiche("39185", "Chimie, Orléans")}. Chaque fiche ne parle que de sa formation. Parcoursup fait foi.</p></div>`;
+}
+function ajReponses(R, O) {
   if (!R || !(R.reponses || []).length || !(R.situations || []).length) {
     return `<p class="warn">La page officielle qui explique les réponses n'a pas pu être lue ici. Lisez-la sur <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2861" target="_blank" rel="noopener">service-public.gouv.fr ↗</a>.</p>`;
   }
@@ -5703,7 +5720,8 @@ function ajReponses(R) {
     <ul class="aj-rep">${R.reponses.map((x) => `<li><strong>${esc(x)}</strong></li>`).join("")}</ul>
     ${R.situations.map(ajQuote).join("")}
     ${(ins.texte || []).length ? `<h3>${esc(ins.titre)}</h3>${ins.texte.map(ajQuote).join("")}` : ""}
-    <p class="muted small">Citation de la page officielle « ${esc(R.titre || "Première inscription")} » de service-public.gouv.fr${R.verifie ? `, vérifiée le ${esc(R.verifie)}` : ""}. <a href="${esc(src)}" target="_blank" rel="noopener">Lire la page ↗</a> En cas de différence, Parcoursup fait foi.</p>`;
+    <p class="muted small">Citation de la page officielle « ${esc(R.titre || "Première inscription")} » de service-public.gouv.fr${R.verifie ? `, vérifiée le ${esc(R.verifie)}` : ""}. <a href="${esc(src)}" target="_blank" rel="noopener">Lire la page ↗</a> En cas de différence, Parcoursup fait foi.</p>
+    ${ajOuiSi(O, src)}`;
 }
 function ajPersistance(P) {
   if (!P) return "";
@@ -5739,7 +5757,7 @@ async function viewApresJuin() {
   <section class="card"><h2>Les dates</h2><ol class="cal-list">${dates}</ol>
     ${quotes.length ? `<h3>Ce que dit le calendrier officiel</h3>${quotes.map(ajQuote).join("")}` : ""}
     <p class="muted small">Source : calendrier officiel Parcoursup ${esc(d.campagne - 1)}-${esc(d.campagne)}${d.lu_le ? `, lu le ${esc(frDate(d.lu_le))}` : ""}. <a href="#/calendrier">Tout le calendrier</a></p></section>
-  <section class="card"><h2>Les réponses des formations, et ce que vous pouvez faire</h2>${ajReponses(d.reponses)}</section>
+  <section class="card"><h2>Les réponses des formations, et ce que vous pouvez faire</h2>${ajReponses(d.reponses, d.ouisi)}</section>
   <section class="card"><h2>Vos vœux</h2>
     <p class="small">Une formation appelle ses candidats dans l'ordre de son classement, au fil des places libérées. Sa fiche montre jusqu'où sa liste a été appelée les années passées. <a href="#/comprendre">Comprendre l'appel</a></p>
     ${vx}
@@ -8629,10 +8647,11 @@ function viewGlossaire(q) {
   const but = /^methode-[a-z0-9_]+$/.test(q) ? q : "";
   if (but) q = "";
   const G = (META && META.glossary) || [];
-  const norm = (x) => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  // « oui si » and « oui-si » find « oui, si »; g.cherche: a former name, searched and never displayed (glossary.SYNONYMES)
+  const norm = (x) => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[\s,«»-]+/g, " ");
   const draw = (term) => {
     const t = norm(term);
-    const hits = G.filter((g) => !t || norm(g.terme).includes(t) || norm(g.definition).includes(t));
+    const hits = G.filter((g) => !t || norm(g.terme).includes(t) || norm(g.definition).includes(t) || norm(g.cherche).includes(t));
     document.getElementById("gl-list").innerHTML = hits.length ? hits.map((g) => `<div class="gl-item" id="g-${esc(g.key)}"><h2>${esc(g.terme)}</h2><p>${esc(g.definition)}</p>${g.methode && META.methodology[g.methode] ? `<details${g.ancre ? ` id="methode-${esc(g.methode)}"` : ""}><summary class="small">Méthode détaillée</summary><p class="small muted">${esc(META.methodology[g.methode])}</p>${g.ancre && g.methode === RUPT_TAUX && ruptureTxt() ? `<p class="small muted"><strong>Ce changement, mesuré :</strong> ${esc(ruptureTxt())}</p>` : ""}</details>` : ""}</div>`).join("")
       : `<p class="muted">Aucun terme ne correspond.</p>`;
   };
