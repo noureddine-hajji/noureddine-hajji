@@ -663,7 +663,7 @@ def cr13(c: Ctx):
         "keep all with nothing ticked": "!sel.d.length ||" in sec,
         # cards a saved zone filter reveals only once the zones arrive need their figures (Codex): that redraw fetches, the
         # figures' own redraw never does (no request loop), and a pending or known code is never asked twice
-        "figures after the zones": bool(re.search(r"if \(applyZones\(zs\)\)[^\n]*\n\s*panel\(\); draw\(\);", view)),
+        "figures after the zones": bool(re.search(r"if \(applyZones\(zs\)\)[^\n]*\n\s*await souffle\(\);\n\s*if \(seq !== carteUI\.seq[^\n]*return;\n\s*panel\(\); draw\(\);", view)),
         # audit PR 8: the figures redraw the cards only (drawCards asks no figure)
         "no figures loop": "if (seq === carteUI.seq && $view.dataset.rendered === \"carte\") drawCards();" in view
                            and "figures(" not in view[view.find("function drawCards()"):view.find("function showSel(")]
