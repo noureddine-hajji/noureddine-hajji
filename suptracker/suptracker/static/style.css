@@ -1307,6 +1307,8 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
 .quote { margin: 8px 0; padding: 6px 12px; border-left: var(--bw) solid var(--edge); }
 .aj-rep { padding-left: 18px; display: grid; gap: 4px; }
 .aj-voeux { padding-left: 18px; display: grid; gap: 10px; }
+.aj-ouisi { margin-top: 16px; font-size: inherit; }      /* « oui, si », SupCompass's own words: a box, the official quotes above have a side bar */
+.aj-ouisi > h3 { margin-top: 4px; }
 /* audit 3 (Yanis): on a phone a tooltip is a band above the tab bar, never cut by the screen's edge */
 .tip.tip-ouvert::after { display: none; }                    /* its text is in the panel (app.js, tipPanneau) */
 /* owner, 29 December 2026: the « i » of a method opens the panel on a computer too (placed by tipPlace), with the link a bubble cannot hold */

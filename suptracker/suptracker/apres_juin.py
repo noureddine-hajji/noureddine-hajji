@@ -1,6 +1,6 @@
 """PR 19 (owner, 2026-11-28): « Après le 1er juin », what Parcoursup's answers mean and what to do with them.
 
-Everything a student reads about the answers is READ from official pages, never written by this site:
+What a student reads about the answers is READ from official pages, « oui, si » apart (last point):
   * the official calendar PDF (calendrier.py, every version identical): the admission dates, « vous devez répondre dans les
     délais à chaque proposition d'admission reçue », « classez vos vœux en attente », the number of new vœux of the
     complementary phase;
@@ -13,18 +13,23 @@ What this site adds is labelled as its own:
     rank would make a probability);
   * the complementary phase: the OFFICIAL live list first (Parcoursup, from the date the calendar prints), then the formations
     that ADMITTED in the complementary phase in the latest campaign (published `acc_pc`, the search page's filter), with how
-    often that repeats MEASURED on the two latest campaigns (`persistance`): counts and a share, never a promise of places.
+    often that repeats MEASURED on the two latest campaigns (`persistance`): counts and a share, never a promise of places;
+  * « oui, si », which the official pages name and do not explain (owner, 29 December 2026, « Texte validé »): the page prints the
+    owner's text, marked « Explication de SupCompass »; this module gives it the name (glossary.OUI_SI) and its links (`ouisi`).
 """
 from __future__ import annotations
 
 from . import aides as AID
 from . import appel as APL
 from . import calendrier as CAL
+from . import glossary as GL
+from . import projet as PJ
 
 PARCOURSUP = "https://www.parcoursup.gouv.fr/"
 STEP = 3                                             # « Je reçois les réponses des formations et je décide »
 REGLES = ("repondre_delais", "oui_ouisi", "classez", "complementaire_max")
 MAX_IDS = 30
+OUISI_FICHES = ("20394", "39155", "39185")          # the three fiches the text names: Avignon, Aix-Marseille, Orléans (chimie)
 
 
 def persistance(con) -> dict | None:
@@ -53,6 +58,15 @@ def persistance(con) -> dict | None:
             "derniere": {"session": b, "formations": n_b, "avec_pc": pc_b}}
 
 
+def ouisi(con, sources: list[dict]) -> dict:
+    """What the text on « oui, si » needs: the answer's name, the official calendar it cites (the latest version read, as seo.py links
+    it) and the address of the fiches it names, as each formation's own page links them; one that cannot be read has no link."""
+    urls = con.execute("SELECT cod_aff_form, arg_max(fiche_url, session) FROM core.formation_year WHERE cod_aff_form IN (?, ?, ?) GROUP BY 1",
+                       list(OUISI_FICHES)).fetchall()
+    return {"nom": GL.OUI_SI, "calendrier": sources[-1]["url"] if sources else None,
+            "fiches": {cod: url for cod, u in urls if (url := PJ._fiche_url(u))}}
+
+
 def page(con) -> dict:
     """The page's one answer (no parameter): the step-3 dates of the official calendar, its rules, the official meaning of the
     answers (or None), the measured persistence and the official links."""
@@ -63,6 +77,7 @@ def page(con) -> dict:
             "evenements": [e for e in cal["evenements"] if e["etape"] == STEP],
             "regles": {k: rg.get(k) for k in REGLES},
             "reponses": nat.get("reponses"),
+            "ouisi": ouisi(con, cal["sources"]),
             "persistance": persistance(con),
             "liens": {"parcoursup": PARCOURSUP}}
 
