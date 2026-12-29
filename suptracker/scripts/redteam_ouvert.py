@@ -284,6 +284,7 @@ def ou5(c: FB.Ctx):
 
 @check("OU6 wording: numbers from the rule, short sentences, the success apart, never a chance")
 def ou6(c: FB.Ctx):
+    from suptracker import glossary as GL
     bad = []
     noms = ("esc", "fmt", "isNum", "ZONE_RULES", "ZONE_BAC_NOM", "zonePublie", "zonePublieTxt", "zwNum", "pc1", "OUVERT_REUSSITE", "SMALL_COHORT", "SMALL_COHORT_TXT", "ouvertHors", "ouvertWhy", "filetTxt", "zoneHelp", "ZONE_TAUX")
     x = {"taux": 95.2, "share": 0.012, "avg": False, "src": {"source": "fiche", "taux": 95.2, "session": 2026}, "une": False, "bac": True, "small": False}
@@ -308,7 +309,7 @@ def ou6(c: FB.Ctx):
     if "90 %</strong>" in seuil or "<img" in hostile:
         bad.append("a rate rounded over the threshold, or an unescaped source")
     # each reason is the real one, and the « oui, si » is said
-    if "son taux sur tout le bac général n&#39;est pas publié" not in paire or "son taux était de 63 % en 2026, sous 90 %" not in cite or "le taux de votre bac y était sous 70 %" not in une or "finalement entrés" not in petit or "« oui, si »" not in bg:
+    if "son taux sur tout le bac général n&#39;est pas publié" not in paire or "son taux était de 63 % en 2026, sous 90 %" not in cite or "le taux de votre bac y était sous 70 %" not in une or "finalement entrés" not in petit or GL.OUI_SI not in bg:
         bad.append(("the reason", paire[-400:]))
     # a list whose open licences are no net says why; a list read without the académie says what is missing, on the row too
     L0, vs = {"zones": {"ouvert": 2}, "filets_codes": ["1"]}, [{**voeu("ouvert", sr), "cod_aff_form": "9"} for sr in ("bt", "bg")]

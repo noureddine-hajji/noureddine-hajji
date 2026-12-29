@@ -151,6 +151,9 @@ def dp1(c: Ctx):
             got.setdefault(r["cod"], []).append((p["diplome"], p["groupe"]))
         k, intro = new_want.get((p["diplome"], p["groupe"]), 0), text_of(c.dp.body(p)).split("L'essentiel")[0]
         said = f"{k} autre{'s' if k > 1 else ''} formation{'s' if k > 1 else ''} de la carte {year}"
+        if len({x["cod"] for x in p["nouvelles_liste"]}) != k or {x["cod"] for x in p["nouvelles_liste"]} & {r["cod"] for r in p["formations"]} \
+                or any(f'<a href="/formation/{x["cod"]}">' not in c.dp.body(p) for x in p["nouvelles_liste"][:3] + p["nouvelles_liste"][-3:]):
+            bad.append((p["url"], "the new formations of the map, linked", len(p["nouvelles_liste"]), k))
         if (p["nouvelles"], p["carte_annee"]) != (k, year) or (said in intro.replace("\u202f", "").replace("\xa0", "")) != bool(year and k) \
                 or ("Toutes les formations de ce diplôme" in intro) == bool(year) or bool(year) != (f"sur la carte Parcoursup {year}" in intro):
             bad.append((p["url"], "what the page lists", p["nouvelles"], k))
@@ -304,8 +307,11 @@ def body_ok(c: Ctx, p: dict) -> list:
         bad.append(("académie heads", heads[:3], len(order)))
     if "Taux d'accès officiel" not in t or "calcul SupCompass" not in t:
         bad.append("labels: officiel / calcul SupCompass")
-    if b.count(f">{c.dp.PAID_TXT}</span>") != p["payants"]:
-        bad.append(("paid badges", b.count(f">{c.dp.PAID_TXT}</span>"), p["payants"]))
+    # the table's rows, then the map's newest formations listed under it (sprint 7): each paid one carries its badge
+    badges = [part.count(f">{c.dp.PAID_TXT}</span>") for part in (b[:b.rfind("</table>")], b[b.rfind("</table>"):])]
+    want = [p["payants"], sum(bool(x["payant"]) for x in p.get("nouvelles_liste") or []) if p.get("carte_annee") else 0]
+    if badges != want:
+        bad.append(("paid badges", badges, want))
     seen: dict = {}
     for r in p["formations"]:
         k = (r["etablissement"], r["ville"], r["formation"], r.get("precision"))
@@ -368,7 +374,9 @@ def dp5(c: Ctx):
         bad.append("h1 / noindex")
     ld = [json.loads(x) for x in re.findall(r'<script type="application/ld\+json">(.*?)</script>', t, re.S)]
     items = [x for x in ld if x.get("@type") == "ItemList"]
-    if not items or [i["url"].rsplit("/", 1)[1] for i in items[0]["itemListElement"]] != [x["cod"] for x in p["formations"]]:
+    # every formation the page links: the table's, then the map's newest ones listed under it (sprint 7)
+    lies = [x["cod"] for x in p["formations"]] + [x["cod"] for x in (p.get("nouvelles_liste") or [] if p.get("carte_annee") else [])]
+    if not items or [i["url"].rsplit("/", 1)[1] for i in items[0]["itemListElement"]] != lies or items[0]["numberOfItems"] != len(lies):
         bad.append("ItemList")
     pol = CACHE.policy(p["url"])
     if not pol or pol[0] != CACHE.PAGE or r.headers.get("cache-control") != CACHE.PAGE:
@@ -727,12 +735,13 @@ MUTANTS = [
     ("admits of the wrong column", "SELECT cod_aff_form, acc_tot, nb_voe_pp", "SELECT cod_aff_form, acc_neobac, nb_voe_pp", ["DP2"], None),
     ("index counts a double licence twice", '"n": len(cods[d]),', '"n": sum(x["n"] for x in gs),', ["DP1"], "groupe2"),
     ("mean in place of the median", "statistics.median(rates)", "statistics.mean(rates)", ["DP1"], None),
-    ("establishment not escaped", '>{e(r["etablissement"])}</a>', '>{r["etablissement"]}</a>', ["DP4"], None),
+    ("establishment not escaped", '>{e(r["etablissement"])}</a>{prec}', '>{r["etablissement"]}</a>{prec}', ["DP4"], None),
     ("figure cells without a label", ' data-label="{e(heads[i])}"', "", ["DP4"], None),
     ("caveat dropped", "<strong>{e(SEO.CAVEAT)}</strong>", "", ["DP4"], None),
     ("slug collision kept", 'out[lab] = s if n == 1 else f"{s}-{n}"[:SLUG_MAX]', "out[lab] = s", ["DP3"], None),
     ("a one-formation page indexed", "INDEX_MIN = 2 ", "INDEX_MIN = 1 ", ["DP3"], "single"),
-    ("paid badge dropped", 'if r["payant"]:\n        return', 'if False:\n        return', ["DP4"], "paid"),
+    ("paid badge dropped", """return f'<span class="badge warnb" title="{SEO.esc(PAID_HELP)}">{PAID_TXT}</span>'""", "return PAID_TXT", ["DP4"], "paid"),
+    ("a new formation's paid badge dropped", 'if r.get("payant") else ""', 'if False else ""', ["DP4"], "paid"),
     ("map link without the group", '("m", f"{d}::{g}")', '("m", g)', ["DP6"], None),
     ("neighbours of any discipline", "CA._dl_discipline(h) == k]", "True]", ["DP7"], "licence"),
     ("académie always « de »", 'return f"d\'{SEO.esc(lab)}" if', 'return f"de {SEO.esc(lab)}" if False and', ["DP7"], None),
