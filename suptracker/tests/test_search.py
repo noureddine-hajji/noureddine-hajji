@@ -126,7 +126,7 @@ def test_page_never_shows_a_raw_validation_error(detail):
 
 def test_specialites_page_sends_no_empty_parameter():
     js = (ROOT / "suptracker" / "static" / "app.js").read_text()
-    assert "session=${session || \"\"}" not in js and 'if (/^\\d{4}$/.test(String(session || ""))) sq.set("session", session);' in js
+    assert "session=${session || \"\"}" not in js and 'if (META.years.some((y) => String(y) === String(session))) sq.set("session", session);' in js
 
 
 def test_specialites_api_default_and_empty(con, monkeypatch, tmp_path_factory):

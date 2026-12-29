@@ -100,7 +100,7 @@ def top(js: str, name: str) -> str:
 
 JS_NAMES = ("esc", "fmt", "MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "erf", "withinBand", "bandParam",
             "localAverage", "vxProfile", "ZONE_RULES", "MIN_BOUNDS_N", "ZONE_RANK", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum",
-            "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "FIAB_ZONES", "relire", "presSeuil", "fiabiliteOf", "relireVue", "lectureOf", "readList", "carteZonesLocal",
+            "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "FIAB_ZONES", "relire", "presSeuil", "sautDe", "fiabiliteOf", "relireVue", "lectureOf", "readList", "carteZonesLocal",
             "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml",
             "zoneBadge", "fiabChip", "FIAB_HELP", "zoneLegend", "SOLIDE_BADGES", "VX_MSG", "zoneTiles")
 DISPATCH = r"""

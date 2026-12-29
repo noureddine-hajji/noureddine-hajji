@@ -399,7 +399,7 @@ def _sentences(t: str) -> list[str]:
 def zf6(c: Ctx):
     bad = []
     if shutil.which("node"):
-        names = ("esc", "fmt", "pct1", "isNum", "ZONE_RULES", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "zoneOffNote", "FIAB_ZONES", "presSeuil", "fiabiliteOf", "TENUE_FAM", "TENUE_TAUX", "tenueOf", "zoneStabTxt", "zoneAxisNote",
+        names = ("esc", "fmt", "pct1", "isNum", "ZONE_RULES", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "zoneOffNote", "FIAB_ZONES", "presSeuil", "sautDe", "fiabiliteOf", "TENUE_FAM", "TENUE_TAUX", "tenueOf", "zoneStabTxt", "zoneAxisNote",
                  "ZONE_AXIS", "ZONE_AXIS_VOIE", "ZONE_TAUX")
         prog = "\n".join(SL.top(c.js, n) for n in names) + """
 process.stdout.write(JSON.stringify([

@@ -131,6 +131,9 @@ def vi2(c: Ctx):
           '  l.crossOrigin = "anonymous";\n  l.href = "/api/carte";\n  document.head.appendChild(l);\n}\n'
     if tot not in c.entree or c.entree.count("/api/") != 2 or "return ctrl ? fetch(path, sig) : fetch(path);" not in c.js:
         bad.append("the search page's early request")
+    # one scope for both scripts: a name declared in the two is a syntax error that stops the whole site (seen on « dire », 2026-12-28)
+    if re.search(r"^(?:const|let|var|function|async function|class)\b", c.entree, re.M):
+        bad.append("entree.js declares a name app.js could declare too")
     if len(c.entree) > 2500 or re.search(r"innerHTML|eval|localStorage|fetch", c.entree.replace(tot, "")):
         bad.append("entree.js does more than its part")
     pub = (ROOT / "README.md").read_text(encoding="utf-8"), json.loads((ROOT / "tests" / "durations.json").read_text())
@@ -194,11 +197,23 @@ const { chromium } = require('playwright'), D = JSON.parse(require('fs').readFil
   // app.js comes but an old browser cannot read it; app.js never answers: half a minute, then the message (the clock is advanced)
   await p.unroute(APP, retenir); await p.goto('about:blank');
   const casse = (r) => r.fulfill({ body: 'const a = ;', contentType: 'text/javascript' }), muet = () => {};
+  // sprint 4: a page the server wrote (the home, a formation), app.js cut or unreadable: the page stays, one message above it
+  const coupe = (r) => r.abort(); out.ecrites = {};
+  for (const [nom, u, f] of [['accueil', '/', coupe], ['fiche', '/formation/' + D.cod, coupe], ['vieux', '/', casse], ['plante', '/', (r) => r.fulfill({ body: 'throw new TypeError(1);', contentType: 'text/javascript' })]]) {
+    await p.route(APP, f); await p.goto(D.base + u); await p.waitForTimeout(300);
+    out.ecrites[nom] = await p.evaluate(() => { const a = document.querySelectorAll('#view > [role=alert]'), s = document.querySelector('#view [data-seo]'); return { n: a.length, premier: a[0] === document.getElementById('view').firstElementChild, texte: a.length ? a[0].textContent : '', reste: !!s && s.offsetHeight > 0 }; });
+    await p.unroute(APP, f); await p.goto('about:blank');
+  }
   await p.route(APP, casse); await p.goto(D.base + '/#/calendrier'); await p.waitForTimeout(300); out.casse = await voir();
   await p.unroute(APP, casse); await p.goto('about:blank'); await p.route(APP, muet);
   const h = await b.newPage(); if (D.over.entree) await h.route(/\/static\/entree\.js/, (r) => r.fulfill({ body: D.over.entree, contentType: 'text/javascript' }));
   await h.route(APP, muet); await h.clock.install(); await h.goto(D.base + '/#/calendrier', { waitUntil: 'commit' }); await h.waitForSelector('#trust', { state: 'attached' });
-  await h.clock.runFor(31000); out.muet = await h.evaluate(() => ({ arrive: document.documentElement.className, texte: document.getElementById('view').innerText.slice(0, 200) })); await h.close();
+  await h.clock.runFor(31000); out.ecrites.muet = null;
+  out.muet = await h.evaluate(() => ({ arrive: document.documentElement.className, texte: document.getElementById('view').innerText.slice(0, 200) })); 
+  // a page the server wrote, app.js never answers: the same half minute, then one message above it
+  await h.goto('about:blank'); await h.goto(D.base + '/', { waitUntil: 'commit' }); await h.waitForSelector('#trust', { state: 'attached' }); await h.clock.runFor(31000);
+  out.ecrites.muet = await h.evaluate(() => { const a = document.querySelectorAll('#view > [role=alert]'), s = document.querySelector('#view [data-seo]'); return { n: a.length, premier: a[0] === document.getElementById('view').firstElementChild, texte: a.length ? a[0].innerText : '', reste: !!s && s.offsetHeight > 0 }; });
+  await h.close();
   await p.unroute(APP, muet); await p.route(APP, retenir);
   await p.unroute(APP, retenir); await p.goto('about:blank');
   await p.goto(D.base + '/#/calendrier'); await p.waitForSelector('#view h1:visible', { timeout: 20000 }); await p.waitForTimeout(300);
@@ -207,6 +222,8 @@ const { chromium } = require('playwright'), D = JSON.parse(require('fs').readFil
   await p.goto(D.base + '/#/calendrier'); await p.waitForSelector('#err-retry', { timeout: 20000 }); out.refus = await voir();
   await p.unroute('**/api/meta*'); await p.goto('about:blank');
   await p.goto(D.base + '/', { waitUntil: 'domcontentloaded' }); out.accueil = await voir();
+  // the app runs: an error later is not this message's subject
+  await p.waitForFunction(() => document.documentElement.dataset.app); out.tard = await p.evaluate(() => { dispatchEvent(new ErrorEvent('error', { message: 'SyntaxError: x', filename: '/static/app.js' })); return document.querySelectorAll('#entree-dit').length; });
   }
   await b.close(); process.stdout.write(JSON.stringify(out)); })().catch((e) => { console.error(e); process.exit(1); });
 """
@@ -246,7 +263,14 @@ def vi3(c: Ctx):
 def vi4(c: Ctx):
     if not c.browser:
         return True, "skipped: needs --browser"
-    o, bad = navigue(c, "arrivee"), []
+    o, bad = navigue(c, "arrivee", cod=codes(c.db)[0]), []
+    for k, v in o["ecrites"].items():
+        if v["n"] != 1 or not v["premier"] or not v["reste"] or "n'a pas pu se charger en entier" not in v["texte"]:
+            bad.append(("a page the server wrote, without app.js: " + k, v))
+    if "se charger en entier" in o["accueil"]["texte"]:
+        bad.append("the message on a home that works")
+    if o["tard"]:
+        bad.append("an error after the start of the app shows the message")
     if o["avantApp"]["accueil"] or "Chargement" not in o["avantApp"]["avant"]:
         bad.append(("before app.js", o["avantApp"]))
     if o["sansApp"]["arrive"] or "n'a pas pu se charger" not in o["sansApp"]["texte"] or "accueil" not in o["sansApp"]["texte"]:
@@ -274,6 +298,7 @@ def mutants(c: Ctx):
     yield "VI2", "the list waits again", {"js": m_(c.js, "  recoLoad().then(recoFill);\n", "  await recoLoad();\n")}
     yield "VI2", "the script after the sheet", {"html": m_(c.html, '<script src="/static/entree.js"></script>\n', "").replace("</head>", '<script src="/static/entree.js"></script>\n</head>')}
     yield "VI2", "app.js asks in another mode, so twice", {"js": m_(c.js, "return ctrl ? fetch(path, sig) : fetch(path);", 'return fetch(path, { ...sig, credentials: "omit" });')}
+    yield "VI2", "a name of entree.js shared with app.js", {"entree": m_(c.entree, "\n  const dire = ", "\n}\nconst dire = ")}
     yield "VI2", "the filters asked late again", {"entree": m_(c.entree, "  document.head.appendChild(l);\n", "")}
     yield "VI2", "the filters asked on every page", {"entree": m_(c.entree, "if (/^#\\/(carte|recherche|s)(\\/|$)/.test(location.hash)) {", "{")}
     yield "VI2", "asked in another mode, so twice", {"entree": m_(c.entree, '  l.crossOrigin = "anonymous";\n', "")}
@@ -284,6 +309,10 @@ def mutants(c: Ctx):
         yield "VI4", "the home shown first", {"entree": m_(c.entree, 'className = "arrive"', 'className = ""')}
         yield "VI4", "« Chargement… » for ever without app.js", {"entree": m_(c.entree, "v.replaceChildren(p);", "")}
         yield "VI4", "« Chargement… » for ever on an old browser", {"entree": m_(c.entree, ' || e.filename', "")}
+        yield "VI4", "the home's dead buttons never said", {"entree": m_(c.entree, "v.prepend(p);", "")}
+        yield "VI4", "the home replaced by the message", {"entree": m_(c.entree, "prepend(p)", "replaceChildren(p)")}
+        yield "VI4", "a page the server wrote says nothing when app.js never answers", {"entree": m_(c.entree, "setTimeout(dire, 30000);", "if (app) setTimeout(dire, 30000);")}
+        yield "VI4", "the message on a page that works", {"js": m_(c.js, 'document.documentElement.dataset.app = "1";', "")}
         yield "VI4", "« Chargement… » for ever when app.js never answers", {"entree": m_(c.entree, "setTimeout(dire, 30000);", "")}
         yield "VI4", "« Chargement… » for ever when the API refuses", {"js": m_(c.js, "arrivee(); showError(e)", "showError(e)")}
 
