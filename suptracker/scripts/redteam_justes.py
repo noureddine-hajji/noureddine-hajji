@@ -965,7 +965,7 @@ def mutants():
         ("no upright", js, 'g += `<line class="evo-cut"', 'if (false) g += `<line class="evo-cut"', "CJ6"),
         ("access chart without the cut", js, "{ band: band.values.some(Boolean) ? band : null, ranges, cut }", "{ band: band.values.some(Boolean) ? band : null, ranges }", "CJ6"),
         ("takeaway compares across", js, "  if (cut > 0 && a < cut && b >= cut) {", "  if (false) {", "CJ6"),
-        ("note printed inside one calculation", js, "  if (ruptureCut(years, ind) < 0) return \"\";\n  const r = ruptureOf(ind), t = ruptureTxt();", "  const r = ruptureOf(ind), t = ruptureTxt();\n  if (!r) return \"\";", "CJ6"),
+        ("note printed inside one calculation", js, "  if (ruptureCut(years, ind) < 0) return \"\";\n  const r = ruptureOf(ind), t = ruptureTxt(true, ind);", "  const r = ruptureOf(ind), t = ruptureTxt(true, ind);\n  if (!r) return \"\";", "CJ6"),
         ("cut at the first year shown", js, "  return i > 0 ? i : -1;", "  return i >= 0 ? i : -1;", "CJ6"),
         ("sparkline joined", js, "    if (i === cut) pen = false;\n", "", "CJ6"),
         ("page sentence typed", js, "pour ${fmt(100 * a.egal, 1)} % des ${fmt(a.n)} formations comparées", "pour 99,9 % des ${fmt(a.n)} formations comparées", "CJ6"),

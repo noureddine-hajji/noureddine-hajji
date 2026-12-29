@@ -10089,7 +10089,8 @@ second tab of theirs (Ctrl + click on a link).
   by the page that comes; a redraw then threw the answer away. The fold « Se faire accompagner » stays open.
 - **Long explanations**: on a phone, the bubble of a text over 600 characters was cut at the top of the screen and could not be scrolled (it is drawn
   by the style sheet). It opens as a panel over the page (`tipPanneau`), like any bubble cut because the text is enlarged: it scrolls under a finger
-  and with the arrows, and « Fermer », a tap elsewhere, Escape, Tab, a new page or a turned phone closes it, the keyboard back on its « i ». Other texts and computers keep the bubble.
+  and with the arrows, and « Fermer », a tap elsewhere, Escape, Tab, a new page or a turned phone closes it, the keyboard back on its « i ». Other texts and computers keep the bubble
+  (since 29 December, the « i » of a method opens it everywhere: see « Short help bubbles »).
   No text changed.
 - Known limit: with a slow answer, a student who went on with Tab comes back to the control they pressed.
 - Red team `scripts/redteam_focus_page.py` (FP1-FP4, 49 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
@@ -10375,6 +10376,39 @@ beside or above the list), never on paper, never animated. It is not a switch: b
 
 Red team `scripts/redteam_vers_carte.py` (VC1 to VC4, on three phones, answers held back, with and without the browser's own scroll anchoring;
 thirty-two seeded bugs, twenty-eight of them in the browser, every night); `tests/test_vers_carte.py`.
+
+## Short help bubbles, the whole method one step away (owner, 29 December 2026)
+
+The « i » beside a figure printed its whole method: 38 of the 40 texts were over 40 words, the longest 353. Each now says 40 words at most: the answer to
+the student's question first, then the caution that prevents a misreading (small groups, an estimate, past campaigns, never a chance of admission).
+
+- **The texts** are `glossary.BULLES`, one per key that `tip()` receives (36), served by `/api/meta` as `bulles` (about 2 kB more, compressed). Seven are the glossary's own
+  definitions, word for word; twelve are new glossary entries (steps of the selection, position in the filière, salaries...), written once for both.
+  No method (`METHODOLOGY`) was shortened nor reworded.
+- **The whole method** stays under « Méthode détaillée » on the glossary page, each at its own address, `#/glossaire/methode-<key>`: the page opens on the
+  word, the method unfolded (on the method itself when a long definition would leave it at the bottom of a small screen). A method shared by two words has one address.
+- **The way to it**: a bubble is drawn by the style sheet and cannot hold a link. A tap, a click or Enter on the « i » opens the small panel of 28 December
+  (`tipPanneau`) with « Lire la méthode complète » and « Fermer », on a computer too, where it takes the bubble's place (`tipPlace`). The mouse still
+  shows the bubble, which ends with « Appuyez sur « i » pour lire la méthode complète. ». The description read aloud is the same short text.
+- **Two dead « i »**: those of « Mes vœux » and « Du métier aux formations » asked for keys that do not exist and never showed. They do now; the
+  list of a student outside terminale, which has no zones, no longer asks for one.
+- **One sentence per bac when one cannot be true of all**: `journey_zones:bp` is what a bac pro reads under « Positionnement » (a rate read on their own
+  specialty makes a sécurité alone, `journey._zone(spe=True)`); same method, same address. Both name « hors-profil » and « accès très
+  ouvert », which takes the place of the three other zones for a non-selective licence of the student's secteur.
+- **The change of 2025** (`ruptureTxt(true)`): its « i » says the caution and « notre constat » in 40 words, and leads to the method of the access rate, where the
+  measured figures (`ruptureTxt()`, unchanged) are printed whole. The badge's text on the L.AS is under 40 words too. One exception, by name
+  (`LONGS` in the red team): the fees « selon le financement » keep the owner's text of 13 December. These texts have no method, so no link.
+  The note on the ranks of the last candidate called (`ruptureTxt(true, RUPT_RANGS)`, formation page and `#/evolution`) has its own words, measured on the
+  ministry's figures (`rupture.mesure_rangs`); no method tells that change, so no link either.
+- **Back from the method**: the open tab of `tabbed()` (formation and job pages) is kept in the history entry (`history.state.onglet`), and so is the « i » left
+  for its method (`state.i`: its key, its rank, its height on the screen). Back or forward opens the same tab and shows the same « i » at the same place, its fold open
+  and the focus on it, its bubble closed: the next Tab goes on from there (`tipRetour`; late answers are followed for 4 seconds). The first gesture of the
+  student ends it and forgets the « i »; the page's own scroll does not, so a second back finds it too. The address never says the tab, and a plain visit opens the first one.
+- The words are sorted without their accents (« Étapes » at E).
+- Red team `scripts/redteam_methode_courte.py` (MC1-MC8: coverage, headings tied to their text, length and words of every « i », numbers with their direction
+  and denominator, against the method and the code's constants, the zones' sentences played against `journey._zone`, cautions listed by hand, the glossary page run in
+  Node; MC6 opens every « i » of ten pages (thirteen readings, by bac) at 360 and 1280 px, of the four main ones at 320, 390 and 1440 px, light and dark, with a finger and with the keyboard, and goes back to the same
+  tab and the same « i », with a late answer too; MC7: 155 seeded bugs, 89 of them a bubble turned into its contrary); `tests/test_methode_courte.py`.
 
 ## The prépas meant for bacs pros can be found (audit 14, 28 December 2026)
 
