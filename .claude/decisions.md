@@ -659,6 +659,14 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   page says, beyond 13 points: one time in three under 20 candidates, one in four from 20 to 49, one in ten from 50, nothing for an estimate
   of 100 % (measured on 2025, `redteam_estimation.py` ES10). The rejection of 24 December stands: no margin beside a figure, none on an
   official one.
+- **29 December 2026 (owner, the help bubbles, fourth of the improvements approved together: « Oui fait les quatre améliorations, une PR
+  chacune, et fusionne les dès que c'est vert »)**: a help bubble says 40
+  words at most (`glossary.BULLES`); the method itself is not shortened and is read whole on the glossary page, `#/glossaire/methode-<key>`, by the link of the panel that the
+  « i » opens. Changes PR 372 on one point: on a computer too, a click on the « i » of a method opens this panel (the mouse still shows the bubble).
+  After an independent review (82/100), Claude's own choices: the « i » of the 2025 change and of the L.AS come under 40 words too, the one of the fees « selon le financement » keeps the owner's text (the
+  measured figures stay whole on the glossary page); a bac pro reads their own sentence on the zones; back from the method finds the same tab and the same « i ».
+  After a second one (91/100): the note on the ranks of the last candidate called has its own « i », both zone sentences name « accès très ouvert », and back puts the
+  keyboard on the « i » too.
 - 28 December 2026 (owner, on audit 14's three recommendations: « On est d'accord avec deux des trois recommandations : fiabilité et pistes sauf les
   adresses personnelles »): the ideas kept in « Je ne sais pas quoi faire » (up to ten diplomas, in this browser) are named on the privacy page, which says
   they are never sent to the site and that the transfer link carries them. The establishments' addresses stay in the public files as they are.
