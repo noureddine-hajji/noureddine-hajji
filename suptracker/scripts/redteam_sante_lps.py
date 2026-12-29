@@ -238,7 +238,7 @@ MUTANTS = [
     ("js", "the reachable formations hidden by the sentence", "${lpsPhrase()}</p>${acces}`", "${lpsPhrase()}</p>`", "SP3"),
     ("js", "« Compléter ma liste » calls a PASS too selective again", "if (!g.formations.length && g.lps) return", "if (false) return", "SP3"),
     ("js", "an internal label shown", "esc(FILI_TXT[g.fili] || g.fili)", "esc(g.fili)", "SP3"),
-    ("api", "« Compléter ma liste » no longer told", "return _sante_completer(LISTE_GARDE.run(lambda", "return (LISTE_GARDE.run(lambda", "SP4"),
+    ("api", "« Compléter ma liste » no longer told", "return _sante_completer(LISTE_GARDE.run(TB", "return (LISTE_GARDE.run(TB", "SP4"),
     ("cs", "one PASS left ignored", "return bool(n and lps and not reste)", "return bool(n and lps)", "SP1"),
     ("cs", "said without an LPS", "return bool(n and lps and not reste)", "return bool(n and not reste)", "SP1"),
     ("cs", "said without any PASS published", "return bool(n and lps and not reste)", "return bool(lps and not reste)", "SP1"),
