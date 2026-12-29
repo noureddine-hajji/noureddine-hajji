@@ -51,7 +51,7 @@ def points(centre, r) -> list:
 
 def cercle(js: str, db: str | None) -> list:
     bad = []
-    if "carteUI.map.fitBounds(carteCercle(F.autour)); return;" not in js or "F.autour.km <= 10 ? 11" in js:
+    if "carteUI.map.fitBounds(carteCercle(F.autour), vif); return;" not in js or "F.autour.km <= 10 ? 11" in js:
         bad.append("the first view is not the circle")
     i = js.index("function carteCercle(a) {")
     code = js[i: js.index("\n}\n", i) + 3]
@@ -129,7 +129,7 @@ def navigateur() -> list:
 
 
 MUTANTS = [
-    ("the fixed zoom back", "carteUI.map.fitBounds(carteCercle(F.autour)); return;", "carteUI.map.setView([F.autour.lat, F.autour.lon], 9); return;"),
+    ("the fixed zoom back", "carteUI.map.fitBounds(carteCercle(F.autour), vif); return;", "carteUI.map.setView([F.autour.lat, F.autour.lon], 9); return;"),
     ("half a circle", "const dLat = a.km * 1.02 / 111.2", "const dLat = a.km * 0.5 / 111.2"),
     ("degrees of longitude as wide as at the equator", ", dLon = dLat / Math.max(0.05, Math.cos(a.lat * Math.PI / 180));", ", dLon = dLat;"),
     ("no margin", "a.km * 1.02 / 111.2", "a.km * 0.99 / 111.2"),
