@@ -638,3 +638,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 27 December 2026 (decision 6, on captures; « Les cartes de recherche plus courtes me conviennent »): the search card shows its essentials and
   folds the rest under « Détail », on every screen. Reverses, for the card only, option A of 13 December on two points: the all-candidates rate and
   the source's full words are no longer inside the bubbles. A height budget is checked on four phones (`redteam_cartes_courtes.py`).
+- **28 December 2026 (owner, on three proposals for a jobs and studies table: same message, « puis construis le tableau »)**: the page « Quels métiers après
+  chaque parcours ? » (`#/metiers-apres`), the first proposal. Claude's own choices: alphabetical order, never by hires; no salary nor
+  admission figure on it; jobs open without studies after the bac shown apart. The second proposal (« Mes vœux et les métiers au bout ») can follow.
