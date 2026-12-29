@@ -307,8 +307,11 @@ def body_ok(c: Ctx, p: dict) -> list:
         bad.append(("académie heads", heads[:3], len(order)))
     if "Taux d'accès officiel" not in t or "calcul SupCompass" not in t:
         bad.append("labels: officiel / calcul SupCompass")
-    if b.count(f">{c.dp.PAID_TXT}</span>") != p["payants"]:
-        bad.append(("paid badges", b.count(f">{c.dp.PAID_TXT}</span>"), p["payants"]))
+    # the table's rows, then the map's newest formations listed under it (sprint 7): each paid one carries its badge
+    badges = [part.count(f">{c.dp.PAID_TXT}</span>") for part in (b[:b.rfind("</table>")], b[b.rfind("</table>"):])]
+    want = [p["payants"], sum(bool(x["payant"]) for x in p.get("nouvelles_liste") or []) if p.get("carte_annee") else 0]
+    if badges != want:
+        bad.append(("paid badges", badges, want))
     seen: dict = {}
     for r in p["formations"]:
         k = (r["etablissement"], r["ville"], r["formation"], r.get("precision"))
@@ -735,7 +738,8 @@ MUTANTS = [
     ("caveat dropped", "<strong>{e(SEO.CAVEAT)}</strong>", "", ["DP4"], None),
     ("slug collision kept", 'out[lab] = s if n == 1 else f"{s}-{n}"[:SLUG_MAX]', "out[lab] = s", ["DP3"], None),
     ("a one-formation page indexed", "INDEX_MIN = 2 ", "INDEX_MIN = 1 ", ["DP3"], "single"),
-    ("paid badge dropped", 'if r["payant"]:\n        return', 'if False:\n        return', ["DP4"], "paid"),
+    ("paid badge dropped", """return f'<span class="badge warnb" title="{SEO.esc(PAID_HELP)}">{PAID_TXT}</span>'""", "return PAID_TXT", ["DP4"], "paid"),
+    ("a new formation's paid badge dropped", 'if r.get("payant") else ""', 'if False else ""', ["DP4"], "paid"),
     ("map link without the group", '("m", f"{d}::{g}")', '("m", g)', ["DP6"], None),
     ("neighbours of any discipline", "CA._dl_discipline(h) == k]", "True]", ["DP7"], "licence"),
     ("académie always « de »", 'return f"d\'{SEO.esc(lab)}" if', 'return f"de {SEO.esc(lab)}" if False and', ["DP7"], None),
