@@ -228,6 +228,7 @@
  "tests/test_titres.py": 8,
  "tests/test_tour4.py": 4,
  "tests/test_tour5.py": 1,
+ "tests/test_trois_pas.py": 5,
  "tests/test_tour6.py": 2,
  "tests/test_tour7.py": 1,
  "tests/test_tour8.py": 2,

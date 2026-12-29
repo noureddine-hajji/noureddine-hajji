@@ -227,7 +227,7 @@ def cm5(c: Ctx):
 @check("CM6 the positioning list: own académie, then distance or name, written on the page, never by position")
 def cm6(c: Ctx):
     vp, bad = top(c.js, "viewParcours"), []
-    m = re.search(r"F\.slice\(\)\.sort\((.*?)\)\.slice\(0, allPos", vp, re.S)
+    m = re.search(r"F\.slice\(\)\.sort\((.*?)\)\.slice\(0, pas\.montre\)", vp, re.S)
     if not m or "pos(" in m.group(1) or not re.search(r"home_academie.*kmPos\(a\) - kmPos\(b\).*FR_COLL", m.group(1), re.S):
         bad.append("the order")
     if 'id="pc-ordre"' not in vp or "jamais par chances" not in vp or "de la plus proche à la plus éloignée de ${esc(chez.nom)}" not in vp:
