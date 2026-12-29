@@ -502,7 +502,7 @@ def rf4(c: Ctx):
 # ------------------------------------------------------------------------------------------------------------- page
 # pre-registration v62: a formation says a message, never a level; why there is none stays (owner, 2026-11-29)
 MSG_NAMES = ("ROB_MSG", "robMsg") + RB.MANQUE_NAMES
-NAMES = MSG_NAMES + ("pc1d", "promoTxt", "robPc", "robInsPublie", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_POURQUOI", "robPourquoi", "ROB_AJOUT", "robDit", "ROB_SAISON", "robSaison",
+NAMES = MSG_NAMES + ("pc1d", "promoTxt", "robPc", "robInsPublie", "ROB_SCEN", "ROB_CONF", "robNum", "ROB_POURQUOI", "robPourquoi", "ROB_AJOUT", "robAjout", "robDit", "ROB_SAISON", "robSaison",
                      "ROB_EXPO", "ROB_RECRUT", "robDeux", "robMetiers", "ROBF_METHODE", "ROBF_VOISINE", "robVoisine", "ROBF_ABSENT", "ROBF_LIEN", "robJobs", "robN", "robfFaits",
                      "ROBF_TITRE", "formationRobustesseCard")
 CARD_STUB = "const H = 18, localIso = () => '2026-12-27';\n"
@@ -544,7 +544,7 @@ def rf5(c: Ctx):
     cf, cs, cn, c0 = out
     bad = []
     for i, h in enumerate((cf, cs, cn)):
-        txt = re.sub(r"<[^>]+>", " ", h)
+        txt = re.sub(r"<[^>]+>", " ", h).replace("pas que le métier va disparaître", "")      # the « regarder » message's own denial, word for word
         if "<img" in h or "onmouseover" in h:
             bad.append(f"output {i}: unescaped")
         if re.search(r"\b(?:tu|ton|ta|tes|toi)\b", txt, re.I):
@@ -562,7 +562,7 @@ def rf5(c: Ctx):
     if re.search(r"Score :|sur 100,", lead.split("<h3>")[0]):
         bad.append("the score is shown before « Détail du calcul »")
     for w in ("8 métiers (7 estimés) : 1 parmi les 20 % de métiers les plus robustes", "50 sur 100 sont transférables", "20 touchent au numérique",
-              "apprentissage", "Avec ce diplôme seul", "4 métiers (3 estimés) : 0 parmi", "Après un master de l'université",
+              "apprentissage", "Avec ce diplôme seul", "4 métiers. Ce sont les métiers de la fiche Onisep", "Après un master de l'université",
               "Score médian : 75 sur 100, contre 65 avec la licence seule", "Emploi stable 18 mois après ces masters : 80 %",
               "https://www.francecompetences.fr/recherche/rncp/40114/", "Bloc &lt;img"):
         if w not in lead:
@@ -572,7 +572,7 @@ def rf5(c: Ctx):
     for w in ("fraîcheur", "liens observés", "accord des sources", "couverture", "Version du modèle", "RNCP", "ROME 4.0", "transverse"):
         if w not in cf:
             bad.append(f"card lacks « {w} »")
-    if "Métiers à regarder de près" not in cs or "celle de l&#39;OCDE, ne confirme pas ce repère" not in cs.replace("'", "&#39;") or "francecompetences.fr/recherche/rncp/1" in cs:
+    if "Métiers à regarder de près" not in cs or "celle de l&#39;OCDE, ne confirme pas ce message" not in cs.replace("'", "&#39;") or "francecompetences.fr/recherche/rncp/1" in cs:
         bad.append("a clear message, its OECD line, or a link from a non-numeric fiche")
     if "Données insuffisantes" not in cn or re.search(r"Score :|Pas de tendance|pas un avis sur vous", cn):
         bad.append("insufficient data still shows a number or a message")
@@ -773,7 +773,7 @@ def rf9(c: Ctx):
     con.execute("CREATE TABLE core.r35_formation (cod_aff_form VARCHAR, data VARCHAR)")
     con.executemany("INSERT INTO core.r35_formation VALUES (?, ?)", [(k, json.dumps(v)) for k, v in rows.items()])
     got = F.compact(con)
-    exp = {"message": {"favorable": "13,14", "non_calcule": "1", "pas_net": "3,5", "regarder": "2,6"}, "manque": {"demande_desaccord": "8"}}
+    exp = {"message": {"favorable": "14", "favorable_un": "13", "non_calcule": "1", "pas_net": "3,5", "regarder": "2,6"}, "manque": {"demande_desaccord": "8"}}
     if got != exp:                                 # v62: the five levels and the ranks stay stored, the lists never receive them
         bad.append(f"compact {got} != {exp}")
     pc_src = (ROOT / "suptracker" / "precomp.py").read_text()

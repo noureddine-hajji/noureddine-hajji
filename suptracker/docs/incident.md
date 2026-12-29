@@ -50,6 +50,8 @@ Le retour arrière de Vercel (« Instant Rollback ») remet en ligne la version 
 1. Sur GitHub, ouvrez la pull request fusionnée en dernier (onglet **Pull requests**, filtre **Closed**).
 2. Cliquez sur le bouton **Revert** en bas de la page. GitHub crée une pull request qui annule la fusion.
 3. Attendez que la CI soit verte, puis fusionnez-la (bouton **Merge pull request**).
+   Si les données ont été reconstruites depuis cette pull request, l'ancien code peut ne pas lire tout l'entrepôt récent :
+   onglet **Actions**, workflow `suptracker-data`, **Run workflow** (branche `main`), et attendez sa fin avant le point 4.
 4. Sur GitHub, onglet **Actions**, workflow `suptracker-deploiement`, cliquez sur **Enable workflow**, puis sur **Run workflow**
    (branche `main`). Le site est remis en ligne 5 à 10 minutes plus tard.
 5. Rechargez le site et regardez le code du commit en bas de page. S'il n'a pas changé, ouvrez dans Vercel le menu **⋯** du
