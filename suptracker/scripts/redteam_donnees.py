@@ -523,7 +523,7 @@ def mutants():
          "", {"DS4"})
     text("gate may fail silently", "data_wf", "        run: python scripts/data_gate.py --db data/suptracker.duckdb",
          "        continue-on-error: true\n        run: python scripts/data_gate.py --db data/suptracker.duckdb", {"DS4"})
-    text("timeout 60", "data_wf", "    timeout-minutes: 90", "    timeout-minutes: 60", {"DS4"})
+    text("timeout 60", "data_wf", "    timeout-minutes: 120", "    timeout-minutes: 60", {"DS4"})
     attr("a red check passes the gate", DG, "run_one",
          lambda f: (lambda name, db: [dict(r, ok=True) for r in f(name, db)]), {"DS4"})
     attr("jpo out of the gate", DG, "GATE", lambda g: tuple(x for x in g if x[0] != "redteam_jpo"), {"DS4"})

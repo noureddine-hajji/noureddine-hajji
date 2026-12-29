@@ -1,0 +1,89 @@
+cle,fap,famille,motif
+311C,V2X91,Dentistes,
+311D,V3X90,"Psychologues, psychothérapeutes",
+311E,V2X92,Vétérinaires,
+344D,V2X93a,Pharmaciens,
+352A,,,sous 25 % dans sa famille (Journalistes et responsable de l'information média)
+372D,,,sous 25 % dans sa famille (Formateurs professionnels)
+372E,,,la famille de la Dares réunit juristes et avocats : la part à leur compte est surtout celle des avocats
+374A,,,"la famille de la Dares compte aussi les patrons de petits magasins, le métier est celui d'un salarié de grande surface"
+376G,R4X93b,"Cadres chargés de gérance, de location et de projets immobiliers",
+377A,S3X90,Patrons et cadres de l’hôtellerie et de la restauration,
+382B,B7X90,Architectes,
+386C,,,aucune famille de la Dares ne lui correspond nettement
+423A,W1X80a,Formateurs en conduite,
+423B,,,sous 25 % dans sa famille (Formateurs professionnels)
+424A,V5X82,Sportifs et animateurs sportifs,
+431C,V1X80c,Infirmiers spécialisés en puériculture,
+431F,V1X80a,Infirmiers généralistes et de prévention,
+432B,V3X80c,Masseurs-kinésithérapeutes,
+434A,,,aucune famille de la Dares ne réunit les cadres du social
+434B,V4X85c,Action et médiation sociale,
+434C,V4X85c,Action et médiation sociale,
+434D,V4X83,Educateurs spécialisés et autres intervenants socio-éducatifs,
+434E,V4X83,Educateurs spécialisés et autres intervenants socio-éducatifs,
+434F,,,"sous 25 % dans sa famille (Éducateurs techniques spécialisés, moniteurs d'ateliers)"
+434G,V4X83a,Éducateurs de jeunes enfants,
+435B,V5X81,Professionnels de l'animation socioculturelle,
+461B,L3X80b,Secrétaires et assistanat de direction,
+461E,,,aucune famille de la Dares ne lui correspond nettement
+465A,U1X82,"Graphistes, dessinateurs, stylistes, décorateurs et créateurs de supports de communication visuelle",
+526A,V0X60c,Aides-soignants,
+526B,,,"sous 25 % dans ses familles (Assistants médico-techniques, Aide aux soins des animaux)"
+526C,T2B60c,Aide en puériculture,
+526E,,,sous 25 % dans sa famille (Ambulanciers)
+543F,,,aucune famille de la Dares ne lui correspond nettement
+554D,R1X62b,Vendeurs de végétaux et vendeurs en animalerie,
+554E,,,"la famille de la Dares compte aussi les patrons de magasins et les vendeurs de véhicules"
+554G,,,la famille de la Dares ne nomme pas les libraires
+562A,T0X60b,"Esthéticiens, manucure, hydrothérapie",
+562B,T0X60a,Coiffeurs,
+564A,T3X60,Concierges,
+621E,B0X31,Ouvriers qualifiés de l'extraction et des travaux publics,
+627D,,,sous 25 % dans sa famille (scierie)
+631A,A1X41,Jardiniers des espaces verts et naturels,
+632A,B1X31,Maçons qualifiés,
+632D,B2X38,Ouvriers qualifiés en menuiserie et en agencement du BTP,
+632E,B1X34b,Couvreurs qualifiés,
+632F,B2X33b,"Plombiers, chauffagistes qualifiés",
+632G,B2X36b,Ouvriers qualifiés en peinture en bâtiment,
+633A,B2X32b,Ouvriers qualifiés en électricité du bâtiment,
+634B,,,deux familles de la Dares se partagent la profession
+634D,,,sous 25 % dans sa famille (Maintenance d'engins)
+636B,S0X41,"Charcutiers, traiteurs",
+642B,,,"la famille de la Dares est celle des taxis et des VTC, le métier est l'accompagnement de personnes handicapées"
+654B,,,aucune famille de la Dares ne lui correspond nettement
+684B,T4X62,Ouvriers de l'assainissement et du traitement des déchets,
+MET.257,U1X82a,Concepteur-décorateur d’espaces,
+MET.258,U1X82a,Concepteur-décorateur d’espaces,
+MET.265,A2X70a,Techniciens et agents de conseil et assistance technique en agriculture,
+MET.276,,,"sous 25 % dans sa famille (Prothèses, orthèses et audioprothèses)"
+MET.280,V3X80b,Ergothérapeute,
+MET.282,,,"sous 25 % dans sa famille (Prothèses, orthèses et audioprothèses)"
+MET.294,G1X78,Techniciens et agents de maîtrise en distribution et assainissement d'eau et gestion des déchets,
+MET.321,,,"le métier est celui des usines de papier, pas du service public de l'eau"
+MET.404,G0B41e,Ouvriers qualifiés en Mécanique automobile,
+MET.411,V3X71c,Prothèses dentaires,
+MET.416,V3X70b,Techniciens en imagerie médicale,
+MET.450,U1X82c,Concepteur et réalisateur multimédia,
+MET.482,R4X93,Cadres agents immobiliers et syndics,
+MET.562,T4X60,Agents d'entretien de locaux,
+MET.564,U1X82c,Concepteur et réalisateur multimédia,
+MET.664,G0B41e,Ouvriers qualifiés en Mécanique automobile,
+MET.670,L0X60a,Secrétaires,
+MET.672,V3X80a,Diététique,
+MET.747,,,la famille de la Dares ne nomme pas la mesure de la pollution
+MET.771,V3X70a,Techniciens de laboratoire médical,
+MET.7860,,,"la famille de la Dares est celle des pharmaciens d'officine, souvent patrons"
+MET.7901,U1X82c,Concepteur et réalisateur multimédia,
+MET.8000,,,sous 25 % dans sa famille (Maintenance d'engins)
+MET.8005,,,"la famille de la Dares est celle des agents d'entretien, surtout dans les écoles et les mairies"
+MET.8008,,,"la famille de la Dares est celle des agents d'entretien, surtout dans les écoles et les mairies"
+MET.819,L0X60a,Secrétaires,
+MET.876,V3X80h,Psychomotricien,
+MET.925,QDX02,Cadres et indépendants commerciaux des assurances,
+MET.928,U1X82c,Concepteur et réalisateur multimédia,
+MET.936,U1X82c,Concepteur et réalisateur multimédia,
+MET.724,G1X78,Techniciens et agents de maîtrise en distribution et assainissement d'eau et gestion des déchets,
+MET.8120,G1X78,Techniciens et agents de maîtrise en distribution et assainissement d'eau et gestion des déchets,
+MET.234,A2X70a,Techniciens et agents de conseil et assistance technique en agriculture,

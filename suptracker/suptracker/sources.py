@@ -336,7 +336,7 @@ SOURCES = (
                    "Répartition territoriale - *.xlsx", "Dares_Arborescence_FAP2021*", "Dares_Note_méthodologique_rétropolation_FAP2021*"),
      "granularity": "famille professionnelle FAP-2021 (22, 86, 228 et 341 postes) × année", "keys": ("FAP-2021",),
      "feeds": ("robustesse_2035",), "status": "depose", "sprint": "RM",
-     "role": "résultat du test rétrospectif T1-p (emploi par famille et par année) ; « Qualité de l'emploi » : part de CDI et salaire médian 2023-2025 par famille, lus seuls (jamais les effectifs ni 2003-2005) par la lecture par les métiers du pré-enregistrement v4, en ombre ; les autres classeurs sont gardés pour contexte, non utilisés",
+     "role": "résultat du test rétrospectif T1-p (emploi par famille et par année) ; « Qualité de l'emploi » : part de CDI et salaire médian 2023-2025 par famille, lus seuls (jamais les effectifs ni 2003-2005) par la lecture par les métiers du pré-enregistrement v4, en ombre ; « évolution de la structure par statut » et « catégories employeurs » : part des non-salariés et des employeurs publics 2023-2025, citées à côté des embauches de jeunes sur les fiches métier ; les autres classeurs sont gardés pour contexte, non utilisés",
      "licence": LICENCE_OUVERTE, "url": "https://dares.travail-emploi.gouv.fr/donnees/les-portraits-statistiques-des-metiers"},
     # pre-registration v4, section 5 (owner, 2026-12-07): the ministry's own discipline of each licence title, read once through the
     # data workflow's probe (the SIES host is blocked in the sandbox); it documents the licence rules and is red team EM15's oracle.

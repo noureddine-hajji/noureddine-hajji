@@ -29,7 +29,9 @@ from . import sources as S
 SITE = "SupCompass"
 TAGLINE = "Les chiffres officiels de l'orientation post-bac, expliqués"
 PUBLISHER = "M. N. HAJJI"
-UPDATED = "20 décembre 2026"
+# one date a page (28 December 2026): the privacy page still said 20 December after four changes of its text. Changing the text of one of these
+# functions without its date fails QC12 of redteam_conformite.py
+UPDATED = {"a-propos": "20 décembre 2026", "mentions-legales": "20 décembre 2026", "confidentialite": "28 décembre 2026", "accessibilite": "20 décembre 2026"}
 HOST = {"name": "Vercel Inc.", "address": "440 N Barranca Ave #4133, Covina, CA 91723, États-Unis", "url": "https://vercel.com"}
 STORE = {"name": "Upstash, Inc.", "country": "États-Unis", "url": "https://upstash.com"}
 TILES = {"name": "OpenStreetMap Foundation", "country": "Royaume-Uni", "host": "tile.openstreetmap.org",
@@ -87,7 +89,7 @@ sur la page <a href="/#/qualite">Qualité des données</a>. La liste des sources
 <a href="/mentions-legales">mentions légales</a>.</p>
 <h2>Une erreur, une question ?</h2>
 <p>Écrivez-nous avec le {_contact_link()}. Chaque signalement d'erreur est vérifié sur les données officielles.</p>
-<p class="muted small">Page mise à jour le {UPDATED}.</p>"""
+<p class="muted small">Page mise à jour le {UPDATED['a-propos']}.</p>"""
 
 
 def contact() -> str:
@@ -133,7 +135,7 @@ Parcoursup fait foi. Malgré le soin apporté aux vérifications, une erreur res
 Les données publiques restent soumises à leur licence d'origine, citée ci-dessus.</p>
 <h2>Vos données personnelles</h2>
 <p>Voir la <a href="/confidentialite">politique de confidentialité</a>.</p>
-<p class="muted small">Page mise à jour le {UPDATED}.</p>"""
+<p class="muted small">Page mise à jour le {UPDATED['mentions-legales']}.</p>"""
 
 
 def confidentialite() -> str:
@@ -252,7 +254,7 @@ mesure externe, polices de caractères hébergées par le site, aucune page qui 
 le {_contact_link()}. Comme aucun message n'est relié à une identité, indiquez le jour d'envoi et quelques mots de votre
 message pour qu'il soit retrouvé. Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la CNIL :
 {_link(CNIL, 'cnil.fr')}.</p>
-<p class="muted small">Page mise à jour le {UPDATED}.</p>"""
+<p class="muted small">Page mise à jour le {UPDATED['confidentialite']}.</p>"""
 
 
 def accessibilite() -> str:
@@ -290,7 +292,7 @@ accessible vous sera proposée et le défaut sera corrigé.</p>
 <p>Si vous signalez un défaut d'accessibilité sans obtenir de réponse satisfaisante, vous pouvez saisir le Défenseur des
 droits : {_link(DEFENSEUR, 'formulaire en ligne')}, un délégué près de chez vous, ou un courrier gratuit, sans timbre, à
 Défenseur des droits, Libre réponse 71120, 75342 Paris CEDEX 07.</p>
-<p class="muted small">Déclaration établie le {UPDATED}.</p>"""
+<p class="muted small">Déclaration établie le {UPDATED['accessibilite']}.</p>"""
 
 
 PAGES = {

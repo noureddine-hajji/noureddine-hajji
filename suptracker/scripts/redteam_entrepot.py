@@ -33,6 +33,7 @@ import importlib.util
 import json
 import os
 import re
+import socket
 import sys
 import tempfile
 import threading
@@ -67,7 +68,7 @@ def charger(source: str | None = None, nom: str = "entrepot_rt"):
     m = importlib.util.module_from_spec(spec)
     m.__dict__["__file__"] = str(SCRIPT)
     exec(compile(src, str(SCRIPT), "exec"), m.__dict__)          # noqa: S102 (our own file)
-    m.time = type("T", (), {"sleep": staticmethod(lambda s: None), "time": time.time})
+    m.time = type("T", (), {"sleep": staticmethod(lambda s: None), "time": time.time, "monotonic": time.monotonic})
     return m
 
 
@@ -350,6 +351,9 @@ def fake_github(state: dict):
             if self.headers.get("Authorization") != "Bearer jeton":
                 return self._send(401, {})
             if self.path == f"/repos/{DEPOT}/releases":
+                if state.get("pannes_502", 0) > 0:           # GitHub's own trouble
+                    state["pannes_502"] -= 1
+                    return self._send(502, {})
                 j = json.loads(body)
                 state["create"].append(j)
                 rid = state["next"] = state["next"] + 1
@@ -360,6 +364,14 @@ def fake_github(state: dict):
             if m:
                 r = next(r for r in state["rels"] if r["id"] == int(m.group(1)))
                 name = urllib.parse.unquote(m.group(2))
+                if state.get("coupures", {}).get(name, 0) > 0:   # the connection dies on the way, half a file stays on GitHub
+                    state["coupures"][name] -= 1
+                    aid = state["next"] = state["next"] + 1
+                    r["assets"] = [x for x in r["assets"] if x["name"] != name] + [
+                        {"id": aid, "name": name, "size": len(body) // 2, "state": "starter", "digest": None}]
+                    self.close_connection = True
+                    self.connection.close()
+                    return
                 state["uploads"].append((name, self.headers.get("Content-Type"), body))
                 size = len(body) - (1 if state.get("tronque") == name else 0)
                 stocke = body[:size]
@@ -383,6 +395,9 @@ def fake_github(state: dict):
                 for r in state["rels"]:
                     r["assets"] = [a for a in r["assets"] if a["id"] != int(m.group(1))]
                 return self._send(204)
+            if state.get("pannes_supp", 0) > 0 and state.get("supp_sur", "") in self.path and "/releases/assets/" not in self.path:
+                state["pannes_supp"] -= 1
+                return self._send(502, {})
             m = re.fullmatch(rf"/repos/{re.escape(DEPOT)}/releases/(\d+)", self.path)
             if m:
                 state["rels"] = [r for r in state["rels"] if r["id"] != int(m.group(1))]
@@ -465,6 +480,119 @@ def publish_ok(mod) -> tuple[bool, str]:
                 pass
             if (data / "entrepot.json").exists():
                 bad.append("a pointer was written though an upload failed")
+        # the network cuts twice and GitHub answers 502 once (28 December 2026): the same release is completed, nothing sent twice
+        attente, mod.PAUSE = mod.PAUSE, 0
+        for coupures, pannes, attendu_ok in (({"rapport_textes.duckdb": 2}, 1, True), ({"rapport_textes.duckdb": 99}, 0, False)):
+            if (data / "entrepot.json").exists():
+                (data / "entrepot.json").unlink()
+            st5 = nouvel_etat()
+            st5["coupures"], st5["pannes_502"] = dict(coupures), pannes
+            with serveur(fake_github(st5)) as (_, base):
+                os.environ["SUPTRACKER_GITHUB_API"] = base
+                try:
+                    ok = mod.publier(DEPOT, "jeton", commit, data, dt.date(2026, 12, 30), garder=60) == tag
+                except mod.Erreur:
+                    ok = False
+                except OSError as e:
+                    ok = f"crash {type(e).__name__}"
+            if ok is not attendu_ok or (data / "entrepot.json").exists() is not attendu_ok:
+                bad.append(f"cuts {coupures}: published {ok}, expected {attendu_ok}")
+            if attendu_ok and (sorted(n for n, _, _ in st5["uploads"]) != sorted(NOMS) or len(st5["create"]) != 1):
+                bad.append(f"after a cut: {[n for n, _, _ in st5['uploads']]} sent, {len(st5['create'])} releases")
+            if not attendu_ok and st5["coupures"]["rapport_textes.duckdb"] != 99 - mod.ESSAIS:
+                bad.append("an endless cut is not given up after the tries")
+        # GitHub answers 502 while an old release is pruned, on its tag or on itself: the next try finishes, no tag is left behind
+        for sur in ("/git/refs/tags/", "/releases/"):
+            anciennes = [r for r in old if r["tag_name"].startswith("entrepot-")][:8]
+            st7 = nouvel_etat([dict(r) for r in anciennes])
+            st7["pannes_supp"], st7["supp_sur"] = 1, sur
+            with serveur(fake_github(st7)) as (_, base):
+                os.environ["SUPTRACKER_GITHUB_API"] = base
+                mod.publier(DEPOT, "jeton", commit, data, dt.date(2026, 12, 30), garder=5)
+            restent = {r["tag_name"] for r in st7["rels"]}
+            if len(restent) != 5 or {r["tag_name"] for r in anciennes} - restent != set(st7["del_tag"]):
+                bad.append(f"502 on {sur}: {len(restent)} releases left, tags deleted {sorted(set(st7['del_tag']))}")
+        # the time: a silent GitHub, every try. A clock of our own; the job must hold a 75-minute build and all of it
+        t, vrai, pause = [0.0], mod._publier, mod.PAUSE
+        mod.PAUSE = attente
+        horloge = type("H", (), {"monotonic": staticmethod(lambda: t[0]), "sleep": staticmethod(lambda s: t.__setitem__(0, t[0] + s))})
+        def muet(*a):
+            t[0] += mod.SILENCE
+            raise TimeoutError("silence")
+        temps, mod.time, mod._publier = mod.time, horloge, muet
+        try:
+            mod.publier(DEPOT, "jeton", commit, data, dt.date(2026, 12, 30))
+            bad.append("a silent GitHub publishes")
+        except mod.Erreur:
+            pass
+        finally:
+            mod.time, mod._publier, mod.PAUSE = temps, vrai, pause
+        job = re.search(r"\n  build-data:\n.*?\n    timeout-minutes: (\d+)", (WORKFLOWS / "suptracker-data.yml").read_text(encoding="utf-8"), re.S)
+        vus, ouvrir = [], mod._ouvrir
+        def espion(req, timeout=None):
+            vus.append(timeout)
+            raise TimeoutError("silence")
+        mod._ouvrir = espion
+        try:
+            mod._api("GET", "http://127.0.0.1:1/x", "jeton")
+        except OSError:
+            pass
+        mod._ouvrir = ouvrir
+        if vus != [mod.SILENCE]:
+            bad.append(f"the calls wait {vus} seconds")
+        # an upload slower than SILENCE that never stops goes through; past DUREE it stops, said, never tried again
+        gros = data / "gros.bin"
+        gros.write_bytes(b"x" * (24 << 20))
+        for duree, passe in ((60, True), (0.6, False)):
+            recu, garde = [0], (mod.SILENCE, mod.DUREE)
+            with socket.create_server(("127.0.0.1", 0)) as ecoute:
+                ecoute.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 1 << 16)
+
+                def lent():
+                    s, _ = ecoute.accept()
+                    with s:
+                        tete = b""
+                        while b"\r\n\r\n" not in tete:
+                            tete += s.recv(4096)
+                        recu[0] = len(tete.split(b"\r\n\r\n", 1)[1])
+                        try:
+                            while recu[0] < 24 << 20:
+                                b = s.recv(1 << 18)
+                                if not b:
+                                    return
+                                recu[0] += len(b)
+                                time.sleep(0.02)
+                            s.sendall(b"HTTP/1.1 201 Created\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}")
+                        except OSError:
+                            pass
+                fil = threading.Thread(target=lent, daemon=True)
+                fil.start()
+                mod.SILENCE = 0.8                            # the whole upload takes about 2 seconds
+                try:
+                    mod._upload({"upload_url": f"http://127.0.0.1:{ecoute.getsockname()[1]}/x{{?name,label}}"}, "gros.bin", gros, "jeton", time.monotonic() + duree)
+                    ok = True
+                except mod.Erreur:
+                    ok = False
+                except OSError as e:
+                    ok = f"cut ({e})"
+                mod.SILENCE = garde[0]
+                fil.join(5)
+            if ok is not passe or (passe and recu[0] != 24 << 20):
+                bad.append(f"a slow upload, {duree} s allowed: {ok}, {recu[0]} bytes received")
+        gros.unlink()
+        if t[0] > mod.DUREE + mod.SILENCE or 75 + (mod.DUREE + mod.SILENCE) / 60 + 10 > int(job.group(1)):
+            bad.append(f"the tries take {t[0] / 60:.0f} minutes, the job {job.group(1)}")
+        # a refusal is not a cut: said at once
+        st6 = nouvel_etat()
+        with serveur(fake_github(st6)) as (_, base):
+            os.environ["SUPTRACKER_GITHUB_API"] = base
+            try:
+                mod.publier(DEPOT, "mauvais", commit, data, dt.date(2026, 12, 30), garder=60)
+                bad.append("a wrong token publishes")
+            except mod.Erreur:
+                pass
+            if len(st6["log"]) != 1:
+                bad.append(f"a refusal is tried again ({len(st6['log'])} calls)")
         # GitHub gives no digest (Codex, PR #186): the content is downloaded and hashed; a same-size wrong asset fails, no pointer
         for corrompu in (None, "rapport_textes.duckdb"):
             if (data / "entrepot.json").exists():
@@ -486,21 +614,24 @@ def publish_ok(mod) -> tuple[bool, str]:
                     bad.append(f"without a digest, the right assets are not downloaded and accepted ({st4['telecharges']}, ok={ok})")
                 if corrompu is not None and (ok or (data / "entrepot.json").exists()):
                     bad.append("without a digest, a same-size wrong asset is accepted and the pointer written")
-        # a missing database: nothing created
-        (data / "sources_brutes.duckdb").unlink()
-        st3 = nouvel_etat()
-        with serveur(fake_github(st3)) as (_, base):
-            os.environ["SUPTRACKER_GITHUB_API"] = base
-            try:
-                mod.publier(DEPOT, "jeton", commit, data, dt.date(2026, 12, 30), garder=60)
-                bad.append("a missing database is published")
-            except mod.Erreur:
-                pass
-            if st3["create"] or st3["uploads"]:
-                bad.append("a release was created for a missing database")
+        # a missing or empty database: nothing created
+        for cas in ("missing", "empty"):
+            (data / "sources_brutes.duckdb").unlink()
+            if cas == "empty":
+                (data / "sources_brutes.duckdb").write_bytes(b"")
+            st3 = nouvel_etat()
+            with serveur(fake_github(st3)) as (_, base):
+                os.environ["SUPTRACKER_GITHUB_API"] = base
+                try:
+                    mod.publier(DEPOT, "jeton", commit, data, dt.date(2026, 12, 30), garder=60)
+                    bad.append(f"a {cas} database is published")
+                except mod.Erreur:
+                    pass
+                if st3["create"] or st3["uploads"]:
+                    bad.append(f"a release was created for a {cas} database")
+            (data / "sources_brutes.duckdb").write_bytes(files["sources_brutes.duckdb"])
         # another API host: refused
         os.environ["SUPTRACKER_GITHUB_API"] = "http://example.org:80"
-        (data / "sources_brutes.duckdb").write_bytes(files["sources_brutes.duckdb"])
         try:
             mod.publier(DEPOT, "jeton", commit, data, dt.date(2026, 12, 30), garder=60)
             bad.append("another API host accepted")
@@ -694,6 +825,15 @@ SCRIPT_MUTANTS = [
     ("an asset without digest accepted on its size", "    return _distant_ok(depot, tag, nom, info)", "    return True", publish_ok),
     ("the downloaded asset not hashed", "            telecharger(url, Path(t) / nom, info)\n        except Erreur:\n            return False",
      "            pass\n        except Erreur:\n            return False", publish_ok),
+    ("a cut upload loses the build", "except (OSError, http.client.HTTPException) as e:     #", "except ZeroDivisionError as e:     #", publish_ok),
+    ("GitHub's 502 is a refusal", "    if code >= 500: ", "    if False: ", publish_ok),
+    ("ten minutes of silence a try", "SILENCE = 180 ", "SILENCE = 1800 ", publish_ok),
+    ("the file sent in one write", "        return self.f.read(n)", "        return self.f.read()", publish_ok),
+    ("an endless slow upload", "        if time.monotonic() > self.fin:", "        if False:", publish_ok),
+    ("the calls keep their old wait", "timeout=SILENCE", "timeout=600", publish_ok),
+    ("the tag deleted after its release", '        _api("DELETE", f"{api}/repos/{depot}/git/refs/tags/{urllib.parse.quote(r[\'tag_name\'])}", jeton, attendu=(204, 404, 422))\n        _api("DELETE", f"{api}/repos/{depot}/releases/{r[\'id\']}", jeton, attendu=(204, 404))\n',
+     '        _api("DELETE", f"{api}/repos/{depot}/releases/{r[\'id\']}", jeton, attendu=(204, 404))\n        _api("DELETE", f"{api}/repos/{depot}/git/refs/tags/{urllib.parse.quote(r[\'tag_name\'])}", jeton, attendu=(204, 404, 422))\n', publish_ok),
+    ("a refusal tried again", "except (OSError, http.client.HTTPException) as e:     #", "except Exception as e:     #", publish_ok),
     ("a stale asset reused", 'if a.get("size") != info["taille"] or', "if False or", publish_ok),
     ("pruning touches other releases", 'if TAG_RE.fullmatch(r.get("tag_name", ""))', "if True", publish_ok),
     ("pruning keeps the release, deletes only the tag",

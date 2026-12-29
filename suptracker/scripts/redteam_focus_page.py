@@ -87,6 +87,8 @@ const { chromium } = require("playwright");
 (async () => {
   const [B, a, z] = [process.argv[1], process.argv[2], process.argv[3]];
   const b = await chromium.launch(), out = {}, errs = [];
+  // a page that reloads while the browser closes leaves a request without an answer: only then it is no failure (CI, 28 December: FP4 stopped on it)
+  let fini = false; process.on("unhandledRejection", (e) => { if (fini) return; console.error(e); process.exit(1); });
   const open = async (opts, url, prof) => {
     const c = await b.newContext(opts), p = await c.newPage();
     p.on("pageerror", (e) => errs.push(String(e)));
@@ -165,11 +167,14 @@ const { chromium } = require("playwright");
     out.lent = y > 800 && await p.evaluate(() => scrollY) > y - 200;       // rows added above move it down, never back up
     if (!out.lent) errs.push("lent " + y + " " + await p.evaluate(() => scrollY));
     const [d, q] = await open(wide, "/#/parcours", P);                    // the same with the keyboard
-    await q.route("**/api/journey/**", async (r) => { await new Promise((f) => setTimeout(f, 1200)); await r.continue(); });
+    // the answer leaves once the page has moved, not after a set time: a loaded machine may take more than 700 ms to scroll (CI, 28 December)
+    let part; const bouge = new Promise((f) => { part = f; }); await q.route("**/api/journey/**", async (r) => { await bouge; await r.continue(); });
     await (await d.newCDPSession(q)).send("Network.setCacheDisabled", { cacheDisabled: true });
-    await q.locator("[data-gate]").first().focus(); await q.keyboard.press("Space"); await q.keyboard.press("PageDown"); await q.keyboard.press("PageDown"); await q.waitForTimeout(700);
-    const v = await q.evaluate(() => scrollY); await q.waitForTimeout(3300);
-    out["lent clavier"] = v > 500 && await q.evaluate(() => scrollY) > v - 200;
+    await q.locator("[data-gate]").first().focus(); await q.keyboard.press("Space"); await q.keyboard.press("PageDown"); await q.keyboard.press("PageDown");
+    await q.waitForFunction(() => scrollY > 500, null, { timeout: 10000 }).catch(() => 0); await q.waitForTimeout(700);
+    const v = await q.evaluate(() => scrollY); part(); await q.waitForTimeout(3300);
+    const fin = await q.evaluate(() => scrollY); out["lent clavier"] = v > 500 && fin > v - 200;
+    if (!out["lent clavier"]) errs.push("lent clavier " + v + " " + fin);
     // « Je me réoriente »: the académie chosen while the discipline, then the type, is on its way: lists and results agree
     const [, s] = await open(wide, "/#/reorientation/Licence", P), dit = () => s.evaluate(() => [document.getElementById("rliste").textContent, document.getElementById("rdip").value, document.getElementById("rmen").value, document.getElementById("racad").value, JSON.parse(localStorage.profile).academie].join("|"));
     await s.route("**/api/reorientation*", async (r) => { await new Promise((f) => setTimeout(f, 1500)); await r.continue(); });
@@ -270,6 +275,7 @@ const { chromium } = require("playwright");
   };
   await Promise.all([parcours, reo, partage, lent, bulle].filter((f) => !process.argv[4] || f.name === process.argv[4]).map((f) => f().catch((e) => { out[f.name] = false; errs.push(f.name + " " + String(e).slice(0, 200)); })));
   console.log(JSON.stringify({ out, errs }));
+  fini = true;
   await b.close();
 })();
 """
