@@ -10412,6 +10412,16 @@ the student's bac is now compared with the campaign before: in another band (und
 - `carte.LEC_DRAPEAUX` has a tenth flag: the stored zones are built with it, so this ships with a data rebuild (an older store is computed).
 Red team `scripts/redteam_saut.py` (SA1-SA6, `--real`); `tests/test_saut.py`.
 
+## Holding the January peak: the guide and the refusals by hour (sprint 4, 28 December 2026)
+
+- `docs/incident.md` says the fast lane of a fix during the freeze: roll back first, one change with a check that failed before, a green `test`, the
+  owner's yes; and that no load is ever sent to Vercel, preview included, without its written agreement.
+- The site's own refusals (« très demandé, réessayez ») are counted by hour of Paris since PR 383 (audit 12). The private dashboard now names the three busiest hours. A count of the server, with nothing about the visitor.
+- Not done, on purpose: asking the periodic monitor for the exact version. The deployment already checks it, and a rollback, a merge whose
+  deployment is on its way or a commit that deploys nothing would each open a false alert.
+- After the fix is merged the guide says to restart the deployments only: step 4 as a whole would revert the fix (independent review).
+- Red teams: JA4 of `scripts/redteam_janvier.py`, PI5 of `scripts/redteam_pic.py`.
+
 ## Google, the agenda and « Partager » (sprint 7, PR 7.1, 28 December 2026)
 
 Under its table, a diploma page lists the map's newest formations (no figure of the ministry yet) by académie, each linked to its own page: the

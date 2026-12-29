@@ -50,6 +50,11 @@ function vitalCell(m, x, before) {
   return `<td data-label="${esc(VITAL_LABEL[m])}"><strong class="${x.verdict === "bon" ? "st-good" : x.verdict === "lent" ? "st-bad" : ""}">${esc(x.verdict)}</strong>${was}
     <div class="muted small">3 chargements sur 4 : ${esc(VITAL_BANDS[m][x.p75 - 1])} ou mieux · ${pc(x.good, 0)} « bons » · n = ${fmt(x.n)}</div></td>`;
 }
+// sprint 4: the three hours of the day (Paris) that turned the most visitors away
+function heuresOccupees(h) {
+  const top = (h || []).map((n, i) => [i, n]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 3);
+  return top.length ? `<div class="muted small">surtout ${top.map(([i, n]) => `à ${i} h (${fmt(n)})`).join(", ")}</div>` : "";
+}
 function vitesseCard(v, vp) {
   if (!v) return "";
   const devs = Object.keys(VITAL_DEV).filter((d) => v.loads[d]);
@@ -314,7 +319,7 @@ async function viewStats(daysArg) {
     <tr><td>Événements au-delà du quota quotidien par visiteur</td><td class="num">${fmt(q.rate_limited)}</td></tr>
     <tr><td>Erreurs JavaScript (visiteurs-pages distincts)</td><td class="num">${fmt(q.js_errors)}</td></tr>
     <tr><td>Erreurs serveur (5xx)</td><td class="num">${fmt(q.server_errors)}</td></tr>
-    <tr><td>Réponses « très demandé, réessayez »</td><td class="num">${fmt(q.occupe || 0)}</td></tr>
+    <tr><td>Réponses « très demandé, réessayez »${heuresOccupees(q.occupe_heures)}</td><td class="num">${fmt(q.occupe || 0)}</td></tr>
     <tr><td>Recherches / fiches masquées sous le seuil d'anonymat</td><td class="num">${fmt(q.hidden_queries)} / ${fmt(q.hidden_fiches)}</td></tr>
     </table>${d.store.salt_configured ? "" : `<div class="warn" style="margin-top:8px">SUPTRACKER_ANALYTICS_SALT n'est pas défini : les visiteurs uniques peuvent être surestimés.</div>`}</div>
   <div class="card" id="msgs"><h2>Messages reçus</h2><p class="muted small">Chargement…</p></div>
