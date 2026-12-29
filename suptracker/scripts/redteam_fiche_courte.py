@@ -240,7 +240,7 @@ def mutants(js: str, css: str):
     yield "FC3", "the pill shown twice", {"css": m("#sum-zone .sum-value { display: none; }   /* the pill", "#sum-zone .sum-value { }   /* the pill", css)}
 
 
-@check("FC5 mutation test: every seeded bug is caught by the check it targets")
+@check("FC5 mutation test, in the browser: every seeded bug is caught by the check it targets")
 def fc5(c: Ctx):
     by, js, css, missed, n = {f.__name__.upper(): f for f in CHECKS}, c.js, c.css, [], 0
     try:
