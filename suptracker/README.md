@@ -10304,3 +10304,11 @@ name (CIEL, MCO). A town without such a class says
 so and lists the others. « Où je me situe » tells a bac pro student they exist, above a table that mixes them with every other prépa.
 Changing `search.py` changes the stored index: this ships with a data rebuild.
 Red team `scripts/redteam_bacpro_prepa.py` (BP1-BP6, `--real`); `tests/test_bacpro_prepa.py`.
+
+## « Mes vœux » also says when a student may aim higher (29 December 2026)
+
+Every message of the page asked for more safety; none said that aiming high costs nothing once the net is there (audit 14, pedagogy). The owner
+chose the sentence: « Votre liste a une sécurité solide. Il vous reste 4 vœux : une formation qui vous attire vraiment, même ambitieuse, ne retire
+rien aux autres. » The number is 10 minus the list's vœux (sub-wishes of one vœu multiple count once). It is said only with a solid sécurité and
+vœux left, two at least while the page still advises a second sécurité, and never to a list already mostly ambitious. After the official last day
+to make a vœu it leaves the page, even when the checklist below did not load. Red team `scripts/redteam_viser.py` (VI1-VI5); `tests/test_viser.py`.

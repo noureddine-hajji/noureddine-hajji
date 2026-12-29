@@ -641,3 +641,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **28 December 2026 (owner, on three proposals for a jobs and studies table: same message, « puis construis le tableau »)**: the page « Quels métiers après
   chaque parcours ? » (`#/metiers-apres`), the first proposal. Claude's own choices: alphabetical order, never by hires; no salary nor
   admission figure on it; jobs open without studies after the bac shown apart. The second proposal (« Mes vœux et les métiers au bout ») can follow.
+- 29 December 2026 (« Oui tu peux ajouter cette phrase pour les élèves qui ont déjà une sécurité solide »): « Mes vœux » says « Votre liste a une
+  sécurité solide. Il vous reste 4 vœux : une formation qui vous attire vraiment, même ambitieuse, ne retire rien aux autres. », with the real number
+  left. Not said to a list mostly ambitious, nor when the last vœu left should be a second sécurité, nor after the official last day.

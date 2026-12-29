@@ -8897,6 +8897,19 @@ const VX_MSG = {
   aucune_securite_large: `Aucun de vos vœux de sécurité n'est une « sécurité large ». Pour un vœu de secours très solide, ajoutez une formation au taux d'accès d'au moins ${ZONE_RULES.large_access} % où la plupart des admis avaient votre niveau ou moins.`,
 };
 const VX_PLANB = ["ambitieux", "hors_profil", "cible"];
+// owner, 2026-12-29 (audit 14: every message asked for more safety, none said that aiming high costs nothing once the net is there):
+// said only with a solid sécurité and vœux left (two at least while a second sécurité is still advised), never to a list already
+// mostly ambitious; Parcoursup ranks no vœu, so one more takes nothing from the others
+function plusHautTxt(L, vx) {
+  const solides = L.securite_sure || 0, reste = VOEUX_PARCOURSUP_MAX - vxCompte(vx);
+  if (!solides || reste < (solides > 1 ? 1 : 2) || (L.messages || []).some((m) => m.code === "majorite_ambitieuse")) return "";
+  return `Votre liste a ${solides > 1 ? `${fmt(solides)} sécurités solides` : "une sécurité solide"}. Il vous reste ${fmt(reste)} vœu${reste > 1 ? "x" : ""} : une formation qui vous attire vraiment, même ambitieuse, ne retire rien aux autres.`;
+}
+// after the last day to make a vœu (the official calendar's date), nothing is « left »
+function plusHautClos(cal, today) {
+  const fin = listeDate(cal, "fin_voeux"), el = $view.querySelector("[data-plus-haut]");
+  if (el && fin && today > fin) el.remove();
+}
 async function viewVoeux() {
   const ids = voeux.get();
   // before the list is read, its vœux cannot be counted; once read, vxLimitesFill says what exceeds the official limits, if anything
@@ -8963,11 +8976,13 @@ async function viewVoeux() {
       <td class="num vx-places" data-label="Places">${v.capa_fin != null ? fmt(v.capa_fin) : "—"}</td>
       <td class="acts">${v.status === "ok" && VX_PLANB.includes(v.zone) ? `<button type="button" class="small planb-btn" data-vxplanb="${esc(v.cod_aff_form)}" aria-expanded="false" ${nomDe(v, "Voir un plan B")}>Voir un plan B</button>` : ""}<button type="button" class="small" data-vxdel="${esc(v.cod_aff_form)}" ${nomDe(v, "Retirer")}>Retirer</button></td></tr>`;
   }).join("");
+  const haut = plusHautTxt(L, d.voeux);
   $view.innerHTML = `${head}
   <section class="card summary vx-read" aria-label="Lecture de votre liste"><h2>Lecture de votre liste</h2>
     ${zoneTiles(z, z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe + (z.hors_carte || 0) + (z.nouvelle || 0), L.securite_large, vxCompte(d.voeux) === d.voeux.length ? "vœu" : "formation", L.securite_sure)}
     ${zoneLegend()}
     ${L.securite_sure > 0 ? `<div class="info">${solideCountTxt(L.securite_sure)}</div>` : ""}
+    ${haut ? `<div class="info" data-plus-haut>${haut}</div>` : ""}
     ${vxMessages(L, phone, (vxLastRows = d.voeux))}${vxSansAcad(d.voeux, prof)}${licenceDe(d.voeux) ? licenceNote(d.reussite_licence, serie) : ""}
     <details class="vx-lire"><summary>Pas vos chances d'admission : comment lire ces repères</summary>${solideNote(serie)}
     <p class="muted small">Ces repères comptent les zones de votre liste, une par formation. Ils ne disent pas vos chances d'être admis quelque part : les zones décrivent les admis des campagnes passées, et vos vœux ne se combinent pas en une probabilité.</p></details></section>
@@ -8990,6 +9005,8 @@ async function viewVoeux() {
     det.addEventListener("toggle", () => { if (det.open && !det.dataset.lu) { det.dataset.lu = "1"; loadCompleter(`${qs}&plus=true`, marker, rate, false, prof); } });
   }
   vxLimitesFill(d.voeux);
+  // its own reading of the calendar: the checklist below may fail while the calendar answers (Codex, PR 388)
+  if (haut) calLoad().then((cal) => { if ($view.dataset.rendered === marker) plusHautClos(cal, localIso()); }, () => {});
   loadVerifier(ids, marker, { noms: vxNoms(d.voeux.filter((v) => v.status !== "absente")),
     securite: verifSecurite(L) });
   // PR 1.2b (owner, 2026-11-29): the site's success indicator, oui / non only, the server keeps the first of the day
