@@ -711,7 +711,7 @@ WIRING = [
     ("the tab (Explorer)", 'interets: "home" }'),
     ("the closed analytics route name", 'interets: "interets" }'),
     ("the home door", '<a class="door door-wide" href="#/interets">'),
-    ("the jobs page's link", '<a href="#/interets">Vous ne savez pas quoi faire ?'),
+    ("the jobs page's link", '<a class="lien-seul" href="#/interets">Vous ne savez pas quoi faire ?'),
     ("the one request, without a parameter", 'INTERETS = await api("/api/interets");'),
     ("a stored choice never trusted", 'let sel = interetsChoix(p, stored);'),
     ("the click handler on the page's own section (Codex)", 'el.querySelector("#int-form").addEventListener("click", (e) => {'),
