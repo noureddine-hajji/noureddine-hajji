@@ -61,6 +61,7 @@ paths:
   - "suptracker/scripts/redteam_apprentissage_voeux.py"
   - "suptracker/scripts/redteam_apresjuin.py"
   - "suptracker/scripts/redteam_bulles.py"
+  - "suptracker/scripts/redteam_methode_courte.py"
   - "suptracker/scripts/redteam_carterecherche.py"
   - "suptracker/scripts/redteam_chiffres.py"
   - "suptracker/scripts/redteam_clair.py"
@@ -131,6 +132,7 @@ paths:
   - "suptracker/tests/test_apprentissage_voeux*.py"
   - "suptracker/tests/test_apresjuin*.py"
   - "suptracker/tests/test_bulles*.py"
+  - "suptracker/tests/test_methode_courte*.py"
   - "suptracker/tests/test_carterecherche*.py"
   - "suptracker/tests/test_chiffres*.py"
   - "suptracker/tests/test_clair*.py"
@@ -350,7 +352,9 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   the tab title is "<h1> — SupCompass" and the focus moves to the h1 (not on the first load); a route the student left before it ended (`routeSeq`) never moves the focus,
   announces or shows its error (Codex). Every page has exactly one h1, headings
   in order. A skip link is the first Tab stop. `.scroll` tables become focusable named regions (`a11yScrollRegions`, unique names).
-  Tooltips: the text is the button's `aria-label`, Escape hides it. Form fields use `--line-input` (>= 3:1); text and links >= 4.5:1, faded text too (an `opacity:` rule over text keeps
+  Tooltips: the text is the button's description (`aria-description`), Escape hides it; a method's « i » (`tip(key)`) says 40 words at most (`glossary.BULLES`), the method
+  whole behind its panel's link, `#/glossaire/methode-<key>` (`redteam_methode_courte.py`); `key:bp` is the sentence of one bac when one cannot be true of all; back
+  finds the same tab (`history.state.onglet`) and the same « i » (`state.i`, with the focus), until the student's first gesture. Form fields use `--line-input` (>= 3:1); text and links >= 4.5:1, faded text too (an `opacity:` rule over text keeps
   `--muted` >= 4.5:1, light and dark; A3 `faded_ok`, 18 Dec 2026: past calendar steps at .7 read 4.03);
   no empty `<th>` (sr-only label); a field error sets `aria-invalid`; a link's accessible name CONTAINS its visible text (WCAG 2.5.3:
   never an `aria-label` replacing it, the explanation as `sr-only` text; axe-core runs nightly). Nothing may overflow 320 px. `seo.page` fills the shell's
