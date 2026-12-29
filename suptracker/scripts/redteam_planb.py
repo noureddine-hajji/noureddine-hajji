@@ -395,7 +395,7 @@ def untyped_reads(con, mod, limit=12):
     for cod, want in cases:
         seen = set()
         def spy(con_, dkey, mention, tk, acad, **kw):
-            if tk == J.SANS_TYPE and kw.get("only") is not None:
+            if J.SANS_TYPE in (kw.get("types") or [tk]) and kw.get("only") is not None:
                 seen.update(kw["only"])
             return real_stage2(con_, dkey, mention, tk, acad, **kw)
         J.stage2 = spy
@@ -540,7 +540,7 @@ def b17(con, real):
             os.environ["REDTEAM_PLANB_N"] = saved[2]
     # the Codex bug of PR 232, seeded in a copy of planb.py: the untyped read restricted to the target's own filière
     src = Path(PB.__file__).read_text()
-    old = "only = J.untyped_codes(con, sorted(rel)) if type_key is None else None"
+    old = "VX.lues(con, sorted(rel), types, [cod]"
     if old not in src:
         missed.append("untyped read of the own filière only (pattern gone)")
     else:
@@ -548,7 +548,7 @@ def b17(con, real):
         mod = types.ModuleType("suptracker.planb_mutant")
         mod.__package__ = "suptracker"
         mod.__file__ = PB.__file__
-        exec(compile(src.replace(old, "only = J.untyped_codes(con, [filiere]) if type_key is None else None", 1), PB.__file__, "exec"), mod.__dict__)
+        exec(compile(src.replace(old, "VX.lues(con, [filiere], types, [cod]", 1), PB.__file__, "exec"), mod.__dict__)
         cases, misses = untyped_reads(con, mod)
         if cases and not misses:
             missed.append("untyped read of the own filière only")
