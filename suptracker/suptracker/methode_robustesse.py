@@ -178,7 +178,8 @@ def validation_html() -> str:
           ("Les jeunes et les 30-49 ans suivent la même tendance." if abs(r["oit"]) < VAL_AGE and abs(r["lift"]) < VAL_AGE
            else "Les jeunes et les 30-49 ans ne suivent pas la même tendance.")),
          "Conclusion retenue en novembre 2026 : LIFT reste un contrôle, il ne change pas le score.",
-         "Limites : peu de professions, un seul mois comparé, des embauches et non l'emploi. Un lien ne prouve pas une cause."]
+         "Limites : peu de professions, un seul mois comparé, des embauches et non l'emploi. Un lien ne prouve pas une cause.",
+         AUTRE_DATE]
     return "<h3>Notre vérification avec les embauches</h3>\n" + "\n".join(f"<p>{x}</p>" for x in p)
 
 
@@ -2216,6 +2217,10 @@ def tests_passe() -> dict:
     return out
 
 
+# owner, 2026-12-28: the job pages compare with 2019; this check, whose conclusion was kept in November 2026, starts in November 2022
+AUTRE_DATE = "Les pages des métiers, elles, comparent les embauches à celles de 2019."
+
+
 def embauches_simple() -> str:
     """The hirings check (validation_html) told in plain sentences, same rules as validation_html. Audit round 3: the OIT
     measure is the one compared (not the whole AI part), and the 30-49 comparison said in words a class can follow."""
@@ -2240,7 +2245,7 @@ def embauches_simple() -> str:
         suite = "Les métiers les plus exposés ont plutôt plus embauché de jeunes. Cela ne prouve pas que l'IA en est la cause."
     else:
         suite = "Le lien entre l'exposition et ces embauches est faible ou incertain."
-    return f"<li>{debut} {suite}</li>"
+    return f"<li>{debut} {suite} {AUTRE_DATE}</li>"
 
 
 def passe_simple() -> str:
@@ -2521,10 +2526,31 @@ comparés à l'OIT par le rang du métier. Au-delà de {round(100 * RJ.RANK_GAP)
 baisse, sans descendre sous {esc(str(RJ.RANK_FLOOR).replace(".", ","))}.</p>
 <p>L'indice du LIFT a ses limites. Les notes ont été données par un modèle d'IA, pas par des experts des métiers. Elles décrivent
 ce que l'IA savait faire en avril 2026. Seuls les salariés sont comptés.</p>
-<h2>Les embauches des jeunes</h2>
-<p>La page d'un métier montre aussi l'évolution des embauches en CDI des 21-29 ans depuis novembre 2022, dans la profession du
-métier. Ce chiffre vient de la Dares, publié par le LIFT. Il n'entre pas dans le score : c'est un fait récent, pas une prévision,
-et l'IA n'en est pas la seule cause.</p>
+<h2 id="embauches-jeunes">Les embauches des jeunes</h2>
+<p>La page d'un métier compare aussi les embauches de jeunes en CDI (21-29 ans) à celles de 2019. C'est une estimation de SupCompass,
+d'après des données de la Dares, lissées par le <a href="https://heclift.github.io/website/ai-trackers/metiers-exposes/" target="_blank" rel="noopener">LIFT (HEC
+Paris)</a>. Lisser, c'est gommer les hauts et les bas d'un mois à l'autre pour ne garder que la tendance.</p>
+<p>Ces données ne comptent que le secteur privé, hors agriculture, intérim et particuliers employeurs. Les indépendants n'y sont pas. Quand
+ils sont au moins un quart de la famille de métiers, la page le dit. Elle le dit aussi quand l'État, les collectivités (mairies, départements, régions)
+et les hôpitaux publics emploient au moins un quart des salariés. Elle se tait quand cette famille réunit surtout d'autres métiers : celle des juristes compte aussi
+les avocats. Ces deux parts viennent des <a href="https://dares.travail-emploi.gouv.fr/donnees/les-portraits-statistiques-des-metiers" target="_blank" rel="noopener">portraits
+statistiques des métiers</a> de la Dares (2023-2025).</p>
+<p>Nous comparons la moyenne des douze derniers mois à celle de 2019. Mais le lissage étale la chute de 2020, due au
+Covid : dans ces séries, elle apparaît dès la fin de 2019. Nous comptons donc 2019 de trois façons : ses 6, 9 ou 12 premiers mois. Nous donnons d'abord un mot, puis des chiffres arrondis à 5 points.
+« À peu près autant » veut dire 10 % d'écart au plus. « Nettement » veut dire 30 % d'écart ou plus. Sous 3 000 salariés de moins de 30 ans, nous disons que le chiffre est fragile.</p>
+<p>Nous avons contrôlé cette lecture sur de grands groupes de salariés, avec les nombres d'embauches non lissés. Les neuf premiers mois donnent
+un résultat très proche : 2 points d'écart au plus. Les six premiers le sous-estiment d'environ 3 points, l'année entière le surestime d'environ 4 points. La source ne permet
+pas ce contrôle profession par profession. Nous gardons donc une fourchette, et elle ne mesure pas toutes les
+incertitudes.</p>
+<p>Quand 2019 bouge trop, la page ne donne aucun chiffre. C'est le cas des serveurs, des commis de cuisine et des chefs de partie. Elle n'en
+donne pas non plus quand un métier recrute surtout par concours ou en contrats courts, ou s'exerce surtout à son compte. C'est aussi le cas quand la
+source ne publie pas de chiffre propre au métier, ou ne compte pas ses employeurs.</p>
+<p>Le détail donne aussi l'écart avec novembre 2022 : c'est le mois de référence choisi par le LIFT. Depuis cette date, les embauches
+de jeunes ont baissé d'au moins 15 % dans la plupart des professions que cette source publie. La page le rappelle à côté d'une baisse. Une IA a cherché la profession de l'Insee
+la plus proche de chaque métier. D'autres lectures par IA ont vérifié ce choix. Quand la profession n'est pas sûre, la page ne donne aucun chiffre.</p>
+<p>Cette lecture date du 28 décembre 2026. Avant, la page montrait souvent les embauches d'une autre profession que celle du métier.</p>
+<p>Ce chiffre n'entre pas dans le score. Il décrit le passé récent : ce n'est pas une prévision. Rien ne prouve que l'IA explique ces
+évolutions.</p>
 {formule_html()}
 {arbitrage_html()}
 {etudes_html()}

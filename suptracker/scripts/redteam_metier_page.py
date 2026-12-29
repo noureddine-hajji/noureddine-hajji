@@ -190,8 +190,15 @@ def mp1(c: Ctx):
 def title_ok(t: str, nom: str, m: str, f: str) -> bool:
     """This red team's own reading of the title: one form when both are the same word (or only one is printed), the form
     already written as both when only one of them carries « / », else masculine / feminine with the LONGEST shared word
-    tail written once (never the whole form: a head is never empty)."""
+    tail written once (never the whole form: a head is never empty). A synonym in brackets that has two forms is read apart from
+    the name before it: « Webmestre (administrateur / administratrice de site) », each bracket opened and closed once."""
     cap = lambda x: x[:1].upper() + x[1:]
+    if m and f and m != f and all(x.endswith(")") and x.count("(") == 1 for x in (m, f)):
+        (ma, mb), (fa, fb) = (x[:-1].split(" (") for x in (m, f))
+        if mb != fb and " / " not in mb + fb:
+            tete, _, reste = t.partition(" (")
+            return t.count("(") == t.count(")") == 1 and title_ok(tete, "", ma, fa) and reste.startswith(mb.split()[0]) and f" / {fb.split()[0]}" in reste \
+                and title_ok(" / ".join(map(cap, reste[:-1].split(" / "))), "", mb, fb)
     if not m and not f:
         return t == cap(nom)
     if not m or not f or rfold(m) == rfold(f):
@@ -212,7 +219,8 @@ def mp2(c: Ctx):
                ("contrôleur/euse aérien/ne", "contrôleur aérien", "contrôleuse aérienne"),
                ("x", "collaborateur de cabinet d'expertise comptable", "collaboratrice de cabinet d'expertise comptable"),
                ("x", "ingénieur d'exploitation", "ingénieur / ingénieure d'exploitation"),
-               ("comptable", "comptable", "comptable"), ("nom/e " + HOSTILE, "", ""), ("x", "expert", "experte")]
+               ("webmestre", "webmestre (administrateur de site)", "webmestre (administratrice de site)"),
+               ("x", "vendeur (conseiller)", "vendeuse (conseillère)"), ("comptable", "comptable", "comptable"), ("nom/e " + HOSTILE, "", ""), ("x", "expert", "experte")]
     for nom, m, f in crafted:                                  # every rule, whatever the fixture holds
         if not title_ok(MT.titre(nom, m, f), nom, m, f):
             bad.append(f"crafted {m!r} / {f!r}: {MT.titre(nom, m, f)!r}")
@@ -461,6 +469,7 @@ def mp7(c: Ctx):
         ("a formation counted once per route", lambda: (PA._START.clear(), setattr(PA, "start_counts", sum_counts)), (mp3,)),
         ("title = the slashed sheet name", lambda: setattr(MT, "titre", lambda nom, m, f: nom), (mp2,)),
         ("title without the shared tail", lambda: setattr(MT, "titre", lambda nom, m, f: f"{m} / {f}" if m and f and m != f else saved_mt["titre"](nom, m, f)), (mp2,)),
+        ("the name written twice around a synonym in brackets", lambda: setattr(MT, "titre", lambda nom, m, f: MT._deux(*(x[:1].upper() + x[1:] for x in (m, f))) if m and f and "(" in m else saved_mt["titre"](nom, m, f)), (mp2,)),
     ]
     for name, apply, fns in py:
         try:

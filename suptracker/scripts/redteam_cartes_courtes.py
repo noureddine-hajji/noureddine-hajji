@@ -101,7 +101,14 @@ def cc1(c):
             [BASE, {"ch": {"rapport": RAP}, "g": 12.8, "lec": {"lo": 48.6, "hi": 49.3, "moyenne": True, "serie": False}}],                       # 10
             [{**BASE, "taux_acces_ens": 90, "taux_suivant": {"taux": 85.3, "session": 2026}}, {"ch": {}}],                                    # 11 zone read on 2026
             [{**BASE, "cod_aff_form": HOSTILE, "etablissement": HOSTILE, "academie": HOSTILE}, {"ch": {"rapport": {**RAP, "session": HOSTILE}}}],    # 12
-            [{**BASE, "axe": '<div class="muted small zaxis">Zone lue sur le taux 2026 de tous les candidats.</div>'}, {"ch": {"rapport": RAP}}]]      # 13
+            [{**BASE, "axe": '<div class="muted small zaxis">Zone lue sur le taux 2026 de tous les candidats.</div>'}, {"ch": {"rapport": RAP}}],      # 13
+            [BASE, {"serie": "bp", "ch": {"fiche": {"annee": 2026, "taux": 100, "candidats": 21}}}],                     # 14 the fiche counts every bac pro
+            [BASE, {"serie": "bt", "ch": {"fiche": {"annee": 2026, "taux": 63, "candidats": 90}}}],                      # 15 every bac techno
+            [BASE, {"serie": "bp", "ch": {"fiche": {"annee": 2026, "taux": 0, "candidats": 33, "propositions": 0}}}],    # 16 a published zero, en terminale
+            [BASE, {"serie": "bg", "ch": {"fiche": {"annee": 2026, "taux": 0, "candidats": 44, "propositions": 0}}}],    # 17
+            [{**BASE, "reo": {"acces_estime": 31.5, "propositions": 11, "candidats": 40}}, {"reo": True}],               # 18 the adults' figure is dated
+            [{**BASE, "bacs": {"bt": {"source": "rapport", "taux": 41, "n": 60, "session": 2025}}}, {"serie": "bt", "ch": {}}],   # 19 the report's total
+            [{**BASE, "taux_suivant": {"taux": 50, "session": 2026, "peu": 11}}, {"ch": {}}]]                                             # 20 a published rate on 11 candidates
     try:
         r = cards(c.js, rows)
     except RuntimeError as e:
@@ -109,21 +116,31 @@ def cc1(c):
     v = [x["vue"] for x in r]
     if "58,1" not in v[0] or "publié, 2025" not in v[0] or "estim-tag" in v[0].split("cpos")[0]:
         bad.append(("published figure and its campaign", v[0][:300]))
-    if "23,5" not in v[1] or "estim-tag" not in v[1] or "peu de candidats" not in v[1]:
+    # audit 14: only an estimate for the student's bac: the formation's rate leads, the estimate (12 candidates) is in the fold
+    if "23,5" in v[1] or "40 %" not in v[1].replace("\u00a0", " ") or "zone estimée" not in v[1] or not all(x in r[1]["pli"] for x in ("23,5", "estim-tag", "peu de candidats")):
         bad.append(("estimate on 12 candidates", v[1][:400]))
+    if "peu de candidats" not in v[20]:
+        bad.append(("a rate on 11 candidates", v[20][:300]))
     if "peu de candidats" in v[0]:
         bad.append("« peu de candidats » said for 43 candidates")
     if "Zone lue sur le taux de votre spécialité, pas sur la part d'admis." not in v[2] or "AXE SPE" not in r[2]["pli"] or "Zone lue sur le taux 2026" not in v[13] or "Zone lue sur le taux 2026" in r[13]["pli"]:
         bad.append("the zone read on another rate must be in sight, a bac pro's in short with every word in the fold")
     if "AXE BANAL" in v[3] or "AXE BANAL" not in r[3]["pli"]:
         bad.append("a plain axis line belongs in the fold, once")
+    vu = [re.sub(r"<[^>]+>", " ", x).replace("\u00a0", " ") for x in v]
+    for k, mot in ((14, "Tous les bacs pros"), (14, "publié, 2026"), (15, "Tous les bacs technos"), (19, "Tous les bacs technos"), (19, "publié, 2025"), (17, "Votre bac général"), (18, "publié, 2025"),
+                   (16, "Tous les bacs pros"), (16, "publié, 2026 : rare, mais pas exclu"), (17, "publié, 2026 : rare, mais pas exclu")):
+        if mot not in vu[k]:
+            bad.append(("whose figure, its year, or a zero that reads as closed", k, vu[k][:260]))
+    if any("Tous les bacs" in vu[k] for k in (0, 1, 7, 17, 18)):
+        bad.append("« Tous les bacs » said of the student's own line, of a bac général or of an adult")
     if any("on sélective, mais plus de candidats que de places" not in v[k] for k in (4, 5)):
         bad.append("« non sélective, mais plus de candidats que de places » lost")
     pos = [x.partition('class="cpos"')[2] for x in v]
     lit = [re.sub(r"<[^>]+>", "", x).replace("\u00a0", " ") for x in pos]
     if "85,3" not in v[6] or "zone lue sur 2025 : 44 %" not in v[6].replace("\u00a0", " ") or "zone lue sur" in v[11]:
         bad.append(("the zone read on last year's rate must be said, only then", v[6][:300]))
-    if "publié : 0 proposition pour 89 candidats, rare cette année-là, pas forcément fermé" not in v[7]:
+    if "publié, 2025 : 0 proposition pour 89 candidats, rare cette année-là, pas forcément fermé" not in v[7]:
         bad.append(("a published zero reads as closed", v[7][:300]))
     if any(re.search("(?<!non )publié", x) for x in lit) or "campagnes réunies" not in lit[0] or "tous bacs" in lit[0] or "tous bacs, campagnes réunies" not in lit[8]:
         bad.append(("our pooled count: not « publié », and whose bacs", lit[0][:200], lit[8][:200]))
@@ -155,6 +172,8 @@ def cc2(c):
             bad.append(what)
     if "places" in b["pli"].split("</summary>")[1] or "null" in b["pli"] or "undefined" in b["pli"]:
         bad.append("places or académie invented when unknown")
+    if "vos chiffres" in n["pli"] or "vos chiffres et leurs sources" not in p:
+        bad.append("« Détail » announces the visitor's figures only when it holds them")
     if "24 places" not in n["pli"]:
         bad.append("places lost without a profile")
     return not bad, f"missing {bad}"
@@ -196,6 +215,9 @@ PROFILES = {"bg": {"serie": "bg", "spe1": "MATHS", "spe2": "SES", "mention": "b"
 # A bac pro's first card, with the note on its zone, may be higher by this sentence (445 px on a 360 px phone, 60 % of the screen)
 PHRASE = 40
 ALTERNANCE = 440      # an apprenticeship search: offers with their own notes, longer cards; measured on 27 December 2026, see README
+# searches whose badges make taller cards (« moins de 5 de votre bac (toutes séries) y sont entrés », « Majorité d'admis hors nouveaux
+# bacheliers »): their own budget, found by the review of 28 December 2026
+LONGUES = {("bg", "ecole art design"): 480, ("bp", "but informatique"): 430}
 # name: width, height, the tallest card allowed (px). Measured on 27 December 2026: 250-290 (390 to 412 px wide), 316-337 (360); before: 497-666
 PHONES = {"iphone": (390, 844, 380), "pixel": (412, 915, 380), "redmi": (393, 873, 380), "petit": (360, 740, 407)}
 OPEN = r"""
@@ -219,7 +241,11 @@ const [, U, RAW] = process.argv, A = JSON.parse(RAW);
       const by = (s) => cs.flatMap((e) => [...e.querySelectorAll(s)]).map((e) => R(e));
       const res = { h, nc: cs.map((e) => { const n = e.querySelector(".cnc-nc"); return !!n && R(n)[1] > 2; }), duo: cs.filter((e) => e.querySelector('.cduo')).length, vide: cs.filter((e) => e.querySelector('.crates') && !e.querySelector('.cduo')).length, over: document.documentElement.scrollWidth - innerWidth, btn: by('.ctools > button'), sum: by('.ctools summary'), tip: by('.cduo .tip') };
       const d = cs[0].querySelector('details.cc-more');
-      if (d) { d.open = true; res.open = [R(d)[0], cs[0].clientWidth]; res.txt = d.textContent; }
+      if (d) {        // open, the content takes the card's width and « Détail » stays where the finger is
+        const s = d.querySelector("summary"), P = () => { const r = s.getBoundingClientRect(), k = cs[0].getBoundingClientRect(); return [Math.round(r.left - k.left), Math.round(r.top - k.top)]; };
+        const a = P(); d.open = true; const z = P(), last = [...d.children].pop();
+        res.open = [R(last)[0], cs[0].clientWidth]; res.bouge = Math.abs(a[0] - z[0]) + Math.abs(a[1] - z[1]); res.txt = d.textContent;
+        const i = d.querySelector(".tip"); res.rond = !i || getComputedStyle(i).boxShadow === "none"; }
       res.over2 = document.documentElement.scrollWidth - innerWidth;
       return res;
     })) });
@@ -255,6 +281,10 @@ const [, U, P] = process.argv;
   if (avant) await g.evaluate(() => document.querySelector('.carte-pinned .cc-more > summary').click());
   await g.waitForTimeout(400);
   const fin = await g.evaluate(() => { const d = document.querySelector('.carte-pinned .cc-more'); return { apres: !!d, ouvert: !!(d && d.open) }; });
+  // a late answer draws the cards again: what the student opened stays open, there only (played by hand on the page's own function)
+  fin.redessine = await g.evaluate(() => { const c = [...document.querySelectorAll('.carte-list .cc-more')], box = document.querySelector('.carte-list').parentElement; if (c.length < 3) return false;
+    c[1].open = true; const k = (d) => d.closest('[data-pick]').dataset.pick, cod = k(c[1]), h = box.innerHTML.replaceAll('<details class="cc-more" open="">', '<details class="cc-more">');
+    gardeOuverts(box, () => { box.innerHTML = h; }); const o = [...box.querySelectorAll('.cc-more[open]')]; return o.length === 1 && k(o[0]) === cod && h.includes('cc-more'); });
   await b.close(); process.stdout.write(JSON.stringify({ avant, lie, ...fin, err }));
 })().catch((e) => { console.error(e); process.exit(1); });
 """
@@ -295,15 +325,16 @@ def cc4(c):
     plan = [[pk, PROFILES[pk], dev, *PHONES[dev][:2], q] for pk, dev, q in (
         [("bg", d, "but informatique") for d in PHONES] + [("bt", d, "bts mco") for d in ("iphone", "petit")]
         + [("bp", "petit", "bts mco"), ("bg", "petit", "cpge ecg"), ("bg", "iphone", "licence droit"), ("bt", "petit", "ifsi"), ("non", "iphone", "pass"),
-           ("non", "petit", "licence staps"), ("bp", "iphone", "but gea"), ("bt", "iphone", "apprentissage bts")])]
+           ("non", "petit", "licence staps"), ("bp", "iphone", "but gea"), ("bt", "iphone", "apprentissage bts"),
+           ("bg", "iphone", "ecole art design"), ("bp", "iphone", "but informatique")])]
     o = browse(c, OPEN, json.dumps(plan))
     if o is None:
         return True, "skipped (node or playwright not installed)"
     bad, top = [], {}
     for x in o:
         alt = "apprentissage" in x["q"]
-        cap = ALTERNANCE if alt else PHONES[x["dev"]][2]
-        k0 = "alternance" if alt else x["dev"]
+        cap = ALTERNANCE if alt else LONGUES.get((x["pk"], x["q"])) or PHONES[x["dev"]][2]
+        k0 = "alternance" if alt else f"{x['pk']} {x['q']}" if (x["pk"], x["q"]) in LONGUES else x["dev"]
         top[k0] = max([top.get(k0, 0), *x["h"]])
         if x["pk"] != "non" and not alt and not x["duo"]:
             bad.append((x["pk"], x["q"], "the profile is not read: no card with its two figures"))
@@ -318,10 +349,12 @@ def cc4(c):
             bad.append((where, "a control under 44 px", (x["btn"] + x["sum"])[:4]))
         if [k for k in x["tip"] if min(k) < 24]:
             bad.append((where, "« i » under 24 px", x["tip"][:2]))
+        if x.get("bouge", 0) > 4 or x.get("rond") is False:
+            bad.append((where, "« Détail » moves under the finger, or its « i » is drawn as a button", x.get("bouge"), x.get("rond")))
         if x.get("open") and x["open"][0] < x["open"][1] - 40:
             bad.append((where, "the open fold is not the card's width", x["open"]))
     pin = browse(c, PIN, json.dumps(PROFILES["bg"]))
-    if not (pin["avant"] and pin["apres"] and pin["ouvert"] and not pin["err"]):
+    if not (pin["avant"] and pin["apres"] and pin["ouvert"] and pin["redessine"] and not pin["err"]):
         bad.append(("a tap on « Détail » of the card pinned from the map", pin))
     return not bad, f"{len(o)} screens; tallest {top}; problems {bad[:4]}"
 
@@ -333,8 +366,12 @@ def _mut(text, old, new):
 
 MUTANTS = [
     ("CC1", "few candidates folded", '? " · peu de candidats" : ""', '? "" : ""'),
-    ("CC1", "an estimate shown as published", 'if (P.kind === "estimation") return estimTag', 'if (P.kind === "jamais") return estimTag'),
-    ("CC1", "the campaign dropped", "`publié${an ? `, ${an[1]}` : \"\"}`", '"publié"'),
+    ("CC1", "an estimate in large", 'P.kind === "estimation" ? carteTous(f, ctx, z) : P', "P"),
+    ("CC1", "the campaign dropped", 'an ? an[1] : ctx && ctx.reo', 'false ? an[1] : ctx && ctx.reo'),
+    ("CC1", "every bac pro's rate said as the student's own", '`Tous les bacs ${ctx.serie === "bp" ? "pros" : "technos"}`', '"Votre bac"'),
+    ("CC1", "a zero left bare en terminale", ' : rare, mais pas exclu</div>`;', '</div>`;'),
+    ("CC1", "the adults' figure undated", 'ctx && ctx.reo && ctx.session ? String(ctx.session)', 'false ? String(ctx.session)'),
+    ("CC2", "the visitor's figures announced without a profile", '/<strong>/.test(pos) ? "vos', 'true ? "vos'),
     ("CC1", "the bac pro's note folded", "/zaxis-spe/.test(h) ?", "false ?"),
     ("CC1", "the note on the 2026 rate folded", ': /Zone lue sur le taux/.test(h) ? h : "");', ': "");'),
     ("CC1", "every axis line in sight", ': /Zone lue sur le taux/.test(h) ? h : "");', ": h);"),
@@ -344,7 +381,7 @@ MUTANTS = [
     ("CC1", "our count told as published", 'campagnes réunies</div>`}', 'publié</div>`}'),
     ("CC1", "every bac not said", '? "tous bacs" : ""', '? "" : ""'),
     ("CC1", "the average's estimate folded, its tag on the range", "${seule}${estimTag(", "${estimTag("),
-    ("CC2", "the source's words dropped", '<div class="small">${P.src}</div>', ""),
+    ("CC2", "the source's words dropped", ': ""}${P.src}</div>', ""),
     ("CC2", "the all-candidates rate dropped", '<div class="cof-petit small">${tauxTousLigne(f.taux_acces_ens, ctx.session, f.taux_suivant)}</div>', ""),
     ("CC2", "places dropped", 'f.capa_fin != null ? `${ICONS.places}${fmt(f.capa_fin)} places` : ""', '""'),
     ("CC2", "académie dropped", 'f.academie ? `académie ${acadDe(f.academie)}` : ""].filter', '""].filter'),
