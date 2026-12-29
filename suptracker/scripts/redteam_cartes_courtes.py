@@ -74,7 +74,7 @@ process.stdout.write(JSON.stringify(IN.map(([f, x]) => {
   const ctx = { ok: x.ok !== false, reo: !!x.reo, serie: x.serie || "bg", session: 2025, prof: { voie: x.voie || null }, band: "ab", g: x.g === undefined ? null : x.g,
     chiffres: new Map(x.ch === undefined ? [] : [[f.cod_aff_form, x.ch]]), lec: x.lec ? { [f.cod_aff_form]: x.lec } : {} };
   const det = carteDetail(f, ctx);
-  return { vue: carteFigures(f, ctx), pli: carteMore(f, ctx.reo, "", det), P: carteProfil(f, ctx) };
+  return { vue: carteFigures(f, ctx), pli: carteMore(f, ctx.reo, det), P: carteProfil(f, ctx) };
 })));"""
     return C.node(prog, rows)
 
