@@ -8367,9 +8367,9 @@ async function viewParcours() {
   // a type of diploma ticked earlier (« BTS ») would leave this list empty: cleared, as the job pages' button does
   const bpp = $view.querySelector("#bp-prepas a"); if (bpp) bpp.onclick = () => { store.set("carteSel", { d: [], m: {} }); carteUI.sel = null; };
   // the first row added, or the last one kept: never the button, now far below
-  const lierPas = (id, cle, table, titre) => { const b = document.getElementById(id); if (b) b.onclick = () => { store.set(cle, JSON.parse(b.dataset.garde)); gardeFocus(viewParcours(), [`${table} ${b.dataset.ligne}`, titre]); }; };
-  lierPas("allf", "allFilieres", "table.stack", "h1");
-  lierPas("allpos", "allPositions", "#stage3 table.stack", "#stage3 h2");
+  const lierPas = (id, garde, table, titre) => { const b = document.getElementById(id); if (b) b.onclick = () => { garde(JSON.parse(b.dataset.garde)); gardeFocus(viewParcours(), [`${table} ${b.dataset.ligne}`, titre]); }; };
+  lierPas("allf", (v) => store.set("allFilieres", v), "table.stack", "h1");
+  lierPas("allpos", (v) => store.set("allPositions", v), "#stage3 table.stack", "#stage3 h2");
   // audit 8 seventh pass (Yanis, Inès): on a phone each row stacked nine figures; the zone, the rate read for the bac and the
   // admits at the mention stay, the others fold under « Plus de chiffres » (the same cells, moved; nothing recomputed)
   if (narrow()) $view.querySelectorAll("#stage3 table.stack tr").forEach((tr) => {

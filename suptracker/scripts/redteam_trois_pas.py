@@ -148,7 +148,7 @@ def tp3(c):
                 bad.append("a long sentence")
         if "${points === F.length ? " not in phrase.group(1) or "Le nuage de points, à ouvrir plus haut, " not in phrase.group(1):
             bad.append("the cloud of points is said to show every formation without a count")
-    for w in ('lierPas("allf", "allFilieres", "table.stack", "h1");', 'lierPas("allpos", "allPositions", "#stage3 table.stack", "#stage3 h2");',
+    for w in ('lierPas("allf", (v) => store.set("allFilieres", v), "table.stack", "h1");', 'lierPas("allpos", (v) => store.set("allPositions", v), "#stage3 table.stack", "#stage3 h2");',
               'pasDeListe(F.length, store.get("allPositions", false), 20, 80)', 'const allF = store.get("allFilieres", false);'):
         if vp.count(w) != 1:
             bad.append(("wiring", w[:50]))
