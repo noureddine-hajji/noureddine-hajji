@@ -10325,6 +10325,28 @@ général, licence de droit). Both lists now open in three steps, and the page i
 Code: `pasDeListe`, `pasBouton`. Red team `scripts/redteam_trois_pas.py` (TP1-TP5: the rule written again for every length up to 130, both tables
 with hostile names, words and order, a browser on three phones and a computer, 33 mutants); `tests/test_trois_pas.py`.
 
+## « Voir la carte », « Revenir à la liste » on a phone (owner, 29 December 2026)
+
+On a phone the search page shows its list first (owner, 16 November 2026) and the map under it: 4,000 to 6,400 px down without a filter, 5 to 11 screens, and nothing
+said it existed. Under the count, « Voir la carte » brings the map to the top of the screen, whole above the tab bar from 320 × 568 px, with the
+focus on it. Above the map, « Revenir à la liste » goes back to « Formations trouvées » with the focus. Up to 720 px wide only (elsewhere the map is
+beside or above the list), never on paper, never animated. It is not a switch: both stay on the page, in the same order.
+
+- **No button** when the map's library did not load, with 0 result, or when none of the formations found has a place on the map.
+- **The place holds.** The zones, the figures and the letters of the page arrive after the tap and lengthen the list by up to 1,500 px: the map is
+  placed again until the student touches the page (`carteVers`): a finger, the wheel, a scrolling key, Space included unless it presses a button.
+  When the list is drawn again above a map on the screen (the map moved: ten cards become none), the page follows by the same height
+  (`carteTient`): some browsers, the iPhone's among them, do not do it by themselves.
+- **« Voir ces formations sur la carte → »** (« Où je me situe ») ends on the map on a phone, by the same function, once the list is drawn above it. It
+  stays at the top of the page if the student has scrolled or tapped since, on a wider screen, or when no map is available.
+- **A marker tapped** shows its card from its top, with « Voir la carte » whole above it. The keyboard's ring of the map is drawn inside its box, above
+  the images, in two colours (it was cut by the box, and the images cover an outline).
+- **The legend is under the map on a phone.** Above it, its up to 230 px came with the zones and pushed the map under the tab bar.
+- **OpenStreetMap** is still asked for nothing before the map comes on the screen, so not before the tap; its sentence stays right under the map.
+
+Red team `scripts/redteam_vers_carte.py` (VC1 to VC4, on three phones, answers held back, with and without the browser's own scroll anchoring;
+thirty-two seeded bugs, twenty-eight of them in the browser, every night); `tests/test_vers_carte.py`.
+
 ## The prépas meant for bacs pros can be found (audit 14, 28 December 2026)
 
 Eleven CPGE « en 3 ans, destinée aux bacs professionnels » (TSI, ECT) take 220 of the 223 bacs pros admitted in CPGE in 2025; a twelfth class

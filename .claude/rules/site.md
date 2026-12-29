@@ -382,7 +382,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   filter or `reoAcademie`; never recorded); the place, the radius, every filter and the average stay in the
   browser (the layer carries `region`, `dep`, `dep_lib`). Filters = `<details class="dd">` dropdowns, one open at a time (Escape,
   outside click), a group marked only when it differs from its default, options counted with the other groups applied, one reset;
-  folded under "Filtrer (n actifs)" on a phone, list before the map there. NO filter field of the earlier pages may be lost
+  folded under "Filtrer (n actifs)" on a phone, list before the map there. « Voir la carte » / « Revenir à la liste » there (owner, 2026-12-29, never a switch; `carteVers`, `carteTient`; `redteam_vers_carte.py`). NO filter field of the earlier pages may be lost
   (owner, 2026-11-16): type, mention, statut, académie (its own dropdown, `CARTE_ACADS`), apprentissage, internat,
   aménagements, sélectivité, capacité, phase complémentaire, taux, zone, keyword, place + radius (red team RS9). Order (figures first; with a keyword, the number of typed words the formation's names carry, `api.words_matched`, lot 1 PR 13; then distance, the engine's
   relevance, name; never a figure). The home has no switch and no search field (door + hero link). Shared link (owner,
