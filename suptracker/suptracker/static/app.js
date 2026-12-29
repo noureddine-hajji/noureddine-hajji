@@ -9005,6 +9005,8 @@ async function viewVoeux() {
     det.addEventListener("toggle", () => { if (det.open && !det.dataset.lu) { det.dataset.lu = "1"; loadCompleter(`${qs}&plus=true`, marker, rate, false, prof); } });
   }
   vxLimitesFill(d.voeux);
+  // its own reading of the calendar: the checklist below may fail while the calendar answers (Codex, PR 388)
+  if (haut) calLoad().then((cal) => { if ($view.dataset.rendered === marker) plusHautClos(cal, localIso()); }, () => {});
   loadVerifier(ids, marker, { noms: vxNoms(d.voeux.filter((v) => v.status !== "absente")),
     securite: verifSecurite(L) });
   // PR 1.2b (owner, 2026-11-29): the site's success indicator, oui / non only, the server keeps the first of the day
@@ -9380,7 +9382,6 @@ async function loadVerifier(ids, marker, opts) {
   }
   if ($view.dataset.rendered !== marker || !box || !box.isConnected) return;   // the student left or changed the list meanwhile
   box.outerHTML = verifierCard(ids, f, cal, opts);
-  plusHautClos(cal, localIso());
 }
 
 // "Compléter ma liste" (owner, 2026-11-10): with no sure safety in the list, safety vœux of the same filières, read by the
