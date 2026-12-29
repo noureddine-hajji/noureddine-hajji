@@ -184,7 +184,7 @@ def sa5(s: dict, real: bool) -> list:
 MUTANTS = [
     ("SA1", "jpy", "the rule forgotten", 'or (x["lec"]["saut"] and x["zone"] in ("cible", "ambitieux"))', ""),
     ("SA1", "jpy", "a sécurité held back too", 'x["lec"]["saut"] and x["zone"] in ("cible", "ambitieux")', 'x["lec"]["saut"]'),
-    ("SA1", "jpy", "the 2026 rate not read", "if y > latest else PO.route(con, cs, serie, y)", "if False else PO.route(con, cs, serie, y)"),
+    ("SA1", "jpy", "the 2026 rate not read", "if annee > latest else PO.route(con, codes, serie, annee)", "if False else PO.route(con, codes, serie, annee)"),
     ("SA1", "jpy", "a line of the report against the fiche", 'if f.get("source", "fiche") == "fiche" and tranche', "if tranche"),
     ("SA1", "jpy", "the thresholds of the bands", 'return None if taux is None else 0 if taux < ZONE_RULES["ambitieux_access"]', "return None if taux is None else 0 if taux < 35"),
     ("SA3", "js", "the page's badge", " || sautDe(f) ? ", " ? "),

@@ -827,7 +827,9 @@ def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, a
             matched = [p for p in per_term if p[1]]
             docs = set.intersection(*(set(p[1]) for p in per_term)) if all(p[1] for p in per_term) else set()
             unmatched = len(per_term) - len(matched)
-            either = _either(per_term) if not docs and not unmatched else None
+            # Codex (PR 386): « prépa bac pro CIEL » names the student's bac, never « a prépa or a BTS CIEL »: this concept is always kept
+            pro = next((p for p in matched if p[0] == PREPA_PRO), None)
+            either = _either(per_term) if not docs and not unmatched and not pro else None
             if either:
                 # audit 3: two recognised concepts no formation carries together (« BTS MCO NDRC », « BUT GEA TC ») are
                 # alternatives: either one, with every other term still required; said as such, never « partial »
@@ -840,6 +842,12 @@ def search(con: duckdb.DuckDBPyConnection, q: str, *, fili: str | None = None, a
                 # drop free words before recognised concepts (tags), then the least informative
                 pool = matched if len(matched) < len(per_term) else \
                     sorted(matched, key=lambda p: (p[0].startswith("t_"), p[3]), reverse=True)[:-1] or matched
+                if pro:
+                    pool, reste = [pro], set(pro[1])
+                    for p in sorted(matched, key=lambda p: p[3], reverse=True):
+                        if p is not pro and reste & set(p[1]):
+                            pool.append(p)
+                            reste &= set(p[1])
                 docs = set.intersection(*(set(p[1]) for p in pool))
                 dropped = [p[0] for p in per_term if p not in pool]
                 # audit 3: a dropped concept is no longer « understood »: its chip goes, the « ignoré » one names what was typed
