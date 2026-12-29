@@ -50,6 +50,7 @@ def test_view_info_and_specialites_do_not_overwrite_view_when_stale():
     script = snippet + r"""
 (async () => {
   global.INFO_SLUGS = ["aide"];
+  global.META = { years: [2025] };
   global.routeSeq = 1;
   global.$view = {
     innerHTML: "CURRENT_PAGE",
