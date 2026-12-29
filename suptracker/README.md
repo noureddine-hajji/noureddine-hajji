@@ -6879,7 +6879,8 @@ list re-derived (crafted and 60 real offers), the route, the card in Node (escap
 - **The formations' answers and what you can do:** quoted from service-public.gouv.fr « Première inscription » (F2861, checked on 6 November 2026), fetched by the `suptracker-aides` workflow.
   - What is quoted: the three answers (« Proposition d'admission », « En attente d'une place », « Refus »), the four « Si vous recevez … » sentences (the last names the commission d'accès à l'enseignement supérieur) and the « 3e étape : l'inscription définitive ».
   - It is read by one fixed rule, `aides.r_reponses`. Its checks: three answers, the first a proposal, one a waiting place; four situations, one naming the commission. A page that no longer matches drops the block: the card then says so and links the official page.
-  - The site never writes the meanings itself. The page does not define « Oui-si »; only the calendar's own sentence names it.
+  - The meanings are quoted, with one exception: no page read here explains « oui, si » (the calendar names it, F2861 does not). SupCompass
+    explains it itself, in the owner's words, in a box marked « Explication de SupCompass » (see « Oui, si » below).
 - **Your vœux:** each vœu's name and a link to its own page (how far its list was called), plus « Comprendre l'appel ». There is no depth beside the list, no input field, and never a rank asked.
 - **Phase complémentaire:**
   - First, the official live list on Parcoursup, from the date the calendar prints.
@@ -10064,7 +10065,8 @@ second tab of theirs (Ctrl + click on a link).
   text in place, and the moved height was saved over the good one. Each entry of the history now keeps, beside its height `y`, three texts of the top of the
   screen (`state.r`, `reperes`: their tag, length, number, rank and height, never their words) and the folds left open on the screen.
   Back and forward put the first one the page holds at the same height (`retour`), and hold it there while late answers arrive, on Safari
-  too, which does not hold the scroll by itself. Meanwhile nothing is saved, so the error can no longer add up. Until one of the three texts is there (a screen
+  too, which does not hold the scroll by itself. Meanwhile nothing is saved, so the error can no longer add up. The heights are kept to a tenth of a pixel
+  and put back from half a pixel: rounded to the pixel, a page with fractional heights slipped by one pixel at each « back ». Until one of the three texts is there (a screen
   full of Plan B), the height `y` is put back; the profile's bar that grows above and the phone turned move nothing either, and another page opened over it ends the hold.
   The « i » left for its method goes through the same function. The student's first gesture ends it, as does a scroll without a gesture (a screen reader,
   the top of an iPhone), in a page still loading too. No storage, no request, no measure, the same address and focus. A list
@@ -10541,6 +10543,47 @@ What stays: reading the JSON answer itself is one step of the browser, that a pa
 
 Red team: `scripts/redteam_coherence.py` CO5 (slices = the whole, a pause without its check, an old draw's points) and CO6 (one full
 draw without a profile, two with one, the ranking apart). Owner's budgets unchanged (VT6).
+## « Oui, si » explained by SupCompass (owner, 29 December 2026)
+
+The official calendar names the answer « oui, si »; no page the site quotes says what it means. The owner approved a text (« Texte validé »), then
+one corrected sentence and its publication under the calendar's name: the new one, « Oui, avec aménagement », seen only in a search engine, is not in any
+official text read here (Parcoursup refuses our reader).
+
+- **« Après le 1er juin »**: a box at the end of « Les réponses des formations, et ce que vous pouvez faire », marked « Explication de SupCompass »
+  (`ajOuiSi`). It points to the quotes of service-public.gouv.fr above it, so it is drawn only when they are.
+- **Its sources are links**: the latest calendar read, the F2861 page, and three fiches (chimie in Avignon, Aix-Marseille and Orléans) at the address
+  their own pages on SupCompass use (`apres_juin.ouisi`). An address that cannot be read leaves its words without a link.
+- **Glossary**: a new entry, « Réponse « oui, si » », and « Proposition d'admission » corrected: a proposal is accepted or given up, never « refusée ». The
+  search of the glossary finds both for « oui si » and « oui-si ».
+- **What a new name requires** (three places on the site and one in the red team, all in the same PR):
+  - `glossary.OUI_SI`: the box's title and both glossary entries follow it.
+  - The two sentences of `app.js` that name the answer: « Pourquoi cette zone ? » of a non-selective licence, and the note on the success in licence.
+  - `NOM` in `scripts/redteam_ouisi.py`, where the owner's approval is recorded: the red team fails while one of these places keeps the former name.
+  - Nothing for the search: `glossary.SYNONYMES` keeps « oui, si », searched and never displayed, so the glossary is found by both names.
+  - The calendar's own sentence (« Oui ou Oui-si ») is a quotation: it changes only with the calendar (`calendrier.REGLES_ADMISSION` and the quote in `app.js`).
+- **What is not said**, since no official text read here says it: what happens after a late answer, the scholarship, which formations may answer so.
+
+Red team `scripts/redteam_ouisi.py` (OS1 the approved words; OS2 each claim against the calendar, service-public and the fiches kept in the repository; OS3 when
+and where the box is drawn, hostile input; OS4 one name everywhere, and the glossary's search under a new one; OS5 wiring; OS6 in the browser; OS7 and OS8 the seeded bugs); `tests/test_ouisi.py`.
+
+## Google, the agenda and « Partager » (sprint 7, PR 7.1, 28 December 2026)
+
+Under its table, a diploma page lists the map's newest formations (no figure of the ministry yet) by académie, each linked to its own page: the
+number in the title is the number of links on the page (audit 14; checks DF1 and the diplomas' own red team).
+
+- **Titles.** The 399 diploma pages said « les N formations Parcoursup 2025 » in Google, though they list the formations of the 2027 map.
+  They now say « N formations de la carte Parcoursup 2027 »: the rows of the table plus the map's newest formations, which the page counts under
+  its title for want of a 2025 figure. The map's offers in apprenticeship only are not on the page: 112 titles say « hors apprentissage », and the
+  page says how many there are (1,047 BTS MCO on the map, 339 on the page). The description says the title's number, and a new formation of a
+  fee-charging private school has its badge (independent review). The list of diplomas names no year, and says that the map's other diplomas, without a 2025 figure of the ministry, have no page.
+- **Agenda.** Each date of `/api/calendrier.ics` links the calendar page and rings the day before at 9 a.m.
+- **« Partager »** on a formation page, a new formation's page and « Mes vœux » opens the phone's own list (messages, mail…). Closed by the
+  student, it does nothing; where there is none, the link is copied, or shown to copy by hand. A formation's link is its public address; the
+  list's link holds what its two boxes say, as before: the average only when ticked.
+- **Not done: a date of update per page in the sitemap.** No table says when a page really changed. One date on 17,000 pages would be false, and
+  Google ignores dates it finds unreliable.
+
+Red team `scripts/redteam_diffusion.py` (DF1 to DF4, 22 seeded bugs); `tests/test_diffusion.py`.
 
 ## The search with a keyboard and a screen reader (audit 14, 28 December 2026)
 

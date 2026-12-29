@@ -509,6 +509,21 @@ const NEXT_STEPS = {
 };
 const NEXT_KINDS = Object.keys(NEXT_STEPS);
 const NEXT_SELF = { voeux: "#/voeux", parcours: "#/parcours", chiffres: "#/chiffres", observatoire: "#/observatoire", premiere: "#/premiere", apresjuin: "#/apres-juin" };
+// sprint 7 (PR 7.1): « Partager » opens the phone's own list (messages, mail…); without it, or when it fails, the link is copied, else shown to
+// copy by hand. Only the address of a public page leaves, by the application the student picks: nothing of the profile, nothing by the site
+async function partager(url, titre, dire) {
+  if (typeof navigator.share === "function") {
+    try { await navigator.share({ title: titre, url }); return true; }
+    catch (e) { if (e && (e.name === "AbortError" || e.name === "InvalidStateError")) return false; }      // closed by the student, or tapped twice while it opens: nothing copied
+  }
+  try { await navigator.clipboard.writeText(url); dire("Lien copié."); } catch (_) { dire(`Copiez ce lien : ${url}`); }
+  return true;                                                          // shared, copied or shown: never when the student closed the list
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-partager]");
+  if (!b) return;
+  partager(location.origin + b.dataset.partager, document.title, (t) => { const m = b.parentElement.querySelector("[data-partage-dit]"); if (m) m.textContent = t; });
+});
 // audit 5 (Sarah): outside terminale, a page's next steps are the adult's (no « vœu de sécurité », no professeur principal)
 function nextSteps(kind, extra) {
   const reo = typeof isReo === "function" && typeof store !== "undefined" && isReo(store.get("profile", null));
@@ -1550,6 +1565,7 @@ const ICONS = {
   reorientation: ICO('<path d="M4 17h9a4 4 0 0 0 0-8H7"/><path d="M10 6L7 9l3 3"/>'),
   profile: ICO('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>'),
   warn: ICO('<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.5v.5"/>'),
+  partager: ICO('<path d="M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1"/>'),
   filter: ICO('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),
   places: ICO('<rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 17v3M17 17v3M7 9V6.5A1.5 1.5 0 0 1 8.5 5h7A1.5 1.5 0 0 1 17 6.5V9"/>'),
   edit: ICO('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
@@ -5729,15 +5745,32 @@ function poConcKeep(k, F, today) {
 }
 // PR 19 (owner, 2026-11-28): « Après le 1er juin ». The answers' meaning and the deadlines are QUOTED from official pages (the
 // calendar PDF's sentences, service-public's « Première inscription » read by aides.r_reponses); what SupCompass adds is said as
-// its own. Per vœu only its name and a link to its own page (how far its list was called): never a rank asked, no depth beside
-// the list. The complementary phase: the official live list first, then the formations that admitted in it in the latest
-// campaign (the search page's filter) with how often that repeated, measured (counts, never a promise of places).
+// its own, the explanation of « oui, si » included (ajOuiSi). Per vœu only its name and a link to its own page (how far its list
+// was called): never a rank asked, no depth beside the list. The complementary phase: the official live list first, then the
+// formations that admitted in it in the latest campaign (the search page's filter) with how often that repeated, measured (counts,
+// never a promise of places).
 const AJ_PC_SEARCH = `#/recherche/${encodeURIComponent("f_complementaire=oui")}`;
 const AJ_SANS_PROPOSITION = "https://www.parcoursup.gouv.fr/contenus/les-solutions-si-vous-n-avez-pas-recu-de-proposition-d-admission-3456";
 // the calendar prints the year once, at the range's end (« Entre le vendredi 4 juin et le lundi 7 juin 2027 inclus »)
 const ajDay = (iso) => fr1er(new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }));
 function ajQuote(t) { return `<blockquote class="quote">« ${esc(t)} »</blockquote>`; }
-function ajReponses(R) {
+// owner, 29 December 2026 (« Texte validé »): the official pages name « oui, si » and do not explain it, so SupCompass does, in the
+// owner's words (red team redteam_ouisi.py) and marked as its own. It points to the quotes above it: drawn only under them. The
+// answer's name comes with the data, glossary.OUI_SI. A link that could not be read leaves its words.
+function ajOuiSi(O, spUrl) {
+  if (!O || !O.nom) return "";
+  const lien = (url, t) => (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${t}&nbsp;↗</a>` : t);
+  const cal = /^https:\/\/www\.parcoursup\.gouv\.fr\/[^\s"'<>]*$/.test(O.calendrier || "") ? O.calendrier : null;
+  const fiche = (cod, t) => lien(ficheLink((O.fiches || {})[cod]), t);
+  return `<div class="info aj-ouisi"><h3>La réponse ${esc(O.nom)}</h3>
+    <p class="muted small"><em>Explication de SupCompass</em></p>
+    <p>C'est une proposition d'admission, comme un «&nbsp;oui&nbsp;» : les règles citées plus haut s'appliquent. La formation vous admet à condition de suivre un accompagnement, par exemple des cours de remise à niveau.</p>
+    <p><strong>Si vous acceptez</strong>, vous acceptez aussi cet accompagnement. Des formations écrivent clairement qu'il est obligatoire. Parfois, la licence dure 4 ans au lieu de 3 : une année de plus. Dans des licences d'Aix-Marseille, vos cours peuvent aussi avoir lieu sur un autre campus que celui que vous avez choisi.</p>
+    <p><strong>Si vous renoncez</strong>, vous perdez cette proposition.</p>
+    <p><strong>Notre conseil :</strong> lisez la proposition dans votre dossier Parcoursup, car, le plus souvent, la fiche de la formation n'en parle pas. Demandez à la formation ce qui n'est pas clair : contenu, durée, lieu, possibilité de changer ensuite. Répondez dans les délais.</p>
+    <p class="muted small">Sources : ${lien(cal, "calendrier Parcoursup")} ; ${lien(spUrl, "service-public.gouv.fr")} ; fiches ${fiche("20394", "Chimie, Avignon")}, ${fiche("39155", "Chimie, Aix-Marseille")} et ${fiche("39185", "Chimie, Orléans")}. Chaque fiche ne parle que de sa formation. Parcoursup fait foi.</p></div>`;
+}
+function ajReponses(R, O) {
   if (!R || !(R.reponses || []).length || !(R.situations || []).length) {
     return `<p class="warn">La page officielle qui explique les réponses n'a pas pu être lue ici. Lisez-la sur <a href="https://www.service-public.gouv.fr/particuliers/vosdroits/F2861" target="_blank" rel="noopener">service-public.gouv.fr ↗</a>.</p>`;
   }
@@ -5747,7 +5780,8 @@ function ajReponses(R) {
     <ul class="aj-rep">${R.reponses.map((x) => `<li><strong>${esc(x)}</strong></li>`).join("")}</ul>
     ${R.situations.map(ajQuote).join("")}
     ${(ins.texte || []).length ? `<h3>${esc(ins.titre)}</h3>${ins.texte.map(ajQuote).join("")}` : ""}
-    <p class="muted small">Citation de la page officielle « ${esc(R.titre || "Première inscription")} » de service-public.gouv.fr${R.verifie ? `, vérifiée le ${esc(R.verifie)}` : ""}. <a href="${esc(src)}" target="_blank" rel="noopener">Lire la page ↗</a> En cas de différence, Parcoursup fait foi.</p>`;
+    <p class="muted small">Citation de la page officielle « ${esc(R.titre || "Première inscription")} » de service-public.gouv.fr${R.verifie ? `, vérifiée le ${esc(R.verifie)}` : ""}. <a href="${esc(src)}" target="_blank" rel="noopener">Lire la page ↗</a> En cas de différence, Parcoursup fait foi.</p>
+    ${ajOuiSi(O, src)}`;
 }
 function ajPersistance(P) {
   if (!P) return "";
@@ -5783,7 +5817,7 @@ async function viewApresJuin() {
   <section class="card"><h2>Les dates</h2><ol class="cal-list">${dates}</ol>
     ${quotes.length ? `<h3>Ce que dit le calendrier officiel</h3>${quotes.map(ajQuote).join("")}` : ""}
     <p class="muted small">Source : calendrier officiel Parcoursup ${esc(d.campagne - 1)}-${esc(d.campagne)}${d.lu_le ? `, lu le ${esc(frDate(d.lu_le))}` : ""}. <a href="#/calendrier">Tout le calendrier</a></p></section>
-  <section class="card"><h2>Les réponses des formations, et ce que vous pouvez faire</h2>${ajReponses(d.reponses)}</section>
+  <section class="card"><h2>Les réponses des formations, et ce que vous pouvez faire</h2>${ajReponses(d.reponses, d.ouisi)}</section>
   <section class="card"><h2>Vos vœux</h2>
     <p class="small">Une formation appelle ses candidats dans l'ordre de son classement, au fil des places libérées. Sa fiche montre jusqu'où sa liste a été appelée les années passées. <a href="#/comprendre">Comprendre l'appel</a></p>
     ${vx}
@@ -6533,7 +6567,7 @@ function viewNouvelle(d) {
     <h1 data-title="${esc(`${n.formation} · ${n.etablissement}`)}">${esc(n.etablissement)}</h1>
     <div class="fhead-lib">${titreHtml(n.formation)} ${arriveeBadge(n)}</div>
     <div class="muted small">${esc(n.ville)}${n.academie ? ` · académie ${acadDe(n.academie)}` : ""} · ${esc(STATUT_LABEL[n.statut] || "")}${paidBadge(n, " · ")}${lieuxTxt(n.lieux)} · ${numerosTxt(n.cod_aff_form, n.lieux)}</div>
-    <div class="toolbar" style="margin-top:8px">${voeuButton(n.cod_aff_form, true)}${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Fiche Parcoursup ↗</a>` : ""}</div>${d.voeu_multiple ? vmNote(d.voeu_multiple) : ""}
+    <div class="toolbar" style="margin-top:8px">${voeuButton(n.cod_aff_form, true)}<button type="button" data-partager="/formation/${esc(n.cod_aff_form)}">Partager</button><span class="small muted" data-partage-dit role="status"></span>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Fiche Parcoursup ↗</a>` : ""}</div>${d.voeu_multiple ? vmNote(d.voeu_multiple) : ""}
   </div>
   <div class="card" id="nv-txt"><h2>Pas encore de zone</h2><p>${esc(arriveeTxt({ ...n, taux_suivant: n.taux_suivant || (chiffres ? {} : null) }, n.session))} ${chiffres && an ? `Elle publie déjà ses chiffres ${esc(an)} : les voici, juste en dessous.` : "Elle ne publie encore aucun chiffre d'admission lu par SupCompass."}</p>
     <p class="small">Vous pouvez l'ajouter à vos vœux. Elle n'y compte pas comme un vœu de sécurité : gardez aussi des vœux de sécurité dans votre liste.</p>
@@ -6610,6 +6644,7 @@ async function viewFormation(cod, session, refresh) {
   ${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(d.carte.retiree ? RETIREE_TXT(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session) : absenteText(d.carte.session))}${d.carte.lps ? ` ${lpsPhrase()}` : ""}${apresHtml(d.carte.apres)}</div>` : ""}
   ${summaryBand(r, d)}
   <p class="small fhead-links"><label>Session <select id="sess">${years.map((y) => `<option ${y === r.session ? "selected" : ""}>${y}</option>`).join("")}</select></label>
+      <button type="button" class="btn-sec fh-partager" data-partager="/formation/${esc(r.cod_aff_form)}">${ICONS.partager}<span>Partager</span></button><span data-partage-dit role="status"></span>
       · <a href="#/evolution/${encodeURIComponent(r.cod_aff_form)}">Évolution 4 ans →</a>${diplomeLinks(d.diplomes)}
       · <a href="${esc(r.fiche_url)}" data-cod="${esc(r.cod_aff_form)}" target="_blank" rel="noopener">Fiche Parcoursup ↗</a>${geo}</p>
   ${tabbed("fiche", [
@@ -8673,10 +8708,11 @@ function viewGlossaire(q) {
   const but = /^methode-[a-z0-9_]+$/.test(q) ? q : "";
   if (but) q = "";
   const G = (META && META.glossary) || [];
-  const norm = (x) => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  // « oui si » and « oui-si » find « oui, si »; g.cherche: a former name, searched and never displayed (glossary.SYNONYMES)
+  const norm = (x) => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[\s,«»-]+/g, " ");
   const draw = (term) => {
     const t = norm(term);
-    const hits = G.filter((g) => !t || norm(g.terme).includes(t) || norm(g.definition).includes(t));
+    const hits = G.filter((g) => !t || norm(g.terme).includes(t) || norm(g.definition).includes(t) || norm(g.cherche).includes(t));
     document.getElementById("gl-list").innerHTML = hits.length ? hits.map((g) => `<div class="gl-item" id="g-${esc(g.key)}"><h2>${esc(g.terme)}</h2><p>${esc(g.definition)}</p>${g.methode && META.methodology[g.methode] ? `<details${g.ancre ? ` id="methode-${esc(g.methode)}"` : ""}><summary class="small">Méthode détaillée</summary><p class="small muted">${esc(META.methodology[g.methode])}</p>${g.ancre && g.methode === RUPT_TAUX && ruptureTxt() ? `<p class="small muted"><strong>Ce changement, mesuré :</strong> ${esc(ruptureTxt())}</p>` : ""}</details>` : ""}</div>`).join("")
       : `<p class="muted">Aucun terme ne correspond.</p>`;
   };
@@ -12227,7 +12263,7 @@ function shareCard(ids, withProfile) {
     ${withProfile && (vxLastRows || []).some((v) => v.zone === "ouvert" || (v.lec && v.lec.chez && filetSiSecteur({ ...v, lec: { ...v.lec, chez: false } }))) ? `<p class="small muted">Le lien n'indique pas votre académie. La personne ne lira donc pas vos licences à l'accès très ouvert comme vous : un mot, à côté de chacune, le lui dira.</p>` : ""}
     ${avg ? `<label class="small"><input type="checkbox" id="share-moy" disabled> Joindre aussi ma moyenne : la personne lira les zones avec elle. Sans elle, les zones sont lues avec la mention seule.</label>` : ""}
     <div class="share-row"><input id="share-url" type="text" readonly aria-label="Lien de ma liste" value="${esc(shareLink(ids, null))}">
-      <button type="button" id="share-copy">Copier le lien</button><button type="button" id="share-print">Imprimer sur une page</button></div>
+      ${typeof navigator !== "undefined" && typeof navigator.share === "function" ? `<button type="button" id="share-tel">Partager</button>` : ""}<button type="button" id="share-copy">Copier le lien</button><button type="button" id="share-print">Imprimer sur une page</button></div>
     ${partageAppHtml(voeuxApp.get().length)}
     <p class="small muted" id="share-msg" aria-live="polite"></p>
     <p class="small liens-rang"><a href="#/une-page">Ma liste en une page, à imprimer</a> · <a href="#/accompagner">Ce que l'adulte qui vous accompagne trouvera sur SupCompass</a></p></details>`;
@@ -12250,6 +12286,8 @@ function bindShare(ids, prof) {
     const manual = () => { url.focus(); url.select(); msg.textContent = "Copiez le lien sélectionné."; };
     try { navigator.clipboard.writeText(url.value).then(done, manual); } catch (_) { manual(); }
   };
+  const tel = document.getElementById("share-tel");                    // the phone's own list; what the link holds is still what the boxes say
+  if (tel) tel.onclick = async () => { refresh(); if (await partager(url.value, "Ma liste de vœux sur SupCompass", (t) => { msg.textContent = t; })) store.set("guidePartage", true); };
   // audit 8 seventh pass (M. Dubois): printing Mes vœux gave 6 A4 pages for 4 vœux, folded blocks printed as dead controls:
   // « Imprimer » opens the one-page sheet made for paper (its own « Imprimer cette page » button)
   document.getElementById("share-print").onclick = () => { store.set("guidePartage", true); location.hash = "#/une-page"; };
@@ -13040,10 +13078,11 @@ function tipPanneau(tip) {
   el.firstChild.focus({ preventScroll: true });          // the arrows scroll the text, Tab goes to « Fermer »; closed, the button has the focus back
 }
 // the « i » left for its method, kept in this entry of the history: its key, its rank, its height on the screen
+const dixieme = (x) => Math.round(x * 10) / 10;      // a height kept to the whole pixel slipped by one pixel at each « back »
 const tipsDe = (k) => [...$view.querySelectorAll(".tip")].filter((t) => t.dataset.methode === k);
 function tipGarde(tip) {
   const k = tip.dataset.methode, n = tipsDe(k).indexOf(tip);
-  if (n >= 0) try { history.replaceState({ ...(history.state || {}), i: [k, n, Math.round(tip.getBoundingClientRect().top)] }, ""); } catch (e) { /* ignore */ }
+  if (n >= 0) try { history.replaceState({ ...(history.state || {}), i: [k, n, dixieme(tip.getBoundingClientRect().top)] }, ""); } catch (e) { /* ignore */ }
 }
 // what the student has on the screen, kept in this entry of the history beside `y`: a height in pixels names another text once an answer
 // (Plan B, a rate...) has lengthened the page above. Three texts from the top of the screen: their tag, length, number (never the words),
@@ -13063,7 +13102,7 @@ function reperes() {
   };
   const tous = [...$view.querySelectorAll(REPERES)].map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.height > 0 && r.top < window.innerHeight);
   const ici = tous.filter(([, r]) => r.top >= 0).sort((x, y) => x[1].top - y[1].top), pris = [];
-  const prend = (e, haut, pli) => { const t = e.textContent, h = nombre(t), l = memes(e.tagName, t.length, h); pris.push({ e, seul: l.length === 1, r: [e.tagName, t.length, h, l.indexOf(e), Math.round(haut), pli] }); };
+  const prend = (e, haut, pli) => { const t = e.textContent, h = nombre(t), l = memes(e.tagName, t.length, h); pris.push({ e, seul: l.length === 1, r: [e.tagName, t.length, h, l.indexOf(e), dixieme(haut), pli] }); };
   const audessus = tous.filter(([, r]) => r.top < 0).sort((x, y) => y[1].top - x[1].top);
   for (const [e, r] of [...ici, ...audessus]) {
     if (pris.length === 6 || (r.top < 0 && pris.length > 2)) break;
@@ -13093,7 +13132,7 @@ function retour(y, textes, i, muet) {                // muet: the first page loa
     const vus = textes.map(([q, l, h, n, haut, pli]) => [memes(q, l, h)[n], haut, pli]).filter(([e, , pli]) => montre(e, pli));
     const [e, haut] = la ? [t, i[2]] : vus[0] || [];
     const ecart = e ? e.getBoundingClientRect().top - haut : y === null ? 0 : y - window.scrollY;
-    if (Math.abs(ecart) >= 1) window.scrollBy(0, ecart);
+    if (Math.abs(ecart) >= 0.5) window.scrollBy(0, ecart);
     pose = window.scrollY; long = html.scrollHeight;
     if (la && !muet && document.activeElement !== t && Date.now() - debut < 4000) { t.classList.add("tip-off"); t.focus({ preventScroll: true }); }
     return la;

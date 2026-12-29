@@ -12,7 +12,7 @@
       code or more than 10 (422), names each vœu from its LATEST campaign, records no audience event
   AJ4 the page (Node): every stored string escaped; a calendar sentence quoted only when its rule holds; no number of vœux
       typed when the calendar's is unreadable; no meaning of the answers without the official page (a warning and its
-      link instead); per vœu a name and a link, never a rank asked, no input field; the persistence printed with its counts
+      link instead; « oui, si », in SupCompass's own words, has its red team, redteam_ouisi.py); per vœu a name and a link, never a rank asked, no input field; the persistence printed with its counts
       and the estimation label, said « pas des places cette année »
   AJ5 wiring and docs: route, tab, closed audience route, cache policies, calendar link, README, CLAUDE.md, test file, CI
       duration
@@ -303,7 +303,7 @@ def aj3(c: Ctx):
 
 
 # ------------------------------------------------------------------ AJ4 the page
-PAGE_NAMES = ("AJ_PC_SEARCH", "AJ_SANS_PROPOSITION", "fr1er", "ajDay", "ajQuote", "ajReponses", "ajPersistance", "vxNoms", "viewApresJuin")
+PAGE_NAMES = ("AJ_PC_SEARCH", "AJ_SANS_PROPOSITION", "fr1er", "ajDay", "ajQuote", "ficheLink", "ajOuiSi", "ajReponses", "ajPersistance", "vxNoms", "viewApresJuin")
 PAGE_STUB = r"""
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fmt = (v, d) => (d ? Number(v).toFixed(d).replace(".", ",") : String(v));

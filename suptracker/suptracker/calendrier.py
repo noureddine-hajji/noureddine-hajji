@@ -187,8 +187,9 @@ def _fold_line(line: str) -> list[str]:
     return [out[0]] + [" " + x for x in out[1:]]
 
 
-def ics(cal: dict) -> str:
-    """All-day events for the verified dates only; DTSTAMP is the fetch date (the file is the same for every visitor)."""
+def ics(cal: dict, base: str = "") -> str:
+    """All-day events for the verified dates only; DTSTAMP is the fetch date (the file is the same for every visitor). Sprint 7: with the
+    site's own address (`base`), each step links the calendar page; a reminder the day before, as for the open days."""
     stamp = (cal.get("lu_le") or "2026-01-01").replace("-", "") + "T000000Z"
     lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//SupCompass//Calendrier Parcoursup//FR", "CALSCALE:GREGORIAN",
              f"X-WR-CALNAME:Parcoursup {cal['campagne']}"]
@@ -198,11 +199,13 @@ def ics(cal: dict) -> str:
         d1 = date.fromisoformat(e["debut"])
         d2 = date.fromisoformat(e["fin"] or e["debut"])
         end = date.fromordinal(d2.toordinal() + 1)          # DTEND of an all-day event is exclusive
-        desc = f"{e['libelle']} (calendrier officiel Parcoursup {cal['campagne']}, parcoursup.gouv.fr). {e['sur_supcompass']}"
+        lien = f"{base}/calendrier" if base else ""
+        desc = f"{e['libelle']} (calendrier officiel Parcoursup {cal['campagne']}, parcoursup.gouv.fr). {e['sur_supcompass']}" + (f"\n{lien}" if lien else "")
         for ln in ("BEGIN:VEVENT", f"UID:parcoursup-{cal['campagne']}-{e['key']}@supcompass", f"DTSTAMP:{stamp}",
                    f"DTSTART;VALUE=DATE:{d1:%Y%m%d}", f"DTEND;VALUE=DATE:{end:%Y%m%d}",
                    f"SUMMARY:{_ics_text('Parcoursup ' + str(cal['campagne']) + ' : ' + e['libelle'])}",
-                   f"DESCRIPTION:{_ics_text(desc)}", "END:VEVENT"):
+                   f"DESCRIPTION:{_ics_text(desc)}", *([f"URL:{lien}"] if lien else []),
+                   "BEGIN:VALARM", "ACTION:DISPLAY", f"DESCRIPTION:{_ics_text('Demain : ' + e['libelle'])}", "TRIGGER:-PT15H", "END:VALARM", "END:VEVENT"):
             lines.extend(_fold_line(ln))
     lines.append("END:VCALENDAR")
     return "\r\n".join(lines) + "\r\n"
