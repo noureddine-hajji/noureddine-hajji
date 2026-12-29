@@ -35,6 +35,7 @@ import os
 import re
 import socket
 import sys
+import tempfile
 import threading
 import time
 import types
@@ -366,6 +367,17 @@ def ja4(c: Ctx):
             os.environ["SUPTRACKER_ANALYTICS"] = env
     if vus[:2] != ["err:server", "err:occupe"] or len(vus) != 3 or not re.fullmatch(r"occ:([01]\d|2[0-3])", vus[2]):
         bad.append(("counted as", vus))
+    with tempfile.TemporaryDirectory() as tmp:                 # both stores keep the two counts of one call
+        s = A.SqliteStore(str(Path(tmp) / "a.sqlite"))
+        s.bump("k", "err:occupe", "occ:18")
+        s.bump("k", "err:occupe", "occ:19")
+        if s.hgetall_many(["k"]) != [{"err:occupe": 2, "occ:18": 1, "occ:19": 1}]:
+            bad.append(("sqlite", s.hgetall_many(["k"])))
+    u, envoi = object.__new__(A.UpstashStore), []
+    u._compte = lambda chemin, corps: envoi.append(corps)
+    u.bump("k", "err:occupe", "occ:18")
+    if len(envoi) != 1 or [x[:3] for x in envoi[0]] != [["HINCRBY", "k", "err:occupe"], ["HINCRBY", "k", "occ:18"], ["EXPIRE", "k", str(A.RETENTION_DAYS * 86400)]]:
+        bad.append(("upstash", envoi))
     if 'A.record_server_error, resp.status_code == 503 and "retry-after" in resp.headers' not in c.src("api"):
         bad.append("the site's own refusal counted as a failure")
     return not bad, f"{len(cas)} crafted fortnights; problems {bad[:3]}"
@@ -728,6 +740,7 @@ def mutants(c: Ctx):
     yield "JA4", "the hour not counted", {"analytics": _mut(an, ', f"occ:{datetime.now(_TZ):%H}"', "")}
     yield "JA4", "a full site said for a handful", {"analytics": _mut(an, "refus >= ERR_MIN and ", "")}
     yield "JA4", "a refusal counted as a failure", {"analytics": _mut(an, '*(["err:occupe", ', '*(["err:server", ')}
+    yield "JA4", "one count of the call lost (Upstash)", {"analytics": _mut(an, '*(["HINCRBY", key, f, "1"] for f in fields)', '*(["HINCRBY", key, f, "1"] for f in fields[:1])')}
     yield "JA12", "named at the first time", {"analytics": _mut(an, "if v >= NOUV_MIN and ", "if ")}
     yield "JA12", "silent after two days", {"analytics": _mut(an, "(any(jours[-2:]) or any(jours[suite:]))", "any(jours)")}
     yield "JA12", "an old failure named for ever", {"analytics": _mut(an, " and not connue(k))", ")")}
