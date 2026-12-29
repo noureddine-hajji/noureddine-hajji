@@ -1857,6 +1857,7 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
   table.stack td > a:only-child { position: relative; padding-block: 12.5px; }
   table.stack td > a:first-child:has(+ .muted.small) { position: relative; padding-block: 12.5px; }      /* alone: a browser without :has() drops this rule only */
   .liens-desc li { padding-block: 6px; }
+  #allf { margin-top: 12px; }      /* clear of the last row's own button */
   :is(.zwhy, .cc-more):not([open]) > summary { position: relative; z-index: 1; }      /* the line under it, or an « i » above, took some of its 44 px */
   .dp-list { margin-top: 4px; }
   .dp-list li { padding: 11px 0; break-inside: avoid; }
