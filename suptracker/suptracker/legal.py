@@ -150,7 +150,7 @@ sont enregistrés <strong>uniquement dans votre navigateur</strong> (stockage lo
 dans votre navigateur : ils ne sont jamais envoyés au site. Vous pouvez les effacer formation par formation, ou en vidant les
 données du site dans votre navigateur.</p>
 <p>Les pistes que vous gardez dans « Je ne sais pas quoi faire » restent, elles aussi, dans votre navigateur : elles ne sont
-jamais envoyées au site. Vous pouvez les retirer une par une sur cette page.</p>
+jamais envoyées au site. Vous pouvez les y retirer une par une.</p>
 <p>Pour lire les formations selon votre profil, la page envoie au serveur, sans aucun identifiant, ce dont le calcul a
 besoin :</p>
 <ul class="legal-list">
