@@ -12948,7 +12948,10 @@ function a11yAfterRoute() {
   if (a11yFirst) { a11yFirst = false; return; }
   const st = document.getElementById("sr-status");
   if (st) st.textContent = name ? `Page : ${name}` : "Page chargée";
-  const target = $view.querySelector("[data-arrivee]") || h || $view;      // the section the link named, else the page's heading
+  // sprint 5, PR 5.2: the page is drawn in several steps, so a tap may already have opened one of its fields: the student keeps it
+  const act = document.activeElement, arrivee = $view.querySelector("[data-arrivee]");
+  if (!arrivee && act && act.matches && $view.contains(act) && act.matches("input, select, textarea")) return;
+  const target = arrivee || h || $view;      // the section the link named, else the page's heading
   if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
   target.focus({ preventScroll: true });
 }
