@@ -12949,9 +12949,9 @@ function a11yAfterRoute() {
   const st = document.getElementById("sr-status");
   if (st) st.textContent = name ? `Page : ${name}` : "Page chargée";
   // sprint 5, PR 5.2: the page is drawn in several steps, so a tap may already have opened one of its fields: the student keeps it
-  const act = document.activeElement, arrivee = $view.querySelector("[data-arrivee]");
-  if (!arrivee && act && act.matches && $view.contains(act) && act.matches("input, select, textarea")) return;
-  const target = arrivee || h || $view;      // the section the link named, else the page's heading
+  const act = document.activeElement;
+  if (!$view.querySelector("[data-arrivee]") && act && act.matches && $view.contains(act) && act.matches("input, select, textarea")) return;
+  const target = $view.querySelector("[data-arrivee]") || h || $view;      // the section the link named, else the page's heading
   if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
   target.focus({ preventScroll: true });
 }

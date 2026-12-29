@@ -452,7 +452,7 @@ MUTANTS = [
     ("js", "Escape keeps the tooltip", 'forEach((t) => t.classList.add("tip-off"));', "forEach((t) => t);"),
     ("js", "no announcement after a failed page", "  } catch (e) {\n    if (seq === routeSeq) showError(e, a);\n  }\n  // a page that does not exist shows no source block\n  if (seq === routeSeq && $view.dataset.rendered === \"introuvable\") { setTrust(\"\"); markTab(\"\"); }\n  nfServer = \"\";\n  if (seq === routeSeq) a11yAfterRoute();", "    if (seq === routeSeq) a11yAfterRoute();\n  } catch (e) {\n    if (seq === routeSeq) showError(e, a);\n  }\n  nfServer = \"\";"),
     ("js", "the heading takes the focus from the field just opened", 'act.matches("input, select, textarea")) return;', "false) return;"),
-    ("js", "a named section no longer reached", "if (!arrivee && act && act.matches", "if (act && act.matches"),
+    ("js", "a named section no longer reached", "if (!$view.querySelector(\"[data-arrivee]\") && act && act.matches", "if (act && act.matches"),
     ("js", "a field of the page left keeps the focus", " && $view.contains(act) &&", " &&"),
     ("js", "a page left early takes the focus (Codex)", "  if (seq === routeSeq) a11yAfterRoute();", "  a11yAfterRoute();"),
     ("js", "a page left early shows its error (Codex)", "    if (seq === routeSeq) showError(e, a);", "    showError(e, a);"),
