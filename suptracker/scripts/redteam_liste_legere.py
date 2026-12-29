@@ -6,6 +6,8 @@ LL1 real: the filières read alone give the answer of the whole types, byte for 
 LL2 real: one reading per request, and at most a third of the formations of the types for a list of licences and BTS
 LL3 the rounding of « Où je me situe »: the value of its plain definition on hard numbers, written again here
 LL4 mutants, in memory
+LL5 real: Plan B reads its filières alone too (sprint 4), the answer of the whole types byte for byte, half of them at most for a licence de droit; its mutants
+LL6 real: the home is kept by the CDN for one deployment, never without its warehouse; an absurd year is refused and never kept; its mutants
 """
 from __future__ import annotations
 
@@ -18,7 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
-from suptracker import journey as J, voeux as VX  # noqa: E402
+from suptracker import journey as J, planb as PB, voeux as VX  # noqa: E402
 
 CHECKS: list = []
 
@@ -149,7 +151,7 @@ def mutant(mod, a, b):
     if src.count(a) != 1:
         return None
     m = types.ModuleType(mod.__name__ + "_mutant")
-    m.__package__ = "suptracker"
+    m.__package__, m.__file__ = "suptracker", mod.__file__
     sys.modules[m.__name__] = m
     exec(compile(src.replace(a, b), mod.__file__, "exec"), m.__dict__)
     return m
@@ -176,6 +178,147 @@ def ll4(c):
     finally:
         J, VX = vj, vv
     return not rate, {"mutants": n, "survive": rate}
+
+
+def tout(con, labels, types_, listed, dkey, mention, academie, **kw):
+    """The old reading of Plan B: every formation of each type, and the untyped ones of the related filières."""
+    return {t: J.stage2(con, dkey, mention, t, academie, only=J.untyped_codes(con, labels) if t == J.SANS_TYPE else None, **kw)["formations"] for t in types_}
+
+
+def cibles(con, n, graine=7):
+    r = random.Random(graine)
+    codes = [x for x, in con.execute("""SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)
+        ORDER BY hash(cod_aff_form) LIMIT 200""").fetchall()]
+    sans, paires = J.untyped_codes(con), [x for x, in con.execute("SELECT DISTINCT doublette_key FROM core.spe_doublette ORDER BY 1").fetchall()]
+    # a filière with related ones, in more than one type of formation: what the reading must not lose
+    latest, double = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0], []
+    for cod, fil in con.execute("""SELECT min(cod_aff_form), fil_lib_voe_acc FROM core.formation_year WHERE session = ? AND fil_lib_voe_acc IS NOT NULL
+        GROUP BY 2 ORDER BY hash(fil_lib_voe_acc) LIMIT 150""", [latest]).fetchall():
+        rel = VX.related_filieres(con, latest, fil)
+        if len(rel) > 1 and len(set().union(*rel.values())) > 1:
+            double.append(cod)
+        if len(double) == 6:
+            break
+    for i in range(n):
+        serie, moy = ("bg", "bt", "bp")[i % 3], (13.1 if i % 4 == 1 else None)
+        cod = r.choice(sans if sans and i % 5 == 0 else double if double and i % 4 == 2 else codes)
+        yield cod, dict(serie=serie, dkey=r.choice(paires) if serie == "bg" else None, mention="ab" if moy else r.choice(["sansmention", "ab", "b"]),
+                        moyenne=moy, academie=r.choice(["Lille", "Toulouse", None]), include_paid=i % 2 == 0, pool=i % 4 == 2)
+
+
+PLAN_REF: dict = {}
+
+
+def plan_pareil(con, n):
+    neuf, bad = VX.lues, []
+    try:
+        for i, (cod, kw) in enumerate(cibles(con, n)):
+            if i not in PLAN_REF:
+                VX.lues = tout
+                PLAN_REF[i] = json.dumps(PB.plan_b(con, cod, **kw), default=str)
+            VX.lues = neuf
+            if json.dumps(PB.plan_b(con, cod, **kw), default=str) != PLAN_REF[i]:
+                bad.append((kw["serie"], cod))
+    finally:
+        VX.lues = neuf
+    return bad
+
+
+PLANB_MUTANTS = [("its own filière only", "VX.lues(con, sorted(rel), types", "VX.lues(con, [filiere], types"), ("its own type only", "sorted(rel), types, [cod]", "sorted(rel), types[:1], [cod]"),
+                 ("an average forgotten", "moyenne=moyenne, voie=voie)\n    rows", "moyenne=None, voie=voie)\n    rows"), ("the académie forgotten", "[cod], dkey, mention, academie, ", "[cod], dkey, mention, None, "),
+                 ("another order", "for f in par_type.get(t, [])]", "for f in reversed(par_type.get(t, []))]"), ("the pair forgotten", "[cod], dkey, mention", "[cod], None, mention")]
+
+
+@check("LL5 real: Plan B reads its filières alone, the answer of the whole types byte for byte")
+def ll5(c, n=20):
+    if not c.real:
+        return True, "skipped: no real warehouse"
+    global PB
+    bad, vus, vrai = plan_pareil(c.con, n), [], J.stage2
+
+    def compte(con, dkey, mention, t, *a, **k):
+        vus.append((len(k["only"]) if k.get("only") is not None else None, k.get("types") or [t]))
+        return vrai(con, dkey, mention, t, *a, **k)
+    droit = c.con.execute("""SELECT min(cod_aff_form) FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)
+        AND fil_lib_voe_acc = 'Droit'""").fetchone()[0]
+    J.stage2 = compte
+    try:
+        PB.plan_b(c.con, droit, serie="bt", mention="ab")
+    finally:
+        J.stage2 = vrai
+    tous = c.con.execute("""SELECT count(*) FROM core.formation_year JOIN core.taxonomy_link USING (session, cod_aff_form)
+        JOIN core.taxonomy_rule USING (rule_id) WHERE session = (SELECT max(session) FROM core.formation_year) AND list_contains(?, spe_type_key)""", [vus[0][1]]).fetchone()[0]
+    if len(vus) != 1 or vus[0][0] is None or 2 * vus[0][0] > tous:
+        bad.append({"readings": [v[0] for v in vus], "types hold": tous})
+    alive, vp = [], PB
+    try:
+        for nom, a, b in PLANB_MUTANTS:
+            PB = mutant(vp, a, b)
+            try:
+                if PB is None or not plan_pareil(c.con, n):
+                    alive.append(nom)
+            except Exception:
+                pass
+    finally:
+        PB = vp
+    return not bad and not alive, {"answers": n, "bad": bad[:3], "read for a licence de droit": vus[0][0], "types hold": tous, "mutants": len(PLANB_MUTANTS), "survive": alive}
+
+
+def routes(api, con) -> list:
+    """What the four routes that read a year, and the home, answer; `con` gives them the real warehouse."""
+    from fastapi.testclient import TestClient
+
+    from suptracker import cache as CACHE
+    api._con, bad = lambda: con, []
+    cl = TestClient(api.app, raise_server_exceptions=False)
+    cod = con.execute("SELECT min(cod_aff_form) FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)").fetchone()[0]
+    for u in (f"/api/formation/{cod}?", "/api/specialites?", "/api/filiere?fil=Droit&"):
+        for an, code in (("", 200), ("session=2025", 200), ("session=1", 422), ("session=99999999999999", 422), ("session=2018", 422), ("session=2099", 422)):
+            r = cl.get(u + an)
+            if r.status_code != code or (code == 422) != (r.headers.get("cache-control") == "no-store"):
+                bad.append((u + an, r.status_code, r.headers.get("cache-control")))
+    if cl.post("/api/compare", json={"params": f"ids={cod}&session=1"}).status_code != 422 or cl.post("/api/compare", json={"params": f"ids={cod}"}).status_code != 200:
+        bad.append("the comparator's year")
+    if cl.get("/").headers.get("cache-control") != CACHE.PAGE:
+        bad.append("the home is not kept")
+    from suptracker import profil_officiel as POF
+
+    def panne(_):
+        raise RuntimeError("no warehouse")
+    vraie = POF.recente
+    try:
+        for f, want, mot in ((panne, "no-cache", "a home without its warehouse is kept"), (lambda _: None, CACHE.PAGE, "the home is no longer kept once the ministry has caught up")):
+            POF.recente = f
+            if cl.get("/").headers.get("cache-control") != want:
+                bad.append(mot)
+    finally:
+        POF.recente = vraie
+    return bad
+
+
+API_MUTANTS = [("any year", "Query(ge=config.YEARS[0], le=config.LATEST_YEAR + 1)", "Query()"), ("one route without the bound", "def filiere(fil: str, session: Campagne", "def filiere(fil: str, session: int | None"),
+               ("the home never kept", '"no-cache" if lu == 0 else CACHE.PAGE', '"no-cache"'), ("a poor home kept", '"no-cache" if lu == 0 else CACHE.PAGE', "CACHE.PAGE"),
+               ("not kept once the ministry has caught up", '"no-cache" if lu == 0', '"no-cache" if not lu')]
+
+
+@check("LL6 real: the home kept for one deployment, never without its warehouse; an absurd year refused, never kept")
+def ll6(c):
+    if not c.real:
+        return True, "skipped: no real warehouse"
+    from suptracker import api
+    src, vrai = Path(api.__file__).read_text(encoding="utf-8"), api._con
+    try:
+        bad = routes(api, c.con)
+    finally:
+        api._con = vrai
+    # one answer, one reading of what it asks twice (tables.une_reponse): Plan B, Mes vœux, « Compléter »
+    bad += [w for w in ("PB.plan_b(", "VX.evaluate(", "VX.completer(") if f"_GARDE.run(TB.reponse_unique(lambda: {w}" not in src]
+    alive = []
+    for nom, a, b in API_MUTANTS:
+        m = mutant(api, a, b)
+        if m is None or not routes(m, c.con):
+            alive.append(nom)
+    return not bad and not alive, {"bad": bad[:4], "mutants": len(API_MUTANTS), "survive": alive}
 
 
 def run(db=None, real=False):

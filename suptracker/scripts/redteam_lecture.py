@@ -414,21 +414,20 @@ VIEW_KEYS = ("cod_aff_form", "zone", "uncertain", "large", "position", "bounds",
 
 
 def amplified(fn):
-    """Stage 2 with every formation cloned twice: one clone in the same establishment (the cap of 2 per establishment), in
+    """The reading Plan B shares with « Compléter ma liste » (voeux.lues, {type: rows}) with every formation cloned twice: one clone in the same establishment (the cap of 2 per establishment), in
     another académie and a little further; one fee-charging (the paid filter). The clones keep the original's counts, so the
     oracle (read with the average) and the pool see the same, larger, field: the order, the caps and the paid filter are
     exercised even on the small synthetic warehouse."""
-    def stage2(con, *a, **k):
-        res = fn(con, *a, **k)
+    def cloned(rows):
         out = []
-        for f in res["formations"]:
+        for f in rows:
             out.append(f)
             out.append({**f, "cod_aff_form": f["cod_aff_form"] + "1", "academie": "Académie témoin",
                         "lat": (f["lat"] or 46.0) + 0.05, "lon": (f["lon"] or 2.0) + 0.05})
             out.append({**f, "cod_aff_form": f["cod_aff_form"] + "2", "contrat_etab": "Privé hors contrat",
                         "lat": (f["lat"] or 46.0) - 0.02, "lon": f["lon"]})                 # third in its establishment
-        return {**res, "formations": out}
-    return stage2
+        return out
+    return lambda con, *a, **k: {t: cloned(rows) for t, rows in fn(con, *a, **k).items()}
 
 
 def planb_ok(c: Ctx, js: str, plan_b=PB.plan_b) -> tuple[bool, str]:
@@ -438,9 +437,9 @@ def planb_ok(c: Ctx, js: str, plan_b=PB.plan_b) -> tuple[bool, str]:
     passes = [(False, t) for t in targets] + [(True, t) for t in (targets if c.quick else targets[:6])]
     for i, (amp, (cod, tk, acad)) in enumerate(passes):
         grid = (GRID_SHORT if c.quick else (9.2, 11.0, 12.6, 13.9, 15.3, 17.2))[: 3 if amp else None]
-        saved = J.stage2
+        saved = VX.lues
         if amp:
-            J.stage2 = amplified(saved)
+            VX.lues = amplified(saved)
         try:
             for prof, band, g, given in profiles(grid):
                 academie = ("Académie témoin" if amp else acad) if i % 2 else None
@@ -452,7 +451,7 @@ def planb_ok(c: Ctx, js: str, plan_b=PB.plan_b) -> tuple[bool, str]:
                 cases.append({"fn": "planBLocal", "args": [pool, p, academie]})
                 oracles.append((cod, prof, academie, paid, want))
         finally:
-            J.stage2 = saved
+            VX.lues = saved
     # Active-map filtering can leave no school with three eligible programmes.
     # Pin the two-per-school cap and ensure the next school can fill the last slot.
     rows = [{"id": i, "etablissement": school, "ville": "Paris"} for i, school in enumerate(("A", "A", "A", "B"))]
