@@ -8900,9 +8900,9 @@ const VX_PLANB = ["ambitieux", "hors_profil", "cible"];
 // said only with a solid sécurité and vœux left (two at least while a second sécurité is still advised), never to a list already
 // mostly ambitious; Parcoursup ranks no vœu, so one more takes nothing from the others
 function plusHautTxt(L, vx) {
-  const sure = L.securite_sure || 0, reste = VOEUX_PARCOURSUP_MAX - vxCompte(vx);
-  if (!sure || reste < (sure > 1 ? 1 : 2) || (L.messages || []).some((m) => m.code === "majorite_ambitieuse")) return "";
-  return `Votre liste a ${sure > 1 ? `${fmt(sure)} sécurités solides` : "une sécurité solide"}. Il vous reste ${fmt(reste)} vœu${reste > 1 ? "x" : ""} : une formation qui vous attire vraiment, même ambitieuse, ne retire rien aux autres.`;
+  const solides = L.securite_sure || 0, reste = VOEUX_PARCOURSUP_MAX - vxCompte(vx);
+  if (!solides || reste < (solides > 1 ? 1 : 2) || (L.messages || []).some((m) => m.code === "majorite_ambitieuse")) return "";
+  return `Votre liste a ${solides > 1 ? `${fmt(solides)} sécurités solides` : "une sécurité solide"}. Il vous reste ${fmt(reste)} vœu${reste > 1 ? "x" : ""} : une formation qui vous attire vraiment, même ambitieuse, ne retire rien aux autres.`;
 }
 // after the last day to make a vœu (the official calendar's date), nothing is « left »
 function plusHautClos(cal, today) {

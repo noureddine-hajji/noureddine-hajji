@@ -79,8 +79,8 @@ def vi4(js):
 CHECKS = [("VI1 the owner's sentence, word for word, with the real number left", vi1), ("VI2 said only when it is true and useful", vi2),
           ("VI3 gone after the official last day", vi3), ("VI4 wired once, no promise, short sentences", vi4)]
 MUTANTS = [("VI1", "the sentence changed", "ne retire rien aux autres", "n'enlève rien aux autres"), ("VI1", "always plural", 'vœu${reste > 1 ? "x" : ""} : une', "vœux : une"),
-           ("VI2", "without a sécurité", "if (!sure || reste", "if (reste"), ("VI2", "one vœu left, second sécurité advised", "(sure > 1 ? 1 : 2)", "1"),
-           ("VI2", "a full list", "reste < (sure > 1 ? 1 : 2)", "false"), ("VI2", "a mostly ambitious list", 'm.code === "majorite_ambitieuse"', "false"),
+           ("VI2", "without a sécurité", "if (!solides || reste", "if (reste"), ("VI2", "one vœu left, second sécurité advised", "(solides > 1 ? 1 : 2)", "1"),
+           ("VI2", "a full list", "reste < (solides > 1 ? 1 : 2)", "false"), ("VI2", "a mostly ambitious list", 'm.code === "majorite_ambitieuse"', "false"),
            ("VI2", "sub-wishes counted apart", "VOEUX_PARCOURSUP_MAX - vxCompte(vx)", "VOEUX_PARCOURSUP_MAX - vx.length"),
            ("VI3", "gone on the last day", "today > fin) el.remove", "today >= fin) el.remove"), ("VI3", "never gone", "if (el && fin && today > fin)", "if (false)"),
            ("VI4", "not shown", "const haut = plusHautTxt(L, d.voeux);", 'const haut = "";'), ("VI4", "the date forgotten", "  plusHautClos(cal, localIso());\n", "")]
