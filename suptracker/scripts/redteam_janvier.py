@@ -20,6 +20,7 @@ failure is said.
   JA10 « Mes vœux » and « Plan B » under one bound of their own; DuckDB's memory limit = 503 to try again on every route, never 500
   JA11 no read of the database hides a full memory behind « an older warehouse »: every handler of the serving code lets it through, so
       a page with parts missing is never answered 200 and kept a day by the CDN
+  JA12 a new server failure is named in the monitor's issue: type, function and route template only, about a week, no count
   JA9 one read for all the cards: 40 cards ask the base hardly more often than 5; the similar formations' pair read for many says what the
       one-formation block says; a formation read alone or among others gives the same report, series and group
   JA8 wiring (test file, CI duration, README) and mutation test: every seeded bug is caught by the check it targets
@@ -309,10 +310,12 @@ def ja3(c: Ctx):
     calme = {"mesure": True, "degrade": False, "appareils": {}, "erreurs": {"serveur": False, "js": False}}
     cas = [("down", {"mesure": False, "magasin": "injoignable"}, "statistics and contact store"),
            ("server errors", {**calme, "erreurs": {"serveur": True, "js": False}}, "errors met by visitors"),
-           ("page errors", {**calme, "erreurs": {"serveur": False, "js": True}}, "errors met by visitors")]
+           ("page errors", {**calme, "erreurs": {"serveur": False, "js": True}}, "errors met by visitors"),
+           ("a new failure", {**calme, "nouvelles": ["KeyError in journey.stage2, /api/journey/stage2"]}, "new server error"),
+           ("an unreadable list", {**calme, "nouvelles": "oui"}, "new server error")]
     for nom, p, rouge in cas:
         got = lit(p)
-        if len(got) != 3 or got.get(rouge) is not False or sum(not v for v in got.values()) != 1:
+        if len(got) != 4 or got.get(rouge) is not False or sum(not v for v in got.values()) != 1:
             bad.append((nom, got))
     for nom, p in (("off", {"mesure": False}), ("calm", calme), ("an older server", {"mesure": True, "degrade": False, "appareils": {}}),
                    ("odd errors", {**calme, "erreurs": "oui"})):
@@ -339,6 +342,11 @@ def ja4(c: Ctx):
     for nom, n, pv, want in (("turned away often", 40, 1000, True), ("turned away by a handful", 19, 10, False), ("rarely", 40, 5000, False)):
         if A._erreurs([{"err:occupe": n, "pv": pv}, {}], [{}] * 7) != {"serveur": False, "js": False, "occupe": want}:
             bad.append((nom, "saturation"))
+    calme = {"err:occupe": 48, "pv": 9000}
+    for nom, rec, want in (("one crowded hour of a busy fortnight", [{"err:occupe": 30, "occ:18": 30, "pv": 9000}, {}], True), ("the same, yesterday", [{}, {"err:occupe": 30, "occ:09": 30, "pv": 9000}], True),
+                           ("spread over the day", [{**calme, **{f"occ:{h:02}": 2 for h in range(24)}}, {}], False), ("the same hour of two days", [{"err:occupe": 29, "occ:18": 29, "pv": 9000}] * 2, False)):
+        if A._erreurs(rec, [{}] * 7)["occupe"] is not want:
+            bad.append((nom, "worst hour"))
     for nom, rec, ref, want in cas:
         g = A._erreurs(rec, ref)
         if (g.get("serveur"), g.get("js")) != want or any(type(v) is not bool for v in g.values()):
@@ -347,7 +355,7 @@ def ja4(c: Ctx):
 
     class S:
         def bump(self, k, *f):
-            vus.append(f)
+            vus.extend(f)
     A.reset_store(S())
     env = os.environ.pop("SUPTRACKER_ANALYTICS", None)
     try:
@@ -357,8 +365,7 @@ def ja4(c: Ctx):
         A.reset_store(None)
         if env is not None:
             os.environ["SUPTRACKER_ANALYTICS"] = env
-    # sprint 4: a refusal also counted by hour, in the same call (the site is at its busiest), a failure never
-    if len(vus) != 2 or vus[0] != ("err:server",) or len(vus[1]) != 2 or vus[1][0] != "err:occupe" or not re.fullmatch(r"occ:([01]\d|2[0-3])", vus[1][1]):
+    if vus[:2] != ["err:server", "err:occupe"] or len(vus) != 3 or not re.fullmatch(r"occ:([01]\d|2[0-3])", vus[2]):
         bad.append(("counted as", vus))
     with tempfile.TemporaryDirectory() as tmp:                 # both stores keep the two counts of one call
         s = A.SqliteStore(str(Path(tmp) / "a.sqlite"))
@@ -374,6 +381,70 @@ def ja4(c: Ctx):
     if 'A.record_server_error, resp.status_code == 503 and "retry-after" in resp.headers' not in c.src("api"):
         bad.append("the site's own refusal counted as a failure")
     return not bad, f"{len(cas)} crafted fortnights; problems {bad[:3]}"
+
+
+@check("JA12 a new failure is named: type, function and route template only; from 3 times in two days, about a week, no count")
+def ja12(c: Ctx):
+    from starlette.testclient import TestClient
+    A, api, M, bad, vus = c.mod("analytics"), c.mod("api"), c.mod("monitor"), [], []
+    k, x = "esg:KeyError in jury.weights, /api/x", "esg:500, /api/y"
+    j = lambda **n: {"pv": 100, **{{"k": k, "x": x}[a]: v for a, v in n.items()}}  # noqa: E731
+    calme = [j()] * 7
+    for nom, rec, ref, want in (
+            ("quiet", [j(), j()], calme, []), ("twice", [j(k=1), j(k=1)], calme, []), ("three times", [j(k=1), j(k=2)], calme, [k[4:]]),
+            ("still there on the sixth day", [j(k=9), j(k=9)], [j(k=9)] * 4 + [j()] * 3, [k[4:]]),
+            ("known for more than a week", [j(k=9), j(k=9)], [j(k=9)] * 7, []), ("known on the oldest day alone", [j(k=9), {}], [{}] * 6 + [j(k=1)], []),
+            ("comes and goes", [j(k=4), {}], [{}, j(k=1), {}, j(k=1), {}, {}, {}], []),
+            ("one hit, then a burst", [j(k=500), {}], [{}] * 6 + [j(k=1)], [k[4:]]),
+            ("before the names existed", [j(k=20), j(k=20)], [{"err:server": 10}] * 7, []),
+            ("the most frequent first", [j(k=3, x=8), {}], calme, [x[4:], k[4:]]),
+            ("many", [{f"esg:E{i}, /a": 5 for i in range(30)}, {}], calme, [f"E{i}, /a" for i in (0, 1, 10, 11, 12)])):
+        if (got := A._nouvelles(rec, ref)) != want:
+            bad.append((nom, got))
+
+    class S:
+        def bump(self, _k, *f):
+            vus.append(f)
+
+        def hgetall_many(self, keys):
+            return [{k: 5, "err:server": 5, "pv": 9}] + [{} for _ in keys[1:]]
+    env, A0, F0 = os.environ.pop("SUPTRACKER_ANALYTICS", None), api.A, api.SEO.formation
+    api.A = A
+    A.reset_store(S())
+    try:
+        cl = TestClient(api.app, raise_server_exceptions=False)
+
+        def casse(_con, cod):
+            raise KeyError(f"moi@mail.fr {cod}")
+        api.SEO.formation = casse
+        if cl.get("/formation/1234567?q=secret").status_code != 500:
+            bad.append("the broken page did not answer 500")
+        api.SEO.formation = F0
+        if (sante := A.vitals_health()).get("nouvelles") != [k[4:]] or "5" in json.dumps(sante["nouvelles"]):
+            bad.append(("health", sante.get("nouvelles")))
+    finally:
+        api.SEO.formation, api.A = F0, A0
+        A.reset_store(None)
+        if env is not None:
+            os.environ["SUPTRACKER_ANALYTICS"] = env
+    if [f for f in vus if f[0].startswith("err:")] != [("err:server", "esg:KeyError in api.formation_page, /formation/{cod}")]:
+        bad.append(("signature", vus[:3]))
+    faux: dict = {}                                              # the shared SQL helper is not the place, unless nothing else is
+    exec(compile("def rows():\n    raise ValueError('x')\n\n\ndef page():\n    rows()\n", str(PKG / "carte.py"), "exec"), faux)
+    for f, want in (("page", "ValueError in carte.page, /a"), ("rows", "ValueError in carte.rows, /a")):
+        try:
+            faux[f]()
+        except ValueError as e:
+            if A.signature_erreur(e, 500, "/a") != want:
+                bad.append(("shared helper", A.signature_erreur(e, 500, "/a")))
+    if A.signature_erreur(None, 503, None) != "503, unknown route" or re.search(r"[`@<\n]", A.signature_erreur(None, 500, "/a`@<b>\n")):
+        bad.append(("an answer returned as a failure", A.signature_erreur(None, 500, "/a`@<b>\n")))
+    res = M.checks("https://x.test", 8.0, fetch=lambda _b, p, _t, body=None: (200, {}, json.dumps({"mesure": True, "degrade": False, "appareils": {},
+                   "nouvelles": ["E in a.b, /c`\n@owner"]} if p == "/api/sante/vitesse" else {}).encode(), 0.05))
+    ok, d = next((ok, d) for n, ok, d in res if n == "new server error")
+    if ok or d != "Erreur nouvelle du serveur : `E in a.b, /cowner`":
+        bad.append(("issue", d))
+    return not bad, f"11 crafted fortnights, one broken page; problems {bad[:3]}"
 
 
 BG = "serie=bg&spe1=MATHS&spe2=PC"
@@ -655,7 +726,7 @@ def mutants(c: Ctx):
     yield "JA1", "no limit at once", {"analytics": _mut(an, "        if not self._places.acquire(blocking=False):", "        if not self._places.acquire(blocking=True):")}
     yield "JA1", "every count is a trial after the pause", {"analytics": _mut(an, "                self._reprise = now + COUPE_S  ", "                pass  ")}
     yield "JA1", "a success forgotten", {"analytics": _mut(an, "        with self._lock:\n            self._echecs = 0\n        return res", "        return res")}
-    yield "JA1", "the counts sent by the plain call", {"analytics": _mut(an, 'self._compte("/pipeline", [*(["HINCRBY", key, field, "1"]', 'self._call("/pipeline", [*(["HINCRBY", key, field, "1"]')}
+    yield "JA1", "the counts sent by the plain call", {"analytics": _mut(an, 'self._compte("/pipeline", [*(["HINCRBY", key, f, "1"]', 'self._call("/pipeline", [*(["HINCRBY", key, f, "1"]')}
     yield "JA2", "the dashboard paused too", {"analytics": _mut(an, 'self._call("/pipeline", [["HGETALL", k]', 'self._compte("/pipeline", [["HGETALL", k]')}
     yield "JA3", "a store down reads as off", {"api": _mut(api, '{"mesure": False, "magasin": "injoignable"}', '{"mesure": False}')}
     yield "JA3", "the monitor green on a store down", {"monitor": _mut(mo, 'v.get("magasin") == "injoignable"', "False")}
@@ -665,10 +736,24 @@ def mutants(c: Ctx):
     yield "JA4", "visitors not taken into account", {"analytics": _mut(an, "a * max(vb, 1) > ERR_FOIS * b * max(va, 1)", "a > ERR_FOIS * b * 2 / 7")}
     yield "JA4", "a count leaves the server", {"analytics": _mut(an, "        out[nom] = a >= ERR_MIN and a * max(vb, 1) > ERR_FOIS * b * max(va, 1)", "        out[nom] = a")}
     yield "JA4", "a full site never said", {"analytics": _mut(an, "refus > OCCUPE_PART * vues", "False")}
+    yield "JA4", "one crowded hour drowned in two days", {"analytics": _mut(an, "pire >= OCCUPE_HEURE or ", "")}
+    yield "JA4", "the hour not counted", {"analytics": _mut(an, ', f"occ:{datetime.now(_TZ):%H}"', "")}
     yield "JA4", "a full site said for a handful", {"analytics": _mut(an, "refus >= ERR_MIN and ", "")}
-    yield "JA4", "a refusal counted as a failure", {"analytics": _mut(an, ' if occupe else ("err:server",)))', ' if False else ("err:server",)))')}
-    yield "JA4", "the hour of a refusal lost", {"analytics": _mut(an, '("err:occupe", f"occ:{datetime.now(_TZ).hour:02d}")', '("err:occupe",)')}
-    yield "JA4", "one count of the call lost", {"analytics": _mut(an, "            for field in fields:\n", "            for field in fields[:1]:\n")}
+    yield "JA4", "a refusal counted as a failure", {"analytics": _mut(an, '*(["err:occupe", ', '*(["err:server", ')}
+    yield "JA4", "one count of the call lost (Upstash)", {"analytics": _mut(an, '*(["HINCRBY", key, f, "1"] for f in fields)', '*(["HINCRBY", key, f, "1"] for f in fields[:1])')}
+    yield "JA12", "named at the first time", {"analytics": _mut(an, "if v >= NOUV_MIN and ", "if ")}
+    yield "JA12", "silent after two days", {"analytics": _mut(an, "(any(jours[-2:]) or any(jours[suite:]))", "any(jours)")}
+    yield "JA12", "an old failure named for ever", {"analytics": _mut(an, " and not connue(k))", ")")}
+    yield "JA12", "one that comes and goes named each time", {"analytics": _mut(an, " or any(jours[suite:]))", ")")}
+    yield "JA12", "a burst hidden by one old hit", {"analytics": _mut(an, " and n[k] < NOUV_FOIS * sum(h.get(k, 0) for h in ref)", "")}
+    yield "JA12", "every failure new on the first week", {"analytics": _mut(an, 'if any(h.get("err:server") and not', 'if any(False and not')}
+    yield "JA12", "the shared helper named", {"analytics": _mut(an, "ou = ou if nom in _AIDES else aide", "ou = aide")}
+    yield "JA12", "no place when only a helper failed", {"analytics": _mut(an, "    ou = ou or aide\n", "")}
+    yield "JA12", "the message kept", {"analytics": _mut(an, "type(exc).__name__ if exc else statut}", "type(exc).__name__ + str(exc) if exc else statut}")}
+    yield "JA12", "the address asked kept", {"api": _mut(api, 'getattr(request.scope.get("route"), "path", None))', "request.url.path)")}
+    yield "JA12", "a library's function named", {"analytics": _mut(an, "if f.parent == Path(__file__).parent:", "if True:")}
+    yield "JA12", "the names not cleaned in the issue", {"monitor": _mut(mo, 're.sub(r"[^A-Za-z0-9_.,/{} -]", "", str(x))[:120] for x', "str(x) for x")}
+    yield "JA12", "the monitor green on a new failure", {"monitor": _mut(mo, 'add("new server error", not neuves', 'add("new server error", True')}
     yield "JA5", "« Compléter » unbounded", {"api": _mut(api, "LISTE_GARDE.run(TB.reponse_unique(lambda: VX.completer(", "(lambda f: f())(TB.reponse_unique(lambda: VX.completer(")}
     yield "JA5", "« Où je me situe » unbounded", {"api": _mut(api, "        return LISTE_GARDE.run(lambda: _stage2(", "        return (lambda f: f())(lambda: _stage2(")}
     yield "JA5", "the lists on the cards' turns", {"api": _mut(api, "        got = CHIFFRES_GARDE.run(calcule)", "        got = LISTE_GARDE.run(calcule)")}

@@ -42,6 +42,51 @@ def test_healthz_and_readyz_support_get_and_head(monkeypatch):
     assert cl.head("/readyz").status_code == 503
 
 
+def test_readyz_reads_a_real_formation(monkeypatch):
+    """Audit 12, lot 2: the outside probe turns red when the data no longer read, without a word of what failed."""
+    cl = TestClient(api.app)
+    vraie, corps, lus = api.SEO.formation, api.SEO.formation_body, []
+    monkeypatch.setattr(api.SEO, "formation", lambda con, cod: lus.append(cod) or vraie(con, cod))
+    assert cl.get("/readyz").status_code == 200 and len(lus) == 1 and lus[0]
+
+    def casse(*_a):
+        raise RuntimeError("block checksum mismatch in /var/task/data")
+
+    for nom, faux in (("formation", lambda con, cod: None), ("formation", lambda con, cod: {**vraie(con, cod), "g_ea_lib_vx": ""}),
+                      ("formation", casse), ("formation_body", lambda r: ""), ("formation_body", casse)):
+        with monkeypatch.context() as m:
+            m.setattr(api.SEO, "formation", vraie)
+            m.setattr(api.SEO, "formation_body", corps)
+            m.setattr(api.SEO, nom, faux)
+            r = cl.get("/readyz")
+            assert r.status_code == 503 and r.json() == {"status": "unreadable"} and r.headers["cache-control"] == "no-store"
+
+    with monkeypatch.context() as m:                # the public page reads, the site's own record does not
+        m.setattr(api, "_record", casse)
+        assert cl.get("/readyz").status_code == 503
+    with monkeypatch.context() as m:
+        m.setattr(api, "_record", lambda cod, _s: {"session": 1999})     # no rank among its peers
+        assert cl.get("/readyz").json() == {"status": "unreadable"}
+    with monkeypatch.context() as m:                # the warehouse file itself cannot be opened
+        m.setattr(api, "_con", casse)
+        for r in (cl.get("/readyz"), cl.head("/readyz")):
+            assert r.status_code == 503 and "retry-after" not in r.headers
+
+    def pleine(*_a):
+        raise api.duckdb.OutOfMemoryException("488.1 MiB/488.2 MiB used")
+    with monkeypatch.context() as m:
+        m.setattr(api.SEO, "formation", pleine)
+        r = cl.get("/readyz")
+        assert r.status_code == 503 and "retry-after" in r.headers
+
+    class Vide:                                     # the latest campaign holds no formation
+        def cursor(self): return self
+        def execute(self, *_a): return self
+        def fetchone(self): return (None,)
+    monkeypatch.setattr(api, "_con", Vide)
+    assert cl.get("/readyz").status_code == 503
+
+
 def test_upstash_store_default_timeout_is_bounded():
     st = A.UpstashStore("https://example.upstash.io", "tok")
     assert 0 < st.timeout <= 2.0

@@ -158,27 +158,31 @@ def source_of(ref: str | None) -> str:
 #   ("w", key, field, setkey, token)   the same for TYPED WORDS: the key expires after QUERY_RETENTION_DAYS, not RETENTION_DAYS
 # The day's `seen` set expires SEEN_TTL after its FIRST token, never pushed back by later events (Codex, PR #151): every
 # pseudonym in it is gone at most SEEN_TTL after it was added, as the privacy page says. A HyperLogLog keeps no member.
+# The store bills every command, those inside a script included (audit 12, lot 6): an expiry is set only when the command before it
+# says that something new was written, which a new key always does, so no key is ever without one. A day key is written during its
+# day alone: its last new field is at most a day older than its last event.
 _LUA = """
 local ttl = tonumber(ARGV[3])
 local n = redis.call('INCR', ARGV[1])
 if n == 1 then redis.call('EXPIRE', ARGV[1], %t) end
 if n > tonumber(ARGV[2]) then
-  redis.call('HINCRBY', ARGV[4], 'q:ratelimited', 1); redis.call('EXPIRE', ARGV[4], ttl); return 0
+  if redis.call('HINCRBY', ARGV[4], 'q:ratelimited', 1) == 1 then redis.call('EXPIRE', ARGV[4], ttl) end
+  return 0
 end
 local i = 5
 while i <= #ARGV do
   local op, k, f = ARGV[i], ARGV[i+1], ARGV[i+2]
-  if op == 'h' then redis.call('HINCRBY', k, f, 1); redis.call('EXPIRE', k, ttl)
-  elseif op == 'p' then redis.call('PFADD', k, f); redis.call('EXPIRE', k, ttl)
+  if op == 'h' then if redis.call('HINCRBY', k, f, 1) == 1 then redis.call('EXPIRE', k, ttl) end
+  elseif op == 'p' then if redis.call('PFADD', k, f) == 1 then redis.call('EXPIRE', k, ttl) end
   elseif op == 'o' or op == 'w' then
     local kt = ttl
     if op == 'w' then kt = %w end
     if redis.call('SADD', ARGV[i+3], ARGV[i+4]) == 1 then
-      if redis.call('HEXISTS', k, f) == 1 or redis.call('HLEN', k) < %d then
-        redis.call('HINCRBY', k, f, 1); redis.call('EXPIRE', k, kt)
+      if redis.call('TTL', ARGV[i+3]) < 0 then redis.call('EXPIRE', ARGV[i+3], %t) end
+      if redis.call('HINCRBY', k, f, 1) == 1 then
+        if redis.call('HLEN', k) > %d then redis.call('HDEL', k, f) else redis.call('EXPIRE', k, kt) end
       end
     end
-    if redis.call('TTL', ARGV[i+3]) < 0 then redis.call('EXPIRE', ARGV[i+3], %t) end
   end
   i = i + 5
 end
@@ -231,7 +235,7 @@ class Store:
     persistent = True
 
     def apply(self, rl_key: str, day_key: str, ops: list[tuple]) -> bool: ...
-    def bump(self, key: str, *fields: str) -> None: ...        # one call for all of them: a refusal comes when the site is busiest
+    def bump(self, key: str, *fields: str) -> None: ...
     def hgetall_many(self, keys: list[str]) -> list[dict[str, int]]: ...
     def pfcount_many(self, groups: list[list[str]]) -> list[int]: ...  # distinct members of each union
     def purge_old_queries(self) -> int: ...  # typed-words day keys past QUERY_RETENTION_DAYS deleted; their count
@@ -432,7 +436,7 @@ class UpstashStore(Store):
         return res.get("result") == 1
 
     def bump(self, key, *fields):
-        self._compte("/pipeline", [*(["HINCRBY", key, field, "1"] for field in fields), ["EXPIRE", key, str(RETENTION_DAYS * 86400)]])
+        self._compte("/pipeline", [*(["HINCRBY", key, f, "1"] for f in fields), ["EXPIRE", key, str(RETENTION_DAYS * 86400)]])
 
     def hgetall_many(self, keys):
         if not keys:
@@ -446,7 +450,11 @@ class UpstashStore(Store):
 
     def purge_old_queries(self):
         """SCAN the typed-words day keys and DEL those past QUERY_RETENTION_DAYS (keys written before the 62-day rule kept a
-        400-day expiry: Codex, PR #173). SC-12: also HDEL sub-K_ANON singletons on closed past days."""
+        400-day expiry: Codex, PR #173). SC-12: also HDEL sub-K_ANON singletons on closed past days. Once a day for all the
+        instances (28 December 2026: each new one read every closed day again); marked done at the end only."""
+        fait = _key("purge", today())
+        if self._call("", ["GET", fait]).get("result") == "fait":
+            return 0
         old, closed = [], []
         for kind in QUERY_KINDS:
             cur = "0"
@@ -468,6 +476,7 @@ class UpstashStore(Store):
                      if (drop := [f for f, v in h.items() if v < K_ANON])]
             if hdels:
                 self._call("/pipeline", hdels)
+        self._call("", ["SET", fait, "fait", "EX", str(SEEN_TTL)])
         return len(old)
 
     def pfcount_many(self, groups):
@@ -503,7 +512,9 @@ def reset_store(s: Store | None = None) -> None:
 
 
 def enabled() -> bool:
-    return os.environ.get("SUPTRACKER_ANALYTICS", "on").lower() not in ("off", "0", "false")
+    """Off by choice, or on a Vercel preview: it holds the live site's store, and only our own checks open it (28 December 2026: from
+    30 November to 27 December, each preview checked counted as a visitor of the live site)."""
+    return os.environ.get("SUPTRACKER_ANALYTICS", "on").lower() not in ("off", "0", "false") and os.environ.get("VERCEL_ENV") != "preview"
 
 
 # ---------------------------------------------------------------------------- recording
@@ -664,12 +675,30 @@ def record_invalid(headers) -> None:
         pass
 
 
-def record_server_error(occupe: bool = False) -> None:
-    """`occupe`: the site's own « très demandé, réessayez » (503 with Retry-After), counted apart from a real failure, and by hour
-    of Paris (sprint 4): a count of the server, with nothing about the visitor."""
+_AIDES = ("rows", "_rows", "_fingerprint_now", "once")       # helpers every page shares: their name says nothing of the cause
+
+
+def signature_erreur(exc: BaseException | None, statut: int, route: str | None) -> str:
+    """Where the server failed, in names of our own code only: `KeyError in journey.stage2, /api/journey/stage2`, or `500, /api/x` for
+    an answer returned as a failure. Never a value: no message, no address asked, no formation (audit 12, lot 2)."""
+    ou = aide = ""
+    tb = getattr(exc, "__traceback__", None)
+    while tb is not None:                           # the deepest function of our own package
+        f = Path(tb.tb_frame.f_code.co_filename)
+        if f.parent == Path(__file__).parent:
+            nom = tb.tb_frame.f_code.co_name
+            aide = f" in {f.stem}.{nom}"
+            ou = ou if nom in _AIDES else aide
+        tb = tb.tb_next
+    ou = ou or aide
+    return re.sub(r"[^A-Za-z0-9_.,/{} -]", "", f"{type(exc).__name__ if exc else statut}{ou}, {route or 'unknown route'}")[:120]
+
+
+def record_server_error(occupe: bool = False, signature: str | None = None) -> None:
+    """`occupe`: the site's own « très demandé, réessayez » (503 with Retry-After), counted apart from a real failure."""
     try:
         if enabled():
-            store().bump(_day_keys(today())["d"], *(("err:occupe", f"occ:{datetime.now(_TZ).hour:02d}") if occupe else ("err:server",)))
+            store().bump(_day_keys(today())["d"], *(["err:occupe", f"occ:{datetime.now(_TZ):%H}"] if occupe else ["err:server"] + ([f"esg:{signature}"] if signature else [])))
     except Exception:  # noqa: BLE001
         pass
 
@@ -806,32 +835,59 @@ def vitals_health(end: date | None = None) -> dict:
             out["degrade"] = out["degrade"] or worse
         out["appareils"][d] = row
     out["erreurs"] = _erreurs(got[:len(recent)], got[len(recent):])
+    out["nouvelles"] = _nouvelles(got[:len(recent)], got[len(recent):])
     return out
 
 
 OCCUPE_PART = 0.03                      # audit 11: « très demandé » in more than 3 answers per 100 pages seen, from 20 in two days
+OCCUPE_HEURE = 30                       # or 30 times within one hour: an hour of crowd drowns in two days of pages
 ERR_MIN, ERR_FOIS = 20, 3               # an alarm needs 20 errors in two days, three times as often per page seen as the week before
 
 
 def _erreurs(recent: list[dict], ref: list[dict]) -> dict:
     """{"serveur": bool, "js": bool}: are failures clearly more frequent than in the seven days before? Yes or no only, never a count
     (audit 10, PR 13, ingénierie 8: they were read on the owner's dashboard alone). `occupe` (audit 11): the site turned visitors away
-    often enough to say it is too small for its peak; its own share, no week before needed."""
+    often enough to say it is too small for its peak; its own share, or its worst hour, no week before needed."""
     out = {}
     for nom, k in (("serveur", "err:server"), ("js", "err:js")):
         a, va = (sum(h.get(x, 0) for h in recent) for x in (k, "pv"))
         b, vb = (sum(h.get(x, 0) for h in ref) for x in (k, "pv"))
         out[nom] = a >= ERR_MIN and a * max(vb, 1) > ERR_FOIS * b * max(va, 1)
     refus, vues = (sum(h.get(x, 0) for h in recent) for x in ("err:occupe", "pv"))
-    out["occupe"] = refus >= ERR_MIN and refus > OCCUPE_PART * vues
+    pire = max((v for h in recent for k, v in h.items() if k.startswith("occ:")), default=0)       # the worst hour, by day and by hour
+    out["occupe"] = pire >= OCCUPE_HEURE or (refus >= ERR_MIN and refus > OCCUPE_PART * vues)
     return out
+
+
+NOUV_MIN, NOUV_MAX = 3, 5                # a new failure is named from 3 times in two days; five names at most
+NOUV_FOIS = 10                           # a known one is named again when ten times more frequent than on the seven days before together
+
+
+def _nouvelles(recent: list[dict], ref: list[dict]) -> list[str]:
+    """The failures of our own code met at least NOUV_MIN times in the last two days and new: `ref` (the seven days before, the latest
+    first) holds none, or an unbroken run up to now that the two OLDEST days do not know (« absent from the whole week before » would
+    have gone silent after two days). One that comes and goes is known, unless NOUV_FOIS times more frequent. No count leaves the server."""
+    if any(h.get("err:server") and not any(k.startswith("esg:") for k in h) for h in ref):
+        return []                                   # days counted before the names existed: nothing can be called new
+    n: dict = {}
+    for h in recent:
+        for k, v in h.items():
+            if k.startswith("esg:"):
+                n[k] = n.get(k, 0) + v
+
+    def connue(k: str) -> bool:
+        jours = [k in h for h in ref]
+        suite = jours.index(False) if False in jours else len(jours)          # days in a row up to now
+        return (any(jours[-2:]) or any(jours[suite:])) and n[k] < NOUV_FOIS * sum(h.get(k, 0) for h in ref)
+    vues = sorted((k for k, v in n.items() if v >= NOUV_MIN and not connue(k)), key=lambda k: (-n[k], k))
+    return [k[4:] for k in vues[:NOUV_MAX]]
 
 
 _PURGED_ON: list = []
 
 
 def _purge_queries_daily(s: Store) -> None:
-    """The typed words past their retention are deleted, once a day per process (fail-open): on the dashboard's read, and on the
+    """The typed words past their retention are deleted, once a day (fail-open): on the dashboard's read, and on the
     speed check the monitor asks every four hours (health): never only when the owner opens the dashboard (audit 10, PR 7)."""
     if _PURGED_ON == [today(), id(s)]:
         return

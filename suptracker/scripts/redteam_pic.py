@@ -372,11 +372,16 @@ def pi4(c: Ctx):
 TU = re.compile(r"\b(tu|ton|ta|tes|toi)\b", re.I)
 
 
+def compte_une_visite(src: str) -> bool:
+    """Any use of the audience module (`A` in api.py); `_record`, which reads a formation, is not one."""
+    return bool(re.search(r"\bA\.|analytics|(?<!_)\brecord\w*\(", src))
+
+
 def doc_problems(doc: str, mon: str, mir: str, m) -> list:
     bad = []
     need = ["vercel-status.com", "**Deployments**", "**Instant Rollback**", "une version plus ancienne", "402",
             "**Disable workflow**", "**Enable workflow**", "**Promote**", "**Revert**", "/readyz", "5 minutes",
-            "du 18 janvier au 11 mars", "sans l'accord écrit de Vercel", "**Vous seul dites oui**", "**Le contrôle `test` doit être vert**", f"« {ISSUE} »", "`miroir-AAAA-MM-JJ`", "SHA256SUMS", "trois dernières"]
+            "du 18 janvier au 11 mars", "sans l'accord écrit de Vercel", "**Vous seul dites oui**", "**seulement les points 4 et 5 de l'étape 4**", "passent la nuit suivante", "**Le contrôle `test` doit être vert**", f"« {ISSUE} »", "`miroir-AAAA-MM-JJ`", "SHA256SUMS", "trois dernières"]
     bad += [("missing", x) for x in need if x not in doc]
     (m1, d1), (m2, d2) = m.PEAK
     mois = {1: "janvier", 2: "février", 3: "mars", 4: "avril"}
@@ -387,6 +392,8 @@ def doc_problems(doc: str, mon: str, mir: str, m) -> list:
         bad.append("issue title differs from the workflow's")
     if 'echo "tag=miroir-$day"' not in mir or "tail -n +4" not in mir:
         bad.append("release names or count differ from the workflow's")
+    if re.search(r"charge\.py`? sur un aperçu|refaites l'étape 4", doc):      # a load test Vercel has not accepted; the fix itself reverted
+        bad.append("an instruction that would do harm")
     if TU.search(doc):
         bad.append(("tutoiement", TU.search(doc).group(0)))
     if re.search(r"\]\(http://|<http://", doc):
@@ -395,8 +402,10 @@ def doc_problems(doc: str, mon: str, mir: str, m) -> list:
     from suptracker import api
     import inspect
     src = inspect.getsource(api.readyz)
-    if "record" in src or "analytics" in src or "AN." in src:
+    if compte_une_visite(src):
         bad.append("/readyz records an audience event")
+    if not all(map(compte_une_visite, ("A.record('view')", "A.store().bump(k, f)", "record_server_error()", "x = analytics.store()"))):
+        bad.append("an audience event would not be seen")
     return bad
 
 

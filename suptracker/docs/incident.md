@@ -62,9 +62,11 @@ Du 18 janvier au 11 mars, une correction urgente suit toujours le même chemin.
 
 1. **D'abord, faites cesser la panne** : le retour arrière de l'étape 3 prend une minute. Une correction en prend au moins quarante.
 2. Demandez la correction à Claude. Elle ne change qu'une chose, avec un contrôle qui échoue avant et réussit après.
-3. **Le contrôle `test` doit être vert** sur la pull request, suite complète comprise (30 à 45 minutes). Aucun test n'est sauté ni désactivé.
+3. **Le contrôle `test` doit être vert** sur la pull request, suite complète comprise (30 à 45 minutes). Personne ne désactive un
+   test. Les contrôles longs sans lien avec la correction passent la nuit suivante : regardez le lendemain qu'aucun ticket ne s'est ouvert.
 4. **Vous seul dites oui** à la fusion. Une correction urgente ne se fusionne jamais sans votre réponse.
-5. Après la fusion, vérifiez le code du commit en bas de page. Si vous aviez arrêté les mises en ligne, refaites l'étape 4.
+5. Après la fusion, si vous aviez arrêté les mises en ligne, faites **seulement les points 4 et 5 de l'étape 4** : n'annulez rien, la
+   correction est déjà dans le site. Vérifiez ensuite le code du commit en bas de page.
 
 Un chiffre faux, une page qui ne s'ouvre pas ou une fuite de données : c'est urgent. Une phrase à améliorer peut attendre le 12 mars.
 
@@ -88,8 +90,12 @@ Un chiffre faux, une page qui ne s'ouvre pas ou une fuite de données : c'est ur
   relancez `suptracker-deploiement`.
 - **Le ticket dit « errors met by visitors ».** Des élèves rencontrent trois fois plus d'erreurs que la semaine d'avant. Regardez si
   une mise en ligne a eu lieu juste avant (étape 2), sinon demandez à Claude d'en chercher la cause.
-  Si le ticket dit « occupe », rien n'est cassé : le site refuse trop souvent des élèves (« très demandé »). Il est trop petit pour
+  Si le ticket dit « occupe », rien n'est cassé : le site refuse trop souvent des élèves (« très demandé »), sur deux jours ou pendant une heure de pointe. Il est trop petit pour
   l'affluence : regardez l'offre Vercel (mémoire et nombre d'instances), puis demandez à Claude de mesurer la charge sur sa propre machine.
+- **Le ticket dit « new server error ».** Une erreur nouvelle, ou devenue dix fois plus fréquente, touche des élèves. Le ticket nomme
+  l'endroit du programme qui échoue. Donnez cette ligne à Claude : c'est le point de départ de sa recherche. N'attendez pas :
+  au bout d'une semaine environ, le contrôle repasse au vert même si l'erreur dure. Après la correction, il peut rester rouge
+  jusqu'à deux jours : il lit aujourd'hui et hier.
 - **Des chiffres sont faux après la mise à jour des données** (commit « Refresh SIES warehouse »). Faites d'abord le retour
   arrière de l'étape 3, puis demandez à Claude d'annuler ce commit de données.
 - **GitHub est en panne.** Le site n'est pas touché : seuls les contrôles et les mises à jour de données attendent.
@@ -108,6 +114,7 @@ Elle est en place sur UptimeRobot depuis décembre 2026. Si vous devez la recré
 site suivie de `/readyz`, un intervalle de **5 minutes**, et votre adresse e-mail comme contact d'alerte.
 
 L'adresse `/readyz` ne compte aucune visite et n'envoie aucune donnée personnelle : la sonde ne fausse pas l'audience.
+Elle lit aussi une vraie fiche. Si cette fiche ne se lit plus, vous recevez un e-mail en quelques minutes.
 
 ## Restaurer les données
 
