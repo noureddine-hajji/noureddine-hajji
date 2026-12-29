@@ -150,7 +150,10 @@ def main(argv) -> int:
         return 3
     gel = json.loads(corps)
     if quoi == "test-a":
-        print(json.dumps(test_a(gel, lire_blocs()[0]), ensure_ascii=False))
+        import duckdb
+        from suptracker import config
+        from suptracker import robustesse_diagnostics as RD
+        print(json.dumps(test_a(gel, lire_blocs()[0], RD.codes_campagne(duckdb.connect(str(config.DB_PATH), read_only=True))), ensure_ascii=False))
         return 0
     from suptracker import robustesse as RJ
     emploi = RJ.dares_emploi()

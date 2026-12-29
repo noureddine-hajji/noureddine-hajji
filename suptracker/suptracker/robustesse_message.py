@@ -235,13 +235,14 @@ def debouches(np, mod) -> dict:
             "formations": {c: int(i) for c, i in zip(mod.f_ids, mod.f_map)}}
 
 
-def test_a(gel: dict, forms: dict) -> dict:
+def test_a(gel: dict, forms: dict, campagne=()) -> dict:
     """Test A (v62, 5; v63, 2): the rule replayed on new data (the warehouse's own blocks) against the frozen messages. Only a formation
-    ABSENT from the data read has left; one still there without a message has not kept it."""
+    ABSENT from the data read has left; one still there without a message has not kept it. campagne: the codes of the latest
+    campaign, for a formation still published whose block is gone altogether (no job linked any more)."""
     n = gardes = parties = opposes = 0
     tenus = []
     for a in gel["assemblages"]:
-        restent = [forms[c].get("message") for c in a["formations"] if c in forms]
+        restent = [(forms.get(c) or {}).get("message") for c in a["formations"] if c in forms or c in campagne]
         ok = sum(m == a["message"] for m in restent)
         n, gardes, parties = n + len(restent), gardes + ok, parties + len(a["formations"]) - len(restent)
         opposes += sum(m in NETS and m != a["message"] for m in restent)
@@ -280,7 +281,7 @@ def alarmes(np, mod, forms: dict, admis: dict | None = None, gel: Path = GEL) ->
         fige = {c: a["message"] for a in json.loads(gel.read_text(encoding="utf-8"))["assemblages"] for c in a["formations"]}
         now = {c: forms[c]["message"] for _, c in nets}
         out["entrees"] = sorted(c for c in now if fige.get(c) != now[c])
-        out["sorties"] = sorted(c for c in fige if c in forms and now.get(c) != fige[c])     # still there, its message gone
+        out["sorties"] = sorted(c for c in fige if (c in forms or c in (admis or {})) and now.get(c) != fige[c])     # still published, its message gone
     if admis:
         tot, reg = [0, 0, 0], [0, 0, 0]
         for c in mod.f_ids:

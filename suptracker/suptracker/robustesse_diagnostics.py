@@ -30,6 +30,8 @@ import json
 import math
 from pathlib import Path
 
+import duckdb
+
 from . import robustesse as RJ
 from . import robustesse_formation as RF
 
@@ -576,9 +578,18 @@ def compute(con, jobs: dict, forms: dict, omega: dict, ced_isco2: dict, draws: i
     if out["messages"]:
         out["messages"]["alarmes"] = RM.alarmes(np, mod, forms, admis_par_bac(con))
         if RM.GEL.exists():                          # test A, read by every build (v63, 2)
-            out["messages"]["test_a"] = RM.test_a(json.loads(RM.GEL.read_text(encoding="utf-8")), forms)
+            out["messages"]["test_a"] = RM.test_a(json.loads(RM.GEL.read_text(encoding="utf-8")), forms, codes_campagne(con))
         out["debouches"] = RM.debouches(np, mod)
     return out
+
+
+def codes_campagne(con) -> set:
+    """The formations of the latest campaign, for test A: still published, with a block or not."""
+    try:
+        return {c for (c,) in con.execute("""SELECT DISTINCT cod_aff_form FROM core.formation_year
+            WHERE session = (SELECT max(session) FROM core.formation_year)""").fetchall()}
+    except duckdb.CatalogException:                # a synthetic warehouse without the campaign
+        return set()
 
 
 def admis_par_bac(con) -> dict:
