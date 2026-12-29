@@ -134,8 +134,8 @@ def code_ok(js: str) -> tuple[bool, str]:
     if 'if (e.key === "Escape") document.querySelectorAll(".tip:hover, .tip:focus").forEach((t) => t.classList.add("tip-off"));' not in js:
         bad.append("Escape does not hide a tooltip")
     route = top(js, "route")
-    # A4: the catch passes the route (« Page introuvable »); only the introuvable mark and the 404 sentence's reset sit between
-    if not re.search(r"try \{\n\s+await routeView\(a, b, c\);\n\s+\} catch \(e\) \{\n\s+if \(seq === routeSeq\) showError\(e, a\);\n\s+\}\n(?:\s+//[^\n]*\n)?\s+if \(seq === routeSeq && \$view\.dataset\.rendered === \"introuvable\"\) \{ setTrust\(\"\"\); markTab\(\"\"\); \}\n\s+nfServer = \"\";\n\s+if \(seq === routeSeq\) a11yAfterRoute\(\);\n\}", route):
+    # A4: the catch passes the route (« Page introuvable »); only the introuvable mark and the 404 sentence's reset sit between; the place on the screen is kept after
+    if not re.search(r"try \{\n\s+await routeView\(a, b, c\);\n\s+\} catch \(e\) \{\n\s+if \(seq === routeSeq\) showError\(e, a\);\n\s+\}\n(?:\s+//[^\n]*\n)?\s+if \(seq === routeSeq && \$view\.dataset\.rendered === \"introuvable\"\) \{ setTrust\(\"\"\); markTab\(\"\"\); \}\n\s+nfServer = \"\";\n\s+if \(seq === routeSeq\) a11yAfterRoute\(\);\n\s+if \(seq === routeSeq\) \{ charge = null; placeSuit\(\); \}\n\}", route):
         bad.append("the page is not announced after every navigation (errors included), or a page left early still takes the focus")
     if "const seq = ++routeSeq;" not in route or not re.search(r"(?m)^let routeSeq = 0;$", js):
         bad.append("a navigation gets no number of its own")

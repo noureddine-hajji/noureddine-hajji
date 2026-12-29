@@ -12952,8 +12952,7 @@ function safeDecode(x) { try { return decodeURIComponent(x); } catch (_) { retur
 let a11yFirst = true;
 function a11yAfterRoute() {
   fraisFill();                                                       // sprint A1: the fee marks of the page just drawn; never awaited
-  if (routeBackTo !== null) window.scrollTo(0, routeBackTo);       // back / forward: where the student was (U9)
-  const i = routeBackI && tipRetour(routeBackI, a11yFirst);         // back from a method: its « i », on the screen and under the keyboard
+  const i = (routeBackTo !== null || routeBackI) && retour(routeBackTo, routeBackR, routeBackI, a11yFirst);   // back / forward: where the student was (U9), the same texts held there; the « i » left for its method, under the keyboard
   const h = $view.querySelector("h1");
   // audit 8 (second pass): a heading may name the page more fully for the tab (a formation page: the formation, then the lycée)
   const name = h ? (h.dataset.title || h.textContent).replace(/\s+/g, " ").trim() : "";
@@ -13025,33 +13024,78 @@ function tipPanneau(tip) {
   tipPlace();
   el.firstChild.focus({ preventScroll: true });          // the arrows scroll the text, Tab goes to « Fermer »; closed, the button has the focus back
 }
-// the « i » left for its method, kept in this entry of the history: back shows it at the same place of the screen, in its tab, its fold
-// open, with the focus (its bubble closed), even when an answer that arrives late (Plan B...) moves the page. The first gesture of the
-// student ends it and forgets the « i »; the page's own scroll does not, nor Alt + arrow: back, forward and back again find it
+// the « i » left for its method, kept in this entry of the history: its key, its rank, its height on the screen
 const tipsDe = (k) => [...$view.querySelectorAll(".tip")].filter((t) => t.dataset.methode === k);
 function tipGarde(tip) {
   const k = tip.dataset.methode, n = tipsDe(k).indexOf(tip);
   if (n >= 0) try { history.replaceState({ ...(history.state || {}), i: [k, n, Math.round(tip.getBoundingClientRect().top)] }, ""); } catch (e) { /* ignore */ }
 }
-function tipRetour([k, n, haut], muet) {            // muet: the first page loaded, whose focus never moves
-  const seq = routeSeq, vise = () => {
-    const t = seq === routeSeq && tipsDe(k)[n];
-    if (!t) return false;
-    for (let d = t.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
-    if (!t.getClientRects().length) return false;
-    window.scrollBy(0, t.getBoundingClientRect().top - haut);
-    if (!muet && document.activeElement !== t) { t.classList.add("tip-off"); t.focus({ preventScroll: true }); }
-    return true;
+// what the student has on the screen, kept in this entry of the history beside `y`: a height in pixels names another text once an answer
+// (Plan B, a rate...) has lengthened the page above. Three texts from the top of the screen: their tag, length, number (never the words),
+// rank among the same ones, height on the screen, and 1 inside a fold. A text the page holds once comes first; fewer on the screen: the
+// nearest above. Then the folds left open on the screen (2). Never a text that does not follow the page: a bar that sticks, a box
+// scrolled by itself, a menu, the map; nor a fold that asks the server when it opens
+const REPERES = "h1,h2,h3,h4,p,li,tr,dt,dd,summary,label,a,button";
+const nombre = (t) => { let h = 5381; for (let k = 0; k < t.length; k++) h = (h * 33 ^ t.charCodeAt(k)) >>> 0; return h; };
+const memes = (q, l, h) => [...$view.getElementsByTagName(q)].filter((e) => e.textContent.length === l && nombre(e.textContent) === h);
+const pliDe = (e) => { const s = e.closest("summary"); return (s ? s.parentElement.parentElement : e).closest("details"); };      // the fold that hides it when closed
+const enVue = (e) => e.getClientRects().length > 0 && (!e.checkVisibility || e.checkVisibility());
+function reperes() {
+  const suit = (e) => {
+    if (e.closest(".leaflet-container, .dd, [data-avant], #vx-completer-plus")) return false;
+    for (let x = e; x && x !== $view; x = x.parentElement) { const s = getComputedStyle(x); if (x.scrollTop > 0 || s.position === "fixed" || (s.position === "sticky" && (s.top !== "auto" || s.bottom !== "auto"))) return false; }
+    return enVue(e) && !!e.textContent.trim();
   };
-  const la = vise(), vue = typeof ResizeObserver === "function" ? new ResizeObserver(vise) : null, fini = () => vue && vue.disconnect();
-  if (vue) vue.observe($view);
-  setTimeout(fini, 4000);
-  const gestes = ["wheel", "touchstart", "pointerdown", "click", "keydown"], geste = (e) => {
+  const tous = [...$view.querySelectorAll(REPERES)].map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.height > 0 && r.top < window.innerHeight);
+  const ici = tous.filter(([, r]) => r.top >= 0).sort((x, y) => x[1].top - y[1].top), pris = [];
+  const prend = (e, haut, pli) => { const t = e.textContent, h = nombre(t), l = memes(e.tagName, t.length, h); pris.push({ e, seul: l.length === 1, r: [e.tagName, t.length, h, l.indexOf(e), Math.round(haut), pli] }); };
+  const audessus = tous.filter(([, r]) => r.top < 0).sort((x, y) => y[1].top - x[1].top);
+  for (const [e, r] of [...ici, ...audessus]) {
+    if (pris.length === 6 || (r.top < 0 && pris.length > 2)) break;
+    if (!pris.some((p) => p.e.contains(e) || e.contains(p.e)) && suit(e)) prend(e, r.top, pliDe(e) ? 1 : 0);
+  }
+  pris.sort((x, y) => y.seul - x.seul).splice(3);
+  for (const [e, r] of ici) if (e.tagName === "SUMMARY" && e.parentElement.open && pris.length < 9 && suit(e)) prend(e, r.top, 2);
+  return pris.map((p) => p.r);
+}
+// back, forward: the « i » left for its method, else the first of these texts the page holds, is put again at the same height, and held
+// there while late answers move the page; without any of them yet, the same `y`. Meanwhile the browser's own hold (`overflow-anchor`,
+// which Safari lacks) is off, two would add up, and nothing is saved: the entry keeps what the student left, back after back. The first
+// gesture of the student ends it and forgets the « i », and so does a scroll that is not ours (a screen reader, the top of an iPhone);
+// Alt + arrow does not
+let tenue = null;                                    // the place being held
+function retour(y, textes, i, muet) {                // muet: the first page loaded, whose focus never moves. Returns whether the « i » has the focus
+  const seq = routeSeq, debut = Date.now(), html = document.documentElement;
+  let pose = 0, long = 0;
+  const montre = (e, pli) => {
+    if (!e) return false;
+    if (pli) for (let d = pli === 2 ? e.closest("details") : pliDe(e); d; d = d.parentElement.closest("details")) d.open = true;
+    return enVue(e);
+  };
+  const vise = () => {
+    if (seq !== routeSeq) return false;
+    const t = i && tipsDe(i[0])[i[1]], la = montre(t, 1);
+    const vus = textes.map(([q, l, h, n, haut, pli]) => [memes(q, l, h)[n], haut, pli]).filter(([e, , pli]) => montre(e, pli));
+    const [e, haut] = la ? [t, i[2]] : vus[0] || [];
+    const ecart = e ? e.getBoundingClientRect().top - haut : y === null ? 0 : y - window.scrollY;
+    if (Math.abs(ecart) >= 1) window.scrollBy(0, ecart);
+    pose = window.scrollY; long = html.scrollHeight;
+    if (la && !muet && document.activeElement !== t && Date.now() - debut < 4000) { t.classList.add("tip-off"); t.focus({ preventScroll: true }); }
+    return la;
+  };
+  const vue = typeof ResizeObserver === "function" ? new ResizeObserver(vise) : null, gestes = ["wheel", "touchstart", "pointerdown", "click", "keydown"];
+  const fini = () => { tenue = null; html.style.overflowAnchor = ""; if (vue) vue.disconnect(); for (const ev of gestes) window.removeEventListener(ev, geste); };
+  const lache = () => { fini(); if (i) try { history.replaceState({ ...(history.state || {}), i: null }, ""); } catch (_) { /* ignore */ } };
+  const geste = (e) => {
     if ((e.altKey || e.metaKey) && /^(Alt|Meta|ArrowLeft|ArrowRight|\[|\])$/.test(e.key)) return;   // back and forward by the keyboard, on a Mac too
-    fini(); for (const ev of gestes) window.removeEventListener(ev, geste);
-    if (seq === routeSeq) try { history.replaceState({ ...(history.state || {}), i: null }, ""); } catch (_) { /* ignore */ }
+    lache();
   };
   for (const ev of gestes) window.addEventListener(ev, geste, { passive: true });
+  html.style.overflowAnchor = "none";
+  // a scroll that comes with another length of the page is the browser's own (the phone turned): the text is put back just after
+  tenue = { fini, defile: () => { if (html.scrollHeight === long && Math.abs(window.scrollY - pose) > 2) lache(); } };
+  const la = vise();
+  if (vue) { vue.observe($view); vue.observe(document.body); }      // the body too: the profile's bar, above the page, comes and goes
   return la;
 }
 // the phone turned: its wide screen has the bubble again, and turned back, the panel
@@ -13100,11 +13144,23 @@ let routedF = null, pfOrigine = null;      // the formation on screen; the one �
 // where the student was. Red team U9.
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 const savedY = () => (history.state && Number.isFinite(history.state.y) ? history.state.y : null);
-let scrollSave = 0, routeBackTo = null, routeBackI = null;   // routeBackTo, and routeBackI, the « i » left for its method: restored by a11yAfterRoute, which only the route still current reaches
-window.addEventListener("scroll", () => {
+let scrollSave = 0, routeBackTo = null, routeBackR = [], routeBackI = null;   // the place, its texts (`reperes`), the « i » left for its method: restored by a11yAfterRoute, which only the route still current reaches
+let charge = null;                                   // the page being loaded: the student's gestures so far, the page it replaces, and « lu » once the student scrolls in it
+function placeGarde() {                              // never what the student did not choose: the page before, a place being put back
   clearTimeout(scrollSave);
-  scrollSave = setTimeout(() => { try { history.replaceState({ ...(history.state || {}), y: Math.round(window.scrollY) }, ""); } catch (e) { /* ignore */ } }, 100);
+  if (tenue || (charge && !charge.lu)) return;
+  try { history.replaceState({ ...(history.state || {}), y: Math.round(window.scrollY), r: reperes() }, ""); } catch (e) { /* ignore */ }
+}
+const placeSuit = () => { const ici = location.href; clearTimeout(scrollSave); scrollSave = setTimeout(() => { if (location.href === ici) placeGarde(); }, 100); };
+window.addEventListener("scroll", () => {
+  if (tenue) tenue.defile();
+  // a student who already scrolls in the page still loading is not taken back to the old place (at an end of the page, it only got shorter)
+  else if (charge && (gardeFocus.geste || 0) !== charge.geste && $view.firstElementChild !== charge.de && window.scrollY > 0
+    && window.scrollY < document.documentElement.scrollHeight - window.innerHeight - 1) { charge.lu = true; routeBackTo = routeBackI = null; }
+  placeSuit();
 }, { passive: true });
+window.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("a[href]")) placeGarde(); }, true);      // before a link opens its page: what is on the screen at that moment
+if (typeof ResizeObserver === "function") new ResizeObserver(placeSuit).observe($view);      // a late answer moves the texts without any scroll
 // sprint A4 (owner, 2026-12-06): « D'où viennent ces chiffres ? » in the SAME place on every page that shows figures (the shell's
 // #trust, between the page and the footer: a page that redraws itself never loses it): the source (the ministry), the campaigns
 // (META.years), « la fiche Parcoursup fait foi », and the page that explains our figures. Our words, no figure of its own.
@@ -13137,7 +13193,10 @@ async function route() {
   }
   const backTo = savedY();
   clearTimeout(scrollSave);
+  if (tenue) tenue.fini();
+  charge = { geste: gardeFocus.geste || 0, de: $view.firstElementChild };
   routeBackTo = backTo;
+  routeBackR = history.state && Array.isArray(history.state.r) ? history.state.r : [];
   routeBackI = history.state && Array.isArray(history.state.i) ? history.state.i : null;
   if (backTo === null) window.scrollTo(0, 0);
   if (!pathRoute(location.pathname, location.hash)) document.title = HOME_TITLE;
@@ -13168,6 +13227,7 @@ async function route() {
   if (seq === routeSeq && $view.dataset.rendered === "introuvable") { setTrust(""); markTab(""); }
   nfServer = "";
   if (seq === routeSeq) a11yAfterRoute();
+  if (seq === routeSeq) { charge = null; placeSuit(); }
 }
 // audit 8 eighth pass (speed): the owner's dashboard (stats.js) loads on #/stats only, never on a student's page; its address
 // carries the same ?v= fingerprint as app.js (read from this script's own tag, set by the server's shell)

@@ -294,7 +294,8 @@ The student-facing site: pages, wording, design, search, map, Mes vœux, speed, 
   situation first, only its fields, each with what it is used for; first save explicit, later changes saved at once; outside
   terminale the stored fields are kept and no bac field is invented; erase asks first. Profile prompts link `#/profil`. A new page
   needs a TAB_OF entry and a closed analytics route. Scroll (audit, 2026-11-23): each history entry keeps its position in its
-  state (`savedY`), a new entry opens at the top, back/forward returns to it after drawing, `history.scrollRestoration = "manual"`.
+  state (`savedY`) and the texts at the top of the screen (`state.r`, `reperes`), a new entry opens at the top, back/forward puts the same text back at the same
+  height after drawing and holds it until the student's first gesture (`retour`, nothing saved meanwhile: `redteam_retour.py`), `history.scrollRestoration = "manual"`.
   Red team `redteam_navigation.py` (U1-U9).
 - **"Pour votre profil" (sprint R2, owner 2026-11-11).** L'essentiel shows the official access rate, then ONE figure for the profile
   with its source in words (`profileRate`, `profileRateTile`): the figure the "Selon votre bac" card shows, same rules, same order:
