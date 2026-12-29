@@ -26,8 +26,7 @@ CHECKS: list = []
 REDRAWS = {
     "gate": 'gardeFocus(viewParcours(), [`[data-gate="${el.dataset.gate}"]`, "h1"])',
     "type": 'gardeFocus(null, ["#stage3 h2"], "", false)',
-    "allf": 'gardeFocus(viewParcours(), [`table.stack tr:nth-child(${allF ? 16 : 17})`, "h1"])',
-    "allpos": 'gardeFocus(viewParcours(), [`#stage3 table.stack tr:nth-child(${allPos ? 21 : 22})`, "#stage3 h2"])',
+    "allf, allpos": 'gardeFocus(viewParcours(), [`${table} ${b.dataset.ligne}`, titre])',      # one line for the two lists since their three steps on a phone (29 December)
     "oh": 'gardeFocus(viewParcours(), ["#oh", "#stage3 h2"])',
     "racad": 'gardeFocus(draw("gardees"), ["#racad"])',
     "rhome": 'gardeFocus(draw(), ["#rhome", "#racad"])',
@@ -35,7 +34,7 @@ REDRAWS = {
     "rpaid": 'gardeFocus(draw(), [la, "#rliste"])',
     "rmore": 'gardeFocus(draw(), [`table.stack tr:nth-child(${n + 2})`, "#rliste"])',
     "reo-me": 'gardeFocus(draw(), ["#reo-etat", "h1"])',
-    "reo-back": 'if (location.hash === "#/parcours") gardeFocus(viewParcours(), ["h1"])',
+    "reo-back": 'gardeFocus(viewParcours().catch((e) => { if ($view.dataset.rendered === "parcours:loading") showError(e, "parcours"); }), ["h1"])',
     "partage": 'gardeFocus(redraw(), [...sels, "#pf-partage-card h2"])',                                       # five controls of the card
     "partage-case": 'partageSet(el.checked, true); all("#pf-partage", "#pf-avant h2")',
 }
@@ -60,7 +59,7 @@ def fp1(c):
     bad = [k for k, v in REDRAWS.items() if c.js.count(v) != 1]
     page = c.js[c.js.index("  $view.querySelectorAll(\"[data-gate]\")"):c.js.index("// Mes vœux outside terminale: the estimated access")]
     # « Ma ville », the profile's buttons and the national table are other pages, with their own steps
-    bare = r"(?:data-gate|data-type|allf|allpos|\boh\b|racad|rhome|raut|rpaid|rmore|reo-me)[^\n]*=> \{[^\n]*[;{] (?:viewParcours|draw)\(\); \}"
+    bare = r"(?:data-gate|data-type|lierPas|\boh\b|racad|rhome|raut|rpaid|rmore|reo-me)[^\n]*=> \{[^\n]*[;{] (?:viewParcours|draw)\(\); \}"
     bad += [("a bare redraw", m.group(0)[:80]) for m in re.finditer(bare, page)]
     if 'id="rliste"' not in c.js:
         bad.append("the list's heading has no name to go to")
@@ -85,12 +84,15 @@ def fp2(c):
 BROWSER = r"""
 const { chromium } = require("playwright");
 (async () => {
-  const [B, a, z] = [process.argv[1], process.argv[2], process.argv[3]];
+  // the seeded script is read from the disk: asked again through the server, a kept-alive connection closed at that moment stopped the check (CI, 28 and 29 December)
+  const [B, a, z, APP] = [process.argv[1], process.argv[2], process.argv[3], process.argv[5]];
   const b = await chromium.launch(), out = {}, errs = [];
+  // a page that reloads while the browser closes leaves a request without an answer: only then it is no failure (CI, 28 December: FP4 stopped on it)
+  let fini = false; process.on("unhandledRejection", (e) => { if (fini) return; console.error(e); process.exit(1); });
   const open = async (opts, url, prof) => {
     const c = await b.newContext(opts), p = await c.newPage();
     p.on("pageerror", (e) => errs.push(String(e)));
-    if (a) await p.route("**/app.js*", async (r) => { const s = await (await r.fetch()).text(); if (!s.includes(a)) errs.push("anchor"); await r.fulfill({ contentType: "text/javascript", body: s.replace(a, () => z) }); });
+    if (a) await p.route("**/app.js*", async (r) => { const s = require("fs").readFileSync(APP, "utf8"); if (!s.includes(a)) errs.push("anchor"); await r.fulfill({ contentType: "text/javascript", body: s.replace(a, () => z) }); });
     await c.addInitScript((x) => { if (x && !sessionStorage.vu) { sessionStorage.vu = "1"; localStorage.setItem("profile", JSON.stringify(x)); } }, prof);
     await p.goto(B + url, { waitUntil: "networkidle" });
     return [c, p];
@@ -165,11 +167,14 @@ const { chromium } = require("playwright");
     out.lent = y > 800 && await p.evaluate(() => scrollY) > y - 200;       // rows added above move it down, never back up
     if (!out.lent) errs.push("lent " + y + " " + await p.evaluate(() => scrollY));
     const [d, q] = await open(wide, "/#/parcours", P);                    // the same with the keyboard
-    await q.route("**/api/journey/**", async (r) => { await new Promise((f) => setTimeout(f, 1200)); await r.continue(); });
+    // the answer leaves once the page has moved, not after a set time: a loaded machine may take more than 700 ms to scroll (CI, 28 December)
+    let part; const bouge = new Promise((f) => { part = f; }); await q.route("**/api/journey/**", async (r) => { await bouge; await r.continue(); });
     await (await d.newCDPSession(q)).send("Network.setCacheDisabled", { cacheDisabled: true });
-    await q.locator("[data-gate]").first().focus(); await q.keyboard.press("Space"); await q.keyboard.press("PageDown"); await q.keyboard.press("PageDown"); await q.waitForTimeout(700);
-    const v = await q.evaluate(() => scrollY); await q.waitForTimeout(3300);
-    out["lent clavier"] = v > 500 && await q.evaluate(() => scrollY) > v - 200;
+    await q.locator("[data-gate]").first().focus(); await q.keyboard.press("Space"); await q.keyboard.press("PageDown"); await q.keyboard.press("PageDown");
+    await q.waitForFunction(() => scrollY > 500, null, { timeout: 10000 }).catch(() => 0); await q.waitForTimeout(700);
+    const v = await q.evaluate(() => scrollY); part(); await q.waitForTimeout(3300);
+    const fin = await q.evaluate(() => scrollY); out["lent clavier"] = v > 500 && fin > v - 200;
+    if (!out["lent clavier"]) errs.push("lent clavier " + v + " " + fin);
     // « Je me réoriente »: the académie chosen while the discipline, then the type, is on its way: lists and results agree
     const [, s] = await open(wide, "/#/reorientation/Licence", P), dit = () => s.evaluate(() => [document.getElementById("rliste").textContent, document.getElementById("rdip").value, document.getElementById("rmen").value, document.getElementById("racad").value, JSON.parse(localStorage.profile).academie].join("|"));
     await s.route("**/api/reorientation*", async (r) => { await new Promise((f) => setTimeout(f, 1500)); await r.continue(); });
@@ -178,6 +183,16 @@ const { chromium } = require("playwright");
       const x = await dit(); out[nom] = x === (nom === "lent type" ? `Formations BUT|BUT||Lille|Lille` : `Formations Licence · Droit|Licence|Droit|Paris|Paris`);
       if (!out[nom]) errs.push(nom + " " + x);
     }
+    // a vœu and a box during the wait: the button says what was done, the box is still ticked on the list that comes
+    await s.locator("#rdip").selectOption("Licence"); await s.waitForTimeout(200); const w = s.locator("[data-voeu]").first();
+    await w.click(); await s.waitForTimeout(150); const mots = await w.textContent(); await s.locator("#raut").check(); await s.waitForTimeout(3000);
+    out["lent voeu"] = mots === "Retirer de mes vœux" && await s.evaluate(() => JSON.parse(localStorage.voeux || "[]").length === 1);
+    out["lent case"] = await s.evaluate(() => document.getElementById("raut").checked && document.getElementById("rliste").textContent === "Formations Licence");
+    // « Je suis en terminale » when the network fails: said, with « Réessayer », never a dead page; the académie waits for the next page
+    const [, x] = await open(wide, "/#/parcours", { ...P, statut: "reorientation" }); await x.locator("#reo-back").waitFor();
+    await x.route("**/api/journey/**", async (r) => { await new Promise((f) => setTimeout(f, 500)); await r.abort(); });
+    await x.locator("#reo-back").click(); const ferme = await x.evaluate(() => document.getElementById("racad").disabled); await x.waitForTimeout(1500);
+    out["panne"] = ferme && !!(await x.$("#err-retry")) && await x.evaluate(() => document.activeElement.tagName === "H1");
     await q.locator("[data-type]").first().click(); await q.mouse.move(600, 400); await q.mouse.wheel(0, -3000); await q.waitForTimeout(500);
     const h = await q.evaluate(() => scrollY); await q.waitForTimeout(3500); out["lent filiere"] = !!(await q.$("#stage3 h2")) && await q.evaluate(() => scrollY) === h;
   };
@@ -197,6 +212,8 @@ const { chromium } = require("playwright");
       const t = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 150, y }] });
       await t("touchStart", 450); for (let i = 1; i <= 12; i++) { await t("touchMove", 450 - 20 * i); await p.waitForTimeout(16); } await t("touchEnd"); await p.waitForTimeout(250);
     };
+    await p.locator("[data-type]").first().waitFor();
+    if (!(await p.$('[data-type="licence sciences juridiques"]'))) await p.locator("#allf").click();      // a phone opens on five filières (29 December)
     await p.locator('[data-type="licence sciences juridiques"]').click();             // its table carries the longest text of the site
     await p.waitForFunction(() => [...document.querySelectorAll(".tip")].some((t) => t.dataset.tip.length > 1500), null, { timeout: 15000 });
     await p.waitForTimeout(800);
@@ -260,6 +277,7 @@ const { chromium } = require("playwright");
   };
   await Promise.all([parcours, reo, partage, lent, bulle].filter((f) => !process.argv[4] || f.name === process.argv[4]).map((f) => f().catch((e) => { out[f.name] = false; errs.push(f.name + " " + String(e).slice(0, 200)); })));
   console.log(JSON.stringify({ out, errs }));
+  fini = true;
   await b.close();
 })();
 """
@@ -292,13 +310,13 @@ class Serveur:
 
 
 def navigue(base: str, avant: str = "", apres: str = "", scene: str = "") -> dict:
-    r = nodefile.run(["node", "-e", BROWSER, base, avant, apres, scene], capture_output=True, text=True, timeout=300)
+    r = nodefile.run(["node", "-e", BROWSER, base, avant, apres, scene, str(ROOT / "suptracker/static/app.js")], capture_output=True, text=True, timeout=300)
     if r.returncode:
         raise RuntimeError(r.stderr[-400:])
     return json.loads(r.stdout)
 
 
-N_VUS = 50        # eighteen presses, a fold that stays open, three keys pressed twice, three words typed, a title read, five slow answers, the panel's nineteen
+N_VUS = 53        # eighteen presses, a fold that stays open, three keys pressed twice, three words typed, a title read, eight slow or failed answers, the panel's nineteen
 
 
 @check("FP3 browser: the focus stays on the page after each press; the longest help text of a small phone is read whole and closes")
@@ -313,14 +331,14 @@ def fp3(c):
     return not bad and not d["errs"], bad or d["errs"][:3] or f"{len(d['out'])} results"
 
 
-MUTANTS = tuple((f"{k}: the focus is lost", v, re.sub(r"gardeFocus\(((?:viewParcours|draw|redraw)\([^)]*\)|null), .*$|all\(\S.*$", r"\1", v)) for k, v in REDRAWS.items()) + (
+MUTANTS = tuple((f"{k}: the focus is lost", v, re.sub(r"gardeFocus\(((?:viewParcours|draw|redraw)\([^)]*\)|null)(?:\.catch\(.*?\}\))?, .*$|all\(\S.*$", r"\1", v)) for k, v in REDRAWS.items()) + (
     ("the text of a panel raw", "${esc(tip.dataset.tip)}", "${tip.dataset.tip}"),
     ("the panel on a computer too", "!narrow() || ((tip.dataset.tip", "((tip.dataset.tip"),
     ("the panel stays on the next page", '  tipPanneau(null);      // a help panel left open belongs to the page before\n', ""),
 )
 # what only a browser sees: (name, anchor, replacement, results that must fail)
 SCENES = {"[data-gate]": "parcours", "#allf": "parcours", "#allpos": "parcours", '[data-type="licence sciences juridiques"]': "parcours",
-          "2x#rmore": "reo", "2x#reo-me": "reo", "2x#pf-partage-erase": "reo", "mot Paris": "reo", "payantes au doigt": "reo", "repli": "reo", "lent discipline": "lent", "#pf-partage": "partage", "#pf-avant-mine": "partage",
+          "2x#rmore": "reo", "2x#reo-me": "reo", "2x#pf-partage-erase": "reo", "mot Paris": "reo", "payantes au doigt": "reo", "repli": "reo", "lent discipline": "lent", "lent voeu": "lent", "lent case": "lent", "panne": "lent", "#pf-partage": "partage", "#pf-avant-mine": "partage",
           "titre lu": "partage", "lent": "lent", "lent clavier": "lent", "lent filiere": "lent"}          # the others: "bulle"
 VIVANTS = (
     ("the page is scrolled twice, the heading missed", '["#stage3 h2"], "", false)', '["#stage4 h2"], "", false)', '[data-type="licence sciences juridiques"]'),
@@ -328,12 +346,15 @@ VIVANTS = (
     ("the opposite button under the finger", '["#reo-etat", "h1"]', '["#reo-back", "h1"]', "2x#reo-me"),
     ("the box under the finger after an erase", '[...sels, "#pf-partage-card h2"]', '[...sels, "#pf-partage", "#pf-partage-card h2"]', "2x#pf-partage-erase"),
     ("a student who scrolled is pulled back", "bouge && geste === gardeFocus.geste", "bouge", "lent"),
-    ("the student thrown to the end of the longer list", '`table.stack tr:nth-child(${allF ? 16 : 17})`', '"#allf"', "#allf"),
-    ("the same, formations", '`#stage3 table.stack tr:nth-child(${allPos ? 21 : 22})`', '"#allpos"', "#allpos"),
+    ("the student thrown to the end of the longer list", '`${table} ${b.dataset.ligne}`', '`#${id}`', "#allf"),
+    ("the same, formations", '`${table} ${b.dataset.ligne}`', '`#${id}`', "#allpos"),
     ("the profile given back, out of sight", 'partageReprendre(); all("h1");', "partageReprendre(); all();", "#pf-avant-mine"),
     ("the gate redrawn without its place", 'gardeFocus(viewParcours(), [`[data-gate="${el.dataset.gate}"]`, "h1"])', "viewParcours()", "[data-gate]"),
     ("a new list at each letter", 'draw("gardees")', "draw()", "mot Paris"),
-    ("the answer on its way thrown away", "if ($view.dataset.rendered !== marker) return;\n    const raw", "const raw", "lent discipline"),
+    ("the answer on its way thrown away", "if ($view.dataset.rendered !== marker) {\n      $view", "if (false) {\n      $view", "lent discipline"),
+    ("the vœu button silent during the wait", 'el.outerHTML = voeuButton(el.dataset.voeu); });\n      return', "});\n      return", "lent voeu"),
+    ("the box unticked by the answer", "viewReorientation.attente || {}", "{}", "lent case"),
+    ("a failure that kills the page", 'showError(e, "parcours"); }), ["h1"])', '0; }), ["h1"])', "panne"),
     ("the fold closed under the student", 'if (pli) $view', "if (false) $view", "repli"),
     ("the paid schools throw the student further down", "gardeFocus(draw(), [la,", "gardeFocus(draw(), [`table.stack tr:nth-child(${Math.min(rows.length, shown) + 1})`,", "payantes au doigt"),
     ("a title half out of the screen", "r.top < 0 && r.height < window.innerHeight", "false", "titre lu"),

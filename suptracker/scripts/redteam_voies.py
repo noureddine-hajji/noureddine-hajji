@@ -351,8 +351,8 @@ def w5(c: Ctx):
     try:
         lib = "\n".join(top(js, n) for n in ("narrow", "esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "pct", "VOIES", "pct1", "rateBar", "voiePill", "profileDkey", "pickRapport",
                                              "pickVoie", "VOIE_WORD", "RP_CAVEAT", "rpNonRecoupe", "rpPending", "rapportSource", "SPE_SHORT", "speName", "rpLabel", "rpRowLabel", "BT_SERIES", "rapportDoublettes",
-                                             "REO_LABEL", "isReo", "profileLine", "vxQuery", "voieFigure", "ESTIM_DEF", "estimTag", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "zoneRatePick", "vxVoieFigure", "vxVoieCell", "voieFromForm",
-                                             "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "mentionParams", "bandParam", "localAverage", "BAND_SIGMA", "erf", "withinBand", "ZONE_RULES", "MIN_BOUNDS_N", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lecAt", "lire", "FIAB_ZONES", "relireVue", "presSeuil", "fiabiliteOf", "lectureOf", "readList", "voeuxLocal", "moyenneText", "MENTION_SHORT", "vxProfile"))
+                                             "REO_LABEL", "isReo", "profileLine", "vxQuery", "voieFigure", "ESTIM_DEF", "estimTag", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "zoneRatePick", "ESTIM_SANS", "zoneEstimee", "vxVoieFigure", "vxVoieCell", "voieFromForm",
+                                             "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "mentionParams", "bandParam", "localAverage", "BAND_SIGMA", "erf", "withinBand", "ZONE_RULES", "MIN_BOUNDS_N", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lecAt", "lire", "FIAB_ZONES", "relireVue", "presSeuil", "sautDe", "fiabiliteOf", "lectureOf", "readList", "voeuxLocal", "moyenneText", "MENTION_SHORT", "vxProfile"))
     except KeyError as e:
         return False, f"missing definition {e}"
     prog = lib + """

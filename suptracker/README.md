@@ -249,6 +249,13 @@ Generate the secrets with `python -c "import secrets; print(secrets.token_urlsaf
 `make demo-stats` seeds 90 invented days into `/tmp/st-demo` and serves the dashboard with the
 token `demo-token-0123456789`.
 
+**Our own checks are not visitors (28 December 2026).** From 30 November to 27 December 2026, the browser that checked each Vercel
+preview (`scripts/apercu.py`) kept a phone's name and was counted: replayed on a test server, one preview is one visitor, nine page views and
+about 230 commands. The live store is most likely the previews' too (its curves follow them; not read on Vercel itself). With 844 previews
+from 1 to 27 December, about 196,000 of that month's 328,000 commands, **the audience figures of December 2026 are inflated: do not
+quote them**. A preview now counts nothing (`analytics.enabled`), and the check says it is a robot. The daily purge of
+the typed words runs once for all the server's instances (it was read again by each new one: about 55 commands each time).
+
 ### Red team (`scripts/redteam_analytics.py`, run in CI by `tests/test_analytics.py`)
 
 | # | Attack or promise | Result |
@@ -268,6 +275,7 @@ token `demo-token-0123456789`.
 | R18–R20 | Statistics (Wilson, z-test, Holm); empty period; side-effect-free reads | pass |
 | R21 | No proxy header (direct uvicorn, Docker) | visitors told apart by socket address, which a client cannot forge |
 | R22 | Outbound click with no recorded view (past midnight, lost beacon) | funnel stays nested, rates stay in [0, 1] |
+| R27 | Commands billed by the store (Upstash bills each command of the script) | an ordinary visit: 116 instead of 165, same data and expiries as the long form of the script (random events, 8 mutants) |
 
 ## Offer timing and offer options (A2, A4)
 
@@ -4236,7 +4244,8 @@ CC BY 4.0 according to the pack's README, with the pack author's derived tables 
    repères). On the 2026-11-28 build: 973 jobs with LIFT rows, 956 ranked, Spearman OIT / LIFT 0.67, 429 jobs more than 15 points
    apart, 71 agreements lowered; 25 jobs and 864 formations move from « haute » to « moyenne » confidence; no score, repère or
    five-level placement moves.
-2. **Young people's CDI hiring, a plain fact.** For each sheet, its main Insee profession (largest share of employees, ties
+2. **Young people's CDI hiring, a plain fact.** (Replaced on the job page on 28 December 2026 by the job's reviewed profession: see
+   « The hiring figure of a job page is the job's own profession ». What follows is what the warehouse still stores.) For each sheet, its main Insee profession (largest share of employees, ties
    kept), read through its PCS 2003 code then its PCS 2020 codes, directly or through the professions file's grouped row; the
    Dares series published by the LIFT, latest month (March 2026), change since November 2022, by age (21-29, 30-49, 50+). The job
    card says it before « Détail du calcul » (a range when the job's sheets lead to several professions, « ce n'est pas un effet
@@ -5249,6 +5258,9 @@ within the hour when it does not.
   Rollback (on Hobby, only to the previous production deployment), the deploy workflow disabled first (since audit 10 PR 14 every
   production run promotes its version, so a rollback alone would not hold), the GitHub Revert of the faulty pull request, what an Upstash, data or GitHub outage means, and an external probe to
   install once (a free uptime service on `/readyz` every 5 minutes: GitHub's schedules can be late and stop when GitHub is down).
+  Since audit 12, `/readyz` reads one real formation of the latest campaign (its public page and the main tables of the site's own record):
+  503 when it no longer reads, a warehouse that is empty or cannot be opened included. A crowded site stays green there: that is the
+  « très demandé » alarm of `/api/sante/vitesse`. Damage that spares this formation is not seen: the monitor's own checks come on top.
 - **A monthly mirror** (`suptracker-miroir.yml`, the 3rd of every month and by hand): one GitHub release `miroir-YYYY-MM-DD` with
   `suptracker/data` minus the warehouses (owner uploads, harvested fiches and reports, official pages read) and the three
   warehouses, with their SHA-256; the three latest are kept, no other release is touched. It survives a rewrite of the Git history
@@ -8008,6 +8020,9 @@ the assets of a GitHub release, and Vercel is deployed from a GitHub Action. The
     the repository's « latest » release. The workflow uploads the three files, checks the size and digest GitHub stored, and only
     then writes the pointer `data/entrepot.json` (tag, each file's SHA-256 and size), committed with the databases. It keeps the
     60 newest `entrepot-*` releases: each pruned release goes with its tag, and other releases (`miroir-*`) are never touched.
+    A network cut or a GitHub 5xx starts it again (4 tries, 28 December 2026: one upload timed out and a 75-minute build was
+    lost). The same release is completed: a file GitHub holds whole is kept, a half-sent one is replaced; a refusal stops at once.
+    A call is given up after 3 silent minutes (a slow upload that moves goes on) and all stops after 30, so a long build and its publication fit in the job (120 minutes).
   - `recuperer`: downloads from `github.com` only. Each file goes to a temporary file, is checked against the pointer's size and
     digest, then is renamed into place. A wrong file is refused at once and the file in place is kept. A cut connection is tried
     again (4 tries). A file that already matches is not downloaded.
@@ -9515,7 +9530,11 @@ Red team: `python scripts/redteam_explique.py` (EX1-EX6). The lists' levels are 
 - **It is said**: `/api/sante/vitesse` answers `magasin: injoignable`, and the monitor's « statistics and contact store » turns red.
 - **Errors met by visitors** turn the monitor red when they are three times more frequent per page seen than the week before, from 20 in two
   days (`_erreurs`: yes or no, never a count). The site's own « très demandé, réessayez » (503 with Retry-After) is counted apart, and
-  turns the monitor red above 3 answers per 100 pages seen, from 20 in two days.
+  turns the monitor red above 3 answers per 100 pages seen, from 20 in two days, or from 30 within one hour (`occ:HH`, one more field of the same
+  command: nothing more is billed): an hour of crowd used to drown in two days of pages.
+- **A new failure is named** (audit 12, lot 2): `/api/sante/vitesse` lists under `nouvelles` the failures met at least 3 times in two days and
+  new (or ten times more frequent than the week before), as « type in module.function, route template » (`analytics.signature_erreur`): never a message, an address or a
+  count. The monitor's « new server error » puts them in the issue (JA12).
 - **« Mes vœux » and « Plan B »** run under one bound (`VOEUX_GARDE`: 12 at once, 5 waiting), and DuckDB's memory limit answers « très demandé »
   on every route. Measured on one processor, 30 students at once: up to 15 errors (500) before, none after; those turned away are served by the
   page's own second request.
@@ -10073,7 +10092,7 @@ second tab of theirs (Ctrl + click on a link).
   and with the arrows, and « Fermer », a tap elsewhere, Escape, Tab, a new page or a turned phone closes it, the keyboard back on its « i ». Other texts and computers keep the bubble.
   No text changed.
 - Known limit: with a slow answer, a student who went on with Tab comes back to the control they pressed.
-- Red team `scripts/redteam_focus_page.py` (FP1-FP4, 47 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
+- Red team `scripts/redteam_focus_page.py` (FP1-FP4, 49 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
   `tests/test_focus_page.py`. No real iPhone nor screen reader was tried.
 
 ## « Emploi stable » of a licence or a BUT counts only those who stop studying (owner, 27 December 2026)
@@ -10111,6 +10130,248 @@ Each point was seen in a browser first, at 320 and 390 px (the sixth of the plan
   page says so.
 
 Red team `scripts/redteam_clavier_tel.py` (KT1 to KT3, seven bugs seeded in the browser, every night); `tests/test_clavier_tel.py`.
+
+## Each page prints the date of its own text (audit 12, 28 December 2026)
+
+The privacy page said « 20 décembre 2026 » after four changes of its text (24, 24, 26 and 28 December). `legal.UPDATED` now holds one date a page,
+and QC12 of `scripts/redteam_conformite.py` fails when the text of a dated page changes without its date.
+
+## What « fiabilité » says beside a zone (audit 12, owner, 28 December 2026)
+
+« Vœu ambitieux » beside « fiabilité : forte » could be read as good chances. « Que veulent dire les zones ? » now says that the reliability
+tells whether our figures are enough to read the zone, that it is not a chance of admission, and that an ambitieux with a « forte » reliability
+is clearly ambitieux (one under 5 points from a limit is never « forte »: `journey.ZONE_RULES`, `pres_seuil`). Red team: AD4 of `scripts/redteam_audit8d.py`.
+
+## « Fiabilité : forte » says how often such a rate held (owner, 27 December 2026)
+
+Beside a solid sécurité, « Mes vœux » and « Pourquoi cette zone ? » say how many of the published rates at that level still held at the
+next campaign: « Taux du bac général entre 80 et 85 % en 2025, en licence : 70 sur 100 étaient encore à 70 % ou plus en 2026. Notre calcul, à
+partir des fiches Parcoursup. » The figure follows the student's bac, the rate the zone reads (the fiche's, or the student's own line of the
+report), the type of formation and the level of that rate: 80 to 85, 85 to 90, 90 % and more, or 80 to 90 when a half is too small
+(`tenue.py`, served once in `/api/meta`). It counts rates, not formations: « Pourquoi cette zone ? » gives both numbers. The zone tile of a
+formation page keeps two lines, for its tabs to stay near on a phone: « Notre calcul : 70 taux comparables sur 100 étaient encore à 70 % ou plus
+un an après. » Plan B, the comparator, « Où je me situe » and a shared list print the same figure inside their « lue sur… » line, when the
+zone reads the fiche or the row of a techno or pro series. No zone changes; nothing is said for a band under 50 formations, a PASS, an L.AS, nor for
+another « moyenne » or a « faible ».
+
+Under 70 in 100 (owner, 28 December 2026) the sécurité is « fiabilité : moyenne », no longer solid, and the figure is its reason
+(`tenue.basse`, `lec.bas`, `ZONE_RULES.tenue_min`; 4 to 9 % of the solid sécurités of a bac général or techno, mostly BTS, BUT and IFSI).
+The search page's stored zones carry the list of flags they were built with: older ones are computed again, never served without the rule. The
+alert of « Mes vœux » names this reason. Method: `docs/methode-securite-solide.md`, 4 quinquies. Red team `scripts/redteam_tenue.py` (TN1 to TN9);
+`tests/test_tenue.py`.
+
+## The hiring figure of a job page is the job's own profession, compared with 2019 (owner, 28 December 2026)
+
+**The fault.** The youth hiring line of a job page read the Insee profession weighing the most in the job's ROME sheet. That is often another
+occupation: an architect had the gardeners' figure, a dental assistant the care assistants', a hospital director the home helps'. Two
+independent readings of the 1,124 jobs agreed on it: 475 of the 832 figures shown belonged to another profession. The Robustesse score was never
+touched: it does not read this figure.
+
+**The table.** `data/embauches/metier_profession.csv` gives each job its profession(s), or none, with the reason. Two AI readers classified every
+job separately; a third one tried to refute the 530 links they agreed on, an arbiter settled 165 disagreements, and a last reader checked a
+sample (14 jobs lost their profession, 6 got back the only one Insee's own index of titles gives). A second review then checked every kept title
+against that index, small linking words left aside (23 reviewed exceptions, written in the red team) and gave three jobs their profession back. 430 jobs keep a profession, 408 have a
+figure. The others say why, from a closed list: no sure profession, no published series, recruitment by competition, short contracts,
+employers out of the source's field (the army, families, farms, town halls), a job mostly done on one's own account (ski instructor; podiatrist, speech
+therapist and orthoptist, whose Insee profession is mostly other jobs), or the Covid fall. A job whose professions do not all have a figure has none.
+
+**The figure.** `scripts/embauches_metiers.py` writes `data/embauches/metiers.json` from the table and the LIFT pack (Dares, private sector without
+agriculture, temp agencies and private-household employers): the mean of the last twelve months against 2019, and against November 2022. Against 2019
+it is a **range**. The source publishes smoothed trends by profession, and the Covid fall of 2020 leaks into the end of 2019: the first 6, 9 or
+12 months of that year do not give the same change, and the range holds the three. The pack also gives raw counts, by fifth of exposure and never by
+profession. On its 120 comparable series, against the change measured on the raw calendar 2019:
+
+| Months of 2019 counted | 3 | 6 | 9 | 12 |
+| --- | --- | --- | --- | --- |
+| Mean gap, in points | -5.6 | -2.6 | +0.4 | +3.5 |
+
+So the first three months, too low on every series, are not in the range. They still tell whether 2019 is a base at all: when the four readings
+spread over more than 20 printed points, the smoothed year halves under the Covid fall, and there is no figure (waiters, cooks, hotel staff: 14 jobs).
+This control is made on large groups, never by profession: the page of the method says that the range does not measure every uncertainty.
+
+**Who is left out.** The source counts neither the self-employed nor the public sector. The page quotes two Dares figures (portraits statistiques
+des métiers, 2023-2025), from 25 % on: the share of the self-employed (65 jobs: architects, hairdressers, plumbers...) and the share of employees
+whose employer is public (33 jobs: nurses, youth workers...). The first line then says « salariés seulement », « dans le privé seulement » or both.
+The share is said of the family, never of the job. A detailed family without a published share takes the one above it, under its own name. `data/embauches/famille_dares.csv` is
+the reviewed link between a job, or its profession, and the Dares family; the family is named on the page. It has a row for every profession whose
+first Dares family reaches the threshold: a family, or the reason why none is named (the family of jurists is mostly barristers).
+
+**The page** says a word, names the closest Insee profession, and rounds the figures to 5 points. The word is chosen on the rounded range: « nettement »
+(30 % and more) and « à peu près autant » (10 % and less) only when both ends say it; one end « autant », the other lower: « à peu près autant, ou moins ». A job with
+several professions has one word when their words agree or their printed ranges follow one another; otherwise « dont les chiffres diffèrent ». It is
+labelled as an estimate and says that it does not enter the score. It says what happened after the end of 2022, when hires stood above 2019 then (for one profession, or
+several that moved alike, and only when the printed figures say so too), that fewer hires are not fewer jobs beside any fall of 15 % or more or of the 30-49, that these hires fell in most professions since the end of 2022 beside a fall since then (owner, 28 December:
+193 of the 289 professions of the source are down 15 % or more; counted by the script, unsaid if it stops being most), and
+when fewer than 3,000 employees are under 30. Its link opens the section of the method page, which takes the focus. The check of that page
+(« Notre vérification avec les embauches ») keeps November 2022, the date of its stored conclusion, and says so.
+
+**Serving.** `embauches.for_metier` puts it in `robustesse.embauches`; the trend stored in the warehouse (`lift.embauches`) no longer leaves the server.
+No rebuild is needed. After a new LIFT pack: run the script (`--verifier` says whether the file is up to date).
+
+Red team `scripts/redteam_embauches.py` (EM1-EM11: ranges re-derived by another reading, the three readings measured on the raw counts, the known
+faults cannot come back, every kept title against Insee's index, 40 well-known jobs written by hand and the whole table sealed by a digest, the
+Dares shares read again from the workbooks, every threshold, both dates, escaping, the 408 pages read as printed, browser on light, dark and phone, 88 mutants);
+test `tests/test_embauches.py`.
+
+## Around a town: the whole radius, on every screen (audit 14, 28 December 2026)
+
+The search list keeps what the map shows. The map was drawn at a fixed zoom, narrower on a phone than the chosen circle: « infirmier » within
+50 km of Rennes listed 3 formations of 5, « BTS » around Lille 444 of 531. The first view is now fitted to the circle (`carteCercle`), so the list
+holds every formation of the radius; moving the map still narrows it. Red team `scripts/redteam_rayon.py` (RA1 on 200 real places and five radii,
+RA2 `--browser` on two phones and a laptop, five seeded bugs); `tests/test_rayon.py`.
+
+
+## Search cards seen whole on a phone (owner, 27 December 2026)
+
+A result card now usually fits under half of the screen of an iPhone, a Pixel or a Redmi Note: about 250 to 320 px instead of 497 to 570
+(a small 360 px phone: usually under 410 instead of 595 to 666). In sight: the zone and its reliability, the school, the course, the town and distance, the status,
+the fees, the profile's figure and the admits' share, the rate « publié » with its campaign or « estimation », and « Tous les bacs pros »
+or « technos » when the figure counts them all. What prevents a misreading stays in
+sight too: few candidates, a zone read on another rate or another year (« zone lue sur 2025 : 44 % »), a published zero (« rare,
+mais pas exclu »), a non-selective course with more candidates than places. The admits' share is our count over several campaigns: it reads
+« campagnes réunies » or « estimation » (« tous bacs » when it counts every bac), never « publié »; a wide range is followed by the average's own estimate. « Détail », beside the buttons,
+opens the rest on the card's full width: the source's own words and counts, the all-candidates rate, places, académie, « Diplôme national »,
+the rates per bac, the jury, apprenticeship offers, Robustesse 2035 and the link to the page. Nothing was removed.
+Longer cards, by design: a bac pro's first card on a 360 px phone (445 px: the note on its zone and the sentence said once for the list) and an
+apprenticeship search (up to about 460 px), and the cards with long badges (« moins de 5 de votre bac… », « Majorité d'admis hors nouveaux
+bacheliers »: up to 470 px on « école art design »).
+Red team `scripts/redteam_cartes_courtes.py` (CC1 to CC6; `--real` reads real rows, `--browser` measures sixteen screens and opens « Détail » on the card pinned from the map);
+`tests/test_cartes_courtes.py`.
+
+
+## An estimate is never the large figure (audit 14, 28 December 2026)
+
+For a bac techno or pro with no figure published for the formation, the search card printed the site's own estimate in large type (« 99,7 % »,
+from 9 candidates) while the formation page led with its 2026 rate (« 18,2 % »). Now the search card leads with the formation's rate too
+(« tous candidats · pas votre bac », or « zone estimée »; « Détail » gives the reason and the estimate);
+in Mes vœux, the comparator, the printed list and the shared list the estimate follows « pas de chiffre publié pour votre bac », small and
+labelled. Where the zone was read on that estimate, the same line says so (the printed sheet keeps two words, « non publié »,
+to stay on one A4 page); the formation page no longer says it when no zone was read.
+Two texts follow (seen by the second audit): the checklist of Mes vœux names the net of a list without a solid sécurité, and the graph of
+« Où je me situe » says « moins de 5 élèves de votre bac », the real limit, for the three bacs.
+Red team `scripts/redteam_estimation.py` (ES1-ES8, `--real`, `--browser`); `tests/test_estimation.py`.
+
+## « Quels métiers après chaque parcours ? » (owner, 28 December 2026)
+
+The owner asked for a table that places jobs beside the studies that lead to them, for pupils, parents and teachers, and chose the first of three
+proposals: `#/metiers-apres`. Two starting points: a diploma (371 lines) or a job (918).
+
+**A diploma.** Its jobs, by what is still to be studied: with this diploma, after a licence professionnelle, a licence, an engineering school,
+a master... The routes are the job pages' own (`core.parcours_metier`, Onisep), read by `suptracker/apres.py`; the shortest way is kept. The last
+diploma of a route may be the family's own (orthophonists, architects): « Avec ce diplôme ». A job above the diploma's level never stands there; a
+route borrowed from a neighbouring job, or that ends with another school's own diploma, is left out. The jobs open without studies after the bac
+stand apart. The schools of commerce are three diplomas (three, four, five years): a job above the years of a bachelor is « after a master ».
+The number of formations of a line is the number its link opens in the search (new ones and apprenticeships included). Diplomas of one type whose ten or more jobs are the same share one line (scientific prépas).
+
+**The reviewed table.** Onisep's links have gaps and odd ends (a khâgne without a job, a computer job after a BCPST). Five AI readers read all 3,686
+pairs against Onisep's own text on how one enters each job, two others tried to refute each correction (55 dropped of 1,599), and the rules the readers
+gave were applied everywhere. The result is `data/apres/paires.csv`, 2,824 rows with their reason: 779 pairs removed, about 1,120 added, the rest a
+better step or a short condition (« Avec l'option réseaux (SISR). »). It has the last word on Onisep's routes. It lives here only: the job pages keep Onisep's links.
+`data/apres/acces.csv` gives one sentence on the way in to a job that no diploma of Parcoursup reaches (50 today). The 14 diplomas still without a job
+(FCIL, preparatory years...) keep a line that says so. The page says that AI readings corrected the links and that the list is not complete.
+
+**A job.** Its minimum level (Onisep), whether one enters by a competition (41 jobs, reviewed one by one), and whether young people are hired more or
+less than in 2019: the word and the rules of the job page (`embauches.py`), on a neutral five-box scale. No figure: the reason, in a few words.
+The list is in alphabetical order, never ranked by hires. It is said to be past facts, not a forecast nor chances of being hired.
+
+**Search.** By the names pupils type (médecine, STAPS, SIO, IFSI) besides the official ones. What is typed stays in the browser. Each diploma has its own
+address (`#/metiers-apres/licence-droit`), a formation page opens its diploma (`#/metiers-apres/<code>`), and the pupil's own vœux come first, read in
+the browser: the codes of every line are sent whole (31 kB, only when the browser holds a saved formation). Coming back from a job page finds the same lines open.
+
+**Serving.** `/api/metiers-apres` (61 kB) and `/api/metiers-apres/codes` take no parameter, are shared-cached and warmed. No rebuild is needed.
+
+Red team `scripts/redteam_apres.py` (MA1-MA7: every diploma / job pair re-derived by another road, 21 known pairs by hand, names and search, texts,
+wiring, browser on light, dark and phone, 80 mutants); test `tests/test_apres.py`.
+
+## 44 px under the thumb (audit 12, lot 3 [f], 28 December 2026)
+
+Measured at 390 px: 293 links of the list of diplomas were 21 px high, the zoom of the map 30 px (our 44 px rule lost to `leaflet.css`, read after
+ours), the logo 36 px, the boxes of « Mon profil » 32 px, the title of a search card 21 or 42 px, the formations of a job page and of the tables 21
+px. On a phone's screen they now answer a finger over 44 px in height. Paper and a computer's page do not move, except the zoom of the map (44 px
+everywhere).
+
+Where a taller line would lengthen the page, the link is padded (an inline link's padding moves nothing) or has an invisible zone: no page of the
+red team wins more than 160 px with its folds closed; an open group of diplomas is about half as long again. `.lien-seul` marks a link alone on its
+line, `.liens-rang` a line of links. In a `.liens-rang` and under the title of a fiche the « · » is no longer drawn on a phone (`font-size: 0`: red
+team X9 accepts it for these two only; the text stays in the page).
+
+Not changed: a phone held sideways (over 720 px wide); links inside a sentence and the footer (24 px, WCAG 2.5.8); the small links of the open days
+(32 px); the pins of the map; the list of the health licences (`/lps`, 337 lines of 18 px) and the glossary's table of sources, which would grow by
+several screens.
+
+Red team `scripts/redteam_pouce.py`, on twenty-five pages at 320, 360 and 390 px, asks the browser what answers 21 px above and below each target, at
+its start and near its end; that its words are drawn; that no invisible zone lies over a neighbour (PO2). A link that is the whole of its cell, line
+or paragraph, or one of a line of links, is never short, whatever its name. The keyboard's ring goes around the words, never through them. Nothing
+moves at 721 px (PO3). Forty-three seeded bugs, every night; `tests/test_pouce.py`.
+
+## « Où je me situe » opens on five rows on a phone (owner, 29 December 2026)
+
+On a phone each row is a block of figures: with fifteen filières and twenty formations at once the page was 17,658 px long at 390 px (bac
+général, licence de droit). Both lists now open in three steps, and the page is 7,693 px long.
+
+- **Filières**: 5, then « Afficher 10 filières de plus » (15), then « Afficher les N filières », then « Réduire ».
+- **Formations**: 5, then « Afficher 15 formations de plus » (20), then all or « les 80 premières formations » as before, then « Réduire ».
+- **Short lists**: a step never adds one lone row. Six rows are shown at once; sixteen filières or twenty-one formations follow the first five in
+  one press. The button gives the number it really adds.
+- **The order is unchanged** (académie, then distance, or name without a town; never chances), and the first five are never called the best.
+- **The sentence under the table** gives the number shown and the total, and sends to the cloud of points, folded higher up. When a formation has
+  no figure to be placed with, the sentence says how many the cloud holds instead of « toutes ».
+- **What the browser keeps** (`allFilieres`, `allPositions`): `false`, `"suite"` (the middle step) or `true`. The values of before still work; an
+  unknown one reads as the first step. Another filière chosen on a phone opens at five formations again. So do both lists
+  after another bac or other specialties. A line beside the button says « 5 filières affichées sur 64. ».
+- **A computer** keeps its 15 and 20 rows, its buttons and its sentence, word for word.
+- **Keyboard**: the focus goes to the first row added, or to the last one kept, even when the phone was turned in between.
+
+Code: `pasDeListe`, `pasBouton`. Red team `scripts/redteam_trois_pas.py` (TP1-TP5: the rule written again for every length up to 130, both tables
+with hostile names, words and order, a browser on three phones and a computer, 33 mutants); `tests/test_trois_pas.py`.
+
+## The prépas meant for bacs pros can be found (audit 14, 28 December 2026)
+
+Eleven CPGE « en 3 ans, destinée aux bacs professionnels » (TSI, ECT) take 220 of the 223 bacs pros admitted in CPGE in 2025; a twelfth class
+préparatoire, outside the CPGE, is reserved for them in Marseille. The search « prépa bac pro » ignored « pro » (1,007 results) and « prépa
+réservée aux bacs pros » found nothing. A prépa and a bac pro in one query are now one concept (`search._prepa_pro`, tag `t_prepapro`), in any
+order and with any link word: a specialty or a subject typed beside it is the word ignored, never « bac pro », even when it is also a diploma's
+name (CIEL, MCO). A town without such a class says
+so and lists the others. « Où je me situe » tells a bac pro student they exist, above a table that mixes them with every other prépa.
+Changing `search.py` changes the stored index: this ships with a data rebuild.
+Red team `scripts/redteam_bacpro_prepa.py` (BP1-BP6, `--real`); `tests/test_bacpro_prepa.py`.
+
+## « Mes vœux » also says when a student may aim higher (29 December 2026)
+
+Every message of the page asked for more safety; none said that aiming high costs nothing once the net is there (audit 14, pedagogy). The owner
+chose the sentence: « Votre liste a une sécurité solide. Il vous reste 4 vœux : une formation qui vous attire vraiment, même ambitieuse, ne retire
+rien aux autres. » The number is 10 minus the list's vœux (sub-wishes of one vœu multiple count once). It is said only with a solid sécurité and
+vœux left, two at least while the page still advises a second sécurité, and never to a list already mostly ambitious. After the official last day
+to make a vœu it leaves the page, even when the checklist below did not load. Red team `scripts/redteam_viser.py` (VI1-VI5); `tests/test_viser.py`.
+
+to make a vœu it leaves the page. Red team `scripts/redteam_viser.py` (VI1-VI5); `tests/test_viser.py`.
+
+## Holding the January peak: less work per visit (sprint 4, 28 December 2026)
+
+- **Plan B** placed every formation of the type (3,100 licences for one licence), then kept its own filières. It now places these filières
+  alone, in one reading (`voeux.lues`, shared with « Compléter ma liste »). Same answer byte for byte; on 72 formation and profile pairs, asked
+  both ways, the slowest twentieth went from 0.50 s to 0.16 s, the median from 0.16 s to 0.10 s.
+- Plan B, « Mes vœux » and « Compléter ma liste » ask the warehouse once what they ask twice (`tables.reponse_unique`): about a tenth less.
+- **The home** is kept by the CDN for one deployment, as the formation pages; browsers still revalidate it. A home written without its warehouse
+  is never kept.
+- **An absurd year** (`session` outside the campaigns the site holds and the next one, 2022 to 2026 today) is refused (422) and never kept, instead of an
+  empty answer kept a day. An old link with such a year still opens the formation on its latest campaign, and says so.
+- **Without `app.js`**, the home and the formation pages the server wrote stay readable and say « Cette page n'a pas pu se charger en entier.
+  Vérifiez votre connexion, puis rechargez-la. » (`entree.js`).
+- Red teams: LL5 and LL6 of `scripts/redteam_liste_legere.py`, VI4 of `scripts/redteam_vite11.py`; `tests/test_liste_legere.py`, `tests/test_vite11.py`.
+
+Red team `scripts/redteam_bacpro_prepa.py` (BP1-BP5, `--real`); `tests/test_bacpro_prepa.py`.
+
+## « Fiabilité forte » also looks at the campaign before (owner, 28 December 2026)
+
+A BTS that called 8 % of the bacs pros in 2025 and 37 % in 2026 read « Vœu cible, fiabilité : forte ». The rate the fiche Parcoursup publishes for
+the student's bac is now compared with the campaign before: in another band (under 30 %, 30 to 70 %, from 70 %), a « cible » or an « ambitieux » is
+« fiabilité : moyenne » at best, and « Pourquoi cette zone ? » quotes the two rates (`journey.saut`, `lec.saut`, app.js `sautDe`, `sautTxt`).
+- The same figure at both campaigns, the whole bac's: never a pair's or a specialty's line against it. A missing figure is not judged.
+- No zone, no sécurité and no « incertain » moves. Among the « forte » cible and ambitieux of four profiles, 20 to 32 in 100 become « moyenne ».
+- Why: on the ministry's rates, a rate of 35 to 65 % stays between 30 and 70 % a year later clearly less often when the year before was outside.
+- `carte.LEC_DRAPEAUX` has a tenth flag: the stored zones are built with it, so this ships with a data rebuild (an older store is computed).
+Red team `scripts/redteam_saut.py` (SA1-SA6, `--real`); `tests/test_saut.py`.
 
 ## Robustesse 2035: three messages or a silence for a formation (pre-registration v62, model 2027.13-f)
 

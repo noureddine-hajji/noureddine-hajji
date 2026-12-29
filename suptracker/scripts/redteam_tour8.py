@@ -189,7 +189,7 @@ def tu5(c: Ctx):
         return False, f"does not run: {str(e)[-300:]}"
     if "parmi les admis, pas parmi les candidats" not in o[0] or any(o[1:]):
         bad.append(("note", o))
-    if "posAmb(carteZone(f))" not in top(c.js, "cartePosLine"):
+    if "posAmb(z)" not in top(c.js, "carteDetail"):
         bad.append("the search card's position has no note")
     if c.js.count("posAmb(v.zone)") < 1 or c.js.count("posAmb(f.zone)") < 1:
         bad.append("Mes vœux's position (both views) has no note")
@@ -328,7 +328,7 @@ def mutants(js: str):
     yield "TU4", "always", _mut(js, "if (!o.length || !carteWantsApp()) return \"\";", "if (!o.length) return \"\";")
     yield "TU4", "not printed", _mut(js, "${carteAppTool(f)}`}", "`}")
     yield "TU5", "every zone", _mut(js, '(zone === "ambitieux" ? `<div', '(zone ? `<div')
-    yield "TU5", "card dropped", _mut(js, '${pos ? posAmb(carteZone(f)) : ""}', "")
+    yield "TU5", "card dropped", _mut(js, '${posAmb(z)}', "")
     yield "TU5", "one cause named", _mut(js, 'const POS_AMB = "parmi les admis, pas parmi les candidats";', 'const POS_AMB = "parmi les admis, pas parmi les candidats : la plupart des candidats ne sont pas classés assez haut, d\'où la zone « ambitieux »";')
     yield "TU6", "académie first", _mut(js, "    if (home && Number.isFinite(home.lat) && Number.isFinite(home.lon)) {\n      F.lieuTxt = `Ma ville",
                                         "    if (false) {\n      F.lieuTxt = `Ma ville")

@@ -62,7 +62,7 @@ GRID = (8.0, 9.2, 9.9, 10.0, 11.0, 11.9, 12.0, 12.6, 13.0, 13.9, 14.4, 15.3, 16.
 GRID_SHORT = (9.2, 11.0, 12.6, 13.9, 15.3, 17.2)
 TWINS = ("MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "erf", "withinBand", "bandParam", "localAverage",
          "vxProfile", "ZONE_RULES", "MIN_BOUNDS_N", "ZONE_RANK", "SAME_ZONE_ACCESS_GAIN", "VX_SITUATED", "wilsonCI", "zoneOf",
-         "isNum", "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "FIAB_ZONES", "relire", "presSeuil", "fiabiliteOf", "relireVue", "lectureOf", "stage2Local", "readList", "voeuxLocal",
+         "isNum", "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "FIAB_ZONES", "relire", "presSeuil", "sautDe", "fiabiliteOf", "relireVue", "lectureOf", "stage2Local", "readList", "voeuxLocal",
          "pbUsable", "whyBetter", "pbOrder", "capPerEtab", "LOIN_KM", "loinDe", "POOL_KEYS", "unpool", "OUVERT_DEJA", "planBLocal", "completerLocal", "carteZonesLocal")
 DISPATCH = r"""
 const F = { capPerEtab, stage2Local, voeuxLocal, planBLocal, completerLocal, carteZonesLocal, readList, seriesPos,
@@ -230,6 +230,10 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
     cur = c.con.cursor()
     bad, n_rows = [], 0
     a_fiches = cur.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = 'fiche_profil'").fetchone()[0]
+    from redteam_tenue import bas_de
+    bas = bas_de(cur)            # owner, 28 December 2026: under 70 comparable rates in 100 held
+    from redteam_saut import attendu
+    sauts = {s: set(attendu(cur, s)) if a_fiches else set() for s in {s for s, _ in SERIES}}      # the rate in another band the campaign before
     for tk in sample_types(c, 3 if c.quick else 6):
         for serie, dkey in SERIES:
             for band in ("sansmention", "ab", "tb"):
@@ -294,7 +298,8 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
                             # audit 11, PR 2: this check asks without an académie, so no candidate is « from another sector »
                             "sect": False,
                             # owner, 2026-12-26: an open licence, the PUBLISHED rate of the profile at 90 % or more over 20 candidates; no académie here
-                            "ouv": ouvert_lu(f), "chez": False, "bac": serie == "bg" and ouvert_lu(f) and tout_bac(cur, f)}
+                            "ouv": ouvert_lu(f), "chez": False, "bac": serie == "bg" and ouvert_lu(f) and tout_bac(cur, f), "bas": bas(f, serie),
+                            "saut": f["cod_aff_form"] in sauts[serie]}
                     if jsonable(L) != jsonable(want):
                         bad.append((tk, serie, band, f["cod_aff_form"], L, want))
                     elif not (0 <= kb <= kt <= n) or any(not (0 <= a <= b_ <= g) for a, b_, *_, g in s) \
@@ -412,21 +417,20 @@ VIEW_KEYS = ("cod_aff_form", "zone", "uncertain", "large", "position", "bounds",
 
 
 def amplified(fn):
-    """Stage 2 with every formation cloned twice: one clone in the same establishment (the cap of 2 per establishment), in
+    """The reading Plan B shares with « Compléter ma liste » (voeux.lues, {type: rows}) with every formation cloned twice: one clone in the same establishment (the cap of 2 per establishment), in
     another académie and a little further; one fee-charging (the paid filter). The clones keep the original's counts, so the
     oracle (read with the average) and the pool see the same, larger, field: the order, the caps and the paid filter are
     exercised even on the small synthetic warehouse."""
-    def stage2(con, *a, **k):
-        res = fn(con, *a, **k)
+    def cloned(rows):
         out = []
-        for f in res["formations"]:
+        for f in rows:
             out.append(f)
             out.append({**f, "cod_aff_form": f["cod_aff_form"] + "1", "academie": "Académie témoin",
                         "lat": (f["lat"] or 46.0) + 0.05, "lon": (f["lon"] or 2.0) + 0.05})
             out.append({**f, "cod_aff_form": f["cod_aff_form"] + "2", "contrat_etab": "Privé hors contrat",
                         "lat": (f["lat"] or 46.0) - 0.02, "lon": f["lon"]})                 # third in its establishment
-        return {**res, "formations": out}
-    return stage2
+        return out
+    return lambda con, *a, **k: {t: cloned(rows) for t, rows in fn(con, *a, **k).items()}
 
 
 def planb_ok(c: Ctx, js: str, plan_b=PB.plan_b) -> tuple[bool, str]:
@@ -436,9 +440,9 @@ def planb_ok(c: Ctx, js: str, plan_b=PB.plan_b) -> tuple[bool, str]:
     passes = [(False, t) for t in targets] + [(True, t) for t in (targets if c.quick else targets[:6])]
     for i, (amp, (cod, tk, acad)) in enumerate(passes):
         grid = (GRID_SHORT if c.quick else (9.2, 11.0, 12.6, 13.9, 15.3, 17.2))[: 3 if amp else None]
-        saved = J.stage2
+        saved = VX.lues
         if amp:
-            J.stage2 = amplified(saved)
+            VX.lues = amplified(saved)
         try:
             for prof, band, g, given in profiles(grid):
                 academie = ("Académie témoin" if amp else acad) if i % 2 else None
@@ -450,7 +454,7 @@ def planb_ok(c: Ctx, js: str, plan_b=PB.plan_b) -> tuple[bool, str]:
                 cases.append({"fn": "planBLocal", "args": [pool, p, academie]})
                 oracles.append((cod, prof, academie, paid, want))
         finally:
-            J.stage2 = saved
+            VX.lues = saved
     # Active-map filtering can leave no school with three eligible programmes.
     # Pin the two-per-school cap and ensure the next school can fill the last slot.
     rows = [{"id": i, "etablissement": school, "ville": "Paris"} for i, school in enumerate(("A", "A", "A", "B"))]
@@ -747,7 +751,9 @@ const base = process.argv[2], cod = process.argv[3];
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
   await ctx.addInitScript((c) => { localStorage.setItem("profile", JSON.stringify({ serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab", moyenne: 12.6, statut: "terminale" })); localStorage.setItem("voeux", JSON.stringify([c])); }, cod);
   const p = await ctx.newPage(); p.on("pageerror", (e) => errs.push(e.message)); p.on("request", (r) => { if (r.url().includes("/api/")) reqs.push(r.url() + (r.postData() ? " " + r.postData() : "")); });
-  await p.goto(base + "/#/voeux"); await p.waitForTimeout(4000);
+  // the first answer of a server that has just started takes 4 to 7 s on a busy runner: wait for the figure, not for a fixed time
+  await p.goto(base + "/#/voeux");
+  await p.waitForFunction(() => /moyenne plus basse que la vôtre/.test(document.getElementById("view").innerHTML), null, { timeout: 30000 }).catch(() => {});
   // phone: the stacked table's head is hidden, the cells' data-label carry it; lot 1 PR 11 dropped « (estimation) » from the head, estimTag says it
   o.voeux = await p.evaluate(() => { const h = document.getElementById("view").innerHTML; return /Admis sous votre moyenne/.test(h) && /moyenne plus basse que la vôtre/.test(h); });
   await p.goto(base + "/#/f/" + cod); await p.waitForTimeout(4000);

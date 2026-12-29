@@ -99,7 +99,7 @@ def ts2(c: Ctx):
     bad = []
     if "peu de données" in js:
         bad.append("« peu de données » still printed")
-    m = re.search(r'else if \(target && (?:target\.uncertain|\(target\.uncertain \|\| presSeuil\(target\)\)) && fiab\) el\.querySelector\("\.sum-note"\)\.textContent = [`"]([^`"]*)[`"];', js)
+    m = re.search(r'else if \(target && (?:target\.uncertain|\(target\.uncertain \|\| presSeuil\(target\) \|\| sautDe\(target\)\)) && fiab\) el\.querySelector\("\.sum-note"\)\.textContent = [`"]([^`"]*)[`"];', js)
     if not m or "Pourquoi cette zone" not in m.group(1) or ("incertaine" not in m.group(1) and "fiabilité" not in m.group(1)):
         bad.append(("note", m and m.group(1)))
     return not bad, f"problems {bad}"
@@ -125,7 +125,7 @@ def ts3(c: Ctx):
 
 
 # ------------------------------------------------------------------------------------------------------------- TS4 zone why
-ZW_NAMES = ["esc", "fmt", "isNum", "ZONE_NOT_CHANCE", "zwNum", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "FIAB_ZONES", "presSeuil", "fiabiliteOf", "plafondTxt", "zoneWhyHtml"]
+ZW_NAMES = ["esc", "fmt", "isNum", "ZONE_NOT_CHANCE", "zwNum", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "FIAB_ZONES", "presSeuil", "sautDe", "fiabiliteOf", "plafondTxt", "TENUE_FAM", "TENUE_TAUX", "tenueOf", "zoneWhyHtml"]
 ZW_HARNESS = r"""
 const ZONE_RULES = { ambitieux_access: 40, securite_access: 70, large_access: 85, hors_profil_cdf: 0.1, ambitieux_cdf: 0.3, securite_cdf: 0.7, large_cdf_lo: 0.6 };
 const ZONES = { securite: { label: "Vœu de sécurité", unc: "Sécurité incertaine" }, cible: { label: "Vœu cible", unc: "Cible incertaine" },

@@ -82,8 +82,8 @@ const zonePillHtml = (z, u, l) => JSON.stringify([z, !!u, !!l]);
 const SMALL_COHORT_TXT = "moins de 10"; const SMALL_COHORT_HELP = "aide";
 const smallCohortTxt = () => SMALL_COHORT_TXT;   // audit 8 tenth pass: the published zero, red team zone_unique ZU5
 const fillPosHalf = () => {};
-const ouvertSiSecteur = () => false;   // 2026-12-26: the « Accès très ouvert » lines, red team ouvert
-const fiabiliteOf = () => null; const presSeuil = () => false;   // audit 8 pass 8: the reliability chip, red team fiabilite FB3   // option A (2026-12-13): L'essentiel's second bubble, red team bulles BB3
+const ouvertSiSecteur = () => false, zoneEstimee = () => false;   // 2026-12-26: the « Accès très ouvert » lines, red team ouvert
+const fiabiliteOf = () => null; const presSeuil = () => false, sautDe = () => false;   // audit 8 pass 8: the reliability chip, red team fiabilite FB3   // option A (2026-12-13): L'essentiel's second bubble, red team bulles BB3
 """
 
 
@@ -128,7 +128,7 @@ def rt2(c: Ctx):
     if o[4] != "":
         bad.append(("no source, a note", o[4]))
     vv = top(c.js, "viewVoeux")
-    if 'zoneAxisNote(v, serie === "bg" ? v.rapport : null)' not in vv:
+    if 'zoneAxisNote(v, serie === "bg" ? v.rapport : null, false, true)' not in vv:
         bad.append("Mes vœux does not pass the row's figure")
     if not re.search(r"table\.stack td\[data-label\] \.estim, table\.stack td\[data-label\] \.zaxis \{ clear: both; text-align: left; \}", c.css):
         bad.append("stacked explanations not left-aligned")
@@ -280,7 +280,7 @@ def _mut(s: str, old: str, new: str) -> str:
 def mutants(js: str, css: str, html: str):
     yield "RT1", "the tile's plain pill", dict(js=_mut(js, "zonePillHtml(target.zone, weak, target.large && !weak, fiab)", "zonePillHtml(target.zone, false, target.large && !weak, fiab)"))
     yield "RT1", "small cohort not weak", dict(js=_mut(js, "weak = !!(target && target.uncertain) || (small && target.zone === \"securite\");", "weak = !!(target && target.uncertain);"))
-    yield "RT2", "the figure twice", dict(js=_mut(js, 'zoneAxisNote(v, serie === "bg" ? v.rapport : null)', "zoneAxisNote(v)"))
+    yield "RT2", "the figure twice", dict(js=_mut(js, 'zoneAxisNote(v, serie === "bg" ? v.rapport : null, false, true)', "zoneAxisNote(v)"))
     yield "RT2", "another session hidden", dict(js=_mut(js, " && String(beside.session) === String(s.session))", ")"))
     yield "RT2", "other counts hidden", dict(js=_mut(js, " && beside.en_position === s.en_position", ""))
     yield "RT2", "explanations ragged", dict(css=_mut(css, "table.stack td[data-label] .estim, table.stack td[data-label] .zaxis { clear: both; text-align: left; }", ""))

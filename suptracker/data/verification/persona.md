@@ -1,4 +1,4 @@
-# Persona verification: Mathématiques + SES, mention Assez bien (2026-12-27T23:49:57+00:00)
+# Persona verification: Mathématiques + SES, mention Assez bien (2026-12-29T11:39:22+00:00)
 
 | check | result | detail |
 |---|---|---|
@@ -16,7 +16,7 @@
 | stage2 CPGE ECG: no « sécurité » in the official rate's most selective decile | pass | [] |
 | stage2 CPGE ECG: most selective decile is ambitieux / hors-profil | pass | [] |
 | stage2 CPGE ECG: some classes are cible / sécurité | pass | "" |
-| stage2 Licence Pluri Sciences économiques - Gestion: majority cible / sécurité | pass | 0.86 |
+| stage2 Licence Pluri Sciences économiques - Gestion: majority cible / sécurité | pass | 0.87 |
 | maths invariants on every formation of the checked types | pass | [] |
 | stage2 indicators do not depend on the national doublette table | pass | [] |
 | no output field is an admission probability | pass | [] |

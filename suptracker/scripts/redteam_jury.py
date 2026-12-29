@@ -365,8 +365,15 @@ def ju5(c: Ctx):
     os.environ["SUPTRACKER_DB"] = str(c.db)
     from fastapi.testclient import TestClient
     from suptracker import api as A
+    # the app keeps its connection: without this the real run read the synthetic warehouse of the run before it, and passed only
+    # while both held the same grids (28 December 2026: a harvest made them differ, red on every branch)
+    A._con.cache_clear()
     with TestClient(A.app) as tc:
         m = tc.get("/api/meta").json().get("jury") or {}
+    lu = A._con().execute("PRAGMA database_list").fetchall()[0][2]
+    A._con.cache_clear()
+    if Path(lu).resolve() != Path(c.db).resolve():
+        bad.append(f"the app read {lu}, not the warehouse under test")
     want = c.jury().meta(c.con)
     if m != json.loads(json.dumps(want)):
         bad.append("META.jury differs from jury.meta")

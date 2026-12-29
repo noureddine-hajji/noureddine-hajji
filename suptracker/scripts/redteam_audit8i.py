@@ -111,7 +111,7 @@ def ai1(c: Ctx):
                    "['bt','bp','bg'].map(solideDef)")
     bt, bp, bg = out
     for t, w in ((bt, "technologique"), (bp, "professionnel")):
-        if f"Pour un bac {w}" not in t or "% à la précédente" not in t or "n'est pas encore mesurée" not in t:
+        if f"Pour un bac {w}" not in t or "% à la précédente" not in t or "est écrit à côté de la zone, quand au moins 50 formations comparables" not in t:
             bad.append(f"the bac {w} definition is not its own: {t[:90]}")
     if "Pour un bac" in bg or "à la précédente" in bg:
         bad.append("the bac général definition changed")

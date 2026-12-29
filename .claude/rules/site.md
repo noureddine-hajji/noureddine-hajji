@@ -240,7 +240,7 @@ The student-facing site: pages, wording, design, search, map, Mes vœux, speed, 
   X7 the search page's 13 screens, which a two-row gauge in every card exceeded).
 - **Working pages (lot 3).** Mes vœux opens on `zoneTiles` (zone tokens, counts, never a chance); Mon parcours folds a stored
   profile under `profileLine` (escaped); long tables use `table.stack` + `tr.stack-head` and EVERY figure cell carries `data-label`
-  (a stacked cell without a label is a bug); positioning shows 20 rows first; search pages are `searchPage()` (20 phone / 40 wide;
+  (a stacked cell without a label is a bug); positioning shows 20 rows first (on a phone both lists of the page open at 5, `pasDeListe`, red team `redteam_trois_pas.py`); search pages are `searchPage()` (20 phone / 40 wide;
   the one search page's heavier cards `cartePage()`, 10 / 40);
   the comparator is `table.cmp` (sticky label column). Red team X14-X15.
 - **Indexable pages (sprint 17).** Page figures are the PUBLISHED ones (same as `/api/formation`), with the "pas des chances" caveat;

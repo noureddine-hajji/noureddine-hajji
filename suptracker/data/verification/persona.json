@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T23:49:57+00:00",
+  "generated_at": "2026-12-29T11:39:22+00:00",
   "persona": {
     "doublette": "MATHS+SES",
     "mention": "ab"
@@ -128,7 +128,7 @@
     {
       "check": "stage2 Licence Pluri Sciences économiques - Gestion: majority cible / sécurité",
       "ok": true,
-      "detail": 0.86
+      "detail": 0.87
     },
     {
       "check": "maths invariants on every formation of the checked types",

@@ -220,6 +220,8 @@ def une_of(serie: str, f: dict) -> bool:
 def zp2(c: Ctx):
     J = c.mod("journey")
     bad, changed, n = [], 0, 0
+    from redteam_tenue import bas_de
+    bas = bas_de(c.con)
     for tk, dkey, serie, f in rows_of(c, J):
         if f["zone"] in ("non_ouvert", "indetermine"):
             continue
@@ -233,7 +235,7 @@ def zp2(c: Ctx):
             AND annee = ? AND bac = ? AND taux >= 90 AND candidats >= 20 AND concorde""", [f["cod_aff_form"], z["session"] - 1, serie]).fetchone()[0] == 1
         route = serie != "bg" and z.get("source") != "voie" and not deux
         # owner, 2026-12-24: nor a sécurité read on a rate under the « solide » level (80 %, redteam_solide80)
-        if want["zone"] == "securite" and (une_of(serie, f) or route or f["taux_zone"] < 80):
+        if want["zone"] == "securite" and (une_of(serie, f) or route or f["taux_zone"] < 80 or bas(f, serie)):     # owner, 28 December: nor in a group where under 70 in 100 held
             want = {**want, "uncertain": True}
         off = JR.classify_zone(f["taux_acces_ens"], rd["cdf_zone"], *rd["ci_zone"])
         n += 1
@@ -348,6 +350,8 @@ def zp5(c: Ctx):
     # served: named pairs and the residual bucket each read their own rows
     cur = c.con.cursor()
     served_bad, n_served = [], 0
+    from redteam_tenue import bas_de
+    bas = bas_de(c.con)
     try:
         zp = {(z, u): r for z, u, n, r in cur.execute("SELECT zone, uncertain, n, rate FROM mart.zone_persistence").fetchall()}
         for tk in SL.sample_types(c)[:2]:
@@ -360,7 +364,8 @@ def zp5(c: Ctx):
                     prefix = f["taux_zone_source"]["source"] + ":"
                     key = (prefix + "securite_large", False) if f.get("large") else (prefix + f["zone"], bool(f["uncertain"]))
                     # owner, 2026-12-24: a net sécurité under the « solide » level has no measured stability of its own
-                    sous = f["zone"] == "securite" and f["taux_zone"] < 80 and not f["hesite"]
+                    # (28 December: nor in a group where fewer than 70 comparable rates in 100 held)
+                    sous = f["zone"] == "securite" and (f["taux_zone"] < 80 or bas(f, "bg")) and not f["hesite"]
                     if r["zone_confirmed"] != (None if sous else zp.get(key)):
                         served_bad.append((f["cod_aff_form"], key, r["zone_confirmed"], zp.get(key)))
     except Exception as e:  # noqa: BLE001
@@ -415,7 +420,7 @@ const cs = JSON.parse(require('fs').readFileSync(0, 'utf8')); process.stdout.wri
 
 
 SPOTS = (r"zoneBadgeOf\(f\)\}\$\{zoneAxisNote\(f\)\}",            # PR T4: the zone (and its small-cohort badge) through zoneBadgeOf
-         r"zoneBadgeOf\(v\) \+ filetTag\(v, L\) : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}(?:\$\{v\.status === \"ok\" \? zoneWhyHtml\(v, prof\) : \"\"\})?\$\{v\.status === \"ok\" \? zoneAxisNote\(v, serie === \"bg\" \? v\.rapport : null\) : \"\"\}",
+         r"zoneBadgeOf\(v\) \+ filetTag\(v, L\) : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}(?:\$\{v\.status === \"ok\" \? zoneWhyHtml\(v, prof\) : \"\"\})?\$\{v\.status === \"ok\" \? zoneAxisNote\(v, serie === \"bg\" \? v\.rapport : null, false, true\) : \"\"\}",
          r"zoneBadgeOf\(a\)\}\$\{zoneAxisNote\(a\)\}",       # audit 8: Plan B through zoneBadgeOf
          r"else if \(target && target\.taux_zone_source\) el\.querySelector\(\"\.sum-note\"\)\.textContent",
          # audit 3: « Compléter ma liste » and the search card (its zones answer carries what each zone was read on)

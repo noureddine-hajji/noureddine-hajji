@@ -214,7 +214,7 @@ def zones_case(c: Ctx, M, serie: str):
 
 
 PAGE_NAMES = BASE + ("ZONE_RULES", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark",
-                     "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "smallCohortTxt", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "tauxZone", "presSeuil", "fiabiliteOf", "FIAB_ZONES", "fiabChip", "FIAB_HELP",
+                     "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "smallCohortTxt", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "tauxZone", "presSeuil", "sautDe", "fiabiliteOf", "FIAB_ZONES", "fiabChip", "FIAB_HELP",
                      "zoneBadge", "ouvertSiSecteur", "filetSiSecteur")
 
 
@@ -264,7 +264,7 @@ def zu3(c: Ctx):
     bad += [f"{k}: no small-cohort badge" for k, (where, s) in renderers.items() if s not in where]
     if re.search(r"moins de 5 admis (?:en bac|de votre bac : lecture)", c.js):
         bad.append("a hand-written small-cohort badge left")
-    tile = node(c.js, PAGE_NAMES + ("zonePublie", "zonePillHtml", "fillZoneTile"), """[
+    tile = node(c.js, PAGE_NAMES + ("zonePublie", "zonePillHtml", "zoneEstimee", "fillZoneTile"), """[
       { zone: "securite", large: true, small_cohort: true }, { zone: "cible", small_cohort: true, uncertain: true, taux_zone_source: { source: "fiche", session: 2026, taux: 40 } },
       { zone: "securite", large: true }].map((t) => { EL.v.innerHTML = ""; EL.n.textContent = ""; fillZoneTile(t); return [EL.v.innerHTML, EL.n.textContent]; })""",
                prelude="""const EL = { v: { innerHTML: "" }, n: { textContent: "" } };
@@ -381,7 +381,7 @@ def zu5(c: Ctx):
         bad.append(("campaigns", out["t4"], out["t2"], out["t1"]))
     if "348" not in out["a"] or "348" not in out["t"] or "2025" not in out["t"]:
         bad.append(("count", out["a"], out["t"]))
-    pages = node(c.js, BASE + ("pct1", "ESTIM_DEF", "estimTag", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "voieFigure", "zoneRatePick", "vxVoieFigure", "PR_SOURCE",
+    pages = node(c.js, BASE + ("pct1", "ESTIM_DEF", "estimTag", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "voieFigure", "zoneRatePick", "ESTIM_SANS", "zoneEstimee", "vxVoieFigure", "PR_SOURCE",
                                "PR_COUNTS", "profileRateTile"), """{
       vx: vxVoieFigure({ status: "ok", taux_acces_ens: 0, zero_publie: { candidats: 348, session: 2025 } }, {}),
       vxEst: vxVoieFigure({ status: "ok", taux_acces_ens: 12.5 }, {}),

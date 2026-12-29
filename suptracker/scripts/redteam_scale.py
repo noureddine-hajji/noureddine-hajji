@@ -88,7 +88,7 @@ class Ctx:
             "/api/lycees": "/api/lycees", "/api/planb/{cod}": f"/api/planb/{c}?{bg}", "/api/planb": f"/api/planb?cod={c}&{bg}",
             "/api/voeux": f"/api/voeux?{bg}&ids={c}", "/api/voeux/completer": f"/api/voeux/completer?{bg}&ids={c}",
             "/api/continuity": "/api/continuity",
-            "/api/metiers": "/api/metiers", "/api/interets": "/api/interets", "/api/metier/{met_id}": f"/api/metier/{self.met_id}",
+            "/api/metiers": "/api/metiers", "/api/interets": "/api/interets", "/api/metiers-apres": "/api/metiers-apres", "/api/metiers-apres/codes": "/api/metiers-apres/codes", "/api/metier/{met_id}": f"/api/metier/{self.met_id}",
             "/api/reconnaissance": "/api/reconnaissance",
             "/api/communes": "/api/communes", "/api/frais": "/api/frais",
             "/api/transports": "/api/transports", "/api/jpo/agenda": "/api/jpo/agenda",
@@ -203,7 +203,7 @@ def s3(c: Ctx):
         }
         cookies = [u for u in c.samples().values() if "set-cookie" in cl.get(u).headers and "s-maxage" in cl.get(u).headers.get("cache-control", "")]
     want = {"formation": CACHE.PUBLIC, "formation 404": "no-store", "stage2 422": "no-store", "unknown route": "no-store",
-            "asset live": CACHE.IMMUTABLE, "asset old": CACHE.SHORT, "asset bare": CACHE.SHORT, "page": "no-cache", "beacon": "no-store"}
+            "asset live": CACHE.IMMUTABLE, "asset old": CACHE.SHORT, "asset bare": CACHE.SHORT, "page": CACHE.PAGE, "beacon": "no-store"}
     diff = {k: (got[k], want[k]) for k in want if got[k] != want[k]}
     return not diff and not cookies, f"differ {diff}; cached with a cookie {cookies}"
 

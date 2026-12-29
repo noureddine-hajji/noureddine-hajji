@@ -611,6 +611,8 @@ ZONE_RULES = {
     # owner, 2026-12-27: a « cible » or « ambitieux » whose rate is under 5 points from the threshold it holds to is never « fiabilité
     # forte » (docs/methode-securite-solide.md, 4 quater: such a zone kept its category in 63 % / 48 % of cases, 86 % / 91 % far from it)
     "pres_seuil": 5.0,
+    # owner, 28 December 2026 (tenue.py): comparable rates in 100 that still held a year later; under it a sécurité is not solid
+    "tenue_min": 70.0,
     # owner, 2026-11-19: « sécurité large », a nuance of a SURE sécurité (never a zone of its own): a very high access rate AND,
     # even at the LOWER end of the 95 % interval of the share, a clear majority of admits at or below the student's level.
     # Chosen on the 2024-2025 back-test before use (README): 60 % of the sure safeties, 90 % still « sécurité » the next campaign
@@ -824,6 +826,28 @@ def prev_route(con, pub: dict, codes: list[str], latest: int, serie: str = "bg")
             out.update({c: float(f["taux"]) for c, f in PO.route(con, cs, serie, y).items()})
     except duckdb.CatalogException:                  # a warehouse built without the fiches' figures
         pass
+    return out
+
+
+def tranche(taux: float | None) -> int | None:
+    """0, 1, 2: under the « ambitieux » access threshold, between the two, from the sécurité one."""
+    return None if taux is None else 0 if taux < ZONE_RULES["ambitieux_access"] else 1 if taux < ZONE_RULES["securite_access"] else 2
+
+
+def saut(con, pub: dict, avant: dict, latest: int, serie: str = "bg") -> dict:
+    """Owner, 28 December 2026 (audit 14): {code: {"taux", "avant", "session"}}, the formations whose fiche Parcoursup publishes a rate for the
+    student's bac in another band (tranche) than the campaign before. The SAME figure at both campaigns: never a pair's or a specialty's
+    line against the whole bac. A missing figure is not judged. Such a « cible » or « ambitieux » is never « fiabilité forte »."""
+    from . import profil_officiel as PO
+    par, out = {}, {}
+    for code in avant:
+        par.setdefault(int((pub.get(code) or {}).get("session") or latest), []).append(code)
+    for annee, codes in par.items():
+        # after the ministry's latest campaign, the fiche's rate as the zones read it (rates_next: « Aucun candidat sur 83 » included)
+        now = rates_next(con, codes, latest, serie, None, None) if annee > latest else PO.route(con, codes, serie, annee)
+        for c, f in now.items():
+            if f.get("source", "fiche") == "fiche" and tranche(float(f["taux"])) != tranche(avant[c]):
+                out[c] = {"taux": float(f["taux"]), "avant": avant[c], "session": annee, **{k: f[k] for k in ("propositions", "candidats") if f.get("propositions") is not None}}
     return out
 
 
@@ -1076,7 +1100,7 @@ def fiabilite(zone: str | None, hesite: bool, uncertain: bool, small_cohort: boo
     not small (for a sécurité: exactly « sécurité solide », the alert's rule, unchanged); « faible » = the reading itself
     hesitates between two zones; « moyenne » = every other uncertain or small-cohort zone (one campaign, the route's rate
     instead of the student's own series row, fewer than SMALL_COHORT admits of the student's bac, a fiche that caps the
-    candidates of another sector when the student lives in another académie, or a rate near the zone's threshold, `pres`: pres_seuil).
+    candidates of another sector when the student lives in another académie, or, `pres`, a « cible » or « ambitieux » whose rate is near the zone's threshold, pres_seuil, or changed band in one year, saut).
     None outside a reading zone."""
     if zone not in RELIABILITY_ZONES:
         return None
@@ -1116,6 +1140,8 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
     spe = tuple(dkey.split("+")) if dkey and serie == "bg" else None
     bg_struct = "{" + ", ".join(f"'{k}': fy.{k}" for k in BG_KEYS) + "}"
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+    from . import tenue as TE      # it reads this module's rules
+    tenues = TE.lignes(con)
     rows = con.execute(f"""
     WITH target AS (
       SELECT l.lineage_id, fy.*
@@ -1173,6 +1199,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
     pub = {**orates, **prates, **rates_next(con, [r[0] for r in rows], latest, serie, dkey, voie)}
     avant = prev_route(con, pub, [r[0] for r in rows], latest, serie)
     confirme = bac_ouvert(con, pub, latest) if serie == "bg" else {}
+    sauts = saut(con, pub, avant, latest, serie)
     tous = tous_next(con, [r[0] for r in rows], latest)
     from . import quotas as QU             # audit 11, PR 2: the fiche's cap on candidates from another sector
     caps = QU.plafonds(con, [r[0] for r in rows])
@@ -1278,10 +1305,14 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
                     # the safety net (voeux.filet): the rate of the whole bac général at 90 % or more too
                     "bac": serie == "bg" and tres_ouvert(x["fili"], x["select_form"], lu)
                            and (lu["source"] in ("fiche", "rapport_bac") or confirme.get(x["cod_aff_form"], 0) >= ZONE_RULES["ouvert_access"]),
+                    # owner, 28 December 2026: the rate published for the student's bac was in another band the campaign before (saut)
+                    "saut": x["cod_aff_form"] in sauts,
                     "chez": bool(academie) and bool(x["academie"]) and not QU.ailleurs(x["academie"], academie),
                     "fragile": rare_bg or (serie != "bg" and (x["serie_candidates"] or 0) < MIN_SERIES_CANDIDATES)},
         })
         x.pop("s_sum")
+        if x["lec"]["saut"]:                                   # quoted by « Pourquoi cette zone ? »
+            x["saut"] = sauts[x["cod_aff_form"]]
         if x["lec"]["ouv"] and serie == "bg" and not x["lec"]["bac"] and x["cod_aff_form"] in confirme:      # the reason is quoted, never vague
             x["taux_zone_source"] = {**lu, "tout_bac": confirme[x["cod_aff_form"]]}
         lo_u = lo_zone
@@ -1297,6 +1328,10 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             x["uncertain"] = True
         if x["zone"] == "securite" and x["taux_zone"] < ZONE_RULES["solide_access"]:   # owner, 2026-12-24: too near the threshold
             x["uncertain"] = True
+        # owner, 28 December 2026: at this level, fewer than 70 comparable rates in 100 held a year later (tenue.py)
+        x["lec"]["bas"] = TE.basse(tenues, serie, x["fili"], (x["taux_zone_source"] or {}).get("source"), x["taux_zone"])
+        if x["lec"]["bas"] and x["zone"] == "securite":
+            x["uncertain"] = True
         if x["rate_fragile"] and x["zone"] != "non_ouvert":
             # 2 techno candidates, 2 proposals = "100 %": a handful of candidates cannot set a zone
             x["zone"], x["uncertain"] = "indetermine", True
@@ -1304,7 +1339,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             x["zone"], x["uncertain"] = "ouvert", False      # read on the rate alone: no share of admits, nothing to hesitate on
         x["hesite"] = hesite and x["zone"] in RELIABILITY_ZONES
         x["fiabilite"] = fiabilite(x["zone"], x["hesite"], x["uncertain"], x["small_cohort"], x["hors_secteur"],
-                                   pres_seuil(x["zone"], x["taux_zone"]))
+                                   pres_seuil(x["zone"], x["taux_zone"]) or (x["lec"]["saut"] and x["zone"] in ("cible", "ambitieux")))
         # « sécurité large » (owner, 2026-11-19): read under BOTH within-band hypotheses, like « incertain »; bac général only
         # (its thresholds were chosen on the bac général back-test; bac techno / pro read an ESTIMATED access rate)
         x["large"] = (serie == "bg" and is_large(x["zone"], x["uncertain"], x["taux_zone"], lo_zone)
@@ -1376,7 +1411,8 @@ STAGE2_DROPPED = ("bg", "acc_bg_latest", "acc_neobac_latest", "acc_serie_latest"
                   "detail_forma", "k_cum", "k_exact", "neobac", "brs", "open_to_general", "open_to_serie")
 # audit 12, lot 2: read on other pages, never on « Où je me situe » (the only page that asks this answer): 3,096 BTS of the services weighed
 # 6.6 MB. The page rendered with and without them is the same, letter for letter (red team situe_leger)
-STAGE2_AILLEURS = ("complement", "contrat_etab", "fiche_url", "fili", "select_form", "subwish_flag", "s_camps", "s_zero_camps", "years",
+# `fili` is served again (27 December 2026): the measured stability of a solid sécurité is read by type of formation (tenueOf, red team tenue TN5)
+STAGE2_AILLEURS = ("complement", "contrat_etab", "fiche_url", "select_form", "subwish_flag", "s_camps", "s_zero_camps", "years",
                    "academie")
 STAGE2_SOUS = {"trend": frozenset(("acc_tot",)), "group": frozenset(("group", "specialty_split"))}
 PUBLIC_DECIMALS = 6

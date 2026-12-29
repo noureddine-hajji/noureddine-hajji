@@ -101,7 +101,7 @@ STUB = """
 const GATES = {predilection:{label:'P',color:'a'},accessible:{label:'A',color:'b'},atypique:{label:'T',color:'c'},insuffisant:{label:'I',color:'d'}};
 const DBL_SEUIL = 20, GATE_MIN = 100, SERIE_SHORT = {bt:'bacs technos', bp:'bacs pros'}, S1_PLUSIEURS = '';
 const pct1 = (x) => x + ' %', pc1 = (x) => (x == null ? '—' : 100 * x + ' %'), rateBar = () => '', estimTag = (x) => x, typeName = (x) => x, isNum = (x) => typeof x === 'number';
-const yearsSpan = () => '2022-2025', gateLabel = (k) => k, tip = () => '';
+const yearsSpan = () => '2022-2025', gateLabel = (k) => k, tip = () => '', narrow = () => false;
 """
 
 
@@ -119,7 +119,7 @@ def sp2(c):
                                 ("cpge", "CPGE", "accessible", 0))]
     data = {"on": {"serie": "bt", "filieres": fil, "lps": TYPES}, "off": {"serie": "bt", "filieres": fil, "lps": []},
             "vieux": {"serie": "bt", "filieres": fil}}
-    corps = "\n".join(top(c.js, n) for n in ("esc", "fmt", "LPS_PHRASE", "lpsPhrase", "stage1Matrix", "stage1SeriesMatrix"))
+    corps = "\n".join(top(c.js, n) for n in ("esc", "fmt", "LPS_PHRASE", "lpsPhrase", "PAS_GARDE", "pasDeListe", "pasCompte", "pasBouton", "stage1Matrix", "stage1SeriesMatrix"))
     out = node(c.js, (), f"(() => {{ {STUB}\n{corps}\nconst S = new Set(['predilection', 'accessible']); return Object.fromEntries(Object.entries(IN).map(([k, s]) => "
                        "[k, [stage1Matrix(s, S, true), stage1SeriesMatrix(s, S, true)]])); })()", data)
     bad = []
@@ -238,7 +238,7 @@ MUTANTS = [
     ("js", "the reachable formations hidden by the sentence", "${lpsPhrase()}</p>${acces}`", "${lpsPhrase()}</p>`", "SP3"),
     ("js", "« Compléter ma liste » calls a PASS too selective again", "if (!g.formations.length && g.lps) return", "if (false) return", "SP3"),
     ("js", "an internal label shown", "esc(FILI_TXT[g.fili] || g.fili)", "esc(g.fili)", "SP3"),
-    ("api", "« Compléter ma liste » no longer told", "return _sante_completer(LISTE_GARDE.run(lambda", "return (LISTE_GARDE.run(lambda", "SP4"),
+    ("api", "« Compléter ma liste » no longer told", "return _sante_completer(LISTE_GARDE.run(TB", "return (LISTE_GARDE.run(TB", "SP4"),
     ("cs", "one PASS left ignored", "return bool(n and lps and not reste)", "return bool(n and lps)", "SP1"),
     ("cs", "said without an LPS", "return bool(n and lps and not reste)", "return bool(n and not reste)", "SP1"),
     ("cs", "said without any PASS published", "return bool(n and lps and not reste)", "return bool(lps and not reste)", "SP1"),

@@ -138,15 +138,17 @@ def al1(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------------ AL2 search card
 CARD_ANCHORS = (
-    '${carteFigures(f, ctx)}\n    ${carteMore(f, ctx.reo)}\n    ${carteAppTool(f)}`}',
+    # owner, 2026-12-27 (cards seen whole on a phone): « Détail » opens from the button row, right after the figures; no robustesse (v62)
+    '${carteFigures(f, ctx)}\n    ${carteAppTool(f)}`}',
+    '${carteMore(f, ctx.reo, carteDetail(f, ctx))}',
     'reo: isReo(store.get("profile", null)), fold: narrow(),',
     # owner, 2026-12-13 (option A): the admits' position is the card's second bubble, beside the profile's figure (no longer folded)
-    '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}</span> <strong class="cpos-v">${nbspPct(cartePosFigure(pos, true, ctx.serie))}</strong>',
+    '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}${tous && pos.moyenne ? ", tous bacs" : ""}</span> <strong class="cpos-v">${nbspPct(v)}</strong>',
     'const pos = ctx.reo ? "" : cartePosLine(f, ctx);',
 )
 MORE_PROG = r"""
 const appOffers = (x) => (x ? '<p>APP</p>' : ''), carteJury = (f) => (f.jury ? '<p>JURY</p>' : ''), carteBacs = () => '<p>BACS</p>',
-  carteMajo = () => '<p>MAJO</p>';
+  carteMajo = () => '<p>MAJO</p>', esc = (x) => String(x);
 """ + "%s" + r"""
 process.stdout.write(JSON.stringify(IN.map(([f, reo]) => carteMore(f, reo))));
 """
@@ -158,11 +160,15 @@ def al2(c: Ctx):
     cases = [[{"jury": 1, "offres_app": [1]}, False], [{}, False], [{"jury": 1}, True], [{}, True]]
     got = node(MORE_PROG % top(c.js, "carteMore"), cases)
     a, b, r, e = got
-    if not (a.startswith('<details class="cc-more"><summary class="small">Voir le détail : ') and a.index("JURY") < a.index("APP") and "BACS" in a and "MAJO" in a and a.endswith("</details>")):
+    if not (a.startswith('<details class="cc-more"><summary class="small">Détail<span class="sr-only"> : ') and 'href="#/f/' in a
+            and a.index("JURY") < a.index("APP") and "BACS" in a and "MAJO" in a and a.endswith("</details>")):
         bad.append(("phone fold", a[:200]))
-    if "robustesse" in (a + b + r).lower() or "BACS" not in b:
-        bad.append(("robustesse in the fold, or the rates per bac out of it", b[:200]))
-    if "BACS" in r or "Voir le détail : ce que regarde le jury</summary>" not in r:
+    card = top(c.js, "carteCard")
+    if not 0 <= card.find("${carteFigures(f, ctx)}") < card.find("${carteMore("):
+        bad.append("the fold above the figures")
+    if "robustesse" in (a + b + r + card).lower() or "BACS" not in b:
+        bad.append(("robustesse on the card, or the rates per bac out of the fold", b[:200]))
+    if "BACS" in r or " : ce que regarde le jury</span></summary>" not in r:
         bad.append(("reorientation fold", r[:200]))
     if e != "":
         bad.append(("empty fold drawn", e[:120]))
@@ -345,10 +351,10 @@ def mutants(c: Ctx):
     yield "AL1", "tagline kept on a phone", dict(css=_mut(css, "  .brand span { display: none; }\n  .top { padding-block: 8px; }", "  .brand span { display: inline; }\n  .top { padding-block: 8px; }"))
     yield "AL1", "brand name dropped", dict(html=_mut(html, '<a class="brand" href="/">SupCompass <span>', '<a class="brand" href="/"><span>'))
     yield "AL2", "robustesse back in the fold", dict(js=_mut(js, "${jury}${app}`;", "${jury}${app}<p>Robustesse 2035</p>`;"))
-    yield "AL2", "fold above the figures on a phone", dict(js=_mut(js, '${carteFigures(f, ctx)}\n    ${carteMore(f, ctx.reo)}', '${carteMore(f, ctx.reo)}\n    ${carteFigures(f, ctx)}'))
+    yield "AL2", "fold above the figures on a phone", dict(js=_mut(_mut(js, '${carteMore(f, ctx.reo, carteDetail(f, ctx))}', ""), '${carteFigures(f, ctx)}', '${carteMore(f, ctx.reo, carteDetail(f, ctx))}${carteFigures(f, ctx)}'))
     yield "AL2", "position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
     yield "AL2", "the offers dropped from the fold", dict(js=_mut(js, "${jury}${app}`;", "${jury}`;"))
-    yield "AL2", "position figure gone", dict(js=_mut(js, '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}</span>', '"" : ""}</span>'))
+    yield "AL2", "position figure gone", dict(js=_mut(js, '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}${tous && pos.moyenne ? ", tous bacs" : ""}</span>', '"" : ""}</span>'))
     yield "AL2", "figures side by side again", dict(css=_mut(css, ".carte-rc .cfigs { grid-template-columns: minmax(0, 1fr); gap: 4px; }", ".carte-rc .cfigs { gap: 4px; }"))
     yield "AL3", "access sentence removed on a phone", dict(js=_mut(js, "<summary class=\"small\">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}", "` : explain}"))
     yield "AL3", "admits' share out of the summary", dict(js=_mut(js, '${a.pct_neobac != null ? ` ${pct(a.pct_neobac)} de nouveaux bacheliers` : ""}${autresBadge(a)}</summary>', "</summary>"))
@@ -435,7 +441,8 @@ const { chromium, devices } = require('playwright');
   out.cards = await page.$$eval('.carte-rc', (cs) => cs.filter((c) => c.querySelector('.cprofil')).slice(0, 5).map((c) => {
     const f = c.querySelector('.cprofil'), m = c.querySelector('.cc-more');
     return { h: +(c.getBoundingClientRect().height / innerHeight).toFixed(2), figsFirst: !m || !!(f.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING),
-      noRob: !/robustesse/i.test(c.textContent), pos: /Admis (avec votre mention ou moins|sous votre moyenne)/.test(f.textContent) && !(m && /Admis (avec votre mention ou moins|sous votre moyenne)/.test(m.textContent)) }; }));
+      noRob: !/robustesse/i.test(c.textContent), // shorter cards (owner, 2026-12-27): « Détail » says whose admits the figure counts; the figure itself stays outside the fold
+      pos: /Admis (avec votre mention ou moins|sous votre moyenne)/.test(f.textContent) && !!f.querySelector('.cpos-v') && !(m && m.querySelector('.cpos-v')) }; }));
   out.search = await H();
   // owner, 2026-12-13 (option A): the card's two bubbles sit side by side, their notes in one small type; L'essentiel's second
   // bubble prints the SAME admits' share as the search card for the same formation and profile (one figure on every page)

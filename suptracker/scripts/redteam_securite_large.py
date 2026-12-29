@@ -100,7 +100,7 @@ def top(js: str, name: str) -> str:
 
 JS_NAMES = ("esc", "fmt", "MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "erf", "withinBand", "bandParam",
             "localAverage", "vxProfile", "ZONE_RULES", "MIN_BOUNDS_N", "ZONE_RANK", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum",
-            "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "FIAB_ZONES", "relire", "presSeuil", "fiabiliteOf", "relireVue", "lectureOf", "readList", "carteZonesLocal",
+            "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "FIAB_ZONES", "relire", "presSeuil", "sautDe", "fiabiliteOf", "relireVue", "lectureOf", "readList", "carteZonesLocal",
             "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml",
             "zoneBadge", "fiabChip", "FIAB_HELP", "zoneLegend", "SOLIDE_BADGES", "VX_MSG", "zoneTiles")
 DISPATCH = r"""
@@ -362,7 +362,7 @@ DISPLAY_SPOTS = (
     r"zoneBadgeOf\(a\)\}\$\{zoneAxisNote\(a\)\}",                           # audit 8: Plan B through zoneBadgeOf (large, uncertain, small cohort)
     r"zoneBadgeOf\(f\)\}\$\{zoneAxisNote\(f\)\}",
     # audit 6: a safety read on fewer than 10 admits of the student's bac (small_cohort) is marked uncertain in Mes vœux
-    r"\$\{vxConnue\(v\) \? zoneBadgeOf\(v\)(?: \+ filetTag\(v, L\))? : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}(?:\$\{v\.status === \"ok\" \? zoneWhyHtml\(v, prof\) : \"\"\})?\$\{v\.status === \"ok\" \? zoneAxisNote\(v, serie === \"bg\" \? v\.rapport : null\) : \"\"\}\$\{flags\}",
+    r"\$\{vxConnue\(v\) \? zoneBadgeOf\(v\)(?: \+ filetTag\(v, L\))? : zoneBadge\(v\.zone, v\.uncertain, v\.large\)\}(?:\$\{v\.status === \"ok\" \? zoneWhyHtml\(v, prof\) : \"\"\})?\$\{v\.status === \"ok\" \? zoneAxisNote\(v, serie === \"bg\" \? v\.rapport : null, false, true\) : \"\"\}\$\{flags\}",
     r"zoneBadge\(f && f\.zone, !!\(f && f\.uncertain\) \|\| \(small && f\.zone === \"securite\"\), f && f\.large, serie, fiabiliteOf\(f\)\)",
     r"robVoeuxCard\(d\.voeux, \(v\) => \(v\.status === \"ok\" \? zoneBadgeOf\(v\)",
     r"zoneBadge\(f\.zone \|\| \"securite\", !!f\.uncertain, f\.large, null, fiabiliteOf\(",
@@ -411,7 +411,7 @@ def sl5(c: Ctx):
     if missing:
         bad.append(f"zone spots without the flag {missing[:3]}")
     txt = re.sub(r"<[^>]+>", " ", helpl + msg + legend)
-    if re.search(r"\b(tu|ton|ta|tes|toi)\b", txt, re.I) or re.search(r"chance", txt.replace("jamais une chance", ""), re.I):
+    if re.search(r"\b(tu|ton|ta|tes|toi)\b", txt, re.I) or re.search(r"chance", txt.replace("jamais une chance", "").replace("Ce n'est pas une chance d'admission.", ""), re.I):      # the two sentences that deny it, whole
         bad.append("tutoiement or a chance")
     if H in pill_l:
         bad.append("unescaped")

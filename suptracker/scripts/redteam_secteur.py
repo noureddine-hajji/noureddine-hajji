@@ -153,7 +153,7 @@ def se6(con) -> tuple[list, str]:
 
 def se4(js: str) -> list:
     bad = []
-    noms = ["esc", "fmt", "isNum", "ZONE_RULES", "tauxZone", "FIAB_ZONES", "presSeuil", "fiabiliteOf", "plafondTxt", "secteurBadge"]
+    noms = ["esc", "fmt", "isNum", "ZONE_RULES", "tauxZone", "FIAB_ZONES", "presSeuil", "sautDe", "fiabiliteOf", "plafondTxt", "secteurBadge"]
     o = TS.node(js, noms, """{ f: [{ zone: "securite", hors_secteur: true }, { zone: "cible", hors_secteur: true }, { zone: "cible" }, { zone: "securite", hesite: true, hors_secteur: true },
         { zone: "indetermine", hors_secteur: true }].map(fiabiliteOf),
         t: [plafondTxt({ taux: 5, annee: 2026, qui: "secteur" }), plafondTxt({ taux: 12.5, qui: "academie" })],
@@ -192,7 +192,7 @@ MPY = [
     ("planb", "Plan B without the cap", '"zero_publie", "plafond", "hors_secteur")', '"zero_publie")'), ("voeux", "Mes vœux without the cap", '"plafond", "hors_secteur",', ""),
 ]
 MJS = [
-    ("strong for everyone", "|| f.small_cohort || f.hors_secteur || presSeuil(f) ?", "|| f.small_cohort || presSeuil(f) ?"), ("Île-de-France split on the page", "!(IDF_ACADS.includes(a) && IDF_ACADS.includes(moi))", "true"),
+    ("strong for everyone", "|| f.small_cohort || f.hors_secteur || presSeuil(f) ||", "|| f.small_cohort || presSeuil(f) ||"), ("Île-de-France split on the page", "!(IDF_ACADS.includes(a) && IDF_ACADS.includes(moi))", "true"),
     ("abroad is elsewhere on the page", ' && moi !== "Etranger"', ""), ("unescaped", 'title="${esc(`${plafondTxt(c)} Votre', 'title="${(`${plafondTxt(c)} Votre'),
     ("the average forgets the cap", "(L.une || L.route || L.sect)", "(L.une || L.route)"), ("the map forgets the solid rule", 'if (f.hors_secteur && f.zone === "securite")', "if (false)"),
     ("the year dropped", '${c.annee ? `en ${c.annee} ` : ""}la part', "la part"),

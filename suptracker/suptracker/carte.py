@@ -1086,7 +1086,8 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
                 zeros[f["cod_aff_form"]] = f["zero_publie"]
         if f.get("hesite"):        # owner, 2026-12-16: « fiabilité faible », the reading hesitates between two zones
             hesitantes.append(f["cod_aff_form"])
-        if J.pres_seuil(f["zone"], f["taux_zone"]):      # owner, 2026-12-27: never « fiabilité forte » near the zone's threshold
+        # owner, 2026-12-27: never « fiabilité forte » near the zone's threshold; 28 December: nor when the bac's rate changed band in one year
+        if J.pres_seuil(f["zone"], f["taux_zone"]) or (f["lec"]["saut"] and f["zone"] in ("cible", "ambitieux")):
             proches.append(f["cod_aff_form"])
         # owner, 2026-12-24: the filter tells « rare pour votre bac » (too few candidates or admits of the bac: the usual reason of
         # an indéterminé) from a figure the ministry does not publish (no access rate, or the admits' mentions unknown): these few
@@ -1108,10 +1109,10 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
 
 # audit 10, PR 9: with an average a phone received 3.7 MB of zones (441 KB on the line), nine tenths of it the same key names
 # written 12,185 times, and the zones came after 11 s for the first student of a pair. The same ingredients, one list per key:
-# LEC_NOMBRES and `s` as they are, the eight yes / no of `lec` as one number. The page reads every zone from them (carteZonesLocal),
+# LEC_NOMBRES and `s` as they are, the ten yes / no of `lec` as one number. The page reads every zone from them (carteZonesLocal),
 # so the served zones and their lists, which it recomputes, are not sent. `lecturesDe` (app.js) gives the answer back, value for value.
 LEC_NOMBRES = ("n", "kt", "kb")
-LEC_DRAPEAUX = ("ferme", "rare", "une", "route", "spe", "fragile", "ouv", "bac")   # bit 1, 2, 4, 8, 16, 32, 64, 128
+LEC_DRAPEAUX = ("ferme", "rare", "une", "route", "spe", "fragile", "ouv", "bac", "bas", "saut")   # bit 1, 2, 4, 8, 16, 32, 64, 128, 256, 512
 
 
 def colonnes(d: dict) -> dict:
@@ -1148,7 +1149,7 @@ def zones_morceaux(con, pairs: list[str], mentions: tuple = J.MENTIONS, lire=Non
             textes.append(t)
         return rang[t]
 
-    out: dict = {"commun": None, "mentions": {}, "paires": {}, "ordre": None, "textes": textes}
+    out: dict = {"commun": None, "mentions": {}, "paires": {}, "ordre": None, "textes": textes, "drapeaux": list(LEC_DRAPEAUX)}
     for p, m in [(p, mentions[0]) for p in pairs] + [(pairs[0], m) for m in mentions[1:]]:
         d = lire(p, m)
         ordre = [[k for k in d if k != "col"], list(d["col"])]
@@ -1192,6 +1193,8 @@ def zones_pretes(con, key: tuple, dkey: str | None, mention_bac: str) -> bytes |
         return None if s is None else json.loads(gzip.decompress(s["gzip"]))
 
     z = once(_ZONES_PRETES, st, charge)
+    if z is not None and z.get("drapeaux") != list(LEC_DRAPEAUX):      # pieces built before a flag was added: computed, never a rule left out
+        return None
     raw = None if z is None else zones_joindre(z, dkey, mention_bac)
     if raw is None or key[0] == TOUS:
         return raw

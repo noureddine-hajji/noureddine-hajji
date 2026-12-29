@@ -143,8 +143,8 @@ def fr1(v) -> str:
 
 
 # ------------------------------------------------------------------------------------------------------- MC1 the card's figure
-CARD_FNS = ["esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "ficheTxt", "avantTxt", "dblParts",
-            "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "BT_SERIES", "carteProfil", "suivPeu", "tauxTousLigne", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct"]
+CARD_FNS = ["carteQui", "esc", "fmt", "pct", "pct1", "isNum", "ESTIM_DEF", "estimTag", "pickVoie", "rpLabel", "zeroCampsTxt", "zeroPublieTxt", "DBL_SEUIL", "ligneForte", "FICHE_BAC", "ficheWho", "ficheSrc", "ficheTxt", "avantTxt", "dblParts",
+            "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "WAIT_SRC", "zoneRatePick", "rpRowLabel", "BT_SERIES", "carteProfil", "suivPeu", "tauxTousLigne", "ESTIM_SANS", "zoneEstimee", "carteTous", "carteFigures", "cartePosLine", "CARTE_NOT_CHANCE", "nbspPct", "POS_AMB", "posAmb", "REO_VOIE_SCOLAIRE", "CARTE_AN", "carteSrcCourt", "carteZvue", "carteDetail"]
 CARD_STUBS = """
 const ZERO_RARE = "rare";
 const carteZone = (f) => f.zone || "autre";
@@ -153,6 +153,8 @@ const reoWhy = () => "pas assez de candidats";
 
 const cartePosition = (L, taux) => (L ? { lo: L.lo, hi: L.hi } : null);
 const cartePosFigure = (pos) => (pos ? `${pos.lo}-${pos.hi}` : "—");
+const mentionShareTxt = (lo, hi) => `${lo}-${hi}`, posMainTxt = (p) => `${p.lo}-${p.hi}`, posFragile = () => "";
+const acadDe = (a) => a, recoBadge = () => "", ICONS = { places: "" }, RECO = null;
 """
 
 
@@ -200,13 +202,15 @@ const out = IN.cases.map(([name, f, x]) => {
   const ctx = { ok: x.ok !== false, reo: !!x.reo, serie: x.serie || "bg", session: 2025, prof: { voie: x.voie || null },
     chiffres: new Map(x.ch === undefined ? [] : [[f.cod_aff_form, x.ch]]), lec: {}, band: "ab", g: null };
   const P = carteProfil(f, ctx);
-  return { name, P, html: carteFigures(f, ctx) };
+  return { name, P, html: carteFigures(f, ctx), det: carteDetail(f, ctx) };
 });
 process.stdout.write(JSON.stringify(out));"""
     cases = card_cases()
     res = node(prog, {"cases": [[n, f, x] for n, f, x, _ in cases]})
     for (name, f, x, exp), r in zip(cases, res):
-        html, P = r["html"], r["P"]
+        # owner, 2026-12-27 (cards seen whole on a phone): in sight, the figure and whether it is published or estimated; the source's
+        # words, the counts and the all-candidates rate in « Détail » (`det`)
+        html, P, det = r["html"], r["P"], r["det"]
         bigs = re.findall(r'class="cf-big">(.*?)</strong>', html)
         if len(bigs) != 1:
             bad.append((name, "big figures", len(bigs)))
@@ -215,8 +219,8 @@ process.stdout.write(JSON.stringify(out));"""
             if P is not None or fr1(f["taux_acces_ens"]) != bigs[0] or 'href="#/profil"' not in html or "cprof" in html:
                 bad.append((name, "no profile: the official rate big and the prompt", bigs[0]))
             continue
-        if exp[-1] != "officiel" and ("cprof" not in html or f"<strong>{fr1(f['taux_acces_ens'])}</strong>" not in html or "officiel" not in html):
-            bad.append((name, "the official rate small under the figure"))
+        if exp[-1] != "officiel" and ("cprof" not in html or f"<strong>{fr1(f['taux_acces_ens'])}</strong>" not in det or "officiel" not in det):
+            bad.append((name, "the official rate in the detail"))
         if exp[0] == "wait":
             if "…" not in bigs[0] or "chargement" not in html:
                 bad.append((name, "not loaded must say « … » and « chargement »", bigs[0]))
@@ -230,16 +234,23 @@ process.stdout.write(JSON.stringify(out));"""
                 bad.append((name, "a published zero", bigs[0]))
         else:
             v, kind = exp
+            # audit 14: the estimate is never the large figure: the formation's own rate is, and « Détail » keeps the labelled estimate
+            if kind == "estimation":
+                if bigs[0] != fr1(f["taux_acces_ens"]) or fr1(v) in html or "estim-tag" in html:
+                    bad.append((name, "the estimate in the card's figures", bigs[0]))
+                if not re.search("· (?:pas votre bac|zone estimée)", html) or fr1(v) not in det or "estim-tag" not in det or "pas de chiffre publié pour votre bac" not in det:
+                    bad.append((name, "the reason in sight, the labelled estimate in « Détail »"))
+                continue
             if bigs[0] != fr1(v):
                 bad.append((name, "figure", bigs[0], fr1(v)))
-            src = html.split('class="cprof-src', 1)[1].split('class="cof-petit', 1)[0] if 'class="cprof-src' in html else ""
-            if kind == "estimation" and "estim-tag" not in src:
-                bad.append((name, "a computed figure without its « estimation » label"))
-            if kind == "publie" and (("publié" not in src and "rapport public" not in src) or "estim-tag" in src):
+            src = html.split('class="cprof-src', 1)[1].split('class="cnc', 1)[0] if 'class="cprof-src' in html else ""
+            if P["src"] not in det or P["k"] not in det.replace("&#39;", "'"):
+                bad.append((name, "the source's full words are not in the detail"))
+            if kind == "publie" and ("publié" not in src or "estim-tag" in src):
                 bad.append((name, "a published figure must say « publié » and not « estimation »"))
-            if kind == "officiel" and ("officiel" not in src or "estim-tag" in src or html.count(fr1(v)) != 1):
+            if kind == "officiel" and ("officiel" not in P["k"] or "officiel" not in P["src"] or "tous candidats" not in src or "estim-tag" in src or html.count(fr1(v)) != 1):
                 bad.append((name, "the official rate as the figure: said official, once, no estimate"))
-            if kind == "reo" and ("publié" not in src or "estim-tag" not in src or "31,5" not in src or src.find("publié") > src.find("31,5")):
+            if kind == "reo" and ("publié" not in src or "estim-tag" in src or "31,5" in html or "estim-tag" not in det or "31,5" not in det or det.find("publié") > det.find("31,5")):
                 bad.append((name, "outside terminale: the published share, then the labelled estimate"))
         if re.search(r"chances? d'admission|probabilit", html, re.I) and "pas" not in html:
             bad.append((name, "a chance"))
@@ -247,7 +258,7 @@ process.stdout.write(JSON.stringify(out));"""
     o = node(prog, {"cases": [["hostile", {"cod_aff_form": HOSTILE, "taux_acces_ens": 50, "stats": True, "bacs": {}},
                                 {"serie": "bt", "voie": "X", "ch": {"voies": {"session": HOSTILE, "doublettes": {"bt": [
                                     {"voie": "X", "libelle": HOSTILE, "taux": 10, "en_position": 3, "confirmes": 30}]}}}}]]})   # D1: a strong line is the one printed
-    if "<img" in o[0]["html"]:
+    if "<img" in o[0]["html"] + o[0]["det"]:
         bad.append("a stored string unescaped in the card")
     return not bad, f"{len(cases)} crafted cards; problems {bad[:5]}"
 
@@ -265,7 +276,7 @@ def mc2(c: Ctx):
             bad.append(f"carteFigures calls {fn}: it belongs in the fold")
     if fig.count("cartePosLine(f, ctx)") != 1 or 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);' not in fig or "${pos}</div>" not in fig:
         bad.append("carteFigures does not draw the position as the second bubble")
-    if "cartePosLine(" in card or not re.search(r"\$\{carteMore\(f, ctx\.reo\)\}", card):
+    if "cartePosLine(" in card or not re.search(r"\$\{carteMore\(f, ctx\.reo, carteDetail\(f, ctx\)\)", card):
         bad.append("carteCard still folds the position, or lost its fold")
     if "carteBacs(f)" not in more or "carteMajo(f)" not in more:
         bad.append("carteMore lost a block")
@@ -840,7 +851,8 @@ def mc11(c: Ctx):
     nums = [int(x.replace("\u202f", "").replace("\xa0", "").replace(" ", "")) for x in re.findall(r"([\d\u202f\xa0 ]+?) (?:formations? correspondant|dans la partie visible)", ca["after"].get("count", ""))]
     if len(nums) != 2 or nums[1] < 0.8 * nums[0]:
         bad.append(("« toute la France » keeps the map on the automatic place", ca["after"].get("count", "")[:160]))
-    if v["bt"]["k"] != "Votre bac" or v["bt"]["bigs"] != 1:
+    # « Tous les bacs technos » when the report gives one rate for all of them (review of the short cards)
+    if v["bt"]["k"] not in ("Votre bac", "Tous les bacs technos") or v["bt"]["bigs"] != 1:
         bad.append(("bt", v["bt"]))
     if not v["fiche"]["panels"] or not all(v["fiche"]["panels"]) or not v["fiche"]["trust"]:
         bad.append(("fiche", v["fiche"]))
@@ -867,6 +879,7 @@ def mutants(c: Ctx):
     yield "MC1", "national group alone shown again", dict(js=_mut(js, "  if (!isNum(off)) return null;\n", "  if (v.doublette) return { v: pct1(v.doublette.taux), kind: \"estimation\", src: estimTag(\"x\", true) };\n  if (!isNum(off)) return null;\n"))
     yield "MC1", "the report's route total skipped (D1)", dict(js=_mut(js, ': B && isNum(B.taux) && (isNum(B.n) ? B.n : B.confirmes || 0) >= DBL_SEUIL ? "rapport_bac" : "taux";', ': "taux";'))
     yield "MC1", "the official rate not said official (D1)", dict(js=_mut(js, """src: `<div class="estim">taux d'accès officiel ${esc(session)} de la formation, tous candidats""", """src: `<div class="estim">taux de la formation, tous candidats"""))
+    yield "MC1", "the estimate large again", dict(js=_mut(js, 'P.kind === "estimation" ? carteTous(f, ctx, z) : P', "P"))
     yield "MC1", "the route's estimation said published", dict(js=_mut(js, '    return { k, v: pct1(r.acces), kind: "estimation", src: estimTag(', '    return { k, v: pct1(r.acces), kind: "publie", src: String('))
     yield "MC1", "an estimated route rate read as the report's", dict(js=_mut(js, '  const bac = b && b.source === "rapport" && !b.masque && isNum(b.taux)', '  const bac = b && isNum(b.taux)'))
     yield "MC1", "a failed load shown as loading", dict(js=_mut(js, "  if (ch === false) return { k, v: \"—\"", "  if (ch === 1) return { k, v: \"—\""))
@@ -880,7 +893,7 @@ def mutants(c: Ctx):
     yield "MC2", "the position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
     yield "MC2", "the position for a student outside terminale", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = cartePosLine(f, ctx);'))
     yield "MC2", "per-bac rates beside the figure", dict(js=_mut(js, '  return `<div class="crates cprofil${pos ? " cduo" : ""}">', '  return `${carteBacs(f)}<div class="crates cprofil${pos ? " cduo" : ""}">'))
-    yield "MC2", "no « pas vos chances » under the two figures", dict(js=_mut(js, '<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : ""}', '</p>` : ""}'))
+    yield "MC2", "no « pas vos chances » under the two figures", dict(js=_mut(js, '<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : nonSel', '</p>` : nonSel'))
     yield "MC3", "no chance caveat", dict(js=_mut(js, '  A.admission += " Des résultats passés, pas vos chances d\'admission.";', ""))
     yield "MC3", "the lowest weight", dict(js=_mut(js, "const top = Math.max(...champs.map((c) => c.poids))", "const top = Math.min(...champs.map((c) => c.poids))"))
     yield "MC3", "a field unescaped", dict(js=_mut(js, "`« <strong>${esc(c.champ)}</strong> »`", "`« <strong>${c.champ}</strong> »`"))

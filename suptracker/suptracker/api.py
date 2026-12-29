@@ -14,6 +14,7 @@ import time
 import unicodedata
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 from urllib.parse import quote
 
 import duckdb
@@ -33,6 +34,7 @@ from . import lps as LPSP
 from . import analytics as A
 from . import config
 from . import filtres as FI
+from . import apres as APRES
 from . import interets as IN
 from . import journey as J
 from . import planb as PB
@@ -222,14 +224,15 @@ METHODOLOGY = {
         "Cible : tous les autres cas. Une formation est marquée « incertaine » quand une valeur "
         "comprise dans l'intervalle à 95 % la placerait dans une autre zone. Une sécurité est « solide » à partir de 80 % : d'une "
         "campagne à l'autre, un taux bouge souvent de plus de 10 points, quel que soit le nombre de candidats. Entre 70 et 80 %, il est "
-        "repassé sous 70 % environ une fois sur deux. Sécurité large : une sécurité solide (sans incertitude), "
+        "repassé sous 70 % environ une fois sur deux. Elle n'est pas solide non plus quand moins de 70 taux comparables sur 100 (même "
+        "bac, même type de formation, même niveau) étaient encore à 70 % ou plus un an après. Sécurité large : une sécurité solide (sans incertitude), "
         "avec un taux d'accès d'au moins 85 % et, même au bas de l'intervalle à 95 %, au moins 60 % des admis "
         "avec votre mention ou moins (bac général). Le taux lu est celui de vos deux spécialités quand le "
         "rapport public de la formation le publie pour au moins 20 candidats. Sinon, c'est le taux du bac général publié "
         "sur la fiche Parcoursup, puis le taux d'accès officiel. Pour un bac technologique ou professionnel, le taux lu est "
         "celui de votre bac publié sur la fiche Parcoursup, puis le total de votre bac dans le rapport public, sinon "
-        "l'accès estimé de votre bac (une estimation). La stabilité d'une zone lue sur la fiche n'est pas mesurée : la "
-        "fiche ne publie ce taux que pour une campagne."),
+        "l'accès estimé de votre bac (une estimation). La stabilité d'une zone lue sur la fiche n'est mesurée que pour "
+        "une sécurité solide, sur les deux dernières campagnes publiées, quand au moins 50 formations comparables le permettent."),
     "journey_groups": (
         "Groupe d'appel : le groupe de classement Parcoursup qui s'applique à un bachelier "
         f"général, avec le rang du dernier candidat appelé dans ce groupe. Dans les données SIES {config.years_span()}, "
@@ -565,15 +568,21 @@ app = FastAPI(title="SupCompass", version="1.0", docs_url=None, redoc_url=None, 
 app.add_middleware(GZipMiddleware, minimum_size=1024, compresslevel=6)
 
 
+def _signature(exc, statut: int, request: Request) -> str:
+    """The route's template (`/api/formation/{cod}`), never the address asked."""
+    return A.signature_erreur(exc, statut, getattr(request.scope.get("route"), "path", None))
+
+
 @app.middleware("http")
 async def _count_server_errors(request: Request, call_next):
     try:
         resp = await call_next(request)
-    except Exception:
-        await run_in_threadpool(A.record_server_error)
+    except Exception as e:
+        await run_in_threadpool(A.record_server_error, False, _signature(e, 500, request))
         raise
     if resp.status_code >= 500:
-        await run_in_threadpool(A.record_server_error, resp.status_code == 503 and "retry-after" in resp.headers)
+        await run_in_threadpool(A.record_server_error, resp.status_code == 503 and "retry-after" in resp.headers,
+                                _signature(None, resp.status_code, request))
     return resp
 
 
@@ -711,8 +720,26 @@ def healthz():
 
 @app.api_route("/readyz", methods=["GET", "HEAD"])
 def readyz():
-    _con().cursor().execute("SELECT 1").fetchone()  # raises WarehouseMissing -> 503 until the build has finished
-    return {"status": "ready"}
+    """Asked every 5 minutes by the outside probe (docs/incident.md). It reads one real formation of the latest campaign, the search
+    engines' page and the tables of the site's own record, not a bare `SELECT 1`: data that no longer read turn it red in minutes. The answer names
+    nothing and counts no visit."""
+    try:
+        con = _con().cursor()                       # WarehouseMissing -> 503 until the build has finished
+        cod = con.execute("""SELECT min(cod_aff_form) FROM core.formation_year
+                             WHERE session = (SELECT max(session) FROM core.formation_year)""").fetchone()[0]
+        r = SEO.formation(con, cod)
+        lue = bool(r) and bool(r["g_ea_lib_vx"]) and cod in SEO.formation_body(r)
+        rec = _record(cod, None)                    # the site's own record (its whole answer would cost five times more, 288 times a day)
+        lue = lue and bool(con.execute("SELECT count(*) FROM mart.peer_rank WHERE session = ? AND cod_aff_form = ?",
+                                       [rec["session"], cod]).fetchone()[0])
+    except duckdb.OutOfMemoryException:             # « très demandé », 503 with Retry-After: the handler above
+        raise
+    except WarehouseMissing:                        # not built yet: its own handler
+        raise
+    except Exception:  # noqa: BLE001 - whatever the failure, the answer is the same; the host's log says which
+        logging.getLogger("suptracker").exception("/readyz: a formation could not be read")
+        lue = False
+    return {"status": "ready"} if lue else JSONResponse({"status": "unreadable"}, status_code=503)
 
 
 @app.get("/api/sante/vitesse")
@@ -764,14 +791,29 @@ def sources_register():
     return SRC.public_view()
 
 
-def _recente() -> int | None:
-    """The campaign the fiches publish before the ministry's files (profil_officiel.recente); None when it cannot be read: the home
-    opens without the warehouse."""
+_TENUE: dict = {}
+
+
+def _tenue() -> dict | None:
+    """tenue.mesure, once a warehouse; None when it cannot be read: the page then says nothing about it."""
+    from . import tenue as TE
+    try:
+        con = _con().cursor()
+        return CA.once(_TENUE, CA._fingerprint(con), lambda: TE.mesure(con))
+    except duckdb.OutOfMemoryException:                   # never an answer without it, kept a day by the CDN
+        raise
+    except Exception:  # noqa: BLE001  one sentence beside a zone, never the page itself
+        return None
+
+
+def _recente(illisible=None) -> int | None:
+    """The campaign the fiches publish before the ministry's files (profil_officiel.recente), None when they publish none newer;
+    `illisible` when the warehouse cannot be read: the home opens without it."""
     from . import profil_officiel as POF
     try:
         return POF.recente(_con().cursor())
     except Exception:  # noqa: BLE001  one sentence of the home, never the home itself
-        return None
+        return illisible
 
 
 @app.get("/api/meta")
@@ -798,6 +840,7 @@ def meta():
         "reprise": {"intro": AIDE.ADULTES_INTRO, "verifie": AIDE.ADULTES_CHECKED, "services": AIDE.ADULTES},
         # PR T4 (owner, 2026-12-02): how often a « sécurité solide » stayed a sécurité the next campaign, MEASURED at build
         "solide": CAL.solide(_con().cursor()),
+        "tenue": _tenue(),        # owner, 27 December 2026: how often a solid sécurité's rate held, per bac, type of formation and level of the rate
         # sprint A3 (owner, 2026-12-05): the indicators whose calculation changed, with what was measured at build
         "ruptures": RUPT.served(_con().cursor()),
         "fusions": CSV.lieux(_con().cursor()),   # owner, 2026-12-25: {another Parcoursup number of a formation: the formation's}
@@ -809,6 +852,7 @@ def meta():
 # optional average (8-20) that places them inside their band (journey.resolve_mention). The average is used for this answer only:
 # never stored, never in an audience event (every route that takes it is no-store, cache.py).
 MENTION_PATTERN = "^(rattrapage|sansmention|ab|b|tb|tbf)$"
+Campagne = Annotated[int | None, Query(ge=config.YEARS[0], le=config.LATEST_YEAR + 1)]   # sprint 4: a campaign the site does not hold is refused, never an empty answer the CDN keeps a day (one more: the fiches come before the ministry's files)
 MOYENNE = Query(None, ge=8, le=20)
 
 
@@ -1009,7 +1053,7 @@ def _grouped(rec: dict) -> dict:
 
 
 @app.get("/api/formation/{cod}")
-def formation(cod: str, session: int | None = None):
+def formation(cod: str, session: Campagne = None):
     with TB.une_reponse():          # audit 12, lot 2: the blocks below ask the warehouse the same things many times over
         return _formation(cod, session)
 
@@ -1286,12 +1330,12 @@ def _compare_answer(ids: str, session: int | None = None):
 
 
 @app.get("/api/compare")
-def compare(ids: str = Query(..., max_length=299), session: int | None = None):   # the bound of every list route
+def compare(ids: str = Query(..., max_length=299), session: Campagne = None):   # the bound of every list route
     return _compare_answer(ids, session)
 
 
 @app.get("/api/specialites")
-def specialites(session: int | None = None, formation_type: str | None = None):
+def specialites(session: Campagne = None, formation_type: str | None = None):
     """Admission profile by Terminale specialty doublette, for one type of formation.
 
     The SIES specialty exports publish, per (type of formation, doublette), the candidates
@@ -1321,7 +1365,7 @@ def specialites(session: int | None = None, formation_type: str | None = None):
 
 
 @app.get("/api/filiere")
-def filiere(fil: str, session: int | None = None):
+def filiere(fil: str, session: Campagne = None):
     """National track totals. Sub-wishes of one concours commun are counted once."""
     session = session or config.LATEST_YEAR
     r = rows("""
@@ -1771,9 +1815,9 @@ def planb(cod: str, mention: str | None = Query(None, pattern=MENTION_PATTERN),
     dkey = _dkey(spe1, spe2) if serie == "bg" else None
     try:
         band, moy = _mention(mention, moyenne)
-        return {**VOEUX_GARDE.run(lambda: PB.plan_b(_con().cursor(), cod, serie=serie, dkey=dkey, mention=band, academie=academie or None,
+        return {**VOEUX_GARDE.run(TB.reponse_unique(lambda: PB.plan_b(_con().cursor(), cod, serie=serie, dkey=dkey, mention=band, academie=academie or None,
                                                     include_paid=include_paid, moyenne=moy, pool=pool,
-                                                    voie=VO.valid(_con().cursor(), serie, voie))),
+                                                    voie=VO.valid(_con().cursor(), serie, voie)))),
                 "moyenne": moyenne}   # R5 (review): the average given
     except GD.Occupe:
         return _occupe()
@@ -1822,8 +1866,8 @@ def voeux(ids: str = Query("", max_length=299), mention: str | None = Query(None
     dkey = _dkey(spe1, spe2) if serie == "bg" else None
     try:
         band, moy = _mention(mention, moyenne)
-        res = VOEUX_GARDE.run(lambda: VX.evaluate(_con().cursor(), ids.split(","), serie=serie, dkey=dkey, mention=band,
-                                                  academie=academie or None, voie=VO.valid(_con().cursor(), serie, voie), moyenne=moy))
+        res = VOEUX_GARDE.run(TB.reponse_unique(lambda: VX.evaluate(_con().cursor(), ids.split(","), serie=serie, dkey=dkey, mention=band,
+                                                  academie=academie or None, voie=VO.valid(_con().cursor(), serie, voie), moyenne=moy)))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
     except GD.Occupe:
@@ -2009,9 +2053,9 @@ def voeux_completer(ids: str = Query("", max_length=299), mention: str | None = 
     dkey = _dkey(spe1, spe2) if serie == "bg" else None
     try:
         band, moy = _mention(mention, moyenne)
-        return _sante_completer(LISTE_GARDE.run(lambda: VX.completer(_con().cursor(), ids.split(","), serie=serie, dkey=dkey, mention=band,
+        return _sante_completer(LISTE_GARDE.run(TB.reponse_unique(lambda: VX.completer(_con().cursor(), ids.split(","), serie=serie, dkey=dkey, mention=band,
                                                     academie=academie or None, include_paid=bool(paid), moyenne=moy, pool=pool,
-                                                    voie=VO.valid(_con().cursor(), serie, voie), plus=plus)))
+                                                    voie=VO.valid(_con().cursor(), serie, voie), plus=plus))))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
     except GD.Occupe:
@@ -2058,6 +2102,19 @@ def interets():
     """« Je ne sais pas quoi faire » (owner, 2026-12-11): Onisep's centres d'intérêt, the jobs carrying them and the families
     of Parcoursup diplomas those jobs' studies start from. No parameter on purpose: what a student ticks stays in the browser."""
     return IN.payload(_con().cursor())
+
+
+@app.get("/api/metiers-apres")
+def metiers_apres():
+    """« Quels métiers après chaque parcours ? » (owner, 2026-12-28): the diplomas of Parcoursup, the jobs they lead to and the hiring
+    of young people since 2019. No parameter on purpose: what a student searches stays in the browser."""
+    return APRES.payload(_con().cursor())
+
+
+@app.get("/api/metiers-apres/codes")
+def metiers_apres_codes():
+    """Which of these diplomas each formation is, sent whole: the page places the student's own vœux first without sending them."""
+    return APRES.codes(_con().cursor())
 
 
 @app.get("/api/metier/{met_id}")
@@ -2307,10 +2364,12 @@ def _base(request: Request) -> str:
 
 @app.get("/")
 def index(request: Request):
-    base, recente = _base(request), _recente()
+    base, lu = _base(request), _recente(illisible=0)
+    recente = lu or None
     html = SEO.page(_shell(), SEO.home_head(base + "/", recente), SEO.home_body(recente))
-    # the page itself must never be cached: it is what points to the current asset fingerprint
-    return Response(html, media_type="text/html", headers={"Cache-Control": "no-cache"})
+    # it points to the current asset fingerprint: browsers revalidate it each time, the CDN keeps it for the deployment (sprint 4, as
+    # /formation/...: the January peak opens it most); never the home written without its warehouse (a sentence is missing)
+    return Response(html, media_type="text/html", headers={"Cache-Control": "no-cache" if lu == 0 else CACHE.PAGE})
 
 
 # ---- Sprint 17: one indexable page per formation and per job, a sitemap and robots.txt (see seo.py) ----
