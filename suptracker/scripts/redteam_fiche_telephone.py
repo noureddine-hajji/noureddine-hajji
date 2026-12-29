@@ -96,8 +96,9 @@ def ft1(c: Ctx):
 LANDING = {
     "apprenticeship link": 'class="linkish" data-goto="cout" data-goto-card="app-card">',
     "apprenticeship card id": '<div class="card app-card" id="app-card">',
-    "robustesse tile": 'class="sum-tile sum-rob" data-goto="emploi" data-goto-card="robustesse">',
-    "robustesse card id (both branches)": '<div class="card" id="robustesse"><h2>Robustesse 2035 de la formation</h2>',
+    # v62: the formation's tile is gone; the link of « Après cette formation » keeps landing on the card, in its two branches
+    "robustesse link": 'class="linkish" data-goto="emploi" data-goto-card="robustesse">',
+    "robustesse card id (both branches)": '<div class="card" id="robustesse"><h2>${ROBF_TITRE}</h2>',
     "scroll to the card under the bar": "if (card && !card.closest(\"[hidden]\")) window.scrollBy(0, card.getBoundingClientRect().top - bar.offsetHeight - 8);",
     "else the tab's start": "else bar.scrollIntoView({ block: \"start\" });",
 }
@@ -105,11 +106,8 @@ LANDING = {
 
 def landing_ok(js: str) -> tuple[bool, str]:
     bad = [k for k, v in LANDING.items() if v not in js]
-    if js.count('<div class="card" id="robustesse"><h2>Robustesse 2035 de la formation</h2>') < 2:
+    if js.count(LANDING["robustesse card id (both branches)"]) < 2:
         bad.append("one robustesse branch without the id")
-    # audit 10, PR 12: a one-profession diploma has its own tile: both land on the card
-    if js.count('class="sum-tile sum-rob" data-goto="emploi"') != js.count(LANDING["robustesse tile"]):
-        bad.append("one robustesse tile lands on the tab's start")
     return not bad, f"problems {bad}"
 
 
@@ -324,9 +322,8 @@ def ft5(c: Ctx):
     mut("jobs card dropped", "  ${metiersCard(d.metiers)}\n", "", emploi_ok)
     mut("apprenticeship link without its card", 'data-goto="cout" data-goto-card="app-card">', 'data-goto="cout">', landing_ok)
     mut("apprenticeship card without its id", '<div class="card app-card" id="app-card">', '<div class="card app-card">', landing_ok)
-    mut("robustesse tile lands on the tab start", 'class="sum-tile sum-rob" data-goto="emploi" data-goto-card="robustesse">',
-        'class="sum-tile sum-rob" data-goto="emploi">', landing_ok)
-    mut("no scroll to the card", "window.scrollBy(0, card.getBoundingClientRect().top - bar.offsetHeight - 8);", "void 0;", landing_ok)
+    mut("robustesse link lands on the tab start", 'class="linkish" data-goto="emploi" data-goto-card="robustesse">',
+        'class="linkish" data-goto="emploi">', landing_ok)
     mut("Compléter back at the bottom", '$view.querySelector("section.summary").insertAdjacentHTML("afterend", \'<section class="card" id="vx-completer"',
         '$view.querySelector(".next-steps").insertAdjacentHTML("beforebegin", \'<section class="card" id="vx-completer"', completer_ok)
     mut("the alert says « ci-dessous »", "« Compléter ma liste », juste en dessous, en cherche", "« Compléter ma liste » ci-dessous en cherche", completer_ok)

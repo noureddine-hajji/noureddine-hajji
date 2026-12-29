@@ -80,8 +80,8 @@ HOSTILE = "<img src=x onerror=alert(1)>"
 
 
 MANQUE_NAMES = ("ROB_MANQUE", "robManque", "robManqueHtml")             # owner, 2026-11-29: why a job or a formation has no level
-# PR R1 (owner, 2026-12-01): a job is read on the formations' five levels, the central scenario first (option B)
-ECH_NAMES = ("ECHELLE", "echIdx", "echelleSpan", "echelleJauge", "ECHELLE_M", "ROB_SI", "metierNiveau", "ROB_ARB_SRC", "robArbitrage")
+# PR R1 (owner, 2026-12-01): a job is read on five levels among the jobs, the central scenario first (option B)
+ECH_NAMES = ("ECH_KEYS", "echelleJauge", "ECHELLE_M", "ROB_SI", "metierNiveau", "ROB_ARB_SRC", "robArbitrage")
 
 
 def esc_html(s: str) -> str:
@@ -594,6 +594,8 @@ def rb5(c: Ctx):
     lead, _, detail = cf.partition("<summary>Détail du calcul</summary>")
     # PR R1 (owner, 2026-12-01, option B): the central scenario's level leads, the scenario that differs in words, the gauge, then
     # three plain lines (ONE about AI: the regime sentence); the score, the 20 % repère and the share of uses in « Détail du calcul »
+    if "<h3>Sa place parmi les métiers</h3>" not in lead or "Sa place parmi" in cn:      # v62: five levels for a job only, said as its place
+        bad.append("the job's level is not headed by its place among the jobs")
     if "<strong>Très robuste</strong> · seulement robuste si l'IA s'accélère" not in lead.replace("&#39;", "'") or '<span class="estim">' not in lead \
             or lead.count(' on"') != 2:
         bad.append("the central level, the scenario that differs or the gauge does not lead the card")
@@ -824,6 +826,7 @@ SOURCE_MUTANTS = [
     ("rob", "repère levels swapped", 'return "haut" if median >= hi else "bas" if median <= lo else "moyen"',
      'return "bas" if median >= hi else "haut" if median <= lo else "moyen"', "RB11"),
     ("rob", "repère given without a score", '        if d["score"] and cuts:', '        if cuts:', "RB11"),
+    ("js", "the level without its scale", "<h3>Sa place parmi les métiers</h3>", "", "RB5"),
     ("js", "score leads the card", "${head}<details class=\"more-card\"><summary>Détail du calcul</summary>${score}",
      "${score}${head}<details class=\"more-card\"><summary>Détail du calcul</summary>", "RB5"),
     ("js", "the extreme scenario leads (not the central one)", "return { mot: ECHELLE_M[e.central][0]", "return { mot: ECHELLE_M[e.scenarios.S1][0]", "RB5"),
@@ -890,7 +893,7 @@ SOURCE_MUTANTS = [
      'moins marqué chez les jeunes que chez les 30-49 ans.")) if True else', "RB14"),
     ("mr", "VAL month unescaped", "and y.isdigit() else esc(m)", "and y.isdigit() else m", "RB14"),
     ("mr", "VAL a typed figure", "{_corr(j['lift'])} avec LIFT, sur une échelle", "\u22120,36 avec LIFT, sur une échelle", "RB14"),
-    ("js", "number with insufficient data", '`<p class="muted">Données insuffisantes pour une estimation sûre : nous préférons ne pas situer ce métier.</p>${',
+    ("js", "number with insufficient data", '`<p class="muted">Données insuffisantes pour une estimation fiable : nous préférons ne pas situer ce métier.</p>${',
      '`<p>Dans la moyenne des métiers</p>${', "RB5"),
 ]
 
@@ -1658,7 +1661,7 @@ def rb15(c: Ctx):
             if words_over(t) or re.search(r"\d", t.replace("2030", "")) or re.search(r"\b(?:tu|ton|ta|tes|toi)\b|chance|garanti|probabilit", t, re.I):
                 bad.append(f"« {k} »: a long sentence, a figure or a forbidden word: {t}")
         if not m["long"].startswith("Pour ce métier, ") or not f["long"].startswith("Pour les métiers de cette formation, ") \
-                or not f["long"].endswith("Nous préférons ne pas donner de niveau."):
+                or not m["long"].endswith("Nous préférons ne pas donner de niveau.") or not f["long"].endswith("Nous préférons ne pas donner de message."):
             bad.append(f"« {k} »: the sentence does not name its subject or the decision")
     p = out["plus"]
     if p["detail"] != ["2 métiers : les deux sources sur l'emploi de demain se contredisent",

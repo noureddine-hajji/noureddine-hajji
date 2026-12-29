@@ -138,9 +138,9 @@ def al1(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------------ AL2 search card
 CARD_ANCHORS = (
-    # owner, 2026-12-27 (cards seen whole on a phone): « Détail » opens from the button row, right after the figures
-    '${ctx.fold ? "" : robCardLine(f.cod_aff_form)}${carteAppTool(f)}`}',
-    '${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", carteDetail(f, ctx))}',
+    # owner, 2026-12-27 (cards seen whole on a phone): « Détail » opens from the button row, right after the figures; no robustesse (v62)
+    '${carteFigures(f, ctx)}\n    ${carteAppTool(f)}`}',
+    '${carteMore(f, ctx.reo, carteDetail(f, ctx))}',
     'reo: isReo(store.get("profile", null)), fold: narrow(),',
     # owner, 2026-12-13 (option A): the admits' position is the card's second bubble, beside the profile's figure (no longer folded)
     '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}${tous && pos.moyenne ? ", tous bacs" : ""}</span> <strong class="cpos-v">${nbspPct(v)}</strong>',
@@ -150,26 +150,25 @@ MORE_PROG = r"""
 const appOffers = (x) => (x ? '<p>APP</p>' : ''), carteJury = (f) => (f.jury ? '<p>JURY</p>' : ''), carteBacs = () => '<p>BACS</p>',
   carteMajo = () => '<p>MAJO</p>', esc = (x) => String(x);
 """ + "%s" + r"""
-process.stdout.write(JSON.stringify(IN.map(([f, reo, rob]) => carteMore(f, reo, rob))));
+process.stdout.write(JSON.stringify(IN.map(([f, reo]) => carteMore(f, reo))));
 """
 
 
-@check("AL2 search card: on a phone the three figures come first, then ONE fold holding the per-bac rates, jury, offers and robustesse")
+@check("AL2 search card: on a phone the three figures come first, then ONE fold holding the per-bac rates, jury and offers, never the robustesse (v62)")
 def al2(c: Ctx):
     bad = missing(c.js, CARD_ANCHORS)
-    cases = [[{"jury": 1, "offres_app": [1]}, False, '<p class="rc-rob">ROB</p>'], [{}, False, None], [{"jury": 1}, True, "<p>ROB</p>"],
-             [{}, True, None]]
+    cases = [[{"jury": 1, "offres_app": [1]}, False], [{}, False], [{"jury": 1}, True], [{}, True]]
     got = node(MORE_PROG % top(c.js, "carteMore"), cases)
     a, b, r, e = got
-    if not (a.startswith('<details class="cc-more"><summary class="small">Détail<span class="sr-only"> : ') and "robustesse 2035</span></summary>" in a and 'href="#/f/' in a
-            and a.index("JURY") < a.index("APP") < a.index("ROB") and "BACS" in a and "MAJO" in a and a.endswith("</details>")):
-        bad.append(("phone fold with robustesse", a[:200]))
+    if not (a.startswith('<details class="cc-more"><summary class="small">Détail<span class="sr-only"> : ') and 'href="#/f/' in a
+            and a.index("JURY") < a.index("APP") and "BACS" in a and "MAJO" in a and a.endswith("</details>")):
+        bad.append(("phone fold", a[:200]))
     card = top(c.js, "carteCard")
     if not 0 <= card.find("${carteFigures(f, ctx)}") < card.find("${carteMore("):
         bad.append("the fold above the figures")
-    if "robustesse" in b or "ROB" in b or "BACS" not in b:
-        bad.append(("fold without robustesse", b[:200]))
-    if "BACS" in r or "ROB" not in r or "</span></summary>" not in r or " : ce que regarde le jury · robustesse 2035</span>" not in r:
+    if "robustesse" in (a + b + r + card).lower() or "BACS" not in b:
+        bad.append(("robustesse on the card, or the rates per bac out of the fold", b[:200]))
+    if "BACS" in r or " : ce que regarde le jury</span></summary>" not in r:
         bad.append(("reorientation fold", r[:200]))
     if e != "":
         bad.append(("empty fold drawn", e[:120]))
@@ -351,11 +350,10 @@ def mutants(c: Ctx):
     yield "AL1", "tagline hidden everywhere", dict(css=css + "\n.brand span { display: none; }\n")
     yield "AL1", "tagline kept on a phone", dict(css=_mut(css, "  .brand span { display: none; }\n  .top { padding-block: 8px; }", "  .brand span { display: inline; }\n  .top { padding-block: 8px; }"))
     yield "AL1", "brand name dropped", dict(html=_mut(html, '<a class="brand" href="/">SupCompass <span>', '<a class="brand" href="/"><span>'))
-    yield "AL2", "robustesse out of the phone fold", dict(js=_mut(js, 'carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", ', 'carteMore(f, ctx.reo, "", '))
-    yield "AL2", "fold above the figures on a phone", dict(js=_mut(_mut(js, '${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", carteDetail(f, ctx))}', ""), '${carteFigures(f, ctx)}', '${carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", carteDetail(f, ctx))}${carteFigures(f, ctx)}'))
+    yield "AL2", "robustesse back in the fold", dict(js=_mut(js, "${jury}${app}`;", "${jury}${app}<p>Robustesse 2035</p>`;"))
+    yield "AL2", "fold above the figures on a phone", dict(js=_mut(_mut(js, '${carteMore(f, ctx.reo, carteDetail(f, ctx))}', ""), '${carteFigures(f, ctx)}', '${carteMore(f, ctx.reo, carteDetail(f, ctx))}${carteFigures(f, ctx)}'))
     yield "AL2", "position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
-    yield "AL2", "summary silent on robustesse", dict(js=_mut(js, 'rob ? "robustesse 2035" : ""', '""'))
-    yield "AL2", "robustesse line dropped from the fold", dict(js=_mut(js, "${jury}${app}${rob || \"\"}", "${jury}${app}"))
+    yield "AL2", "the offers dropped from the fold", dict(js=_mut(js, "${jury}${app}`;", "${jury}`;"))
     yield "AL2", "position figure gone", dict(js=_mut(js, '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}${tous && pos.moyenne ? ", tous bacs" : ""}</span>', '"" : ""}</span>'))
     yield "AL2", "figures side by side again", dict(css=_mut(css, ".carte-rc .cfigs { grid-template-columns: minmax(0, 1fr); gap: 4px; }", ".carte-rc .cfigs { gap: 4px; }"))
     yield "AL3", "access sentence removed on a phone", dict(js=_mut(js, "<summary class=\"small\">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}", "` : explain}"))
@@ -441,9 +439,9 @@ const { chromium, devices } = require('playwright');
   await page.waitForTimeout(4000);
   // owner, 2026-12-13 (option A): the profile's figure and the admits' position side by side (.cprofil), never in the fold (carteMore)
   out.cards = await page.$$eval('.carte-rc', (cs) => cs.filter((c) => c.querySelector('.cprofil')).slice(0, 5).map((c) => {
-    const f = c.querySelector('.cprofil'), m = c.querySelector('.cc-more'), rob = c.querySelector('.rc-rob');
+    const f = c.querySelector('.cprofil'), m = c.querySelector('.cc-more');
     return { h: +(c.getBoundingClientRect().height / innerHeight).toFixed(2), figsFirst: !m || !!(f.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING),
-      robInside: !rob || !!rob.closest('.cc-more'), // shorter cards (owner, 2026-12-27): « Détail » says whose admits the figure counts; the figure itself stays outside the fold
+      noRob: !/robustesse/i.test(c.textContent), // shorter cards (owner, 2026-12-27): « Détail » says whose admits the figure counts; the figure itself stays outside the fold
       pos: /Admis (avec votre mention ou moins|sous votre moyenne)/.test(f.textContent) && !!f.querySelector('.cpos-v') && !(m && m.querySelector('.cpos-v')) }; }));
   out.search = await H();
   // owner, 2026-12-13 (option A): the card's two bubbles sit side by side, their notes in one small type; L'essentiel's second
@@ -554,7 +552,7 @@ def al8(c: Ctx):
     bad = []
     if m["tagline"] != "none" or m["wide"]["tagline"] == "none":
         bad.append(("tagline", m["tagline"], m["wide"]["tagline"]))
-    if not m["cards"] or any(not (k["figsFirst"] and k["robInside"] and k["pos"]) for k in m["cards"]) \
+    if not m["cards"] or any(not (k["figsFirst"] and k["noRob"] and k["pos"]) for k in m["cards"]) \
             or max(k["h"] for k in m["cards"]) > BUDGET["card"]:
         bad.append(("cards", m["cards"]))
     d = m.get("duo")

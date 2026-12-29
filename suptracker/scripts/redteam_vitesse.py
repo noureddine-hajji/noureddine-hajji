@@ -607,10 +607,9 @@ def vt9(c: Ctx):
         # never awaited before the first draw, the cards redrawn when they come and a kept robustesse filter applied again
         "badges after the list, never awaited": "recoP" not in view and "await recoLoad" not in view
                                                 and "const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), absLoad()]);" in view
-                                                and "if (!robReady()) recoLoad().then(async (R) => {" in view
-                                                and view.index("if (!robReady()) recoLoad().then(async (R) => {") > view.index("\n  panel();\n  draw();\n"),
-        "a kept robustesse filter filters again, from page 1": "if (robF) { carteUI.page = 0; draw(); } else drawCards();" in view
-                                                  and "const robF = (F.robn || []).length > 0" in view,
+                                                and "if (!RECO) recoLoad().then(async (R) => {" in view
+                                                and view.index("if (!RECO) recoLoad().then(async (R) => {") > view.index("\n  panel();\n  draw();\n"),
+        "the cards redrawn when the badges come": '=== "carte") drawCards();\n  });' in view,      # v62: no robustesse filter to apply again
         "bounds read once per draw": "vb = carteUI.map && carteUI.map.getBounds();" in view and "getBounds().contains" not in view,
         "the sort by rank": "|| byName(a, b));" in view and "const rank = carteNameRank(C)" in view,
     }
@@ -1090,8 +1089,7 @@ def mutants():
     page_mut("the badges delay the heading again", '  const FAC = await api("/api/carte");\n', '  const FAC = await api("/api/carte");\n  await recoLoad();\n', {"VT9"})
     page_mut("the badges awaited with the layer again", "const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), absLoad()]);",
              "const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), recoLoad().catch(() => null), absLoad()]);", {"VT9"})
-    page_mut("a kept robustesse filter left unapplied", "if (robF) { carteUI.page = 0; draw(); } else drawCards();", "drawCards();", {"VT9"})
-    page_mut("a late robustesse filter keeps the page number", "if (robF) { carteUI.page = 0; draw(); }", "if (robF) { draw(); }", {"VT9"})
+    page_mut("the badges never drawn on the cards", '=== "carte") drawCards(); });', '=== "carte") void 0; });', {"VT9"})
     page_mut("the panel filters once per option again", "const n = facets[gr].get(o);",
              "const n = carteFilter(base, F, gr, kw).filter((f) => carteHas(f, gr, o)).length;", {"VT9"})
     page_mut("Mes vœux asks the same query again", "const req = profileBar.key === qs.toString() && profileBar.req ? profileBar.req : api(`/api/voeux?${qs}`);",
