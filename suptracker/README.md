@@ -10259,6 +10259,7 @@ Red team `scripts/redteam_saut.py` (SA1-SA6, `--real`); `tests/test_saut.py`.
   its place, but the keyboard was on the title, thousands of pixels above, and the next key jumped to the top. The link is kept in this
   tab's history beside the scroll position (`history.state.de`), never stored nor sent. A page links a formation several times: the very link
   opened is found again, waited for five seconds at most while the page fills; opened from a fold, the title of the fold takes the focus.
+- The place itself is held until the first gesture (four seconds at most): blocks filled late above it pushed « Mes vœux » 450 px down.
 - **A card** has a heading whose link names the school and the programme, and its buttons name the formation (for the ear only): a list
   showed « Institut Catholique de Lyon » 18 times and « Ajouter à mes vœux » 40 times. « Retirer du comparateur » is no longer said « pressed ».
 - **« Détail »** says in words what the zone and its reliability mean: it was in a hover title, unread on a phone or with a keyboard.

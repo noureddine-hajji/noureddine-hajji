@@ -137,7 +137,7 @@ def ac3(c: Ctx):
         bad.append("tabs")
     if "vise.focus({ preventScroll: true })" not in tabs or tabs.index("vise.focus") < tabs.index("scrollIntoView"):
         bad.append("a tile moves the page, not the focus")
-    if "document.activeElement" not in cards or cards.index("document.activeElement") > cards.index("items.innerHTML") or "b.focus(" not in cards:
+    if "document.activeElement" not in cards or cards.index("document.activeElement") > cards.index("items.innerHTML") or not re.search(r"if \(cle\) \{[^\n]*b\.focus\(", cards):
         bad.append("a late answer drops the focus on the search page")
     if '.map(([l, fn]) => `<tr><th scope="row">${l}</th>' not in js:
         bad.append("comparator without row headers")
