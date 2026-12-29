@@ -10080,7 +10080,7 @@ second tab of theirs (Ctrl + click on a link).
   and with the arrows, and « Fermer », a tap elsewhere, Escape, Tab, a new page or a turned phone closes it, the keyboard back on its « i ». Other texts and computers keep the bubble.
   No text changed.
 - Known limit: with a slow answer, a student who went on with Tab comes back to the control they pressed.
-- Red team `scripts/redteam_focus_page.py` (FP1-FP4, 50 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
+- Red team `scripts/redteam_focus_page.py` (FP1-FP4, 49 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
   `tests/test_focus_page.py`. No real iPhone nor screen reader was tried.
 
 ## « Emploi stable » of a licence or a BUT counts only those who stop studying (owner, 27 December 2026)
@@ -10292,7 +10292,26 @@ its start and near its end; that its words are drawn; that no invisible zone lie
 or paragraph, or one of a line of links, is never short, whatever its name. The keyboard's ring goes around the words, never through them. Nothing
 moves at 721 px (PO3). Forty-three seeded bugs, every night; `tests/test_pouce.py`.
 
-moves at 721 px (PO3). Forty-two seeded bugs, every night; `tests/test_pouce.py`.
+## « Où je me situe » opens on five rows on a phone (owner, 29 December 2026)
+
+On a phone each row is a block of figures: with fifteen filières and twenty formations at once the page was 17,658 px long at 390 px (bac
+général, licence de droit). Both lists now open in three steps, and the page is 7,693 px long.
+
+- **Filières**: 5, then « Afficher 10 filières de plus » (15), then « Afficher les N filières », then « Réduire ».
+- **Formations**: 5, then « Afficher 15 formations de plus » (20), then all or « les 80 premières formations » as before, then « Réduire ».
+- **Short lists**: a step never adds one lone row. Six rows are shown at once; sixteen filières or twenty-one formations follow the first five in
+  one press. The button gives the number it really adds.
+- **The order is unchanged** (académie, then distance, or name without a town; never chances), and the first five are never called the best.
+- **The sentence under the table** gives the number shown and the total, and sends to the cloud of points, folded higher up. When a formation has
+  no figure to be placed with, the sentence says how many the cloud holds instead of « toutes ».
+- **What the browser keeps** (`allFilieres`, `allPositions`): `false`, `"suite"` (the middle step) or `true`. The values of before still work; an
+  unknown one reads as the first step. Another filière chosen on a phone opens at five formations again. So do both lists
+  after another bac or other specialties. A line beside the button says « 5 filières affichées sur 64. ».
+- **A computer** keeps its 15 and 20 rows, its buttons and its sentence, word for word.
+- **Keyboard**: the focus goes to the first row added, or to the last one kept, even when the phone was turned in between.
+
+Code: `pasDeListe`, `pasBouton`. Red team `scripts/redteam_trois_pas.py` (TP1-TP5: the rule written again for every length up to 130, both tables
+with hostile names, words and order, a browser on three phones and a computer, 33 mutants); `tests/test_trois_pas.py`.
 
 ## The prépas meant for bacs pros can be found (audit 14, 28 December 2026)
 
@@ -10328,6 +10347,19 @@ to make a vœu it leaves the page. Red team `scripts/redteam_viser.py` (VI1-VI5)
 - **Without `app.js`**, the home and the formation pages the server wrote stay readable and say « Cette page n'a pas pu se charger en entier.
   Vérifiez votre connexion, puis rechargez-la. » (`entree.js`).
 - Red teams: LL5 and LL6 of `scripts/redteam_liste_legere.py`, VI4 of `scripts/redteam_vite11.py`; `tests/test_liste_legere.py`, `tests/test_vite11.py`.
+
+Red team `scripts/redteam_bacpro_prepa.py` (BP1-BP5, `--real`); `tests/test_bacpro_prepa.py`.
+
+## « Fiabilité forte » also looks at the campaign before (owner, 28 December 2026)
+
+A BTS that called 8 % of the bacs pros in 2025 and 37 % in 2026 read « Vœu cible, fiabilité : forte ». The rate the fiche Parcoursup publishes for
+the student's bac is now compared with the campaign before: in another band (under 30 %, 30 to 70 %, from 70 %), a « cible » or an « ambitieux » is
+« fiabilité : moyenne » at best, and « Pourquoi cette zone ? » quotes the two rates (`journey.saut`, `lec.saut`, app.js `sautDe`, `sautTxt`).
+- The same figure at both campaigns, the whole bac's: never a pair's or a specialty's line against it. A missing figure is not judged.
+- No zone, no sécurité and no « incertain » moves. Among the « forte » cible and ambitieux of four profiles, 20 to 32 in 100 become « moyenne ».
+- Why: on the ministry's rates, a rate of 35 to 65 % stays between 30 and 70 % a year later clearly less often when the year before was outside.
+- `carte.LEC_DRAPEAUX` has a tenth flag: the stored zones are built with it, so this ships with a data rebuild (an older store is computed).
+Red team `scripts/redteam_saut.py` (SA1-SA6, `--real`); `tests/test_saut.py`.
 
 to make a vœu it leaves the page. Red team `scripts/redteam_viser.py` (VI1-VI5); `tests/test_viser.py`.
 

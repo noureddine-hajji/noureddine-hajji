@@ -26,8 +26,7 @@ CHECKS: list = []
 REDRAWS = {
     "gate": 'gardeFocus(viewParcours(), [`[data-gate="${el.dataset.gate}"]`, "h1"])',
     "type": 'gardeFocus(null, ["#stage3 h2"], "", false)',
-    "allf": 'gardeFocus(viewParcours(), [`table.stack tr:nth-child(${allF ? 16 : 17})`, "h1"])',
-    "allpos": 'gardeFocus(viewParcours(), [`#stage3 table.stack tr:nth-child(${allPos ? 21 : 22})`, "#stage3 h2"])',
+    "allf, allpos": 'gardeFocus(viewParcours(), [`${table} ${b.dataset.ligne}`, titre])',      # one line for the two lists since their three steps on a phone (29 December)
     "oh": 'gardeFocus(viewParcours(), ["#oh", "#stage3 h2"])',
     "racad": 'gardeFocus(draw("gardees"), ["#racad"])',
     "rhome": 'gardeFocus(draw(), ["#rhome", "#racad"])',
@@ -60,7 +59,7 @@ def fp1(c):
     bad = [k for k, v in REDRAWS.items() if c.js.count(v) != 1]
     page = c.js[c.js.index("  $view.querySelectorAll(\"[data-gate]\")"):c.js.index("// Mes vœux outside terminale: the estimated access")]
     # « Ma ville », the profile's buttons and the national table are other pages, with their own steps
-    bare = r"(?:data-gate|data-type|allf|allpos|\boh\b|racad|rhome|raut|rpaid|rmore|reo-me)[^\n]*=> \{[^\n]*[;{] (?:viewParcours|draw)\(\); \}"
+    bare = r"(?:data-gate|data-type|lierPas|\boh\b|racad|rhome|raut|rpaid|rmore|reo-me)[^\n]*=> \{[^\n]*[;{] (?:viewParcours|draw)\(\); \}"
     bad += [("a bare redraw", m.group(0)[:80]) for m in re.finditer(bare, page)]
     if 'id="rliste"' not in c.js:
         bad.append("the list's heading has no name to go to")
@@ -213,6 +212,8 @@ const { chromium } = require("playwright");
       const t = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 150, y }] });
       await t("touchStart", 450); for (let i = 1; i <= 12; i++) { await t("touchMove", 450 - 20 * i); await p.waitForTimeout(16); } await t("touchEnd"); await p.waitForTimeout(250);
     };
+    await p.locator("[data-type]").first().waitFor();
+    if (!(await p.$('[data-type="licence sciences juridiques"]'))) await p.locator("#allf").click();      // a phone opens on five filières (29 December)
     await p.locator('[data-type="licence sciences juridiques"]').click();             // its table carries the longest text of the site
     await p.waitForFunction(() => [...document.querySelectorAll(".tip")].some((t) => t.dataset.tip.length > 1500), null, { timeout: 15000 });
     await p.waitForTimeout(800);
@@ -345,8 +346,8 @@ VIVANTS = (
     ("the opposite button under the finger", '["#reo-etat", "h1"]', '["#reo-back", "h1"]', "2x#reo-me"),
     ("the box under the finger after an erase", '[...sels, "#pf-partage-card h2"]', '[...sels, "#pf-partage", "#pf-partage-card h2"]', "2x#pf-partage-erase"),
     ("a student who scrolled is pulled back", "bouge && geste === gardeFocus.geste", "bouge", "lent"),
-    ("the student thrown to the end of the longer list", '`table.stack tr:nth-child(${allF ? 16 : 17})`', '"#allf"', "#allf"),
-    ("the same, formations", '`#stage3 table.stack tr:nth-child(${allPos ? 21 : 22})`', '"#allpos"', "#allpos"),
+    ("the student thrown to the end of the longer list", '`${table} ${b.dataset.ligne}`', '`#${id}`', "#allf"),
+    ("the same, formations", '`${table} ${b.dataset.ligne}`', '`#${id}`', "#allpos"),
     ("the profile given back, out of sight", 'partageReprendre(); all("h1");', "partageReprendre(); all();", "#pf-avant-mine"),
     ("the gate redrawn without its place", 'gardeFocus(viewParcours(), [`[data-gate="${el.dataset.gate}"]`, "h1"])', "viewParcours()", "[data-gate]"),
     ("a new list at each letter", 'draw("gardees")', "draw()", "mot Paris"),

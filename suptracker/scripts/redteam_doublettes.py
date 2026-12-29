@@ -448,7 +448,7 @@ def node_card(js: str):
     from suptracker import config as _CFG   # PR T3: the page reads the campaigns' span from META.years (/api/meta)
     prog = helpers + f"\nvar META = {{ years: {list(_CFG.YEARS)} }};" + """
 let PROFILE = null; const store = { get: (k, d) => (k === "profile" ? PROFILE : d) };
-const tip = () => ""; const legend = () => ""; const lineChart = () => "";
+const tip = () => ""; const narrow = () => false; const legend = () => ""; const lineChart = () => "";
 """ + jstext.q4_defs(js, True) + reo_defs(js) + blk + """
 const [d, prof] = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const out = {}; PROFILE = prof; out.rare = doubletteCard(d); PROFILE = null; out.none = doubletteCard(d);
