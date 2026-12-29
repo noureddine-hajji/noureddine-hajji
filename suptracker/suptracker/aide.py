@@ -169,7 +169,7 @@ def esc(s) -> str:
 
 def _service(s: dict) -> str:
     tel = f'<p class="aide-tel"><a href="tel:{esc(s["tel"][1])}">{esc(s["tel"][0])}</a></p>' if s["tel"] else ""
-    link = f'<p><a href="{esc(s["url"])}" rel="noopener">{esc(s["lien"])}</a></p>' if s["url"] else ""
+    link = f'<p><a class="lien-seul" href="{esc(s["url"])}" rel="noopener">{esc(s["lien"])}</a></p>' if s["url"] else ""
     return (f'<section class="aide-service" id="aide-{esc(s["id"])}"><h2>{esc(s["titre"])}</h2>'
             f'<p><strong>Pour qui :</strong> {esc(s["pour"])}</p><p>{esc(s["comment"])}</p>{tel}{link}</section>')
 
@@ -183,7 +183,7 @@ def _adulte(s: dict) -> str:
 def _asso(a: dict) -> str:
     return (f'<section class="aide-asso" id="aide-{esc(a["id"])}"><h3>{esc(a["titre"])}</h3>'
             f'<p><strong>Pour qui :</strong> {esc(a["pour"])}</p><p>{esc(a["comment"])}</p>'
-            f'<p><a href="{esc(a["url"])}" rel="noopener">{esc(a["lien"])}</a></p></section>')
+            f'<p><a class="lien-seul" href="{esc(a["url"])}" rel="noopener">{esc(a["lien"])}</a></p></section>')
 
 
 def financer_html() -> str:
