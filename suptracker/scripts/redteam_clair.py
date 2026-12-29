@@ -846,7 +846,8 @@ def mc11(c: Ctx):
     nums = [int(x.replace("\u202f", "").replace("\xa0", "").replace(" ", "")) for x in re.findall(r"([\d\u202f\xa0 ]+?) (?:formations? correspondant|dans la partie visible)", ca["after"].get("count", ""))]
     if len(nums) != 2 or nums[1] < 0.8 * nums[0]:
         bad.append(("« toute la France » keeps the map on the automatic place", ca["after"].get("count", "")[:160]))
-    if v["bt"]["k"] != "Votre bac" or v["bt"]["bigs"] != 1:
+    # « Tous les bacs technos » when the report gives one rate for all of them (review of the short cards)
+    if v["bt"]["k"] not in ("Votre bac", "Tous les bacs technos") or v["bt"]["bigs"] != 1:
         bad.append(("bt", v["bt"]))
     if not v["fiche"]["panels"] or not all(v["fiche"]["panels"]) or not v["fiche"]["trust"]:
         bad.append(("fiche", v["fiche"]))
