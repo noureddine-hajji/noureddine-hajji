@@ -13112,10 +13112,11 @@ function tipPanneau(tip) {
   el.firstChild.focus({ preventScroll: true });          // the arrows scroll the text, Tab goes to « Fermer »; closed, the button has the focus back
 }
 // the « i » left for its method, kept in this entry of the history: its key, its rank, its height on the screen
+const dixieme = (x) => Math.round(x * 10) / 10;      // a height kept to the whole pixel slipped by one pixel at each « back »
 const tipsDe = (k) => [...$view.querySelectorAll(".tip")].filter((t) => t.dataset.methode === k);
 function tipGarde(tip) {
   const k = tip.dataset.methode, n = tipsDe(k).indexOf(tip);
-  if (n >= 0) try { history.replaceState({ ...(history.state || {}), i: [k, n, Math.round(tip.getBoundingClientRect().top)] }, ""); } catch (e) { /* ignore */ }
+  if (n >= 0) try { history.replaceState({ ...(history.state || {}), i: [k, n, dixieme(tip.getBoundingClientRect().top)] }, ""); } catch (e) { /* ignore */ }
 }
 // what the student has on the screen, kept in this entry of the history beside `y`: a height in pixels names another text once an answer
 // (Plan B, a rate...) has lengthened the page above. Three texts from the top of the screen: their tag, length, number (never the words),
@@ -13135,7 +13136,7 @@ function reperes() {
   };
   const tous = [...$view.querySelectorAll(REPERES)].map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.height > 0 && r.top < window.innerHeight);
   const ici = tous.filter(([, r]) => r.top >= 0).sort((x, y) => x[1].top - y[1].top), pris = [];
-  const prend = (e, haut, pli) => { const t = e.textContent, h = nombre(t), l = memes(e.tagName, t.length, h); pris.push({ e, seul: l.length === 1, r: [e.tagName, t.length, h, l.indexOf(e), Math.round(haut), pli] }); };
+  const prend = (e, haut, pli) => { const t = e.textContent, h = nombre(t), l = memes(e.tagName, t.length, h); pris.push({ e, seul: l.length === 1, r: [e.tagName, t.length, h, l.indexOf(e), dixieme(haut), pli] }); };
   const audessus = tous.filter(([, r]) => r.top < 0).sort((x, y) => y[1].top - x[1].top);
   for (const [e, r] of [...ici, ...audessus]) {
     if (pris.length === 6 || (r.top < 0 && pris.length > 2)) break;
@@ -13165,7 +13166,7 @@ function retour(y, textes, i, muet) {                // muet: the first page loa
     const vus = textes.map(([q, l, h, n, haut, pli]) => [memes(q, l, h)[n], haut, pli]).filter(([e, , pli]) => montre(e, pli));
     const [e, haut] = la ? [t, i[2]] : vus[0] || [];
     const ecart = e ? e.getBoundingClientRect().top - haut : y === null ? 0 : y - window.scrollY;
-    if (Math.abs(ecart) >= 1) window.scrollBy(0, ecart);
+    if (Math.abs(ecart) >= 0.5) window.scrollBy(0, ecart);
     pose = window.scrollY; long = html.scrollHeight;
     if (la && !muet && document.activeElement !== t && Date.now() - debut < 4000) { t.classList.add("tip-off"); t.focus({ preventScroll: true }); }
     return la;
