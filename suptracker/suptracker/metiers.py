@@ -46,13 +46,22 @@ def titre(nom: str | None, masculin: str | None, feminin: str | None) -> str:
     # one form already written as both (MET.8236: « ingénieur / ingénieure d'exploitation… »): that form as printed
     if (" / " in f) != (" / " in m):
         return cap(f if " / " in f else m)
-    # the words both forms end with are written once: « Développeur / Développeuse informatique »
+    # a synonym in brackets is read apart: « Webmestre (administrateur / administratrice de site) »
+    pa, pb = (re.fullmatch(r"([^()]+) \(([^()]+)\)", x) for x in (m, f))
+    if pa and pb and pa[2] != pb[2]:
+        tete = cap(pa[1]) if fold(pa[1]) == fold(pb[1]) else _deux(cap(pa[1]), cap(pb[1]))
+        return f"{tete} ({_deux(pa[2], pb[2])})"
+    return _deux(cap(m), cap(f))
+
+
+def _deux(m: str, f: str) -> str:
+    """The words both forms end with are written once: « Développeur / Développeuse informatique »."""
     a, b = m.split(), f.split()
     k = 0
     while k < min(len(a), len(b)) - 1 and a[-1 - k] == b[-1 - k]:
         k += 1
     tail = " " + " ".join(a[len(a) - k:]) if k else ""
-    return f"{cap(' '.join(a[:len(a) - k]))} / {cap(' '.join(b[:len(b) - k]))}{tail}"
+    return f"{' '.join(a[:len(a) - k])} / {' '.join(b[:len(b) - k])}{tail}"
 
 
 def _genres(con, met_id: str | None = None) -> dict:
