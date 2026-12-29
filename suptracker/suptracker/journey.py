@@ -840,14 +840,14 @@ def saut(con, pub: dict, avant: dict, latest: int, serie: str = "bg") -> dict:
     line against the whole bac. A missing figure is not judged. Such a « cible » or « ambitieux » is never « fiabilité forte »."""
     from . import profil_officiel as PO
     par, out = {}, {}
-    for c in avant:
-        par.setdefault(int((pub.get(c) or {}).get("session") or latest), []).append(c)
-    for y, cs in par.items():
+    for code in avant:
+        par.setdefault(int((pub.get(code) or {}).get("session") or latest), []).append(code)
+    for annee, codes in par.items():
         # after the ministry's latest campaign, the fiche's rate as the zones read it (rates_next: « Aucun candidat sur 83 » included)
-        now = rates_next(con, cs, latest, serie, None, None) if y > latest else PO.route(con, cs, serie, y)
+        now = rates_next(con, codes, latest, serie, None, None) if annee > latest else PO.route(con, codes, serie, annee)
         for c, f in now.items():
             if f.get("source", "fiche") == "fiche" and tranche(float(f["taux"])) != tranche(avant[c]):
-                out[c] = {"taux": float(f["taux"]), "avant": avant[c], "session": y, **{k: f[k] for k in ("propositions", "candidats") if f.get("propositions") is not None}}
+                out[c] = {"taux": float(f["taux"]), "avant": avant[c], "session": annee, **{k: f[k] for k in ("propositions", "candidats") if f.get("propositions") is not None}}
     return out
 
 
