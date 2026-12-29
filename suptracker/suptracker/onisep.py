@@ -421,7 +421,7 @@ def for_formation(con, cod: str) -> dict | None:
     fili, rule = link[0][0], link[0][2]
     fids = [f for _, f, _ in link if f]
     if not fids:
-        return {"status": "sans_fiche", "regle": rule} if rule != "filiere_sans_fiche" else None
+        return {"status": "sans_fiche", "cod": cod, "regle": rule} if rule != "filiere_sans_fiche" else None
     q = ", ".join("?" * len(fids))
     sheets = con.execute(f"SELECT for_id, libelle, niveau_etudes FROM core.onisep_formation WHERE for_id IN ({q}) ORDER BY libelle",
                          fids).fetchall()

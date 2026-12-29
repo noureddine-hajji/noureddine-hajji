@@ -638,6 +638,12 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 27 December 2026 (decision 6, on captures; « Les cartes de recherche plus courtes me conviennent »): the search card shows its essentials and
   folds the rest under « Détail », on every screen. Reverses, for the card only, option A of 13 December on two points: the all-candidates rate and
   the source's full words are no longer inside the bubbles. A height budget is checked on four phones (`redteam_cartes_courtes.py`).
+- **28 December 2026 (owner, on three proposals for a jobs and studies table: same message, « puis construis le tableau »)**: the page « Quels métiers après
+  chaque parcours ? » (`#/metiers-apres`), the first proposal. Claude's own choices: alphabetical order, never by hires; no salary nor
+  admission figure on it; jobs open without studies after the bac shown apart. The second proposal (« Mes vœux et les métiers au bout ») can follow.
+- 29 December 2026 (« Oui tu peux ajouter cette phrase pour les élèves qui ont déjà une sécurité solide »): « Mes vœux » says « Votre liste a une
+  sécurité solide. Il vous reste 4 vœux : une formation qui vous attire vraiment, même ambitieuse, ne retire rien aux autres. », with the real number
+  left. Not said to a list mostly ambitious, nor when the last vœu left should be a second sécurité, nor after the official last day.
 - 28 December 2026 (owner, on audit 14's three recommendations: « On est d'accord avec deux des trois recommandations : fiabilité et pistes sauf les
   adresses personnelles »): the ideas kept in « Je ne sais pas quoi faire » (up to ten diplomas, in this browser) are named on the privacy page, which says
   they are never sent to the site and that the transfer link carries them. The establishments' addresses stay in the public files as they are.

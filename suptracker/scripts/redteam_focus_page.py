@@ -85,14 +85,15 @@ def fp2(c):
 BROWSER = r"""
 const { chromium } = require("playwright");
 (async () => {
-  const [B, a, z] = [process.argv[1], process.argv[2], process.argv[3]];
+  // the seeded script is read from the disk: asked again through the server, a kept-alive connection closed at that moment stopped the check (CI, 28 and 29 December)
+  const [B, a, z, APP] = [process.argv[1], process.argv[2], process.argv[3], process.argv[5]];
   const b = await chromium.launch(), out = {}, errs = [];
   // a page that reloads while the browser closes leaves a request without an answer: only then it is no failure (CI, 28 December: FP4 stopped on it)
   let fini = false; process.on("unhandledRejection", (e) => { if (fini) return; console.error(e); process.exit(1); });
   const open = async (opts, url, prof) => {
     const c = await b.newContext(opts), p = await c.newPage();
     p.on("pageerror", (e) => errs.push(String(e)));
-    if (a) await p.route("**/app.js*", async (r) => { const s = await (await r.fetch()).text(); if (!s.includes(a)) errs.push("anchor"); await r.fulfill({ contentType: "text/javascript", body: s.replace(a, () => z) }); });
+    if (a) await p.route("**/app.js*", async (r) => { const s = require("fs").readFileSync(APP, "utf8"); if (!s.includes(a)) errs.push("anchor"); await r.fulfill({ contentType: "text/javascript", body: s.replace(a, () => z) }); });
     await c.addInitScript((x) => { if (x && !sessionStorage.vu) { sessionStorage.vu = "1"; localStorage.setItem("profile", JSON.stringify(x)); } }, prof);
     await p.goto(B + url, { waitUntil: "networkidle" });
     return [c, p];
@@ -308,7 +309,7 @@ class Serveur:
 
 
 def navigue(base: str, avant: str = "", apres: str = "", scene: str = "") -> dict:
-    r = nodefile.run(["node", "-e", BROWSER, base, avant, apres, scene], capture_output=True, text=True, timeout=300)
+    r = nodefile.run(["node", "-e", BROWSER, base, avant, apres, scene, str(ROOT / "suptracker/static/app.js")], capture_output=True, text=True, timeout=300)
     if r.returncode:
         raise RuntimeError(r.stderr[-400:])
     return json.loads(r.stdout)
