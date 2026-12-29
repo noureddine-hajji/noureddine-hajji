@@ -665,7 +665,7 @@ def pp6(c: Ctx):
             o = m[cs][when]
             if o["top"] < 0 or o["bottom"] > o["tab"] or o["hs"]:
                 bad.append((cs, when, o))
-    if m["kit"][0] != 5 or m["kit"][2]:                   # four sessions + « Points de vigilance » (audit 8 fifth pass)
+    if m["kit"][0] != 9 or m["kit"][2]:                   # before, four sessions, a line read in three sentences, vigilance, after, the school (sprint 6)
         bad.append(("kit without JS", m["kit"]))
     if cod and (not m["f"][0] or not m["f"][1] or m["f"][2]):
         bad.append(("formation without JS", cod, m["f"]))
