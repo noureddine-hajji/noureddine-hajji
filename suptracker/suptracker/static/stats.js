@@ -13,7 +13,7 @@ const ROUTE_LABEL = { home: "Accueil", info: "Pages d'information", search: "Rec
   premiere: "Seconde et première", liste: "Liste partagée", profil: "Mon profil", guide: "Guide des vœux",
   projet: "Projet de formation motivé", portesouvertes: "Portes ouvertes", transfert: "Transférer mes données",
   kit: "Kit d'accompagnement", apresjuin: "Après le 1er juin", chiffres: "Chiffres et analyses",
-  diplome: "Diplômes", unepage: "Ma liste en une page", interets: "Centres d'intérêt" };
+  diplome: "Diplômes", unepage: "Ma liste en une page", interets: "Centres d'intérêt", metiersapres: "Métiers après chaque parcours" };
 const SOURCE_LABEL = { direct: "Accès direct / favori", moteur: "Moteur de recherche", parcoursup: "parcoursup.gouv.fr / parcoursup.fr", onisep: "Onisep",
   education: "Sites education.gouv", ent: "ENT / Pronote / académies", social: "Réseaux sociaux & messageries", autre: "Autres sites" };
 const REASON_LABEL = { utile: "Utile (avis positif)", introuvable: "Ne trouve pas", incomprehensible: "Chiffres difficiles à comprendre",
