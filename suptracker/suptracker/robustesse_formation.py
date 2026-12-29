@@ -24,7 +24,10 @@ the terms available (a missing term lowers the coverage, never a typed value). R
 first term is the PRD's Σ ω (0.35 IA + 0.25 Dem). Div = normalised Shannon entropy of ω over ISCO major groups (100 x H / ln 10);
 Comp = 100 x portable share. Shown: the median of the three scenarios, min-max under it. Confidence = the lowest of freshness,
 observed links (method x the jobs' own), agreement (the jobs' own) and coverage; < 0.4 = « données insuffisantes ».
-The page leads with a REPÈRE among the formations of the same filière (decision 1; top / bottom 20 %, cut points measured at
+What a student reads (pre-registration v62, December 2026): one of THREE MESSAGES or a silence, from the jobs alone, given only when it holds
+under every weight and source tested (robustesse_message; `message`, `cause`, `ocde_confirme` on each block). The five levels
+(`echelle`) stay stored for the frozen versions and the diagnostics; no formation screen receives them.
+Before v62 the page led with a REPÈRE among the formations of the same filière (decision 1; top / bottom 20 %, cut points measured at
 build) and three plain facts; the score is in « Détail du calcul » only.
 
 Apprenticeship offers (owner, 2026-11-20): an offer of the cartographie that SIES does not publish takes the block of its DIPLOMA
@@ -56,7 +59,7 @@ import duckdb
 
 from . import robustesse as RJ
 
-MODEL_VERSION = "2027.12-f"
+MODEL_VERSION = "2027.13-f"
 DIR = Path(__file__).resolve().parents[1] / "data" / "rncp"
 RNCP_ZIP, ROME_ZIP = "export-fiches-csv.zip", "rome_toutes_donnees.zip"
 W_JOBS, W_INS, W_DIV, W_COMP = 0.60, 0.10, 0.15, 0.15
@@ -494,7 +497,8 @@ def build(con, jobs: dict | None = None, d: Path = DIR, textes: Path | None = No
     if jobs is None:
         jobs = _jobs(con, textes)
     have = {t for (t,) in con.execute("SELECT table_name FROM information_schema.tables WHERE table_schema = 'core'").fetchall()}
-    rows, rncp_rows = {}, {}
+    rows, rncp_rows, fili, diplomes = {}, {}, {}, {}
+    trace = {} if trace is None else trace             # the messages (v62) read the outlets too
     if "formation_year" in have and jobs:
         session = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
         forms = con.execute("""SELECT cod_aff_form, any_value(fili), any_value(contrat_etab) FROM core.formation_year
@@ -514,7 +518,6 @@ def build(con, jobs: dict | None = None, d: Path = DIR, textes: Path | None = No
         rome = read_rome(d / ROME_ZIP) if (d / ROME_ZIP).exists() else {}
         on_link = onisep_rncp(sources) if rncp else {}
         idx = title_index(rncp)
-        fili = {}
         for cod, fl, contrat in forms:
             fili[cod] = fl
             fids = sorted(sheet.get(cod, ()))
@@ -544,8 +547,7 @@ def build(con, jobs: dict | None = None, d: Path = DIR, textes: Path | None = No
                                   "apres_master": facts_jobs(sorted(omega), jobs)}
                         if enough_masters(len(mentions), len(omega)):
                             block = formation(omega, "poursuite", jobs, ins, sk)
-                            if trace is not None:
-                                trace[cod] = dict(omega)
+                            trace[cod] = dict(omega)
                             block["master"] = master
                             block["diplome_seul"] = facts_jobs(direct, jobs)
                             rows[cod] = block
@@ -557,13 +559,11 @@ def build(con, jobs: dict | None = None, d: Path = DIR, textes: Path | None = No
                 pass
             elif direct:
                 rows[cod] = formation({m: 1.0 for m in direct}, "direct", jobs, None, sk)
-                if trace is not None:
-                    trace[cod] = {m: 1.0 for m in direct}
+                trace[cod] = {m: 1.0 for m in direct}
                 rows[cod]["diplome_seul"] = facts_jobs(direct, jobs)
             elif family.get(cod):
                 rows[cod] = formation({m: 1.0 for m in family[cod]}, "famille", jobs, None, sk)
-                if trace is not None:
-                    trace[cod] = {m: 1.0 for m in family[cod]}
+                trace[cod] = {m: 1.0 for m in family[cod]}
             else:
                 continue
             if master_seul:
@@ -596,7 +596,7 @@ def build(con, jobs: dict | None = None, d: Path = DIR, textes: Path | None = No
                     rncp_rows[fiche] = json.dumps({"intitule": f["intitule"], "blocs": f["blocs"], "rome": sorted(f["rome"]),
                                                    "actif": f["actif"]}, ensure_ascii=False, sort_keys=True)
             rows.update(scert)
-        rows.update(inherit(con, rows, session))          # after the neighbours: an offer of a borrowing diploma inherits it too
+        rows.update(inherit(con, rows, session, diplomes))          # after the neighbours: an offer of a borrowing diploma inherits it too
         def skills_of(fids):
             for f in fids:
                 fiche, lien = rncp_of(f, labels.get(f), on_link, idx, rncp)
@@ -629,6 +629,8 @@ def build(con, jobs: dict | None = None, d: Path = DIR, textes: Path | None = No
                                                    "actif": f["actif"]}, ensure_ascii=False, sort_keys=True)
             rows.update(cert)
     with_echelle(rows)                                     # owner, 2026-11-22: after every block exists
+    from . import robustesse_message as RM                 # build only (NumPy): the site reads the stored message
+    RM.with_message(rows, jobs, trace, fili, diplomes)     # pre-registration v62: three messages or a silence
     out_rows = [(c, json.dumps(v, ensure_ascii=False, sort_keys=True)) for c, v in sorted(rows.items())]
 
     def write(c, p):
@@ -659,7 +661,8 @@ def build(con, jobs: dict | None = None, d: Path = DIR, textes: Path | None = No
             "herites": sum(1 for v in rows.values() if v.get("herite")),
             "offres_fiche": sum(1 for v in rows.values() if v.get("diplome_offre")),
             "voisines": sum(1 for v in rows.values() if v.get("voisine")),
-            "certifications": sum(1 for v in rows.values() if v.get("certification"))}
+            "certifications": sum(1 for v in rows.values() if v.get("certification")),
+            "messages": {m: sum(1 for v in rows.values() if v.get("message") == m) for m in RM.MESSAGES}}
 
 
 # the cartographie writes some apprenticeship mentions with the diploma's acronym first (« BTS - Management en hôtellerie
@@ -671,10 +674,11 @@ def diploma_key(diplome: str | None, mention: str | None) -> tuple[str, str]:
     return (diplome or "", fold(MENTION_PREFIX.sub("", mention or "")))
 
 
-def inherited(offers: list[tuple], sies: dict, rows: dict) -> dict:
+def inherited(offers: list[tuple], sies: dict, rows: dict, diplomes: dict | None = None) -> dict:
     """The rule alone. offers: (code, type, mention) of the apprenticeship offers; sies: code -> (type, mention) of every
     formation of the latest campaign; rows: their blocks. An offer gets its diploma's block when EVERY SIES formation of the
-    same (type, mention) has a scored block and all those blocks are identical; `herite` says how many share it."""
+    same (type, mention) has a scored block and all those blocks are identical; `herite` says how many share it. diplomes: when
+    given, filled with each inheriting offer's source formations (robustesse_message copies their message)."""
     groups: dict = {}
     for cod, (d, m) in sies.items():
         groups.setdefault(diploma_key(d, m), []).append(cod)
@@ -687,6 +691,8 @@ def inherited(offers: list[tuple], sies: dict, rows: dict) -> dict:
         dumped = {json.dumps(b, ensure_ascii=False, sort_keys=True) for b in blocks}
         if len(dumped) == 1:
             out[cod] = {**json.loads(dumped.pop()), "herite": {"source": "diplome", "formations": len(cods)}}
+            if diplomes is not None:
+                diplomes[cod] = list(cods)
     return out
 
 
@@ -717,7 +723,6 @@ PPPE_ROME = "K2106"
 VOISIN_WEIGHTS = {"cmi_licence": VOISIN_WEIGHT, "mise_a_niveau_bts_mhr": VOISIN_WEIGHT, "bachelor_cycle_ingenieur": 1.0,
                   "cupge_cpge": 1.0, "pppe_professeur_ecoles": 1.0}      # pre-registration 59, section 4: confidence kept
 VOISIN_REDUITE = ("bachelor_cycle_ingenieur", "cupge_cpge", "pppe_professeur_ecoles")
-VOISIN_CARTE = {"bachelor_cycle_ingenieur": "ingenieur", "cupge_cpge": "prepa", "pppe_professeur_ecoles": "professorat"}   # search card
 
 
 def is_bachelor(fili, fil) -> bool:
@@ -1061,7 +1066,7 @@ def sies_cert_blocks(sies: list[tuple], tidx: dict, rncp: dict, rome_jobs: dict,
     return out
 
 
-def inherit(con, rows: dict, session: int) -> dict:
+def inherit(con, rows: dict, session: int, diplomes: dict | None = None) -> dict:
     """Blocks for the apprenticeship offers SIES does not publish (carte.apprentissage, not attached to an initial formation)."""
     from . import carte as CA
     try:
@@ -1075,7 +1080,7 @@ def inherit(con, rows: dict, session: int) -> dict:
     sies = {cod: CA.diplome_of(fl, form, fil, lib) for cod, fl, form, fil, lib in con.execute(
         """SELECT cod_aff_form, any_value(fili), any_value(form_lib_voe_acc), any_value(fil_lib_voe_acc), any_value(lib_for_voe_ins)
            FROM core.formation_year WHERE session = ? GROUP BY 1""", [session]).fetchall()}
-    return inherited(offers, sies, rows)
+    return inherited(offers, sies, rows, diplomes)
 
 
 def _src(con):
@@ -1115,51 +1120,61 @@ METIERS_DIPLOME = {
 
 
 def metier_seul(d: dict) -> str | None:
-    """The one profession a formation's diploma is made for (audit 10, PR 12). The formation scale weighs the DIVERSITY of the jobs: such a
-    diploma has none, lost a fifth of its score and read « Plus exposée » beside a job « robuste » (orthophoniste). It gets no level of its
-    own: its job's level is shown. The stored score, its calculation and the ranking do not move. Every other formation keeps its level,
-    also when Onisep lists a single job for it, and also when that job comes after other studies (« poursuite »)."""
+    """The one profession a formation's diploma is made for (audit 10, PR 12): the page names it and shows its two answers, and gives
+    no repère among formations. Never when Onisep merely lists a single job, nor when that job comes after other studies
+    (« poursuite »). v62: such a diploma may carry a clear message with fewer than three jobs (robustesse_message)."""
     m = d.get("metiers") or {}
     un = m["principaux"][0][0] if d.get("score") and m.get("n") == 1 and m.get("principaux") else None
     return un if un in METIERS_DIPLOME and d.get("methode") != "poursuite" else None
 
 
+# Pre-registration v62, section 4: each scored job of a formation's list gets two answers, on fixed cuts (never recomputed at build).
+# 0.40 is robustesse.regime's own cut, read there before the rounding: a job « peu exposé » on its page is never « plus forte » here (v63, 3).
+# 47.2 and 54.3: the thirds of the 1,010 scored jobs.
+COUPES_EXPOSITION, COUPES_DEMANDE = (0.29, 0.40), (47.2, 54.3)
+
+
+def reponses(job: dict | None) -> dict:
+    """{"exposition_ia": "plus_faible" | "proche" | "plus_forte", "recrutement": "plus_faibles" | "proches" | "plus_forts"}, None
+    for a job without a score."""
+    c = (job or {}).get("composantes") or {}
+    e, d = (c.get("exposition"), c.get("demande")) if (job or {}).get("score") else (None, None)
+    if e is not None and (job or {}).get("regime_ia") == "peu_expose":
+        e = min(e, COUPES_EXPOSITION[1] - 1e-9)
+
+    def lit(v, cuts, mots):
+        return None if v is None else mots[sum(v >= x for x in cuts)]
+    return {"exposition_ia": lit(e, COUPES_EXPOSITION, ("plus_faible", "proche", "plus_forte")),
+            "recrutement": lit(d, COUPES_DEMANDE, ("plus_faibles", "proches", "plus_forts"))}
+
+
 def compact(con) -> dict:
-    """Both repères of every formation, for the lists (sent inside /api/reconnaissance, no parameter, shared-cached):
-    {"filiere": {niveau: "cod,cod"}, "national": {niveau: ...}, "raison": {raison: ...}, "apres": {"master" | "autres": ...}}.
-    Mes vœux shows them BESIDE each vœu's zone, never merged with it (owner, 2026-11-17)."""
+    """What the lists read of every formation (sent inside /api/reconnaissance, no parameter, shared-cached): its message (v62),
+    {"message": {favorable | favorable_un | regarder | pas_net | pas_net_un (« _un »: its one job) | non_calcule: "cod,cod"}}, and why there is none, {"manque": {reason: "cod,cod"}}.
+    Mes vœux shows it BESIDE each vœu's zone, never merged with it (owner, 2026-11-17); no search card, filter or sort reads it."""
     c, p = _src(con)
-    out: dict = {"filiere": {}, "national": {}, "raison": {}, "apres": {}, "herite": {}, "voisine": {}, "certification": {},
-                 "echelle": {}, "manque": {}, "seul": {}}
+    acc: dict = {"message": {}, "manque": {}}
     if c is None:
-        return out
-    ech = RJ.echelles(con)
-    acc = {k: {} for k in out}
+        return acc
     for cod, data in c.execute(f"SELECT cod_aff_form, data FROM {p}r35_formation").fetchall():
         d = json.loads(data)
-        q, n = d.get("repere") or {}, d.get("repere_national") or {}
-        if (m := metier_seul(d)):
-            acc["seul"].setdefault((ech.get(m) or {}).get("central") or "inconnu", []).append(cod)
-            q, n, d["echelle"] = {}, {}, None
-        if q.get("niveau"):
-            acc["filiere"].setdefault(q["niveau"], []).append(cod)
-        elif q.get("raison"):
-            acc["raison"].setdefault(q["raison"], []).append(cod)
-        if d.get("herite") or d.get("diplome_offre"):
-            acc["herite"].setdefault("diplome", []).append(cod)
-        if d.get("voisine"):                                              # a bachelor names the engineering cycle (2026-12-09)
-            acc["voisine"].setdefault(VOISIN_CARTE.get(d["voisine"].get("regle"), "emprunte"), []).append(cod)
-        if d.get("certification"):                                        # « succession »: read on the fiche replacing it
-            acc["certification"].setdefault("succession" if d["certification"].get("via") == "succession" else "rncp", []).append(cod)
-        if not d.get("score") and (d.get("manque") or {}).get("cle"):     # owner, 2026-11-29: why there is no level
+        if d.get("message"):                                              # v62: one message per scored formation
+            un = d["message"] in ("favorable", "pas_net") and (d.get("metiers") or {}).get("n") == 1        # « ses métiers » has no sense for one job
+            acc["message"].setdefault(f"{d['message']}_un" if un else d["message"], []).append(cod)
+        elif not d.get("score") and (d.get("manque") or {}).get("cle"):   # owner, 2026-11-29: why there is none
             acc["manque"].setdefault(d["manque"]["cle"], []).append(cod)
-        for lv in (d.get("echelle") or {}).get("niveaux") or []:           # owner, 2026-11-22: a code under each of its levels
-            acc["echelle"].setdefault(lv, []).append(cod)
-        if n.get("niveau"):
-            acc["national"].setdefault(n["niveau"], []).append(cod)
-            if n.get("apres_etudes"):
-                acc["apres"].setdefault(n["apres_etudes"], []).append(cod)
     return {k: {lv: ",".join(sorted(v)) for lv, v in sorted(m.items())} for k, m in acc.items()}
+
+
+def fiche_metiers(con, cod: str, n: int) -> list[str]:
+    """Every job of a « direct » formation, when the block lists none (more than `main_jobs` can cut without splitting a tie): the jobs
+    of its Onisep sheets, as `build` read them. Another count than the block's = another warehouse: no list rather than a wrong one."""
+    try:
+        ids = [m for (m,) in con.execute("""SELECT DISTINCT fm.met_id FROM core.onisep_link l JOIN core.onisep_formation_metier fm USING (for_id)
+            WHERE l.cod_aff_form = ? AND l.session = (SELECT max(session) FROM core.onisep_link) ORDER BY 1""", [cod]).fetchall()]
+    except duckdb.CatalogException:
+        return []
+    return ids if len(ids) == n else []
 
 
 def for_formation(con, cod: str) -> dict | None:
@@ -1172,22 +1187,26 @@ def for_formation(con, cod: str) -> dict | None:
     out = json.loads(r[0])
     seul = metier_seul(out)
     ids = [m for m, _ in out["metiers"]["principaux"]]
+    tous = fiche_metiers(con, cod, out["metiers"].get("n") or 0) if out.get("methode") == "direct" and not ids else []
+    ids = ids or tous
     names = dict(con.execute(f"SELECT met_id, nom FROM core.onisep_metier WHERE met_id IN ({','.join('?' * len(ids))})", ids).fetchall()) if ids else {}
     jc, jp = RJ._src(con)
-    lv, arb = {}, set()
+    arb, rep = set(), {}
     if jc is not None and ids:
         for m, d in jc.execute(f"SELECT met_id, data FROM {jp}r35_metier WHERE met_id IN ({','.join('?' * len(ids))})", ids).fetchall():
             jd = json.loads(d)
-            lv[m] = (jd.get("repere") or {}).get("niveau")
+            rep[m] = reponses(jd)
             if jd.get("arbitrage") and jd.get("score"):     # owner, 2026-12-09: demand arbitrated by the Dares, said
                 arb.add(m)
-    ech = RJ.echelles(con) if ids else {}          # PR R1: each job's central level, the one its own page leads with
-    out["metiers"]["principaux"] = [{"id": m, "nom": names.get(m), "poids": w, "repere": lv.get(m),
-                                     "niveau": (ech.get(m) or {}).get("central"), "confiance_reduite": m in arb}
+    if tous:                                       # « regardez métier par métier »: the whole list, each job with its two answers
+        out["metiers"]["liste"] = sorted(({"id": m, "nom": names.get(m), **(rep.get(m) or reponses(None)), "confiance_reduite": m in arb}
+                                          for m in tous), key=lambda j: fold(j["nom"] or j["id"]))
+    out["metiers"]["principaux"] = [{"id": m, "nom": names.get(m), "poids": w, **(rep.get(m) or reponses(None)), "confiance_reduite": m in arb}
                                     for m, w in out["metiers"]["principaux"]]
+    for k in ("echelle", "repere", "repere_national", "score_national"):       # v62: the levels and ranks of the formations stay stored
+        out.pop(k, None)                                                       # (frozen versions, diagnostics); no screen receives them
     if seul:
         out["metier_seul"] = out["metiers"]["principaux"][0]
-        out["echelle"] = out["repere"] = out["repere_national"] = None
     if out.get("rncp") and out["rncp"].get("fiche"):
         f = c.execute(f"SELECT data FROM {p}r35_rncp WHERE fiche = ?", [out["rncp"]["fiche"]]).fetchone()
         if f:
