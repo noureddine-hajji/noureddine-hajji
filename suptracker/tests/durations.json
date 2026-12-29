@@ -141,6 +141,7 @@
  "tests/test_offer.py": 350,
  "tests/test_onisep.py": 128,
  "tests/test_outillage.py": 16,
+ "tests/test_ouisi.py": 40,
  "tests/test_ouvert.py": 90,
  "tests/test_ouverts.py": 1,
  "tests/test_pages_courtes.py": 1,
