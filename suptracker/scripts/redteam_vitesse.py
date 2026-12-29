@@ -609,7 +609,7 @@ def vt9(c: Ctx):
                                                 and "const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), absLoad()]);" in view
                                                 and "if (!RECO) recoLoad().then(async (R) => {" in view
                                                 and view.index("if (!RECO) recoLoad().then(async (R) => {") > view.index("\n  panel();\n  draw();\n"),
-        "the cards redrawn when the badges come": '=== "carte") drawCards();\n  });' in view,      # v62: no robustesse filter to apply again
+        "the cards redrawn when the badges come": '!== "carte") return;\n    drawCards();\n  });' in view,      # v62: no robustesse filter to apply again
         "bounds read once per draw": "vb = carteUI.map && carteUI.map.getBounds();" in view and "getBounds().contains" not in view,
         "the sort by rank": "|| byName(a, b));" in view and "const rank = carteNameRank(C)" in view,
     }

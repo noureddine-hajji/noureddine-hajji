@@ -4485,7 +4485,8 @@ async function viewCarte(dArg, mArg) {
   // the badges after the list (above), one breath later: the cards are redrawn when they come
   if (!RECO) recoLoad().then(async (R) => {
     await souffle();
-    if (R && seq === carteUI.seq && $view.dataset.rendered === "carte") drawCards();
+    if (!R || seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
+    drawCards();
   });
 }
 // lot N part 2: the sentence under the list says the order chosen (« Trier par »); the official rate is never the chances
