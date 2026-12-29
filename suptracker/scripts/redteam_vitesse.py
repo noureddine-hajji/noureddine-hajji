@@ -200,8 +200,19 @@ def vt1(c: Ctx):
 
 
 # ------------------------------------------------------------------ VT2
+def sauts_attendus(con, serie, vus={}) -> set:       # noqa: B006  one reading per warehouse and bac (vt2 asks for every diploma)
+    """The formations whose bac's published rate changed band in one year, by redteam_saut's own derivation; none without the fiches."""
+    k = (con.execute("PRAGMA database_list").fetchall()[0][2], serie)
+    if k not in vus:
+        from redteam_saut import attendu
+        fiches = con.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = 'fiche_profil'").fetchone()[0]
+        vus[k] = set(attendu(con, serie)) if fiches else set()
+    return vus[k]
+
+
 def zones_reference(con, diplome, dkey, mb, serie, moyenne):
     """The former algorithm: stage 2 on each formation's own type, one query per type."""
+    sauts = sauts_attendus(con, serie)
     lay = CA.formations(con, diplome, None)
     by = {}
     for f in lay["formations"]:
@@ -222,8 +233,10 @@ def zones_reference(con, diplome, dkey, mb, serie, moyenne):
             if f.get("hesite"):                              # owner, 2026-12-16: « fiabilité faible »
                 hesitantes.append(f["cod_aff_form"])
             # owner, 2026-12-27: under 5 points from the threshold that holds the zone (its own numbers, not journey's)
+            # 28 December: or a « cible » / « ambitieux » whose bac's published rate changed band in one year (redteam_saut's own derivation)
             t = f["taux_zone"]
-            if t is not None and ((f["zone"] == "ambitieux" and 25 < t < 30) or (f["zone"] == "cible" and (30 <= t < 35 or 65 < t < 70))):
+            if (t is not None and ((f["zone"] == "ambitieux" and 25 < t < 30) or (f["zone"] == "cible" and (30 <= t < 35 or 65 < t < 70)))) \
+                    or (f["cod_aff_form"] in sauts and f["zone"] in ("cible", "ambitieux")):
                 proches.append(f["cod_aff_form"])
             # owner, 2026-12-24: no zone although the bac had enough candidates and admits = a figure the ministry does not publish
             if f["zone"] == "indetermine" and not f["rate_fragile"] and not (serie == "bg" and f["rare_for_serie"]):
