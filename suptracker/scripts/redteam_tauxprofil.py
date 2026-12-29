@@ -486,10 +486,10 @@ process.stdout.write(JSON.stringify(out));
 def band_ok(js: str):
     extra = "\n".join(top(js, n) for n in ("admisBar", "reoWhy", "reoShare") if re.search(rf"^function {n}\(", js, re.M))
     # owner, 2026-11-18: the access cell and the robustesse tile of the summary
-    # (accesTile, ROB_SUM and formationRobTile sit inside the R2 block the harness already reads)
+    # (accesTile sits inside the R2 block the harness already reads)
     extra += "\n" + top(js, "robNum") + "\n" + top(js, "ficheLic")          # audit 11, PR 6: the licence figure the zone tile keeps
     # audit 8 fourth pass: the summary folds a far estimate outside terminale (F3) and says what Robustesse is not (F4)
-    extra += "\n" + "\n".join(top(js, n) for n in ("REO_FAR", "reoFar", "REO_FAR_TXT", "ROB_PAS_RISQUE", "ROB_PAS_RISQUE_COURT")
+    extra += "\n" + "\n".join(top(js, n) for n in ("REO_FAR", "reoFar", "REO_FAR_TXT", "ROB_PAS_RISQUE")
                                if not re.search(rf"^(?:const|function) {n}\b", harness(js), re.M))
     # the open days' summary line (owner, 2026-11-16) and the date helpers it reads
     extra += "\n" + "\n".join(top(js, n) for n in ("localIso", "fr1er", "frDate", "jpoUrl", "jpoNext", "jpoWhen", "jpoLine")

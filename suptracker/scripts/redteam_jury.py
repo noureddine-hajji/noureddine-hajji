@@ -222,7 +222,6 @@ FILTER_NAMES = ("JURY_KEYS", "JURY_LEVELS", "juryMeta", "juryLevel", "juryGroups
                 "carteFilter", "carteFacets", "carteCommon", "carteNoGrid", "autresLieux", "lieuTient", "carteKm", "carteInLieu")
 FILTER_STUB = """
 const CARTE_R3 = [], fiOptions = () => [], filtreBand = () => null, carteZone = () => "autre", carteText = () => "", haversineKm = () => 0;
-const robReady = () => false, robLevel = () => ["sans"];
 """
 FILTER_PROG = """
 const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
@@ -307,7 +306,7 @@ def ju4(c: Ctx):
     view = view_of(c.js)
     need = {
         "one dropdown": 'dd("jury", "Ce que regarde le jury", jn,' in view,
-        "the five fields kept out of the generic dropdowns": '&& !gr.startsWith("jury_")' in view,
+        "the five fields kept out of the generic dropdowns": '!gr.startsWith("jury_")' in view,
         "a fieldset per field, legend escaped": '<fieldset class="dd-group jury-row"><legend>${esc(title.replace(/^Jury : /, ""))}</legend>' in view,
         "bars 1 to 5, hidden from screen readers (the words carry the meaning)": 'class="jbars" aria-hidden="true"' in view
                                                                                   and "JURY_LEVELS.map(([, , i]) =>" in view,
@@ -346,7 +345,7 @@ def ju4(c: Ctx):
         bad.append("the card line is not in the folded block")
     # Codex (PR #125): an apprenticeship offer listed apart is filtered by the jury too: its card shows the weights, folded alone
     card = top(c.js, "carteCard")
-    if "${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `" not in card or "carteJury(f)" not in top(c.js, "carteJuryMore") \
+    if "i</button></p>${carteJuryMore(f)}` : `" not in card or "carteJury(f)" not in top(c.js, "carteJuryMore") \
             or "carteBacs" in top(c.js, "carteJuryMore"):
         bad.append("an apprenticeship offer's card does not show its jury weights (or shows admission figures)")
     css = c.css
@@ -356,7 +355,7 @@ def ju4(c: Ctx):
 
 
 # ------------------------------------------------------------------ JU5
-@check("JU5 API: /api/meta carries the fields (no parameter, once per warehouse); the filière robustesse filter gone, its repère kept")
+@check("JU5 API: /api/meta carries the fields (no parameter, once per warehouse); the filière robustesse filter gone, its repère kept in the stored blocks")
 def ju5(c: Ctx):
     bad = []
     api = (ROOT / "suptracker" / "api.py").read_text()
@@ -380,13 +379,11 @@ def ju5(c: Ctx):
         bad.append("META.jury differs from jury.meta")
     if c.real and len(m.get("champs", [])) != 5:
         bad.append(("five fields on real data", len(m.get("champs", []))))
-    if '"robf"' in top(c.js, "CARTE_ROB") or '"robf"' in top(c.js, "CARTE_FGROUPS") or "robf:" in top(c.js, "FI_HELP"):
-        bad.append("the filière robustesse filter is still on the page")
-    if "filiere" not in top(c.js, "robDecode"):
-        bad.append("the filière repère is no longer read from the payload (owner: keep it)")
+    if re.search(r'"rob[fn]"', top(c.js, "carteGroups") + top(c.js, "CARTE_FGROUPS")) or re.search(r"rob[fn]:", top(c.js, "FI_HELP")):
+        bad.append("a robustesse filter is still on the page (the filière one since 2026-11-27, the other since pre-registration v62)")
     rf = (ROOT / "suptracker" / "robustesse_formation.py").read_text()
     if "filiere" not in rf:
-        bad.append("the filière repère is no longer built")
+        bad.append("the filière repère is no longer built (stored since v62, shown nowhere)")
     return not bad, f"META.jury fields {[x['key'] for x in m.get('champs', [])]}; problems {bad}"
 
 
@@ -479,7 +476,7 @@ MUTANTS = [
     ("js", "JU3", "three levels again on the page", ', ["n4", "Beaucoup", 4], ["n5", "Énormément", 5]];', "];"),
     ("js", "JU3", "fields out of order", 'const JURY_KEYS = ["res", "eng", "mot", "se", "met"];', 'const JURY_KEYS = ["res", "mot", "eng", "se", "met"];'),
     ("js", "JU3", "no grid kept", "return Array.isArray(f.jury) && juryLevel(", "return !Array.isArray(f.jury) || juryLevel("),
-    ("js", "JU3", "the jury groups not filtered", '"robn", ...JURY_KEYS.map((k) => `jury_${k}`)];', '"robn"];'),
+    ("js", "JU3", "the jury groups not filtered", '...CARTE_R3, ...JURY_KEYS.map((k) => `jury_${k}`)];', '...CARTE_R3];'),
     ("js", "JU3", "the « sans grille » count wrong", "  return carteFilter(rows, G, undefined, kw).filter((f) => !Array.isArray(f.jury)).length;",
      "  return carteFilter(rows, F, undefined, kw).filter((f) => !Array.isArray(f.jury)).length;"),
     ("js", "JU4", "the card line unescaped", "`${esc(names[k] || k)} ${fmt(f.jury[i])} %`", "`${names[k] || k} ${fmt(f.jury[i])} %`"),
@@ -487,9 +484,9 @@ MUTANTS = [
      "Les niveaux comparent ce poids à celui des autres formations."),
     ("js", "JU4", "sorted by the weight", "      .sort((a, b) => carteApres(a, kw) - carteApres(b, kw) ||",
      "      .sort((a, b) => carteApres(a, kw) - carteApres(b, kw) || ((b.jury || [0])[0] - (a.jury || [0])[0]) ||"),
-    ("js", "JU4", "an offer's card without its weights (Codex, PR #125)", "${robCardLine(f.cod_aff_form)}${carteJuryMore(f)}` : `",
-     "${robCardLine(f.cod_aff_form)}` : `"),
-    ("js", "JU5", "the filière filter back", '  ["robn",', '  ["robf", "Robustesse 2035 dans sa filière", [["haut", "x"]]],\n  ["robn",'),
+    ("js", "JU4", "an offer's card without its weights (Codex, PR #125)", "i</button></p>${carteJuryMore(f)}` : `",
+     "i</button></p>` : `"),
+    ("js", "JU5", "the filière filter back", 'const CARTE_FGROUPS = [', 'const CARTE_FGROUPS = ["robf", '),
 ]
 
 

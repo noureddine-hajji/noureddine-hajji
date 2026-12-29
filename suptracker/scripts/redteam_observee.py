@@ -321,7 +321,7 @@ def ob5(c):
 def ob8(c, js: str | None = None):
     import re
     js = js or (ROOT / "suptracker" / "static" / "app.js").read_text(encoding="utf-8")
-    src = js[js.index("const OBS_SRC = {"):js.index("// owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel")]
+    src = js[js.index("const OBS_SRC = {"):js.index("function summaryBand(")]
     pre = """const esc = (s) => String(s ?? "").replace(/</g, "&lt;"), fmt = String, nbspPct = (s) => s, isNum = Number.isFinite, estimTag = () => "[E]";\n"""
     b = {"taux": 76, "texte": "de diplômés<img>"}
     cas = [{"emploi": None, "sans": "sante_social", "bout": b}, {"emploi": None, "sans": "etudes", "bout": None}, {"emploi": None, "sans": "<img>", "bout": b},
@@ -352,7 +352,7 @@ def arret(e: dict) -> str:
 def licence_dite(js: str, blocs: list) -> list:
     """For each served block: its tile and its card must say « only those who stop studying » exactly when it is a licence's or a BUT's own figure;
     the card says whose figure it is right under that figure, before the master's rate and the 2035 jobs; the Céreq card names the same people."""
-    src = js[js.index("const OBS_SRC = {"):js.index("// owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel")]
+    src = js[js.index("const OBS_SRC = {"):js.index("function summaryBand(")]
     pre = """const esc = (s) => String(s ?? "").replace(/</g, "&lt;"), fmt = String, nbspPct = (s) => s, isNum = Number.isFinite, estimTag = () => "[E]";\n"""
     src += js[js.index("const CQ_VS_WHO = {"):js.index("function cereqCard(")]
     r = nodefile.run(["node", "-e", f"{pre}{src}\nconsole.log(JSON.stringify(JSON.parse(require('fs').readFileSync(0, 'utf8')).map((o) => [observeeTile(o), apresCard(o, null), cqVsObs(o.emploi)])))"],
@@ -368,7 +368,7 @@ def licence_dite(js: str, blocs: list) -> list:
             bad.append((e.get("portee"), e.get("sortants"), "names the other diploma"))
         if (f"seulement {ARRET}" in tile) != want or (f"Ce chiffre ne compte que {ARRET}. Ceux qui continuent" in card) != want:
             bad.append((e.get("portee"), e.get("sortants"), tile[-220:]))
-        sous = card[card.index("Trouver un emploi</h3>"):card.index("Les métiers visés en 2035</h3>")].split("</p>")[1:2]   # the paragraph after the figure
+        sous = card[card.index("Trouver un emploi</h3>"):card.index("Les métiers visés d'ici 2035</h3>")].split("</p>")[1:2]   # the paragraph after the figure
         dit = [t for t in (f"Ce chiffre ne compte que {ARRET}", "Le ministère ne publie pas ce chiffre", "Cette estimation mêle") if t in card]
         if any(card.count(t) != 1 or t not in sous[0] for t in dit) or bool(dit) != (want or bool(e.get("portee"))):
             bad.append((e.get("portee"), e.get("sortants"), "whose figure it is: not said right under the figure", dit))
@@ -420,7 +420,7 @@ BTS_NOTE = {"taux": 58.6, "entree": "2022", "url": "https://www.enseignementsup-
 
 
 def _carte_bout(js: str, blocs: list) -> list[str]:
-    src = js[js.index("const OBS_SRC = {"):js.index("// owner, 2026-11-18: the robustesse 2035 of the formation in L'essentiel")]
+    src = js[js.index("const OBS_SRC = {"):js.index("function summaryBand(")]
     pre = """const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;"), fmt = String, nbspPct = (s) => s, isNum = Number.isFinite, estimTag = () => "[E]";\n"""
     o = [{"emploi": None, "sans": "sante_social", "bout": b} for b in blocs]
     r = nodefile.run(["node", "-e", f"{pre}{src}\nconsole.log(JSON.stringify({json.dumps(o)}.map((o) => apresCard(o, null))))"],
