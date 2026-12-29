@@ -647,3 +647,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 29 December 2026 (owner: « Oui fait les quatre améliorations, une PR chacune, et fusionne les dès que c'est vert »), improvement 1: on a phone, the two
   lists of « Où je me situe » open on five rows and grow in three steps (filières 5, 15, all; formations 5, 20, 80 or all). A computer keeps 15 and
   20. The order of 25 December stays (académie, then distance, never chances); the first five are never called the best.
+- 29 December 2026 (owner: « Oui fait les quatre améliorations, une PR chacune, et fusionne les dès que c'est vert »), improvement 2: on a phone, « Voir la
+  carte » under the count of the search page and « Revenir à la liste » above the map. The list stays before the map (16 November 2026), no switch, the
+  count's sentence unchanged. Claude's own choice: on a phone the map's legend goes under the map, so that the map is seen whole. The link
+  « Voir ces formations sur la carte → » of « Où je me situe » now lands on the map on a phone (it landed at the top of the page, the list before the map). `redteam_vers_carte.py`.
