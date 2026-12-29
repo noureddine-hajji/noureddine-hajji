@@ -10311,6 +10311,8 @@ Every message of the page asked for more safety; none said that aiming high cost
 chose the sentence: « Votre liste a une sécurité solide. Il vous reste 4 vœux : une formation qui vous attire vraiment, même ambitieuse, ne retire
 rien aux autres. » The number is 10 minus the list's vœux (sub-wishes of one vœu multiple count once). It is said only with a solid sécurité and
 vœux left, two at least while the page still advises a second sécurité, and never to a list already mostly ambitious. After the official last day
+to make a vœu it leaves the page, even when the checklist below did not load. Red team `scripts/redteam_viser.py` (VI1-VI5); `tests/test_viser.py`.
+
 to make a vœu it leaves the page. Red team `scripts/redteam_viser.py` (VI1-VI5); `tests/test_viser.py`.
 
 ## Holding the January peak: less work per visit (sprint 4, 28 December 2026)
