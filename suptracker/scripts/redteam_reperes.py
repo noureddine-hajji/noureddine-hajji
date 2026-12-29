@@ -333,7 +333,7 @@ def rc3(c: Ctx):
         empty = body[body.index("Votre liste est vide."):]
         if body.count(slot) != 1 or slot not in empty[:400] or body.count('calFill("voeux:0")') != 1:
             bad.append((name, "no slot for an empty list, or not filled"))
-        head = body[body.index("<h1>"):body.index("</div>", body.index("<h1>"))]
+        head = body[body.index("<h1"):body.index("</div>", body.index("<h1"))]
         if "data-cal-next" in head:
             bad.append((name, "the countdown in the heading pushes the list down"))
         if "loadVerifier(" not in body:
@@ -469,8 +469,8 @@ def mutants():
          "const all = ' <a href=\"#/calendrier\">Tout le calendrier</a>';", "RC2"),
         ("slot filled after leaving", "js", "  if ($view.dataset.rendered !== marker) return;\n  const line = calLine(d, localIso());", "  const line = calLine(d, localIso());", "RC3"),
         ("home without the countdown", "js", '  calFill("home");', "", "RC3"),
-        ("countdown back in the Mes vœux heading", "js", '<h1>Mes vœux ${tip("mes_voeux")}</h1>\n    <p class="small no-print">Lue pour votre profil',
-         '<h1>Mes vœux ${tip("mes_voeux")}</h1>\n    <p class="cal-next small no-print" data-cal-next hidden></p><p class="small no-print">Lue pour votre profil', "RC3"),
+        ("countdown back in the Mes vœux heading", "js", '<h1 data-title="Mes vœux">Mes vœux ${tip("voeux")}</h1>\n    <p class="small no-print">Lue pour votre profil',
+         '<h1 data-title="Mes vœux">Mes vœux ${tip("voeux")}</h1>\n    <p class="cal-next small no-print" data-cal-next hidden></p><p class="small no-print">Lue pour votre profil', "RC3"),
         ("« Avant de confirmer » without the countdown", "js", '    ${next ? `<p class="cal-next small no-print" data-cal-next>${next}</p>` : ""}\n', "", "RC3"),
         ("calendar page counts on its own", "js", 'const head = calLine(d, today, false)', 'const head = daysBetween(today, today) + calLine(d, today, false)', "RC3"),
         ("kit: a session of 60 minutes", "js", '["5 min", "Commencer ses projets motivés"', '["20 min", "Commencer ses projets motivés"', "RC4"),

@@ -122,6 +122,7 @@
  "tests/test_memes_chiffres.py": 45,
  "tests/test_memoire.py": 22,
  "tests/test_mentions.py": 461,
+ "tests/test_methode_courte.py": 5,
  "tests/test_metier_chemin.py": 214,
  "tests/test_metier_page.py": 226,
  "tests/test_metier_recherche.py": 260,
