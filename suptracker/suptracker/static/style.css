@@ -561,6 +561,10 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 }
 .carte-box { position: relative; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); overflow: hidden; }
 .carte-osm { height: 40vh; min-height: 260px; }
+/* the keyboard's ring, inside: .carte-box cuts what goes past it, and the map's images are painted over an outline, so it is drawn above
+   them (Leaflet's controls are at 1000), with a second line that shows on a light map in the dark theme */
+.carte-osm:focus-visible { outline-offset: -3px; }
+.carte-osm:focus-visible::after { content: ""; position: absolute; inset: 0; z-index: 1001; pointer-events: none; border: 3px solid var(--accent); border-radius: var(--r-md); box-shadow: inset 0 0 0 2px var(--surface); }
 .carte-pin { background: none; border: 0; }
 .carte-pin svg { display: block; overflow: visible; }
 .carte-osm.leaflet-container .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; }   /* one class more than leaflet.css, read after this file */
@@ -952,6 +956,7 @@ table.stack td[data-label] .zwhy { clear: both; }
 .dd-reset { padding: 4px 12px; }
 @media (min-width: 521px) { .cs-restored .linkish { min-height: 0; padding-block: 0; } }
 /* the dropdowns sit under a "Filtrer" fold on a phone (the list comes first there); always open on a wide screen */
+.carte-vers { display: none; }      /* a phone only (below): elsewhere the map is beside or above the list */
 .dd-fold { margin-top: 12px; }
 .dd-fold > summary { margin-bottom: 8px; }
 .dd-fold > summary { list-style: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; cursor: pointer;
@@ -963,6 +968,12 @@ table.stack td[data-label] .zwhy { clear: both; }
 @media (max-width: 720px) {
   .carte-layout2 .carte-results { order: 1; } .carte-layout2 .carte-mapcol { order: 2; }
   .carte-layout2 .carte-mapcol .carte-osm { height: 40vh; }
+  /* owner, 2026-12-29: from the list to the map under it and back; the map lands 8 px from the top (no sticky bar up there) */
+  .carte-vers:not([hidden]) { display: block; margin: 0 0 10px; }
+  .carte-layout2 .carte-mapcol { scroll-margin-top: -64px; display: flex; flex-direction: column; align-items: flex-start; }
+  .carte-mapcol > .carte-box { width: 100%; }
+  #carte-sel { scroll-margin-top: 36px; }      /* a marker tapped: « Voir la carte » and « Trier par » whole above the pinned card */
+  .carte-mapcol > .legend { order: 1; }      /* up to 230 px of legend, which comes with the zones: under the map, which stays whole on the screen */
   .carte-head h1 { font-size: var(--fs-lg); }
   .dd[open] { flex-basis: 100%; }                   /* on a phone the open dropdown takes the row and unfolds in the page */
   .dd-panel { position: static; width: auto; max-width: none; min-width: 0; margin-top: 6px; box-shadow: none; max-height: 55vh; }

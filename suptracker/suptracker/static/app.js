@@ -791,7 +791,9 @@ function gardeFocus(done, sels, msg, bouge = true) {     // bouge = false: the c
 }
 // a student who scrolled while a slow answer came keeps the place they scrolled to
 for (const ev of ["wheel", "touchmove", "pointerdown", "keydown"]) window.addEventListener(ev, (e) => {
-  if (e.key && !/^(Page(Up|Down)|Home|End|Arrow(Up|Down))$/.test(e.key)) return;
+  // Space scrolls the page too, except where it presses a button, a link or writes in a field
+  const espace = e.key === " " && !(e.target.closest && e.target.closest("a,button,summary,input,select,textarea,[role=button]"));
+  if (e.key && !espace && !/^(Page(Up|Down)|Home|End|Arrow(Up|Down))$/.test(e.key)) return;
   gardeFocus.geste = (gardeFocus.geste || 0) + 1;
 }, { passive: true });
 // the button's own formation in its accessible name, the visible words first (WCAG 2.5.3): three « Retirer » are told apart
@@ -3426,6 +3428,27 @@ function carteJump(n) {
   // scrolls there when the count is below the screen's lower half (a wide screen that already shows it does not move)
   if (el && (narrow() || el.getBoundingClientRect().top > window.innerHeight * 0.5)) el.scrollIntoView({ block: "start" });
 }
+// owner, 2026-12-29: on a phone the map is under the list, 5 to 11 screens down: « Voir la carte » (under the count) brings it to the
+// top of the screen, « Revenir à la liste » (above it) goes back to the results' heading; the focus follows, without any animation
+function carteVers(carte) {
+  const el = document.getElementById(carte ? "carte-osm" : "carte-h2");
+  if (!el) return;
+  const geste = gardeFocus.geste, place = () => (carte ? el.closest(".carte-mapcol") : el).scrollIntoView({ block: "start" });
+  focusLa(el);
+  place();
+  // what is above still grows (the letters of the page, cards that arrive): placed again, until the student touches the page or leaves it
+  if (!window.ResizeObserver) return;
+  new ResizeObserver((_, o) => { if (document.activeElement === el && geste === gardeFocus.geste) place(); else o.disconnect(); }).observe($view);
+}
+// the list drawn again above the map (an answer that comes late, the map moved: ten cards become two) never carries away the map
+// the student looks at: not every phone keeps it in place by itself. Read before the drawing; what it returns is called after it.
+// Once for a drawing inside another one (the cards inside the list): each reading makes the phone lay the page out
+function carteTient() {
+  if (carteUI.tient) return () => {};
+  carteUI.tient = true;
+  const col = narrow() ? $view.querySelector(".carte-mapcol") : null, avant = col ? col.getBoundingClientRect().top : Infinity;
+  return () => { carteUI.tient = false; const d = avant < window.innerHeight / 2 ? col.getBoundingClientRect().top - avant : 0; if (Math.abs(d) >= 1) window.scrollBy(0, d); };
+}
 // lot 1, PR 13 (Léa read « Mot compris : licence » as « only licence was understood »): every typed word the search used is
 // said, the recognised ones (acronyms, places, corrections) first, then « Mots cherchés » for the plain words; with a keyword
 // around a town, the order is said in words
@@ -3766,6 +3789,10 @@ async function viewCarte(dArg, mArg) {
   const fresh = $view.dataset.rendered !== "carte";                  // audit PR 4: entering the page (not a re-render of it)
   if ($view.dataset.rendered !== "carte") $view.innerHTML = `${explorerViews("carte")}<div class="card carte-head"><h1>Rechercher une formation</h1><p class="small muted" role="status">Chargement des formations…</p><p class="cs-wait">La liste rassemble toutes les formations de Parcoursup, avec la carte et les filtres. Sur un téléphone ou une connexion lente, il faut parfois quelques secondes.</p></div>`;
   document.title = "Rechercher une formation — SupCompass";       // the tab already names the page while it loads (R8 rule)
+  // owner, 2026-12-29: « Voir ces formations sur la carte → » (« Où je me situe ») ends on the map on a phone, once the list is drawn
+  // above it (`draw`), unless the student has touched the page since the tap
+  let vers = dArg === "t" ? { geste: gardeFocus.geste } : carteUI.vers;
+  carteUI.vers = null;
   const P = bacProfile();                                                // sprint 21: no zone outside terminale
   const serie = P && ["bg", "bt", "bp"].includes(P.serie) ? P.serie : "bg";
   // R5: the profile's own codes ("sm" was never a profile value: a sans-mention student got no zone on the map)
@@ -3787,7 +3814,7 @@ async function viewCarte(dArg, mArg) {
   else if (rienCoche) fetch(`/api/carte/zones?diplome=${encodeURIComponent(CARTE_TOUS)}&${sq}${vq}&mention_bac=${encodeURIComponent(bandParam(VP))}&lecture=prete`).catch(() => null);
   const FAC = await api("/api/carte");
   // "#/carte/t/<type_key>" comes from Mon parcours: its most frequent type of diploma
-  if (dArg === "t") { const d = FAC.types[mArg]; location.replace(`#/carte/${encodeURIComponent(d || "")}`); return; }
+  if (dArg === "t") { if (!location.hash.startsWith("#/carte/t/")) return; const d = FAC.types[mArg]; carteUI.vers = vers; location.replace(`#/carte/${encodeURIComponent(d || "")}`); return; }
   // a shared search (#/recherche/...): its types and mentions now, its words, place and groups once the layer is read
   const shareRaw = carteUI.pendingShare;
   carteUI.pendingShare = null;
@@ -3984,6 +4011,7 @@ async function viewCarte(dArg, mArg) {
     <section class="carte-results card" aria-labelledby="carte-h2"><h2 id="carte-h2">Formations trouvées</h2>
       <div id="carte-dip"></div>
       <p class="muted small" id="carte-count"></p>
+      <button type="button" class="btn-sec carte-vers" id="carte-voir" hidden>Voir la carte</button>
       <label class="cs-tri small">Trier par <select id="cs-tri">${CARTE_TRIS.map(([k, l]) => `<option value="${k}"${carteUI.tri === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
       <div id="carte-sel" aria-live="off"></div>
       <div id="carte-items"></div>
@@ -3998,6 +4026,7 @@ async function viewCarte(dArg, mArg) {
       <p class="small cs-diplomes"><a href="#/diplomes">Parcourir la liste des diplômes</a> : une page par diplôme, toutes ses formations en France côte à côte.</p>
     </section>
     <div class="carte-mapcol">
+      <button type="button" class="btn-sec carte-vers" id="carte-liste" hidden>Revenir à la liste</button>
       <div class="legend" id="carte-legend"></div>
       <div class="carte-box"><div id="carte-osm" class="carte-osm"></div></div>
       <p class="muted small">Fond de carte OpenStreetMap : votre navigateur demande les images de la carte aux serveurs d'OpenStreetMap, qui voient votre adresse IP. Votre profil et vos filtres ne leur sont pas envoyés.</p>
@@ -4179,6 +4208,7 @@ async function viewCarte(dArg, mArg) {
       if (F.autour) { carteUI.map.fitBounds(carteCercle(F.autour), vif); return; }      // the whole circle, whatever the screen: the list is what the map shows
       if ((kw || F.lieu) && pts.length) { carteUI.map.fitBounds(pts, { maxZoom: 12, padding: [24, 24], ...vif }); return; }   // moveend draws again
     }
+    const tient = carteTient();
     const vb = carteUI.map && carteUI.map.getBounds();
     const inView = (f) => !vb || !vb.isValid() || (f.lat != null && (vb.contains([f.lat, f.lon]) || autresLieux(f).some((p) => vb.contains([p[0], p[1]]))));
     const rank = carteNameRank(C), sortName = new Map(kept.map((f) => [f, carteSortName(f)]));
@@ -4291,7 +4321,9 @@ async function viewCarte(dArg, mArg) {
           if (p && !kept.some((f) => has(f, `${p.diplome}\u0000${p.groupe}`))) p = null;    // none of its formations in the list
           mixed = !!p;
         }
+        const tient = carteTient();
         setHtml(box, diplomeHint(p, shownN, paidIn, mixed));
+        tient();
       });
     }
     setHtml(document.getElementById("carte-legend"), ok && !zonesReady ? `<span class="muted">${zonesKo ? "Zones indisponibles pour le moment." : "Zones en cours de chargement…"}</span>` : ok ? carteLegende(counts) : `<span><i class="lg-autre" style="background:var(--muted)"></i>${isReo(store.get("profile", null)) ? "Formation (pas de zone hors terminale)" : "Formation (sans profil, pas de zone)"}</span>`);
@@ -4302,9 +4334,16 @@ async function viewCarte(dArg, mArg) {
     drawCards();
     // audit 10, PR 11 (produit M6): nothing found = the ways on only; no sort, legend or link to share for an empty list
     ["#cs-ordre", ".cs-tri", ".cs-lire", "#carte-legend", ".cs-share-card"].forEach((s) => { const e = $view.querySelector(s); if (e) e.hidden = !kept.length; });
+    // the ways to the map and back, only when it could be loaded and one of the formations found has a place on it
+    const surCarte = !!carteUI.map && kept.some((f) => f.lat != null);
+    ["carte-voir", "carte-liste"].forEach((id) => { document.getElementById(id).hidden = !surCarte; });
+    tient();
     // lot 1, PR 11: after « Rechercher » the page goes down to the results on a phone (the first one was about two screens
     // lower: Yanis), and the count is said in the status line and takes the focus (audit 10, PR 9)
     if (carteUI.jump) { carteUI.jump = false; carteJump(kept.length); }
+    // data-arrivee: the route, which ends after this, leaves the focus on the map (`a11yAfterRoute`)
+    if (vers && surCarte && narrow() && vers.geste === gardeFocus.geste) { box.dataset.arrivee = "1"; carteVers(true); }
+    vers = null;
     if (fetch) figuresPage();
     points(kept);
     // audit 10, PR 9: a filter, an order or a type ticked says its new count (a blind student did not know the list was empty)
@@ -4341,6 +4380,7 @@ async function viewCarte(dArg, mArg) {
   // count, sort or map marker is redone for an answer that changes none of them (each full draw blocked a phone ~0.3 s)
   function drawCards() {
     if (!lastCards || seq !== carteUI.seq || $view.dataset.rendered !== "carte" || !document.getElementById("carte-items")) return;
+    const tient = carteTient();
     showSel();
     // step 10: a late answer (figures, zones) redraws the cards: the button or link that held the keyboard focus gets it back
     const items = document.getElementById("carte-items"), on = items.contains(document.activeElement) ? document.activeElement : null;
@@ -4348,6 +4388,7 @@ async function viewCarte(dArg, mArg) {
     gardeOuverts(items, () => { items.innerHTML = carteList(lastCards.listed, ctx, lastCards.empty); });
     if (cle) { const b = [...items.querySelectorAll(`[${cle}]`)].find((x) => x.getAttribute(cle) === val); if (b) b.focus({ preventScroll: true }); }
     bindCarte();
+    tient();
     document.querySelectorAll("[data-cpage]").forEach((b) => { b.onclick = () => { carteUI.page = Math.max(0, carteUI.page + Number(b.dataset.cpage)); drawCards(); figuresPage();
       const top = document.getElementById("carte-count"), un = cartePage(), de = carteUI.page * un + 1;
       dire(`Page ${fmt(carteUI.page + 1)} : formations ${fmt(de)} à ${fmt(Math.min(de + un - 1, lastCards.listed.length))} sur ${fmt(lastCards.listed.length)}`);
@@ -4364,7 +4405,8 @@ async function viewCarte(dArg, mArg) {
     bindCarte();
     document.querySelectorAll(".carte-rc").forEach((el) => el.toggleAttribute("aria-current", el.dataset.pick === carteUI.sel));
     if (f) figures([f]);          // a marker's formation may be on no loaded page of the list (Codex): its figures too
-    if (fromMap && f) document.getElementById("carte-sel").scrollIntoView({ block: "nearest" });
+    // on a phone from its top, « Voir la carte » whole above it: « nearest » showed the end of a card taller than the screen
+    if (fromMap && f) document.getElementById("carte-sel").scrollIntoView({ block: narrow() ? "start" : "nearest" });
   }
   function bindCarte() {
     // audit 10, PR 9: a vœu or a comparator tap changes no filter, count, order or marker: the cards alone (0.57 s before, on a phone)
@@ -4372,6 +4414,9 @@ async function viewCarte(dArg, mArg) {
     $view.querySelectorAll("[data-cmp]").forEach((b) => { b.onclick = () => basketAction(b.dataset.cmp, drawCards, [`[data-cmp="${b.dataset.cmp}"]`, "#carte-count"]); });
     $view.querySelectorAll("[data-unpin]").forEach((b) => { b.onclick = () => { carteUI.sel = null; carteUI.pin = false; showSel(); }; });
   }
+  carteUI.tient = false;                          // a drawing that failed on the page before never disables it here
+  document.getElementById("carte-voir").onclick = () => carteVers(true);
+  document.getElementById("carte-liste").onclick = () => carteVers(false);
   const triEl = document.getElementById("cs-tri");
   if (triEl) triEl.onchange = () => { carteUI.tri = CARTE_TRIS.some(([k]) => k === triEl.value) ? triEl.value : "pertinence"; carteUI.page = 0; carteUI.dit = true; draw(); };
   function save(repanel = true) { carteUI.dit = true; carteUI.restored = []; store.set("carteFiltres2", F); carteUI.page = 0; if (repanel) panel(); draw(); }
