@@ -10059,8 +10059,20 @@ second tab of theirs (Ctrl + click on a link).
   redraws when the path changed (`routedPath`), once (`popHref`): a student coming from Google no longer stays on the wrong page.
 - **« Mon profil » opened from a formation** offers « Revenir à la formation que vous regardiez » once the profile is in place. The
   formation is kept in this tab's memory only (`pfOrigine`): never stored, never sent, gone with a reload or when the profile is erased.
+- **The same text at the same height** (29 December 2026): on a small phone each « back » to a formation landed some 200 px lower than the time before,
+  to the comparator 660 px. The height in pixels was put back before Plan B arrived above; the browser then moved the scroll to keep the
+  text in place, and the moved height was saved over the good one. Each entry of the history now keeps, beside its height `y`, three texts of the top of the
+  screen (`state.r`, `reperes`: their tag, length, number, rank and height, never their words) and the folds left open on the screen.
+  Back and forward put the first one the page holds at the same height (`retour`), and hold it there while late answers arrive, on Safari
+  too, which does not hold the scroll by itself. Meanwhile nothing is saved, so the error can no longer add up. Until one of the three texts is there (a screen
+  full of Plan B), the height `y` is put back; the profile's bar that grows above and the phone turned move nothing either, and another page opened over it ends the hold.
+  The « i » left for its method goes through the same function. The student's first gesture ends it, as does a scroll without a gesture (a screen reader,
+  the top of an iPhone), in a page still loading too. No storage, no request, no measure, the same address and focus. A list
+  opened further (« Voir plus ») or a fold that asks the server when opened is not opened again: the height in pixels then remains.
 - Red team `scripts/redteam_retour.py` (RB1 six journeys in a browser, RB2 the way back, RB3 nothing stored nor sent, RB4 wiring, RB5
-  mutants served in memory); `tests/test_retour.py`.
+  mutants served in memory, RB7 eight pages back and forward, RB8 with late answers, RB9 the first gesture, folds, what is kept,
+  a Plan B still to come, the profile's bar, the phone turned, an address typed); every night in
+  `browser_nightly.py`; `tests/test_retour.py`.
 
 ## « Marseille » is a place, « dentiste » is a job (sprint 2 of January 2027, owner, 27 December 2026)
 
@@ -10402,7 +10414,7 @@ the student's question first, then the caution that prevents a misreading (small
   ministry's figures (`rupture.mesure_rangs`); no method tells that change, so no link either.
 - **Back from the method**: the open tab of `tabbed()` (formation and job pages) is kept in the history entry (`history.state.onglet`), and so is the « i » left
   for its method (`state.i`: its key, its rank, its height on the screen). Back or forward opens the same tab and shows the same « i » at the same place, its fold open
-  and the focus on it, its bubble closed: the next Tab goes on from there (`tipRetour`; late answers are followed for 4 seconds). The first gesture of the
+  and the focus on it, its bubble closed: the next Tab goes on from there (`retour`, below; an answer that comes late is followed until then). The first gesture of the
   student ends it and forgets the « i »; the page's own scroll does not, so a second back finds it too. The address never says the tab, and a plain visit opens the first one.
 - The words are sorted without their accents (« Étapes » at E).
 - Red team `scripts/redteam_methode_courte.py` (MC1-MC8: coverage, headings tied to their text, length and words of every « i », numbers with their direction
@@ -10517,6 +10529,18 @@ four points that do not touch the rule by `preenregistrement-v63.md` after two i
 Red team `scripts/redteam_robustesse_messages.py` (MS1-MS16): the rule written a second time with its own draws, every real message
 and the published re-runs re-derived, the alarms and the two tests on crafted data, the wording, the screens cut from `app.js` and run in
 Node, 98 seeded defects. The counts of v62 are compared only on the data of v62 (a digest): a new campaign does not fail the tests.
+
+## The search page answers a touch while it loads (sprint 5, PR 5.2, 28 December 2026)
+
+Audit 13 measured several freezes per load on a phone. The page did in one go what it now does in steps, with a pause (`souffle`)
+between two of them: the layer's 23,297 rows decoded by slices, the names ranked, the place list, the zones, the list, then the map's
+points (thousands of pixels under the cards on a phone). After each pause the page checks that it is still the one shown.
+The first list no longer waits for the map's zoom animation. The same rows, zones, order and counts: nothing a student reads changes.
+
+What stays: reading the JSON answer itself is one step of the browser, that a page cannot cut.
+
+Red team: `scripts/redteam_coherence.py` CO5 (slices = the whole, a pause without its check, an old draw's points) and CO6 (one full
+draw without a profile, two with one, the ranking apart). Owner's budgets unchanged (VT6).
 
 to make a vœu it leaves the page. Red team `scripts/redteam_viser.py` (VI1-VI5); `tests/test_viser.py`.
 
