@@ -751,13 +751,13 @@ SEASONAL_PAGES: dict[str, dict] = {
     },
     "portes-ouvertes": {
         "title": f"Journées portes ouvertes (JPO) post-bac | {SITE}",
-        "description": "Retrouver les dates officielles de journées portes ouvertes des formations Parcoursup par académie, ville ou liste de vœux.",
+        "description": "Retrouver les dates de journées portes ouvertes et de webinaires publiées pour les formations Parcoursup, par ville, département ou liste de vœux.",
         "h1": "Journées portes ouvertes (JPO)",
         "intro": "Consultez les dates de journées portes ouvertes publiées par les établissements et exportez celles de votre liste de vœux.",
         "points": [
-            "Dates publiées par les établissements sur Parcoursup et l'Onisep, filtrables par académie et par formation.",
+            "Dates publiées par les établissements, à filtrer par ville, distance, département ou formation.",
             "Export iCal (.ics) des JPO correspondant aux formations enregistrées dans votre liste.",
-            "Conseils pratiques pour préparer vos questions le jour de la visite.",
+            "Les webinaires et les visites en ligne, à suivre de chez vous.",
         ],
     },
     "accompagner": {
@@ -777,9 +777,9 @@ SEASONAL_PAGES: dict[str, dict] = {
         "h1": "Seconde et Première : choisir ses spécialités",
         "intro": "Observez quelles formations recrutent chaque combinaison de spécialités de Terminale à partir des chiffres officiels Parcoursup.",
         "points": [
-            "Comparer la part d'admis par paire de spécialités pour les licences, BUT, BTS, CPGE, PASS et écoles.",
-            "Repérer les attendus officiels avant le choix définitif des spécialités de Première et Terminale.",
-            "Consulter les taux de réussite, poursuites d'études et débouchés métiers associés.",
+            "Choisir trois spécialités de première et lire les trois paires possibles en terminale.",
+            "Pour chaque paire, voir sa part parmi les admis des licences, BUT, BTS, classes prépas et écoles.",
+            "Garder un repère honnête : des parts d'admis des années passées, pas un conseil de spécialités.",
         ],
     },
     "apres-juin": {
@@ -895,8 +895,13 @@ def nouvelle_text(n: dict) -> str:
     return f"{lieu}{quoi}. Elle n'est pas dans les derniers chiffres d'admission du ministère."
 
 
-def nouvelle_body(n: dict, autres: list[dict] | None = None, lps: bool = False) -> str:
-    """Audit 10, PR 2: the server page of a formation new on the newest Parcoursup map (nouvelle.py): names, no figure, the fiche."""
+def nouvelle_body(n: dict, autres: list[dict] | None = None, lps: bool = False, frais: dict | None = None) -> str:
+    """Audit 10, PR 2: the server page of a formation new on the newest Parcoursup map (nouvelle.py): names, no figure of the ministry, the
+    fiche. Audit 14: the rate of its first campaign and its fees, as the app's page prints them."""
+    sv = n.get("taux_suivant")
+    taux = (f'<p>Taux d\'accès {esc(sv["session"])} : <strong>{esc(pct(sv["taux"]))}</strong>, tous les candidats, phase principale{suivant_peu(sv)}.</p>' if sv else "")
+    lignes = "".join(f'<li>{esc(x["rubrique"])} : {esc(x["texte"])}</li>' for x in (frais or {}).get("lignes") or [])
+    cout = f'<section class="card"><h2>{esc(frais["titre"])}</h2><ul>{lignes}</ul><p class="muted small">Source : la fiche Parcoursup.</p></section>' if lignes else ""
     fiche = f' · <a href="{esc(n["fiche_url"])}" rel="noopener">Fiche Parcoursup</a>' if n.get("fiche_url") else ""
     li = "".join(f'<li><a href="/formation/{esc(x["cod_aff_form"])}">{esc(x["etablissement"])} · {esc(x["formation"])}</a> · {esc(x["ville"])}</li>' for x in autres or [])
     suite = (f'<section class="card"><h2>Autres formations du même diplôme sans chiffres du ministère, académie {_acad_de(n["academie"])}</h2><ul>{li}</ul></section>' if li else "")
@@ -905,7 +910,7 @@ def nouvelle_body(n: dict, autres: list[dict] | None = None, lps: bool = False) 
         suite = L.regles_html() + '<p class="small"><a href="/lps">Toutes les Licences Portail Santé, par académie</a></p>' + suite
     return (f'<article class="seo" data-seo="formation"><div class="card"><h1>{esc(n["formation"])} · {esc(n["etablissement"])}</h1>'
             f'<div class="muted small">{esc(n["ville"])} · académie {_acad_de(n["academie"])} · n° Parcoursup {esc(n["cod_aff_form"])}</div>'
-            f'<p>{esc(nouvelle_text(n))}</p><p><a href="/#/f/{esc(n["cod_aff_form"])}">Voir la page complète</a>{fiche}</p></div>{suite}</article>')
+            f'<p>{esc(nouvelle_text(n))}</p>{taux}<p><a href="/#/f/{esc(n["cod_aff_form"])}">Voir la page complète</a>{fiche}</p></div>{cout}{suite}</article>')
 
 
 def occupe_body(what: str) -> str:

@@ -764,7 +764,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { border-color: var(--line-input); }
 select { max-width: 100%; }
 label:has(> select) { display: inline-block; max-width: 100%; }
-#view:focus, #view h1:focus { outline: none; }
+#view:focus, #view h1:focus:not(:focus-visible) { outline: none; }   /* audit 14: with a keyboard, the title a page lands on shows its frame */
 .scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .tip.tip-off::after { display: none; }
 .tip-stack { display: none; }                         /* shown only where a table.stack stacks (phone) */

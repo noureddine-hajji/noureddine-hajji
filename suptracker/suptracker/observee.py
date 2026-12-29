@@ -339,6 +339,18 @@ def _details(con) -> tuple[dict, dict]:
     return _DET["d"]
 
 
+def _annees_bts(con) -> str | None:
+    """The school years of leavers the ministry pools in the BTS rates served (« 2023-2024 »); None when it names no pool of two."""
+    if "an" not in _DET:
+        try:
+            a = con.execute("SELECT max(annee) FROM core.inserjeunes_bts").fetchone()[0] or ""
+        except duckdb.CatalogException:       # a warehouse without the source
+            a = ""
+        m = re.fullmatch(r"cumul (\d{4}-\d{4})", a)
+        _DET["an"] = m.group(1) if m else None
+    return _DET["an"]
+
+
 def reset() -> None:
     _DET.clear()
     _RES.clear()
@@ -412,6 +424,9 @@ def for_formation(con, cod: str, fili: str | None, titre: str | None = None) -> 
         emploi.update(kind="publie", valeur=round(val), promo=c.get("promo"), source=c.get("source"))
         # Codex, PR #236: InserSup publishes a licence for the whole university (all disciplines) and a school's level for all its
         # programmes of that level (socle ECARTS « licence_universite »): the page says whose figure it is
+        if g == "bts" and (an := _annees_bts(con)):
+            # audit 14 (données, 4): the leavers only, two years pooled by the ministry, never « une seule promotion »
+            emploi["sortants"], emploi["cumul"] = "bts", an
         if g == "licence":
             emploi["portee"] = "universite"
         elif g == "ecoles":
@@ -431,7 +446,7 @@ def for_formation(con, cod: str, fili: str | None, titre: str | None = None) -> 
                 lo, hi = sorted((round(val), round(mine["prev"])))
                 if lo != hi:
                     emploi["plage"] = [lo, hi]
-            else:
+            elif "cumul" not in emploi:
                 emploi["une_seule"] = True
         if g == "licence" and c.get("e1_masters") is not None:
             m = {"valeur": round(c["e1_masters"]), "n_masters": c.get("n_masters"), "h": c.get("h_masters")}
