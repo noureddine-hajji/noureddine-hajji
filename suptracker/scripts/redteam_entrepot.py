@@ -580,7 +580,7 @@ def publish_ok(mod) -> tuple[bool, str]:
             if ok is not passe or (passe and recu[0] != 24 << 20):
                 bad.append(f"a slow upload, {duree} s allowed: {ok}, {recu[0]} bytes received")
         gros.unlink()
-        if t[0] > mod.DUREE + mod.SILENCE or 75 + (mod.DUREE + mod.SILENCE) / 60 + 10 > int(job.group(1)):
+        if t[0] > mod.DUREE + mod.SILENCE or (mod.DUREE + mod.SILENCE) / 60 + 10 > int(job.group(1)):      # audit 14: this job only publishes, the build has its own time
             bad.append(f"the tries take {t[0] / 60:.0f} minutes, the job {job.group(1)}")
         # a refusal is not a cut: said at once
         st6 = nouvel_etat()

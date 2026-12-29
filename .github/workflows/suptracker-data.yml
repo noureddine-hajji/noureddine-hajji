@@ -38,6 +38,11 @@ concurrency:
 env:
   # the key of the removed contacts' digests (suptracker/coordonnees.py): empty until a removal is asked for
   SUPTRACKER_RETIRES_CLE: ${{ secrets.SUPTRACKER_RETIRES_CLE }}
+env:
+  # the inputs of the warehouse that are neither its code (build_inputs.py) nor a harvest (harvest_fingerprint.sh): compared too
+  # before a publication, else an old warehouse would carry the digest of a newer source (independent review, 29 December 2026)
+  AUTRES_ENTREES: "scripts/verify_ground_truth.py scripts/verify_persona.py requirements* pyproject.toml data/sources data/salaires/*.csv.gz docs/robustesse/facteur-resultat.json"
+
 jobs:
   # Brings a new official source into the repository for inspection before an ingestion is
   # designed (the SIES hosts are blocked in the development sandbox).
@@ -140,6 +145,7 @@ jobs:
     outputs:
       code: ${{ steps.lu.outputs.code }}
       moisson: ${{ steps.lu.outputs.moisson }}
+      autres: ${{ steps.lu.outputs.autres }}
     defaults:
       run:
         working-directory: suptracker
@@ -208,6 +214,7 @@ jobs:
           [ -n "$inputs" ]
           echo "code=$(git ls-files -s -- $inputs | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "moisson=$(bash scripts/harvest_fingerprint.sh)" >> "$GITHUB_OUTPUT"
+          echo "autres=$(git ls-files -s -- $AUTRES_ENTREES | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Keep what was built for the job that publishes
         run: python scripts/construit.py emballer "$RUNNER_TEMP/construit"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -243,6 +250,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           LU_CODE: ${{ needs.build-data.outputs.code }}
           LU_MOISSON: ${{ needs.build-data.outputs.moisson }}
+          LU_AUTRES: ${{ needs.build-data.outputs.autres }}
         run: |
           python3 scripts/construit.py deballer "$RUNNER_TEMP/construit"
           # Publish only when the SIES inputs or the pipeline code changed: an identical rebuild must not add a release
@@ -260,7 +268,8 @@ jobs:
           inputs=$(python3 scripts/build_inputs.py)
           [ -n "$inputs" ]
           code_fp=$(git ls-files -s -- $inputs | sha256sum | cut -d' ' -f1)
-          if [ "$code_fp" != "$LU_CODE" ] || [ "$(bash scripts/harvest_fingerprint.sh)" != "$LU_MOISSON" ]; then
+          if [ "$code_fp" != "$LU_CODE" ] || [ "$(bash scripts/harvest_fingerprint.sh)" != "$LU_MOISSON" ] || \
+             [ "$(git ls-files -s -- $AUTRES_ENTREES | sha256sum | cut -d' ' -f1)" != "$LU_AUTRES" ]; then
             echo "::error::an input of the warehouse changed on the branch during the build: nothing is published, start the build again"; exit 1
           fi
           fp=$( { jq -r '.[].sha256' data/raw/manifest.json | sort; \
@@ -283,5 +292,5 @@ jobs:
           git commit -m "Refresh SIES warehouse ($(date -u +%Y-%m-%d))"
           # Wave 0 (SC-23): after any rebase in git_push_retry.sh, refuse to publish if harvest or pipeline inputs drifted meanwhile
           export BUILD_INPUTS="$inputs" BUILD_CODE_FP="$code_fp" HFP_SCRIPT="scripts/harvest_fingerprint.sh"
-          export GIT_PUSH_PRECHECK='[ "$(bash "$HFP_SCRIPT")" = "$(cat data/harvest_fingerprint.txt)" ] && [ "$(git ls-files -s -- $BUILD_INPUTS | sha256sum | cut -d" " -f1)" = "$BUILD_CODE_FP" ]'
+          export GIT_PUSH_PRECHECK='[ "$(bash "$HFP_SCRIPT")" = "$(cat data/harvest_fingerprint.txt)" ] && [ "$(git ls-files -s -- $BUILD_INPUTS | sha256sum | cut -d" " -f1)" = "$BUILD_CODE_FP" ] && [ "$(git ls-files -s -- $AUTRES_ENTREES | sha256sum | cut -d" " -f1)" = "$LU_AUTRES" ]'
           bash scripts/git_push_retry.sh "$GITHUB_REF_NAME"   # fetch, rebase, push; retried if another workflow pushed meanwhile

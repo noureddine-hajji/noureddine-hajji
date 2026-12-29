@@ -35,7 +35,8 @@ class Ctx:
         self.over, self.db = src or {}, db
 
     def src(self, k):
-        return self.over.get(k) or {"wf": WF, "py": ROOT / "scripts" / "construit.py", "api": ROOT / "suptracker" / "api.py"}[k].read_text(encoding="utf-8")
+        return self.over.get(k) or {"wf": WF, "py": ROOT / "scripts" / "construit.py", "api": ROOT / "suptracker" / "api.py",
+                                    "hfp": ROOT / "scripts" / "harvest_fingerprint.sh"}[k].read_text(encoding="utf-8")
 
     def module(self):
         m = types.ModuleType("construit_essai")
@@ -116,7 +117,7 @@ def co2(c):
         bad.append("probe written before being checked")
     if pub["needs"] != "build-data" or "needs.build-data.result == 'success'" not in str(pub.get("if")) or w["jobs"]["probe-ecrire"]["needs"] != "probe":
         bad.append(("waits", pub["needs"], pub.get("if")))
-    if set(lire.get("outputs") or {}) != {"code", "moisson"} or "${{ needs" in der or "${{ inputs" in json.dumps(w["jobs"]["probe-ecrire"]):
+    if set(lire.get("outputs") or {}) != {"code", "moisson", "autres"} or "${{ needs" in der or "${{ inputs" in json.dumps(w["jobs"]["probe-ecrire"]):
         bad.append("an output of the build written into a command")
     return not bad, f"{len(w['jobs'])} jobs; problems {bad[:4]}"
 
@@ -126,7 +127,11 @@ def co3(c):
     import yaml
     der = yaml.safe_load(c.src("wf"))["jobs"]["publier"]["steps"][-1]["run"]
     bad = []
-    for nom, code, moisson, avant, attendu in (("same inputs", None, None, "", (0, True)), ("code changed", "autre", None, "", (1, False)),
+    src = c.src("wf")
+    ligne = next(x for x in src.splitlines() if "git ls-files -s -- $inputs scripts/verify_ground_truth.py" in x)
+    vus = c.src("hfp") + yaml.safe_load(src)["env"]["AUTRES_ENTREES"]
+    bad += [("an input published without being compared", x) for x in re.findall(r"(?:data|docs|scripts)/[\w./*\-]+|pyproject\.toml|requirements\*", ligne.split("; cut ")[0]) if x not in vus]
+    for nom, code, moisson, avant, attendu in (("same inputs", None, None, "", (0, True)), ("code changed", "autre", None, "", (1, False)), ("a source changed", None, None, "autre", (1, False)),
                                                ("harvest changed", None, "autre", "", (1, False)), ("no output", "", "", "", (1, False))):
         with tempfile.TemporaryDirectory() as t:
             t = Path(t)
@@ -144,12 +149,13 @@ def co3(c):
             for x in ("git init -q", "git add code.py scripts data/verification"):
                 subprocess.run(x.split(), cwd=t, env=env, check=True)
             vrai = subprocess.run("git ls-files -s -- code.py | sha256sum | cut -d' ' -f1", shell=True, cwd=t, env=env, capture_output=True, text=True).stdout.strip()
-            env |= {"LU_CODE": vrai if code is None else code, "LU_MOISSON": "moisson1" if moisson is None else moisson}
+            vide = subprocess.run("git ls-files -s -- data/sources | sha256sum | cut -d' ' -f1", shell=True, cwd=t, env=env, capture_output=True, text=True).stdout.strip()
+            env |= {"AUTRES_ENTREES": "data/sources", "LU_AUTRES": avant or vide, "LU_CODE": vrai if code is None else code, "LU_MOISSON": "moisson1" if moisson is None else moisson}
             r = subprocess.run(["bash", "-e", "-c", der], cwd=t, env=env, capture_output=True, text=True, timeout=60)
             ordre = (t / "ordre").read_text() if (t / "ordre").exists() else ""
             if (r.returncode, "publier" in ordre) != attendu or attendu[1] and ordre != "controle publier verifier pousse":
                 bad.append((nom, r.returncode, ordre, r.stderr[-160:]))
-    return not bad, f"4 runs; problems {bad[:2]}"
+    return not bad, f"5 runs; problems {bad[:2]}"
 
 
 @check("CO4 (--real) an académie nobody named is refused on the two costly routes; the real ones and none answer")
@@ -193,6 +199,8 @@ MUTANTS = [
     ("CO2", "published after a red build", "wf", " && needs.build-data.result == 'success' }}", " }}"),
     ("CO3", "a changed input published", "wf", 'nothing is published, start the build again"; exit 1', 'nothing is published, start the build again"'),
     ("CO3", "the harvest not compared", "wf", '|| [ "$(bash scripts/harvest_fingerprint.sh)" != "$LU_MOISSON" ]', ""),
+    ("CO3", "a source not compared", "wf", " || \\\n             [ \"$(git ls-files -s -- $AUTRES_ENTREES | sha256sum | cut -d' ' -f1)\" != \"$LU_AUTRES\" ]; then", "; then"),
+    ("CO3", "the salaries forgotten", "wf", "data/sources data/salaires/*.csv.gz docs/robustesse/facteur-resultat.json\"", "data/sources docs/robustesse/facteur-resultat.json\""),
     ("CO4", "Plan B takes any name", "api", "    academie = _academie(academie)\n    cod = CSV.principal(", "    cod = CSV.principal("),
 ]
 

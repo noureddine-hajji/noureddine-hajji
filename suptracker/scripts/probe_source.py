@@ -10,10 +10,14 @@ import hashlib
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlparse
 
 import httpx
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from moisson import SUFFIXES  # noqa: E402
 
 MAX_FILES = 20
 MAX_BYTES = 30_000_000
@@ -22,7 +26,11 @@ MAX_BYTES = 30_000_000
 def dest_name(url: str, taken: set[str]) -> str:
     """A file name for `url` that no other downloaded URL uses: same-basename links (other year
     folder, other query string) get a short URL hash so none overwrites another."""
-    name = re.sub(r"[^\w.\-]", "_", unquote(Path(urlparse(url).path).name)) or "file"
+    # plain letters and an ending the writing job accepts (moisson.py); index.json keeps the address, hence the true name
+    name = unicodedata.normalize("NFKD", unquote(Path(urlparse(url).path).name)).encode("ascii", "ignore").decode()
+    name = re.sub(r"\.{2,}", ".", re.sub(r"[^A-Za-z0-9_.\-]", "_", name)).lstrip(".-") or "file"
+    if not name.lower().endswith(SUFFIXES):
+        name += ".txt"
     if name in taken:
         stem, dot, ext = name.rpartition(".")
         tag = hashlib.sha256(url.encode()).hexdigest()[:8]
