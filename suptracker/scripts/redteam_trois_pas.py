@@ -352,7 +352,7 @@ VIVANTS = (
 )
 
 
-@check("TP5 mutants: every seeded bug is caught")
+@check("TP5 mutants: every seeded bug is caught (--browser adds the page's own)")
 def tp5(c):
     vrai, survivent = c.js, []
     for nom, a, z in MUTANTS:
