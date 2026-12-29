@@ -906,7 +906,7 @@ function appVoeuBoutons() {
 const AUTRE_ONGLET = { pistes: ["interets", "une-page"], voeux: ["voeux", "une-page"], voeuxApp: ["voeux", "une-page"], basket: ["compare"], profile: ["voeux", "une-page", "f", "carte", "parcours", "compare"] };
 function autreOnglet(k) {
   if (k !== null && !(k in AUTRE_ONGLET)) return;                       // null: everything was erased there
-  voeux.render(); basket.render(); appVoeuBoutons();
+  voeux.render(); basket.render(); appVoeuBoutons(); transferRefresh();   // the transfer link and its QR code carry the lists as they are now (Codex, PR 403)
   // the page's own buttons say it: the same words and the same limit, the click already bound is kept
   for (const [sel, bouton] of [["data-voeu", voeuButton], ["data-cmp", compareButton]]) document.querySelectorAll(`[${sel}]`).forEach((x) => {
     const t = document.createElement("template"); t.innerHTML = bouton(x.getAttribute(sel)); const neuf = t.content.firstElementChild;
