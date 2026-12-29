@@ -636,6 +636,15 @@ def qc13(c: Ctx):
     deux = str(2 * 86400)
     if "192.0.2.7" in A.visitor_id("192.0.2.7", CT.CAP_KEY, d) or CT.UpstashStore.LIMIT_LUA.count(f", {deux})") != 2 or f"now + {deux}" not in fn_src_py(CT.SqliteStore, "limit"):
         bad.append("what the counter keeps")
+    with tempfile.TemporaryDirectory() as t:                       # two days later, no other message: a reading or a restart drops it
+        for quoi in ("read", "restart"):
+            st = CT.SqliteStore(Path(t) / f"{quoi}.sqlite")
+            st.limit(("rl:a", 5), ("rl:b", 50))
+            with st._db() as x:
+                x.execute("UPDATE rl SET exp = exp - 172801")
+            st.all() if quoi == "read" else CT.SqliteStore(st.path)
+            if "rl:" in st.dump():
+                bad.append(f"the counter kept after two days ({quoi})")
     return not bad, f"missing or changed: {bad}"
 
 
@@ -737,6 +746,7 @@ def mutants():
     py("an approved text reworded", LG, "a_propos", lambda f: (lambda: f().replace("à l'avance", "dès que possible")), {"QC13"})
     py("the counter called anonymous again", LG, "confidentialite", lambda f: (lambda: f().replace("sous un pseudonyme calculé", "de façon anonyme, calculé")), {"QC13"})
     py("a counter kept a month", CT.UpstashStore, "LIMIT_LUA", CT.UpstashStore.LIMIT_LUA.replace("172800", "2592000"), {"QC13"})
+    py("a counter dropped only by the next message", CT.SqliteStore, "all", lambda f: (lambda self: []), {"QC13"})
     page_mut("the home without its line", "js", '<p class="small">Gratuit, indépendant, sans compte.</p>', "", {"QC13"})
     page_mut("a message shown unescaped", "stats", "${esc(x.message)}", "${x.message}", {"QC4"})
     page_mut("the page's subjects differ", "js", '["autre", "Autre chose"]', '["autre", "Autre"]', {"QC4"})
