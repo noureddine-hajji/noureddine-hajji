@@ -280,7 +280,7 @@ def ob5(c):
         bad.append(f"mixed horizons with no h_licence stored must say no month: {old}")
     for ok in (True, False):
         u = out[ok]["u"]["emploi"]
-        if not u.get("une_seule") or "plage" in u or u.get("sortants") != "but" or any("sortants" in (out[ok][k].get("emploi") or {}) for k in "ab"):
+        if not u.get("une_seule") or "plage" in u or u.get("sortants") != "but" or "sortants" in (out[ok]["a"].get("emploi") or {}) or (out[ok]["b"].get("emploi") or {}).get("sortants") != "bts":
             bad.append(f"BUT: {u}")
     txt = json.dumps(out, ensure_ascii=False).lower()
     for w in ("chance", "probab", "score", "classe"):
