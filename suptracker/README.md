@@ -10077,7 +10077,8 @@ second tab of theirs (Ctrl + click on a link).
   by the page that comes; a redraw then threw the answer away. The fold « Se faire accompagner » stays open.
 - **Long explanations**: on a phone, the bubble of a text over 600 characters was cut at the top of the screen and could not be scrolled (it is drawn
   by the style sheet). It opens as a panel over the page (`tipPanneau`), like any bubble cut because the text is enlarged: it scrolls under a finger
-  and with the arrows, and « Fermer », a tap elsewhere, Escape, Tab, a new page or a turned phone closes it, the keyboard back on its « i ». Other texts and computers keep the bubble.
+  and with the arrows, and « Fermer », a tap elsewhere, Escape, Tab, a new page or a turned phone closes it, the keyboard back on its « i ». Other texts and computers keep the bubble
+  (since 29 December, the « i » of a method opens it everywhere: see « Short help bubbles »).
   No text changed.
 - Known limit: with a slow answer, a student who went on with Tab comes back to the control they pressed.
 - Red team `scripts/redteam_focus_page.py` (FP1-FP4, 49 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
@@ -10239,6 +10240,35 @@ Two texts follow (seen by the second audit): the checklist of Mes vœux names th
 « Où je me situe » says « moins de 5 élèves de votre bac », the real limit, for the three bacs.
 Red team `scripts/redteam_estimation.py` (ES1-ES8, `--real`, `--browser`); `tests/test_estimation.py`.
 
+**How wrong the estimate can be (owner, 29 December 2026).** The fold « Estimation pour votre profil » of the formation page ends on one
+sentence (`estimEcart`), chosen by the number of candidates of the student's bac there: beyond 13 points about one time in three under 20
+candidates, one in four from 20 to 49, one in ten from 50. An estimate of 100 % gets no sentence: its gap is rarer than any of the three. Bac
+techno and pro only (a bac général student is never shown an estimate there). It stays in the closed fold: never a margin beside a figure
+(24 December), never on an official figure, never a chance. An unknown number says nothing (none on the data). Every sentence opens with « Là où
+Parcoursup publie le chiffre », because the fold stands under « aucun chiffre publié ».
+
+Measured on the 2025 campaign: the site's estimate, which reads the ministry's counts and no published figure of the bac, against the rate the
+Parcoursup fiche publishes for that bac (share beyond 13 points). « Like the folds shown » gives each fold the page really shows the share of the
+comparisons with as many candidates in the main phase, the only ones the fiche counts.
+
+| Candidates of the bac | The page says | Techno, all comparisons | Techno, like the folds shown | Pro, all comparisons | Pro, like the folds shown |
+|---|---|---|---|---|---|
+| under 20, estimate under 100 % | one in three | 31.1 % of 833 | 33.5 % (938 folds) | 34.6 % of 1,027 | 37.2 % (1,208 folds) |
+| 20 to 49, under 100 % | one in four | 20.2 % of 1,829 | 23.6 % (227 folds) | 19.0 % of 1,887 | 22.5 % (194 folds) |
+| 50 or more, under 100 % | one in ten | 9.2 % of 6,154 | 13.0 % (134 folds) | 9.7 % of 4,082 | 12.1 % (46 folds) |
+| any, estimate of 100 % | nothing | 3.7 % of 1,895 | | 7.0 % of 1,913 | |
+
+The owner had approved the idea on two example figures (one in ten from 20 candidates, one in five below). They averaged opposite cases the page
+can tell apart, so they were adapted. From 20 to 49 candidates, one in four rather than one in five: more than a third of those folds have
+fewer than 20 candidates in the main phase, and miss more often. The reports' own counts agree (20.7 % for the techno groups of 20
+to 49, 9.6 % and 10.2 % from 50). The counts are those of 2025; a formation
+that ended in 2022-2024 shows the same fold, and the sentences hold there too. Limits, not said on the page: under 10 candidates the gap is wider still (37 % techno, 45 % pro);
+under 20, an estimate from 90 to 99.9 % misses far less often (10 % techno, 14 % pro) than the one in three it is given; from 50
+candidates a pro estimate of 100 % is beyond 13 points 14 % of the time (5 folds shown); the published rate of a small group moves by 5 points or
+more with one candidate; the gap is measured within one campaign, and the next campaign's rate moves more than that. ES10 (`--real`) measures
+all this again under the sentence the page itself writes, and fails when one stops being true (share outside 0.7 to 1.4 times what it says);
+ES9 checks the texts and the closed fold, ES11 (`--browser`) the screens.
+
 ## « Quels métiers après chaque parcours ? » (owner, 28 December 2026)
 
 The owner asked for a table that places jobs beside the studies that lead to them, for pupils, parents and teachers, and chose the first of three
@@ -10335,6 +10365,39 @@ beside or above the list), never on paper, never animated. It is not a switch: b
 Red team `scripts/redteam_vers_carte.py` (VC1 to VC4, on three phones, answers held back, with and without the browser's own scroll anchoring;
 thirty-two seeded bugs, twenty-eight of them in the browser, every night); `tests/test_vers_carte.py`.
 
+## Short help bubbles, the whole method one step away (owner, 29 December 2026)
+
+The « i » beside a figure printed its whole method: 38 of the 40 texts were over 40 words, the longest 353. Each now says 40 words at most: the answer to
+the student's question first, then the caution that prevents a misreading (small groups, an estimate, past campaigns, never a chance of admission).
+
+- **The texts** are `glossary.BULLES`, one per key that `tip()` receives (36), served by `/api/meta` as `bulles` (about 2 kB more, compressed). Seven are the glossary's own
+  definitions, word for word; twelve are new glossary entries (steps of the selection, position in the filière, salaries...), written once for both.
+  No method (`METHODOLOGY`) was shortened nor reworded.
+- **The whole method** stays under « Méthode détaillée » on the glossary page, each at its own address, `#/glossaire/methode-<key>`: the page opens on the
+  word, the method unfolded (on the method itself when a long definition would leave it at the bottom of a small screen). A method shared by two words has one address.
+- **The way to it**: a bubble is drawn by the style sheet and cannot hold a link. A tap, a click or Enter on the « i » opens the small panel of 28 December
+  (`tipPanneau`) with « Lire la méthode complète » and « Fermer », on a computer too, where it takes the bubble's place (`tipPlace`). The mouse still
+  shows the bubble, which ends with « Appuyez sur « i » pour lire la méthode complète. ». The description read aloud is the same short text.
+- **Two dead « i »**: those of « Mes vœux » and « Du métier aux formations » asked for keys that do not exist and never showed. They do now; the
+  list of a student outside terminale, which has no zones, no longer asks for one.
+- **One sentence per bac when one cannot be true of all**: `journey_zones:bp` is what a bac pro reads under « Positionnement » (a rate read on their own
+  specialty makes a sécurité alone, `journey._zone(spe=True)`); same method, same address. Both name « hors-profil » and « accès très
+  ouvert », which takes the place of the three other zones for a non-selective licence of the student's secteur.
+- **The change of 2025** (`ruptureTxt(true)`): its « i » says the caution and « notre constat » in 40 words, and leads to the method of the access rate, where the
+  measured figures (`ruptureTxt()`, unchanged) are printed whole. The badge's text on the L.AS is under 40 words too. One exception, by name
+  (`LONGS` in the red team): the fees « selon le financement » keep the owner's text of 13 December. These texts have no method, so no link.
+  The note on the ranks of the last candidate called (`ruptureTxt(true, RUPT_RANGS)`, formation page and `#/evolution`) has its own words, measured on the
+  ministry's figures (`rupture.mesure_rangs`); no method tells that change, so no link either.
+- **Back from the method**: the open tab of `tabbed()` (formation and job pages) is kept in the history entry (`history.state.onglet`), and so is the « i » left
+  for its method (`state.i`: its key, its rank, its height on the screen). Back or forward opens the same tab and shows the same « i » at the same place, its fold open
+  and the focus on it, its bubble closed: the next Tab goes on from there (`tipRetour`; late answers are followed for 4 seconds). The first gesture of the
+  student ends it and forgets the « i »; the page's own scroll does not, so a second back finds it too. The address never says the tab, and a plain visit opens the first one.
+- The words are sorted without their accents (« Étapes » at E).
+- Red team `scripts/redteam_methode_courte.py` (MC1-MC8: coverage, headings tied to their text, length and words of every « i », numbers with their direction
+  and denominator, against the method and the code's constants, the zones' sentences played against `journey._zone`, cautions listed by hand, the glossary page run in
+  Node; MC6 opens every « i » of ten pages (thirteen readings, by bac) at 360 and 1280 px, of the four main ones at 320, 390 and 1440 px, light and dark, with a finger and with the keyboard, and goes back to the same
+  tab and the same « i », with a late answer too; MC7: 155 seeded bugs, 89 of them a bubble turned into its contrary); `tests/test_methode_courte.py`.
+
 ## The prépas meant for bacs pros can be found (audit 14, 28 December 2026)
 
 Eleven CPGE « en 3 ans, destinée aux bacs professionnels » (TSI, ECT) take 220 of the 223 bacs pros admitted in CPGE in 2025; a twelfth class
@@ -10382,6 +10445,16 @@ the student's bac is now compared with the campaign before: in another band (und
 - Why: on the ministry's rates, a rate of 35 to 65 % stays between 30 and 70 % a year later clearly less often when the year before was outside.
 - `carte.LEC_DRAPEAUX` has a tenth flag: the stored zones are built with it, so this ships with a data rebuild (an older store is computed).
 Red team `scripts/redteam_saut.py` (SA1-SA6, `--real`); `tests/test_saut.py`.
+
+## Holding the January peak: the guide and the refusals by hour (sprint 4, 28 December 2026)
+
+- `docs/incident.md` says the fast lane of a fix during the freeze: roll back first, one change with a check that failed before, a green `test`, the
+  owner's yes; and that no load is ever sent to Vercel, preview included, without its written agreement.
+- The site's own refusals (« très demandé, réessayez ») are counted by hour of Paris since PR 383 (audit 12). The private dashboard now names the three busiest hours. A count of the server, with nothing about the visitor.
+- Not done, on purpose: asking the periodic monitor for the exact version. The deployment already checks it, and a rollback, a merge whose
+  deployment is on its way or a commit that deploys nothing would each open a false alert.
+- After the fix is merged the guide says to restart the deployments only: step 4 as a whole would revert the fix (independent review).
+- Red teams: JA4 of `scripts/redteam_janvier.py`, PI5 of `scripts/redteam_pic.py`.
 
 ## The search page answers a touch while it loads (sprint 5, PR 5.2, 28 December 2026)
 

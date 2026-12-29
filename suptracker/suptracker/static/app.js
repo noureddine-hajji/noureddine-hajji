@@ -29,7 +29,7 @@ const FILI_TXT = { "Licence_Las": "Licence (L.AS)", "Ecole d'Ingénieur": "Écol
   "CPGE": "Prépa (CPGE)", "IFSI": "Institut de formation en soins infirmiers", "EFTS": "École du travail social" };
 // sprint A1 (audit of 2026-12-05): the ministry gives a licence and its « accès santé » twin (L.AS) the SAME name; only the
 // type tells them apart, so every place that names such a formation says it (search card, formation page; the lists: filiTxt)
-const LAS_HELP = "Formation avec option « accès santé » (L.AS) : la formation de ce nom, plus des enseignements de santé qui permettent de candidater aux études de médecine, maïeutique, odontologie, pharmacie ou kinésithérapie. Ce n'est pas la formation classique du même nom. À la rentrée 2027, la Licence Portail Santé (LPS) remplace le PASS et les L.AS.";
+const LAS_HELP = "La formation de ce nom, plus des enseignements de santé pour candidater en médecine, maïeutique, odontologie, pharmacie ou kinésithérapie. Ce n'est pas la formation classique. À la rentrée 2027, la Licence Portail Santé (LPS) remplace le PASS et les L.AS.";
 // owner, 2026-12-22: every sentence of the server that names the LPS carries Parcoursup's official page (its canonical address)
 const LPS_URL = "https://www.parcoursup.gouv.fr/trouver-une-formation/zoom-sur-des-formations-en-sante-lps-et-ifsi/comment-acceder-aux-etudes-de-5689";
 // audit 11, PR 6: the reform was named, its rules were not. Each sentence between « » is Parcoursup's own page (10 December 2026, kept in
@@ -106,9 +106,11 @@ const acadLieu = (a) => { const l = String(acadLabel(a) || ""); return a === "Et
 // (self-contained: the red teams copy `fmt` alone into their programs)
 const fmt = ((nf) => (v, d = 0) => (v === null || v === undefined || Number.isNaN(v)) ? "—" : (nf.get(d) || nf.set(d, new Intl.NumberFormat("fr-FR", { maximumFractionDigits: d })).get(d)).format(Number(v)))(new Map());
 const pct = (v) => (v === null || v === undefined) ? "—" : `${fmt(v, 1)} %`;
+// owner, 29 December 2026: 40 words at most (glossary.BULLES); the whole method is one step away, on the glossary page (tipPanneau's link)
+// « key:serie »: the same method said for one bac, when one sentence cannot be true of all (glossary.BULLES)
 const tip = (key) => {
-  const t = META?.methodology?.[key];
-  return t ? `<button type="button" class="tip" aria-label="i : explication" aria-description="Méthodologie : ${esc(t)}" data-tip="${esc(t)}">i</button>` : "";
+  const cle = key.split(":")[0], t = META?.bulles?.[key] || META?.methodology?.[cle];
+  return t ? `<button type="button" class="tip" aria-label="i : explication" aria-description="Méthodologie : ${esc(t)}" data-tip="${esc(t)}" data-methode="${esc(cle)}" aria-haspopup="dialog">i</button>` : "";
 };
 const label = (f) => META?.fields?.[f]?.label || f;
 // Sprint 1 (owner, 2026-11-29): the official composition share of the student's OWN route (a bac pro read « part des élèves de
@@ -183,12 +185,16 @@ function ruptureCut(years, ind) {
   const r = ruptureOf(ind), i = r ? (years || []).map(Number).indexOf(r.depuis) : -1;
   return i > 0 ? i : -1;
 }
-// twin of rupture.phrase: what was measured on the formations' public reports (nothing typed; no measure = the fact alone)
-function ruptureTxt() {
-  const r = ruptureOf(RUPT_TAUX);
+// twin of rupture.phrase: what was measured on the formations' public reports (nothing typed; no measure = the fact alone).
+// court (owner, 29 December 2026): what the « i » says, 40 words at most; the figures are read whole on the glossary page, under the method.
+// ind: the note on the ranks of the last candidate called has its own « i » (rupture.mesure_rangs, on the ministry's own figures)
+function ruptureTxt(court, ind) {
+  const rangs = ind === RUPT_RANGS, r = ruptureOf(rangs ? RUPT_RANGS : RUPT_TAUX);
   if (!r) return "";
   const d = r.depuis, a = r.apres, b = r.avant, ok = (m) => m && Number.isFinite(m.egal) && Number.isFinite(m.ecart) && Number.isInteger(m.n) && m.n > 0;
   let s = `À partir de ${d}, le taux d'accès publié par le ministère n'est plus calculé comme avant : les taux de ${d} et ceux des campagnes précédentes ne se comparent pas directement.`;
+  if (rangs) return `Depuis ${d}, les rangs publiés du dernier candidat appelé ne sont plus comptés comme avant : ne comparez pas les rangs de ${d} et d'avant.${ok(a) && ok(b) ? " C'est notre constat, fait sur les chiffres du ministère. Nous n'avons pas trouvé d'annonce." : ""}`;
+  if (court) return `Depuis ${d}, le taux d'accès n'est plus calculé comme avant : ne comparez pas les taux de ${d} et d'avant.${ok(a) && ok(b) ? " C'est notre constat, fait sur les rapports publics des formations. Nous n'avons pas trouvé d'annonce du ministère." : ""}`;
   if (!ok(a) || !ok(b)) return s;
   s += ` C'est notre constat, fait sur les rapports publics des formations : nous n'avons pas trouvé d'annonce du ministère. En ${d}, le taux officiel est le chiffre du rapport pour ${fmt(100 * a.egal, 1)} % des ${fmt(a.n)} formations comparées.`;
   // elite red team: the effect is not the same for every formation, so both strata are printed when both are measured
@@ -198,11 +204,11 @@ function ruptureTxt() {
     : ` Avant, il l'était pour ${fmt(100 * b.egal, 0)} % des ${fmt(b.n)} formations comparées et le dépassait de ${fmt(b.ecart, 1)} points en moyenne.`);
 }
 const RUPT_WHAT = { [RUPT_TAUX]: "le taux d'accès n'est plus calculé comme avant", [RUPT_RANGS]: "les rangs publiés du dernier appelé ne sont plus comptés comme avant" };
-// the line under a chart or a table that shows both sides: one short sentence, the measure behind an « i »
+// the line under a chart or a table that shows both sides: one short sentence, the measure behind an « i » (no method tells the ranks' change: no link)
 function ruptureNote(years, ind, extra) {
   if (ruptureCut(years, ind) < 0) return "";
-  const r = ruptureOf(ind), t = ruptureTxt();
-  return `<p class="small rupt-note"><span class="rupt-mark" aria-hidden="true"></span> À partir de ${esc(r.depuis)}, ${RUPT_WHAT[ind || RUPT_TAUX]} : ${esc(extra || `les chiffres de ${r.depuis} ne se comparent pas à ceux d'avant`)}.${t ? ` <button type="button" class="tip" aria-label="i : explication" aria-description="${esc(t)}" data-tip="${esc(t)}">i</button>` : ""}</p>`;
+  const r = ruptureOf(ind), t = ruptureTxt(true, ind);
+  return `<p class="small rupt-note"><span class="rupt-mark" aria-hidden="true"></span> À partir de ${esc(r.depuis)}, ${RUPT_WHAT[ind || RUPT_TAUX]} : ${esc(extra || `les chiffres de ${r.depuis} ne se comparent pas à ceux d'avant`)}.${t ? ` <button type="button" class="tip" aria-label="i : explication" aria-description="${esc(t)}" data-tip="${esc(t)}"${ind === RUPT_RANGS ? "" : ` data-methode="${RUPT_TAUX}" aria-haspopup="dialog"`}>i</button>` : ""}</p>`;
 }
 // owner, 2026-12-22: « environ 9 sécurités solides sur 10 » is withdrawn: it was measured on the official rate, which almost no zone
 // reads any more, and on campaigns before 2026; calibration.solide stays built, no page prints it
@@ -4739,9 +4745,21 @@ const ZONE_MINI = '<div class="sum-zone-mini small" id="sum-zone-mini" hidden><s
 // estimate is folded under it (the zone still reads it, said in « Pourquoi cette zone ? »)
 const ESTIM_SOURCES = ["semblables", "voie"];
 const estimLead = (pr, duo) => duo && !!pr && ESTIM_SOURCES.includes(pr.source) && isNum(pr.taux) && pr.taux > 0;
+// 29 December 2026 (owner): how wrong the estimate can be, said in its fold only (24 December: no margin beside a figure). One sentence by
+// the number of candidates of the student's bac here, measured on estimates under 100 %, where the fiche publishes the rate of that bac
+// (redteam_estimation ES10). At 100 % the gap is rarer than any of the three sentences: nothing is said. Bac techno and pro only
+// (source « voie »); an unknown number says nothing
+function estimEcart(pr) {
+  const n = pr && pr.source === "voie" ? pr.candidats : null;
+  if (!Number.isInteger(n) || n <= 0 || !isNum(pr.taux) || !(pr.taux < 100)) return "";
+  const [qui, fois] = n < DBL_SEUIL ? [`moins de ${DBL_SEUIL} candidats de votre bac`, "trois"]
+    : n < 50 ? [`${DBL_SEUIL} à 49 candidats de votre bac`, "quatre"] : ["50 candidats de votre bac ou plus", "dix"];
+  return `Là où Parcoursup publie le chiffre, une estimation comme celle-ci (${qui}) s'en écarte de plus de 13 points environ une fois sur ${fois}.`;
+}
 function estimLeadTile(r, pr, sv) {
+  const ecart = estimEcart(pr);
   return `<div class="sum-part sum-profil sum-estlead"><span class="sum-label">Taux d'accès ${sv ? esc(sv.session) : `officiel ${esc(r.session)}`}</span><span class="sum-value">${pct(sv ? sv.taux : r.taux_acces_ens)}</span><span class="sum-note">${sv ? `officiel ${esc(r.session)} : ${nbspPct(pct(r.taux_acces_ens))} · ` : ""}tous candidats, phase principale : aucun chiffre publié pour ${esc(pr.what)}${suivPeu(sv)}</span>
-    <details class="sum-est small"><summary>Estimation pour votre profil</summary><p>${pct1(pr.taux)} · ${PR_SOURCE[pr.source](pr)}.${sv && sv.taux < ZONE_RULES.securite_access && pr.taux >= ZONE_RULES.securite_access ? "" : '<span id="est-zone" hidden> Votre zone se lit sur ce chiffre.</span>'}</p></details></div>`;
+    <details class="sum-est small"><summary>Estimation pour votre profil</summary><p>${pct1(pr.taux)} · ${PR_SOURCE[pr.source](pr)}.${sv && sv.taux < ZONE_RULES.securite_access && pr.taux >= ZONE_RULES.securite_access ? "" : '<span id="est-zone" hidden> Votre zone se lit sur ce chiffre.</span>'}</p>${ecart ? `<p class="est-ecart">${ecart}</p>` : ""}</details></div>`;
 }
 function accesTile(r, d, prof, pr) {
   const c26 = d.campagne_suivante, sv = c26 && isNum(c26.taux) ? c26 : null;
@@ -5048,7 +5066,8 @@ function ficheAnswers(r, d) {
 function bindTabs(id) {
   const bar = document.querySelector(`[data-tabs="${id}"]`);
   if (!bar) return;
-  const open = (k) => {
+  // `rendu`: the tab this history entry had, opened again by back, forward or a page redrawn: no scroll (the router restores it), nothing counted
+  const open = (k, rendu) => {
     let shown = null;
     bar.querySelectorAll("[role=tab]").forEach((b) => {
       const on = b.dataset.tabKey === k;
@@ -5058,6 +5077,9 @@ function bindTabs(id) {
       if (panel) panel.hidden = !on;
       if (panel && on) shown = panel;
     });
+    if (rendu) return;
+    // in the entry's state, never in the address: a link to the page still opens its first tab
+    try { history.replaceState({ ...(history.state || {}), onglet: k }, ""); } catch (e) { /* ignore */ }
     // sprint Q5: the tab bar is sticky; a tab chosen down a long panel shows the new panel from its start, under the bar
     if (shown && bar.getBoundingClientRect().top <= 1) window.scrollBy(0, shown.getBoundingClientRect().top - bar.offsetHeight);
     if (id === "fiche") track("action", { a: "onglet", tab: k });   // sprint 18: which tab of a formation page, never which formation
@@ -5070,6 +5092,8 @@ function bindTabs(id) {
     const next = e.key === "Home" ? tabs[0] : e.key === "End" ? tabs[tabs.length - 1] : tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
     open(next.dataset.tabKey); next.focus();
   };
+  const garde = history.state && history.state.onglet;
+  if ([...bar.querySelectorAll("[role=tab]")].some((b) => b.dataset.tabKey === garde)) open(garde, true);
   document.querySelectorAll("[data-goto]").forEach((t) => {
     t.onclick = () => {
       if (!bar.querySelector(`[data-tab-key="${t.dataset.goto}"]`)) return;
@@ -8419,7 +8443,7 @@ async function viewParcours() {
         <p class="small">Une part faible veut dire « rare », pas « fermé ». ${LICENCE_REUSSITE} Le chiffre de votre bac publié dans le rapport du jury de chaque formation s'affiche sur sa fiche et dans « Mes vœux »${p.voie ? "" : ` : indiquez votre ${serie === "bt" ? "série et vos spécialités" : "spécialité de bac pro"} dans <a href="#/profil">« Mon profil »</a>`}.${serie === "bp" ? ` Beaucoup de BTS se préparent aussi en apprentissage : <a href="#/carte/${encodeURIComponent("BTS - BTSA - BTSM")}">voir les offres sur la carte</a> (filtre « Apprentissage »).` : ""}</p>`}</div>
   ${lyceeCard(p)}
   ${s1 ? `<div class="card"><h2>2 · Filières qui recrutent ${serie === "bg" ? (hasProfile ? "vos deux spécialités" : "ces deux spécialités") : `les ${SERIE_SHORT[serie]}`} ${tip(serie === "bg" ? "journey_stage1" : "serie_offer")} ${tip("journey_gate")}</h2>${serie === "bg" ? exampleWords(stage1Matrix(s1, show, allF), hasProfile) : stage1SeriesMatrix(s1, show, allF)}</div>` : ""}
-  ${s2 ? `<div class="card" id="stage3"><h2>3 · Positionnement : ${esc(typeName(drill.label))} ${tip("journey_cdf")} ${tip("journey_zones")}</h2>
+  ${s2 ? `<div class="card" id="stage3"><h2>3 · Positionnement : ${esc(typeName(drill.label))} ${tip("journey_cdf")} ${tip(serie === "bp" ? "journey_zones:bp" : "journey_zones")}</h2>
     <p class="small muted">Mention visée : ${esc(mLabel)}. ${fmt(F.length)} formations en ${s2.session}, profils cumulés sur ${yearsSpan()}. Chaque point est placé parmi les ${SERIE_SHORT[serie]} admis ; le trait vertical montre l'encadrement exact quand les données ne permettent pas d'être plus précis. Les formes pâles sont incertaines (avec une autre lecture des chiffres, la zone pourrait changer) ou ont fait entrer moins de ${SMALL_COHORT} élèves de votre bac ; un anneau vide est hors de ces repères${serie !== "bg" ? " ; l'axe horizontal est l'accès estimé pour votre série, pas le taux d'accès officiel" : ""}${p.academie ? " ; les cercles épais sont dans votre académie" : ""}. Cliquez sur un point pour l'ajouter à « Mes vœux ».${closed ? ` ${closed} formation(s) fermées à votre série par leurs groupes d'appel${serie === "bg" ? ` ou parce que les bacheliers généraux y représentent moins de 5 % des admis ${yearsSpan()} (ex. CPGE ECT)` : ""} sont exclues.` : ""}</p>
     <div class="toolbar">${p.academie ? `<label><input type="checkbox" id="oh" ${onlyHome ? "checked" : ""}> Seulement l'académie ${acadDe(p.academie)}</label>` : ""}<a href="#/carte/t/${encodeURIComponent(drill.type)}">Voir ces formations sur la carte →</a></div>
     <div class="legend">${Object.entries(ZONES).map(([k, z]) => `<span style="color:${z.color}">${zoneMark(k)}<span class="lg-text">${z.label} (${F.filter((f) => f.zone === k).length})</span></span>`).join("")}</div>
@@ -8729,13 +8753,16 @@ function readForm(fd, p, serie, lyc, form, raw) {
 
 // ---- A5 glossary (V1) and the source register ---------------------------------------------
 const ACCESS_LABEL = { ods: "téléchargée automatiquement", owner_upload: "fichier déposé (site du producteur fermé aux robots)", planned: "prévue" };
+// « methode-<key> » in the address (the link of an « i »): the page opens on that word, its method unfolded
 function viewGlossaire(q) {
+  const but = /^methode-[a-z0-9_]+$/.test(q) ? q : "";
+  if (but) q = "";
   const G = (META && META.glossary) || [];
   const norm = (x) => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const draw = (term) => {
     const t = norm(term);
     const hits = G.filter((g) => !t || norm(g.terme).includes(t) || norm(g.definition).includes(t));
-    document.getElementById("gl-list").innerHTML = hits.length ? hits.map((g) => `<div class="gl-item" id="g-${esc(g.key)}"><h2>${esc(g.terme)}</h2><p>${esc(g.definition)}</p>${g.methode && META.methodology[g.methode] ? `<details><summary class="small">Méthode détaillée</summary><p class="small muted">${esc(META.methodology[g.methode])}</p></details>` : ""}</div>`).join("")
+    document.getElementById("gl-list").innerHTML = hits.length ? hits.map((g) => `<div class="gl-item" id="g-${esc(g.key)}"><h2>${esc(g.terme)}</h2><p>${esc(g.definition)}</p>${g.methode && META.methodology[g.methode] ? `<details${g.ancre ? ` id="methode-${esc(g.methode)}"` : ""}><summary class="small">Méthode détaillée</summary><p class="small muted">${esc(META.methodology[g.methode])}</p>${g.ancre && g.methode === RUPT_TAUX && ruptureTxt() ? `<p class="small muted"><strong>Ce changement, mesuré :</strong> ${esc(ruptureTxt())}</p>` : ""}</details>` : ""}</div>`).join("")
       : `<p class="muted">Aucun terme ne correspond.</p>`;
   };
   $view.innerHTML = `<div class="card"><h1>Glossaire</h1>
@@ -8760,6 +8787,14 @@ function viewGlossaire(q) {
   const inp = document.getElementById("gl-q");
   inp.oninput = () => draw(inp.value);
   draw(q);
+  const d = but && document.getElementById(but), mot = d && d.closest(".gl-item");
+  if (!mot) return;
+  d.open = true;
+  // the word, or its method when a long definition would leave it at the bottom of a small screen; the focus follows, in a11yAfterRoute
+  const la = d.offsetTop - mot.offsetTop > window.innerHeight / 2 ? d.querySelector("summary") : mot.querySelector("h2");
+  if (la.tagName === "SUMMARY") la.tabIndex = 0;
+  la.dataset.arrivee = "1";
+  la.scrollIntoView();
 }
 
 // ---- audience measurement (no cookie, no identifier: see /#/stats → Méthode) ---------
@@ -9026,7 +9061,7 @@ async function viewVoeux() {
   // audit 8 fifth pass (measures M1): without a stored profile, the list is never read for an invented one (it coloured zones
   // and raised « aucune sécurité » for a bac général Maths + SES): the page asks for the profile, as the one-page list does
   if (!store.get("profile", null)) {
-    $view.innerHTML = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>${overTen}<p>${ids.length ? `Votre liste compte ${fmt(ids.length)} formation${ids.length > 1 ? "s" : ""}. ` : "Aucune formation dans votre liste pour l'instant. "}Pour la lire, SupCompass a besoin de votre profil (bac, spécialités ou voie, mention), ou de savoir que vous n'êtes plus en terminale.</p><p><a href="#/profil">Indiquer mon profil</a></p></div>${APP_SECTION}${transferCard()}`;
+    $view.innerHTML = `<div class="card"><h1 data-title="Mes vœux">Mes vœux ${tip("voeux")}</h1>${overTen}<p>${ids.length ? `Votre liste compte ${fmt(ids.length)} formation${ids.length > 1 ? "s" : ""}. ` : "Aucune formation dans votre liste pour l'instant. "}Pour la lire, SupCompass a besoin de votre profil (bac, spécialités ou voie, mention), ou de savoir que vous n'êtes plus en terminale.</p><p><a href="#/profil">Indiquer mon profil</a></p></div>${APP_SECTION}${transferCard()}`;
     $view.dataset.rendered = "voeux:noprofile";
     loadAppVoeux("voeux:noprofile");
     bindTransfer();
@@ -9038,7 +9073,7 @@ async function viewVoeux() {
   const { serie, mention } = prof;
   const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? (p.spe1 && p.spe2 ? ` ${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}` : "") : prof.voie_label ? `, ${esc(prof.voie_label)}` : ""}, ${mentionWords(p)}${p.academie ? `, académie ${acadDe(p.academie)}` : ""}`;
   // owner, 2026-12-13 (option A): on a phone the three tools fold under one line (never removed)
-  const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>
+  const head = `<div class="card"><h1 data-title="Mes vœux">Mes vœux ${tip("voeux")}</h1>
     <p class="small no-print">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p>${overTen}${narrow() ? '<details class="vx-outils no-print"><summary class="small">Outils : les 5 étapes, vos projets motivés, la liste en une page</summary>' : ""}<p class="small no-print liens-rang"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p>${narrow() ? "</details>" : ""}<p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
   const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche, « Où je me situe » ou un plan B (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici). Sur Parcoursup, les vœux ne sont pas classés : l'ordre de votre liste ne compte pas.</p>`;
   if (!ids.length) {
@@ -9756,7 +9791,7 @@ async function viewMetiers(id, from = "") {
   if (!MT_NIVEAUX.some((b) => b[0] === st.niveau)) st.niveau = "";
   const byCount = ints.map((x, i) => [i, x]).sort((a, b) => b[1][2] - a[1][2] || FR_COLL.compare(a[1][1], b[1][1]));
   const pill = ([i, x]) => `<button type="button" data-mt-int="${i}" aria-pressed="${st.interet === String(i)}">${esc(x[1])} <span class="muted small">${fmt(x[2])}</span></button>`;
-  $view.innerHTML = `${explorerViews("metiers")}<div class="card"><h1>Du métier aux formations ${tip("du_metier_aux_formations")}</h1>
+  $view.innerHTML = `${explorerViews("metiers")}<div class="card"><h1 data-title="Du métier aux formations">Du métier aux formations ${tip("metier_formations")}</h1>
     <p class="small">Cherchez un métier, ou partez de ce que vous aimez : la page d'un métier montre les études qui y mènent et les formations Parcoursup où elles commencent.</p>
     <p class="small liens-rang"><a href="#/interets">Vous ne savez pas quoi faire ? Partez de plusieurs centres d'intérêt à la fois</a>
       · <a href="#/metiers-apres">Vous avez déjà une idée d'études ? Voyez les métiers après chaque parcours</a></p>
@@ -11149,7 +11184,7 @@ async function viewReorientation(dArg, mArg) {
 }
 // Mes vœux outside terminale: the estimated access of each vœu, no zone tiles, no alert, no Plan B, no "Compléter ma liste"
 async function viewVoeuxReo(ids, prof, overTen = "") {
-  const head = `<div class="card"><h1>Mes vœux ${tip("mes_voeux")}</h1>${overTen}
+  const head = `<div class="card"><h1>Mes vœux</h1>${overTen}
     <p class="small no-print">Lue pour votre situation : ${REO_LABEL}${prof.academie ? `, académie ${acadDe(prof.academie)}` : ""}. <a href="#/profil">Modifier dans « Mon profil »</a></p><p class="small no-print"><a class="lien-seul" href="#/une-page">Ma liste en une page, à montrer à la personne qui vous accompagne</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
   const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche ou depuis « Je me réoriente » (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici).</p>`;
   if (!ids.length) {
@@ -12940,6 +12975,7 @@ let a11yFirst = true;
 function a11yAfterRoute() {
   fraisFill();                                                       // sprint A1: the fee marks of the page just drawn; never awaited
   if (routeBackTo !== null) window.scrollTo(0, routeBackTo);       // back / forward: where the student was (U9)
+  const i = routeBackI && tipRetour(routeBackI, a11yFirst);         // back from a method: its « i », on the screen and under the keyboard
   const h = $view.querySelector("h1");
   // audit 8 (second pass): a heading may name the page more fully for the tab (a formation page: the formation, then the lycée)
   const name = h ? (h.dataset.title || h.textContent).replace(/\s+/g, " ").trim() : "";
@@ -12948,6 +12984,7 @@ function a11yAfterRoute() {
   if (a11yFirst) { a11yFirst = false; return; }
   const st = document.getElementById("sr-status");
   if (st) st.textContent = name ? `Page : ${name}` : "Page chargée";
+  if (i) return;
   // sprint 5, PR 5.2: the page is drawn in several steps, so a tap may already have opened one of its fields: the student keeps it
   const act = document.activeElement;
   if (!$view.querySelector("[data-arrivee]") && act && act.matches && $view.contains(act) && act.matches("input, select, textarea")) return;
@@ -12972,7 +13009,17 @@ document.querySelector(".skip")?.addEventListener("click", (e) => { e.preventDef
 // a long explanation was cut on a small phone: the bubble is drawn by the style sheet, where a finger cannot scroll it. On a phone
 // it opens as a real panel over the page: it scrolls, and « Fermer », a tap elsewhere, Escape or a new page closes it (iOS gives a tapped button no focus,
 // so the tap itself is read)
+// owner, 29 December 2026: the « i » of a method opens it everywhere, computer and keyboard too: a bubble cannot hold the link to the whole method
 const TIP_LONG = 600;
+const methodeLien = (k) => `<a href="#/glossaire/methode-${esc(k)}">Lire la méthode complète</a>`;
+function tipPlace() {                                    // on a computer the panel takes the bubble's place, whole on the screen
+  const el = document.getElementById("tip-panneau");
+  if (!el || narrow()) return;
+  const r = el.tipDe.getBoundingClientRect(), h = el.offsetHeight, bas = r.bottom + 5, haut = r.top - 5 - h;
+  el.style.left = `${Math.max(12, Math.min(r.left + (r.width - el.offsetWidth) / 2, document.documentElement.clientWidth - el.offsetWidth - 12)) + window.scrollX}px`;
+  el.style.top = `${(bas + h > window.innerHeight && haut > 0 ? haut : bas) + window.scrollY}px`;
+}
+window.addEventListener("resize", tipPlace);
 function tipPanneau(tip) {
   const old = document.getElementById("tip-panneau"), meme = old && old.tipDe === tip;
   if (old) {
@@ -12988,14 +13035,46 @@ function tipPanneau(tip) {
   tip.classList.remove("tip-off");
   // shorter, but cut all the same: a very enlarged text, a very small window
   const coupee = () => parseFloat(getComputedStyle(tip, "::after").top) < 0;
-  if (!narrow() || ((tip.dataset.tip || "").length <= TIP_LONG && !coupee())) return;
+  const cle = tip.dataset.methode;
+  if (!cle && (!narrow() || ((tip.dataset.tip || "").length <= TIP_LONG && !coupee()))) return;
   const el = document.createElement("div");
   el.id = "tip-panneau"; el.className = "tip-panneau no-print"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Explication"); el.tipDe = tip;
-  el.innerHTML = `<div class="tip-texte" tabindex="0">${esc(tip.dataset.tip)}</div><button type="button">Fermer</button>`;
+  el.innerHTML = `<div class="tip-texte" tabindex="0">${esc(tip.dataset.tip)}</div>${cle ? methodeLien(cle) : ""}<button type="button">Fermer</button>`;
   el.querySelector("button").onclick = () => tipPanneau(null);
+  if (cle) el.querySelector("a").addEventListener("click", () => tipGarde(tip));
   tip.classList.add("tip-ouvert");
   document.body.appendChild(el);
+  tipPlace();
   el.firstChild.focus({ preventScroll: true });          // the arrows scroll the text, Tab goes to « Fermer »; closed, the button has the focus back
+}
+// the « i » left for its method, kept in this entry of the history: back shows it at the same place of the screen, in its tab, its fold
+// open, with the focus (its bubble closed), even when an answer that arrives late (Plan B...) moves the page. The first gesture of the
+// student ends it and forgets the « i »; the page's own scroll does not, nor Alt + arrow: back, forward and back again find it
+const tipsDe = (k) => [...$view.querySelectorAll(".tip")].filter((t) => t.dataset.methode === k);
+function tipGarde(tip) {
+  const k = tip.dataset.methode, n = tipsDe(k).indexOf(tip);
+  if (n >= 0) try { history.replaceState({ ...(history.state || {}), i: [k, n, Math.round(tip.getBoundingClientRect().top)] }, ""); } catch (e) { /* ignore */ }
+}
+function tipRetour([k, n, haut], muet) {            // muet: the first page loaded, whose focus never moves
+  const seq = routeSeq, vise = () => {
+    const t = seq === routeSeq && tipsDe(k)[n];
+    if (!t) return false;
+    for (let d = t.closest("details"); d; d = d.parentElement.closest("details")) d.open = true;
+    if (!t.getClientRects().length) return false;
+    window.scrollBy(0, t.getBoundingClientRect().top - haut);
+    if (!muet && document.activeElement !== t) { t.classList.add("tip-off"); t.focus({ preventScroll: true }); }
+    return true;
+  };
+  const la = vise(), vue = typeof ResizeObserver === "function" ? new ResizeObserver(vise) : null, fini = () => vue && vue.disconnect();
+  if (vue) vue.observe($view);
+  setTimeout(fini, 4000);
+  const gestes = ["wheel", "touchstart", "pointerdown", "click", "keydown"], geste = (e) => {
+    if ((e.altKey || e.metaKey) && /^(Alt|Meta|ArrowLeft|ArrowRight|\[|\])$/.test(e.key)) return;   // back and forward by the keyboard, on a Mac too
+    fini(); for (const ev of gestes) window.removeEventListener(ev, geste);
+    if (seq === routeSeq) try { history.replaceState({ ...(history.state || {}), i: null }, ""); } catch (_) { /* ignore */ }
+  };
+  for (const ev of gestes) window.addEventListener(ev, geste, { passive: true });
+  return la;
 }
 // the phone turned: its wide screen has the bubble again, and turned back, the panel
 if (typeof matchMedia === "function") matchMedia("(max-width: 720px)").addEventListener?.("change", () => {
@@ -13043,7 +13122,7 @@ let routedF = null, pfOrigine = null;      // the formation on screen; the one �
 // where the student was. Red team U9.
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 const savedY = () => (history.state && Number.isFinite(history.state.y) ? history.state.y : null);
-let scrollSave = 0, routeBackTo = null;   // routeBackTo: restored by a11yAfterRoute, which only the route still current reaches
+let scrollSave = 0, routeBackTo = null, routeBackI = null;   // routeBackTo, and routeBackI, the « i » left for its method: restored by a11yAfterRoute, which only the route still current reaches
 window.addEventListener("scroll", () => {
   clearTimeout(scrollSave);
   scrollSave = setTimeout(() => { try { history.replaceState({ ...(history.state || {}), y: Math.round(window.scrollY) }, ""); } catch (e) { /* ignore */ } }, 100);
@@ -13081,6 +13160,7 @@ async function route() {
   const backTo = savedY();
   clearTimeout(scrollSave);
   routeBackTo = backTo;
+  routeBackI = history.state && Array.isArray(history.state.i) ? history.state.i : null;
   if (backTo === null) window.scrollTo(0, 0);
   if (!pathRoute(location.pathname, location.hash)) document.title = HOME_TITLE;
   // Split before decoding: a pasted fiche URL is one %2F-encoded segment.

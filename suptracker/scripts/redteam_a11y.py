@@ -101,7 +101,7 @@ FOCUS_JS = r"""
 // what holds the focus once a11yAfterRoute has run: a field of the new page the student already opened keeps it (sprint 5, PR 5.2)
 const el = (nom, tag, dans) => ({ nom, dans, dataset: {}, textContent: nom, hasAttribute: () => true, setAttribute() {}, focus() { document.activeElement = this; },
   matches: (s) => s.split(",").map((x) => x.trim()).includes(tag) });
-const fraisFill = () => {}, pathRoute = () => null, location = { pathname: "/", hash: "" }, HOME_TITLE = ""; let a11yFirst = false, routeBackTo = null;
+const fraisFill = () => {}, pathRoute = () => null, location = { pathname: "/", hash: "" }, HOME_TITLE = ""; let a11yFirst = false, routeBackTo = null, routeBackI = null; const tipRetour = () => null;
 const titre = el("titre", "h1", true), arrivee = el("arrivee", "section", true); let vers = false;
 const $view = { querySelector: (s) => s === "h1" ? titre : s === "[data-arrivee]" ? (vers ? arrivee : null) : null, contains: (x) => x.dans };
 const document = { title: "", getElementById: () => null, activeElement: null };

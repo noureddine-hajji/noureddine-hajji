@@ -1012,6 +1012,7 @@ def summarize(days: int = 30, end: date | None = None, labels=None) -> dict:
     quality = {"bots_filtered": C.get("q:bot", 0), "opt_out": C.get("q:optout", 0),
                "invalid": C.get("q:invalid", 0), "rate_limited": C.get("q:ratelimited", 0),
                "js_errors": C.get("err:js", 0), "server_errors": C.get("err:server", 0), "occupe": C.get("err:occupe", 0),
+               "occupe_heures": [C.get(f"occ:{h:02d}", 0) for h in range(24)],
                "hidden_queries": tq_hidden, "hidden_zero_queries": zq_hidden, "hidden_fiches": tf_hidden}
     res = {
         "period": {"start": cur[0].isoformat(), "end": end.isoformat(), "days": days,
