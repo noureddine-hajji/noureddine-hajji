@@ -672,3 +672,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 28 December 2026 (owner, on audit 14's three recommendations: « On est d'accord avec deux des trois recommandations : fiabilité et pistes sauf les
   adresses personnelles »): the ideas kept in « Je ne sais pas quoi faire » (up to ten diplomas, in this browser) are named on the privacy page, which says
   they are never sent to the site and that the transfer link carries them. The establishments' addresses stay in the public files as they are.
+- 29 December 2026 (owner, on the trust texts sent for approval: « valide les texte 1 a 5 »): word for word, the About page says who pays for the site and
+  what would happen if it stopped (announced in advance on the home page); the privacy page opens with three lines, says the contact counter is kept under a
+  pseudonym drawn from the IP address (it said « anonyme »), and names the right to restriction; the home says « Gratuit, indépendant, sans compte. » under its
+  button. Not answered, so unchanged: the article of the LCEN quoted in the legal notice, a phone number for the host.

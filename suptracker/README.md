@@ -10571,3 +10571,11 @@ sheets each hold on one A4 page, measured in the browser (KC7, `python scripts/r
   effacer » and the transfer link, which ADDS them to those of the other device and never erases them. A link of pistes alone leaves the
   other device's vœux and profile as they are; what the limit of ten refuses is said.
 - Red team `scripts/redteam_pistes.py` (PI1 to PI6, 17 seeded bugs; `--real` reads the 187 diplomas, `--browser` a phone); `tests/test_pistes.py`.
+
+## Who pays, and what happens to your data, in plain words (sprint 7, PR 7.2)
+
+The owner approved five short texts on 29 December 2026, word for word: who pays for the site and what would happen if it stopped (`/a-propos`), a
+three-line summary at the top of `/confidentialite`, the contact counter told as it is (a pseudonym drawn from the IP address, erased after two days), the
+right to restriction, and « Gratuit, indépendant, sans compte. » under the home's button.
+
+`redteam_conformite.py` QC13 holds the five texts and checks the counter's two days in both stores; changing one needs the owner's new answer.

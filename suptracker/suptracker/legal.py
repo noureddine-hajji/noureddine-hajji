@@ -31,7 +31,7 @@ TAGLINE = "Les chiffres officiels de l'orientation post-bac, expliqués"
 PUBLISHER = "M. N. HAJJI"
 # one date a page (28 December 2026): the privacy page still said 20 December after four changes of its text. Changing the text of one of these
 # functions without its date fails QC12 of redteam_conformite.py
-UPDATED = {"a-propos": "20 décembre 2026", "mentions-legales": "20 décembre 2026", "confidentialite": "29 décembre 2026", "accessibilite": "20 décembre 2026"}
+UPDATED = {"a-propos": "29 décembre 2026", "mentions-legales": "20 décembre 2026", "confidentialite": "29 décembre 2026", "accessibilite": "20 décembre 2026"}
 HOST = {"name": "Vercel Inc.", "address": "440 N Barranca Ave #4133, Covina, CA 91723, États-Unis", "url": "https://vercel.com"}
 STORE = {"name": "Upstash, Inc.", "country": "États-Unis", "url": "https://upstash.com"}
 TILES = {"name": "OpenStreetMap Foundation", "country": "Royaume-Uni", "host": "tile.openstreetmap.org",
@@ -75,6 +75,10 @@ réussite, poursuite d'études et métiers. Les données viennent des campagnes 
 <p>{SITE} est un projet personnel et indépendant, édité par {PUBLISHER} à titre personnel. Il n'est affilié ni à Parcoursup,
 ni au ministère de l'Enseignement supérieur, ni à un établissement. Le site est gratuit, sans publicité, sans compte et sans
 revente de données.</p>
+<p><strong>Qui paie ?</strong> {SITE} est payé par son éditeur, sur ses fonds personnels. Aucun établissement, aucune école et
+aucune marque ne paie pour y figurer ou y être mieux placé.</p>
+<p><strong>Et si le site s'arrêtait ?</strong> Nous l'annoncerions à l'avance sur la page d'accueil. Vos vœux sont enregistrés
+sur Parcoursup, jamais chez nous. Votre liste {SITE} reste dans votre navigateur : vous pouvez l'imprimer à tout moment.</p>
 <h2>Ce que {SITE} fait, et ne fait pas</h2>
 <ul class="legal-list">
 <li>Il reprend les indicateurs officiels tels qu'ils sont publiés, sans les recalculer. Un chiffre calculé par {SITE} est
@@ -143,6 +147,13 @@ def confidentialite() -> str:
     return f"""<h1>Politique de confidentialité</h1>
 <p>{SITE} fonctionne sans compte, sans cookie et sans publicité. Cette page dit précisément ce qui est envoyé, ce qui est
 conservé, pendant combien de temps, et à qui.</p>
+<p><strong>En trois lignes</strong></p>
+<ul class="legal-list">
+<li>Votre profil, votre moyenne et votre liste sont gardés dans votre navigateur, pas chez nous.</li>
+<li>Pour afficher vos résultats, le site reçoit votre bac, vos spécialités, votre mention et les numéros des formations, sans
+votre nom.</li>
+<li>Pas de compte, pas de publicité, pas de cookie. Les visites sont comptées avec un pseudonyme qui change chaque jour.</li>
+</ul>
 <h2>Responsable du traitement</h2>
 <p>{PUBLISHER}, éditeur du site. Contact : {_contact_link()}.</p>
 <h2>1. Votre profil et votre liste de vœux restent dans votre navigateur</h2>
@@ -223,7 +234,8 @@ aucune mesure n'est faite.</p>
 concernées, le jour d'envoi et, seulement si vous la donnez, votre adresse e-mail pour vous répondre. Ni votre adresse IP,
 ni votre navigateur ne sont enregistrés avec le message. Ces informations servent uniquement à vous répondre et à corriger
 le site (intérêt légitime de l'éditeur). Elles sont supprimées automatiquement au bout de {months} mois. Pour limiter les
-abus, un compteur anonyme du nombre de messages envoyés dans la journée est gardé deux jours.</p>
+abus, le nombre de messages envoyés dans la journée est compté sous un pseudonyme calculé à partir de votre adresse IP. Ce
+compteur est effacé au bout de deux jours. L'adresse IP n'est pas enregistrée.</p>
 <p>Si vous avez moins de 15 ans, demandez l'accord d'un parent avant de laisser votre adresse e-mail.</p>
 <h2>4. Carte des formations</h2>
 <p>Quand la carte s'affiche à l'écran, votre navigateur télécharge le fond de carte auprès des serveurs de
@@ -253,7 +265,8 @@ UE–États-Unis). {SITE} n'utilise aucun autre service tiers : pas de réseau s
 mesure externe, polices de caractères hébergées par le site, aucune page qui charge un script ou une police d'un autre site.</p>
 <h2>7. Vos droits</h2>
 <p>Vous pouvez demander l'accès à vos données, leur rectification ou leur effacement, et vous opposer à leur traitement, avec
-le {_contact_link()}. Comme aucun message n'est relié à une identité, indiquez le jour d'envoi et quelques mots de votre
+le {_contact_link()}. Vous pouvez aussi demander que leur utilisation soit suspendue le temps d'examiner votre demande (droit à
+la limitation). Comme aucun message n'est relié à une identité, indiquez le jour d'envoi et quelques mots de votre
 message pour qu'il soit retrouvé. Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la CNIL :
 {_link(CNIL, 'cnil.fr')}.</p>
 <p class="muted small">Page mise à jour le {UPDATED['confidentialite']}.</p>"""
