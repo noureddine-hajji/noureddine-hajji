@@ -4329,7 +4329,9 @@ async function viewCarte(dArg, mArg) {
     // step 10: a late answer (figures, zones) redraws the cards: the button or link that held the keyboard focus gets it back
     const items = document.getElementById("carte-items"), on = items.contains(document.activeElement) ? document.activeElement : null;
     const cle = on && ["data-voeu", "data-cmp", "data-appvoeu", "href"].find((k) => on.hasAttribute(k)), val = cle && on.getAttribute(cle);
+    const pli = on && !cle && on.tagName === "SUMMARY" ? on.closest("[data-pick]") : null, rang = pli ? [...pli.querySelectorAll("summary")].indexOf(on) : -1;      // the title of a fold (« Détail »)
     items.innerHTML = carteList(lastCards.listed, ctx, lastCards.empty);
+    if (pli) { const k = [...items.querySelectorAll("[data-pick]")].find((x) => x.dataset.pick === pli.dataset.pick), b = k && k.querySelectorAll("summary")[rang]; if (b) b.focus({ preventScroll: true }); }
     if (cle) { const b = [...items.querySelectorAll(`[${cle}]`)].find((x) => x.getAttribute(cle) === val); if (b) b.focus({ preventScroll: true }); }
     bindCarte();
     document.querySelectorAll("[data-cpage]").forEach((b) => { b.onclick = () => { carteUI.page = Math.max(0, carteUI.page + Number(b.dataset.cpage)); drawCards(); figuresPage();
@@ -4755,8 +4757,8 @@ function apresCard(o, rb) {
     : e.portee === "licence_master" ? "des anciens étudiants, sortis après la licence ou après un master de l'université,"
     : e.sortants ? `des étudiants sortis des études après ${obsApres(e)}`
     : "des anciens élèves sortis des études";
-  const who = e.stable ? ` ont un emploi stable (CDI, fonctionnaire ou indépendant)`
-    : ` ont un emploi salarié (le ministère ne publie pas s'il est stable)`;
+  const who = e.stable ? `${qui} ont un emploi stable (CDI, fonctionnaire ou indépendant)`
+    : `${qui} ont un emploi salarié (le ministère ne publie pas s'il est stable)`;
   // printed right under its own figure: lower, « ce chiffre » read as the master's (review of 27 December 2026)
   const scope = e.portee === "licence_master" ? "Cette estimation mêle les sortants de licence et ceux qui ont obtenu ensuite un master de l'université."
     : e.sortants ? `Ce chiffre ne compte que ceux qui arrêtent leurs études après ${obsApres(e)}. Ceux qui continuent, en ${e.sortants === "bts" ? "licence" : "master"} par exemple, n'y sont pas.`
@@ -12595,11 +12597,16 @@ if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 const savedY = () => (history.state && Number.isFinite(history.state.y) ? history.state.y : null);
 // audit 14: the link that opened a page, kept beside the scroll position of the page it was on (this tab's history only, never sent): going
 // back, the keyboard and the screen reader are on that link again, not on the title far above the restored place
-const lienOuvert = () => (history.state && history.state.de && typeof history.state.de.href === "string" ? history.state.de : null);
+// (review, 29 December) only the last thing done on that page counts: left by the menu, scrolled since, or opened in a new tab, no link is kept
+const lienOuvert = () => { const s = history.state, d = s && s.de; return d && typeof d.href === "string" && d.y === s.y ? d : null; };
 const memesLiens = (href) => [...$view.querySelectorAll("a[href]")].filter((x) => x.getAttribute("href") === href);      // compared, never put in a selector
 document.addEventListener("click", (e) => {
-  const l = e.target && e.target.closest ? e.target.closest('#view a[href^="#/"]') : null, href = l && l.getAttribute("href");
-  if (l) try { history.replaceState({ ...(history.state || {}), de: { href, n: memesLiens(href).indexOf(l), haut: Math.round(l.getBoundingClientRect().top), pli: !!l.closest("details") } }, ""); } catch (_) { /* old browser */ }
+  const l = e.target && e.target.closest && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) ? e.target.closest('#view a[href^="#/"]:not([target])') : null;
+  const s = { ...(history.state || {}) }, href = l && l.getAttribute("href"), y = Math.round(window.scrollY);
+  if (!l && !s.de) return;
+  delete s.de;
+  if (l) { s.y = y; s.de = { href, y, n: memesLiens(href).indexOf(l), haut: Math.round(l.getBoundingClientRect().top), pli: !!l.closest("details") }; }
+  try { history.replaceState(s, ""); } catch (_) { /* old browser */ }
 }, true);
 // That very link (a page links a formation several times), put back where it was in the window if it is out of sight. Opened from a fold, closed
 // again since, it takes no focus: the title of its fold does. False: not on the page (yet), nothing moved.
