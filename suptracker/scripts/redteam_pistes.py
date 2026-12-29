@@ -221,6 +221,11 @@ const { chromium, devices } = require('playwright'); const base = process.argv[1
   out.noms = await p.evaluate(() => [...document.querySelectorAll('#int-pistes strong')].map((x) => x.textContent)); out.cles = JSON.parse(await p.evaluate(() => localStorage.getItem('pistes')));
   await p.click('#int-pistes a.btnlink'); const pret = () => /\(\d+\)/.test((document.querySelector('#up-pistes h2') || {}).textContent || '');
   await p.waitForFunction(pret); out.seule = await p.evaluate(() => [document.querySelector('h1').textContent, [...document.querySelectorAll('#up-pistes .up-app-list li')].map((x) => x.textContent)]);
+  // a vœu and no profile, then a list the server refuses: « Imprimer mes pistes » still prints them
+  const vue = () => p.evaluate(() => [document.querySelectorAll('#up-pistes .up-app-list li').length, !!document.getElementById('up-print')]);
+  await p.evaluate(() => localStorage.setItem('voeux', JSON.stringify(['4825']))); await p.goto('about:blank'); await p.goto(base + '/#/une-page'); await p.waitForFunction(pret, null, { timeout: 8000 }).catch(() => 0); out.sansProfil = await vue();
+  await p.evaluate(() => localStorage.setItem('profile', JSON.stringify({ serie: 'bg', spe1: 'MATHS', spe2: 'SES', mention: 'ab', statut: 'terminale' })));
+  await p.route('**/api/voeux*', (r) => r.fulfill({ status: 500, body: '{}' })); await p.goto('about:blank'); await p.goto(base + '/#/une-page'); await p.waitForFunction(pret, null, { timeout: 15000 }).catch(() => 0); out.panne = await vue(); await p.unroute('**/api/voeux*');
   await p.evaluate(() => { localStorage.setItem('voeux', JSON.stringify(['4825'])); localStorage.setItem('profile', JSON.stringify({ serie: 'bg', spe1: 'MATHS', spe2: 'SES', mention: 'ab', statut: 'terminale' })); });
   await p.goto('about:blank'); await p.goto(base + '/#/une-page'); await p.waitForFunction(pret); out.avec = await p.evaluate(() => [document.querySelector('h1').textContent, document.querySelectorAll('#up-pistes .up-app-list li').length]);
   // a link of pistes alone on a device with a list: one button, « Ajouter », the list untouched; the limit said; the same link again
@@ -279,6 +284,8 @@ def _5(c):
         bad.append(("layout or error", o["boutons"], o["deborde"], o["err"]))
     if o["seule"] != ["Mes pistes à discuter", o["noms"]] or o["avec"] != ["Ma liste de vœux en une page", 2]:
         bad.append(("printed pages", o["seule"], o["avec"]))
+    if o["sansProfil"] != [2, True] or o["panne"] != [2, True]:
+        bad.append(("the pistes lost with an unreadable list", o["sansProfil"], o["panne"]))
     if o["lien"] != [["Ajouter ces pistes"], '["4825"]', len(o["cles"]) + 2, "2 pistes sont maintenant sur cet appareil."] or o["encore"][1:] != ['["4825"]', len(o["cles"]) + 2, "Ces pistes étaient déjà sur cet appareil."] \
             or o["plein"][1:] != ['["4825"]', 10, "1 piste est maintenant sur cet appareil. 2 pistes n'ont pas été ajoutées : 10 au maximum. Retirez-en une pour en garder une autre."]:
         bad.append(("a link of pistes alone", o["lien"], o["encore"], o["plein"]))

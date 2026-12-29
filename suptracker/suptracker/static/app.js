@@ -11607,8 +11607,16 @@ async function viewUnePage() {
     $view.innerHTML = `<div class="card">${h1}${intro}<p class="muted">Votre liste est vide : ajoutez des formations depuis leur fiche, puis revenez ici.</p><p><a href="#/voeux">Mes vœux</a></p></div>`;
     return;
   }
+  // the list cannot be read (no profile, no network): the kept pistes, asked for by « Imprimer mes pistes », are still there
+  const sansListe = (dit) => {
+    const gardees = pistes.get().length;
+    $view.innerHTML = `<div class="up-page"><div class="card">${h1}${dit}${gardees ? '<p class="no-print"><button type="button" id="up-print">Imprimer mes pistes</button></p>' : ""}</div>${gardees ? UP_PISTES : ""}</div>`;
+    if (!gardees) return;
+    document.getElementById("up-print").onclick = () => window.print();
+    upPistes(marker);
+  };
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
-    $view.innerHTML = `<div class="card">${h1}${intro}<p>Pour lire votre liste, SupCompass a besoin de votre profil (bac, spécialités ou voie, mention), ou de savoir que vous n'êtes plus en terminale.</p><p><a href="#/profil">Indiquer mon profil</a></p></div>`;
+    sansListe(`${intro}<p>Pour lire votre liste, SupCompass a besoin de votre profil (bac, spécialités ou voie, mention), ou de savoir que vous n'êtes plus en terminale.</p><p class="no-print"><a href="#/profil">Indiquer mon profil</a></p>`);
     return;
   }
   const prof = vxProfile(raw), reo = isReo(prof);
@@ -11618,7 +11626,7 @@ async function viewUnePage() {
     : reo ? api(`/api/reorientation/voeux?${qs}`) : api(`/api/voeux?${qs}`);
   let d;
   try { d = reo ? await req : voeuxLocal(await req, prof); } catch (e) {
-    if ($view.dataset.rendered === marker) $view.innerHTML = `<div class="card">${h1}${errBox(e)}</div>`;
+    if ($view.dataset.rendered === marker) sansListe(errBox(e));
     return;
   }
   if ($view.dataset.rendered !== marker) return;
