@@ -10208,6 +10208,7 @@ The search list keeps what the map shows. The map was drawn at a fixed zoom, nar
 holds every formation of the radius; moving the map still narrows it. Red team `scripts/redteam_rayon.py` (RA1 on 200 real places and five radii,
 RA2 `--browser` on two phones and a laptop, five seeded bugs); `tests/test_rayon.py`.
 
+
 ## Search cards seen whole on a phone (owner, 27 December 2026)
 
 A result card now usually fits under half of the screen of an iPhone, a Pixel or a Redmi Note: about 250 to 320 px instead of 497 to 570
@@ -10225,6 +10226,40 @@ bacheliers »: up to 470 px on « école art design »).
 Red team `scripts/redteam_cartes_courtes.py` (CC1 to CC6; `--real` reads real rows, `--browser` measures sixteen screens and opens « Détail » on the card pinned from the map);
 `tests/test_cartes_courtes.py`.
 
+
+## An estimate is never the large figure (audit 14, 28 December 2026)
+
+For a bac techno or pro with no figure published for the formation, the search card printed the site's own estimate in large type (« 99,7 % »,
+from 9 candidates) while the formation page led with its 2026 rate (« 18,2 % »). Now the search card leads with the formation's rate too
+(« tous candidats · pas votre bac », or « zone estimée »; « Détail » gives the reason and the estimate);
+in Mes vœux, the comparator, the printed list and the shared list the estimate follows « pas de chiffre publié pour votre bac », small and
+labelled. Where the zone was read on that estimate, the same line says so (the printed sheet keeps two words, « non publié »,
+to stay on one A4 page); the formation page no longer says it when no zone was read.
+Two texts follow (seen by the second audit): the checklist of Mes vœux names the net of a list without a solid sécurité, and the graph of
+« Où je me situe » says « moins de 5 élèves de votre bac », the real limit, for the three bacs.
+Red team `scripts/redteam_estimation.py` (ES1-ES8, `--real`, `--browser`); `tests/test_estimation.py`.
+
+## 44 px under the thumb (audit 12, lot 3 [f], 28 December 2026)
+
+Measured at 390 px: 293 links of the list of diplomas were 21 px high, the zoom of the map 30 px (our 44 px rule lost to `leaflet.css`, read after
+ours), the logo 36 px, the boxes of « Mon profil » 32 px, the title of a search card 21 or 42 px, the formations of a job page and of the tables 21
+px. On a phone's screen they now answer a finger over 44 px in height. Paper and a computer's page do not move, except the zoom of the map (44 px
+everywhere).
+
+Where a taller line would lengthen the page, the link is padded (an inline link's padding moves nothing) or has an invisible zone: no page of the
+red team wins more than 160 px with its folds closed; an open group of diplomas is about half as long again. `.lien-seul` marks a link alone on its
+line, `.liens-rang` a line of links. In a `.liens-rang` and under the title of a fiche the « · » is no longer drawn on a phone (`font-size: 0`: red
+team X9 accepts it for these two only; the text stays in the page).
+
+Not changed: a phone held sideways (over 720 px wide); links inside a sentence and the footer (24 px, WCAG 2.5.8); the small links of the open days
+(32 px); the pins of the map; the list of the health licences (`/lps`, 337 lines of 18 px) and the glossary's table of sources, which would grow by
+several screens.
+
+Red team `scripts/redteam_pouce.py`, on twenty-three pages at 320, 360 and 390 px, asks the browser what answers 21 px above and below each target, at
+its start and near its end; that its words are drawn; that no invisible zone lies over a neighbour (PO2). A link that is the whole of its cell, line
+or paragraph, or one of a line of links, is never short, whatever its name. The keyboard's ring goes around the words, never through them. Nothing
+moves at 721 px (PO3). Forty-two seeded bugs, every night; `tests/test_pouce.py`.
+
 ## Google, the agenda and « Partager » (sprint 7, PR 7.1, 28 December 2026)
 
 Under its table, a diploma page lists the map's newest formations (no figure of the ministry yet) by académie, each linked to its own page: the
@@ -10232,13 +10267,17 @@ number in the title is the number of links on the page (audit 14; checks DF1 and
 
 - **Titles.** The 399 diploma pages said « les N formations Parcoursup 2025 » in Google, though they list the formations of the 2027 map.
   They now say « N formations de la carte Parcoursup 2027 »: the rows of the table plus the map's newest formations, which the page counts under
-  its title for want of a 2025 figure. The list of diplomas names no year, and says that the map's other diplomas, without a 2025 figure of the ministry, have no page.
+  its title for want of a 2025 figure. The map's offers in apprenticeship only are not on the page: 112 titles say « hors apprentissage », and the
+  page says how many there are (1,047 BTS MCO on the map, 339 on the page). The description says the title's number, and a new formation of a
+  fee-charging private school has its badge (independent review). The list of diplomas names no year, and says that the map's other diplomas, without a 2025 figure of the ministry, have no page.
 - **Agenda.** Each date of `/api/calendrier.ics` links the calendar page and rings the day before at 9 a.m.
 - **« Partager »** on a formation page, a new formation's page and « Mes vœux » opens the phone's own list (messages, mail…). Closed by the
   student, it does nothing; where there is none, the link is copied, or shown to copy by hand. A formation's link is its public address; the
   list's link holds what its two boxes say, as before: the average only when ticked.
 - **Not done: a date of update per page in the sitemap.** No table says when a page really changed. One date on 17,000 pages would be false, and
   Google ignores dates it finds unreliable.
+
+Red team `scripts/redteam_diffusion.py` (DF1 to DF4, 22 seeded bugs); `tests/test_diffusion.py`.
 
 Red team `scripts/redteam_diffusion.py` (DF1 to DF4, 16 seeded bugs); `tests/test_diffusion.py`.
 
