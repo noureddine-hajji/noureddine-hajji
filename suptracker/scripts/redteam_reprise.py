@@ -386,7 +386,7 @@ const { chromium, devices } = require('playwright');
     await p.goto(base + "/#/carte/BTS"); await p.waitForSelector(".cprof .cf-big", { timeout: 90000 });
     await p.waitForFunction(() => ![...document.querySelectorAll(".cprof")].some((e) => /chargement/.test(e.textContent)), null, { timeout: 60000 }).catch(() => {});
     out[tag + "Card"] = await p.evaluate(() => { const c = document.querySelector(".carte-rc[data-pick]");
-      return { cod: c.dataset.pick, txt: c.querySelector(".cprof").textContent.replace(/\u00a0/g, " "), bacs: !!c.querySelector(".cbacs"), prompt: c.innerText.includes("Indiquez votre profil"),
+      return { cod: c.dataset.pick, txt: (c.querySelector(".cprof").textContent + " " + c.querySelector(".cc-more").textContent).replace(/\u00a0/g, " "), bacs: !!c.querySelector(".cbacs"), prompt: c.innerText.includes("Indiquez votre profil"),
         sw: document.documentElement.scrollWidth, vw: innerWidth }; });
     await p.goto(base + "/#/reorientation"); await p.waitForSelector("table.stack", { timeout: 90000 });
     await p.click(".reo-adultes > summary");

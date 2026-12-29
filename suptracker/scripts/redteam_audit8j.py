@@ -272,7 +272,7 @@ def aj6(c: Ctx):
     if '${d.prevision && !d.prevision.passee ? "prévision, " : ""}' not in js:
         bad.append("the summary advertises a forecast that is over")
     vf = body(c.js, "viewFormation")
-    if "if (!session || e.status !== 404) throw e;" not in vf or "qui n'est plus publiée : voici la dernière campagne" not in vf:
+    if "if (!session || (e.status !== 404 && e.status !== 422)) throw e;" not in vf or "qui n'est plus publiée : voici la dernière campagne" not in vf:
         bad.append("an old campaign link opens « Page introuvable »")
     if "/^\\d{1,6}$/.test(String(cod))) loadPlanB(cod, { early: true })" not in vf:
         bad.append("Plan B asked early for an impossible code")
@@ -351,7 +351,7 @@ def mutants(c: Ctx):
     yield "AJ6", "backward hours printed", {"js": m(js, "  return days && (e.remarque || back) ? \"\" :", "  return days && e.remarque ? \"\" :")}
     yield "AJ6", "referrer unsaid", {"legal": m(c.legal, "le site note aussi d'où vous arrivez", "le site note")}
     yield "AJ6", "status back", {"js": m(js, "'<span class=\"badge\">prévue</span>'", "'<span class=\"badge\">déposée, pas encore intégrée</span>'")}
-    yield "AJ6", "old link 404", {"js": m(js, "    if (!session || e.status !== 404) throw e;", "    throw e;")}
+    yield "AJ6", "old link 404", {"js": m(js, "    if (!session || (e.status !== 404 && e.status !== 422)) throw e;", "    throw e;")}
     yield "AJ6", "early Plan B for any code", {"js": m(js, "if (!refresh && /^\\d{1,6}$/.test(String(cod))) loadPlanB", "if (!refresh) loadPlanB")}
     yield "AJ6", "dim past events", {"css": m(c.css, ".cal-item.cal-passe { opacity: .8; }", ".cal-item.cal-passe { opacity: .7; }")}
     yield "AJ6", "future tense after the date", {"chiffres": m(c.chiffres, 'str(ev["debut"])[:10] <= date.today().isoformat()', "False")}

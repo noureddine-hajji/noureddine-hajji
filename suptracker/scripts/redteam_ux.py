@@ -374,8 +374,8 @@ UI_MUTANTS = [
     ("Mon profil tab dropped from the bottom bar", '<a href="#/profil" data-tab="profil"><svg', '<a href="#/parcours" data-tab="profil"><svg', ("html", (x3,))),
     ("current tab never marked", 'markTab(a === "info" && b === "aide" ? "aide" : TAB_OF[a] || "home");', "", ("js", (x3,))),
     ("top menu kept on a phone", "  .topnav { display: none; }\n", "", ("css", (x3,))),
-    ("touch targets back to 32 px", "a.badge, .toolbar a, input[type=\"search\"], input[type=\"text\"] { min-height: 44px; }",
-     "a.badge, .toolbar a, input[type=\"search\"], input[type=\"text\"] { min-height: 32px; }", ("css", (x4,))),
+    ("touch targets back to 32 px", "a.badge, .toolbar a, input[type=\"search\"], input[type=\"text\"], input[type=\"email\"] { min-height: 44px; }",
+     "a.badge, .toolbar a, input[type=\"search\"], input[type=\"text\"], input[type=\"email\"] { min-height: 32px; }", ("css", (x4,))),
     ("'i' zone too small", ".tip::before { content: \"\"; position: absolute; inset: -14px; }", ".tip::before { content: \"\"; position: absolute; inset: -4px; }", ("css", (x4,))),
     ("filters always open", '${carteUI.open === key ? " open" : ""}', '" open"', ("js", (x5,))),
     ("a filter option unescaped", "box2(gr, o, esc(label))", "box2(gr, o, label)", ("js", (x5,))),
@@ -384,7 +384,7 @@ UI_MUTANTS = [
     ("several dropdowns open at once", 'bar.querySelectorAll("details.dd[open]").forEach((o) => { if (o !== d) o.open = false; })', "0", ("js", (x5,))),
     ("a search bar back on the home", '  ${homeProfile()}\n', '  <form role="search"><input type="search"></form>${homeProfile()}\n', ("js", (x6,))),
     ("home example unescaped", '>${esc(e)}</a>`).join("")', '>${e}</a>`).join("")', ("js", (x6,))),
-    ("home technical note back", '    ${n ? `<p><a href="#/voeux">', '    <div class="info">${esc(META.methodology.funnel)}</div>${n ? `<p><a href="#/voeux">', ("js", (x6,))),
+    ("home technical note back", '    ${n ? `<p><a class="lien-seul" href="#/voeux">', '    <div class="info">${esc(META.methodology.funnel)}</div>${n ? `<p><a class="lien-seul" href="#/voeux">', ("js", (x6,))),
 ]
 
 
@@ -429,7 +429,8 @@ def tokens_ok(css: str, js: str) -> tuple[bool, str]:
     root = root_block(body)
     fs = dict(re.findall(r"--fs-(\w+):\s*(\d+)px", root))
     radii = dict(re.findall(r"--r-(\w+):\s*(\d+)px", root))
-    sizes = re.findall(r"font-size:\s*([^;}]+)", body)
+    # « 0 » hides the « · » of a line of links on a phone, nowhere else
+    sizes = re.findall(r"font-size:\s*([^;}]+)", body.replace(".liens-rang, .fhead-links { font-size: 0; }", ""))
     raw_sizes = [s for s in sizes if not re.fullmatch(r"var\(--fs-(xs|sm|md|lg|xl)\)|inherit|\d*\.?\d+em|100%", s.strip())]
     short = re.findall(r"(?<![-\w])font:\s*([^;}]+)", body)
     raw_short = [s for s in short if not re.search(r"var\(--fs-\w+\)", s) and s.strip() not in ("inherit",)]

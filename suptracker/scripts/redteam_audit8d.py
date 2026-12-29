@@ -186,6 +186,10 @@ def ad3(c: Ctx):
 
 
 # ------------------------------------------------------------------ AD4
+FIAB_SENS = ("La fiabilité dit si nos chiffres suffisent pour lire la zone. Ce n'est pas une chance d'admission. "
+             "Un vœu ambitieux avec une fiabilité forte est donc nettement ambitieux.")
+
+
 @check("AD4 wording: call depth, access caution, « solide » badges, classed high enough, no statistics code, published zero, labels")
 def ad4(c: Ctx):
     bad = []
@@ -198,6 +202,9 @@ def ad4(c: Ctx):
     sb = top(c.js, "SOLIDE_BADGES")
     if "${esc(SOLIDE_BADGES)}" not in top(c.js, "zoneLegend") or "« Vœu de sécurité »" not in sb or "« fiabilité : forte »" not in sb or "ce n'est pas une sécurité solide" not in sb:
         bad.append("the zone legend does not say which badges are a sécurité solide")
+    # owner, 28 December 2026, the exact three sentences: « ambitieux · fiabilité : forte » was read as good chances
+    if FIAB_SENS not in top(c.js, "zoneLegend"):
+        bad.append("the zone legend does not say what « fiabilité » means beside « ambitieux »")
     for where, frag in (("PR_SOURCE", "${fmt(pr.confirmes)} classés assez haut pour recevoir une proposition"),
                         ("dblParts", "${fmt(v.rapport.confirmes)} classés assez haut pour recevoir une proposition"),
                         ("voieFigure", "${fmt(r.confirmes)} classés assez haut pour recevoir une proposition")):
@@ -368,6 +375,7 @@ def mutants(c: Ctx):
     yield "AD3", "store skips the check", {"js": m(js, 'k === "profile" && v !== d && !profileOk(v) ? d : v', "v")}
     yield "AD4", "depth called proposals", {"js": m(js, "la liste a été appelée jusqu'au rang", "ont reçu une proposition jusqu'au rang")}
     yield "AD4", "caution misdefined", {"tension": m(c.tension, "quelle part des candidats a été classée assez haut pour recevoir une proposition", "combien de candidats ont reçu une proposition")}
+    yield "AD4", "« fiabilité » left unexplained", {"js": m(js, f'<p class="small">{FIAB_SENS}</p>', "")}
     yield "AD4", "legend without solide", {"js": m(js, '<p class="small">${esc(SOLIDE_BADGES)}</p>', "")}
     yield "AD4", "n= back", {"js": m(js, "`seulement ${fmt(f.n_known)} admis : chiffre fragile`", "`n=${fmt(f.n_known)}`")}
     yield "AD4", "published zero as estimate", {"js": m(js, "voie && x.zero && x.taux === 0 ?", "false ?")}
