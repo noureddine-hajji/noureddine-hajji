@@ -13090,7 +13090,7 @@ let routedF = null, pfOrigine = null;      // the formation on screen; the one �
 // where the student was. Red team U9.
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 const savedY = () => (history.state && Number.isFinite(history.state.y) ? history.state.y : null);
-let scrollSave = 0, routeBackTo = null, routeBackI = null;   // routeBackTo, routeBackI (the « i » left for its method): restored by a11yAfterRoute, which only the route still current reaches
+let scrollSave = 0, routeBackTo = null, routeBackI = null;   // routeBackTo, and routeBackI, the « i » left for its method: restored by a11yAfterRoute, which only the route still current reaches
 window.addEventListener("scroll", () => {
   clearTimeout(scrollSave);
   scrollSave = setTimeout(() => { try { history.replaceState({ ...(history.state || {}), y: Math.round(window.scrollY) }, ""); } catch (e) { /* ignore */ } }, 100);
