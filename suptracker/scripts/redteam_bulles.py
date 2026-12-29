@@ -117,7 +117,7 @@ process.stdout.write(JSON.stringify(out));"""
             != ["65,2 % – 100 %", "a % b"]:
         bad.append("nbspPct does not keep « % » with its number only")
     card, fig = top(c.js, "carteCard"), top(c.js, "carteFigures")
-    if "cartePosLine(" in card or 'carteMore(f, ctx.reo, ctx.fold ? robCardLine(f.cod_aff_form) : "", carteDetail(f, ctx) + carteSens(f, z, ctx))' not in card:
+    if "cartePosLine(" in card or 'carteMore(f, ctx.reo, carteDetail(f, ctx) + carteSens(f, z, ctx))' not in card:
         bad.append("carteCard still folds the position")
     if "cartePosFigure(pos, true, ctx.serie)" not in top(c.js, "carteDetail") or "nbspPct(v)" not in top(c.js, "cartePosLine"):
         bad.append("the card's position is not drawn by the shared formatter")
@@ -148,7 +148,7 @@ process.stdout.write(JSON.stringify(out));
 def band_prog(js: str) -> str:
     import redteam_tauxprofil as T
     h = T.harness(js)
-    extra = "\n".join(top(js, n) for n in ("reoWhy", "reoShare", "POS_AMB", "CARTE_NOT_CHANCE", "REO_FAR", "reoFar", "REO_FAR_TXT", "ROB_PAS_RISQUE", "ROB_PAS_RISQUE_COURT")
+    extra = "\n".join(top(js, n) for n in ("reoWhy", "reoShare", "POS_AMB", "CARTE_NOT_CHANCE", "REO_FAR", "reoFar", "REO_FAR_TXT", "ROB_PAS_RISQUE")
                        if re.search(rf"^(?:function|const) {n}\b", js, re.M) and not re.search(rf"^(?:function|const) {n}\b", h, re.M))
     return h + "\n" + extra + "\n" + BAND_PROG
 

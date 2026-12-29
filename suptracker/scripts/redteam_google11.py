@@ -267,7 +267,7 @@ def go5(c: Ctx):
 @check("GO6 the app keeps the opened page's title, then names the next")
 def go6(c: Ctx):
     prog = r"""
-let a11yFirst = true, routeBackTo = null, routeDe = null; const HOME_TITLE = "Accueil"; const fraisFill = () => {};
+let a11yFirst = true, routeBackTo = null, routeBackI = null, routeDe = null; const HOME_TITLE = "Accueil"; const fraisFill = () => {};
 const h1 = { dataset: { title: "BUT · IUT" }, textContent: "IUT", hasAttribute: () => true, focus() {} };
 const $view = { querySelector: () => h1 }; const document = { title: "", getElementById: () => null }; let location = {};
 """ + top(c.js, "pathRoute") + "\n" + top(c.js, "a11yAfterRoute") + r"""

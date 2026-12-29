@@ -20,6 +20,7 @@ les zones soient affichées »): lot N part 1 and the owner's rule changes 1, 2,
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 import time
 from pathlib import Path
@@ -149,7 +150,7 @@ def al6(c: Ctx):
         bad.append("L'essentiel's large figure is still the estimate")
     if ": estimLead(pr, duo) ? estimLeadTile(r, pr, sv)" not in body(c.js, "accesTile"):
         bad.append("the access tile does not fold the estimate")
-    if "formationRobTile(" in code(body(c.js, "summaryBand")):
+    if re.search(r"\brob[A-Z]\w*\(|formationRob", code(body(c.js, "summaryBand"))):
         bad.append("Robustesse is back in L'essentiel")
     if 'pool.sort(key=lambda x: (x[2] if x[2] is not None else float("inf"),' not in c.planb:
         bad.append("Plan B is not ordered by distance first")

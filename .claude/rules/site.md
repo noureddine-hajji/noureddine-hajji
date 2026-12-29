@@ -61,6 +61,7 @@ paths:
   - "suptracker/scripts/redteam_apprentissage_voeux.py"
   - "suptracker/scripts/redteam_apresjuin.py"
   - "suptracker/scripts/redteam_bulles.py"
+  - "suptracker/scripts/redteam_methode_courte.py"
   - "suptracker/scripts/redteam_carterecherche.py"
   - "suptracker/scripts/redteam_chiffres.py"
   - "suptracker/scripts/redteam_clair.py"
@@ -131,6 +132,7 @@ paths:
   - "suptracker/tests/test_apprentissage_voeux*.py"
   - "suptracker/tests/test_apresjuin*.py"
   - "suptracker/tests/test_bulles*.py"
+  - "suptracker/tests/test_methode_courte*.py"
   - "suptracker/tests/test_carterecherche*.py"
   - "suptracker/tests/test_chiffres*.py"
   - "suptracker/tests/test_clair*.py"
@@ -292,7 +294,8 @@ The student-facing site: pages, wording, design, search, map, Mes vœux, speed, 
   situation first, only its fields, each with what it is used for; first save explicit, later changes saved at once; outside
   terminale the stored fields are kept and no bac field is invented; erase asks first. Profile prompts link `#/profil`. A new page
   needs a TAB_OF entry and a closed analytics route. Scroll (audit, 2026-11-23): each history entry keeps its position in its
-  state (`savedY`), a new entry opens at the top, back/forward returns to it after drawing, `history.scrollRestoration = "manual"`.
+  state (`savedY`) and the texts at the top of the screen (`state.r`, `reperes`), a new entry opens at the top, back/forward puts the same text back at the same
+  height after drawing and holds it until the student's first gesture (`retour`, nothing saved meanwhile: `redteam_retour.py`), `history.scrollRestoration = "manual"`.
   Red team `redteam_navigation.py` (U1-U9).
 - **"Pour votre profil" (sprint R2, owner 2026-11-11).** L'essentiel shows the official access rate, then ONE figure for the profile
   with its source in words (`profileRate`, `profileRateTile`): the figure the "Selon votre bac" card shows, same rules, same order:
@@ -303,7 +306,7 @@ The student-facing site: pages, wording, design, search, map, Mes vœux, speed, 
 trend entry; the top-level figure is the lineage's latest: Codex). Report figures carry their counts; no two distinct specialties = a
   link to Mon profil. Outside terminale the estimate takes the profile's place. Published replaces estimate, never beside it.
   Owner, 2026-11-18: the official rate and the profile's figure are ONE cell (`accesTile`, two halves + one short sentence saying
-  what each is), spanning two columns; then the zone, admits, robustesse and jobs tiles: 5 tiles with a terminale profile, 4 otherwise. Two DIFFERENT specialties in terminale, one artistic at most (owner, 2026-11-12): the
+  what each is), spanning two columns; then the zone, admits and jobs tiles (Robustesse 2035 left L'essentiel). Two DIFFERENT specialties in terminale, one artistic at most (owner, 2026-11-12): the
   form's second list never offers the first; the pair is made distinct BEFORE it is saved (`spe2Of`, a swap), a stored identical
   pair shows "Choisissez" and a warning, never another specialty it does not carry (Codex). Red team
   `redteam_tauxprofil.py` (Z1-Z6).
@@ -350,7 +353,9 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   the tab title is "<h1> — SupCompass" and the focus moves to the h1 (not on the first load); a route the student left before it ended (`routeSeq`) never moves the focus,
   announces or shows its error (Codex). Every page has exactly one h1, headings
   in order. A skip link is the first Tab stop. `.scroll` tables become focusable named regions (`a11yScrollRegions`, unique names).
-  Tooltips: the text is the button's `aria-label`, Escape hides it. Form fields use `--line-input` (>= 3:1); text and links >= 4.5:1, faded text too (an `opacity:` rule over text keeps
+  Tooltips: the text is the button's description (`aria-description`), Escape hides it; a method's « i » (`tip(key)`) says 40 words at most (`glossary.BULLES`), the method
+  whole behind its panel's link, `#/glossaire/methode-<key>` (`redteam_methode_courte.py`); `key:bp` is the sentence of one bac when one cannot be true of all; back
+  finds the same tab (`history.state.onglet`) and the same « i » (`state.i`, with the focus), until the student's first gesture. Form fields use `--line-input` (>= 3:1); text and links >= 4.5:1, faded text too (an `opacity:` rule over text keeps
   `--muted` >= 4.5:1, light and dark; A3 `faded_ok`, 18 Dec 2026: past calendar steps at .7 read 4.03);
   no empty `<th>` (sr-only label); a field error sets `aria-invalid`; a link's accessible name CONTAINS its visible text (WCAG 2.5.3:
   never an `aria-label` replacing it, the explanation as `sr-only` text; axe-core runs nightly). Nothing may overflow 320 px. `seo.page` fills the shell's
@@ -545,8 +550,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   The hero names « Je me réoriente » in one link (`homeReo`, never a second primary action, not repeated outside terminale).
   Red team `redteam_reprise.py` (RP1-RP8).
 - **Formation page on a phone (audit PR 5, owner 2026-11-24).** « Emploi et métiers » opens on the jobs (metiersCard), the
-  robustesse model last (the L'essentiel tile stays, owner). A link about one card carries `data-goto-card` (its card an id): the
-  page scrolls to that card under the sticky tab bar (apprenticeship link -> `#app-card`, Robustesse tile -> `#robustesse`).
+  robustesse message last (no tile in L'essentiel). A link about one card carries `data-goto-card` (its card an id): the
+  page scrolls to that card under the sticky tab bar (apprenticeship link -> `#app-card`, the « Après la formation » link -> `#robustesse`).
   « Compléter ma liste » comes right after the reading of the list. Stacked cells are `display: flow-root` (never overflow:
   hidden, which clipped the « i » buttons' 44 px zone) and a stacked table's `.scroll` shows overflow. Red team
   `redteam_fiche_telephone.py` (FT1-FT6; FT4 taps every « i » button on an emulated phone).
@@ -612,8 +617,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   never typed), served in `META.jury` (once per warehouse); the
   weights in the layer's BASE (`jury`, the CHAMPS order = app.js `JURY_KEYS`). ONE dropdown, five fieldsets, gradation bars 1-5 (aria-hidden,
   the words written), OR inside a field, AND between, no grid = left out and SAID (dropdown + list, `carteNoGrid`); the card's folded
-  block prints the published weights (« la fiche fait foi »). Never a score, a sort or a chance. The filter « Robustesse 2035 dans sa
-  filière » is gone from the page (owner), its repère kept in the payload and « Détail du calcul ». Red team `redteam_jury.py` (JU1-JU8).
+  block prints the published weights (« la fiche fait foi »). Never a score, a sort or a chance. The search has no robustesse filter nor
+  line (v62, `robustesse.md`). Red team `redteam_jury.py` (JU1-JU8).
 - **Portes ouvertes de ma liste et près de chez moi (owner, 2026-11-27, PR 16).** Every line comes from the formation page's rules
   (`jpo.for_formation` / `for_concours`): Mes vœux reads `/api/jpo/liste?ids=` (`jpo.for_list`, codes only, no-store, no event; the
   concours once) and `/api/jpo/liste.ics` (coming dates, one all-day event per establishment, day and kind, source + « À vérifier »);
@@ -849,12 +854,12 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   capital's accent only when the accented word is more frequent in the campaign's labels (`diplomes.accents`), display only. DP10, DP11.
 - **Phone-light version (owner, 2026-12-04).** On a phone (`narrow()` + `@media (max-width: 720px)` blocks only; wide unchanged)
   blocks FOLD, never go: header tagline hidden; search card (option B) = official rate, « Vos deux spécialités », « Admis avec votre
-  mention ou moins / sous votre moyenne » as lines, then ONE `carteMore(f, reo, rob)` fold (per-bac rates, jury, offers, robustesse,
+  mention ou moins / sous votre moyenne » as lines, then ONE `carteMore(f, reo)` fold (per-bac rates, jury, offers,
   each named in its summary); formation page: tabs 3 x 2, the access tile's sentence (`sum-why`), the admits' bar (`adm-fold`, share
   + label in the summary), the report's lines (own line in sight), the call's campaigns, plans B after `PB_PHONE` (2, never inline
   Plan B); Mes vœux: short tiles (« dont N solide » kept), places in the name block, `vxMessages` folds 2+ remarks while alerts
   (« warn », « aucune sécurité ») stay open and first, notes folded with the « pas des chances » line in sight; open days: filters
-  folded (`po-fold`), a day per heading, first formation named, source (« à vérifier ») in sight. Robustesse tile KEPT (owner). Every
+  folded (`po-fold`), a day per heading, first formation named, source (« à vérifier ») in sight. Every
   added summary >= 44 px. Red team `redteam_allege.py` (AL1-AL8; AL8 browser).
 - **Parcours débloqués (sprint A1, owner 2026-12-05; Robustesse 2035 kept as it is).** The bac techno / pro filières table of
   « Où je me situe » is `table.stack` like the bac général one. With NO profile the Plan B card reads nothing (no request, never a

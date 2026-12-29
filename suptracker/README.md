@@ -3941,6 +3941,8 @@ RB10 re-derives ESCO's green shares; RB11 the repère's cut points).
 
 ## A job's robustesse read like a formation's (PR R1, owner 2026-12-01, option B)
 
+> Superseded for the formations' screens by pre-registration v62 (last section of this file): a formation no longer shows a level; the job page keeps its five.
+
 The owner asked for the job page's AI and robustesse information to be as simple as the formation side. The review (real data,
 phone) found the job read on another scale (a 20 % repère in three levels) than the formation (five levels), generative AI explained
 five times with five figures (a « 0,43 à 0,60 » tile, a sentence, a share of uses, three controls, a second card), employment told
@@ -3966,6 +3968,8 @@ Red team `scripts/redteam_robustesse_vue.py` (RV1-RV5): the levels by its own ra
 reading run with Node (each scenario case, the gauge, « exposé »); the three tiles and their fallbacks; nothing removed and the
 formation's main jobs equal to their job pages; 9 mutants. Red team `redteam_robustesse.py` RB5/RB13 follow the new card.
 ## Robustesse 2035 des formations (owner, 2026-11-17)
+
+> Superseded for the formations' screens by pre-registration v62 (last section of this file): the model below still computes the score; the page leads with a message.
 
 Every formation page of the latest campaign shows a « Robustesse 2035 de la formation » card, first in « Emploi et métiers »:
 an **estimation of the model** built on the per-job model above, never a chance of a job, a forecast for a person or a promise.
@@ -4019,6 +4023,8 @@ repère, 150 direct blocks, the skills of 400 sampled formations and 40 API answ
 
 ## Robustesse 2035: observed AI use as a second cross-check, the vœux comparator and the method page (owner, 2026-11-17)
 
+> Superseded for the formations' screens by pre-registration v62 (last section of this file): Mes vœux shows the message, not the repères.
+
 **Observed AI use (model 2027.2 / 2027.2-f).** The Anthropic Economic Index also publishes, per detailed O*NET occupation, the
 share of all Claude.ai conversations of the month (`pct`, global, May 2026, 718 occupations, 209 of them rounded to 0.00 %). Per
 ISCO-08 code it is the MEAN over the occupations linked by the official tables (a sum would make a code linked to many occupations
@@ -4063,6 +4069,8 @@ mutants follow the new thresholds (43/43). Checked on the data workflow's wareho
 red teams pass on real data.
 
 ## Robustesse 2035: the published insertion beside it, and a search filter (owner, 2026-11-18)
+
+> Superseded for the formations' screens by pre-registration v62 (last section of this file): the insertion stays beside; the search filter and the line on the cards are gone.
 
 **Beside the score, never in it.** The formation's robustesse card now shows, in its own framed block « À côté : l'insertion
 publiée », what the official sources publish about this diploma's insertion, the facts the model leaves out of the score:
@@ -4182,6 +4190,8 @@ keep their own Onisep code H3202 (the Onisep code always wins), which has a FAP 
 several codes included; N7 seeds « several override codes cut to the first » on real data.
 
 ## Robustesse 2035: five levels instead of the score (owner, 2026-11-22, model 2027.8-f)
+
+> Superseded for the formations' screens by pre-registration v62 (last section of this file): the five levels stay stored, no formation screen shows them.
 
 Parents and students read the score « 66,8 / 100 » and the « top 20 % » repères with difficulty. The owner asked for a simpler
 scale.
@@ -4365,6 +4375,8 @@ Compétences' file), RF15 (bachelor cases and card), RF16 (only bachelors withou
 `ingenieur`, `succession`); 17 more mutants in RF8.
 
 ## Robustesse 2035: CUPGE and preparations for teaching borrow a level (owner, 2026-12-17, pre-registration 59, model 2027.12-f)
+
+> Superseded for the formations' screens by pre-registration v62 (last section of this file): these formations now say that no tendency is computed, and which jobs were read.
 
 Two more neighbour rules in `robustesse_formation.NEIGHBOUR_RULES`, both « moins sûr », said on the card, the L'essentiel tile and the
 search card. The confidence value of the borrowed block is KEPT and read « réduite » (`VOISIN_REDUITE`): the usual x 0.8 cut puts both
@@ -10047,8 +10059,20 @@ second tab of theirs (Ctrl + click on a link).
   redraws when the path changed (`routedPath`), once (`popHref`): a student coming from Google no longer stays on the wrong page.
 - **« Mon profil » opened from a formation** offers « Revenir à la formation que vous regardiez » once the profile is in place. The
   formation is kept in this tab's memory only (`pfOrigine`): never stored, never sent, gone with a reload or when the profile is erased.
+- **The same text at the same height** (29 December 2026): on a small phone each « back » to a formation landed some 200 px lower than the time before,
+  to the comparator 660 px. The height in pixels was put back before Plan B arrived above; the browser then moved the scroll to keep the
+  text in place, and the moved height was saved over the good one. Each entry of the history now keeps, beside its height `y`, three texts of the top of the
+  screen (`state.r`, `reperes`: their tag, length, number, rank and height, never their words) and the folds left open on the screen.
+  Back and forward put the first one the page holds at the same height (`retour`), and hold it there while late answers arrive, on Safari
+  too, which does not hold the scroll by itself. Meanwhile nothing is saved, so the error can no longer add up. Until one of the three texts is there (a screen
+  full of Plan B), the height `y` is put back; the profile's bar that grows above and the phone turned move nothing either, and another page opened over it ends the hold.
+  The « i » left for its method goes through the same function. The student's first gesture ends it, as does a scroll without a gesture (a screen reader,
+  the top of an iPhone), in a page still loading too. No storage, no request, no measure, the same address and focus. A list
+  opened further (« Voir plus ») or a fold that asks the server when opened is not opened again: the height in pixels then remains.
 - Red team `scripts/redteam_retour.py` (RB1 six journeys in a browser, RB2 the way back, RB3 nothing stored nor sent, RB4 wiring, RB5
-  mutants served in memory); `tests/test_retour.py`.
+  mutants served in memory, RB7 eight pages back and forward, RB8 with late answers, RB9 the first gesture, folds, what is kept,
+  a Plan B still to come, the profile's bar, the phone turned, an address typed); every night in
+  `browser_nightly.py`; `tests/test_retour.py`.
 
 ## « Marseille » is a place, « dentiste » is a job (sprint 2 of January 2027, owner, 27 December 2026)
 
@@ -10077,7 +10101,8 @@ second tab of theirs (Ctrl + click on a link).
   by the page that comes; a redraw then threw the answer away. The fold « Se faire accompagner » stays open.
 - **Long explanations**: on a phone, the bubble of a text over 600 characters was cut at the top of the screen and could not be scrolled (it is drawn
   by the style sheet). It opens as a panel over the page (`tipPanneau`), like any bubble cut because the text is enlarged: it scrolls under a finger
-  and with the arrows, and « Fermer », a tap elsewhere, Escape, Tab, a new page or a turned phone closes it, the keyboard back on its « i ». Other texts and computers keep the bubble.
+  and with the arrows, and « Fermer », a tap elsewhere, Escape, Tab, a new page or a turned phone closes it, the keyboard back on its « i ». Other texts and computers keep the bubble
+  (since 29 December, the « i » of a method opens it everywhere: see « Short help bubbles »).
   No text changed.
 - Known limit: with a slow answer, a student who went on with Tab comes back to the control they pressed.
 - Red team `scripts/redteam_focus_page.py` (FP1-FP4, 49 mutants; FP3 presses real keys, once and twice, and drags a finger, in the browser suite);
@@ -10364,6 +10389,39 @@ beside or above the list), never on paper, never animated. It is not a switch: b
 Red team `scripts/redteam_vers_carte.py` (VC1 to VC4, on three phones, answers held back, with and without the browser's own scroll anchoring;
 thirty-two seeded bugs, twenty-eight of them in the browser, every night); `tests/test_vers_carte.py`.
 
+## Short help bubbles, the whole method one step away (owner, 29 December 2026)
+
+The « i » beside a figure printed its whole method: 38 of the 40 texts were over 40 words, the longest 353. Each now says 40 words at most: the answer to
+the student's question first, then the caution that prevents a misreading (small groups, an estimate, past campaigns, never a chance of admission).
+
+- **The texts** are `glossary.BULLES`, one per key that `tip()` receives (36), served by `/api/meta` as `bulles` (about 2 kB more, compressed). Seven are the glossary's own
+  definitions, word for word; twelve are new glossary entries (steps of the selection, position in the filière, salaries...), written once for both.
+  No method (`METHODOLOGY`) was shortened nor reworded.
+- **The whole method** stays under « Méthode détaillée » on the glossary page, each at its own address, `#/glossaire/methode-<key>`: the page opens on the
+  word, the method unfolded (on the method itself when a long definition would leave it at the bottom of a small screen). A method shared by two words has one address.
+- **The way to it**: a bubble is drawn by the style sheet and cannot hold a link. A tap, a click or Enter on the « i » opens the small panel of 28 December
+  (`tipPanneau`) with « Lire la méthode complète » and « Fermer », on a computer too, where it takes the bubble's place (`tipPlace`). The mouse still
+  shows the bubble, which ends with « Appuyez sur « i » pour lire la méthode complète. ». The description read aloud is the same short text.
+- **Two dead « i »**: those of « Mes vœux » and « Du métier aux formations » asked for keys that do not exist and never showed. They do now; the
+  list of a student outside terminale, which has no zones, no longer asks for one.
+- **One sentence per bac when one cannot be true of all**: `journey_zones:bp` is what a bac pro reads under « Positionnement » (a rate read on their own
+  specialty makes a sécurité alone, `journey._zone(spe=True)`); same method, same address. Both name « hors-profil » and « accès très
+  ouvert », which takes the place of the three other zones for a non-selective licence of the student's secteur.
+- **The change of 2025** (`ruptureTxt(true)`): its « i » says the caution and « notre constat » in 40 words, and leads to the method of the access rate, where the
+  measured figures (`ruptureTxt()`, unchanged) are printed whole. The badge's text on the L.AS is under 40 words too. One exception, by name
+  (`LONGS` in the red team): the fees « selon le financement » keep the owner's text of 13 December. These texts have no method, so no link.
+  The note on the ranks of the last candidate called (`ruptureTxt(true, RUPT_RANGS)`, formation page and `#/evolution`) has its own words, measured on the
+  ministry's figures (`rupture.mesure_rangs`); no method tells that change, so no link either.
+- **Back from the method**: the open tab of `tabbed()` (formation and job pages) is kept in the history entry (`history.state.onglet`), and so is the « i » left
+  for its method (`state.i`: its key, its rank, its height on the screen). Back or forward opens the same tab and shows the same « i » at the same place, its fold open
+  and the focus on it, its bubble closed: the next Tab goes on from there (`retour`, below; an answer that comes late is followed until then). The first gesture of the
+  student ends it and forgets the « i »; the page's own scroll does not, so a second back finds it too. The address never says the tab, and a plain visit opens the first one.
+- The words are sorted without their accents (« Étapes » at E).
+- Red team `scripts/redteam_methode_courte.py` (MC1-MC8: coverage, headings tied to their text, length and words of every « i », numbers with their direction
+  and denominator, against the method and the code's constants, the zones' sentences played against `journey._zone`, cautions listed by hand, the glossary page run in
+  Node; MC6 opens every « i » of ten pages (thirteen readings, by bac) at 360 and 1280 px, of the four main ones at 320, 390 and 1440 px, light and dark, with a finger and with the keyboard, and goes back to the same
+  tab and the same « i », with a late answer too; MC7: 155 seeded bugs, 89 of them a bubble turned into its contrary); `tests/test_methode_courte.py`.
+
 ## The prépas meant for bacs pros can be found (audit 14, 28 December 2026)
 
 Eleven CPGE « en 3 ans, destinée aux bacs professionnels » (TSI, ECT) take 220 of the 223 bacs pros admitted in CPGE in 2025; a twelfth class
@@ -10422,13 +10480,75 @@ Red team `scripts/redteam_saut.py` (SA1-SA6, `--real`); `tests/test_saut.py`.
 - After the fix is merged the guide says to restart the deployments only: step 4 as a whole would revert the fix (independent review).
 - Red teams: JA4 of `scripts/redteam_janvier.py`, PI5 of `scripts/redteam_pic.py`.
 
+## Robustesse 2035: three messages or a silence for a formation (pre-registration v62, model 2027.13-f)
+
+A formation no longer receives one of five levels. It receives one of three messages, or says that no tendency is computed. A **job**
+keeps its five levels and its score does not move. Rule frozen before the code: `docs/robustesse/preenregistrement-v62.md`, corrected on
+four points that do not touch the rule by `preenregistrement-v63.md` after two independent reviews.
+
+- **Rule** (`robustesse_message.py`, run at build after every block exists; NumPy is imported there only, never by the site):
+  - Not judged (`non_calcule`): licences and L.AS (`masters`), family links (`apres_etudes`), fewer than 3 distinct scored jobs outside
+    the closed list of one-profession diplomas (`peu_de_metiers`).
+  - Clear (`favorable`, `regarder`): all four of the top or bottom 30 % of formations; kept in 80 % of 2,000 weight draws; kept in each
+    of six readings (LIFT, no Cedefop, no Métiers 2030, no BMO, no AEI, no Dares arbitration); raw exposure and demand both on the right
+    side of the median formation.
+  - Otherwise `pas_net`, cause `milieu` or `partage`. The OECD reading is stored (`ocde_confirme`), it never decides.
+  - An offer that inherits copies its diploma's message. A neighbour, an offer read through its sheet or a certification is never clear
+    (cause `hors_comparaison` when no other cause applies).
+- **Measured on the 13,278 own blocks:** 598 `favorable` (10 job mixes), 1,562 `regarder` (13), 3,355 `pas_net` (136 `milieu`, 3,219
+  `partage`), 7,763 `non_calcule` (3,521 / 2,624 / 1,618). With the inheriting offers: 737 and 4,879 clear.
+- **Its stability is published, not claimed as a pass:** the whole rule re-run 500 times with other central weights keeps the answer of 90.3 %
+  (± 0.5) of the formations it can judge, about its own bar of 90 %, and 80 % of the clear messages. The page compares with the bar only
+  outside that margin (60 re-runs gave 89 to 91 % depending on the seed). BTS MCO keeps its message in 62 % of the re-runs, BTS FED option
+  froid in 36 % and BUT MLT in 39 %: said on the method page. With the OECD's index as the central one, 41 %.
+- **What the pages receive:** `compact()` = `{message, manque}` for Mes vœux (`/api/reconnaissance`: 971,772 → 640,362 bytes, 139,799 →
+  95,959 in brotli); on a formation `message`, `cause`, `ocde_confirme` and two answers per job (`exposition_ia`, `recrutement`). When
+  the main jobs cannot be cut at eight without splitting a tie (5,019 formations, BTS MCO first), `metiers.liste` gives every job. `echelle`, `repere`, `repere_national` stay stored and are not sent.
+- **What a student reads** (`app.js`, `formationRobustesseCard`): the title, its reason, one added line (a diploma that leads to one job, or jobs that our
+  sources do not tell apart, get their own sentence: `robPourquoi`; the stored cause does not change); then the diploma-alone line on
+  a BTS or BUT with the published share who go on studying, the OECD line when that measure does not confirm, the muted caveats; then the
+  jobs one by one, and every detail folded. Mes vœux writes the message in muted text beside the zone. The search shows nothing and has
+  no robustesse filter: an old link that carries it opens, the filter ignored. A job page keeps its five levels, headed « Sa place parmi
+  les métiers ».
+- **What the method pages say is unknown** (`inconnues_html`): the thin favourable side, the contested BTS MCO, no proof on hiring, who
+  receives the warning, no outside reader.
+- **The two tests that will judge the messages** (`scripts/messages_v62.py`): `docs/robustesse/messages-v62.json` freezes the 23 clear
+  mixes, their jobs, weights and Dares families, digest in `methode_robustesse.EMPREINTE_MESSAGES`. Every build runs test A
+  (`robustesse_message.test_a`), stores its result and prints a GitHub `::warning::` when it fails; the technical page then says so. The
+  same warning tells of a clear message with a low confidence, one that depends on the ISCO codes chosen, one that enters or leaves.
+  `test-b` runs once, on the first Dares file that contains 2027.
+- **By hand, not coded: what follows a failed test A.** A build does not know the previous one. The owner decides with v62, section 5:
+  a mix that moved to the opposite message is silenced until it holds in two builds in a row; a second failure in a row removes both messages.
+- **What the expert jury changed (28 December 2026, four experts and two contradictors; words only, the rule and every message stand):**
+  only the PLACE among the 30 % is tried, not each of the two reasons, and the OECD's reading is not one of the trials; the OECD's zero on the
+  favourable side is printed beside its mean of 41 %; one or two linked jobs are « the jobs our sources link », never « its » jobs; « too few
+  jobs » is said to be our rule's silence, never « ni un bon ni un mauvais signe »; without a trend the folds give no share of robust jobs;
+  « à regarder » says that licences and prépas are not judged; the comparison group is named (among BTS and BUT alone, 7 of the 21 lists would lose
+  their message: MS16 recomputes it). Second reading, the same day: the four experts vote « publier »; their last points of wording are in.
+
+Red team `scripts/redteam_robustesse_messages.py` (MS1-MS16): the rule written a second time with its own draws, every real message
+and the published re-runs re-derived, the alarms and the two tests on crafted data, the wording, the screens cut from `app.js` and run in
+Node, 98 seeded defects. The counts of v62 are compared only on the data of v62 (a digest): a new campaign does not fail the tests.
+
+## The search page answers a touch while it loads (sprint 5, PR 5.2, 28 December 2026)
+
+Audit 13 measured several freezes per load on a phone. The page did in one go what it now does in steps, with a pause (`souffle`)
+between two of them: the layer's 23,297 rows decoded by slices, the names ranked, the place list, the zones, the list, then the map's
+points (thousands of pixels under the cards on a phone). After each pause the page checks that it is still the one shown.
+The first list no longer waits for the map's zoom animation. The same rows, zones, order and counts: nothing a student reads changes.
+
+What stays: reading the JSON answer itself is one step of the browser, that a page cannot cut.
+
+Red team: `scripts/redteam_coherence.py` CO5 (slices = the whole, a pause without its check, an old draw's points) and CO6 (one full
+draw without a profile, two with one, the ranking apart). Owner's budgets unchanged (VT6).
+
 ## The search with a keyboard and a screen reader (audit 14, 28 December 2026)
 
 - **« Retour »** gives the focus back to the formation just opened, in the search, in « Mes vœux » and on every list: the page came back to
   its place, but the keyboard was on the title, thousands of pixels above, and the next key jumped to the top. The link is kept in this
   tab's history beside the scroll position (`history.state.de`), never stored nor sent. A page links a formation several times: the very link
-  opened is found again, waited for five seconds at most while the page fills; opened from a fold, the title of the fold takes the focus.
-- The place itself is held until the first gesture (four seconds at most): blocks filled late above it pushed « Mes vœux » 450 px down.
+  opened is found again, waited for five seconds at most while the page fills; opened from a fold, the fold is opened again and `retour` puts its texts back at their height.
+  Only a link on the screen takes the focus: nothing is scrolled for it. The title of a fold keeps it when a late answer redraws the cards.
 - **A card** has a heading whose link names the school and the programme, and its buttons name the formation (for the ear only): a list
   showed « Institut Catholique de Lyon » 18 times and « Ajouter à mes vœux » 40 times. « Retirer du comparateur » is no longer said « pressed ».
 - **« Détail »** says in words what the zone and its reliability mean: it was in a hover title, unread on a phone or with a keyboard.
