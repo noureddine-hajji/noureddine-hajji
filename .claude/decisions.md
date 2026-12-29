@@ -675,4 +675,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 29 December 2026 (owner, on the trust texts sent for approval: « valide les texte 1 a 5 »): word for word, the About page says who pays for the site and
   what would happen if it stopped (announced in advance on the home page); the privacy page opens with three lines, says the contact counter is kept under a
   pseudonym drawn from the IP address (it said « anonyme »), and names the right to restriction; the home says « Gratuit, indépendant, sans compte. » under its
-  button. Not answered, so unchanged: the article of the LCEN quoted in the legal notice, a phone number for the host.
+  button. Two touches accepted the same day (« Oui j'accepte ces deux retouches des textes »): the summary names the académie, sent too when the student gave
+  it; the line after the button no longer repeats « sans compte ». Not answered, so unchanged: the article of the LCEN quoted in the legal notice, a phone number for the host.

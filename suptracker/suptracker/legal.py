@@ -150,8 +150,8 @@ conservé, pendant combien de temps, et à qui.</p>
 <p><strong>En trois lignes</strong></p>
 <ul class="legal-list">
 <li>Votre profil, votre moyenne et votre liste sont gardés dans votre navigateur, pas chez nous.</li>
-<li>Pour afficher vos résultats, le site reçoit votre bac, vos spécialités, votre mention et les numéros des formations, sans
-votre nom.</li>
+<li>Pour afficher vos résultats, le site reçoit votre bac, vos spécialités, votre mention, votre académie si vous l'avez
+indiquée et les numéros des formations, sans votre nom.</li>
 <li>Pas de compte, pas de publicité, pas de cookie. Les visites sont comptées avec un pseudonyme qui change chaque jour.</li>
 </ul>
 <h2>Responsable du traitement</h2>

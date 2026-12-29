@@ -581,7 +581,7 @@ const AXE_PATH = __AXE__; const AXE = AXE_PATH ? require('fs').readFileSync(AXE_
 TEXTES = {
     "a-propos": ("29 décembre 2026", "63b4c3cdaab3"),
     "mentions-legales": ("20 décembre 2026", "2ef13cae074d"),
-    "confidentialite": ("29 décembre 2026", "a2b1b688c678"),
+    "confidentialite": ("29 décembre 2026", "4acb5af48c2f"),
     "accessibilite": ("20 décembre 2026", "803e12e1ddb4"),
 }
 
@@ -608,7 +608,7 @@ def qc12(c: Ctx):
     return not bad and all(vus), f"to date again: {bad}; seeded bugs caught {vus}"
 
 
-# the owner's own answer (29 December 2026, « valide les textes 1 à 5 »): word for word, never reworded without a new answer
+# the owner's own answers (29 December 2026, « valide les textes 1 à 5 », then « j'accepte ces deux retouches »): word for word, never reworded without a new answer
 VALIDES = {
     "a_propos": (
         "Qui paie ? SupCompass est payé par son éditeur, sur ses fonds personnels. Aucun établissement, aucune école et aucune marque ne paie pour y figurer ou y être mieux placé.",
@@ -616,7 +616,7 @@ VALIDES = {
         "Votre liste SupCompass reste dans votre navigateur : vous pouvez l'imprimer à tout moment."),
     "confidentialite": (
         "En trois lignes Votre profil, votre moyenne et votre liste sont gardés dans votre navigateur, pas chez nous. "
-        "Pour afficher vos résultats, le site reçoit votre bac, vos spécialités, votre mention et les numéros des formations, sans votre nom. "
+        "Pour afficher vos résultats, le site reçoit votre bac, vos spécialités, votre mention, votre académie si vous l'avez indiquée et les numéros des formations, sans votre nom. "
         "Pas de compte, pas de publicité, pas de cookie. Les visites sont comptées avec un pseudonyme qui change chaque jour.",
         "Pour limiter les abus, le nombre de messages envoyés dans la journée est compté sous un pseudonyme calculé à partir de votre adresse IP. "
         "Ce compteur est effacé au bout de deux jours. L'adresse IP n'est pas enregistrée.",
