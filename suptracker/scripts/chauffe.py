@@ -33,6 +33,7 @@ UA = "SupCompassMonitor/1.0 (+cache warm-up; bot)"
 WARM = ("/api/meta", "/api/carte", "/api/carte/couche", "/api/carte/couche?partie=details", "/api/carte/absentes",
         "/api/reconnaissance", "/api/journey/vocab", "/api/metiers", "/api/calendrier", "/api/jpo/agenda", "/api/observatoire",
         "/api/communes", "/api/transports", "/api/comprendre", "/api/apres-juin", "/api/frais",
+        "/api/metiers-apres", "/api/metiers-apres/codes",
         "/api/interets")                # audit 8, eighth pass: « Je ne sais pas quoi faire » (2-3 s on a cold instance)
 ENCODINGS = ("gzip, deflate, br, zstd", "gzip, deflate, br")      # Chrome / Android, Safari / iPhone
 SERVED = ("HIT", "STALE", "PRERENDER")
