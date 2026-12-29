@@ -868,7 +868,10 @@ def j11(c: Ctx):
     vf = c.js[c.js.index("async function viewFormation("):]
     adm = vf[vf.index('["admission", "Y entrer", `'):vf.index('["jury", "Ce que regarde le jury"')]
     cout = vf[vf.index('["cout", "Combien ça coûte"'):vf.index('["reussite", "Réussir et poursuivre"')]
-    if "${jpoCard(d.jpo)}" not in adm or adm.index("${jpoCard(d.jpo)}") > adm.index("Chiffres officiels du ministère"):
+    # January 2027, sprint 9: the next date opens the tab (enBrefCard), its whole card is one tap away, folded, never dropped
+    eb = c.js[c.js.index("function enBrefCard("):]
+    if "${pli(`${jpoCard(d.jpo)}`" not in adm or "${jpoLine(d.jpo)}" not in eb[:eb.index("\n}\n")] \
+            or "${enBrefCard(r, d, ANS)}" not in adm or adm.index("${enBrefCard(r, d, ANS)}") > adm.index("Chiffres officiels du ministère"):
         bad.append("the open days are not in « Y entrer » before the SIES indicators")
     if "jpoCard" in cout:
         bad.append("the open days are still in « Combien ça coûte »")
@@ -969,9 +972,9 @@ SOURCE_MUTANTS += [
     ("js", "online sessions mixed", "const surPlace = dates.filter((e) => !e.virtuel), enLigne = dates.filter((e) => e.virtuel);",
      "const surPlace = dates, enLigne = [];", "J11"),
     ("js", "card left in the cost tab", '    ["cout", "Combien ça coûte", coutCard(d.vie, r)', '    ["cout", "Combien ça coûte", jpoCard(d.jpo) + coutCard(d.vie, r)', "J11"),
-    ("js", "card after the SIES indicators", "  ${jpoCard(d.jpo)}\n  ${decouvrirCard(d.immersion, d.handicap)}\n  <div class=\"card\"><h2>Chiffres officiels du ministère",
-     "  ${decouvrirCard(d.immersion, d.handicap)}\n  <div class=\"card\"><h2>Chiffres officiels du ministère", "J11"),
-    ("js", "summary line opens the cost tab", '<button type="button" class="linkish" data-goto="admission">${txt} →</button>',
+    ("js", "card after the SIES indicators", "  ${enBrefCard(r, d, ANS)}\n", "", "J11"),
+    ("js", "card dropped from the tab", "  ${pli(`${jpoCard(d.jpo)}`, ", "  ${pli(``, ", "J11"),
+    ("js", "summary line opens the cost tab", '<button type="button" class="linkish" data-goto="admission" data-goto-card="jpo">${txt} →</button>',
      '<button type="button" class="linkish" data-goto="cout">${txt} →</button>', "J11"),
 ]
 

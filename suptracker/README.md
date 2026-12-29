@@ -10553,3 +10553,16 @@ official text read here (Parcoursup refuses our reader).
 
 Red team `scripts/redteam_ouisi.py` (OS1 the approved words; OS2 each claim against the calendar, service-public and the fiches kept in the repository; OS3 when
 and where the box is drawn, hostile input; OS4 one name everywhere, and the glossary's search under a new one; OS5 wiring; OS6 in the browser; OS7 and OS8 the seeded bugs); `tests/test_ouisi.py`.
+
+## The formation page opens on what decides (sprint 9.1, January 2027)
+
+On a phone the page took 7 to 11 screens with « Y entrer » open, and repeated the student's rate up to ten times. Nothing published has left it:
+
+- « Y entrer » opens on « Dates, coût, dossier » (`enBrefCard`): the next open day, the fees and the cost, what the jury expects. The four links that
+  stood under L'essentiel (jury, apprenticeship, open days, distance) stand there, once.
+- Then the student's own estimate outside terminale, the places kept for their bac, and Plan B.
+- Every other card is the same card, folded under its own title (`pli`): « Tous les taux d'accès », « Places réservées », « Jusqu'où la liste a été
+  appelée », « Portes ouvertes et webinaires », « Immersions », « Bon à savoir », then « Plus de chiffres sur l'admission » as before.
+- A link to a folded card opens its folds; printing opens them all and closes them afterwards. On a phone the plans B are one tap away.
+- Red team `scripts/redteam_fiche_courte.py` (FC1 order, FC2 every figure of the API still in the tab and the length, FC3 links, paper, plans B,
+  44 px, FC4 words, FC5 mutants), `tests/test_fiche_courte.py`.

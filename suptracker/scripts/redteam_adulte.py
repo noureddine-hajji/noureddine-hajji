@@ -411,7 +411,7 @@ def ad7(c: Ctx):
 
 # ------------------------------------------------------------------ AD8
 MUTANTS = [
-    ("js", "AD1", "the estimate after « Selon votre bac »", '  ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + (ifsiFpcCard(d.aides) ? "" : reoVaeCard()) : (store.get("profile", null) ? "" : ifsiFpcCard(d.aides))}\n  ${doubletteCard(', "  ${doubletteCard("),
+    ("js", "AD1", "the estimate after « Selon votre bac »", '  ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + (ifsiFpcCard(d.aides) ? "" : reoVaeCard()) : (store.get("profile", null) ? "" : ifsiFpcCard(d.aides))}\n', ""),
     ("js", "AD1", "the estimate leads again (D4)", "return { v: reoShare(b), src:", "return { v: b.acces_estime != null ? pct1(b.acces_estime) : reoShare(b), src:"),
     ("js", "AD1", "the counts back before the estimate", '<div class="pr-lead"><span class="sum-label">Propositions reçues hors terminale</span><div class="pr-lead-v">${reoCell(b)}</div></div>',
      '<p class="small">Calculé à partir des effectifs publiés</p><div class="pr-lead"><span class="sum-label">Propositions reçues hors terminale</span><div class="pr-lead-v">${reoCell(b)}</div></div>'),

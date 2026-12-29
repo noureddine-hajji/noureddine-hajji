@@ -4789,10 +4789,6 @@ function summaryBand(r, d) {
     </div>
     ${prof && !isReo(prof) ? zoneLegend() : ""}
     ${admisBar(d.admis)}
-    ${d.jury_tab ? `<p class="small sum-jury"><button type="button" class="linkish" data-goto="jury">${d.jury_tab.kind === "both" ? `Comment votre dossier est examiné : la fiche Parcoursup${d.jury_tab.session ? ` ${esc(d.jury_tab.session)}` : ""} et le rapport du jury ${esc(d.jury_tab.rapport)}` : d.jury_tab.kind === "own" ? `Ce que regarde le jury : son rapport public ${esc(d.jury_tab.session)}` : d.jury_tab.kind === "grille" ? `Comment votre dossier sera examiné : la grille de la fiche Parcoursup${d.jury_tab.session ? ` ${esc(d.jury_tab.session)}` : ""}` : d.jury_tab.kind === "criteres" ? `Comment les dossiers ont été classés en ${esc(d.jury_tab.session)} : les critères publiés par la formation` : "Ce que regardent les jurys de formations semblables (pas de rapport pour celle-ci)"} →</button></p>` : ""}
-    ${d.apprenti && d.apprenti.propose ? `<p class="small sum-app"><button type="button" class="linkish" data-goto="cout" data-goto-card="app-card">${d.apprenti.sies_apprentissage ? "Cette formation se fait en apprentissage" : "Cette formation se fait aussi en apprentissage"} : formation gratuite et salaire →</button></p>` : ""}
-    ${jpoLine(d.jpo)}
-    ${d.vie && d.vie.lat != null && villeDepart() ? `<p class="small sum-dist"><button type="button" class="linkish" data-goto="cout">À ${fmt(Math.round(haversineKm(villeDepart().lat, villeDepart().lon, d.vie.lat, d.vie.lon)))} km de ${esc(villeLabel(villeDepart()))} à vol d'oiseau : loyer et transports →</button></p>` : ""}
     <p class="muted small">Des résultats des campagnes passées, pas des chances d'admission.</p></section>`;
 }
 // sprint V2: how many vœux the formation received for each place, placed among its type (tension.py): demand, never a chance
@@ -4877,6 +4873,28 @@ function fillZoneTile(target, panne) {
   else if (target && target.taux_zone_source) el.querySelector(".sum-note").textContent = target.taux_zone_source.source === "autres"
     ? `lue sur ${zoneTauxTxt(target)} : la ligne « Autres paires de spécialités » du rapport` : `lue sur ${zoneTauxTxt(target)} : le taux de vos deux spécialités (rapport public)`;
   if (target && target.hors_secteur && target.plafond && z) { const n0 = el.querySelector(".sum-note"); n0.textContent = `${small ? `${n0.textContent} · ` : ""}${plafondTxt(target.plafond)} Votre académie n'est pas celle de la formation.`; }
+}
+// January 2027, sprint 9 (a shorter formation page): « Y entrer » opens on what decides (dates, cost, what is expected of the file),
+// from what the page already holds; the four links L'essentiel carried stand here now, once. Every other card is folded, one tap away
+function enBrefCard(r, d, ans) {
+  const v = d.vie, fr = v && v.frais, j = d.jpo;
+  const dates = !j ? "" : `${jpoLine(d.jpo)}` || `<p class="small sum-jpo"><button type="button" class="linkish" data-goto="admission" data-goto-card="jpo">Portes ouvertes : ${j.site_lu ? "aucune date n'est publiée pour l'instant" : "aucune date trouvée chez l'Onisep"} →</button></p>`;
+  const frais = !fr ? "" : `<p>Frais de la formation : <strong>${fraisALire(fr) ? "à lire sur la fiche" : coutFraisValue(fr)}</strong> <span class="muted small">(${coutFraisNote(fr)})</span></p>`;
+  const cout = !v ? "" : `${frais}<p>${ans.cout}</p>
+    ${d.vie && d.vie.lat != null && villeDepart() ? `<p class="small sum-dist"><button type="button" class="linkish" data-goto="cout">À ${fmt(Math.round(haversineKm(villeDepart().lat, villeDepart().lon, d.vie.lat, d.vie.lon)))} km de ${esc(villeLabel(villeDepart()))} à vol d'oiseau : loyer et transports →</button></p>` : ""}
+    <p class="small"><button type="button" class="linkish" data-goto="cout">Le détail du coût, du loyer et des aides →</button></p>`;
+  const dossier = ans.jury ? `<p>${ans.jury}</p>
+    ${d.jury_tab ? `<p class="small sum-jury"><button type="button" class="linkish" data-goto="jury">${d.jury_tab.kind === "both" ? `Comment votre dossier est examiné : la fiche Parcoursup${d.jury_tab.session ? ` ${esc(d.jury_tab.session)}` : ""} et le rapport du jury ${esc(d.jury_tab.rapport)}` : d.jury_tab.kind === "own" ? `Ce que regarde le jury : son rapport public ${esc(d.jury_tab.session)}` : d.jury_tab.kind === "grille" ? `Comment votre dossier sera examiné : la grille de la fiche Parcoursup${d.jury_tab.session ? ` ${esc(d.jury_tab.session)}` : ""}` : d.jury_tab.kind === "criteres" ? `Comment les dossiers ont été classés en ${esc(d.jury_tab.session)} : les critères publiés par la formation` : "Ce que regardent les jurys de formations semblables (pas de rapport pour celle-ci)"} →</button></p>` : ""}` : "";
+  const bloc = (t, html) => (html.trim() ? `<div class="eb-bloc"><h3>${t}</h3>${html}</div>` : "");
+  const html = `${bloc("Dates", dates)}${bloc("Coût", `${cout}
+    ${d.apprenti && d.apprenti.propose ? `<p class="small sum-app"><button type="button" class="linkish" data-goto="cout" data-goto-card="app-card">${d.apprenti.sies_apprentissage ? "Cette formation se fait en apprentissage" : "Cette formation se fait aussi en apprentissage"} : formation gratuite et salaire →</button></p>` : ""}`)}${bloc("Dossier", dossier)}`;
+  return html.trim() ? `<div class="card" id="en-bref"><h2>Dates, coût, dossier</h2>${html}</div>` : "";
+}
+// a card folded under its own question: what it holds is said in the summary, nothing is dropped; paper opens it (below)
+const pli = (html, titre, note = "", id = "") => (html && html.trim() ? `<details class="more-card pli"${id ? ` id="${id}"` : ""}><summary><strong>${titre}</strong>${note ? ` <span class="muted small">${note}</span>` : ""}</summary>${html}</details>` : "");
+if (typeof window !== "undefined" && window.addEventListener) {
+  window.addEventListener("beforeprint", () => document.querySelectorAll("details.pli:not([open])").forEach((x) => { x.dataset.papier = "1"; x.open = true; }));
+  window.addEventListener("afterprint", () => document.querySelectorAll("details.pli[data-papier]").forEach((x) => { delete x.dataset.papier; x.open = false; }));
 }
 // tabbed: one tab per non-empty group; the first is open; a tile with data-goto opens its tab
 // sprint A4 (owner, 2026-12-06): a tab may carry its ANSWER (4th item): one short paragraph that answers the tab's question, written
@@ -4989,6 +5007,7 @@ function bindTabs(id) {
       // audit PR 5: a link about one card lands ON that card (the apprenticeship card was 5.8 phone screens below its link),
       // under the sticky tab bar; else the tab's start
       const card = t.dataset.gotoCard && document.getElementById(t.dataset.gotoCard);
+      for (let x = card && card.parentElement.closest("details"); x; x = x.parentElement.closest("details")) x.open = true;   // sprint 9: a card inside a fold
       if (card && card.tagName === "DETAILS") card.open = true;          // a folded explanation (« Pourquoi cette zone ? ») opens
       if (card && !card.closest("[hidden]")) window.scrollBy(0, card.getBoundingClientRect().top - bar.offsetHeight - 8);
       else bar.scrollIntoView({ block: "start" });
@@ -5258,7 +5277,7 @@ function jpoLine(j) {
     : dates.length ? `Portes ouvertes${who} ${esc(j.saison.annees)} : déjà passées`
     : j.environ ? `Portes ouvertes${who} : ${esc(j.environ.texte)}, d'après les années passées`
     : "";
-  return txt ? `<p class="small sum-jpo"><button type="button" class="linkish" data-goto="admission">${txt} →</button></p>` : "";
+  return txt ? `<p class="small sum-jpo"><button type="button" class="linkish" data-goto="admission" data-goto-card="jpo">${txt} →</button></p>` : "";
 }
 // where an open day was read, in words (one wording for the formation page, « ma liste » and « près de chez moi », PR 16)
 function jpoSrc(e) {
@@ -6568,6 +6587,7 @@ async function viewFormation(cod, session, refresh) {
   const plie26 = (html) => (html && pr26 && pr26.kind === "publie" && pr26.suivant && pr26.source !== "officiel"
     ? `<details class="more-card" id="camp-26"><summary>Campagne ${esc(s26 ? c26.session : f26.annee)} : ${s26 && f26 ? "le rapport du jury et la fiche Parcoursup" : s26 ? "le rapport du jury" : "la fiche Parcoursup"}, pour comparer</summary>
     <p class="small">Le chiffre à lire pour vous est « Pour votre profil », dans « L'essentiel ».${deux26 ? ` ${deux26}` : ""}</p>${html}</details>` : html && deux26 ? `${html}<p class="small muted" id="deux-26">${deux26}</p>` : html);
+  const places = `${quotasCard(d.quotas) || placesPrioFiche(r)}`, plPlie = !!d.quotas && !quotaMien(d.quotas) && !places.includes("places-prio");   // sprint 9: folded unless it names the student's bac
   $view.innerHTML = `
   <div class="card fhead">
     <h1 data-title="${esc(r.lib_for_voe_ins + " · " + r.g_ea_lib_vx)}">${esc(r.g_ea_lib_vx)}</h1>
@@ -6589,21 +6609,25 @@ async function viewFormation(cod, session, refresh) {
   ${tabbed("fiche", [
     ["admission", "Y entrer", `
   ${d.warnings.filter((w) => w.code === "low_n").map((w) => `<div class="warn">${ICONS.warn} ${esc(w.text)}</div>`).join("")}
-  ${jpoCard(d.jpo)}
-  ${decouvrirCard(d.immersion, d.handicap)}
+  ${enBrefCard(r, d, ANS)}
+  ${ifsiTestCard(d.aides)}
+  ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + (ifsiFpcCard(d.aides) ? "" : reoVaeCard()) : (store.get("profile", null) ? "" : ifsiFpcCard(d.aides))}
+  ${plPlie ? "" : places}
+  <div id="planb"></div>
+  ${pli(`${profileLead(pr26) ? "" : `<p class="tab-answer">${ANS.admission}</p>`}
+  ${doubletteCard(d.doublettes, (d.suivant && d.suivant.rapport) || d.rapport, d.semblables, profileRate(d, bacProfile()))}
   <div class="card"><h2>Chiffres officiels du ministère · ${r.session}</h2>
     <div class="grid3">
       <div><div class="muted small">Taux d'accès (phase principale) ${tip("taux_acces_ens")}</div><div class="big">${pct(r.taux_acces_ens)}</div>${pvLine(d.prevision, "taux_acces_ens")}</div>
       <div><div class="muted small">${partVoieLabel(bacProfile())}</div><div class="big">${pct(r[partVoie(bacProfile())[0]])}</div>${pvLine(d.prevision, partVoie(bacProfile())[0])}</div>
       <div><div class="muted small">Admis (toute la campagne)</div><div class="big">${fmt(r.acc_tot)}</div><div class="muted small">capacité ${fmt(r.capa_fin)}</div>${pvLine(d.prevision, "acc_tot")}</div>
     </div></div>
-  ${plie26(`${campagneCard(d.campagne_suivante, r)}${ficheSuivanteCard(d.fiche_suivante, r)}`)}
-  ${ifsiTestCard(d.aides)}
-  ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + (ifsiFpcCard(d.aides) ? "" : reoVaeCard()) : (store.get("profile", null) ? "" : ifsiFpcCard(d.aides))}
-  ${doubletteCard(d.doublettes, (d.suivant && d.suivant.rapport) || d.rapport, d.semblables, profileRate(d, bacProfile()))}${quotasCard(d.quotas) || placesPrioFiche(r)}
-  ${appelCard(d.appel)}
-  <div id="planb"></div>
-  ${offerCard(r, d.apprentissage)}
+  ${plie26(`${campagneCard(d.campagne_suivante, r)}${ficheSuivanteCard(d.fiche_suivante, r)}`)}`, "Tous les taux d'accès", `votre bac, vos spécialités, tous les candidats${c26 || f26 ? `, ${esc(r.session)} et ${esc((c26 || {}).session || f26.annee)}` : ""}`, "taux-tous")}
+  ${plPlie ? pli(places, "Places réservées", "les taux fixés pour l'égalité d'accès") : ""}
+  ${pli(`${appelCard(d.appel)}`, "Jusqu'où la liste a été appelée", "le rang du dernier candidat appelé, campagne par campagne")}
+  ${pli(`${jpoCard(d.jpo)}`, "Portes ouvertes et webinaires : le détail", "dates, horaires et sources")}
+  ${pli(`${decouvrirCard(d.immersion, d.handicap)}`, "Immersions, mini-stages, étudiants à qui parler")}
+  ${pli(`${offerCard(r, d.apprentissage)}`, "Bon à savoir", offerList(r).map(([, t]) => esc(t.toLowerCase())).join(", ") || (d.apprentissage && d.apprentissage.length ? "offres en apprentissage" : "ni internat ni apprentissage signalés"))}
   <details class="more-card"><summary><strong>Plus de chiffres sur l'admission</strong> <span class="muted small">candidats par place, ${isReo(store.get("profile", null)) ? "" : "votre moyenne parmi les admis, "}moyennes de terminale des élèves entrés, ${d.prevision && !d.prevision.passee ? "prévision, " : ""}calendrier des propositions, lycées d'origine, étapes de la sélection, comparaison avec la filière, candidats hors terminale</span></summary>
   ${tensionCard(d.tension, r.session)}
   ${isReo(store.get("profile", null)) ? "" : moyenneCard(r)}
@@ -6627,7 +6651,7 @@ async function viewFormation(cod, session, refresh) {
       <div class="muted small">n=${fmt(p.n_peers)}${p.unstable ? " instable" : ""}</div></div></div>`).join("")}
   </div>
   </details>
-`, ANS.admission],
+`],
     ["jury", "Ce que regarde le jury", juryHtml, ANS.jury],
     ["cout", "Combien ça coûte", coutCard(d.vie, r) + transportsCard(d.vie) + aidesCard(d.aides, d.vie) + apprentiCard(d.apprenti, isReo(store.get("profile", null))), ANS.cout],
     ["reussite", "Réussir et poursuivre", `
@@ -6655,6 +6679,7 @@ async function viewFormation(cod, session, refresh) {
       <td>${h.link_to_next ? lineageBadge(h.link_to_next) : `<span class="muted small">—</span>`}</td><td class="num">${fmt(h.acc_tot)}</td><td class="num">${pct(h.taux_acces_ens)}</td></tr>`).join("")}
   </table></div>${ruptureNote(d.history.map((h) => h.session))}</div>`, ANS.historique],
   ])}${nextSteps("formation", /^https:\/\//.test(r.fiche_url || "") ? [{ href: r.fiche_url, text: "Lire les attendus et les critères du jury sur la fiche Parcoursup : c'est elle qui fait foi" }] : [])}${feedbackBox("fiche")}${reportLink(r.cod_aff_form)}`;
+  $view.querySelectorAll('.sum-acces [data-goto="admission"]:not([data-goto-card])').forEach((b) => { b.dataset.gotoCard = "taux-tous"; });   // sprint 9: the rate's tile opens all the rates
   bindTabs("fiche");
   bindCriteres(d.criteres);
   fillTransports(d.vie);
@@ -6676,7 +6701,6 @@ async function viewFormation(cod, session, refresh) {
 // "Mon parcours" (opts.box, opts.profile, opts.inline, opts.onPin).
 const WHY = { zone: "zone plus favorable", acces: "nettement plus accessible" };
 let planbSeq = 0;
-const PB_PHONE = 2;
 // audit 8, eighth pass (speed): the formation page asks Plan B BESIDE its fiche (`early`: the same address, computed by the same
 // lines, the request only started); the card's own call then takes that answer (one slot, used once): the zone tile of
 // L'essentiel no longer waits for the fiche, then Plan B (about 0.8 s on a phone). Nothing else changes: the card, its checks and
@@ -6751,6 +6775,7 @@ async function loadPlanB(cod, opts = {}) {
     <p class="small muted">Pour votre profil (${who}). <a href="#/profil">Modifier dans « Mon profil »</a>.</p>`;
   const paidToggle = d.hidden_paid || d.include_paid ? `<label class="small"><input type="checkbox" data-pbpaid ${d.include_paid ? "checked" : ""}> Inclure le privé hors contrat / enseignement supérieur privé (frais de scolarité possibles)${d.hidden_paid ? ` · ${fmt(d.hidden_paid)} masqué(s)` : ""}</label>` : "";
   const W = opts.onPin ? voeux.get() : [];
+  const paid = paidToggle ? `<div class="toolbar">${paidToggle}</div>` : "";
   let body;
   // « Pourquoi cette zone ? » (2026-12-04): a sécurité read on a small cohort is never « bonne nouvelle »; it is named like its badge,
   // « Vœu de sécurité » and its reliability (global audit 2026-12-20, V6-02: the retired « Sécurité incertaine » was still printed here)
@@ -6775,20 +6800,20 @@ async function loadPlanB(cod, opts = {}) {
       <td class="num" data-label="${pbRateHead}">${a.taux_zone_source && isNum(a.taux_zone_source.propositions) ? ficheTxt(a.taux_zone_source) : pct1(tauxZone(a))}${pbEstim(a)}</td>
       <td class="num" data-label="${pbPosHead}">${cartePosFigure(vxPos(a, local), false, serie)}</td>
       <td class="num" data-label="Distance de la formation visée">${a.km != null ? `${fmt(a.km)} km` : "—"}</td>${opts.onPin ? `<td><button type="button" class="small" data-pbpin="${esc(a.cod_aff_form)}">${W.includes(a.cod_aff_form) ? "dans mes vœux" : "ajouter à mes vœux"}</button></td>` : ""}</tr>`;
-    // owner, 2026-12-04 (phone-light version): on a phone the formation page shows the first PB_PHONE plans B, the others
-    // folded under « Voir les N autres plans B » (same order, same rows, never removed)
-    const cut = narrow() && !opts.inline ? PB_PHONE : d.alternatives.length;
-    const first = d.alternatives.slice(0, cut), rest = d.alternatives.slice(cut);
+    // owner, 2026-12-04 (phone-light version), then sprint 9: on a phone the formation page folds the plans B under « Voir les N plans B »
+    // (same order, same rows, never removed)
+    const n = d.alternatives.length;
     body = `<p class="small">Formation visée${d.target.complement ? ` (${esc(d.target.complement)})` : ""} : ${zoneBadgeOf(d.target)} · taux retenu pour la zone ${d.target.taux_zone_source ? ficheTxt(d.target.taux_zone_source) : pct1(tauxZone(d.target))}</p>${zoneAxisNote(d.target, null, false, true)}
     <div class="scroll"><table class="stack">${pbHead}
-    ${first.map(pbRow).join("")}</table></div>${rest.length ? `<details class="more-card pb-more"><summary>Voir ${rest.length > 1 ? `les ${fmt(rest.length)} autres plans B` : "l'autre plan B"}</summary><div class="scroll"><table class="stack">${pbHead}${rest.map(pbRow).join("")}</table></div></details>` : ""}
+    ${d.alternatives.map(pbRow).join("")}</table></div>
     <p class="muted small">Parts d'admis des campagnes passées, pas des chances d'admission. Vérifiez chaque fiche Parcoursup.</p>`;
+    if (narrow() && !opts.inline) body = `<details class="more-card pb-more"${opts.ouvert ? " open" : ""}><summary>Voir ${n > 1 ? `les ${fmt(n)} plans B` : "le plan B"}</summary>${body}${paid}</details>`;
   }
   // owner, 2026-12-04: « Pourquoi cette zone ? » of the formation itself, under the card's heading (the zone tile opens it)
   const why = !opts.inline && p ? zoneWhyHtml(d.target, pbProf, "zone-why") : "";
-  box.innerHTML = `${opts.inline ? "" : '<div class="card">'}${head}${why}${body}${paidToggle ? `<div class="toolbar">${paidToggle}</div>` : ""}${opts.inline ? "" : "</div>"}`;
+  box.innerHTML = `${opts.inline ? "" : '<div class="card">'}${head}${why}${body}${body.includes("pb-more") ? "" : paid}${opts.inline ? "" : "</div>"}`;
   const t = box.querySelector("[data-pbpaid]");
-  if (t) t.onchange = () => loadPlanB(cod, { ...opts, box, includePaid: t.checked });
+  if (t) t.onchange = () => loadPlanB(cod, { ...opts, box, includePaid: t.checked, ouvert: true });
   if (opts.onPin) {
     box.querySelectorAll("[data-pbpin]").forEach((el) => {
       el.onclick = () => { const a = d.alternatives.find((x) => x.cod_aff_form === el.dataset.pbpin); if (a) opts.onPin(a); };
@@ -9249,6 +9274,11 @@ function quotaLine(l, mine) {
   const t = `<strong>${esc(fmt(l.taux, 1))} %</strong>`, words = esc(l.texte || "");
   const body = /^de\s/i.test(l.texte || "") ? `${t} ${words}` : `${words} : ${t}`;
   return `<li${mine ? ' class="qt-mine"' : ""}>${body}${mine ? ' <span class="qt-tag">votre bac</span>' : ""}</li>`;
+}
+// sprint 9: a share of the places kept for the student's own bac stays in sight; the others fold
+function quotaMien(q) {
+  const p = bacProfile(), re = p && QUOTA_BAC[p.serie];
+  return !!re && ((q && q.lignes) || []).some((l) => l && l.texte && re.test(l.qui || l.texte));
 }
 function quotasCard(q) {
   const L = ((q && q.lignes) || []).filter((l) => l && typeof l.taux === "number" && l.taux >= 0 && l.taux <= 100 && l.texte);
