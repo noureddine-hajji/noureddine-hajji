@@ -658,14 +658,15 @@ def u9(c: Ctx):
     body = js[js.find("async function route() {"):js.find("async function routeView(")]
     need = {
         "browser restoration off": 'history.scrollRestoration = "manual"' in js,
-        "position kept in the entry's own state": re.search(r"history\.replaceState\(\{ \.\.\.\(history\.state \|\| \{\}\), y: Math\.round\(window\.scrollY\) \}, \"\"\)", js),
-        "saved on scroll": re.search(r'addEventListener\("scroll", \(\) => \{\s*clearTimeout\(scrollSave\)', js),
+        "position kept in the entry's own state": re.search(r"history\.replaceState\(\{ \.\.\.\(history\.state \|\| \{\}\), y: Math\.round\(window\.scrollY\), r: reperes\(\) \}, \"\"\)", js),
+        "saved on scroll": re.search(r'addEventListener\("scroll", \(\) => \{(?:(?!\n\}).)*placeSuit\(\);\n\}', js, re.S),
         "saved position read from the state": "history.state && Number.isFinite(history.state.y) ? history.state.y : null" in js,
         "read before drawing": body.find("const backTo = savedY();") != -1 and body.find("const backTo = savedY();") < body.find("await routeView("),
         "pending save dropped on a new route": "clearTimeout(scrollSave);" in body,
         "new entry at the top": "if (backTo === null) window.scrollTo(0, 0);" in body,
         "restored after drawing, only by the current route": "routeBackTo = backTo;" in body
-            and "if (routeBackTo !== null) window.scrollTo(0, routeBackTo);" in js[js.find("function a11yAfterRoute() {"):js.find("function a11yScrollRegions(")]
+            and "(routeBackTo !== null || routeBackI) && retour(routeBackTo, routeBackR, routeBackI, a11yFirst);" in js[js.find("function a11yAfterRoute() {"):js.find("function a11yScrollRegions(")]
+            and "y === null ? 0 : y - window.scrollY;" in js[js.find("function retour(y, "):]
             and "if (seq === routeSeq) a11yAfterRoute();" in body,
     }
     bad = [k for k, v in need.items() if not v]
@@ -675,7 +676,7 @@ def u9(c: Ctx):
 MUTANTS = [
     ("js", "browser restoration left on", 'history.scrollRestoration = "manual"', 'history.scrollRestoration = "auto"', "u9"),
     ("js", "a new page keeps the old scroll", "if (backTo === null) window.scrollTo(0, 0);", "", "u9"),
-    ("js", "back always to the top", "  if (routeBackTo !== null) window.scrollTo(0, routeBackTo);", "", "u9"),
+    ("js", "back always to the top", "y === null ? 0 : y - window.scrollY;", "0;", "u9"),
     ("js", "the saved position never handed to the drawn page", "  routeBackTo = backTo;", "", "u9"),
     ("js", "the state overwritten (other keys lost)", "history.replaceState({ ...(history.state || {}), y:", "history.replaceState({ y:", "u9"),
     ("js", "position never saved", 'window.addEventListener("scroll", () => {', 'window.addEventListener("scrollend-never", () => {', "u9"),
