@@ -632,6 +632,11 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .sum-jury { margin: 8px 0 0; }
 .sum-jpo { margin: 4px 0 0; }     /* a harvested open day adds this line above the tabs: they stay within 2.2 screens (red team MB5) */
 .fhead-links { margin: 8px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+/* PR 7.1: « Partager » shares the session's line; on a phone the icon alone is drawn (its word stays for a screen reader), so the tabs do not move down */
+.fh-partager svg { margin-right: 6px; }
+[data-partage-dit], #share-msg { overflow-wrap: anywhere; }      /* a long link to copy by hand never widens the page */
+@media (max-width: 720px) { .fh-partager { min-width: 44px; padding-inline: 8px; } .fh-partager svg { margin-right: 0; }
+  .fh-partager span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
 
 /* ---- sprint 22: calendar, shared list, print ---- */
 .btnlink { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--line);
@@ -1307,6 +1312,8 @@ code.empreinte { overflow-wrap: anywhere; word-break: break-all; }
 .quote { margin: 8px 0; padding: 6px 12px; border-left: var(--bw) solid var(--edge); }
 .aj-rep { padding-left: 18px; display: grid; gap: 4px; }
 .aj-voeux { padding-left: 18px; display: grid; gap: 10px; }
+.aj-ouisi { margin-top: 16px; font-size: inherit; }      /* « oui, si », SupCompass's own words: a box, the official quotes above have a side bar */
+.aj-ouisi > h3 { margin-top: 4px; }
 /* audit 3 (Yanis): on a phone a tooltip is a band above the tab bar, never cut by the screen's edge */
 .tip.tip-ouvert::after { display: none; }                    /* its text is in the panel (app.js, tipPanneau) */
 /* owner, 29 December 2026: the « i » of a method opens the panel on a computer too (placed by tipPlace), with the link a bubble cannot hold */
@@ -1588,6 +1595,7 @@ table.dp-table tr.dp-acad th { text-align: left; padding-top: 18px; font-size: v
   table.dp-table td[data-label]:nth-child(n+4)::before { float: none; display: block; max-width: none; margin: 0; }
 }
 table.dp-table .dp-lib { display: block; }
+.dp-neuves ul { list-style: none; margin: 0; padding: 0; } .dp-neuves li { margin: 0 0 12px; }
 /* owner, 2026-12-05: the search names the one diploma page its formations belong to: a pale-yellow tile, ink text in both themes
    (never the selected violet, never the call-to-action yellow) */
 .dp-hint { background: var(--tile-yellow); border: var(--bw) solid var(--edge); border-radius: var(--r-sm); padding: 10px 14px; margin: 8px 0 12px;
@@ -1868,21 +1876,22 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
   .summary > :is(.sum-jury, .sum-jpo) + p.muted:last-child { margin: 4px 0 0; }
   /* an inline link padded above and below: the finger finds it, and nothing on the page moves */
   .lien-seul { position: relative; padding-block: 14px; }
-  .dp-list li > a, .chiffres-list li > a:first-child, .liens-desc li > a:first-child, .aj-voeux li > a:first-child, .pa-f-main > a:first-child { position: relative; padding-block: 12.5px; }
+  .dp-list li > a, .dp-neuves li > a:first-child, .chiffres-list li > a:first-child, .liens-desc li > a:first-child, .aj-voeux li > a:first-child, .pa-f-main > a:first-child { position: relative; padding-block: 12.5px; }
   table.stack td > a:only-child { position: relative; padding-block: 12.5px; }
   table.stack td > a:first-child:has(+ .muted.small) { position: relative; padding-block: 12.5px; }      /* alone: a browser without :has() drops this rule only */
   .liens-desc li { padding-block: 6px; }
   #allf { margin-top: 12px; }      /* clear of the last row's own button */
   :is(.zwhy, .cc-more):not([open]) > summary { position: relative; z-index: 1; }      /* the line under it, or an « i » above, took some of its 44 px */
   .dp-list { margin-top: 4px; }
-  .dp-list li { padding: 11px 0; break-inside: avoid; }
+  .dp-list li, .dp-neuves li { padding: 11px 0; break-inside: avoid; }
+  .dp-neuves li { margin: 0; }
   details > .scroll { margin-top: 6px; }                                               /* the first name of a table stays clear of the fold's title */
   /* « privé payant » and its « i » go under the name, clear of its zone */
   .pa-f-main:has(> .tip) > a:first-child { display: block; width: fit-content; margin-top: -12.5px; }
   .pa-f-main .tip { margin-top: 2px; vertical-align: baseline; }
   .pa-f-main .tip::before { inset: 0 -14px -28px; }      /* its 44 px go down, over the description: the name just above keeps its own */
   /* by keyboard the ring stays around the words, as on a computer: on the padded box it struck through the lines above and below */
-  .lien-seul:focus-visible, table.stack td > a:only-child:focus-visible, .dp-list li > a:focus-visible, .chiffres-list li > a:first-child:focus-visible, .liens-desc li > a:first-child:focus-visible, .aj-voeux li > a:first-child:focus-visible { padding-block: 0; }
+  .lien-seul:focus-visible, table.stack td > a:only-child:focus-visible, .dp-list li > a:focus-visible, .dp-neuves li > a:first-child:focus-visible, .chiffres-list li > a:first-child:focus-visible, .liens-desc li > a:first-child:focus-visible, .aj-voeux li > a:first-child:focus-visible { padding-block: 0; }
   .pa-f-main:not(:has(> .tip)) > a:first-child:focus-visible, table.stack td > a:first-child:has(+ .muted.small):focus-visible { padding-block: 0; }
   .pa-f-main:has(> .tip) > a:first-child:focus-visible { padding-block: 0; margin-block: 0 12.5px; }      /* the same place, without the padding */
   label.pf-check { align-items: flex-start; justify-content: center; min-height: 44px; }      /* a column, like every label of the form */
