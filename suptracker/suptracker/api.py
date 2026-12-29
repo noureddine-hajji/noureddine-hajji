@@ -33,6 +33,7 @@ from . import lps as LPSP
 from . import analytics as A
 from . import config
 from . import filtres as FI
+from . import apres as APRES
 from . import interets as IN
 from . import journey as J
 from . import planb as PB
@@ -2099,6 +2100,19 @@ def interets():
     """« Je ne sais pas quoi faire » (owner, 2026-12-11): Onisep's centres d'intérêt, the jobs carrying them and the families
     of Parcoursup diplomas those jobs' studies start from. No parameter on purpose: what a student ticks stays in the browser."""
     return IN.payload(_con().cursor())
+
+
+@app.get("/api/metiers-apres")
+def metiers_apres():
+    """« Quels métiers après chaque parcours ? » (owner, 2026-12-28): the diplomas of Parcoursup, the jobs they lead to and the hiring
+    of young people since 2019. No parameter on purpose: what a student searches stays in the browser."""
+    return APRES.payload(_con().cursor())
+
+
+@app.get("/api/metiers-apres/codes")
+def metiers_apres_codes():
+    """Which of these diplomas each formation is, sent whole: the page places the student's own vœux first without sending them."""
+    return APRES.codes(_con().cursor())
 
 
 @app.get("/api/metier/{met_id}")
