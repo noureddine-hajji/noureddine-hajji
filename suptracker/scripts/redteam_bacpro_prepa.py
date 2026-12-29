@@ -85,6 +85,39 @@ def bp1(src: str, real: bool) -> list:
     return bad
 
 
+# a specialty of a bac pro that is ALSO the short name of a diploma: read as « one or the other », it listed 272 BTS CIEL (Codex, PR 386)
+SIGLES = ("prépa bac pro CIEL", "prépa bac pro MCO", "bac pro CIEL prépa", "prépa bac pro STAPS", "prépa bac pro BTS", "prépa bac pro infirmier", "prépa bac pro BTS CIEL")
+
+
+def bp6(src: str, real: bool) -> list:
+    """The prépas only, the other word said « ignoré »; two diplomas without a bac pro prépa stay alternatives."""
+    m, bad = module(src), []
+    tags = ({"t_cpge", "t_prepapro"}, {"t_bts", "t_ciel"}, {"t_bts", "t_mco"}, {"t_licence", "t_staps"}, {"t_ifsi"}, {"t_cpge", "t_ecg"})
+    docs = [{**dict.fromkeys(m.SUMMARY), "cod_aff_form": str(i), "session": 2025, "g_ea_lib_vx": "Lycée", "acad_mies": "Lille", "fili": "x"} for i in range(len(tags))]
+    post = {f: {} for f in m.FIELD_W}
+    for i, ts in enumerate(tags):
+        for t in ts:
+            post["tag"].setdefault(t, set()).add(i)
+    idx = m.Index(docs=docs, postings=post, vocab={f: sorted(p) for f, p in post.items()}, df=m.Counter(), places={}, label_df=m.Counter())
+    m.get_index = lambda con: idx
+    for q in SIGLES:
+        r = m.search(None, q)
+        dit = [x["value"] for x in r["interpretation"] if x["type"] == "ignoré"]
+        if [x["cod_aff_form"] for x in r["results"]] != ["0"] or not r["partial"] or not dit or any(x["type"] == "ou" for x in r["interpretation"]):
+            bad.append((q, r["total"], r["interpretation"]))
+    r = m.search(None, "BTS CIEL MCO")
+    if {x["cod_aff_form"] for x in r["results"]} != {"1", "2"} or r["partial"]:
+        bad.append(("BTS CIEL MCO", r["total"], r["interpretation"]))
+    if real:
+        import duckdb
+        from suptracker import search as SE
+        con = duckdb.connect(str(DB), read_only=True)
+        want = {x["cod_aff_form"] for x in SE.search(con, "prépa bac pro")["results"]}
+        bad += [(q, r["total"]) for q in SIGLES for r in [SE.search(con, q)] if {x["cod_aff_form"] for x in r["results"]} != want]
+        con.close()
+    return bad
+
+
 def bp2(src: str, real: bool) -> list:
     m = module(src)
     return [(q, lire(m, q)) for q, w in (("prépa", "t_cpge"), ("bts bac pro", "t_bts bac pro"), ("prépa commerce", "t_ecg"), ("lycée professionnel", "lycee professionnel"),
@@ -123,6 +156,8 @@ MUTANTS = [
     ("BP1", "py", "the engine's tag on the chip", "typed = {PREPA_PRO: [dit]} if dit else {}", "typed = {}"),
     ("BP2", "py", "the prépas intégrées swallowed", ' or " prepa integree " in padded', ""),
     ("BP2", "py", "every bac pro search", 'not (prepa or re.search(r" (?:tsi|ect) ", padded))', "False"),
+    ("BP6", "py", "a specialty read as another diploma", " and not unmatched and not pro else None", " and not unmatched else None"),
+    ("BP6", "py", "the three words required together", "                if pro:\n", "                if False:\n"),
     ("BP3", "js", "said to every bac", '${s1.serie === "bp" ? BP_PREPAS : ""}<div', "${BP_PREPAS}<div"),
     ("BP3", "js", "a link to every prépa", "#/s/pr%C3%A9pa%20bac%20pro", "#/s/CPGE"),
     ("BP3", "js", "the type ticked earlier kept", "if (bpp) bpp.onclick", "if (false) bpp.onclick"),
@@ -136,12 +171,13 @@ def run(real: bool = False) -> list[dict]:
         out.append({"check": nom, "ok": not bad, "detail": str(bad)[:900]})
     dit("BP1 thirty wordings find exactly these classes", bp1(src, real))
     dit("BP2 the other searches do not move", bp2(src, real))
+    dit("BP6 a bac pro's specialty is never another diploma", bp6(src, real))
     dit("BP3 « Où je me situe »: one line, for a bac pro only, with the right link", bp3(js))
     dit("BP4 most of the bacs pros admitted in CPGE are in these classes" + ("" if real else " (skipped: --real)"), bp4() if real else [])
     manque = []
     for cible, ou, nom, a, b in MUTANTS:
         s = src if ou == "py" else js
-        if s.count(a) != 1 or not {"BP1": lambda x: bp1(x, False), "BP2": lambda x: bp2(x, False), "BP3": bp3}[cible](s.replace(a, b)):
+        if s.count(a) != 1 or not {"BP1": lambda x: bp1(x, False), "BP2": lambda x: bp2(x, False), "BP3": bp3, "BP6": lambda x: bp6(x, False)}[cible](s.replace(a, b)):
             manque.append((nom, s.count(a)))
     dit(f"BP5 mutation test: {len(MUTANTS) - len(manque)}/{len(MUTANTS)} caught", manque)
     return out
