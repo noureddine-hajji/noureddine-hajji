@@ -498,10 +498,11 @@ const NEXT_SELF = { voeux: "#/voeux", parcours: "#/parcours", chiffres: "#/chiff
 // copy by hand. Only the address of a public page leaves, by the application the student picks: nothing of the profile, nothing by the site
 async function partager(url, titre, dire) {
   if (typeof navigator.share === "function") {
-    try { await navigator.share({ title: titre, url }); return; }
-    catch (e) { if (e && (e.name === "AbortError" || e.name === "InvalidStateError")) return; }      // closed by the student, or tapped twice while it opens: nothing copied
+    try { await navigator.share({ title: titre, url }); return true; }
+    catch (e) { if (e && (e.name === "AbortError" || e.name === "InvalidStateError")) return false; }      // closed by the student, or tapped twice while it opens: nothing copied
   }
   try { await navigator.clipboard.writeText(url); dire("Lien copié."); } catch (_) { dire(`Copiez ce lien : ${url}`); }
+  return true;                                                          // shared, copied or shown: never when the student closed the list
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("[data-partager]");
@@ -11768,7 +11769,7 @@ function bindShare(ids, prof) {
     try { navigator.clipboard.writeText(url.value).then(done, manual); } catch (_) { manual(); }
   };
   const tel = document.getElementById("share-tel");                    // the phone's own list; what the link holds is still what the boxes say
-  if (tel) tel.onclick = () => { refresh(); store.set("guidePartage", true); partager(url.value, "Ma liste de vœux sur SupCompass", (t) => { msg.textContent = t; }); };
+  if (tel) tel.onclick = async () => { refresh(); if (await partager(url.value, "Ma liste de vœux sur SupCompass", (t) => { msg.textContent = t; })) store.set("guidePartage", true); };
   // audit 8 seventh pass (M. Dubois): printing Mes vœux gave 6 A4 pages for 4 vœux, folded blocks printed as dead controls:
   // « Imprimer » opens the one-page sheet made for paper (its own « Imprimer cette page » button)
   document.getElementById("share-print").onclick = () => { store.set("guidePartage", true); location.hash = "#/une-page"; };

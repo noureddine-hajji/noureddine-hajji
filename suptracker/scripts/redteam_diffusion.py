@@ -1,7 +1,8 @@
 """Red team of sprint 7, PR 7.1 (28 December 2026): what leaves the site, to Google, to an agenda and to a friend.
 
-DF1 titles: every diploma page and the list of diplomas name the newest map's year, with the number of rows the page really lists (plain SQL and
-    the page's own table) plus the map's newest ones, never more than the map holds; the list of diplomas names no year
+DF1 titles: every diploma page names the newest map's year, with the number of formations the page really links; that number plus the map's
+    offers in apprenticeship only is the map's own (plain SQL, diploma by diploma), and « hors apprentissage » is said exactly when there are
+    some; the description says the title's number; a fee-charging new formation has its badge; the list of diplomas names no year
 DF2 agenda: each verified date carries the calendar page's address and one reminder, the day before; without an address, no empty link
 DF3 « Partager » (the page's own code, run by Node): the phone's list when there is one; closed by the student = nothing copied; refused or
     absent = the link copied, else shown; the address only, never the profile; Mes vœux shares exactly the link its boxes describe
@@ -54,7 +55,10 @@ def titres(src: str, con=None) -> list:
     base = {"diplome": "BUT", "groupe": "Informatique", "dnom": "BUT", "nom": "Informatique", "session": 2025}
     for n, neuves, an, want in ((13, 0, 2027, ": 13 formations de la carte Parcoursup 2027"), (1, 0, 2027, ": 1 formation de la carte Parcoursup 2027"),
                                 (3, 20, 2027, ": 23 formations de la carte Parcoursup 2027"), (13, 4, None, ": 13 formations Parcoursup 2025")):
-        t = D.title({**base, "n": n, "nouvelles": neuves, "carte_annee": an})
+        d = {**base, "n": n, "nouvelles": neuves, "carte_annee": an}
+        t, app = D.title(d), D.title({**d, "apprentis": 5})
+        if D.compte(d) not in D.description(d) or (" hors apprentissage de la carte" in app) != bool(an) or "apprentissage" in t:
+            bad.append(("description or apprenticeship", n, an, D.description(d), app))
         if want not in t or "les 1" in t or t.count("Informatique") != 1:
             bad.append((n, an, t))
     if re.search(r"\d{4}", D.index_title({"session": 2025, "carte_annee": 2027})):      # the list is neither all of 2027 nor only of 2025
@@ -63,24 +67,34 @@ def titres(src: str, con=None) -> list:
     if "D&#x27;autres diplômes de la carte 2027 n&#x27;ont pas de chiffres 2025" not in D.index_body({**vide, "carte_annee": 2027}).replace("'", "&#x27;") or "D'autres" in D.index_body({**vide, "carte_annee": None}):
         bad.append("the diplomas without a page never said")
     # the map's newest formations: shown, linked, escaped, by académie; the number of the title is the number of links
-    neuf = {"cod": "50001", "etablissement": "Lycée <b>X</b> (Pau - 64)", "ville": "Pau", "academie": "Bordeaux", "formation": "BUT - Informatique - Parcours & Co"}
-    p = {**base, "slug": ("but", "informatique"), "formations": [], "n": 0, "nouvelles": 2, "nouvelles_liste": [neuf, {**neuf, "cod": "50002", "etablissement": "IUT", "academie": None}],
+    neuf = {"cod": "50001", "etablissement": "Lycée <b>X</b> (Pau - 64)", "ville": "Pau", "academie": "Bordeaux", "formation": "BUT - Informatique - Parcours & Co", "payant": True}
+    p = {**base, "slug": ("but", "informatique"), "formations": [], "n": 0, "nouvelles": 2, "nouvelles_liste": [neuf, {**neuf, "cod": "50002", "etablissement": "IUT", "academie": None, "payant": False}],
          "carte_annee": 2027, "places": None, "places_n": 0, "academies": 0, "taux_median": None, "payants": 0, "voisins": [], "carte": "/#/recherche/x"}
     b = D.body(p)
     if b.count('<a href="/formation/') != 2 or '<a href="/formation/50001">Lycée &lt;b&gt;X&lt;/b&gt; (Pau - 64)</a> <span' not in b or "<b>X" in b or '<a href="/formation/50002">IUT</a> (Pau)' not in b \
             or "2 autres formations de la carte 2027, sans chiffres 2025" not in b or "Académie de Bordeaux" not in b or "Académie non publiée" not in b or "Parcours &amp; Co" not in b:
         bad.append(("the newest formations", b[-900:]))
+    if b.count('class="badge warnb"') != 1 or D.ld(p, "u", "")["numberOfItems"] != 2:
+        bad.append(("a fee-charging new formation not flagged, or the list Google reads", b.count('class="badge warnb"')))
     if con is not None:
         an = con.execute("SELECT max(carto_session) FROM core.carto_nouvelle").fetchone()[0]
         cat = D.catalogue(con)
         sur_carte = dict(con.execute("SELECT 'n', count(DISTINCT cod_aff_form) FROM core.carto_nouvelle").fetchall())["n"]
         total = 0
+        lay, sur = D.CA._layer(con)[0], {r[0] for r in con.execute("SELECT cod_aff_form FROM core.carto_nouvelle").fetchall()}
         for t in cat["types"]:
             for g in t["groupes"]:
                 p = D.page(con, *g["url"].split("/")[2:4])
                 ti, lignes = re.sub(r"[\u202f\xa0]", "", D.title(p)), D.body(p).count('<a href="/formation/')
                 total += lignes
-                if f" : {lignes} formation{'s' if lignes > 1 else ''} de la carte Parcoursup {an} | " not in ti:
+                vus = {x["cod_aff_form"] for x in lay[t["diplome"]] if g["groupe"] in (x["groupe"], x.get("groupe2"))}
+                carte = con.execute("SELECT count(DISTINCT cod_aff_form) FROM core.carto_nouvelle WHERE cod_aff_form IN (SELECT unnest(?))", [sorted(vus)]).fetchone()[0]
+                # an apprenticeship formation with 2025 figures the CFA has not entered on the new map yet stays on the page (owner's rule; one today)
+                carte += sum(1 for x in lay[t["diplome"]] if x["cod_aff_form"] in vus and x.get("stats") and x["apprentissage"] and x["cod_aff_form"] not in sur)
+                if lignes + p["apprentis"] != carte or p["payants"] + sum(x["payant"] for x in p["nouvelles_liste"]) != D.body(p).count('class="badge warnb"'):
+                    bad.append((g["url"], "the map has", carte, "page", lignes, "apprenticeship", p["apprentis"]))
+                hors = " hors apprentissage" if p["apprentis"] else ""
+                if f" : {lignes} formation{'s' if lignes > 1 else ''}{hors} de la carte Parcoursup {an} | " not in ti or D.compte(p) not in D.description(p):
                     bad.append((g["url"], ti, lignes))
         if total > sur_carte:
             bad.append(("more formations in the titles than on the map", total, sur_carte))
@@ -173,6 +187,8 @@ __CODE__
     await new Promise((r) => setTimeout(r, 5));
     out["liste " + k] = { vu, copie };
   }
+  poser({ share: async () => { const e = new Error("x"); e.name = "AbortError"; throw e; }, clipboard: { writeText: async (x) => { copie.push(x); } } });
+  els["share-tel"].onclick(); await new Promise((r) => setTimeout(r, 5));
   out.gardes = gardes;
   console.log(JSON.stringify(out));
 })();
@@ -197,8 +213,8 @@ def partage(js: str) -> list:
         got = o["liste " + k]
         if got != {"vu": [{"title": "Ma liste de vœux sur SupCompass", "url": f"{BASE}/#/liste/4157-10450{suite}"}], "copie": []}:
             bad.append((k, got))
-    if ["guidePartage", True] not in o["gardes"]:
-        bad.append("the guide's step not ticked")
+    if o["gardes"] != [["guidePartage", True]] * 4:
+        bad.append(("the guide's step: ticked four times, never when the student closed the list", o["gardes"]))
     # the pages: the button on both formation pages, the list's one only where the phone can open its list; the copy button stays
     for need in ('data-partager="/formation/${esc(r.cod_aff_form)}"', 'data-partager="/formation/${esc(n.cod_aff_form)}"',
                  'typeof navigator.share === "function" ? `<button type="button" id="share-tel">Partager</button>` : ""}<button type="button" id="share-copy">'):
@@ -219,9 +235,9 @@ def df3(c: Ctx):
 MUTANTS = [
     ("new formations counted, not shown", "dp", "{_neuves(d)}\n", ""),
     ("a new formation without its link", "dp", '<li><a href="/formation/{e(r["cod"])}">{e(r["etablissement"])}</a>{ville}', '<li>{e(r["etablissement"])}{ville}'),
-    ("the figures' year in the titles", "dp", """if d.get("carte_annee") else f"Parcoursup {d['session']}"\n""", """if False else f"Parcoursup {d['session']}"\n"""),
+    ("the figures' year in the titles", "dp", "(f\" de la carte Parcoursup {y}\" if y else", "(f\" de la carte Parcoursup {y}\" if False else"),
     ("the map's newest formations left out", "dp", 'n = d["n"] + (', 'n = d["n"] + 0 * ('),
-    ("no plural", "dp", "formation{'s' if n > 1 else ''} {an} |", "formations {an} |"),
+    ("no plural", "dp", """return (f"{SEO.num(n)} formation{'s' if n > 1 else ''}\"""", """return (f"{SEO.num(n)} formations\""""),
     ("the list of diplomas dated", "dp", "Les diplômes de Parcoursup : licences", "Les diplômes de Parcoursup 2027 : licences"),
     ("the diplomas without a page never said", "dp", "{neufs}</p>", "</p>"),
     ("no reminder", "cal", '"TRIGGER:-PT15H"', '"TRIGGER:-P1D"'),
@@ -230,10 +246,14 @@ MUTANTS = [
     ("no link", "cal", '*([f"URL:{lien}"] if lien else []),', ""),
     ("a closed list copies the link", "js", '(e.name === "AbortError" || e.name === "Inv', '(e.name === "Inv'),
     ("a second tap copies the link", "js", ' || e.name === "InvalidStateError"', ""),
-    ("a refusal says nothing", "js", 'catch (e) { if (e && (e.name === "AbortError" || e.name === "InvalidStateError")) return; }', "catch (e) { return; }"),
+    ("a refusal says nothing", "js", 'catch (e) { if (e && (e.name === "AbortError" || e.name === "InvalidStateError")) return false; }', "catch (e) { return false; }"),
+    ("the step done though the list was closed", "js", 'e.name === "InvalidStateError")) return false;', 'e.name === "InvalidStateError")) return true;'),
+    ("apprenticeship left out without a word", "dp", 'if y and d.get("apprentis") else ""', 'if False else ""'),
+    ("another number in the description", "dp", "{name(d)} : {compte(d)}, {dont}", "{name(d)} : {d['n']} formations, {dont}"),
+    ("a fee-charging new school not flagged", "dp", ' if r.get("payant") else ""}</li>', ' if False else ""}</li>'),
     ("a failed copy says « copié »", "js", 'dire("Lien copié."); } catch (_) { dire(`Copiez ce lien : ${url}`); }', 'dire("Lien copié."); } catch (_) { dire("Lien copié."); }'),
     ("the app's address with its fragment", "js", "partager(location.origin + b.dataset.partager,", "partager(location.href,"),
-    ("the list shared before its boxes are read", "js", "tel.onclick = () => { refresh(); store", "tel.onclick = () => { store"),
+    ("the list shared before its boxes are read", "js", "tel.onclick = async () => { refresh(); if", "tel.onclick = async () => { if"),
     ("the copy button gone", "js", ': ""}<button type="button" id="share-copy">Copier le lien</button>', ': ""}'),
 ]
 

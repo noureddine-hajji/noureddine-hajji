@@ -10267,7 +10267,9 @@ number in the title is the number of links on the page (audit 14; checks DF1 and
 
 - **Titles.** The 399 diploma pages said « les N formations Parcoursup 2025 » in Google, though they list the formations of the 2027 map.
   They now say « N formations de la carte Parcoursup 2027 »: the rows of the table plus the map's newest formations, which the page counts under
-  its title for want of a 2025 figure. The list of diplomas names no year, and says that the map's other diplomas, without a 2025 figure of the ministry, have no page.
+  its title for want of a 2025 figure. The map's offers in apprenticeship only are not on the page: 112 titles say « hors apprentissage », and the
+  page says how many there are (1,047 BTS MCO on the map, 339 on the page). The description says the title's number, and a new formation of a
+  fee-charging private school has its badge (independent review). The list of diplomas names no year, and says that the map's other diplomas, without a 2025 figure of the ministry, have no page.
 - **Agenda.** Each date of `/api/calendrier.ics` links the calendar page and rings the day before at 9 a.m.
 - **« Partager »** on a formation page, a new formation's page and « Mes vœux » opens the phone's own list (messages, mail…). Closed by the
   student, it does nothing; where there is none, the link is copied, or shown to copy by hand. A formation's link is its public address; the
@@ -10275,4 +10277,4 @@ number in the title is the number of links on the page (audit 14; checks DF1 and
 - **Not done: a date of update per page in the sitemap.** No table says when a page really changed. One date on 17,000 pages would be false, and
   Google ignores dates it finds unreliable.
 
-Red team `scripts/redteam_diffusion.py` (DF1 to DF4, 16 seeded bugs); `tests/test_diffusion.py`.
+Red team `scripts/redteam_diffusion.py` (DF1 to DF4, 22 seeded bugs); `tests/test_diffusion.py`.
