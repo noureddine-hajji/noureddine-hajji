@@ -74,6 +74,7 @@ SUITE = {
     "clavier_tel": ("KT2", "KT3"),
     "embauches": ("EM6",),
     "apres": ("MA6",),
+    "ouisi": ("OS6", "OS8"),
     "pouce": ("PO2", "PO3", "PO4"),
     "vers_carte": ("VC2", "VC3", "VC4"),
     "retour": ("RB1", "RB2", "RB3", "RB5", "RB7", "RB8", "RB9"),
@@ -115,7 +116,7 @@ SECONDS = {"a11y": 207, "interets": 45, "carterecherche": 60, "chiffres": 53, "c
            "fiche_telephone": 20, "coordonnees": 10, "criteres": 60, "filtres": 34, "guide": 36, "langage": 245, "unchiffre": 50, "adulte": 30, "compris": 20,
            "jury": 18, "portes": 50, "portes_ui": 30, "transfert": 12, "prive": 30, "partage": 30, "refus11": 25, "google11": 25, "vite11": 60, "payant": 40, "rayon": 70, "estimation": 150, "pages_courtes": 20, "unepage": 45, "allege": 45, "zone_pourquoi": 20, "debloques": 45, "ouverts": 25, "clair": 60, "reperes": 25, "pages_publiques": 30, "diplomes": 20, "apercu": 40, "vitesse_vecue": 25, "lecture": 22, "masque": 40, "reprise": 15, "kit": 20, "pistes": 25,
            "mobile": 15, "moyenne": 23, "observee": 30, "navigation": 32, "recherche": 38, "securite": 41, "seo": 181, "tauxprofil": 35,
-           "ux": 89, "visuel": 42, "vitesse": 38, "saisie": 25, "carte_clavier": 40, "comparer_moi": 60, "nouvelle": 60, "memes_chiffres": 45, "situe_leger": 30, "focus_page": 250, "trois_pas": 150, "embauches": 80, "apres": 40, "pouce": 170, "vers_carte": 450, "retour": 590, "methode_courte": 320}
+           "ux": 89, "visuel": 42, "vitesse": 38, "saisie": 25, "carte_clavier": 40, "comparer_moi": 60, "nouvelle": 60, "memes_chiffres": 45, "situe_leger": 30, "focus_page": 250, "trois_pas": 150, "embauches": 80, "apres": 40, "pouce": 170, "vers_carte": 450, "retour": 590, "methode_courte": 320, "ouisi": 35}
 SECONDS_DEFAULT = 40
 DETAIL_MAX = 2000  # characters of a failure kept in the report (240 until 2026-11-30 cut MB5's reason off)
 SHARDS = 3        # the pull-request job's runners (suptracker.yml); ~13 minutes of checks each
