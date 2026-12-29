@@ -10291,3 +10291,16 @@ Red team `scripts/redteam_pouce.py`, on twenty-five pages at 320, 360 and 390 px
 its start and near its end; that its words are drawn; that no invisible zone lies over a neighbour (PO2). A link that is the whole of its cell, line
 or paragraph, or one of a line of links, is never short, whatever its name. The keyboard's ring goes around the words, never through them. Nothing
 moves at 721 px (PO3). Forty-three seeded bugs, every night; `tests/test_pouce.py`.
+
+moves at 721 px (PO3). Forty-two seeded bugs, every night; `tests/test_pouce.py`.
+
+## The prépas meant for bacs pros can be found (audit 14, 28 December 2026)
+
+Eleven CPGE « en 3 ans, destinée aux bacs professionnels » (TSI, ECT) take 220 of the 223 bacs pros admitted in CPGE in 2025; a twelfth class
+préparatoire, outside the CPGE, is reserved for them in Marseille. The search « prépa bac pro » ignored « pro » (1,007 results) and « prépa
+réservée aux bacs pros » found nothing. A prépa and a bac pro in one query are now one concept (`search._prepa_pro`, tag `t_prepapro`), in any
+order and with any link word: a specialty or a subject typed beside it is the word ignored, never « bac pro », even when it is also a diploma's
+name (CIEL, MCO). A town without such a class says
+so and lists the others. « Où je me situe » tells a bac pro student they exist, above a table that mixes them with every other prépa.
+Changing `search.py` changes the stored index: this ships with a data rebuild.
+Red team `scripts/redteam_bacpro_prepa.py` (BP1-BP6, `--real`); `tests/test_bacpro_prepa.py`.
