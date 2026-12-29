@@ -224,8 +224,9 @@ def ar3(js: str) -> list:
         bad.append(("both numbers", o["nums"]))
     if o["lieux"] != ["", "", " · avec Lycée du Parc, aussi à Lyon 6e", " · aussi à Paris 5e et Paris 12e"] or not all("avec Lycée du Parc" in x for x in o["dedans"]):
         bad.append(("other places", o["lieux"]))
-    if "<b" in o["hostile"]:
-        bad.append(("escape", o["hostile"][max(0, o["hostile"].index("<b") - 80):][:200]))
+    m = re.search(r"<b(?!utton\b)", o["hostile"])            # the page's own buttons are not the hostile <b>
+    if m:
+        bad.append(("escape", o["hostile"][max(0, m.start() - 80):][:200]))
     words = " ".join(re.sub(r"<(?!/?a\b)[^>]+>", " . ", t) for t in [v[w] for v in o["txt"].values() for w in ("txt", "row")])
     words = re.sub(r"<[^>]+>", "", words)
     if re.search(r"fermée|chance|probab|\b(tu|ton|ta|tes)\b", words) or any(len(s.split()) > 30 for s in re.split(r"(?<=[.!?])\s+", words)):

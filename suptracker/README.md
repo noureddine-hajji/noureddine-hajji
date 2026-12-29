@@ -10065,7 +10065,8 @@ second tab of theirs (Ctrl + click on a link).
   text in place, and the moved height was saved over the good one. Each entry of the history now keeps, beside its height `y`, three texts of the top of the
   screen (`state.r`, `reperes`: their tag, length, number, rank and height, never their words) and the folds left open on the screen.
   Back and forward put the first one the page holds at the same height (`retour`), and hold it there while late answers arrive, on Safari
-  too, which does not hold the scroll by itself. Meanwhile nothing is saved, so the error can no longer add up. Until one of the three texts is there (a screen
+  too, which does not hold the scroll by itself. Meanwhile nothing is saved, so the error can no longer add up. The heights are kept to a tenth of a pixel
+  and put back from half a pixel: rounded to the pixel, a page with fractional heights slipped by one pixel at each « back ». Until one of the three texts is there (a screen
   full of Plan B), the height `y` is put back; the profile's bar that grows above and the phone turned move nothing either, and another page opened over it ends the hold.
   The « i » left for its method goes through the same function. The student's first gesture ends it, as does a scroll without a gesture (a screen reader,
   the top of an iPhone), in a page still loading too. No storage, no request, no measure, the same address and focus. A list
@@ -10564,3 +10565,22 @@ official text read here (Parcoursup refuses our reader).
 
 Red team `scripts/redteam_ouisi.py` (OS1 the approved words; OS2 each claim against the calendar, service-public and the fiches kept in the repository; OS3 when
 and where the box is drawn, hostile input; OS4 one name everywhere, and the glossary's search under a new one; OS5 wiring; OS6 in the browser; OS7 and OS8 the seeded bugs); `tests/test_ouisi.py`.
+
+## Google, the agenda and « Partager » (sprint 7, PR 7.1, 28 December 2026)
+
+Under its table, a diploma page lists the map's newest formations (no figure of the ministry yet) by académie, each linked to its own page: the
+number in the title is the number of links on the page (audit 14; checks DF1 and the diplomas' own red team).
+
+- **Titles.** The 399 diploma pages said « les N formations Parcoursup 2025 » in Google, though they list the formations of the 2027 map.
+  They now say « N formations de la carte Parcoursup 2027 »: the rows of the table plus the map's newest formations, which the page counts under
+  its title for want of a 2025 figure. The map's offers in apprenticeship only are not on the page: 112 titles say « hors apprentissage », and the
+  page says how many there are (1,047 BTS MCO on the map, 339 on the page). The description says the title's number, and a new formation of a
+  fee-charging private school has its badge (independent review). The list of diplomas names no year, and says that the map's other diplomas, without a 2025 figure of the ministry, have no page.
+- **Agenda.** Each date of `/api/calendrier.ics` links the calendar page and rings the day before at 9 a.m.
+- **« Partager »** on a formation page, a new formation's page and « Mes vœux » opens the phone's own list (messages, mail…). Closed by the
+  student, it does nothing; where there is none, the link is copied, or shown to copy by hand. A formation's link is its public address; the
+  list's link holds what its two boxes say, as before: the average only when ticked.
+- **Not done: a date of update per page in the sitemap.** No table says when a page really changed. One date on 17,000 pages would be false, and
+  Google ignores dates it finds unreliable.
+
+Red team `scripts/redteam_diffusion.py` (DF1 to DF4, 22 seeded bugs); `tests/test_diffusion.py`.
