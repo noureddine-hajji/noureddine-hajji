@@ -214,7 +214,7 @@ def zones_case(c: Ctx, M, serie: str):
 
 
 PAGE_NAMES = BASE + ("ZONE_RULES", "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark",
-                     "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "smallCohortTxt", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "tauxZone", "presSeuil", "fiabiliteOf", "FIAB_ZONES", "fiabChip", "FIAB_HELP",
+                     "isLargeShown", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "smallCohortTxt", "smallCohortBadge", "READ_ZONES", "zoneBadgeOf", "tauxZone", "presSeuil", "sautDe", "fiabiliteOf", "FIAB_ZONES", "fiabChip", "FIAB_HELP",
                      "zoneBadge", "ouvertSiSecteur", "filetSiSecteur")
 
 
