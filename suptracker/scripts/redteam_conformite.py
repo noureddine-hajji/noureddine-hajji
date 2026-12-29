@@ -581,7 +581,7 @@ const AXE_PATH = __AXE__; const AXE = AXE_PATH ? require('fs').readFileSync(AXE_
 TEXTES = {
     "a-propos": ("20 décembre 2026", "0316d4235864"),
     "mentions-legales": ("20 décembre 2026", "2ef13cae074d"),
-    "confidentialite": ("29 décembre 2026", "f8d1299616b6"),
+    "confidentialite": ("30 décembre 2026", "f8d1299616b6"),
     "accessibilite": ("20 décembre 2026", "803e12e1ddb4"),
 }
 
