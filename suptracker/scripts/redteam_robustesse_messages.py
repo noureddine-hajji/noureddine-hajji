@@ -497,6 +497,11 @@ def gel_fictif(fav: float, reg: float, bruit: float, graine: int = 3, trous: int
     return {"assemblages": ass}, emploi
 
 
+def codes_publies() -> set:
+    with duckdb.connect(str(DB), read_only=True) as w:
+        return {x for (x,) in w.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)").fetchall()}
+
+
 @check("MS4 tests A and B on crafted data: every verdict, one vote per mix, errors shared inside a Dares domain")
 def ms4(c: Ctx):
     t, ra, bad = c.module("t"), c.module("rm").test_a, []
@@ -505,22 +510,26 @@ def ms4(c: Ctx):
     tot = len(forms)
 
     def lu(**ch):
-        d = {f: dict(b) for f, b in forms.items()}
+        d, publiees = {f: dict(b) for f, b in forms.items()}, set()
         for f, v in ch.items():
             for x in ([y for y in d if y.split("-")[0] == f[1:]]):
                 if v is None:
                     d.pop(x)
+                elif v == "sans_bloc":                 # still on Parcoursup, no block at all any more (Codex, PR 396)
+                    d.pop(x)
+                    publiees.add(x)
                 elif v == "muet":                      # still on Parcoursup, its score lost
                     d[x] = {"message": None, "score": None}
                 else:
                     d[x]["message"] = v
-        r = ra(gel, d)
+        r = ra(gel, d, publiees)
         return r["reussi"], r["formations"], r["gardees"], r["assemblages_gardes"], r["opposees"], r["parties"]
     for nom, ch, want in (("nothing moved", {}, (True, tot, tot, 23, 0, 0)), ("two small mixes silent", {"_3": "pas_net", "_4": "non_calcule"}, (True, tot, tot - 2, 21, 0, 0)),
                           ("three small mixes silent", {"_3": "pas_net", "_4": "pas_net", "_5": "pas_net"}, (False, tot, tot - 3, 20, 0, 0)),
                           ("the largest mix silent", {"_0": "pas_net"}, (False, tot, tot - 300, 22, 0, 0)), ("one opposite", {"_4": "regarder"}, (False, tot, tot - 1, 22, 1, 0)),
                           ("a mix left Parcoursup", {"_4": None}, (True, tot - 1, tot - 1, 22, 0, 1)),
-                          ("the largest mix lost its score, still there", {"_0": "muet"}, (False, tot, tot - 300, 22, 0, 0))):
+                          ("the largest mix lost its score, still there", {"_0": "muet"}, (False, tot, tot - 300, 22, 0, 0)),
+                          ("the largest mix without a block, still published", {"_0": "sans_bloc"}, (False, tot, tot - 300, 22, 0, 0))):
         if lu(**ch) != want:
             bad.append((nom, lu(**ch), want))
     # one formation of a mix moves: the whole mix is not kept
@@ -729,7 +738,7 @@ def ms8(c: Ctx):
     bad += compare_mesures(m, k["regle"].mesures(k["rows"], 100, 41), 100)
     from suptracker import robustesse_message as RM
     from suptracker import methode_robustesse as MR
-    if m.get("test_a") != RM.test_a(json.loads(RM.GEL.read_bytes()), k["rows"]):
+    if m.get("test_a") != RM.test_a(json.loads(RM.GEL.read_bytes()), k["rows"], codes_publies()):
         bad.append(("test A is not stored", m.get("test_a")))
     if empreinte_donnees(k) == DONNEES_V62 and (not m["test_a"]["reussi"] or not set(MR.ASSEMBLAGES_FRAGILES.values()) <= set(m["reprises"]["assemblages"])):
         bad.append(("on the data of v62", m["test_a"], "a fragile mix named on the method page is not measured"))
@@ -1106,6 +1115,17 @@ def ms14(c: Ctx):
                 "INSERT INTO core.onisep_formation_metier VALUES ('A', 'MET.1'), ('A', 'MET.2'), ('B', 'MET.2'), ('B', 'MET.3'), ('C', 'MET.9')")
     if rf.fiche_metiers(con, "1", 3) != ["MET.1", "MET.2", "MET.3"] or rf.fiche_metiers(con, "1", 4) != [] or rf.fiche_metiers(con, "7", 0) != [] or rf.fiche_metiers(duckdb.connect(), "1", 3) != []:
         bad.append("the diploma's whole list")
+    # an apprenticeship offer inherits its diploma's block: Onisep's sheets are linked to the diploma's formations, never to it (Codex, PR 396)
+    con.execute("CREATE TABLE core.r35_formation (cod_aff_form VARCHAR, data VARCHAR); CREATE TABLE core.onisep_metier (met_id VARCHAR, nom VARCHAR); "
+                "INSERT INTO core.onisep_metier VALUES ('MET.1', 'a'), ('MET.2', 'b'), ('MET.3', 'c')")
+    b0 = {"methode": "direct", "message": "regarder", "metiers": {"n": 3, "principaux": []}}
+    con.executemany("INSERT INTO core.r35_formation VALUES (?, ?)", [("1", json.dumps(b0)), ("900", json.dumps({**b0, "herite": {"source": "diplome", "formations": 2}})),
+                                                                     ("901", json.dumps(b0))])
+    vrai, rf.sources_offres, rf._src = (rf.sources_offres, rf._src), lambda _c: {"900": "1", "901": "1"}, lambda k: (k, "core.")
+    lus = {x: [j["id"] for j in rf.for_formation(con, x)["metiers"].get("liste") or []] for x in ("1", "900", "901")}
+    rf.sources_offres, rf._src = vrai
+    if lus != {"1": ["MET.1", "MET.2", "MET.3"], "900": ["MET.1", "MET.2", "MET.3"], "901": []}:
+        bad.append(("an offer's jobs", lus))
     if c.real and DB.exists():
         w = duckdb.connect(str(DB), read_only=True)
         vus = 0
@@ -1119,6 +1139,22 @@ def ms14(c: Ctx):
                 bad.append((cod, "« regardez métier par métier » without its jobs"))
         if vus < 4:
             bad.append("too few known formations")
+        # every page that says « métier par métier » has the whole list below: the offers read theirs in a formation of the very same block
+        lignes, listes, muets, autre, offres = reel()["rows"], {}, [], [], 0
+        for f, d in lignes.items():
+            if d.get("methode") != "direct" or d["metiers"]["principaux"] or not d["metiers"]["n"] or d.get("cause") == "hors_comparaison" or not d.get("message"):
+                continue
+            s = rf.code_des_metiers(w, f, d)
+            if s not in listes:
+                listes[s] = len(rf.fiche_metiers(w, s, d["metiers"]["n"]))
+            if listes[s] != d["metiers"]["n"]:
+                muets.append(f)
+            if s != f:
+                offres += 1
+                if any(lignes[s].get(x) != d.get(x) for x in ("score", "metiers", "message", "cause", "scenarios")):
+                    autre.append((f, s))
+        if muets or autre or offres < 2000:
+            bad.append(("a formation without its jobs, or with another diploma's", len(muets), muets[:3], autre[:3], offres))
         # every kind of card the stored blocks can give: the sentence never contradicts the number of jobs below it
         k = reel()
         both = [m for m, b in k["jobs"].items() if b.get("regime_ia") == "peu_expose" and rf.reponses(b)["exposition_ia"] == "plus_forte"]
@@ -1178,16 +1214,16 @@ def ms15(c: Ctx):
     for q in touches:
         jobs[q]["isco"] = [{"poids": 1, "exposition": e, "augmentation": jobs[q]["composantes"]["augmentation"], "cedefop_postes": None} for e in (0.02, 0.95)]
     muet = next(f for f, d in rows.items() if d["message"] == "pas_net")
-    fige = {"assemblages": [{"message": "favorable", "diplomes": ["A"], "formations": [x, muet, "PARTIE"]}]}
+    fige = {"assemblages": [{"message": "favorable", "diplomes": ["A"], "formations": [x, muet, "PARTIE", "SANSBLOC"]}]}
     import tempfile
     with tempfile.TemporaryDirectory() as t:
         p = Path(t) / "gel.json"
         p.write_text(json.dumps(fige))
         bas = {**rows, x: {**rows[x], "confiance": {"valeur": 0.4}}}
-        admis = {x: (10, 0, 0), next(f for f in nets if rows[f]["message"] == "regarder"): (30, 5, 0), muet: (0, 15, 8)}
+        admis = {x: (10, 0, 0), next(f for f in nets if rows[f]["message"] == "regarder"): (30, 5, 0), muet: (0, 15, 8), "SANSBLOC": (0, 0, 0)}
         calme = rm.alarmes(np, mod, rows, admis, p)
         a = rm.alarmes(np, rd.Model(np, jobs, rows, k["omega"]), bas, None, p)
-    if calme["isco_fragiles"] or calme["confiance_basse"] or calme["sorties"] != [muet] or calme["entrees"] != [f for f in nets if f != x]:
+    if calme["isco_fragiles"] or calme["confiance_basse"] or calme["sorties"] != sorted([muet, "SANSBLOC"]) or calme["entrees"] != [f for f in nets if f != x]:
         bad.append(("alarms that should not ring, or not see", {z: v[:3] for z, v in calme.items() if z != "admis_a_regarder"}))
     if calme["admis_a_regarder"] != {"general": 0.75, "techno": 0.25, "pro": 0.0}:
         bad.append(("admits", calme["admis_a_regarder"]))
@@ -1209,7 +1245,10 @@ def ms15(c: Ctx):
     if sum(ln.startswith("::warning ") for ln in sortie.getvalue().splitlines()) != 5:
         bad.append(("the build warns nobody", sortie.getvalue()[:200]))
     src = c.src["rd"]
-    if 'out["messages"]["test_a"] = RM.test_a(' not in src:
+    con.execute("CREATE TABLE core.formation_year (cod_aff_form VARCHAR, session INT); INSERT INTO core.formation_year VALUES ('1', 2025), ('2', 2024)")
+    if rd.codes_campagne(con) != {"1"} or rd.codes_campagne(duckdb.connect()) != set():
+        bad.append("the latest campaign's codes")
+    if 'out["messages"]["test_a"] = RM.test_a(json.loads(RM.GEL.read_text(encoding="utf-8")), forms, codes_campagne(con))' not in src:
         bad.append("test A is not run by the build")
     return not bad, bad[:5] or f"{len(rows)} formations, re-runs {m['reprises']['meme_juges']} against {k['mesures']['reprises']['meme_juges'][0]:.4f}; 5 alerts"
 
@@ -1270,7 +1309,11 @@ MUTANTS = (
     ("rf", "a cut of the two answers moved", "COUPES_EXPOSITION, COUPES_DEMANDE = (0.29, 0.40), (47.2, 54.3)", "COUPES_EXPOSITION, COUPES_DEMANDE = (0.29, 0.41), (47.2, 54.3)", "MS3"),
     ("rm", "test A: a mix kept by one formation", "tenus.append(bool(restent) and ok == len(restent))", "tenus.append(ok > 0)", "MS4"),
     ("rm", "test A: 80 % of the formations are enough", "GARDE_MIN, ASSEMBLAGES_MIN = 0.90, 21", "GARDE_MIN, ASSEMBLAGES_MIN = 0.80, 21", "MS4"),
-    ("rm", "test A: a formation that lost its message taken for one that left", 'for c in a["formations"] if c in forms]', 'for c in a["formations"] if (forms.get(c) or {}).get("message")]', "MS4"),
+    ("rm", "test A: a formation that lost its message taken for one that left", 'for c in a["formations"] if c in forms or c in campagne]', 'for c in a["formations"] if (forms.get(c) or {}).get("message")]', "MS4"),
+    ("rm", "test A: a published formation without a block taken for one that left", 'if c in forms or c in campagne]', 'if c in forms]', "MS4"),
+    ("rd", "test A run without the campaign's codes", "forms, codes_campagne(con))", "forms)", "MS15"),
+    ("rf", "an offer's jobs looked for under its own code", 'return sources_offres(con).get(cod, cod) if (bloc.get("herite") or {}).get("source") == "diplome" else cod', "return cod", "MS14"),
+    ("rf", "any formation given an offer's jobs", 'if (bloc.get("herite") or {}).get("source") == "diplome" else cod', "", "MS14"),
     ("rm", "step A: the family link before the licence", '    if fili in LICENCES:\n        return "masters"\n    if d.get("methode") == "famille":\n        return "apres_etudes"\n',
      '    if d.get("methode") == "famille":\n        return "apres_etudes"\n    if fili in LICENCES:\n        return "masters"\n', "MS2"),
     ("rm", "distinct jobs without the BMO survey", '"m2030", "tension")])', '"m2030")])', "MS2"),
@@ -1282,10 +1325,11 @@ MUTANTS = (
     ("rm", "a mix's kept share not divided by its formations", "tenus[i] / effectif[i] / N_REPRISES", "tenus[i] / N_REPRISES", "MS15"),
     ("rm", "a silent licence counted among a mix's kept messages", "(y == ref) & net, len(mod.W))", "y == ref, len(mod.W))", "MS15"),
     ("rm", "the ISCO alarm never rings", "if tenu[mod.f_map[i]] < TENUE)", "if tenu[mod.f_map[i]] < 0)", "MS15"),
-    ("rm", "a lost message never listed", "if c in forms and now.get(c) != fige[c])", "if c not in forms and now.get(c) != fige[c])", "MS15"),
+    ("rm", "a lost message never listed", "if (c in forms or c in (admis or {})) and now.get(c) != fige[c])", "if c not in forms and now.get(c) != fige[c])", "MS15"),
+    ("rm", "a published formation without a block missing from the alarm", "(c in forms or c in (admis or {}))", "c in forms", "MS15"),
     ("rm", "a failed test A kept quiet", 'if a and not a["reussi"]:', "if False:", "MS15"),
     ("rd", "the alarm printed where nobody looks", "::warning title=Robustesse, messages des formations::", "ALERTE robustesse : ", "MS15"),
-    ("rd", "test A not run by the build", '            out["messages"]["test_a"] = RM.test_a(json.loads(RM.GEL.read_text(encoding="utf-8")), forms)', "            pass", "MS15"),
+    ("rd", "test A not run by the build", '            out["messages"]["test_a"] = RM.test_a(json.loads(RM.GEL.read_text(encoding="utf-8")), forms, codes_campagne(con))', "            pass", "MS15"),
     ("rf", "a job « peu exposé » said « plus forte »", '.get("regime_ia") == "peu_expose":', '.get("regime_ia") == "rien":', "MS3"),
     ("rf", "Mes vœux: « métier par métier » for one job", 'f"{d[\'message\']}_un" if un else d["message"]', 'd["message"]', "MS3"),
     ("js", "one job: several jobs said", 'if (n === 1 && (k === "milieu"', 'if (n === 0 && (k === "milieu"', "MS10"),

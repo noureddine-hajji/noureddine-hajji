@@ -1077,10 +1077,7 @@ def inherit(con, rows: dict, session: int, diplomes: dict | None = None) -> dict
         return {}
     if not offers:
         return {}
-    sies = {cod: CA.diplome_of(fl, form, fil, lib) for cod, fl, form, fil, lib in con.execute(
-        """SELECT cod_aff_form, any_value(fili), any_value(form_lib_voe_acc), any_value(fil_lib_voe_acc), any_value(lib_for_voe_ins)
-           FROM core.formation_year WHERE session = ? GROUP BY 1""", [session]).fetchall()}
-    return inherited(offers, sies, rows, diplomes)
+    return inherited(offers, _groupes_sies(con, session), rows, diplomes)
 
 
 def _src(con):
@@ -1177,6 +1174,40 @@ def fiche_metiers(con, cod: str, n: int) -> list[str]:
     return ids if len(ids) == n else []
 
 
+_SOURCES: dict = {}
+
+
+def _groupes_sies(con, session: int) -> dict:
+    """code -> (type, mention) of every formation of the latest campaign, as `inherited` compares them."""
+    from . import carte as CA
+    return {cod: CA.diplome_of(fl, form, fil, lib) for cod, fl, form, fil, lib in con.execute(
+        """SELECT cod_aff_form, any_value(fili), any_value(form_lib_voe_acc), any_value(fil_lib_voe_acc), any_value(lib_for_voe_ins)
+           FROM core.formation_year WHERE session = ? GROUP BY 1""", [session]).fetchall()}
+
+
+def sources_offres(con) -> dict:
+    """offer -> one SIES formation of its diploma, by the rule that gave it its block (`inherit`): Onisep's sheets are linked to the
+    SIES formations only, so an offer's jobs are read through that formation. Read once per warehouse."""
+    from . import carte as CA
+
+    def lire():
+        premier: dict = {}
+        session = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+        for cod, (d, m) in sorted(_groupes_sies(con, session).items()):
+            premier.setdefault(diploma_key(d, m), cod)
+        cles = {a["cod_aff_form"]: diploma_key(a["diplome"], a["mention"]) for a in CA.apprentissage(con) if not a["rattachee"]}
+        return {cod: premier[k] for cod, k in cles.items() if k in premier}
+    try:
+        return CA.once(_SOURCES, CA._fingerprint(con), lire)
+    except duckdb.CatalogException:                # no cartographie: no offer
+        return {}
+
+
+def code_des_metiers(con, cod: str, bloc: dict) -> str:
+    """The formation whose Onisep sheets a « direct » block was read from: its own, unless the block is its diploma's."""
+    return sources_offres(con).get(cod, cod) if (bloc.get("herite") or {}).get("source") == "diplome" else cod
+
+
 def for_formation(con, cod: str) -> dict | None:
     c, p = _src(con)
     if c is None:
@@ -1187,7 +1218,7 @@ def for_formation(con, cod: str) -> dict | None:
     out = json.loads(r[0])
     seul = metier_seul(out)
     ids = [m for m, _ in out["metiers"]["principaux"]]
-    tous = fiche_metiers(con, cod, out["metiers"].get("n") or 0) if out.get("methode") == "direct" and not ids else []
+    tous = fiche_metiers(con, code_des_metiers(con, cod, out), out["metiers"].get("n") or 0) if out.get("methode") == "direct" and not ids else []
     ids = ids or tous
     names = dict(con.execute(f"SELECT met_id, nom FROM core.onisep_metier WHERE met_id IN ({','.join('?' * len(ids))})", ids).fetchall()) if ids else {}
     jc, jp = RJ._src(con)
