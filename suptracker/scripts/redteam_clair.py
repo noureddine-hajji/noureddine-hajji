@@ -276,7 +276,7 @@ def mc2(c: Ctx):
             bad.append(f"carteFigures calls {fn}: it belongs in the fold")
     if fig.count("cartePosLine(f, ctx)") != 1 or 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);' not in fig or "${pos}</div>" not in fig:
         bad.append("carteFigures does not draw the position as the second bubble")
-    if "cartePosLine(" in card or not re.search(r"\$\{carteMore\(f, ctx\.reo, ctx\.fold \? robCardLine\(f\.cod_aff_form\) : \"\", carteDetail\(f, ctx\) \+ carteSens\(f, z, ctx\)\)", card):
+    if "cartePosLine(" in card or not re.search(r"\$\{carteMore\(f, ctx\.reo, carteDetail\(f, ctx\) \+ carteSens\(f, z, ctx\)\)", card):
         bad.append("carteCard still folds the position, or lost its fold")
     if "carteBacs(f)" not in more or "carteMajo(f)" not in more:
         bad.append("carteMore lost a block")

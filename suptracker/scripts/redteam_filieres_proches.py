@@ -144,9 +144,9 @@ def fp4(c):
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "d.json"
         f.write_text(json.dumps({"couche": json.loads(CA.couche(con)["json"]), "P": IN.payload(con), "Z": Z, "L": listes}, default=str), encoding="utf-8")
-        out = node(c.js, f"""const D = JSON.parse(require('fs').readFileSync({json.dumps(str(f))}, 'utf8')), R = coucheDecode(D.couche).rows;
-            console.log(JSON.stringify(Object.fromEntries(Object.entries(D.L).map(([k, [a, ids]]) => [k, cpProches(R, D.P, ids, ids, D.Z, {{ serie: "bt", academie: a }}, false)]))));""",
-                   (*NOMS, "coucheDec", "coucheDecode"))
+        out = node(c.js, f"""const D = JSON.parse(require('fs').readFileSync({json.dumps(str(f))}, 'utf8')), CARTE_SLICE = 1500;
+            coucheDecode(D.couche).then(({{ rows: R }}) => console.log(JSON.stringify(Object.fromEntries(Object.entries(D.L).map(([k, [a, ids]]) => [k, cpProches(R, D.P, ids, ids, D.Z, {{ serie: "bt", academie: a }}, false)])))));""",
+                   (*NOMS, "souffle", "coucheDec", "coucheDecode"))
     for k, xs in out.items():
         a, ids = listes[k]
         ev = VX.evaluate(con, [x["cod"] for x in xs], serie="bt", dkey=None, mention="ab", academie=a)["voeux"] if xs else []
