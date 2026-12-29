@@ -2607,7 +2607,7 @@ def observee_html() -> str:
             res = "non testé : une seule promotion publiée" if g == "but" else "non concluant"
             rows.append(f"<tr><td>{esc(lab)}</td><td class=\"num\">0</td><td class=\"num\">—</td><td class=\"num\">—</td><td>{res}</td></tr>")
             continue
-        res = "réussi : chiffre publié seul" if v["reussi"] else "raté : les deux dernières promotions sont affichées"
+        res = "réussi : chiffre publié seul" if v["reussi"] else "raté : les deux chiffres comparés sont affichés" if g == "bts" else "raté : les deux dernières promotions sont affichées"
         rows.append(f"<tr><td>{esc(lab)}</td><td class=\"num\">{nb(v['n'])}</td><td class=\"num\">{fr(100 * v['part_proche'], 1)} %</td>"
                     f"<td class=\"num\">{fr(100 * v['part_loin'], 1)} %</td><td>{res}</td></tr>")
     ij = r.get("inserjeunes") or {}

@@ -12,7 +12,7 @@ GLOSSARY = {
                   "commun, ou plusieurs lycées pour un même BTS). Pour les BTS, BUT et prépas : 10 au plus par vœu, 20 au total. "
                   "Dans un concours commun, les candidatures sont partagées entre les écoles et ne s'additionnent pas.", "subwish"),
     "phase_principale": ("Phase principale", "La période où les formations envoient leurs propositions d'admission, en "
-                         "juin et au début de juillet. La phase complémentaire, ensuite, concerne les places restées libres.", "timing"),
+                         "juin et au début de juillet. Dès juin aussi, la phase complémentaire propose les places restées libres.", "timing"),
     "proposition": ("Proposition d'admission", "Une réponse « oui » ou « oui si » d'une formation à un vœu. L'élève peut "
                     "l'accepter ou la refuser ; les admis sont ceux qui ont accepté.", None),
     "admis": ("Admis", "Les candidats qui ont accepté définitivement la proposition d'une formation (phase principale et "

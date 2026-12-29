@@ -61,7 +61,7 @@ def discipline(n: dict) -> str:
 
 def regles_html() -> str:
     li = "".join(f"<li><strong>{SEO.esc(a)}</strong> « {SEO.esc(b)} »</li>" for a, b in REGLES)
-    return (f'<section class="card"><h2>La Licence Portail Santé en 5 règles</h2><ol class="small">{li}</ol>'
+    return (f'<section class="card"><h2>La Licence Portail Santé en {len(REGLES)} règles</h2><ol class="small">{li}</ol>'
             f'<p class="small muted">Source : <a href="{SEO.LPS_URL}" rel="noopener">la page officielle de Parcoursup</a>, citée mot pour mot.</p></section>')
 
 

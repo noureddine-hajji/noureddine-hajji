@@ -848,7 +848,7 @@ def home_body(recente: int | None = None) -> str:
 <section class="card"><h2>Pages de référence (données officielles)</h2>
 <ul>
 <li><a href="/diplomes">Tous les diplômes Parcoursup</a> : comparer les formations d'un même diplôme partout en France.</li>
-<li><a href="/lps">Les Licences Portail Santé (LPS)</a> : la liste par académie et les 5 règles à connaître.</li>
+<li><a href="/lps">Les Licences Portail Santé (LPS)</a> : la liste par académie et les règles à connaître.</li>
 <li><a href="/observatoire">Observatoire des formations post-bac</a> : vœux par place, académies, bacs et mentions des admis.</li>
 <li><a href="/kit">Kit professeur et accompagnement</a> : une séance de 45 minutes clé en main pour la classe.</li>
 <li><a href="/nos-chiffres">Nos chiffres et sources</a> : d'où viennent les données officielles (SIES, Parcoursup, Onisep).</li>

@@ -4724,8 +4724,9 @@ function obsWhen(e) {
   return e.voie ? "après l'école ou le diplôme qui suit" : "après la formation";
 }
 function obsOrigin(e) {
+  const deux = (t) => `${String(t).replace("-", " et ")} réunies`;
   if (e.kind === "estime") return `estimé ${obsSrc(e)}, confiance ${e.confiance || "réduite"}`;
-  const promo = e.cumul ? (e.plage ? "selon les années de sortie (les deux dernières publications)" : `sorties de ${String(e.cumul).replace("-", " et ")} réunies`) : e.plage ? "selon la promotion (les deux dernières)" : e.promo ? `promotion ${e.promo}` : "dernière promotion publiée";
+  const promo = e.cumul ? (e.plage ? `selon les années de sortie${e.cumul_avant ? ` (${deux(e.cumul_avant)}, ou ${deux(e.cumul)})` : ""}` : `sorties de ${deux(e.cumul)}`) : e.plage ? "selon la promotion (les deux dernières)" : e.promo ? `promotion ${e.promo}` : "dernière promotion publiée";
   // audit 10, PR 12 (données F6): InserSup prints the share in salaried work, the stable share AMONG them and the self-employed; the share
   // of all the leavers in a stable job is worked out from them: said as computed, never « publié »
   return `${e.stable ? "calculé par SupCompass à partir des taux publiés par InserSup" : "publié"}, ${promo}${e.une_seule ? (e.provisoire ? ", une seule promotion : chiffre provisoire" : ", une seule promotion publiée") : ""}`;

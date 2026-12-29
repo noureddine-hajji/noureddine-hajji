@@ -2344,6 +2344,7 @@ def formation_page(cod: str, request: Request):
     if r is None and (n := NV.vue(_con().cursor(), cod)):       # audit 10, PR 2: named, with its official fiche; audit 11, PR 8: indexed
         head = SEO.head_tags(SEO.nouvelle_title(n, SEO.nouvelle_niveau(_con().cursor(), cod)), SEO.nouvelle_text(n), f"{_base(request)}/formation/{cod}", True, None)
         voisines, est_lps = NV.voisines(_con().cursor(), cod)
+        n = {**n, "taux_suivant": RP.taux_suivants(_con().cursor(), [cod]).get(cod)}      # the page's own rate, few candidates included
         return Response(SEO.page(_shell(), head, SEO.nouvelle_body(n, voisines, est_lps, VIE.frais_de(_con().cursor(), cod))), media_type="text/html")
     if r is None:
         return _html_404(request, f"Cette formation n'existe pas dans les données Parcoursup {config.years_span()}.")

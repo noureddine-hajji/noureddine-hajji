@@ -377,7 +377,7 @@ def licence_dite(js: str, blocs: list) -> list:
     return bad
 
 
-@check("OB9 a licence's, a BUT's or a BTS's published figure says it counts only those who stop studying, tile and card; no other formation says it (owner, 2026-12-27)")
+@check("OB9 a licence's, a BUT's or a BTS's figure says it counts only those who stop studying, tile and card; no other formation says it (owner, 2026-12-27)")
 def ob9(c):
     js = (ROOT / "suptracker" / "static" / "app.js").read_text(encoding="utf-8")
     pub = {"kind": "publie", "stable": True, "h": 30, "niveau": "A", "promo": "2023", "valeur": 23}
@@ -394,7 +394,7 @@ def ob9(c):
             if o and o.get("emploi"):
                 real.append(o)
                 x = o["emploi"]
-                if ("Licence" in str(fili) or fili == "PASS") != (x.get("portee") == "universite" or x.get("sortants") is True) or (fili == "BUT") != (x.get("sortants") == "but") or (fili == "BTS" and x.get("kind") == "publie") != (x.get("sortants") == "bts"):
+                if ("Licence" in str(fili) or fili == "PASS") != (x.get("portee") == "universite" or x.get("sortants") is True) or (fili == "BUT") != (x.get("sortants") == "but") or (fili == "BTS") != (x.get("sortants") == "bts"):
                     bad.append((cod, fili, "a licence or a BUT without the words, or the words elsewhere"))
         n = len(real)
         bad += licence_dite(js, real)
