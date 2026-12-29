@@ -68,7 +68,7 @@ def le1(c):
 
 
 def retour(js: str) -> list:
-    bad = [b for b in ("s.de = { href, y, n: ", "d.y === s.y ? d : null", "  if (!l && !s.de) return;\n  delete s.de;\n", "!(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)", "  routeDe = lienOuvert();\n", "  if (routeDe && retourSurLien(routeDe)) return;\n",
+    bad = [b for b in ("s.de = { href, y, n: ", "d.y === s.y ? d : null", "  if (!l && !s.de) return;\n  delete s.de;\n", "!(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)", "  routeDe = lienOuvert();\n", "  if (routeDe && (!champ || (charge && charge.geste === (gardeFocus.geste || 0))) && retourSurLien(routeDe)) return;\n", "&& pliMot(x) === pli)",
                        "return document.activeElement === x;", "document.activeElement !== pose ||", '"keydown", "pointerdown", "wheel", "touchstart", "hashchange"',
                        "const fin = Date.now() + 5000") if js.count(b) != 1]
     i = js.index("const lienOuvert"); j = js.index("let scrollSave = 0", i)
@@ -84,7 +84,7 @@ def le2(c):
 PROG = r"""
 const { chromium } = require("playwright");
 (async () => {
-  const [B, a, z, seul] = process.argv.slice(1), b = await chromium.launch(), out = {}, errs = [];
+  const [B, a, z, seul, partie] = process.argv.slice(1), fait = (x) => !partie || partie === x, b = await chromium.launch(), out = {}, errs = [];
   let fini = false; process.on("unhandledRejection", (e) => { if (fini) return; console.error(e); process.exit(1); });
   const P = { serie: "bg", spe1: "MATHS", spe2: "PC", mention: "b", academie: "Lyon", statut: "terminale" };
   for (const [nom, vp] of [["ordinateur", { width: 1280, height: 800 }], ["telephone", { width: 390, height: 844 }]].filter((x) => !seul || x[0] === seul)) {
@@ -92,14 +92,16 @@ const { chromium } = require("playwright");
     p.on("pageerror", (e) => errs.push(nom + " " + String(e)));
     if (a) await p.route("**/app.js*", async (r) => { const s = await (await r.fetch()).text(); if (!s.includes(a)) errs.push("anchor"); await r.fulfill({ contentType: "text/javascript", body: s.replace(a, () => z) }); });
     await p.addInitScript((x) => { if (!localStorage.profile) { localStorage.setItem("profile", JSON.stringify(x)); localStorage.setItem("voeux", JSON.stringify(["7377", "6834", "4157", "11259"])); } }, P);
-    const o = out[nom] = {};
+    const o = out[nom] = {};      // each part starts from an address of its own, so a seeded bug replays its part only
     await p.goto(B + "/#/s/licence%20droit"); await p.waitForSelector("#carte-items .carte-rc .zbadge"); await p.waitForTimeout(1500);
+    if (fait("cartes")) {
     o.cartes = await p.$$eval("#carte-items .carte-rc", (x) => { const nu = (e) => e.textContent.replace(/\s+/g, " ").trim(), rc = x.map((e) => [e.querySelectorAll("h3 .rc-title").length, nu(e.querySelector(".rc-title")), e.dataset.pick, ...[...e.querySelectorAll("[data-voeu], [data-cmp]")].map(nu)]);
       return { n: x.length, titres: rc.every((r) => r[0] === 1), nommes: rc.every((r) => r.slice(3).every((t) => t.includes(" : "))), pressed: document.querySelectorAll("#carte-items [data-cmp][aria-pressed], #carte-items [data-voeu][aria-pressed]").length }; });
     o.sens = await p.$$eval("#carte-items .carte-rc", (x) => x.filter((e) => e.querySelector(".zbadge[title]") && e.querySelector(".cc-more")).map((e) => { const d = e.querySelector(".cc-more").textContent.replace(/\s+/g, " "), t = (q) => { const y = e.querySelector(q); return !y || d.includes(y.title.replace(/\s+/g, " ")); }; return t(".zbadge[title]") && t(".zfiab"); }));
     // pressed, drawn again: the same formation is still named
     const v = p.locator("#carte-items [data-voeu]").nth(2), cod = await v.getAttribute("data-voeu"), avant = await v.textContent(); await v.click(); await p.waitForTimeout(400);
     const apres = await p.locator(`#carte-items [data-voeu="${cod}"]`).textContent(); o.garde = avant.split(" : ").slice(1).join() === apres.split(" : ").slice(1).join() && avant !== apres;
+    }
     const aller = async (sel, n, pli, recharge) => {
       const l = p.locator(sel).nth(n); if (pli) await l.evaluate((x) => { for (let d = x.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; }); await l.scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
       const h = await l.getAttribute("href"), y = await p.evaluate(() => scrollY); await l.focus(); await p.keyboard.press("Enter");
@@ -108,6 +110,7 @@ const { chromium } = require("playwright");
       await p.goBack(); await p.waitForFunction((x) => document.activeElement.getAttribute("href") === x, h, { timeout: 9000 }).catch(() => 0); await p.waitForTimeout(1200);      // then late answers have their say
       return await p.evaluate(([x, y0, dans]) => { const e = document.activeElement, r = e.getBoundingClientRect(); return [e.getAttribute("href") === x && (!dans || !!e.closest("details[open]")), r.top >= 0 && r.bottom <= innerHeight, dans || Math.abs(scrollY - y0) < 400]; }, [h, y, !!pli]).then((r) => [h1 === "H1", ...r]);
     };
+    if (fait("liens")) {
     o.liste = await aller("#carte-items .rc-title", 8); o.pli = await aller('#carte-items .cc-more a[href^="#/f/"]', 5, true); o.plifrais = await aller('#carte-items .cc-more a[href^="#/f/"]', 4, true, true); await p.goto(B + "/#/voeux"); await p.waitForSelector('#view a[href="#/f/4157"]'); await p.waitForTimeout(1500);
     // left another way (an address), further down than the link opened before: the place read comes back, no older link takes it; a new tab keeps no link
     o.barre = [];
@@ -120,12 +123,37 @@ const { chromium } = require("playwright");
     o.voeux = await aller('#view a[href^="#/f/"]', 2); await p.waitForSelector('.vx-jpo a[href="#/f/7377"], #vx-jpo a[href="#/f/7377"]').catch(() => 0);
     const jpo = await p.evaluate(() => { const x = [...document.querySelectorAll('#view a[href="#/f/7377"]')].find((a) => !a.closest("details") && a.getBoundingClientRect().top + scrollY > 1500); if (x) x.id = "essai-jpo"; return !!x; });
     o.bas = jpo ? await aller("#essai-jpo", 0, false, true) : ["no link far down the page"].map(() => false);
+    }
+    if (fait("tard")) {
     // « Détail » opened with the keyboard while the badges are still on their way: they redraw the cards, the title of the fold keeps the focus
-    let lache; const attend = new Promise((r) => { lache = r; }); await p.route("**/api/reconnaissance*", async (r) => { await attend; await r.continue(); });
-    await p.goto(B + "/#/s/licence%20droit"); await p.reload(); await p.waitForSelector("#carte-items .cc-more summary"); await p.waitForTimeout(3500);
-    const pli = await p.evaluate(() => { const x = document.querySelectorAll("#carte-items .cc-more > summary")[1]; x.focus(); x.dataset.essai = "1"; return x.closest("[data-pick]").dataset.pick; });
+    // so does the link opened from « Détail », among the two links the card has to that formation
+    for (const quoi of ["titre", "lien"]) {
+    let lache; const attend = new Promise((r) => { lache = r; }); await p.unroute("**/api/reconnaissance*").catch(() => 0); await p.route("**/api/reconnaissance*", async (r) => { await attend; await r.continue(); });
+    await p.goto(B + "/#/s/licence%20droit"); await p.reload(); await p.waitForSelector(quoi === "titre" ? "#carte-items .cc-more summary" : '#carte-items .cc-more a[href^="#/f/"]', { state: "attached" }); await p.waitForTimeout(3500);
+    const pli = await p.evaluate((q) => { let s = document.querySelectorAll("#carte-items .cc-more > summary")[1], x = s; if (q === "lien") { x = document.querySelectorAll('#carte-items .cc-more a[href^="#/f/"]')[1]; x.closest(".cc-more").open = true; s = x; } x.focus(); x.dataset.essai = "1"; return s.closest("[data-pick]").dataset.pick; }, quoi);
     lache(); await p.waitForFunction(() => !document.querySelector("#carte-items [data-essai]"), null, { timeout: 15000 }).catch(() => 0);
-    o.titre = await p.evaluate((c) => { const e = document.activeElement; return [!e.dataset.essai, e.tagName === "SUMMARY" && e.closest("[data-pick]").dataset.pick === c]; }, pli);
+    o[quoi] = await p.evaluate(([c, q]) => { const e = document.activeElement, k = e.closest("[data-pick]"); return [!e.dataset.essai, !!k && k.dataset.pick === c && (q === "titre" ? e.tagName === "SUMMARY" : !!e.closest(".cc-more[open]") && e.getAttribute("href") === "#/f/" + c)]; }, [pli, quoi]);
+    }
+    }
+    if (fait("offres")) {
+    // the apprenticeship buttons: no two offers under one name
+    await p.goto(B + "/#/s/bts%20apprentissage%20paris"); await p.waitForSelector("#carte-items .cc-more [data-appvoeu]", { state: "attached" }); await p.waitForTimeout(800);
+    o.offres = await p.$$eval("#carte-items [data-appvoeu]", (x) => { const m = new Map(); let nu = true; for (const b of x) { const t = b.textContent.replace(/\s+/g, " ").trim(); nu = nu && t.includes(" : "); (m.get(t) || m.set(t, new Set()).get(t)).add(b.dataset.appvoeu); } return [x.length > 3, nu, [...m.values()].every((s) => s.size === 1)]; });
+    }
+    if (fait("lent")) {
+    // every answer late: no fold the student left closed is open after « Retour »; and « Retour » before the reloaded page is drawn says the page
+    await p.evaluate(() => localStorage.setItem("voeux", '["11259"]')); await p.goto(B + "/#/voeux"); await p.reload(); await p.waitForSelector('#view details a[href="#/f/11259"]', { state: "attached" }); await p.waitForTimeout(1500);
+    const plis = () => p.evaluate(() => [...document.querySelectorAll("#view details[open] > summary")].map((s) => s.textContent.trim().slice(0, 60)).sort().join("|"));
+    const l = p.locator('#view details', { has: p.locator('summary', { hasText: 'Le poids publié par chaque formation' }) }).last().locator('a[href="#/f/11259"]').first(); await l.evaluate((x) => { for (let d = x.closest("details"); d; d = d.parentElement.closest("details")) d.open = true; }); await l.scrollIntoViewIfNeeded(); await p.waitForTimeout(400);
+    const ouverts = await plis(); await l.focus(); await p.keyboard.press("Enter"); await p.waitForFunction(() => location.hash === "#/f/11259"); await p.waitForTimeout(600);
+    let ms = 300; await p.route(/\/api\/(?!e$)/, (r) => setTimeout(() => r.continue().catch(() => 0), ms && /jpo\/liste/.test(r.request().url()) ? 2500 : ms));      // the open days, above the folds, last
+    await p.reload(); await p.waitForSelector(".sum-tile"); await p.waitForTimeout(1500); await p.goBack(); await p.waitForTimeout(5500); o.ferme = [ouverts.length > 0, (await plis()).split("|").every((s) => ouverts.split("|").includes(s))];
+    await p.goto(B + "/#/voeux"); await p.waitForSelector('#view a[href="#/f/11259"]'); await p.waitForTimeout(1500); await p.locator('#view a[href="#/f/11259"]').first().focus(); await p.keyboard.press("Enter"); await p.waitForFunction(() => location.hash === "#/f/11259"); await p.waitForTimeout(500);
+    ms = 900; await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(300); await p.goBack(); await p.waitForTimeout(6000);
+    o.tot = await p.evaluate(() => [document.activeElement !== document.body, !!document.getElementById("sr-status").textContent]);
+    ms = 0; }
+    if (nom === "ordinateur" && fait("metiers")) { await p.goto(B + "/#/metiers"); await p.waitForSelector('#view a[href="#/metiers-apres"]'); await p.waitForTimeout(800); await p.focus('#view a[href="#/metiers-apres"]'); await p.keyboard.press("Enter"); await p.waitForFunction(() => location.hash === "#/metiers-apres"); await p.waitForTimeout(800); await p.goBack(); await p.waitForTimeout(1500);
+      o.metiers = [await p.evaluate(() => document.activeElement.getAttribute("href") === "#/metiers-apres")]; }
     o.deborde = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     await c.close();
   }
@@ -134,21 +162,29 @@ const { chromium } = require("playwright");
 """
 
 
-def navigateur(base: str, a: str = "", z: str = "", seul: str = "") -> list:
-    r = subprocess.run(["node", "-e", PROG, base, a, z, seul], capture_output=True, text=True, timeout=280)
+ATTENDUS = {"cartes", "sens", "garde", "liste", "pli", "plifrais", "barre", "voeux", "bas", "titre", "lien", "offres", "ferme", "tot", "deborde"}
+
+
+def navigateur(base: str, a: str = "", z: str = "", seul: str = "", partie: str = "") -> list:
+    r = subprocess.run(["node", "-e", PROG, base, a, z, seul, partie], capture_output=True, text=True, timeout=280)
     if r.returncode:
         return [("crash", r.stderr[-300:])]
     d = json.loads(r.stdout)
     bad = [("JS", e) for e in d["errs"][:2]]
     for nom, o in d["out"].items():
-        k = o["cartes"]
-        if k["n"] < 10 or not k["titres"] or not k["nommes"] or k["pressed"]:
-            bad.append((nom, "cards", k))
-        if len(o["sens"]) < 5 or not all(o["sens"]):
-            bad.append((nom, "zone not explained", len(o["sens"]), sum(o["sens"])))
-        bad += [(nom, w, o[w]) for w in ("liste", "pli", "plifrais", "barre", "voeux", "bas", "titre") if not all(o[w])]
-        if not o["garde"] or o["deborde"] > 0:
-            bad.append((nom, "name lost or scroll", o["garde"], o["deborde"]))
+        if "cartes" in o:
+            k = o["cartes"]
+            if k["n"] < 10 or not k["titres"] or not k["nommes"] or k["pressed"]:
+                bad.append((nom, "cards", k))
+            if len(o["sens"]) < 5 or not all(o["sens"]):
+                bad.append((nom, "zone not explained", len(o["sens"]), sum(o["sens"])))
+            if not o["garde"]:
+                bad.append((nom, "name lost"))
+        bad += [(nom, w, o[w]) for w in ("liste", "pli", "plifrais", "barre", "voeux", "bas", "titre", "lien", "offres", "ferme", "tot", "metiers") if not all(o.get(w, [True]))]
+        if o["deborde"] > 0:
+            bad.append((nom, "scroll", o["deborde"]))
+        if not partie and set(o) - {"metiers"} != ATTENDUS:
+            bad.append((nom, "a part not read", sorted(ATTENDUS ^ set(o))))
     return bad
 
 
@@ -173,14 +209,19 @@ MUTANTS = [
     (retour, "a link opened in a new tab kept", "!(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)", "true"),
 ]
 VIVANTS = [
-    ("the title takes the focus back", "  if (routeDe && retourSurLien(routeDe)) return;\n", "  routeDe = null;\n"),
-    ("the first link to the formation, not the one opened", "const x = memesLiens(de.href)[de.n];", "const x = memesLiens(de.href)[0];"),
-    ("the cards still loading not waited for", "  if (routeDe) retourAttendu(routeDe, target);\n", ""),
-    ("the fold left closed", "d = d.parentElement.closest(\"details:not([open])\")) d.open = true;", "d = null) ;"),
-    ("the fold's title lost when the cards are drawn again", "if (b) b.focus({ preventScroll: true }); }\n    if (cle)", "}\n    if (cle)"),
-    ("the meaning left in the hover title", "carteDetail(f, ctx) + carteSens(f, z, ctx)", "carteDetail(f, ctx)"),
-    ("the cards' buttons without a name", "`${voeuButton(f.cod_aff_form, false, nom)}${compareButton(f.cod_aff_form, nom)}", "`${voeuButton(f.cod_aff_form)}${compareButton(f.cod_aff_form)}"),
-    ("no heading", '<h3 class="rc-h">', '<div class="rc-h">'),
+    ("the title takes the focus back", "  if (routeDe && (!champ || (charge && charge.geste === (gardeFocus.geste || 0))) && retourSurLien(routeDe)) return;\n", "  routeDe = null;\n", "liens"),
+    ("the first link to the formation, not the one opened", "const x = memesLiens(de.href, de.pli)[de.n];", "const x = memesLiens(de.href, de.pli)[0];", "liens"),
+    ("the cards still loading not waited for", "  if (routeDe) retourAttendu(routeDe, target);\n", "", "liens"),
+    ("the fold left closed", '  for (let d = x.closest("details:not([open])"); d; d = d.parentElement.closest("details:not([open])")) d.open = true;\n', "", "liens"),
+    ("the fold's title lost when the cards are drawn again", 'const carte = on && (cle || on.tagName === "SUMMARY") ?', "const carte = on && cle ?", "tard"),
+    ("the card's title for the link in « Détail » when the cards are drawn again", "b = k ? pareils(k)[rang] :", "b = k ? pareils(k)[0] :", "tard"),
+    ("a fold opened for a link of another one", "&& pliMot(x) === pli)", ")", "lent"),
+    ("« Retour » before the page is drawn: nothing said, no focus", "  if (seq > 1 && backTo !== null) a11yFirst = false;", "  ", "lent"),
+    ("two offers of a CFA with one name", "const appNom = (o) => [titreCourt(o.formation || \"\"), ...(o.parcours || []), o.etablissement]", "const appNom = (o) => [o.etablissement]", "offres"),
+    ("the meaning left in the hover title", "carteDetail(f, ctx) + carteSens(f, z, ctx)", "carteDetail(f, ctx)", "cartes"),
+    ("the cards' buttons without a name", "`${voeuButton(f.cod_aff_form, false, nom)}${compareButton(f.cod_aff_form, nom)}", "`${voeuButton(f.cod_aff_form)}${compareButton(f.cod_aff_form)}", "cartes"),
+    ("no heading", '<h3 class="rc-h">', '<div class="rc-h">', "cartes"),
+    ("a field the page itself focused keeps the student from the link", "(!champ || (charge && charge.geste === (gardeFocus.geste || 0)))", "!champ", "metiers"),
 ]
 
 
@@ -195,8 +236,8 @@ def le4(c):
         from redteam_focus_page import Serveur
         n += len(VIVANTS)
         with Serveur() as base:
-            for nom, a, z in VIVANTS:
-                bad = navigateur(base, a, z, "telephone")
+            for nom, a, z, partie in VIVANTS:
+                bad = navigateur(base, a, z, "ordinateur" if partie == "metiers" else "telephone", partie)
                 if c.js.count(a) != 1 or not bad or any(x[0] in ("crash", "JS") for x in bad):
                     manque.append(f"{nom} ({c.js.count(a)}) {bad[:1]}")
     return not manque, f"{n - len(manque)}/{n} caught; missed {manque}"

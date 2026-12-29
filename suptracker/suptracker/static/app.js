@@ -3306,10 +3306,12 @@ const carteFiche = (f) => (f.fiche && /^https:\/\/dossierappel\.parcoursup\.fr\/
 const appParcours = (o) => (o && Array.isArray(o.parcours) && o.parcours.length
   ? `parcours ${o.parcours.map((x) => `« ${esc(x)} »`).join(", ")}` : "");
 // the apprenticeship offers attached to an initial formation (same establishment, same diploma): the CFA and its page
+// the name on an offer's button: the diploma, its route, the CFA (one CFA has several offers, read one after the other by a screen reader)
+const appNom = (o) => [titreCourt(o.formation || ""), ...(o.parcours || []), o.etablissement].filter(Boolean).join(", ");
 function appOffers(list) {
   if (!list || !list.length) return "";
   return `<div class="small"><strong>Aussi en apprentissage</strong> <span class="muted">(pas de statistiques d'admission publiées pour cette voie)</span><ul class="offer-list">${list.map((o) => { const url = carteFiche(o);
-    return `<li>${esc(o.etablissement)}${o.ville ? ` · ${esc(o.ville)}` : ""}${appParcours(o) ? ` · ${appParcours(o)}` : ""}${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">fiche Parcoursup ↗</a>` : ""}${/^\d{1,9}$/.test(o.cod_aff_form || "") ? ` ${appVoeuButton(o.cod_aff_form)}` : ""}</li>`; }).join("")}</ul></div>`;
+    return `<li>${esc(o.etablissement)}${o.ville ? ` · ${esc(o.ville)}` : ""}${appParcours(o) ? ` · ${appParcours(o)}` : ""}${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">fiche Parcoursup ↗</a>` : ""}${/^\d{1,9}$/.test(o.cod_aff_form || "") ? ` ${appVoeuButton(o.cod_aff_form, appNom(o))}` : ""}</li>`; }).join("")}</ul></div>`;
 }
 // R9 (owner, 2026-11-12): three figures per formation, always in the same place: the OFFICIAL access rate; the figure for the
 // student's doublette (or bac techno / pro line), the one Mes vœux and the formation page show (voeux.figures, read per page of
@@ -3679,7 +3681,7 @@ const carteWantsApp = () => !!(carteUI.kw && carteUI.kw.app) || (((store.get("ca
 function carteAppTool(f) {
   const o = (Array.isArray(f.offres_app) ? f.offres_app : []).filter((x) => /^\d{1,9}$/.test(x.cod_aff_form || ""));
   if (!o.length || !carteWantsApp()) return "";
-  return `<div class="capp-tool small"><span class="muted">En apprentissage${o.length > 1 ? ` (${fmt(o.length)} offres, voir le détail)` : ` : ${esc(o[0].etablissement || "")}`}</span> ${appVoeuButton(o[0].cod_aff_form, o[0].etablissement)}</div>`;
+  return `<div class="capp-tool small"><span class="muted">En apprentissage${o.length > 1 ? ` (${fmt(o.length)} offres, voir le détail)` : ` : ${esc(o[0].etablissement || "")}`}</span> ${appVoeuButton(o[0].cod_aff_form, appNom(o[0]))}</div>`;
 }
 // audit PR 8: an element of the search page is written again only when its content changes (each rewrite of an unchanged
 // line made a new « largest paint » seconds later, and the browser laid it out again for nothing)
@@ -4362,10 +4364,10 @@ async function viewCarte(dArg, mArg) {
     // step 10: a late answer (figures, zones) redraws the cards: the button or link that held the keyboard focus gets it back
     const items = document.getElementById("carte-items"), on = items.contains(document.activeElement) ? document.activeElement : null;
     const cle = on && ["data-voeu", "data-cmp", "data-appvoeu", "href"].find((k) => on.hasAttribute(k)), val = cle && on.getAttribute(cle);
-    const pli = on && !cle && on.tagName === "SUMMARY" ? on.closest("[data-pick]") : null, rang = pli ? [...pli.querySelectorAll("summary")].indexOf(on) : -1;      // the title of a fold (« Détail »)
+    // its card and its rank there: a card links its formation twice (its title, « Voir la fiche complète » in « Détail »); or the title of a fold
+    const carte = on && (cle || on.tagName === "SUMMARY") ? on.closest("[data-pick]") : null, pareils = (k) => [...k.querySelectorAll(cle ? `[${cle}]` : "summary")].filter((x) => !cle || x.getAttribute(cle) === val), rang = carte ? pareils(carte).indexOf(on) : -1;
     gardeOuverts(items, () => { items.innerHTML = carteList(lastCards.listed, ctx, lastCards.empty); });
-    if (pli) { const k = [...items.querySelectorAll("[data-pick]")].find((x) => x.dataset.pick === pli.dataset.pick), b = k && k.querySelectorAll("summary")[rang]; if (b) b.focus({ preventScroll: true }); }
-    if (cle) { const b = [...items.querySelectorAll(`[${cle}]`)].find((x) => x.getAttribute(cle) === val); if (b) b.focus({ preventScroll: true }); }
+    if (carte || cle) { const k = carte && [...items.querySelectorAll("[data-pick]")].find((x) => x.dataset.pick === carte.dataset.pick), b = k ? pareils(k)[rang] : cle && pareils(items)[0]; if (b) b.focus({ preventScroll: true }); }
     bindCarte();
     tient();
     document.querySelectorAll("[data-cpage]").forEach((b) => { b.onclick = () => { carteUI.page = Math.max(0, carteUI.page + Number(b.dataset.cpage)); drawCards(); figuresPage();
@@ -6494,7 +6496,7 @@ function apprentiCard(a, adulte) {
   if (!a || !a.propose) return "";
   const offres = (a.offres || []).length ? `<p class="small">${a.offres.length > 1 ? "Ces établissements la proposent" : "Cet établissement la propose"} en apprentissage (pas de statistiques d'admission publiées pour cette voie) :</p>
     <ul class="small">${a.offres.map((o) => { const url = carteFiche(o);
-      return `<li>${esc(o.etablissement)}${o.ville ? ` · ${esc(o.ville)}` : ""}${appParcours(o) ? ` · ${appParcours(o)}` : ""}${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">sa fiche Parcoursup ↗</a>` : ""}${/^\d{1,9}$/.test(o.cod_aff_form || "") ? ` ${appVoeuButton(o.cod_aff_form)}` : ""}</li>`; }).join("")}</ul>` : "";
+      return `<li>${esc(o.etablissement)}${o.ville ? ` · ${esc(o.ville)}` : ""}${appParcours(o) ? ` · ${appParcours(o)}` : ""}${url ? ` · <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">sa fiche Parcoursup ↗</a>` : ""}${/^\d{1,9}$/.test(o.cod_aff_form || "") ? ` ${appVoeuButton(o.cod_aff_form, appNom(o))}` : ""}</li>`; }).join("")}</ul>` : "";
   return `<div class="card app-card" id="app-card"><h2>Et en apprentissage ?</h2>
     <ul class="small">
       <li><strong>Pas de frais de formation</strong> : la formation d'un apprenti est gratuite pour lui (Code du travail, article L6211-1).</li>
@@ -11075,7 +11077,7 @@ function reoAppSeules(d, D, mention, home) {
 function reoAppTool(f) {
   const o = (Array.isArray(f.app) ? f.app : []).filter((x) => /^\d{1,9}$/.test(x.cod_aff_form || ""));
   if (!o.length) return "";
-  return `<div class="capp-tool small"><span class="muted">Aussi en apprentissage${o.length > 1 ? ` (${fmt(o.length)} offres, voir la fiche)` : ` : ${esc(o[0].etablissement || "")}`}</span> ${appVoeuButton(o[0].cod_aff_form)}</div>`;
+  return `<div class="capp-tool small"><span class="muted">Aussi en apprentissage${o.length > 1 ? ` (${fmt(o.length)} offres, voir la fiche)` : ` : ${esc(o[0].etablissement || "")}`}</span> ${appVoeuButton(o[0].cod_aff_form, appNom({ ...o[0], formation: f.formation }))}</div>`;
 }
 async function viewReorientation(dArg, mArg) {
   viewReorientation.attente = null;                                      // the two boxes ticked while the next list is on its way
@@ -13015,8 +13017,10 @@ function a11yAfterRoute() {
   if (i) return;
   // sprint 5, PR 5.2: the page is drawn in several steps, so a tap may already have opened one of its fields: the student keeps it
   const act = document.activeElement;
-  if (!$view.querySelector("[data-arrivee]") && act && act.matches && $view.contains(act) && act.matches("input, select, textarea")) return;
-  if (routeDe && retourSurLien(routeDe)) return;
+  const champ = !$view.querySelector("[data-arrivee]") && act && act.matches && $view.contains(act) && act.matches("input, select, textarea");
+  // a field the page itself focused (« Du métier aux formations » on a computer) does not keep the student from the link they opened
+  if (routeDe && (!champ || (charge && charge.geste === (gardeFocus.geste || 0))) && retourSurLien(routeDe)) return;
+  if (champ) return;
   const target = $view.querySelector("[data-arrivee]") || h || $view;      // the section the link named, else the page's heading
   if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
   target.focus({ preventScroll: true });
@@ -13202,21 +13206,24 @@ const savedY = () => (history.state && Number.isFinite(history.state.y) ? histor
 // back, the keyboard and the screen reader are on that link again, not on the title far above the restored place
 // (review, 29 December) only the last thing done on that page counts: left by the menu, scrolled since, or opened in a new tab, no link is kept
 const lienOuvert = () => { const s = history.state, d = s && s.de; return d && typeof d.href === "string" && d.y === s.y ? d : null; };
-const memesLiens = (href) => [...$view.querySelectorAll("a[href]")].filter((x) => x.getAttribute("href") === href);      // compared, never put in a selector
+// the fold it is in, told by a number of its title (never the words): while the page fills, the same rank alone named a link of another fold, opened for nothing
+const pliMot = (x) => { const d = pliDe(x), s = d && d.querySelector("summary"); return s ? nombre(s.textContent) : 0; };
+const memesLiens = (href, pli) => [...$view.querySelectorAll("a[href]")].filter((x) => x.getAttribute("href") === href && pliMot(x) === pli);      // compared, never put in a selector
 document.addEventListener("click", (e) => {
   const l = e.target && e.target.closest && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) ? e.target.closest('#view a[href^="#/"]:not([target])') : null;
   const s = { ...(history.state || {}) }, href = l && l.getAttribute("href"), y = Math.round(window.scrollY);
   if (!l && !s.de) return;
   delete s.de;
-  if (l) { s.y = y; s.de = { href, y, n: memesLiens(href).indexOf(l), pli: !!l.closest("details") }; }
+  if (l) { s.y = y; const pli = pliMot(l); s.de = { href, y, n: memesLiens(href, pli).indexOf(l), pli }; }
   try { history.replaceState(s, ""); } catch (_) { /* old browser */ }
 }, true);
-// That very link (a page links a formation several times). The page is put back at its place by `retour`: nothing is scrolled here. A fold it
-// was in is opened again first, `retour` then finds its texts. False: not on the screen (yet), nothing moved.
+// That very link (a page links a formation several times). The page is put back at its place by `retour`: nothing is scrolled here. The fold
+// it was in is opened again first (its texts may come late, and `retour` is not called for a text inside a closed fold). False: not on the
+// screen (yet), nothing moved.
 function retourSurLien(de) {
-  const x = memesLiens(de.href)[de.n];
+  const x = memesLiens(de.href, de.pli)[de.n];
   if (!x) return false;
-  for (let d = de.pli && x.closest("details:not([open])"); d; d = d.parentElement.closest("details:not([open])")) d.open = true;
+  for (let d = x.closest("details:not([open])"); d; d = d.parentElement.closest("details:not([open])")) d.open = true;
   const r = x.getBoundingClientRect();
   if (!r.height || r.bottom <= 0 || r.top >= window.innerHeight) return false;
   x.focus({ preventScroll: true });
@@ -13276,6 +13283,7 @@ async function route() {
     history.replaceState(history.state, "", words ? `#/s/${encodeURIComponent(words)}` : bare);
   }
   const backTo = savedY();
+  if (seq > 1 && backTo !== null) a11yFirst = false;      // « back » before a reloaded page was drawn: this one is announced and has the focus, it is not the first page
   clearTimeout(scrollSave);
   if (tenue) tenue.fini();
   charge = { geste: gardeFocus.geste || 0, de: $view.firstElementChild };

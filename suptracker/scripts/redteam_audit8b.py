@@ -203,8 +203,8 @@ def ab4(c: Ctx):
         bad.append("the VAE card outside the adults' formation page")
     rows = [{"app": [{"cod_aff_form": "123", "etablissement": "CFA <b>"}]}, {"app": [{"cod_aff_form": "x1", "etablissement": "E"}]},
             {}, {"app": [{"cod_aff_form": "1", "etablissement": "A"}, {"cod_aff_form": "2", "etablissement": "B"}]}]
-    tools = node(c.js, ("esc", "fmt", "isNum", "appVoeuLabel", "appVoeuButton", "reoAppTool"), f"{json.dumps(rows)}.map(reoAppTool)",
-                 prelude="const voeuxApp = { MAX: 10, get: () => [], has: () => false };\n")
+    tools = node(c.js, ("esc", "fmt", "isNum", "appVoeuLabel", "appVoeuButton", "appNom", "reoAppTool"), f"{json.dumps(rows)}.map(reoAppTool)",
+                 prelude="const titreCourt = (s) => s, voeuxApp = { MAX: 10, get: () => [], has: () => false };\n")
     if 'data-appvoeu="123"' not in tools[0] or "CFA &lt;b&gt;" not in tools[0] or tools[1] or tools[2] \
             or 'data-appvoeu="1"' not in tools[3] or "2 offres" not in tools[3]:
         bad.append(("apprenticeship tool", tools))
