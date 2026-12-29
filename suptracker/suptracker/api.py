@@ -827,6 +827,7 @@ def meta():
         "built_at": b.get("built_at"),
         "manifest": json.loads(b.get("manifest", "{}")),
         "methodology": METHODOLOGY,
+        "bulles": G.BULLES,                 # owner, 29 December 2026: the short text of each « i »; the method above is read whole on the glossary page
         "glossary": G.as_list(),
         "fields": {f.name: {"label": f.label, "stage": f.stage} for f in VOEUX_FIELDS},
         "peer_metrics": {k: {"label": v[2], "needs_n": v[1], "higher_is_more_selective": v[3]}

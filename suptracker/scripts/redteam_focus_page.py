@@ -205,6 +205,8 @@ const { chromium } = require("playwright");
     await press(t, "#pf-partage-erase", "Enter", "#pf-partage-card h2", null);       // the erased page is shorter
     out["titre lu"] = await t.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return document.activeElement.tagName === "H2" && r.top >= 0 && r.bottom <= innerHeight; });
   };
+  // since 29 December the « i » of a method says 40 words (redteam_methode_courte): the longest text of the site is put in one, as a text without a method
+  const longue = (pg, k = 0, n = 1e4) => pg.evaluate(([i, c]) => { const x = document.querySelectorAll(".tip")[i]; x.dataset.tip = META.methodology.journey_zones.slice(0, c); delete x.dataset.methode; }, [k, n]);
   const bulle = async () => {
     const [c, p] = await open({ viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true }, "/#/parcours", P);
     const cdp = await c.newCDPSession(p);
@@ -214,9 +216,9 @@ const { chromium } = require("playwright");
     };
     await p.locator("[data-type]").first().waitFor();
     if (!(await p.$('[data-type="licence sciences juridiques"]'))) await p.locator("#allf").click();      // a phone opens on five filières (29 December)
-    await p.locator('[data-type="licence sciences juridiques"]').click();             // its table carries the longest text of the site
-    await p.waitForFunction(() => [...document.querySelectorAll(".tip")].some((t) => t.dataset.tip.length > 1500), null, { timeout: 15000 });
-    await p.waitForTimeout(800);
+    await p.locator('[data-type="licence sciences juridiques"]').click();
+    await p.waitForSelector('#stage3 .tip[data-methode="journey_zones"]', { timeout: 15000 });
+    await p.waitForTimeout(800); await longue(p, await p.$$eval(".tip", (x) => x.findIndex((t) => t.dataset.methode === "journey_zones")));
     const i = await p.$$eval(".tip", (x) => x.map((t, k) => [t.dataset.tip.length, k]).sort((u, v) => v[0] - u[0])[0][1]), l = p.locator(".tip").nth(i);
     const st = () => p.evaluate(() => { const e = document.getElementById("tip-panneau"); if (!e) return null; const r = e.getBoundingClientRect(), x = e.firstChild;
       return { vue: r.top >= 0 && r.bottom <= innerHeight, reste: x.scrollHeight - x.clientHeight - x.scrollTop, texte: x.textContent.length, deborde: document.documentElement.scrollWidth - innerWidth }; });
@@ -241,7 +243,7 @@ const { chromium } = require("playwright");
     await ouvre(); await p.keyboard.press("Escape"); out.echap = !(await st());
     await ouvre(); await p.evaluate(() => { location.hash = "#/voeux"; }); await p.waitForTimeout(400); out.page = !(await st());
     const [, z] = await open({ viewport: { width: 683, height: 330 } }, "/#/parcours", P);         // a laptop zoomed at 200 %, no mouse
-    await z.waitForSelector(".tip[data-tip]"); await z.waitForTimeout(500);
+    await z.waitForSelector(".tip[data-tip]"); await z.waitForTimeout(500); await longue(z);
     const j = await z.$$eval(".tip", (x) => x.findIndex((t) => t.dataset.tip.length > 600)), m = z.locator(".tip").nth(j);
     await m.focus(); await z.keyboard.press("Enter"); await z.keyboard.press("End"); await z.waitForTimeout(500);
     const bas = await z.evaluate(() => { const e = document.querySelector(".tip-texte"); return !!e && e.scrollTop > 0 && e.scrollHeight - e.clientHeight - e.scrollTop < 2; });
@@ -265,15 +267,17 @@ const { chromium } = require("playwright");
     await z.setViewportSize({ width: 844, height: 390 }); await z.waitForTimeout(200); await z.setViewportSize({ width: 683, height: 330 }); await z.waitForTimeout(300);
     out.retourne = !!(await z.$("#tip-panneau"));                              // turned back: the panel, not the cut bubble
     // the page drawn again under the open panel: the keyboard goes back to the same « i » of the new page
-    const dit = await m.evaluate((e) => e.dataset.tip); await z.evaluate(() => viewParcours()); await z.waitForTimeout(800); await z.keyboard.press("Escape");
+    await z.keyboard.press("Escape"); const q = z.locator(".tip[data-methode]").first(); await q.focus(); await z.keyboard.press("Enter");
+    const dit = await q.evaluate((e) => e.dataset.tip); await z.evaluate(() => viewParcours()); await z.waitForTimeout(800); await z.keyboard.press("Escape");
     out.redessine = await z.evaluate((d) => document.activeElement.isConnected && document.activeElement.dataset.tip === d && !document.getElementById("tip-panneau"), dit);
     await z.setViewportSize({ width: 320, height: 256 }); await z.waitForTimeout(200);            // 400 %: a shorter text is cut too
+    await longue(z, 0, 550);
     const s = await z.$$eval(".tip", (x) => x.findIndex((t) => t.dataset.tip.length > 450 && t.dataset.tip.length <= 600));
     await z.locator(".tip").nth(s).focus(); await z.keyboard.press("Enter"); out.court = s >= 0 && !!(await z.$("#tip-panneau"));
     const [, w] = await open(wide, "/#/parcours", P);
     await w.waitForSelector(".tip[data-tip]"); const g = w.locator(".tip").first(), dw = () => g.evaluate((e) => getComputedStyle(e, "::after").display !== "none" && getComputedStyle(e, "::after").content !== "none");
     await g.click(); await w.keyboard.press("Escape"); const cache = !(await dw()); await w.mouse.move(5, 5); await g.hover(); out.survol = cache && await dw();
-    await w.waitForSelector(".tip[data-tip]"); await w.$$eval(".tip", (x) => x.forEach((t) => t.click())); out.ordinateur = !(await w.$("#tip-panneau"));
+    await w.waitForSelector(".tip[data-tip]"); await w.$$eval(".tip", (x) => x.forEach((t) => { delete t.dataset.methode; t.click(); })); out.ordinateur = !(await w.$("#tip-panneau"));
   };
   await Promise.all([parcours, reo, partage, lent, bulle].filter((f) => !process.argv[4] || f.name === process.argv[4]).map((f) => f().catch((e) => { out[f.name] = false; errs.push(f.name + " " + String(e).slice(0, 200)); })));
   console.log(JSON.stringify({ out, errs }));
