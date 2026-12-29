@@ -111,10 +111,10 @@ const { chromium } = require("playwright");
     o.liste = await aller("#carte-items .rc-title", 8); o.pli = await aller('#carte-items .cc-more a[href^="#/f/"]', 5, true); o.plifrais = await aller('#carte-items .cc-more a[href^="#/f/"]', 4, true, true); await p.goto(B + "/#/voeux"); await p.waitForSelector('#view a[href="#/f/4157"]'); await p.waitForTimeout(1500);
     // left another way (an address), further down than the link opened before: the place read comes back, no older link takes it; a new tab keeps no link
     o.barre = [];
-    await aller('#view a[href^="#/f/"]', 1); await p.evaluate(() => window.scrollTo(0, 1500)); await p.waitForTimeout(400);
+    await aller('#view a[href^="#/f/"]', 0); await p.evaluate(() => window.scrollTo(0, 3500)); await p.waitForTimeout(400);
     const lu = await p.evaluate(() => scrollY); await p.evaluate(() => { location.hash = "#/carte"; });
     await p.waitForFunction(() => location.hash === "#/carte"); await p.waitForTimeout(800); await p.goBack(); await p.waitForTimeout(2000);
-    o.barre.push(Math.abs(await p.evaluate(() => scrollY) - lu) < 60);
+    o.barre.push(lu > 2500, Math.abs(await p.evaluate(() => scrollY) - lu) < 60);
     await p.evaluate(() => document.querySelector('#view a[href^="#/f/"]').dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true }))); o.barre.push(await p.evaluate(() => !(history.state || {}).de));
     await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForTimeout(300);
     o.voeux = await aller('#view a[href^="#/f/"]', 2); await p.waitForSelector('.vx-jpo a[href="#/f/7377"], #vx-jpo a[href="#/f/7377"]').catch(() => 0);
@@ -166,6 +166,7 @@ MUTANTS = [
     (retour, "a link opened in a new tab kept", "!(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)", "true"),
 ]
 VIVANTS = [
+    ("the page slips when a block above it fills late", "tient.observe($view);", ""),
     ("the title takes the focus back", "  if (routeDe && retourSurLien(routeDe)) return;\n", "  routeDe = null;\n"),
     ("the first link to the formation, not the one opened", "const x = memesLiens(de.href)[de.n];", "const x = memesLiens(de.href)[0];"),
     ("the cards still loading not waited for", "  if (routeDe) retourAttendu(routeDe, target);\n", ""),
@@ -190,7 +191,7 @@ def le4(c):
         n += len(VIVANTS)
         with Serveur() as base:
             for nom, a, z in VIVANTS:
-                bad = navigateur(base, a, z, "telephone")
+                bad = navigateur(base, a, z, "ordinateur" if "slips" in nom else "telephone")
                 if c.js.count(a) != 1 or not bad or any(x[0] in ("crash", "JS") for x in bad):
                     manque.append(f"{nom} ({c.js.count(a)}) {bad[:1]}")
     return not manque, f"{n - len(manque)}/{n} caught; missed {manque}"

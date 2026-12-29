@@ -3692,6 +3692,12 @@ function setHtml(el, html) {
   el.__html = html;
   el.innerHTML = html;
 }
+// a late answer (figures, zones) draws the cards again: a « Détail » the student has just opened stays open
+function gardeOuverts(box, dessine) {
+  const code = (d) => (d.closest("[data-pick]") || { dataset: {} }).dataset.pick, ouverts = new Set([...box.querySelectorAll(".cc-more[open]")].map(code));
+  dessine();
+  if (ouverts.size) box.querySelectorAll(".cc-more").forEach((d) => { if (ouverts.has(code(d))) d.open = true; });
+}
 function carteList(rows, ctx, empty) {
   const PAGE = cartePage(), start = carteUI.page * PAGE, part = rows.slice(start, start + PAGE);
   return `<div class="carte-list" role="list">${part.map((f) => carteCard(f, ctx, false)).join("") || `<p class="muted small">${esc(empty || "Aucune formation ne correspond à ces filtres dans cette partie de la carte.")}</p>`}</div>
@@ -4330,7 +4336,7 @@ async function viewCarte(dArg, mArg) {
     const items = document.getElementById("carte-items"), on = items.contains(document.activeElement) ? document.activeElement : null;
     const cle = on && ["data-voeu", "data-cmp", "data-appvoeu", "href"].find((k) => on.hasAttribute(k)), val = cle && on.getAttribute(cle);
     const pli = on && !cle && on.tagName === "SUMMARY" ? on.closest("[data-pick]") : null, rang = pli ? [...pli.querySelectorAll("summary")].indexOf(on) : -1;      // the title of a fold (« Détail »)
-    items.innerHTML = carteList(lastCards.listed, ctx, lastCards.empty);
+    gardeOuverts(items, () => { items.innerHTML = carteList(lastCards.listed, ctx, lastCards.empty); });
     if (pli) { const k = [...items.querySelectorAll("[data-pick]")].find((x) => x.dataset.pick === pli.dataset.pick), b = k && k.querySelectorAll("summary")[rang]; if (b) b.focus({ preventScroll: true }); }
     if (cle) { const b = [...items.querySelectorAll(`[${cle}]`)].find((x) => x.getAttribute(cle) === val); if (b) b.focus({ preventScroll: true }); }
     bindCarte();
@@ -4345,7 +4351,8 @@ async function viewCarte(dArg, mArg) {
   function showSel(fromMap) {
     const f = rows.find((x) => x.cod_aff_form === carteUI.sel);
     if (fromMap !== undefined) carteUI.pin = !!fromMap;
-    document.getElementById("carte-sel").innerHTML = f && carteUI.pin ? carteCard(f, ctx, true) : "";
+    const epingle = document.getElementById("carte-sel");
+    gardeOuverts(epingle, () => { epingle.innerHTML = f && carteUI.pin ? carteCard(f, ctx, true) : ""; });
     bindCarte();
     document.querySelectorAll(".carte-rc").forEach((el) => el.toggleAttribute("aria-current", el.dataset.pick === carteUI.sel));
     if (f) figures([f]);          // a marker's formation may be on no loaded page of the list (Codex): its figures too
@@ -12493,6 +12500,11 @@ let a11yFirst = true;
 function a11yAfterRoute() {
   fraisFill();                                                       // sprint A1: the fee marks of the page just drawn; never awaited
   if (routeBackTo !== null) window.scrollTo(0, routeBackTo);       // back / forward: where the student was (U9)
+  if (routeBackTo > 0 && window.ResizeObserver) {                  // a block filled late above it pushed the page down (Mes vœux: 450 px): held until the first gesture
+    const tient = new ResizeObserver(() => { if (Math.abs(window.scrollY - routeBackTo) > 1) window.scrollTo(0, routeBackTo); }), gestes = ["wheel", "touchstart", "pointerdown", "keydown", "hashchange"];
+    const lache = () => { tient.disconnect(); clearTimeout(fin); gestes.forEach((g) => window.removeEventListener(g, lache)); }, fin = setTimeout(lache, 4000);
+    gestes.forEach((g) => window.addEventListener(g, lache, { passive: true })); tient.observe($view);
+  }
   const h = $view.querySelector("h1");
   // audit 8 (second pass): a heading may name the page more fully for the tab (a formation page: the formation, then the lycée)
   const name = h ? (h.dataset.title || h.textContent).replace(/\s+/g, " ").trim() : "";
@@ -12617,7 +12629,10 @@ function retourSurLien(de) {
   for (let e = x.closest("details:not([open])"); e; e = e.parentElement.closest("details:not([open])")) d = e;
   const e = d ? d.querySelector("summary") : x, r = e ? e.getBoundingClientRect() : { height: 0 };
   if (!r.height || (d && !de.pli)) return false;          // another link while the page is still filling
-  if (r.top < 0 || r.bottom > window.innerHeight) window.scrollBy(0, r.top - Math.min(Math.max(de.haut, 0), window.innerHeight - r.height));
+  if (r.top < 0 || r.bottom > window.innerHeight) {
+    window.scrollBy(0, r.top - Math.min(Math.max(de.haut, 0), window.innerHeight - r.height));
+    routeBackTo = window.scrollY;                         // the place now held (a11yAfterRoute)
+  }
   e.focus({ preventScroll: true });
   return document.activeElement === e;
 }

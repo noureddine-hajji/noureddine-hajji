@@ -281,6 +281,10 @@ const [, U, P] = process.argv;
   if (avant) await g.evaluate(() => document.querySelector('.carte-pinned .cc-more > summary').click());
   await g.waitForTimeout(400);
   const fin = await g.evaluate(() => { const d = document.querySelector('.carte-pinned .cc-more'); return { apres: !!d, ouvert: !!(d && d.open) }; });
+  // a late answer draws the cards again: what the student opened stays open, there only (played by hand on the page's own function)
+  fin.redessine = await g.evaluate(() => { const c = [...document.querySelectorAll('.carte-list .cc-more')], box = document.querySelector('.carte-list').parentElement; if (c.length < 3) return false;
+    c[1].open = true; const k = (d) => d.closest('[data-pick]').dataset.pick, cod = k(c[1]), h = box.innerHTML.replaceAll('<details class="cc-more" open="">', '<details class="cc-more">');
+    gardeOuverts(box, () => { box.innerHTML = h; }); const o = [...box.querySelectorAll('.cc-more[open]')]; return o.length === 1 && k(o[0]) === cod && h.includes('cc-more'); });
   await b.close(); process.stdout.write(JSON.stringify({ avant, lie, ...fin, err }));
 })().catch((e) => { console.error(e); process.exit(1); });
 """
@@ -350,7 +354,7 @@ def cc4(c):
         if x.get("open") and x["open"][0] < x["open"][1] - 40:
             bad.append((where, "the open fold is not the card's width", x["open"]))
     pin = browse(c, PIN, json.dumps(PROFILES["bg"]))
-    if not (pin["avant"] and pin["apres"] and pin["ouvert"] and not pin["err"]):
+    if not (pin["avant"] and pin["apres"] and pin["ouvert"] and pin["redessine"] and not pin["err"]):
         bad.append(("a tap on « Détail » of the card pinned from the map", pin))
     return not bad, f"{len(o)} screens; tallest {top}; problems {bad[:4]}"
 
