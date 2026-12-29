@@ -573,7 +573,8 @@ const { chromium } = require("playwright");
   await go("#/f/" + F.licence, bg); await tous("licence");
   if (!process.argv[4]) {
     await go("#/parcours", bt); await tous("parcours bt");
-    await go("#/parcours", { ...bt, serie: "bp" }); await p.locator("[data-type]").first().click(); await p.waitForSelector('#stage3 .tip[data-methode="journey_zones"]'); await p.waitForTimeout(500);
+    // no filière left from the reading before: its « i » would answer the wait, and the page drawn again under the check (a slow answer) would lose it
+    await p.evaluate(() => localStorage.removeItem("drill")); await go("#/parcours", { ...bt, serie: "bp" }); await p.locator("[data-type]").first().click(); await p.waitForSelector('#stage3 .tip[data-methode="journey_zones"]'); await p.waitForTimeout(500);
     if (await p.$eval('#stage3 .tip[data-methode="journey_zones"]', (e) => e.dataset.tip !== META.bulles["journey_zones:bp"])) bad.push(["a bac pro reads another zone rule"]);
     await tous("parcours bp");
     for (const [n, cod, pr] of [["but", F.but, bg], ["bts", F.bts, bt], ["bts pro", F.bts, { ...bt, serie: "bp" }], ["sous-voeu", F.sous, bg]]) { await go("#/f/" + cod, pr); await tous(n); }
@@ -716,7 +717,7 @@ VIVANTS = (
     (1280, "the bubble under the panel", "style.css", ".tip.tip-ouvert::after { display: none; }", "", "the bubble too"),
     (360, "a link too low for a finger", "style.css", "display: flex; align-items: center; min-height: 44px; width: fit-content;", "", "under 44 px"),
     (360, "a phone's panel as wide as a computer's", "style.css", "left: 12px; right: 12px; width: auto; bottom", "left: 12px; width: 420px; bottom", "out of the screen"),
-    (360, "the method at the bottom of a small screen", "app.js", "d.offsetTop - mot.offsetTop > window.innerHeight / 2", "false", "glossary"),
+    (320, "the method at the bottom of a small screen", "app.js", "d.offsetTop - mot.offsetTop > window.innerHeight / 2", "false", "glossary"),
     (360, "back opens the first tab", "app.js", "=== garde)) open(garde, true);", "=== garde)) void 0;", "back to another tab"),
     (360, "back leaves the « i » elsewhere", "app.js", "const i = routeBackI && tipRetour(routeBackI, a11yFirst);", "const i = null;", "back to another place"),
     (1280, "back leaves the keyboard at the top", "app.js", 't.classList.add("tip-off"); t.focus({ preventScroll: true }); }\n    return true;', "}\n    return false;", "the keyboard is elsewhere"),
