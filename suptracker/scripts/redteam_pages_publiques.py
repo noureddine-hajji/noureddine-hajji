@@ -196,7 +196,7 @@ NODE_KIT = r"""
 const src = require('fs').readFileSync(process.argv[1] || 0, 'utf8');
 const a = src.indexOf('\nconst KIT_INTRO = '), b = src.indexOf('\nconst KIT_ORDER = ');
 const e = src.indexOf('\n', src.indexOf('];', b));
-const f = new Function(src.slice(a, e) + '\nreturn {KIT_INTRO, KIT_SESSIONS, KIT_VIGILANCE, KIT_ORDER};');
+const f = new Function(src.slice(a, e) + '\nreturn {KIT_INTRO, KIT_SESSIONS, KIT_VIGILANCE, KIT_AVANT, KIT_LIRE, KIT_APRES, KIT_ETAB, KIT_SIMULATEUR, KIT_ORDER};');
 process.stdout.write(JSON.stringify(f()));
 """
 
@@ -665,7 +665,7 @@ def pp6(c: Ctx):
             o = m[cs][when]
             if o["top"] < 0 or o["bottom"] > o["tab"] or o["hs"]:
                 bad.append((cs, when, o))
-    if m["kit"][0] != 5 or m["kit"][2]:                   # four sessions + « Points de vigilance » (audit 8 fifth pass)
+    if m["kit"][0] != 9 or m["kit"][2]:                   # before, four sessions, a line read in three sentences, vigilance, after, the school (sprint 6)
         bad.append(("kit without JS", m["kit"]))
     if cod and (not m["f"][0] or not m["f"][1] or m["f"][2]):
         bad.append(("formation without JS", cod, m["f"]))

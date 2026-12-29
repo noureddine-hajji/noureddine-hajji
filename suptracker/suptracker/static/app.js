@@ -11919,6 +11919,7 @@ function viewAccompagner() {
     <li>Il ne crée pas de compte : la liste de vœux reste dans le navigateur de l'élève.</li></ul></section>
   <section class="card"><h2>Avec une classe</h2>
     <p>Pour une séance de 45 minutes en salle informatique ou avec les téléphones des élèves, suivez le <a href="#/kit">kit pour une séance en classe</a> : le déroulé minute par minute et une fiche à imprimer pour les élèves.</p></section>
+  <section class="card"><h2>Et le simulateur de Parcoursup ?</h2><p>${esc(KIT_SIMULATEUR)}</p></section>
   <section class="card"><h2>Regarder la liste de l'élève avec lui</h2>
     <ol><li>Dans « Mes vœux », l'élève touche « Copier le lien » et vous l'envoie. Le lien contient les numéros des formations ; son profil seulement s'il coche la case.</li>
     <li>En ouvrant le lien, vous voyez la même liste, lue pour son profil s'il l'a joint. Sa moyenne n'y est que s'il a coché la case « Joindre aussi ma moyenne » ; sans elle, les zones sont lues avec la mention seule et peuvent donc être plus favorables que celles qu'il voit. Vous pouvez aussi l'imprimer.</li>
@@ -12566,6 +12567,7 @@ const KIT_SESSIONS = {
     actions: ["Remplir « Mon profil » (sur un ordinateur de la salle, ouvrir d'abord le lien de classe)", "Mettre quelques formations dans « Mes vœux », dont au moins un vœu de sécurité solide, ou en parler avec mon professeur principal", "Noter les portes ouvertes de ma liste"],
     check: ["Mon profil est rempli", "Ma liste contient au moins un vœu de sécurité solide, ou j'en ai parlé avec mon professeur principal", "J'ai ouvert la fiche Parcoursup de chaque formation",
       "J'ai noté les portes ouvertes de ma liste", "J'ai transféré ou partagé ma liste. Sur un ordinateur partagé, j'ai tout effacé puis fermé l'onglet."],
+    lignes: ["La formation que je veux le plus :", "Mon vœu de sécurité solide, ou « à trouver » :", "Ma question pour mon professeur principal :"],
   },
   voeux: {
     titre: "Pendant la saisie des vœux", quand: "de l'ouverture des inscriptions au dernier jour pour formuler ses vœux",
@@ -12590,6 +12592,7 @@ const KIT_SESSIONS = {
       "J'ai commencé mes projets motivés",
       "J'ai transféré ou partagé ma liste. Sur un ordinateur partagé, j'ai tout effacé puis fermé l'onglet.",
     ],
+    lignes: ["La formation que je veux le plus :", "Mon vœu de sécurité solide, ou « à trouver » :", "Ma question pour mon professeur principal :"],
   },
   confirmer: {
     titre: "Avant la confirmation des vœux", quand: "du dernier jour pour formuler ses vœux au dernier jour pour les confirmer",
@@ -12614,6 +12617,7 @@ const KIT_SESSIONS = {
       "Chaque vœu est confirmé sur Parcoursup",
       "J'ai noté les dates des réponses dans mon agenda. Sur un ordinateur partagé, j'ai tout effacé.",
     ],
+    lignes: ["Les vœux que je confirme :", "Ce qu'il me reste à finir (projet motivé, pièces du dossier) :", "Ma question pour mon professeur principal :"],
   },
   reponses: {
     titre: "Pendant les réponses", quand: "après la confirmation des vœux, jusqu'à la fin de la phase complémentaire",
@@ -12629,6 +12633,7 @@ const KIT_SESSIONS = {
     actions: ["Répondre à chaque proposition dans les délais affichés sur Parcoursup", "Lire la page « Après le 1er juin »", "Sans proposition, regarder la phase complémentaire"],
     check: ["Je sais où lire mes réponses", "Je connais mes délais pour répondre", "Je sais ce qu'est la phase complémentaire",
       "Je sais à qui demander de l'aide", "Les dates sont dans mon agenda"],
+    lignes: ["Ma proposition, ou « en attente » :", "Mon dernier jour pour répondre :", "Ma question pour mon professeur principal :"],
   },
 };
 // audit 8 fifth pass (teacher m1: the public /kit left them out): ONE list for the app's kit and kit.py's /kit page
@@ -12639,6 +12644,39 @@ const KIT_VIGILANCE = [
   "Pour un bac professionnel sans mention, une sécurité solide est rare dans la plupart des filières : l'alerte « aucune sécurité » peut rester affichée. C'est un sujet à reprendre avec l'élève, pas une erreur de sa liste.",
   "Sur un poste de la salle, ouvrez d'abord le lien de classe : l'adresse du site suivie de « #/classe ». En fin de séance, chaque élève transfère sa liste, clique sur « Fin de séance : tout effacer maintenant » dans « Mon profil », puis ferme l'onglet.",
   "Aucune page ne demande de nom ou de rang. La moyenne visée est facultative dans « Mon profil » et n'est jamais envoyée au site. Deux liens peuvent la contenir : « Transférer sur mon autre appareil », pour l'élève seul, et le lien de partage de la liste, seulement si l'élève coche « Joindre aussi ma moyenne ». Un lien ne passe pas par le serveur.",
+];
+// sprint 6 (PR 6.1, audit 13: « the kit has never met a class »): before, how to read one line aloud, after, and five lines for the school
+const KIT_AVANT = [
+  "Faites la séance une fois vous-même, avec le profil d'un élève inventé.",
+  "Ouvrez le site sur un poste de la salle : le réseau de l'établissement peut bloquer certaines adresses.",
+  "Préparez le lien de classe à projeter ou à écrire au tableau : l'adresse du site suivie de « #/classe ».",
+  "Imprimez une fiche élève par personne.",
+  "Jusqu'à la confirmation des vœux, demandez aux élèves de venir avec leur mention visée et deux ou trois idées, même vagues.",
+];
+const KIT_LIRE = [
+  ["La zone", "Vœu de sécurité, cible ou ambitieux : elle résume les résultats passés des candidats au même profil. C'est elle qu'on lit en premier."],
+  ["La fiabilité", "Forte, moyenne ou faible : elle baisse quand peu d'élèves de ce bac y sont entrés, quand le taux est trop près d'une limite, ou quand les chiffres récents hésitent. Une sécurité n'est solide qu'avec une fiabilité forte."],
+  ["Le chiffre du profil", "C'est la part des candidats du même bac, ou de la même spécialité, qui pouvaient recevoir une proposition. Sa source est écrite à côté. Le taux « tous candidats » mélange tous les bacs. Il ne sert à la zone que si aucun chiffre récent n'existe pour ce bac, ou s'il montre que l'accès a baissé depuis."],
+];
+const KIT_APRES = [
+  "Relevez les trois lignes écrites au bas des fiches élève : elles disent où chacun en est. Le nom s'écrit sur le papier, jamais sur le site.",
+  "Revoyez d'abord les élèves sans vœu de sécurité solide et ceux qui n'ont aucune idée. Pendant les réponses, commencez par ceux qui n'ont pas de proposition.",
+  "Vérifiez les postes de la salle : plus aucune liste ne doit s'ouvrir dans « Mes vœux ».",
+  "Une phrase ou une page a gêné la classe ? Dites-le avec le formulaire de contact du site.",
+];
+const KIT_ETAB = [
+  "Le site est gratuit, sans compte et sans publicité.",
+  "Le profil et la liste de l'élève restent dans son navigateur. Avec le lien de classe, ils s'effacent quand l'onglet se ferme.",
+  "Pour calculer les zones, le site reçoit le bac, les spécialités, la mention, l'académie et les numéros des formations, sans nom ni identifiant. Il ne les conserve pas.",
+  "L'hébergeur, lui, peut garder brièvement l'adresse IP et l'adresse demandée. Celle-ci peut contenir le bac, les spécialités, la mention et l'académie, jamais la liste.",
+  "Les visites sont comptées sans cookie et sans enregistrer d'adresse IP. Les recherches tapées sont comptées aussi.",
+  "Le détail est dans la page « Confidentialité », l'éditeur et l'hébergeur dans les « Mentions légales ».",
+];
+// the official calendar 2027: « Pour réfléchir à vos vœux et estimer vos possibilités d'admission, consultez le “simulateur” des admissions sur la fiche formation »
+const KIT_SIMULATEUR = "Parcoursup propose un « simulateur » des admissions sur la fiche de beaucoup de formations, mais pas pour tous les bacs. Il répond pour une formation ; SupCompass relit la liste entière. En cas d'écart, la fiche Parcoursup fait foi.";
+const KIT_LISTES = [
+  ["bac général, mathématiques et SES, mention assez bien", "#/liste/8279,39677,5310,35609/s=bg&m=ab&a=MATHS&b=SES"],
+  ["bac professionnel, métiers de l'électricité, mention assez bien", "#/liste/7377,6794,6812,6956/s=bp&m=ab&v=metiers+de+l+electricite+et+de+ses+environnements+connectes"],
 ];
 const KIT_ORDER = ["decouvrir", "voeux", "confirmer", "reponses"];
 // the session for today from the VERIFIED dates of the calendar: before the vœux open, until the last day to formulate them, until the
@@ -12675,15 +12713,24 @@ async function viewKit(choix) {
     <p>${when}</p>${countdown ? `<p class="small cal-next">${countdown}</p>` : ""}
     <div class="obs-pills kit-choix no-print" role="group" aria-label="Choisir la séance">${KIT_ORDER.map((k) => `<button type="button" data-kit="${k}" aria-pressed="${k === key}">${esc(KIT_SESSIONS[k].titre)}</button>`).join("")}</div>
     <div class="toolbar no-print"><a class="btnlink" href="#/classe">Démarrer sur ordinateur partagé</a><button type="button" id="kit-print">Imprimer le déroulé et la fiche élève</button><button type="button" id="kit-print-sheet">Imprimer la fiche élève seule</button><a href="#/accompagner">Accompagner un élève</a><a href="#/info/aide">Se faire aider</a></div>
-    <p class="small no-print">À projeter pour expliquer les zones : <a href="#/liste/8279,39677,5310,35609/s=bg&m=ab&a=MATHS&b=SES">la liste d'un élève inventé</a> (bac général, mathématiques et SES, mention assez bien). Pour un élève sans idée : <a href="#/interets">Je ne sais pas quoi faire</a>.</p></div>
+    <p class="small no-print">À projeter pour expliquer les zones, deux listes d'élèves inventés : ${KIT_LISTES.map(([t, h]) => `<a href="${esc(h)}">${esc(t)}</a>`).join(" ; ")}. Pour un élève sans idée : <a href="#/interets">Je ne sais pas quoi faire</a>.</p>
+    <div class="print-only kit-adresse"><div id="kit-qr-kit" class="qr-box"></div><p>Ce kit en ligne, avec les deux listes à projeter : <strong>${esc(site)}kit</strong></p></div></div>
+  <section class="card print-flow"><h2>Avant la séance</h2><ul>${KIT_AVANT.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
   <section class="card print-flow"><h2>${esc(S.titre)} : le déroulé, minute par minute</h2><p class="small muted">Pour la période ${esc(S.quand)}.</p><ol class="kit-steps">${S.steps.map(([d, t, x]) => `<li><strong>${esc(d)} · ${esc(t)}</strong><br>${esc(x)}</li>`).join("")}</ol></section>
+  <section class="card print-flow"><h2>Lire une ligne de la liste en trois phrases</h2><p class="small">Projetez une des deux listes et prenez la première ligne. Puis cherchez un vœu de sécurité solide dans les deux listes : lequel, et pourquoi ?</p>
+    <ol class="kit-lire">${KIT_LIRE.map(([t, x]) => `<li><strong>${esc(t)}.</strong> ${esc(x)}</li>`).join("")}</ol><p class="small">${esc(KIT_SIMULATEUR)}</p></section>
   <section class="card print-flow"><h2>Points de vigilance</h2><ul>${KIT_VIGILANCE.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
+  <section class="card print-flow"><h2>Après la séance</h2><ul>${KIT_APRES.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
+  <section class="card print-flow"><h2>Pour votre établissement</h2><ul>${KIT_ETAB.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    <p class="small no-print"><a href="#/info/confidentialite">Confidentialité</a> · <a href="#/info/mentions-legales">Mentions légales</a> · <a href="#/info/contact">Contact</a></p></section>
   <section class="card kit-sheet"><h2>Fiche élève</h2>
+    <p class="print-only kit-nom">Nom et classe :</p>
     <p>Ouvrez SupCompass : <strong>${esc(site)}</strong>. Sur un poste de la salle, ouvrez d'abord le lien de classe : <strong>${esc(site)}#/classe</strong>.</p>
     <div id="kit-qr" class="qr-box" aria-live="polite"></div>
     <h3>Trois choses à faire</h3>
     <ol class="kit-actions">${S.actions.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
     <h3>Avant de partir</h3><ul class="kit-check">${S.check.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    <ul class="kit-lignes">${S.lignes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     <p class="small"><strong>En réorientation ou reprise d'études (hors terminale) :</strong> le site n'affiche pas de zone. Expliquez ce que mesure un taux d'accès. Vérifiez une piste réalisable (attendus et frais) sur Parcoursup. Notez qui contacter sur <a href="#/info/aide">Se faire aider</a>.</p>
     <p class="small"><strong>Sur un ordinateur partagé :</strong> transférez votre liste sur votre téléphone. Cliquez ensuite sur « Fin de séance : tout effacer maintenant » dans « Mon profil », puis fermez l'onglet.</p>
     ${cal ? `<p class="small">${calLine(cal, today, false)}</p>` : ""}
@@ -12701,6 +12748,8 @@ async function viewKit(choix) {
     await loadQr();
     const box = document.getElementById("kit-qr");
     if ($view.dataset.rendered === marker && box) box.innerHTML = qrSvg(site, "QR code de l'adresse de SupCompass");
+    const kb = document.getElementById("kit-qr-kit");
+    if ($view.dataset.rendered === marker && kb) kb.innerHTML = qrSvg(`${site}kit`, "QR code de l'adresse de ce kit");
   } catch (_) { /* the address is printed in words anyway */ }
 }
 

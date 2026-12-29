@@ -658,6 +658,10 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .qr .qr-ink { fill: var(--paper-ink); }
 .kit-steps li, .kit-sheet ol li { margin-bottom: 8px; }
 .kit-check { list-style: none; padding-left: 0; }
+.kit-lignes { list-style: none; padding-left: 0; }
+.kit-nom { border-bottom: 1px solid var(--ink); }
+.kit-lignes li { padding-bottom: 1.5em; border-bottom: 1px solid var(--ink); margin-bottom: 8px; }
+.kit-adresse .qr-box svg { width: 96px; height: 96px; }
 .kit-check li { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 6px; }
 .kit-check li::before { content: ""; flex: 0 0 auto; width: 1em; height: 1em; margin-top: 0.2em; border: 2px solid var(--ink); }
 /* ---- R1 (owner, 2026-11-11): journey menus, profile chip, Explorer views, the explained "Mon profil" page ---- */
@@ -737,8 +741,10 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
   .kit-sheet .qr-box { float: right; margin: 0 0 6px 12px; }
   .kit-sheet .qr-box svg { width: 96px; height: 96px; }
   .kit-sheet ol li, .kit-sheet ul li { margin-bottom: 3px; }
+  .kit-sheet p, .kit-sheet h3, .kit-sheet ul, .kit-sheet ol { margin-top: 6px; margin-bottom: 6px; }
   /* audit 8 fourth pass: a long card flows over pages (the shared list printed its table on page 2 and a blank page 3, the kit 4 sheets) */
   .card.print-flow { break-inside: auto; }
+  .card h2, .card h3 { break-after: avoid; }                           /* never a title alone at the bottom of a sheet */
   .summary .sum-tile, .summary .sum-part, .zone-pill { background: #fff !important; color: #000 !important; }
   .zone-pill { border: 1px solid #000; box-shadow: none; }
   .card.summary { break-inside: auto; }                                /* the first page of a formation starts with its figures */
