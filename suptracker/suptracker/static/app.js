@@ -3307,8 +3307,9 @@ const carteFiche = (f) => (f.fiche && /^https:\/\/dossierappel\.parcoursup\.fr\/
 const appParcours = (o) => (o && Array.isArray(o.parcours) && o.parcours.length
   ? `parcours ${o.parcours.map((x) => `« ${esc(x)} »`).join(", ")}` : "");
 // the apprenticeship offers attached to an initial formation (same establishment, same diploma): the CFA and its page
-// the name on an offer's button: the diploma, its route, the CFA (one CFA has several offers, read one after the other by a screen reader)
-const appNom = (o) => [titreCourt(o.formation || ""), ...(o.parcours || []), o.etablissement].filter(Boolean).join(", ");
+// the name on an offer's button: the diploma, the CFA, its parcours (one CFA has several offers, read one after the other by a screen reader);
+// beyond two parcours, their number: the line just before the button names them all
+const appNom = (o) => { const k = o.parcours || []; return [titreCourt(o.formation || ""), o.etablissement, ...(k.length > 2 ? [`${k.length} parcours`] : k)].filter(Boolean).join(", "); };
 function appOffers(list) {
   if (!list || !list.length) return "";
   return `<div class="small"><strong>Aussi en apprentissage</strong> <span class="muted">(pas de statistiques d'admission publiées pour cette voie)</span><ul class="offer-list">${list.map((o) => { const url = carteFiche(o);
@@ -9805,7 +9806,7 @@ async function viewMetiers(id, from = "") {
     st.n = MT_PAGE; run();
   });
   run();
-  if (matchMedia("(min-width: 721px)").matches) input.focus();   // never opens a phone's keyboard over the interests
+  if (matchMedia("(min-width: 721px)").matches) { input.dataset.pose = "1"; input.focus(); }   // never opens a phone's keyboard over the interests; `pose`: focused by the page, not by the student
 }
 // owner, 2026-11-14: the route from the bac to the job (parcours.py), inside the Sprint 12 block (red team M6 reads it whole).
 // Entries are GROUPS of Parcoursup formations (a diploma, a programme), ranked by their places in the latest campaign; the first
@@ -13022,7 +13023,7 @@ function a11yAfterRoute() {
   const act = document.activeElement;
   const champ = !$view.querySelector("[data-arrivee]") && act && act.matches && $view.contains(act) && act.matches("input, select, textarea");
   // a field the page itself focused (« Du métier aux formations » on a computer) does not keep the student from the link they opened
-  if (routeDe && (!champ || (charge && charge.geste === (gardeFocus.geste || 0))) && retourSurLien(routeDe)) return;
+  if (routeDe && (!champ || (act.dataset.pose && charge && charge.geste === (gardeFocus.geste || 0))) && retourSurLien(routeDe)) return;
   if (champ) return;
   const target = $view.querySelector("[data-arrivee]") || h || $view;      // the section the link named, else the page's heading
   if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
@@ -13210,7 +13211,8 @@ const savedY = () => (history.state && Number.isFinite(history.state.y) ? histor
 // (review, 29 December) only the last thing done on that page counts: left by the menu, scrolled since, or opened in a new tab, no link is kept
 const lienOuvert = () => { const s = history.state, d = s && s.de; return d && typeof d.href === "string" && d.y === s.y ? d : null; };
 // the fold it is in, told by a number of its title (never the words): while the page fills, the same rank alone named a link of another fold, opened for nothing
-const pliMot = (x) => { const d = pliDe(x), s = d && d.querySelector("summary"); return s ? nombre(s.textContent) : 0; };
+// without its words for a screen reader: « Détail » of a card says there what it holds, and an answer that comes late adds to it
+const pliMot = (x) => { const d = pliDe(x), s = d && d.querySelector("summary"); return s ? nombre([...s.childNodes].filter((n) => !(n.matches && n.matches(".sr-only"))).map((n) => n.textContent).join("")) : 0; };
 const memesLiens = (href, pli) => [...$view.querySelectorAll("a[href]")].filter((x) => x.getAttribute("href") === href && pliMot(x) === pli);      // compared, never put in a selector
 document.addEventListener("click", (e) => {
   const l = e.target && e.target.closest && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) ? e.target.closest('#view a[href^="#/"]:not([target])') : null;
@@ -13239,6 +13241,7 @@ function retourAttendu(de, pose) {
   GESTES.forEach((k) => window.addEventListener(k, stop, true));
 }
 let scrollSave = 0, routeBackTo = null, routeBackR = [], routeBackI = null, routeDe = null;   // the place, its texts (`reperes`), the « i » left for its method: restored by a11yAfterRoute, which only the route still current reaches
+let premiereAdresse = null;                         // the page this tab opened on, or was reloaded on
 let charge = null;                                   // the page being loaded: the student's gestures so far, the page it replaces, and « lu » once the student scrolls in it
 function placeGarde() {                              // never what the student did not choose: the page before, a place being put back
   clearTimeout(scrollSave);
@@ -13286,7 +13289,9 @@ async function route() {
     history.replaceState(history.state, "", words ? `#/s/${encodeURIComponent(words)}` : bare);
   }
   const backTo = savedY();
-  if (seq > 1 && backTo !== null) a11yFirst = false;      // « back » before a reloaded page was drawn: this one is announced and has the focus, it is not the first page
+  // « back » before a reloaded page was drawn: this one is announced and has the focus, it is not the first page. The same page drawn again
+  // (another tab changed the list) still is
+  if (premiereAdresse === null) premiereAdresse = location.href; else if (backTo !== null && location.href !== premiereAdresse) a11yFirst = false;
   clearTimeout(scrollSave);
   if (tenue) tenue.fini();
   charge = { geste: gardeFocus.geste || 0, de: $view.firstElementChild };
