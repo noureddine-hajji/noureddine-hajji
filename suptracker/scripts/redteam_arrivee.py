@@ -150,7 +150,7 @@ X = '<b onclick="x">'
 PROG = """let META = null; const PROJET_MAX = 99; const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";"), metaYears = () => [2024, 2025], pct = (x) => `${x} %`, fmt = String;
 const titreHtml = esc, acadDe = esc, narrow = () => false, STATUT_LABEL = {}, paidBadge = () => "", vmNote = () => "", ICONS = { places: "" };
 const campagneCard = (c) => c ? "C26" : "", ficheSuivanteCard = () => "", quotasCard = () => "", grilleCard = () => "", criteresCard = () => "", jpoCard = () => "", decouvrirCard = () => "", feedbackBox = () => "", reportLink = () => "", avantHtml = () => "";
-const carteFiche = (o) => o.fiche || null, voeuButton = (c) => `[ADD ${esc(c)}]`, bindCriteres = () => {}, bindVoeuButton = () => {}, $view = { innerHTML: "" };
+const carteFiche = (o) => o.fiche || null, titreCourt = (s) => s, voeuButton = (c) => `[ADD ${esc(c)}]`, bindCriteres = () => {}, bindVoeuButton = () => {}, $view = { innerHTML: "" };
 const carteZone = () => "autre", fraisBadge = () => "", carteUI = {}, lasBadge = () => "", avantFold = () => "", carteMentionTail = () => "", carteMore = () => "", carteAppTool = () => "", appParcours = () => "", ZONES = {};
 //CODE//
 const ks = ["nouvelle", "ouverte", "deja", "code"], mk = (o) => ({ cod_aff_form: "5", session: 2025, etablissement: "E", formation: "F", ville: "V", fiche_url: "https://f", ...o });

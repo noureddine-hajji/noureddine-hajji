@@ -289,9 +289,9 @@ def official_quote():
 
 @check("VP3 page: the cards and badges escape, label computed figures, say demand is not a chance, compute no salary, safe links, no zone colour")
 def vp3(c: Ctx):
-    names = ("appParcours", "tensionCard", "voeuxApp", "appVoeuLabel", "appVoeuButton", "SP_HOST", "appOfficiel", "apprentiCard",
+    names = ("appParcours", "tensionCard", "voeuxApp", "appNom", "appVoeuLabel", "appVoeuButton", "SP_HOST", "appOfficiel", "apprentiCard",
              "apprentiInsertionCard", "tensionBadge", "appBadge")
-    defs = "\n".join(top(c.js, n) for n in names)
+    defs = "const titreCourt = (s) => s;\n" + "\n".join(top(c.js, n) for n in names)
     if not all(top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     t = {"voeux": 300, "places": 10, "par_place": 30, "type": "BTS", "n_type": 5000, "classe": "tres", "libelle": "Forte " + HOSTILE,
