@@ -1011,7 +1011,7 @@ def _inputs_key(raw_dir: Path, kwargs: dict) -> str:
         h.update(f"[{data}]".encode())
         for f in sorted(x for x in data.rglob("*") if x.is_file()) if data.is_dir() else []:
             rel = f.relative_to(data)
-            if rel.parts[0] == "raw" or f.name in _OUTPUTS:
+            if rel.parts[0] in ("raw", "analytics") or f.name in _OUTPUTS:        # analytics: the visit counters, written by the tests themselves
                 continue
             st = f.stat()
             h.update(f"{rel}|{st.st_size}|{st.st_mtime_ns}".encode())

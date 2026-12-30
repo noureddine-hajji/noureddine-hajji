@@ -2048,6 +2048,7 @@ PR #41's single CI job took 56 minutes (52 for the parallel step), past the old 
   - The timed red teams (analytics, Plan B, search) get a runner of their own, so nothing else runs beside them.
   - A final `test` job is green only when every shard and the timed job are green; it keeps the check name the repository knows.
 - **One synthetic build per input set.** `tests/synthetic.py` `cached_build` builds once and copies the warehouse to each test.
+  The visit counters (`data/analytics/`) are not part of the inputs: the tests write them, and each write used to ask for a new build (30 December 2026).
   - The key covers everything the build reads: the package code, the fixture, the raw files and the argument files (by content),
     the `SUPTRACKER*` environment, and every `data/` file that is not a build output (by size and time).
   - Any change of input is a new build, so a copy is never stale. xdist workers share it through a file lock.

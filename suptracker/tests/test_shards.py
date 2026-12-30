@@ -87,7 +87,11 @@ def test_build_cache_key_follows_every_input(tmp_path, monkeypatch):
     monkeypatch.setenv("SUPTRACKER_DATA", str(ext))
     k1 = _inputs_key(a, {})
     (ext / "sources" / "new.xlsx").write_bytes(b"1")
-    assert _inputs_key(a, {}) != k1                                                   # a source added there (Codex, PR #42)
+    k2 = _inputs_key(a, {})
+    assert k2 != k1                                                                   # a source added there (Codex, PR #42)
+    (ext / "analytics").mkdir()
+    (ext / "analytics" / "counters.sqlite").write_bytes(b"1")
+    assert _inputs_key(a, {}) == k2                                                   # a counted visit is not an input (30 December 2026)
 
 
 def test_a_shard_says_which_test_is_running():
