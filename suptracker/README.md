@@ -3700,7 +3700,7 @@ What the card shows (2026-11-15 reading, year 2026-2027, "vérifié le" dates pr
 The V1 cost card linked a Crous meal page that is gone (404) and a CAF address nobody had checked: both now come from the
 official pages, and vie.py's CVEC amount and meal are checked against them.
 
-Red team `scripts/redteam_aides.py` (AI1-AI8):
+Red team `scripts/redteam_aides.py` (AI1-AI10):
 - AI1: every item read and equal to an independent re-reading (own patterns); service-public and etudiant.gouv.fr agree on
   the mérite and mobility amounts; official links only. It caught a first rule that stopped the tariff table too early.
 - AI2: tampered pages (a lost row, non-increasing amounts, a broken product, two mobility amounts, a foreign simulator link,
@@ -3710,7 +3710,38 @@ Red team `scripts/redteam_aides.py` (AI1-AI8):
   profile hints).
 - AI5: vie.py's CVEC and meal equal the official pages; no gone link.
 - AI6 (`--real`): the warehouse's aids equal `data/aides`, and the rules hold on 400 real formations.
-- AI7: plumbing. AI8: the mutation test (each mutant caught).
+- AI7: plumbing. AI8: the mutation test (each mutant caught). AI9: the DSE window's tense.
+- AI10: the fetcher on a fake network, with hostile answers (below).
+
+**Official PDFs, and pages redirected to the sign-in page (December 2026).** To explain the answer « Oui, si », the site needs
+Parcoursup's own presentations, which are PDFs. `aides_fetch.py` now reads an official PDF like `calendrier_fetch.py` does
+(pdfplumber, pinned in `requirements-pipeline.lock`): the text page by page, never the file itself.
+- An address in .pdf that answers a web page is refused. A damaged, locked or image-only PDF is named in the log. In each case
+  nothing is written, the text read before stays, and the other pages are still fetched.
+- Every address is read in its own child process, killed after 90 s in all (connection, first byte, body, decoding, PDF, regular
+  expressions) and limited to 2 GB of memory. A slow start, an endless page, a charset Python cannot decode or any other error is one
+  named row of the log (« error too long: over 90 s », « error LookupError »): it does not stop the run, and the text read before stays.
+- The text kept is not replaced by an answer without text, of another type (an image, no type), or cut short: a body that stops before
+  its announced end, a body with no announced end, a gzip stream that does not finish. Nor by a text under half as long as the one
+  kept. The row says why. What this does not see: a wrong page that is long enough (on
+  etudiant.gouv.fr the menus alone are over half of a page), any page when no text was kept yet, a redirect to another page of an
+  official host of the list, a page the site itself cuts. After a wrong page twice as long, the good one is refused in its turn:
+  the run shows a warning for each « under half » row, and a row that comes back every week means the text kept must be looked at.
+- To accept a page that was really shortened: on a work branch, delete the .txt file the row names, push, and run the workflow
+  `suptracker-aides` on that branch. With no text kept, the shorter page is written.
+- Three sizes are refused with their own words: a body over 40 MB, a PDF over 300 pages, over 5 MB of text and links kept. A redirect's
+  own body is never read. A host that does not accept the connection is left after 8 s, one that accepts and says nothing after 30 s.
+- The whole run has 7 minutes, because the job stops at 10 and a stopped job loses every page. Five addresses that use all their time
+  spend it. The one being read is then stopped, the next ones are not asked for (« error not asked: … »), and what was read is
+  written with the log. The files of the addresses not reached stay as they were, until the next run. What this does not cover: an
+  installation of over about 3 minutes before the run, or a failure of GitHub's machine.
+- Each address of a chain of redirects is checked before it is asked for. It must be on an official host of the list, and not a
+  folder above the page asked for: « / », or « /fr » for « /fr/aide… », are home pages. One exception is named: the same address on parcoursup.gouv.fr, without « www ».
+  dossier.parcoursup.fr, the candidates' sign-in page, is on neither: it is never requested, even to come back from it.
+- On 29 December 2026 parcoursup.gouv.fr redirected our robot to that sign-in page, where it answered 403 before. It is the same
+  refusal, so the owner's copy in `data/aides/depot/` serves these pages again, under the same canonical-link rule.
+- `request.json` asks for four more pages: three Parcoursup presentations and etudiant.gouv.fr on the number of bourse years.
+  Nothing on the site reads them yet. Légifrance is not asked: it refuses robots.
 
 ### Your town is entered once, in "Mon profil" (owner, 2026-11-15)
 
@@ -6502,7 +6533,7 @@ The fee rules are in red team V3/V4/V6 (`redteam_vie.py`), the travel ranges in 
 - **The IFSI route for professionals:** the parcoursup.gouv.fr page « Les formations en soins infirmiers (IFSI) » is fetched by the `suptracker-aides` workflow. Its own sentence on the formation professionnelle continue (« … hors Parcoursup ») is quoted verbatim on IFSI pages (`aides.r_ifsi_fpc`, `ifsiFpcCard`). A changed page drops the item and says so in the audit.
   parcoursup.gouv.fr answers 403 to robots for its HTML pages (its calendar PDFs are served). The page is never read around that
   refusal (no archive copy, no other host). The owner saved the page in a browser and committed it as
-  `data/aides/depot/les-formations-en-soins-1652.html` (2026-11-26): when the live page answers 403, `aides_fetch.depot_row` reads that copy,
+  `data/aides/depot/les-formations-en-soins-1652.html` (2026-11-26): when the live page answers 403 (or redirects elsewhere), `aides_fetch.depot_answer` reads that copy,
   only because its own canonical link is the requested URL, and logs it `via` « depot » with the live status. With no copy, the item waits in
   `aides.EN_ATTENTE` (« waiting » in the audit, card hidden). The copy stays out of the Vercel bundle (red team AI1, AI2, AI8).
 - **Outside terminale:**
@@ -10619,6 +10650,47 @@ sheets each hold on one A4 page, measured in the browser (KC7, `python scripts/r
   effacer » and the transfer link, which ADDS them to those of the other device and never erases them; a link or QR code on screen follows a change made in another tab. A link of pistes alone leaves the
   other device's vœux and profile as they are; what the limit of ten refuses is said.
 - Red team `scripts/redteam_pistes.py` (PI1 to PI6, 18 seeded bugs; `--real` reads the 187 diplomas, `--browser` a phone); `tests/test_pistes.py`.
+
+## The data build never holds the key that puts the site online (audit 14, 29 December 2026)
+
+A push to `main` is put online. The data build installs packages and reads outside files, and its last step received the key that pushes: code
+that took over an earlier step could have used it. The harvests were already split (`moisson.py`); the build now is too.
+
+- **`build-data`** can only read the repository. It builds, checks, and hands over eight files (`scripts/construit.py emballer`): the three
+  databases, the four verification files, the digests of the SIES exports.
+- **`publier`** holds the key. It installs nothing and opens no outside file: `construit.py deballer` refuses another file, a link, a size or a
+  kind out of place before one byte is written, then the release is published and its pointer committed.
+- If an input of the warehouse changed on the branch during the build, nothing is published and the run is red, even when nothing else was new:
+  start it again, or leave it to the next daily build.
+- The probe of a new source is split in the same way.
+
+Plan B and « Où je me situe » refuse (422) an académie the ministry never named: each invented value was a new answer to compute.
+
+Red team `scripts/redteam_construit.py` (CO1 to CO5, `--real`), test `tests/test_construit.py`.
+
+## A visitor who leaves is not an error of the site (30 December 2026)
+
+A tab closed, or a train entering a tunnel, while a request was being sent or answered counted as an error of the server: at the peak these would
+hide the real ones in the owner's statistics. `api._lu` (the body cut on its way) and `api._count_server_errors` (gone before the answer) now stop
+there, silently; an answer that is missing while the visitor waits is still counted. Measured with real cut connections: two errors before, none
+after. `redteam_refus11.py` RE5 holds it, with three seeded bugs.
+
+## The search with a keyboard and a screen reader (audit 14, 28 December 2026)
+
+- **« Retour »** gives the focus back to the formation just opened, in the search, in « Mes vœux » and on every list: the page came back to
+  its place, but the keyboard was on the title, thousands of pixels above, and the next key jumped to the top. The link is kept in this
+  tab's history beside the scroll position (`history.state.de`), never stored nor sent. A page links a formation several times: the very link
+  opened is found again, waited for five seconds at most while the page fills; opened from a fold, the fold is opened again and `retour` puts its texts back at their height.
+  Only a link on the screen takes the focus: nothing is scrolled for it. The fold is told by a number of its title: by the
+  rank alone, a page still filling opened another fold, which stayed open. The title of a fold, or the link opened in it, keeps the focus when a
+  late answer redraws the cards. « Retour » before a reloaded page is drawn is announced and has the focus too (independent review).
+- **A card** has a heading whose link names the school and the programme, and its buttons name the formation (for the ear only): a list
+  showed « Institut Catholique de Lyon » 18 times and « Ajouter à mes vœux » 40 times. « Retirer du comparateur » is no longer said « pressed ».
+  An apprenticeship button names the diploma, its route and the CFA: up to five offers of one CFA had the same name.
+- **« Détail »** says in words what the zone and its reliability mean: it was in a hover title, unread on a phone or with a keyboard.
+- On the one-page list a count never leaves its zone at the end of a line.
+
+Red team `scripts/redteam_lecteur.py` (LE1 to LE4, `--browser`), test `tests/test_lecteur.py`. No real screen reader has been run yet.
 
 ## Who pays, and what happens to your data, in plain words (sprint 7, PR 7.2)
 

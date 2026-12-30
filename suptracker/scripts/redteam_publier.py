@@ -315,7 +315,7 @@ def pu6(c: Ctx):
     if (co.get("with") or {}).get("persist-credentials") is not False:
         bad.append("the build job keeps the key in .git/config")
     porte = [e.get("name") for e in ets if "github.token" in json.dumps(e.get("env") or {}) or "secrets." in json.dumps(e.get("env") or {})]
-    if porte != ["Commit warehouse"] or "GIT_PUSH_TOKEN" not in next(e for e in ets if e.get("name") == "Commit warehouse")["env"]:
+    if porte:                       # audit 14: the job « publier » holds the key, and installs nothing (redteam_construit.py)
         bad.append(("steps holding the key", porte))
     for e in etapes(c.src("deploy"), "deploy"):
         if re.search(r"\b(pip|npm) install\b", e.get("run") or "") and "secrets." in json.dumps(e.get("env") or {}):

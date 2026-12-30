@@ -101,7 +101,7 @@ FOCUS_JS = r"""
 // what holds the focus once a11yAfterRoute has run: a field of the new page the student already opened keeps it (sprint 5, PR 5.2)
 const el = (nom, tag, dans) => ({ nom, dans, dataset: {}, textContent: nom, hasAttribute: () => true, setAttribute() {}, focus() { document.activeElement = this; },
   matches: (s) => s.split(",").map((x) => x.trim()).includes(tag) });
-const fraisFill = () => {}, pathRoute = () => null, location = { pathname: "/", hash: "" }, HOME_TITLE = ""; let a11yFirst = false, routeBackTo = null, routeBackI = null; const tipRetour = () => null;
+const fraisFill = () => {}, pathRoute = () => null, location = { pathname: "/", hash: "" }, HOME_TITLE = ""; let a11yFirst = false, routeBackTo = null, routeBackI = null, routeDe = null; const tipRetour = () => null;
 const titre = el("titre", "h1", true), arrivee = el("arrivee", "section", true); let vers = false;
 const $view = { querySelector: (s) => s === "h1" ? titre : s === "[data-arrivee]" ? (vers ? arrivee : null) : null, contains: (x) => x.dans };
 const document = { title: "", getElementById: () => null, activeElement: null };
@@ -137,7 +137,7 @@ def code_ok(js: str) -> tuple[bool, str]:
     # A4: the catch passes the route (« Page introuvable »); only the introuvable mark and the 404 sentence's reset sit between; the place on the screen is kept after
     if not re.search(r"try \{\n\s+await routeView\(a, b, c\);\n\s+\} catch \(e\) \{\n\s+if \(seq === routeSeq\) showError\(e, a\);\n\s+\}\n(?:\s+//[^\n]*\n)?\s+if \(seq === routeSeq && \$view\.dataset\.rendered === \"introuvable\"\) \{ setTrust\(\"\"\); markTab\(\"\"\); \}\n\s+nfServer = \"\";\n\s+if \(seq === routeSeq\) a11yAfterRoute\(\);\n\s+if \(seq === routeSeq\) \{ charge = null; placeSuit\(\); \}\n\}", route):
         bad.append("the page is not announced after every navigation (errors included), or a page left early still takes the focus")
-    if "const seq = ++routeSeq;" not in route or not re.search(r"(?m)^let routeSeq = 0;$", js):
+    if "const seq = ++routeSeq," not in route or not re.search(r"(?m)^let routeSeq = 0;$", js):
         bad.append("a navigation gets no number of its own")
     # a page is never without its heading while its first answer loads (~3-4 s on a cold server): the search page and the
     # formation page write their h1 (and name the tab) BEFORE their first request; the server's summary is kept
@@ -451,12 +451,12 @@ MUTANTS = [
     ("js", "the tooltip's text hidden from screen readers", 'aria-label="i : explication" aria-description="Méthodologie : ${esc(t)}"', 'aria-label="i : explication"'),
     ("js", "Escape keeps the tooltip", 'forEach((t) => t.classList.add("tip-off"));', "forEach((t) => t);"),
     ("js", "no announcement after a failed page", "  } catch (e) {\n    if (seq === routeSeq) showError(e, a);\n  }\n  // a page that does not exist shows no source block\n  if (seq === routeSeq && $view.dataset.rendered === \"introuvable\") { setTrust(\"\"); markTab(\"\"); }\n  nfServer = \"\";\n  if (seq === routeSeq) a11yAfterRoute();", "    if (seq === routeSeq) a11yAfterRoute();\n  } catch (e) {\n    if (seq === routeSeq) showError(e, a);\n  }\n  nfServer = \"\";"),
-    ("js", "the heading takes the focus from the field just opened", 'act.matches("input, select, textarea")) return;', "false) return;"),
-    ("js", "a named section no longer reached", "if (!$view.querySelector(\"[data-arrivee]\") && act && act.matches", "if (act && act.matches"),
+    ("js", "the heading takes the focus from the field just opened", "  if (champ) return;\n", ""),
+    ("js", "a named section no longer reached", "const champ = !$view.querySelector(\"[data-arrivee]\") && act && act.matches", "const champ = act && act.matches"),
     ("js", "a field of the page left keeps the focus", " && $view.contains(act) &&", " &&"),
     ("js", "a page left early takes the focus (Codex)", "  if (seq === routeSeq) a11yAfterRoute();", "  a11yAfterRoute();"),
     ("js", "a page left early shows its error (Codex)", "    if (seq === routeSeq) showError(e, a);", "    showError(e, a);"),
-    ("js", "every navigation shares one number", "  const seq = ++routeSeq;", "  const seq = routeSeq;"),
+    ("js", "every navigation shares one number", "  const seq = ++routeSeq, encore", "  const seq = routeSeq, encore"),
     ("js", "the same title on every page", "document.title = name ? `${name} — SupCompass` : ", "document.title = "),
     ("js", "the focus moved on the first load", "if (a11yFirst) { a11yFirst = false; return; }", "a11yFirst = false;"),
     ("js", "the focus left where it was", "  target.focus({ preventScroll: true });\n", ""),

@@ -344,7 +344,7 @@ def page_prog(c: Ctx) -> str:
     js = c.js
     parts = [top(js, n) for n in ("narrow", "fmt", "pct", "pct1", "esc", "ACAD_LABEL", "acadLabel", "acadDe", "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "mentionParams", "bandParam", "localAverage", "BAND_SIGMA", "erf", "withinBand", "ZONE_RULES", "MIN_BOUNDS_N", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lecAt", "lire", "FIAB_ZONES", "relireVue", "presSeuil", "sautDe", "fiabiliteOf", "lectureOf", "readList", "voeuxLocal", "moyenneText", "MENTION_SHORT")]   # R5: the average
     parts += [top(js, "vxProfile"), top(js, "REO_LABEL"), top(js, "isReo"), top(js, "bacProfile"), top(js, "profileDkey"), top(js, "AUTRES_LABEL"), top(js, "autresBadge"),
-              top(js, "voeuButton"), top(js, "bindVoeuButton"), top(js, "profileLine"), top(js, "appVoeuLabel"), top(js, "appVoeuButton"),
+              top(js, "voeuButton"), top(js, "bindVoeuButton"), top(js, "profileLine"), top(js, "appNom"), top(js, "appVoeuLabel"), top(js, "appVoeuButton"),
               ]
     parts += [top(js, n) for n in ("vmKey", "vmRowTag", "vxCompte", "SOUS_VOEUX", "SOUS_VOEUX_LIEN", "vxSous", "vxSousTxt", "vxParamedical", "vxParamedicalTxt", "vxLimites", "vxLimitesFill", "vxCompteTxt", "vxTitre",       # audit PR 8: the list's count, one wording
                                    "nbspPct", "LPS_PHRASE", "lpsPhrase", "lpsListe", "SUIV_EXPLAIN", "TOUS_HEAD", "suivPeu", "tauxTousCell", "tousNote",      # audit 10, PR 4

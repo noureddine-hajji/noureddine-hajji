@@ -527,7 +527,7 @@ def publish_ok(mod) -> tuple[bool, str]:
             pass
         finally:
             mod.time, mod._publier, mod.PAUSE = temps, vrai, pause
-        job = re.search(r"\n  build-data:\n.*?\n    timeout-minutes: (\d+)", (WORKFLOWS / "suptracker-data.yml").read_text(encoding="utf-8"), re.S)
+        job = re.search(r"\n  publier:\n.*?\n    timeout-minutes: (\d+)", (WORKFLOWS / "suptracker-data.yml").read_text(encoding="utf-8"), re.S)
         vus, ouvrir = [], mod._ouvrir
         def espion(req, timeout=None):
             vus.append(timeout)
@@ -580,7 +580,7 @@ def publish_ok(mod) -> tuple[bool, str]:
             if ok is not passe or (passe and recu[0] != 24 << 20):
                 bad.append(f"a slow upload, {duree} s allowed: {ok}, {recu[0]} bytes received")
         gros.unlink()
-        if t[0] > mod.DUREE + mod.SILENCE or 75 + (mod.DUREE + mod.SILENCE) / 60 + 10 > int(job.group(1)):
+        if t[0] > mod.DUREE + mod.SILENCE or (mod.DUREE + mod.SILENCE) / 60 + 10 > int(job.group(1)):      # audit 14: this job only publishes, the build has its own time
             bad.append(f"the tries take {t[0] / 60:.0f} minutes, the job {job.group(1)}")
         # a refusal is not a cut: said at once
         st6 = nouvel_etat()
@@ -658,7 +658,7 @@ def triggers(text: str) -> str:
 def workflows_ok(wf: dict[str, str]) -> tuple[bool, str]:
     bad = []
     data = wf.get("suptracker-data.yml", "")
-    i_pub, i_ver = data.find("python scripts/entrepot.py publier"), data.find("python scripts/entrepot.py verifier")
+    i_pub, i_ver = data.find("python3 scripts/entrepot.py publier"), data.find("python3 scripts/entrepot.py verifier")
     i_commit = data.find('git commit -m "Refresh SIES warehouse')
     if not (0 < i_pub < i_ver < i_commit):
         bad.append("data workflow: publier then verifier must come before the commit")
@@ -674,7 +674,7 @@ def workflows_ok(wf: dict[str, str]) -> tuple[bool, str]:
     step = data[data.rfind("- name:", 0, i_pub): i_pub] if i_pub > 0 else ""
     if "GITHUB_TOKEN: ${{ github.token }}" not in step:
         bad.append("data workflow: the publishing step has no token")
-    if not re.search(r"(?m)^permissions:\n  contents: write", data):
+    if not re.search(r"\n  publier:\n(?:    [^\n]*\n)*?    permissions:\n      contents: write\n", data):      # audit 14: this job only
         bad.append("data workflow: releases need contents: write")
     dep = wf.get("suptracker-deploiement.yml")
     if dep is None:
@@ -842,7 +842,7 @@ SCRIPT_MUTANTS = [
     ("a missing database published", 'if not f.exists() or f.stat().st_size == 0:\n            raise', "if False:\n            raise", publish_ok),
 ]
 WORKFLOW_MUTANTS = [
-    ("publish after the commit", "suptracker-data.yml", "          python scripts/entrepot.py publier\n          python scripts/entrepot.py verifier\n", ""),
+    ("publish after the commit", "suptracker-data.yml", "          python3 scripts/entrepot.py publier\n          python3 scripts/entrepot.py verifier\n", ""),
     ("the pointer not committed", "suptracker-data.yml", "data/harvest_fingerprint.txt data/entrepot.json", "data/harvest_fingerprint.txt"),
     ("unchanged inputs never publish a missing pointer", "suptracker-data.yml", " && [ -f data/entrepot.json ]; then", "; then"),
     ("a database committed again", "suptracker-data.yml", "data/harvest_fingerprint.txt data/entrepot.json",
