@@ -452,6 +452,16 @@ function quotaLine(l, mine) {
   const body = /^de\s/i.test(l.texte || "") ? `${t} ${words}` : `${words} : ${t}`;
   return `<li${mine ? ' class="qt-mine"' : ""}>${body}${mine ? ' <span class="qt-tag">votre bac</span>' : ""}</li>`;
 }
+// sprint 9: a share of the places kept for the student's own bac stays in sight; the others fold
+function quotaMien(q) {
+  const p = bacProfile(), re = p && QUOTA_BAC[p.serie];
+  return !!re && ((q && q.lignes) || []).some((l) => l && l.texte && re.test(l.qui || l.texte));
+}
+// a cap on the candidates from elsewhere is said in the fold's title: it can close a door the other rates only open
+function quotaLimite(q) {
+  const l = ((q && q.lignes) || []).find((x) => x && x.sens === "maximum" && isNum(x.taux) && /secteur|acad[ée]mie/i.test(`${x.qui || ""} ${x.texte || ""}`));
+  return !l ? "" : `, dont une limite hors ${/secteur/i.test(`${l.qui || ""} ${l.texte || ""}`) ? "secteur" : "académie"}`;
+}
 function quotasCard(q) {
   const L = ((q && q.lignes) || []).filter((l) => l && typeof l.taux === "number" && l.taux >= 0 && l.taux <= 100 && l.texte);
   if (!L.length) return "";

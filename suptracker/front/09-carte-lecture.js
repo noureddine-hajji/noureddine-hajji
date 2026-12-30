@@ -724,6 +724,8 @@ const posAmb = (zone) => (zone === "ambitieux" ? `<div class="estim">${POS_AMB}<
 const CARTE_NOT_CHANCE = "Une part de candidats et une part d'admis, pas vos chances d'admission.";
 // a share never leaves its « % » alone on the next line of a narrow bubble (« 65,2 % – 100 % »)
 const nbspPct = (h) => String(h).replace(/(\d) %/g, "$1\u00a0%");
+// sprint 9: a figure is never cut from its « % » or its « € »
+const insec = (h) => String(h).replace(/(\d) (?=[%€])/g, "$1\u00a0");
 function cartePosLine(f, ctx) {
   if (f.stats === false || ctx.reo || !ctx.ok) return "";
   const pos = cartePosition((ctx.lec || {})[f.cod_aff_form], f.taux_acces_ens, ctx.band, ctx.g);
@@ -738,6 +740,8 @@ function cartePosLine(f, ctx) {
 // formation's report (carte.suivants): a computed figure, always tagged and with its year
 const SUIV_EXPLAIN = (y) => ` Le taux ${esc(y)} de tous les candidats est calculé sur les nombres de candidats et de propositions publiés par Parcoursup : le ministère n'a pas encore publié le sien.`;
 // audit 12: a rate of the next campaign read on fewer than 20 candidates says so wherever it is printed (rapports.peu; twin: seo.suivant_peu)
+// sprint 9: its badge is in a fold now
+const suivAttente = (sv) => (rpNonRecoupe(sv) ? ` · chiffre ${esc(sv.session)} pas encore recoupé` : "");
 const suivPeu = (sv) => (sv && isNum(sv.peu) ? ` · ${fmt(sv.peu)} candidat${sv.peu > 1 ? "s" : ""} seulement : chiffre fragile` : "");
 function tauxTousLigne(taux, session, sv) {
   return sv && isNum(sv.taux) ? `<span class="muted">Tous candidats :</span> <strong>${pct(sv.taux)}</strong> <span class="muted">en ${esc(sv.session)}, ${pct(taux)} en ${esc(session)} (officiel)${suivPeu(sv)}</span>`

@@ -204,13 +204,18 @@ MUTANTS = [
     ("ingest", "            if cut is None:\n                raise\n", "            raise\n", "CE6", "another dataset after a cut one"),
     ("ingest", "    except (pa.ArrowException, OSError) as exc:", "    except ZeroDivisionError as exc:", "CE6", "an unreadable file sends to another dataset"),
     ("comptes", "if n <= 0 or not (m == 0 or (", "if n <= 0 or not ((", "CE7", "an emptied small table let through"),
-    ("comptes", "m < n * PART", "m < 0", "CE7", "a halved table let through"),
+    ("comptes", "m < n * PART)):", "m < 0)):", "CE7", "a halved table let through"),
     ("comptes", "        if t in voulues:", "        if False:", "CE7", "a wanted fall refused"),
     ("comptes", "        elif set(FACULTATIVES.get(t, ())) & set(absentes):", "        elif False:", "CE7", "an optional source that blocks the refresh"),
     ("comptes", "        elif set(FACULTATIVES.get(t, ())) & set(absentes):", "        elif t in FACULTATIVES:", "CE7", "an optional table lost though its source came"),
     ("comptes", "                m = 0\n", "                continue\n", "CE7", "a session gone let through"),
     ("comptes", "if v == min(a) and max(b) > max(a):", "if False:", "CE7", "a new campaign that blocks the refresh"),
     ("comptes", "if v == min(a) and max(b) > max(a):", "if v == min(a):", "CE7", "the oldest campaign lost for nothing"),
+    ("comptes", "plus >= n - m:", "False:", "CE7", "the map that moves on refused"),
+    ("comptes", "plus >= n - m:", "plus > 0:", "CE7", "a few new rows that hide a loss"),
+    ("comptes", "for w, c in b.items() if w > v)", "for w, c in b.items() if w != v)", "CE7", "rows gone back to an older session"),
+    ("comptes", "                    if len(par) <= TROP:", "                    if 1 < len(par) <= TROP:", "CE7", "a table left with one session not counted by session"),
+    ("comptes", "or t in PAS_PESES:", "or False:", "CE7", "the agenda of a new season refused"),
     ("comptes", "                if n == 1:\n", "                if False:\n", "CE7", "a one-row store never weighed"),
     ("comptes", "    if refus:\n", "    if refus and False:\n", "CE7", "a loss that stops nothing"),
     ("comptes", '        refus.append(f"{b}: no table left")', "        pass", "CE7", "a database gone let through"),
@@ -250,18 +255,30 @@ def ce7(c):
     T, Y, L = "s.duckdb:c.t", "s.duckdb:c.y", "suptracker.duckdb:core.vie_loyer"
     bad, a = [], {T: 1000, "s.duckdb:c.p": 10, "r.duckdb:c.u": 500, Y: 400, f"{Y}#session=2024": 100, f"{Y}#session=2025": 150, f"{Y}#session=2026": 150,
                   "s.duckdb:c.z": 1, "s.duckdb:c.z#octets": 90_000, "s.duckdb:c.r": 1, "s.duckdb:c.r#octets": 30, L: 900,
+                  "rapport_textes.duckdb:main.jpo_agenda": 1, "rapport_textes.duckdb:main.jpo_agenda#octets": 1_345_191,
                   "s.duckdb:c.k_audit": 60, "s.duckdb:c.k_audit#session=2025": 30, "s.duckdb:c.k_audit#session=2026": 30}
     for nom, apres, perd in (("same", {}, 0), ("empty", {T: 0}, 1), ("under half", {T: 499}, 1), ("half", {T: 500}, 0), ("small one shrinks", {"s.duckdb:c.p": 2}, 0),
                              ("small one empty", {"s.duckdb:c.p": 0}, 1), ("two", {T: 0, "r.duckdb:c.u": 1}, 2), ("dropped by the code", {T: None}, 0),
                              ("grown", {T: 9000}, 0), ("a database gone", {"r.duckdb:c.u": None}, 1),
                              ("a session gone", {Y: 250, f"{Y}#session=2025": None}, 1), ("a session halved", {Y: 320, f"{Y}#session=2026": 70}, 1),
                              ("the oldest gone, no new one", {Y: 300, f"{Y}#session=2024": None}, 1),
-                             ("the window moves", {f"{Y}#session=2024": None, f"{Y}#session=2027": 120}, 0),
+                             ("the window moves", {f"{Y}#session=2024": None, f"{Y}#session=2027": 60}, 0),
+                             ("the map moves on to its new session", {Y: 460, f"{Y}#session=2025": 30, f"{Y}#session=2026": 330}, 0),
+                             ("a session falls, the next one hardly grows", {Y: 350, f"{Y}#session=2025": 30, f"{Y}#session=2026": 200}, 1),
+                             ("a session falls, an older one grows", {Y: 400, f"{Y}#session=2024": 230, f"{Y}#session=2025": 20}, 1),
+                             ("only one session left", {Y: 100, f"{Y}#session=2025": None, f"{Y}#session=2026": None}, 3),
+                             ("the open days of a new season", {"rapport_textes.duckdb:main.jpo_agenda#octets": 4_913}, 0),
                              ("a store shrinks", {"s.duckdb:c.z#octets": 900}, 1), ("a setting shrinks", {"s.duckdb:c.r#octets": 2}, 0),
                              ("a list of refusals", {"s.duckdb:c.k_audit": 40, "s.duckdb:c.k_audit#session=2026": 5}, 0)):
         d = {k: v for k, v in {**a, **apres}.items() if v is not None}
         if len(M.pertes(a, d, {})[0]) != perd:
             bad.append((nom, M.pertes(a, d, {})))
+    # Insee's salaries: one file per sector, its newest year only; whichever comes first, nothing is lost
+    sal = "s.duckdb:c.sal"
+    for neuf in ({"2025": 436}, {"2024": 71, "2026": 365}, {"2025": 71, "2026": 365}):
+        d = {sal: 436, **{f"{sal}#annee={k}": v for k, v in neuf.items()}}
+        if M.pertes({sal: 436, f"{sal}#annee=2024": 71, f"{sal}#annee=2025": 365}, d, {})[0]:
+            bad.append(("a newer salary file refused", neuf))
     refus, dits = M.pertes(a, {**a, T: 0}, {T: "source closed"})
     if refus or not any("source closed" in x for x in dits) or M.pertes({T: 0}, {T: 0}, {})[0]:
         bad.append(("a wanted fall refused or not said, or a table already empty", refus, dits))
@@ -292,17 +309,21 @@ def ce7(c):
             bad.append(("counted", lu))
         base(90)
         got.append(M.main(["comparer", f, str(t)]))
+        con = duckdb.connect(str(t / "suptracker.duckdb"))
+        con.execute('DELETE FROM core."a ""b" WHERE session = 2026; INSERT INTO core."a ""b" SELECT i, 2025 FROM range(45) t(i)')
+        con.close()
+        got.append(M.main(["comparer", f, str(t)]))
         base(90, 100)
         got.append(M.main(["comparer", f, str(t)]))
         base(0)
         got += [M.main(["comparer", f, str(t)]), M.main(["autre", f])]
-        if got != [0, 0, 0, 0, 1, 1, 2]:
+        if got != [0, 0, 0, 0, 1, 1, 1, 2]:
             bad.append(("exit codes", got))
         (t / "raw").mkdir()
         (t / "raw" / "manifest.json").write_text(json.dumps({"loyers_app12_2025": {"error": "404"}, "crous_logement": {"rows": 3}}))
         if M.sources_absentes(t) != {"loyers_app12_2025", "crous_restauration"}:
             bad.append(("sources not read", M.sources_absentes(t)))
-    return not bad, bad or "17 falls, wanted ones, optional sources, and the command on a small warehouse"
+    return not bad, bad or "22 falls, the two sectors of the salaries, wanted ones, optional sources, and the command on a small warehouse"
 
 
 @check("CE8 the workflow counts before the build and compares after it, before the hand-over")

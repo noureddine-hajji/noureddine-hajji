@@ -360,15 +360,25 @@ def _compare_answer(ids: str, session: int | None = None):
     known = {c: COMPARE_GARDE.peek(stamp, (c, session)) for c in cods} if stamp[0] else {}
 
     def _run():
-        out = []
+        out, absents = [], []
         for c in cods:
             if known.get(c) is None:
-                f = _compare_item(c, session)
+                # sprint 10: one code the ministry no longer publishes hid the five others; it is named, and the others are answered
+                try:
+                    f = _compare_item(c, session)
+                except HTTPException as e:
+                    if e.status_code != 404:
+                        raise
+                    absents.append(c)
+                    continue
                 known[c] = _json_bytes(jsonable_encoder({k: f.get(k) for k in COMPARE_KEYS}))
                 if stamp[0]:
                     COMPARE_GARDE.keep(stamp, (c, session), known[c])
             out.append(known[c])
-        return b'{"formations":[' + b",".join(out) + b"]}"
+        if absents and not out:
+            raise HTTPException(404, f"formation {absents[0]} introuvable")
+        dits = b',"absents":' + _json_bytes(absents) if absents else b""      # nothing more when every code is known
+        return b'{"formations":[' + b",".join(out) + b"]" + dits + b"}"
 
     try:
         body = _run() if all(known.get(c) for c in cods) else COMPARE_GARDE.run(_run)

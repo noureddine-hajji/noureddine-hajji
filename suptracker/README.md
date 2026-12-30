@@ -10717,6 +10717,38 @@ hide the real ones in the owner's statistics. `api._lu` (the body cut on its way
 there, silently; an answer that is missing while the visitor waits is still counted. Measured with real cut connections: two errors before, none
 after. `redteam_refus11.py` RE5 holds it, with three seeded bugs.
 
+## The formation page opens on what decides (sprint 9.1, January 2027)
+
+On a phone the page took 7 to 11 screens with « Y entrer » open, and repeated the student's rate up to ten times. No published figure has left it.
+The owner approved it on the before/after screenshots on 30 December 2026 (`.claude/decisions.md`):
+
+- « Y entrer » opens on « Portes ouvertes, coût, dossier » (`enBrefCard`; the title names only the blocks the card holds), with sentences of its own: none points at a text of another tab. The four
+  links that stood under L'essentiel (jury, apprenticeship, open days, distance) stand there, once. An IFSI names its compulsory test, quoted below.
+- **Open days** (`jpoLine`): the next date on site first, with its hours; an online one is said « En ligne », and shown beside it when it comes
+  sooner; then how many other dates there are. No Parcoursup deadline is in the page's data, so the block is not called « Dates ».
+- **Without a profile**, « Tous les taux d'accès » comes right after this card and its title gives the published rate of each bac, with the source and
+  the year (`tauxBacsLigne`): « Fiche Parcoursup 2026 : bac général 12 %, bac techno 1 %, bac pro 2 % » where all candidates together read 10,6 %.
+  The ministry's published zeros count too (« Chiffres du ministère 2025 : bac techno aucune proposition (rare) »). An estimate is never in this line
+  (« non publié »; with estimates only, it says that they are inside); under 20 candidates it says so.
+- When the site has no fee to show, the card says so: « Frais de la formation : non connus ici, à demander à l'établissement » (not for a
+  formation given in apprenticeship only: it is free).
+- In L'essentiel the tiles of the rate and of the admits open « Tous les taux d'accès », the fold that holds both.
+- With a profile: the places kept for their bac, then Plan B. On a phone the plans B are one tap away; an « ambitieux » keeps the first one in view.
+  Outside terminale the student's own estimate comes before everything (owner, 26 November 2026).
+- Every other card is the same card, folded under its own title (`pli`): « Tous les taux d'accès », « Places réservées » (« dont une limite hors
+  secteur » when the fiche prints one), « Jusqu'où la liste a été appelée », « Portes ouvertes et webinaires », « Immersions », « Bon à savoir »,
+  then « Plus de chiffres sur l'admission » as before.
+- L'essentiel says « chiffre 2026 pas encore recoupé » beside a rate of the 2026 jury report: the badge that said it is now in a fold (`suivAttente`;
+  `PR_SOURCE.officiel` when that rate stands in the profile's place, no figure being published for the student's bac).
+- A figure is never cut from its « % » or « € » in the first card, the rates' title, Plan B and the notes of L'essentiel's rate (`insec`).
+- A link to a folded card opens its folds; printing opens them all, the plans B too, and closes them afterwards.
+- Length on a 360 x 780 phone, without the site's header and footer: 4.3 to 5.1 screens, 5.4 to 5.6 with a plan B in view, 6 to 6.4 outside terminale
+  and for an IFSI (its official cards stay open), 7.3 to 7.5 for both at once (an IFSI read outside terminale; 23078: 10.2 before).
+  On 80 formations drawn at random, without a profile: 3.8 to 6.5; on 100, with five profiles in turn: 4.3 to 6.2.
+- Red team `scripts/redteam_fiche_courte.py` (FC1 order, FC2 every figure of the API still in the tab and the length, FC3 links, paper, « Retour »,
+  « Partager », plans B, 44 px, FC4 words, FC5 53 seeded bugs, FC6 made-up and hostile input, FC7 real pages derived again from the API; `--real 80`
+  reads 80 formations drawn at random, with five profiles in turn), `tests/test_fiche_courte.py`.
+
 ## The search with a keyboard and a screen reader (audit 14, 28 December 2026)
 
 - **« Retour »** gives the focus back to the formation just opened, in the search, in « Mes vœux » and on every list: the page came back to
@@ -10835,11 +10867,13 @@ check of the data build passed, the warehouse went online, and the site lost the
 - **Counted before and after** (`scripts/comptes.py`): the data workflow counts the three published databases before the build, and compares after it:
   the rows of each table, those of each session or year of a table that stacks several, the size of a table that keeps everything in one row. What
   comes out empty or under half (from 20 rows up), or a database gone, stops the publication.
+- **Rows that move on are not lost**: the map keeps one row per formation, at its newest session, and the salaries the newest file of each sector.
+  A session that falls is let through when the sessions after it gained as many rows. The open days' agenda is not weighed: it starts again on 2 May.
 - **Said, not refused**: a table the code no longer makes; the oldest campaign that leaves as a new one comes; the rents, Crous residences and
   restaurants when their optional source did not come (`FACULTATIVES`); a fall somebody wants, written with its reason in `BAISSES_VOULUES` in the
   pull request that causes it, and taken out by the next one.
 
-Red team `scripts/redteam_carte_entiere.py` (CE1-CE8; 30 seeded bugs, and 4 small warehouses cut in four ways). `tests/test_carte_entiere.py`.
+Red team `scripts/redteam_carte_entiere.py` (CE1-CE8; 35 seeded bugs, and 4 small warehouses cut in four ways). `tests/test_carte_entiere.py`.
 
 ## The server in parts (sprint 8.3, 30 December 2026)
 
@@ -10877,6 +10911,38 @@ Red team `scripts/redteam_carte_entiere.py` (CE1-CE8; 30 seeded bugs, and 4 smal
 - **A branch that only knows the whole file** (`scripts/decoupe_api.py`, to delete once there is none left): run on the whole `api.py`, it cuts it again;
   when a later version makes two parts need one another, it says which names do and moves the smallest helper to `api_socle`, or refuses and says why (AP9);
   `--porter <base> <branch>` merges that branch's changes into the parts; `--lecteurs` turns its red teams to `apitext`.
+
+## /lps and /observatoire read once per warehouse (30 December 2026)
+
+Nothing changes for a visitor. The list of the Licences Portail Santé (`lps.lignes`) and the Observatoire (`observatoire.build`) take no
+parameter, yet were computed again at every request the CDN did not hold. On a development machine: about 0.9 s and 0.5 s each time.
+
+- **Kept** by `tables.kept`, as the other facts of the warehouse: until the file changes, never for a database in memory. An error, a lack of memory
+  included, is raised and nothing is kept.
+- **Who reads them:** `/lps`, `/api/lps` and the sitemap; `/observatoire` and `/api/observatoire`. Each receives its own copy (about 4 ms).
+- **The first list too:** it asked the file's stamp and the database's name about a thousand times, for one answer. Inside `tables.une_reponse()` they
+  are asked once.
+- **Measured** (second request, same machine): `/lps`, `/api/lps`, `/observatoire` and `/api/observatoire` 10 to 40 ms, `/sitemap.xml` 40 to 115 ms (1.1 s
+  before; the rest is its 15,000 or so addresses).
+- **The proof:** `scripts/comparer_api.py`, 806 calls on both versions, these five addresses asked again and again: no difference.
+- Red team `scripts/redteam_listes_gardees.py` (LG1-LG7, 11 seeded bugs; `--real` reads the warehouse and the routes), `tests/test_listes_gardees.py`.
+- **A new warehouse is a new process** (it is, on Vercel): a file replaced under a connection still open would be kept with the new file's stamp.
+
+## Four small defects of audit 14 (sprint 10, 30 December 2026)
+
+- **The comparator with a code no longer published.** One such code out of six hid the five others and the only way out was to empty the list.
+  `/api/compare` now answers the known ones and names the rest in `absents` (the key is there only when there is something to say; only unknown codes
+  stay a 404). The page tells it by its short
+  title and establishment (owner, 30 December) and removes it only when the student asks. A formation that is gone has no title left in the data: it is
+  kept beside the list, in this browser (`basketNoms`, erased with the list), when a formation is added or shown; without it, the number is said.
+- **A stored profile without a mention** was read « assez bien », zone included, while the home said « à faire ». With neither mention nor average it
+  is no profile (`profileOk`); « Mon profil » opens with the rest filled in and nothing is saved before « Enregistrer ».
+- **Words after an address.** `#/f/9220/licence-droit` said « la campagne licence-droit n'est plus publiée »; `#/diplome/licence/droit/abc` stayed on
+  « chargement… » for ever. Only four digits are a campaign, and a diploma's page is recognised with or without words after it.
+- **200 letters without a space** read back in a message made a phone lay the page out at 1,560 px: `overflow-wrap: anywhere` on the messages
+  (`break-word` does not lower the narrowest width of a grid).
+
+Red team `redteam_petits.py` (PT1-PT4): the bytes of each answer against the same codes asked alone, nine stored profiles, a phone, 29 seeded bugs.
 
 ## Three approved texts: a licence as the only solid sécurité, the step after the profile, the Céreq (30 December 2026)
 

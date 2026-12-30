@@ -704,6 +704,23 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 
 - 30 December 2026, PR 8.3: `api.py` is cut into ten parts by moving its code, as the decision of 29 December above allows. No address, answer or word
   changes (README, « The server in parts »).
+- **30 December 2026, a shorter formation page (sprint 9.1): approved on the before/after screenshots (owner: « oui, publie la fiche formation plus
+  courte », answering « Je publie la fiche formation plus courte telle que sur les captures ? »).** On every screen « Y entrer » opens on « Portes ouvertes,
+  coût, dossier », then Plan B, and folds the other cards under their own titles. It changes two earlier decisions of the owner. (1) 4 December 2026,
+  « two plans B shown first »: on a phone they are now all behind « Voir les N plans B », except for an « ambitieux » or a « hors-profil », which keeps
+  the first one in view. (2) 6 December 2026 (sprint A4), « each tab opens on its answer »: « Y entrer » loses this paragraph when L'essentiel, just
+  above, already gives the profile's figure; the other tabs keep theirs. Two more points shown with the screenshots and approved with them: without a
+  profile the detail of the rates is folded, but the published rates of the three bacs stay in sight, in the title of « Tous les taux d'accès »; a fee
+  the site does not know is said (« Frais de la formation : non connus ici, à demander à l'établissement. »). Kept: outside terminale the student's own
+  estimate opens the tab (26 November 2026). An independent review scored the first version 78/100, a second one the corrected version 88/100, before
+  its last corrections; their points are locked by `redteam_fiche_courte.py`.
+- 2026-12-30 (sprint 10), the comparator with a formation no longer published. The owner accepted the sentences with one change, word for word: « définir
+  plutot le titre raccourci de celle ci que le no de la formation ». The page says « Une formation de votre comparateur ([titre]) n'est plus publiée :
+  elle n'est pas dans ce tableau. », button « La retirer du comparateur », in the plural when there are several; when none is published any more, « Les
+  formations de votre comparateur ne sont plus publiées : il n'y a rien à afficher. » The title is the one of the search cards, establishment
+  included; it is kept in the browser with the list. A list made before this change and not opened since has no title: its number is said.
+- 30 December 2026, a stored profile with neither mention nor average is no profile (it was read « assez bien »): the rule « an impossible stored
+  profile is no profile » applied, no new sentence.
 - 2026-12-30 (sprint 10), three pending decisions closed. The owner, word for word: « Oui j'accepte les trois recommandations (1, 2 et 3) et leurs textes ».
   (1) A licence stays a solid sécurité (« solide » describes the entry, not success); for a bac pro or techno whose solid sécurités are all licences, a
   sentence with the ministry's rate says so right after their count, in « Mes vœux » and on the one-page list, instead of the earlier warning. (2) After
