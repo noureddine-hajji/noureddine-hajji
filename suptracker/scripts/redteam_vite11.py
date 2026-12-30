@@ -190,7 +190,9 @@ const { chromium } = require('playwright'), D = JSON.parse(require('fs').readFil
     return { accueil: !!s && s.offsetHeight > 0, avant: getComputedStyle(v, '::before').content, arrive: document.documentElement.className, texte: v.innerText.slice(0, 200) }; });
   const attente = [], retenir = (r) => { attente.push(r); };
   await p.route(APP, retenir);
-  await p.goto(D.base + '/#/calendrier', { waitUntil: 'commit' }); await p.waitForSelector('#trust', { state: 'attached' }); await p.waitForTimeout(200);
+  await p.goto(D.base + '/#/calendrier', { waitUntil: 'commit' }); await p.waitForSelector('#trust', { state: 'attached' });
+  // the page is read before its sheet on a busy machine, when nothing is painted yet: what a student sees starts with the sheet
+  await p.waitForFunction(() => [...document.styleSheets].some((x) => /style\.css/.test(x.href || '')), null, { timeout: 20000 }); await p.waitForTimeout(200);
   out.avantApp = await voir();
   for (const r of attente) await r.abort();
   await p.waitForTimeout(300); out.sansApp = await voir();
