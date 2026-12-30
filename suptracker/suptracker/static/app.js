@@ -1934,8 +1934,8 @@ const hasStoredProfile = (raw) => !!raw && typeof raw === "object" && !Array.isA
 function homeCta() {
   const has = hasStoredProfile(store.get("profile", null));
   const [href, label, note] = has ? ["#/parcours", "Voir où je me situe", "Les formations lues pour votre profil, d'après les admis des années passées."]
-    : ["#/profil", "Créer mon profil", "1 minute, sans compte : votre bac, vos spécialités et votre mention. Il reste dans ce navigateur."];
-  return `<div class="hero-cta"><a class="btnlink primary" href="${href}">${label}</a><p class="small">${note} <a href="#/carte">Ou cherchez directement une formation</a></p></div>`;
+    : ["#/profil", "Créer mon profil", "1 minute : votre bac, vos spécialités et votre mention. Il reste dans ce navigateur."];
+  return `<div class="hero-cta"><a class="btnlink primary" href="${href}">${label}</a><p class="small">Gratuit, indépendant, sans compte.</p><p class="small">${note} <a href="#/carte">Ou cherchez directement une formation</a></p></div>`;
 }
 // audit PR 6 (2026-11-24): the « Je me réoriente » door was below the first screen (841 px on a 768 px laptop, two screens on a
 // phone): the hero names it in one line, a LINK (the hero keeps ONE primary action); a student already outside terminale is

@@ -579,9 +579,9 @@ const AXE_PATH = __AXE__; const AXE = AXE_PATH ? require('fs').readFileSync(AXE_
 # ------------------------------------------------------------------ QC12 the date of each page
 # page: (its date, the digest of the source of its function). The text changed? Write the new date in legal.UPDATED, then both here.
 TEXTES = {
-    "a-propos": ("20 décembre 2026", "0316d4235864"),
+    "a-propos": ("30 décembre 2026", "c4504a3ceb70"),
     "mentions-legales": ("20 décembre 2026", "2ef13cae074d"),
-    "confidentialite": ("30 décembre 2026", "f8d1299616b6"),
+    "confidentialite": ("30 décembre 2026", "269d70313ef9"),
     "accessibilite": ("20 décembre 2026", "803e12e1ddb4"),
 }
 
@@ -606,6 +606,49 @@ def qc12(c: Ctx):
            bool(textes_perimes({**LG.UPDATED, "confidentialite": "20 décembre 2026"}, source)),                             # an old date
            bool(textes_perimes(LG.UPDATED, lambda f: source(f).replace("['confidentialite']", "['a-propos']")))]            # the date of another page
     return not bad and all(vus), f"to date again: {bad}; seeded bugs caught {vus}"
+
+
+# the owner's own answers (29 December 2026, « valide les texte 1 a 5 », « j'accepte ces deux retouches »; 30 December, « j'accepte les quatre corrections »): word for word, never reworded without a new answer
+VALIDES = {
+    "a_propos": (
+        "Qui paie ? SupCompass est payé par son éditeur, sur ses fonds personnels. Aucun établissement, aucune école et aucune marque ne paie pour y figurer ou y être mieux placé.",
+        "Et si le site s'arrêtait ? Nous l'annoncerions à l'avance sur la page d'accueil. Vos vœux sont enregistrés sur Parcoursup, jamais chez nous. "
+        "Votre liste SupCompass reste dans votre navigateur. Imprimez-la avant l'arrêt du site : elle ne s'affichera plus ensuite."),
+    "confidentialite": (
+        "En trois lignes Votre profil, votre moyenne et votre liste sont gardés dans votre navigateur, pas chez nous. "
+        "Pour afficher vos résultats, le site reçoit votre bac, vos spécialités, votre mention, votre académie si vous l'avez indiquée et les numéros des formations, sans votre nom. "
+        "Le site reçoit aussi les mots que vous cherchez. Ils sont comptés et gardés 62 jours au plus, sans votre nom. "
+        "Pas de compte, pas de publicité, pas de cookie. Les visites sont comptées avec un pseudonyme qui change chaque jour.",
+        "Pour limiter les abus, le nombre de messages envoyés dans la journée est compté sous un pseudonyme calculé à partir de votre adresse IP. "
+        "Ce compteur est effacé au bout de deux jours. L'adresse IP n'est pas enregistrée.",
+        "Vous pouvez aussi demander que leur utilisation soit suspendue le temps d'examiner votre demande (droit à la limitation). "
+        "Pour retrouver votre message, indiquez le jour d'envoi, quelques mots de son texte et, si vous l'aviez laissée, votre adresse e-mail.",
+        "base de données qui conserve les compteurs d'audience, les messages du formulaire et, pendant deux jours, le compteur qui limite les abus."),
+}
+
+
+@check("QC13 the trust texts the owner approved on 29 and 30 December 2026, word for word, and true: the contact counter's two days, no « anonyme »")
+def qc13(c: Ctx):
+    bad = [t[:40] for f, textes in VALIDES.items() for t in textes if t not in text_of(getattr(LG, f)())]
+    if '</a><p class="small">Gratuit, indépendant, sans compte.</p>' not in fn_src(c.js, "homeCta"):
+        bad.append("the home's line under the button")
+    if any("anonyme" in text_of(getattr(LG, f)()) for f in VALIDES):
+        bad.append("a pseudonym called anonymous")
+    # the counter is a keyed digest of the address, never the address, and both stores drop it after two days
+    d = date(2026, 12, 29)
+    deux = str(2 * 86400)
+    if "192.0.2.7" in A.visitor_id("192.0.2.7", CT.CAP_KEY, d) or CT.UpstashStore.LIMIT_LUA.count(f", {deux})") != 2 or f"now + {deux}" not in fn_src_py(CT.SqliteStore, "limit"):
+        bad.append("what the counter keeps")
+    with tempfile.TemporaryDirectory() as t:                       # two days later, no other message: a reading or a restart drops it
+        for quoi in ("read", "restart"):
+            st = CT.SqliteStore(Path(t) / f"{quoi}.sqlite")
+            st.limit(("rl:a", 5), ("rl:b", 50))
+            with st._db() as x:
+                x.execute("UPDATE rl SET exp = exp - 172801")
+            st.all() if quoi == "read" else CT.SqliteStore(st.path)
+            if "rl:" in st.dump():
+                bad.append(f"the counter kept after two days ({quoi})")
+    return not bad, f"missing or changed: {bad}"
 
 
 # ------------------------------------------------------------------ QC11 mutation test
@@ -703,6 +746,11 @@ def mutants():
             c.reload()
         out.append((name, apply, restore, checks))
 
+    py("an approved text reworded", LG, "a_propos", lambda f: (lambda: f().replace("à l'avance", "dès que possible")), {"QC13"})
+    py("the counter called anonymous again", LG, "confidentialite", lambda f: (lambda: f().replace("sous un pseudonyme calculé", "de façon anonyme, calculé")), {"QC13"})
+    py("a counter kept a month", CT.UpstashStore, "LIMIT_LUA", CT.UpstashStore.LIMIT_LUA.replace("172800", "2592000"), {"QC13"})
+    py("a counter dropped only by the next message", CT.SqliteStore, "all", lambda f: (lambda self: []), {"QC13"})
+    page_mut("the home without its line", "js", '<p class="small">Gratuit, indépendant, sans compte.</p>', "", {"QC13"})
     page_mut("a message shown unescaped", "stats", "${esc(x.message)}", "${x.message}", {"QC4"})
     page_mut("the page's subjects differ", "js", '["autre", "Autre chose"]', '["autre", "Autre"]', {"QC4"})
     page_mut("success shown on any answer", "js", "if (r && r.status === 201 && d.ok) {", "if (r) {", {"QC6"})

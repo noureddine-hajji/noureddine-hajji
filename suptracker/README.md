@@ -10691,3 +10691,14 @@ after. `redteam_refus11.py` RE5 holds it, with three seeded bugs.
 - On the one-page list a count never leaves its zone at the end of a line.
 
 Red team `scripts/redteam_lecteur.py` (LE1 to LE4, `--browser`), test `tests/test_lecteur.py`. No real screen reader has been run yet.
+
+## Who pays, and what happens to your data, in plain words (sprint 7, PR 7.2)
+
+The owner approved five short texts on 29 December 2026, word for word: who pays for the site and what would happen if it stopped (`/a-propos`), a
+three-line summary at the top of `/confidentialite`, the contact counter told as it is (a pseudonym drawn from the IP address, erased after two days), the
+right to restriction, and « Gratuit, indépendant, sans compte. » under the home's button.
+
+On 30 December the owner accepted four corrections a review asked for: print the list before the site stops; the searched words are received and kept 62 days
+at most; the storage provider keeps that counter too; how to find a message again.
+
+`redteam_conformite.py` QC13 holds these texts and checks the counter's two days in both stores; changing one needs the owner's new answer.
