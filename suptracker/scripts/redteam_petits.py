@@ -3,7 +3,8 @@
 PT1 the comparator's answer: a code no longer published is named, the others are the bytes they were; only unknown codes: 404; an answer
     whose codes are all known has not one byte more; another refusal is never swallowed
 PT2 a stored profile without a mention nor an average is no profile, and the form keeps the rest of it, without a mention made up
-PT3 (--browser) a phone: the comparator shows the known formations, names the other one and removes it on request only; words after the
+PT3 (--browser) a phone: the comparator shows the known formations, tells the other one by its title (its number when
+    this browser never knew it) and removes it on request only; the title is kept where a formation is added, erased with it; words after the
     number of a formation or the name of a diploma change nothing; 200 letters without a space never widen a page; no JS error
 PT4 mutants: each seeded bug is caught (those only a browser sees with --browser)
 """
@@ -22,6 +23,8 @@ from redteam_chiffres import top  # noqa: E402
 APP = ROOT / "suptracker" / "static" / "app.js"
 CSS = ROOT / "suptracker" / "static" / "style.css"
 INCONNU = "999999999"
+NOMS = {"9220": "Licence - Droit, Université Paris Panthéon Assas",
+        "6888": "BUT - Informatique, Institut universitaire de technologie de Lille - Université de Lille"}
 CHECKS = []
 
 
@@ -115,17 +118,24 @@ const { chromium } = require("playwright");
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), p = await c.newPage(); p.setDefaultTimeout(30000);
   p.on("pageerror", (e) => errs.push(String(e)));
   if (a) await p.route(feuille ? "**/style.css*" : "**/app.js*", async (r) => { const s = await (await r.fetch()).text(); if (!s.includes(a)) errs.push("anchor"); await r.fulfill({ contentType: feuille ? "text/css" : "text/javascript", body: s.replace(a, () => z) }); });
-  const X = "x".repeat(200), appels = []; p.on("request", (r) => appels.push(decodeURIComponent(r.url())));
+  const NOM = "Licence <b>Droit</b>, Université d'essai", X = "x".repeat(200), appels = []; p.on("request", (r) => appels.push(decodeURIComponent(r.url())));
   const va = async (h) => { await p.goto("about:blank"); appels.length = 0; await p.goto(B + "/#/" + h); };
   const large = () => p.evaluate(() => [innerWidth, document.documentElement.scrollWidth]);
   await p.goto(B + "/#/aide"); await p.waitForSelector("#view h1");
   if (fait("comparer")) {
-    await p.evaluate(() => localStorage.setItem("basket", '["9220","999999999","6888"]')); await va("compare"); await p.waitForSelector("table.cmp");
+    await p.evaluate(() => localStorage.setItem("basket", '["9220","999999999","6888"]')); await va("compare"); await p.waitForSelector("table.cmp"); o.numero = await p.textContent("#cmp-partis p").catch(() => ""); o.noms = await p.evaluate(() => localStorage.basketNoms || "");
+    await p.evaluate((n) => localStorage.setItem("basketNoms", JSON.stringify({ ...JSON.parse(localStorage.basketNoms || "{}"), 999999999: n, 12: "partie" })), NOM); await va("compare"); await p.waitForSelector("table.cmp");
     o.comparer = await p.evaluate(() => { const w = document.getElementById("cmp-partis"), k = w && w.querySelector("button").getBoundingClientRect(); return { cols: document.querySelectorAll("table.cmp [data-rm]").length, texte: w && w.textContent.replace(/\s+/g, " ").trim(), haut: k && k.height, garde: localStorage.basket }; });
     if (o.comparer.texte) { await p.click("#cmp-retirer"); await p.waitForFunction(() => !document.getElementById("cmp-partis") && document.querySelector("#view h1"), null, { timeout: 5000 }).catch(() => 0); await p.waitForTimeout(400);
-      o.apres = await p.evaluate(() => [localStorage.basket, document.activeElement.tagName, document.getElementById("sr-status").textContent]); }
+      o.apres = await p.evaluate(() => [localStorage.basket, Object.keys(JSON.parse(localStorage.basketNoms || "{}")).sort().join(), document.activeElement.tagName, document.getElementById("sr-status").textContent]); }
     await p.evaluate(() => localStorage.setItem("basket", '["999999999"]')); await va("compare"); await p.waitForSelector("#cmp-vider"); o.seul = await p.textContent("#view .warn");
-    await p.evaluate(() => localStorage.setItem("basket", "[]"));
+    await p.evaluate(() => localStorage.setItem("basket", '["999999999","999999998"]')); await va("compare"); await p.waitForSelector("#cmp-vider"); o.aucune = await p.textContent("#view .warn");
+    // the title is kept where the student adds the formation: on its page, on a card of the search
+    await p.evaluate(() => { localStorage.setItem("basket", "[]"); localStorage.removeItem("basketNoms"); }); await va("f/6888"); await p.waitForSelector("#bask"); await p.click("#bask"); await p.waitForTimeout(900);
+    await va("s/licence%20droit"); await p.waitForSelector("#carte-items [data-cmp]", { state: "attached" }); await p.waitForTimeout(900);
+    o.carte = await p.evaluate(() => { const b = document.querySelector("#carte-items [data-cmp][data-nom]"), r = [b.dataset.cmp, b.dataset.nom]; b.click(); return r; }); await p.waitForTimeout(400);
+    o.ajout = await p.evaluate(() => JSON.parse(localStorage.basketNoms || "{}"));
+    await p.evaluate(() => { localStorage.setItem("basket", "[]"); localStorage.removeItem("basketNoms"); });
   }
   if (fait("profil")) {
     await p.evaluate(() => localStorage.setItem("profile", '{"serie":"bt","academie":"Lyon"}')); await va("profil"); await p.waitForSelector("#pf"); await p.waitForTimeout(500);
@@ -158,7 +168,7 @@ const { chromium } = require("playwright");
   console.log(JSON.stringify({ o, errs })); await b.close(); process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
 """
-PHRASE = f"Une formation de votre comparateur (n° {INCONNU}) n'est plus publiée : elle n'est pas dans ce tableau. La retirer du comparateur"
+PHRASE = "Une formation de votre comparateur (Licence <b>Droit</b>, Université d'essai) n'est plus publiée : elle n'est pas dans ce tableau. La retirer du comparateur"
 
 
 def navigateur(base: str, a: str = "", z: str = "", feuille: str = "", partie: str = "") -> list:
@@ -171,8 +181,16 @@ def navigateur(base: str, a: str = "", z: str = "", feuille: str = "", partie: s
         k = o["comparer"]
         if k["cols"] != 2 or k["texte"] != PHRASE or (k["haut"] or 0) < 44 or k["garde"] != f'["9220","{INCONNU}","6888"]':
             bad.append(("comparer", k))
-        if o.get("apres") != ['["9220","6888"]', "H1", "Formation retirée de votre comparateur"]:
+        if o.get("apres") != ['["9220","6888"]', "6888,9220", "H1", "Formation retirée de votre comparateur"]:
             bad.append(("retirer", o.get("apres")))
+        if f"(n°\u00a0{INCONNU})" not in o["numero"]:
+            bad.append(("no title: its number", o["numero"]))
+        if json.loads(o["noms"] or "{}") != NOMS:
+            bad.append(("the titles of the others", o["noms"]))
+        if o["aucune"] != "Les formations de votre comparateur ne sont plus publiées : il n'y a rien à afficher.":
+            bad.append(("aucune", o["aucune"]))
+        if o["ajout"] != {"6888": NOMS["6888"], o["carte"][0]: o["carte"][1]}:
+            bad.append(("the title kept when added", o["ajout"], o["carte"]))
         if o["seul"] != "La formation de votre comparateur n'est plus publiée : il n'y a rien à afficher.":
             bad.append(("seul", o["seul"]))
     if "profil" in o and (o["profil"] != ["bt", "Lyon", "", '{"serie":"bt","academie":"Lyon"}', False] or o["requetes"]):
@@ -186,7 +204,7 @@ def navigateur(base: str, a: str = "", z: str = "", feuille: str = "", partie: s
         bad.append(("diplome", o["diplome"], o["parti"]))
     if "long" in o and any(x != [390, 390, True] for x in o["long"].values()):
         bad.append(("long", o["long"]))
-    if not partie and set(o) != {"comparer", "apres", "seul", "profil", "requetes", "adresse", "annee", "vieux", "diplome", "parti", "long"}:
+    if not partie and set(o) != {"comparer", "apres", "seul", "numero", "noms", "aucune", "carte", "ajout", "profil", "requetes", "adresse", "annee", "vieux", "diplome", "parti", "long"}:
         bad.append(("a part not read", sorted(o)))
     return bad
 
@@ -209,6 +227,12 @@ MUTANTS = [
 ]
 CSS_REGLE = ".warn, .info, .po-fsum, .po-empty { overflow-wrap: anywhere; }"
 VIVANTS = [
+    ("the title as raw HTML", "esc(noms[c] || `n°\\u00a0${c}`)", "(noms[c] || `n°\\u00a0${c}`)", "", "comparer"),
+    ("the number instead of the title", "esc(noms[c] || `n°", "esc(`n°", "", "comparer"),
+    ("the titles never kept on the page", "  basket.nomme(Object.fromEntries(F.map(", "  void (Object.fromEntries(F.map(", "", "comparer"),
+    ("the title of a formation taken out stays", "this.get().filter((c) => n[c])", "Object.keys(n).filter((c) => n[c])", "", "comparer"),
+    ("not kept from the formation's page", " basket.nomme({ [r.cod_aff_form]: basketNom(r.lib_for_voe_ins, r.g_ea_lib_vx) });", "", "", "comparer"),
+    ("not kept from a card", "  if (nom) basket.nomme({ [cod]: nom });\n", "", "", "comparer"),
     ("the button empties the comparator", "basket.set(basket.get().filter((c) => !partis.includes(c)));", "basket.set([]);", "", "comparer"),
     ("removed without asking", "  const ret = document.getElementById(\"cmp-retirer\");\n", "  basket.set(basket.get().filter((c) => !partis.includes(c)));\n  const ret = document.getElementById(\"cmp-retirer\");\n", "", "comparer"),
     ("the unknown code not said", "const avis = !partis.length ?", "const avis = true ?", "", "comparer"),

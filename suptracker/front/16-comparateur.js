@@ -267,7 +267,7 @@ async function viewCompare() {
   if (typeof routeSeq === "number" && seq !== routeSeq) return;
   // sprint 10: one code of six that is no longer published is named, the others stay; it leaves the list only when the student asks
   const partis = ids.filter((c) => (d.absents || []).includes(c)), un = partis.length === 1;
-  const F = d.formations, years = META.years, cmpSv = (F.find((f) => f.taux_suivant) || {}).taux_suivant;
+  const F = d.formations, noms = basket.noms(), years = META.years, cmpSv = (F.find((f) => f.taux_suivant) || {}).taux_suivant;
   const metric = (f, m) => f.peers.find((p) => p.metric === m) || {};
   const rowsDef = [
     ["Session", (f) => f.record.session], ["Filière", (f) => esc(f.record.fil_lib_voe_acc)],
@@ -324,7 +324,7 @@ async function viewCompare() {
     return { name: r.g_ea_lib_vx + " · " + r.fil_lib_voe_acc + (t ? " · " + t : ""), values: years.map((y) => by[y] ?? null) };
   });
   const moi = bacProfile(), codes = F.map((f) => String(f.record.cod_aff_form));
-  const avis = !partis.length ? "" : `<div class="warn" id="cmp-partis"><p>${un ? "Une formation" : `${partis.length} formations`} de votre comparateur (${partis.map((c) => `n°\u00a0${esc(c)}`).join(", ")}) ${un ? "n'est plus publiée : elle n'est pas" : "ne sont plus publiées : elles ne sont pas"} dans ce tableau.</p>
+  const avis = !partis.length ? "" : `<div class="warn" id="cmp-partis"><p>${un ? "Une formation" : `${partis.length} formations`} de votre comparateur (${partis.map((c) => esc(noms[c] || `n°\u00a0${c}`)).join("\u00a0; ")}) ${un ? "n'est plus publiée : elle n'est pas" : "ne sont plus publiées : elles ne sont pas"} dans ce tableau.</p>
     <button type="button" id="cmp-retirer">${un ? "La" : "Les"} retirer du comparateur</button></div>`;
   const mixte = new Set(F.map((f) => f.record.session)).size > 1;                  // two campaigns side by side: the year stays in sight
   const lignes = (plus) => rowsDef.filter(([l]) => (CMP_PLUS.test(l) && !(mixte && l === "Session")) === plus).map(([l, fn]) => `<tr><th scope="row">${l}</th>${F.map((f) => `<td>${fn(f)}</td>`).join("")}</tr>`).join("");
@@ -337,6 +337,7 @@ async function viewCompare() {
   ${F.flatMap((f) => f.warnings.map((w) => `<div class="warn">${ICONS.warn} ${esc(f.record.g_ea_lib_vx)} : ${esc(w.text)}</div>`)).join("")}
   <div class="card"><h2>Taux d'accès ${yearsSpan()}</h2>${lineLegend(series)}${lineChart(years, series.map((x) => ({ ...x, cut: true })), { cut: ruptureCut(years) })}${ruptureNote(years)}</div>`;
   $view.querySelectorAll("[data-rm]").forEach((b) => { b.onclick = () => basketAction(b.dataset.rm, viewCompare, ["h1"]); });
+  basket.nomme(Object.fromEntries(F.map((f) => [f.record.cod_aff_form, basketNom(f.record.lib_for_voe_ins, f.record.g_ea_lib_vx)])));
   const ret = document.getElementById("cmp-retirer");
   if (ret) ret.onclick = () => {
     basket.set(basket.get().filter((c) => !partis.includes(c)));

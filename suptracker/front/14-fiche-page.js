@@ -171,7 +171,7 @@ async function viewFormation(cod, session, refresh) {
   });
   // audit 8 sixth pass (A1): the in-place refresh redraws the page; the button that held the keyboard focus gets it back
   const refocus = (sel) => () => refreshFiche().then(() => { const el = $view.querySelector(sel); if (el) el.focus(); });
-  document.getElementById("bask").onclick = () => { basket.toggle(r.cod_aff_form); refocus("#bask")(); };
+  document.getElementById("bask").onclick = () => { basket.toggle(r.cod_aff_form); basket.nomme({ [r.cod_aff_form]: basketNom(r.lib_for_voe_ins, r.g_ea_lib_vx) }); refocus("#bask")(); };
   bindVoeuButton(refocus(`[data-voeu="${r.cod_aff_form}"]`));
 }
 

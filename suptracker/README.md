@@ -10883,7 +10883,9 @@ Red team `scripts/redteam_carte_entiere.py` (CE1-CE8; 35 seeded bugs, and 4 smal
 
 - **The comparator with a code no longer published.** One such code out of six hid the five others and the only way out was to empty the list.
   `/api/compare` now answers the known ones and names the rest in `absents` (the key is there only when there is something to say; only unknown codes
-  stay a 404). The page says which number left and removes it only when the student asks.
+  stay a 404). The page tells it by its short
+  title and establishment (owner, 30 December) and removes it only when the student asks. A formation that is gone has no title left in the data: it is
+  kept beside the list, in this browser (`basketNoms`, erased with the list), when a formation is added or shown; without it, the number is said.
 - **A stored profile without a mention** was read « assez bien », zone included, while the home said « à faire ». With neither mention nor average it
   is no profile (`profileOk`); « Mon profil » opens with the rest filled in and nothing is saved before « Enregistrer ».
 - **Words after an address.** `#/f/9220/licence-droit` said « la campagne licence-droit n'est plus publiée »; `#/diplome/licence/droit/abc` stayed on
@@ -10891,4 +10893,4 @@ Red team `scripts/redteam_carte_entiere.py` (CE1-CE8; 35 seeded bugs, and 4 smal
 - **200 letters without a space** read back in a message made a phone lay the page out at 1,560 px: `overflow-wrap: anywhere` on the messages
   (`break-word` does not lower the narrowest width of a grid).
 
-Red team `redteam_petits.py` (PT1-PT4): the bytes of each answer against the same codes asked alone, nine stored profiles, a phone, 23 seeded bugs.
+Red team `redteam_petits.py` (PT1-PT4): the bytes of each answer against the same codes asked alone, nine stored profiles, a phone, 29 seeded bugs.

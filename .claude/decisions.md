@@ -704,3 +704,10 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 
 - 30 December 2026, PR 8.3: `api.py` is cut into ten parts by moving its code, as the decision of 29 December above allows. No address, answer or word
   changes (README, « The server in parts »).
+- 2026-12-30 (sprint 10), the comparator with a formation no longer published. The owner accepted the sentences with one change, word for word: « définir
+  plutot le titre raccourci de celle ci que le no de la formation ». The page says « Une formation de votre comparateur ([titre]) n'est plus publiée :
+  elle n'est pas dans ce tableau. », button « La retirer du comparateur », in the plural when there are several; when none is published any more, « Les
+  formations de votre comparateur ne sont plus publiées : il n'y a rien à afficher. » The title is the one of the search cards, establishment
+  included; it is kept in the browser with the list. A list made before this change and not opened since has no title: its number is said.
+- 30 December 2026, a stored profile with neither mention nor average is no profile (it was read « assez bien »): the rule « an impossible stored
+  profile is no profile » applied, no new sentence.
