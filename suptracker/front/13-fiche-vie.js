@@ -8,13 +8,13 @@ function coutFraisValue(fr) {
   if (fr && fr.montant !== null && fr.montant !== undefined) return `${euros(fr.montant)} par an`;
   return fraisALire(fr) ? "À lire ci-dessous" : "—";
 }
-function coutFraisNote(fr) {
+function coutFraisNote(fr, bref) {
   if (!fr) return "fiche pas encore lue";
   if (fraisALire(fr)) return "la fiche les écrit en toutes lettres";
   if (fr.montant === null || fr.montant === undefined) return "aucun montant sur la fiche";
   // audit 7 round 5 (Sarah): the tile printed 175 € while the fiche's 9 000 € formation continue fee sat far below: the tile says
   // which tariff it shows and that another one exists (no amount added, the fee is quoted lower)
-  return hasFc(fr) ? "selon la fiche Parcoursup, tarif de la formation initiale ; la fiche donne aussi un tarif de formation continue, souvent plus élevé, indiqué plus loin" : "selon la fiche Parcoursup";
+  return hasFc(fr) ? (bref ? "selon la fiche Parcoursup, tarif de la formation initiale ; la fiche donne aussi un tarif de formation continue, souvent plus élevé" : "selon la fiche Parcoursup, tarif de la formation initiale ; la fiche donne aussi un tarif de formation continue, souvent plus élevé, indiqué plus loin") : "selon la fiche Parcoursup";
 }
 // audit 7 round 5 (Sarah): the fiche's own line said « 103 € (CVEC) » and the total counted 105 €: when a fee line prints a CVEC
 // amount other than the official one of the year, the page says which one the total counts (the fiche's line stays verbatim)

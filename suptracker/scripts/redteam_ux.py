@@ -539,8 +539,8 @@ process.stdout.write(JSON.stringify(out));"""
         and re.search(r'id="panel-fiche-c"[^>]*hidden', tabs) is not None and 'aria-selected="true"' in tabs.split("</button>")[0]
     planb = 'role="tab"' in o["planbOnly"] and o["planbOnly"].count('role="tab"') == 2
     vf = js[js.index("async function viewFormation("):js.index("// ---- Plan B: same programme elsewhere")]
-    order = vf.index("${summaryBand(r, d)}") < vf.index("${tabbed(\"fiche\"") < vf.index("Chiffres officiels du ministère") if all(
-        s in vf for s in ("${summaryBand(r, d)}", "${tabbed(\"fiche\"", "Chiffres officiels du ministère")) else False
+    order = vf.index("${summaryBand(r, d)}") < vf.index("${tabbed(\"fiche\"") < vf.index('${prof ? tauxTous : ""}') if all(
+        s in vf for s in ("${summaryBand(r, d)}", "${tabbed(\"fiche\"", '${prof ? tauxTous : ""}')) and vf.count("Chiffres officiels du ministère") == 1 else False   # in the rates' fold (sprint 9.1)
     groups = all(f'["{k}", "' in vf for k in ("admission", "reussite", "emploi", "historique")) and 'bindTabs("fiche");' in vf
     fill = "if (!opts.inline && p) fillZoneTile(d.target);" in js
     vm = js[js.index("async function viewMetier("):js.index("// ---- Sprint 15")]
@@ -601,8 +601,11 @@ def x13(c: Ctx):
 
 
 # ------------------------------------------------------------------ sprint 19: a shorter formation page
-Y_SHOWN = ['<div class="card"><h2>Chiffres officiels du ministère', "${doubletteCard(d.doublettes, (d.suivant && d.suivant.rapport) || d.rapport, d.semblables, profileRate(d, bacProfile()))}", "${appelCard(d.appel)}",
-           '<div id="planb"></div>', "${offerCard(r, d.apprentissage)}"]
+# January 2027, sprint 9: what decides stays in view, every other card is folded under its own title (`pli`), none dropped
+Y_SHOWN = ['${reoFirst ? "" : enBrefCard(r, d, ANS)}', '${reoFirst ? enBrefCard(r, d, ANS) : ""}', "${ifsiTestCard(d.aides)}", "${reoFirst ? reoCard(d.reorientation)", '${plPlie ? "" : places}', '<div id="planb"></div>']
+Y_PLIS = ['<div class="card"><h2>Chiffres officiels du ministère', "${doubletteCard(d.doublettes, (d.suivant && d.suivant.rapport) || d.rapport, d.semblables, profileRate(d, bacProfile()))}",
+          "${plie26(`${campagneCard(d.campagne_suivante, r)}${ficheSuivanteCard(d.fiche_suivante, r)}`)}", "${appelCard(d.appel)}", "${jpoCard(d.jpo)}",
+          "${decouvrirCard(d.immersion, d.handicap)}", "${offerCard(r, d.apprentissage)}", "pli(places, "]
 Y_FOLDED = ["${previsionCard(d.prevision)}", "${timingCard(r, d.history)}", "${lyceeHere(r)}", "Entonnoir · trois étapes distinctes",
             "Position dans la filière"]
 
@@ -610,12 +613,17 @@ Y_FOLDED = ["${previsionCard(d.prevision)}", "${timingCard(r, d.history)}", "${l
 def short_fiche(js: str) -> tuple[bool, str]:
     vf = js[js.index("async function viewFormation("):js.index("// ---- Plan B: same programme elsewhere")]
     y = vf[vf.index('["admission", "Y entrer", `'):vf.index('["jury", "Ce que regarde le jury"')]
-    if '<details class="more-card">' not in y:
-        return False, "no folded block in Y entrer"
+    # the rates' fold is one constant drawn once: right under the first card without a profile, after Plan B with one
+    place = ['  ${prof ? "" : tauxTous}\n', '  <div id="planb"></div>\n  ${prof ? tauxTous : ""}\n']
+    if '<details class="more-card">' not in y or any(y.count(x) != 1 for x in place):
+        return False, "no folded block in Y entrer, or the rates' fold out of its two places"
+    taux = vf[vf.index("tauxTous = pli(") + len("tauxTous = "):vf.index("$view.innerHTML = `\n  <div class=\"card fhead\">")]
+    y = y.replace(place[0], "").replace('  ${prof ? tauxTous : ""}\n', "  ${" + taux + "}\n")
     shown, folded = y.split('<details class="more-card">', 1)
     folded = folded.split("</details>", 1)[0]
-    n_cards = len(re.findall(r'<div class="card">|<div id="planb"></div>|\$\{(?:doubletteCard|appelCard|offerCard|previsionCard|timingCard|lyceeHere)\(', shown))
-    in_view = all(x in shown for x in Y_SHOWN) and n_cards == 5
+    vue, plis = shown.split("${pli(", 1) if "${pli(" in shown else (shown, "")
+    n_cards = len(re.findall(r'<div class="card">|<div id="planb"></div>|\$\{(?:doubletteCard|appelCard|offerCard|previsionCard|timingCard|lyceeHere)\(|enBrefCard\(r', vue))
+    in_view = all(x in vue for x in Y_SHOWN) and all(plis.count(x) == 1 and x not in vue for x in Y_PLIS) and n_cards == 3
     out = all(x in folded and x not in shown for x in Y_FOLDED)
     # the fiche's grid first (owner, 2026-11-13), then the own report, else the similar formations' reports
     # owner, 2026-11-18: the fiche and the own report in ONE card (juryMerged) when the formation has both
@@ -630,8 +638,9 @@ const narrow = () => false;   // read as a wide screen (the phone-light version 
 const P = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const store = { get: (k, d) => d };
 const document = { getElementById: () => null, querySelectorAll: () => [] };
-""" + r2_defs(js) + block(js, "// ---- lot 2 (Claude design guidelines)") + """
-process.stdout.write(JSON.stringify(P.map((jt) => summaryBand({ session: 2025, taux_acces_ens: 40, acc_tot: 30, capa_fin: 30 }, { metiers: null, jury_tab: jt }))));"""
+""" + r2_defs(js) + block(js, "// ---- lot 2 (Claude design guidelines)") + "\n" + re.search(r"(?m)^const insec = .*$", js)[0] + """
+const ifsiRegles = () => [];   // no IFSI here: its own link is checked by redteam_fiche_courte.py
+process.stdout.write(JSON.stringify(P.map((jt) => enBrefCard({ session: 2025 }, { jury_tab: jt }, { jury: jt ? "x" : "", brefDossier: "", brefCout: "" }))));"""
     r = node_run(prog, [{"kind": "own", "session": "<img src=x>"}, {"kind": "semblables"}, None, {"kind": "grille", "session": "<b>2026"}])
     if r is None:
         return in_view and out and same and compact, "node not installed"
@@ -646,14 +655,17 @@ process.stdout.write(JSON.stringify(P.map((jt) => summaryBand({ session: 2025, t
                 f"header compact {compact}; summary link (own, similar, grid, none, escaped) {link}")
 
 
-@check("X16 sprint 19: Y entrer shows 5 cards and folds the others; the summary links to the jury tab; a compact header")
+@check("X16 sprints 19 and 9 (2027): Y entrer shows what decides and folds every other card, none dropped; it links to the jury tab; a compact header")
 def x16(c: Ctx):
     return short_fiche(c.js)
 
 
 SHORT_MUTANTS = [
-    ("prevision back in view", "  ${appelCard(d.appel)}\n  <div id=\"planb\"></div>", "  ${appelCard(d.appel)}\n  ${previsionCard(d.prevision)}\n  <div id=\"planb\"></div>"),
-    ("Plan B folded", "  <div id=\"planb\"></div>\n  ${offerCard(r, d.apprentissage)}\n  <details class=\"more-card\">", "  ${offerCard(r, d.apprentissage)}\n  <details class=\"more-card\">\n  <div id=\"planb\"></div>"),
+    ("prevision back in view", "  <div id=\"planb\"></div>\n", "  ${previsionCard(d.prevision)}\n  <div id=\"planb\"></div>\n"),
+    ("Plan B folded", "  <div id=\"planb\"></div>\n  ${prof ? tauxTous : \"\"}", "  ${prof ? tauxTous : \"\"}\n  ${pli(`<div id=\"planb\"></div>`, \"x\")}"),
+    ("a card dropped", "  ${pli(`${appelCard(d.appel)}`", "  ${pli(``"),
+    ("the rates back in view", "  <div id=\"planb\"></div>\n", "  <div class=\"card\"><h2>Chiffres officiels du ministère</h2></div>\n  <div id=\"planb\"></div>\n"),
+    ("the rates' fold gone without a profile", '  ${prof ? "" : tauxTous}\n', ""),
     ("nothing folded", '<details class="more-card"><summary><strong>Plus de chiffres sur l\'admission</strong>', '<div class="more-card"><summary><strong>Plus de chiffres sur l\'admission</strong>'),
     ("link without a jury tab", "d.jury_tab = !juryHtml ? null :", "d.jury_tab = false ? null :"),
     ("report session unescaped", "son rapport public ${esc(d.jury_tab.session)}", "son rapport public ${d.jury_tab.session}"),

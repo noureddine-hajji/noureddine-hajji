@@ -1866,6 +1866,18 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
 /* sprint 10: 200 letters without a space, typed in a field and read back in a message, made the phone lay the whole page out at 1,560 px.
    « anywhere », not « break-word »: the status is a grid, whose narrowest width « break-word » does not lower */
 .warn, .info, .po-fsum, .po-empty { overflow-wrap: anywhere; }
+/* January 2027, sprint 9: a shorter formation page. « Portes ouvertes, coût, dossier », the folds, and one zone pill on a phone */
+#en-bref .eb-bloc { border-top: 1px solid var(--line); padding: 8px 0; }
+#en-bref .eb-bloc:last-child { padding-bottom: 0; }
+#en-bref h3 { margin: 0 0 2px; }
+#en-bref p { margin: 4px 0; }
+.pli > .card { margin-top: 0; }
+.pli > summary .pli-ligne { display: block; margin-top: 4px; font-weight: 400; }
+.tabpanel .pli > .card:last-child, .tabpanel #planb > .card:last-child { border-bottom: 2px solid var(--edge); }
+@media (max-width: 720px) {
+  .summary .sum-grid:has(#sum-zone-mini:not([hidden])) #sum-zone .sum-value { display: none; }   /* the pill stands in the access tile, right above */
+  .tabpanel > .more-card { margin: 6px 0; }
+}
 /* audit 12, lot 3 [f] (28 December 2026): on a phone, a link or a box that stands alone is 44 px for a thumb. Links inside a sentence and the
    footer (24 px, WCAG 2.5.8) stay as they are. « screen »: an A4 sheet is under 720 px wide, and paper has no thumb */
 @media screen and (max-width: 720px) {
