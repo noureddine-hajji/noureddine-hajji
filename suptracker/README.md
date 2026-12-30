@@ -8955,7 +8955,7 @@ Lot M (quality):
 - Filters: a right-hand dropdown opens towards the left when it would leave the window (800-1280 px).
 
 The owner's three decisions:
-- With an average, a published bracket 15 points wide or more is THE figure (« entre 12,5 % et 73 % », « chiffres publiés »),
+- With an average, a published bracket 15 points wide or more is THE figure (« entre 12,5 % et 73 % », « chiffres calculés » since 30 December),
   the narrow estimate second (`posMainTxt`, `posWhoTxt`), on the search card, L'essentiel, Mes vœux and the one-page sheet.
 - Without a keyword, the formations absent from the latest Parcoursup map come last in the search list (`absLast`).
 - A zone of medium or weak reliability is drawn dashed and lighter (`z-fiab-moyenne`, `z-fiab-faible`).
@@ -10046,7 +10046,7 @@ Audit of 27 December 2026; each point was measured on the warehouse before it wa
 - **« Admis sous votre moyenne »** was « publié » and « estimation » on one figure in the shared list. With an average the bounds are read
   inside the mention, so no source prints them: the list now reads « entre X et Y (calculé) ; avec votre moyenne : Z », under
   « estimation ». « Où je me situe » keeps « (estimation) » in its header and on a phone; the cell no longer says « Valeur exacte ».
-  Open question for the owner: the search card, L'essentiel and « Mes vœux » still say « publié » on that range (their wording of 18 December 2026).
+  Since 30 December 2026 (owner) the search card, L'essentiel, « Mes vœux » and « Pourquoi cette zone ? » say « calculé » on that range too, never « publié ».
 - **Vœux per place of a shared exam**: the seven Sciences Po (eight sites) of the concours commun publish the same 10,668 candidates. They are divided
   by the 1,163 places of the exam (9 per place), not by one school's (71). The eight lose « Forte demande », in the lists too.
   `tension.PLACES_SQL` and `tension.concours`; right as soon as the server restarts, whatever class the warehouse stored. « 1 vœu ».

@@ -167,7 +167,7 @@ def aj3(c: Ctx):
     js = code(c.js)
     if "const SHARE_WIDE = 0.2;" not in js or 'title=\\"La mention seule ne permet pas de dire mieux.\\">(fourchette large)</span>' not in js:   # short: the bac techno sheet stays on one A4 page (UP6)
         bad.append("a wide mention-or-less range is not said")
-    if "posWide(posW) ? ` Pour votre bac, les chiffres publiés disent seulement" not in js:
+    if "posWide(posW) ? ` Pour votre bac, les chiffres calculés disent seulement" not in js:
         bad.append("« Pourquoi » does not say the wide published range")
     if "Nom : ______________________ &nbsp; Classe : __________" not in js or "tiers(zoneLegend())" not in js:
         bad.append("the shared list lacks the Nom / Classe line or its legend is not in the third person")

@@ -694,3 +694,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   sera le mieux ». Reverses the calendar of sprints 8, 9 and 10 in `suptracker/docs/sprints_janvier_2027.md`. Unchanged: the shorter formation page
   still needs the owner's yes on screenshots before its merge. These words do not name the freeze (18 January - 11 March 2027): its rule stands until the
   owner says otherwise.
+- 30 December 2026, later (owner: « remplace « publié » par « calculé » sur ces fourchettes »): the wide range of the admits, read inside the student's mention
+  over several campaigns, says « calculé » on the card, in L'essentiel, in « Mes vœux » and in « Pourquoi cette zone ? », as the shared list already did. The
+  counts of one campaign keep « chiffres publiés ».
