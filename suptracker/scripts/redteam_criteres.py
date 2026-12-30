@@ -54,6 +54,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402
 import nodefile  # noqa: E402
 SRC = ROOT / "scripts" / "criteres_classement.py"
@@ -674,7 +675,7 @@ def cr6(js: str) -> list[str]:
     if ("criteresCard(d.criteres, r.fiche_url)" not in vf or "grHtml + crHtml + repHtml" not in vf or "bindCriteres(d.criteres)" not in vf
             or 'kind: "criteres"' not in vf):
         bad.append("the jury tab does not show the card")
-    if "CRT.for_formation(" not in (ROOT / "suptracker" / "api.py").read_text(encoding="utf-8") \
+    if "CRT.for_formation(" not in apitext.API.read_text(encoding="utf-8") \
             or "criteres.build(con, textes=rapports.textes_path(" not in (ROOT / "suptracker" / "build.py").read_text(encoding="utf-8"):
         bad.append("the API or the build does not serve the criteria")
     return bad

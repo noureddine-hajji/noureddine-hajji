@@ -20,6 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 from suptracker import journey as J, planb as PB, voeux as VX  # noqa: E402
 
 CHECKS: list = []
@@ -147,7 +148,7 @@ JOURNEY_MUTANTS = [("tenths not guarded", "abs(v * 10 % 1.0 - 0.5) < 1e-5 * 10",
 
 def mutant(mod, a, b):
     import types
-    src = Path(mod.__file__).read_text(encoding="utf-8")
+    src = apitext.chemin(mod.__file__).read_text(encoding="utf-8")
     if src.count(a) != 1:
         return None
     m = types.ModuleType(mod.__name__ + "_mutant")
@@ -306,7 +307,7 @@ def ll6(c):
     if not c.real:
         return True, "skipped: no real warehouse"
     from suptracker import api
-    src, vrai = Path(api.__file__).read_text(encoding="utf-8"), api._con
+    src, vrai = apitext.API.read_text(encoding="utf-8"), api._con
     try:
         bad = routes(api, c.con)
     finally:

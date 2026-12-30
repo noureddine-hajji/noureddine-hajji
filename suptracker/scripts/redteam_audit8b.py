@@ -30,6 +30,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402  (lot 1, PR 9: Node programs through a file)
 
 CHECKS = []
@@ -229,7 +230,7 @@ def ab1(c: Ctx):
     from suptracker import journey as J, voies as VO, calibration as CAL
     JM = c.mod("journey")                                 # voie_rates as written (a mutant's, in the mutation test)
     bad, n_seen = [], 0
-    api = (PKG / "api.py").read_text()
+    api = apitext.API.read_text()
     for s_ in ("voie=VO.valid(_con().cursor(), serie, voie))        # audit 8 lot B",
                "voie=VO.valid(_con().cursor(), serie, voie), moyenne=moy))", "voie=VO.valid(_con().cursor(), serie, voie)))),", "(*key, dkey, band, serie, lecture, vk), build)",
                "lecture=bool(lecture), voie=vk)", '|colonnes|prete)$"), voie: str | None = Query(None, max_length=120)):\n    """Sprint "Carte"'):      # the zones' own parameter (api._adresse_connue reads the signature)

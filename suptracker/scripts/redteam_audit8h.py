@@ -36,6 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 from redteam_audit8g import con, node  # noqa: E402  (the same Node and warehouse helpers)
 
 CHECKS = []
@@ -58,7 +59,7 @@ class Ctx:
         self.html = over.get("html", (STATIC / "index.html").read_text())
         self.voeux = over.get("voeux", (PKG / "voeux.py").read_text())
         self.precomp = over.get("precomp", (PKG / "precomp.py").read_text())
-        self.api = over.get("api", (PKG / "api.py").read_text())
+        self.api = over.get("api", apitext.API.read_text())
         self.seo = over.get("seo", (PKG / "seo.py").read_text())
         self.search = over.get("search", (PKG / "search.py").read_text())
 
@@ -67,7 +68,7 @@ class Ctx:
         import types
         real = importlib.import_module(f"suptracker.{name}")
         src = getattr(self, name)
-        if src == (PKG / f"{name}.py").read_text():
+        if src == apitext.chemin(PKG / f"{name}.py").read_text():
             return real
         m = types.ModuleType(f"suptracker._mut_{name}")
         m.__package__ = "suptracker"

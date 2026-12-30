@@ -57,6 +57,7 @@ from pathlib import Path
 import duckdb
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -91,7 +92,7 @@ class Ctx:
         self.db = db if db and Path(db).exists() else None
         self.real = real and self.db is not None
         self.browser = browser and self.db is not None
-        self.src = {k: (ROOT / "suptracker" / f"{k}.py").read_text() for k in ("planb", "api", "voeux", "multiples", "carte")}
+        self.src = {k: apitext.chemin(ROOT / "suptracker" / f"{k}.py").read_text() for k in ("planb", "api", "voeux", "multiples", "carte")}
         self.js = (ROOT / "suptracker" / "static" / "app.js").read_text()
         self.readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""
         self.claude = memoire.texte() if bool(memoire.fichiers()) else ""

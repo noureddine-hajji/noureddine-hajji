@@ -30,6 +30,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402
 import nodefile  # noqa: E402
 import redteam_langage as LA  # noqa: E402
@@ -234,7 +235,7 @@ ZONE_FUNCS = ("zoneOf", "zoneRatePick", "profileRate", "profileRateAn", "voeuxFi
 @check("FS4 wiring: served, shown after the next-campaign report card, read by no zone / prévision / Plan B / Mes vœux code")
 def fs4(c: Ctx):
     bad = []
-    api = (ROOT / "suptracker" / "api.py").read_text(encoding="utf-8")
+    api = apitext.API.read_text(encoding="utf-8")
     if '"fiche_suivante": _fiche_suivante_block(rec),' not in api or "PO.suivante(_con().cursor(), rec[\"cod_aff_form\"], rec[\"session\"])" not in api:
         bad.append("the API does not serve it")
     if "${campagneCard(d.campagne_suivante, r)}${ficheSuivanteCard(d.fiche_suivante, r)}" not in c.js:

@@ -42,6 +42,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 CHECKS = []
@@ -69,7 +70,7 @@ class Ctx:
     def __init__(self, db: Path, real: bool = False):
         self.db = db if db and db.exists() else None
         self.real = real and self.db is not None
-        self.src = {k: (ROOT / "suptracker" / f"{k}.py").read_text() for k in ("staging", "indicators", "build", "api", "carte")}
+        self.src = {k: apitext.chemin(ROOT / "suptracker" / f"{k}.py").read_text() for k in ("staging", "indicators", "build", "api", "carte")}
         self.charge = (ROOT / "scripts" / "charge.py").read_text()
         self.workflow = (ROOT.parent / ".github" / "workflows" / "suptracker-data.yml").read_text()
         self.vercelignore = (ROOT / ".vercelignore").read_text()
@@ -370,7 +371,7 @@ def so5(c: Ctx):
     base = ROOT.name
     out = M.vercel_ignored(f"{base}/data/sources_brutes.duckdb", c.vercelignore)
     keep = [f for f in ("data/suptracker.duckdb", "data/rapport_textes.duckdb", "suptracker/api.py", "suptracker/staging.py",
-                        "suptracker/static/app.js") if M.vercel_ignored(f"{base}/{f}", c.vercelignore)]
+                        "suptracker/static/app.js", *(f"suptracker/{p.name}" for p in (ROOT / "suptracker").glob("api_*.py"))) if M.vercel_ignored(f"{base}/{f}", c.vercelignore)]
     return out and not keep, f"side file dropped {out}; kept files dropped {keep}"
 
 

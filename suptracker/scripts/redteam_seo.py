@@ -49,6 +49,7 @@ from suptracker import cache as CACHE  # noqa: E402
 from suptracker import seo as SEO  # noqa: E402
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 STATIC = ROOT / "suptracker" / "static"
@@ -479,7 +480,7 @@ def name_ok(html: str, js: str, api_title: str) -> tuple[bool, str]:
     files = {p.name: p.read_text() for p in [STATIC / "index.html", STATIC / "app.js", STATIC / "stats.js"]}
     files["index.html"] = html
     files["app.js"] = js
-    py_visible = [ROOT / "suptracker" / f for f in ("api.py", "glossary.py", "search.py", "seo.py")]
+    py_visible = [apitext.chemin(ROOT / "suptracker" / f) for f in ("api.py", "glossary.py", "search.py", "seo.py")]
     # the Vercel setting names (SUPTRACKER_…) are technical and kept on purpose: the owner set them on Vercel
     old = [n for n, t in files.items() if re.search(r"(?i)sup\s*tracker", re.sub(r"SUPTRACKER_[A-Z_]+", "", t))] + \
           [p.name for p in py_visible if re.search(r"SupTracker", p.read_text())]
@@ -704,7 +705,7 @@ def g10(c: Ctx):
     for name, old, new in MUTANTS:
         trial(name, "seo", SEO_PY, old, new, put_seo, back_seo)
     for name, old, new in API_MUTANTS:
-        trial(name, "api", ROOT / "suptracker" / "api.py", old, new, put_api, back_api)
+        trial(name, "api", apitext.API, old, new, put_api, back_api)
     for name, old, new in CACHE_MUTANTS:
         trial(name, "cache", ROOT / "suptracker" / "cache.py", old, new, put_cache, back_cache)
     for group, attr in ((JS_MUTANTS, "js"), (HTML_MUTANTS, "html")):

@@ -23,9 +23,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 JS, AIDES, LISTE, API = (ROOT / "suptracker" / x for x in ("static/app.js", "aides.py", "liste.py", "api.py"))
+API = apitext.API
 CHECKS = []
 HOSTILE = '"><img src=x onerror=alert(1)>'
 PCS = "https://www.parcoursup.gouv.fr/x"

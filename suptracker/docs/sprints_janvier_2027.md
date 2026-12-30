@@ -175,7 +175,7 @@ Source : l'audit complet du 27 décembre 2026 (huit spécialistes, moyenne 73,1 
 ### Sprint 8 : découpage du code (trois PR, aucune différence visible pour l'élève)
 - **PR 8.1 : une seule porte d'entrée pour les contrôles.** 176 contrôles lisent `app.js` directement. Ils passeront tous par un lecteur commun (`scripts/jstext.py` existe déjà). Le site ne change pas. Preuve : chaque contrôle donne le même résultat avant et après.
 - **PR 8.2 : `app.js` (12 300 lignes) découpé par domaine.** Socle, profil, recherche et carte, fiche, « Mes vœux », comparateur, pages d'aide. Un seul fichier allégé est toujours servi à l'élève : même nombre de requêtes, script plus petit. Preuve : le fichier servi donne les mêmes écrans sur 93 pages ; budgets de vitesse tenus ou meilleurs.
-- **PR 8.3 : `api.py` (2 400 lignes) découpé par domaine.** Formations, zones et vœux, recherche, pages Google, audience, contact. Preuve : mêmes adresses, mêmes réponses à l'octet près sur un jeu de 500 appels.
+- **PR 8.3 : `api.py` (2 400 lignes) découpé par domaine.** Formations, zones et vœux, recherche, pages Google, audience, contact. Preuve : mêmes adresses, mêmes réponses à l'octet près sur un jeu de 500 appels. *Préparée le 30 décembre 2026 : dix fichiers, 766 appels comparés (README, « The server in parts »).*
 - Un aperçu Vercel avant chaque fusion : ces PR changent ce que le serveur emballe.
 
 ### Sprint 9 : une fiche formation plus courte

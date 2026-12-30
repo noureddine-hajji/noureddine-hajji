@@ -22,11 +22,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402
 import nodefile  # noqa: E402
 from redteam_robustesse import top  # noqa: E402
 
 APP, MET, API = (ROOT / "suptracker" / x for x in ("static/app.js", "metiers.py", "api.py"))
+API = apitext.API
 DB = ROOT / "data" / "suptracker.duckdb"
 NOMS = ("FR_COLL", "foldText", "REGION_NOM", "regionNom", "ANCIENNES_REGIONS", "ACAD_LABEL", "acadLabel", "acadLieu", "acadDe", "lieuKey", "villeLabel", "carteLieux", "carteLieu")
 API_SRC = API.read_text(encoding="utf-8")

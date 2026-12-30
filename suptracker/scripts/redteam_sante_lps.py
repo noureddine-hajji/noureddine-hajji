@@ -27,6 +27,7 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402
 import nodefile  # noqa: E402,F401
 from redteam_audit8g import node  # noqa: E402
@@ -50,7 +51,7 @@ class Ctx:
         self.real = real and DB.exists()
         self.js = src.get("js") or (ROOT / "suptracker/static/app.js").read_text(encoding="utf-8")
         self.cs = src.get("cs") or (ROOT / "suptracker/lps.py").read_text(encoding="utf-8")
-        self.api = src.get("api") or (ROOT / "suptracker/api.py").read_text(encoding="utf-8")
+        self.api = src.get("api") or apitext.API.read_text(encoding="utf-8")
 
 
 # ------------------------------------------------------------------ SP1

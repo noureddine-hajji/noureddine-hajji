@@ -41,6 +41,7 @@ import unicodedata
 from pathlib import Path
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -682,7 +683,7 @@ def v8(c: Ctx):
     b = (ROOT / "suptracker" / "build.py").read_text()
     if "reconnaissance.build(con)" not in b or "vie.build(con, raw_dir" not in b:
         bad.append("build.py")
-    api = (ROOT / "suptracker" / "api.py").read_text()
+    api = apitext.API.read_text()
     for w in ('"reconnaissance": RC.for_formation(', 'vie = VIE.for_formation(', '"vie": vie,', '@app.get("/api/reconnaissance")'):
         if w not in api:
             bad.append(f"api: {w}")

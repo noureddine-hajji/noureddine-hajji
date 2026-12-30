@@ -49,6 +49,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 import nodefile  # noqa: E402
 
@@ -77,7 +78,7 @@ class Ctx:
         self.py = py or {}
 
     def src(self, name: str) -> str:
-        return self.py.get(name) or (PKG / f"{name}.py").read_text()
+        return self.py.get(name) or apitext.chemin(PKG / f"{name}.py").read_text()
 
     def module(self, name: str):
         import importlib

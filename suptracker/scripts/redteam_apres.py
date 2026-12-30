@@ -26,6 +26,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 from redteam_clavier_tel import server  # noqa: E402
 from redteam_zone_unique import node, top  # noqa: E402
 
@@ -372,7 +373,7 @@ def ma4(js: str) -> list:
 
 def ma5(js: str) -> list:
     from suptracker import analytics as AN, cache as C
-    bad, api, ch = [], (ROOT / "suptracker" / "api.py").read_text(encoding="utf-8"), (ROOT / "scripts" / "chauffe.py").read_text(encoding="utf-8")
+    bad, api, ch = [], apitext.API.read_text(encoding="utf-8"), (ROOT / "scripts" / "chauffe.py").read_text(encoding="utf-8")
     pol = dict((a, b) for a, b, _c in C.POLICY)
     for r, fn in (("/api/metiers-apres", "metiers_apres"), ("/api/metiers-apres/codes", "metiers_apres_codes")):
         if f'@app.get("{r}")\ndef {fn}():' not in api or pol.get(r) != C.PUBLIC or f'"{r}"' not in ch:

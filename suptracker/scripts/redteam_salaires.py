@@ -32,6 +32,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 
 from suptracker import salaires as S  # noqa: E402
 from suptracker import success as SU  # noqa: E402
@@ -108,7 +109,7 @@ class Ctx:
         self.con = duckdb.connect(str(db), read_only=True) if real else crafted()
         self.paysage = SU.SIES_PAYSAGE if real else PAYSAGE
         self.js = js if js is not None else (STATIC / "app.js").read_text()
-        self.api = api if api is not None else (ROOT / "suptracker" / "api.py").read_text()
+        self.api = api if api is not None else apitext.API.read_text()
         self.latest = self.con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
         q = f"""SELECT cod_aff_form, fili, contrat_etab FROM core.formation_year WHERE session = {self.latest}
                 AND fili IN ('Licence', 'Licence_Las', 'Ecole d''Ingénieur', 'Ecole de Commerce', 'BUT', 'BTS') ORDER BY cod_aff_form"""

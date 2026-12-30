@@ -38,6 +38,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402
 import nodefile  # noqa: E402
 from suptracker import carte_suivie as CS  # noqa: E402
@@ -227,7 +228,7 @@ def cv3(c: Ctx):
         bad.append(f"no rule: absentes {a}")
     if LI.presence(old, "I9") != {"session": 2026, "dans": True, "retiree": False, "pas_encore": False, "apres": None}:
         bad.append("no rule: presence")
-    api = (ROOT / "suptracker" / "api.py").read_text(encoding="utf-8")
+    api = apitext.API.read_text(encoding="utf-8")
     body = api[api.find("def journey_stage2"):][:3000]
     if 'gone = set(CSV.retirees(_con().cursor()))' not in body or 'f.get("cod_aff_form") not in gone' not in body:
         bad.append("Mon parcours (/api/journey/stage2) does not drop the formations off the newest map")

@@ -46,6 +46,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 STATIC = ROOT / "suptracker" / "static"
 CHECKS = []
@@ -74,7 +75,7 @@ class Ctx:
         self.db = db if db and Path(db).exists() else None
         self.real, self.browser = real and self.db is not None, browser
         self.js = (STATIC / "app.js").read_text()
-        self.src = {k: (ROOT / "suptracker" / f"{k}.py").read_text() for k in ("api", "cache", "legal", "analytics", "seo")}
+        self.src = {k: apitext.chemin(ROOT / "suptracker" / f"{k}.py").read_text() for k in ("api", "cache", "legal", "analytics", "seo")}
         self.readme = (ROOT / "README.md").read_text()
         self.claude = memoire.texte() if bool(memoire.fichiers()) else ""
         self.prive = None            # a mutant may replace the server's list

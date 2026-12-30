@@ -40,6 +40,7 @@ from suptracker import carte as CA  # noqa: E402
 from suptracker import observatoire as OBS  # noqa: E402
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 STATIC = ROOT / "suptracker" / "static"
@@ -525,7 +526,7 @@ def ob6(c: Ctx):
 @check("OB7 wiring: route, menus, TAB_OF, ROUTE_NAME, shared cache, analytics, release guard, feature")
 def ob7(c: Ctx):
     from suptracker import analytics, cache
-    api_src = (ROOT / "suptracker" / "api.py").read_text()
+    api_src = apitext.API.read_text()
     route = 'if (a === "observatoire") return await viewObservatoire();' in c.js
     # PR T7 (owner, 2026-12-02): behind « Comprendre les chiffres » (in both menus), which its tab marks
     menus = c.html.count('<a href="#/chiffres" data-tab="chiffres">Comprendre les chiffres</a>') == 2 \

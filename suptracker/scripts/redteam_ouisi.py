@@ -42,6 +42,7 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import jstext  # noqa: E402
 import memoire  # noqa: E402  (CLAUDE.md, the rules and the decisions journal)
 import redteam_apresjuin as AJ  # noqa: E402  (the page's stand-ins in Node)
@@ -86,7 +87,7 @@ class Ctx:
     def __init__(self, db: Path | None = None, real: bool = False, browser: bool = False):
         self.db = Path(db) if db and Path(db).exists() else None
         self.real, self.browser = real and self.db is not None, browser
-        self.src = {p.name: p.read_text(encoding="utf-8") for p in sorted((ROOT / "suptracker").glob("*.py"))}
+        self.src = {p.name: p.read_text(encoding="utf-8") for p in apitext.fichiers()}
         self.js, self.css = (STATIC / "app.js").read_text(encoding="utf-8"), (STATIC / "style.css").read_text(encoding="utf-8")
         self.pages = {n: (STATIC / n).read_text(encoding="utf-8") for n in ("stats.js", "entree.js", "index.html")}
         self.readme, self.memoire = (ROOT / "README.md").read_text(encoding="utf-8"), memoire.texte()

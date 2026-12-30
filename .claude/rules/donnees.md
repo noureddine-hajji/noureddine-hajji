@@ -10,6 +10,7 @@ paths:
   - "suptracker/suptracker/admis.py"
   - "suptracker/suptracker/aides.py"
   - "suptracker/suptracker/api.py"
+  - "suptracker/suptracker/api_*.py"
   - "suptracker/suptracker/cache.py"
   - "suptracker/suptracker/calibration.py"
   - "suptracker/suptracker/carte.py"

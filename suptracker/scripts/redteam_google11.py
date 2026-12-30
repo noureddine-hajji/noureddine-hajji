@@ -32,6 +32,7 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 FILES = {"js": "static/app.js", "seo": "seo.py", "lps": "lps.py", "nouvelle": "nouvelle.py", "api": "api.py"}
@@ -50,7 +51,7 @@ def check(name):
 class Ctx:
     def __init__(self, db, real, browser=False, **src):
         self.db, self.real, self.browser = db, real, browser
-        self.src = {k: src.get(k) or (ROOT / "suptracker" / p).read_text(encoding="utf-8") for k, p in FILES.items()}
+        self.src = {k: src.get(k) or apitext.chemin(ROOT / "suptracker" / p).read_text(encoding="utf-8") for k, p in FILES.items()}
         self.js = self.src["js"]
         self.con = duckdb.connect(str(db), read_only=True) if real else None
         self._m = {}

@@ -27,6 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 NAMES = ("record", "complement", "carto_nom", "admis", "peers", "history", "warnings", "reconnaissance", "vie", "tension", "apprenti",
          "taux_suivant", "hors_carte")
 
@@ -232,10 +233,10 @@ def patched(module, old: str, new: str):
 
 def route(api, old: str, new: str):
     """api._compare_answer with one edit, in the module's own namespace."""
-    src = re.search(r"^def _compare_answer\(.*?(?=^\S)", Path(api.__file__).read_text(), re.S | re.M).group(0)
+    src = re.search(r"^def _compare_answer\(.*?(?=^\S)", apitext.API.read_text(), re.S | re.M).group(0)
     if src.count(old) != 1:
         raise LookupError(f"anchor found {src.count(old)} times: {old[:60]}")
-    exec(compile(src.replace(old, new), api.__file__, "exec"), api.__dict__)  # noqa: S102 - our own source
+    apitext.poser(api, src.replace(old, new))
 
 
 MUTANTS = [
@@ -260,12 +261,12 @@ def cp6(x) -> tuple[list, str]:
         keep = (api._compare_answer, api.COMPARE_GARDE, x.VIE, x.CA)
         try:
             if where == "route":
-                src = Path(api.__file__).read_text()
+                src = apitext.API.read_text()
                 if old2:                               # two edits that go together
                     body = re.search(r"^def _compare_answer\(.*?(?=^\S)", src, re.S | re.M).group(0)
                     if body.count(old) != 1 or body.count(old2) != 1:
                         raise LookupError(old)
-                    exec(compile(body.replace(old, new).replace(old2, new2), api.__file__, "exec"), api.__dict__)  # noqa: S102
+                    apitext.poser(api, body.replace(old, new).replace(old2, new2))
                 else:
                     route(api, old, new)
             elif where == "garde":

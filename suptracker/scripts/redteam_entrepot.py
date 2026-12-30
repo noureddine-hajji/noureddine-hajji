@@ -933,7 +933,8 @@ def et6(c: Ctx):
 
 # ------------------------------------------------------------------------------------------------------------ ET7 prune
 # the site's own files (must stay) and files .vercelignore drops (must go), as a deploy checkout holds them
-PRUNE_KEEP = ("suptracker/api.py", "suptracker/static/app.js", "app.py", "requirements.txt", "pyproject.toml", "vercel.json",
+# (every part of the server: one missing file would stop it whole)
+PRUNE_KEEP = ("suptracker/api.py", *(f"suptracker/{p.name}" for p in sorted((ROOT / "suptracker").glob("api_*.py"))), "suptracker/static/app.js", "app.py", "requirements.txt", "pyproject.toml", "vercel.json",
               "data/suptracker.duckdb", "data/rapport_textes.duckdb", "data/entrepot.json", "data/calendrier/calendrier.json",
               "data/aides/fetch_log.json")
 PRUNE_DROP = ("data/sources_brutes.duckdb", "data/sources/onisep.xml", "data/rapports/harvest/a.csv", "data/fiches/etat.csv",
