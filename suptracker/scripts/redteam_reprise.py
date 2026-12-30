@@ -176,7 +176,7 @@ process.stdout.write(JSON.stringify(out));
 
 def card_prog(js: str) -> str:
     sec = js[js.index('// ---- Sprint "Carte"'):js.index("// ---- lot 2 (Claude design guidelines)")]
-    extra = js[js.index("function voeuButton(cod, primary) {"):js.index("\nfunction bindVoeuButton(")] + "\n" \
+    extra = js[js.index("function voeuButton(cod, primary, nom) {"):js.index("\nfunction bindVoeuButton(")] + "\n" \
         + js[js.index("function dblParts(v) {"):js.index("\nfunction vxVoieCell(")]
     reo = "\n".join(LA.defn(js, n) for n in ("reoWhy", "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "reoCell"))
     # 2026-12-19: the card prints the short formation title (titreHtml)

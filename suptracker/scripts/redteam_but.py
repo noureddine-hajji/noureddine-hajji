@@ -280,8 +280,8 @@ def bu5(c: Ctx):
             bad.append(f"{fn}: no parcours")
     if not exe:
         return not bad, f"node not installed; {bad}"
-    prog = "const voeuxApp = { has: () => false, get: () => [], MAX: 10 };\n" + "\n".join(top(js, n) for n in (
-        "esc", "ACAD_LABEL", "acadLabel", "acadDe", "carteFiche", "appParcours", "appVoeuLabel", "appVoeuButton",   # PR 18: the button
+    prog = "const titreCourt = (s) => s, voeuxApp = { has: () => false, get: () => [], MAX: 10 };\n" + "\n".join(top(js, n) for n in (
+        "esc", "ACAD_LABEL", "acadLabel", "acadDe", "carteFiche", "appParcours", "appNom", "appVoeuLabel", "appVoeuButton",   # PR 18: the button, named
         "SP_HOST", "appOfficiel", "appOffers", "apprentiCard")) + """
 const P = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const a = { propose: true, liens: { salaire: "https://x", entreprises: "https://y", guide: "https://z" }, offres: P.offres };
