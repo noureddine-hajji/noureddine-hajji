@@ -91,10 +91,13 @@ const doigt = async (page, y, d) => {      // a finger: down, moved by d px in t
   for (let i = 1; i <= 12; i++) { await t('touchMove', y + d * i / 12); await page.waitForTimeout(16); }
   await t('touchEnd');
 };
-const boite = (page) => page.evaluate(() => {
+// what the student sees is a painted screen: something may have grown just before the reading, and the page puts the map back in place
+// before that change is painted. Read in between, the way back was at 50 or 71 px instead of 8 (PR 413, a slow machine)
+const peint = (page) => page.evaluate(() => new Promise((k) => requestAnimationFrame(() => requestAnimationFrame(k))));
+const boite = async (page) => (await peint(page), page.evaluate(() => {
   const b = (q) => { const e = document.querySelector(q), x = e && e.getBoundingClientRect(); return x && x.height ? [x.top, x.bottom].map(Math.round) : null; }, a = document.activeElement;
   return { y: Math.round(scrollY), voir: b('#carte-voir'), liste: b('#carte-liste'), box: b('#carte-osm'), sel: b('#carte-sel .carte-rc'), carte1: b('#carte-items .carte-rc'), barre: b('.tabbar') ? b('.tabbar')[0] : innerHeight, foc: a.id || a.tagName };
-});
+}));
 // part 1: what the student does is never undone, and the link of « Où je me situe »; `m.tard` = the late answers that came
 async function gestes(page, prof, m) {
   const g = {}, pousse = async (n) => { await page.addStyleTag({ content: `#carte-items { padding-top: ${n}px; }` }); await page.waitForTimeout(300); };
@@ -178,12 +181,12 @@ async function lien(page, touche) {
     await page.waitForSelector('.carte-list .carte-rc', { timeout: 90000 });
     await page.evaluate(() => document.fonts.ready);
     if (part) { r.gestes = await gestes(page, prof, m); r.errs = errs; out.push(r); await ctx.close(); continue; }
-    const lu = () => page.evaluate(() => {
+    const lu = async () => (await peint(page), page.evaluate(() => {
       const b = (q) => { const e = document.querySelector(q), x = e && e.getBoundingClientRect(); return x && x.width ? [x.top, x.bottom, x.height].map(Math.round) : null; };
       const a = document.activeElement, s = carteUI.map ? carteUI.map.getSize() : { x: 0, y: 0 }, o = document.getElementById('carte-osm');
       return { voir: b('#carte-voir'), liste: b('#carte-liste'), box: b('#carte-osm'), h2: b('#carte-h2'), n: document.querySelectorAll('.carte-list .carte-rc').length, compte: document.getElementById('carte-count').textContent,
         barre: Math.round(document.querySelector('.tabbar').getBoundingClientRect().top), foc: a.id || a.tagName, y: Math.round(scrollY), rayon: [Math.abs(s.x - o.clientWidth), Math.abs(s.y - o.clientHeight)],
-        large: document.documentElement.scrollWidth - innerWidth, liste0: b('.carte-results')[0] < b('.carte-mapcol')[0] }; });
+        large: document.documentElement.scrollWidth - innerWidth, liste0: b('.carte-results')[0] < b('.carte-mapcol')[0] }; }));
     r.avant = await lu();
     r.osmAvant = osm; r.tardAvant = tard;
     if (!r.avant.voir || !r.avant.liste) { out.push(r); await ctx.close(); continue; }      // nothing to press: said by the measures
