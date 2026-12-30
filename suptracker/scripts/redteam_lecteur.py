@@ -68,7 +68,7 @@ def le1(c):
 
 
 def retour(js: str) -> list:
-    bad = [b for b in ("s.de = { href, y, n: ", "d.y === s.y ? d : null", "  if (!l && !s.de) return;\n  delete s.de;\n", "!(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)", "  routeDe = lienOuvert();\n", "  if (routeDe && (!champ || (charge && charge.geste === (gardeFocus.geste || 0))) && retourSurLien(routeDe)) return;\n", "&& pliMot(x) === pli)",
+    bad = [b for b in ("s.de = { href, y, n: ", "d.y === s.y ? d : null", "  if (!l && !s.de) return;\n  delete s.de;\n", "!(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)", "  routeDe = lienOuvert();\n", "  if (routeDe && (!champ || (act.dataset.pose && charge && charge.geste === (gardeFocus.geste || 0))) && retourSurLien(routeDe)) return;\n", "&& pliMot(x) === pli)",
                        "return document.activeElement === x;", "document.activeElement !== pose ||", '"keydown", "pointerdown", "wheel", "touchstart", "hashchange"',
                        "const fin = Date.now() + 5000") if js.count(b) != 1]
     i = js.index("const lienOuvert"); j = js.index("let scrollSave = 0", i)
@@ -152,6 +152,26 @@ const { chromium } = require("playwright");
     ms = 900; await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(300); await p.goBack(); await p.waitForTimeout(6000);
     o.tot = await p.evaluate(() => [document.activeElement !== document.body, !!document.getElementById("sr-status").textContent]);
     ms = 0; }
+    if (fait("suite")) {
+    // a card with an apprenticeship offer: its « Détail » gains words when the figures of the cards arrive, long after the page is back
+    await p.goto(B + "/#/s/bts%20electrotechnique"); await p.reload(); await p.waitForSelector("#carte-items .cc-more [data-appvoeu]", { state: "attached" }); await p.waitForTimeout(1200);
+    const h = await p.evaluate(() => { const d = document.querySelector("#carte-items .cc-more [data-appvoeu]").closest(".cc-more"), x = d.querySelector('a[href^="#/f/"]'); d.open = true; x.scrollIntoView({ block: "center" }); return x.getAttribute("href"); });
+    await p.waitForTimeout(400); await p.locator(`#carte-items .cc-more a[href="${h}"]`).focus(); await p.keyboard.press("Enter"); await p.waitForFunction((x) => location.hash === x, h); await p.waitForTimeout(600);
+    let tard = 7000; const couche = /\/api\/carte\/couche\?.*partie=details/, retient = (r) => setTimeout(() => r.continue().catch(() => 0), tard);
+    await p.route(couche, retient); await p.reload(); await p.waitForSelector(".sum-tile"); await p.goBack();
+    const surLien = () => p.evaluate((x) => { const e = document.activeElement; return e.getAttribute("href") === x && !!e.closest(".cc-more[open]"); }, h);
+    await p.waitForTimeout(4000); o.appris = [await surLien()]; await p.unroute(couche, retient);
+    // « Retour » to the search: a field reached before the end of the page (a screen reader's next field) keeps the student and their letters
+    await p.goto(B + "/#/s/licence%20droit"); await p.reload(); await p.waitForSelector("#carte-items .rc-title"); await p.waitForTimeout(800); await p.locator("#carte-items .rc-title").first().focus(); await p.keyboard.press("Enter"); await p.waitForFunction(() => location.hash.startsWith("#/f/")); await p.waitForTimeout(800);
+    await p.evaluate(() => { const v = new MutationObserver(() => { const q = document.getElementById("cs-q"); if (q) { v.disconnect(); q.focus({ preventScroll: true }); } }); v.observe(document.getElementById("view"), { childList: true, subtree: true }); });
+    await p.goBack(); await p.waitForSelector("#carte-items .rc-title"); await p.waitForTimeout(1500); o.champ = [await p.evaluate(() => document.activeElement.id === "cs-q")];
+    // the page being reloaded, drawn again because another tab changed the list: still the first page, nothing announced, the focus left alone
+    await p.goto(B + "/#/voeux"); await p.waitForSelector('#view a[href^="#/f/"]'); await p.waitForTimeout(1200); await p.evaluate(() => window.scrollTo(0, 900)); await p.waitForTimeout(500);
+    const lent = (r) => setTimeout(() => r.continue().catch(() => 0), 1200), api = /\/api\/(?!e$)/, q = await c.newPage(); await q.goto(B + "/#/aide"); await q.waitForTimeout(500);
+    await p.route(api, lent); await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(1900); const attendue = await p.evaluate(() => a11yFirst && !!META);      // read, not drawn to the end
+    await q.evaluate(() => localStorage.setItem("voeux", '["7377","6834"]')); await p.waitForFunction(() => !a11yFirst); await p.waitForTimeout(1500);
+    o.onglet = [attendue, await p.evaluate(() => document.activeElement === document.body && !document.getElementById("sr-status").textContent)]; await p.unroute(api, lent); await q.close();
+    }
     if (nom === "ordinateur" && fait("metiers")) { await p.goto(B + "/#/metiers"); await p.waitForSelector('#view a[href="#/metiers-apres"]'); await p.waitForTimeout(800); await p.focus('#view a[href="#/metiers-apres"]'); await p.keyboard.press("Enter"); await p.waitForFunction(() => location.hash === "#/metiers-apres"); await p.waitForTimeout(800); await p.goBack(); await p.waitForTimeout(1500);
       o.metiers = [await p.evaluate(() => document.activeElement.getAttribute("href") === "#/metiers-apres")]; }
     o.deborde = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -162,7 +182,7 @@ const { chromium } = require("playwright");
 """
 
 
-ATTENDUS = {"cartes", "sens", "garde", "liste", "pli", "plifrais", "barre", "voeux", "bas", "titre", "lien", "offres", "ferme", "tot", "deborde"}
+ATTENDUS = {"cartes", "sens", "garde", "liste", "pli", "plifrais", "barre", "voeux", "bas", "titre", "lien", "offres", "ferme", "tot", "appris", "champ", "onglet", "deborde"}
 
 
 def navigateur(base: str, a: str = "", z: str = "", seul: str = "", partie: str = "") -> list:
@@ -180,7 +200,7 @@ def navigateur(base: str, a: str = "", z: str = "", seul: str = "", partie: str 
                 bad.append((nom, "zone not explained", len(o["sens"]), sum(o["sens"])))
             if not o["garde"]:
                 bad.append((nom, "name lost"))
-        bad += [(nom, w, o[w]) for w in ("liste", "pli", "plifrais", "barre", "voeux", "bas", "titre", "lien", "offres", "ferme", "tot", "metiers") if not all(o.get(w, [True]))]
+        bad += [(nom, w, o[w]) for w in ("liste", "pli", "plifrais", "barre", "voeux", "bas", "titre", "lien", "offres", "ferme", "tot", "appris", "champ", "onglet", "metiers") if not all(o.get(w, [True]))]
         if o["deborde"] > 0:
             bad.append((nom, "scroll", o["deborde"]))
         if not partie and set(o) - {"metiers"} != ATTENDUS:
@@ -209,19 +229,22 @@ MUTANTS = [
     (retour, "a link opened in a new tab kept", "!(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)", "true"),
 ]
 VIVANTS = [
-    ("the title takes the focus back", "  if (routeDe && (!champ || (charge && charge.geste === (gardeFocus.geste || 0))) && retourSurLien(routeDe)) return;\n", "  routeDe = null;\n", "liens"),
+    ("the title takes the focus back", "  if (routeDe && (!champ || (act.dataset.pose && charge && charge.geste === (gardeFocus.geste || 0))) && retourSurLien(routeDe)) return;\n", "  routeDe = null;\n", "liens"),
     ("the first link to the formation, not the one opened", "const x = memesLiens(de.href, de.pli)[de.n];", "const x = memesLiens(de.href, de.pli)[0];", "liens"),
     ("the cards still loading not waited for", "  if (routeDe) retourAttendu(routeDe, target);\n", "", "liens"),
     ("the fold left closed", '  for (let d = x.closest("details:not([open])"); d; d = d.parentElement.closest("details:not([open])")) d.open = true;\n', "", "liens"),
     ("the fold's title lost when the cards are drawn again", 'const carte = on && (cle || on.tagName === "SUMMARY") ?', "const carte = on && cle ?", "tard"),
     ("the card's title for the link in « Détail » when the cards are drawn again", "b = k ? pareils(k)[rang] :", "b = k ? pareils(k)[0] :", "tard"),
     ("a fold opened for a link of another one", "&& pliMot(x) === pli)", ")", "lent"),
-    ("« Retour » before the page is drawn: nothing said, no focus", "  if (seq > 1 && backTo !== null) a11yFirst = false;", "  ", "lent"),
-    ("two offers of a CFA with one name", "const appNom = (o) => [titreCourt(o.formation || \"\"), ...(o.parcours || []), o.etablissement]", "const appNom = (o) => [o.etablissement]", "offres"),
+    ("« Retour » before the page is drawn: nothing said, no focus", " else if (backTo !== null && location.href !== premiereAdresse) a11yFirst = false;", "", "lent"),
+    ("the same page drawn again taken for another one", "backTo !== null && location.href !== premiereAdresse) a11yFirst", "backTo !== null) a11yFirst", "suite"),
+    ("a fold told by words that come late", '[...s.childNodes].filter((n) => !(n.matches && n.matches(".sr-only")))', "[...s.childNodes]", "suite"),
+    ("a field the student reached taken for one the page focused", "(act.dataset.pose && charge && ", "(charge && ", "suite"),
+    ("two offers of a CFA with one name", "return [titreCourt(o.formation || \"\"), o.etablissement, ...(k.length > 2 ? [`${k.length} parcours`] : k)]", "return [o.etablissement]", "offres"),
     ("the meaning left in the hover title", "carteDetail(f, ctx) + carteSens(f, z, ctx)", "carteDetail(f, ctx)", "cartes"),
     ("the cards' buttons without a name", "`${voeuButton(f.cod_aff_form, false, nom)}${compareButton(f.cod_aff_form, nom)}", "`${voeuButton(f.cod_aff_form)}${compareButton(f.cod_aff_form)}", "cartes"),
     ("no heading", '<h3 class="rc-h">', '<div class="rc-h">', "cartes"),
-    ("a field the page itself focused keeps the student from the link", "(!champ || (charge && charge.geste === (gardeFocus.geste || 0)))", "!champ", "metiers"),
+    ("a field the page itself focused keeps the student from the link", "(!champ || (act.dataset.pose && charge && charge.geste === (gardeFocus.geste || 0)))", "!champ", "metiers"),
 ]
 
 
