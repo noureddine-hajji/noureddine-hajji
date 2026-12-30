@@ -697,3 +697,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 30 December 2026, later (owner: « remplace « publié » par « calculé » sur ces fourchettes »): the wide range of the admits, read inside the student's mention
   over several campaigns, says « calculé » on the card, in L'essentiel, in « Mes vœux » and in « Pourquoi cette zone ? », as the shared list already did. The
   counts of one campaign keep « chiffres publiés ».
+- Sprint 8.2, Claude's own choices under that decision (30 December 2026): `static/app.js` stays committed and served as it is, and `front/` holds the same
+  text by domain (`scripts/decoupe.py`); no minified script (the « script plus petit » of the plan is not delivered). PR 8.1 (one reader for the checks) is postponed.

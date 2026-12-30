@@ -10740,3 +10740,46 @@ the letter of the « i »: « Combien gagnent les diplômés ? i (2) » for « S
   label, and Safari's reading of a stacked table needs an iPhone.
 
 Red team `scripts/redteam_tableaux.py` (TB1-TB6: wiring, signs, crafted tables and the real site in Chromium, seeded bugs); `tests/test_tableaux.py`.
+
+## The page script is written by domain and served in one file (sprint 8.2, 30 December 2026)
+
+`static/app.js` had grown past 13,000 lines. It is now written in 27 files, `front/01-textes.js` to `front/27-navigation.js`, one per domain. The student
+still receives one script: `static/app.js` is those files put end to end, not a byte more, and it stays committed.
+
+- **To change the page**: edit a file of `front/`, then `python scripts/decoupe.py assembler`. To edit `static/app.js` itself: edit it, then
+  `python scripts/decoupe.py decouper`. Commit both sides. A forgotten command turns `tests/test_decoupe.py` red on the first push.
+- **The rule that keeps an edit from being lost in silence**: a side is written over without a question only when its exact bytes are those of the last
+  agreement. That is what the command itself last wrote, or found the same on both sides, if HEAD has not moved since (a stamp in the git directory of
+  the worktree, never committed; a new branch on the same commit is not a move); else HEAD, when both sides agree in it. In every other case nothing is written: the diff of what would change is printed
+  (60 lines, and how many are not shown). `--force` writes. The command reads no history and does not guess what a merge did.
+- **What is written over is always saved first**, whole, in `reports/decoupe/` (never in git), and the command says how many lines went out and in:
+  one dated file for each `--force`, and `app-avant.js` or `front-avant.js` for the last run without it.
+- **Refused even with `--force`**, by the name of the file: a side to read that holds the marks of a conflict, Windows line ends or no last line end; a
+  subfolder or an unknown file in `front/` (an editor's hidden file is left alone).
+
+What to type on the usual days (`A` is `python scripts/decoupe.py assembler`, `D` the same with `decouper`):
+
+| The day | What to type |
+|---|---|
+| Edit `front/`, look at the page, edit again | `A` after each edit |
+| Edit `static/app.js` | `D` |
+| A merge where both branches changed both sides, no conflict | nothing (`python scripts/decoupe.py` says OK) |
+| A conflict in both | settle it in `front/`, `A`: refused, read the diff; `A --force` (or settle it in `static/app.js`, then `D --force`) |
+| An open branch that knows only `static/app.js` merges main in | `D`: refused, read the diff; `D --force`, once |
+| The same branch merged into a branch that has `front/` | `git merge --no-commit <branch>`, `D`, commit; after a merge already committed, `D --force` |
+| One side committed, the command forgotten | the command for the side edited: refused, read the diff; then `--force` |
+| Work not committed taken back (`git restore`, `git stash`), or a commit that leaves it out | `python scripts/decoupe.py` before the next edit; else one `--force` |
+
+- **What the rule lets through**: bytes that are an agreement. During a merge not committed yet, a side left exactly as in HEAD is written over: its text is in
+  HEAD. After a run, `static/app.js` taken back from git by hand then `D` writes over a `front/` still as that run left it: `D` means « app.js is right ».
+  That text is then only in `reports/decoupe/front-avant.js`, until the next run that writes.
+- **Line ends**: `.gitattributes` keeps LF on both sides, on Windows too.
+- **Where a domain starts**: a top-level name of the table `DOMAINES`, with the comment right above it. When that name goes, the command says so and
+  writes nothing: give the domain another first name.
+- **What did not change**: the page asks for the same file at the same address; the version digest, the brotli copy, the kit (`kit.py`) and every check read
+  the same bytes. `front/` is not deployed (`.vercelignore`) and no address serves it.
+- **Why no minified script**: the brotli copy already leaves the comments out (258 KB instead of 330 KB). Taking the spaces out too would save 17 KB,
+  renaming the variables 34 KB, for a new tool in the deployment and errors nobody can read.
+
+Red team `scripts/redteam_decoupe.py` (DC1-DC5): DC3 plays a table of scenarios in both directions, then random histories, each command judged by an oracle
+that takes nothing from the tool; 34 seeded bugs for the rule, 9 for the check. `tests/test_decoupe.py`.
