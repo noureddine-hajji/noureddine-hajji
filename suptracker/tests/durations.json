@@ -227,6 +227,7 @@
  "tests/test_pouce.py": 1,
  "tests/test_classe.py": 40,
  "tests/test_solide_voies.py": 45,
+ "tests/test_tableaux.py": 1,
  "tests/test_taux_bas.py": 6,
  "tests/test_taux_suivant.py": 88,
  "tests/test_tauxprofil.py": 72,

@@ -689,3 +689,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   says to print the list before the site stops, because it will no longer show afterwards; the privacy page's opening lines say the searched words are received,
   counted and kept 62 days at most; the storage provider also keeps, two days, the counter that limits abuse; to find a message again, give its day, a few of its
   words and the e-mail address if one was left (the page said no message was linked to an identity, false when an address is left).
+- **The code split, the shorter formation page and the background work no longer wait for 11 March (owner, 29 December 2026)**: « N'attend pas le le 11 mars
+  pour le découpage du code, fiche formation plus courte et travaux de fond », then « Aucune date fixée comme date limite du découpage du code, le plus tôt
+  sera le mieux ». Reverses the calendar of sprints 8, 9 and 10 in `suptracker/docs/sprints_janvier_2027.md`. Unchanged: the shorter formation page
+  still needs the owner's yes on screenshots before its merge. These words do not name the freeze (18 January - 11 March 2027): its rule stands until the
+  owner says otherwise.

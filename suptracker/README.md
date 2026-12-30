@@ -10716,3 +10716,20 @@ On 30 December the owner accepted four corrections a review asked for: print the
 at most; the storage provider keeps that counter too; how to find a message again.
 
 `redteam_conformite.py` QC13 holds these texts and checks the counter's two days in both stores; changing one needs the owner's new answer.
+
+## Tables as a screen reader gets them (sprint 10, PR 10.1, 29 December 2026)
+
+Read in Chromium's accessibility tree on 31 pages (a computer, folds open): 457 of 553 table headers did not say whether they head a column or a
+row (RGAA 5.7), 115 tables of 127 had no header on their rows (5.6), none had a name (5.4). The frame around a table took the first heading of its card, with
+the letter of the « i »: « Combien gagnent les diplômés ? i (2) » for « Si vous vous arrêtez après la licence ». axe-core reports none of this.
+
+- **One rule, no hand edit.** `a11yTables` (`app.js`) runs with `a11yScrollRegions`, on every table drawn, now or later: each `<th>` gets its `scope`, the
+  first cell of a row gets `role="rowheader"` (RGAA 5.6.2 accepts it; not for an empty cell nor a note across columns), the table gets the name of its
+  frame. What a template already marks is kept. Going down a column, a screen reader can then say the formation before the figure.
+- **Names.** `a11yNom`: the nearest heading or fold title before the table, never one of another fold, without the « i », cut between two words. A
+  second « Voir les 2 autres » says of which diploma.
+- **Signs.** The +, −, ▾ and ! drawn by the style sheet beside a fold's title or an alert have an empty text for a screen reader.
+- Nothing changes on the screen. Not verified: a real screen reader (none here); on a phone the stacked tables hide their header row, each cell says its
+  label, and Safari's reading of a stacked table needs an iPhone.
+
+Red team `scripts/redteam_tableaux.py` (TB1-TB6: wiring, signs, crafted tables and the real site in Chromium, seeded bugs); `tests/test_tableaux.py`.
