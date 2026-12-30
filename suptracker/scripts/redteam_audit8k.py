@@ -243,8 +243,8 @@ def ak6(c: Ctx):
       return [posMainTxt(w), posMainTxt(nw), cartePosFigure(w, true, "bg"), cartePosFigure(nw, true, "bg"), cartePosFigure(w, false, "bg")]; })()""", pre)
     if out[0] != "entre 12,5 % et 73 %" or out[1] != "40 % – 41,1 %":
         bad.append(f"main figure: {out[:2]}")
-    if not out[2].startswith("entre 12,5 % et 73 %") or "40 % – 41,1 %" not in out[2] or "publié" not in out[2] \
-            or "chiffres publiés" not in out[4] or "40 % – 41,1 %" not in out[4]:
+    if not out[2].startswith("entre 12,5 % et 73 %") or "40 % – 41,1 %" not in out[2] or "calculé" not in out[2] or "publié" in out[2] + out[4] \
+            or "chiffres calculés" not in out[4] or "40 % – 41,1 %" not in out[4]:
         bad.append(f"wide card figure: {out[2]}")
     if not out[3].startswith("40 % – 41,1 %") or "entre" in out[3]:
         bad.append(f"narrow card figure: {out[3]}")

@@ -266,6 +266,12 @@ def ph4(c: Ctx):
     # independent review (ph3): these bounds are read INSIDE the mention, no source prints them
     if "publié" in ligne or "entre 12,5 % et 73 % (calculé) ; avec votre moyenne" not in ligne:
         bad.append(("a computed range said published in the shared list", ligne[:200]))
+    # owner, 2026-12-30 (« remplace « publié » par « calculé » sur ces fourchettes »): the card, L'essentiel and Mes vœux, « Pourquoi cette zone ? »
+    long_, court = node(c.js, noms, '[posWhoTxt(IN, "bg"), posWhoTxt(IN, "bg", true)]', pos, pre=pre)
+    if "publié" in long_ + court + carte or "chiffres calculés ; avec votre moyenne" not in long_ or not court.startswith("calculé ; avec votre moyenne"):
+        bad.append(("a computed range said published", long_, court, carte[:200]))
+    if "Pour votre bac, les chiffres calculés disent seulement « entre" not in top(c.js, "zoneWhyHtml"):
+        bad.append("a computed range said published in « Pourquoi cette zone ? »")
     if "avec votre moyenne : 40 % – 41,1 %" not in situe or "estimation" not in situe:
         bad.append(("Où je me situe", situe[:160]))
     # the reason, on the page's own reading: 9160's kind of row, published 42,4 % – 100 % at the mention, less inside it
@@ -335,6 +341,9 @@ def mutants(c: Ctx):
     yield "PH3", "« votre bac » back", {"js": m(js, 'b === mine ? ` <span class="muted small">(${{ bg: "toutes spécialités confondues", bt: "toutes séries confondues", bp: "toutes spécialités confondues" }[b]})</span>` : ""} ${val}', 'b === mine ? \' <span class="muted small">(votre bac)</span>\' : ""} ${val}')}
     yield "PH4", "published and estimation at once", {"js": m(js, " ; avec votre moyenne : ${nbspPct(mentionShareTxt(pos.lo, pos.hi))}` : wideM", "` : wideM")}
     yield "PH4", "« publié » on a computed range", {"js": m(js, "(calculé)</span>", "(publié)</span>")}
+    yield "PH4", "« publié » back on the card", {"js": m(js, "`calculé ; avec votre moyenne", "`publié ; avec votre moyenne")}
+    yield "PH4", "« publiés » back in Mes vœux", {"js": m(js, "chiffres calculés ; avec votre moyenne", "chiffres publiés ; avec votre moyenne")}
+    yield "PH4", "« publiés » back in « Pourquoi »", {"js": m(js, "les chiffres calculés disent seulement", "les chiffres publiés disent seulement")}
     yield "PH4", "the header without « (estimation) »", {"js": m(js, '"sous votre moyenne (estimation)" :', '"sous votre moyenne" :')}
     yield "PH4", "the phone label without « (estimation) »", {"js": m(js, 'data-label="${vp.moyenne !== null ? "Admis sous votre moyenne (estimation)" :', 'data-label="${vp.moyenne !== null ? "Admis sous votre moyenne" :')}
     yield "PH4", "« Valeur exacte » with an average", {"js": m(js, 'title="${f.position ? "Estimation', 'title="${false ? "Estimation')}

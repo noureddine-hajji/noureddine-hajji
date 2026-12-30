@@ -133,12 +133,12 @@ def ai2(c: Ctx):
         posWhoTxt({moyenne: null, serie: true, bornes: [0.1, 0.9]}, 'bg')]""")
     wide, narrow, wide_bt, nomoy = out
     # audit 8 tenth pass (Léa M1): the wide interval is SAID; eleventh pass (owner, 2026-12-18): the published bracket is the figure
-    # (posMainTxt), its label says « chiffres publiés » and gives the narrow estimate second
-    if wide != "bacs généraux, campagnes réunies, chiffres publiés ; avec votre moyenne, estimation 40 % – 41,1 %":
+    # (posMainTxt), its label says « chiffres calculés » (owner, 2026-12-30) and gives the narrow estimate second
+    if wide != "bacs généraux, campagnes réunies, chiffres calculés ; avec votre moyenne, estimation 40 % – 41,1 %":
         bad.append(f"wide interval not said, or printed as a second figure: {wide}")
     if "bacs généraux admis" not in narrow or "fourchette large" in narrow:
         bad.append(f"narrow interval relabelled: {narrow}")
-    if not wide_bt.startswith("bacs technos, campagnes réunies, chiffres publiés ; avec votre moyenne, estimation"):
+    if not wide_bt.startswith("bacs technos, campagnes réunies, chiffres calculés ; avec votre moyenne, estimation"):
         bad.append(f"bac techno wide interval: {wide_bt}")
     if "fourchette large" in nomoy:
         bad.append("no average, yet the wide label")
@@ -322,7 +322,7 @@ def mutants(c: Ctx):
     yield "AI1", "old strata printed", {"js": m(js, "function solideNote(serie) {", "function solideStrates(serie) { return ''; }\nfunction solideNote(serie) {")}
     yield "AI2", "wide never said", {"js": m(js, "pos.bornes[1] - pos.bornes[0] >= POS_WIDE", "pos.bornes[1] - pos.bornes[0] >= 9")}
     yield "AI2", "always wide", {"js": m(js, "const POS_WIDE = 0.15;", "const POS_WIDE = 0;")}
-    yield "AI2", "clamped figure called all bacs (Codex)", {"js": m(js, "return `${nom}, campagnes réunies, chiffres publiés", "return `tous bacs, campagnes réunies, chiffres publiés")}
+    yield "AI2", "clamped figure called all bacs (Codex)", {"js": m(js, "return `${nom}, campagnes réunies, chiffres calculés", "return `tous bacs, campagnes réunies, chiffres calculés")}
     yield "AI2", "Compléter title gone", {"js": m(js, 'class="small cp-titre"', 'class="small"')}
     yield "AI3", "no comparable share", {"js": m(js, "de l'ensemble des candidats ont reçu une proposition", "des candidats")}
     yield "AI3", "adult clause back", {"js": m(js, '${adulte ? "" : ", et ne comptent jamais comme vœu de sécurité', '${", et ne comptent jamais comme vœu de sécurité')}
