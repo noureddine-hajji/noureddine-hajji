@@ -162,10 +162,11 @@ def _same(a, b) -> bool:
 
 # The live sample asks a public API that loses a call now and then: on 30 December 2026 one call of 40 without an answer threw
 # away an hour of build. A lost call is asked again in a later round, after a growing pause, not twice in a row on the same
-# hiccup; the whole check stops asking after LIVE_BUDGET seconds, whatever the API does (a healthy one answers the 40 calls in
-# well under a minute).
+# hiccup. A healthy API answers the 40 calls in well under a minute; no call starts after LIVE_BUDGET seconds. Two limits:
+# httpx counts its timeout for each read, not for the whole call, so a server that sends a byte now and then can hold the last
+# call longer (the job's own time limit remains); and an API slower than 9 s a call leaves too few answers: not evaluable, the build stops.
 LIVE_PAUSES = (0, 5, 15, 40)       # seconds before each round
-LIVE_TIMEOUT = 15                  # seconds without an answer before a call is lost
+LIVE_TIMEOUT = 15                  # seconds of silence before a call is lost
 LIVE_BUDGET = 180
 # The floor: half of EACH year's sample. This check looks for a year read from the wrong file or column, which shows on nearly
 # every row (check_taux_raw already compares every row with the file). A fault touching half of the rows would escape 5 answers
@@ -317,7 +318,7 @@ def render_md(rep: dict) -> str:
         for r in rep["taux_live"]:
             L.append(f"| {r['session']} | {r['n_sampled']} | {r['n_errors']} | {r['n_mismatch']} | {r['status']} |")
         if lost:
-            L += ["", f"{lost} of {sum(r['n_sampled'] for r in rep['taux_live'])} calls got no answer after every round: "
+            L += ["", f"{lost} of {sum(r['n_sampled'] for r in rep['taux_live'])} calls got no answer in the time allowed: "
                       "the values behind them were not compared."]
     bad = [b for b in rep["bounds"] if b["status"] != "pass"]
     L += ["", "## Bounds", "", "All SIES shares within [0, 100]." if not bad else

@@ -23,7 +23,8 @@
   J8 plumbing: workflow (daily schedule, request push on a claude/ branch, data/jpo committed), build, API, fingerprint (Onisep
      versions, site extracts, each site's status, never a check date), vercelignore, source register, README, CLAUDE.md, tests.
   J9 real data (--real, when data/jpo holds versions): the warehouse equals a reading of data/jpo (no stale build), or it is the
-     published one and equals, row for row, that reading as it was at its build (scripts/attente.py: J12), every served date is in the season, and the coverage of the latest campaign's formations is printed (measured, never typed).
+     published one and equals, row for row, that reading as it was at its build (scripts/attente.py: J12), every served date is
+     in the season, and the coverage of the latest campaign's formations is printed (measured, never typed).
   J10 mutation test.
   J11 (owner, 2026-11-18) concours and placement: the concours of a formation from its Parcoursup labels (registry, folded words);
       the events of a concours page read by an INDEPENDENT oracle (an event word and a date on the same line or under a short
@@ -33,7 +34,7 @@
       on-site and online sessions apart, the concours block escaped with « à vérifier » and https links only.
   J12 (2026-12-30) waiting is not being wrong: on a crafted warehouse, a fetch made after the build waits (3 days at most) and says
       so; a wrong, missing or added row, a reading the build should have had, a fiche not read again, a warehouse just built, an
-      unchanged fingerprint all still fail.
+      unchanged fingerprint all still fail; with several fetches waiting, the oldest of each source counts, and none is in the future.
 """
 from __future__ import annotations
 
@@ -715,17 +716,22 @@ def rewrite(p: Path, change) -> None:
     p.write_bytes(gz(text) if p.suffix == ".gz" else text.encode())
 
 
-def later_fetch(d: Path, day: str = "2026-11-13", fiche: bool = True) -> None:
+SOURCES = ("site", "onisep", "fiche")
+
+
+def later_fetch(d: Path, day: str = "2026-11-13", what=SOURCES, hour: str = "101500") -> None:
     """A fetch after the build: a page changed, a new page, a new Onisep version, the fiche 8 read again with another day."""
-    rewrite(d / "sites" / "extraits.csv.gz", lambda rs: rs + [
-        {"uai": E, "url": "https://e.fr/jpo2", "fetched": day, "text": "JPO le samedi 20 mars 2027"},
-        {"uai": D, "url": "https://d.fr/jpo", "fetched": day, "text": "JPO le samedi 20 février 2027"}])
-    name = f"sup_{day.replace('-', '')}_onisep.csv.gz"
-    (d / "onisep" / name).write_bytes(gz(csvtext([{"uai": A, "nom": "Université A", "jpo": "le 28/11/2026"}],
-                                                 ["uai", "nom", "onisep_url", "jpo", "modif", "univ"])))
-    rewrite(d / "onisep" / "versions.csv", lambda rs: rs + [dict(rs[0], file=name, kind="sup", as_of=day, source="onisep", sha256=name)])
-    if fiche:
-        fiche_again(d, day.replace("-", "") + "101500", "t8b")
+    if "site" in what:
+        rewrite(d / "sites" / "extraits.csv.gz", lambda rs: rs + [
+            {"uai": E, "url": "https://e.fr/jpo2", "fetched": day, "text": "JPO le samedi 20 mars 2027"},
+            {"uai": D, "url": "https://d.fr/jpo", "fetched": day, "text": "JPO le samedi 20 février 2027"}])
+    if "onisep" in what:
+        name = f"sup_{day.replace('-', '')}_onisep.csv.gz"
+        (d / "onisep" / name).write_bytes(gz(csvtext([{"uai": A, "nom": "Université A", "jpo": "le 28/11/2026"}],
+                                                     ["uai", "nom", "onisep_url", "jpo", "modif", "univ"])))
+        rewrite(d / "onisep" / "versions.csv", lambda rs: rs + [dict(rs[0], file=name, kind="sup", as_of=day, source="onisep", sha256=name)])
+    if "fiche" in what:
+        fiche_again(d, day.replace("-", "") + hour, "t8b")
 
 
 def fiche_again(d: Path, lu_le: str, text: str) -> None:
@@ -741,18 +747,21 @@ def j12(c: Ctx):
     import entrepot
     J, AT = c.J(), c.A()
     built, today = "2026-11-12T17:00:00+00:00", date(2026, 11, 13)
-    fp = {"now": "b" * 64}
+    fp = {}                                       # set again before each case: the fingerprint now, the database judged
     row = f"('{E}', DATE '2027-01-16', NULL, NULL, NULL, false, 'https://e.fr/jpo2', 'site', '2026-11-12', true)"
 
     def sql(q):
         return lambda d, con, w: con.execute(q)
 
-    def later(day="2026-11-13", then=None):
+    def later(day="2026-11-13", then=None, **kw):
         def f(d, con, w):
-            later_fetch(d, day)
+            later_fetch(d, day, **kw)
             if then:
                 then(d, con, w)
         return f
+
+    def alone(source, day, others):               # one source read on `day`, the two others on `others`
+        return later(day, later(others, what=[s for s in SOURCES if s != source]), what=[source])
 
     def same_day(then=None):                      # a second fetch on the build's day: one page read again
         def f(d, con, w):
@@ -785,6 +794,10 @@ def j12(c: Ctx):
             later_fetch(d)
             fp["now"] = v
         return f
+
+    def other_name(d, con, w):                    # a new database beside the published files
+        later_fetch(d)
+        fp["db"] = "new.duckdb"
     # name -> (what happens after the build, today, built_at, it waits)
     cases = {
         "a fetch after the build": (later(), today, built, True),
@@ -792,7 +805,7 @@ def j12(c: Ctx):
         "the fourth day": (later(), date(2026, 11, 17), built, False),
         "a reading of tomorrow": (later("2026-11-14"), today, built, False),
         "a fetch the build should have had": (later(), date(2026, 11, 15), "2026-11-14T17:00:00+00:00", False),
-        "the same, sites and Onisep only": (lambda d, con, w: later_fetch(d, fiche=False), date(2026, 11, 15), "2026-11-14T17:00:00+00:00", False),
+        "the same, sites and Onisep only": (later(what=SOURCES[:2]), date(2026, 11, 15), "2026-11-14T17:00:00+00:00", False),
         "a wrong site row": (later(then=sql("UPDATE jpo_date SET debut = DATE '2027-03-14' WHERE ref_url = 'https://e.fr/jpo2'")), today, built, False),
         "a wrong Onisep row": (later(then=sql(f"UPDATE jpo_date SET heures = '8h00 à 9h00' WHERE uai = '{A}' AND source = 'onisep' AND latest")), today, built, False),
         "a missing Onisep row": (later(then=sql(f"DELETE FROM jpo_date WHERE uai = '{G}'")), today, built, False),
@@ -807,10 +820,22 @@ def j12(c: Ctx):
         "an open days' file just built": (other("rapport_textes.duckdb"), today, built, False),
         "no published warehouse": (pointer_gone, today, built, False),
         "the fingerprint unchanged": (fingerprint("a" * 64), today, built, False),
-        "the fingerprint unreadable": (fingerprint(""), today, built, False)}
+        "the fingerprint unreadable": (fingerprint(""), today, built, False),
+        "a new database of another name": (other_name, today, built, False),
+        "builds stopped for a week, a fetch today": (later(then=later("2026-11-16", later("2026-11-18"))), date(2026, 11, 18), built, False),
+        "a second fetch on the build's day and one today, the third day": (same_day(later("2026-11-15")), date(2026, 11, 15), built, True),
+        "the same, the fourth day": (same_day(later("2026-11-16")), date(2026, 11, 16), built, False),
+        # a build at 3:00 may miss a reading of the evening before (6 hours, sites and Onisep by day); at 7:00 it may not
+        "read the evening before a build at 3:00": (later(hour="221500"), date(2026, 11, 14), "2026-11-14T03:00:00+00:00", True),
+        "the same, the fiche read that morning": (later(), date(2026, 11, 14), "2026-11-14T03:00:00+00:00", False),
+        "read the evening before a build at 7:00": (later(what=SOURCES[:2]), date(2026, 11, 14), "2026-11-14T07:00:00+00:00", False)}
+    for s in SOURCES:
+        cases[f"{s} alone since the third day, the rest today"] = (alone(s, "2026-11-13", "2026-11-16"), date(2026, 11, 16), built, True)
+        cases[f"{s} alone since the fourth day, the rest today"] = (alone(s, "2026-11-13", "2026-11-17"), date(2026, 11, 17), built, False)
+        cases[f"{s} alone dated next June, the rest today"] = (alone(s, "2027-06-01", "2026-11-13"), today, built, False)
     bad = []
     for name, (after, day, built_at, waits) in cases.items():
-        fp["now"] = "b" * 64
+        fp.update(now="b" * 64, db="suptracker.duckdb")
         with tempfile.TemporaryDirectory() as tmp:
             base, w = Path(tmp), Path(tmp) / "warehouse"
             d = make_dir(base)
@@ -826,7 +851,7 @@ def j12(c: Ctx):
                                      {f: {"sha256": entrepot.sha256(w / f), "taille": len(f)} for f in entrepot.FICHIERS}, base / "entrepot.json")
             (base / "harvest_fingerprint.txt").write_text("a" * 64 + "\n")
             after(d, con, w)
-            ok, why = AT.verdict(J, con, w / "suptracker.duckdb", d, built_at, day, fp["now"])
+            ok, why = AT.verdict(J, con, w / fp["db"], d, built_at, day, fp["now"])
         if ok != waits or (waits and "WAITS" not in why):
             bad.append((name, ok, why))
     return not bad, f"{len(cases)} cases; {bad[:3]}"
@@ -1116,9 +1141,18 @@ SOURCE_MUTANTS += [
 
 
 SOURCE_MUTANTS += [
-    ("attente", "waiting without limit", "    if not 0 <= attente <= WAIT_DAYS:", "    if False:", "J12"),
-    ("attente", "a week of waiting", "    if not 0 <= attente <= WAIT_DAYS:", "    if not 0 <= attente <= 7:", "J12"),
-    ("attente", "a reading of tomorrow waits", "    if not 0 <= attente <= WAIT_DAYS:", "    if attente > WAIT_DAYS:", "J12"),
+    ("attente", "waiting without limit", "    if attente > WAIT_DAYS:", "    if False:", "J12"),
+    ("attente", "a week of waiting", "    if attente > WAIT_DAYS:", "    if attente > 7:", "J12"),
+    ("attente", "a reading of tomorrow waits", "    if neuf > today.isoformat():", "    if False:", "J12"),
+    ("attente", "a future reading hidden by an honest one", "    vieux, neuf = min(jours), max(jours)", "    vieux = neuf = min(jours)", "J12"),
+    ("attente", "the wait counted from the newest reading", "    vieux, neuf = min(jours), max(jours)", "    vieux = neuf = max(jours)", "J12"),
+    ("attente", "the sites' days not counted", '        ecartes |= {r["fetched"][:10] for r in lus if not garder(r["fetched"][:10])}\n', "", "J12"),
+    ("attente", "the Onisep days not counted", '                ecartes.add(v["as_of"][:10])\n', "", "J12"),
+    ("attente", "the fiches' days not counted", "        jours.add(relu[c])\n", "", "J12"),
+    ("attente", "a second fetch's day not counted", "        jours.add(fin)\n", "", "J12"),
+    ("attente", "no hour for the fetch before the build", "FETCH_HOURS = 6 ", "FETCH_HOURS = 0 ", "J12"),
+    ("attente", "a day for the fetch before the build", "FETCH_HOURS = 6 ", "FETCH_HOURS = 24 ", "J12"),
+    ("attente", "a database of another name may wait", '    if db.name != "suptracker.duckdb":', "    if False:", "J12"),
     ("attente", "wrong rows tolerated", '    faux = [r for r in ecarts if r[7] != "fiche"]', "    faux = []", "J12"),
     ("attente", "wrong rows of a page tolerated", " or ici.get((r[0], r[6])) != avant.get((r[0], r[6])):", ":", "J12"),
     ("attente", "wrong Onisep rows tolerated", '            if not r[7].startswith("site") or r[0] in deja', "            if r[0] in deja", "J12"),

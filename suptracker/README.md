@@ -1937,7 +1937,9 @@ The suite also checks:
   many calls were lost. A call without an answer is asked again in three later rounds (after 5, 15 and 40 s), and the whole check
   stops asking after 180 s (2026-12-30: one lost call of 40 had thrown away an hour of build). A year with fewer than half of its
   sample answered is `not_evaluable` and stops `--strict`, as before; above that, the lost calls are printed and counted
-  (`n_errors`, `n_degraded_checks`) and the report passes. Red team DS9 (`redteam_donnees.py`);
+  (`n_errors`, `n_degraded_checks`) and the report passes. The page « Qualité » shows under « Évaluables » the values really
+  compared (asked less lost). An API slower than 9 s a call leaves too few answers and stops the build. Red teams DS9 and DS10
+  (`redteam_donnees.py`);
 - that bounds hold, keys are unique, links are one-to-one, and every row belongs to exactly one lineage.
 
 It then writes the **longitudinal continuity report**: the share of 2025 formations linked to each of
@@ -3922,10 +3924,18 @@ request without any defect. `scripts/attente.py` now tells the two apart, withou
   warehouse just built is compared whole (`data_gate.py`);
 - the readings later than the newest one it holds are set aside, the rest of `data/jpo` is built again and must equal it row for row;
 - a fiche replaces its older reading: its rows may differ only when it was read again since the build;
-- a reading older than the build must be in it, and none waits more than 3 days (`fraicheur.WAIT_DAYS`: a Friday fetch, Monday's build).
+- a reading older than the build must be in it (6 hours of margin, counted by day for the sites and Onisep), none is dated after
+  today, and none waits more than 3 days (`fraicheur.WAIT_DAYS`: a Friday fetch, Monday's build).
+
+**What it does not see:** the rows of a fiche read again since the build are not compared until the next one, even when the text did
+not change: 2 to 148 fiches on quiet days, about 3,000 on others, 6,552 on 26 December (a third of the 19,357 whose fiche gives
+open days). The build's gate had compared the published warehouse whole. A fiche keeps only its last reading day, so one that
+changed a week ago and was read again today counts 0 days. A fetch whose only effect is a fiche read again with the same text starts
+no build and is not waited for: J9 is then red until the next build.
 
 J9 then passes with a sentence that says the warehouse waits, and since which day. J12 seeds what must still fail (a wrong, missing or
-added row, a late build, a new warehouse) with 16 mutants. Replayed on every fetch pushed to `main` from 16 to 30 December.
+added row, a late build, a new warehouse, a reading dated in the future) on 37 cases with 25 mutants. Replayed on every
+fetch pushed to `main` from 16 to 30 December.
 
 ## Robustesse 2035 of each job (owner's PRD, 2026-11-16)
 
@@ -7133,7 +7143,7 @@ wiring, 25 mutants) on crafted files and, with `--real`, on the committed ones; 
   run on Monday, Wednesday and Friday only (`fraicheur.py --rythme`, asked by `suptracker-data` before its fingerprint); the
   weekly Monday build and a manual run never ask. An unknown size never skips a build. The size is measured on every freshness run
   and written in its summary (no commit: a commit to main would redeploy the site).
-- Red team `scripts/redteam_donnees.py` (DS1-DS9): the guard on crafted exports (85 %, 89.95 % held; 90.0 %, 97.5 %
+- Red team `scripts/redteam_donnees.py` (DS1-DS10): the guard on crafted exports (85 %, 89.95 % held; 90.0 %, 97.5 %
   served; 2026 never held), each alarm alone flipping its own check with exact edges, the rhythm by weekday, the gate's place
   before the commit and its behaviour with a red or crashing red team (swapped in memory), the freshness workflow; DS6 on real data.
 

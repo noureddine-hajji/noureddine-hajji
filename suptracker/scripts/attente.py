@@ -7,17 +7,29 @@ plain comparison is red on main and on every pull request, without any defect.
 Nothing is guessed here, and there is no tolerated share of differences:
   - `attend()`: waiting is possible only for the PUBLISHED warehouse (its files are the ones of data/entrepot.json) and when the
     fetched files changed since it (scripts/harvest_fingerprint.sh differs from data/harvest_fingerprint.txt). A warehouse just
-    built (scripts/data_gate.py) is not published yet: it is compared whole;
+    built (scripts/data_gate.py) is not published yet, whatever its name: it is compared whole;
   - `comparer()`: the kept files of data/jpo are only ever added to (jpo_fetch.merge_extracts, store_version) and every reading
     carries its day. The readings later than the newest one the warehouse holds are set aside, the rest is read again as the
-    build did, and it must equal the warehouse ROW FOR ROW. (Two fetches on one day, one on each side of a build: a page of
-    an establishment the warehouse did not check on that day equals its reading before that day.) A fiche replaces its older reading: the rows of a formation may
-    differ only when its fiche was read again since the build, and the formations are counted;
-  - a reading set aside must be later than the build (less FETCH_HOURS, a fetch longer than that does not exist): an older one
-    was there when the warehouse was built, which is a defect; and none may have waited more than fraicheur.WAIT_DAYS days, the
-    limit of the issue « Données pas à jour »;
+    build did, and it must equal the warehouse ROW FOR ROW;
+  - two fetches on one day, one on each side of a build: a page of an establishment the warehouse did not check on that day must
+    equal its reading before that day;
+  - a fiche replaces its older reading: the rows of a formation may differ only when its fiche was read again since the build, and
+    the formations are counted;
+  - `delai()`: a reading set aside must be later than the build (less FETCH_HOURS, a fetch longer than that does not exist): an
+    older one was there when the warehouse was built, which is a defect. None is dated after today, and none may have waited more
+    than fraicheur.WAIT_DAYS days, the limit of the issue « Données pas à jour »;
   - `groupes_au_build()`: the same for the vœux multiples (one name per fiche): a fiche read again since the build counts with
     the name the warehouse holds, every other one with its name of today, and the groups must be equal.
+
+What it does not see:
+  - the rows of a fiche read again since the build are not compared, whatever they say, even when its text did not change: 6,552
+    fiches on 26 December 2026, a third of those with an open day. The build's gate compared them before it published;
+  - a fiche keeps only its last reading day (etat.csv): one that changed a week ago and was read again today counts 0 days. The
+    site pages, the other fiches and fraicheur.py keep the alarm;
+  - sites and Onisep versions carry a day, not an hour: for them « later than the build less 6 h » is judged by day, so the real
+    margin is 6 to 30 hours. A fiche carries its time.
+And one false alarm that stays: a fiche read again with the same text changes the day of its rows but not the fingerprint. If a
+fetch brings nothing else, J9 is red until the next build.
 """
 from __future__ import annotations
 
@@ -42,11 +54,14 @@ COLS = "uai, debut, fin, heures, remarque, virtuel, ref_url, source, as_of, late
 
 def attend(db: Path, data: Path = ROOT / "data", empreinte: str | None = None) -> tuple[bool, str]:
     """(may this warehouse be waiting for a build?, why)."""
+    if db.name != "suptracker.duckdb":                            # the digests below are read beside it: another name is not the published one
+        return False, f"{db.name} is not the published warehouse: a new build is compared whole"
     try:
         for nom, info in entrepot.lire_pointeur(data / "entrepot.json")["fichiers"].items():
             f = db.parent / nom
             if nom != "sources_brutes.duckdb" and (not f.exists() or entrepot.sha256(f) != info["sha256"]):
-                return False, f"{nom} is not the published one: a new build is compared whole"
+                return False, f"{nom} is not the one data/entrepot.json names: a new build is compared whole, an old copy is " \
+                              "replaced by « python scripts/entrepot.py recuperer »"
     except entrepot.Erreur as e:
         return False, f"no published warehouse to wait from ({e})"
     if empreinte is None:
@@ -128,12 +143,15 @@ def relues(fiches: Path, built_at: str) -> dict[str, str]:
             for r in _csv(fiches / "etat.csv") if (r.get("lu_le") or "") >= seuil}
 
 
-def delai(vieux: str, built_at: str, today: dt.date) -> tuple[bool, str]:
-    """May a reading of this day still be missing from the warehouse?"""
+def delai(jours, built_at: str, today: dt.date) -> tuple[bool, str]:
+    """May the readings of these days still be missing from the warehouse? The oldest says how long it waits; the newest is not after today."""
+    vieux, neuf = min(jours), max(jours)
+    if neuf > today.isoformat():
+        return False, f"a reading is dated {neuf}, after today ({today})"
     if vieux < _seuil(built_at).date().isoformat():
         return False, f"a reading of {vieux} is missing from the warehouse built after it, at {built_at}"
     attente = (today - dt.date.fromisoformat(vieux)).days
-    if not 0 <= attente <= WAIT_DAYS:
+    if attente > WAIT_DAYS:
         return False, f"a reading of {vieux} has waited {attente} days for a build (at most {WAIT_DAYS}): rebuild the warehouse"
     return True, f"{attente} of {WAIT_DAYS} days"
 
@@ -149,7 +167,7 @@ def groupes_au_build(rows: list[tuple], tenus: dict[str, dict], relu: dict[str, 
             out.append(ancien)
         else:
             out.append((c, s, nom, f))
-    ok, why = delai(min(jours), built_at, today) if jours else (False, "no fiche read again since the build explains it")
+    ok, why = delai(jours, built_at, today) if jours else (False, "no fiche read again since the build explains it")
     return out, ok, f"{len(jours)} fiches read again since the build: {why}" if jours else why
 
 
@@ -182,7 +200,7 @@ def comparer(J, src, d: Path, built_at: str, today: dt.date) -> tuple[bool, str]
         jours.add(relu[c])
     if not jours:
         return True, "nothing waits"
-    ok, why = delai(min(jours), built_at, today)
+    ok, why = delai(jours, built_at, today)
     return ok, why if not ok else (
         f"the warehouse WAITS for the next build: equal, row for row, to the readings up to {fin}; the readings from {min(jours)} on "
         f"and {len(fiches)} fiches read again since are not in it yet ({why})")

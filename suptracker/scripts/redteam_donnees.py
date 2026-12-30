@@ -27,8 +27,9 @@
   DS9 the live sample of verify_ground_truth.py (30 December 2026: one call of 40 without an answer lost an hour of build),
       against a fake API with a fake clock: one lost call passes and is printed; a year under half of its answers, or an API
       down, is not evaluable and stops --strict; one mismatch fails, alone or among lost calls; slow recoveries pass; a dead,
-      a slow and a hanging API all end within LIVE_BUDGET + one call
-  DS7 mutation test of DS1-DS5, DS8 and DS9 (mutants built in memory)
+      a slow and a hanging API all end within LIVE_BUDGET + one call (an API slower than 9 s a call is not evaluable)
+  DS10 the page « Qualité »: « Évaluables » of the live sample is the number of values really compared, lost calls taken out
+  DS7 mutation test of DS1-DS5 and DS8-DS10 (mutants built in memory)
 """
 from __future__ import annotations
 
@@ -37,6 +38,8 @@ import contextlib
 import datetime as dt_
 import importlib
 import io
+import json
+import re
 import sys
 import tempfile
 import types
@@ -51,6 +54,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 CHECKS = []
 
 import data_gate as DG  # noqa: E402
+import nodefile  # noqa: E402
 import verify_ground_truth as VG  # noqa: E402
 import fraicheur as F  # noqa: E402
 from suptracker import harmonize as HZ  # noqa: E402
@@ -75,6 +79,7 @@ class Ctx:
     def reload(self):
         self.data_wf = DATA_WF.read_text()
         self.fresh_wf = FRESH_WF.read_text() if FRESH_WF.exists() else ""
+        self.js = (ROOT / "suptracker" / "static" / "app.js").read_text(encoding="utf-8")
 
 
 # ------------------------------------------------------------------ DS1 the 2027 map guard
@@ -563,6 +568,8 @@ def ds9(c: Ctx):
              "no answer before the last round": (lambda t, y, k, n: 50.0 if n >= len(VG.LIVE_PAUSES) else None, "PASS", 0, 0),
              "back after half a minute": (lambda t, y, k, n: 50.0 if t.t >= 30 else None, "PASS", 0, 0),
              "a slow API (3 s a call)": (lambda t, y, k, n: (3, 50.0), "PASS", 0, 0),
+             "9 s a call: half of each year asked in time": (lambda t, y, k, n: (9, 50.0), "PASS", 0, 20),
+             "10 s a call: too few asked in time": (lambda t, y, k, n: (10, 50.0), "DEGRADED", 1, 22),
              "one call that always hangs": (lambda t, y, k, n: (999, 50.0) if k == hang(y, k) else 50.0, "PASS", 0, 1),
              "a dead API that hangs": (lambda t, y, k, n: (999, 50.0), "DEGRADED", 1, 40)}
     bad = []
@@ -574,11 +581,44 @@ def ds9(c: Ctx):
             bad.append((name, rep["overall"], got_code, got_lost))
         if spent > 180 + 15:                                 # the promise, written here: about three minutes, whatever the API does
             bad.append((name, f"{spent:.0f} s"))
-        if (f"{n_lost} of 40 calls got no answer" in md) != bool(n_lost) or (rep["n_degraded_checks"] > 0) != bool(n_lost):
+        if (f"{n_lost} of 40 calls got no answer in the time allowed" in md) != bool(n_lost) or (rep["n_degraded_checks"] > 0) != bool(n_lost):
             bad.append((name, "the lost calls are not said or not counted"))
         if {r["n_sampled"] for r in rep["taux_live"]} != {10} or calls > 160:
             bad.append((name, "sample or calls", calls))
     return not bad, f"{len(cases)} cases; {bad[:4]}"
+
+
+# ------------------------------------------------------------------ DS10 the page « Qualité »
+def top(js: str, name: str) -> str:
+    """A top-level function or const of the page script: one line, or up to the line that closes it."""
+    m = re.search(rf"^(?:function {name}\(|const {name} = ).*", js, re.M)
+    if not m:
+        raise AssertionError(f"{name} not found in app.js")
+    return m.group(0) if m.group(0).endswith(";") else js[m.start(): js.index("\n}", m.start()) + 2]
+
+
+@check("DS10 page « Qualité »: a year with lost calls shows the values compared, not the values asked")
+def ds10(c: Ctx):
+    asked: list = []
+
+    def half(_t, y, k, _n):                                  # five calls of the first year never answer
+        if y == 0 and k not in asked:
+            asked.append(k)
+        return None if y == 0 and asked.index(k) < 5 else 50.0
+
+    rep = live(half)[0]
+    older = [{k: v for k, v in r.items() if k != "n_errors"} for r in rep["taux_live"]]       # a report that says nothing of lost calls
+    whole = [{**r, "n_errors": 0} for r in rep["taux_live"]]
+    program = "\n".join(top(c.js, n) for n in ("esc", "fmt", "QUAL_CHECK", "QUAL_STATUS", "frStamp", "verificationCard")) + """
+const reps = JSON.parse(require("fs").readFileSync(0, "utf8"));
+console.log(JSON.stringify(reps.map((v) => verificationCard(v))));"""
+    r = nodefile.run(["node", "-e", program], input=json.dumps([{**rep, "taux_live": t} for t in (rep["taux_live"], older, whole)]),
+                     capture_output=True, text=True, timeout=60)
+    if r.returncode:
+        return False, r.stderr[-300:]
+    got = [re.findall(r'échantillon\)</td><td>\d+</td><td class="num">([^<]*)</td><td class="num">([^<]*)</td>', h) for h in json.loads(r.stdout)]
+    want = [[("5", "0")] + [("10", "0")] * 3, [("10", "0")] * 4, [("10", "0")] * 4]
+    return got == want and rep["overall"] == "PASS", f"{rep['overall']}; (compared, gaps) per year {got}"
 
 
 # ------------------------------------------------------------------ DS7 mutation test
@@ -673,6 +713,8 @@ def mutants():
     attr("rounds without a pause", VG, "LIVE_PAUSES", (0, 0, 0, 0), {"DS9"})
     attr("no time limit", VG, "LIVE_BUDGET", 10 ** 6, {"DS9"})
     attr("a call may last ten minutes", VG, "LIVE_TIMEOUT", 600, {"DS9"})
+    text("lost calls shown as compared", "js", "fmt(r.n_sampled - (r.n_errors || 0))", "fmt(r.n_sampled)", {"DS10"})
+    text("a report without lost calls shows no figure", "js", "r.n_sampled - (r.n_errors || 0)", "r.n_sampled - r.n_errors", {"DS10"})
     text("issue never closed", "fresh_wf", "gh issue close", "gh issue view", {"DS5"})
     text("checked before the build", "fresh_wf", 'cron: "23 13 * * *"', 'cron: "23 9 * * *"', {"DS5"})
     text("the workflow commits", "fresh_wf", "      - name: Close the issue when green again",
@@ -680,7 +722,7 @@ def mutants():
     return out
 
 
-@check("DS7 mutation test: every seeded bug in DS1-DS5, DS8 and DS9 is caught by the check it targets")
+@check("DS7 mutation test: every seeded bug in DS1-DS5 and DS8-DS10 is caught by the check it targets")
 def ds7(c: Ctx):
     missed, n = [], 0
     for name, apply, restore, targets in mutants():
