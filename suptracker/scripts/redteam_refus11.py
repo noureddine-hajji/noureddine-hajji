@@ -210,26 +210,33 @@ def re4(c: Ctx):
 class Req:
     """A request sent in pieces: `lus` says how many the server read."""
 
-    def __init__(self, n, headers=None, bout=1000):
-        self.headers, self.n, self.bout, self.lus = headers or {}, n, bout, 0
+    def __init__(self, n, headers=None, bout=1000, fin=None):
+        self.headers, self.n, self.bout, self.lus, self.fin = headers or {}, n, bout, 0, fin
 
     async def stream(self):
         for _ in range(self.n):
             self.lus += 1
             yield b"x" * self.bout
+        if self.fin:
+            raise self.fin()
 
 
 @check("RE5 the server's protections")
 def re5(c: Ctx):
     from fastapi import HTTPException
+    from starlette.requests import ClientDisconnect
     bad, api = [], c.src["api"]
-    ns: dict = {}
+    ns: dict = {"ClientDisconnect": ClientDisconnect}
     exec(compile("from __future__ import annotations\n" + top_py(api, "async def _lu("), "lu", "exec"), ns)  # noqa: S102
     lu = ns["_lu"]
     for nom, r, want, lus in (("over, in pieces", Req(1000), None, 6), ("over, announced", Req(1000, {"content-length": "1000000"}), None, 0),
                               ("not a number", Req(2, {"content-length": "douze"}), b"x" * 2000, 2), ("a number of 30 digits", Req(1, {"content-length": "9" * 30}), None, 0),
-                              ("negative", Req(1, {"content-length": "-5"}), b"x" * 1000, 1), ("another script's digit", Req(1, {"content-length": "²"}), b"x" * 1000, 1)):
-        got = asyncio.run(lu(r, 5000))
+                              ("negative", Req(1, {"content-length": "-5"}), b"x" * 1000, 1), ("another script's digit", Req(1, {"content-length": "²"}), b"x" * 1000, 1),
+                              ("the visitor left", Req(2, fin=ClientDisconnect), None, 2)):
+        try:
+            got = asyncio.run(lu(r, 5000))
+        except ClientDisconnect:
+            got = b"counted as an error of the site"
         if got != want or r.lus > lus:
             bad.append((nom, None if got is None else len(got), r.lus))
     if re.search(r"int\(request\.headers\.get\(\"content-length\"", api) or api.count("await _lu(request") != 3 or "await request.body()" in api:
@@ -391,10 +398,12 @@ def mutants(c):
     yield "RE4", "silent without the key", {"coordonnees": m_(co, "    if len(k) < 32:\n        raise RuntimeError(", "    if len(k) < 32:\n        str(")}
     yield "RE4", "the written form matters", {"coordonnees": m_(co, "norme(contact).encode()", "contact.encode()")}
     yield "RE4", "a contact in clear", {"coordonnees": m_(co, "RETIRES: frozenset = frozenset()", 'RETIRES: frozenset = frozenset({"a@b.fr"})')}
-    yield "RE5", "the whole body first", {"api": m_(api, "        if len(body) > cap:\n            return None\n    return body", "    return None if len(body) > cap else body")}
+    yield "RE5", "the whole body first", {"api": m_(api, "            if len(body) > cap:\n                return None\n    except ClientDisconnect:\n        return None\n    return body",
+                                                         "    except ClientDisconnect:\n        return None\n    return None if len(body) > cap else body")}
     yield "RE5", "an unreadable size crashes", {"api": m_(api, "if dit.isascii() and dit.isdigit() and int(dit[:12]) > cap:", "if int(dit or 0) > cap:")}
     yield "RE5", "no limit of tries", {"api": m_(api, ">= ESSAIS_MAX:", ">= 10**9:")}
     yield "RE5", "« Bearer » optional", {"api": m_(api, 'if not given.startswith("Bearer ") or not hmac.compare_digest(given[7:]', 'if not hmac.compare_digest(given.removeprefix("Bearer ")')}
+    yield "RE5", "a visitor who left counted as an error", {"api": m_(api, "    except ClientDisconnect:\n        return None\n", "    except ZeroDivisionError:\n        return None\n")}
     yield "RE5", "the wait never ends", {"api": m_(api, "if now - v[-1] > ESSAIS_S]", "if False]").replace("if now - t <= ESSAIS_S)", "if True)")}
     yield "RE5", "memory without end", {"api": m_(api, "if given and (qui in _ESSAIS or len(_ESSAIS) < ESSAIS_ADRESSES):", "if given:")}
     yield "RE5", "http accepted", {"analytics": m_(c.src["analytics"], 'if u.scheme != "https" and not', "if False and not")}

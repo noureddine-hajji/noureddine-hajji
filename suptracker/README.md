@@ -10636,3 +10636,9 @@ that took over an earlier step could have used it. The harvests were already spl
 Plan B and « Où je me situe » refuse (422) an académie the ministry never named: each invented value was a new answer to compute.
 
 Red team `scripts/redteam_construit.py` (CO1 to CO5, `--real`), test `tests/test_construit.py`.
+
+## A visitor who leaves is not an error of the site (30 December 2026)
+
+A tab closed, or a train entering a tunnel, while the page was sending its request counted as an error of the server: at the peak these would hide
+the real ones in the owner's statistics. `api._lu` now stops there, silently. A real cut connection on `/api/e`,
+`/api/journey/stage2` and `/api/contact` gave two errors in the log before, none after. `redteam_refus11.py` RE5 holds it, with a seeded bug.
