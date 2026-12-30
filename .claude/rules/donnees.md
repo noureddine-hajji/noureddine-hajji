@@ -516,7 +516,12 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   or a national tariff of the year (the official table, every row up to "Transfert d'inscription"); IFSI/EFTS = the Region's
   sentence, no Crous table; overseas = +majoration on every échelon. Mention, bac route and académie are compared in the browser
   (`aidesHint`), never sent. vie.py's CVEC and meal must equal the official pages. Page links: `.gouv.fr` https only.
-  Red team `redteam_aides.py` (AI1-AI8).
+  `aides_fetch.py` also reads an official PDF (text only; anything else at a .pdf address refused). Each address is read in a child
+  process (90 s, 2 GB): any failure is one log row, the run goes on and the text read before stays. The run stops asking at 7 minutes
+  (the job at 10): what was read is written, the rest named « not asked ». A text kept is not replaced by an answer without text, of
+  another type, cut short, or under half as long (a person accepts it: delete the kept .txt on a work branch, run the workflow there).
+  Each address of a redirect chain is checked BEFORE it is requested: official hosts only, plus the same address on
+  parcoursup.gouv.fr without « www »; dossier.parcoursup.fr (the sign-in page) is never requested. Red team `redteam_aides.py` (AI1-AI10).
 - **Journées portes ouvertes (owner, 2026-11-16).** `jpo.py`, workflow `suptracker-jpo` (Monday, Wednesday, Friday: every 48 to 72 h, never more often, owner 2026-12-16; `jpo_fetch.py`): Onisep Idéo-Structures
   sup + secondaire (ODbL credit on the card), every changed version kept, older ones from the Internet Archive; the establishments'
   sites (Onisep « voir » link, cartographie site; robots.txt, lines around « portes ouvertes » only, contacts as printed). Season = 1 September Y-1 to
