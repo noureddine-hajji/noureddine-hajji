@@ -10879,6 +10879,22 @@ Red team `scripts/redteam_carte_entiere.py` (CE1-CE8; 35 seeded bugs, and 4 smal
   when a later version makes two parts need one another, it says which names do and moves the smallest helper to `api_socle`, or refuses and says why (AP9);
   `--porter <base> <branch>` merges that branch's changes into the parts; `--lecteurs` turns its red teams to `apitext`.
 
+## /lps and /observatoire read once per warehouse (30 December 2026)
+
+Nothing changes for a visitor. The list of the Licences Portail Santé (`lps.lignes`) and the Observatoire (`observatoire.build`) take no
+parameter, yet were computed again at every request the CDN did not hold. On a development machine: about 0.9 s and 0.5 s each time.
+
+- **Kept** by `tables.kept`, as the other facts of the warehouse: until the file changes, never for a database in memory. An error, a lack of memory
+  included, is raised and nothing is kept.
+- **Who reads them:** `/lps`, `/api/lps` and the sitemap; `/observatoire` and `/api/observatoire`. Each receives its own copy (about 4 ms).
+- **The first list too:** it asked the file's stamp and the database's name about a thousand times, for one answer. Inside `tables.une_reponse()` they
+  are asked once.
+- **Measured** (second request, same machine): `/lps`, `/api/lps`, `/observatoire` and `/api/observatoire` 10 to 40 ms, `/sitemap.xml` 40 to 115 ms (1.1 s
+  before; the rest is its 15,000 or so addresses).
+- **The proof:** `scripts/comparer_api.py`, 806 calls on both versions, these five addresses asked again and again: no difference.
+- Red team `scripts/redteam_listes_gardees.py` (LG1-LG7, 11 seeded bugs; `--real` reads the warehouse and the routes), `tests/test_listes_gardees.py`.
+- **A new warehouse is a new process** (it is, on Vercel): a file replaced under a connection still open would be kept with the new file's stamp.
+
 ## Four small defects of audit 14 (sprint 10, 30 December 2026)
 
 - **The comparator with a code no longer published.** One such code out of six hid the five others and the only way out was to empty the list.
