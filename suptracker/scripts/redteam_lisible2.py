@@ -116,7 +116,7 @@ def rl2(c: Ctx):
     pb = top(c.js, "loadPlanB")
     # owner, 2026-12-04 (phone-light version): one head and one row template (pbHead, pbRow), shared by the rows in sight and
     # the plans B folded on a phone
-    if 'const pbHead = `<tr class="stack-head">' not in pb or pb.count('<table class="stack">${pbHead}') < 2:
+    if 'const pbHead = `<tr class="stack-head">' not in pb or pb.count('table = (l) => `<div class="scroll"><table class="stack">${pbHead}') != 1 or pb.count("<table") != 1:   # one table function (2027, sprint 9)
         bad.append("not a stacked table")
     m = re.search(r"const pbRow = \(a\) => `<tr>(.*?)</tr>`;", pb, re.S)
     if not m:
@@ -422,7 +422,7 @@ def mutants(js: str):
     yield "RL12", "two « dont »", dict(js=_js_mut(js, '(so ? ` (${large === sure', '(false ? ` (${large === sure'))
     yield "RL12", "académie bare", dict(js=_js_mut(js, " : esc(r.ville_etab)}${lieuxTxt(d.lieux)} · académie ${acadDe(r.acad_mies)} · ", " : esc(r.ville_etab)}${lieuxTxt(d.lieux)} · ${esc(acadLabel(r.acad_mies))} · "))
     yield "RL12", "fold unlabelled", dict(js=_js_mut(js, 'summary class="small">Détail<span class="sr-only"> : ', 'summary class="small">'))
-    yield "RL12", "adult note with an amount", dict(js=_js_mut(js, "peut être celui qui vous concerne", "de 9 000 € peut être celui qui vous concerne"))
+    yield "RL12", "adult note with an amount", dict(js=_js_mut(js, "souvent plus élevé) peut être celui qui vous concerne", "souvent plus élevé) de 9 000 € peut être celui qui vous concerne"))
     yield "RL7", "an amount typed", dict(js=_js_mut(js, '(le tarif de formation continue, souvent plus élevé, est indiqué plus loin)"', '(le tarif de formation continue est de 9 000 €)"'))
 
 

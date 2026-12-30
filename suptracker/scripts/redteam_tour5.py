@@ -292,7 +292,7 @@ def mutants(js: str, css: str, html: str):
     yield "RT6", "amount-first reading", dict(js=_mut(js, "const CVEC_AMT_RE = [/(?:CVEC", "const CVEC_AMT_RE = [/(?:CVECX"))
     yield "RT6", "any amount", dict(js=_mut(js, "if (n >= 50 && n <= 200 && n !== cvec.montant)", "if (n !== cvec.montant)"))
     yield "RT6", "total always said", dict(js=_mut(js, '${an && an.cvec ? ", celui que compte le total" : ""}', ', celui que compte le total'))
-    yield "RT6", "FC tile silent", dict(js=_mut(js, 'return hasFc(fr) ? "selon la fiche Parcoursup, tarif', 'return false ? "selon la fiche Parcoursup, tarif'))
+    yield "RT6", "FC tile silent", dict(js=_mut(js, 'return hasFc(fr) ? (bref ? "selon la fiche Parcoursup, tarif', 'return false ? "selon la fiche Parcoursup, tarif'))
     yield "RT7", "département as a town", dict(js=_mut(js, '.find((L) => L && L.t === "ville")', ".find((L) => L && L.lat != null || L)"))
     yield "RT7", "keyword town over the typed place", dict(js=_mut(js, "(k && !F.autour ? k.interp", "(k ? k.interp"))
     yield "RT7", "town before the words", dict(js=_mut(js, ": kt ? kdist(a) - kdist(b) : 0)", ": 0)"))
