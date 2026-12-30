@@ -18,7 +18,7 @@ suptracker/
   suptracker/crosswalk.py    entity resolution + continuity report
   suptracker/indicators.py   within-filière peer quantiles
   suptracker/build.py        orchestrator (atomic warehouse swap)
-  suptracker/api.py          FastAPI + static SPA (suptracker/static/)
+  suptracker/api.py          the server's front door (FastAPI + static SPA, suptracker/static/); its code is in suptracker/api_*.py
   scripts/verify_ground_truth.py   accounting-identity & fidelity verification suite
   tests/                     pytest suite on a SYNTHETIC fixture (tests/synthetic.py)
 ```
@@ -421,6 +421,11 @@ The red team adds four checks:
 - **B16:** on real data, the Plan B opened from an ambitious row reads that formation in the **same zone** as the row and never answers "déjà accessible".
 - **B14 (updated):** the stamp is set before the request and checked after it.
 - **B17, mutation test:** eight seeded UI bugs and two seeded rule bugs (the +15-point threshold dropped, an uncertain zone accepted) must each be caught.
+- **B20 (30 December 2026):** when the formation has no zone for the student's profile, the card used to print the zone's internal
+  name (« … pour votre profil (indetermine) », read on 36211 with a bac pro). It now says why, in one sentence: fewer than 20 candidates
+  of that bac, too few bac général students, the bac not accepted, mentions or access rate not published (`planb.SANS_ZONE`, twin
+  `PB_SANS_ZONE` in `app.js`, the same order as « Pourquoi cette zone ? »). The check reads both twins on crafted targets, allows 30
+  words at most, and refuses any zone code printed as text; 7 seeded bugs.
 
 ## Success in licence (B1, formation page)
 
@@ -2048,6 +2053,7 @@ PR #41's single CI job took 56 minutes (52 for the parallel step), past the old 
   - The timed red teams (analytics, Plan B, search) get a runner of their own, so nothing else runs beside them.
   - A final `test` job is green only when every shard and the timed job are green; it keeps the check name the repository knows.
 - **One synthetic build per input set.** `tests/synthetic.py` `cached_build` builds once and copies the warehouse to each test.
+  The visit counters (`data/analytics/`) are not part of the inputs: the tests write them, and each write used to ask for a new build (30 December 2026).
   - The key covers everything the build reads: the package code, the fixture, the raw files and the argument files (by content),
     the `SUPTRACKER*` environment, and every `data/` file that is not a build output (by size and time).
   - Any change of input is a new build, so a copy is never stale. xdist workers share it through a file lock.
@@ -2988,7 +2994,7 @@ Red team `scripts/redteam_conformite.py` (QC1-QC11):
 
 The second sprint of the plan to reach 90/100 (security was scored 5.5/8).
 
-- **One definition** (`securite.py`), applied by one middleware in `api.py` to EVERY answer, errors included (an unhandled
+- **One definition** (`securite.py`), applied by one middleware in `api_serveur.py` to EVERY answer, errors included (an unhandled
   error is logged and answered with a plain 500 that carries the headers, never a traceback).
   - **Content-Security-Policy.** Scripts, fonts and data come from the site only. Images come from the site, `data:` URIs
     and the map's tile host (the only third party a page contacts). Inline `style` attributes are allowed (the templates
@@ -6243,6 +6249,8 @@ The audit's testers met four obstacles on a phone, each fixed where it was:
 - « i » buttons are drawn at 17 px, with an invisible 44 px zone around them. That zone was clipped in stacked tables, because the
   cell hid its overflow to contain its floated label. The cell now uses `display: flow-root`, which contains the label without
   clipping, and the wrapper of a stacked table no longer clips sideways (a stacked table never scrolls sideways).
+- The hard shadow (4 px) of the « Partager » icon covered the « É » of « Évolution 4 ans » (30 December 2026). The icon now keeps 8 px on
+  its right, taken from the gap after « Session »: the line keeps its width and the tabs do not move.
 
 The salary of an apprentice stays in words with the official simulator, never a computed amount (sprint V2 rule).
 
@@ -8954,7 +8962,7 @@ Lot M (quality):
 - Filters: a right-hand dropdown opens towards the left when it would leave the window (800-1280 px).
 
 The owner's three decisions:
-- With an average, a published bracket 15 points wide or more is THE figure (« entre 12,5 % et 73 % », « chiffres publiés »),
+- With an average, a published bracket 15 points wide or more is THE figure (« entre 12,5 % et 73 % », « chiffres calculés » since 30 December),
   the narrow estimate second (`posMainTxt`, `posWhoTxt`), on the search card, L'essentiel, Mes vœux and the one-page sheet.
 - Without a keyword, the formations absent from the latest Parcoursup map come last in the search list (`absLast`).
 - A zone of medium or weak reliability is drawn dashed and lighter (`z-fiab-moyenne`, `z-fiab-faible`).
@@ -10045,7 +10053,7 @@ Audit of 27 December 2026; each point was measured on the warehouse before it wa
 - **« Admis sous votre moyenne »** was « publié » and « estimation » on one figure in the shared list. With an average the bounds are read
   inside the mention, so no source prints them: the list now reads « entre X et Y (calculé) ; avec votre moyenne : Z », under
   « estimation ». « Où je me situe » keeps « (estimation) » in its header and on a phone; the cell no longer says « Valeur exacte ».
-  Open question for the owner: the search card, L'essentiel and « Mes vœux » still say « publié » on that range (their wording of 18 December 2026).
+  Since 30 December 2026 (owner) the search card, L'essentiel, « Mes vœux » and « Pourquoi cette zone ? » say « calculé » on that range too, never « publié ».
 - **Vœux per place of a shared exam**: the seven Sciences Po (eight sites) of the concours commun publish the same 10,668 candidates. They are divided
   by the 1,163 places of the exam (9 per place), not by one school's (71). The eight lose « Forte demande », in the lists too.
   `tension.PLACES_SQL` and `tension.concours`; right as soon as the server restarts, whatever class the warehouse stored. « 1 vœu ».
@@ -10677,7 +10685,8 @@ after. `redteam_refus11.py` RE5 holds it, with three seeded bugs.
 
 ## The formation page opens on what decides (sprint 9.1, January 2027)
 
-On a phone the page took 7 to 11 screens with « Y entrer » open, and repeated the student's rate up to ten times. No published figure has left it:
+On a phone the page took 7 to 11 screens with « Y entrer » open, and repeated the student's rate up to ten times. No published figure has left it.
+The owner approved it on the before/after screenshots on 30 December 2026 (`.claude/decisions.md`):
 
 - « Y entrer » opens on « Portes ouvertes, coût, dossier » (`enBrefCard`; the title names only the blocks the card holds), with sentences of its own: none points at a text of another tab. The four
   links that stood under L'essentiel (jury, apprenticeship, open days, distance) stand there, once. An IFSI names its compulsory test, quoted below.
@@ -10722,3 +10731,124 @@ On a phone the page took 7 to 11 screens with « Y entrer » open, and repeated 
 - On the one-page list a count never leaves its zone at the end of a line.
 
 Red team `scripts/redteam_lecteur.py` (LE1 to LE4, `--browser`), test `tests/test_lecteur.py`. No real screen reader has been run yet.
+
+## False or outdated texts (audit 14, 29 December 2026)
+
+- **A BTS's employment figure** pools the leavers of two years (InserJeunes, « cumul 2023-2024 ») and counts only those who stop studying: the
+  tile says both, where it said « une seule promotion » (`observee._annees_bts`, `emploi.cumul`).
+- **The glossary** gives the main phase the months of the official calendar, and says what the figures can tell apart: the ministry's only have
+  three routes, the jury's report also the séries.
+- **LPS**: a sixth rule, Parcoursup's own sentence, says it is a non-selective licence.
+- **Google's page of a new formation** prints its 2026 rate, when its report gives one, and the fees its fiche prints.
+- **« Portes ouvertes » and « première »** no longer promise what the site does not do. One vœu is « Mon vœu ». The offer's source is dated.
+- The frame around a page's title shows only for a keyboard (`:focus-visible`).
+
+Red team `scripts/redteam_textes14.py` (TF1-TF6, `--real`); `tests/test_textes14.py`.
+
+## Who pays, and what happens to your data, in plain words (sprint 7, PR 7.2)
+
+The owner approved five short texts on 29 December 2026, word for word: who pays for the site and what would happen if it stopped (`/a-propos`), a
+three-line summary at the top of `/confidentialite`, the contact counter told as it is (a pseudonym drawn from the IP address, erased after two days), the
+right to restriction, and « Gratuit, indépendant, sans compte. » under the home's button.
+
+On 30 December the owner accepted four corrections a review asked for: print the list before the site stops; the searched words are received and kept 62 days
+at most; the storage provider keeps that counter too; how to find a message again.
+
+`redteam_conformite.py` QC13 holds these texts and checks the counter's two days in both stores; changing one needs the owner's new answer.
+
+## Tables as a screen reader gets them (sprint 10, PR 10.1, 29 December 2026)
+
+Read in Chromium's accessibility tree on 31 pages (a computer, folds open): 457 of 553 table headers did not say whether they head a column or a
+row (RGAA 5.7), 115 tables of 127 had no header on their rows (5.6), none had a name (5.4). The frame around a table took the first heading of its card, with
+the letter of the « i »: « Combien gagnent les diplômés ? i (2) » for « Si vous vous arrêtez après la licence ». axe-core reports none of this.
+
+- **One rule, no hand edit.** `a11yTables` (`app.js`) runs with `a11yScrollRegions`, on every table drawn, now or later: each `<th>` gets its `scope`, the
+  first cell of a row gets `role="rowheader"` (RGAA 5.6.2 accepts it; not for an empty cell nor a note across columns), the table gets the name of its
+  frame. What a template already marks is kept. Going down a column, a screen reader can then say the formation before the figure.
+- **Names.** `a11yNom`: the nearest heading or fold title before the table, never one of another fold, without the « i », cut between two words. A
+  second « Voir les 2 autres » says of which diploma.
+- **Signs.** The +, −, ▾ and ! drawn by the style sheet beside a fold's title or an alert have an empty text for a screen reader.
+- Nothing changes on the screen. Not verified: a real screen reader (none here); on a phone the stacked tables hide their header row, each cell says its
+  label, and Safari's reading of a stacked table needs an iPhone.
+
+Red team `scripts/redteam_tableaux.py` (TB1-TB6: wiring, signs, crafted tables and the real site in Chromium, seeded bugs); `tests/test_tableaux.py`.
+
+## The page script is written by domain and served in one file (sprint 8.2, 30 December 2026)
+
+`static/app.js` had grown past 13,000 lines. It is now written in 27 files, `front/01-textes.js` to `front/27-navigation.js`, one per domain. The student
+still receives one script: `static/app.js` is those files put end to end, not a byte more, and it stays committed.
+
+- **To change the page**: edit a file of `front/`, then `python scripts/decoupe.py assembler`. To edit `static/app.js` itself: edit it, then
+  `python scripts/decoupe.py decouper`. Commit both sides. A forgotten command turns `tests/test_decoupe.py` red on the first push.
+- **The rule that keeps an edit from being lost in silence**: a side is written over without a question only when its exact bytes are those of the last
+  agreement. That is what the command itself last wrote, or found the same on both sides, if HEAD has not moved since (a stamp in the git directory of
+  the worktree, never committed; a new branch on the same commit is not a move); else HEAD, when both sides agree in it. In every other case nothing is written: the diff of what would change is printed
+  (60 lines, and how many are not shown). `--force` writes. The command reads no history and does not guess what a merge did.
+- **What is written over is always saved first**, whole, in `reports/decoupe/` (never in git), and the command says how many lines went out and in:
+  one dated file for each `--force`, and `app-avant.js` or `front-avant.js` for the last run without it.
+- **Refused even with `--force`**, by the name of the file: a side to read that holds the marks of a conflict, Windows line ends or no last line end; a
+  subfolder or an unknown file in `front/` (an editor's hidden file is left alone).
+
+What to type on the usual days (`A` is `python scripts/decoupe.py assembler`, `D` the same with `decouper`):
+
+| The day | What to type |
+|---|---|
+| Edit `front/`, look at the page, edit again | `A` after each edit |
+| Edit `static/app.js` | `D` |
+| A merge where both branches changed both sides, no conflict | nothing (`python scripts/decoupe.py` says OK) |
+| A conflict in both | settle it in `front/`, `A`: refused, read the diff; `A --force` (or settle it in `static/app.js`, then `D --force`) |
+| An open branch that knows only `static/app.js` merges main in | `D`: refused, read the diff; `D --force`, once |
+| The same branch merged into a branch that has `front/` | `git merge --no-commit <branch>`, `D`, commit; after a merge already committed, `D --force` |
+| One side committed, the command forgotten | the command for the side edited: refused, read the diff; then `--force` |
+| Work not committed taken back (`git restore`, `git stash`), or a commit that leaves it out | `python scripts/decoupe.py` before the next edit; else one `--force` |
+
+- **What the rule lets through**: bytes that are an agreement. During a merge not committed yet, a side left exactly as in HEAD is written over: its text is in
+  HEAD. After a run, `static/app.js` taken back from git by hand then `D` writes over a `front/` still as that run left it: `D` means « app.js is right ».
+  That text is then only in `reports/decoupe/front-avant.js`, until the next run that writes.
+- **Line ends**: `.gitattributes` keeps LF on both sides, on Windows too.
+- **Where a domain starts**: a top-level name of the table `DOMAINES`, with the comment right above it. When that name goes, the command says so and
+  writes nothing: give the domain another first name.
+- **What did not change**: the page asks for the same file at the same address; the version digest, the brotli copy, the kit (`kit.py`) and every check read
+  the same bytes. `front/` is not deployed (`.vercelignore`) and no address serves it.
+- **Why no minified script**: the brotli copy already leaves the comments out (258 KB instead of 330 KB). Taking the spaces out too would save 17 KB,
+  renaming the variables 34 KB, for a new tool in the deployment and errors nobody can read.
+
+Red team `scripts/redteam_decoupe.py` (DC1-DC5): DC3 plays a table of scenarios in both directions, then random histories, each command judged by an oracle
+that takes nothing from the tool; 34 seeded bugs for the rule, 9 for the check. `tests/test_decoupe.py`.
+
+## The server in parts (sprint 8.3, 30 December 2026)
+
+`suptracker/api.py` had grown to more than 2,500 lines. It is now a front door of 60 lines; its code moved, unchanged, into one file per domain:
+
+| File | What it holds |
+|---|---|
+| `api_socle.py` | the warehouse's connection and its limits, the app, what several domains share |
+| `api_methode.py` | the texts of the method (`METHODOLOGY`) |
+| `api_recherche.py` | the search |
+| `api_formations.py` | the formation page, its history, the comparator, the fiche texts, the filière |
+| `api_zones.py` | « Où je me situe », the map and its cards, Plan B, « Mes vœux » |
+| `api_reperes.py` | the answers without a profile that pages load whole |
+| `api_audience.py`, `api_contact.py` | the audience count and the owner's token; the contact form |
+| `api_pages.py` | the pages a search engine reads, the app's shell and files |
+| `api_serveur.py` | middlewares, error answers, the two probes; loaded last |
+
+- **Nothing changes for a visitor.** `suptracker.api:app` stays the entry point. Every name stays readable at the door, and a name set there (a test
+  replacing `api._con`) is set in every part that uses it.
+- **The proof** (`scripts/comparer_api.py`): 766 calls, GET, POST, HEAD and refused methods, errors and hostile input, five settings (normal, no
+  warehouse, no token, preview, every bounded computation busy), compared on the status, the headers in their order and the body as sent, then on what
+  the calls left in the audience and message stores, on the table of routes and on which route wins where two answer one address. Run it before and
+  after any change that must change nothing: `appels`, `capturer --racine <tree>` twice (the same UTC day), `comparer`. What two runs of the same code
+  may change is listed in `VOLATILE`.
+- **Two things do change, out of a visitor's sight.** The order in which the routes are registered (the two probes are now last; no address is answered
+  by another route). And the names under which a server error is counted: « KeyError in api_pages.formation_page » instead of « api.formation_page »,
+  so an error already known before the cut is announced once more as new.
+- **The red teams read the server whole** through `scripts/apitext.py` (`apitext.API.read_text()`): the parts put back together as one module, which
+  runs, so their mutants of the server still do. Red team `redteam_api_parties.py` (AP1-AP9, 29 seeded bugs): names, cycles, `global`, routes, middlewares,
+  the door, readers, the tool; `--real` compares the parts with the same code in one module.
+- **The order of the parts** is `api.PARTIES`: the door loads them in it, so the routes are declared in it. Of two routes that answer one address, the
+  more precise one must come first (`/api/projet/liste` before `/api/projet/{cod}`), whatever parts they are in (AP7).
+- **An edit in a part runs the tests of the whole server on a draft push** (`scripts/tiers.py`): nobody names a part, so the readers of a part are those of
+  `api` and of `apitext`. Without this rule, a changed constant ran 2 to 4 test files instead of about 170 (AP8, TI3).
+- **A branch that only knows the whole file** (`scripts/decoupe_api.py`, to delete once there is none left): run on the whole `api.py`, it cuts it again;
+  when a later version makes two parts need one another, it says which names do and moves the smallest helper to `api_socle`, or refuses and says why (AP9);
+  `--porter <base> <branch>` merges that branch's changes into the parts; `--lecteurs` turns its red teams to `apitext`.

@@ -50,6 +50,7 @@ from datetime import date, timedelta
 from pathlib import Path
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -627,7 +628,7 @@ def j8(c: Ctx):
         bad.append("the warehouse fingerprint ignores data/jpo (or counts a check date)")
     if "jpo.build(con, textes=rapports.textes_path(db_path))" not in (ROOT / "suptracker" / "build.py").read_text():
         bad.append("build (beside the warehouse: its 95 MB budget)")
-    if '"jpo": JPO.for_formation(' not in (ROOT / "suptracker" / "api.py").read_text():
+    if '"jpo": JPO.for_formation(' not in apitext.API.read_text():
         bad.append("API")
     if "**/data/jpo/" not in (ROOT / ".vercelignore").read_text():
         bad.append("vercelignore")

@@ -48,6 +48,7 @@ import zlib
 from pathlib import Path
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -540,7 +541,7 @@ def ai7(c: Ctx):
         bad.append("the warehouse fingerprint ignores data/aides")
     if "aides.build(con)" not in c.src["build"] or "from . import aides," not in c.src["build"]:
         bad.append("build: aides.build missing")
-    api = (ROOT / "suptracker" / "api.py").read_text()
+    api = apitext.API.read_text()
     for need in ('"aides": AID.for_formation(_con().cursor(), rec["cod_aff_form"], vie)', '"financer_etudes"'):
         if need not in api:
             bad.append(f"api: {need} missing")

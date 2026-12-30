@@ -32,6 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 CHECKS = []
@@ -169,7 +170,7 @@ def rt4(c: Ctx):
 def rt5(c: Ctx):
     bad = []
     html = c.html
-    api = (ROOT / "suptracker" / "api.py").read_text()
+    api = apitext.API.read_text()
     for name, t in (("index.html", html), ("app.js", c.js), ("api.py", api)):
         if re.search(r"audience anonyme", t, re.I):
             bad.append(f"{name}: « audience anonyme »")

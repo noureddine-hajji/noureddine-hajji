@@ -41,6 +41,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 import redteam_robustesse as RB  # noqa: E402
@@ -76,7 +77,7 @@ class Ctx:
     def __init__(self, db: Path | None, real: bool = False):
         self.db = Path(db) if db and Path(db).exists() else None
         self.real = real and self.db is not None
-        self.src = {k: (ROOT / "suptracker" / f"{k}.py").read_text()
+        self.src = {k: apitext.chemin(ROOT / "suptracker" / f"{k}.py").read_text()
                     for k in ("aides", "apprentissage", "api", "cache", "legal", "sources")}
         self.js = (ROOT / "suptracker" / "static" / "app.js").read_text()
 

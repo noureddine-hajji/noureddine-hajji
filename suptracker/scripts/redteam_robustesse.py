@@ -68,6 +68,7 @@ import zipfile
 from pathlib import Path
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -639,7 +640,7 @@ def rb6(c: Ctx):
     bad = []
     if "robustesse.build(con, textes=rapports.textes_path(db_path), details=details)" not in (ROOT / "suptracker" / "build.py").read_text():
         bad.append("build")
-    if 'd["robustesse"] = ROB.for_metier(' not in (ROOT / "suptracker" / "api.py").read_text():
+    if 'd["robustesse"] = ROB.for_metier(' not in apitext.API.read_text():
         bad.append("API")
     if "${robustesseTile(d.robustesse)}" not in c.js or '["avenir", "Avenir du métier", `${robustesseCard(d.robustesse)}' not in c.js:
         bad.append("job page")

@@ -36,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 import nodefile  # noqa: E402
 import redteam_profil_officiel as FO  # noqa: E402  (the crafted world and the in-memory module loader)
@@ -271,7 +272,7 @@ def ma3(c: Ctx) -> list[str]:
             bad.append("a campaign without fiche figures is not None")
         if (c.mod.moyennes(c.con, "101", 2024) or {}).get("bacs", {}).get("bg", {}).get("tranches") != json.loads(B19):
             bad.append("an older campaign's page does not read its own year")
-    api = (ROOT / "suptracker" / "api.py").read_text(encoding="utf-8")
+    api = apitext.API.read_text(encoding="utf-8")
     for anchor in ('"fiche_moyennes": _fiche_moyennes_block(rec)', 'return PO.moyennes(_con().cursor(), rec["cod_aff_form"], rec["session"])'):
         if api.count(anchor) != 1:
             bad.append(f"api wiring: {anchor[:40]!r} found {api.count(anchor)} times")
@@ -446,7 +447,7 @@ READERS_OK = {"profil_officiel.py", "api.py", "build.py"}
 
 def ma5(js: str) -> list[str]:
     bad = []
-    for p in sorted((ROOT / "suptracker").glob("*.py")):
+    for p in apitext.fichiers():
         t = p.read_text(encoding="utf-8")
         if p.name not in READERS_OK and re.search(r"fiche_moyennes|\.moyennes\(|\btranches\(", t):
             bad.append(f"{p.name} reads the fiche's averages: display only")

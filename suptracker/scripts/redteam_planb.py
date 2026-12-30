@@ -493,6 +493,84 @@ def b19(con, real):
     return not bad and not alive, f"problems {bad[:4]}; {seen} formations read; mutants alive {alive}"
 
 
+# ---- a target without a zone: a plain sentence, never the zone's internal name
+MOTS_INTERNES = ("indetermine", "non_ouvert", "non ouvert", "hors_profil", "hors_carte", "non_situe", "rate_fragile", "small_cohort", "securite")
+_L = {"ferme": False, "rare": False, "fragile": False}
+# (what the target is, the reason a reader must get): the same order as « Pourquoi cette zone ? » (closed, rare, few, no rate, no mention)
+SANS_ZONE_CAS = [
+    ({"serie": "bt", "zone": "non_ouvert", "lec": {**_L, "ferme": True, "fragile": True}, "taux_zone": 40.0}, "ferme"),
+    ({"serie": "bg", "zone": "non_ouvert", "lec": {**_L, "ferme": True}, "taux_zone": 40.0}, "ferme_bg"),
+    ({"serie": "bg", "zone": "indetermine", "lec": {**_L, "rare": True, "fragile": True}, "taux_zone": 40.0}, "rare"),
+    ({"serie": "bp", "zone": "indetermine", "lec": {**_L, "fragile": True}, "taux_zone": 100.0}, "fragile"),
+    ({"serie": "bg", "zone": "indetermine", "lec": _L, "taux_zone": None, "taux_acces_ens": None}, "taux"),
+    ({"serie": "bg", "zone": "indetermine", "lec": _L, "taux_zone": None, "taux_acces_ens": 0.0}, "mentions"),
+    ({"serie": "bt", "zone": "indetermine", "lec": _L, "taux_zone": 0.0}, "mentions")]
+
+
+def sans_zone_ok(con, pb, js, real) -> tuple[bool, str]:
+    """Every reason in plain words (30 at most, no internal word), the same on the server and on the page, chosen by what is missing;
+    no code of a zone is ever printed as text."""
+    import json
+    import redteam_lecture as RL
+    bad = []
+    for k, t in pb.SANS_ZONE.items():
+        low = f"Plan B indisponible : {t}.".lower()
+        if any(m in low for m in MOTS_INTERNES) or "_" in low or len(low.split()) > 30:
+            bad.append(("wording", k))
+    if sorted(pb.SANS_ZONE) != sorted({w for _, w in SANS_ZONE_CAS}):
+        bad.append(("reasons not covered", sorted(pb.SANS_ZONE)))
+    bad += [("server", w) for t, w in SANS_ZONE_CAS if pb.sans_zone(t) != pb.SANS_ZONE[w]]
+    n = 0
+    for tz in (None, 14.0):                       # without, then with an average: the page's twin answers for both
+        prof = {"serie": "bg", "spe1": "MATHS", "spe2": "SES", "mention": "ab", "moyenne": tz}
+        cases = [{"fn": "planBLocal", "args": [{"status": "pool", "target": {"hors_secteur": False, **t, "lec": {"s": [], "n": 0, "kt": 0, "kb": 0, **t["lec"]}},
+                                                "candidates": [], "limit": 6}, prof, None]} for t, _ in SANS_ZONE_CAS]
+        out = RL.run_node(js, json.loads(json.dumps(cases)))
+        for got, (_, w) in zip(out or [], SANS_ZONE_CAS):
+            n += 1
+            if got.get("status") != "non_disponible" or got.get("reason") != pb.SANS_ZONE[w]:
+                bad.append(("page", w, got.get("reason") or got.get("__error__", "")[:200]))
+    seen = 0
+    for cod, prof, paid, r, _ in runs(con):       # the answers of the sample; a mutant answers again, for the first of them
+        if r["status"] == "non_disponible" and r["target"]:
+            r = r if pb is PB else pb.plan_b(con, cod, include_paid=paid, **prof)
+            seen += 1
+            if r["reason"] not in pb.SANS_ZONE.values():
+                bad.append((cod, r["reason"]))
+            if pb is not PB:
+                break
+    if not seen:
+        bad.append("no answer without a zone in the sample")
+    if real:                                      # the page the bug was read on (bac pro, fewer than 20 candidates)
+        r = pb.plan_b(con, "36211", serie="bp", mention="ab")
+        if r["target"] and r["target"]["zone"] == "indetermine" and r["reason"] != pb.SANS_ZONE["fragile"]:
+            bad.append(("36211", r["reason"]))
+    # no zone code reaches a text: a zone is printed through ZONES[...] (its label), never `${x.zone}` nor its code with spaces
+    if re.search(r"\.zone\.replace\(|>\s*\$\{(?:esc\()?(?!FI_HELP)\w+(?:\.\w+)*\.zone\)?\}", js) or re.search(r"\[.zone.\]\.replace\(", Path(pb.__file__).read_text()):
+        bad.append(("a zone code printed as text",))
+    return not bad, f"{len(pb.SANS_ZONE)} reasons, {n} page answers, {seen} answers of the sample" + (f"; {bad[:4]}" if bad else "")
+
+
+@check("B20 no zone, no Plan B: a plain sentence for the student, never the zone's internal name")
+def b20(con, real):
+    js = APP_JS.read_text()
+    ok, detail = sans_zone_ok(con, PB, js, real)
+    py = [("internal word back on the server", '"reason": sans_zone(target)}', '"reason": f"({target[\'zone\'].replace(\'_\', \' \')})"}'),
+          ("few candidates said before « rare »", '"rare" if lec["rare"] else "fragile" if lec["fragile"]', '"fragile" if lec["fragile"] else "rare" if lec["rare"]'),
+          ("a rate of 0 read as unpublished", '"taux" if _tz(t) is None', '"taux" if not _tz(t)'),
+          ("an internal word in a sentence", '"le taux d\'accès de cette formation n\'est pas publié"', '"zone indetermine"')]
+    pg = [("internal word back on the page", "reason: pbSansZone(t) };", 'reason: `la formation visée ne peut pas être située (${t.zone.replace(/_/g, " ")})` };'),
+          ("the page says another reason", "const pbSansZone = (t) => PB_SANS_ZONE[t.lec.ferme ? ", "const pbSansZone = (t) => PB_SANS_ZONE[false ? "),
+          ("a sentence changed on the page only", '  fragile: "moins de 20 candidats de votre bac, c\'est', '  fragile: "moins de 10 candidats de votre bac, c\'est')]
+    alive = [n for n, a, b in py if sans_zone_ok(con, _module(PB, [(a, b)]), js, real)[0]]
+    for n, a, b in pg:
+        if js.count(a) != 1:
+            alive.append(f"{n} (pattern gone)")
+        elif sans_zone_ok(con, PB, js.replace(a, b), real)[0]:
+            alive.append(n)
+    return ok and not alive, f"{detail}; {len(py) + len(pg)} seeded bugs, alive {alive}"
+
+
 UI_MUTANTS = [
     ("drop the late-answer guard", "if (!box.isConnected || box.dataset.req !== req) return;", "", ui_race),
     ("stamp the box after the request", "  box.dataset.req = req;\n", "", ui_race),

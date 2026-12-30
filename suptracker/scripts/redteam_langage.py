@@ -54,6 +54,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import jstext  # noqa: E402
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
@@ -804,7 +805,7 @@ def la11(c: Ctx):
             bad.append((name, rx.search(c.js).group(0)[:60]))
     srv = []
     for f in PY_TEXT + ["api.py", "glossary.py", "schema.py"]:
-        for t in py_visible(ROOT / "suptracker" / f):
+        for t in py_visible(apitext.chemin(ROOT / "suptracker" / f)):
             srv += [(f, n, x) for n, x in tester_hits([t]) if n.startswith("néo")]
     if srv:
         bad.append(("server texts", srv[:3]))

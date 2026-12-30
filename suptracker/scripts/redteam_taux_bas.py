@@ -22,6 +22,7 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 SRC = ROOT / "suptracker"
 CHECKS: list = []
 
@@ -37,7 +38,7 @@ class Ctx:
     def __init__(self, db, real, regle=None, api=None, seo=None):
         self.real = real
         self.regle = regle or (SRC / "taux_bas.py").read_text(encoding="utf-8")
-        self.api = api or (SRC / "api.py").read_text(encoding="utf-8")
+        self.api = api or apitext.API.read_text(encoding="utf-8")
         self.seo = seo or (SRC / "seo.py").read_text(encoding="utf-8")
         self.con = duckdb.connect(str(db), read_only=True) if real else None
         self.mod = types.ModuleType("taux_bas_lu")

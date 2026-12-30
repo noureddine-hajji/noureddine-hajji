@@ -1,11 +1,13 @@
 ---
 paths:
   - "suptracker/suptracker/static/**"
+  - "suptracker/front/**"
   - "suptracker/suptracker/tables.py"
   - "suptracker/suptracker/aide.py"
   - "suptracker/suptracker/aides.py"
   - "suptracker/suptracker/analytics.py"
   - "suptracker/suptracker/api.py"
+  - "suptracker/suptracker/api_*.py"
   - "suptracker/suptracker/apprentissage.py"
   - "suptracker/suptracker/apres_juin.py"
   - "suptracker/suptracker/calendrier.py"
@@ -54,6 +56,7 @@ paths:
   - "suptracker/scripts/fraicheur.py"
   - "suptracker/scripts/monitor.py"
   - "suptracker/scripts/redteam_a11y.py"
+  - "suptracker/scripts/redteam_api_parties.py"
   - "suptracker/scripts/redteam_accompagnement.py"
   - "suptracker/scripts/redteam_adulte.py"
   - "suptracker/scripts/redteam_allege.py"
@@ -106,6 +109,7 @@ paths:
   - "suptracker/scripts/redteam_securite.py"
   - "suptracker/scripts/redteam_securite_large.py"
   - "suptracker/scripts/redteam_seo.py"
+  - "suptracker/scripts/redteam_tableaux.py"
   - "suptracker/scripts/redteam_tauxprofil.py"
   - "suptracker/scripts/redteam_tenir.py"
   - "suptracker/scripts/redteam_tour4.py"
@@ -125,6 +129,7 @@ paths:
   - "suptracker/scripts/redteam_zone_unique.py"
   - "suptracker/scripts/vitesse_live.py"
   - "suptracker/tests/test_a11y*.py"
+  - "suptracker/tests/test_api_parties*.py"
   - "suptracker/tests/test_accompagnement*.py"
   - "suptracker/tests/test_adulte*.py"
   - "suptracker/tests/test_allege*.py"
@@ -177,6 +182,7 @@ paths:
   - "suptracker/tests/test_securite*.py"
   - "suptracker/tests/test_securite_large*.py"
   - "suptracker/tests/test_seo*.py"
+  - "suptracker/tests/test_tableaux*.py"
   - "suptracker/tests/test_tauxprofil*.py"
   - "suptracker/tests/test_tenir*.py"
   - "suptracker/tests/test_tour4*.py"
@@ -234,7 +240,7 @@ The student-facing site: pages, wording, design, search, map, Mes vœux, speed, 
   >= 90, the review alone >= 80 (owner); a visible change re-runs the review. Formation page = "L'essentiel" summary first (the only
   highlighted card; zone from the Plan B answer), then tabs named after student questions; job page = summary + diplomas folded in
   `<details class="dip">`. A new card goes in a tab, never above the summary. Red team X9-X13 (+ X7 page lengths).
-  Sprint 9.1 (January 2027, replaces sprint 19's order; journal, 30 December 2026: waiting for the owner's yes): "Y entrer" opens on ONE card
+  Sprint 9.1 (January 2027, replaces sprint 19's order; journal, 30 December 2026: approved by the owner): "Y entrer" opens on ONE card
   (`enBrefCard`: « Portes ouvertes, coût, dossier »), then the student's own places and Plan B; every other card is folded under its own title
   (`pli`), then "Plus de chiffres sur l'admission". Without a profile « Tous les taux d'accès » comes right after the first card, the published rate
   of each bac with source and year in its title (`tauxBacsLigne`: never an estimate; the ministry's zeros said « rare »). Outside terminale the student's estimate stays first.
@@ -359,6 +365,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   the tab title is "<h1> — SupCompass" and the focus moves to the h1 (not on the first load); a route the student left before it ended (`routeSeq`) never moves the focus,
   announces or shows its error (Codex). Every page has exactly one h1, headings
   in order. A skip link is the first Tab stop. `.scroll` tables become focusable named regions (`a11yScrollRegions`, unique names).
+  Every table drawn gets its headers' `scope`, its rows' headers and a name by one rule (`a11yTables`, RGAA 5.4/5.6/5.7; `redteam_tableaux.py`): never by hand.
   Tooltips: the text is the button's description (`aria-description`), Escape hides it; a method's « i » (`tip(key)`) says 40 words at most (`glossary.BULLES`), the method
   whole behind its panel's link, `#/glossaire/methode-<key>` (`redteam_methode_courte.py`); `key:bp` is the sentence of one bac when one cannot be true of all; back
   finds the same tab (`history.state.onglet`) and the same « i » (`state.i`, with the focus), until the student's first gesture. Form fields use `--line-input` (>= 3:1); text and links >= 4.5:1, faded text too (an `opacity:` rule over text keeps
@@ -429,7 +436,11 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `Unavailable`, never /tmp), submitted off the event loop (`run_in_threadpool`), read/deleted on `#/stats` with the stats
   token (escaped). Tagline = `legal.TAGLINE`
   everywhere ("les vrais chiffres" is gone). Red team `redteam_conformite.py` (QC1-QC11).
-- **Security (sprint Q2, owner 2026-11-13).** ONE definition (`securite.py`), one middleware (`_security` in api.py, the
+- **The server is in parts (sprint 8.3).** `api.py` is the front door only; a route goes in the `api_*.py` of its domain, on the one `app` of
+  `api_socle`. A part imports only the parts loaded before it (`api.PARTIES`), never the door; no `global` statement (the other parts keep the
+  former value): a mutable state is an object changed in place. A red team reads the server with `apitext.API`, never the door's text, and
+  replaces one of its names at the door (`api.X = ...`), which sets it in every part. Red team `redteam_api_parties.py` (AP1-AP9).
+- **Security (sprint Q2, owner 2026-11-13).** ONE definition (`securite.py`), one middleware (`_security` in api_serveur.py, the
   outermost): every answer, errors included, carries the CSP (scripts/fonts/data from 'self' only; images 'self', `data:` and
   the map's tile host = `securite.TILE_HOST` = app.js `CARTE_TILES`; inline style attributes allowed, NEVER inline script or
   eval; object-src/frame-ancestors 'none'), nosniff, Referrer-Policy strict-origin-when-cross-origin, Permissions-Policy (no
@@ -911,8 +922,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   published `carte.bac_lines` report rate, else `/api/carte/chiffres` `route` (the route's estimated access, latest campaign);
   outside terminale = the reo estimate; a failed request says « indisponible », never « chargement » forever), its source in words, every computed one `estimTag`; the official rate small under it; the admits' position, the
   per-bac rates and the most represented line in `carteMore` (never removed). Each formation tab opens on `ficheAnswers`'s
-  answer (only what the page holds, « pas vos chances d'admission »); « Y entrer » since sprint 9.1 of January 2027 (waiting for the
-  owner's yes): no opening paragraph where L'essentiel already gives the profile's figure, else kept in « Tous les taux d'accès ». The search starts from the stored profile's town
+  answer (only what the page holds, « pas vos chances d'admission »); « Y entrer » since sprint 9.1 of January 2027 (approved by the
+  owner on 30 December 2026): no opening paragraph where L'essentiel already gives the profile's figure, else kept in « Tous les taux d'accès ». The search starts from the stored profile's town
   (`CARTE_KM_DEFAULT` = 50 km; else its académie: audit 7 round 8, 2026-12-12, the académie first put far towns before ones 1 km
   away) only on a first visit with no shared / old link and no saved filters, said with
   « Chercher dans toute la France » (the map back to `CARTE_FRANCE`: the list keeps what the map shows, Codex); a kept « Votre zone » filter is said with its clear button. « Mon profil »: one « Ce que ça
@@ -1043,3 +1054,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (server and `planBLocal`); (7) the search page shows paid private establishments by default with their badge (a filter
   stored with the former default moves, a student's own choice `statutChoisi` never); Plan B and « Compléter » keep them on
   request. Rule 9 (zones asked after the layer) REFUSED: the zones stay. Rules 3, 5, 6, 8 follow in their own pull request.
+- **The page script is written by domain (sprint 8.2, 30 December 2026).** `front/*.js` put end to end = `static/app.js`, byte for byte, both committed: after an edit in
+  `front/`, `python scripts/decoupe.py assembler`; after an edit in `app.js`, `decouper`. A side is written over without a question only when its exact bytes are
+  those of the last agreement (the command's last run if HEAD has not moved since, else HEAD); otherwise the diff is printed: read it, then `--force` saves that side in
+  `reports/decoupe/` and writes. No line-by-line analysis of what git did (three reviews found it lost edits). Red team `redteam_decoupe.py` (DC1-DC5).

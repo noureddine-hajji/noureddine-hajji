@@ -34,6 +34,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 from redteam_audit8g import node  # noqa: E402  (the same Node helper)
 
 CHECKS = []
@@ -54,7 +55,7 @@ class Ctx:
     def __init__(self, **over):
         self.js = over.get("js", (STATIC / "app.js").read_text())
         self.css = over.get("css", (STATIC / "style.css").read_text())
-        self.api = over.get("api", (PKG / "api.py").read_text())
+        self.api = over.get("api", apitext.API.read_text())
         self.seo = over.get("seo", (PKG / "seo.py").read_text())
         self.tables = over.get("tables", (PKG / "tables.py").read_text())
         self.carte = over.get("carte", (PKG / "carte.py").read_text())
@@ -70,7 +71,7 @@ class Ctx:
                 return importlib.import_module("assets_br")
         else:
             real = importlib.import_module(f"suptracker.{name}")
-            if src == (PKG / f"{name}.py").read_text():
+            if src == apitext.chemin(PKG / f"{name}.py").read_text():
                 return real
         m = types.ModuleType(f"suptracker._mut_{name}")
         m.__package__ = "suptracker"
@@ -133,12 +134,12 @@ def ai2(c: Ctx):
         posWhoTxt({moyenne: null, serie: true, bornes: [0.1, 0.9]}, 'bg')]""")
     wide, narrow, wide_bt, nomoy = out
     # audit 8 tenth pass (Léa M1): the wide interval is SAID; eleventh pass (owner, 2026-12-18): the published bracket is the figure
-    # (posMainTxt), its label says « chiffres publiés » and gives the narrow estimate second
-    if wide != "bacs généraux, campagnes réunies, chiffres publiés ; avec votre moyenne, estimation 40 % – 41,1 %":
+    # (posMainTxt), its label says « chiffres calculés » (owner, 2026-12-30) and gives the narrow estimate second
+    if wide != "bacs généraux, campagnes réunies, chiffres calculés ; avec votre moyenne, estimation 40 % – 41,1 %":
         bad.append(f"wide interval not said, or printed as a second figure: {wide}")
     if "bacs généraux admis" not in narrow or "fourchette large" in narrow:
         bad.append(f"narrow interval relabelled: {narrow}")
-    if not wide_bt.startswith("bacs technos, campagnes réunies, chiffres publiés ; avec votre moyenne, estimation"):
+    if not wide_bt.startswith("bacs technos, campagnes réunies, chiffres calculés ; avec votre moyenne, estimation"):
         bad.append(f"bac techno wide interval: {wide_bt}")
     if "fourchette large" in nomoy:
         bad.append("no average, yet the wide label")
@@ -303,7 +304,7 @@ def ai5(c: Ctx):
         bad.append("carte._fingerprint does not go through the cache")
     for mod in ("rapports", "doublettes", "cereq", "semblables", "vie", "profil_officiel", "licence_master", "onisep",
                 "multiples", "reconnaissance", "tension", "apprentissage"):
-        src = (PKG / f"{mod}.py").read_text()
+        src = apitext.chemin(PKG / f"{mod}.py").read_text()
         hm = re.search(r"^def _has\(.*?(?=\n\n\n)", src, re.M | re.S)
         if not hm or "TB.has(" not in hm.group(0) or "information_schema" in hm.group(0):
             bad.append(f"{mod}._has asks the catalogue every time")
@@ -322,7 +323,7 @@ def mutants(c: Ctx):
     yield "AI1", "old strata printed", {"js": m(js, "function solideNote(serie) {", "function solideStrates(serie) { return ''; }\nfunction solideNote(serie) {")}
     yield "AI2", "wide never said", {"js": m(js, "pos.bornes[1] - pos.bornes[0] >= POS_WIDE", "pos.bornes[1] - pos.bornes[0] >= 9")}
     yield "AI2", "always wide", {"js": m(js, "const POS_WIDE = 0.15;", "const POS_WIDE = 0;")}
-    yield "AI2", "clamped figure called all bacs (Codex)", {"js": m(js, "return `${nom}, campagnes réunies, chiffres publiés", "return `tous bacs, campagnes réunies, chiffres publiés")}
+    yield "AI2", "clamped figure called all bacs (Codex)", {"js": m(js, "return `${nom}, campagnes réunies, chiffres calculés", "return `tous bacs, campagnes réunies, chiffres calculés")}
     yield "AI2", "Compléter title gone", {"js": m(js, 'class="small cp-titre"', 'class="small"')}
     yield "AI3", "no comparable share", {"js": m(js, "de l'ensemble des candidats ont reçu une proposition", "des candidats")}
     yield "AI3", "adult clause back", {"js": m(js, '${adulte ? "" : ", et ne comptent jamais comme vœu de sécurité', '${", et ne comptent jamais comme vœu de sécurité')}

@@ -25,12 +25,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import duckdb  # noqa: E402
 
 import nodefile  # noqa: E402
 import redteam_robustesse as RB  # noqa: E402
 
 RP_PY, VX_PY, API_PY, APP = (ROOT / "suptracker" / x for x in ("rapports.py", "voeux.py", "api.py", "static/app.js"))
+API_PY = apitext.API
 top = RB.top
 HOST = "<img src=x>"
 

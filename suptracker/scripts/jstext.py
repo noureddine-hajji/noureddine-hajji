@@ -4,10 +4,21 @@ A small JavaScript tokenizer (no dependency, so it runs in CI): comments are ski
 recognised by the usual rule (a "/" where an expression may start), template literals are split into their fixed parts and
 their ${...} expressions, which are tokenized in turn (they hold strings too). Used by scripts/redteam_langage.py; checked
 against a full JavaScript parser (acorn) when one is installed (LA8).
+
+`app_js()` is the page script as the server holds it, `APP_JS` its path for a program that opens the file itself: a new check reads it here.
 """
 from __future__ import annotations
 
 import re
+from pathlib import Path
+
+APP_JS = Path(__file__).resolve().parents[1] / "suptracker" / "static" / "app.js"
+
+
+def app_js() -> str:
+    """The page script, as the server holds it."""
+    return APP_JS.read_text(encoding="utf-8")
+
 
 _REGEX_BEFORE = set("(,=:[!&|?{};+-*%<>~^") | {""}
 _REGEX_WORDS = {"return", "typeof", "case", "do", "else", "in", "of", "new", "delete", "void", "throw", "instanceof", "yield", "await"}

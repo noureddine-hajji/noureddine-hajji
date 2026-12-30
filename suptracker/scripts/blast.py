@@ -43,8 +43,9 @@ def rng(base: str, head: str | None) -> list[str]:
 
 def changed_files(base: str, cwd=REPO, head: str | None = None) -> list[str]:
     out = git("diff", "--name-only", *rng(base, head), cwd=cwd)
-    return [f for f in out.splitlines() if f.endswith(CODE) and "/scripts/" not in f and "/tests/" not in f
-            and not f.startswith(("scripts/", "tests/"))]
+    # sprint 8.2: front/ says again what static/app.js says (decoupe.py); read twice, a text moved between two of its files looks gone
+    return [f for f in out.splitlines() if f.endswith(CODE) and "/scripts/" not in f and "/tests/" not in f and "/front/" not in f
+            and not f.startswith(("scripts/", "tests/", "front/"))]
 
 
 def old_text(base: str, path: str, cwd=REPO) -> str:

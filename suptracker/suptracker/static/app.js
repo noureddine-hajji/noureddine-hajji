@@ -34,12 +34,13 @@ const LAS_HELP = "La formation de ce nom, plus des enseignements de santé pour 
 const LPS_URL = "https://www.parcoursup.gouv.fr/trouver-une-formation/zoom-sur-des-formations-en-sante-lps-et-ifsi/comment-acceder-aux-etudes-de-5689";
 // audit 11, PR 6: the reform was named, its rules were not. Each sentence between « » is Parcoursup's own page (10 December 2026, kept in
 // data/sources), word for word (red team TX1): the bold words are the site's
-const LPS_REGLES = [["Entrer en santé n'est pas garanti.", "L'inscription en licence portail santé ne garantit pas une admission en études de santé."],
+const LPS_REGLES = [["Une licence non sélective.", "Non, le nouveau parcours d'accès, licence portail santé (LPS), est une licence non sélective."],
+  ["Entrer en santé n'est pas garanti.", "L'inscription en licence portail santé ne garantit pas une admission en études de santé."],
   ["Il faut tout valider.", "vous devez obtenir 60 crédits ECTS et valider le bloc santé et le bloc disciplinaire, sans compensation possible."],
   ["Le classement final ne lit que la santé.", "les étudiants des différentes disciplines sont ensuite interclassés à partir des notes obtenues dans le bloc santé uniquement."],
   ["Première année validée sans être admis en santé : votre discipline continue.", "Vous avez validé votre première année de LPS : vous pouvez poursuivre en deuxième année de licence (L2) dans la discipline que vous avez étudiée et vous pourrez éventuellement présenter une seconde candidature aux études de santé à la fin de cette L2."],
   ["Redoubler ne permet pas de retenter tout de suite.", "vous ne pourrez pas candidater aux études de santé à l'issue de votre année de redoublement."]];
-const lpsRegles = (ouvert) => `<details class="lps-regles"${ouvert ? " open" : ""}><summary><strong>La Licence Portail Santé en 5 règles</strong></summary><ol>${LPS_REGLES.map(([a, b]) => `<li class="small"><strong>${a}</strong> « ${b} »</li>`).join("")}</ol><p class="muted small">Entre « », les mots de Parcoursup, page du 10 décembre 2026. <a href="${LPS_URL}" target="_blank" rel="noopener">Lire la page officielle ↗</a></p></details>`;
+const lpsRegles = (ouvert) => `<details class="lps-regles"${ouvert ? " open" : ""}><summary><strong>La Licence Portail Santé en 6 règles</strong></summary><ol>${LPS_REGLES.map(([a, b]) => `<li class="small"><strong>${a}</strong> « ${b} »</li>`).join("")}</ol><p class="muted small">Entre « », les mots de Parcoursup, page du 10 décembre 2026. <a href="${LPS_URL}" target="_blank" rel="noopener">Lire la page officielle ↗</a></p></details>`;
 // owner, 2026-12-22 (the sentence) and 2026-12-27 (where): the PASS and the L.AS left the 2027 map; every place that still sent a
 // student to them says what replaces them, and opens the list of the LPS. `lien` false: on paper, where a link is of no use
 const LPS_PHRASE = "À la rentrée 2027, la Licence Portail Santé (LPS) remplace le PASS et les L.AS.";
@@ -440,7 +441,7 @@ function zoneWhyHtml(f, p, id) {
   const range = x.bounds && x.bounds[1] - x.bounds[0] >= 0.005 && !x.avg
     ? ` Les chiffres publiés la placent entre ${S(x.bounds[0])} et ${S(x.bounds[1])} ; la zone retient ${S(x.share)}.`
     // audit 8 tenth pass (Léa M1): the wide published range for the student's bac, said HERE only (never a second figure on the page)
-    : posWide(posW) ? ` Pour votre bac, les chiffres publiés disent seulement « entre ${S(posW.bornes[0])} et ${S(posW.bornes[1])} » ; l'estimation suit tous les admis à l'intérieur de cette fourchette.` : "";
+    : posWide(posW) ? ` Pour votre bac, les chiffres calculés disent seulement « entre ${S(posW.bornes[0])} et ${S(posW.bornes[1])} » ; l'estimation suit tous les admis à l'intérieur de cette fourchette.` : "";
   // the name the zone's badge prints (zoneBadgeOf, owner 2026-12-16): the category, then its reliability (audit 8 ninth pass: the
   // conclusion still said « Sécurité incertaine », a name no badge prints any more)
   const fl = fiabiliteOf(f), weak = !!(x.unc || (x.small && x.zone === "securite"));
@@ -1218,6 +1219,17 @@ function capPerEtab(pool, limit) {
   }
   return out;
 }
+// a target without a zone: a plain sentence, never the zone's internal name (twin: planb.SANS_ZONE and planb.sans_zone)
+const PB_SANS_ZONE = {
+  ferme: "d'après ses groupes d'appel publiés, cette formation n'accepte pas votre bac",
+  ferme_bg: "presque aucun admis de cette formation n'a le bac général, ou elle ne l'accepte pas",
+  rare: "les bacheliers généraux sont trop rares dans cette formation pour la comparer à d'autres",
+  fragile: "moins de 20 candidats de votre bac, c'est trop peu pour comparer cette formation à d'autres",
+  mentions: "les mentions au bac des admis ne sont pas publiées pour cette formation",
+  taux: "le taux d'accès de cette formation n'est pas publié",
+};
+const pbSansZone = (t) => PB_SANS_ZONE[t.lec.ferme ? (t.serie === "bg" ? "ferme_bg" : "ferme") : t.lec.rare ? "rare" : t.lec.fragile ? "fragile"
+  : isNum(tauxZone(t)) ? "mentions" : "taux"];
 const POOL_KEYS = ["lec", "dist", "tb", "_pm"];
 const unpool = (v) => Object.fromEntries(Object.entries(v).filter(([k]) => !POOL_KEYS.includes(k)));
 function planBLocal(d, p, academie) {
@@ -1227,7 +1239,7 @@ function planBLocal(d, p, academie) {
   const t = relireVue(d.target, band, g);
   const head = { ...base, moyenne: given, target: { ...unpool(t), lec: d.target.lec } };   // « Pourquoi cette zone ? » re-reads it
   if (!(t.zone in ZONE_RANK)) return { ...head, status: "non_disponible", alternatives: [],
-    reason: `la formation visée ne peut pas être située pour votre profil (${t.zone.replace(/_/g, " ")})` };
+    reason: pbSansZone(t) };
   if (t.zone === "securite" && !t.uncertain) return { ...head, status: "deja_accessible", alternatives: [],
     reason: "la formation visée est déjà un vœu de sécurité pour votre profil" };
   if (t.zone === "ouvert") return { ...head, status: "deja_accessible", alternatives: [], reason: OUVERT_DEJA };
@@ -1934,8 +1946,8 @@ const hasStoredProfile = (raw) => !!raw && typeof raw === "object" && !Array.isA
 function homeCta() {
   const has = hasStoredProfile(store.get("profile", null));
   const [href, label, note] = has ? ["#/parcours", "Voir où je me situe", "Les formations lues pour votre profil, d'après les admis des années passées."]
-    : ["#/profil", "Créer mon profil", "1 minute, sans compte : votre bac, vos spécialités et votre mention. Il reste dans ce navigateur."];
-  return `<div class="hero-cta"><a class="btnlink primary" href="${href}">${label}</a><p class="small">${note} <a href="#/carte">Ou cherchez directement une formation</a></p></div>`;
+    : ["#/profil", "Créer mon profil", "1 minute : votre bac, vos spécialités et votre mention. Il reste dans ce navigateur."];
+  return `<div class="hero-cta"><a class="btnlink primary" href="${href}">${label}</a><p class="small">Gratuit, indépendant, sans compte.</p><p class="small">${note} <a href="#/carte">Ou cherchez directement une formation</a></p></div>`;
 }
 // audit PR 6 (2026-11-24): the « Je me réoriente » door was below the first screen (841 px on a 768 px laptop, two screens on a
 // phone): the hero names it in one line, a LINK (the hero keeps ONE primary action); a student already outside terminale is
@@ -3356,16 +3368,17 @@ const posWide = (pos) => !!(pos && pos.moyenne && pos.serie && Array.isArray(pos
 function posMainTxt(pos) {
   return posWide(pos) ? `entre ${pc1(pos.bornes[0])} et ${pc1(pos.bornes[1])}` : mentionShareTxt(pos.lo, pos.hi);
 }
+// owner, 2026-12-30: « calculé », never « publié »: with an average these bounds are read INSIDE the mention, over several campaigns
 function posWhoTxt(pos, serie, compact) {
   if (!posWide(pos)) return mentionWho(pos.serie, serie);
   // a search card fits one phone screen (red team UC8): the short form
-  if (compact) return `publié ; avec votre moyenne : ${mentionShareTxt(pos.lo, pos.hi)}`;
+  if (compact) return `calculé ; avec votre moyenne : ${mentionShareTxt(pos.lo, pos.hi)}`;
   const nom = { bg: "bacs généraux", bt: "bacs technos", bp: "bacs pros" }[serie || "bg"];
   // Codex (PR 246): the figure is the all-bacs share CLAMPED into the bac's bounds, an estimate for the student's bac: never
   // labelled « tous bacs »; the wide published range for that bac is given beside it
   // audit 8 tenth pass (Léa M1): the published range beside it read as a second figure (« 40 % – 41,1 % … publié 12,5 % – 73 % »):
   // ONE figure here, the range itself in « Pourquoi cette zone ? » (zoneWhyHtml)
-  return `${nom}, campagnes réunies, chiffres publiés ; avec votre moyenne, estimation ${mentionShareTxt(pos.lo, pos.hi)}`;
+  return `${nom}, campagnes réunies, chiffres calculés ; avec votre moyenne, estimation ${mentionShareTxt(pos.lo, pos.hi)}`;
 }
 const posFragile = (pos) => (pos && isNum(pos.n) && pos.n < POS_FRAGILE_N ? ` <span class="muted small pos-fragile">· peu d'admis (${fmt(pos.n)}) : chiffre fragile</span>` : "");
 function cartePosFigure(pos, compact, serie) {
@@ -4775,8 +4788,9 @@ function obsWhen(e) {
   return e.voie ? "après l'école ou le diplôme qui suit" : "après la formation";
 }
 function obsOrigin(e) {
+  const deux = (t) => `${String(t).replace("-", " et ")} réunies`;
   if (e.kind === "estime") return `estimé ${obsSrc(e)}, confiance ${e.confiance || "réduite"}`;
-  const promo = e.plage ? "selon la promotion (les deux dernières)" : e.promo ? `promotion ${e.promo}` : "dernière promotion publiée";
+  const promo = e.cumul ? (e.plage ? `selon les années de sortie${e.cumul_avant ? ` (${deux(e.cumul_avant)}, ou ${deux(e.cumul)})` : ""}` : `sorties de ${deux(e.cumul)}`) : e.plage ? "selon la promotion (les deux dernières)" : e.promo ? `promotion ${e.promo}` : "dernière promotion publiée";
   // audit 10, PR 12 (données F6): InserSup prints the share in salaried work, the stable share AMONG them and the self-employed; the share
   // of all the leavers in a stable job is worked out from them: said as computed, never « publié »
   return `${e.stable ? "calculé par SupCompass à partir des taux publiés par InserSup" : "publié"}, ${promo}${e.une_seule ? (e.provisoire ? ", une seule promotion : chiffre provisoire" : ", une seule promotion publiée") : ""}`;
@@ -4784,7 +4798,8 @@ function obsOrigin(e) {
 // whose figure a published one is (Codex, PR #236): InserSup gives a licence for the whole university, a school's level for all its programmes
 // owner, 2026-12-27: a licence's or a BUT's figure counts only those who stop studying (about one graduate in six, one in three): said on
 // the tile and the card
-const obsApres = (e) => (e.sortants === "but" ? "le BUT" : "la licence");
+const obsApres = (e) => (e.sortants === "but" ? "le BUT" : e.sortants === "bts" ? "le BTS" : "la licence");
+// audit 14 (données, 4): the ministry pools two years for a BTS (« cumul 2023-2024 »): never « une seule promotion » (obsOrigin)
 const OBS_ARRET = "seulement ceux qui arrêtent leurs études après la licence";
 const OBS_PORTEE = {universite: `${OBS_ARRET}, toute l'université`, ecole: "toute l'école à ce niveau",
   licence_master: "sortants de licence et diplômés de master mêlés"};
@@ -4818,7 +4833,7 @@ function apresCard(o, rb) {
     : `${qui} ont un emploi salarié (le ministère ne publie pas s'il est stable)`;
   // printed right under its own figure: lower, « ce chiffre » read as the master's (review of 27 December 2026)
   const scope = e.portee === "licence_master" ? "Cette estimation mêle les sortants de licence et ceux qui ont obtenu ensuite un master de l'université."
-    : e.sortants ? `Ce chiffre ne compte que ceux qui arrêtent leurs études après ${obsApres(e)}. Ceux qui continuent, en master par exemple, n'y sont pas.`
+    : e.sortants ? `Ce chiffre ne compte que ceux qui arrêtent leurs études après ${obsApres(e)}. Ceux qui continuent, en ${e.sortants === "bts" ? "licence" : "master"} par exemple, n'y sont pas.`
     : e.portee ? `${e.portee === "universite" ? "Ce chiffre ne compte que ceux qui arrêtent leurs études après la licence. Ceux qui continuent, en master par exemple, n'y sont pas. " : ""}Le ministère ne publie pas ce chiffre pour cette formation seule : il vaut pour ${e.portee === "universite" ? "toute l'université" : "toute l'école"}.` : "";
   const bout = b ? `<p><strong>${nbspPct(`${fmt(b.taux)} %`)}</strong> ${esc(b.texte)}.${b.petit ? " Petite promotion : chiffre fragile." : ""}</p>${b.source ? `<p class="muted small">Source : <a href="${esc(b.source.url)}" target="_blank" rel="noopener">${esc(b.source.nom)} ↗</a>.</p>` : ""}`
     : `<p class="muted small">Aucun chiffre public ne dit quelle part des inscrits va au bout de cette formation.</p>`;
@@ -7423,7 +7438,7 @@ function offerCard(r, app) {
       : app && app.length ? "" : `<p class="muted small">Ni internat, ni apprentissage, ni enseignement à distance, ni aménagement pour sportifs ou artistes de haut niveau ne sont signalés.</p>`}
     ${appOffers(app)}
     ${INTERNAT_LABEL[r.internat] ? `<p class="small muted">${r.acc_internat != null ? `${fmt(r.acc_internat)} admis logés à l'internat en ${r.session}${r.nb_voe_pp_internat ? ` (${fmt(r.nb_voe_pp_internat)} candidatures avec demande d'internat)` : ""}. ` : ""}L'internat de l'établissement ne garantit pas une place : elle se demande avec le vœu.</p>` : ""}
-    <p class="small muted">Source : ${esc(src)}. Ces informations décrivent l'offre telle qu'elle est publiée aujourd'hui ; vérifiez-les sur la fiche Parcoursup.</p></div>`;
+    <p class="small muted">Source : ${esc(src)}. L'offre peut avoir changé depuis : vérifiez-la sur la fiche Parcoursup.</p></div>`;
 }
 
 // Offer timing: the three published shares are cumulative milestones of the main phase.
@@ -8459,7 +8474,7 @@ async function viewParcours() {
       : `<p class="home-profile"><span>Exemple avec un bac général Mathématiques + SES, mention assez bien : <strong>créez votre profil</strong> pour lire ces chiffres pour vous.</span><a class="btnlink" href="#/profil">Créer mon profil</a></p>`}${mathsExpertesNote(p, serie)}
     ${!s1 ? `<div class="warn">Vos deux spécialités sont identiques : <a href="#/profil">choisissez deux spécialités distinctes dans « Mon profil »</a>.</div>` : serie === "bg"
       ? `<p class="small muted">Spécialités ${esc(s1.doublette.split("+").map(speName).join(" + "))} : ${fmt(s1.national.candidates)} candidats bacheliers généraux sur ${s1.national.years} campagnes, ${pc1(s1.national.national_share)} des admis, taux de proposition toutes filières confondues ${pc1(s1.national.offer_rate)}.</p>`
-      : `<p class="small muted">${fmt(s1.national.accepted)} ${SERIE_SHORT[serie]} admis sur ${s1.national.years} campagnes, ${pc1(s1.national.national_share)} des nouveaux bacheliers admis. Le ministère regroupe toutes les séries ${serie === "bt" ? "technologiques (STMG, STI2D, ST2S…)" : "et spécialités du bac professionnel"} : le site ne peut pas les distinguer. ${tip("serie_offer")}</p>
+      : `<p class="small muted">${fmt(s1.national.accepted)} ${SERIE_SHORT[serie]} admis sur ${s1.national.years} campagnes, ${pc1(s1.national.national_share)} des nouveaux bacheliers admis. Le ministère regroupe toutes les séries ${serie === "bt" ? "technologiques (STMG, STI2D, ST2S…)" : "et spécialités du bac professionnel"} : ces chiffres nationaux ne peuvent pas les distinguer. ${tip("serie_offer")}</p>
         <p class="small">Une part faible veut dire « rare », pas « fermé ». ${LICENCE_REUSSITE} Le chiffre de votre bac publié dans le rapport du jury de chaque formation s'affiche sur sa fiche et dans « Mes vœux »${p.voie ? "" : ` : indiquez votre ${serie === "bt" ? "série et vos spécialités" : "spécialité de bac pro"} dans <a href="#/profil">« Mon profil »</a>`}.${serie === "bp" ? ` Beaucoup de BTS se préparent aussi en apprentissage : <a href="#/carte/${encodeURIComponent("BTS - BTSA - BTSM")}">voir les offres sur la carte</a> (filtre « Apprentissage »).` : ""}</p>`}</div>
   ${lyceeCard(p)}
   ${s1 ? `<div class="card"><h2>2 · Filières qui recrutent ${serie === "bg" ? (hasProfile ? "vos deux spécialités" : "ces deux spécialités") : `les ${SERIE_SHORT[serie]}`} ${tip(serie === "bg" ? "journey_stage1" : "serie_offer")} ${tip("journey_gate")}</h2>${serie === "bg" ? exampleWords(stage1Matrix(s1, show, allF), hasProfile) : stage1SeriesMatrix(s1, show, allF)}</div>` : ""}
@@ -9440,7 +9455,7 @@ function vxNoms(vs) {
 }
 function vxTitre(voeux) {
   const n = (voeux || []).length, nVx = vxCompte(voeux);
-  return nVx === n ? `Mes ${fmt(n)} vœu${n > 1 ? "x" : ""}` : `Mes ${fmt(n)} formation${Number(n) > 1 ? "s" : ""} (${fmt(nVx)} vœu${nVx > 1 ? "x" : ""} sur Parcoursup)`;
+  return nVx === n ? (n === 1 ? "Mon vœu" : `Mes ${fmt(n)} vœux`) : `Mes ${fmt(n)} formation${Number(n) > 1 ? "s" : ""} (${fmt(nVx)} vœu${nVx > 1 ? "x" : ""} sur Parcoursup)`;
 }
 function vmNote(g) {
   if (!vmKey(g)) return "";
@@ -13259,15 +13274,46 @@ function a11yAfterRoute() {
   target.focus({ preventScroll: true });
   if (routeDe) retourAttendu(routeDe, target);
 }
+// sprint 10 (RGAA 5.4): what a table is called: the nearest heading (or fold's title) before it, never one of another fold, without
+// the letter of its « i », cut between two words
+function a11yNom(el) {
+  for (let box = el.closest(".card, section, details"); box; box = box.parentElement && box.parentElement.closest(".card, section, details")) {
+    const h = [...box.querySelectorAll("h1, h2, h3, h4, summary")].filter((x) => (el.compareDocumentPosition(x) & 2)
+      && (!x.closest("details") || x.closest("details").contains(el))).pop();
+    if (!h) continue;
+    const c = h.cloneNode(true);
+    c.querySelectorAll("button").forEach((x) => x.remove());
+    const t = c.textContent.replace(/\s+/g, " ").trim();
+    if (t) return t.length <= 80 ? t : `${t.slice(0, 80).replace(/[\s,;:·(]+\S*$/, "")}…`;
+  }
+  return "";
+}
 function a11yScrollRegions(root) {
   root.querySelectorAll(".scroll:not([tabindex])").forEach((el) => {
-    const box = el.closest(".card, section, details"), head = box && box.querySelector("h1, h2, h3, summary");
+    const head = a11yNom(el);
     el.setAttribute("tabindex", "0");
     el.setAttribute("role", "region");
-    const base = head ? `Tableau : ${head.textContent.replace(/\s+/g, " ").trim().slice(0, 80)}` : "Tableau";
+    let base = head ? `Tableau : ${head}` : "Tableau";
+    const deja = root.querySelector(`.scroll[aria-label="${CSS.escape(base)}"]`), fold = deja && el.closest("details");
+    const sujet = fold && !fold.contains(deja) ? a11yNom(fold) : "";      // « Voir les 2 autres », a second time on the page: of which diploma
+    if (sujet) base += ` : ${sujet}`;
     let name = base, k = 1;                                              // every region of the page has its own name
     while (root.querySelector(`.scroll[aria-label="${CSS.escape(name)}"]`)) name = `${base} (${++k})`;
     el.setAttribute("aria-label", name);
+  });
+  a11yTables(root);
+}
+// sprint 10 (RGAA 5.4, 5.6, 5.7): one rule for every table, whatever page drew it: each header says whether it heads its column or its
+// row, the first cell of a row heads it (a screen reader going down a column then says the formation), and the table has a name
+function a11yTables(root) {
+  root.querySelectorAll("th:not([scope])").forEach((th) => th.setAttribute("scope", th.parentElement.querySelector("td") ? "row" : "col"));
+  root.querySelectorAll("tr > td:first-child:not([role]):not(:only-child)").forEach((td) => {
+    if (td.colSpan === 1 && td.textContent.trim()) td.setAttribute("role", "rowheader");
+  });
+  root.querySelectorAll("table:not([aria-label]):not([aria-labelledby])").forEach((t) => {
+    if (t.caption) return;
+    const box = t.closest(".scroll[aria-label]"), name = box ? box.getAttribute("aria-label").replace(/^Tableau( : )?/, "") : a11yNom(t);
+    if (name) t.setAttribute("aria-label", name);
   });
 }
 if (typeof MutationObserver !== "undefined") new MutationObserver(() => a11yScrollRegions($view)).observe($view, { childList: true, subtree: true });

@@ -32,6 +32,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 
 from redteam_audit8j import node  # noqa: E402  (the page's own definitions, run in Node)
 
@@ -57,14 +58,14 @@ class Ctx:
         self.carte = over.get("carte", (PKG / "carte.py").read_text())
         self.voeux = over.get("voeux", (PKG / "voeux.py").read_text())
         self.seo = over.get("seo", (PKG / "seo.py").read_text())
-        self.api = over.get("api", (PKG / "api.py").read_text())
+        self.api = over.get("api", apitext.API.read_text())
         self.precomp = over.get("precomp", (PKG / "precomp.py").read_text())
 
     def module(self, name: str, src: str):
         import importlib
         import types
         real = importlib.import_module(f"suptracker.{name}")
-        if src == (PKG / f"{name}.py").read_text():
+        if src == apitext.chemin(PKG / f"{name}.py").read_text():
             return real
         m = types.ModuleType(f"suptracker._mut_{name}")
         m.__package__ = "suptracker"
@@ -243,8 +244,8 @@ def ak6(c: Ctx):
       return [posMainTxt(w), posMainTxt(nw), cartePosFigure(w, true, "bg"), cartePosFigure(nw, true, "bg"), cartePosFigure(w, false, "bg")]; })()""", pre)
     if out[0] != "entre 12,5 % et 73 %" or out[1] != "40 % – 41,1 %":
         bad.append(f"main figure: {out[:2]}")
-    if not out[2].startswith("entre 12,5 % et 73 %") or "40 % – 41,1 %" not in out[2] or "publié" not in out[2] \
-            or "chiffres publiés" not in out[4] or "40 % – 41,1 %" not in out[4]:
+    if not out[2].startswith("entre 12,5 % et 73 %") or "40 % – 41,1 %" not in out[2] or "calculé" not in out[2] or "publié" in out[2] + out[4] \
+            or "chiffres calculés" not in out[4] or "40 % – 41,1 %" not in out[4]:
         bad.append(f"wide card figure: {out[2]}")
     if not out[3].startswith("40 % – 41,1 %") or "entre" in out[3]:
         bad.append(f"narrow card figure: {out[3]}")

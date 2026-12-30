@@ -28,14 +28,14 @@ Source : l'audit complet du 27 décembre 2026 (huit spécialistes, moyenne 73,1 
 | 6 | 6.2 | « Je ne sais pas quoi faire » garde vos pistes | moyenne | avant le gel si le temps le permet |
 | 7 | 7.1 | Google, calendrier, partage | petite | avant le gel |
 | 7 | 7.2 | Confiance et mentions légales | petite | avant le gel, textes soumis avant |
-| 8 | 8.1 à 8.3 | Découpage du code | grande | après le 11 mars |
-| 9 | 9.1 | Fiche formation plus courte | moyenne | après le 11 mars |
-| 10 | 10.1, 10.2 | Accessibilité de fond, prévisions par mention | moyenne | après le 11 mars |
+| 8 | 8.1 à 8.3 | Découpage du code | grande | le plus tôt possible, sans date limite |
+| 9 | 9.1 | Fiche formation plus courte | moyenne | accord donné sur les captures le 30 décembre 2026 |
+| 10 | 10.1, 10.2 | Accessibilité de fond, prévisions par mention | moyenne | dès que possible |
 
 **Pourquoi cet ordre pour vos trois demandes**
 - **Tests allégés : dès le sprint 3.** Chaque PR attend aujourd'hui 45 minutes ou plus. Alléger tôt fait gagner du temps sur toutes les PR suivantes, sans rien changer pour les élèves.
 - **Cartes plus courtes : sprint 5, avant le gel.** Sur téléphone, un élève voit un résultat et demi par écran. C'est utile dès janvier. Rien n'est retiré : le détail se déplie.
-- **Découpage du code : après le 11 mars.** Il n'apporte rien aux élèves en janvier et c'est le changement le plus risqué : 176 de nos 223 contrôles lisent ce fichier. Le plan est écrit dès maintenant.
+- **Découpage du code : le plus tôt possible, sans date limite** (votre décision du 29 décembre 2026 ; le plan disait « après le 11 mars »). C'est le changement le plus risqué : 176 de nos 223 contrôles lisent ce fichier. Il avance donc par petites PR, chacune prouvée avant la suivante.
 
 ---
 
@@ -170,19 +170,19 @@ Source : l'audit complet du 27 décembre 2026 (huit spécialistes, moyenne 73,1 
 
 ---
 
-## Après le 11 mars
+## Travaux de fond : sans attendre le 11 mars (votre décision du 29 décembre 2026)
 
 ### Sprint 8 : découpage du code (trois PR, aucune différence visible pour l'élève)
 - **PR 8.1 : une seule porte d'entrée pour les contrôles.** 176 contrôles lisent `app.js` directement. Ils passeront tous par un lecteur commun (`scripts/jstext.py` existe déjà). Le site ne change pas. Preuve : chaque contrôle donne le même résultat avant et après.
 - **PR 8.2 : `app.js` (12 300 lignes) découpé par domaine.** Socle, profil, recherche et carte, fiche, « Mes vœux », comparateur, pages d'aide. Un seul fichier allégé est toujours servi à l'élève : même nombre de requêtes, script plus petit. Preuve : le fichier servi donne les mêmes écrans sur 93 pages ; budgets de vitesse tenus ou meilleurs.
-- **PR 8.3 : `api.py` (2 400 lignes) découpé par domaine.** Formations, zones et vœux, recherche, pages Google, audience, contact. Preuve : mêmes adresses, mêmes réponses à l'octet près sur un jeu de 500 appels.
+- **PR 8.3 : `api.py` (2 400 lignes) découpé par domaine.** Formations, zones et vœux, recherche, pages Google, audience, contact. Preuve : mêmes adresses, mêmes réponses à l'octet près sur un jeu de 500 appels. *Préparée le 30 décembre 2026 : dix fichiers, 766 appels comparés (README, « The server in parts »).*
 - Un aperçu Vercel avant chaque fusion : ces PR changent ce que le serveur emballe.
 
 ### Sprint 9 : une fiche formation plus courte
-- **PR 9.1.** La fiche fait neuf à dix écrans de téléphone et répète un même chiffre jusqu'à six fois. Premier onglet ramené à l'essentiel, un seul bloc pour les autres taux. Je m'appuierai sur le test en classe de janvier. Captures avant et après soumises avant fusion.
+- **PR 9.1.** La fiche fait neuf à dix écrans de téléphone et répète un même chiffre jusqu'à six fois. Premier onglet ramené à l'essentiel, un seul bloc pour les autres taux. Le test en classe de janvier servira à l'ajuster. Rien n'est fusionné sans votre oui sur les captures avant et après.
 
 ### Sprint 10 : fond
-- **PR 10.1 : accessibilité.** Tableaux conformes au référentiel, espaces insécables, passage avec un vrai lecteur d'écran.
+- **PR 10.1 : accessibilité.** Tableaux (préparés le 29 décembre 2026 : `redteam_tableaux.py`) conformes au référentiel, espaces insécables, passage avec un vrai lecteur d'écran.
 - **PR 10.2 : données.** Prévisions par mention (point SC-07 d'Antigravity), registre des sources avec leur date, pages par académie.
 
 ## Petits correctifs possibles pendant le gel
@@ -216,5 +216,5 @@ Source : l'audit complet du 27 décembre 2026 (huit spécialistes, moyenne 73,1 
 - **Other session** (`session_0147kGQXyKYyGoPZhmCnQohR`, branch `claude/vigilant-shannon-dqq1iw`): tell it before opening a PR and after each merge; never two data runs at once; whoever merges second merges main in and tests again.
 - **Data.** A change in what the build writes needs `suptracker-data` dispatched on the branch, the « Refresh SIES warehouse » commit pulled, `entrepot.py recuperer` and `verifier`. Never while another data run is pending. Never `git add` a `.duckdb`.
 - **Never.** Relax a speed budget; skip or disable a test; write « chances », « probabilité », « garanti », « anonyme » for the audience count, « doublette », « tu »; put security details in the public repository beyond what the code change itself shows; load-test Vercel.
-- **Deadline.** Freeze 18 January to 11 March 2027: fixes only. If a sprint slips, sprints 1 to 4 come first; PR 6.2 is the first to move after 11 March. PR 5.3 and PR 9.1 wait for the owner's yes on before/after screenshots. PR 3.1 must never drop a test: every file runs either in the PR or in the nightly run, proven by a check.
+- **Deadline.** Freeze 18 January to 11 March 2027: fixes only. If a sprint slips, sprints 1 to 4 come first; PR 6.2 is the first to move after 11 March. Sprints 8, 9 and 10 no longer wait for 11 March (owner, 29 December 2026): the code split has no deadline, the sooner the better. These words do not name the freeze: its rule in `CLAUDE.md` stands until the owner says otherwise. PR 5.3 waits for the owner's yes on before/after screenshots; PR 9.1 got it on 30 December 2026. PR 3.1 must never drop a test: every file runs either in the PR or in the nightly run, proven by a check.
 - **Reporting.** After each merge: one short French message (what the student sees, what was verified, what was not). A question to the owner goes last, alone in its paragraph.

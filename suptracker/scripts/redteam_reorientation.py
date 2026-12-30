@@ -33,6 +33,7 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import jstext  # noqa: E402  (sprint Q4: the page helpers the Node harnesses need)
 sys.path.insert(0, str(ROOT))
 import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
@@ -66,7 +67,7 @@ class Ctx:
         self.con = duckdb.connect(str(db), read_only=True)
         self.js = (STATIC / "app.js").read_text()
         self.stats = (STATIC / "stats.js").read_text()
-        self.api = (ROOT / "suptracker" / "api.py").read_text()
+        self.api = apitext.API.read_text()
         self.cache = (ROOT / "suptracker" / "cache.py").read_text()
         self.analytics = (ROOT / "suptracker" / "analytics.py").read_text()
         self.latest = self.con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]

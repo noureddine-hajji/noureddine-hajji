@@ -56,6 +56,7 @@ import types
 from pathlib import Path
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -690,7 +691,7 @@ def gr8(c: Ctx):
     s = next((x for x in sources.SOURCES if x["key"] == "fiches_parcoursup"), None)
     if not s or s["status"] != "en_ligne" or "grilles" not in s["feeds"]:
         bad.append("sources.py")
-    api = (ROOT / "suptracker" / "api.py").read_text()
+    api = apitext.API.read_text()
     if '"grille": GR.for_formation(_con().cursor(), rec["cod_aff_form"])' not in api:
         bad.append("api")
     if "grilles.build(con, textes=rapports.textes_path(db_path))" not in (ROOT / "suptracker" / "build.py").read_text():

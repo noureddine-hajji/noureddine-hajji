@@ -120,6 +120,8 @@ def taps_ok(css: str) -> tuple[bool, str]:
         bad.append("the stacked table's wrapper clips")
     if ".tip::before { content: \"\"; position: absolute; inset: -14px; }" not in css:
         bad.append("the « i » buttons lost their 44 px zone")
+    if ".fhead-links > .fh-partager { margin-right: 8px; }" not in css:
+        bad.append("the shadow of « Partager » covers the link beside it")
     return not bad, f"problems {bad}"
 
 
@@ -164,6 +166,12 @@ const { chromium, devices } = require('playwright');
   const onScreen = async (sel) => p.evaluate((sel) => { const el = document.querySelector(sel); if (!el) return null;
     const r = el.getBoundingClientRect(); return { top: Math.round(r.top), h: window.innerHeight, ok: r.top >= 0 && r.top < window.innerHeight * 0.6 }; }, sel);
   await p.goto(`${base}/#/f/${cod}`); await p.waitForSelector('.sum-app button', { timeout: 120000 }); await p.waitForTimeout(1500);
+  // the hard shadow of « Partager » never covers a link of its line (it hid the « É » of « Évolution 4 ans », seen on 30 December 2026)
+  o.ombre = await p.evaluate(() => { const b = document.querySelector('.fh-partager'); if (!b) return ['no button'];
+    const r = b.getBoundingClientRect(), sh = parseFloat((getComputedStyle(b).boxShadow.match(/(-?[\d.]+)px/) || [0, 0])[1]);
+    return [...document.querySelectorAll('.fhead-links > a')].filter((a) => { const g = document.createRange(); g.selectNodeContents(a);
+      const q = g.getBoundingClientRect();      // its words: the 44 px box of a link on the next line may start under the shadow
+      return q.top < r.bottom + sh && q.bottom > r.top && q.left < r.right + sh && q.right > r.left; }).map((a) => a.textContent); });
   // the apprenticeship link: its card's top on screen
   await p.click('.sum-app button'); await p.waitForTimeout(800);
   o.app = await onScreen('#app-card');
@@ -273,6 +281,8 @@ def ft4(c: Ctx):
     vx = o["vx"]
     if "missing" in vx or not vx["above"] or not (0 < vx["gap"] <= vx["h"]):
         bad.append(("Compléter ma liste not right under the alert", vx))
+    if o["ombre"]:
+        bad.append(("the shadow of « Partager » covers a link", o["ombre"]))
     if o["hs1"] or o["hs2"] or d["errs"]:
         bad.append(("scroll or JS errors", o["hs1"], o["hs2"], d["errs"][:2]))
     return not bad, (f"formation {cod}: apprenticeship card at {o['app'] and o['app']['top']} px, robustesse "
@@ -329,7 +339,8 @@ def ft5(c: Ctx):
     mut("the alert says « ci-dessous »", "« Compléter ma liste », juste en dessous, en cherche", "« Compléter ma liste » ci-dessous en cherche", completer_ok)
     for name, old, new in (("stacked cell clips again", "display: flow-root; overflow-wrap: anywhere; }", "overflow: hidden; }"),
                            ("wrapper clips again", ".scroll:has(> table.stack) { overflow-x: visible; }", ""),
-                           ("tap zone removed", ".tip::before { content: \"\"; position: absolute; inset: -14px; }", "")):
+                           ("tap zone removed", ".tip::before { content: \"\"; position: absolute; inset: -14px; }", ""),
+                           ("the share icon's shadow on the next link", ".fhead-links > .fh-partager { margin-right: 8px; }", "")):
         if old not in c.css:
             missed.append(f"{name} (anchor lost)")
         elif taps_ok(c.css.replace(old, new, 1))[0]:

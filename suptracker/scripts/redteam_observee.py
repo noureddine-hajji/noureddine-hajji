@@ -280,7 +280,7 @@ def ob5(c):
         bad.append(f"mixed horizons with no h_licence stored must say no month: {old}")
     for ok in (True, False):
         u = out[ok]["u"]["emploi"]
-        if not u.get("une_seule") or "plage" in u or u.get("sortants") != "but" or any("sortants" in (out[ok][k].get("emploi") or {}) for k in "ab"):
+        if not u.get("une_seule") or "plage" in u or u.get("sortants") != "but" or "sortants" in (out[ok]["a"].get("emploi") or {}) or (out[ok]["b"].get("emploi") or {}).get("sortants") != "bts":
             bad.append(f"BUT: {u}")
     txt = json.dumps(out, ensure_ascii=False).lower()
     for w in ("chance", "probab", "score", "classe"):
@@ -346,11 +346,11 @@ def ob8(c, js: str | None = None):
 
 
 def arret(e: dict) -> str:
-    return "ceux qui arrêtent leurs études après " + ("le BUT" if e.get("sortants") == "but" else "la licence")
+    return "ceux qui arrêtent leurs études après " + {"but": "le BUT", "bts": "le BTS"}.get(e.get("sortants"), "la licence")
 
 
 def licence_dite(js: str, blocs: list) -> list:
-    """For each served block: its tile and its card must say « only those who stop studying » exactly when it is a licence's or a BUT's own figure;
+    """For each served block: its tile and its card must say « only those who stop studying » exactly when it is a licence's, a BUT's or (audit 14) a BTS's own figure;
     the card says whose figure it is right under that figure, before the master's rate and the 2035 jobs; the Céreq card names the same people."""
     src = js[js.index("const OBS_SRC = {"):js.index("function summaryBand(")]
     pre = """const esc = (s) => String(s ?? "").replace(/</g, "&lt;"), fmt = String, nbspPct = (s) => s, isNum = Number.isFinite, estimTag = () => "[E]";\n"""
@@ -363,8 +363,8 @@ def licence_dite(js: str, blocs: list) -> list:
     for o, (tile, card, cereq) in zip(blocs, json.loads(r.stdout)):
         e = o["emploi"]
         want, ARRET = e.get("portee") == "universite" or bool(e.get("sortants")), arret(e)
-        autre = "études après la licence" if e.get("sortants") == "but" else "études après le BUT"
-        if autre in tile + card + cereq:
+        autres = [f"études après {d}" for d in ("la licence", "le BUT", "le BTS") if not ARRET.endswith(d)]
+        if any(a in tile + card + cereq for a in autres):
             bad.append((e.get("portee"), e.get("sortants"), "names the other diploma"))
         if (f"seulement {ARRET}" in tile) != want or (f"Ce chiffre ne compte que {ARRET}. Ceux qui continuent" in card) != want:
             bad.append((e.get("portee"), e.get("sortants"), tile[-220:]))
@@ -377,13 +377,13 @@ def licence_dite(js: str, blocs: list) -> list:
     return bad
 
 
-@check("OB9 a licence's or a BUT's figure says it counts only those who stop studying, tile and card; no other formation says it (owner, 2026-12-27)")
+@check("OB9 a licence's, a BUT's or a BTS's figure says it counts only those who stop studying, tile and card; no other formation says it (owner, 2026-12-27)")
 def ob9(c):
     js = (ROOT / "suptracker" / "static" / "app.js").read_text(encoding="utf-8")
     pub = {"kind": "publie", "stable": True, "h": 30, "niveau": "A", "promo": "2023", "valeur": 23}
     est = {"kind": "estime", "stable": True, "bas": 20, "haut": 40, "h": 30, "niveau": "C", "confiance": "réduite"}
     blocs = [{"emploi": e, "bout": None} for e in ({**pub, "portee": "universite", "master": {"valeur": 37, "n_masters": 3}}, {**est, "sortants": True}, {**est, "sortants": True, "portee": "licence_master"},
-                                                   {**pub, "portee": "ecole"}, {**pub, "sortants": "but"}, {**est, "sortants": "but"}, pub, {**est, "stable": False}, {**est, "portee": "licence_master"})]
+                                                   {**pub, "portee": "ecole"}, {**pub, "sortants": "but"}, {**est, "sortants": "but"}, {**pub, "stable": False, "sortants": "bts", "cumul": "2023-2024"}, pub, {**est, "stable": False}, {**est, "portee": "licence_master"})]
     blocs.pop(2)                       # v49 never serves both (OB7)
     bad, n = licence_dite(js, blocs), 0
     if c.real:
@@ -394,12 +394,12 @@ def ob9(c):
             if o and o.get("emploi"):
                 real.append(o)
                 x = o["emploi"]
-                if ("Licence" in str(fili) or fili == "PASS") != (x.get("portee") == "universite" or x.get("sortants") is True) or (fili == "BUT") != (x.get("sortants") == "but"):
+                if ("Licence" in str(fili) or fili == "PASS") != (x.get("portee") == "universite" or x.get("sortants") is True) or (fili == "BUT") != (x.get("sortants") == "but") or (fili == "BTS") != (x.get("sortants") == "bts"):
                     bad.append((cod, fili, "a licence or a BUT without the words, or the words elsewhere"))
         n = len(real)
         bad += licence_dite(js, real)
     vus = 0
-    for a, b in (('`${OBS_ARRET}, toute l\'université`', '"toute l\'université"'), ("e.sortants ? `${OBS_ARRET.replace(", "false ? `${OBS_ARRET.replace("), ('(e.sortants === "but" ? "le BUT" : "la licence")', '"la licence"'),
+    for a, b in (('`${OBS_ARRET}, toute l\'université`', '"toute l\'université"'), ("e.sortants ? `${OBS_ARRET.replace(", "false ? `${OBS_ARRET.replace("), ('(e.sortants === "but" ? "le BUT" : e.sortants === "bts" ? "le BTS" : "la licence")', '"la licence"'),
                  ("e.sortants ? `Ce chiffre ne compte", "false ? `Ce chiffre ne compte"), ("${e.portee === \"universite\" ? \"Ce chiffre", "${false ? \"Ce chiffre"),
                  ('ecole: "toute l\'école à ce niveau"', "ecole: `${OBS_ARRET}`"),
                  ("(e.sortants ? `des étudiants qui ont arrêté", "(false ? `des étudiants qui ont arrêté")):

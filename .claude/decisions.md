@@ -680,11 +680,34 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - 28 December 2026 (owner, on audit 14's three recommendations: « On est d'accord avec deux des trois recommandations : fiabilité et pistes sauf les
   adresses personnelles »): the ideas kept in « Je ne sais pas quoi faire » (up to ten diplomas, in this browser) are named on the privacy page, which says
   they are never sent to the site and that the transfer link carries them. The establishments' addresses stay in the public files as they are.
-- **30 December 2026, a shorter formation page (sprint 9.1): prepared, the owner's yes is PENDING; nothing below is decided until he gives it.** On a
-  phone « Y entrer » opens on « Portes ouvertes, coût, dossier », then Plan B, and folds the other cards under their own titles. It would
-  change two decisions of his. (1) 4 December 2026, « two plans B shown first »: on a phone they would all be behind « Voir les N plans B », except for an
-  « ambitieux » (and a « hors-profil »), which keeps the first one in view. (2) 6 December 2026 (sprint A4), « each tab opens on its answer »: « Y
-  entrer » would lose this paragraph when L'essentiel, just above, already gives the profile's figure; the other tabs keep theirs. Without a
-  profile the published rates of the three bacs stay in sight, in the title of « Tous les taux d'accès ». Kept: outside terminale the student's own
-  estimate opens the tab (26 November 2026). An independent review scored the first version 78/100, a second one the corrected version 88/100; their points are locked by
-  `redteam_fiche_courte.py`. Claude's own words, for him to confirm: a fee the site does not know is said (« non connus ici, à demander à l'établissement »).
+- 29 December 2026 (owner, on the trust texts sent for approval: « valide les texte 1 a 5 »): word for word, the About page says who pays for the site and
+  what would happen if it stopped (announced in advance on the home page); the privacy page opens with three lines, says the contact counter is kept under a
+  pseudonym drawn from the IP address (it said « anonyme »), and names the right to restriction; the home says « Gratuit, indépendant, sans compte. » under its
+  button. Two touches accepted the same day (« Oui j'accepte ces deux retouches des textes »): the summary names the académie, sent too when the student gave
+  it; the line after the button no longer repeats « sans compte ». Not answered, so unchanged: the article of the LCEN quoted in the legal notice, a phone number for the host.
+- 30 December 2026 (owner, on four sentences a review had found inexact: « J'accepte les quatre corrections de phrases de la PR « confiance » »): the About page
+  says to print the list before the site stops, because it will no longer show afterwards; the privacy page's opening lines say the searched words are received,
+  counted and kept 62 days at most; the storage provider also keeps, two days, the counter that limits abuse; to find a message again, give its day, a few of its
+  words and the e-mail address if one was left (the page said no message was linked to an identity, false when an address is left).
+- **The code split, the shorter formation page and the background work no longer wait for 11 March (owner, 29 December 2026)**: « N'attend pas le le 11 mars
+  pour le découpage du code, fiche formation plus courte et travaux de fond », then « Aucune date fixée comme date limite du découpage du code, le plus tôt
+  sera le mieux ». Reverses the calendar of sprints 8, 9 and 10 in `suptracker/docs/sprints_janvier_2027.md`. Unchanged: the shorter formation page
+  still needs the owner's yes on screenshots before its merge. These words do not name the freeze (18 January - 11 March 2027): its rule stands until the
+  owner says otherwise.
+- 30 December 2026, later (owner: « remplace « publié » par « calculé » sur ces fourchettes »): the wide range of the admits, read inside the student's mention
+  over several campaigns, says « calculé » on the card, in L'essentiel, in « Mes vœux » and in « Pourquoi cette zone ? », as the shared list already did. The
+  counts of one campaign keep « chiffres publiés ».
+- Sprint 8.2, Claude's own choices under that decision (30 December 2026): `static/app.js` stays committed and served as it is, and `front/` holds the same
+  text by domain (`scripts/decoupe.py`); no minified script (the « script plus petit » of the plan is not delivered). PR 8.1 (one reader for the checks) is postponed.
+- 30 December 2026, PR 8.3: `api.py` is cut into ten parts by moving its code, as the decision of 29 December above allows. No address, answer or word
+  changes (README, « The server in parts »).
+- **30 December 2026, a shorter formation page (sprint 9.1): approved on the before/after screenshots (owner: « oui, publie la fiche formation plus
+  courte », answering « Je publie la fiche formation plus courte telle que sur les captures ? »).** On every screen « Y entrer » opens on « Portes ouvertes,
+  coût, dossier », then Plan B, and folds the other cards under their own titles. It changes two earlier decisions of the owner. (1) 4 December 2026,
+  « two plans B shown first »: on a phone they are now all behind « Voir les N plans B », except for an « ambitieux » or a « hors-profil », which keeps
+  the first one in view. (2) 6 December 2026 (sprint A4), « each tab opens on its answer »: « Y entrer » loses this paragraph when L'essentiel, just
+  above, already gives the profile's figure; the other tabs keep theirs. Two more points shown with the screenshots and approved with them: without a
+  profile the detail of the rates is folded, but the published rates of the three bacs stay in sight, in the title of « Tous les taux d'accès »; a fee
+  the site does not know is said (« Frais de la formation : non connus ici, à demander à l'établissement. »). Kept: outside terminale the student's own
+  estimate opens the tab (26 November 2026). An independent review scored the first version 78/100, a second one the corrected version 88/100, before
+  its last corrections; their points are locked by `redteam_fiche_courte.py`.

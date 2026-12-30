@@ -57,6 +57,7 @@ from pathlib import Path
 import duckdb
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -91,7 +92,7 @@ class Ctx:
         self.db = db if db and Path(db).exists() else None
         self.real = real and self.db is not None
         self.browser = browser and self.db is not None
-        self.src = {k: (ROOT / "suptracker" / f"{k}.py").read_text() for k in ("planb", "api", "voeux", "multiples", "carte")}
+        self.src = {k: apitext.chemin(ROOT / "suptracker" / f"{k}.py").read_text() for k in ("planb", "api", "voeux", "multiples", "carte")}
         self.js = (ROOT / "suptracker" / "static" / "app.js").read_text()
         self.readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""
         self.claude = memoire.texte() if bool(memoire.fichiers()) else ""
@@ -159,7 +160,7 @@ def rt_compte_txt(n, m) -> str:
 
 def rt_titre(L) -> str:
     n, m = len(L), rt_count(L)
-    return f"Mes {n} {plural(n, 'vœu', 'vœux')}" if m == n else f"Mes {n} formations ({m} {plural(m, 'vœu', 'vœux')} sur Parcoursup)"
+    return "Mon vœu" if m == n == 1 else f"Mes {n} vœux" if m == n else f"Mes {n} formations ({m} {plural(m, 'vœu', 'vœux')} sur Parcoursup)"
 
 
 def crafted_lists():
@@ -856,8 +857,8 @@ def co8(c: Ctx):
 JS_MUTANTS = [
     ("CO9", "the formation page prints the ministry's town (sprint 1)", "${d.ville_cours ? `Cours à ${esc(d.ville_cours)} d'après la carte Parcoursup (établissement : ${esc(r.ville_etab)})` : esc(r.ville_etab)}",
      "${esc(r.ville_etab)}"),
-    ("CO1", "the title from the list's length", "  return nVx === n ? `Mes ${fmt(n)} vœu${n > 1 ? \"x\" : \"\"}` : `Mes ${fmt(n)} formation",
-     "  return true ? `Mes ${fmt(n)} vœu${n > 1 ? \"x\" : \"\"}` : `Mes ${fmt(n)} formation"),
+    ("CO1", "the title from the list's length", "  return nVx === n ? (n === 1 ? \"Mon vœu\" : `Mes ${fmt(n)} vœux`) : `Mes ${fmt(n)} formation",
+     "  return true ? (n === 1 ? \"Mon vœu\" : `Mes ${fmt(n)} vœux`) : `Mes ${fmt(n)} formation"),
     ("CO1", "the wording counts formations", "  return nVx === n ? `${fmt(n)} vœu${n > 1 ? \"x\" : \"\"}` : `${fmt(n)} formation${Number(n) > 1 ? \"s\" : \"\"}, soit ${fmt(nVx)}",
      "  return nVx === n ? `${fmt(n)} vœu${n > 1 ? \"x\" : \"\"}` : `${fmt(n)} formation${Number(n) > 1 ? \"s\" : \"\"}, soit ${fmt(n)}"),
     ("CO1", "the reorientation heading from the length", "  <div class=\"card\"><h2 id=\"vx-h\">${vxTitre(d.voeux)}</h2>\n    <div class=\"scroll\"><table class=\"stack\"><tr class=\"stack-head\"><th>Formation</th><th class=\"num\">Propositions reçues",

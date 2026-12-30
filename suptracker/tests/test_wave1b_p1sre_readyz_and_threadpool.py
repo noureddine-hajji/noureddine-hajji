@@ -5,9 +5,10 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from suptracker import analytics as A, api
+from scripts import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 
 ROOT = Path(__file__).resolve().parents[1]
-API_PY = ROOT / "suptracker" / "api.py"
+API_PY = apitext.API
 
 # Pure, non-I/O helpers on analytics/contact modules that are safe on the event loop
 PURE_HELPERS = {"clean_query", "validate_client_event"}

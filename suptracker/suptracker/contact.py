@@ -136,6 +136,7 @@ class SqliteStore(Store):
         with self._db() as c:
             c.executescript("""CREATE TABLE IF NOT EXISTS msg (k TEXT PRIMARY KEY, v TEXT, exp REAL);
                                CREATE TABLE IF NOT EXISTS rl (k TEXT PRIMARY KEY, n INTEGER, exp REAL);""")
+            c.execute("DELETE FROM rl WHERE exp < ?", [time.time()])      # the two days hold without another message too (a restart, a reading)
 
     @contextmanager
     def _db(self):
@@ -167,6 +168,7 @@ class SqliteStore(Store):
     def all(self):
         with self._db() as c:
             c.execute("DELETE FROM msg WHERE exp < ?", [time.time()])
+            c.execute("DELETE FROM rl WHERE exp < ?", [time.time()])
             return [v for (v,) in c.execute("SELECT v FROM msg ORDER BY k DESC")]
 
     def delete(self, key):

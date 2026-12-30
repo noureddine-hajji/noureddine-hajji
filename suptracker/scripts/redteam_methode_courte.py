@@ -32,6 +32,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 STATIC = ROOT / "suptracker" / "static"
@@ -134,7 +135,7 @@ class Ctx:
         from suptracker import api
         self.js = (STATIC / "app.js").read_text(encoding="utf-8")
         self.css = (STATIC / "style.css").read_text(encoding="utf-8")
-        self.api = (ROOT / "suptracker" / "api.py").read_text(encoding="utf-8")
+        self.api = apitext.API.read_text(encoding="utf-8")
         self.src = (ROOT / "suptracker" / "glossary.py").read_text(encoding="utf-8")
         self.methode = dict(api.METHODOLOGY)
         self.lire()

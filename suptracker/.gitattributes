@@ -1,0 +1,3 @@
+# sprint 8.2: scripts/decoupe.py compares these files byte for byte; a Windows checkout keeps their line ends
+front/*.js text eol=lf
+suptracker/static/app.js text eol=lf

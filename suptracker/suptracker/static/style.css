@@ -780,7 +780,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { border-color: var(--line-input); }
 select { max-width: 100%; }
 label:has(> select) { display: inline-block; max-width: 100%; }
-#view:focus, #view h1:focus { outline: none; }
+#view:focus, #view h1:focus:not(:focus-visible) { outline: none; }   /* audit 14: with a keyboard, the title a page lands on shows its frame */
 .scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .tip.tip-off::after { display: none; }
 .tip-stack { display: none; }                         /* shown only where a table.stack stacks (phone) */
@@ -1879,6 +1879,7 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
   .fhead-links { gap: 0; margin-top: 0; margin-right: -16px; }
   .fhead-links > * { font-size: var(--fs-sm); }
   .fhead-links > :is(a, label) { min-width: 44px; margin-right: 16px; }
+  .fhead-links > label { margin-right: 8px; } .fhead-links > .fh-partager { margin-right: 8px; }      /* its hard shadow (4 px) covered the first letter of « Évolution 4 ans »; the line keeps its width */
   .fhead > .toolbar:last-child { margin-bottom: 0; }
   .summary > :is(.sum-jury, .sum-jpo) { margin: clamp(0px, 385px - 100vw, 6px) 0 0; }      /* 6 px up to 379 px wide, where both wrap; none above: the tabs stay within 2.2 screens (MB5) */
   .summary > :is(.sum-jury, .sum-jpo) + p.muted:last-child { margin: 4px 0 0; }
@@ -1907,7 +1908,15 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
   a.rc-title { display: inline-block; }
   .brand::after, a.rc-title::before { content: ""; position: absolute; left: 0; right: 0; top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px)); }
 }
-
+/* sprint 10 (RGAA 10.2): the signs drawn beside a fold's title or an alert are pictures: a screen reader no longer says « plus », « moins »,
+   « triangle » or « point d'exclamation » after the words (the fold's state is already announced). A browser that does not know « / "" » keeps the lines above */
+details.dip > summary::after, .zone-legend summary::after, .adm-more summary::after, .int-theme > summary::after { content: "+" / ""; }
+details.dip[open] > summary::after, .zone-legend[open] > summary::after, .adm-more[open] > summary::after, .int-theme[open] > summary::after { content: "\2212" / ""; }
+.profile-bar .pb-alert::before, .warn.vx-alert::before { content: "!" / ""; }
+@media (max-width: 720px) {
+  #po-list .po-more > summary::after { content: "\25BE" / ""; }
+  #po-list .po-more[open] > summary::after { content: "\25B4" / ""; }
+}
 /* January 2027, sprint 9: a shorter formation page. « Portes ouvertes, coût, dossier », the folds, and one zone pill on a phone */
 #en-bref .eb-bloc { border-top: 1px solid var(--line); padding: 8px 0; }
 #en-bref .eb-bloc:last-child { padding-bottom: 0; }
