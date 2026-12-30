@@ -132,12 +132,12 @@ def ac3(c: Ctx):
             bad.append((what, js.count(what)))
     if re.search(r"onclick = \(\) => \{ (?:voeux|voeuxApp)\.remove\(|onclick = \(\) => \{ basket\.toggle\(b\.", js):
         bad.append("a button still redraws without the focus")
-    tabs, cards = RB.top(js, "bindTabs"), js[js.index("function drawCards()"):][:1600]
+    tabs, cards = RB.top(js, "bindTabs"), js[js.index("function drawCards()"):][:2200]
     if 'b.tabIndex = on ? 0 : -1' not in tabs or '"Home", "End"' not in tabs or "e.preventDefault()" not in tabs or 'tabindex="${n ? -1 : 0}" data-tab-key' not in js:
         bad.append("tabs")
     if "vise.focus({ preventScroll: true })" not in tabs or tabs.index("vise.focus") < tabs.index("scrollIntoView"):
         bad.append("a tile moves the page, not the focus")
-    if "document.activeElement" not in cards or cards.index("document.activeElement") > cards.index("items.innerHTML") or not re.search(r"if \(cle\) \{[^\n]*b\.focus\(", cards):
+    if "document.activeElement" not in cards or cards.index("document.activeElement") > cards.index("items.innerHTML") or not re.search(r"if \(carte \|\| cle\) \{[^\n]*b\.focus\(", cards):
         bad.append("a late answer drops the focus on the search page")
     if '.map(([l, fn]) => `<tr><th scope="row">${l}</th>' not in js:
         bad.append("comparator without row headers")
