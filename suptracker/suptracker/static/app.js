@@ -8588,7 +8588,6 @@ async function viewParcours() {
 // audit 7 round 4 (Léa): a new profile has NO specialty nor mention chosen for the student (a hurried student saved Maths + SES,
 // « assez bien » without choosing): the lists open on « Choisissez » and the form cannot be saved until they are picked
 const PF_DEFAULT = { serie: "bg", spe1: "", spe2: "", mention: "", academie: "", boursier: false, statut: "terminale" };
-<<<<<<< HEAD
 // owner, 2026-12-30: what to do once the profile is saved: real buttons (the former step was an 18 px link in the text). One yellow button a page:
 // the way back to the formation the student came from, else the first step
 function pfSuite(p, retour) {
@@ -8597,13 +8596,12 @@ function pfSuite(p, retour) {
       ["#/carte", "Chercher une formation", "Vous avez déjà une idée : un diplôme, une ville, une école."],
       ["#/interets", "Je ne sais pas quoi faire", "Partez de ce que vous aimez."]];
   return `<div class="pf-suite"><h2>Et maintenant ?</h2>${retour}${pas.map(([href, mots, aide], i) => `<div><a class="btnlink${i || retour ? "" : " primary"}" href="${href}"${aide ? ` aria-describedby="pf-pas-${i}"` : ""}>${mots}</a>${aide ? `<p class="small" id="pf-pas-${i}">${aide}</p>` : ""}</div>`).join("")}</div>`;
-=======
+}
 // a stored profile refused only for its missing mention: the form keeps the rest, nothing is saved before « Enregistrer »
 function profilSansMention() {
   let p = null;
   try { p = JSON.parse(lsStore().getItem("profile")); } catch (_) { return null; }
   return !profileOk(p) && p && typeof p === "object" && profileOk({ ...p, mention: "ab" }) ? { ...p, mention: "", moyenne: null } : null;
->>>>>>> s10-pile-local
 }
 async function viewProfil() {
   $view.dataset.rendered = "profil:loading";                           // marker before the first await (navigation races)
