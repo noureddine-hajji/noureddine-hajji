@@ -539,8 +539,8 @@ process.stdout.write(JSON.stringify(out));"""
         and re.search(r'id="panel-fiche-c"[^>]*hidden', tabs) is not None and 'aria-selected="true"' in tabs.split("</button>")[0]
     planb = 'role="tab"' in o["planbOnly"] and o["planbOnly"].count('role="tab"') == 2
     vf = js[js.index("async function viewFormation("):js.index("// ---- Plan B: same programme elsewhere")]
-    order = vf.index("${summaryBand(r, d)}") < vf.index("${tabbed(\"fiche\"") < vf.index("Chiffres officiels du ministère") if all(
-        s in vf for s in ("${summaryBand(r, d)}", "${tabbed(\"fiche\"", "Chiffres officiels du ministère")) else False
+    order = vf.index("${summaryBand(r, d)}") < vf.index("${tabbed(\"fiche\"") < vf.index('${prof ? tauxTous : ""}') if all(
+        s in vf for s in ("${summaryBand(r, d)}", "${tabbed(\"fiche\"", '${prof ? tauxTous : ""}')) and vf.count("Chiffres officiels du ministère") == 1 else False   # in the rates' fold (sprint 9.1)
     groups = all(f'["{k}", "' in vf for k in ("admission", "reussite", "emploi", "historique")) and 'bindTabs("fiche");' in vf
     fill = "if (!opts.inline && p) fillZoneTile(d.target);" in js
     vm = js[js.index("async function viewMetier("):js.index("// ---- Sprint 15")]
@@ -613,8 +613,12 @@ Y_FOLDED = ["${previsionCard(d.prevision)}", "${timingCard(r, d.history)}", "${l
 def short_fiche(js: str) -> tuple[bool, str]:
     vf = js[js.index("async function viewFormation("):js.index("// ---- Plan B: same programme elsewhere")]
     y = vf[vf.index('["admission", "Y entrer", `'):vf.index('["jury", "Ce que regarde le jury"')]
-    if '<details class="more-card">' not in y:
-        return False, "no folded block in Y entrer"
+    # the rates' fold is one constant drawn once: right under the first card without a profile, after Plan B with one
+    place = ['  ${prof ? "" : tauxTous}\n', '  <div id="planb"></div>\n  ${prof ? tauxTous : ""}\n']
+    if '<details class="more-card">' not in y or any(y.count(x) != 1 for x in place):
+        return False, "no folded block in Y entrer, or the rates' fold out of its two places"
+    taux = vf[vf.index("tauxTous = pli(") + len("tauxTous = "):vf.index("$view.innerHTML = `\n  <div class=\"card fhead\">")]
+    y = y.replace(place[0], "").replace('  ${prof ? tauxTous : ""}\n', "  ${" + taux + "}\n")
     shown, folded = y.split('<details class="more-card">', 1)
     folded = folded.split("</details>", 1)[0]
     vue, plis = shown.split("${pli(", 1) if "${pli(" in shown else (shown, "")
@@ -634,8 +638,9 @@ const narrow = () => false;   // read as a wide screen (the phone-light version 
 const P = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const store = { get: (k, d) => d };
 const document = { getElementById: () => null, querySelectorAll: () => [] };
-""" + r2_defs(js) + block(js, "// ---- lot 2 (Claude design guidelines)") + """
-process.stdout.write(JSON.stringify(P.map((jt) => enBrefCard({ session: 2025 }, { jury_tab: jt }, { jury: jt ? "x" : "" }))));"""
+""" + r2_defs(js) + block(js, "// ---- lot 2 (Claude design guidelines)") + "\n" + re.search(r"(?m)^const insec = .*$", js)[0] + """
+const ifsiRegles = () => [];   // no IFSI here: its own link is checked by redteam_fiche_courte.py
+process.stdout.write(JSON.stringify(P.map((jt) => enBrefCard({ session: 2025 }, { jury_tab: jt }, { jury: jt ? "x" : "", brefDossier: "", brefCout: "" }))));"""
     r = node_run(prog, [{"kind": "own", "session": "<img src=x>"}, {"kind": "semblables"}, None, {"kind": "grille", "session": "<b>2026"}])
     if r is None:
         return in_view and out and same and compact, "node not installed"
@@ -657,9 +662,10 @@ def x16(c: Ctx):
 
 SHORT_MUTANTS = [
     ("prevision back in view", "  <div id=\"planb\"></div>\n", "  ${previsionCard(d.prevision)}\n  <div id=\"planb\"></div>\n"),
-    ("Plan B folded", "  <div id=\"planb\"></div>\n  ${pli(`", "  ${pli(`<div id=\"planb\"></div>"),
+    ("Plan B folded", "  <div id=\"planb\"></div>\n  ${prof ? tauxTous : \"\"}", "  ${prof ? tauxTous : \"\"}\n  ${pli(`<div id=\"planb\"></div>`, \"x\")}"),
     ("a card dropped", "  ${pli(`${appelCard(d.appel)}`", "  ${pli(``"),
-    ("the rates back in view", "  <div id=\"planb\"></div>\n  ${pli(`", "  <div id=\"planb\"></div>\n  <div class=\"card\"><h2>Chiffres officiels du ministère</h2></div>${pli(`"),
+    ("the rates back in view", "  <div id=\"planb\"></div>\n", "  <div class=\"card\"><h2>Chiffres officiels du ministère</h2></div>\n  <div id=\"planb\"></div>\n"),
+    ("the rates' fold gone without a profile", '  ${prof ? "" : tauxTous}\n', ""),
     ("nothing folded", '<details class="more-card"><summary><strong>Plus de chiffres sur l\'admission</strong>', '<div class="more-card"><summary><strong>Plus de chiffres sur l\'admission</strong>'),
     ("link without a jury tab", "d.jury_tab = !juryHtml ? null :", "d.jury_tab = false ? null :"),
     ("report session unescaped", "son rapport public ${esc(d.jury_tab.session)}", "son rapport public ${d.jury_tab.session}"),

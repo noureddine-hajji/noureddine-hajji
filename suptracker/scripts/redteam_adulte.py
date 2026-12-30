@@ -88,8 +88,9 @@ def ad1(c: Ctx):
     vf = top(c.js, "viewFormation")
     if 'const reoFirst = isReo(store.get("profile", null)) && !!d.reorientation;' not in vf:
         bad.append("reoFirst is not the stored profile outside terminale")
-    i_first, i_bac = vf.find('${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + (ifsiFpcCard(d.aides) ? "" : reoVaeCard()) : (store.get("profile", null) ? "" : ifsiFpcCard(d.aides))}'), vf.find("${doubletteCard(d.doublettes")
-    if i_first < 0 or i_bac < 0 or i_first > i_bac:
+    i_first, i_bac = vf.find('${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + (ifsiFpcCard(d.aides) ? "" : reoVaeCard()) : (store.get("profile", null) ? "" : ifsiFpcCard(d.aides))}'), min(vf.find(x) for x in ('${reoFirst ? enBrefCard(r, d, ANS) : ""}', '${prof ? tauxTous : ""}'))
+    # « Selon votre bac » is in the rates' fold (sprint 9.1): the estimate comes before the first card and both places of that fold
+    if i_first < 0 or i_bac < 0 or "${doubletteCard(d.doublettes" not in vf[vf.index("tauxTous = pli("):vf.index("$view.innerHTML = `\n  <div class=\"card fhead\">")] or i_first > i_bac:
         bad.append("the estimate does not come before « Selon votre bac » outside terminale")
     more = vf[vf.find("Plus de chiffres sur l'admission"):]
     more = more[:more.find("</details>")]

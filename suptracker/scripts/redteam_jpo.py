@@ -441,7 +441,7 @@ const frDate = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", 
 
 @check("J6 page: escaped, passed dates marked, a period is not a date, ODbL credit, safe links, vouvoiement, no chance, no call")
 def j6(c: Ctx):
-    names = ("jpoUrl", "jpoNext", "jpoHeures", "jpoWhen", "jpoLine", "JPO_KIND", "jpoConcours", "jpoSrc", "JPO_NON_LU", "jpoCard")
+    names = ("fmt", "jpoUrl", "jpoNext", "jpoHeures", "jpoWhen", "jpoLine", "JPO_KIND", "jpoConcours", "jpoSrc", "JPO_NON_LU", "jpoCard")
     if not all(top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     J = c.J()
@@ -837,7 +837,7 @@ def j11(c: Ctx):
     if none and none.get("concours"):
         bad.append("a formation of no concours gets a concours block")
     # the page
-    names = ("jpoUrl", "jpoNext", "jpoHeures", "jpoWhen", "jpoLine", "JPO_KIND", "jpoConcours", "jpoSrc", "JPO_NON_LU", "jpoCard")
+    names = ("fmt", "jpoUrl", "jpoNext", "jpoHeures", "jpoWhen", "jpoLine", "JPO_KIND", "jpoConcours", "jpoSrc", "JPO_NON_LU", "jpoCard")
     if not all(top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     prog = STUB + "\n".join(top(c.js, n) for n in names) + """
@@ -871,7 +871,7 @@ def j11(c: Ctx):
     # January 2027, sprint 9: the next date opens the tab (enBrefCard), its whole card is one tap away, folded, never dropped
     eb = c.js[c.js.index("function enBrefCard("):]
     if "${pli(`${jpoCard(d.jpo)}`" not in adm or "${jpoLine(d.jpo)}" not in eb[:eb.index("\n}\n")] \
-            or adm.count("enBrefCard(r, d, ANS)") != 2 or adm.rindex("enBrefCard(r, d, ANS)") > adm.index("Chiffres officiels du ministère"):
+            or adm.count("enBrefCard(r, d, ANS)") != 2 or adm.rindex("enBrefCard(r, d, ANS)") > adm.index('${prof ? tauxTous : ""}'):
         bad.append("the open days are not in « Y entrer » before the SIES indicators")
     if "jpoCard" in cout:
         bad.append("the open days are still in « Combien ça coûte »")
@@ -974,8 +974,8 @@ SOURCE_MUTANTS += [
     ("js", "card left in the cost tab", '    ["cout", "Combien ça coûte", coutCard(d.vie, r)', '    ["cout", "Combien ça coûte", jpoCard(d.jpo) + coutCard(d.vie, r)', "J11"),
     ("js", "card after the SIES indicators", '  ${reoFirst ? "" : enBrefCard(r, d, ANS)}\n', "", "J11"),
     ("js", "card dropped from the tab", "  ${pli(`${jpoCard(d.jpo)}`, ", "  ${pli(``, ", "J11"),
-    ("js", "summary line opens the cost tab", '<button type="button" class="linkish" data-goto="admission" data-goto-card="jpo">${txt} →</button>',
-     '<button type="button" class="linkish" data-goto="cout">${txt} →</button>', "J11"),
+    ("js", "summary line opens the cost tab", '<button type="button" class="linkish" data-goto="admission" data-goto-card="jpo">${reste.length',
+     '<button type="button" class="linkish" data-goto="cout">${reste.length', "J11"),
 ]
 
 

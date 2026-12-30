@@ -142,7 +142,7 @@ def al5(c: Ctx):
 def al6(c: Ctx):
     bad = []
     pre = 'const esc = (s) => String(s); const pct = (x) => `${x} %`; const pct1 = (x) => `${x} %`; const isNum = (x) => typeof x === "number"; const PR_SOURCE = { voie: () => "estimation" };'
-    out = node(c.js, ("ESTIM_SOURCES", "estimLead", "suivPeu", "DBL_SEUIL", "estimEcart", "estimLeadTile"), """[estimLead({ source: "voie", taux: 40 }, true), estimLead({ source: "rapport", taux: 40 }, true),
+    out = node(c.js, ("ESTIM_SOURCES", "estimLead", "rpNonRecoupe", "suivAttente", "suivPeu", "DBL_SEUIL", "estimEcart", "estimLeadTile"), """[estimLead({ source: "voie", taux: 40 }, true), estimLead({ source: "rapport", taux: 40 }, true),
       estimLeadTile({ session: "2025", taux_acces_ens: 61 }, { source: "voie", taux: 40, what: "votre bac" })]""", pre)
     if out[0] is not True or out[1] is not False:
         bad.append("the estimate's sources are not the folded ones")

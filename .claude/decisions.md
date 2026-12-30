@@ -677,3 +677,10 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   « Oui, avec aménagement », seen only in a search engine: the official 2027 calendar writes « Oui-si », and Parcoursup refuses our reader. If an official text confirms the
   new name, it goes on the line `glossary.OUI_SI` (the box's title and both entries follow), in the two sentences
   of `app.js` that name the answer, and in the red team (`NOM` of `redteam_ouisi.py`). The glossary's search keeps « oui, si » as a synonym, never displayed.
+- **30 December 2026, a shorter formation page (sprint 9.1): prepared, the owner's yes is PENDING; nothing below is decided until he gives it.** On a
+  phone « Y entrer » opens on « Portes ouvertes, coût, dossier », then Plan B, and folds the other cards under their own titles. It would
+  change two decisions of his. (1) 4 December 2026, « two plans B shown first »: on a phone they would all be behind « Voir les N plans B », except for an
+  « ambitieux » (and a « hors-profil »), which keeps the first one in view. (2) 6 December 2026 (sprint A4), « each tab opens on its answer »: « Y
+  entrer » would lose this paragraph when L'essentiel, just above, already gives the profile's figure; the other tabs keep theirs. Without a
+  profile the published rates of the three bacs stay in sight, in the title of « Tous les taux d'accès ». Kept: outside terminale the student's own
+  estimate opens the tab (26 November 2026). An independent review scored the first version 78/100; its ten points are locked by `redteam_fiche_courte.py`.

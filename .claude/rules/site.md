@@ -234,8 +234,13 @@ The student-facing site: pages, wording, design, search, map, Mes vœux, speed, 
   >= 90, the review alone >= 80 (owner); a visible change re-runs the review. Formation page = "L'essentiel" summary first (the only
   highlighted card; zone from the Plan B answer), then tabs named after student questions; job page = summary + diplomas folded in
   `<details class="dip">`. A new card goes in a tab, never above the summary. Red team X9-X13 (+ X7 page lengths).
-  Sprint 19: "Y entrer" shows 5 cards and folds the others under "Plus de chiffres sur l'admission"; the summary links to the jury
-  tab from the same render; two-row header. Keep a new admission card folded unless it replaces one of the five. Red team X16-X17 « Selon votre bac » folds the national group detail by
+  Sprint 9.1 (January 2027, replaces sprint 19's order; journal, 30 December 2026: waiting for the owner's yes): "Y entrer" opens on ONE card
+  (`enBrefCard`: « Portes ouvertes, coût, dossier »), then the student's own places and Plan B; every other card is folded under its own title
+  (`pli`), then "Plus de chiffres sur l'admission". Without a profile « Tous les taux d'accès » comes right after the first card, the published rate
+  of each bac with source and year in its title (`tauxBacsLigne`: never an estimate). Outside terminale the student's estimate stays first.
+  A new admission card goes in a fold. The first card has its OWN short sentences (`ANS.brefCout`, `ANS.brefDossier`): never one written for another
+  tab (« ci-dessous », « plus loin » point at nothing there). An online event is said online, the next date on site leads (`jpoLine`). Red team
+  `redteam_fiche_courte.py` (FC1-FC7, `--real`). The first card links to the jury tab from the same render; two-row header. Red team X16-X17 « Selon votre bac » folds the national group detail by
   pair when the formation's own report gives the bac général figure (2026-11-23: the phone page went past X7's budget); the
   robustesse gauge keeps its five cells on one line (`.ech-cells`), its two words wrap only where room lacks, and in the phone
   summary tile (half width, the level word above) the cells stand alone (G11 caught a 439 px page; MB5 the tabs' position;
@@ -597,7 +602,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   apprenticeship offers in ONE `<details>` (`carteMore`); « Rechercher » scrolls to the count on a phone (`carteJump`, status line, focus
   on the count since audit 10, PR 9). Prévision headlines folded. Shared list: `v=` route (checked), « zones lues sans la moyenne ». Red team `redteam_unchiffre.py` (UC1-UC10).
 - **The adult path, finished (lot 1, PR 12, owner 2026-11-26).** Outside terminale « Y entrer » opens on the estimate (reoCard, its counts under
-  it), before « Selon votre bac »; in terminale it stays folded. Absent from the latest map = `liste.presence` / `liste.absentes` (THE rule of
+  it), before the first card and every fold; in terminale it stays folded. Absent from the latest map = `liste.presence` / `liste.absentes` (THE rule of
   « Avant de confirmer »): page warning and search badge « vérifiez qu'elle existe toujours », never « fermée », `/api/carte/absentes` (no
   parameter, public). A « formation continue » fee line gets `fcNote` (our words, no amount, age or condition). IFSI pages quote the official
   parcoursup.gouv.fr sentence on the formation professionnelle continue (`aides.r_ifsi_fpc`, verbatim, one line; the page is in
@@ -857,8 +862,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   blocks FOLD, never go: header tagline hidden; search card (option B) = official rate, « Vos deux spécialités », « Admis avec votre
   mention ou moins / sous votre moyenne » as lines, then ONE `carteMore(f, reo)` fold (per-bac rates, jury, offers,
   each named in its summary); formation page: tabs 3 x 2, the access tile's sentence (`sum-why`), the admits' bar (`adm-fold`, share
-  + label in the summary), the report's lines (own line in sight), the call's campaigns, plans B after `PB_PHONE` (2, never inline
-  Plan B); Mes vœux: short tiles (« dont N solide » kept), places in the name block, `vxMessages` folds 2+ remarks while alerts
+  + label in the summary), the report's lines (own line in sight), the call's campaigns, the plans B (all folded since
+  sprint 9.1 of January 2027, two in view before; an « ambitieux » or « hors-profil » keeps the first one in view; never inline Plan B); Mes vœux: short tiles (« dont N solide » kept), places in the name block, `vxMessages` folds 2+ remarks while alerts
   (« warn », « aucune sécurité ») stay open and first, notes folded with the « pas des chances » line in sight; open days: filters
   folded (`po-fold`), a day per heading, first formation named, source (« à vérifier ») in sight. Every
   added summary >= 44 px. Red team `redteam_allege.py` (AL1-AL8; AL8 browser).
@@ -905,7 +910,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   published `carte.bac_lines` report rate, else `/api/carte/chiffres` `route` (the route's estimated access, latest campaign);
   outside terminale = the reo estimate; a failed request says « indisponible », never « chargement » forever), its source in words, every computed one `estimTag`; the official rate small under it; the admits' position, the
   per-bac rates and the most represented line in `carteMore` (never removed). Each formation tab opens on `ficheAnswers`'s
-  answer (only what the page holds, « pas vos chances d'admission »). The search starts from the stored profile's town
+  answer (only what the page holds, « pas vos chances d'admission »); « Y entrer » since sprint 9.1 of January 2027 (waiting for the
+  owner's yes): no opening paragraph where L'essentiel already gives the profile's figure, else kept in « Tous les taux d'accès ». The search starts from the stored profile's town
   (`CARTE_KM_DEFAULT` = 50 km; else its académie: audit 7 round 8, 2026-12-12, the académie first put far towns before ones 1 km
   away) only on a first visit with no shared / old link and no saved filters, said with
   « Chercher dans toute la France » (the map back to `CARTE_FRANCE`: the list keeps what the map shows, Codex); a kept « Votre zone » filter is said with its clear button. « Mon profil »: one « Ce que ça

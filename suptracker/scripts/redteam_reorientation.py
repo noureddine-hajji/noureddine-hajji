@@ -645,7 +645,7 @@ def e6(c: Ctx):
     # sprint R2: the summary's "Pour votre profil" tile and the page's own helpers it calls
     r2 = "".join(top(js, n) for n in ("pickDoublette", "estimateSemblable", "ownHasBg", "pickRapport", "pickVoie",
                                        "VOIE_WORD", "RP_VOIE", "DBL_SEUIL", "profileRate", "profileRateAn", "PR_SOURCE", "PR_COUNTS", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "profileRateTile",
-                                       "ACCES_EXPLAIN", "POS_EXPLAIN", "accesDuo", "POS_HALF", "POS_AMB", "CARTE_NOT_CHANCE", "reoShare", "ESTIM_SOURCES", "estimLead", "estimEcart", "estimLeadTile", "tauxTousLigne", "accesTile", "echelleJauge", "robNum", "ROB_MANQUE", "robManque", "robManqueHtml", "ROB_PAS_RISQUE",
+                                       "ACCES_EXPLAIN", "POS_EXPLAIN", "accesDuo", "POS_HALF", "POS_AMB", "CARTE_NOT_CHANCE", "reoShare", "ESTIM_SOURCES", "estimLead", "estimEcart", "estimLeadTile", "tauxTousLigne", "rpNonRecoupe", "suivAttente", "accesTile", "echelleJauge", "robNum", "ROB_MANQUE", "robManque", "robManqueHtml", "ROB_PAS_RISQUE",
                                        "OBS_SRC", "obsSrc", "obsLabel", "obsRange", "obsValue", "obsWhen", "obsOrigin", "obsApres", "OBS_ARRET", "OBS_PORTEE", "obsNote", "observeeTile", "ficheLic"))
     pre = r2 + page_prog(c)
     zones = "" if re.search(r"^const ZONES = ", pre, re.M) else re.search(r"^const ZONES = \{.*?^\};", js, re.M | re.S).group(0) + "\n"
@@ -701,10 +701,10 @@ def e6(c: Ctx):
     if ", contre" in r["cardSans"] or "ont reçu une proposition).</p>" not in r["cardSans"]:
         bad.append("the card compares with a rate that is not shown")
     b = d["reorientation"]
-    # lot 1, PR 12: outside terminale the calculation card opens « Y entrer » (before « Selon votre bac »); in terminale it
+    # lot 1, PR 12: outside terminale the calculation card opens « Y entrer » (before the first card and every fold, sprint 9.1); in terminale it
     # stays folded in « Plus de chiffres sur l'admission »
     if '${reoFirst ? "" : reoCard(d.reorientation)' not in more or "${reoFirst ? reoCard(d.reorientation)" not in c.js \
-            or c.js.index("${reoFirst ? reoCard(d.reorientation)") > c.js.index("${doubletteCard(d.doublettes"):
+            or min(vf.index(x) for x in ('${reoFirst ? enBrefCard(r, d, ANS) : ""}', '${prof ? tauxTous : ""}')) < vf.index("${reoFirst ? reoCard(d.reorientation)"):
         bad.append("the calculation card is not first outside terminale, folded in terminale")
     if HOSTILE in r["card"] or r["cardNone"] or (b["candidats"] is not None and (r["card"].count(f"pour {r['candFmt']} candidats hors terminale") < 1
                                                                        or r["card"].count(f"pour {r['candFmt']} candidats") < 2)) \

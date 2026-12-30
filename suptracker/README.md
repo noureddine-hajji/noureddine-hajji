@@ -10610,13 +10610,25 @@ sheets each hold on one A4 page, measured in the browser (KC7, `python scripts/r
 
 ## The formation page opens on what decides (sprint 9.1, January 2027)
 
-On a phone the page took 7 to 11 screens with « Y entrer » open, and repeated the student's rate up to ten times. Nothing published has left it:
+On a phone the page took 7 to 11 screens with « Y entrer » open, and repeated the student's rate up to ten times. No published figure has left it:
 
-- « Y entrer » opens on « Dates, coût, dossier » (`enBrefCard`): the next open day, the fees and the cost, what the jury expects. The four links that
-  stood under L'essentiel (jury, apprenticeship, open days, distance) stand there, once.
-- Outside terminale the student's own estimate comes before it (owner, 26 November 2026). Then the places kept for their bac, and Plan B.
-- Every other card is the same card, folded under its own title (`pli`): « Tous les taux d'accès », « Places réservées », « Jusqu'où la liste a été
-  appelée », « Portes ouvertes et webinaires », « Immersions », « Bon à savoir », then « Plus de chiffres sur l'admission » as before.
-- A link to a folded card opens its folds; printing opens them all and closes them afterwards. On a phone the plans B are one tap away.
-- Red team `scripts/redteam_fiche_courte.py` (FC1 order, FC2 every figure of the API still in the tab and the length, FC3 links, paper, plans B,
-  44 px, FC4 words, FC5 mutants), `tests/test_fiche_courte.py`.
+- « Y entrer » opens on « Portes ouvertes, coût, dossier » (`enBrefCard`), with sentences of its own: none points at a text of another tab. The four
+  links that stood under L'essentiel (jury, apprenticeship, open days, distance) stand there, once. An IFSI names its compulsory test, quoted below.
+- **Open days** (`jpoLine`): the next date on site first, with its hours; an online one is said « En ligne », and shown beside it when it comes
+  sooner; then how many other dates there are. No Parcoursup deadline is in the page's data, so the block is not called « Dates ».
+- **Without a profile**, « Tous les taux d'accès » comes right after this card and its title gives the published rate of each bac, with the source and
+  the year (`tauxBacsLigne`): « Fiche Parcoursup 2026 : bac général 12 %, bac techno 1 %, bac pro 2 % » where all candidates together read 10,6 %.
+  An estimate is never in this line (« non publié »); under 20 candidates it says so.
+- With a profile: the places kept for their bac, then Plan B. On a phone the plans B are one tap away; an « ambitieux » keeps the first one in view.
+  Outside terminale the student's own estimate comes before everything (owner, 26 November 2026).
+- Every other card is the same card, folded under its own title (`pli`): « Tous les taux d'accès », « Places réservées » (« dont une limite hors
+  secteur » when the fiche prints one), « Jusqu'où la liste a été appelée », « Portes ouvertes et webinaires », « Immersions », « Bon à savoir »,
+  then « Plus de chiffres sur l'admission » as before.
+- L'essentiel says « chiffre 2026 pas encore recoupé » beside a rate of the 2026 jury report: the badge that said it is now in a fold (`suivAttente`).
+- A figure is never cut from its « % » or « € » in the first card, the rates' title and Plan B (`insec`).
+- A link to a folded card opens its folds; printing opens them all, the plans B too, and closes them afterwards.
+- Length on a 360 x 780 phone, without the site's header and footer: 4.3 to 5.1 screens, 5.4 to 5.6 with a plan B in view, 6 to 6.4 outside terminale
+  and for an IFSI read without a profile (its two official cards stay open). On 80 formations drawn at random, without a profile: 3.8 to 6.5.
+- Red team `scripts/redteam_fiche_courte.py` (FC1 order, FC2 every figure of the API still in the tab and the length, FC3 links, paper, « Retour »,
+  « Partager », plans B, 44 px, FC4 words, FC5 37 seeded bugs, FC6 made-up and hostile input, FC7 real pages derived again from the API; `--real 80`
+  reads 80 formations drawn at random), `tests/test_fiche_courte.py`.

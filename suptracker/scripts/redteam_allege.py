@@ -192,8 +192,11 @@ PAGE_ANCHORS = (
     # the call: lead kept, table folded
     '${lead ? `<p class="info">${lead}${places}.</p>` : ""}\n    ${ruptureNote(ok.map((r) => r.session).sort(), RUPT_RANGS, "ne comparez pas les rangs et la part de la liste appelée de part et d\'autre")}\n    ${narrow() ? `<details class="more-card"><summary>Le détail ${ok.length > 1 ? `des ${fmt(ok.length)} campagnes` : "de la campagne"}</summary>` : ""}',
     # Plan B (January 2027, sprint 9): folded as one block on a phone, the same rows in the same order; a wide screen shows them
-    '${d.alternatives.map(pbRow).join("")}</table></div>',
-    'if (narrow() && !opts.inline) body = `<details class="more-card pb-more"${opts.ouvert ? " open" : ""}><summary>Voir ${n > 1 ? `les ${fmt(n)} plans B` : "le plan B"}</summary>${body}${paid}</details>`;',
+    # an « ambitieux » keeps its first plan B in view, the others follow in the fold
+    '${l.map(pbRow).join("")}</table></div>`;',
+    'body = !narrow() || opts.inline || (vu && n === 1) ? `${visee}${table(d.alternatives)}${reserve}`',
+    ': vu ? `${table(d.alternatives.slice(0, 1))}${reserve}${plie(n > 2 ? `les ${fmt(n - 1)} autres plans B` : "l\'autre plan B", visee + table(d.alternatives.slice(1)))}`',
+    ': plie(n > 1 ? `les ${fmt(n)} plans B` : "le plan B", visee + table(d.alternatives) + reserve);',
     '${body.includes("pb-more") ? "" : paid}', "includePaid: t.checked, ouvert: true });",
 )
 
@@ -359,8 +362,8 @@ def mutants(c: Ctx):
     yield "AL3", "admits' share out of the summary", dict(js=_mut(js, '${a.pct_neobac != null ? ` ${pct(a.pct_neobac)} de nouveaux bacheliers` : ""}${autresBadge(a)}</summary>', "</summary>"))
     yield "AL3", "student's line folded", dict(js=_mut(js, '</h3>${head}${headV}${narrow() ? `<details class="more-card"><summary>Toutes les lignes du rapport de cette formation</summary>${all}</details>` : all}',
                                                      '</h3>${narrow() ? `<details class="more-card"><summary>Toutes les lignes du rapport de cette formation</summary>${head}${headV}${all}</details>` : head + headV + all}'))
-    yield "AL3", "plans B 3+ dropped", dict(js=_mut(js, '${d.alternatives.map(pbRow).join("")}</table></div>', '${d.alternatives.slice(0, 2).map(pbRow).join("")}</table></div>'))
-    yield "AL3", "inline Plan B cut", dict(js=_mut(js, "if (narrow() && !opts.inline) body =", "if (narrow()) body ="))
+    yield "AL3", "plans B 3+ dropped", dict(js=_mut(js, 'visee + table(d.alternatives) + reserve)', 'visee + table(d.alternatives.slice(0, 2)) + reserve)'))
+    yield "AL3", "inline Plan B cut", dict(js=_mut(js, "body = !narrow() || opts.inline || (vu", "body = !narrow() || (vu"))
     yield "AL3", "call's fold never closed", dict(js=_mut(js, 'Comprendre l\'appel →</a></p>${narrow() ? "</details>" : ""}</div>`;', "Comprendre l'appel →</a></p></div>`;"))
     yield "AL3", "tabs scroll sideways", dict(css=_mut(css, ".tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));", ".tabs { display: flex;"))
     yield "AL4", "aucune sécurité folded", dict(js=_mut(js, 'L.messages.filter((m) => m.niveau === "warn" || m.code === "aucune_securite" || m.code === "filet_ouvert")', 'L.messages.filter((m) => m.niveau === "warn" || m.code === "filet_ouvert")'))

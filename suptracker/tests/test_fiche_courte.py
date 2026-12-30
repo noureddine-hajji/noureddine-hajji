@@ -15,4 +15,4 @@ def test_red_team():
 def test_mutant_anchors():
     import redteam_fiche_courte as R
     c = R.Ctx(browser=False)
-    assert len(list(R.mutants(c.js, c.css))) == 13
+    assert len(list(R.mutants(c.js, c.css))) == 37
