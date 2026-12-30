@@ -257,7 +257,7 @@ def aj6(c: Ctx):
     if o != ["", "", ", de 9h00 à 17h00", ", de 9h00 à 12h00", ""]:
         bad.append(("open-day hours", o))
     js = code(c.js)
-    if js.count("${jpoHeures(") != 3 or ", de ${esc(e.heures)}` : \"\"}" in js:
+    if js.count("${jpoHeures(") != 4 or ", de ${esc(e.heures)}` : \"\"}" in js:
         bad.append("an open-day line prints the raw hours")
     if "le site note aussi d'où vous arrivez" not in c.legal:
         bad.append("the privacy page does not name the referring site")

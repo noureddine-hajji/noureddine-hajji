@@ -240,7 +240,8 @@ def fs4(c: Ctx):
     if "${campagneCard(d.campagne_suivante, r)}${ficheSuivanteCard(d.fiche_suivante, r)}" not in c.js:
         bad.append("not shown after the next-campaign report card")
     from redteam_robustesse import top
-    ailleurs = c.js.replace(top(c.js, "viewNouvelle"), "")      # audit 10, PR 2: the page of a formation new on the map quotes it too, no zone there
+    # sprint 9.1 (2027): the published rates of the three bacs, in sight without a profile, quote it too (no zone there)
+    ailleurs = c.js.replace(top(c.js, "viewNouvelle"), "").replace(top(c.js, "tauxBacsLigne"), "")      # audit 10, PR 2: the page of a formation new on the map quotes it too, no zone there
     if ailleurs.count("d.fiche_suivante") != 1:
         bad.append(("the page reads fiche_suivante elsewhere", ailleurs.count("d.fiche_suivante")))
     for f in READERS:
