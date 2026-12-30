@@ -239,6 +239,28 @@ def re5(c: Ctx):
             got = b"counted as an error of the site"
         if got != want or r.lus > lus:
             bad.append((nom, None if got is None else len(got), r.lus))
+    # an answer nobody waits for any more is not counted; the same failure with the visitor still there is, and so is any other
+    for nom, exc, parti, want in (("left before the answer", RuntimeError("No response returned."), True, ("499", 0)), ("no answer, visitor there", RuntimeError("No response returned."), False, ("levée", 1)),
+                                  ("a real failure, visitor gone", ValueError("x"), True, ("levée", 1))):
+        vus: list = []
+
+        async def pool(f, *a):
+            f(*a)
+
+        async def suite(_):
+            raise exc
+
+        async def absent():
+            return parti
+        from fastapi.responses import Response
+        m = {"Response": Response, "run_in_threadpool": pool, "A": types.SimpleNamespace(record_server_error=lambda *a: vus.append(a)), "_signature": lambda *a: "x"}
+        exec(compile("from __future__ import annotations\n" + top_py(api, "async def _count_server_errors("), "compte", "exec"), m)  # noqa: S102
+        try:
+            r = str(asyncio.run(m["_count_server_errors"](types.SimpleNamespace(is_disconnected=absent), suite)).status_code)
+        except (RuntimeError, ValueError):
+            r = "levée"
+        if (r, len(vus)) != want:
+            bad.append((nom, r, len(vus)))
     if re.search(r"int\(request\.headers\.get\(\"content-length\"", api) or api.count("await _lu(request") != 3 or "await request.body()" in api:
         bad.append("a route reads its body another way")
     # the owner's token
@@ -403,6 +425,8 @@ def mutants(c):
     yield "RE5", "an unreadable size crashes", {"api": m_(api, "if dit.isascii() and dit.isdigit() and int(dit[:12]) > cap:", "if int(dit or 0) > cap:")}
     yield "RE5", "no limit of tries", {"api": m_(api, ">= ESSAIS_MAX:", ">= 10**9:")}
     yield "RE5", "« Bearer » optional", {"api": m_(api, 'if not given.startswith("Bearer ") or not hmac.compare_digest(given[7:]', 'if not hmac.compare_digest(given.removeprefix("Bearer ")')}
+    yield "RE5", "an answer nobody waits for counted", {"api": m_(api, "            return Response(status_code=499)\n", "            pass\n")}
+    yield "RE5", "a missing answer hidden", {"api": m_(api, " and await request.is_disconnected():", ":")}
     yield "RE5", "a visitor who left counted as an error", {"api": m_(api, "    except ClientDisconnect:\n        return None\n", "    except ZeroDivisionError:\n        return None\n")}
     yield "RE5", "the wait never ends", {"api": m_(api, "if now - v[-1] > ESSAIS_S]", "if False]").replace("if now - t <= ESSAIS_S)", "if True)")}
     yield "RE5", "memory without end", {"api": m_(api, "if given and (qui in _ESSAIS or len(_ESSAIS) < ESSAIS_ADRESSES):", "if given:")}

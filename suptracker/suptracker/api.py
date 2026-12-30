@@ -579,6 +579,9 @@ async def _count_server_errors(request: Request, call_next):
     try:
         resp = await call_next(request)
     except Exception as e:
+        # the visitor left before the answer (Starlette's own words for it): nobody reads it, and it is no error of the site
+        if isinstance(e, RuntimeError) and str(e) == "No response returned." and await request.is_disconnected():
+            return Response(status_code=499)
         await run_in_threadpool(A.record_server_error, False, _signature(e, 500, request))
         raise
     if resp.status_code >= 500:

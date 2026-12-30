@@ -10639,6 +10639,7 @@ Red team `scripts/redteam_construit.py` (CO1 to CO5, `--real`), test `tests/test
 
 ## A visitor who leaves is not an error of the site (30 December 2026)
 
-A tab closed, or a train entering a tunnel, while the page was sending its request counted as an error of the server: at the peak these would hide
-the real ones in the owner's statistics. `api._lu` now stops there, silently. A real cut connection on `/api/e`,
-`/api/journey/stage2` and `/api/contact` gave two errors in the log before, none after. `redteam_refus11.py` RE5 holds it, with a seeded bug.
+A tab closed, or a train entering a tunnel, while a request was being sent or answered counted as an error of the server: at the peak these would
+hide the real ones in the owner's statistics. `api._lu` (the body cut on its way) and `api._count_server_errors` (gone before the answer) now stop
+there, silently; an answer that is missing while the visitor waits is still counted. Measured with real cut connections: two errors before, none
+after. `redteam_refus11.py` RE5 holds it, with three seeded bugs.
