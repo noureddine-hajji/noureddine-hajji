@@ -31,6 +31,7 @@ import types
 from pathlib import Path
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -106,7 +107,7 @@ class Ctx:
         self.real = real
         self.py = (ROOT / "suptracker" / "projet.py").read_text()
         self.js = (STATIC / "app.js").read_text()
-        self.api = (ROOT / "suptracker" / "api.py").read_text()
+        self.api = apitext.API.read_text()
         self.analytics = (ROOT / "suptracker" / "analytics.py").read_text()
         self.legal = (ROOT / "suptracker" / "legal.py").read_text()
         self.release = (ROOT / "tests" / "test_release.py").read_text()

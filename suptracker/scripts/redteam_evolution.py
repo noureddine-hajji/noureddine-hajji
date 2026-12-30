@@ -51,6 +51,7 @@ from pathlib import Path
 import duckdb
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,7 +87,7 @@ class Ctx:
         self.css = css if css is not None else (STATIC / "style.css").read_text()
         self.rapports_src = rapports_src if rapports_src is not None else (ROOT / "suptracker" / "rapports.py").read_text()
         self.evolution_src = (ROOT / "suptracker" / "evolution.py").read_text()
-        self.api = (ROOT / "suptracker" / "api.py").read_text()
+        self.api = apitext.API.read_text()
 
 
 # ------------------------------------------------------------------ colours

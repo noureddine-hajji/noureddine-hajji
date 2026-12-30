@@ -40,6 +40,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 STATIC = ROOT / "suptracker" / "static"
 CHECKS = []
 
@@ -497,7 +498,7 @@ def mutants():
         api.hasattr = lambda o, n: True if n == "body_iterator" else __builtins__["hasattr"](o, n) \
             if isinstance(__builtins__, dict) else getattr(__import__("builtins"), "hasattr")(o, n)
 
-    out.append(("an error answer drained as a stream", stream_always, lambda _c: api.__dict__.pop("hasattr", None), {"SE6"}))
+    out.append(("an error answer drained as a stream", stream_always, lambda _c: delattr(api, "hasattr"), {"SE6"}))
     py("HSTS on http", SEC, "is_https", lambda f: (lambda scheme, headers: True), {"SE6"})
     py("tracebacks shown", api, "PlainTextResponse",
        lambda f: (lambda content, status_code=200: f(__import__("traceback").format_exc(), status_code=status_code)), {"SE6"})

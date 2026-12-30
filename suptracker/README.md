@@ -18,7 +18,7 @@ suptracker/
   suptracker/crosswalk.py    entity resolution + continuity report
   suptracker/indicators.py   within-filière peer quantiles
   suptracker/build.py        orchestrator (atomic warehouse swap)
-  suptracker/api.py          FastAPI + static SPA (suptracker/static/)
+  suptracker/api.py          the server's front door (FastAPI + static SPA, suptracker/static/); its code is in suptracker/api_*.py
   scripts/verify_ground_truth.py   accounting-identity & fidelity verification suite
   tests/                     pytest suite on a SYNTHETIC fixture (tests/synthetic.py)
 ```
@@ -2994,7 +2994,7 @@ Red team `scripts/redteam_conformite.py` (QC1-QC11):
 
 The second sprint of the plan to reach 90/100 (security was scored 5.5/8).
 
-- **One definition** (`securite.py`), applied by one middleware in `api.py` to EVERY answer, errors included (an unhandled
+- **One definition** (`securite.py`), applied by one middleware in `api_serveur.py` to EVERY answer, errors included (an unhandled
   error is logged and answered with a plain 500 that carries the headers, never a traceback).
   - **Content-Security-Policy.** Scripts, fonts and data come from the site only. Images come from the site, `data:` URIs
     and the map's tile host (the only third party a page contacts). Inline `style` attributes are allowed (the templates
@@ -10786,3 +10786,54 @@ What to type on the usual days (`A` is `python scripts/decoupe.py assembler`, `D
 
 Red team `scripts/redteam_decoupe.py` (DC1-DC5): DC3 plays a table of scenarios in both directions, then random histories, each command judged by an oracle
 that takes nothing from the tool; 34 seeded bugs for the rule, 9 for the check. `tests/test_decoupe.py`.
+
+## The map read whole (30 December 2026)
+
+On 30 December 2026 the ministry's portal answered « 200 » with the first 40,000 rows of the Parcoursup map, out of 178,556: the sessions 2020 to 2022. Every
+check of the data build passed, the warehouse went online, and the site lost the 2027 map: its new formations, and the « absent from the 2027 map » notes.
+
+- **Asked whole**: `config.parquet_export_url` ends with `?limit=-1`. The cut comes and goes (the plain address was whole again at 15:42 UTC, two minutes
+  after a cut answer), so this alone proves nothing: the count below is the protection.
+- **Counted**: `ingest.official_rows` reads the portal's own `records_count`; a file with fewer rows is removed and the build stops (`check_rows`). An
+  optional source is left out instead. When the portal gives no count, the file is kept and the run shows a warning.
+- **The publication gate** (`scripts/data_gate.py`) runs the red team below on the new warehouse, before the commit step: the newest map must be session 2027 or
+  later, with at least 18,000 formations. The site then keeps the warehouse it had. That floor moves up by hand with a new map, never down.
+
+Red team `scripts/redteam_carte_entiere.py` (CE1-CE5, 11 seeded bugs, and 4 small warehouses cut in four ways). `tests/test_carte_entiere.py`.
+
+## The server in parts (sprint 8.3, 30 December 2026)
+
+`suptracker/api.py` had grown to more than 2,500 lines. It is now a front door of 60 lines; its code moved, unchanged, into one file per domain:
+
+| File | What it holds |
+|---|---|
+| `api_socle.py` | the warehouse's connection and its limits, the app, what several domains share |
+| `api_methode.py` | the texts of the method (`METHODOLOGY`) |
+| `api_recherche.py` | the search |
+| `api_formations.py` | the formation page, its history, the comparator, the fiche texts, the filière |
+| `api_zones.py` | « Où je me situe », the map and its cards, Plan B, « Mes vœux » |
+| `api_reperes.py` | the answers without a profile that pages load whole |
+| `api_audience.py`, `api_contact.py` | the audience count and the owner's token; the contact form |
+| `api_pages.py` | the pages a search engine reads, the app's shell and files |
+| `api_serveur.py` | middlewares, error answers, the two probes; loaded last |
+
+- **Nothing changes for a visitor.** `suptracker.api:app` stays the entry point. Every name stays readable at the door, and a name set there (a test
+  replacing `api._con`) is set in every part that uses it.
+- **The proof** (`scripts/comparer_api.py`): 766 calls, GET, POST, HEAD and refused methods, errors and hostile input, five settings (normal, no
+  warehouse, no token, preview, every bounded computation busy), compared on the status, the headers in their order and the body as sent, then on what
+  the calls left in the audience and message stores, on the table of routes and on which route wins where two answer one address. Run it before and
+  after any change that must change nothing: `appels`, `capturer --racine <tree>` twice (the same UTC day), `comparer`. What two runs of the same code
+  may change is listed in `VOLATILE`.
+- **Two things do change, out of a visitor's sight.** The order in which the routes are registered (the two probes are now last; no address is answered
+  by another route). And the names under which a server error is counted: « KeyError in api_pages.formation_page » instead of « api.formation_page »,
+  so an error already known before the cut is announced once more as new.
+- **The red teams read the server whole** through `scripts/apitext.py` (`apitext.API.read_text()`): the parts put back together as one module, which
+  runs, so their mutants of the server still do. Red team `redteam_api_parties.py` (AP1-AP9, 29 seeded bugs): names, cycles, `global`, routes, middlewares,
+  the door, readers, the tool; `--real` compares the parts with the same code in one module.
+- **The order of the parts** is `api.PARTIES`: the door loads them in it, so the routes are declared in it. Of two routes that answer one address, the
+  more precise one must come first (`/api/projet/liste` before `/api/projet/{cod}`), whatever parts they are in (AP7).
+- **An edit in a part runs the tests of the whole server on a draft push** (`scripts/tiers.py`): nobody names a part, so the readers of a part are those of
+  `api` and of `apitext`. Without this rule, a changed constant ran 2 to 4 test files instead of about 170 (AP8, TI3).
+- **A branch that only knows the whole file** (`scripts/decoupe_api.py`, to delete once there is none left): run on the whole `api.py`, it cuts it again;
+  when a later version makes two parts need one another, it says which names do and moves the smallest helper to `api_socle`, or refuses and says why (AP9);
+  `--porter <base> <branch>` merges that branch's changes into the parts; `--lecteurs` turns its red teams to `apitext`.

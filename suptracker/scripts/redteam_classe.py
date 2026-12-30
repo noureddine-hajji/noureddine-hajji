@@ -29,6 +29,7 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 SRC = ROOT / "suptracker"
 CHECKS: list = []
 DEBUT, FIN = "ZONES_PRETES = ", "CHIFFRES_MAX = 40"
@@ -45,7 +46,7 @@ class Ctx:
     def __init__(self, db, real, **src):
         from suptracker import journey as J
         self.db, self.real, self.J = db, real, J
-        for k, f in {"carte": SRC / "carte.py", "api": SRC / "api.py", "build": SRC / "build.py", "precomp": SRC / "precomp.py",
+        for k, f in {"carte": SRC / "carte.py", "api": apitext.API, "build": SRC / "build.py", "precomp": SRC / "precomp.py",
                      "charge": ROOT / "scripts" / "charge.py"}.items():
             setattr(self, k, src.get(k) or f.read_text(encoding="utf-8"))
         self.mod = types.ModuleType("zones_lues")

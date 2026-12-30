@@ -27,6 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 STATIC = ROOT / "suptracker" / "static"
@@ -46,7 +47,7 @@ class Ctx:
         lire = lambda k, p: over.get(k) or p.read_text(encoding="utf-8")  # noqa: E731
         self.js, self.entree = lire("js", STATIC / "app.js"), lire("entree", STATIC / "entree.js")
         self.html, self.css = lire("html", STATIC / "index.html"), lire("css", STATIC / "style.css")
-        self.api, self.assets = lire("api", ROOT / "suptracker" / "api.py"), lire("assets", ROOT / "scripts" / "assets_br.py")
+        self.api, self.assets = lire("api", apitext.API), lire("assets", ROOT / "scripts" / "assets_br.py")
         self.A = types.ModuleType("assets_br_sous_test")
         self.A.__file__ = str(ROOT / "scripts" / "assets_br.py")
         exec(compile(self.assets, "assets_br.py", "exec"), self.A.__dict__)  # noqa: S102 - the repository's own code

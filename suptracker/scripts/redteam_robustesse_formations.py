@@ -55,6 +55,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 import redteam_robustesse as RB  # noqa: E402
 
@@ -76,7 +77,7 @@ class Ctx:
         self.real = real
         self.part = part          # RF8 only: (i, n) runs the i-th of n slices of the mutants (one CI file per slice)
         self.src = {"robf": (ROOT / "suptracker" / "robustesse_formation.py").read_text(),
-                    "api": (ROOT / "suptracker" / "api.py").read_text(),
+                    "api": apitext.API.read_text(),
                     "methode": (ROOT / "suptracker" / "methode_robustesse.py").read_text()}
         self.js = (ROOT / "suptracker" / "static" / "app.js").read_text()
 
@@ -596,7 +597,7 @@ def rf6(c: Ctx):
     i, j = b.find("robustesse.build(con,"), b.find("robustesse_formation.build(con,")
     if i < 0 or j < i:
         bad.append("build (after the jobs)")
-    if '"robustesse": ROBF.for_formation(' not in (ROOT / "suptracker" / "api.py").read_text():
+    if '"robustesse": ROBF.for_formation(' not in apitext.API.read_text():
         bad.append("API")
     emploi = re.search(r'\["emploi", "Emploi et métiers", `(.*?)`\]', c.js, re.S)
     body = emploi.group(1) if emploi else ""

@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from scripts import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 
 TOKEN = "rt-" + "x" * 29
 UA = "Mozilla/5.0 (X11; Linux x86_64) RedTeam/1.0"
@@ -385,7 +386,7 @@ def r22(H):
 def _src(H, name):
     cache = H.__dict__.setdefault("_src", {})
     if name not in cache:
-        cache[name] = (ROOT / "suptracker" / name).read_text()
+        cache[name] = apitext.chemin(ROOT / "suptracker" / name).read_text()
     return cache[name]
 
 

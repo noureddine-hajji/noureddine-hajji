@@ -36,6 +36,7 @@ sys.path.insert(0, str(ROOT))
 from suptracker import semblables as SB  # noqa: E402
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 STATIC = ROOT / "suptracker" / "static"
@@ -308,7 +309,7 @@ def k5(c: Ctx):
     vx = "v.semblable" not in dp and 'source: "officiel"' in dp
     py = (ROOT / "suptracker" / "voeux.py").read_text()
     vx_py = 'if b and (b["doublettes"].get("bg") or []):\n            return None' in py and "SB.estimate(voies[cod][\"bg\"], proches.get(cod), dkey)" in py and "proches = SB.pooled(con, cods, dkey)" in py
-    api = '"semblables": SB.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"])' in (ROOT / "suptracker" / "api.py").read_text()
+    api = '"semblables": SB.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"])' in apitext.API.read_text()
     ok = card and evo and vx and vx_py and api
     return ok, f"formation card {card}; evolution {evo}; Mes vœux page {vx} and server {vx_py}; API {api}"
 

@@ -43,6 +43,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 CHECKS = []
 PKG = ROOT / "suptracker"
 PAQUET = ("analytics", "api", "carte", "rapports", "doublettes", "semblables")
@@ -64,7 +65,7 @@ class Ctx:
 
     def src(self, nom: str) -> str:
         p = {**{x: PKG / f"{x}.py" for x in PAQUET}, "incident": ROOT / "docs" / "incident.md"}.get(nom, ROOT / "scripts" / f"{nom}.py")
-        return self.py.get(nom) or p.read_text(encoding="utf-8")
+        return self.py.get(nom) or apitext.chemin(p).read_text(encoding="utf-8")
 
     def mod(self, nom: str):
         """The module, or a private copy of it when a mutant changes its source."""
@@ -427,7 +428,7 @@ def ja12(c: Ctx):
         A.reset_store(None)
         if env is not None:
             os.environ["SUPTRACKER_ANALYTICS"] = env
-    if [f for f in vus if f[0].startswith("err:")] != [("err:server", "esg:KeyError in api.formation_page, /formation/{cod}")]:
+    if [f for f in vus if f[0].startswith("err:")] != [("err:server", "esg:KeyError in api_pages.formation_page, /formation/{cod}")]:
         bad.append(("signature", vus[:3]))
     faux: dict = {}                                              # the shared SQL helper is not the place, unless nothing else is
     exec(compile("def rows():\n    raise ValueError('x')\n\n\ndef page():\n    rows()\n", str(PKG / "carte.py"), "exec"), faux)
@@ -675,9 +676,9 @@ def _memoire_tue(nom: str, src: str) -> list:
 def ja11(c: Ctx):
     api, bad = c.mod("api"), []
     noms = sorted(m.split(".")[-1] for m in list(sys.modules) if m.startswith("suptracker.") and m.count(".") == 1)
-    noms = [m for m in noms if m != "search" and (not m.startswith("robustesse_") or m == "robustesse_formation") and (ROOT / "suptracker" / f"{m}.py").exists()]
+    noms = [m for m in noms if m != "search" and not m.startswith("api_") and (not m.startswith("robustesse_") or m == "robustesse_formation") and (ROOT / "suptracker" / f"{m}.py").exists()]
     for m in noms:
-        bad += _memoire_tue(m, c.py.get(m) or (ROOT / "suptracker" / f"{m}.py").read_text())
+        bad += _memoire_tue(m, c.py.get(m) or apitext.chemin(ROOT / "suptracker" / f"{m}.py").read_text())
     # behaviour: the grid's weights and the route's choices, on a connection whose memory is full
     from suptracker import jury, voies
 

@@ -44,6 +44,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 import nodefile  # noqa: E402
 
@@ -569,7 +570,7 @@ def t9(c):
             rb, b = figs[cod].get("rapport_bac"), lines[cod]["bacs"][bac]
             if (rb is not None) != (b.get("source") == "rapport" and not b.get("masque") and b.get("taux") is not None):
                 bad.append(f"figures {cod} {bac}: rapport_bac {rb} for {b}")
-    api = (ROOT / "suptracker" / "api.py").read_text(encoding="utf-8")
+    api = apitext.API.read_text(encoding="utf-8")
     if '"fiche_profil": _fiche_profil_block(rec)' not in api or 'PO.route(con, [rec["cod_aff_form"]], b, rec["session"])' not in api:
         bad.append("/api/formation does not serve the fiche's rows of the page's own campaign")
     return not bad and n > 20000 and n26 > 10, f"{n26} figures of the next campaign; {n} usable rows are bac_lines' « fiche » rows; {len(bad)} differences {bad[:3]}"

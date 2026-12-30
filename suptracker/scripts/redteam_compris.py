@@ -43,6 +43,7 @@ from pathlib import Path
 
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,7 +74,7 @@ def check(name):
 class Ctx(CH.Ctx):
     def __init__(self, db: Path, real: bool = False, browser: bool = False):
         super().__init__(db, real, browser)
-        self.api_src = (ROOT / "suptracker" / "api.py").read_text()
+        self.api_src = apitext.API.read_text()
 
 
 def my_fold(s) -> str:
@@ -257,7 +258,7 @@ def sc5(c: Ctx):
             except Exception:  # noqa: BLE001
                 ok = False
         else:
-            p = ROOT / "suptracker" / "api.py"
+            p = apitext.API
             src = p.read_text()
             if src.count(old) != 1:
                 missed.append(f"{name} (anchor {src.count(old)})")

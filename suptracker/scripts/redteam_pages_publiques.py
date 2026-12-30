@@ -43,6 +43,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 from suptracker import calendrier as CALR  # noqa: E402
@@ -582,7 +583,7 @@ def pp5(c: Ctx):
     for name, old, new in SEO_MUT:
         trial(name, "seo", pkg / "seo.py", old, new, put_seo, [pp3, pp4])
     for name, old, new in API_MUT:
-        trial(name, "api", pkg / "api.py", old, new, put_api, [pp3])
+        trial(name, "api", apitext.API, old, new, put_api, [pp3])
     n = len(CH_MUT) + len(KIT_MUT) + len(SEO_MUT) + len(API_MUT)
     return not missed, f"{n - len(missed)}/{n} mutants caught" + (f"; missed {missed}" if missed else "")
 

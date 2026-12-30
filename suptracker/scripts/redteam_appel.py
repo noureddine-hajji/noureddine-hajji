@@ -34,6 +34,7 @@ from suptracker import carte as CA  # noqa: E402
 from suptracker import selectivite as SEL  # noqa: E402
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 STATIC = ROOT / "suptracker" / "static"
@@ -261,7 +262,7 @@ def a6(c: Ctx):
     pol = bool(cache.policy("/api/comprendre")) and bool(cache.policy("/api/selectivite"))
     an = {"comprendre", "selectivite"} <= set(analytics.ROUTES)
     rel = '"comprendre_appel": ("app.js", "async function viewComprendre(")' in (ROOT / "tests" / "test_release.py").read_text()
-    card = "${appelCard(d.appel)}" in c.js and '"appel": AP.for_formation(' in (ROOT / "suptracker" / "api.py").read_text()
+    card = "${appelCard(d.appel)}" in c.js and '"appel": AP.for_formation(' in apitext.API.read_text()
     apart = "\n  ${selApart(d)}\n" in block(c.js, "async function viewSelectivite(", "// ---- lot 1 UI:")
     ok = route and menus and pol and an and rel and card and apart
     return ok, f"routes {route}; menus {menus}; cache {pol}; analytics {an}; release {rel}; formation card {card}; non-placed list on the page {apart}"

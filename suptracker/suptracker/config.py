@@ -124,7 +124,13 @@ DATASETS: tuple[Dataset, ...] = (
 
 
 def parquet_export_url(ods_id: str, base: str | None = None) -> str:
-    return f"{base or ODS_BASE}/catalog/datasets/{ods_id}/exports/parquet"
+    # limit=-1 = every row. Without it the portal served the first 40,000 rows of the Parcoursup map as a complete answer
+    # (30 December 2026: 2020 to 2022 only, so the site lost the 2027 map's new formations)
+    return f"{base or ODS_BASE}/catalog/datasets/{ods_id}/exports/parquet?limit=-1"
+
+
+def dataset_url(ods_id: str, base: str | None = None) -> str:
+    return f"{base or ODS_BASE}/catalog/datasets/{ods_id}"
 
 
 def records_url(ods_id: str) -> str:

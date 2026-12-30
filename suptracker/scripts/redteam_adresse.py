@@ -20,6 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from scripts import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 os.environ.setdefault("SUPTRACKER_ANALYTICS_DIR", tempfile.mkdtemp())
 from fastapi.routing import APIRoute  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
@@ -150,7 +151,7 @@ CHECKS = {"AD1": (ad1, "every public route refuses an address it does not know, 
 
 
 def mutants():
-    src = (ROOT / "suptracker" / "api.py").read_text(encoding="utf-8")
+    src = apitext.API.read_text(encoding="utf-8")
     deb = src.index("async def _adresse_connue"); corps = src[deb:src.index("\n\n\n", deb)]
 
     def m(a, b):

@@ -1,6 +1,6 @@
 """Sprint Q2 (owner, 2026-11-13): security headers, HEAD requests, and the contact form's cross-site guard.
 
-One definition, applied by one middleware in api.py to EVERY answer (errors included). Each rule is checked by
+One definition, applied by one middleware in api_serveur.py to EVERY answer (errors included). Each rule is checked by
 scripts/redteam_securite.py:
 
 * Content-Security-Policy: the pages load scripts, fonts and data from the site only, images from the site, `data:` URIs

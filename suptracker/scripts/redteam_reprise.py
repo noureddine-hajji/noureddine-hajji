@@ -46,6 +46,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 
 from suptracker import aide as AI  # noqa: E402
@@ -82,7 +83,7 @@ class Ctx:
         self.con = duckdb.connect(str(db), read_only=True)
         self.js = (STATIC / "app.js").read_text()
         self.css = (STATIC / "style.css").read_text()
-        self.api_src = (ROOT / "suptracker" / "api.py").read_text()
+        self.api_src = apitext.API.read_text()
         self.readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""
         self.claude = memoire.texte() if bool(memoire.fichiers()) else ""
         self.durations = (ROOT / "tests" / "durations.json").read_text()

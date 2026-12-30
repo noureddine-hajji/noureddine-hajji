@@ -49,6 +49,7 @@ from suptracker import filtres as FI  # noqa: E402
 from suptracker import journey as J  # noqa: E402
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 STATIC = ROOT / "suptracker" / "static"
@@ -75,7 +76,7 @@ class Ctx:
         self.css = (STATIC / "style.css").read_text()
         self.fi_src = (ROOT / "suptracker" / "filtres.py").read_text()
         self.FI = FI
-        self.api = (ROOT / "suptracker" / "api.py").read_text()
+        self.api = apitext.API.read_text()
         self.release = (ROOT / "tests" / "test_release.py").read_text()
         self.readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""
         self.claude = memoire.texte() if bool(memoire.fichiers()) else ""

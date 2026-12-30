@@ -37,6 +37,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 CHECKS = []
 
@@ -358,7 +359,7 @@ def ju4(c: Ctx):
 @check("JU5 API: /api/meta carries the fields (no parameter, once per warehouse); the filière robustesse filter gone, its repère kept in the stored blocks")
 def ju5(c: Ctx):
     bad = []
-    api = (ROOT / "suptracker" / "api.py").read_text()
+    api = apitext.API.read_text()
     if '"jury": _jury_meta(),' not in api or "return CA.once(_JURY, CA._fingerprint(con), lambda: JU.meta(con))" not in api:
         bad.append("META.jury is not computed once per warehouse")
     os.environ.setdefault("SUPTRACKER_ANALYTICS_DIR", tempfile.mkdtemp())

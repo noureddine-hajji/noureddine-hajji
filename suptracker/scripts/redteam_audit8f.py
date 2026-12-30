@@ -33,6 +33,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402  (lot 1, PR 9: Node programs through a file)
 
 CHECKS = []
@@ -54,7 +55,7 @@ class Ctx:
         self.js = over.get("js", (STATIC / "app.js").read_text())
         self.journey = over.get("journey", (PKG / "journey.py").read_text())
         self.search = over.get("search", (PKG / "search.py").read_text())
-        self.api = over.get("api", (PKG / "api.py").read_text())
+        self.api = over.get("api", apitext.API.read_text())
         self.tension = over.get("tension", (PKG / "tension.py").read_text())
         self.kit = over.get("kit", (PKG / "kit.py").read_text())
         self.voeux = over.get("voeux", (PKG / "voeux.py").read_text())
@@ -68,7 +69,7 @@ class Ctx:
         import types
         real = importlib.import_module(f"suptracker.{name}")
         src = getattr(self, name)
-        if src == (PKG / f"{name}.py").read_text():
+        if src == apitext.chemin(PKG / f"{name}.py").read_text():
             return real
         m = types.ModuleType(f"suptracker._mut_{name}")
         m.__package__ = "suptracker"

@@ -50,6 +50,7 @@ import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 from suptracker import journey as J  # noqa: E402
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 STATIC = ROOT / "suptracker" / "static"
@@ -83,7 +84,7 @@ class Ctx:
         self.js = (STATIC / "app.js").read_text()
         self.J = J
         self.j_src = (ROOT / "suptracker" / "journey.py").read_text()
-        self.api_src = (ROOT / "suptracker" / "api.py").read_text()
+        self.api_src = apitext.API.read_text()
         self.cache_src = (ROOT / "suptracker" / "cache.py").read_text()
         self.cal_src = (ROOT / "suptracker" / "calibration.py").read_text()
         self.readme = (ROOT / "README.md").read_text() if (ROOT / "README.md").exists() else ""

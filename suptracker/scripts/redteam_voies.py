@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT))
 from suptracker import voies as VO  # noqa: E402
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 STATIC = ROOT / "suptracker" / "static"
@@ -101,7 +102,7 @@ class Ctx:
         self.db, self.real = db, real
         self.con = duckdb.connect(str(db), read_only=True)
         self.js = (STATIC / "app.js").read_text()
-        self.api = (ROOT / "suptracker" / "api.py").read_text()
+        self.api = apitext.API.read_text()
         self.vx = (ROOT / "suptracker" / "voeux.py").read_text()
         self.has = self.con.execute("""SELECT count(*) FROM information_schema.tables WHERE table_schema = 'core'
             AND table_name = 'rapport_doublette'""").fetchone()[0] > 0

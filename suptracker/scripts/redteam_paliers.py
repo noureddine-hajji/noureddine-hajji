@@ -211,6 +211,12 @@ FILES = {
     "scripts/redteam_mod2.py": "from suptracker import mod2 as M\n",
     "tests/test_mod.py": "import redteam_mod as R\n",
     "tests/test_mod2.py": "import redteam_mod2 as R\n",
+    # a part of the server (sprint 8.3): its readers name the front door or apitext, never the part
+    "suptracker/api_part.py": "LIMIT = 1\n",
+    "scripts/redteam_server.py": "from suptracker import api\n",
+    "scripts/redteam_whole.py": "import apitext\nSRC = apitext.API.read_text()\n",
+    "tests/test_server.py": "import redteam_server as R\n",
+    "tests/test_whole.py": "import redteam_whole as R\n",
 }
 
 
@@ -236,6 +242,7 @@ def crafted(d: Path) -> tuple[str, str]:
     (d / "suptracker" / "suptracker" / "static" / "style.css").write_text("body { color: red; }\n")
     (d / "suptracker" / "suptracker" / "mod.py").write_text(FILES["suptracker/mod.py"].replace("LIMIT = 1", "LIMIT = 2"))
     (d / "suptracker" / "suptracker" / "mod2.py").write_text(FILES["suptracker/mod2.py"].replace("return 1", "return 2"))
+    (d / "suptracker" / "suptracker" / "api_part.py").write_text("LIMIT = 2\n")
     g("commit", "-qam", "push")
     return before, g("rev-parse", "HEAD").stdout.strip()
 
@@ -247,7 +254,7 @@ def selection_problems(T) -> list[str]:
         paths = T.changed(before, after, cwd=d)
         got = set(T.selection(before, after, paths, root=d / "suptracker", cwd=d))
     want = {"tests/test_change.py", "tests/test_edited.py", "tests/test_direct.py", "tests/test_release.py", "tests/test_shards.py",
-            "tests/test_print.py", "tests/test_css.py", "tests/test_mod.py"}
+            "tests/test_print.py", "tests/test_css.py", "tests/test_mod.py", "tests/test_server.py", "tests/test_whole.py"}
     bad = []
     if want - got:
         bad.append(f"missing {sorted(want - got)}")
@@ -737,6 +744,8 @@ def ti6(c: Ctx):
         "stylesheet readers ignored": (_m(src, "            files |= asset_readers(Path(rel).name, root)\n", "            pass\n"), selection_problems),
         "readers ignored": (_m(src, "    files |= set(blast.tests_for(hits, root))\n", ""), selection_problems),
         "module-level change ignored": (_m(src, "            files |= module_readers(Path(rel).stem, root)\n", "            pass\n"), selection_problems),
+        "a part of the server read by nobody": (_m(src, '*(("api", "apitext") if stem.startswith("api_") else ())', ""), selection_problems),
+        "a part of the server read by its importers only": (_m(src, '("api", "apitext") if', '("api",) if'), selection_problems),
         "every module change selects its importers": (_m(src, ' and module_level(base, head, p, cwd):', ':'), selection_problems),
         "build.py not broad": (_m(src, "(build|harmonize|", "(harmonize|"), decision_problems),
         "draft ignored": (_m(src, '    if not draft:\n        return first_plan(', '    if False:\n        return first_plan('), decision_problems),
