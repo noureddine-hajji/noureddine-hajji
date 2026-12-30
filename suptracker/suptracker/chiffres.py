@@ -15,7 +15,7 @@ from __future__ import annotations
 import html
 from datetime import date
 
-from . import calendrier, config
+from . import calendrier, config, kit
 
 CHECKED = "16 novembre 2026"
 FICHE_YEAR_SEEN = 2025        # the year the fiches read on CHECKED printed ("… d'accès à cette formation en 2025")
@@ -94,6 +94,8 @@ appréciations de vos professeurs et votre projet ne sont dans aucun fichier pub
 <p>Un pourcentage « de chances » ferait croire à une précision qui n'existe pas. SupCompass montre donc des parts d'admis et
 des repères : sécurité, cible ou ambitieux. Chaque chiffre dit d'où il vient. Un chiffre calculé par le site porte toujours la
 mention « estimation ».</p>
+<h2>Et le simulateur de Parcoursup ?</h2>
+<p>{esc(kit.kit()["KIT_SIMULATEUR"])}</p>
 <h2>Ce que SupCompass ajoute</h2>
 <ul>
 <li>Plusieurs années : les campagnes {config.years_a()} côte à côte, et une fourchette pour la prochaine campagne quand elle est disponible.</li>

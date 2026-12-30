@@ -10065,7 +10065,8 @@ second tab of theirs (Ctrl + click on a link).
   text in place, and the moved height was saved over the good one. Each entry of the history now keeps, beside its height `y`, three texts of the top of the
   screen (`state.r`, `reperes`: their tag, length, number, rank and height, never their words) and the folds left open on the screen.
   Back and forward put the first one the page holds at the same height (`retour`), and hold it there while late answers arrive, on Safari
-  too, which does not hold the scroll by itself. Meanwhile nothing is saved, so the error can no longer add up. Until one of the three texts is there (a screen
+  too, which does not hold the scroll by itself. Meanwhile nothing is saved, so the error can no longer add up. The heights are kept to a tenth of a pixel
+  and put back from half a pixel: rounded to the pixel, a page with fractional heights slipped by one pixel at each « back ». Until one of the three texts is there (a screen
   full of Plan B), the height `y` is put back; the profile's bar that grows above and the phone turned move nothing either, and another page opened over it ends the hold.
   The « i » left for its method goes through the same function. The student's first gesture ends it, as does a scroll without a gesture (a screen reader,
   the top of an iPhone), in a page still loading too. No storage, no request, no measure, the same address and focus. A list
@@ -10531,6 +10532,17 @@ Red team `scripts/redteam_robustesse_messages.py` (MS1-MS16): the rule written a
 and the published re-runs re-derived, the alarms and the two tests on crafted data, the wording, the screens cut from `app.js` and run in
 Node, 98 seeded defects. The counts of v62 are compared only on the data of v62 (a digest): a new campaign does not fail the tests.
 
+## The search page answers a touch while it loads (sprint 5, PR 5.2, 28 December 2026)
+
+Audit 13 measured several freezes per load on a phone. The page did in one go what it now does in steps, with a pause (`souffle`)
+between two of them: the layer's 23,297 rows decoded by slices, the names ranked, the place list, the zones, the list, then the map's
+points (thousands of pixels under the cards on a phone). After each pause the page checks that it is still the one shown.
+The first list no longer waits for the map's zoom animation. The same rows, zones, order and counts: nothing a student reads changes.
+
+What stays: reading the JSON answer itself is one step of the browser, that a page cannot cut.
+
+Red team: `scripts/redteam_coherence.py` CO5 (slices = the whole, a pause without its check, an old draw's points) and CO6 (one full
+draw without a profile, two with one, the ranking apart). Owner's budgets unchanged (VT6).
 ## « Oui, si » explained by SupCompass (owner, 29 December 2026)
 
 The official calendar names the answer « oui, si »; no page the site quotes says what it means. The owner approved a text (« Texte validé »), then
@@ -10553,6 +10565,48 @@ official text read here (Parcoursup refuses our reader).
 
 Red team `scripts/redteam_ouisi.py` (OS1 the approved words; OS2 each claim against the calendar, service-public and the fiches kept in the repository; OS3 when
 and where the box is drawn, hostile input; OS4 one name everywhere, and the glossary's search under a new one; OS5 wiring; OS6 in the browser; OS7 and OS8 the seeded bugs); `tests/test_ouisi.py`.
+
+to make a vœu it leaves the page. Red team `scripts/redteam_viser.py` (VI1-VI5); `tests/test_viser.py`.
+
+## Google, the agenda and « Partager » (sprint 7, PR 7.1, 28 December 2026)
+
+Under its table, a diploma page lists the map's newest formations (no figure of the ministry yet) by académie, each linked to its own page: the
+number in the title is the number of links on the page (audit 14; checks DF1 and the diplomas' own red team).
+
+- **Titles.** The 399 diploma pages said « les N formations Parcoursup 2025 » in Google, though they list the formations of the 2027 map.
+  They now say « N formations de la carte Parcoursup 2027 »: the rows of the table plus the map's newest formations, which the page counts under
+  its title for want of a 2025 figure. The map's offers in apprenticeship only are not on the page: 112 titles say « hors apprentissage », and the
+  page says how many there are (1,047 BTS MCO on the map, 339 on the page). The description says the title's number, and a new formation of a
+  fee-charging private school has its badge (independent review). The list of diplomas names no year, and says that the map's other diplomas, without a 2025 figure of the ministry, have no page.
+- **Agenda.** Each date of `/api/calendrier.ics` links the calendar page and rings the day before at 9 a.m.
+- **« Partager »** on a formation page, a new formation's page and « Mes vœux » opens the phone's own list (messages, mail…). Closed by the
+  student, it does nothing; where there is none, the link is copied, or shown to copy by hand. A formation's link is its public address; the
+  list's link holds what its two boxes say, as before: the average only when ticked.
+- **Not done: a date of update per page in the sitemap.** No table says when a page really changed. One date on 17,000 pages would be false, and
+  Google ignores dates it finds unreliable.
+
+Red team `scripts/redteam_diffusion.py` (DF1 to DF4, 22 seeded bugs); `tests/test_diffusion.py`.
+
+
+Red team `scripts/redteam_diffusion.py` (DF1 to DF4, 16 seeded bugs); `tests/test_diffusion.py`.
+
+## The class kit for a teacher who does not know the site (sprint 6, PR 6.1, 28 December 2026)
+
+Audit 13 said that the kit had never met a class: nothing before the session, nothing after it, one example only.
+
+- **Kit** (`#/kit`, and `/kit` without JavaScript, one source in `static/app.js`: `KIT_AVANT`, `KIT_LIRE`, `KIT_APRES`, `KIT_ETAB`):
+  « Avant la séance », « Lire une ligne de la liste en trois phrases », « Après la séance », « Pour votre établissement » (what the
+  privacy page says, in six lines). The paper version carries the kit's address and its QR code. The student sheet ends with three
+  lines to write on (`KIT_SESSIONS[…].lignes`: at the confirmation, what is left to finish; during the answers, the proposal and its last day), and still holds on one A4 page.
+- **Two invented students** to project (`KIT_LISTES`): bac général maths-SES, and bac professionnel électricité. The kit asks the class
+  which of the two sécurités is solid; `--real` checks that one is.
+- **Parcoursup's own simulator** (`KIT_SIMULATEUR`): one sentence on the kit, « Accompagner un élève » and « Nos chiffres et ceux de
+  Parcoursup ». The official 2027 calendar names the tool; the harvest of the fiches says it is on many of them, not for every bac
+  (`--real`). The fiche prevails.
+
+Red team `scripts/redteam_kit.py` (KC1-KC6, `--real`), test `tests/test_kit.py`.
+Audit 14: the paper sheet starts with « Nom et classe : », written by hand and absent from the screen (nobody types a name on the site); the four
+sheets each hold on one A4 page, measured in the browser (KC7, `python scripts/redteam_kit.py --browser`).
 
 ## The formation page opens on what decides (sprint 9.1, January 2027)
 

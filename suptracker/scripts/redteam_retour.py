@@ -476,6 +476,9 @@ def rb4(c: Ctx):
         bad.append("the code is not checked and escaped")
     if re.search(r"(?:store|sessionStorage|localStorage)\.set(?:Item)?\([^)]*pfOrigine", js):
         bad.append("the origin is stored")
+    # PR 7.1: a formation page with heights in fractions of a pixel slipped by one pixel at each « back » (RB8 on GitHub's browser)
+    if "l.indexOf(e), dixieme(haut), pli]" not in js or "i: [k, n, dixieme(tip.getBoundingClientRect().top)]" not in js or "const dixieme = (x) => Math.round(x * 10) / 10;" not in js or "if (Math.abs(ecart) >= 0.5) window.scrollBy(0, ecart);" not in js:
+        bad.append("the height is kept to the whole pixel")
     if "redteam_retour.py" not in (ROOT / "README.md").read_text(encoding="utf-8") or not (ROOT / "tests" / "test_retour.py").exists() or "« Retour »" not in memoire.texte():
         bad.append("README, test or journal")
     return not bad, f"problems {bad}"
@@ -517,6 +520,8 @@ def mutants(js):
     yield "RB9 pli", "a text said twice first", m("pris.sort((x, y) => y.seul - x.seul).splice(3)", "pris.splice(3)")
     yield "RB9 pli", "the words kept", m("r: [e.tagName, t.length, h, l", "r: [e.tagName, t.length, t, l")
     yield "RB9 pli", "a measure sent", m("  const seq = routeSeq, debut = Date.now(),", '  track("action", { a: "retour" }); const seq = routeSeq, debut = Date.now(),')
+    yield "RB4", "a height kept to the whole pixel", m("l.indexOf(e), dixieme(haut), pli]", "l.indexOf(e), Math.round(haut), pli]")
+    yield "RB4", "a gap of a pixel left", m("if (Math.abs(ecart) >= 0.5)", "if (Math.abs(ecart) >= 1)")
     yield "RB4", "unescaped", m('href="#/f/${esc(pfOrigine)}"', 'href="#/f/${pfOrigine}"')
 
 

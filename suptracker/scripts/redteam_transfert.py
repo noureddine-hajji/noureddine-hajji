@@ -453,6 +453,9 @@ def tf5(c: Ctx, js: str | None = None):
         if need.lower() not in text.lower():
             bad.append(("a step missing", need))
     hrefs = re.findall(r'href="([^"]+)"', view)
+    listes = re.search(r"const KIT_LISTES = \[([\s\S]*?)\];", js)      # sprint 6: the two example lists, addresses of the site too
+    if "${esc(h)}" in hrefs and listes and re.findall(r'"#/liste/[^"]+"', listes.group(1)) and listes.group(1).count('"') == 4 * listes.group(1).count('"#/liste/'):
+        hrefs.remove("${esc(h)}")
     if any(not h.startswith("#/") for h in hrefs):
         bad.append(("an external link", hrefs))
     if 'qrSvg(site, "QR code de l\'adresse de SupCompass")' not in view or "const site = `${location.origin}/`;" not in view:

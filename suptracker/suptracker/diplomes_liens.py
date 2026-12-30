@@ -88,13 +88,26 @@ def accents(label: str, words: Counter) -> str:
 
 
 def _nouvelles(con) -> dict:
-    """{(type, group): how many new formations of the newest Parcoursup map} (PR 288): no figure yet, so counted, not listed."""
-    out: Counter = Counter()
+    """{(type, group): the new formations of the newest Parcoursup map} (PR 288): no figure of the ministry yet, so listed apart from
+    the table, each with its page (audit 14: 634 in the title, 391 on the page, the others without a link)."""
+    out: dict = {}
     for d, rows in CA.once(CA._LAYER, CA._fingerprint(con), lambda: CA._layer(con))[0].items():
         for x in rows:
             if x.get("nouvelle"):
+                for g in {x["groupe"], x.get("groupe2")} - {None, ""}:
+                    out.setdefault((d, g), []).append(x)
+    return out
+
+
+def _apprentis(con) -> Counter:
+    """{(type, group): the newest map's offers in apprenticeship only}: no figure of the ministry, so not on the page, whose title says it.
+    An offer still shown from the map before (`pas_encore`, the CFA enter theirs later) is not counted as the new one's."""
+    out: Counter = Counter()
+    for d, rows in CA.once(CA._LAYER, CA._fingerprint(con), lambda: CA._layer(con))[0].items():
+        for x in rows:
+            if not x.get("stats") and not x.get("nouvelle") and not x.get("pas_encore"):
                 out.update({(d, g) for g in (x["groupe"], x.get("groupe2")) if g})
-    return dict(out)
+    return out
 
 
 def _build(con) -> dict:
@@ -116,7 +129,7 @@ def _build(con) -> dict:
         for x in rows:
             p = pages[by_label[(d, g)]]
             by_cod.setdefault(x["cod_aff_form"], []).append({"diplome": d, "groupe": g, "nom": p["nom"], "url": url(*p["slug"])})
-    return {"session": session, "carte_annee": e["session"] if e["actif"] else None, "nouvelles": _nouvelles(con), "pages": pages, "groups": groups, "figures": figures, "by_label": by_label, "by_cod": by_cod}
+    return {"session": session, "carte_annee": e["session"] if e["actif"] else None, "nouvelles": _nouvelles(con), "apprentis": _apprentis(con), "pages": pages, "groups": groups, "figures": figures, "by_label": by_label, "by_cod": by_cod}
 
 
 def _cat(con) -> dict:

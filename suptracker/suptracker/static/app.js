@@ -509,6 +509,21 @@ const NEXT_STEPS = {
 };
 const NEXT_KINDS = Object.keys(NEXT_STEPS);
 const NEXT_SELF = { voeux: "#/voeux", parcours: "#/parcours", chiffres: "#/chiffres", observatoire: "#/observatoire", premiere: "#/premiere", apresjuin: "#/apres-juin" };
+// sprint 7 (PR 7.1): « Partager » opens the phone's own list (messages, mail…); without it, or when it fails, the link is copied, else shown to
+// copy by hand. Only the address of a public page leaves, by the application the student picks: nothing of the profile, nothing by the site
+async function partager(url, titre, dire) {
+  if (typeof navigator.share === "function") {
+    try { await navigator.share({ title: titre, url }); return true; }
+    catch (e) { if (e && (e.name === "AbortError" || e.name === "InvalidStateError")) return false; }      // closed by the student, or tapped twice while it opens: nothing copied
+  }
+  try { await navigator.clipboard.writeText(url); dire("Lien copié."); } catch (_) { dire(`Copiez ce lien : ${url}`); }
+  return true;                                                          // shared, copied or shown: never when the student closed the list
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("[data-partager]");
+  if (!b) return;
+  partager(location.origin + b.dataset.partager, document.title, (t) => { const m = b.parentElement.querySelector("[data-partage-dit]"); if (m) m.textContent = t; });
+});
 // audit 5 (Sarah): outside terminale, a page's next steps are the adult's (no « vœu de sécurité », no professeur principal)
 function nextSteps(kind, extra) {
   const reo = typeof isReo === "function" && typeof store !== "undefined" && isReo(store.get("profile", null));
@@ -1551,6 +1566,7 @@ const ICONS = {
   reorientation: ICO('<path d="M4 17h9a4 4 0 0 0 0-8H7"/><path d="M10 6L7 9l3 3"/>'),
   profile: ICO('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>'),
   warn: ICO('<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.5v.5"/>'),
+  partager: ICO('<path d="M12 15V4M8 7.5L12 3.5l4 4M6 11H5v9h14v-9h-1"/>'),
   filter: ICO('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'),
   places: ICO('<rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 17v3M17 17v3M7 9V6.5A1.5 1.5 0 0 1 8.5 5h7A1.5 1.5 0 0 1 17 6.5V9"/>'),
   edit: ICO('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'),
@@ -2881,9 +2897,17 @@ function coucheDec(v, K, S, top) {
   }
   return v;
 }
-function coucheDecode(P) {
-  const K = { kinds: P.kinds, dict: new Set(P.dict_keys) };
-  return { session: P.session, offre_apprentissage: P.offre_apprentissage, rows: P.rows.map((r) => coucheDec(r, K, P.strings, true)) };
+// sprint 5 (PR 5.2, audit 13: the search page froze a phone 0.3 s several times while it loaded): a pause in which the page answers a
+// touch, between two steps of a long computation. `scheduler.yield` puts the rest right after it; elsewhere a timer does
+const souffle = () => (typeof scheduler !== "undefined" && scheduler.yield ? scheduler.yield() : new Promise((r) => setTimeout(r, 0)));
+const CARTE_SLICE = 1500;
+async function coucheDecode(P) {
+  const K = { kinds: P.kinds, dict: new Set(P.dict_keys) }, rows = [];
+  for (let i = 0; i < P.rows.length; i += CARTE_SLICE) {
+    if (i) await souffle();
+    for (const r of P.rows.slice(i, i + CARTE_SLICE)) rows.push(coucheDec(r, K, P.strings, true));
+  }
+  return { session: P.session, offre_apprentissage: P.offre_apprentissage, rows };
 }
 // the cards' keys (rates per bac, most represented line, apprenticeship offers, Parcoursup page) come in a second answer: they
 // are added to the SAME row objects (the cached layer then holds whole formations, as /api/carte/formations served them)
@@ -2893,14 +2917,13 @@ function coucheDetails(C, D) {
   C.details = true;
   return C;
 }
-// audit PR 8: the same as coucheDetails(C, coucheDecode(P)), in slices of CARTE_SLICE rows with a pause between them (the
+// audit PR 8: the same as coucheDetails(C, await coucheDecode(P)), in slices of CARTE_SLICE rows with a pause between them (the
 // page stays responsive while 21,000 cards' details are decoded on a phone)
-const CARTE_SLICE = 1500;
 async function coucheDetailsParts(C, P) {
   const K = { kinds: P.kinds, dict: new Set(P.dict_keys) };
   const by = new Map(C.rows.map((f) => [f.cod_aff_form, f]));
   for (let i = 0; i < P.rows.length; i += CARTE_SLICE) {
-    if (i) await new Promise((r) => setTimeout(r, 0));
+    if (i) await souffle();
     for (const r of P.rows.slice(i, i + CARTE_SLICE)) {
       const x = coucheDec(r, K, P.strings, true), f = by.get(x.cod_aff_form);
       if (f) Object.assign(f, x);
@@ -3795,6 +3818,7 @@ async function viewCarte(dArg, mArg) {
   // 2026-12-08: the cards' badges (/api/reconnaissance, 131 KB) are no longer awaited with the layer: on a phone's slow line
   // they shared its bandwidth and the list went past 9 s (VT6); asked once the layer is in, the cards redrawn when they come
   const [C] = await Promise.all([coucheP, carteLeaflet().catch(() => null), absLoad()]);
+  if (!C.nameRank) { await souffle(); carteNameRank(C); await souffle(); }      // sprint 5: the names ranked before the first draw, apart from it
   if (!/^#\/carte(\/|$)/.test(location.hash) || seq !== carteUI.seq) return;        // the visitor left while the map loaded
   // Codex (PR #140): the cards' reading ingredients are kept like the figures (per profile and mention band): leaving the search
   // page and coming back, or ticking a diploma, must not lose them (the light zones answer no longer carries them)
@@ -3905,9 +3929,14 @@ async function viewCarte(dArg, mArg) {
     mots: new Map(Array.isArray(d.mots) && d.mots.length === d.codes.length ? d.codes.map((c, i) => [c, d.mots[i]]) : []),
     terms: Array.isArray(d.terms) ? d.terms : kwWords(q).map((w) => [w]), app: !!d.apprentissage, internat: !!d.internat, interp: d.interpretation || [], notes: d.notes || [], metiers: Array.isArray(d.metiers) ? d.metiers : [] })));
   carteUI.kw = F.q ? await kwLoad(F.q).catch(() => null) : null;
+  // the pauses of this function are for entering the page only (`fresh`): on a re-render the old page is still there, or its panel is
+  // empty for a moment, and a second tap would be lost
+  if (fresh) await souffle();
   if (!/^#\/carte(\/|$)/.test(location.hash) || seq !== carteUI.seq) return;
   const reselect = () => { carteUI.dit = true; store.set("carteSel", sel); carteUI.sel = null; carteUI.page = 0; history.replaceState(null, "", carteHash(sel)); viewCarte("", ""); };
   const home = villeDepart(), lieux = carteLieux(C.rows, home);          // the place list: every formation, whatever the type ticked
+  if (fresh) await souffle();
+  if (!/^#\/carte(\/|$)/.test(location.hash) || seq !== carteUI.seq) return;
   const kwTown = (k) => (k && !F.autour ? k.interp.filter((i) => i.type === "lieu").map((i) => carteLieu(lieux, i.value)).find((L) => L && L.t === "ville") || null : null);
   // sprint A4 (owner, 2026-12-06): a first visit (no filter ever stored, no shared link, no old « #/s/ » link) starts from the
   // profile's town (CARTE_KM_DEFAULT around it), else from its académie: written in the place field and said with a one-click
@@ -4141,8 +4170,10 @@ async function viewCarte(dArg, mArg) {
     if (carteUI.fit && carteUI.map) {
       carteUI.fit = false;
       const pts = kept.filter((f) => f.lat != null).flatMap((f) => carteVise(f, F.lieu));
-      if (F.autour) { carteUI.map.fitBounds(carteCercle(F.autour)); return; }      // the whole circle, whatever the screen: the list is what the map shows
-      if ((kw || F.lieu) && pts.length) { carteUI.map.fitBounds(pts, { maxZoom: 12, padding: [24, 24] }); return; }   // moveend draws again
+      // sprint 5: no zoom animation while the page has no list yet: its end drew the list 0.25 s later, a second time when the zones came first
+      const vif = lastCards ? {} : { animate: false };
+      if (F.autour) { carteUI.map.fitBounds(carteCercle(F.autour), vif); return; }      // the whole circle, whatever the screen: the list is what the map shows
+      if ((kw || F.lieu) && pts.length) { carteUI.map.fitBounds(pts, { maxZoom: 12, padding: [24, 24], ...vif }); return; }   // moveend draws again
     }
     const tient = carteTient();
     const vb = carteUI.map && carteUI.map.getBounds();
@@ -4263,23 +4294,6 @@ async function viewCarte(dArg, mArg) {
       });
     }
     setHtml(document.getElementById("carte-legend"), ok && !zonesReady ? `<span class="muted">${zonesKo ? "Zones indisponibles pour le moment." : "Zones en cours de chargement…"}</span>` : ok ? carteLegende(counts) : `<span><i class="lg-autre" style="background:var(--muted)"></i>${isReo(store.get("profile", null)) ? "Formation (pas de zone hors terminale)" : "Formation (sans profil, pas de zone)"}</span>`);
-    if (carteUI.map) {
-      carteUI.layer.clearLayers();
-      const map = carteUI.map, un = (gp) => { const vus = new Set(); return gp.filter((p) => !vus.has(p.f) && vus.add(p.f)); },      // one formation counted once in a circle
-        pts = kept.filter((f) => f.lat != null).flatMap((f) => [[f.lat, f.lon], ...autresLieux(f)].map(([lat, lon]) => { const p = map.latLngToLayerPoint([lat, lon]); return { x: p.x, y: p.y, f, lat, lon }; }));
-      // from zoom 16 every formation is drawn on its own (several in one building would never split otherwise)
-      for (const gp of (map.getZoom() >= 16 ? pts.map((p) => [p]) : carteClusters(pts, map.getZoom() >= 13 ? 20 : 52).map(un))) {
-        if (gp.length === 1) {
-          const f = gp[0].f;
-          L.marker([gp[0].lat, gp[0].lon], { icon: L.divIcon({ className: "carte-pin", html: carteMarker(f), iconSize: [18, 18] }), keyboard: true, title: zonesKo ? f.etablissement : `${f.etablissement}${carteMotZone(f)}` })
-            .on("click", () => { carteUI.sel = f.cod_aff_form; showSel(true); }).on("keydown", pinTouche).addTo(carteUI.layer);
-        } else {
-          const lat = gp.reduce((a, p) => a + p.lat, 0) / gp.length, lon = gp.reduce((a, p) => a + p.lon, 0) / gp.length, ring = carteRing(gp);
-          L.marker([lat, lon], { icon: L.divIcon({ className: "carte-pin", html: ring.html, iconSize: [ring.size, ring.size] }), keyboard: true, title: `${gp.length} formations` })
-            .on("click", () => map.setView([lat, lon], Math.min(map.getZoom() + 2, 18))).on("keydown", pinTouche).addTo(carteUI.layer);
-        }
-      }
-    }
     const lieuDit = (F.lieu || F.autour) && F.lieuTxt ? F.lieuTxt.replace(MA_VILLE, "") : "";
     lastCards = { listed, empty: !kept.length && paid
       ? `Aucune formation publique ou privée sous contrat ne correspond : ${paid > 1 ? `les ${fmt(paid)} trouvées sont` : "la seule trouvée est"} dans des établissements privés payants (voir ci-dessus).`
@@ -4298,9 +4312,32 @@ async function viewCarte(dArg, mArg) {
     if (vers && surCarte && narrow() && vers.geste === gardeFocus.geste) { box.dataset.arrivee = "1"; carteVers(true); }
     vers = null;
     if (fetch) figuresPage();
+    points(kept);
     // audit 10, PR 9: a filter, an order or a type ticked says its new count (a blind student did not know the list was empty)
     if (carteUI.dit && !carteUI.jump) dire(resultatsTxt(kept.length));
     carteUI.dit = false;
+  }
+  // sprint 5: the map's points in a step of their own, after the cards (on a phone the map is thousands of pixels under them); a newer
+  // draw or another page replaces a step that has not run yet
+  async function points(kept) {
+    const tour = (carteUI.tour = (carteUI.tour || 0) + 1);
+    await souffle();
+    if (tour !== carteUI.tour || seq !== carteUI.seq || !carteUI.map || $view.dataset.rendered !== "carte") return;
+    carteUI.layer.clearLayers();
+    const map = carteUI.map, un = (gp) => { const vus = new Set(); return gp.filter((p) => !vus.has(p.f) && vus.add(p.f)); },      // one formation counted once in a circle
+      pts = kept.filter((f) => f.lat != null).flatMap((f) => [[f.lat, f.lon], ...autresLieux(f)].map(([lat, lon]) => { const p = map.latLngToLayerPoint([lat, lon]); return { x: p.x, y: p.y, f, lat, lon }; }));
+    // from zoom 16 every formation is drawn on its own (several in one building would never split otherwise)
+    for (const gp of (map.getZoom() >= 16 ? pts.map((p) => [p]) : carteClusters(pts, map.getZoom() >= 13 ? 20 : 52).map(un))) {
+      if (gp.length === 1) {
+        const f = gp[0].f;
+        L.marker([gp[0].lat, gp[0].lon], { icon: L.divIcon({ className: "carte-pin", html: carteMarker(f), iconSize: [18, 18] }), keyboard: true, title: zonesKo ? f.etablissement : `${f.etablissement}${carteMotZone(f)}` })
+          .on("click", () => { carteUI.sel = f.cod_aff_form; showSel(true); }).on("keydown", pinTouche).addTo(carteUI.layer);
+      } else {
+        const lat = gp.reduce((a, p) => a + p.lat, 0) / gp.length, lon = gp.reduce((a, p) => a + p.lon, 0) / gp.length, ring = carteRing(gp);
+        L.marker([lat, lon], { icon: L.divIcon({ className: "carte-pin", html: ring.html, iconSize: [ring.size, ring.size] }), keyboard: true, title: `${gp.length} formations` })
+          .on("click", () => map.setView([lat, lon], Math.min(map.getZoom() + 2, 18))).on("keydown", pinTouche).addTo(carteUI.layer);
+      }
+    }
   }
   function figuresPage() {
     const l = lastCards.listed;
@@ -4437,6 +4474,10 @@ async function viewCarte(dArg, mArg) {
   // audit PR 8: zones already here (a cached answer, a quick server) are read before the first draw: one full draw, not two
   const early = ok && zonesEarly !== undefined;
   if (early && applyZones(zonesEarly)) track("journey", { stage: "stage2" });
+  if (fresh) {
+    await souffle();
+    if (seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
+  }
   panel();
   draw();
   // sprint Q3: the cards' keys after the list (one cached answer); a failure leaves the rates out, never "chargement…" forever
@@ -4450,13 +4491,19 @@ async function viewCarte(dArg, mArg) {
     rows.forEach((f) => { if (f.bacs === undefined) { f.bacs = null; f.bacsKo = true; } if (f.reo === undefined) f.reo = false; });
     drawCards();
   });
-  if (ok && !early) zonesP.then((zs) => {
+  if (ok && !early) zonesP.then(async (zs) => {
     if (seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
     if (applyZones(zs)) track("journey", { stage: "stage2" });
+    await souffle();
+    if (seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
     panel(); draw();          // a saved zone filter reveals its cards only now: fetch their figures (cached codes are skipped; Codex)
   });
-  // the badges after the list (above): the cards are redrawn when they come
-  if (!RECO) recoLoad().then((R) => { if (R && seq === carteUI.seq && $view.dataset.rendered === "carte") drawCards(); });
+  // the badges after the list (above), one breath later: the cards are redrawn when they come
+  if (!RECO) recoLoad().then(async (R) => {
+    await souffle();
+    if (!R || seq !== carteUI.seq || $view.dataset.rendered !== "carte") return;
+    drawCards();
+  });
 }
 // lot N part 2: the sentence under the list says the order chosen (« Trier par »); the official rate is never the chances
 // audit 10, PR 11 (produit M6): the ways on from a search without a result: the same words without the place (with their count,
@@ -5133,11 +5180,12 @@ let RECO = null, RECO_P = null;
 function recoLoad() {
   if (RECO) return Promise.resolve(RECO);
   if (!RECO_P) {
-    RECO_P = api("/api/reconnaissance").then((d) => {
+    RECO_P = api("/api/reconnaissance").then(async (d) => {
       const cat = {};
       for (const [k, v] of Object.entries(d.codes || {})) for (const c of String(v).split(",")) if (c) cat[c] = k;
       const ens = (x) => new Set(String(x || "").split(",").filter(Boolean));
       const t = d.tension || {};
+      await souffle();
       RECO = { cat, sans: ens(d.sans_bourse), frais: d.frais || {}, lib: d.categories || {}, exp: d.explications || {},
         // sprint V2: the formations of strong demand (tension.py) and those that can be done as an apprentice (apprentissage.py)
         tres: ens(t.tres), tresLib: t.libelle || "Forte demande", tresExp: t.explication || "", app: ens(d.apprentissage),
@@ -6526,7 +6574,7 @@ function viewNouvelle(d) {
     <h1 data-title="${esc(`${n.formation} · ${n.etablissement}`)}">${esc(n.etablissement)}</h1>
     <div class="fhead-lib">${titreHtml(n.formation)} ${arriveeBadge(n)}</div>
     <div class="muted small">${esc(n.ville)}${n.academie ? ` · académie ${acadDe(n.academie)}` : ""} · ${esc(STATUT_LABEL[n.statut] || "")}${paidBadge(n, " · ")}${lieuxTxt(n.lieux)} · ${numerosTxt(n.cod_aff_form, n.lieux)}</div>
-    <div class="toolbar" style="margin-top:8px">${voeuButton(n.cod_aff_form, true)}${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Fiche Parcoursup ↗</a>` : ""}</div>${d.voeu_multiple ? vmNote(d.voeu_multiple) : ""}
+    <div class="toolbar" style="margin-top:8px">${voeuButton(n.cod_aff_form, true)}<button type="button" data-partager="/formation/${esc(n.cod_aff_form)}">Partager</button><span class="small muted" data-partage-dit role="status"></span>${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Fiche Parcoursup ↗</a>` : ""}</div>${d.voeu_multiple ? vmNote(d.voeu_multiple) : ""}
   </div>
   <div class="card" id="nv-txt"><h2>Pas encore de zone</h2><p>${esc(arriveeTxt({ ...n, taux_suivant: n.taux_suivant || (chiffres ? {} : null) }, n.session))} ${chiffres && an ? `Elle publie déjà ses chiffres ${esc(an)} : les voici, juste en dessous.` : "Elle ne publie encore aucun chiffre d'admission lu par SupCompass."}</p>
     <p class="small">Vous pouvez l'ajouter à vos vœux. Elle n'y compte pas comme un vœu de sécurité : gardez aussi des vœux de sécurité dans votre liste.</p>
@@ -6604,6 +6652,7 @@ async function viewFormation(cod, session, refresh) {
   ${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(d.carte.retiree ? RETIREE_TXT(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session) : absenteText(d.carte.session))}${d.carte.lps ? ` ${lpsPhrase()}` : ""}${apresHtml(d.carte.apres)}</div>` : ""}
   ${summaryBand(r, d)}
   <p class="small fhead-links"><label>Session <select id="sess">${years.map((y) => `<option ${y === r.session ? "selected" : ""}>${y}</option>`).join("")}</select></label>
+      <button type="button" class="btn-sec fh-partager" data-partager="/formation/${esc(r.cod_aff_form)}">${ICONS.partager}<span>Partager</span></button><span data-partage-dit role="status"></span>
       · <a href="#/evolution/${encodeURIComponent(r.cod_aff_form)}">Évolution 4 ans →</a>${diplomeLinks(d.diplomes)}
       · <a href="${esc(r.fiche_url)}" data-cod="${esc(r.cod_aff_form)}" target="_blank" rel="noopener">Fiche Parcoursup ↗</a>${geo}</p>
   ${tabbed("fiche", [
@@ -11901,6 +11950,7 @@ function viewAccompagner() {
     <li>Il ne crée pas de compte : la liste de vœux reste dans le navigateur de l'élève.</li></ul></section>
   <section class="card"><h2>Avec une classe</h2>
     <p>Pour une séance de 45 minutes en salle informatique ou avec les téléphones des élèves, suivez le <a href="#/kit">kit pour une séance en classe</a> : le déroulé minute par minute et une fiche à imprimer pour les élèves.</p></section>
+  <section class="card"><h2>Et le simulateur de Parcoursup ?</h2><p>${esc(KIT_SIMULATEUR)}</p></section>
   <section class="card"><h2>Regarder la liste de l'élève avec lui</h2>
     <ol><li>Dans « Mes vœux », l'élève touche « Copier le lien » et vous l'envoie. Le lien contient les numéros des formations ; son profil seulement s'il coche la case.</li>
     <li>En ouvrant le lien, vous voyez la même liste, lue pour son profil s'il l'a joint. Sa moyenne n'y est que s'il a coché la case « Joindre aussi ma moyenne » ; sans elle, les zones sont lues avec la mention seule et peuvent donc être plus favorables que celles qu'il voit. Vous pouvez aussi l'imprimer.</li>
@@ -12232,7 +12282,7 @@ function shareCard(ids, withProfile) {
     ${withProfile && (vxLastRows || []).some((v) => v.zone === "ouvert" || (v.lec && v.lec.chez && filetSiSecteur({ ...v, lec: { ...v.lec, chez: false } }))) ? `<p class="small muted">Le lien n'indique pas votre académie. La personne ne lira donc pas vos licences à l'accès très ouvert comme vous : un mot, à côté de chacune, le lui dira.</p>` : ""}
     ${avg ? `<label class="small"><input type="checkbox" id="share-moy" disabled> Joindre aussi ma moyenne : la personne lira les zones avec elle. Sans elle, les zones sont lues avec la mention seule.</label>` : ""}
     <div class="share-row"><input id="share-url" type="text" readonly aria-label="Lien de ma liste" value="${esc(shareLink(ids, null))}">
-      <button type="button" id="share-copy">Copier le lien</button><button type="button" id="share-print">Imprimer sur une page</button></div>
+      ${typeof navigator !== "undefined" && typeof navigator.share === "function" ? `<button type="button" id="share-tel">Partager</button>` : ""}<button type="button" id="share-copy">Copier le lien</button><button type="button" id="share-print">Imprimer sur une page</button></div>
     ${partageAppHtml(voeuxApp.get().length)}
     <p class="small muted" id="share-msg" aria-live="polite"></p>
     <p class="small liens-rang"><a href="#/une-page">Ma liste en une page, à imprimer</a> · <a href="#/accompagner">Ce que l'adulte qui vous accompagne trouvera sur SupCompass</a></p></details>`;
@@ -12255,6 +12305,8 @@ function bindShare(ids, prof) {
     const manual = () => { url.focus(); url.select(); msg.textContent = "Copiez le lien sélectionné."; };
     try { navigator.clipboard.writeText(url.value).then(done, manual); } catch (_) { manual(); }
   };
+  const tel = document.getElementById("share-tel");                    // the phone's own list; what the link holds is still what the boxes say
+  if (tel) tel.onclick = async () => { refresh(); if (await partager(url.value, "Ma liste de vœux sur SupCompass", (t) => { msg.textContent = t; })) store.set("guidePartage", true); };
   // audit 8 seventh pass (M. Dubois): printing Mes vœux gave 6 A4 pages for 4 vœux, folded blocks printed as dead controls:
   // « Imprimer » opens the one-page sheet made for paper (its own « Imprimer cette page » button)
   document.getElementById("share-print").onclick = () => { store.set("guidePartage", true); location.hash = "#/une-page"; };
@@ -12546,6 +12598,7 @@ const KIT_SESSIONS = {
     actions: ["Remplir « Mon profil » (sur un ordinateur de la salle, ouvrir d'abord le lien de classe)", "Mettre quelques formations dans « Mes vœux », dont au moins un vœu de sécurité solide, ou en parler avec mon professeur principal", "Noter les portes ouvertes de ma liste"],
     check: ["Mon profil est rempli", "Ma liste contient au moins un vœu de sécurité solide, ou j'en ai parlé avec mon professeur principal", "J'ai ouvert la fiche Parcoursup de chaque formation",
       "J'ai noté les portes ouvertes de ma liste", "J'ai transféré ou partagé ma liste. Sur un ordinateur partagé, j'ai tout effacé puis fermé l'onglet."],
+    lignes: ["La formation que je veux le plus :", "Mon vœu de sécurité solide, ou « à trouver » :", "Ma question pour mon professeur principal :"],
   },
   voeux: {
     titre: "Pendant la saisie des vœux", quand: "de l'ouverture des inscriptions au dernier jour pour formuler ses vœux",
@@ -12570,6 +12623,7 @@ const KIT_SESSIONS = {
       "J'ai commencé mes projets motivés",
       "J'ai transféré ou partagé ma liste. Sur un ordinateur partagé, j'ai tout effacé puis fermé l'onglet.",
     ],
+    lignes: ["La formation que je veux le plus :", "Mon vœu de sécurité solide, ou « à trouver » :", "Ma question pour mon professeur principal :"],
   },
   confirmer: {
     titre: "Avant la confirmation des vœux", quand: "du dernier jour pour formuler ses vœux au dernier jour pour les confirmer",
@@ -12594,6 +12648,7 @@ const KIT_SESSIONS = {
       "Chaque vœu est confirmé sur Parcoursup",
       "J'ai noté les dates des réponses dans mon agenda. Sur un ordinateur partagé, j'ai tout effacé.",
     ],
+    lignes: ["Les vœux que je confirme :", "Ce qu'il me reste à finir (projet motivé, pièces du dossier) :", "Ma question pour mon professeur principal :"],
   },
   reponses: {
     titre: "Pendant les réponses", quand: "après la confirmation des vœux, jusqu'à la fin de la phase complémentaire",
@@ -12609,6 +12664,7 @@ const KIT_SESSIONS = {
     actions: ["Répondre à chaque proposition dans les délais affichés sur Parcoursup", "Lire la page « Après le 1er juin »", "Sans proposition, regarder la phase complémentaire"],
     check: ["Je sais où lire mes réponses", "Je connais mes délais pour répondre", "Je sais ce qu'est la phase complémentaire",
       "Je sais à qui demander de l'aide", "Les dates sont dans mon agenda"],
+    lignes: ["Ma proposition, ou « en attente » :", "Mon dernier jour pour répondre :", "Ma question pour mon professeur principal :"],
   },
 };
 // audit 8 fifth pass (teacher m1: the public /kit left them out): ONE list for the app's kit and kit.py's /kit page
@@ -12619,6 +12675,39 @@ const KIT_VIGILANCE = [
   "Pour un bac professionnel sans mention, une sécurité solide est rare dans la plupart des filières : l'alerte « aucune sécurité » peut rester affichée. C'est un sujet à reprendre avec l'élève, pas une erreur de sa liste.",
   "Sur un poste de la salle, ouvrez d'abord le lien de classe : l'adresse du site suivie de « #/classe ». En fin de séance, chaque élève transfère sa liste, clique sur « Fin de séance : tout effacer maintenant » dans « Mon profil », puis ferme l'onglet.",
   "Aucune page ne demande de nom ou de rang. La moyenne visée est facultative dans « Mon profil » et n'est jamais envoyée au site. Deux liens peuvent la contenir : « Transférer sur mon autre appareil », pour l'élève seul, et le lien de partage de la liste, seulement si l'élève coche « Joindre aussi ma moyenne ». Un lien ne passe pas par le serveur.",
+];
+// sprint 6 (PR 6.1, audit 13: « the kit has never met a class »): before, how to read one line aloud, after, and five lines for the school
+const KIT_AVANT = [
+  "Faites la séance une fois vous-même, avec le profil d'un élève inventé.",
+  "Ouvrez le site sur un poste de la salle : le réseau de l'établissement peut bloquer certaines adresses.",
+  "Préparez le lien de classe à projeter ou à écrire au tableau : l'adresse du site suivie de « #/classe ».",
+  "Imprimez une fiche élève par personne.",
+  "Jusqu'à la confirmation des vœux, demandez aux élèves de venir avec leur mention visée et deux ou trois idées, même vagues.",
+];
+const KIT_LIRE = [
+  ["La zone", "Vœu de sécurité, cible ou ambitieux : elle résume les résultats passés des candidats au même profil. C'est elle qu'on lit en premier."],
+  ["La fiabilité", "Forte, moyenne ou faible : elle baisse quand peu d'élèves de ce bac y sont entrés, quand le taux est trop près d'une limite, ou quand les chiffres récents hésitent. Une sécurité n'est solide qu'avec une fiabilité forte."],
+  ["Le chiffre du profil", "C'est la part des candidats du même bac, ou de la même spécialité, qui pouvaient recevoir une proposition. Sa source est écrite à côté. Le taux « tous candidats » mélange tous les bacs. Il ne sert à la zone que si aucun chiffre récent n'existe pour ce bac, ou s'il montre que l'accès a baissé depuis."],
+];
+const KIT_APRES = [
+  "Relevez les trois lignes écrites au bas des fiches élève : elles disent où chacun en est. Le nom s'écrit sur le papier, jamais sur le site.",
+  "Revoyez d'abord les élèves sans vœu de sécurité solide et ceux qui n'ont aucune idée. Pendant les réponses, commencez par ceux qui n'ont pas de proposition.",
+  "Vérifiez les postes de la salle : plus aucune liste ne doit s'ouvrir dans « Mes vœux ».",
+  "Une phrase ou une page a gêné la classe ? Dites-le avec le formulaire de contact du site.",
+];
+const KIT_ETAB = [
+  "Le site est gratuit, sans compte et sans publicité.",
+  "Le profil et la liste de l'élève restent dans son navigateur. Avec le lien de classe, ils s'effacent quand l'onglet se ferme.",
+  "Pour calculer les zones, le site reçoit le bac, les spécialités, la mention, l'académie et les numéros des formations, sans nom ni identifiant. Il ne les conserve pas.",
+  "L'hébergeur, lui, peut garder brièvement l'adresse IP et l'adresse demandée. Celle-ci peut contenir le bac, les spécialités, la mention et l'académie, jamais la liste.",
+  "Les visites sont comptées sans cookie et sans enregistrer d'adresse IP. Les recherches tapées sont comptées aussi.",
+  "Le détail est dans la page « Confidentialité », l'éditeur et l'hébergeur dans les « Mentions légales ».",
+];
+// the official calendar 2027: « Pour réfléchir à vos vœux et estimer vos possibilités d'admission, consultez le “simulateur” des admissions sur la fiche formation »
+const KIT_SIMULATEUR = "Parcoursup propose un « simulateur » des admissions sur la fiche de beaucoup de formations, mais pas pour tous les bacs. Il répond pour une formation ; SupCompass relit la liste entière. En cas d'écart, la fiche Parcoursup fait foi.";
+const KIT_LISTES = [
+  ["bac général, mathématiques et SES, mention assez bien", "#/liste/8279,39677,5310,35609/s=bg&m=ab&a=MATHS&b=SES"],
+  ["bac professionnel, métiers de l'électricité, mention assez bien", "#/liste/7377,6794,6812,6956/s=bp&m=ab&v=metiers+de+l+electricite+et+de+ses+environnements+connectes"],
 ];
 const KIT_ORDER = ["decouvrir", "voeux", "confirmer", "reponses"];
 // the session for today from the VERIFIED dates of the calendar: before the vœux open, until the last day to formulate them, until the
@@ -12655,15 +12744,24 @@ async function viewKit(choix) {
     <p>${when}</p>${countdown ? `<p class="small cal-next">${countdown}</p>` : ""}
     <div class="obs-pills kit-choix no-print" role="group" aria-label="Choisir la séance">${KIT_ORDER.map((k) => `<button type="button" data-kit="${k}" aria-pressed="${k === key}">${esc(KIT_SESSIONS[k].titre)}</button>`).join("")}</div>
     <div class="toolbar no-print"><a class="btnlink" href="#/classe">Démarrer sur ordinateur partagé</a><button type="button" id="kit-print">Imprimer le déroulé et la fiche élève</button><button type="button" id="kit-print-sheet">Imprimer la fiche élève seule</button><a href="#/accompagner">Accompagner un élève</a><a href="#/info/aide">Se faire aider</a></div>
-    <p class="small no-print">À projeter pour expliquer les zones : <a href="#/liste/8279,39677,5310,35609/s=bg&m=ab&a=MATHS&b=SES">la liste d'un élève inventé</a> (bac général, mathématiques et SES, mention assez bien). Pour un élève sans idée : <a href="#/interets">Je ne sais pas quoi faire</a>.</p></div>
+    <p class="small no-print">À projeter pour expliquer les zones, deux listes d'élèves inventés : ${KIT_LISTES.map(([t, h]) => `<a href="${esc(h)}">${esc(t)}</a>`).join(" ; ")}. Pour un élève sans idée : <a href="#/interets">Je ne sais pas quoi faire</a>.</p>
+    <div class="print-only kit-adresse"><div id="kit-qr-kit" class="qr-box"></div><p>Ce kit en ligne, avec les deux listes à projeter : <strong>${esc(site)}kit</strong></p></div></div>
+  <section class="card print-flow"><h2>Avant la séance</h2><ul>${KIT_AVANT.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
   <section class="card print-flow"><h2>${esc(S.titre)} : le déroulé, minute par minute</h2><p class="small muted">Pour la période ${esc(S.quand)}.</p><ol class="kit-steps">${S.steps.map(([d, t, x]) => `<li><strong>${esc(d)} · ${esc(t)}</strong><br>${esc(x)}</li>`).join("")}</ol></section>
+  <section class="card print-flow"><h2>Lire une ligne de la liste en trois phrases</h2><p class="small">Projetez une des deux listes et prenez la première ligne. Puis cherchez un vœu de sécurité solide dans les deux listes : lequel, et pourquoi ?</p>
+    <ol class="kit-lire">${KIT_LIRE.map(([t, x]) => `<li><strong>${esc(t)}.</strong> ${esc(x)}</li>`).join("")}</ol><p class="small">${esc(KIT_SIMULATEUR)}</p></section>
   <section class="card print-flow"><h2>Points de vigilance</h2><ul>${KIT_VIGILANCE.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
+  <section class="card print-flow"><h2>Après la séance</h2><ul>${KIT_APRES.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
+  <section class="card print-flow"><h2>Pour votre établissement</h2><ul>${KIT_ETAB.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    <p class="small no-print"><a href="#/info/confidentialite">Confidentialité</a> · <a href="#/info/mentions-legales">Mentions légales</a> · <a href="#/info/contact">Contact</a></p></section>
   <section class="card kit-sheet"><h2>Fiche élève</h2>
+    <p class="print-only kit-nom">Nom et classe :</p>
     <p>Ouvrez SupCompass : <strong>${esc(site)}</strong>. Sur un poste de la salle, ouvrez d'abord le lien de classe : <strong>${esc(site)}#/classe</strong>.</p>
     <div id="kit-qr" class="qr-box" aria-live="polite"></div>
     <h3>Trois choses à faire</h3>
     <ol class="kit-actions">${S.actions.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
     <h3>Avant de partir</h3><ul class="kit-check">${S.check.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    <ul class="kit-lignes">${S.lignes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     <p class="small"><strong>En réorientation ou reprise d'études (hors terminale) :</strong> le site n'affiche pas de zone. Expliquez ce que mesure un taux d'accès. Vérifiez une piste réalisable (attendus et frais) sur Parcoursup. Notez qui contacter sur <a href="#/info/aide">Se faire aider</a>.</p>
     <p class="small"><strong>Sur un ordinateur partagé :</strong> transférez votre liste sur votre téléphone. Cliquez ensuite sur « Fin de séance : tout effacer maintenant » dans « Mon profil », puis fermez l'onglet.</p>
     ${cal ? `<p class="small">${calLine(cal, today, false)}</p>` : ""}
@@ -12681,6 +12779,8 @@ async function viewKit(choix) {
     await loadQr();
     const box = document.getElementById("kit-qr");
     if ($view.dataset.rendered === marker && box) box.innerHTML = qrSvg(site, "QR code de l'adresse de SupCompass");
+    const kb = document.getElementById("kit-qr-kit");
+    if ($view.dataset.rendered === marker && kb) kb.innerHTML = qrSvg(`${site}kit`, "QR code de l'adresse de ce kit");
   } catch (_) { /* the address is printed in words anyway */ }
 }
 
@@ -12980,6 +13080,9 @@ function a11yAfterRoute() {
   const st = document.getElementById("sr-status");
   if (st) st.textContent = name ? `Page : ${name}` : "Page chargée";
   if (i) return;
+  // sprint 5, PR 5.2: the page is drawn in several steps, so a tap may already have opened one of its fields: the student keeps it
+  const act = document.activeElement;
+  if (!$view.querySelector("[data-arrivee]") && act && act.matches && $view.contains(act) && act.matches("input, select, textarea")) return;
   const target = $view.querySelector("[data-arrivee]") || h || $view;      // the section the link named, else the page's heading
   if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
   target.focus({ preventScroll: true });
@@ -13040,10 +13143,11 @@ function tipPanneau(tip) {
   el.firstChild.focus({ preventScroll: true });          // the arrows scroll the text, Tab goes to « Fermer »; closed, the button has the focus back
 }
 // the « i » left for its method, kept in this entry of the history: its key, its rank, its height on the screen
+const dixieme = (x) => Math.round(x * 10) / 10;      // a height kept to the whole pixel slipped by one pixel at each « back »
 const tipsDe = (k) => [...$view.querySelectorAll(".tip")].filter((t) => t.dataset.methode === k);
 function tipGarde(tip) {
   const k = tip.dataset.methode, n = tipsDe(k).indexOf(tip);
-  if (n >= 0) try { history.replaceState({ ...(history.state || {}), i: [k, n, Math.round(tip.getBoundingClientRect().top)] }, ""); } catch (e) { /* ignore */ }
+  if (n >= 0) try { history.replaceState({ ...(history.state || {}), i: [k, n, dixieme(tip.getBoundingClientRect().top)] }, ""); } catch (e) { /* ignore */ }
 }
 // what the student has on the screen, kept in this entry of the history beside `y`: a height in pixels names another text once an answer
 // (Plan B, a rate...) has lengthened the page above. Three texts from the top of the screen: their tag, length, number (never the words),
@@ -13063,7 +13167,7 @@ function reperes() {
   };
   const tous = [...$view.querySelectorAll(REPERES)].map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.height > 0 && r.top < window.innerHeight);
   const ici = tous.filter(([, r]) => r.top >= 0).sort((x, y) => x[1].top - y[1].top), pris = [];
-  const prend = (e, haut, pli) => { const t = e.textContent, h = nombre(t), l = memes(e.tagName, t.length, h); pris.push({ e, seul: l.length === 1, r: [e.tagName, t.length, h, l.indexOf(e), Math.round(haut), pli] }); };
+  const prend = (e, haut, pli) => { const t = e.textContent, h = nombre(t), l = memes(e.tagName, t.length, h); pris.push({ e, seul: l.length === 1, r: [e.tagName, t.length, h, l.indexOf(e), dixieme(haut), pli] }); };
   const audessus = tous.filter(([, r]) => r.top < 0).sort((x, y) => y[1].top - x[1].top);
   for (const [e, r] of [...ici, ...audessus]) {
     if (pris.length === 6 || (r.top < 0 && pris.length > 2)) break;
@@ -13093,7 +13197,7 @@ function retour(y, textes, i, muet) {                // muet: the first page loa
     const vus = textes.map(([q, l, h, n, haut, pli]) => [memes(q, l, h)[n], haut, pli]).filter(([e, , pli]) => montre(e, pli));
     const [e, haut] = la ? [t, i[2]] : vus[0] || [];
     const ecart = e ? e.getBoundingClientRect().top - haut : y === null ? 0 : y - window.scrollY;
-    if (Math.abs(ecart) >= 1) window.scrollBy(0, ecart);
+    if (Math.abs(ecart) >= 0.5) window.scrollBy(0, ecart);
     pose = window.scrollY; long = html.scrollHeight;
     if (la && !muet && document.activeElement !== t && Date.now() - debut < 4000) { t.classList.add("tip-off"); t.focus({ preventScroll: true }); }
     return la;
