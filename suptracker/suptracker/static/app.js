@@ -282,7 +282,7 @@ const routeSolide = (f) => !!f && (f.serie === "bt" || f.serie === "bp") && !!f.
 function zoneStabTxt(f, dit) {
   const L = f && f.lec, tn = tenueOf(f), mesure = tn && !dit ? esc(tn.court) : "";
   return (f.serie === "bt" || f.serie === "bp") && f.zone === "securite" && L && L.une === false && !f.uncertain && !f.small_cohort
-    ? (routeSolide(f) ? `au moins ${fmt(ZONE_RULES.solide_route)} % aussi à la campagne précédente` : `accès de votre bac d'au moins ${fmt(ZONE_RULES.securite_access)} % aussi à la campagne précédente`) + (mesure && ` · ${mesure}`) : tn ? mesure : L && L.bas && f.zone === "securite" ? "" : "stabilité non mesurée";   // lec.bas: measured, « Pourquoi cette zone ? » says it
+    ? (routeSolide(f) ? `au moins ${fmt(ZONE_RULES.solide_route)} % aussi à la campagne précédente` : `taux de votre bac d'au moins ${fmt(ZONE_RULES.securite_access)} % aussi à la campagne précédente`) + (mesure && ` · ${mesure}`) : tn ? mesure : L && L.bas && f.zone === "securite" ? "" : "stabilité non mesurée";   // lec.bas: measured, « Pourquoi cette zone ? » says it
 }
 function zoneAxisNote(f, beside, court, dit) {
   const s = f && !f.hors_carte && f.taux_zone_source;
@@ -457,6 +457,8 @@ function zoneWhyHtml(f, p, id) {
   const lines = [`<li><strong>Taux retenu : ${x.src && isNum(x.src.propositions) ? ficheTxt(x.src) : T(x.taux)}</strong> <span class="muted small">(${esc(srcTxt)})</span><div class="small">${esc(rateV)}</div></li>`,
     ...(isNum(x.share) ? [`<li><strong>${x.avg ? "Admis sous votre moyenne, valeur retenue pour la zone" : "Admis avec votre mention ou moins"} : ${S(x.share)}</strong> <span class="muted small">(${esc(who)}${x.avg ? ", estimation" : ""})</span><div class="small">${esc(shareV + range)}</div></li>`] : [])];
   const more = [];
+  // sprint 12 (journey._prev_route_ok): where the campaign before is read. The page may show our estimate on the other side of 70 % (10310, 14565)
+  const avantLu = "Pour cette campagne, nous lisons le taux publié sur la fiche Parcoursup pour au moins 20 candidats, sinon notre estimation.";
   if (x.src && x.src.source === "tous") more.push(`Le chiffre de ${x.src.avant.session} atteignait le repère de la sécurité (${avantTxt(x.src)}). En ${x.src.session}, le taux de tous les candidats est passé sous ${fmt(R.securite_access)} % : c'est lui qui est retenu.`);
   if (x.src && isNum(x.src.propositions)) more.push(`En ${x.src.session}, ${x.src.propositions ? `un seul candidat de votre bac sur ${fmt(x.src.candidats)} a pu recevoir une proposition` : `aucun des ${fmt(x.src.candidats)} candidats de votre bac n'a pu recevoir de proposition`} : ${ZERO_RARE}.`);
   if (x.unc === "intervalle") more.push(`Incertaine : avec ce nombre d'admis, la part peut aller de ${S(x.ci[0])} à ${S(x.ci[1])}.${x.alt && ZONES[x.alt] ? ` Dans cette fourchette, la zone pourrait être « ${ZONES[x.alt].label} ».` : ""}`);
@@ -464,7 +466,7 @@ function zoneWhyHtml(f, p, id) {
   if (x.unc === "route" && p && ["bt", "bp"].includes(p.serie) && !p.voie) more.push(`Incertaine : indiquez votre ${p.serie === "bt" ? "série" : "spécialité de bac pro"} dans « Mon profil ». Une sécurité est comptée solide si elle est lue sur la ligne de votre ${p.serie === "bt" ? "série" : "spécialité"} dans le rapport du jury. ${ROUTE_SINON()}`);
   else if (x.unc === "route") more.push(`Incertaine : le rapport de la formation ne publie pas de ligne d'au moins 20 candidats pour votre série ou votre spécialité. La zone est lue sur tous les bacs ${zoneSerie() === "bp" ? "professionnels" : "technologiques"}. Une sécurité est comptée solide si elle est lue sur votre propre ${zoneSerie() === "bp" ? "spécialité" : "série"}. ${ROUTE_SINON()}`);
   if (x.unc === "une" && x.serie === "bg") more.push(`Incertaine : à la campagne précédente, le taux du bac général publié sur la fiche Parcoursup était sous ${fmt(R.securite_access)} %. Un taux qui vient de monter redescend plus souvent.`);
-  else if (x.unc === "une") more.push(`Incertaine : à la campagne précédente, l'accès de votre bac n'atteignait pas ${fmt(R.securite_access)} % (ou n'est pas publié). Une sécurité d'un bac technologique ou professionnel est comptée solide seulement si elle tient deux campagnes de suite.`);
+  else if (x.unc === "une") more.push(`Incertaine : à la campagne précédente, le taux de votre bac n'atteignait pas ${fmt(R.securite_access)} %, ou n'est pas connu. ${avantLu} Une sécurité d'un bac technologique ou professionnel est comptée solide seulement si elle tient deux campagnes de suite.`);
   if (x.unc === "proche") more.push(`Incertaine : ce taux est à moins de ${fmt(R.solide_access - R.securite_access)} points du repère de ${fmt(R.securite_access)} %. Entre ${fmt(R.securite_access)} et ${fmt(R.solide_access)} %, un taux est repassé sous ce repère environ une fois sur deux à la campagne suivante. Sous ${fmt(R.solide_access)} %, une sécurité n'est jamais comptée solide.`);
   if (x.unc === "tenue") more.push(`Incertaine : parmi les taux comparables, moins de ${fmt(R.tenue_min)} sur 100 sont restés à ${fmt(R.securite_access)} % ou plus un an après. La fiabilité est donc au mieux moyenne.`);
   if (x.unc === "muet") more.push(`Incertaine : ce taux est entre ${fmt(R.solide_access)} et ${fmt(R.mesure_access)} %. Pour ce cas, nous n'avons pas la preuve que des taux comparables tiennent un an après. La fiabilité est donc au mieux moyenne.`);
@@ -473,7 +475,7 @@ function zoneWhyHtml(f, p, id) {
   if (x.sect && x.sect.hors) more.push(`${plafondTxt(x.sect)} Votre académie n'est pas celle de la formation : cette limite peut vous concerner. Le taux affiché compte tous les candidats, d'ici et d'ailleurs. La fiabilité est donc au mieux moyenne.`);
   else if (x.sect && x.sect.inconnu) more.push(`${plafondTxt(x.sect)} Indiquez votre académie dans « Mon profil » pour savoir si cette limite peut vous concerner.`);
   if (x.small) more.push(`Lecture moins solide : ${x.zero ? smallCohortTxt({ zero_publie: x.zero }) : `${SMALL_COHORT_TXT} lors de la dernière campagne`}. Elle n'est jamais comptée comme sécurité solide.`);
-  if (x.prevOk) more.push(`Tenue sur deux campagnes : à la campagne précédente aussi, ${x.prevRoute ? `le taux de votre bac publié sur la fiche Parcoursup atteignait ${fmt(R.solide_route)} %` : `l'accès de votre bac atteignait ${fmt(R.securite_access)} %`}. C'est ce qui permet de la compter comme sécurité solide pour un bac technologique ou professionnel.`);
+  if (x.prevOk) more.push(`Tenue sur deux campagnes : à la campagne précédente aussi, ${x.prevRoute ? `le taux de votre bac publié sur la fiche Parcoursup atteignait ${fmt(R.solide_route)} %` : `le taux de votre bac atteignait ${fmt(R.securite_access)} %`}. C'est ce qui permet de la compter comme sécurité solide pour un bac technologique ou professionnel.${x.prevRoute ? "" : ` ${avantLu}`}`);
   const tn = tenueOf(f);
   if (tn) more.push(`${tn.txt} Mesuré sur ${tn.m > tn.n ? `${fmt(tn.m)} taux de ` : ""}${fmt(tn.n)} formations. C'est la tenue des taux publiés, pas une chance d'admission.`);
   if (x.large && !x.unc && !x.small) more.push(`Sécurité large : taux d'au moins ${fmt(R.large_access)} %, et au moins ${P(R.large_cdf_lo)} des admis avaient ${lvl}. Cela tient même en comptant large pour les petits effectifs : la part pourrait descendre à ${S(x.ci[0])}.`);
@@ -1388,7 +1390,7 @@ function lire(L, taux, band, g, bg) {
   // audit 8 (second pass): with an average, the share printed beside the zone is the one the zone reads: the student's own bac
   // (series bounds) when they are published, each within-band hypothesis read the same way; else every bac
   const su = r.sp ? at(wu).sp : null;
-  return { ...r, w, wu, zone, uncertain, large, hesite: hesite0 && FIAB_ZONES.includes(zone),
+  return { ...r, w, wu, zone, uncertain, large, hesite: hesite0 && FIAB_ZONES.includes(zone), pres_seuil: presSeuilDe(zone, taux, r.cz, L.spe),
     position: !n ? null : { normale: r.k / n, uniforme: (L.kt - (1 - wu) * L.kb) / n, bornes: [(L.kt - L.kb) / n, L.kt / n] },
     // audit 8 ninth pass (Léa F1): the bac's own published interval travels with the value placed in it (journey._position_serie)
     position_serie: r.sp && su ? { normale: r.sp.cdf_used, uniforme: su.cdf_used, n: r.sp.n, bornes: r.sp.bounds || null } : null };
@@ -1409,7 +1411,7 @@ function situeTaux(f, serie) {
 function relire(f, band, g) {
   if (!f || !f.lec || g === null) return f;
   const r = lire(f.lec, tauxZone(f), band, g, f.serie === "bg");
-  return { ...f, zone: r.zone, uncertain: r.uncertain, large: r.large, hesite: r.hesite, fiabilite: fiabiliteOf({ ...f, ...r }), cdf: r.cdf, cdf_ci: [r.lo, r.hi], spos: r.sp, position: r.position,
+  return { ...f, zone: r.zone, uncertain: r.uncertain, large: r.large, hesite: r.hesite, pres_seuil: r.pres_seuil, fiabilite: fiabiliteOf({ ...f, ...r }), cdf: r.cdf, cdf_ci: [r.lo, r.hi], spos: r.sp, position: r.position,
     trend: Array.isArray(f.trend) ? f.trend.map((t) => (isNum(t.kt) ? { ...t, cdf: t.n ? (t.kt - (1 - r.w) * t.kb) / t.n : null } : t)) : f.trend,
     // calibration.attach(continuous): the share's ranges and the zone's stability were measured on the band's reading
     repere: f.repere ? { ...f.repere, cdf_hat: null, cdf_lo: null, cdf_hi: null, zone_confirmed: null, zone_n: null, cdf_etat: null, continu: true } : f.repere };
@@ -1418,7 +1420,7 @@ function relire(f, band, g) {
 function relireVue(v, band, g) {
   if (!v || !v.lec || g === null) return v;
   const r = lire(v.lec, tauxZone(v), band, g, v.serie === "bg");
-  return { ...v, zone: r.zone, uncertain: r.uncertain, large: r.large, hesite: r.hesite, fiabilite: fiabiliteOf({ ...v, ...r }), position: r.sp ? r.sp.cdf_used : r.cdf, bounds: r.sp ? r.sp.bounds : null,
+  return { ...v, zone: r.zone, uncertain: r.uncertain, large: r.large, hesite: r.hesite, pres_seuil: r.pres_seuil, fiabilite: fiabiliteOf({ ...v, ...r }), position: r.sp ? r.sp.cdf_used : r.cdf, bounds: r.sp ? r.sp.bounds : null,
     _pm: r.position_serie ? { ...r.position_serie, serie: true } : r.position && { ...r.position, n: v.lec.n } };
 }
 // the profile's reading: the band sent, the average kept (null = no average: the answer is used as it came)
@@ -1603,7 +1605,7 @@ function carteZonesLocal(z, p) {
     if (r.large) larges.push(cod);
     if (r.uncertain) incertaines.push(cod);
     if (r.hesite) hesitantes.push(cod);
-    if (presSeuil({ zone: r.zone, taux_zone: x.taux_zone, taux_acces_ens: x.taux_acces_ens }) || sautDe({ zone: r.zone, lec: x.lec })) proches.push(cod);
+    if (r.pres_seuil || sautDe({ zone: r.zone, lec: x.lec })) proches.push(cod);
     if (x.lec.ouv && ["cible", "ambitieux", "hors_profil"].includes(r.zone)) ouvertes.push(cod);      // the académie is compared by applyZones
   }
   // PR T4: fewer than 10 admits of the student's bac does not depend on the average: the server's list is kept
@@ -2419,14 +2421,15 @@ function zoneBadgeOf(f, court, serie) {
 // = every other uncertain or small-cohort zone, or a rate near the zone's threshold (presSeuil)
 const FIAB_ZONES = ["securite", "cible", "ambitieux", "hors_profil"];
 // owner, 2026-12-27 (journey.pres_seuil): the rate is under 5 points from the threshold that holds this « cible » or « ambitieux »: on the
-// side where the rate decides only. A search card has no rate of its own: applyZones says it (`pres_seuil`)
-function presSeuil(f) {
-  if (!f || (f.zone !== "cible" && f.zone !== "ambitieux")) return false;
-  if (typeof f.pres_seuil === "boolean") return f.pres_seuil;
-  const t = tauxZone(f), { ambitieux_access: bas, securite_access: haut, pres_seuil: d } = ZONE_RULES;
-  if (!isNum(t)) return false;
-  return f.zone === "ambitieux" ? bas - d < t && t < bas : (bas <= t && t < bas + d) || (haut - d < t && t < haut);
+// side where the rate decides only (sprint 12: never where crossing it would leave the zone as it is, the share of admits holding it).
+// Read with the share (`lire`, stage 2); every page's row carries the answer (`pres_seuil`)
+function presSeuilDe(zone, t, part, spe) {
+  const { ambitieux_access: bas, securite_access: haut, pres_seuil: d } = ZONE_RULES;
+  if (!isNum(t) || !isNum(part)) return false;
+  if (zone === "ambitieux") return bas - d < t && t < bas && zoneOf(bas, part, spe) !== zone;
+  return zone === "cible" && ((bas <= t && t < bas + d) || (haut - d < t && t < haut && zoneOf(haut, part, spe) !== zone));
 }
+const presSeuil = (f) => !!f && (f.zone === "cible" || f.zone === "ambitieux") && !!f.pres_seuil;
 // owner, 28 December 2026 (journey.saut): the rate the fiche publishes for the student's bac was in another band (under 30 %, 30 to 70 %, from
 // 70 %) the campaign before: a « cible » or an « ambitieux » is then never « fiabilité forte »
 // Plan B and « Compléter ma liste » send the two rates (`saut`), without `lec`

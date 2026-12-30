@@ -956,7 +956,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   the tab's storage until it is installed or left, then in the page's memory until the tab is closed, loaded again or erased. No decision is reversed: the transfer link still carries the average for its owner alone (PR 17), the shared link still only on a tick. No figure or
   zone changes, one key is added for the tab alone (`transfertLu`), and nothing new leaves the browser. The header of the other pages, « bac au rattrapage » on paper and the page's memory follow the independent review of 31 December 2026.
 
-
 - **30 December 2026, no measure, no « fiabilité : forte » under 90 % (owner: « oui, applique la règle dans le sprint 12 »)**, after this explanation: « Entre 80 et
   90 %, sans preuve que le taux tient : « moyenne » au lieu de « forte ». À 90 % ou plus : rien ne change, car 90 taux sur 100 ont tenu. Prépas, écoles
   d'ingénieurs et de commerce : elles gardent « forte ». La formation reste un vœu de sécurité et son taux ne bouge pas, mais elle ne compte plus comme
@@ -970,3 +969,10 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   even to a family that held less. The words (independent review, 91/100): « nous n'avons pas la preuve », never « pas mesuré », because the project did measure the
   « Autres » line; and « ont mieux tenu pour le bac général », because the proof of the exception is that bac's only. The definitions of
   « sécurité solide » were made simpler after a second independent review (92/100); the owner reads them before the merge.
+
+- **30 December 2026, two reliability tests read the right figure (sprint 12, corrections of audit findings, no new rule).** The owner's decision of 15 December (two
+  campaigns for a bac techno or pro) reads the rate the fiche published for the campaign before, our estimate only where it published none: the official
+  figure comes first. The owner's rule of 27 December (never « forte » under 5 points from the threshold) applies « only on the side where the rate decides », as written: a zone
+  held by the share of admits is no longer lowered. No zone or rate changes; three sentences for a bac techno or pro name the figure read (the fiche's, else
+  our estimate), because the page may show both on two sides of 70 %. Not done: capping the old estimates built on more proposals
+  than candidates, because it would change printed figures (points of 2023 and 2024 on « Où je me situe », the estimate for candidates outside terminale on nine fiches of 2023 and 2024).

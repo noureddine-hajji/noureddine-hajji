@@ -10269,11 +10269,11 @@ A formation at 68 % read « Vœu cible · fiabilité : forte », two points unde
 zone kept its category 63 % of the time (cible) and 48 % (ambitieux), against 86 % and 91 % ten points away. Tables, for the three bacs, in
 `docs/methode-securite-solide.md` (4 quater).
 
-- `journey.pres_seuil(zone, taux)`, twin `presSeuil` in app.js: 25-30 % for an « ambitieux », 30-35 % and 65-70 % for a « cible », on the
-  rate the zone is read on. The reliability is then « moyenne » at best. Zones, rates, `uncertain` and the solid sécurité are untouched.
+- `journey.pres_seuil(zone, taux, part, spe)`, twin `presSeuilDe` in app.js: 25-30 % for an « ambitieux », 30-35 % and 65-70 % for a « cible », on the
+  rate the zone is read on, and only where crossing the limit would change the zone (sprint 12, below). The reliability is then « moyenne » at best. Zones, rates, `uncertain` and the solid sécurité are untouched.
 - The search cards have no rate of their own: `/api/carte/zones` lists the codes (`proches`); with an average the page finds them itself.
 - « Pourquoi cette zone ? » gives the reason with the threshold concerned; the chip's help and the formation page's tile lead to it.
-- Red team `scripts/redteam_fiabilite.py` (FB6 the rule and its twins, FB7 the evidence re-measured), 30 mutants; `redteam_zone_pourquoi.py` ZW1.
+- Red team `scripts/redteam_fiabilite.py` (FB6 the rule and its twins, FB7 the evidence re-measured), 42 mutants; `redteam_zone_pourquoi.py` ZW1.
 
 ## No figure for the profile: the newest campaign's rate, dated (sprint 1 of January 2027, owner, 27 December 2026)
 
@@ -10570,6 +10570,24 @@ que des taux comparables tiennent un an après. »
   then the server computes them for each new profile (right, but slower) and CL4 of `redteam_classe.py` stays red on the pull request.
 - Method: `docs/methode-securite-solide.md`, 4 sexies. Red team `scripts/redteam_tenue.py`, TN10: `--real` derives every word again on eighteen
   profiles, and measures the proof of the exception again. It fails when one of the three types falls under 70 in 100.
+
+## Two reliability tests read the right figure (sprint 12, 30 December 2026)
+
+No zone and no rate changes: only the word « forte » or « moyenne » of the formations below, and three sentences for a bac techno or pro that name the
+figure read.
+
+- **The campaign before, bac techno and pro** (`journey._prev_route_ok`, `lec.une`): the rate the fiche published first, our estimate only where it
+  published none. 27820, 100 % two campaigns running, was held back by an estimate of 59 %; 14565 loses « forte », its fiche published 66 % for 2025.
+  Per profile: 1 to 14 sécurités gained, 0 to 2 lost.
+- **The figure is named.** The page may also show our estimate, on the other side of 70 % (10310: 46 % estimated, 78 % published). « Pourquoi cette zone ? »
+  now says « le taux de votre bac », and « nous lisons le taux publié sur la fiche Parcoursup pour au moins 20 candidats, sinon notre estimation ».
+- **Under 5 points from a limit** (`journey.pres_seuil`): only where the rate decides, as its own text said. A « cible » held by the share of admits stays
+  a « cible » at 72 % as at 68 %. Such zones kept their category 79 % of the time (« ambitieux »: 76 %), against 63 % and 46 % where the rate decides. Bac général: « forte » again for 0 to 50
+  formations with a mention, 141 to 160 without one. The answer is served on each row (`pres_seuil`), because a list does not carry the share.
+- **Left as it was, on purpose:** the estimates of 2023 and 2024 built on more proposals than candidates (`series_access_sql`, `reorientation.block`). Capping
+  them would change figures the site prints: 23 points of « Où je me situe » (bac techno and pro) and the estimate of nine old fiches (11742 in 2023). The `taux_ci` parameter of `classify_zone`, never used, is removed.
+- Red teams: AF2 of `scripts/redteam_audit8f.py` (the flag written again from the raw fiches, both ways), FB1, FB2 and FB6 of `scripts/redteam_fiabilite.py`
+  (server, page, the average on a formation's page and in Mes vœux, Plan B, the map). Method: `docs/methode-securite-solide.md`, 4 quater and 4 septies.
 
 ## The hiring figure of a job page is the job's own profession, compared with 2019 (owner, 28 December 2026)
 

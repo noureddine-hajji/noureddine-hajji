@@ -186,8 +186,8 @@ def r34(c: Ctx):
     if "const shareV = x.spe && x.taux >= R.securite_access ? ZW_SPE" not in code(body(c.js, "zoneWhyHtml")) or "const ZW_SPE" not in c.js:
         bad.append("« Pourquoi » does not say why the share is not asked")
     lire = code(body(c.js, "lire"))
-    if lire.count("L.spe)") < 2:
-        bad.append("lire does not pass lec.spe to both readings")
+    if lire.count("L.spe)") < 3:                       # the third since sprint 12: the rate near a limit (presSeuilDe)
+        bad.append("lire does not pass lec.spe to its three readings")
     why = code(body(c.js, "zoneWhyData"))
     if why.count("L.spe)") < 3 or "spe: !!L.spe" not in why:
         bad.append("zoneWhyData does not read lec.spe")
@@ -259,7 +259,7 @@ def mutants(c: Ctx):
     yield "R31", "own row checked after the mention cutoffs", {"journey": m(m(jy, '    if spe and taux >= z["securite_access"]:\n        return "securite"                            # before every mention cutoff (Codex, PR 256)\n', ''), '    if taux >= z["securite_access"] and cdf >= z["securite_cdf"]:', '    if taux >= z["securite_access"] and (spe or cdf >= z["securite_cdf"]):')}
     yield "R32", "page ignores the own row", {"js": m(js, '  if (spe && taux >= z.securite_access) return "securite";', '  if (false) return "securite";')}
     yield "R32", "page own row after the mention cutoffs", {"js": m(m(js, '  if (spe && taux >= z.securite_access) return "securite";        // before every mention cutoff (Codex, PR 256)\n', ''), "if (taux >= z.securite_access && cdf >= z.securite_cdf)", "if (taux >= z.securite_access && (spe || cdf >= z.securite_cdf))")}
-    yield "R31", "own row needs mention data", {"journey": m(jy, '    if spe and taux is not None and taux >= ZONE_RULES["securite_access"]:\n        t_uncertain = any(tp < ZONE_RULES["securite_access"] for tp in t_probes)\n        return {"zone": "securite", "uncertain": t_uncertain}', '    if False:\n        return {"zone": "securite", "uncertain": False}')}
+    yield "R31", "own row needs mention data", {"journey": m(jy, '    if spe and taux is not None and taux >= ZONE_RULES["securite_access"]:\n        return {"zone": "securite", "uncertain": False}', '    if False:\n        return {"zone": "securite", "uncertain": False}')}
     yield "R32", "page own row needs mention data", {"js": m(js, '  if (spe && isNum(taux) && taux >= ZONE_RULES.securite_access) return { zone: "securite", uncertain: false };', '  if (false) return { zone: "securite", uncertain: false };')}
     yield "R33", "bac techno gets the rule", {"journey": m(jy, 'own_spe = serie == "bp" and own_line', 'own_spe = serie != "bg" and own_line')}
     yield "R33", "the rule never applied", {"journey": m(jy, 'own_spe = serie == "bp" and own_line', 'own_spe = False')}

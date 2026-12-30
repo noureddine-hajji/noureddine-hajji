@@ -113,6 +113,19 @@ The rates the fiches publish, 2025 to 2026, 20 candidates or more both years: ho
 solid sécurité do not change. Only the side where the rate decides counts: an « ambitieux » from 30 % and a « cible » from 70 % hold to the
 admits' share, not to the rate. About one « forte » in five of these two categories becomes « moyenne ».
 
+**Corrected on 30 December 2026.** The rule read the rate only, so it also lowered zones the rate does not hold: a « cible » at 68 % with 40 %
+of the admits at the student's level or lower is still a « cible » at 72 %. It now asks whether crossing the threshold would change the zone, at the share
+the zone is read on. The same back-test (bac général, targets 2023 and 2024, readings without hesitation), how many kept their category:
+
+| Under 5 points from a threshold | cible | ambitieux |
+|---|---|---|
+| the rate decides (« moyenne ») | 63 % (5,865) | 46 % (2,830) |
+| the share of admits holds the zone (« forte » again) | 79 % (242) | 76 % (132) |
+| 5 points or more away | 83 % (23,515) | 84 % (10,339) |
+
+« Forte » again, bac général: 0 to 50 formations with a mention, 141 to 160 without one. Bac techno and pro: 0 to 2 with a mention, 44 (STMG) and 63
+(bac pro) without one. None is lowered.
+
 **Rejected.** Ten points instead of five: the 5-10 band holds 69 to 77 % of the time, close to the zones in general, and the word « forte »
 would become rare. The « Autres » line is not touched here: its zones held as often as a named pair's (82 % and 80 % for a cible). For a
 sécurité from 80 to 90 % it is another matter: see 4 sexies.
@@ -220,6 +233,14 @@ With two sécurités drawn at random in the profile's own ones, the lists that s
 
 **Not extended**, as told to the owner: at 90 % and more, families that held less keep « forte » (« Autres » line: 31 of 45 for the BTS, 11 of 21 for the
 L.AS). It reverses the decision of 27 December (« Autres » line unchanged), which rested on the « cible » measure.
+
+## 4 septies. The campaign before, for a bac techno or pro: the published rate first (30 December 2026)
+Such a sécurité is solid only if the campaign before reached 70 % too (15 December). The test read our estimate of 2025, although the fiche
+publishes the rate of 2025. It now reads the published rate (20 candidates, counted like the ministry), our estimate only where there is none. It corrects
+both ways: 27820 (licence AES, Périgueux), 100 % on the fiche two campaigns running, was held back by an estimate of 59 %; 14565 loses « forte », its fiche
+published 66 % for 2025. Solid sécurités, on the warehouse of 30 December 2026: STI2D assez bien 407 to 419 (14 gained, 2 lost), STMG without a mention 256 to 262, ST2S assez bien 385
+to 394 (10 gained, 1 lost), bac techno without a series, bien 536 to 547, bac pro assez bien 182 to 183, bac pro without a mention 15, unchanged.
+« Pourquoi cette zone ? » names the figure read, because the page may also show our estimate on the other side of 70 % (10310: 46 % estimated, 78 % published).
 
 ## 5. Limits
 - One full transition only for the reports and the fiches, a year when rates fell by 3 to 5 points on average. In a calm year 80 % is careful.

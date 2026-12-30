@@ -100,7 +100,7 @@ def top(js: str, name: str) -> str:
 
 JS_NAMES = ("esc", "fmt", "MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "erf", "withinBand", "bandParam",
             "localAverage", "vxProfile", "ZONE_RULES", "MIN_BOUNDS_N", "ZONE_RANK", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum",
-            "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "FIAB_ZONES", "relire", "presSeuil", "sautDe", "fiabiliteOf", "relireVue", "lectureOf", "readList", "carteZonesLocal",
+            "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "presSeuilDe", "FIAB_ZONES", "relire", "presSeuil", "sautDe", "fiabiliteOf", "relireVue", "lectureOf", "readList", "carteZonesLocal",
             "zoneSerie", "ZONE_TAUX", "zoneHelp", "ZONE_NOT_CHANCE", "ZONE_AXIS", "ZONE_AXIS_VOIE", "zoneAxis", "ZONES", "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "zonePillHtml",
             "zoneBadge", "fiabChip", "FIAB_HELP", "zoneLegend", "SOLIDE_BADGES", "VX_MSG", "zoneTiles")
 DISPATCH = r"""
@@ -494,7 +494,7 @@ MUTANTS = [
      '    return (p + z["zone"], bool(z.get("uncertain")))', "SL4"),
     ("calibration", "large read on the point", '    return {**z, "large": serie == "bg" and J.is_large(z["zone"], z["uncertain"], taux, rd["ci_zone"][0])}',
      '    return {**z, "large": serie == "bg" and J.is_large(z["zone"], z["uncertain"], taux, rd["cdf_zone"])}', "SL4"),
-    ("planb", "Plan B view drops the flag", '"zone", "uncertain", "large", "hesite", "fiabilite",\n            "taux_acces_ens", "taux_zone"', '"zone", "uncertain", "hesite", "fiabilite",\n            "taux_acces_ens", "taux_zone"', "SL6"),
+    ("planb", "Plan B view drops the flag", '"zone", "uncertain", "large", "hesite", "fiabilite", "pres_seuil",\n            "taux_acces_ens", "taux_zone"', '"zone", "uncertain", "hesite", "fiabilite", "pres_seuil",\n            "taux_acces_ens", "taux_zone"', "SL6"),
     ("carte", "map answer drops the flag", '    return {"zones": out, "larges": sorted(larges), ', '    return {"zones": out, ', "SL6"),
     ("js", "page twin ignores the uniform hypothesis", "const large = !!bg && isLarge(zone, uncertain, taux, r.ciz[0]) && isLarge(zone, uncertain, taux, loU);",
      "const large = !!bg && isLarge(zone, uncertain, taux, r.ciz[0]);", "SL2"),

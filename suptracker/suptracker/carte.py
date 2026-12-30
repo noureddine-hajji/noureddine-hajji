@@ -1109,7 +1109,7 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
         if f.get("hesite"):        # owner, 2026-12-16: « fiabilité faible », the reading hesitates between two zones
             hesitantes.append(f["cod_aff_form"])
         # owner, 2026-12-27: never « fiabilité forte » near the zone's threshold; 28 December: nor when the bac's rate changed band in one year
-        if J.pres_seuil(f["zone"], f["taux_zone"]) or (f["lec"]["saut"] and f["zone"] in ("cible", "ambitieux")):
+        if f["pres_seuil"] or (f["lec"]["saut"] and f["zone"] in ("cible", "ambitieux")):
             proches.append(f["cod_aff_form"])
         # owner, 2026-12-24: the filter tells « rare pour votre bac » (too few candidates or admits of the bac: the usual reason of
         # an indéterminé) from a figure the ministry does not publish (no access rate, or the admits' mentions unknown): these few

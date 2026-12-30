@@ -28,7 +28,7 @@ CHECKS: list = []
 RETIRES = {"filiere", "complement", "contrat_etab", "fiche_url", "select_form", "subwish_flag", "s_camps", "s_zero_camps", "years", "academie"}
 SOUS = {"trend": {"acc_tot"}, "group": {"group", "specialty_split"}}
 # what a row of the list goes through in app.js, from the answer to the cell
-PAGE = ("stage2Local", "relire", "lire", "lecturesDe", "zoneBadgeOf", "zoneAxisNote", "situeTaux", "bgCell", "moyRange", "scatter",
+PAGE = ("stage2Local", "relire", "lire", "presSeuilDe", "lecturesDe", "zoneBadgeOf", "zoneAxisNote", "situeTaux", "bgCell", "moyRange", "scatter",
         "carteSortName", "spark", "offerBadges", "offerList", "repereCell", "presSeuil", "sautDe", "fiabiliteOf",
         "situeMention", "situeTitre", "situeMots", "situeCle", "situeMemes", "situeNumero", "situePayant", "situeFrais", "situeNomHtml", "situeBouton")
 
@@ -99,7 +99,7 @@ def sl2(c):
         bad += [(nom, f"group.{k}") for k in SOUS["group"] if re.search(r"\bgroup\??\." + k + r"\b", b)]
     vue = corps(c.js, "viewParcours")
     bad += [("viewParcours", f"group.{k}") for k in SOUS["group"] if re.search(r"\bgroup\??\." + k + r"\b", vue)]
-    bad += [(nom, "trend.acc_tot") for nom in ("spark", "relire", "lire") if "acc_tot" in corps(c.js, nom)]
+    bad += [(nom, "trend.acc_tot") for nom in ("spark", "relire", "lire", "presSeuilDe") if "acc_tot" in corps(c.js, nom)]
     bad += [("viewParcours", k) for k in RETIRES if re.search(r"(?<!\w)f\??\." + k + r"\b", vue)]
     if len(re.findall(r"api\(`/api/journey/stage2", c.js)) != 1 or "api(`/api/journey/stage2" not in vue:
         bad.append("another page asks this answer: check what it reads")

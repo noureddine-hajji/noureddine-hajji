@@ -98,14 +98,15 @@ function zoneBadgeOf(f, court, serie) {
 // = every other uncertain or small-cohort zone, or a rate near the zone's threshold (presSeuil)
 const FIAB_ZONES = ["securite", "cible", "ambitieux", "hors_profil"];
 // owner, 2026-12-27 (journey.pres_seuil): the rate is under 5 points from the threshold that holds this « cible » or « ambitieux »: on the
-// side where the rate decides only. A search card has no rate of its own: applyZones says it (`pres_seuil`)
-function presSeuil(f) {
-  if (!f || (f.zone !== "cible" && f.zone !== "ambitieux")) return false;
-  if (typeof f.pres_seuil === "boolean") return f.pres_seuil;
-  const t = tauxZone(f), { ambitieux_access: bas, securite_access: haut, pres_seuil: d } = ZONE_RULES;
-  if (!isNum(t)) return false;
-  return f.zone === "ambitieux" ? bas - d < t && t < bas : (bas <= t && t < bas + d) || (haut - d < t && t < haut);
+// side where the rate decides only (sprint 12: never where crossing it would leave the zone as it is, the share of admits holding it).
+// Read with the share (`lire`, stage 2); every page's row carries the answer (`pres_seuil`)
+function presSeuilDe(zone, t, part, spe) {
+  const { ambitieux_access: bas, securite_access: haut, pres_seuil: d } = ZONE_RULES;
+  if (!isNum(t) || !isNum(part)) return false;
+  if (zone === "ambitieux") return bas - d < t && t < bas && zoneOf(bas, part, spe) !== zone;
+  return zone === "cible" && ((bas <= t && t < bas + d) || (haut - d < t && t < haut && zoneOf(haut, part, spe) !== zone));
 }
+const presSeuil = (f) => !!f && (f.zone === "cible" || f.zone === "ambitieux") && !!f.pres_seuil;
 // owner, 28 December 2026 (journey.saut): the rate the fiche publishes for the student's bac was in another band (under 30 %, 30 to 70 %, from
 // 70 %) the campaign before: a « cible » or an « ambitieux » is then never « fiabilité forte »
 // Plan B and « Compléter ma liste » send the two rates (`saut`), without `lec`

@@ -239,23 +239,20 @@ def zf1(c: Ctx):
     return not bad and not vacuous, f"readings {dict(kinds)}; fiche rows never read {dict(left)}; problems {bad[:3]}"
 
 
-def une_of(serie: str, f: dict) -> bool:
-    """Audit 8 sixth pass (owner's decision 2), re-derived from the row's trend: a bac techno / pro sécurité needs the previous
-    campaign's route access >= 70 too."""
+def une_of(serie: str, f: dict, une) -> bool:
+    """Audit 8 sixth pass (owner's decision 2): a bac techno / pro sécurité needs the previous campaign's route access >= 70 too. `une` writes it again
+    from the raw figures (redteam_audit8f.une_de: since sprint 12 the rate the fiche published, our estimate without one)."""
     if serie == "bg":          # audit 10, PR 5: the bac général rate the fiche published before, under 70 (re-derived by redteam_lecture LE1)
         return bool(f["lec"]["une"])
-    tr = [t for t in (f.get("trend") or []) if t]
-    if serie == "bg" or not tr:
-        return serie != "bg"
-    # the campaign its rate is read on (owner, 2026-12-22: the next campaign first), else the latest of the ministry
-    last = (f.get("taux_zone_source") or {}).get("session") or max(t["session"] for t in tr)
-    return not any(t["session"] == last - 1 and t.get("taux_acces_ens") is not None and t["taux_acces_ens"] >= 70 for t in tr)
+    return une(f, serie)
 
 
 @check("ZF2 the zone: classify_zone on that rate; fewer than 20 candidates of the route stay « indéterminé »")
 def zf2(c: Ctx):
     J = c.mod("journey")
     bad, changed, n, fragile = [], Counter(), 0, 0
+    from redteam_audit8f import une_de
+    une = une_de(c.con)
     for tk, dkey, serie, f in rows_of(c, J):
         if f["zone"] == "non_ouvert":
             continue
@@ -279,7 +276,7 @@ def zf2(c: Ctx):
         # owner, 2026-12-24: so is any sécurité read on a rate under the « solide » level (80 %, redteam_solide80)
         # owner, 2026-12-28: and one whose comparable rates held under 70 times in 100 (lec.bas, re-derived in redteam_tenue TN8)
         # owner, 2026-12-30: and one from 80 to 90 % whose comparable rates were never measured (lec.muet, TN10)
-        if want["zone"] == "securite" and (une_of(serie, f) or route or f["lec"]["bas"] or f["lec"]["muet"] or f["taux_zone"] < 80):
+        if want["zone"] == "securite" and (une_of(serie, f, une) or route or f["lec"]["bas"] or f["lec"]["muet"] or f["taux_zone"] < 80):
             want = {**want, "uncertain": True}
         if (f["zone"], f["uncertain"]) != (want["zone"], want["uncertain"]):
             bad.append((tk, dkey, serie, f["cod_aff_form"], f["zone"], want["zone"]))

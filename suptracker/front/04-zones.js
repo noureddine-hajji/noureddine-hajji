@@ -152,7 +152,7 @@ function lire(L, taux, band, g, bg) {
   // audit 8 (second pass): with an average, the share printed beside the zone is the one the zone reads: the student's own bac
   // (series bounds) when they are published, each within-band hypothesis read the same way; else every bac
   const su = r.sp ? at(wu).sp : null;
-  return { ...r, w, wu, zone, uncertain, large, hesite: hesite0 && FIAB_ZONES.includes(zone),
+  return { ...r, w, wu, zone, uncertain, large, hesite: hesite0 && FIAB_ZONES.includes(zone), pres_seuil: presSeuilDe(zone, taux, r.cz, L.spe),
     position: !n ? null : { normale: r.k / n, uniforme: (L.kt - (1 - wu) * L.kb) / n, bornes: [(L.kt - L.kb) / n, L.kt / n] },
     // audit 8 ninth pass (Léa F1): the bac's own published interval travels with the value placed in it (journey._position_serie)
     position_serie: r.sp && su ? { normale: r.sp.cdf_used, uniforme: su.cdf_used, n: r.sp.n, bornes: r.sp.bounds || null } : null };
@@ -173,7 +173,7 @@ function situeTaux(f, serie) {
 function relire(f, band, g) {
   if (!f || !f.lec || g === null) return f;
   const r = lire(f.lec, tauxZone(f), band, g, f.serie === "bg");
-  return { ...f, zone: r.zone, uncertain: r.uncertain, large: r.large, hesite: r.hesite, fiabilite: fiabiliteOf({ ...f, ...r }), cdf: r.cdf, cdf_ci: [r.lo, r.hi], spos: r.sp, position: r.position,
+  return { ...f, zone: r.zone, uncertain: r.uncertain, large: r.large, hesite: r.hesite, pres_seuil: r.pres_seuil, fiabilite: fiabiliteOf({ ...f, ...r }), cdf: r.cdf, cdf_ci: [r.lo, r.hi], spos: r.sp, position: r.position,
     trend: Array.isArray(f.trend) ? f.trend.map((t) => (isNum(t.kt) ? { ...t, cdf: t.n ? (t.kt - (1 - r.w) * t.kb) / t.n : null } : t)) : f.trend,
     // calibration.attach(continuous): the share's ranges and the zone's stability were measured on the band's reading
     repere: f.repere ? { ...f.repere, cdf_hat: null, cdf_lo: null, cdf_hi: null, zone_confirmed: null, zone_n: null, cdf_etat: null, continu: true } : f.repere };
@@ -182,7 +182,7 @@ function relire(f, band, g) {
 function relireVue(v, band, g) {
   if (!v || !v.lec || g === null) return v;
   const r = lire(v.lec, tauxZone(v), band, g, v.serie === "bg");
-  return { ...v, zone: r.zone, uncertain: r.uncertain, large: r.large, hesite: r.hesite, fiabilite: fiabiliteOf({ ...v, ...r }), position: r.sp ? r.sp.cdf_used : r.cdf, bounds: r.sp ? r.sp.bounds : null,
+  return { ...v, zone: r.zone, uncertain: r.uncertain, large: r.large, hesite: r.hesite, pres_seuil: r.pres_seuil, fiabilite: fiabiliteOf({ ...v, ...r }), position: r.sp ? r.sp.cdf_used : r.cdf, bounds: r.sp ? r.sp.bounds : null,
     _pm: r.position_serie ? { ...r.position_serie, serie: true } : r.position && { ...r.position, n: v.lec.n } };
 }
 // the profile's reading: the band sent, the average kept (null = no average: the answer is used as it came)
@@ -367,7 +367,7 @@ function carteZonesLocal(z, p) {
     if (r.large) larges.push(cod);
     if (r.uncertain) incertaines.push(cod);
     if (r.hesite) hesitantes.push(cod);
-    if (presSeuil({ zone: r.zone, taux_zone: x.taux_zone, taux_acces_ens: x.taux_acces_ens }) || sautDe({ zone: r.zone, lec: x.lec })) proches.push(cod);
+    if (r.pres_seuil || sautDe({ zone: r.zone, lec: x.lec })) proches.push(cod);
     if (x.lec.ouv && ["cible", "ambitieux", "hors_profil"].includes(r.zone)) ouvertes.push(cod);      // the académie is compared by applyZones
   }
   // PR T4: fewer than 10 admits of the student's bac does not depend on the average: the server's list is kept

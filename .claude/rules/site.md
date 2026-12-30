@@ -1023,7 +1023,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   the chip. forte = a sure reading and not a small cohort (for a sécurité EXACTLY « sécurité solide »: the alert, its count and
   `securite_sure` unchanged); faible = the reading itself hesitates between two zones (`hesite`, set before the two-campaign and
   own-series rules; since 26 December 2026 a route published at 90 % at two campaigns running counts too, `route_solide`); moyenne = every other uncertain or small-cohort zone, and (owner, 27 December 2026) a « cible » or « ambitieux » whose rate is under
-  5 points from the threshold that holds it (`journey.pres_seuil`, page `presSeuil`, the map's `proches`), or (owner, 30 December 2026) a sécurité read from
+  5 points from the threshold that holds it, where the rate decides the zone and not the share of admits (`journey.pres_seuil`, page `presSeuilDe`, served as `pres_seuil`, the map's `proches`), or (owner, 30 December 2026) a sécurité read from
   80 to 90 % that no band measures (`tenue.muette`, `lec.muet`; CPGE, engineering and business schools spared; red team tenue TN10). Red team `redteam_fiabilite.py` (FB1-FB7).
 - **Audit 8, eighth pass (owner, 2026-12-16: « Lancer J et V »; red team `redteam_audit8h.py` AH1-AH9).** The profile figure's source
   says « fiche Parcoursup <year> » / « rapport du jury <year> » (`prSrcShort`); the official rate standing for a profile is never

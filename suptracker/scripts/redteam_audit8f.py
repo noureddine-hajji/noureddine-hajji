@@ -6,7 +6,7 @@
       sentence (PLACES_PRIO), with the link to a fiche of the list (a parcoursup.fr address), never for a bac général or a list
       without such a vœu; said in the « aucune sécurité » alert of Mes vœux, the one-page and shared lists, and Compléter
   AF2 decision 2: a bac techno / pro sécurité is uncertain unless the previous campaign's route access also reached the sécurité
-      threshold (journey._prev_route_ok, lec.une); the page's twin (lire, zoneWhyData) reads the same flag and says why;
+      threshold (journey._prev_route_ok, lec.une): the rate its fiche published, our estimate only without one (sprint 12); the page's twin (lire, zoneWhyData) reads the same flag and says why;
       on the real warehouse no « sure » techno / pro sécurité has lec.une
   AF3 one name per figure: the official rate as the profile's figure is « Taux d'accès officiel » on L'essentiel, never repeated
       under it; hors-profil has an uncertain name; the small-cohort note only on reading zones
@@ -154,6 +154,31 @@ def af1(c: Ctx):
 
 
 # ------------------------------------------------------------------ AF2
+def une_de(con):
+    """(row of stage 2, série) -> lec.une of a bac techno or pro, written again from the raw figures: the campaign before the one the zone is read
+    on, the rate its fiche published for the bac (counted by the ministry, 20 candidates, a proposal), else our estimate of the trend; under
+    70 % or without either = true. Read by redteam_lecture, redteam_zone_paire and redteam_zone_profil too."""
+    ici = {r[0] for r in con.execute("SELECT table_name FROM information_schema.tables").fetchall()}
+    publie = {}
+    if "fiche_profil" in ici:
+        for b in ("bt", "bp"):
+            for cod, y, t in con.execute(f"""SELECT p.cod_aff_form, p.annee, p.taux FROM core.fiche_profil p LEFT JOIN core.formation_year m
+                    ON m.session = p.annee AND m.cod_aff_form = p.cod_aff_form WHERE p.bac = '{b}' AND p.concorde AND p.candidats >= 20
+                    AND p.taux IS NOT NULL AND coalesce(m.prop_tot_{b}, 1) > 0""").fetchall():
+                publie[b, cod, y] = t
+    latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+
+    def une(f: dict, serie: str) -> bool:
+        z = f.get("taux_zone_source") or {}
+        y = (latest if z.get("source") in (None, "tous") else z["session"]) - 1
+        t = publie.get((serie, f["cod_aff_form"], y))
+        if t is None:
+            t = next((x["taux_acces_ens"] for x in f.get("trend") or [] if x and x["session"] == y), None)
+        return t is None or t < 70
+    une.publie, une.latest = publie, latest
+    return une
+
+
 UNE_SERVEUR = '''"une": (avant.get(x["cod_aff_form"], 100.0) < ZONE_RULES["securite_access"] if serie == "bg"
                             else not _prev_route_ok('''
 
@@ -169,6 +194,11 @@ def af2(c: Ctx):
                         ([{"session": 2024, "taux_acces_ens": None}], False), (None, False)):
         if f(trend, 2025) != want:
             bad.append(f"_prev_route_ok({trend}) != {want}")
+    # sprint 12: the rate the fiche published decides, both ways; the estimate only without one
+    bas, haut = ([{"session": 2025, "taux_acces_ens": v}] for v in (59.0, 98.0))
+    if [f(bas, 2026, 100.0), f(haut, 2026, 49.0), f(haut, 2026, 0.0), f(None, 2026, 70.0), f(haut, 2026, 69.9), f(haut, 2026, None), f(bas, 2026, None)] != [
+            True, False, False, True, False, True, False]:
+        bad.append("the published rate does not decide")
     # owner, 2026-12-24 (audit 10, PR 5): bac général too, on the campaign before its fiche publishes (redteam_solide80 SO8)
     if UNE_SERVEUR not in c.journey:
         bad.append("lec.une is not the two-campaign rule")
@@ -180,7 +210,14 @@ def af2(c: Ctx):
     zw = top(c.js, "zoneWhyData")
     if 'L.une && c.zone === "securite") unc = "une"' not in zw or 'x.unc === "une"' not in top(c.js, "zoneWhyHtml") + c.js:
         bad.append("« Pourquoi cette zone ? » does not say why")
-    k = con()
+    # sprint 12: the sentences name the figure read (the fiche's, else our estimate): the page may show our estimate on the other side of 70 %
+    lu = "Pour cette campagne, nous lisons le taux publié sur la fiche Parcoursup pour au moins 20 candidats, sinon notre estimation."
+    zh = top(c.js, "zoneWhyHtml")
+    if f'const avantLu = "{lu}";' not in zh or "n'atteignait pas ${fmt(R.securite_access)} %, ou n'est pas connu. ${avantLu} Une" not in zh or '${x.prevRoute ? "" : ` ${avantLu}`}' not in zh:
+        bad.append("the figure read for the campaign before is not named")
+    if "accès de votre bac" in zh or "accès de votre bac" in top(c.js, "zoneStabTxt"):
+        bad.append("a published rate under the name of our estimate")
+    k = None if bad else con()
     if k is None:
         return not bad, "; ".join(bad) or "rule only (no warehouse)"
     try:
@@ -197,7 +234,23 @@ def af2(c: Ctx):
                         if x["lec"]["une"]:
                             bad.append(f"{x['cod_aff_form']} sure on one campaign")
                             break
-        return not bad, "; ".join(bad[:4]) or f"{n} rows, {sure} sure sécurités all on two campaigns"
+        # sprint 12: every formation of two profiles, the flag written again; the published rate corrects our estimate both ways
+        une, sens = une_de(k), {True: 0, False: 0}
+        cods = [r[0] for r in k.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = ?", [une.latest]).fetchall()]
+        types_ = [r[0] for r in k.execute("SELECT DISTINCT spe_type_key FROM core.taxonomy_rule WHERE spe_type_key IS NOT NULL").fetchall()] + [J.SANS_TYPE]
+        for serie in ("bt", "bp"):
+            for x in J.stage2(k, None, "ab", J.SANS_TYPE, serie=serie, only=cods, types=types_, limit=99999, villes=False)["formations"]:
+                w = une(x, serie)
+                if x["lec"]["une"] != w:
+                    bad.append(f"{serie} {x['cod_aff_form']} une {x['lec']['une']}, not {w}")
+                z = x.get("taux_zone_source") or {}
+                y = (une.latest if z.get("source") in (None, "tous") else z["session"]) - 1
+                est = next((t["taux_acces_ens"] for t in x["trend"] if t["session"] == y), None)
+                if (serie, x["cod_aff_form"], y) in une.publie and (est is None or est < 70) != w:
+                    sens[w] += 1
+        if len(cods) > 5000 and not (sens[True] and sens[False]):
+            bad.append(f"vacuous: the published rate never corrects the estimate one way {sens}")
+        return not bad, "; ".join(bad[:4]) or f"{n} rows, {sure} sure sécurités all on two campaigns; estimate corrected: {sens[False]} up, {sens[True]} down"
     finally:
         k.close()
 
@@ -345,6 +398,12 @@ def mutants(c: Ctx):
     yield "AF2", "server ignores", {"journey": m(c.journey, 'if (x["lec"]["une"] or x["lec"]["route"] or x["hors_secteur"]) and x["zone"] == "securite":\n            x["uncertain"] = True', 'if False:\n            pass')}
     yield "AF2", "page ignores", {"js": m(js, '  if ((L.une || L.route || L.sect) && zone === "securite") uncertain = true;', "")}
     yield "AF2", "techno and pro no longer judged", {"journey": m(c.journey, UNE_SERVEUR, UNE_SERVEUR.replace("else not _prev_route_ok(", "else False and _prev_route_ok("))}
+    yield "AF2", "the figure read not named", {"js": m(js, "ou n'est pas connu. ${avantLu} Une", "ou n'est pas connu. Une")}
+    yield "AF2", "held two campaigns, the figure not named", {"js": m(js, '${x.prevRoute ? "" : ` ${avantLu}`}', "")}
+    yield "AF2", "our estimate read first", {"journey": m(c.journey, 'latest, avant.get(x["cod_aff_form"]))),', "latest)),")}
+    yield "AF2", "a published rate that only helps", {"journey": m(c.journey, "    if publie is not None:\n        return publie", '    if publie is not None and publie >= ZONE_RULES["securite_access"]:\n        return publie')}
+    yield "AF2", "a published rate that only withdraws", {"journey": m(c.journey, "    if publie is not None:\n        return publie", '    if publie is not None and publie < ZONE_RULES["securite_access"]:\n        return publie')}
+    yield "AF2", "a published zero read as missing", {"journey": m(c.journey, "    if publie is not None:\n        return publie", "    if publie:\n        return publie")}
     yield "AF3", "profile name back", {"js": m(js, 'const head = pr && pr.source === "officiel" ? (', 'const head = false ? (')}
     yield "AF3", "official twice", {"js": m(js, 'duo && !(pr && pr.source === "officiel") ? offLine : ""', 'duo ? offLine : ""')}
     yield "AF3", "hors-profil sure", {"js": m(js, 'unc: "Hors-profil incertain", ', "")}

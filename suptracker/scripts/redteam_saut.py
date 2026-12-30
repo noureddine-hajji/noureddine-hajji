@@ -27,7 +27,7 @@ from redteam_audit8g import node, top  # noqa: E402
 DB = ROOT / "data" / "suptracker.duckdb"
 FICHIERS = {k: ROOT / "suptracker" / v for k, v in {"js": "static/app.js", "jpy": "journey.py", "carte": "carte.py", "voeux": "voeux.py", "planb": "planb.py"}.items()}
 PROFILS = (("bp", "ab", None), ("bt", "b", None), ("bg", "ab", "MATHS+PC"), ("bg", "b", "HGGSP+SES"))
-LIRE = ("isNum", "ZONE_RULES", "FIAB_ZONES", "MIN_BOUNDS_N", "BANDS", "BAND_SIGMA", "erf", "withinBand", "wilsonCI", "zoneOf", "classifyZone", "isLarge", "seriesPos", "lecAt", "lire",
+LIRE = ("isNum", "ZONE_RULES", "FIAB_ZONES", "MIN_BOUNDS_N", "BANDS", "BAND_SIGMA", "erf", "withinBand", "wilsonCI", "zoneOf", "classifyZone", "isLarge", "seriesPos", "lecAt", "lire", "presSeuilDe",
         "tauxZone", "presSeuil", "sautDe", "fiabiliteOf")
 MOTS = ("isNum", "fmt", "pct1", "ZONE_RULES", "sautTxt")
 
@@ -76,7 +76,7 @@ def sa1(s: dict, real: bool, profils=PROFILS) -> list:
                 bad.append((serie, c, "flag", f["lec"]["saut"], c in want))
             vise = z in ("cible", "ambitieux") and c in want
             n += vise
-            sans = J.fiabilite(z, f["hesite"], f["uncertain"], f["small_cohort"], f["hors_secteur"], J.pres_seuil(z, f["taux_zone"]))
+            sans = J.fiabilite(z, f["hesite"], f["uncertain"], f["small_cohort"], f["hors_secteur"], f["pres_seuil"])      # pres_seuil: written again in redteam_fiabilite FB1 and FB6
             if f["fiabilite"] != ("moyenne" if vise and sans == "forte" else sans):
                 bad.append((serie, c, z, sans, f["fiabilite"]))
         if n < 300:
@@ -106,7 +106,7 @@ def sa3(s: dict) -> list:
             "bac": False, "bas": False, "muet": False}
     cas = [(t, saut) for t in (12.0, 50.0, 20.0, 85.0) for saut in (False, True)]
     out = node(s["js"], LIRE, """IN.map(([L, t]) => { const plat = { zone: zoneOf(t, L.kt / L.n), taux_zone: t, lec: L }, m = lire(L, t, "ab", 12.9, true);
-        return [plat.zone, fiabiliteOf(plat), m.zone, m.uncertain, fiabiliteOf({ ...plat, ...m }), presSeuil({ ...plat, zone: m.zone })]; })""", [[{**base, "saut": saut}, t] for t, saut in cas])
+        return [plat.zone, fiabiliteOf(plat), m.zone, m.uncertain, fiabiliteOf({ ...plat, ...m }), presSeuil({ ...plat, ...m })]; })""", [[{**base, "saut": saut}, t] for t, saut in cas])
     bad = []
     for (t, saut), (z, fi, zm, unc, fm, pm) in zip(cas, out):
         if z not in ("cible", "ambitieux") or fi != ("moyenne" if saut else "forte") or fm == "forte" and saut or not saut and not unc and not pm and fm != "forte":
