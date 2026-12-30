@@ -689,3 +689,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   says to print the list before the site stops, because it will no longer show afterwards; the privacy page's opening lines say the searched words are received,
   counted and kept 62 days at most; the storage provider also keeps, two days, the counter that limits abuse; to find a message again, give its day, a few of its
   words and the e-mail address if one was left (the page said no message was linked to an identity, false when an address is left).
+- 30 December 2026, later (owner: « remplace « publié » par « calculé » sur ces fourchettes »): the wide range of the admits, read inside the student's mention
+  over several campaigns, says « calculé » on the card, in L'essentiel, in « Mes vœux » and in « Pourquoi cette zone ? », as the shared list already did. The
+  counts of one campaign keep « chiffres publiés ».

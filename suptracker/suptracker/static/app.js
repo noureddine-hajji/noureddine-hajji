@@ -441,7 +441,7 @@ function zoneWhyHtml(f, p, id) {
   const range = x.bounds && x.bounds[1] - x.bounds[0] >= 0.005 && !x.avg
     ? ` Les chiffres publiés la placent entre ${S(x.bounds[0])} et ${S(x.bounds[1])} ; la zone retient ${S(x.share)}.`
     // audit 8 tenth pass (Léa M1): the wide published range for the student's bac, said HERE only (never a second figure on the page)
-    : posWide(posW) ? ` Pour votre bac, les chiffres publiés disent seulement « entre ${S(posW.bornes[0])} et ${S(posW.bornes[1])} » ; l'estimation suit tous les admis à l'intérieur de cette fourchette.` : "";
+    : posWide(posW) ? ` Pour votre bac, les chiffres calculés disent seulement « entre ${S(posW.bornes[0])} et ${S(posW.bornes[1])} » ; l'estimation suit tous les admis à l'intérieur de cette fourchette.` : "";
   // the name the zone's badge prints (zoneBadgeOf, owner 2026-12-16): the category, then its reliability (audit 8 ninth pass: the
   // conclusion still said « Sécurité incertaine », a name no badge prints any more)
   const fl = fiabiliteOf(f), weak = !!(x.unc || (x.small && x.zone === "securite"));
@@ -3357,16 +3357,17 @@ const posWide = (pos) => !!(pos && pos.moyenne && pos.serie && Array.isArray(pos
 function posMainTxt(pos) {
   return posWide(pos) ? `entre ${pc1(pos.bornes[0])} et ${pc1(pos.bornes[1])}` : mentionShareTxt(pos.lo, pos.hi);
 }
+// owner, 2026-12-30: « calculé », never « publié »: with an average these bounds are read INSIDE the mention, over several campaigns
 function posWhoTxt(pos, serie, compact) {
   if (!posWide(pos)) return mentionWho(pos.serie, serie);
   // a search card fits one phone screen (red team UC8): the short form
-  if (compact) return `publié ; avec votre moyenne : ${mentionShareTxt(pos.lo, pos.hi)}`;
+  if (compact) return `calculé ; avec votre moyenne : ${mentionShareTxt(pos.lo, pos.hi)}`;
   const nom = { bg: "bacs généraux", bt: "bacs technos", bp: "bacs pros" }[serie || "bg"];
   // Codex (PR 246): the figure is the all-bacs share CLAMPED into the bac's bounds, an estimate for the student's bac: never
   // labelled « tous bacs »; the wide published range for that bac is given beside it
   // audit 8 tenth pass (Léa M1): the published range beside it read as a second figure (« 40 % – 41,1 % … publié 12,5 % – 73 % »):
   // ONE figure here, the range itself in « Pourquoi cette zone ? » (zoneWhyHtml)
-  return `${nom}, campagnes réunies, chiffres publiés ; avec votre moyenne, estimation ${mentionShareTxt(pos.lo, pos.hi)}`;
+  return `${nom}, campagnes réunies, chiffres calculés ; avec votre moyenne, estimation ${mentionShareTxt(pos.lo, pos.hi)}`;
 }
 const posFragile = (pos) => (pos && isNum(pos.n) && pos.n < POS_FRAGILE_N ? ` <span class="muted small pos-fragile">· peu d'admis (${fmt(pos.n)}) : chiffre fragile</span>` : "");
 function cartePosFigure(pos, compact, serie) {
