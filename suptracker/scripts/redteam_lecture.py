@@ -63,7 +63,7 @@ GRID_SHORT = (9.2, 11.0, 12.6, 13.9, 15.3, 17.2)
 TWINS = ("MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "erf", "withinBand", "bandParam", "localAverage",
          "vxProfile", "ZONE_RULES", "MIN_BOUNDS_N", "ZONE_RANK", "SAME_ZONE_ACCESS_GAIN", "VX_SITUATED", "wilsonCI", "zoneOf",
          "isNum", "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "FIAB_ZONES", "relire", "presSeuil", "sautDe", "fiabiliteOf", "relireVue", "lectureOf", "stage2Local", "readList", "voeuxLocal",
-         "pbUsable", "whyBetter", "pbOrder", "capPerEtab", "LOIN_KM", "loinDe", "POOL_KEYS", "unpool", "OUVERT_DEJA", "planBLocal", "completerLocal", "carteZonesLocal")
+         "pbUsable", "whyBetter", "pbOrder", "capPerEtab", "LOIN_KM", "loinDe", "POOL_KEYS", "unpool", "OUVERT_DEJA", "PB_SANS_ZONE", "pbSansZone", "planBLocal", "completerLocal", "carteZonesLocal")
 DISPATCH = r"""
 const F = { capPerEtab, stage2Local, voeuxLocal, planBLocal, completerLocal, carteZonesLocal, readList, seriesPos,
   // Compléter's order (pbOrder(academie, false, true)), crafted: the fixture may have no list that tells it

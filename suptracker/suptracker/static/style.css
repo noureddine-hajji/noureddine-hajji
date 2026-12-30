@@ -1879,6 +1879,7 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
   .fhead-links { gap: 0; margin-top: 0; margin-right: -16px; }
   .fhead-links > * { font-size: var(--fs-sm); }
   .fhead-links > :is(a, label) { min-width: 44px; margin-right: 16px; }
+  .fhead-links > label { margin-right: 8px; } .fhead-links > .fh-partager { margin-right: 8px; }      /* its hard shadow (4 px) covered the first letter of « Évolution 4 ans »; the line keeps its width */
   .fhead > .toolbar:last-child { margin-bottom: 0; }
   .summary > :is(.sum-jury, .sum-jpo) { margin: clamp(0px, 385px - 100vw, 6px) 0 0; }      /* 6 px up to 379 px wide, where both wrap; none above: the tabs stay within 2.2 screens (MB5) */
   .summary > :is(.sum-jury, .sum-jpo) + p.muted:last-child { margin: 4px 0 0; }

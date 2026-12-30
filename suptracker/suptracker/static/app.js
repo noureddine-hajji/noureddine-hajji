@@ -1219,6 +1219,17 @@ function capPerEtab(pool, limit) {
   }
   return out;
 }
+// a target without a zone: a plain sentence, never the zone's internal name (twin: planb.SANS_ZONE and planb.sans_zone)
+const PB_SANS_ZONE = {
+  ferme: "d'après ses groupes d'appel publiés, cette formation n'accepte pas votre bac",
+  ferme_bg: "presque aucun admis de cette formation n'a le bac général, ou elle ne l'accepte pas",
+  rare: "les bacheliers généraux sont trop rares dans cette formation pour la comparer à d'autres",
+  fragile: "moins de 20 candidats de votre bac, c'est trop peu pour comparer cette formation à d'autres",
+  mentions: "les mentions au bac des admis ne sont pas publiées pour cette formation",
+  taux: "le taux d'accès de cette formation n'est pas publié",
+};
+const pbSansZone = (t) => PB_SANS_ZONE[t.lec.ferme ? (t.serie === "bg" ? "ferme_bg" : "ferme") : t.lec.rare ? "rare" : t.lec.fragile ? "fragile"
+  : isNum(tauxZone(t)) ? "mentions" : "taux"];
 const POOL_KEYS = ["lec", "dist", "tb", "_pm"];
 const unpool = (v) => Object.fromEntries(Object.entries(v).filter(([k]) => !POOL_KEYS.includes(k)));
 function planBLocal(d, p, academie) {
@@ -1228,7 +1239,7 @@ function planBLocal(d, p, academie) {
   const t = relireVue(d.target, band, g);
   const head = { ...base, moyenne: given, target: { ...unpool(t), lec: d.target.lec } };   // « Pourquoi cette zone ? » re-reads it
   if (!(t.zone in ZONE_RANK)) return { ...head, status: "non_disponible", alternatives: [],
-    reason: `la formation visée ne peut pas être située pour votre profil (${t.zone.replace(/_/g, " ")})` };
+    reason: pbSansZone(t) };
   if (t.zone === "securite" && !t.uncertain) return { ...head, status: "deja_accessible", alternatives: [],
     reason: "la formation visée est déjà un vœu de sécurité pour votre profil" };
   if (t.zone === "ouvert") return { ...head, status: "deja_accessible", alternatives: [], reason: OUVERT_DEJA };
