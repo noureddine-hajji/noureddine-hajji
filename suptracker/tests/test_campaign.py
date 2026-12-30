@@ -29,6 +29,7 @@ def fake_portal(monkeypatch, served: dict):
         pq.write_table(pa.table({"session": [served[ods]] * 3, "cod_aff_form": ["1", "2", "3"]}), dest)
 
     monkeypatch.setattr(ingest, "_download", download)
+    monkeypatch.setattr(ingest, "official_rows", lambda ods_id, base=None, tries=3: 3)   # never the network in a test
     return calls
 
 

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T15:11:36+00:00",
+  "generated_at": "2026-12-30T16:26:54+00:00",
   "identities": [
     {
       "check": "series_eq_acc_neobac",
@@ -69,7 +69,7 @@
         "29229",
         "12527",
         "8064",
-        "62"
+        "9497"
       ]
     },
     {
@@ -124,10 +124,10 @@
       "status": "upstream_inconsistency",
       "sample_violators": [
         "11735",
-        "10204",
+        "27461",
+        "2574",
         "10369",
-        "10598",
-        "25368"
+        "11733"
       ]
     },
     {
@@ -142,11 +142,11 @@
       "pct_ok": 99.89,
       "status": "upstream_inconsistency",
       "sample_violators": [
-        "33058",
-        "11783",
-        "6736",
-        "2000",
-        "24929"
+        "35239",
+        "10454",
+        "11252",
+        "9803",
+        "11525"
       ]
     },
     {
@@ -191,7 +191,7 @@
         "29229",
         "12527",
         "8064",
-        "62"
+        "9497"
       ]
     },
     {
@@ -650,42 +650,42 @@
     {
       "session": 2022,
       "n": 13644,
-      "with_carto": 12789,
+      "with_carto": 13639,
       "apprentissage": 301,
-      "internat": 743,
-      "distance": 857,
-      "sport": 4116,
-      "art": 2876
+      "internat": 759,
+      "distance": 990,
+      "sport": 5056,
+      "art": 3951
     },
     {
       "session": 2023,
       "n": 13869,
-      "with_carto": 12443,
+      "with_carto": 13786,
       "apprentissage": 11,
-      "internat": 743,
-      "distance": 804,
-      "sport": 3958,
-      "art": 2761
+      "internat": 768,
+      "distance": 1003,
+      "sport": 5164,
+      "art": 4049
     },
     {
       "session": 2024,
       "n": 14079,
-      "with_carto": 12081,
+      "with_carto": 14032,
       "apprentissage": 3,
-      "internat": 736,
-      "distance": 783,
-      "sport": 3760,
-      "art": 2602
+      "internat": 768,
+      "distance": 1009,
+      "sport": 5346,
+      "art": 4231
     },
     {
       "session": 2025,
       "n": 14252,
-      "with_carto": 11786,
+      "with_carto": 14250,
       "apprentissage": 1,
-      "internat": 732,
-      "distance": 762,
-      "sport": 3642,
-      "art": 2495
+      "internat": 772,
+      "distance": 989,
+      "sport": 5521,
+      "art": 4407
     }
   ],
   "continuity": [

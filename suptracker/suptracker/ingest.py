@@ -133,6 +133,27 @@ def check_session(ds, path: Path) -> str | None:
     return None if got == {ds.year} else f"holds session(s) {sorted(got) or 'none'}, not {ds.year}"
 
 
+def official_rows(ods_id: str, base: str | None = None, tries: int = 3) -> int | None:
+    """How many rows the portal itself counts in a dataset; None when it does not say."""
+    for k in range(tries):
+        try:
+            r = httpx.get(config.dataset_url(ods_id, base), timeout=30.0, follow_redirects=True)
+            r.raise_for_status()
+            n = r.json()["metas"]["default"]["records_count"]
+            return n if isinstance(n, int) and n >= 0 else None
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            time.sleep(2.0 * (k + 1) if k + 1 < tries else 0)
+    return None
+
+
+def check_rows(path: Path, expected: int | None) -> str | None:
+    """None when the file holds at least the rows the portal counts, else why it is refused: a cut export looks like a good one."""
+    if expected is None:
+        return None
+    got = pq.ParquetFile(path).metadata.num_rows
+    return None if got >= expected else f"is cut: {got} rows read, {expected} counted by the portal"
+
+
 def _sha256(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as fh:
@@ -181,6 +202,15 @@ def ingest(raw_dir: Path = config.RAW_DIR, only: set[str] | None = None, force: 
                 last_err = RuntimeError(f"{ods_id} {refused}")
                 print(f"[skip] {ds.key}: {ods_id} {refused}", file=sys.stderr)
                 continue
+            expected = official_rows(ods_id, ds.base)
+            if expected is None:
+                print(f"::warning title=Fichier non recompté::{ods_id} : le portail ne donne pas son nombre de lignes", file=sys.stderr)
+            cut = check_rows(dest, expected)
+            if cut:                           # never another id instead: the right dataset, read badly; the refresh stops
+                dest.unlink(missing_ok=True)
+                last_err = RuntimeError(f"{ods_id} {cut}")
+                print(f"[fail] {ds.key}: {ods_id} {cut}", file=sys.stderr)
+                break
             meta = pq.ParquetFile(dest).metadata
             manifest[ds.key] = {
                 "ods_id": ods_id,
