@@ -540,7 +540,7 @@ def pt9(c: Ctx):
         if old in kit or old in sheet:
             bad.append(("the kit still says", old))
     got = (kit.count("lien de classe"), kit.count(fin), sheet.count(fin), kit.count("l'adresse du site suivie de « #/classe »"))
-    if got != (8, 4, 1, 1) or "ouvrez d'abord le lien de classe : <strong>${esc(site)}#/classe</strong>" not in sheet:
+    if got != (10, 4, 1, 2) or "ouvrez d'abord le lien de classe : <strong>${esc(site)}#/classe</strong>" not in sheet:
         bad.append(("class link, button in the kit, on the sheet, address told", got))
     if 'id="pf-partage-erase">' + fin.strip("« »") + "</button>" not in c.js:
         bad.append("the button named by the kit is not on « Mon profil »")
