@@ -6,6 +6,8 @@ CO2 suptracker-data.yml: read-only by default; the two jobs that write install n
     hand-over before anything else; no job that installs or reads outside files holds a key; publishing waits for a build that succeeded
 CO3 the step that publishes, replayed: an input changed on the branch during the build stops it before anything is published
 CO4 an académie the ministry never named is refused on the two costly routes; every real name, and none, answers as before
+CO6 an impossible profile (specialties beside a bac technologique or professionnel, a series beside a bac général) is refused on every
+    shared route; an unknown series answers as « not given » and is never shared; the profiles the page sends are kept as before
 CO5 mutants: each seeded bug is caught by the check it targets
 """
 from __future__ import annotations
@@ -214,6 +216,65 @@ def co4(c):
     return not bad, f"{n} requests, {len(noms)} names; problems {bad[:3]}"
 
 
+VOIE_ROUTES = ("/api/carte/zones", "/api/journey/stage1", "/api/journey/stage2", "/api/planb/{cod}")
+
+
+@check("CO6 (--real) an impossible profile is refused on the shared routes; an unknown series is answered and never shared")
+def co6(c):
+    js = c.src("api")
+    need = ['if d.get("serie") in ("bt", "bp") and (d.get("spe1") or d.get("spe2")) or d.get("serie", "bg") == "bg" and d.get("voie"):',
+            'if serie in ("bt", "bp") and voie and VO.valid(_con().cursor(), serie, voie) is None:\n        request.state.hors_partage = True',
+            'if any(x and x not in J.SPECIALTIES for x in (spe1, spe2)):\n        request.state.hors_partage = True',
+            'fine="moyenne" in request.query_params or getattr(request.state, "hors_partage", False),',
+            *(f'@app.get("{r}", dependencies=[Depends(_voie_connue)])' for r in VOIE_ROUTES)]
+    manque = [x[:70] for x in need if js.count(x) != 1]
+    if manque or not c.db:
+        return not manque, f"missing {manque}" if manque else "wiring only (no --real)"
+    from fastapi.testclient import TestClient
+
+    from suptracker import api
+    os.environ["SUPTRACKER_DB"] = c.db
+    api._con.cache_clear()
+    bad, n = [], 0
+    with TestClient(api.app) as cl:
+        # every route whose shared answer reads a voie or a specialty carries the guard: a new one without it is seen here
+        for r in api.app.routes:
+            noms = {p.alias for p in getattr(r, "dependant", None).query_params} if getattr(r, "dependant", None) else set()
+            pol = api.CACHE.policy(r.path.replace("{cod}", "1")) if noms else None
+            if noms & {"voie", "spe1", "spe2"} and (pol or (None,))[0] == api.CACHE.PUBLIC and r.path not in VOIE_ROUTES:
+                bad.append(("shared, reads a profile, no guard", r.path))
+        voc = cl.get("/api/journey/vocab").json()["voies"]
+        bt, bp = voc["bt"][0]["code"], voc["bp"][0]["code"]
+        # samples whose answer does read the series (checked below): a type without formations would answer the same to everyone
+        diplome = cl.get("/api/carte").json()["types"]["bts production"]
+        BASE = {"/api/carte/zones": {"diplome": diplome, "mention_bac": "ab"}, "/api/journey/stage2": {"type": "bts production", "mention": "ab"},
+                "/api/planb/4600": {"mention": "ab"}}
+        G = {"spe1": "MATHS", "spe2": "PC"}
+        for url, base in BASE.items():
+            def ask(**q):
+                r = cl.get(url, params={**base, **q})
+                return r.status_code, "no-store" not in r.headers.get("cache-control", "") and "s-maxage" in r.headers.get("cache-control", ""), r.json()
+            rien = {s: ask(serie=s)[2] for s in ("bt", "bp")}
+            if all(ask(serie=s, voie=v["code"])[2] == rien[s] for s in ("bt", "bp") for v in voc[s]):
+                bad.append((url, "no series changes this answer: the sample proves nothing"))
+            if ask(serie="bg", spe1="mATHS", spe2="PC") != (200, False, ask(serie="bg", **G)[2]):
+                bad.append((url, "a specialty written another way: shared, or read differently"))
+            cas = [("bg", G, 200, True), ("bg", {**G, "voie": bt}, 422, False), ("bg", {**G, "voie": "zz1"}, 422, False), ("bg", {**G, "voie": ""}, 200, True)]
+            for s, vraie, autre in (("bt", bt, bp), ("bp", bp, bt)):
+                cas += [(s, {}, 200, True), (s, {"voie": vraie}, 200, True), (s, {"voie": "autre"}, 200, True), (s, {"voie": "zz1"}, 200, False),
+                        (s, {"voie": autre}, 200, False), (s, {"spe1": "MATHS"}, 422, False), (s, {"spe2": "zz1"}, 422, False), (s, G, 422, False)]
+            for s, q, code, garde in cas:
+                got = ask(serie=s, **q)
+                n += 1
+                if got[:2] != (code, garde) or code == 200 and not garde and got[2] != rien[s]:
+                    bad.append((url, s, q, got[:2]))
+        # Mes vœux is never shared: its rules do not change
+        r = cl.post("/api/voeux", json={"params": "ids=4157&serie=bt&mention=ab&voie=zz1"})
+        if r.status_code != 200 or "no-store" not in r.headers.get("cache-control", ""):
+            bad.append(("voeux", r.status_code))
+    return not bad, f"{n} requests; problems {bad[:3]}"
+
+
 MUTANTS = [
     ("CO1", "any file accepted", "py", "if set(vus) != {plat(n) for n in TOUS}:", "if not set(vus) >= {plat(n) for n in TOUS}:"),
     ("CO1", "a link followed", "py", "if p.is_symlink() or not p.is_file():\n", "if not p.is_file():\n"),
@@ -231,6 +292,12 @@ MUTANTS = [
     ("CO3", "a source not compared", "wf", " || \\\n             [ \"$(git ls-files -s -- $AUTRES_ENTREES | sha256sum | cut -d' ' -f1)\" != \"$LU_AUTRES\" ]; then", "; then"),
     ("CO3", "the salaries forgotten", "wf", "data/sources data/salaires/*.csv.gz docs/robustesse/facteur-resultat.json\"", "data/sources docs/robustesse/facteur-resultat.json\""),
     ("CO4", "Plan B takes any name", "api", "    academie = _academie(academie)\n    cod = CSV.principal(", "    cod = CSV.principal("),
+    ("CO6", "specialties accepted beside a bac techno", "api", 'if d.get("serie") in ("bt", "bp") and (d.get("spe1") or d.get("spe2")) or ', "if "),
+    ("CO6", "a series accepted beside a bac général", "api", ' or d.get("serie", "bg") == "bg" and d.get("voie"):', ":"),
+    ("CO6", "an unknown series shared", "api", " is None:\n        request.state.hors_partage = True\n", " is None:\n        return\n"),
+    ("CO6", "another spelling shared", "api", "    if any(x and x not in J.SPECIALTIES for x in (spe1, spe2)):\n        request.state.hors_partage = True\n", ""),
+    ("CO6", "the mark not read", "api", ' or getattr(request.state, "hors_partage", False)', ""),
+    *(("CO6", f"{r} without the guard", "api", f'@app.get("{r}", dependencies=[Depends(_voie_connue)])', f'@app.get("{r}")') for r in VOIE_ROUTES),
 ]
 
 

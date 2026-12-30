@@ -47,7 +47,7 @@ async def _cache_policy(request: Request, call_next):
     """Sprint 10: one explicit Cache-Control per route (suptracker/cache.py)."""
     resp = await call_next(request)
     h = CACHE.header(request.method, request.url.path, request.query_params.get("v"), resp.status_code,
-                     _asset_version(), fine="moyenne" in request.query_params,
+                     _asset_version(), fine="moyenne" in request.query_params or getattr(request.state, "hors_partage", False),
                      amorce=request.url.path == "/api/carte/zones" and request.query_params.get("lecture") == "prete")
     if h is not None:
         resp.headers["Cache-Control"] = h
