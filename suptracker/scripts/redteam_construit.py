@@ -177,7 +177,7 @@ def co3(c):
             vrai = subprocess.run("git ls-files -s -- code.py | sha256sum | cut -d' ' -f1", shell=True, cwd=t, env=env, capture_output=True, text=True).stdout.strip()
             vide = subprocess.run("git ls-files -s -- data/sources | sha256sum | cut -d' ' -f1", shell=True, cwd=t, env=env, capture_output=True, text=True).stdout.strip()
             env |= {"AUTRES_ENTREES": "data/sources", "LU_AUTRES": avant or vide, "LU_CODE": vrai if code is None else code, "LU_MOISSON": "moisson1" if moisson is None else moisson}
-            r = subprocess.run(["bash", "-e", "-c", der], cwd=t, env=env, capture_output=True, text=True, timeout=60)
+            r = subprocess.run(["bash", "-ec", der], cwd=t, env=env, capture_output=True, text=True, timeout=60)
             ordre = (t / "ordre").read_text() if (t / "ordre").exists() else ""
             if (r.returncode, "publier" in ordre) != attendu or attendu[1] and ordre != "controle publier verifier pousse":
                 bad.append((nom, r.returncode, ordre, r.stderr[-160:]))
