@@ -237,9 +237,10 @@ The student-facing site: pages, wording, design, search, map, Mes vœux, speed, 
   Sprint 9.1 (January 2027, replaces sprint 19's order; journal, 30 December 2026: waiting for the owner's yes): "Y entrer" opens on ONE card
   (`enBrefCard`: « Portes ouvertes, coût, dossier »), then the student's own places and Plan B; every other card is folded under its own title
   (`pli`), then "Plus de chiffres sur l'admission". Without a profile « Tous les taux d'accès » comes right after the first card, the published rate
-  of each bac with source and year in its title (`tauxBacsLigne`: never an estimate). Outside terminale the student's estimate stays first.
+  of each bac with source and year in its title (`tauxBacsLigne`: never an estimate; the ministry's zeros said « rare »). Outside terminale the student's estimate stays first.
   A new admission card goes in a fold. The first card has its OWN short sentences (`ANS.brefCout`, `ANS.brefDossier`): never one written for another
-  tab (« ci-dessous », « plus loin » point at nothing there). An online event is said online, the next date on site leads (`jpoLine`). Red team
+  tab (« ci-dessous », « plus loin » point at nothing there). An online event is said online, the next date on site leads (`jpoLine`).
+  A 2026 rate read on a report not cross-checked yet says so wherever L'essentiel prints it, the profile's place included. Red team
   `redteam_fiche_courte.py` (FC1-FC7, `--real`). The first card links to the jury tab from the same render; two-row header. Red team X16-X17 « Selon votre bac » folds the national group detail by
   pair when the formation's own report gives the bac général figure (2026-11-23: the phone page went past X7's budget); the
   robustesse gauge keeps its five cells on one line (`.ech-cells`), its two words wrap only where room lacks, and in the phone

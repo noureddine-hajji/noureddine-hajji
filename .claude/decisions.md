@@ -686,4 +686,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   « ambitieux » (and a « hors-profil »), which keeps the first one in view. (2) 6 December 2026 (sprint A4), « each tab opens on its answer »: « Y
   entrer » would lose this paragraph when L'essentiel, just above, already gives the profile's figure; the other tabs keep theirs. Without a
   profile the published rates of the three bacs stay in sight, in the title of « Tous les taux d'accès ». Kept: outside terminale the student's own
-  estimate opens the tab (26 November 2026). An independent review scored the first version 78/100; its ten points are locked by `redteam_fiche_courte.py`.
+  estimate opens the tab (26 November 2026). An independent review scored the first version 78/100, a second one the corrected version 88/100; their points are locked by
+  `redteam_fiche_courte.py`. Claude's own words, for him to confirm: a fee the site does not know is said (« non connus ici, à demander à l'établissement »).
