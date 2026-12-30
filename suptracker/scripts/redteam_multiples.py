@@ -14,7 +14,9 @@ the Mes vœux card « Avant de confirmer sur Parcoursup » and the formation pag
   VM5 page: the note on the formation page (escaped, absent without a group), the API keys, the counter of the guide in
       formations, the list route unchanged (codes only, no-store).
   VM6 real data (--real, a warehouse built with reader version 5): every stored group re-derived from data/fiches/identite.csv,
-      at least two formations each; the IFSI coverage measured and printed.
+      at least two formations each; the IFSI coverage measured and printed. The published warehouse may wait for its build
+      (scripts/attente.py): the fiches read again since count with the name it holds, and the groups must be equal.
+  VM13 that wait, crafted: a fiche read again waits, 3 days at most; a wrong group, a wrong count, a fiche not read again fail.
   VM7 plumbing: build order, reader version, harvest columns, README, CLAUDE.md, durations.json, the test file.
   VM8 mutation test of every other check (mutants built in memory).
   The rule of the seven families (owner, 2026-12-27):
@@ -38,6 +40,7 @@ import shutil
 import subprocess
 import sys
 import types
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import duckdb
@@ -79,12 +82,16 @@ class Ctx:
         self.db = db if db and db.exists() else None
         self.real = real and self.db is not None
         self.src = {k: apitext.chemin(ROOT / "suptracker" / f"{k}.py").read_text() for k in ("multiples", "liste", "api", "build", "reconnaissance")}
+        self.src["attente"] = (ROOT / "scripts" / "attente.py").read_text()
         self.src["fiche_parse"] = (ROOT / "scripts" / "fiche_parse.py").read_text()
         self.src["fiches_grilles"] = (ROOT / "scripts" / "fiches_grilles.py").read_text()
         self.js = (ROOT / "suptracker" / "static" / "app.js").read_text()
 
     def mod(self, k):
         return load(k, self.src[k], pkg=k not in ("fiche_parse",))
+
+    def attente(self):
+        return load("attente", self.src["attente"], pkg=False)
 
 
 def top(js: str, name: str) -> str:
@@ -377,14 +384,54 @@ def vm6(c: Ctx):
                        r["voeu_multiple_formation"] or None) for r in rows])
     got = {c_: {"nom": n, "formation": f, "session": s, "n_formations": k}
            for c_, n, f, s, k in con.execute("SELECT cod_aff_form, nom, formation, session, n_formations FROM core.voeu_multiple").fetchall()}
-    bad = [] if got == want else [f"{len(set(got) ^ set(want))} codes differ, e.g. {sorted(set(got) ^ set(want))[:5]}"]
+    note = ""
+    if got != want:
+        built = con.execute("SELECT value FROM meta.build WHERE key = 'built_at'").fetchone()[0]
+        AT = c.attente()
+        ok, note = AT.attend(c.db)
+        if ok:
+            ok, note = groupes_ok(AT, [(r["cod_aff_form"], int(r["session"]) if r["session"].isdigit() else None, r["voeu_multiple"] or None,
+                                        r["voeu_multiple_formation"] or None) for r in rows], got, AT.relues(path.parent, built), built,
+                                  datetime.now(timezone.utc).date())
+    bad = [] if got == want or ok else [f"{len(set(got) ^ set(want))} codes differ, e.g. {sorted(set(got) ^ set(want))[:5]} ({note})"]
     latest = con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
     ifsi = [x for (x,) in con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = ? AND fili = 'IFSI'", [latest]).fetchall()]
     cov = sum(x in got for x in ifsi)
     groups = {(v["session"], v["nom"], v["formation"]) for v in got.values()}
     if ifsi and cov / len(ifsi) < 0.5:
         bad.append(f"only {cov} of {len(ifsi)} IFSI in a group: the heading rule may have stopped matching")
-    return not bad, f"{len(got)} formations in {len(groups)} groups; IFSI {cov}/{len(ifsi)}; {bad[:3]}"
+    return not bad, f"{len(got)} formations in {len(groups)} groups; IFSI {cov}/{len(ifsi)}; {note} {bad[:3]}"
+
+
+def groupes_ok(AT, rows, got, relu, built_at, today) -> tuple[bool, str]:
+    alors, ok, why = AT.groupes_au_build(rows, got, relu, built_at, today)
+    if ok and rt_groups(alors) != got:
+        return False, "the groups differ on fiches not read again since the build"
+    return ok, f"the warehouse waits for the next build ({why})" if ok else why
+
+
+@check("VM13 a fiche read again since the build waits, 3 days at most; a wrong group, count or name still fails")
+def vm13(c: Ctx):
+    AT = c.attente()
+    before = [("1", 2027, "IFSI A", "Soins"), ("2", 2027, "IFSI A", "Soins"), ("3", 2027, "IFSI A", "Soins"), ("4", 2027, "IFSI B", "Soins"),
+              ("5", 2027, "IFSI B", "Soins"), ("6", 2027, None, None)]
+    held, built, day = rt_groups(before), "2026-12-30T01:00:00+00:00", date(2026, 12, 30)
+    after = [("1", 2027, "IFSI B", "Soins"), *before[1:5], ("6", 2027, "IFSI B", "Soins"), ("7", 2027, "IFSI A", "Soins")]     # 1 moves, 6 and 7 join
+    relu = {"1": "2026-12-30", "6": "2026-12-30", "7": "2026-12-30"}
+    wrong_count = {k: dict(v, n_formations=v["n_formations"] + 1) if k == "4" else v for k, v in held.items()}
+    cases = {"three fiches read again": (after, held, relu, day, True), "the third day": (after, held, relu, date(2027, 1, 2), True),
+             "the fourth day": (after, held, relu, date(2027, 1, 3), False),
+             "one waits since the fourth day, another read today": (after, held, {**relu, "6": "2027-01-03"}, date(2027, 1, 3), False),
+             "one dated next June": (after, held, {**relu, "6": "2027-06-01"}, day, False),
+             "one of them not read again": (after, held, {k: v for k, v in relu.items() if k != "6"}, day, False),
+             "a fiche the build should have had": (after, held, {**relu, "7": "2026-12-28"}, day, False),
+             "a group lost": (after, {k: v for k, v in held.items() if v["nom"] != "IFSI B"}, relu, day, False),
+             "a wrong count": (after, wrong_count, relu, day, False),
+             "a wrong name": (after, {**held, "2": dict(held["2"], nom="IFSI C")}, relu, day, False),
+             "a code of no fiche": (after, {**held, "9": held["2"]}, relu, day, False),
+             "no fiche read again": (before, wrong_count, {}, day, False)}
+    bad = [(n, r) for n, (rows, got, re_, d, exp) in cases.items() if (r := groupes_ok(AT, rows, got, re_, built, d))[0] != exp]
+    return not bad, f"{len(cases)} cases; {bad[:3]}"
 
 
 # ------------------------------------------------------------------ VM7 plumbing
@@ -706,6 +753,12 @@ MUTANTS = [
     ("js", "5 paramedical vœux is an alarm", "n > SOUS_VOEUX.paramedical)", "n >= SOUS_VOEUX.paramedical)", "VM12"),
     ("js", "« jusqu'à » never said", '`${e < k ? "jusqu\'à " : ""}', '`${""}', "VM12"),
     ("js", "11 vœux only « À savoir »", "li(max === null ? info : nSco <= max ? ok : look,", "li(max !== null && nSco <= max ? ok : info,", "VM12"),
+    ("attente", "waiting without limit", "    if attente > WAIT_DAYS:", "    if False:", "VM13"),
+    ("attente", "a future reading hidden by an honest one", "    vieux, neuf = min(jours), max(jours)", "    vieux = neuf = min(jours)", "VM13"),
+    ("attente", "the wait counted from the newest reading", "    vieux, neuf = min(jours), max(jours)", "    vieux = neuf = max(jours)", "VM13"),
+    ("attente", "a build that missed a fiche tolerated", "    if vieux < _seuil(built_at).date().isoformat():", "    if False:", "VM13"),
+    ("attente", "a fiche not read again tolerated", "        if c in relu and ancien != (c, s, nom, f):", "        if ancien != (c, s, nom, f):", "VM13"),
+    ("attente", "today's names kept", "            out.append(ancien)", "            out.append((c, s, nom, f))", "VM13"),
     ("build", "groups never built", "        multiples.build(con)  ", "        pass  ", "VM7"),
 ]
 

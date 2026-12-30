@@ -25,7 +25,8 @@ on:
   # Campaign 2027 readiness: the daily live harvest commits new report PDFs to main; rebuild then, so they reach the site
   # the same day (a push made with the workflow token never triggers another workflow, a completed run does).
   # The other scheduled fetches commit build inputs to main too (open days on Monday, Wednesday and Friday, student aids weekly, fares monthly, RNCP):
-  # without a rebuild, main kept a warehouse older than its own data until Monday (red team J9 red on every PR).
+  # without a rebuild, main kept a warehouse older than its own data until Monday. The open days and the fiches wait for the daily
+  # check above: red teams J9 and VM6 say so instead of failing, 3 days at most (scripts/attente.py).
   workflow_run:
     workflows: [suptracker-aides, suptracker-transports, suptracker-rncp, suptracker-salaires]
     types: [completed]
