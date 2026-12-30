@@ -31,7 +31,7 @@ TAGLINE = "Les chiffres officiels de l'orientation post-bac, expliqués"
 PUBLISHER = "M. N. HAJJI"
 # one date a page (28 December 2026): the privacy page still said 20 December after four changes of its text. Changing the text of one of these
 # functions without its date fails QC12 of redteam_conformite.py
-UPDATED = {"a-propos": "20 décembre 2026", "mentions-legales": "20 décembre 2026", "confidentialite": "28 décembre 2026", "accessibilite": "20 décembre 2026"}
+UPDATED = {"a-propos": "20 décembre 2026", "mentions-legales": "20 décembre 2026", "confidentialite": "30 décembre 2026", "accessibilite": "20 décembre 2026"}
 HOST = {"name": "Vercel Inc.", "address": "440 N Barranca Ave #4133, Covina, CA 91723, États-Unis", "url": "https://vercel.com"}
 STORE = {"name": "Upstash, Inc.", "country": "États-Unis", "url": "https://upstash.com"}
 TILES = {"name": "OpenStreetMap Foundation", "country": "Royaume-Uni", "host": "tile.openstreetmap.org",
@@ -151,6 +151,8 @@ sont enregistrés <strong>uniquement dans votre navigateur</strong> (stockage lo
 <p>Les brouillons de projet de formation motivé que vous écrivez sur {SITE}, et les points que vous y cochez, restent eux aussi
 dans votre navigateur : ils ne sont jamais envoyés au site. Vous pouvez les effacer formation par formation, ou en vidant les
 données du site dans votre navigateur.</p>
+<p>Les pistes que vous gardez dans « Je ne sais pas quoi faire » restent, elles aussi, dans votre navigateur : elles ne sont
+jamais envoyées au site. Vous pouvez les y retirer une par une.</p>
 <p>Pour lire les formations selon votre profil, la page envoie au serveur, sans aucun identifiant, ce dont le calcul a
 besoin :</p>
 <ul class="legal-list">
@@ -174,7 +176,7 @@ entre deux formations aussi proches de vos mots, celle de votre académie passe 
 académie), votre moyenne et les filtres restent dans votre navigateur. Un lien de recherche partagé porte, après le
 « # », vos mots, le lieu tapé et vos filtres : votre navigateur ne l'envoie pas au site, et il ne contient ni votre profil,
 ni « Ma ville », ni vos zones. Votre lycée n'est jamais envoyé. Le lien « Transférer sur mon autre appareil » porte, après le « # », les numéros des
-formations de votre liste et votre profil, moyenne comprise, jamais votre académie, votre lycée ni votre ville : il n'est pas
+formations de votre liste, vos pistes gardées et votre profil, moyenne comprise, jamais votre académie, votre lycée ni votre ville : il n'est pas
 envoyé au site et sert à vous seul. Le lien de partage de votre liste porte, après le « # », les numéros des formations,
 votre profil si vous cochez la case et votre moyenne seulement si vous cochez aussi « Joindre aussi ma moyenne » : il n'est pas
 envoyé au site, mais la personne à qui vous le donnez la lit ; la page qui l'ouvre garde la moyenne dans le navigateur. {SITE} ne relie aucune de ces demandes à votre identité. Il compte les recherches tapées, comme l'explique la partie 2. Vous pouvez tout effacer depuis « Mon profil » ou en vidant les données du site dans votre navigateur.</p>
