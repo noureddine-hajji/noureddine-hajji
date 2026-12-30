@@ -10878,3 +10878,17 @@ Red team `scripts/redteam_carte_entiere.py` (CE1-CE8; 35 seeded bugs, and 4 smal
 - **A branch that only knows the whole file** (`scripts/decoupe_api.py`, to delete once there is none left): run on the whole `api.py`, it cuts it again;
   when a later version makes two parts need one another, it says which names do and moves the smallest helper to `api_socle`, or refuses and says why (AP9);
   `--porter <base> <branch>` merges that branch's changes into the parts; `--lecteurs` turns its red teams to `apitext`.
+
+## Four small defects of audit 14 (sprint 10, 30 December 2026)
+
+- **The comparator with a code no longer published.** One such code out of six hid the five others and the only way out was to empty the list.
+  `/api/compare` now answers the known ones and names the rest in `absents` (the key is there only when there is something to say; only unknown codes
+  stay a 404). The page says which number left and removes it only when the student asks.
+- **A stored profile without a mention** was read « assez bien », zone included, while the home said « à faire ». With neither mention nor average it
+  is no profile (`profileOk`); « Mon profil » opens with the rest filled in and nothing is saved before « Enregistrer ».
+- **Words after an address.** `#/f/9220/licence-droit` said « la campagne licence-droit n'est plus publiée »; `#/diplome/licence/droit/abc` stayed on
+  « chargement… » for ever. Only four digits are a campaign, and a diploma's page is recognised with or without words after it.
+- **200 letters without a space** read back in a message made a phone lay the page out at 1,560 px: `overflow-wrap: anywhere` on the messages
+  (`break-word` does not lower the narrowest width of a grid).
+
+Red team `redteam_petits.py` (PT1-PT4): the bytes of each answer against the same codes asked alone, nine stored profiles, a phone, 23 seeded bugs.

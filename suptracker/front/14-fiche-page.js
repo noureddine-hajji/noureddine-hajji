@@ -20,6 +20,7 @@ function viewNouvelle(d) {
 }
 
 async function viewFormation(cod, session, refresh) {
+  if (!/^\d{4}$/.test(session || "")) session = "";      // words after the number (a pasted link) are not a campaign
   // the page is never without its heading while the fiche loads (~4 s on a cold server, red team A4); the server's own summary
   // of an indexable page ([data-seo]) is kept as it is: showError relies on it (Codex). An in-place refresh (« Comparer »,
   // « Ajouter à mes vœux ») keeps the fiche on screen until the new one is ready (Codex, PR #88)

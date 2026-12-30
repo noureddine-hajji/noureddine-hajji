@@ -6596,6 +6596,7 @@ function viewNouvelle(d) {
 }
 
 async function viewFormation(cod, session, refresh) {
+  if (!/^\d{4}$/.test(session || "")) session = "";      // words after the number (a pasted link) are not a campaign
   // the page is never without its heading while the fiche loads (~4 s on a cold server, red team A4); the server's own summary
   // of an indexable page ([data-seo]) is kept as it is: showError relies on it (Codex). An in-place refresh (« Comparer »,
   // « Ajouter à mes vœux ») keeps the fiche on screen until the new one is ready (Codex, PR #88)
@@ -7666,12 +7667,14 @@ async function viewCompare() {
     if (typeof routeSeq === "number" && seq !== routeSeq) return;
     if (e.status !== 404 && e.status !== 422) throw e;
     // elite red team of A4: a code the ministry no longer publishes never makes the comparator « introuvable »: said, and emptied
-    $view.innerHTML = `<div class="card"><h1>Comparateur</h1><div class="warn">Une des formations du comparateur n'est plus publiée : il ne peut pas les afficher.</div>
+    $view.innerHTML = `<div class="card"><h1>Comparateur</h1><div class="warn">${ids.length === 1 ? "La formation de votre comparateur n'est plus publiée" : "Les formations de votre comparateur ne sont plus publiées"} : il n'y a rien à afficher.</div>
       <p><button type="button" id="cmp-vider">Vider le comparateur</button></p></div>`;
     $view.querySelector("#cmp-vider").onclick = () => { basket.set([]); route(); };
     return;
   }
   if (typeof routeSeq === "number" && seq !== routeSeq) return;
+  // sprint 10: one code of six that is no longer published is named, the others stay; it leaves the list only when the student asks
+  const partis = ids.filter((c) => (d.absents || []).includes(c)), un = partis.length === 1;
   const F = d.formations, years = META.years, cmpSv = (F.find((f) => f.taux_suivant) || {}).taux_suivant;
   const metric = (f, m) => f.peers.find((p) => p.metric === m) || {};
   const rowsDef = [
@@ -7729,9 +7732,11 @@ async function viewCompare() {
     return { name: r.g_ea_lib_vx + " · " + r.fil_lib_voe_acc + (t ? " · " + t : ""), values: years.map((y) => by[y] ?? null) };
   });
   const moi = bacProfile(), codes = F.map((f) => String(f.record.cod_aff_form));
+  const avis = !partis.length ? "" : `<div class="warn" id="cmp-partis"><p>${un ? "Une formation" : `${partis.length} formations`} de votre comparateur (${partis.map((c) => `n°\u00a0${esc(c)}`).join(", ")}) ${un ? "n'est plus publiée : elle n'est pas" : "ne sont plus publiées : elles ne sont pas"} dans ce tableau.</p>
+    <button type="button" id="cmp-retirer">${un ? "La" : "Les"} retirer du comparateur</button></div>`;
   const mixte = new Set(F.map((f) => f.record.session)).size > 1;                  // two campaigns side by side: the year stays in sight
   const lignes = (plus) => rowsDef.filter(([l]) => (CMP_PLUS.test(l) && !(mixte && l === "Session")) === plus).map(([l, fn]) => `<tr><th scope="row">${l}</th>${F.map((f) => `<td>${fn(f)}</td>`).join("")}</tr>`).join("");
-  $view.innerHTML = `<div class="card"><h1>Comparateur</h1>${moi || isReo(store.get("profile", null)) ? "" : '<p class="small"><a href="#/profil">Indiquez votre profil</a> pour voir ici votre zone et le taux de votre bac.</p>'}<p class="muted small">${narrow() && F.length > 2 ? "Faites glisser le tableau pour voir les autres formations ; la première colonne reste en place." : ""}</p><div class="scroll"><table class="cmp">
+  $view.innerHTML = `<div class="card"><h1>Comparateur</h1>${avis}${moi || isReo(store.get("profile", null)) ? "" : '<p class="small"><a href="#/profil">Indiquez votre profil</a> pour voir ici votre zone et le taux de votre bac.</p>'}<p class="muted small">${narrow() && F.length > 2 ? "Faites glisser le tableau pour voir les autres formations ; la première colonne reste en place." : ""}</p><div class="scroll"><table class="cmp">
     <tr><th><span class="sr-only">Indicateur</span></th>${F.map((f) => { const tag = cmpTag(f); return `<th><a href="#/f/${esc(f.record.cod_aff_form)}">${esc(f.record.g_ea_lib_vx)}</a><div class="small">${esc(f.record.fil_lib_voe_acc)}</div><div class="muted small">${esc(f.record.ville_etab)}${tag ? " · " + esc(tag) : ""}</div>${f.hors_carte ? `<div class="small cmp-hc"><span class="badge warnb">sans doute fermée ou renommée</span> Absente de la carte Parcoursup ${esc(f.hors_carte)}. Vérifiez sur Parcoursup.</div>` : ""}
       <button data-rm="${esc(f.record.cod_aff_form)}" class="small" aria-label="Retirer ${esc(cmpBtnLabel(f))} du comparateur">Retirer</button></th>`; }).join("")}</tr>
     ${moi ? `<tbody id="cmp-moi">${["Votre zone", "Pour votre profil"].map((l) => `<tr><th scope="row">${l}</th>${F.map(() => '<td><span class="muted small">lecture…</span></td>').join("")}</tr>`).join("")}</tbody>` : ""}
@@ -7740,6 +7745,11 @@ async function viewCompare() {
   ${F.flatMap((f) => f.warnings.map((w) => `<div class="warn">${ICONS.warn} ${esc(f.record.g_ea_lib_vx)} : ${esc(w.text)}</div>`)).join("")}
   <div class="card"><h2>Taux d'accès ${yearsSpan()}</h2>${lineLegend(series)}${lineChart(years, series.map((x) => ({ ...x, cut: true })), { cut: ruptureCut(years) })}${ruptureNote(years)}</div>`;
   $view.querySelectorAll("[data-rm]").forEach((b) => { b.onclick = () => basketAction(b.dataset.rm, viewCompare, ["h1"]); });
+  const ret = document.getElementById("cmp-retirer");
+  if (ret) ret.onclick = () => {
+    basket.set(basket.get().filter((c) => !partis.includes(c)));
+    gardeFocus(viewCompare(), ["h1"], un ? "Formation retirée de votre comparateur" : "Formations retirées de votre comparateur");
+  };
   const tout = document.getElementById("cmp-tout"), plus = document.getElementById("cmp-plus");
   tout.onclick = () => { plus.hidden = !plus.hidden; tout.setAttribute("aria-expanded", String(!plus.hidden)); tout.textContent = plus.hidden ? "Voir les autres chiffres" : "Masquer les autres chiffres"; };
   cmpMoi(codes);
@@ -7831,7 +7841,7 @@ function profileOk(p) {
   if (!p || typeof p !== "object" || Array.isArray(p)) return false;
   if (p.statut === "reorientation") return true;
   if (!["bg", "bt", "bp"].includes(p.serie)) return false;
-  if (p.mention !== undefined && p.mention !== null && !MENTION_CODES.includes(p.mention) && validMoyenne(p.moyenne) === null) return false;
+  if (!MENTION_CODES.includes(p.mention) && validMoyenne(p.moyenne) === null) return false;      // sprint 10: no mention at all was read « assez bien »
   if (p.serie !== "bg") return true;
   return typeof p.spe1 === "string" && typeof p.spe2 === "string" && SPE_CODE.test(p.spe1) && SPE_CODE.test(p.spe2) && p.spe1 !== p.spe2;
 }
@@ -8501,11 +8511,17 @@ async function viewParcours() {
 // audit 7 round 4 (Léa): a new profile has NO specialty nor mention chosen for the student (a hurried student saved Maths + SES,
 // « assez bien » without choosing): the lists open on « Choisissez » and the form cannot be saved until they are picked
 const PF_DEFAULT = { serie: "bg", spe1: "", spe2: "", mention: "", academie: "", boursier: false, statut: "terminale" };
+// a stored profile refused only for its missing mention: the form keeps the rest, nothing is saved before « Enregistrer »
+function profilSansMention() {
+  let p = null;
+  try { p = JSON.parse(lsStore().getItem("profile")); } catch (_) { return null; }
+  return !profileOk(p) && p && typeof p === "object" && profileOk({ ...p, mention: "ab" }) ? { ...p, mention: "", moyenne: null } : null;
+}
 async function viewProfil() {
   $view.dataset.rendered = "profil:loading";                           // marker before the first await (navigation races)
   JV = JV || await api("/api/journey/vocab");
   if ($view.dataset.rendered !== "profil:loading") return;
-  let draft = null, justSaved = false, confirmErase = false, confirmEraseAll = false, eraseSeul = false;
+  let draft = profilSansMention(), justSaved = false, confirmErase = false, confirmEraseAll = false, eraseSeul = false;
   const sugg = store.get("profilDraft", null);                        // the lycée picked from a search, before any profile (review)
   if (sugg) {
     store.set("profilDraft", null);
@@ -12990,7 +13006,7 @@ async function viewDiplome(t, g) {
     if (!DIPLOME_SLUG.test(t) || !DIPLOME_SLUG.test(g)) throw Object.assign(new Error("Ce diplôme n'existe pas dans la dernière campagne Parcoursup publiée."), { status: 404 });
     $view.innerHTML = `<h1>Diplôme</h1><p class="muted">chargement…</p>`;
     const p = await api(`/api/diplome/${t}/${g}`);
-    if ((typeof routeSeq === "number" && seq !== routeSeq) || (location.hash !== `#/diplome/${key}` && pathRoute(location.pathname, location.hash) !== `/diplome/${key}`)) return;
+    if ((typeof routeSeq === "number" && seq !== routeSeq) || (!`${location.hash.slice(1)}/`.startsWith(`/diplome/${key}/`) && pathRoute(location.pathname, location.hash) !== `/diplome/${key}`)) return;
     $view.innerHTML = p.html;
   }
   $view.dataset.rendered = "diplome";
@@ -13010,7 +13026,7 @@ async function viewDiplomes() {
   if (!$view.querySelector('[data-seo="diplomes"]')) {
     $view.innerHTML = `<h1>Tous les diplômes</h1><p class="muted">chargement…</p>`;
     const p = await api("/api/diplomes");
-    if ((typeof routeSeq === "number" && seq !== routeSeq) || (!/^#\/diplomes\/?$/.test(location.hash) && pathRoute(location.pathname, location.hash) !== "/diplomes")) return;
+    if ((typeof routeSeq === "number" && seq !== routeSeq) || (!/^#\/diplomes(\/|$)/.test(location.hash) && pathRoute(location.pathname, location.hash) !== "/diplomes")) return;
     $view.innerHTML = p.html;
   }
   $view.dataset.rendered = "diplomes";
