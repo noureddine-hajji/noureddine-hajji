@@ -542,7 +542,7 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   warehouse (it went to 95.7 MB with them). No date = a PERIOD by
   thirds of the month (1-9 début, 10-20 mi-, 21-31 fin) from at most 3 past seasons, « aux alentours de mi-janvier », never a day,
   « à confirmer ». Exact UAI only (SIES latest, then cartographie). Line in L'essentiel + card first in « Y entrer » (owner, 2026-11-18). Red team
-  `redteam_jpo.py` (J1-J10).
+  `redteam_jpo.py` (J1-J12).
   Lot N part 2 (owner 2026-12-18): the 2027 fiche's « À savoir » block (reader 9, `fiche_parse.evenements`, identite.csv
   `evenements` JSON: type, days, hours, « En Présentiel / En Virtuel », the « En savoir plus » https link) adds the fiche's own
   OPEN DAYS (`jpo.fiche_events`, source « fiche », only a fiche still read at its session): never a webinar, an immersion or a
@@ -647,7 +647,7 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   vœu, 20 in all (`sous_voeux`, twins `vxSous` / `vxLimites`). The rule comes before a name on the fiche; apprenticeship is counted
   apart; off the newest map = no rule. The Licences Portail Santé of Île-de-France: one vœu, no
   limit; a paramedical filière: 5 vœux (`paramedical`). The groups fiches name have no limit. Read the page again each campaign. Fees: « X € (droits) + Y € (CVEC) » = ONE closed shape (`vie.montant_hors_cvec`), the CVEC then counted at its
-  official amount; other wordings stay text, tile « À lire ci-dessous », never a dash. Red team `redteam_multiples.py` (VM1-VM12).
+  official amount; other wordings stay text, tile « À lire ci-dessous », never a dash. Red team `redteam_multiples.py` (VM1-VM13).
 - **Trust before the map opens (PR T1, 2026-12-02).** FastAPI's /docs, /redoc, /openapi.json are OFF (`docs_url=None`...; no
   CSP_DOCS, no cache rule; red teams read `api.app.openapi()` in memory). The privacy page reads the analytics code: the pseudonym
   changes daily (never « relier deux visites »), the search threshold is K_ANON VISITOR-DAYS, the day's pseudonym stays `SEEN_TTL`
@@ -662,7 +662,7 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   fiches unread (newest map's formations only), an aid whose rule stopped matching (EN_ATTENTE never alarms), the map held while the site's
   list does not follow it (`fraicheur.carte_suivie_ok`, owner 2026-12-26), archive >= 3.5 GB. 2027 map guard: a carto session >= `CARTO_GUARD_FROM` (2027) is served only when it lists >= 80 % of the previous
   session's formations (`harmonize.carto_guard`, `meta.carto_garde`; the lists follow the NEWEST map even while it is held: `carte_suivie.py`, red team `redteam_carte_suivie.py`, owner 2026-12-22, see the decisions journal; the PASS and L.AS it no longer holds lead to the LPS, one sentence (`sante_remplacee`, `redteam_sante_lps.py`); 80 %, owner-confirmed 2026-12-02, not 90 %: the complete 2026 map lists 89.5 % of 2025's, DS6). A HELD map is expected while a new campaign's map fills (owner, 2026-12-20: the 2027 map listed 72.7 % on 19 December): the checks then require the previous session served whole and the report saying it (`fraicheur.carte_retenue_problems`, red team donnees DS6 real, DS8 crafted), never a failing suite. Decision 9: archive >= 3.5 GB -> scheduled builds Mon/Wed/Fri
-  only (`fraicheur.py --rythme` in harvest-changed); weekly and manual builds never ask. Red team `redteam_donnees.py` (DS1-DS7).
+  only (`fraicheur.py --rythme` in harvest-changed); weekly and manual builds never ask. Red team `redteam_donnees.py` (DS1-DS10).
 - **Ready for 2026 (PR T3, 2026-12-02).** Years come from `config.YEARS` only: `calibration.HOLDOUT` = latest, `CALIBRATION_TARGETS` =
   the two before, `PERSISTENCE_TARGETS` = the two latest transitions, `prevision.CALIBRATION_TARGET` = hold-out - 1. A student-facing
   span is `config.years_span()` / `years_a()` (Python) or `yearsSpan()` / `yearsA()` from `META.years` (page): NEVER a typed

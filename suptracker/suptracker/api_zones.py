@@ -5,7 +5,7 @@ import logging
 from functools import lru_cache
 
 import duckdb
-from fastapi import HTTPException, Query, Request
+from fastapi import Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 
 from . import tables as TB
@@ -34,7 +34,7 @@ from . import apres_juin as AJ
 from . import multiples as MU
 from .api_socle import (
     app, _body, _con, _db_path, _direct, _dkey, _DUCK, DUCK_MEMORY, _journey_ready, _json_bytes, _mention, MENTION_PATTERN, MOYENNE,
-    _occupe, rows,
+    _occupe, rows, _voie_connue,
 )
 
 
@@ -115,7 +115,7 @@ VOEUX_PARALLEL, VOEUX_WAIT, VOEUX_QUEUE = 12, 8.0, 5
 VOEUX_GARDE = GD.Memo(1, VOEUX_PARALLEL, VOEUX_WAIT, VOEUX_QUEUE)
 
 
-@app.get("/api/carte/zones")
+@app.get("/api/carte/zones", dependencies=[Depends(_voie_connue)])
 def carte_zones(diplome: str = Query(..., min_length=1, max_length=200),
                 mention_bac: str = Query(..., alias="mention_bac", pattern="^(sm|rattrapage|sansmention|ab|b|tb|tbf)$"),
                 mention: str | None = Query(None, max_length=300), spe1: str | None = Query(None, max_length=40),
@@ -247,7 +247,7 @@ def journey_vocab():
             "voies": VO.choices(_con().cursor())}      # sprint 20: techno series + specialties, bac pro specialties the reports detail
 
 
-@app.get("/api/journey/stage1")
+@app.get("/api/journey/stage1", dependencies=[Depends(_voie_connue)])
 def journey_stage1(spe1: str | None = None, spe2: str | None = None,
                    serie: str = Query("bg", pattern="^(bg|bt|bp)$")):
     _journey_ready()
@@ -274,7 +274,7 @@ def _sante(res: dict) -> dict:
     return {**res, "lps": list(LPSP.SANTE_TYPES) if LPSP.sante_remplacee(_con().cursor()) else []}
 
 
-@app.get("/api/journey/stage2")
+@app.get("/api/journey/stage2", dependencies=[Depends(_voie_connue)])
 def journey_stage2(type: str, mention: str | None = Query(None, pattern=MENTION_PATTERN),
                    spe1: str | None = None, spe2: str | None = None,
                    serie: str = Query("bg", pattern="^(bg|bt|bp)$"),
@@ -334,7 +334,7 @@ def planb_prive(cod: str = Query(..., max_length=9), mention: str | None = Query
                  moyenne=moyenne, pool=pool, voie=voie)
 
 
-@app.get("/api/planb/{cod}")
+@app.get("/api/planb/{cod}", dependencies=[Depends(_voie_connue)])
 def planb(cod: str, mention: str | None = Query(None, pattern=MENTION_PATTERN),
           serie: str = Query("bg", pattern="^(bg|bt|bp)$"), spe1: str | None = None, spe2: str | None = None,
           academie: str | None = Query(None, max_length=80), include_paid: bool = False, moyenne: float | None = MOYENNE,

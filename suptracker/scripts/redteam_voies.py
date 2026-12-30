@@ -460,7 +460,7 @@ PY_MUTANTS = [
     ("curly apostrophe glues words", '    s = re.sub(r"[^\\w]+", " ", str(s or ""))', '    s = str(s or "")'),
     ("older session sent to the bucket", '    if key != "autre" and known is not None and key not in known:\n        return None', "    if False:\n        return None"),
     ("unknown label ignored", '    if any(x.get("voie") is None and not x["autres"] for x in rows):\n        return None', "    if False:\n        return None"),
-    ("any key accepted", 'return key if key == "autre" or key in {x["code"] for x in choices(con)[serie]} else None', "return key"),
+    ("any key accepted", 'return key if key == "autre" or key in _codes(con)[serie] else None', "return key"),
     ("'Bac pro' left in the labels", '        s = re.sub(r"^\\s*bac pro\\s+", "", s, flags=re.I).strip()\n', "        s = s.strip()\n"),
 ]
 # ------------------------------------------------------------------ W9
