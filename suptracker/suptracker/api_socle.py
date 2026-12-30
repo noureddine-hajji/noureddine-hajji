@@ -25,6 +25,7 @@ from . import cache as CACHE
 from . import precomp as PC
 from . import seo as SEO
 from . import carte as CA
+from . import voies as VO
 
 STATIC = Path(__file__).parent / "static"
 
@@ -123,6 +124,21 @@ async def _adresse_connue(request: Request):
         raise HTTPException(422, "paramètre inconnu ou répété", headers={"Cache-Control": CACHE.NO_STORE})
     if any(len(v) > VALEUR_MAX for _, v in recus):
         raise HTTPException(422, "valeur trop longue", headers={"Cache-Control": CACHE.NO_STORE})
+    d = dict(recus)
+    if d.get("serie") in ("bt", "bp") and (d.get("spe1") or d.get("spe2")) or d.get("serie", "bg") == "bg" and d.get("voie"):
+        # audit 14: specialties of the bac général beside another bac, or the reverse. The page sends neither; the answer did not read
+        # them, yet each invented value was computed again and kept apart
+        raise HTTPException(422, "profil impossible", headers={"Cache-Control": CACHE.NO_STORE})
+
+
+def _voie_connue(request: Request, serie: str | None = None, voie: str | None = None, spe1: str | None = None, spe2: str | None = None) -> None:
+    """Audit 14: a series or a bac pro specialty nobody publishes is read as « not given », as before (a profile saved before a data
+    build may still hold an old one: a 422 would leave the student without a page), but its answer is never shared. Nor is the answer
+    to a specialty written another way (« mATHS » is read as « MATHS »: 128 addresses for one answer of 2.6 MB)."""
+    if any(x and x not in J.SPECIALTIES for x in (spe1, spe2)):
+        request.state.hors_partage = True
+    if serie in ("bt", "bp") and voie and VO.valid(_con().cursor(), serie, voie) is None:
+        request.state.hors_partage = True
 
 
 # owner, 2026-12-02 (red team of 2 Dec): no API documentation in production; /docs and /redoc loaded Google fonts and jsDelivr
