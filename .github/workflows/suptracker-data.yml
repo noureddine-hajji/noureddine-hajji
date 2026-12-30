@@ -161,6 +161,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install --require-hashes -r requirements-pipeline.lock
+      # incident of 30 December 2026: what the published databases hold is counted before the build replaces them, and compared after it
+      - name: Count the tables of the published databases
+        run: python scripts/comptes.py relever "$RUNNER_TEMP/comptes.json"
       - name: Ingest SIES Parquet exports
         run: python -m suptracker.ingest --force
       - name: Build warehouse
@@ -180,6 +183,8 @@ jobs:
         run: python scripts/redteam_public.py --db data/suptracker.duckdb --only PB1
       - name: Check the reports, grids and open days on the new warehouse
         run: python scripts/data_gate.py --db data/suptracker.duckdb
+      - name: Check that no table lost its rows
+        run: python scripts/comptes.py comparer "$RUNNER_TEMP/comptes.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
