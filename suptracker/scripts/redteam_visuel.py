@@ -369,8 +369,8 @@ def card_ok(js: str) -> tuple[bool, str]:
     readable profile and one of the three zones, never the accent; the OFFICIAL rate labelled; an estimated bac route line starred
     and said (screen readers); escaped; never a chance."""
     sec = js[js.index('// ---- Sprint "Carte"'):js.index("// ---- lot 2 (Claude design guidelines)")]
-    extra = js[js.index("function voeuButton(cod, primary) {"):js.index("\nfunction bindVoeuButton(")] + "\n" \
-        + js[js.index("function dblParts(v) {"):js.index("\nfunction vxVoieCell(")]
+    extra = js[js.index("function voeuButton(cod, primary, nom) {"):js.index("\nfunction bindVoeuButton(")] + "\n" \
+        + js[js.index("function dblParts(v) {"):js.index("\nfunction vxVoieCell(")] + "\n" + next(x for x in js.split("\n") if x.startswith("const tauxZone = ")) + "\n"
     import jstext   # 2026-12-19: the short formation title the card prints
     pre = base_defs(js) + "\n" + extra + "\n" + sec
     r = node(pre + jstext.titre_defs(js, pre) + CARD_PROG)
@@ -643,8 +643,8 @@ MUTANTS = [
     ("js", "the pill without its mark", 'style="background:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc(name)}', 'style="background:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${esc(name)}', (vi4,)),
     ("js", "the badge without its name", 'style="--zc:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${esc(name)}${L ? " large" : ""}</span>${fiabChip(fiab)}`;', 'style="--zc:${zz.color}"${h ? ` title="${esc(h)}"` : ""}>${zoneMark(z, L)}${L ? " large" : ""}</span>${fiabChip(fiab)}`;', (vi4,)),
     ("js", "the scatter in circles only", "g += zoneShape(f.zone, x(tx)", 'g += zoneShape("securite", x(tx)', (vi4,)),
-    ("js", "a card title unescaped", '<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a>',
-     '<a class="rc-title" href="#/f/${esc(f.cod_aff_form)}">${f.etablissement}</a>', (vi5,)),
+    ("js", "a card title unescaped", 'const dit = `${esc(f.etablissement)}$',
+     'const dit = `${f.etablissement}$', (vi5,)),
     ("js", "the official rate unlabelled", "Taux d'accès officiel ${esc(session)} :</span>", "${esc(session)} :</span>", (vi5,)),
     ("js", "the estimate not said as one", "'<span class=\"sr-only\"> (estimation)</span>' : \"\";", "\"\" : \"\";", (vi5,)),
     ("js", "a 0 % estimate hidden", "x.taux === null || x.taux === undefined ? '<span class=\"muted\">—</span>'", "!x.taux ? '<span class=\"muted\">—</span>'", (vi5,)),

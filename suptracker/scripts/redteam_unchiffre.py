@@ -264,13 +264,13 @@ def uc5(c: Ctx):
     for fn in ("carteBacs(", "carteMajo(", "appOffers("):
         if fn in card:
             bad.append(f"{fn} drawn outside the fold")
-    if 'carteMore(f, ctx.reo, carteDetail(f, ctx))' not in card:
+    if 'carteMore(f, ctx.reo, carteDetail(f, ctx) + carteSens(f, z, ctx))' not in card:
         bad.append("the card does not draw carteMore")
     f1 = {"cod_aff_form": "1", "bacs": {"bg": {"taux": 41.2}, "bt": {"taux": 0.6, "estime": True}, "bp": {"masque": True}},
           "majo": {"libelle": "Maths & SES", "bac": "bg"}, "offres_app": [{"etablissement": "CFA <b>X</b>", "ville": "Lyon"}]}
     f2 = {"cod_aff_form": "2", "bacs": None, "majo": None, "offres_app": []}
     f3 = {"cod_aff_form": "3", "majo": None, "offres_app": []}            # details not loaded yet
-    o = node(c.js, ("ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "bacAccesHtml", "carteBacs", "carteMajo", "carteFiche", "appParcours", "appOffers", "JURY_KEYS", "juryMeta", "carteJury", "carteMore"), READ_STDIN + """
+    o = node(c.js, ("ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt", "bacAccesHtml", "carteBacs", "carteMajo", "carteFiche", "appParcours", "appNom", "appOffers", "JURY_KEYS", "juryMeta", "carteJury", "carteMore"), READ_STDIN + """
 const CARTE_DETAIL_KEYS = [];
 process.stdout.write(JSON.stringify([carteMore(D[0], false), carteMore(D[0], true), carteMore(D[1], false), carteMore(D[2], false)]));""", [f1, f2, f3])
     if o is None:

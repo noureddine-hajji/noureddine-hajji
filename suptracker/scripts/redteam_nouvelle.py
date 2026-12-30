@@ -210,7 +210,7 @@ console.log(JSON.stringify({{ lists: D.map(readList), badge: zoneBadgeOf({{ stat
     wires = {"Mes vœux": '<td data-label="Zone">${vxConnue(v) ? zoneBadgeOf(v) + filetTag(v, L) :', "printed page": '''<td data-label="Zone">${v.status === "nouvelle" ? `${arriveeBadge(v)}''',
              "shared list": '<td data-label="Zone pour ce profil">${v.status === "nouvelle" ? nouvelleHtml(v) :', "message": '\n  nouvelle: "Votre liste compte au moins une formation sans chiffres du ministère',
              "page": "if (d.nouvelle) return seq === routeSeq ? viewNouvelle(d) : undefined;",
-             "search card": '${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form)}<a href="#/f/${esc(f.cod_aff_form)}"'}
+             "search card": '${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form, false, nom)}<a href="#/f/${esc(f.cod_aff_form)}"'}
     bad += [("NV4 wiring", k) for k, a in wires.items() if a not in js]
     if js.count("+ (z.nouvelle || 0)") != 3:
         bad.append(("NV4 « Autres » misses them",))

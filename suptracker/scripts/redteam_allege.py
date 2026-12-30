@@ -140,7 +140,7 @@ def al1(c: Ctx):
 CARD_ANCHORS = (
     # owner, 2026-12-27 (cards seen whole on a phone): « Détail » opens from the button row, right after the figures; no robustesse (v62)
     '${carteFigures(f, ctx)}\n    ${carteAppTool(f)}`}',
-    '${carteMore(f, ctx.reo, carteDetail(f, ctx))}',
+    '${carteMore(f, ctx.reo, carteDetail(f, ctx) + carteSens(f, z, ctx))}',
     'reo: isReo(store.get("profile", null)), fold: narrow(),',
     # owner, 2026-12-13 (option A): the admits' position is the card's second bubble, beside the profile's figure (no longer folded)
     '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}${tous && pos.moyenne ? ", tous bacs" : ""}</span> <strong class="cpos-v">${nbspPct(v)}</strong>',
@@ -353,7 +353,7 @@ def mutants(c: Ctx):
     yield "AL1", "tagline kept on a phone", dict(css=_mut(css, "  .brand span { display: none; }\n  .top { padding-block: 8px; }", "  .brand span { display: inline; }\n  .top { padding-block: 8px; }"))
     yield "AL1", "brand name dropped", dict(html=_mut(html, '<a class="brand" href="/">SupCompass <span>', '<a class="brand" href="/"><span>'))
     yield "AL2", "robustesse back in the fold", dict(js=_mut(js, "${jury}${app}`;", "${jury}${app}<p>Robustesse 2035</p>`;"))
-    yield "AL2", "fold above the figures on a phone", dict(js=_mut(_mut(js, '${carteMore(f, ctx.reo, carteDetail(f, ctx))}', ""), '${carteFigures(f, ctx)}', '${carteMore(f, ctx.reo, carteDetail(f, ctx))}${carteFigures(f, ctx)}'))
+    yield "AL2", "fold above the figures on a phone", dict(js=_mut(_mut(js, '${carteMore(f, ctx.reo, carteDetail(f, ctx) + carteSens(f, z, ctx))}', ""), '${carteFigures(f, ctx)}', '${carteMore(f, ctx.reo, carteDetail(f, ctx) + carteSens(f, z, ctx))}${carteFigures(f, ctx)}'))
     yield "AL2", "position folded again", dict(js=_mut(js, 'const pos = ctx.reo ? "" : cartePosLine(f, ctx);', 'const pos = "";'))
     yield "AL2", "the offers dropped from the fold", dict(js=_mut(js, "${jury}${app}`;", "${jury}`;"))
     yield "AL2", "position figure gone", dict(js=_mut(js, '"Admis sous votre moyenne" : "Admis avec votre mention ou moins"}${tous && pos.moyenne ? ", tous bacs" : ""}</span>', '"" : ""}</span>'))

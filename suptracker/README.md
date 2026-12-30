@@ -10705,3 +10705,20 @@ On a phone the page took 7 to 11 screens with « Y entrer » open, and repeated 
 - Red team `scripts/redteam_fiche_courte.py` (FC1 order, FC2 every figure of the API still in the tab and the length, FC3 links, paper, « Retour »,
   « Partager », plans B, 44 px, FC4 words, FC5 50 seeded bugs, FC6 made-up and hostile input, FC7 real pages derived again from the API; `--real 80`
   reads 80 formations drawn at random, with five profiles in turn), `tests/test_fiche_courte.py`.
+
+## The search with a keyboard and a screen reader (audit 14, 28 December 2026)
+
+- **« Retour »** gives the focus back to the formation just opened, in the search, in « Mes vœux » and on every list: the page came back to
+  its place, but the keyboard was on the title, thousands of pixels above, and the next key jumped to the top. The link is kept in this
+  tab's history beside the scroll position (`history.state.de`), never stored nor sent. A page links a formation several times: the very link
+  opened is found again, waited for five seconds at most while the page fills; opened from a fold, the fold is opened again and `retour` puts its texts back at their height.
+  Only a link on the screen takes the focus: nothing is scrolled for it. The fold is told by a number of its title: by the
+  rank alone, a page still filling opened another fold, which stayed open. The title of a fold, or the link opened in it, keeps the focus when a
+  late answer redraws the cards. « Retour » before a reloaded page is drawn is announced and has the focus too (independent review).
+- **A card** has a heading whose link names the school and the programme, and its buttons name the formation (for the ear only): a list
+  showed « Institut Catholique de Lyon » 18 times and « Ajouter à mes vœux » 40 times. « Retirer du comparateur » is no longer said « pressed ».
+  An apprenticeship button names the diploma, its route and the CFA: up to five offers of one CFA had the same name.
+- **« Détail »** says in words what the zone and its reliability mean: it was in a hover title, unread on a phone or with a keyboard.
+- On the one-page list a count never leaves its zone at the end of a line.
+
+Red team `scripts/redteam_lecteur.py` (LE1 to LE4, `--browser`), test `tests/test_lecteur.py`. No real screen reader has been run yet.
