@@ -10973,6 +10973,48 @@ Red team `scripts/redteam_carte_entiere.py` (CE1-CE8; 35 seeded bugs, and 4 smal
   when a later version makes two parts need one another, it says which names do and moves the smallest helper to `api_socle`, or refuses and says why (AP9);
   `--porter <base> <branch>` merges that branch's changes into the parts; `--lecteurs` turns its red teams to `apitext`.
 
+## The formation page's own limit (30 December 2026)
+
+The data of a formation page (`/api/formation/{cod}`: about 0.3 s of reading, 130 KB) had no bound of its own. With many pages
+opened at once on one server, some were refused, others came after the page had given up, and every other page waited behind them. The answers
+are the same, byte for byte.
+
+- **Three at a time** (`FORMATION_GARDE`, the site's `garde.Memo`): the others wait their turn, 10 seconds at most, then get the site's own « très demandé »
+  (503, `Retry-After: 5`, never cached), which the page asks again by itself. Two students opening the same formation and campaign together share one reading.
+- **Threads of its own** (`garde.Fils`): a waiting request holds a thread. These 40 waiting places are apart from the 40 threads the rest of the site
+  answers with, so a long queue no longer stops the home page or « Mes vœux ». The answer is also written there, no longer in the server's one loop.
+- **Under the page's patience**: the page waits 15 seconds for a first answer (`API_WAIT_MS`). Ten seconds of queue and one of reading stay under it. With
+  twelve, as many were served by the end and those refused came back two seconds later.
+- **Nothing is kept in memory.** The CDN already keeps each answer a day; 8 MB would hold about 60 formations of 14,000. An address that carries an average
+  or a profile is refused before any reading, as before.
+
+Measured on 30 December 2026 with one script, three draws each, the same formations before and after; « Mes vœux » and the calendar asked meanwhile (medians).
+On one processor the script asks as the page does: 15 seconds, and one second ask.
+
+| Formations at once | | Refused at the first ask | Page received: median, 95 % | « Mes vœux » meanwhile | Calendar meanwhile | Memory peak |
+|---|---|---|---|---|---|---|
+| 20, four shared cores | before | 0 of 60 | 2.6 s, 3.7 s | 1.28 s | 0.16 s | 590 MB |
+| | after | 0 of 60 | 1.4 s, 2.5 s | 0.25 s | 0.02 s | 605 MB |
+| 40, four shared cores | before | 0 of 120 | 4.6 s, 5.0 s | 3.55 s | 2.57 s | 678 MB |
+| | after | 0 of 120 | 2.5 s, 4.5 s | 0.26 s | 0.02 s | 680 MB |
+| 20, one processor | before | 8 of 60 | 5.8 s, 7.6 s | 3.49 s | 0.10 s | 564 MB |
+| | after | 0 of 60 | 4.1 s, 6.8 s | 0.81 s | 0.04 s | 557 MB |
+| 40, one processor | before | 24 of 120 | 12.1 s, 12.7 s | 6.90 s | 0.45 s | 673 MB |
+| | after | 19 of 120 | 7.3 s, 17.5 s | 0.77 s | 0.04 s | 648 MB |
+
+- **What varies**: before, two other series on four cores refused 5 of 60 and 10 of 120; after, none in four series (a very busy server: below). On one processor, a series run beside
+  other work saw the page give up on 69 of 120 formations before, and on none after (39 needed the second ask).
+- **On a very busy server, the first ask is refused**: the wait of 10 seconds turns answers that came too late into a clean « très demandé ». 40 at once,
+  three draws, four cores under other heavy work: before, 0 of 120 refused but a median of 19.6 s, « Mes vœux » at 18.0 s; after, 57 of 120 refused at the
+  first ask, a median of 6.7 s for the others, « Mes vœux » at 1.6 s. Asking as the page does: before, none of the 40 pages of the one draw run arrived in
+  its 15 seconds; after, 120 of 120 arrived, 52 of them at the second ask (median 11.0 s, the last after 24.2 s).
+- **What does not improve**: a page left before its answer keeps its turn until the reading ends, as on the site's other bounded routes; the memory peak,
+  the same within the noise; and, on one processor with 40 at once, the last formations, served at the second ask after 17 seconds instead of 13.
+- **Two, three or four at a time** (four cores, 40 at once): median 4.1, 3.2 and 3.7 s; « Mes vœux » meanwhile 0.31, 0.34 and 0.48 s.
+
+`api.formation(cod, session)` stays the plain function (the tests and the comparator's oracle call it); `formation_route` is the route. Red team
+`scripts/redteam_limite_fiche.py` (LF1-LF9, 33 seeded bugs; `--real` compares 200 formations with a plain route), `tests/test_limite_fiche.py`.
+
 ## /lps and /observatoire read once per warehouse (30 December 2026)
 
 Nothing changes for a visitor. The list of the Licences Portail Santé (`lps.lignes`) and the Observatoire (`observatoire.build`) take no
