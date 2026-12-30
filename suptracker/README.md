@@ -1933,7 +1933,11 @@ The suite also checks:
 
 - `taux_acces_ens` in the warehouse against the raw upstream Parquet, re-read independently with
   pyarrow;
-- `taux_acces_ens` against the live SIES records API on a random sample (`--live N`);
+- `taux_acces_ens` against the live SIES records API on a random sample (`--live N`). One value that differs is a `fail`, however
+  many calls were lost. A call without an answer is asked again in three later rounds (after 5, 15 and 40 s), and the whole check
+  stops asking after 180 s (2026-12-30: one lost call of 40 had thrown away an hour of build). A year with fewer than half of its
+  sample answered is `not_evaluable` and stops `--strict`, as before; above that, the lost calls are printed and counted
+  (`n_errors`, `n_degraded_checks`) and the report passes. Red team DS9 (`redteam_donnees.py`);
 - that bounds hold, keys are unique, links are one-to-one, and every row belongs to exactly one lineage.
 
 It then writes the **longitudinal continuity report**: the share of 2025 formations linked to each of
@@ -3910,6 +3914,18 @@ card « Les portes ouvertes » at the top of the « Combien ça coûte » tab.
 The warehouse fingerprint takes the Onisep versions, the site extracts and each site's status, never a check date alone. The tables (`jpo_date`, `jpo_etab`,
 `jpo_site`, `jpo_meta`) are written in `rapport_textes.duckdb` beside the warehouse: in the warehouse they pushed it to 95.7 MB, over
 its 95 MB budget (first data build, 2026-11-16).
+
+**Waiting is not being wrong (2026-12-30).** The open days are fetched on Monday, Wednesday and Friday, some fiches are read again
+every day, and the warehouse is built once a day at most, some hours later. In between, J9 was red on `main` and on every pull
+request without any defect. `scripts/attente.py` now tells the two apart, without any tolerated share of differences:
+- only the PUBLISHED warehouse (digests of `data/entrepot.json`) may wait, and only when the harvest fingerprint changed since it; a
+  warehouse just built is compared whole (`data_gate.py`);
+- the readings later than the newest one it holds are set aside, the rest of `data/jpo` is built again and must equal it row for row;
+- a fiche replaces its older reading: its rows may differ only when it was read again since the build;
+- a reading older than the build must be in it, and none waits more than 3 days (`fraicheur.WAIT_DAYS`: a Friday fetch, Monday's build).
+
+J9 then passes with a sentence that says the warehouse waits, and since which day. J12 seeds what must still fail (a wrong, missing or
+added row, a late build, a new warehouse) with 16 mutants. Replayed on every fetch pushed to `main` from 16 to 30 December.
 
 ## Robustesse 2035 of each job (owner's PRD, 2026-11-16)
 
@@ -6369,6 +6385,8 @@ Red team `scripts/redteam_multiples.py` (VM1-VM8; run in CI by `tests/test_multi
 - VM6 (`--real`) re-derives every stored group from `data/fiches/identite.csv` and measures the IFSI coverage.
 - VM7 checks the wiring.
 - VM8 is the mutation test.
+- VM13 (2026-12-30): fiches read again since the build may wait for the next one, under the rule of « Journées portes ouvertes »
+  (`scripts/attente.py`): they count with the name the warehouse holds, and the groups must then be equal.
 
 The fee rules are in red team V3/V4/V6 (`redteam_vie.py`), the travel ranges in TR3 (`redteam_transports.py`).
 
@@ -7115,7 +7133,7 @@ wiring, 25 mutants) on crafted files and, with `--real`, on the committed ones; 
   run on Monday, Wednesday and Friday only (`fraicheur.py --rythme`, asked by `suptracker-data` before its fingerprint); the
   weekly Monday build and a manual run never ask. An unknown size never skips a build. The size is measured on every freshness run
   and written in its summary (no commit: a commit to main would redeploy the site).
-- Red team `scripts/redteam_donnees.py` (DS1-DS7, 21 mutants): the guard on crafted exports (85 %, 89.95 % held; 90.0 %, 97.5 %
+- Red team `scripts/redteam_donnees.py` (DS1-DS9): the guard on crafted exports (85 %, 89.95 % held; 90.0 %, 97.5 %
   served; 2026 never held), each alarm alone flipping its own check with exact edges, the rhythm by weekday, the gate's place
   before the commit and its behaviour with a red or crashing red team (swapped in memory), the freshness workflow; DS6 on real data.
 

@@ -24,7 +24,11 @@
       of the 2025 formations: a 90 % threshold would have held it)
   DS8 a held map judged on crafted cases: held as designed (2027, 72.7 %, 2026 served whole, reported) passes; held at
       85 %, held for 2026, 2026 served with a formation missing, 2027 served, or a report that says nothing each fail
-  DS7 mutation test of DS1-DS5 and DS8 (mutants built in memory)
+  DS9 the live sample of verify_ground_truth.py (30 December 2026: one call of 40 without an answer lost an hour of build),
+      against a fake API with a fake clock: one lost call passes and is printed; a year under half of its answers, or an API
+      down, is not evaluable and stops --strict; one mismatch fails, alone or among lost calls; slow recoveries pass; a dead,
+      a slow and a hanging API all end within LIVE_BUDGET + one call
+  DS7 mutation test of DS1-DS5, DS8 and DS9 (mutants built in memory)
 """
 from __future__ import annotations
 
@@ -32,6 +36,7 @@ import argparse
 import contextlib
 import datetime as dt_
 import importlib
+import io
 import sys
 import tempfile
 import types
@@ -46,6 +51,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 CHECKS = []
 
 import data_gate as DG  # noqa: E402
+import verify_ground_truth as VG  # noqa: E402
 import fraicheur as F  # noqa: E402
 from suptracker import harmonize as HZ  # noqa: E402
 
@@ -458,6 +464,123 @@ def ds8(c: Ctx):
     return not wrong, f"{len(cases) + 1} cases; wrong {wrong}"
 
 
+# ------------------------------------------------------------------ DS9 the live sample
+class FauxTemps:
+    """A clock that moves only when the code under test waits or a call lasts."""
+    def __init__(self):
+        self.t = 0.0
+
+    def monotonic(self):
+        return self.t
+
+    def sleep(self, s):
+        self.t += s
+
+
+def live(answer, n: int = 10):
+    """run() on a crafted warehouse (20 formations a year) whose public API is `answer(clock, year index, key, nth try)`: None =
+    no answer, else the rate it gives; the other checks are left out. (report, exit code of --strict, seconds, calls)."""
+    import types as T
+
+    import httpx
+    clock, tries = FauxTemps(), {}
+    years = list(VG.config.YEARS)
+
+    def get(url, timeout=None, params=None):
+        k = params["where"].split('"')[1]
+        y = int(k[:4])
+        tries[k] = tries.get(k, 0) + 1
+        a = answer(clock, years.index(y), k, tries[k])
+        if isinstance(a, tuple):                             # (seconds the server takes, rate)
+            clock.t += min(a[0], timeout)
+            a = None if a[0] > timeout else a[1]
+        if a is None:
+            raise httpx.ReadTimeout("no answer")
+        return T.SimpleNamespace(raise_for_status=lambda: None, json=lambda: {"results": [{"cod_aff_form": k, "taux_acces_ens": a}]})
+
+    zero = {k: (lambda *a: []) for k in ("check_identities", "check_taux_raw", "check_bounds", "check_structure", "continuity_report",
+                                         "check_timing", "check_offer_attributes")}
+    kept = {k: getattr(VG, k) for k in (*zero, "time")}
+    real_get = httpx.get
+    with tempfile.TemporaryDirectory() as d:
+        db = Path(d) / "w.duckdb"
+        con = duckdb.connect(str(db))
+        con.execute("CREATE SCHEMA core")
+        con.execute("CREATE TABLE core.formation_year AS SELECT y AS session, y || '-' || i AS cod_aff_form, 50.0::DOUBLE AS taux_acces_ens "
+                    f"FROM (SELECT unnest({years}) AS y), range(20) t(i)")
+        con.close()
+        try:
+            httpx.get, VG.time = get, clock
+            for k, f in zero.items():
+                setattr(VG, k, f)
+            rep = VG.run(db, Path(d), live=n)
+            spent, calls = clock.t, sum(tries.values())
+            tries.clear()
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = VG.main(["--db", str(db), "--raw-dir", d, "--out", d + "/v", "--live", str(n), "--strict"])
+            md = (Path(d) / "v" / "verification.md").read_text()
+        finally:
+            httpx.get = real_get
+            for k, f in kept.items():
+                setattr(VG, k, f)
+    return rep, code, spent, calls, md
+
+
+@check("DS9 live sample: a lost call is said and passes, a mismatch always fails, under half of a year's answers stops, time bounded")
+def ds9(c: Ctx):
+    seen = {}
+
+    def lost(first, per_year):                               # the `per_year` first keys asked of the years `first` never answer
+        seen.clear()
+
+        def f(_t, y, k, _n):
+            mine = seen.setdefault(y, [])
+            if k not in mine:
+                mine.append(k)
+            return None if y in first and mine.index(k) < per_year else 50.0
+        return f
+
+    def wrong_among(per_year):
+        g = lost({0}, per_year)
+        return lambda t, y, k, n: 51.0 if g(t, y, k, n) is not None and y == 0 and seen[0].index(k) == 9 else g(t, y, k, n)
+
+    def hang(y, k):                                          # the first key asked of the first year
+        first.setdefault(y, k)
+        return first[y] if y == 0 else None
+
+    first: dict = {}
+    every = {0, 1, 2, 3}
+    # name -> (the API, overall, exit code of --strict, lost calls of the report)
+    cases = {"every call answers": (lambda t, y, k, n: 50.0, "PASS", 0, 0),
+             "one call lost": (lost({0}, 1), "PASS", 0, 1),
+             "half of a year lost": (lost({0}, 5), "PASS", 0, 5),
+             "six of ten lost in one year": (lost({0}, 6), "DEGRADED", 1, 6),
+             "a whole year lost": (lost({3}, 10), "DEGRADED", 1, 10),
+             "every call lost": (lost(every, 10), "DEGRADED", 1, 40),
+             "one mismatch": (wrong_among(0), "FAIL", 1, 0),
+             "one mismatch and one lost call": (wrong_among(1), "FAIL", 1, 1),
+             "one mismatch and nine lost calls": (wrong_among(9), "FAIL", 1, 9),
+             "no answer before the last round": (lambda t, y, k, n: 50.0 if n >= len(VG.LIVE_PAUSES) else None, "PASS", 0, 0),
+             "back after half a minute": (lambda t, y, k, n: 50.0 if t.t >= 30 else None, "PASS", 0, 0),
+             "a slow API (3 s a call)": (lambda t, y, k, n: (3, 50.0), "PASS", 0, 0),
+             "one call that always hangs": (lambda t, y, k, n: (999, 50.0) if k == hang(y, k) else 50.0, "PASS", 0, 1),
+             "a dead API that hangs": (lambda t, y, k, n: (999, 50.0), "DEGRADED", 1, 40)}
+    bad = []
+    for name, (api, overall, code, n_lost) in cases.items():
+        first.clear()
+        rep, got_code, spent, calls, md = live(api)
+        got_lost = sum(r["n_errors"] for r in rep["taux_live"])
+        if (rep["overall"], got_code, got_lost) != (overall, code, n_lost):
+            bad.append((name, rep["overall"], got_code, got_lost))
+        if spent > 180 + 15:                                 # the promise, written here: about three minutes, whatever the API does
+            bad.append((name, f"{spent:.0f} s"))
+        if (f"{n_lost} of 40 calls got no answer" in md) != bool(n_lost) or (rep["n_degraded_checks"] > 0) != bool(n_lost):
+            bad.append((name, "the lost calls are not said or not counted"))
+        if {r["n_sampled"] for r in rep["taux_live"]} != {10} or calls > 160:
+            bad.append((name, "sample or calls", calls))
+    return not bad, f"{len(cases)} cases; {bad[:4]}"
+
+
 # ------------------------------------------------------------------ DS7 mutation test
 def mutants():
     out = []
@@ -538,6 +661,18 @@ def mutants():
          lambda f: (lambda g, served, n, gf, sh: f(g, served, n, gf, 2.0)), {"DS8"})
     attr("held map: any session may be held", F, "carte_retenue_problems",
          lambda f: (lambda g, served, n, gf, sh: f(g, served, n, 0, sh)), {"DS8"})
+    attr("one lost call fails again", VG, "live_status", lambda f: (lambda n, e, m: "fail" if e and e < n else f(n, e, m)), {"DS9"})
+    attr("a mismatch hidden by lost calls", VG, "live_status", lambda f: (lambda n, e, m: "pass" if m and e else f(n, e, m)), {"DS9"})
+    attr("a mismatch under the floor is only « not evaluable »", VG, "live_status",
+         lambda f: (lambda n, e, m: f(n, e, 0) if n - e < n / 2 else f(n, e, m)), {"DS9"})
+    attr("one mismatch tolerated", VG, "live_status", lambda f: (lambda n, e, m: f(n, e, m if m > 1 else 0)), {"DS9"})
+    attr("no floor", VG, "LIVE_FLOOR", 0, {"DS9"})
+    attr("floor above what a bad day gives", VG, "LIVE_FLOOR", 0.95, {"DS9"})
+    attr("lost calls not counted", VG, "check_taux_live", lambda f: (lambda *a, **k: [{**r, "n_errors": 0} for r in f(*a, **k)]), {"DS9"})
+    attr("one round only", VG, "LIVE_PAUSES", (0,), {"DS9"})
+    attr("rounds without a pause", VG, "LIVE_PAUSES", (0, 0, 0, 0), {"DS9"})
+    attr("no time limit", VG, "LIVE_BUDGET", 10 ** 6, {"DS9"})
+    attr("a call may last ten minutes", VG, "LIVE_TIMEOUT", 600, {"DS9"})
     text("issue never closed", "fresh_wf", "gh issue close", "gh issue view", {"DS5"})
     text("checked before the build", "fresh_wf", 'cron: "23 13 * * *"', 'cron: "23 9 * * *"', {"DS5"})
     text("the workflow commits", "fresh_wf", "      - name: Close the issue when green again",
@@ -545,7 +680,7 @@ def mutants():
     return out
 
 
-@check("DS7 mutation test: every seeded bug in DS1-DS5 and DS8 is caught by the check it targets")
+@check("DS7 mutation test: every seeded bug in DS1-DS5, DS8 and DS9 is caught by the check it targets")
 def ds7(c: Ctx):
     missed, n = [], 0
     for name, apply, restore, targets in mutants():

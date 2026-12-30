@@ -10,6 +10,7 @@ from pathlib import Path
 
 import duckdb
 import httpx
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
@@ -42,6 +43,7 @@ def _stub_non_live(monkeypatch):
     monkeypatch.setattr(verify, "continuity_report", lambda con: [])
     monkeypatch.setattr(verify, "check_timing", lambda con: [])
     monkeypatch.setattr(verify, "check_offer_attributes", lambda con: [])
+    monkeypatch.setattr(verify.time, "sleep", lambda s: None)          # the pauses between two rounds of calls (their length: DS9)
 
 
 def test_data_workflow_fingerprint_covers_every_harvest_input():
@@ -127,6 +129,47 @@ def test_verify_ground_truth_mismatch_stays_fail(tmp_path, monkeypatch):
     rep = verify.run(db, tmp_path, live=1)
     assert rep["overall"] == "FAIL"
     assert verify.main(["--db", str(db), "--raw-dir", str(tmp_path), "--out", str(tmp_path / "v"), "--live", "1", "--strict"]) == 1
+
+
+@pytest.mark.parametrize("lost,wrong,overall,code,errors", [
+    ({"1100"}, set(), "PASS", 0, [1, 0, 0, 0]),                        # 30 December 2026: one call of the sample without an answer
+    ({"1100", "1101"}, set(), "DEGRADED", 1, [2, 0, 0, 0]),            # a year without any answer proves nothing
+    (set(), {"1101"}, "FAIL", 1, [0, 0, 0, 0]),
+    ({"1100"}, {"1101"}, "FAIL", 1, [1, 0, 0, 0]),                     # a lost call never hides a mismatch
+])
+def test_verify_ground_truth_lost_calls_and_mismatches_of_one_year(tmp_path, monkeypatch, lost, wrong, overall, code, errors):
+    """What happens to the calls of the first year, the three others answering right: the report says and counts every lost call."""
+    db = _mini_db(tmp_path / "w.duckdb")
+    _stub_non_live(monkeypatch)
+    first = verify.config.records_url("premiere")
+    ids = {y: "premiere" if y == verify.config.YEARS[0] else f"annee-{y}" for y in verify.config.YEARS}
+    from suptracker import ingest
+    monkeypatch.setattr(ingest, "load_manifest", lambda: {d.key: {"ods_id": ids[d.year]} for d in verify.config.DATASETS if d.kind == "voeux" and d.year in ids})
+
+    class FakeResp:
+        def __init__(self, rows):
+            self.rows = rows
+
+        def raise_for_status(self):
+            return None
+
+        def json(self):
+            return {"results": self.rows}
+
+    def get(url, timeout=None, params=None):
+        cod = re.search(r'"([^"]+)"', params["where"]).group(1)
+        if url == first and cod in lost:
+            raise httpx.ConnectTimeout("no answer")
+        good = 55.0 if cod == "1100" else 72.0
+        return FakeResp([{"cod_aff_form": cod, "taux_acces_ens": good + (1 if url == first and cod in wrong else 0)}])
+
+    monkeypatch.setattr(httpx, "get", get)
+    rep = verify.run(db, tmp_path, live=2)
+    assert (rep["overall"], [r["n_errors"] for r in rep["taux_live"]]) == (overall, errors)
+    assert (rep["n_degraded_checks"] > 0) == bool(lost)
+    out = tmp_path / "v"
+    assert verify.main(["--db", str(db), "--raw-dir", str(tmp_path), "--out", str(out), "--live", "2", "--strict"]) == code
+    assert (f"{len(lost)} of 8 calls got no answer" in (out / "verification.md").read_text()) == bool(lost)
 
 
 def _git(cwd: Path, *args: str) -> str:
