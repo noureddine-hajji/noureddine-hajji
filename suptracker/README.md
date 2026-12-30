@@ -10667,3 +10667,10 @@ that took over an earlier step could have used it. The harvests were already spl
 Plan B and « Où je me situe » refuse (422) an académie the ministry never named: each invented value was a new answer to compute.
 
 Red team `scripts/redteam_construit.py` (CO1 to CO5, `--real`), test `tests/test_construit.py`.
+
+## A visitor who leaves is not an error of the site (30 December 2026)
+
+A tab closed, or a train entering a tunnel, while a request was being sent or answered counted as an error of the server: at the peak these would
+hide the real ones in the owner's statistics. `api._lu` (the body cut on its way) and `api._count_server_errors` (gone before the answer) now stop
+there, silently; an answer that is missing while the visitor waits is still counted. Measured with real cut connections: two errors before, none
+after. `redteam_refus11.py` RE5 holds it, with three seeded bugs.

@@ -24,6 +24,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
+from starlette.requests import ClientDisconnect
 
 from . import tables as TB
 from . import admis as ADM
@@ -578,6 +579,9 @@ async def _count_server_errors(request: Request, call_next):
     try:
         resp = await call_next(request)
     except Exception as e:
+        # the visitor left before the answer (Starlette's own words for it): nobody reads it, and it is no error of the site
+        if isinstance(e, RuntimeError) and str(e) == "No response returned." and await request.is_disconnected():
+            return Response(status_code=499)
         await run_in_threadpool(A.record_server_error, False, _signature(e, 500, request))
         raise
     if resp.status_code >= 500:
@@ -626,15 +630,19 @@ PRIVE_MAX = 2000
 
 
 async def _lu(request: Request, cap: int) -> bytes | None:
-    """The body, or None as soon as it is over `cap` bytes: the announced size is read first, an unreadable one is not trusted."""
+    """The body, or None as soon as it is over `cap` bytes: the announced size is read first, an unreadable one is not trusted.
+    None too when the visitor left before the end (a closed tab, a tunnel): nobody reads the answer, and it is no error of the site."""
     dit = request.headers.get("content-length", "")
     if dit.isascii() and dit.isdigit() and int(dit[:12]) > cap:
         return None
     body = b""
-    async for chunk in request.stream():
-        body += chunk
-        if len(body) > cap:
-            return None
+    try:
+        async for chunk in request.stream():
+            body += chunk
+            if len(body) > cap:
+                return None
+    except ClientDisconnect:
+        return None
     return body
 
 
