@@ -27,6 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import duckdb  # noqa: E402
 
 import carte_ref as REF  # noqa: E402
@@ -40,7 +41,7 @@ OWNER = {"36775": "36722", "36776": "36724", "38002": "38000", "38003": "38001",
 def module(name: str, src: str | None = None):
     m = types.ModuleType(f"suptracker.{name}_ar")
     m.__package__, m.__file__ = "suptracker", str(PKG / f"{name}.py")
-    exec(compile(src or (PKG / f"{name}.py").read_text(encoding="utf-8"), m.__file__, "exec"), m.__dict__)  # noqa: S102
+    exec(compile(src or apitext.chemin(PKG / f"{name}.py").read_text(encoding="utf-8"), m.__file__, "exec"), m.__dict__)  # noqa: S102
     return m
 
 
@@ -383,7 +384,7 @@ def run(db: Path, real: bool) -> list[dict]:
             con.close()
     missed = []
     for name, lab, a, b, f in PY_M:
-        src = (PKG / f"{name}.py").read_text(encoding="utf-8")
+        src = apitext.chemin(PKG / f"{name}.py").read_text(encoding="utf-8")
         if src.count(a) != 1:
             missed.append(f"{lab}: anchor found {src.count(a)} times")
             continue

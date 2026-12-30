@@ -45,6 +45,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 from suptracker import config as CFG  # noqa: E402
 from suptracker import journey as JR  # noqa: E402  the REAL journey: oracles never read a mutant
@@ -83,7 +84,7 @@ class Ctx:
         self.con = duckdb.connect(str(db), read_only=True)
         self.js = (STATIC / "app.js").read_text()
         self.src = {k: (ROOT / "suptracker" / f).read_text() for k, f in MODS.items()}
-        self.py = {p.name: p.read_text() for p in sorted((ROOT / "suptracker").glob("*.py"))}
+        self.py = {p.name: p.read_text() for p in apitext.fichiers()}
         self._memo = {}
 
     def mod(self, name):

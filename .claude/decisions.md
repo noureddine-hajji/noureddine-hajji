@@ -701,3 +701,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   text by domain (`scripts/decoupe.py`); no minified script (the « script plus petit » of the plan is not delivered). PR 8.1 (one reader for the checks) is postponed.
 - Incident of 30 December 2026 (Claude's own fix, under the owner's go-ahead of 23 December): the ministry's export of the map was cut at 40,000 rows and the
   data of 15:30 UTC went online without the 2027 map. Every export is now asked whole and counted, and the publication gate wants the newest map.
+
+- 30 December 2026, PR 8.3: `api.py` is cut into ten parts by moving its code, as the decision of 29 December above allows. No address, answer or word
+  changes (README, « The server in parts »).

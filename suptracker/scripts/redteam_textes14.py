@@ -20,6 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 from redteam_chiffres import top  # noqa: E402
 
@@ -37,7 +38,7 @@ class Ctx:
         self.db, self.over = db, src or {}
 
     def src(self, k):
-        return self.over.get(k) or (ROOT / "suptracker" / FILES[k]).read_text(encoding="utf-8")
+        return self.over.get(k) or apitext.chemin(ROOT / "suptracker" / FILES[k]).read_text(encoding="utf-8")
 
     def mod(self, k):
         nom = FILES[k][:-3]

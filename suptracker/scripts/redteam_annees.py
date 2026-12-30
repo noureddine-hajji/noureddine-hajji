@@ -34,6 +34,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 STATIC = ROOT / "suptracker" / "static"
 PKG = ROOT / "suptracker"
 CHECKS = []
@@ -66,7 +67,7 @@ class Ctx:
     def reload(self):
         self.js = (STATIC / "app.js").read_text()
         self.others = {"stats.js": (STATIC / "stats.js").read_text(), "index.html": (STATIC / "index.html").read_text()}
-        self.py = {p.name: p.read_text() for p in sorted(PKG.glob("*.py"))}
+        self.py = {p.name: p.read_text() for p in apitext.fichiers()}
 
 
 # ------------------------------------------------------------------ AN1 no typed span

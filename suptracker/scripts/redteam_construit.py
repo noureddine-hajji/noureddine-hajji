@@ -22,6 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 WF = ROOT.parent / ".github" / "workflows" / "suptracker-data.yml"
 CHECKS = []
 
@@ -51,7 +52,7 @@ class Ctx:
         self.over, self.db = src or {}, db
 
     def src(self, k):
-        return self.over.get(k) or {"wf": WF, "py": ROOT / "scripts" / "construit.py", "api": ROOT / "suptracker" / "api.py",
+        return self.over.get(k) or {"wf": WF, "py": ROOT / "scripts" / "construit.py", "api": apitext.API,
                                     "hfp": ROOT / "scripts" / "harvest_fingerprint.sh"}[k].read_text(encoding="utf-8")
 
     def module(self):

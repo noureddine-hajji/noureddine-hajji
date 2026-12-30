@@ -7,6 +7,7 @@ paths:
   - "suptracker/suptracker/aides.py"
   - "suptracker/suptracker/analytics.py"
   - "suptracker/suptracker/api.py"
+  - "suptracker/suptracker/api_*.py"
   - "suptracker/suptracker/apprentissage.py"
   - "suptracker/suptracker/apres_juin.py"
   - "suptracker/suptracker/calendrier.py"
@@ -55,6 +56,7 @@ paths:
   - "suptracker/scripts/fraicheur.py"
   - "suptracker/scripts/monitor.py"
   - "suptracker/scripts/redteam_a11y.py"
+  - "suptracker/scripts/redteam_api_parties.py"
   - "suptracker/scripts/redteam_accompagnement.py"
   - "suptracker/scripts/redteam_adulte.py"
   - "suptracker/scripts/redteam_allege.py"
@@ -127,6 +129,7 @@ paths:
   - "suptracker/scripts/redteam_zone_unique.py"
   - "suptracker/scripts/vitesse_live.py"
   - "suptracker/tests/test_a11y*.py"
+  - "suptracker/tests/test_api_parties*.py"
   - "suptracker/tests/test_accompagnement*.py"
   - "suptracker/tests/test_adulte*.py"
   - "suptracker/tests/test_allege*.py"
@@ -427,7 +430,11 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `Unavailable`, never /tmp), submitted off the event loop (`run_in_threadpool`), read/deleted on `#/stats` with the stats
   token (escaped). Tagline = `legal.TAGLINE`
   everywhere ("les vrais chiffres" is gone). Red team `redteam_conformite.py` (QC1-QC11).
-- **Security (sprint Q2, owner 2026-11-13).** ONE definition (`securite.py`), one middleware (`_security` in api.py, the
+- **The server is in parts (sprint 8.3).** `api.py` is the front door only; a route goes in the `api_*.py` of its domain, on the one `app` of
+  `api_socle`. A part imports only the parts loaded before it (`api.PARTIES`), never the door; no `global` statement (the other parts keep the
+  former value): a mutable state is an object changed in place. A red team reads the server with `apitext.API`, never the door's text, and
+  replaces one of its names at the door (`api.X = ...`), which sets it in every part. Red team `redteam_api_parties.py` (AP1-AP9).
+- **Security (sprint Q2, owner 2026-11-13).** ONE definition (`securite.py`), one middleware (`_security` in api_serveur.py, the
   outermost): every answer, errors included, carries the CSP (scripts/fonts/data from 'self' only; images 'self', `data:` and
   the map's tile host = `securite.TILE_HOST` = app.js `CARTE_TILES`; inline style attributes allowed, NEVER inline script or
   eval; object-src/frame-ancestors 'none'), nosniff, Referrer-Policy strict-origin-when-cross-origin, Permissions-Policy (no
