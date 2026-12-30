@@ -685,3 +685,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   pseudonym drawn from the IP address (it said « anonyme »), and names the right to restriction; the home says « Gratuit, indépendant, sans compte. » under its
   button. Two touches accepted the same day (« Oui j'accepte ces deux retouches des textes »): the summary names the académie, sent too when the student gave
   it; the line after the button no longer repeats « sans compte ». Not answered, so unchanged: the article of the LCEN quoted in the legal notice, a phone number for the host.
+- 30 December 2026 (owner, on four sentences a review had found inexact: « J'accepte les quatre corrections de phrases de la PR « confiance » »): the About page
+  says to print the list before the site stops, because it will no longer show afterwards; the privacy page's opening lines say the searched words are received,
+  counted and kept 62 days at most; the storage provider also keeps, two days, the counter that limits abuse; to find a message again, give its day, a few of its
+  words and the e-mail address if one was left (the page said no message was linked to an identity, false when an address is left).

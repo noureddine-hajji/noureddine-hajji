@@ -78,7 +78,8 @@ revente de données.</p>
 <p><strong>Qui paie ?</strong> {SITE} est payé par son éditeur, sur ses fonds personnels. Aucun établissement, aucune école et
 aucune marque ne paie pour y figurer ou y être mieux placé.</p>
 <p><strong>Et si le site s'arrêtait ?</strong> Nous l'annoncerions à l'avance sur la page d'accueil. Vos vœux sont enregistrés
-sur Parcoursup, jamais chez nous. Votre liste {SITE} reste dans votre navigateur : vous pouvez l'imprimer à tout moment.</p>
+sur Parcoursup, jamais chez nous. Votre liste {SITE} reste dans votre navigateur. Imprimez-la avant l'arrêt du site :
+elle ne s'affichera plus ensuite.</p>
 <h2>Ce que {SITE} fait, et ne fait pas</h2>
 <ul class="legal-list">
 <li>Il reprend les indicateurs officiels tels qu'ils sont publiés, sans les recalculer. Un chiffre calculé par {SITE} est
@@ -151,7 +152,8 @@ conservé, pendant combien de temps, et à qui.</p>
 <ul class="legal-list">
 <li>Votre profil, votre moyenne et votre liste sont gardés dans votre navigateur, pas chez nous.</li>
 <li>Pour afficher vos résultats, le site reçoit votre bac, vos spécialités, votre mention, votre académie si vous l'avez
-indiquée et les numéros des formations, sans votre nom.</li>
+indiquée et les numéros des formations, sans votre nom. Le site reçoit aussi les mots que vous cherchez. Ils sont comptés et
+gardés {A.QUERY_RETENTION_DAYS} jours au plus, sans votre nom.</li>
 <li>Pas de compte, pas de publicité, pas de cookie. Les visites sont comptées avec un pseudonyme qui change chaque jour.</li>
 </ul>
 <h2>Responsable du traitement</h2>
@@ -256,8 +258,8 @@ sur Parcoursup tant que la formation la publie.</p>
 <ul class="legal-list">
 <li><strong>{esc(HOST['name'])}</strong> ({_link(HOST['url'], 'vercel.com')}), hébergeur : comme tout hébergeur, il
 reçoit l'adresse IP et la page demandée à chaque visite et peut les garder brièvement dans ses journaux techniques.</li>
-<li><strong>{esc(STORE['name'])}</strong> ({esc(STORE['country'])}), base de données qui conserve les compteurs d'audience et
-les messages du formulaire.</li>
+<li><strong>{esc(STORE['name'])}</strong> ({esc(STORE['country'])}), base de données qui conserve les compteurs d'audience,
+les messages du formulaire et, pendant deux jours, le compteur qui limite les abus.</li>
 </ul>
 <p>Ces prestataires peuvent traiter des données hors de l'Union européenne ; ces transferts sont encadrés par les garanties
 prévues dans leurs conditions (clauses contractuelles types de la Commission européenne ou cadre de protection des données
@@ -266,8 +268,8 @@ mesure externe, polices de caractères hébergées par le site, aucune page qui 
 <h2>7. Vos droits</h2>
 <p>Vous pouvez demander l'accès à vos données, leur rectification ou leur effacement, et vous opposer à leur traitement, avec
 le {_contact_link()}. Vous pouvez aussi demander que leur utilisation soit suspendue le temps d'examiner votre demande (droit à
-la limitation). Comme aucun message n'est relié à une identité, indiquez le jour d'envoi et quelques mots de votre
-message pour qu'il soit retrouvé. Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la CNIL :
+la limitation). Pour retrouver votre message, indiquez le jour d'envoi, quelques mots de son texte et, si vous
+l'aviez laissée, votre adresse e-mail. Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la CNIL :
 {_link(CNIL, 'cnil.fr')}.</p>
 <p class="muted small">Page mise à jour le {UPDATED['confidentialite']}.</p>"""
 

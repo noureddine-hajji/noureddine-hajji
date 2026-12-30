@@ -579,9 +579,9 @@ const AXE_PATH = __AXE__; const AXE = AXE_PATH ? require('fs').readFileSync(AXE_
 # ------------------------------------------------------------------ QC12 the date of each page
 # page: (its date, the digest of the source of its function). The text changed? Write the new date in legal.UPDATED, then both here.
 TEXTES = {
-    "a-propos": ("30 décembre 2026", "63b4c3cdaab3"),
+    "a-propos": ("30 décembre 2026", "c4504a3ceb70"),
     "mentions-legales": ("20 décembre 2026", "2ef13cae074d"),
-    "confidentialite": ("30 décembre 2026", "4acb5af48c2f"),
+    "confidentialite": ("30 décembre 2026", "269d70313ef9"),
     "accessibilite": ("20 décembre 2026", "803e12e1ddb4"),
 }
 
@@ -608,23 +608,26 @@ def qc12(c: Ctx):
     return not bad and all(vus), f"to date again: {bad}; seeded bugs caught {vus}"
 
 
-# the owner's own answers (29 December 2026, « valide les textes 1 à 5 », then « j'accepte ces deux retouches »): word for word, never reworded without a new answer
+# the owner's own answers (29 December 2026, « valide les texte 1 a 5 », « j'accepte ces deux retouches »; 30 December, « j'accepte les quatre corrections »): word for word, never reworded without a new answer
 VALIDES = {
     "a_propos": (
         "Qui paie ? SupCompass est payé par son éditeur, sur ses fonds personnels. Aucun établissement, aucune école et aucune marque ne paie pour y figurer ou y être mieux placé.",
         "Et si le site s'arrêtait ? Nous l'annoncerions à l'avance sur la page d'accueil. Vos vœux sont enregistrés sur Parcoursup, jamais chez nous. "
-        "Votre liste SupCompass reste dans votre navigateur : vous pouvez l'imprimer à tout moment."),
+        "Votre liste SupCompass reste dans votre navigateur. Imprimez-la avant l'arrêt du site : elle ne s'affichera plus ensuite."),
     "confidentialite": (
         "En trois lignes Votre profil, votre moyenne et votre liste sont gardés dans votre navigateur, pas chez nous. "
         "Pour afficher vos résultats, le site reçoit votre bac, vos spécialités, votre mention, votre académie si vous l'avez indiquée et les numéros des formations, sans votre nom. "
+        "Le site reçoit aussi les mots que vous cherchez. Ils sont comptés et gardés 62 jours au plus, sans votre nom. "
         "Pas de compte, pas de publicité, pas de cookie. Les visites sont comptées avec un pseudonyme qui change chaque jour.",
         "Pour limiter les abus, le nombre de messages envoyés dans la journée est compté sous un pseudonyme calculé à partir de votre adresse IP. "
         "Ce compteur est effacé au bout de deux jours. L'adresse IP n'est pas enregistrée.",
-        "Vous pouvez aussi demander que leur utilisation soit suspendue le temps d'examiner votre demande (droit à la limitation)."),
+        "Vous pouvez aussi demander que leur utilisation soit suspendue le temps d'examiner votre demande (droit à la limitation). "
+        "Pour retrouver votre message, indiquez le jour d'envoi, quelques mots de son texte et, si vous l'aviez laissée, votre adresse e-mail.",
+        "base de données qui conserve les compteurs d'audience, les messages du formulaire et, pendant deux jours, le compteur qui limite les abus."),
 }
 
 
-@check("QC13 the trust texts the owner approved on 29 December 2026, word for word, and true: the contact counter's two days, no « anonyme »")
+@check("QC13 the trust texts the owner approved on 29 and 30 December 2026, word for word, and true: the contact counter's two days, no « anonyme »")
 def qc13(c: Ctx):
     bad = [t[:40] for f, textes in VALIDES.items() for t in textes if t not in text_of(getattr(LG, f)())]
     if '</a><p class="small">Gratuit, indépendant, sans compte.</p>' not in fn_src(c.js, "homeCta"):

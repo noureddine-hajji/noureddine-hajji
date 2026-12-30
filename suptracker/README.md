@@ -10698,4 +10698,7 @@ The owner approved five short texts on 29 December 2026, word for word: who pays
 three-line summary at the top of `/confidentialite`, the contact counter told as it is (a pseudonym drawn from the IP address, erased after two days), the
 right to restriction, and « Gratuit, indépendant, sans compte. » under the home's button.
 
-`redteam_conformite.py` QC13 holds the five texts and checks the counter's two days in both stores; changing one needs the owner's new answer.
+On 30 December the owner accepted four corrections a review asked for: print the list before the site stops; the searched words are received and kept 62 days
+at most; the storage provider keeps that counter too; how to find a message again.
+
+`redteam_conformite.py` QC13 holds these texts and checks the counter's two days in both stores; changing one needs the owner's new answer.
