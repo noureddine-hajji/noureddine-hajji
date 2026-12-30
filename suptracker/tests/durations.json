@@ -124,6 +124,7 @@
  "tests/test_lisible2.py": 104,
  "tests/test_liste.py": 48,
  "tests/test_liste_legere.py": 100,
+ "tests/test_listes_gardees.py": 70,
  "tests/test_lotn2.py": 41,
  "tests/test_lycee.py": 450,
  "tests/test_masque.py": 416,
