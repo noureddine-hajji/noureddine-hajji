@@ -137,7 +137,7 @@ def code_ok(js: str) -> tuple[bool, str]:
     # A4: the catch passes the route (« Page introuvable »); only the introuvable mark and the 404 sentence's reset sit between; the place on the screen is kept after
     if not re.search(r"try \{\n\s+await routeView\(a, b, c\);\n\s+\} catch \(e\) \{\n\s+if \(seq === routeSeq\) showError\(e, a\);\n\s+\}\n(?:\s+//[^\n]*\n)?\s+if \(seq === routeSeq && \$view\.dataset\.rendered === \"introuvable\"\) \{ setTrust\(\"\"\); markTab\(\"\"\); \}\n\s+nfServer = \"\";\n\s+if \(seq === routeSeq\) a11yAfterRoute\(\);\n\s+if \(seq === routeSeq\) \{ charge = null; placeSuit\(\); \}\n\}", route):
         bad.append("the page is not announced after every navigation (errors included), or a page left early still takes the focus")
-    if "const seq = ++routeSeq;" not in route or not re.search(r"(?m)^let routeSeq = 0;$", js):
+    if "const seq = ++routeSeq," not in route or not re.search(r"(?m)^let routeSeq = 0;$", js):
         bad.append("a navigation gets no number of its own")
     # a page is never without its heading while its first answer loads (~3-4 s on a cold server): the search page and the
     # formation page write their h1 (and name the tab) BEFORE their first request; the server's summary is kept
@@ -456,7 +456,7 @@ MUTANTS = [
     ("js", "a field of the page left keeps the focus", " && $view.contains(act) &&", " &&"),
     ("js", "a page left early takes the focus (Codex)", "  if (seq === routeSeq) a11yAfterRoute();", "  a11yAfterRoute();"),
     ("js", "a page left early shows its error (Codex)", "    if (seq === routeSeq) showError(e, a);", "    showError(e, a);"),
-    ("js", "every navigation shares one number", "  const seq = ++routeSeq;", "  const seq = routeSeq;"),
+    ("js", "every navigation shares one number", "  const seq = ++routeSeq, encore", "  const seq = routeSeq, encore"),
     ("js", "the same title on every page", "document.title = name ? `${name} — SupCompass` : ", "document.title = "),
     ("js", "the focus moved on the first load", "if (a11yFirst) { a11yFirst = false; return; }", "a11yFirst = false;"),
     ("js", "the focus left where it was", "  target.focus({ preventScroll: true });\n", ""),

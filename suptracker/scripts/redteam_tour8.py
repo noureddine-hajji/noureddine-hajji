@@ -158,7 +158,7 @@ def tu4(c: Ctx):
     f2 = {"offres_app": [{"cod_aff_form": "777", "etablissement": "CFA Nord"}, {"cod_aff_form": "778", "etablissement": "CFA Sud"}]}
     f0 = {"offres_app": []}
     try:
-        o = node(PRE + TU4_HARNESS + defs(c.js, ["appVoeuLabel", "appVoeuButton", "carteWantsApp", "carteAppTool"]) + """
+        o = node(PRE + TU4_HARNESS + "const titreCourt = (s) => s;\n" + defs(c.js, ["appNom", "appVoeuLabel", "appVoeuButton", "carteWantsApp", "carteAppTool"]) + """
 const out = [];
 out.push(carteAppTool(IN.f1));
 carteUI.kw = { app: true }; out.push(carteAppTool(IN.f1), carteAppTool(IN.f2), carteAppTool(IN.f0));

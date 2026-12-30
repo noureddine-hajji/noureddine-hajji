@@ -12,12 +12,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import nodefile  # noqa: E402
 from redteam_chiffres import top  # noqa: E402
 
 APP = ROOT / "suptracker" / "static" / "app.js"
@@ -41,7 +41,7 @@ def boutons(js: str) -> list:
     const N = 'BTS <b>"x"</b>, Lycée A', out = [];
     for (const v of [[], ["1"], Array.from({ length: 20 }, (_, i) => String(i + 10))]) { voeux.v = v; basket.v = v; voeuxApp.v = v; out.push([voeuButton("1", false, N), compareButton("1", N), appVoeuButton("1", N), voeuButton("1", true), compareButton("1"), appVoeuButton("1")]); }
     console.log(JSON.stringify(out));"""
-    r = subprocess.run(["node", "-e", prog], capture_output=True, text=True, timeout=60)
+    r = nodefile.run(["node", "-e", prog], capture_output=True, text=True, timeout=60)
     if r.returncode:
         return [("does not run", r.stderr[-200:])]
     bad, nom = [], 'BTS &lt;b&gt;&quot;x&quot;&lt;/b&gt;, Lycée A'
@@ -189,7 +189,7 @@ ATTENDUS = {"cartes", "sens", "garde", "liste", "pli", "plifrais", "nu", "barre"
 
 
 def navigateur(base: str, a: str = "", z: str = "", seul: str = "", partie: str = "") -> list:
-    r = subprocess.run(["node", "-e", PROG, base, a, z, seul, partie], capture_output=True, text=True, timeout=280)
+    r = nodefile.run(["node", "-e", PROG, base, a, z, seul, partie], capture_output=True, text=True, timeout=280)
     if r.returncode:
         return [("crash", r.stderr[-300:])]
     d = json.loads(r.stdout)
