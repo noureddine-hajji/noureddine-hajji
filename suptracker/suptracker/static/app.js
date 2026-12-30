@@ -13393,7 +13393,7 @@ function retourAttendu(de, pose) {
   GESTES.forEach((k) => window.addEventListener(k, stop, true));
 }
 let scrollSave = 0, routeBackTo = null, routeBackR = [], routeBackI = null, routeDe = null;   // the place, its texts (`reperes`), the « i » left for its method: restored by a11yAfterRoute, which only the route still current reaches
-let premiereAdresse = null;                         // the page this tab opened on, or was reloaded on
+let premiereAdresse = location.href;                // the page this tab opened on, or was reloaded on
 let charge = null;                                   // the page being loaded: the student's gestures so far, the page it replaces, and « lu » once the student scrolls in it
 function placeGarde() {                              // never what the student did not choose: the page before, a place being put back
   clearTimeout(scrollSave);
@@ -13430,7 +13430,7 @@ function setTrust(a) {
 }
 async function route() {
   tipPanneau(null);      // a help panel left open belongs to the page before
-  const seq = ++routeSeq;
+  const seq = ++routeSeq, encore = location.href === premiereAdresse;
   if (location.pathname !== "/" && location.hash && location.hash !== "#") history.replaceState(null, "", "/" + location.hash);
   // plan, step 5: « #/carte?q=droit » (typed or pasted) stayed on « Chargement… » for ever: the page's own guards read the bare
   // address. The words after « ?q= » become a search; anything else pasted after a page's address leaves it
@@ -13443,7 +13443,7 @@ async function route() {
   const backTo = savedY();
   // « back » before a reloaded page was drawn: this one is announced and has the focus, it is not the first page. The same page drawn again
   // (another tab changed the list) still is
-  if (premiereAdresse === null) premiereAdresse = location.href; else if (backTo !== null && location.href !== premiereAdresse) a11yFirst = false;
+  if (encore) premiereAdresse = location.href; else if (backTo !== null) a11yFirst = false;
   clearTimeout(scrollSave);
   if (tenue) tenue.fini();
   charge = { geste: gardeFocus.geste || 0, de: $view.firstElementChild };

@@ -123,6 +123,9 @@ const { chromium } = require("playwright");
     o.voeux = await aller('#view a[href^="#/f/"]', 2); await p.waitForSelector('.vx-jpo a[href="#/f/7377"], #vx-jpo a[href="#/f/7377"]').catch(() => 0);
     const jpo = await p.evaluate(() => { const x = [...document.querySelectorAll('#view a[href="#/f/7377"]')].find((a) => !a.closest("details") && a.getBoundingClientRect().top + scrollY > 1500); if (x) x.id = "essai-jpo"; return !!x; });
     o.bas = jpo ? await aller("#essai-jpo", 0, false, true) : ["no link far down the page"].map(() => false);
+    // none of the three texts kept for the place is in the fold (a long « Détail » read far down): the link alone opens it again
+    await p.goto(B + "/#/s/licence%20droit"); await p.waitForSelector("#carte-items .carte-rc .zbadge"); await p.waitForTimeout(1200);
+    await p.evaluate(() => { window.reperes = () => []; }); o.nu = await aller('#carte-items .cc-more a[href^="#/f/"]', 5, true); await p.reload();
     }
     if (fait("tard")) {
     // « Détail » opened with the keyboard while the badges are still on their way: they redraw the cards, the title of the fold keeps the focus
@@ -182,7 +185,7 @@ const { chromium } = require("playwright");
 """
 
 
-ATTENDUS = {"cartes", "sens", "garde", "liste", "pli", "plifrais", "barre", "voeux", "bas", "titre", "lien", "offres", "ferme", "tot", "appris", "champ", "onglet", "deborde"}
+ATTENDUS = {"cartes", "sens", "garde", "liste", "pli", "plifrais", "nu", "barre", "voeux", "bas", "titre", "lien", "offres", "ferme", "tot", "appris", "champ", "onglet", "deborde"}
 
 
 def navigateur(base: str, a: str = "", z: str = "", seul: str = "", partie: str = "") -> list:
@@ -200,7 +203,7 @@ def navigateur(base: str, a: str = "", z: str = "", seul: str = "", partie: str 
                 bad.append((nom, "zone not explained", len(o["sens"]), sum(o["sens"])))
             if not o["garde"]:
                 bad.append((nom, "name lost"))
-        bad += [(nom, w, o[w]) for w in ("liste", "pli", "plifrais", "barre", "voeux", "bas", "titre", "lien", "offres", "ferme", "tot", "appris", "champ", "onglet", "metiers") if not all(o.get(w, [True]))]
+        bad += [(nom, w, o[w]) for w in ("liste", "pli", "plifrais", "nu", "barre", "voeux", "bas", "titre", "lien", "offres", "ferme", "tot", "appris", "champ", "onglet", "metiers") if not all(o.get(w, [True]))]
         if o["deborde"] > 0:
             bad.append((nom, "scroll", o["deborde"]))
         if not partie and set(o) - {"metiers"} != ATTENDUS:
@@ -236,8 +239,8 @@ VIVANTS = [
     ("the fold's title lost when the cards are drawn again", 'const carte = on && (cle || on.tagName === "SUMMARY") ?', "const carte = on && cle ?", "tard"),
     ("the card's title for the link in « Détail » when the cards are drawn again", "b = k ? pareils(k)[rang] :", "b = k ? pareils(k)[0] :", "tard"),
     ("a fold opened for a link of another one", "&& pliMot(x) === pli)", ")", "lent"),
-    ("« Retour » before the page is drawn: nothing said, no focus", " else if (backTo !== null && location.href !== premiereAdresse) a11yFirst = false;", "", "lent"),
-    ("the same page drawn again taken for another one", "backTo !== null && location.href !== premiereAdresse) a11yFirst", "backTo !== null) a11yFirst", "suite"),
+    ("« Retour » before the page is drawn: nothing said, no focus", "  if (encore) premiereAdresse = location.href; else if (backTo !== null) a11yFirst = false;\n", "", "lent"),
+    ("the same page drawn again taken for another one", "if (encore) premiereAdresse = location.href; else if (backTo !== null)", "if (backTo !== null)", "suite"),
     ("a fold told by words that come late", '[...s.childNodes].filter((n) => !(n.matches && n.matches(".sr-only")))', "[...s.childNodes]", "suite"),
     ("a field the student reached taken for one the page focused", "(act.dataset.pose && charge && ", "(charge && ", "suite"),
     ("two offers of a CFA with one name", "return [titreCourt(o.formation || \"\"), o.etablissement, ...(k.length > 2 ? [`${k.length} parcours`] : k)]", "return [o.etablissement]", "offres"),
