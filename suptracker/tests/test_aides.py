@@ -1,5 +1,5 @@
 """Sprint F (owner, 2026-11-15): financing one's studies, the student aids read from the official pages (bourse per échelon,
-aide au mérite, aide à la mobilité Parcoursup, fee and CVEC exemptions, Crous meal, housing aid) in the cost tab; red team AI1-AI8."""
+aide au mérite, aide à la mobilité Parcoursup, fee and CVEC exemptions, Crous meal, housing aid) in the cost tab; red team AI1-AI10."""
 import sys
 from pathlib import Path
 
