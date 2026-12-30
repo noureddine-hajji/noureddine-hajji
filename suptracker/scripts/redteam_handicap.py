@@ -661,7 +661,7 @@ def ha7(c: Ctx):
         bad.append("build")
     if not re.search(r"^VERSION = ([89]|\d\d)\b", c.src["fp"], re.M) or 'out["contact"] = contact(page)' not in c.src["fp"]:
         bad.append("reader version")
-    if "data/fiches/contact.csv" not in c.workflow.split("fp=$(", 1)[-1].split("sha256sum", 1)[0]:
+    if "data/fiches/contact.csv" not in c.workflow.split("git ls-files -s -- $inputs scripts/", 1)[-1].split("sha256sum", 1)[0]:
         bad.append("contact.csv not in the warehouse fingerprint")
     readme = (ROOT / "README.md").read_text()
     claude = memoire.texte()

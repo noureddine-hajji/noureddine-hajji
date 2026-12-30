@@ -681,7 +681,7 @@ def gr8(c: Ctx):
     content = "data/fiches/champs.csv data/fiches/criteres.csv data/fiches/attendus.csv data/fiches/identite.csv data/fiches/frais.csv data/fiches/contact.csv data/fiches/quotas.csv data/fiches/textes.csv.gz"
     proj = "cut -d, -f1,2 data/fiches/etat.csv 2>/dev/null || true"
     if (dw.count(content) != 2 or dw.count(proj) != 2 or dw.count("data/fiches/etat.csv") != 2 or re.search(r"data/fiches(?:/)?[ ;|]", dw)
-            or wf_only.count("bash scripts/harvest_fingerprint.sh") != 2):
+            or wf_only.count("bash scripts/harvest_fingerprint.sh") != 4):
         bad.append("data workflow fingerprint")
     bad += fingerprint_follows_status(c, proj)
     if "**/data/fiches/" not in (ROOT / ".vercelignore").read_text().splitlines():

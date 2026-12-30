@@ -741,7 +741,8 @@ def in9(c: Ctx):
         bad.append("the home: five doors, the hero's one primary action")
     i = js.index("// ---- « Je ne sais pas quoi faire »")
     block = js[i: js.index("\n// ---- ", i)]            # up to the next page's own section
-    if block.count("api(") != 1 or "fetch(" in block or "track(" in block or "localStorage" in block or "lsStore" in block:
+    if block.count("api(") != 1 or "fetch(" in block or "track(" in block or "localStorage" in block or block.count("lsStore()") != 1 \
+            or 'JSON.parse(lsStore().getItem("pistes"))' not in block:            # PR 6.2: the kept diplomas, and nothing else
         bad.append("the page: one parameter-less request, no event, no stored key outside the session")
     if "el.addEventListener(" in block or "$view.addEventListener(" in block or "document.addEventListener(" in block:
         bad.append("a listener on an element that outlives the page: one more per visit (Codex)")

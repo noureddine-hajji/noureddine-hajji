@@ -677,6 +677,9 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   « Oui, avec aménagement », seen only in a search engine: the official 2027 calendar writes « Oui-si », and Parcoursup refuses our reader. If an official text confirms the
   new name, it goes on the line `glossary.OUI_SI` (the box's title and both entries follow), in the two sentences
   of `app.js` that name the answer, and in the red team (`NOM` of `redteam_ouisi.py`). The glossary's search keeps « oui, si » as a synonym, never displayed.
+- 28 December 2026 (owner, on audit 14's three recommendations: « On est d'accord avec deux des trois recommandations : fiabilité et pistes sauf les
+  adresses personnelles »): the ideas kept in « Je ne sais pas quoi faire » (up to ten diplomas, in this browser) are named on the privacy page, which says
+  they are never sent to the site and that the transfer link carries them. The establishments' addresses stay in the public files as they are.
 - **30 December 2026, a shorter formation page (sprint 9.1): prepared, the owner's yes is PENDING; nothing below is decided until he gives it.** On a
   phone « Y entrer » opens on « Portes ouvertes, coût, dossier », then Plan B, and folds the other cards under their own titles. It would
   change two decisions of his. (1) 4 December 2026, « two plans B shown first »: on a phone they would all be behind « Voir les N plans B », except for an
