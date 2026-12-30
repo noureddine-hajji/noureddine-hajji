@@ -10702,7 +10702,12 @@ that took over an earlier step could have used it. The harvests were already spl
 
 Plan B and « Où je me situe » refuse (422) an académie the ministry never named: each invented value was a new answer to compute.
 
-Red team `scripts/redteam_construit.py` (CO1 to CO5, `--real`), test `tests/test_construit.py`.
+**Impossible profiles** (30 December 2026). The page never sends specialties of the bac général with another bac, nor a techno series with a bac
+général: every shared route refuses both (422). A series or a bac pro specialty nobody publishes is still answered, as « not given »: a profile
+saved before a data build may hold an old one, and a refusal would leave the student without a page. That answer is no longer shared by the CDN, so
+invented values fill nothing. The same for a specialty written another way (« mATHS »): 128 addresses held one answer of 2.6 MB.
+
+Red team `scripts/redteam_construit.py` (CO1 to CO6, `--real`), test `tests/test_construit.py`.
 
 ## A visitor who leaves is not an error of the site (30 December 2026)
 

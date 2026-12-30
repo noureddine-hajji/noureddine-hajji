@@ -92,6 +92,7 @@ def pick_voie(block: dict | None, bac: str, key: str | None) -> dict | None:
 
 
 _CLES: dict = {}          # one entry per campaign and warehouse (tables.kept)
+_CHOIX: dict = {}      # TB.kept: the codes a student may hold
 
 
 def session_keys(con, session: int) -> dict:
@@ -113,7 +114,21 @@ def valid(con, serie: str, key: str | None) -> str | None:
     """A route key the student may hold: one of the choices, or 'autre'; anything else (stale, hostile, another route) = None."""
     if serie not in ("bt", "bp") or not key:
         return None
-    return key if key == "autre" or key in {x["code"] for x in choices(con)[serie]} else None
+    return key if key == "autre" or key in _codes(con)[serie] else None
+
+
+def _codes(con) -> dict:
+    """The codes of `choices`, read once per warehouse (asked twice by each request that reads zones). Nothing found is never kept: a
+    reading that failed once would hide every student's series until the next start."""
+    def lire():
+        got = {b: frozenset(x["code"] for x in v) for b, v in choices(con).items()}
+        if not any(got.values()):
+            raise LookupError
+        return got
+    try:
+        return TB.kept(_CHOIX, con, "choix", lire)
+    except LookupError:
+        return {"bt": frozenset(), "bp": frozenset()}
 
 
 def choices(con) -> dict:
