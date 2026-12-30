@@ -1,6 +1,6 @@
 {
  "status": "open",
- "checked_at": "20261230115619",
+ "checked_at": "20261230120502",
  "new_pdfs": 0,
  "relues": 613,
  "a_relire": 613,
@@ -8,7 +8,6 @@
  "by_status": {
   "ok": 16104,
   "sans_rapport": 11451,
-  "failed": 543,
-  "retry": 1
+  "failed": 544
  }
 }
