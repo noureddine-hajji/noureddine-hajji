@@ -21,11 +21,17 @@ function jpoLine(j) {
   if (!j) return "";
   const n = jpoNext(j), dates = j.dates || [];
   const who = j.universite ? ` (${esc(j.universite.nom)})` : "";
-  const txt = n ? `Portes ouvertes${who} : ${esc(jpoWhen(n))}${n.source === "site" ? " (site de l'établissement, à vérifier)" : ""}`
-    : dates.length ? `Portes ouvertes${who} ${esc(j.saison.annees)} : déjà passées`
+  if (n) {
+    // sprint 9: the next date ON SITE leads; an online one is said online, beside it when it comes sooner; hours, the source's short remark, how many others
+    const venir = dates.filter((e) => (e.fin || e.date) >= localIso()), place = venir.find((e) => !e.virtuel), web = venir.find((e) => e.virtuel);
+    const vus = [place, web && (!place || web.date < place.date) ? web : null].filter(Boolean), reste = venir.filter((e) => !vus.includes(e)), rw = reste.filter((e) => e.virtuel).length;
+    const dit = (e) => `<p>${e.virtuel ? "En ligne" : "Sur place"}${who} : <strong>${esc(jpoWhen(e))}</strong>${jpoHeures(e)}${e.remarque && String(e.remarque).length <= 60 ? ` (${esc(e.remarque)})` : ""}${e.source === "site" ? " (site de l'établissement, à vérifier)" : ""}</p>`;
+    return `<div class="sum-jpo">${vus.map(dit).join("")}<p class="small"><button type="button" class="linkish" data-goto="admission" data-goto-card="jpo">${reste.length ? `+ ${fmt(reste.length)} autre${reste.length > 1 ? "s" : ""} date${reste.length > 1 ? "s" : ""}${rw ? ` (${rw === reste.length ? "" : "dont "}${fmt(rw)} en ligne)` : ""}, et les sources` : "La source et les détails"} →</button></p></div>`;
+  }
+  const txt = dates.length ? `Portes ouvertes${who} ${esc(j.saison.annees)} : déjà passées`
     : j.environ ? `Portes ouvertes${who} : ${esc(j.environ.texte)}, d'après les années passées`
     : "";
-  return txt ? `<p class="small sum-jpo"><button type="button" class="linkish" data-goto="admission">${txt} →</button></p>` : "";
+  return txt ? `<p class="small sum-jpo"><button type="button" class="linkish" data-goto="admission" data-goto-card="jpo">${txt} →</button></p>` : "";
 }
 // where an open day was read, in words (one wording for the formation page, « ma liste » and « près de chez moi », PR 16)
 function jpoSrc(e) {
