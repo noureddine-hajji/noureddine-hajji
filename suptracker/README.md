@@ -10594,7 +10594,8 @@ that took over an earlier step could have used it. The harvests were already spl
   databases, the four verification files, the digests of the SIES exports.
 - **`publier`** holds the key. It installs nothing and opens no outside file: `construit.py deballer` refuses another file, a link, a size or a
   kind out of place before one byte is written, then the release is published and its pointer committed.
-- If an input of the warehouse changed on the branch during the build, nothing is published and the run is red: start it again.
+- If an input of the warehouse changed on the branch during the build, nothing is published and the run is red, even when nothing else was new:
+  start it again, or leave it to the next daily build.
 - The probe of a new source is split in the same way.
 
 Plan B and « Où je me situe » refuse (422) an académie the ministry never named: each invented value was a new answer to compute.

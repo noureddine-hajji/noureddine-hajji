@@ -28,7 +28,7 @@ def dest_name(url: str, taken: set[str]) -> str:
     folder, other query string) get a short URL hash so none overwrites another."""
     # plain letters and an ending the writing job accepts (moisson.py); index.json keeps the address, hence the true name
     name = unicodedata.normalize("NFKD", unquote(Path(urlparse(url).path).name)).encode("ascii", "ignore").decode()
-    name = re.sub(r"\.{2,}", ".", re.sub(r"[^A-Za-z0-9_.\-]", "_", name)).lstrip(".-") or "file"
+    name = re.sub(r"\.{2,}", ".", re.sub(r"[^A-Za-z0-9_.\-]", "_", name)).strip(".").lstrip(".-") or "file"
     if not name.lower().endswith(SUFFIXES):
         name += ".txt"
     if name in taken:

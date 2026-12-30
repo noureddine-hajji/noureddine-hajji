@@ -94,8 +94,10 @@ def mo1(c: Ctx):
                 bad.append(("rapports", n, j["uses"]))
         elif droits(rap, j).get("contents", "none") not in ("read", "none") or re.search(r"pip install|scripts/", commandes(j)):
             bad.append(("rapports", n, "writes, or runs a harvest"))
-    son = yaml.safe_load(c.wf["data"])["jobs"]["probe"]["steps"]
-    if (son[0].get("with") or {}).get("persist-credentials") is not False or [e.get("name") for e in son if "token" in json.dumps(e.get("env") or {})] != ["Commit probe"]:
+    taches = yaml.safe_load(c.wf["data"])["jobs"]
+    son, ecr = taches["probe"]["steps"], taches["probe-ecrire"]["steps"][-1]["run"]     # split in two since audit 14: one reads, the other writes
+    if (son[0].get("with") or {}).get("persist-credentials") is not False or any("token" in json.dumps(e.get("env") or {}) for e in son) \
+            or not 0 <= ecr.find("scripts/moisson.py deballer") < ecr.find("git add"):
         bad.append("the data workflow's probe keeps the key")
     return not bad and ecrivains == len(MOISSONS), f"{ecrivains} harvests; {bad[:4]}"
 

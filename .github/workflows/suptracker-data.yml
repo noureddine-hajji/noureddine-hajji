@@ -38,7 +38,6 @@ concurrency:
 env:
   # the key of the removed contacts' digests (suptracker/coordonnees.py): empty until a removal is asked for
   SUPTRACKER_RETIRES_CLE: ${{ secrets.SUPTRACKER_RETIRES_CLE }}
-env:
   # the inputs of the warehouse that are neither its code (build_inputs.py) nor a harvest (harvest_fingerprint.sh): compared too
   # before a publication, else an old warehouse would carry the digest of a newer source (independent review, 29 December 2026)
   AUTRES_ENTREES: "scripts/verify_ground_truth.py scripts/verify_persona.py requirements* pyproject.toml data/sources data/salaires/*.csv.gz docs/robustesse/facteur-resultat.json"

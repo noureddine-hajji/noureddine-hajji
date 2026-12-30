@@ -26,6 +26,22 @@ WF = ROOT.parent / ".github" / "workflows" / "suptracker-data.yml"
 CHECKS = []
 
 
+def lire_workflow(txt: str) -> dict:
+    """The workflow as GitHub reads it: a key written twice at one level is refused (PyYAML keeps the last one, in silence)."""
+    import yaml
+
+    class Strict(yaml.SafeLoader):
+        pass
+
+    def sans_doublon(loader, node, deep=False):
+        cles = [loader.construct_object(k, deep=True) for k, _ in node.value]
+        if len(cles) != len(set(map(str, cles))):
+            raise ValueError(f"key written twice, line {node.start_mark.line + 1}: {sorted({str(k) for k in cles if cles.count(k) > 1})}")
+        return yaml.SafeLoader.construct_mapping(loader, node, deep)
+    Strict.add_constructor("tag:yaml.org,2002:map", sans_doublon)
+    return yaml.load(txt, Strict)  # noqa: S506 (a SafeLoader)
+
+
 def check(name):
     return lambda fn: CHECKS.append((name, fn)) or fn
 
@@ -91,8 +107,18 @@ def co1(c):
 
 @check("CO2 the workflow: the jobs that write install nothing and check first; the others hold no key")
 def co2(c):
-    import yaml
-    w, bad = yaml.safe_load(c.src("wf")), []
+    try:
+        w, bad = lire_workflow(c.src("wf")), []
+    except ValueError as e:
+        return False, f"suptracker-data.yml: {e}"
+    if set(w.get("env") or {}) != {"SUPTRACKER_RETIRES_CLE", "AUTRES_ENTREES"}:
+        bad.append(("the variables of the whole run", sorted(w.get("env") or {})))
+    for f in sorted(WF.parent.glob("*.yml")):
+        if f != WF:
+            try:
+                lire_workflow(f.read_text(encoding="utf-8"))
+            except ValueError as e:
+                bad.append((f.name, str(e)))
     if w.get("permissions") != {"contents": "read"}:
         bad.append(("default", w.get("permissions")))
     ecrit = {k for k, j in w["jobs"].items() if (j.get("permissions") or {}).get("contents") == "write"}
@@ -193,6 +219,8 @@ MUTANTS = [
     ("CO1", "any size", "py", "if not 0 < p.stat().st_size < (MAX_BASE if base else MAX_TEXTE):", "if not 0 < p.stat().st_size:"),
     ("CO1", "any database", "py", 'if f.read(12)[8:] != b"DUCK":', "if not f.read(12):"),
     ("CO1", "any list", "py", 'if not isinstance(m, dict) or not m or any(', "if not isinstance(m, dict) or not m or not any("),
+    ("CO2", "a key written twice", "wf", "  AUTRES_ENTREES: ", "env:\n  AUTRES_ENTREES: "),
+    ("CO2", "the removed contacts' key lost", "wf", "  SUPTRACKER_RETIRES_CLE: ${{ secrets.SUPTRACKER_RETIRES_CLE }}\n", ""),
     ("CO2", "write for every job", "wf", "permissions:\n  contents: read ", "permissions:\n  contents: write "),
     ("CO2", "the key back in the build", "wf", "      - name: Build warehouse\n", "      - name: Build warehouse\n        env:\n          X: ${{ github.token }}\n"),
     ("CO2", "packages in the job that writes", "wf", '          python3 scripts/construit.py deballer', '          pip install duckdb\n          python3 scripts/construit.py deballer'),
