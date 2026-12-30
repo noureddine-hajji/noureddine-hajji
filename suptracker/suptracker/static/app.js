@@ -34,12 +34,13 @@ const LAS_HELP = "La formation de ce nom, plus des enseignements de santé pour 
 const LPS_URL = "https://www.parcoursup.gouv.fr/trouver-une-formation/zoom-sur-des-formations-en-sante-lps-et-ifsi/comment-acceder-aux-etudes-de-5689";
 // audit 11, PR 6: the reform was named, its rules were not. Each sentence between « » is Parcoursup's own page (10 December 2026, kept in
 // data/sources), word for word (red team TX1): the bold words are the site's
-const LPS_REGLES = [["Entrer en santé n'est pas garanti.", "L'inscription en licence portail santé ne garantit pas une admission en études de santé."],
+const LPS_REGLES = [["Une licence non sélective.", "Non, le nouveau parcours d'accès, licence portail santé (LPS), est une licence non sélective."],
+  ["Entrer en santé n'est pas garanti.", "L'inscription en licence portail santé ne garantit pas une admission en études de santé."],
   ["Il faut tout valider.", "vous devez obtenir 60 crédits ECTS et valider le bloc santé et le bloc disciplinaire, sans compensation possible."],
   ["Le classement final ne lit que la santé.", "les étudiants des différentes disciplines sont ensuite interclassés à partir des notes obtenues dans le bloc santé uniquement."],
   ["Première année validée sans être admis en santé : votre discipline continue.", "Vous avez validé votre première année de LPS : vous pouvez poursuivre en deuxième année de licence (L2) dans la discipline que vous avez étudiée et vous pourrez éventuellement présenter une seconde candidature aux études de santé à la fin de cette L2."],
   ["Redoubler ne permet pas de retenter tout de suite.", "vous ne pourrez pas candidater aux études de santé à l'issue de votre année de redoublement."]];
-const lpsRegles = (ouvert) => `<details class="lps-regles"${ouvert ? " open" : ""}><summary><strong>La Licence Portail Santé en 5 règles</strong></summary><ol>${LPS_REGLES.map(([a, b]) => `<li class="small"><strong>${a}</strong> « ${b} »</li>`).join("")}</ol><p class="muted small">Entre « », les mots de Parcoursup, page du 10 décembre 2026. <a href="${LPS_URL}" target="_blank" rel="noopener">Lire la page officielle ↗</a></p></details>`;
+const lpsRegles = (ouvert) => `<details class="lps-regles"${ouvert ? " open" : ""}><summary><strong>La Licence Portail Santé en 6 règles</strong></summary><ol>${LPS_REGLES.map(([a, b]) => `<li class="small"><strong>${a}</strong> « ${b} »</li>`).join("")}</ol><p class="muted small">Entre « », les mots de Parcoursup, page du 10 décembre 2026. <a href="${LPS_URL}" target="_blank" rel="noopener">Lire la page officielle ↗</a></p></details>`;
 // owner, 2026-12-22 (the sentence) and 2026-12-27 (where): the PASS and the L.AS left the 2027 map; every place that still sent a
 // student to them says what replaces them, and opens the list of the LPS. `lien` false: on paper, where a link is of no use
 const LPS_PHRASE = "À la rentrée 2027, la Licence Portail Santé (LPS) remplace le PASS et les L.AS.";
@@ -4771,8 +4772,9 @@ function obsWhen(e) {
   return e.voie ? "après l'école ou le diplôme qui suit" : "après la formation";
 }
 function obsOrigin(e) {
+  const deux = (t) => `${String(t).replace("-", " et ")} réunies`;
   if (e.kind === "estime") return `estimé ${obsSrc(e)}, confiance ${e.confiance || "réduite"}`;
-  const promo = e.plage ? "selon la promotion (les deux dernières)" : e.promo ? `promotion ${e.promo}` : "dernière promotion publiée";
+  const promo = e.cumul ? (e.plage ? `selon les années de sortie${e.cumul_avant ? ` (${deux(e.cumul_avant)}, ou ${deux(e.cumul)})` : ""}` : `sorties de ${deux(e.cumul)}`) : e.plage ? "selon la promotion (les deux dernières)" : e.promo ? `promotion ${e.promo}` : "dernière promotion publiée";
   // audit 10, PR 12 (données F6): InserSup prints the share in salaried work, the stable share AMONG them and the self-employed; the share
   // of all the leavers in a stable job is worked out from them: said as computed, never « publié »
   return `${e.stable ? "calculé par SupCompass à partir des taux publiés par InserSup" : "publié"}, ${promo}${e.une_seule ? (e.provisoire ? ", une seule promotion : chiffre provisoire" : ", une seule promotion publiée") : ""}`;
@@ -4780,7 +4782,8 @@ function obsOrigin(e) {
 // whose figure a published one is (Codex, PR #236): InserSup gives a licence for the whole university, a school's level for all its programmes
 // owner, 2026-12-27: a licence's or a BUT's figure counts only those who stop studying (about one graduate in six, one in three): said on
 // the tile and the card
-const obsApres = (e) => (e.sortants === "but" ? "le BUT" : "la licence");
+const obsApres = (e) => (e.sortants === "but" ? "le BUT" : e.sortants === "bts" ? "le BTS" : "la licence");
+// audit 14 (données, 4): the ministry pools two years for a BTS (« cumul 2023-2024 »): never « une seule promotion » (obsOrigin)
 const OBS_ARRET = "seulement ceux qui arrêtent leurs études après la licence";
 const OBS_PORTEE = {universite: `${OBS_ARRET}, toute l'université`, ecole: "toute l'école à ce niveau",
   licence_master: "sortants de licence et diplômés de master mêlés"};
@@ -4814,7 +4817,7 @@ function apresCard(o, rb) {
     : `${qui} ont un emploi salarié (le ministère ne publie pas s'il est stable)`;
   // printed right under its own figure: lower, « ce chiffre » read as the master's (review of 27 December 2026)
   const scope = e.portee === "licence_master" ? "Cette estimation mêle les sortants de licence et ceux qui ont obtenu ensuite un master de l'université."
-    : e.sortants ? `Ce chiffre ne compte que ceux qui arrêtent leurs études après ${obsApres(e)}. Ceux qui continuent, en master par exemple, n'y sont pas.`
+    : e.sortants ? `Ce chiffre ne compte que ceux qui arrêtent leurs études après ${obsApres(e)}. Ceux qui continuent, en ${e.sortants === "bts" ? "licence" : "master"} par exemple, n'y sont pas.`
     : e.portee ? `${e.portee === "universite" ? "Ce chiffre ne compte que ceux qui arrêtent leurs études après la licence. Ceux qui continuent, en master par exemple, n'y sont pas. " : ""}Le ministère ne publie pas ce chiffre pour cette formation seule : il vaut pour ${e.portee === "universite" ? "toute l'université" : "toute l'école"}.` : "";
   const bout = b ? `<p><strong>${nbspPct(`${fmt(b.taux)} %`)}</strong> ${esc(b.texte)}.${b.petit ? " Petite promotion : chiffre fragile." : ""}</p>${b.source ? `<p class="muted small">Source : <a href="${esc(b.source.url)}" target="_blank" rel="noopener">${esc(b.source.nom)} ↗</a>.</p>` : ""}`
     : `<p class="muted small">Aucun chiffre public ne dit quelle part des inscrits va au bout de cette formation.</p>`;
@@ -7356,7 +7359,7 @@ function offerCard(r, app) {
       : app && app.length ? "" : `<p class="muted small">Ni internat, ni apprentissage, ni enseignement à distance, ni aménagement pour sportifs ou artistes de haut niveau ne sont signalés.</p>`}
     ${appOffers(app)}
     ${INTERNAT_LABEL[r.internat] ? `<p class="small muted">${r.acc_internat != null ? `${fmt(r.acc_internat)} admis logés à l'internat en ${r.session}${r.nb_voe_pp_internat ? ` (${fmt(r.nb_voe_pp_internat)} candidatures avec demande d'internat)` : ""}. ` : ""}L'internat de l'établissement ne garantit pas une place : elle se demande avec le vœu.</p>` : ""}
-    <p class="small muted">Source : ${esc(src)}. Ces informations décrivent l'offre telle qu'elle est publiée aujourd'hui ; vérifiez-les sur la fiche Parcoursup.</p></div>`;
+    <p class="small muted">Source : ${esc(src)}. L'offre peut avoir changé depuis : vérifiez-la sur la fiche Parcoursup.</p></div>`;
 }
 
 // Offer timing: the three published shares are cumulative milestones of the main phase.
@@ -8392,7 +8395,7 @@ async function viewParcours() {
       : `<p class="home-profile"><span>Exemple avec un bac général Mathématiques + SES, mention assez bien : <strong>créez votre profil</strong> pour lire ces chiffres pour vous.</span><a class="btnlink" href="#/profil">Créer mon profil</a></p>`}${mathsExpertesNote(p, serie)}
     ${!s1 ? `<div class="warn">Vos deux spécialités sont identiques : <a href="#/profil">choisissez deux spécialités distinctes dans « Mon profil »</a>.</div>` : serie === "bg"
       ? `<p class="small muted">Spécialités ${esc(s1.doublette.split("+").map(speName).join(" + "))} : ${fmt(s1.national.candidates)} candidats bacheliers généraux sur ${s1.national.years} campagnes, ${pc1(s1.national.national_share)} des admis, taux de proposition toutes filières confondues ${pc1(s1.national.offer_rate)}.</p>`
-      : `<p class="small muted">${fmt(s1.national.accepted)} ${SERIE_SHORT[serie]} admis sur ${s1.national.years} campagnes, ${pc1(s1.national.national_share)} des nouveaux bacheliers admis. Le ministère regroupe toutes les séries ${serie === "bt" ? "technologiques (STMG, STI2D, ST2S…)" : "et spécialités du bac professionnel"} : le site ne peut pas les distinguer. ${tip("serie_offer")}</p>
+      : `<p class="small muted">${fmt(s1.national.accepted)} ${SERIE_SHORT[serie]} admis sur ${s1.national.years} campagnes, ${pc1(s1.national.national_share)} des nouveaux bacheliers admis. Le ministère regroupe toutes les séries ${serie === "bt" ? "technologiques (STMG, STI2D, ST2S…)" : "et spécialités du bac professionnel"} : ces chiffres nationaux ne peuvent pas les distinguer. ${tip("serie_offer")}</p>
         <p class="small">Une part faible veut dire « rare », pas « fermé ». ${LICENCE_REUSSITE} Le chiffre de votre bac publié dans le rapport du jury de chaque formation s'affiche sur sa fiche et dans « Mes vœux »${p.voie ? "" : ` : indiquez votre ${serie === "bt" ? "série et vos spécialités" : "spécialité de bac pro"} dans <a href="#/profil">« Mon profil »</a>`}.${serie === "bp" ? ` Beaucoup de BTS se préparent aussi en apprentissage : <a href="#/carte/${encodeURIComponent("BTS - BTSA - BTSM")}">voir les offres sur la carte</a> (filtre « Apprentissage »).` : ""}</p>`}</div>
   ${lyceeCard(p)}
   ${s1 ? `<div class="card"><h2>2 · Filières qui recrutent ${serie === "bg" ? (hasProfile ? "vos deux spécialités" : "ces deux spécialités") : `les ${SERIE_SHORT[serie]}`} ${tip(serie === "bg" ? "journey_stage1" : "serie_offer")} ${tip("journey_gate")}</h2>${serie === "bg" ? exampleWords(stage1Matrix(s1, show, allF), hasProfile) : stage1SeriesMatrix(s1, show, allF)}</div>` : ""}
@@ -9363,7 +9366,7 @@ function vxNoms(vs) {
 }
 function vxTitre(voeux) {
   const n = (voeux || []).length, nVx = vxCompte(voeux);
-  return nVx === n ? `Mes ${fmt(n)} vœu${n > 1 ? "x" : ""}` : `Mes ${fmt(n)} formation${Number(n) > 1 ? "s" : ""} (${fmt(nVx)} vœu${nVx > 1 ? "x" : ""} sur Parcoursup)`;
+  return nVx === n ? (n === 1 ? "Mon vœu" : `Mes ${fmt(n)} vœux`) : `Mes ${fmt(n)} formation${Number(n) > 1 ? "s" : ""} (${fmt(nVx)} vœu${nVx > 1 ? "x" : ""} sur Parcoursup)`;
 }
 function vmNote(g) {
   if (!vmKey(g)) return "";

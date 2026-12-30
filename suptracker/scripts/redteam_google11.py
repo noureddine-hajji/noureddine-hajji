@@ -223,7 +223,7 @@ def go3(c: Ctx):
 def go4(c: Ctx):
     L, S, bad = c.mod("lps"), c.mod("seo"), []
     app = re.findall(r'\["([^"]+)",\s*"([^"]+)"\]', c.js[c.js.index("const LPS_REGLES = "):c.js.index("const lpsRegles")])
-    if [tuple(x) for x in app] != [tuple(x) for x in L.REGLES] or len(app) != 5:
+    if [tuple(x) for x in app] != [tuple(x) for x in L.REGLES] or len(app) != 6:
         bad.append("the server's rules are not the app's")
     norm = lambda s: " ".join(html.unescape(s).replace("’", "'").replace("\u00a0", " ").split())  # noqa: E731
     page = norm(re.sub(r"<[^>]+>", "", OFFICIEL.read_text(encoding="utf-8", errors="ignore")))

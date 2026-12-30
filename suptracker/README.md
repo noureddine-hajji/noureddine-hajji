@@ -10692,6 +10692,19 @@ after. `redteam_refus11.py` RE5 holds it, with three seeded bugs.
 
 Red team `scripts/redteam_lecteur.py` (LE1 to LE4, `--browser`), test `tests/test_lecteur.py`. No real screen reader has been run yet.
 
+## False or outdated texts (audit 14, 29 December 2026)
+
+- **A BTS's employment figure** pools the leavers of two years (InserJeunes, « cumul 2023-2024 ») and counts only those who stop studying: the
+  tile says both, where it said « une seule promotion » (`observee._annees_bts`, `emploi.cumul`).
+- **The glossary** gives the main phase the months of the official calendar, and says what the figures can tell apart: the ministry's only have
+  three routes, the jury's report also the séries.
+- **LPS**: a sixth rule, Parcoursup's own sentence, says it is a non-selective licence.
+- **Google's page of a new formation** prints its 2026 rate, when its report gives one, and the fees its fiche prints.
+- **« Portes ouvertes » and « première »** no longer promise what the site does not do. One vœu is « Mon vœu ». The offer's source is dated.
+- The frame around a page's title shows only for a keyboard (`:focus-visible`).
+
+Red team `scripts/redteam_textes14.py` (TF1-TF6, `--real`); `tests/test_textes14.py`.
+
 ## Who pays, and what happens to your data, in plain words (sprint 7, PR 7.2)
 
 The owner approved five short texts on 29 December 2026, word for word: who pays for the site and what would happen if it stopped (`/a-propos`), a

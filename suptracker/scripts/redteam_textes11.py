@@ -76,15 +76,15 @@ def plat(s):
     return re.sub(r"\s+", " ", html.unescape(s).replace("\u2019", "'").replace("\xa0", " ").replace("\u202f", " ")).strip()
 
 
-@check("TX1 the five rules of the LPS are Parcoursup's own sentences, on every LPS page and under the health searches")
+@check("TX1 the six rules of the LPS are Parcoursup's own sentences, on every LPS page and under the health searches")
 def tx1(c: Ctx):
     page = plat(re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style).*?</\1>", " ", PAGE.read_text(encoding="utf-8", errors="replace"))))
     o = node(ESC + const(c.js, "LPS_URL") + const(c.js, "LPS_REGLES") + const(c.js, "lpsRegles")
                 + 'process.stdout.write(JSON.stringify({ r: LPS_REGLES, h: lpsRegles(true), f: lpsRegles(false), u: LPS_URL }));')
     serre = page.replace(" )", ")").replace("( ", "(").replace("(L2)", " (L2)").replace("  ", " ")
     bad = [q[:60] for _t, q in o["r"] if q.replace("  ", " ") not in serre]
-    if len(o["r"]) != 5 or o["h"].count("<li") != 5 or not o["u"].startswith("https://www.parcoursup.gouv.fr/") or o["u"] not in o["h"]:
-        bad.append("not five linked rules")
+    if len(o["r"]) != 6 or o["h"].count("<li") != 6 or not o["u"].startswith("https://www.parcoursup.gouv.fr/") or o["u"] not in o["h"]:
+        bad.append("not six linked rules")
     if "<details class=\"lps-regles\" open>" not in o["h"] or " open" in o["f"].split(">")[0]:
         bad.append("open on the page, folded in the search")
     if any(len(t.split()) > 14 for t, _q in o["r"]):

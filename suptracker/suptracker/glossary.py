@@ -22,8 +22,8 @@ GLOSSARY = {
     "sous_voeu": ("Sous-vœu", "Un choix à l'intérieur d'un vœu multiple (par exemple plusieurs écoles d'un même concours "
                   "commun, ou plusieurs lycées pour un même BTS). Pour les BTS, BUT et prépas : 10 au plus par vœu, 20 au total. "
                   "Dans un concours commun, les candidatures sont partagées entre les écoles et ne s'additionnent pas.", "subwish"),
-    "phase_principale": ("Phase principale", "La période où les formations envoient leurs propositions d'admission, de "
-                         "fin mai à mi-juillet. La phase complémentaire, ensuite, concerne les places restées libres.", "timing"),
+    "phase_principale": ("Phase principale", "La période où les formations envoient leurs propositions d'admission, en "
+                         "juin et au début de juillet. Dès juin aussi, la phase complémentaire propose les places restées libres.", "timing"),
     "proposition": ("Proposition d'admission", f"Une réponse « oui » ou {OUI_SI} d'une formation à un vœu. Vous pouvez "
                     "l'accepter ou y renoncer. Les admis sont ceux qui ont accepté.", None),
     # owner, 29 December 2026 (« Texte validé »), word for word; red team scripts/redteam_ouisi.py
@@ -46,8 +46,9 @@ GLOSSARY = {
     "doublette": ("Paire de spécialités (« doublette »)", "Les deux enseignements de spécialité gardés en terminale (par "
                   "exemple Mathématiques + SES). On dit aussi « doublette ». Les options comme Mathématiques expertes ne font pas "
                   "partie de la paire et ne sont pas publiées dans les données.", "journey_stage1"),
-    "serie": ("Série du bac", "Bac général, bac technologique (STMG, STI2D, ST2S…) ou bac professionnel. Les données ne "
-              "distinguent pas les séries technologiques entre elles.", "serie_offer"),
+    "serie": ("Série du bac", "Bac général, bac technologique (STMG, STI2D, ST2S…) ou bac professionnel. Les chiffres "
+              "nationaux du ministère regroupent toutes les séries technologiques, et toutes les spécialités du bac pro. Le rapport du jury "
+              "d'une formation donne souvent un chiffre par série : quand il existe, il passe en premier.", "serie_offer"),
     "groupe_appel": ("Groupe d'appel", "Les candidats d'une formation sont classés par groupes (par exemple « bacheliers "
                      "technologiques »). Le rang du dernier appelé est la place du dernier candidat de ce groupe qui a "
                      "reçu une proposition.", "journey_groups"),
