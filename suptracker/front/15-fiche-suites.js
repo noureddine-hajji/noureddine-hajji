@@ -3,7 +3,6 @@
 // "Mon parcours" (opts.box, opts.profile, opts.inline, opts.onPin).
 const WHY = { zone: "zone plus favorable", acces: "nettement plus accessible" };
 let planbSeq = 0;
-const PB_PHONE = 2;
 // audit 8, eighth pass (speed): the formation page asks Plan B BESIDE its fiche (`early`: the same address, computed by the same
 // lines, the request only started); the card's own call then takes that answer (one slot, used once): the zone tile of
 // L'essentiel no longer waits for the fiche, then Plan B (about 0.8 s on a phone). Nothing else changes: the card, its checks and
@@ -78,6 +77,7 @@ async function loadPlanB(cod, opts = {}) {
     <p class="small muted">Pour votre profil (${who}). <a href="#/profil">Modifier dans « Mon profil »</a>.</p>`;
   const paidToggle = d.hidden_paid || d.include_paid ? `<label class="small"><input type="checkbox" data-pbpaid ${d.include_paid ? "checked" : ""}> Inclure le privé hors contrat / enseignement supérieur privé (frais de scolarité possibles)${d.hidden_paid ? ` · ${fmt(d.hidden_paid)} masqué(s)` : ""}</label>` : "";
   const W = opts.onPin ? voeux.get() : [];
+  const paid = paidToggle ? `<div class="toolbar">${paidToggle}</div>` : "";
   let body;
   // « Pourquoi cette zone ? » (2026-12-04): a sécurité read on a small cohort is never « bonne nouvelle »; it is named like its badge,
   // « Vœu de sécurité » and its reliability (global audit 2026-12-20, V6-02: the retired « Sécurité incertaine » was still printed here)
@@ -102,20 +102,22 @@ async function loadPlanB(cod, opts = {}) {
       <td class="num" data-label="${pbRateHead}">${a.taux_zone_source && isNum(a.taux_zone_source.propositions) ? ficheTxt(a.taux_zone_source) : pct1(tauxZone(a))}${pbEstim(a)}</td>
       <td class="num" data-label="${pbPosHead}">${cartePosFigure(vxPos(a, local), false, serie)}</td>
       <td class="num" data-label="Distance de la formation visée">${a.km != null ? `${fmt(a.km)} km` : "—"}</td>${opts.onPin ? `<td><button type="button" class="small" data-pbpin="${esc(a.cod_aff_form)}">${W.includes(a.cod_aff_form) ? "dans mes vœux" : "ajouter à mes vœux"}</button></td>` : ""}</tr>`;
-    // owner, 2026-12-04 (phone-light version): on a phone the formation page shows the first PB_PHONE plans B, the others
-    // folded under « Voir les N autres plans B » (same order, same rows, never removed)
-    const cut = narrow() && !opts.inline ? PB_PHONE : d.alternatives.length;
-    const first = d.alternatives.slice(0, cut), rest = d.alternatives.slice(cut);
-    body = `<p class="small">Formation visée${d.target.complement ? ` (${esc(d.target.complement)})` : ""} : ${zoneBadgeOf(d.target)} · taux retenu pour la zone ${d.target.taux_zone_source ? ficheTxt(d.target.taux_zone_source) : pct1(tauxZone(d.target))}</p>${zoneAxisNote(d.target, null, false, true)}
-    <div class="scroll"><table class="stack">${pbHead}
-    ${first.map(pbRow).join("")}</table></div>${rest.length ? `<details class="more-card pb-more"><summary>Voir ${rest.length > 1 ? `les ${fmt(rest.length)} autres plans B` : "l'autre plan B"}</summary><div class="scroll"><table class="stack">${pbHead}${rest.map(pbRow).join("")}</table></div></details>` : ""}
-    <p class="muted small">Parts d'admis des campagnes passées, pas des chances d'admission. Vérifiez chaque fiche Parcoursup.</p>`;
+    // owner, 2026-12-04 (phone-light version), then sprint 9: on a phone the formation page folds the plans B under « Voir les N plans B »
+    // (same order, same rows, never removed). An « ambitieux » or a « hors-profil » needs one most: its first plan B stays in view
+    const n = d.alternatives.length, table = (l) => `<div class="scroll"><table class="stack">${pbHead}
+    ${l.map(pbRow).join("")}</table></div>`;
+    const visee = `<p class="small">Formation visée${d.target.complement ? ` (${esc(d.target.complement)})` : ""} : ${zoneBadgeOf(d.target)} · taux retenu pour la zone ${d.target.taux_zone_source ? ficheTxt(d.target.taux_zone_source) : pct1(tauxZone(d.target))}</p>${zoneAxisNote(d.target, null, false, true)}`;
+    const reserve = '<p class="muted small">Parts d\'admis des campagnes passées, pas des chances d\'admission. Vérifiez chaque fiche Parcoursup.</p>';
+    const vu = ["ambitieux", "hors_profil"].includes(d.target.zone) ? 1 : 0, plie = (titre, html) => `<details class="more-card pb-more"${opts.ouvert ? " open" : ""}><summary>Voir ${titre}</summary>${html}${paid}</details>`;
+    body = !narrow() || opts.inline || (vu && n === 1) ? `${visee}${table(d.alternatives)}${reserve}`
+      : vu ? `${table(d.alternatives.slice(0, 1))}${reserve}${plie(n > 2 ? `les ${fmt(n - 1)} autres plans B` : "l'autre plan B", visee + table(d.alternatives.slice(1)))}`
+      : plie(n > 1 ? `les ${fmt(n)} plans B` : "le plan B", visee + table(d.alternatives) + reserve);
   }
   // owner, 2026-12-04: « Pourquoi cette zone ? » of the formation itself, under the card's heading (the zone tile opens it)
   const why = !opts.inline && p ? zoneWhyHtml(d.target, pbProf, "zone-why") : "";
-  box.innerHTML = `${opts.inline ? "" : '<div class="card">'}${head}${why}${body}${paidToggle ? `<div class="toolbar">${paidToggle}</div>` : ""}${opts.inline ? "" : "</div>"}`;
+  box.innerHTML = insec(`${opts.inline ? "" : '<div class="card">'}${head}${why}${body}${body.includes("pb-more") ? "" : paid}${opts.inline ? "" : "</div>"}`);
   const t = box.querySelector("[data-pbpaid]");
-  if (t) t.onchange = () => loadPlanB(cod, { ...opts, box, includePaid: t.checked });
+  if (t) t.onchange = () => loadPlanB(cod, { ...opts, box, includePaid: t.checked, ouvert: true });
   if (opts.onPin) {
     box.querySelectorAll("[data-pbpin]").forEach((el) => {
       el.onclick = () => { const a = d.alternatives.find((x) => x.cod_aff_form === el.dataset.pbpin); if (a) opts.onPin(a); };

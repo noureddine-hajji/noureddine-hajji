@@ -10,8 +10,8 @@ open days read shorter on a phone; nothing is removed, wide screens are unchange
       above the figures, robustesse line under them); Node draws carteMore with and without the robustesse line
   AL3 formation page: on a phone the access tile's sentence folds under « Pas vos chances d’admission : que veulent dire ces deux chiffres ? », who the admits are
       folds under its heading which keeps the share of nouveaux bacheliers and the « majorité » label, the report's lines fold while
-      the student's own line stays in sight, the call's campaigns fold while its lead stays, Plan B shows PB_PHONE (2) plans then
-      « Voir les N autres plans B » with the SAME rows (never inline Plan B); the six tabs sit in a 3-column grid with 44 px buttons
+      the student's own line stays in sight, the call's campaigns fold while its lead stays, Plan B folds its plans under
+      « Voir les N plans B » with the SAME rows (never inline Plan B); the six tabs sit in a 3-column grid with 44 px buttons
   AL4 Mes vœux: Node draws vxMessages: on a wide screen the messages as before; on a phone the alerts (« warn » and « aucune
       sécurité ») are never folded and come first, the position keeps its sentence (never the compact figure), two or more information lines fold under a counted summary, one stays open; every
       message is drawn exactly once; the zone tiles (« dont N solide » included) are never folded; the places join the name block on a
@@ -191,11 +191,13 @@ PAGE_ANCHORS = (
     'const all = `${blocks}<p class="muted small">${RP_CAVEAT}</p><p class="muted small">${rapportSource(rp)}</p>`;',
     # the call: lead kept, table folded
     '${lead ? `<p class="info">${lead}${places}.</p>` : ""}\n    ${ruptureNote(ok.map((r) => r.session).sort(), RUPT_RANGS, "ne comparez pas les rangs et la part de la liste appelée de part et d\'autre")}\n    ${narrow() ? `<details class="more-card"><summary>Le détail ${ok.length > 1 ? `des ${fmt(ok.length)} campagnes` : "de la campagne"}</summary>` : ""}',
-    # Plan B: the first two, the others folded with the same rows
-    "const PB_PHONE = 2;",
-    "const cut = narrow() && !opts.inline ? PB_PHONE : d.alternatives.length;",
-    "const first = d.alternatives.slice(0, cut), rest = d.alternatives.slice(cut);",
-    '${first.map(pbRow).join("")}</table></div>${rest.length ? `<details class="more-card pb-more"><summary>Voir ${rest.length > 1 ? `les ${fmt(rest.length)} autres plans B` : "l\'autre plan B"}</summary><div class="scroll"><table class="stack">${pbHead}${rest.map(pbRow).join("")}</table></div></details>` : ""}',
+    # Plan B (January 2027, sprint 9): folded as one block on a phone, the same rows in the same order; a wide screen shows them
+    # an « ambitieux » keeps its first plan B in view, the others follow in the fold
+    '${l.map(pbRow).join("")}</table></div>`;',
+    'body = !narrow() || opts.inline || (vu && n === 1) ? `${visee}${table(d.alternatives)}${reserve}`',
+    ': vu ? `${table(d.alternatives.slice(0, 1))}${reserve}${plie(n > 2 ? `les ${fmt(n - 1)} autres plans B` : "l\'autre plan B", visee + table(d.alternatives.slice(1)))}`',
+    ': plie(n > 1 ? `les ${fmt(n)} plans B` : "le plan B", visee + table(d.alternatives) + reserve);',
+    '${body.includes("pb-more") ? "" : paid}', "includePaid: t.checked, ouvert: true });",
 )
 
 
@@ -360,8 +362,8 @@ def mutants(c: Ctx):
     yield "AL3", "admits' share out of the summary", dict(js=_mut(js, '${a.pct_neobac != null ? ` ${pct(a.pct_neobac)} de nouveaux bacheliers` : ""}${autresBadge(a)}</summary>', "</summary>"))
     yield "AL3", "student's line folded", dict(js=_mut(js, '</h3>${head}${headV}${narrow() ? `<details class="more-card"><summary>Toutes les lignes du rapport de cette formation</summary>${all}</details>` : all}',
                                                      '</h3>${narrow() ? `<details class="more-card"><summary>Toutes les lignes du rapport de cette formation</summary>${head}${headV}${all}</details>` : head + headV + all}'))
-    yield "AL3", "plans B 3+ dropped", dict(js=_mut(js, '<table class="stack">${pbHead}${rest.map(pbRow).join("")}</table>', '<table class="stack">${pbHead}</table>'))
-    yield "AL3", "inline Plan B cut", dict(js=_mut(js, "const cut = narrow() && !opts.inline ? PB_PHONE", "const cut = narrow() ? PB_PHONE"))
+    yield "AL3", "plans B 3+ dropped", dict(js=_mut(js, 'visee + table(d.alternatives) + reserve)', 'visee + table(d.alternatives.slice(0, 2)) + reserve)'))
+    yield "AL3", "inline Plan B cut", dict(js=_mut(js, "body = !narrow() || opts.inline || (vu", "body = !narrow() || (vu"))
     yield "AL3", "call's fold never closed", dict(js=_mut(js, 'Comprendre l\'appel →</a></p>${narrow() ? "</details>" : ""}</div>`;', "Comprendre l'appel →</a></p></div>`;"))
     yield "AL3", "tabs scroll sideways", dict(css=_mut(css, ".tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));", ".tabs { display: flex;"))
     yield "AL4", "aucune sécurité folded", dict(js=_mut(js, 'L.messages.filter((m) => m.niveau === "warn" || m.code === "aucune_securite" || m.code === "filet_ouvert")', 'L.messages.filter((m) => m.niveau === "warn" || m.code === "filet_ouvert")'))

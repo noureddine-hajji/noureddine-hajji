@@ -1917,3 +1917,15 @@ details.dip[open] > summary::after, .zone-legend[open] > summary::after, .adm-mo
   #po-list .po-more > summary::after { content: "\25BE" / ""; }
   #po-list .po-more[open] > summary::after { content: "\25B4" / ""; }
 }
+/* January 2027, sprint 9: a shorter formation page. « Portes ouvertes, coût, dossier », the folds, and one zone pill on a phone */
+#en-bref .eb-bloc { border-top: 1px solid var(--line); padding: 8px 0; }
+#en-bref .eb-bloc:last-child { padding-bottom: 0; }
+#en-bref h3 { margin: 0 0 2px; }
+#en-bref p { margin: 4px 0; }
+.pli > .card { margin-top: 0; }
+.pli > summary .pli-ligne { display: block; margin-top: 4px; font-weight: 400; }
+.tabpanel .pli > .card:last-child, .tabpanel #planb > .card:last-child { border-bottom: 2px solid var(--edge); }
+@media (max-width: 720px) {
+  .summary .sum-grid:has(#sum-zone-mini:not([hidden])) #sum-zone .sum-value { display: none; }   /* the pill stands in the access tile, right above */
+  .tabpanel > .more-card { margin: 6px 0; }
+}

@@ -46,7 +46,7 @@ from redteam_taux_tous import RATE  # noqa: E402
 DB = ROOT / "data" / "suptracker.duckdb"
 JS = ROOT / "suptracker" / "static" / "app.js"
 SANS = "pas de chiffre publié pour votre bac"
-NOMS = ("esc", "fmt", "pct", "isNum", "pct1", "ESTIM_DEF", "estimTag", "ESTIM_SANS", "zoneEstimee", "suivPeu", "nbspPct", "carteTous", "CARTE_AN",
+NOMS = ("esc", "fmt", "pct", "isNum", "pct1", "ESTIM_DEF", "estimTag", "ESTIM_SANS", "zoneEstimee", "rpNonRecoupe", "suivAttente", "suivPeu", "nbspPct", "carteTous", "CARTE_AN",
         "carteQui", "carteSrcCourt", "carteFigures", "vxVoieFigure", "upFig", "verifSecurite", "DBL_SEUIL", "estimEcart", "estimLeadTile")
 STUBS = r"""
 const ZONE_RULES = { securite_access: 70 }, PR_SOURCE = { voie: () => "estimation" }, REO_VOIE_SCOLAIRE = "~", CARTE_NOT_CHANCE = "";

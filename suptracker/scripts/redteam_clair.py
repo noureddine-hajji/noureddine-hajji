@@ -779,7 +779,7 @@ const base = process.argv[1], P = JSON.parse(process.argv[2]);
   // 3. the formation page: each tab's answer first; the trust block under it
   [ctx, p] = await open('fiche', P.bg, '/#/f/' + P.formation, '.tabpanel');
   await p.waitForTimeout(2500);
-  out.fiche = await p.evaluate(() => ({ panels: [...document.querySelectorAll('.tabpanel')].map((x) => x.firstElementChild && x.firstElementChild.classList.contains('tab-answer')),
+  out.fiche = await p.evaluate(() => ({ panels: [...document.querySelectorAll('.tabpanel')].map((x) => x.querySelector(':scope > :not(.warn)') && x.querySelector(':scope > :not(.warn)').matches('.tab-answer, #en-bref')),
     trust: !document.getElementById('trust').hidden && /D'où viennent ces chiffres/.test(document.getElementById('trust').textContent) }));
   out.fiche.w = await width(p);
   await p.goto(base + '/#/'); await p.waitForTimeout(1500);

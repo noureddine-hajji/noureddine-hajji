@@ -10716,6 +10716,38 @@ hide the real ones in the owner's statistics. `api._lu` (the body cut on its way
 there, silently; an answer that is missing while the visitor waits is still counted. Measured with real cut connections: two errors before, none
 after. `redteam_refus11.py` RE5 holds it, with three seeded bugs.
 
+## The formation page opens on what decides (sprint 9.1, January 2027)
+
+On a phone the page took 7 to 11 screens with « Y entrer » open, and repeated the student's rate up to ten times. No published figure has left it.
+The owner approved it on the before/after screenshots on 30 December 2026 (`.claude/decisions.md`):
+
+- « Y entrer » opens on « Portes ouvertes, coût, dossier » (`enBrefCard`; the title names only the blocks the card holds), with sentences of its own: none points at a text of another tab. The four
+  links that stood under L'essentiel (jury, apprenticeship, open days, distance) stand there, once. An IFSI names its compulsory test, quoted below.
+- **Open days** (`jpoLine`): the next date on site first, with its hours; an online one is said « En ligne », and shown beside it when it comes
+  sooner; then how many other dates there are. No Parcoursup deadline is in the page's data, so the block is not called « Dates ».
+- **Without a profile**, « Tous les taux d'accès » comes right after this card and its title gives the published rate of each bac, with the source and
+  the year (`tauxBacsLigne`): « Fiche Parcoursup 2026 : bac général 12 %, bac techno 1 %, bac pro 2 % » where all candidates together read 10,6 %.
+  The ministry's published zeros count too (« Chiffres du ministère 2025 : bac techno aucune proposition (rare) »). An estimate is never in this line
+  (« non publié »; with estimates only, it says that they are inside); under 20 candidates it says so.
+- When the site has no fee to show, the card says so: « Frais de la formation : non connus ici, à demander à l'établissement » (not for a
+  formation given in apprenticeship only: it is free).
+- In L'essentiel the tiles of the rate and of the admits open « Tous les taux d'accès », the fold that holds both.
+- With a profile: the places kept for their bac, then Plan B. On a phone the plans B are one tap away; an « ambitieux » keeps the first one in view.
+  Outside terminale the student's own estimate comes before everything (owner, 26 November 2026).
+- Every other card is the same card, folded under its own title (`pli`): « Tous les taux d'accès », « Places réservées » (« dont une limite hors
+  secteur » when the fiche prints one), « Jusqu'où la liste a été appelée », « Portes ouvertes et webinaires », « Immersions », « Bon à savoir »,
+  then « Plus de chiffres sur l'admission » as before.
+- L'essentiel says « chiffre 2026 pas encore recoupé » beside a rate of the 2026 jury report: the badge that said it is now in a fold (`suivAttente`;
+  `PR_SOURCE.officiel` when that rate stands in the profile's place, no figure being published for the student's bac).
+- A figure is never cut from its « % » or « € » in the first card, the rates' title, Plan B and the notes of L'essentiel's rate (`insec`).
+- A link to a folded card opens its folds; printing opens them all, the plans B too, and closes them afterwards.
+- Length on a 360 x 780 phone, without the site's header and footer: 4.3 to 5.1 screens, 5.4 to 5.6 with a plan B in view, 6 to 6.4 outside terminale
+  and for an IFSI (its official cards stay open). On 80 formations drawn at random, without a profile: 3.8 to 6.5; on 100, with five
+  profiles in turn: 4.3 to 6.2.
+- Red team `scripts/redteam_fiche_courte.py` (FC1 order, FC2 every figure of the API still in the tab and the length, FC3 links, paper, « Retour »,
+  « Partager », plans B, 44 px, FC4 words, FC5 50 seeded bugs, FC6 made-up and hostile input, FC7 real pages derived again from the API; `--real 80`
+  reads 80 formations drawn at random, with five profiles in turn), `tests/test_fiche_courte.py`.
+
 ## The search with a keyboard and a screen reader (audit 14, 28 December 2026)
 
 - **« Retour »** gives the focus back to the formation just opened, in the search, in « Mes vœux » and on every list: the page came back to
