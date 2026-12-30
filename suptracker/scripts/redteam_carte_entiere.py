@@ -8,6 +8,10 @@ CE2 ingest: a file shorter than the portal's count is refused, removed, never re
     an optional one is left out; a whole or longer file is kept; no count = kept, and said
 CE3 the publication gate runs this file on the new warehouse, before the commit step
 CE4 (--real) the warehouse holds the newest map: its session, its number of formations, its follow-up of the session before
+CE6 a file that arrives cut is read again, after a wait, before it is refused; the last answer counts
+CE7 scripts/comptes.py: a table that comes out empty, or under half of its rows, a database that is gone: refused; a table the code
+    dropped, a small one that shrinks, a fall somebody wrote down: let through
+CE8 the workflow counts before the build and compares after it, in the job that builds, before anything is handed over
 CE5 mutants: each seeded bug is caught by the check it targets
 """
 from __future__ import annotations
@@ -39,7 +43,8 @@ class Ctx:
 
     def src(self, k):
         return self.over.get(k) or {"config": ROOT / "suptracker" / "config.py", "ingest": ROOT / "suptracker" / "ingest.py",
-                                    "gate": ROOT / "scripts" / "data_gate.py"}[k].read_text(encoding="utf-8")
+                                    "gate": ROOT / "scripts" / "data_gate.py", "comptes": ROOT / "scripts" / "comptes.py",
+                                    "wf": ROOT.parent / ".github" / "workflows" / "suptracker-data.yml"}[k].read_text(encoding="utf-8")
 
     def modules(self):
         """config and ingest of these texts, alone in a package of their own: nothing of the real one is touched."""
@@ -98,8 +103,9 @@ def ce1(c):
     return not bad, bad or "asked with limit=-1; count read, or None when the portal does not say"
 
 
-def _recolte(c, servis: dict, compte: dict, jeux) -> tuple:
-    """One ingest() of `jeux` against a pretend portal: (manifest or the error, files kept, what was said, ids asked)."""
+def _recolte(c, servis: dict, compte: dict, jeux, attentes: list | None = None) -> tuple:
+    """One ingest() of `jeux` against a pretend portal: (manifest or the error, files kept, what was said, ids asked). A list of
+    row counts = one per download, the last one served again."""
     import pyarrow as pa
     import pyarrow.parquet as pq
     C, IN = c.modules()
@@ -108,7 +114,9 @@ def _recolte(c, servis: dict, compte: dict, jeux) -> tuple:
     def tel(url, dest, retries=4):
         i = re.search(r"/datasets/([^/]+)/exports", url).group(1)
         asked.append(i)
-        pq.write_table(pa.table({"x": list(range(servis[i]))}), dest)
+        n = servis[i] if isinstance(servis[i], int) else servis[i][min(asked.count(i), len(servis[i])) - 1]
+        pq.write_table(pa.table({"x": list(range(n))}), dest)
+    IN.time = types.SimpleNamespace(sleep=(attentes if attentes is not None else []).append)
     IN._download, IN.official_rows = tel, lambda i, base=None, tries=3: compte.get(i)
     said = io.StringIO()
     with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
@@ -126,7 +134,7 @@ def ce2(c):
     un = lambda opt: (lambda C: (C.Dataset("carto", ("a", "b"), "cartographie", optional=opt),))  # noqa: E731
     for n, want in ((40, 178), (177, 178), (0, 1)):
         r, files, _, asked = _recolte(c, {"a": n, "b": 500}, {"a": want, "b": 500}, un(False))
-        if not (isinstance(r, str) and f"{n} rows read, {want} counted" in r) or files or asked != ["a"]:
+        if not (isinstance(r, str) and f"{n} rows read, {want} counted" in r) or files or set(asked) != {"a"}:
             bad.append(("cut file kept", n, want, r, files, asked))
         r, files, _, _ = _recolte(c, {"a": n, "b": 500}, {"a": want, "b": 500}, un(True))
         if r != {} or files:
@@ -181,12 +189,85 @@ MUTANTS = [
     ("ingest", "httpx.get(config.dataset_url(ods_id, base)", "httpx.get(config.dataset_url(ods_id)", "CE1", "the other portal's count"),
     ("ingest", "return None if got >= expected", "return None if got >= expected // 2 or got", "CE2", "a cut file accepted"),
     ("ingest", "got >= expected else", "got == expected else", "CE2", "a file that grew meanwhile refused"),
-    ("ingest", "            if cut:  ", "            if False:  ", "CE2", "the refusal without effect"),
+    ("ingest", "            if cut:  ", "            if cut and False:  ", "CE2", "the refusal without effect"),
     ("ingest", '                dest.unlink(missing_ok=True)\n                last_err = RuntimeError(f"{ods_id} {cut}")', '                last_err = RuntimeError(f"{ods_id} {cut}")', "CE2", "the cut file left on disk"),
     ("ingest", 'counted by the portal"', 'announced"', "CE2", "the reason without the count"),
-    ("ingest", "            if expected is None:\n                print(", "            if False:\n                print(", "CE2", "a missing count not said"),
+    ("ingest", "        if expected is None:\n            print(", "        if False:\n            print(", "CE2", "a missing count not said"),
+    ("ingest", "for wait in (*REPRISES, None):", "for wait in (None,):", "CE6", "a cut file never read again"),
+    ("ingest", "        time.sleep(wait)\n\n\ndef _sha256", "\n\ndef _sha256", "CE6", "read again without a wait"),
+    ("ingest", "REPRISES = (60, 180) ", "REPRISES = (60,) * 30 ", "CE6", "read again for half an hour"),
+    ("comptes", "if m == 0 or", "if", "CE7", "an emptied small table let through"),
+    ("comptes", "m < n * PART", "m < 0", "CE7", "a halved table let through"),
+    ("comptes", "if m is None or t in voulues or n <= 0:", "if m is None or n <= 0:", "CE7", "a wanted fall refused"),
+    ("comptes", "BAISSES_VOULUES: dict[str, str] = {}", 'BAISSES_VOULUES: dict[str, str] = {"x": "y"}', "CE7", "a fall let through for good"),
+    ("comptes", "    if p:\n", "    if p and False:\n", "CE7", "a loss that stops nothing"),
+    ("comptes", '        out.append(f"{b}: no table left")', "        pass", "CE7", "a database gone let through"),
+    ("wf", '        run: python scripts/comptes.py comparer "$RUNNER_TEMP/comptes.json"', '        continue-on-error: true\n        run: python scripts/comptes.py comparer "$RUNNER_TEMP/comptes.json"', "CE8", "the comparison may fail"),
+    ("wf", "comptes.py relever", "comptes.py lire", "CE8", "nothing counted before"),
     ("gate", '    ("redteam_carte_entiere",', '    # ("redteam_carte_entiere",', "CE3", "the gate without the map"),
 ]
+
+
+@check("CE6 a cut file is read again before it is refused, after a real wait")
+def ce6(c):
+    un = lambda C: (C.Dataset("carto", ("a", "b"), "cartographie"),)  # noqa: E731
+    bad = []
+    for servis, garde, lus in (([40, 178], True, 2), ([40, 40, 178], True, 3), ([178], True, 1), ([40, 41, 42, 178], False, 3), ([40], False, 3)):
+        att = []
+        r, files, _, asked = _recolte(c, {"a": servis, "b": 500}, {"a": 178, "b": 500}, un, att)
+        if (isinstance(r, dict) and files == ["carto"]) != garde or asked != ["a"] * lus or len(att) != lus - 1 or any(s < 30 for s in att) or sum(att) > 600:
+            bad.append((servis, garde, r if isinstance(r, str) else "kept", asked, att))
+    return not bad, bad or "read again twice at most, 60 then 180 s"
+
+
+@check("CE7 comptes.py: an emptied or halved table is refused, a wanted fall and a dropped table are not")
+def ce7(c):
+    import duckdb
+    M = types.ModuleType("comptes_essai")
+    M.__file__ = str(ROOT / "scripts" / "comptes.py")
+    exec(compile(c.src("comptes"), "comptes.py", "exec"), M.__dict__)  # noqa: S102 (our own file, or a seeded bug of it)
+    bad, a = [], {"s.duckdb:c.t": 1000, "s.duckdb:c.p": 10, "r.duckdb:c.u": 500}
+    for nom, apres, perd in (("same", {}, 0), ("empty", {"s.duckdb:c.t": 0}, 1), ("under half", {"s.duckdb:c.t": 499}, 1), ("half", {"s.duckdb:c.t": 500}, 0),
+                             ("small one shrinks", {"s.duckdb:c.p": 2}, 0), ("small one empty", {"s.duckdb:c.p": 0}, 1), ("two", {"s.duckdb:c.t": 0, "r.duckdb:c.u": 1}, 2),
+                             ("dropped by the code", {"s.duckdb:c.t": None}, 0), ("grown", {"s.duckdb:c.t": 9000}, 0), ("a database gone", {"r.duckdb:c.u": None}, 1)):
+        d = {k: v for k, v in {**a, **apres}.items() if v is not None}
+        if len(M.pertes(a, d, {})) != perd:
+            bad.append((nom, M.pertes(a, d, {})))
+    if M.pertes(a, {**a, "s.duckdb:c.t": 0}, {"s.duckdb:c.t": "wanted"}) or M.pertes({"s.duckdb:c.t": 0}, {"s.duckdb:c.t": 0}, {}):
+        bad.append("a wanted fall, or a table already empty, refused")
+    if M.BAISSES_VOULUES:
+        bad.append(("a fall let through for good", M.BAISSES_VOULUES))
+    with tempfile.TemporaryDirectory() as t, contextlib.redirect_stdout(io.StringIO()):
+        t, f = Path(t), str(Path(t) / "c.json")
+
+        def base(n):
+            con = duckdb.connect(str(t / "suptracker.duckdb"))
+            con.execute(f'CREATE SCHEMA IF NOT EXISTS core; CREATE OR REPLACE TABLE core."a ""b" AS SELECT * FROM range({n}) t(i); CREATE OR REPLACE VIEW core.v AS SELECT 1 LIMIT 0')
+            con.close()
+        base(100)
+        got = [M.main(["relever", f, str(t)])]
+        base(90)
+        got.append(M.main(["comparer", f, str(t)]))
+        base(0)
+        got += [M.main(["comparer", f, str(t)]), M.main(["autre", f])]
+        if got != [0, 0, 1, 2]:
+            bad.append(("exit codes", got))
+    return not bad, bad or "10 cases, and the command on a small warehouse"
+
+
+@check("CE8 the workflow counts before the build and compares after it, before the hand-over")
+def ce8(c):
+    import yaml
+    job = yaml.safe_load(c.src("wf"))["jobs"]["build-data"]
+    pas = [(i, s.get("run") or "", s) for i, s in enumerate(job["steps"])]
+
+    def ou(txt):
+        return [i for i, r, s in pas if txt in r and not s.get("if") and not s.get("continue-on-error") and "||" not in r]
+    base = [i for i, _, s in pas if str(s.get("uses", "")).endswith("actions/entrepot")]
+    rang = [base, ou('comptes.py relever "$RUNNER_TEMP/comptes.json"'), ou("suptracker.ingest"), ou("suptracker.build"),
+            ou('comptes.py comparer "$RUNNER_TEMP/comptes.json"'), ou("construit.py emballer")]
+    ok = all(len(r) == 1 for r in rang) and [r[0] for r in rang] == sorted(r[0] for r in rang)
+    return ok, rang
 
 
 @check("CE5 mutants: each seeded bug is caught by the check it targets")

@@ -20,6 +20,7 @@ import pyarrow.parquet as pq
 from . import config
 
 MANIFEST = "manifest.json"
+REPRISES = (60, 180)       # a cut export is read again after these seconds: on 30 December 2026 the same address was whole two minutes later
 
 
 def _download(url: str, dest: Path, retries: int = 4) -> None:
@@ -154,6 +155,20 @@ def check_rows(path: Path, expected: int | None) -> str | None:
     return None if got >= expected else f"is cut: {got} rows read, {expected} counted by the portal"
 
 
+def _download_whole(url: str, dest: Path, ds, ods_id: str) -> str | None:
+    """Download, count, and read again a file that arrives cut; None when it is whole, else why the last one is refused."""
+    for wait in (*REPRISES, None):
+        _download(url, dest)
+        expected = official_rows(ods_id, ds.base)
+        if expected is None:
+            print(f"::warning title=Fichier non recompté::{ods_id} : le portail ne donne pas son nombre de lignes", file=sys.stderr)
+        cut = check_rows(dest, expected)
+        if not cut or wait is None:
+            return cut
+        print(f"[again] {ds.key}: {ods_id} {cut}; read again in {wait} s", file=sys.stderr)
+        time.sleep(wait)
+
+
 def _sha256(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as fh:
@@ -191,26 +206,22 @@ def ingest(raw_dir: Path = config.RAW_DIR, only: set[str] | None = None, force: 
             url = config.parquet_export_url(ods_id, ds.base)
             print(f"[get ] {ds.key} <- {url}")
             try:
-                _download(url, dest)
+                cut = _download_whole(url, dest, ds, ods_id)
             except Exception as exc:  # noqa: BLE001 - try next id, report at the end
                 last_err = exc
                 print(f"[fail] {ods_id}: {exc}", file=sys.stderr)
                 continue
+            if cut:                           # never another id instead: the right dataset, read badly; the refresh stops
+                dest.unlink(missing_ok=True)
+                last_err = RuntimeError(f"{ods_id} {cut}")
+                print(f"[fail] {ds.key}: {ods_id} {cut}", file=sys.stderr)
+                break
             refused = check_session(ds, dest)
             if refused:                       # e.g. the rolling id already moved to the next campaign: try the next id
                 dest.unlink(missing_ok=True)
                 last_err = RuntimeError(f"{ods_id} {refused}")
                 print(f"[skip] {ds.key}: {ods_id} {refused}", file=sys.stderr)
                 continue
-            expected = official_rows(ods_id, ds.base)
-            if expected is None:
-                print(f"::warning title=Fichier non recompté::{ods_id} : le portail ne donne pas son nombre de lignes", file=sys.stderr)
-            cut = check_rows(dest, expected)
-            if cut:                           # never another id instead: the right dataset, read badly; the refresh stops
-                dest.unlink(missing_ok=True)
-                last_err = RuntimeError(f"{ods_id} {cut}")
-                print(f"[fail] {ds.key}: {ods_id} {cut}", file=sys.stderr)
-                break
             meta = pq.ParquetFile(dest).metadata
             manifest[ds.key] = {
                 "ods_id": ods_id,

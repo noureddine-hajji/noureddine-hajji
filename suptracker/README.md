@@ -10796,4 +10796,9 @@ check of the data build passed, the warehouse went online, and the site lost the
 - **The publication gate** (`scripts/data_gate.py`) runs the red team below on the new warehouse, before the commit step: the newest map must be session 2027 or
   later, with at least 18,000 formations. The site then keeps the warehouse it had. That floor moves up by hand with a new map, never down.
 
-Red team `scripts/redteam_carte_entiere.py` (CE1-CE5, 11 seeded bugs, and 4 small warehouses cut in four ways). `tests/test_carte_entiere.py`.
+- **Read again** (second pull request): a cut file is downloaded again after 60, then 180 seconds, before the build stops.
+- **Counted before and after** (`scripts/comptes.py`): the data workflow counts every table of the three published databases before the build, and compares
+  after it. An emptied table, one under half of its rows (from 20 rows up) or a database without a table stops the publication. A table the code no longer
+  makes is not a loss. A fall somebody wants is written in `BAISSES_VOULUES`, in the pull request that causes it, and taken out by the next one.
+
+Red team `scripts/redteam_carte_entiere.py` (CE1-CE8; 22 seeded bugs, and 4 small warehouses cut in four ways). `tests/test_carte_entiere.py`.
