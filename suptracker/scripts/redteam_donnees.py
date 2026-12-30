@@ -318,7 +318,7 @@ def ds4(c: Ctx):
         mod = importlib.import_module(name)
         if not callable(getattr(mod, "run", None)):
             bad.append(("no run()", name))
-    if {n for n, _ in DG.GATE} < {"redteam_rapports", "redteam_grilles", "redteam_jpo"}:
+    if not {"redteam_rapports", "redteam_grilles", "redteam_jpo", "redteam_carte_entiere"} <= {n for n, _ in DG.GATE}:
         bad.append(("gate list", DG.GATE))
     # behaviour: a red team swapped in memory
     saved = {n: sys.modules.get(n) for n, _ in DG.GATE}
@@ -529,6 +529,7 @@ def mutants():
     attr("a red check passes the gate", DG, "run_one",
          lambda f: (lambda name, db: [dict(r, ok=True) for r in f(name, db)]), {"DS4"})
     attr("jpo out of the gate", DG, "GATE", lambda g: tuple(x for x in g if x[0] != "redteam_jpo"), {"DS4"})
+    attr("the map out of the gate", DG, "GATE", lambda g: tuple(x for x in g if x[0] != "redteam_carte_entiere"), {"DS4"})
     attr("a held map is never a problem", F, "carte_retenue_problems", lambda f: (lambda *a, **k: []), {"DS8"})
     attr("held map: served count not compared", F, "carte_retenue_problems",
          lambda f: (lambda g, served, n, gf, sh: f(g, served, g.get("connues"), gf, sh)), {"DS8"})

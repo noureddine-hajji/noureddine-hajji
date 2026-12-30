@@ -25,6 +25,7 @@ GATE = (
     ("redteam_rapports", "the jury reports harvested every day: identity, counts, verification against SIES"),
     ("redteam_grilles", "the fiches' evaluation grids read every day: weights, importances, whole-fiche rejection"),
     ("redteam_jpo", "the open days fetched every day: season, dates, sources"),
+    ("redteam_carte_entiere", "the Parcoursup map: its newest session, whole (30 December 2026: 40,000 rows served out of 178,556)"),
 )
 
 
