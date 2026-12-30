@@ -157,7 +157,9 @@ const { chromium } = require("playwright");
     ms = 0; }
     if (fait("suite")) {
     // a card with an apprenticeship offer: its « Détail » gains words when the figures of the cards arrive, long after the page is back
-    await p.goto(B + "/#/s/bts%20electrotechnique"); await p.reload(); await p.waitForSelector("#carte-items .cc-more [data-appvoeu]", { state: "attached" }); await p.waitForTimeout(1200);
+    await p.goto(B + "/#/s/bts%20electrotechnique");
+    await p.waitForFunction(() => /electrotechnique/.test(localStorage.getItem("carteFiltres2") || ""));      // reloaded before the page keeps the new search, the one before came back
+    await p.reload(); await p.waitForSelector("#carte-items .cc-more [data-appvoeu]", { state: "attached" }); await p.waitForTimeout(1200);
     const h = await p.evaluate(() => { const d = document.querySelector("#carte-items .cc-more [data-appvoeu]").closest(".cc-more"), x = d.querySelector('a[href^="#/f/"]'); d.open = true; x.scrollIntoView({ block: "center" }); return x.getAttribute("href"); });
     await p.waitForTimeout(400); await p.locator(`#carte-items .cc-more a[href="${h}"]`).focus(); await p.keyboard.press("Enter"); await p.waitForFunction((x) => location.hash === x, h); await p.waitForTimeout(600);
     let tard = 7000; const couche = /\/api\/carte\/couche\?.*partie=details/, retient = (r) => setTimeout(() => r.continue().catch(() => 0), tard);

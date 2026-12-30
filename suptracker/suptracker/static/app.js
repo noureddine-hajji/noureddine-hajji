@@ -13186,15 +13186,46 @@ function a11yAfterRoute() {
   target.focus({ preventScroll: true });
   if (routeDe) retourAttendu(routeDe, target);
 }
+// sprint 10 (RGAA 5.4): what a table is called: the nearest heading (or fold's title) before it, never one of another fold, without
+// the letter of its « i », cut between two words
+function a11yNom(el) {
+  for (let box = el.closest(".card, section, details"); box; box = box.parentElement && box.parentElement.closest(".card, section, details")) {
+    const h = [...box.querySelectorAll("h1, h2, h3, h4, summary")].filter((x) => (el.compareDocumentPosition(x) & 2)
+      && (!x.closest("details") || x.closest("details").contains(el))).pop();
+    if (!h) continue;
+    const c = h.cloneNode(true);
+    c.querySelectorAll("button").forEach((x) => x.remove());
+    const t = c.textContent.replace(/\s+/g, " ").trim();
+    if (t) return t.length <= 80 ? t : `${t.slice(0, 80).replace(/[\s,;:·(]+\S*$/, "")}…`;
+  }
+  return "";
+}
 function a11yScrollRegions(root) {
   root.querySelectorAll(".scroll:not([tabindex])").forEach((el) => {
-    const box = el.closest(".card, section, details"), head = box && box.querySelector("h1, h2, h3, summary");
+    const head = a11yNom(el);
     el.setAttribute("tabindex", "0");
     el.setAttribute("role", "region");
-    const base = head ? `Tableau : ${head.textContent.replace(/\s+/g, " ").trim().slice(0, 80)}` : "Tableau";
+    let base = head ? `Tableau : ${head}` : "Tableau";
+    const deja = root.querySelector(`.scroll[aria-label="${CSS.escape(base)}"]`), fold = deja && el.closest("details");
+    const sujet = fold && !fold.contains(deja) ? a11yNom(fold) : "";      // « Voir les 2 autres », a second time on the page: of which diploma
+    if (sujet) base += ` : ${sujet}`;
     let name = base, k = 1;                                              // every region of the page has its own name
     while (root.querySelector(`.scroll[aria-label="${CSS.escape(name)}"]`)) name = `${base} (${++k})`;
     el.setAttribute("aria-label", name);
+  });
+  a11yTables(root);
+}
+// sprint 10 (RGAA 5.4, 5.6, 5.7): one rule for every table, whatever page drew it: each header says whether it heads its column or its
+// row, the first cell of a row heads it (a screen reader going down a column then says the formation), and the table has a name
+function a11yTables(root) {
+  root.querySelectorAll("th:not([scope])").forEach((th) => th.setAttribute("scope", th.parentElement.querySelector("td") ? "row" : "col"));
+  root.querySelectorAll("tr > td:first-child:not([role]):not(:only-child)").forEach((td) => {
+    if (td.colSpan === 1 && td.textContent.trim()) td.setAttribute("role", "rowheader");
+  });
+  root.querySelectorAll("table:not([aria-label]):not([aria-labelledby])").forEach((t) => {
+    if (t.caption) return;
+    const box = t.closest(".scroll[aria-label]"), name = box ? box.getAttribute("aria-label").replace(/^Tableau( : )?/, "") : a11yNom(t);
+    if (name) t.setAttribute("aria-label", name);
   });
 }
 if (typeof MutationObserver !== "undefined") new MutationObserver(() => a11yScrollRegions($view)).observe($view, { childList: true, subtree: true });

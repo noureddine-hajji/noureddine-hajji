@@ -106,6 +106,7 @@ paths:
   - "suptracker/scripts/redteam_securite.py"
   - "suptracker/scripts/redteam_securite_large.py"
   - "suptracker/scripts/redteam_seo.py"
+  - "suptracker/scripts/redteam_tableaux.py"
   - "suptracker/scripts/redteam_tauxprofil.py"
   - "suptracker/scripts/redteam_tenir.py"
   - "suptracker/scripts/redteam_tour4.py"
@@ -177,6 +178,7 @@ paths:
   - "suptracker/tests/test_securite*.py"
   - "suptracker/tests/test_securite_large*.py"
   - "suptracker/tests/test_seo*.py"
+  - "suptracker/tests/test_tableaux*.py"
   - "suptracker/tests/test_tauxprofil*.py"
   - "suptracker/tests/test_tenir*.py"
   - "suptracker/tests/test_tour4*.py"
@@ -353,6 +355,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   the tab title is "<h1> — SupCompass" and the focus moves to the h1 (not on the first load); a route the student left before it ended (`routeSeq`) never moves the focus,
   announces or shows its error (Codex). Every page has exactly one h1, headings
   in order. A skip link is the first Tab stop. `.scroll` tables become focusable named regions (`a11yScrollRegions`, unique names).
+  Every table drawn gets its headers' `scope`, its rows' headers and a name by one rule (`a11yTables`, RGAA 5.4/5.6/5.7; `redteam_tableaux.py`): never by hand.
   Tooltips: the text is the button's description (`aria-description`), Escape hides it; a method's « i » (`tip(key)`) says 40 words at most (`glossary.BULLES`), the method
   whole behind its panel's link, `#/glossaire/methode-<key>` (`redteam_methode_courte.py`); `key:bp` is the sentence of one bac when one cannot be true of all; back
   finds the same tab (`history.state.onglet`) and the same « i » (`state.i`, with the focus), until the student's first gesture. Form fields use `--line-input` (>= 3:1); text and links >= 4.5:1, faded text too (an `opacity:` rule over text keeps
