@@ -6,6 +6,7 @@ PT2 a stored profile without a mention nor an average is no profile, and the for
 PT3 (--browser) a phone: the comparator shows the known formations, tells the other one by its title (its number when
     this browser never knew it) and removes it on request only; the title is kept where a formation is added, erased with it; words after the
     number of a formation or the name of a diploma change nothing; 200 letters without a space never widen a page; no JS error
+PT5 the title kept by the comparator is short, cut at a word with « … », and its establishment whole, on every formation of the last campaign
 PT4 mutants: each seeded bug is caught (those only a browser sees with --browser)
 """
 from __future__ import annotations
@@ -111,6 +112,51 @@ def pt2(c):
     return not bad, bad
 
 
+def titres(js: str) -> list:
+    """Every formation's title as the page writes it, cut or not, against the rule written again here."""
+    import duckdb
+    from suptracker import config
+    with duckdb.connect(str(config.DB_PATH), read_only=True) as con:
+        lignes = [list(r) for r in con.execute("SELECT DISTINCT lib_for_voe_ins, g_ea_lib_vx FROM core.formation_year WHERE session = "
+                                              "(SELECT max(session) FROM core.formation_year) AND lib_for_voe_ins IS NOT NULL AND g_ea_lib_vx IS NOT NULL").fetchall()]
+    prog = "\n".join([*(top(js, n) for n in ("foldText", "TITRE_PREFIXES", "TITRE_SIGLES", "TITRE_DOMAINES", "TITRE_VIDES", "titreMots", "titreCourt", "basketNom")),
+                      "const L = JSON.parse(require('fs').readFileSync(0, 'utf8')); console.log(JSON.stringify(L.map(([f, e]) => [titreCourt(f), basketNom(f, e)])));"])
+    r = nodefile.run(["node", "-e", prog], input=json.dumps(lignes), capture_output=True, text=True, timeout=60)
+    if r.returncode:
+        return ["crash " + " ".join(r.stderr.split())[:300]]
+    bad, coupes = [], 0
+    for (_, etab), (entier, dit) in zip(lignes, json.loads(r.stdout)):
+        titre = dit[:-len(etab) - 2]
+        if not dit.endswith(", " + etab) or len(dit) > 300:
+            bad.append(("establishment", dit[-80:]))
+        elif len(entier) <= 90 and titre != entier:
+            bad.append(("a short title changed", titre[:80]))
+        elif len(entier) > 90:
+            coupes += 1
+            debut = titre[:-1]
+            if titre[-1:] != "…" or len(titre) > 91 or len(titre) < 30 or not entier.startswith(debut) or entier[len(debut)].isalnum():
+                bad.append(("cut", titre))
+    if not coupes:
+        bad.append("no long title met")
+    return bad
+
+
+@check("PT5 the comparator's title: short, cut at a word, the establishment whole")
+def pt5(c):
+    bad = titres(c.js)
+    if "String(n[c]).slice(0, 300)" not in c.js:
+        bad.append("another bound for what is stored")
+    return not bad, bad[:4]
+
+
+TITRES = [
+    ("a long title cut inside a word", '.replace(/[\\s,;:(/-]+\\S*$/, "")}…`', '}…`'),
+    ("cut without saying so", '\\S*$/, "")}…` : t', '\\S*$/, "")}` : t'),
+    ("the title never cut", "t.length > 90 ?", "t.length > 9000 ?"),
+    ("the establishment left out", ": t, etab].filter", ": t].filter"),
+]
+
+
 PROG = r"""
 const { chromium } = require("playwright");
 (async () => {
@@ -140,7 +186,10 @@ const { chromium } = require("playwright");
   if (fait("profil")) {
     await p.evaluate(() => localStorage.setItem("profile", '{"serie":"bt","academie":"Lyon"}')); await va("profil"); await p.waitForSelector("#pf"); await p.waitForTimeout(500);
     o.profil = await p.evaluate(() => { const f = document.getElementById("pf"); return [f.elements.serie.value, f.elements.academie.value, f.elements.mention.value, localStorage.profile, /mention assez bien/.test(document.body.innerText)]; });
-    await va("parcours"); await p.waitForTimeout(1200); o.requetes = appels.filter((u) => /mention=ab/.test(u)).length;
+    await p.evaluate(() => localStorage.setItem("profile", '{"serie":"bg","spe1":"MATHS","spe2":"NSI","academie":"Lyon","statut":"reorientation"}')); await va("profil"); await p.waitForSelector("#pf"); await p.waitForTimeout(500);
+    await p.evaluate(() => { const e = document.querySelector('#pf [name="statut"][value="terminale"]'), s = document.querySelector('#pf select[name="statut"]'); if (e) e.click(); else { s.value = "terminale"; s.dispatchEvent(new Event("change", { bubbles: true })); } }); await p.waitForTimeout(900);
+    o.retour = await p.evaluate(() => { const f = document.getElementById("pf").elements; return ["spe1", "spe2", "academie", "mention"].map((k) => f[k] && f[k].value); });
+    await p.evaluate(() => localStorage.setItem("profile", '{"serie":"bt","academie":"Lyon"}')); await va("parcours"); await p.waitForTimeout(1200); o.requetes = appels.filter((u) => /mention=ab/.test(u)).length;
     await p.evaluate(() => localStorage.removeItem("profile"));
   }
   if (fait("adresse")) {
@@ -195,6 +244,8 @@ def navigateur(base: str, a: str = "", z: str = "", feuille: str = "", partie: s
             bad.append(("seul", o["seul"]))
     if "profil" in o and (o["profil"] != ["bt", "Lyon", "", '{"serie":"bt","academie":"Lyon"}', False] or o["requetes"]):
         bad.append(("profil", o["profil"], o["requetes"]))
+    if "retour" in o and o["retour"] != ["MATHS", "NSI", "Lyon", ""]:
+        bad.append(("back to terminale", o["retour"]))
     if "adresse" in o:
         if any(x != [1, False, 0, 390, 390] for x in o["adresse"]):
             bad.append(("adresse", o["adresse"]))
@@ -204,7 +255,7 @@ def navigateur(base: str, a: str = "", z: str = "", feuille: str = "", partie: s
         bad.append(("diplome", o["diplome"], o["parti"]))
     if "long" in o and any(x != [390, 390, True] for x in o["long"].values()):
         bad.append(("long", o["long"]))
-    if not partie and set(o) != {"comparer", "apres", "seul", "numero", "noms", "aucune", "carte", "ajout", "profil", "requetes", "adresse", "annee", "vieux", "diplome", "parti", "long"}:
+    if not partie and set(o) != {"comparer", "apres", "seul", "numero", "noms", "aucune", "carte", "ajout", "profil", "retour", "requetes", "adresse", "annee", "vieux", "diplome", "parti", "long"}:
         bad.append(("a part not read", sorted(o)))
     return bad
 
@@ -243,6 +294,7 @@ VIVANTS = [
     ("another diploma that starts the same", ".startsWith(`/diplome/${key}/`)", ".startsWith(`/diplome/${key}`)", "", "diplome"),
     ("the list of diplomas' exact address again", "/^#\\/diplomes(\\/|$)/", "/^#\\/diplomes\\/?$/", "", "diplome"),
     ("the profile's form starts empty", "let draft = profilSansMention(),", "let draft = null,", "", "profil"),
+    ("back to terminale empties the form", " draft = profilSansMention(); }", " }", "", "profil"),
     ("long words: no rule", CSS_REGLE, "", "css", "long"),
     ("long words: a warning left out", CSS_REGLE, CSS_REGLE.replace(".warn, ", ""), "css", "long"),
     ("long words: the open days left out", CSS_REGLE, CSS_REGLE.replace(", .po-fsum, .po-empty", ""), "css", "long"),
@@ -279,7 +331,11 @@ def serveur_mutants() -> tuple[int, list]:
 @check("PT4 mutants: each seeded bug is caught (--browser for what only it sees)")
 def pt4(c):
     n, manque = serveur_mutants()
-    n += len(MUTANTS)
+    n += len(MUTANTS) + len(TITRES)
+    for nom, a, z in TITRES:
+        vu = titres(c.js.replace(a, z)) if c.js.count(a) == 1 else []
+        if not vu or isinstance(vu[0], str):
+            manque.append(f"{nom} ({c.js.count(a)}) {vu[:1]}")
     manque += [f"{nom} ({c.js.count(a)})" for nom, a, z in MUTANTS if c.js.count(a) != 1 or not profils(c.js.replace(a, z))]
     manque += [f"{nom} (anchor)" for nom, a, _, f, _ in VIVANTS if (c.css if f else c.js).count(a) != 1]
     if c.browser:
