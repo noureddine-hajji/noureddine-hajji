@@ -885,7 +885,7 @@ async function viewProfil() {
       draft = st === "reorientation" ? { ...readForm(asTerminale, p, serie, lyc, form, null), statut: "reorientation" }
         : { ...(draft || {}), academie: fd.get("academie") || "", statut: "terminale" };
     } else if (st === "reorientation") store.set("profile", { ...raw, statut: "reorientation" });
-    else if (raw.serie || raw.spe1 || raw.voie) store.set("profile", { ...raw, statut: "terminale" });
+    else if (raw.serie || raw.spe1 || raw.voie) { store.set("profile", { ...raw, statut: "terminale" }); draft = profilSansMention(); }
     else {                                                            // no bac field was ever entered: ask for them, keep the rest
       const keep = Object.fromEntries(["academie", "lycee", "boursier"].filter((k) => raw[k] != null).map((k) => [k, raw[k]]));
       store.set("profile", null); draft = { ...keep, statut: "terminale" };

@@ -792,7 +792,7 @@ const basket = {
   // browser, for the formations of the list only
   noms() { try { return Object.fromEntries(Object.entries(JSON.parse(lsStore().getItem("basketNoms"))).filter(([, n]) => typeof n === "string" && n)); } catch (_) { return {}; } },
   nomme(neufs) {
-    const n = { ...this.noms(), ...neufs }, v = Object.fromEntries(this.get().filter((c) => n[c]).map((c) => [c, String(n[c]).slice(0, 160)]));
+    const n = { ...this.noms(), ...neufs }, v = Object.fromEntries(this.get().filter((c) => n[c]).map((c) => [c, String(n[c]).slice(0, 300)]));
     try { Object.keys(v).length ? lsStore().setItem("basketNoms", JSON.stringify(v)) : lsStore().removeItem("basketNoms"); } catch (_) { /* its number is said instead */ }
   },
   toggle(cod) { const b = this.get(); const i = b.indexOf(cod); i >= 0 ? b.splice(i, 1) : b.length < 6 && b.push(cod); this.set(b); },
@@ -831,7 +831,11 @@ const nomDe = (v, mots) => `aria-label="${esc(`${mots} : ${[v.formation || v.fil
 function listeDit(avant, apres, n, ou) {
   return avant === apres ? "" : `Formation ${apres ? "ajoutée à" : "retirée de"} ${ou} : ${fmt(n)} formation${n > 1 ? "s" : ""}`;
 }
-const basketNom = (formation, etab) => [titreCourt(formation || ""), etab].filter(Boolean).join(", ");
+// the short title said by the comparator: a long one is cut at a word, « … » says so, and the establishment is always whole
+function basketNom(formation, etab) {
+  const t = titreCourt(formation || "");
+  return [t.length > 90 ? `${t.slice(0, 90).replace(/[\s,;:(/-]+\S*$/, "")}…` : t, etab].filter(Boolean).join(", ");
+}
 function basketAction(cod, redraw, sels, nom) {
   const avant = basket.get().includes(cod);
   basket.toggle(cod);
@@ -8796,7 +8800,7 @@ async function viewProfil() {
       draft = st === "reorientation" ? { ...readForm(asTerminale, p, serie, lyc, form, null), statut: "reorientation" }
         : { ...(draft || {}), academie: fd.get("academie") || "", statut: "terminale" };
     } else if (st === "reorientation") store.set("profile", { ...raw, statut: "reorientation" });
-    else if (raw.serie || raw.spe1 || raw.voie) store.set("profile", { ...raw, statut: "terminale" });
+    else if (raw.serie || raw.spe1 || raw.voie) { store.set("profile", { ...raw, statut: "terminale" }); draft = profilSansMention(); }
     else {                                                            // no bac field was ever entered: ask for them, keep the rest
       const keep = Object.fromEntries(["academie", "lycee", "boursier"].filter((k) => raw[k] != null).map((k) => [k, raw[k]]));
       store.set("profile", null); draft = { ...keep, statut: "terminale" };

@@ -10942,7 +10942,8 @@ parameter, yet were computed again at every request the CDN did not hold. On a d
 - **200 letters without a space** read back in a message made a phone lay the page out at 1,560 px: `overflow-wrap: anywhere` on the messages
   (`break-word` does not lower the narrowest width of a grid).
 
-Red team `redteam_petits.py` (PT1-PT4): the bytes of each answer against the same codes asked alone, nine stored profiles, a phone, 29 seeded bugs.
+Red team `redteam_petits.py` (PT1-PT5): the bytes of each answer against the same codes asked alone, nine stored profiles, the title of every formation
+(over 90 characters it is cut at a word, « … » says so, and the establishment stays whole), a phone, 34 seeded bugs.
 
 ## Three approved texts: a licence as the only solid sécurité, the step after the profile, the Céreq (30 December 2026)
 
