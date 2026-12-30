@@ -3,7 +3,7 @@ const CHIFFRES_PAGES = [
   { href: "#/selectivite", title: "Vraie sélectivité", text: "Le taux d'accès officiel à côté des mentions des admis : deux façons de lire une même formation." },
   { href: "#/observatoire", title: "Observatoire", text: "Les vœux par place, les taux d'accès et le profil des admis, par type de formation et par académie." },
   { href: "#/specialites", title: "Spécialités", text: "Où vont les admis de chaque paire de spécialités, et quelles paires on trouve dans chaque filière." },
-  { href: "#/qualite", title: "Qualité des données", text: "Ce que les fichiers publics contiennent, ce qui manque, et comment SupCompass les vérifie." },
+  { href: "#/qualite", title: "Qualité des données", text: "Les sources et leurs dates, ce qui manque dans les fichiers publics, et comment SupCompass les vérifie." },
 ];
 function viewChiffres() {
   $view.innerHTML = `<div class="card"><h1>Comprendre les chiffres</h1>

@@ -352,7 +352,7 @@ def mutants(c: Ctx):
     yield "AJ5", "counts unnamed", {"js": m(js, '${acc[s].n > 1 ? "lycéens" : "lycéen"} de terminale', 'candidat${acc[s].n > 1 ? "s" : ""}')}
     yield "AJ6", "backward hours printed", {"js": m(js, "  return days && (e.remarque || back) ? \"\" :", "  return days && e.remarque ? \"\" :")}
     yield "AJ6", "referrer unsaid", {"legal": m(c.legal, "le site note aussi d'où vous arrivez", "le site note")}
-    yield "AJ6", "status back", {"js": m(js, "'<span class=\"badge\">prévue</span>'", "'<span class=\"badge\">déposée, pas encore intégrée</span>'")}
+    yield "AJ6", "status back", {"js": m(js, '"Date de lecture non connue."', '"Source déposée, pas encore intégrée."')}
     yield "AJ6", "specialties of an unknown year", {"js": m(js, "if (META.years.some((y) => String(y) === String(session))) sq", "if (session) sq")}
     yield "AJ6", "old link 404", {"js": m(js, "    if (!session || (e.status !== 404 && e.status !== 422)) throw e;", "    throw e;")}
     yield "AJ6", "early Plan B for any code", {"js": m(js, "if (!refresh && /^\\d{1,6}$/.test(String(cod))) loadPlanB", "if (!refresh) loadPlanB")}

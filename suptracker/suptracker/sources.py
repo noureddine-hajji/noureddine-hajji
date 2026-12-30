@@ -10,9 +10,18 @@ obtained, at what granularity, through which keys, and what it feeds.
 `status`: "en_ligne" (served), "prevu" (planned, not obtained yet), "depose" (sprint 12: committed by the owner
 under data/sources/, NOT ingested yet; `sprint` says which sprint uses it, `role` whether it is a primary source
 or only a cross-check). `file_glob` is one pattern or a tuple of patterns.
+
+Below the register, what « Qualité des données » prints of the online sources, in plain words (FICHES), with the period each
+covers (`periodes`, read in the warehouse when it can move) and the day we read it (`lectures`, `DEPOTS`): `registre` serves it.
 """
 from __future__ import annotations
+
+import json
+import re
+from datetime import date
+
 from . import config
+from .observee import BOUT_SOURCES
 
 LICENCE_OUVERTE = "Licence Ouverte / Open Licence 2.0"
 ODBL = "Open Database License (ODbL) 1.0"
@@ -25,10 +34,12 @@ SOURCES = (
      "url": "https://www.data.gouv.fr/datasets/parcoursup-2025-voeux-de-poursuite-detudes-et-de-reorientation-dans-lenseignement-superieur-et-reponses-des-etablissements"},
     {"key": "specialites", "title": "Parcoursup : enseignements de spécialité des bacheliers généraux", "producer": "MESR-SIES",
      "access": "ods", "datasets": ("specialites_2021_2024", "specialites_2025"), "granularity": "type de formation",
-     "keys": ("doublette", "formation"), "feeds": ("acces",), "status": "en_ligne", "licence": LICENCE_OUVERTE, "url": None},
+     "keys": ("doublette", "formation"), "feeds": ("acces",), "status": "en_ligne", "licence": LICENCE_OUVERTE,
+     "url": "https://data.enseignementsup-recherche.gouv.fr/explore/dataset/fr-esr-parcoursup-enseignements-de-specialite-bacheliers-generaux-3/"},
     {"key": "cartographie", "title": "Cartographie des formations Parcoursup", "producer": "MESR-SIES", "access": "ods",
      "datasets": ("cartographie",), "granularity": "formation", "keys": ("code_formation", "etablissement_id_paysage"),
-     "feeds": ("offre",), "status": "en_ligne", "licence": LICENCE_OUVERTE, "url": None},
+     "feeds": ("offre",), "status": "en_ligne", "licence": LICENCE_OUVERTE,
+     "url": "https://data.enseignementsup-recherche.gouv.fr/explore/dataset/fr-esr-cartographie_formations_parcoursup/"},
     {"key": "etablissements", "title": "Principaux établissements d'enseignement supérieur", "producer": "MESR",
      "access": "ods", "datasets": ("etablissements",), "granularity": "établissement", "keys": ("etablissement_id_paysage", "uai"),
      "feeds": ("referentiel",), "status": "en_ligne", "licence": LICENCE_OUVERTE,
@@ -50,6 +61,10 @@ SOURCES = (
      "keys": ("nom d'établissement SIES", "discipline en M1"), "feeds": ("reussite", "poursuite"), "status": "en_ligne", "sprint": 6,
      "licence": LICENCE_OUVERTE,
      "url": "https://www.enseignementsup-recherche.gouv.fr/fr/parcours-et-reussite-en-master-l-universite-les-resultats-de-la-session-2024-100403"},
+    # the page the share « va au bout » of a BTS quotes: its address is observee's own, never typed twice; opened and read on 2026-12-28
+    {"key": "reussite_bts", "title": "Réussite en BTS (note flash n° 8 de 2026) : part des élèves entrés en BTS en 2022 sous statut scolaire qui ont obtenu le diplôme en 2 ou 3 ans",
+     "producer": "MESR-SIES", "access": "download", "granularity": "France entière", "keys": (), "feeds": ("reussite",), "status": "en_ligne", "sprint": 12,
+     "licence": "publication publique (source citée)", "url": BOUT_SOURCES["BTS"]["url"], "lu_le": "2026-12-28"},
     {"key": "calendrier_parcoursup", "title": "Calendrier officiel Parcoursup 2026-2027 (PDF)", "producer": "MESR (Parcoursup)",
      "access": "download", "granularity": "national (relevé par SupCompass à la source officielle)",
      "keys": ("date",), "feeds": ("calendrier",), "status": "en_ligne", "sprint": 22,
@@ -69,7 +84,7 @@ SOURCES = (
      "access": "ods", "datasets": ("ival_lycees_gt",), "granularity": "lycée", "keys": ("uai",), "feeds": ("profil_lycee",), "status": "en_ligne", "sprint": 4,
      "licence": LICENCE_OUVERTE,
      "url": "https://www.data.gouv.fr/datasets/indicateurs-de-valeur-ajoutee-des-lycees-denseignement-general-et-technologique-2"},
-    {"key": "monmaster", "title": "MonMaster 2023-2026 : vœux et réponses des établissements", "producer": "MESR-SIES",
+    {"key": "monmaster", "title": "MonMaster 2024-2026 : vœux et réponses des établissements", "producer": "MESR-SIES",
      "access": "ods", "datasets": ("monmaster_2024_2025", "monmaster_2023"), "granularity": "mention de master × établissement",
      "keys": ("etablissement",), "feeds": ("passerelles",), "status": "en_ligne", "sprint": 7, "licence": LICENCE_OUVERTE,
      "url": "https://www.data.gouv.fr/datasets/monmaster-2024-2025-voeux-de-poursuite-detudes-et-de-reorientation-en-master-et-reponses-des-etablissements"},
@@ -529,6 +544,218 @@ def public_view() -> list[dict]:
     """What the "Sources" page shows: no internal dataset keys."""
     keep = ("key", "title", "producer", "access", "granularity", "feeds", "status", "sprint", "role", "licence", "url")
     return [{k: s.get(k) for k in keep} for s in SOURCES]
+
+
+# ---------------------------------------------------------------- « Sources des données » on « Qualité des données » (2026-12-30)
+MESR, EDUC = "le ministère de l'Enseignement supérieur", "le ministère de l'Éducation nationale"
+# the online sources a visitor reads, in the page's order: group, then (key, name, published by, used for, period). Plain words: the
+# register's titles are written for developers. No period = it moves with the data: `PERIODES` reads it in the warehouse, never typed
+FICHES = (
+    ("Admission sur Parcoursup", (
+        ("parcoursup", "Résultats de Parcoursup par formation", MESR, "les candidats, les admis et les taux d'accès", None),
+        ("specialites", "Spécialités des bacheliers généraux sur Parcoursup", MESR, "la page « Spécialités »", None),
+        ("cartographie", "Carte des formations Parcoursup", MESR, "la liste, l'adresse et le lien de chaque formation", None),
+        ("etablissements", "Principaux établissements d'enseignement supérieur", MESR, "relier une formation à son établissement", "liste en cours"),
+        ("fiches_parcoursup", "Fiches des formations sur Parcoursup", "Parcoursup et chaque formation", "les critères du jury, les attendus, les frais et les portes ouvertes", None),
+        ("fiches_parcoursup_profil", "Chiffres « selon mon profil » des fiches Parcoursup", "Parcoursup", "le taux d'accès et les moyennes par type de bac", None),
+        ("rapports_publics_parcoursup", "Rapports publics des jurys", "Parcoursup ; copies anciennes : Internet Archive",
+         "ce que les jurys ont regardé et les résultats par bac", None),
+        ("calendrier_parcoursup", "Calendrier officiel de Parcoursup", MESR, "les dates de la page « Calendrier »", "année 2026-2027"),
+        ("licence_portail_sante", "Page officielle sur la Licence Portail Santé", "Parcoursup", "les explications sur les études de santé", "rentrée 2027"))),
+    ("Réussite, poursuite d'études et emploi", (
+        ("reussite_licence", "Réussite et passage en licence", MESR, "la réussite en licence et les réorientations", "résultats de 2024"),
+        ("reussite_but", "Réussite en BUT", MESR, "la réussite en BUT et la suite des études", "résultats de 2024"),
+        ("reussite_master", "Réussite en master à l'université", MESR, "la réussite en master et la suite des études", "résultats de 2024"),
+        ("reussite_bts", "Réussite en BTS", MESR, "la part des élèves de BTS qui obtiennent le diplôme", "élèves entrés en BTS en 2022"),
+        ("monmaster", "MonMaster : candidatures et admissions", MESR, "les masters possibles après une licence", None),
+        ("insersup", "InserSup : emploi des diplômés", MESR, "l'emploi et le salaire après l'université ou une école", None),
+        ("inserjeunes", "InserJeunes : emploi après un BTS", f"{EDUC} et le ministère du Travail", "l'emploi et la poursuite d'études après un BTS", None),
+        ("cereq_generation", "Enquête Génération du Céreq", "le Céreq", "l'emploi trois et six ans après le diplôme", "jeunes sortis d'études en 2017"))),
+    ("Portes ouvertes", (
+        ("onisep_structures", "Établissements de l'Onisep", "l'Onisep", "les dates de portes ouvertes", "liste en cours"),
+        ("sites_etablissements", "Sites des établissements", "les lycées, les universités et les écoles", "les dates de portes ouvertes absentes de l'Onisep", "pages en cours"),
+        ("sites_concours", "Sites de six concours d'écoles", "les organisateurs des concours", "les dates des réunions d'information", "pages en cours"))),
+    ("Vivre et payer ses études", (
+        ("crous_logement", "Logements des Crous", "le réseau des Crous", "les résidences proches et leurs loyers", "liste en cours"),
+        ("crous_restauration", "Restaurants des Crous", "le réseau des Crous", "les restaurants universitaires proches", "liste en cours"),
+        ("carte_loyers", "Carte des loyers", "le ministère de la Transition écologique", "le loyer d'un petit logement, commune par commune", "2025"),
+        ("communes_geo", "Communes de France", "l'État (direction du numérique)", "les distances entre deux communes", "liste en cours"),
+        ("aides_etudiantes", "Pages officielles sur les aides", f"Service-public et {MESR}", "les bourses, les aides et les droits d'inscription", None),
+        ("ove_cdv2023", "Enquête sur les conditions de vie des étudiants", "l'Observatoire national de la vie étudiante", "les dépenses moyennes par mois", "2023"),
+        ("sncf_tarifs_tgv", "Tarifs des TGV", "SNCF Voyageurs", "le prix d'un trajet en train", "tarifs en cours à la lecture"),
+        ("sncf_gares", "Gares de voyageurs", "SNCF Gares & Connexions", "la gare la plus proche", "liste en cours"),
+        ("prix_carburants", "Prix des carburants", "le ministère de l'Économie", "le coût d'un trajet en voiture", "30 jours avant la lecture"))),
+    ("Lycées", (
+        ("ips_lycees", "Indice de position sociale des lycées", EDUC, "situer votre lycée", None),
+        ("ival_lycees", "Résultats des lycées au bac", EDUC, "les résultats de votre lycée", None))),
+    ("Métiers et salaires", (
+        ("onisep", "Fiches formations et métiers de l'Onisep", "l'Onisep", "les pages métiers et les métiers après une formation", "fichiers de septembre et novembre 2026"),
+        ("rome_arbo", "Répertoire des métiers", "France Travail", "les noms des métiers", "octobre 2026"),
+        ("dares_fap", "Familles de métiers", "le ministère du Travail (Dares)", "relier un métier à sa famille", "édition 2021"),
+        ("insee_pcs_isco", "Professions et catégories sociales", "l'Insee", "relier un métier aux autres listes de métiers", "édition 2020"),
+        ("insee_salaires_prive_pcs", "Salaires dans le secteur privé", "l'Insee", "le salaire moyen par métier", None),
+        ("insee_salaires_public_pcs", "Salaires dans la fonction publique", "l'Insee", "le salaire moyen par métier", None),
+        ("insee_pcs_nomenclatures", "Anciennes listes de professions", "l'Insee", "relier un salaire à un métier", "éditions 2003 et 2017"),
+        ("bmo", "Besoins en main-d'œuvre", "France Travail ; tableau remis en forme par SupCompass", "les projets d'embauche par métier", None),
+        ("metiers_2030", "Les métiers en 2030", "France Stratégie et le ministère du Travail (Dares)", "les postes à pourvoir d'ici 2030", "édition 2022"))),
+    ("Avenir des métiers, Robustesse 2035", (
+        ("rome_tags", "Étiquettes des métiers", "France Travail", "repérer les métiers réglementés ou en transition", "octobre 2026"),
+        ("rome4_competences", "Compétences par métier", "France Travail", "comparer les compétences des métiers", "version non connue"),
+        ("rncp_france_competences", "Répertoire des diplômes et des titres", "France Compétences", "relier un diplôme à des métiers", "édition du 18 novembre 2026"),
+        ("oit_genai", "Métiers et IA générative", "l'Organisation internationale du travail", "mesurer les tâches que l'IA peut faire", "2025"),
+        ("onet_complementarite", "Conditions de travail par métier, États-Unis", "le ministère américain du Travail", "mesurer la part humaine d'un métier", "version non connue"),
+        ("eloundou_gpts", "Étude « GPTs are GPTs »", "Eloundou et trois autres chercheurs", "comparer les mesures sur l'IA", "2024"),
+        ("onet_soc2019_soc2018", "Tables de passage des métiers américains", "le ministère américain du Travail",
+         "relier les études américaines aux métiers français", "éditions 2010, 2018 et 2019"),
+        ("anthropic_aei", "Usage de l'IA Claude par tâche", "Anthropic", "observer où l'IA est déjà utilisée", "édition du 26 juin 2026"),
+        ("cedefop_skills_forecast_2026", "Prévisions d'emploi en Europe", "le Cedefop, agence européenne", "l'emploi prévu par grand groupe de métiers",
+         "2015 à 2035, édition 2026"),
+        ("oecd_ai_exposure_2026", "Métiers et capacités de l'IA", "l'OCDE", "comparer les mesures sur l'IA", "2026"),
+        ("esco_v121_fr", "Compétences européennes par métier", "la Commission européenne", "repérer les compétences liées à l'écologie", "version 1.2.1"),
+        ("passages_us_isco", "Tables entre métiers américains, européens et internationaux", "le ministère américain du Travail et la Commission européenne",
+         "relier les listes de métiers entre elles", "version non connue"),
+        ("lift_ia_metiers", "Métiers exposés à l'IA générative", "HEC Paris (LIFT) ; embauches : ministère du Travail",
+         "comparer les mesures sur l'IA et suivre les embauches des jeunes", "novembre 2026"))),
+)
+
+# the day the owner's files entered the repository: the only commit of each path in its WHOLE history (GitHub, read on 2026-12-30; a
+# shallow clone gives its own edge instead). Files replaced later take the day of the new ones
+DEPOTS = {
+    "reussite_licence": "2026-11-01", "reussite_but": "2026-11-01", "reussite_master": "2026-11-01", "cereq_generation": "2026-11-02",
+    "onisep": "2026-11-05", "metiers_2030": "2026-11-05", "dares_fap": "2026-11-05", "insee_pcs_isco": "2026-11-05", "rome_tags": "2026-11-05",
+    "bmo": "2026-11-05", "oit_genai": "2026-11-05", "onet_complementarite": "2026-11-05", "anthropic_aei": "2026-11-05", "passages_us_isco": "2026-11-05",
+    "rome_arbo": "2026-11-06", "onet_soc2019_soc2018": "2026-11-06", "ove_cdv2023": "2026-11-15", "cedefop_skills_forecast_2026": "2026-11-17",
+    "oecd_ai_exposure_2026": "2026-11-17", "esco_v121_fr": "2026-11-17", "lift_ia_metiers": "2026-11-28", "eloundou_gpts": "2026-12-06",
+    "licence_portail_sante": "2026-12-22",
+}
+
+# two licences were spelled in four ways: one short name each, else the register's own words
+LICENCES = {LICENCE_OUVERTE: "Licence Ouverte 2.0", "Licence Ouverte v2.0": "Licence Ouverte 2.0", ODBL: "ODbL 1.0", "ODbL (Open Database License)": "ODbL 1.0",
+            "CC BY 4.0 (OCDE)": "CC BY 4.0", "CC BY 4.0 (selon le README du dépôt LIFT)": "CC BY 4.0", "MIT (dépôt des auteurs)": "MIT"}
+
+# key: (the values that carry the years, the words before one year, before several)
+PERIODES = {
+    "parcoursup": ("SELECT DISTINCT session FROM core.formation_year", "campagne ", "campagnes "),
+    "specialites": ("SELECT DISTINCT session FROM core.specialites", "", ""),
+    "cartographie": ("SELECT max(carto_session) FROM core.cartographie UNION SELECT max(carto_session) FROM core.carto_nouvelle", "carte ", "cartes "),
+    "fiches_parcoursup": ("SELECT DISTINCT session FROM core.fiche_grille", "campagne ", "campagnes "),
+    "fiches_parcoursup_profil": ("SELECT DISTINCT annee FROM core.fiche_profil", "campagne ", "campagnes "),
+    "rapports_publics_parcoursup": ("SELECT DISTINCT session FROM core.rapport", "campagne ", "campagnes "),
+    "monmaster": ("SELECT DISTINCT session FROM core.monmaster", "", ""),
+    "insersup": ("SELECT DISTINCT promo FROM core.insersup", "diplômés de ", "diplômés de "),
+    "inserjeunes": ("SELECT DISTINCT annee FROM core.inserjeunes_bts", "sortants de ", "sortants de "),
+    "aides_etudiantes": ("SELECT json_extract_string(data, '$.bourse.annee') FROM core.aides", "année ", "année "),
+    "ips_lycees": ("SELECT max(rentree) FROM ref.lycee", "année ", "année "),
+    "ival_lycees": ("SELECT DISTINCT session FROM ref.lycee_ival", "session ", "sessions "),
+    "insee_salaires_prive_pcs": ("SELECT DISTINCT annee FROM core.salaire_pcs WHERE secteur = 'prive'", "", ""),
+    "insee_salaires_public_pcs": ("SELECT DISTINCT annee FROM core.salaire_pcs WHERE secteur = 'public'", "", ""),
+    "bmo": ("SELECT DISTINCT annee FROM core.bmo_metier", "", ""),
+}
+
+
+def _essai(f):
+    """f(), or None when this source cannot be read: it then has no date or no period, never a guessed one."""
+    import duckdb
+    try:
+        return f()
+    except duckdb.OutOfMemoryException:                   # never an answer without it, kept a day by the CDN
+        raise
+    except Exception:  # noqa: BLE001  one source, never the others
+        return None
+
+
+def _periode(con, sql: str, un: str, des: str) -> str | None:
+    vals = [str(r[0]) for r in con.execute(sql).fetchall() if r[0] is not None]
+    if len(vals) == 1 and re.fullmatch(r"\d{4}-\d{4}", vals[0]):                       # one school year, as printed
+        return un + vals[0]
+    ans = sorted({int(y) for v in vals for y in re.findall(r"\d{4}", v)})
+    if not ans:
+        return None
+    if len(ans) > 2 and ans[-1] - ans[0] == len(ans) - 1:
+        return f"{des}{ans[0]} à {ans[-1]}"
+    return un + str(ans[0]) if len(ans) == 1 else f"{des}{', '.join(map(str, ans[:-1]))} et {ans[-1]}"
+
+
+def periodes(con) -> dict:
+    """{key: the years the served data covers}, for the sources whose period moves with it."""
+    return {k: p for k, a in PERIODES.items() if (p := _essai(lambda: _periode(con, *a)))}
+
+
+def _jour(t) -> str:
+    """The day of a stored stamp: « 2026-12-30T15:44:48 » or « 20261230154448 »; anything else is refused."""
+    t = str(t)
+    return date.fromisoformat(f"{t[:4]}-{t[4:6]}-{t[6:8]}" if re.match(r"\d{8}", t) else t[:10]).isoformat()
+
+
+def _entre(stamps) -> dict | None:
+    js = sorted(_jour(t) for t in stamps if t)
+    return {"du": js[0], "au": js[-1]} if js else None
+
+
+def lectures(con, textes=None, calendrier=None) -> dict:
+    """{key: {"du", "au"}}: the days we read the version shown of each source we fetch ourselves (« du » None: only the last one is
+    told). `textes`: the file beside the warehouse; `calendrier`: the folder of the calendar's fetch log. The day of a VERSION: a file
+    read again unchanged keeps its first day, so never « dernière vérification »."""
+    from . import calendrier as CALR
+    from . import jpo as JPO
+    from . import rapports as RP
+    from . import transports as TR
+    un = lambda q: con.execute(q).fetchone()  # noqa: E731
+
+    def voisin(table: str, q: str):                       # a table of the warehouse (tests) or of the file beside it
+        try:
+            con.execute(f"SELECT 1 FROM core.{table} LIMIT 0")
+            return con.execute(q.replace("{p}", "core.")).fetchone()
+        except Exception as e:  # noqa: BLE001
+            if type(e).__name__ == "OutOfMemoryException" or textes is None:
+                raise
+        return RP._texts_con(str(textes), textes.stat().st_mtime_ns).cursor().execute(q.replace("{p}", "")).fetchone()
+
+    out = {}
+    manifest = _essai(lambda: json.loads(un("SELECT value FROM meta.build WHERE key = 'manifest'")[0]))
+    for s in SOURCES:                                     # the oldest of a source's files: all of them were read since that day
+        if isinstance(manifest, dict) and s.get("datasets"):
+            j = _essai(lambda: _entre(m["fetched_at"] for d in s["datasets"] if (m := manifest.get(d)) and m.get("fetched_at")))
+            out[s["key"]] = j and {"du": j["du"], "au": j["du"]}
+    out["fiches_parcoursup"] = _essai(lambda: _entre(un("SELECT min(lu_le), max(lu_le) FROM core.fiche_grille")))
+    out["rapports_publics_parcoursup"] = _essai(lambda: {"du": None, "au": _jour(un("SELECT max(capture) FROM core.rapport WHERE source = 'live'")[0])})
+    out["aides_etudiantes"] = _essai(lambda: _entre([un("SELECT json_extract_string(data, '$.lu_le') FROM core.aides")[0]]))
+    out["onisep_structures"] = _essai(lambda: _entre(voisin("jpo_date", "SELECT min(as_of), max(as_of) FROM {p}jpo_date WHERE source = 'onisep' AND latest")))
+    # a site that no longer answers keeps the dates read before: its last successful reading is then older than every « ok »
+    out["sites_etablissements"] = _essai(lambda: _entre(voisin("jpo_site", """SELECT min(j), max(j) FROM (
+        SELECT checked AS j FROM {p}jpo_site WHERE status = 'ok' UNION ALL
+        SELECT as_of FROM {p}jpo_date d WHERE source IN ('site', 'site_agenda') AND latest
+          AND NOT EXISTS (SELECT 1 FROM {p}jpo_site s WHERE s.uai = d.uai AND s.status = 'ok' AND s.checked >= d.as_of))""")))
+    out["sites_concours"] = _essai(lambda: _entre(voisin("jpo_concours_site", "SELECT min(checked), max(checked) FROM {p}jpo_concours_site WHERE status = 'ok'")))
+    if out["sites_concours"]:                             # one day for six sites: those that did not answer are named beside it
+        rates = _essai(lambda: voisin("jpo_concours_site", "SELECT list(concours) FROM {p}jpo_concours_site WHERE status <> 'ok'")[0]) or []
+        out["sites_concours"]["non_lus"] = [c[1] for c in JPO.CONCOURS if c[0] in rates]
+    trajets = _essai(lambda: TR.payload(con)["lu_le"]) or {}
+    for k, f in (("sncf_tarifs_tgv", "tarifs_tgv"), ("sncf_gares", "gares"), ("prix_carburants", "carburants")):
+        out[k] = _essai(lambda: _entre([trajets[f]]))
+    out["calendrier_parcoursup"] = _essai(lambda: _entre(v["fetched"] for v in CALR.versions(calendrier or CALR.DIR)))
+    for s in SOURCES:
+        if s.get("lu_le"):
+            out[s["key"]] = _entre([s["lu_le"]])
+    return {k: v for k, v in out.items() if v}
+
+
+def registre(con=None, textes=None, calendrier=None) -> list[dict]:
+    """/api/sources: the ONLINE sources in the page's order, each with its plain words, its period and its day of reading. Without a
+    warehouse the list stands, without the dates and periods read there."""
+    from . import jpo as JPO
+    vues = {r["key"]: r for r in public_view() if r["status"] == "en_ligne"}
+    lus, per = (lectures(con, textes, calendrier), periodes(con)) if con is not None else ({}, {})
+    out = []
+    for groupe, fiches in FICHES:
+        for key, nom, publie, sert, periode in fiches:
+            r = vues.pop(key)
+            out.append({**r, "groupe": groupe, "nom": nom, "publie": publie, "sert": sert, "periode": per.get(key) or periode, "lu": lus.get(key),
+                        "depose_le": DEPOTS.get(key), "licence_courte": LICENCES.get(r["licence"], r["licence"]),
+                        "liens": [{"nom": c[1], "url": c[3]} for c in JPO.CONCOURS] if key == "sites_concours" else []})
+    if vues:
+        raise LookupError(f"online sources without plain words: {sorted(vues)}")
+    return out
 
 
 def is_odbl(s: dict) -> bool:

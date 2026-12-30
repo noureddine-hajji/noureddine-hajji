@@ -7798,7 +7798,33 @@ function verificationCard(v) {
     </table></div></div>`;
 }
 
-async function viewQualite() {
+// the online sources and the day each was read (/api/sources, in the page's order): groups folded, no table; the server's words, ours around them
+function srcLu(s) {
+  const l = s.lu;
+  if (!l) return s.depose_le ? `Fichier ajouté au site le ${frJour(s.depose_le)}.` : "Date de lecture non connue.";
+  if (!l.du) return `Derniers rapports lus le ${frJour(l.au)}.`;
+  if (l.du === l.au) return `Lu le ${frJour(l.au)}.`;
+  const memes = [4, 7].filter((n) => l.du.slice(0, n) === l.au.slice(0, n)).length;      // the year, then the month, said once
+  return `Lu entre le ${frJour(l.du).split(" ").slice(0, 3 - memes).join(" ")} et le ${frJour(l.au)}.`;
+}
+function sourceLi(s) {
+  const lien = (u, txt, nom) => `<a href="${esc(u)}" target="_blank" rel="noopener">${txt} ↗<span class="sr-only"> ${nom}(nouvel onglet)</span></a>`;
+  const liens = jpoUrl(s.url) ? lien(s.url, "Voir la source", `${esc(s.nom)} `) : (s.liens || []).filter((x) => jpoUrl(x.url)).map((x) => lien(x.url, esc(x.nom), "")).join("");
+  return `<li><strong>${esc(s.nom)}</strong>${[`Publié par ${s.publie}.`, `Utilisé pour : ${s.sert}.`, s.periode ? `Période : ${s.periode}.` : "", srcLu(s), s.lu && (s.lu.non_lus || []).length ? `Site non lu à cette date : ${s.lu.non_lus.join(", ")}.` : "",
+    `${/^licence/i.test(s.licence_courte) ? "" : "Licence : "}${s.licence_courte}.`].filter(Boolean).map((t) => `<div class="small">${esc(t)}</div>`).join("")}
+    ${liens ? `<div class="small src-liens">${liens}</div>` : `<div class="small muted">Pas de lien unique : le lien est donné sur chaque page.</div>`}</li>`;
+}
+const sourcesHtml = (S) => [...new Set(S.map((s) => s.groupe))].map((g) => {
+  const L = S.filter((s) => s.groupe === g);
+  return `<details class="vx-fold src-g"><summary><h3>${esc(g)} <span class="muted">(${L.length}&nbsp;source${L.length > 1 ? "s" : ""})</span></h3></summary><ul>${L.map(sourceLi).join("")}</ul></details>`;
+}).join("");
+const SOURCES_CARD = `<div class="card"><h2 id="ql-sources">Sources des données</h2>
+    <p>Voici les sources publiques que SupCompass utilise, et la date à laquelle nous avons lu chacune.</p>
+    <p class="small muted">« Lu le » donne le jour où nous avons lu la version affichée. Ce n'est pas sa date de publication. Quand la date n'est pas disponible ici, nous l'écrivons.</p>
+    <div id="ql-src"><p class="muted small">Chargement de la liste des sources…</p></div>
+    <p class="small">D'autres documents ont servi à préparer ou à vérifier la méthode de la Robustesse 2035. <a href="#/info/robustesse-technique">Lire la méthode détaillée</a>.</p></div>`;
+// `ou`: « sources » in the address (#/qualite/sources) opens the page on that card
+async function viewQualite(ou) {
   const seq = typeof routeSeq === "number" ? routeSeq : 0;
   const c = await api("/api/continuity");
   if (typeof routeSeq === "number" && seq !== routeSeq) return;
@@ -7818,7 +7844,18 @@ async function viewQualite() {
   <div class="card"><h2>Harmonisation des fichiers</h2><p class="muted small">D'une année à l'autre, le ministère renomme parfois une colonne ou n'en publie pas : la colonne est alors reliée à son nouveau nom, ou laissée vide (jamais devinée).</p>
     <details class="more-card"><summary>Voir les colonnes concernées (noms techniques)</summary><div class="scroll"><table><tr><th>Session</th><th>Champ canonique</th><th>Colonne amont</th><th>Statut</th></tr>
     ${audit.map((a) => `<tr><td>${a.session ?? ""}</td><td>${esc(a.canonical)}</td><td>${esc(a.upstream ?? "—")}</td><td>${esc(a.status)}</td></tr>`).join("")}</table></div></details>
-    <p class="muted small">Construit le ${esc(frStamp(META.built_at))}.</p></div>`;
+    <p class="muted small">Construit le ${esc(frStamp(META.built_at))}.</p></div>` + SOURCES_CARD;
+  // RM5 (2026-12-06): the register is served apart (/api/sources), never in META: every page loads META, only this one lists it
+  const src = document.getElementById("ql-src"), vise = ou === "sources" ? document.getElementById("ql-sources") : null;
+  const geste = gardeFocus.geste, revient = routeBackTo !== null;
+  api("/api/sources").then((S) => {
+    if (document.getElementById("ql-src") !== src) return;   // the student left the page
+    src.innerHTML = sourcesHtml(S);
+    if (vise && !revient && geste === gardeFocus.geste) vise.scrollIntoView();      // the page was too short to bring the card to the top
+  }).catch(() => {
+    if (document.getElementById("ql-src") === src) src.innerHTML = `<p class="small">La liste des sources n'a pas pu être chargée. Elle figure aussi, sans les dates, dans les <a href="#/info/mentions-legales">mentions légales</a>.</p>`;
+  });
+  if (vise) { vise.dataset.arrivee = "1"; vise.scrollIntoView(); }      // the focus follows, in a11yAfterRoute
 }
 
 
@@ -8719,8 +8756,7 @@ function readForm(fd, p, serie, lyc, form, raw) {
     maths_expertes: form.querySelector('[name="maths_expertes"]') ? !!fd.get("maths_expertes") : !!(raw ? raw.maths_expertes : p.maths_expertes), lycee: lyc, statut: fd.get("statut") === "reorientation" ? "reorientation" : "terminale" };
 }
 
-// ---- A5 glossary (V1) and the source register ---------------------------------------------
-const ACCESS_LABEL = { ods: "téléchargée automatiquement", owner_upload: "fichier déposé (site du producteur fermé aux robots)", planned: "prévue" };
+// ---- A5 glossary (V1) ---------------------------------------------
 // « methode-<key> » in the address (the link of an « i »): the page opens on that word, its method unfolded
 function viewGlossaire(q) {
   const but = /^methode-[a-z0-9_]+$/.test(q) ? q : "";
@@ -8737,22 +8773,8 @@ function viewGlossaire(q) {
   $view.innerHTML = `<div class="card"><h1>Glossaire</h1>
     <p class="small muted">Les mots de Parcoursup et des statistiques du site, expliqués simplement.</p>
     <input id="gl-q" type="search" placeholder="Chercher un mot (vœu, mention, taux d'accès…)" aria-label="Chercher dans le glossaire" value="${esc(q)}" class="gl-q">
-    <div id="gl-list"></div></div>
-  <div class="card"><h2>Sources des données</h2>
-    <p class="small muted">Chaque chiffre du site vient d'une de ces sources publiques. Les sources « prévues » arriveront dans les prochaines étapes du parcours.</p>
-    <div id="gl-src"><p class="muted small">Chargement de la liste des sources…</p></div></div>`;
-  // RM5 (2026-12-06): the register is served apart (/api/sources), never in META: every page loads META, only this one lists it
-  const src = document.getElementById("gl-src");
-  api("/api/sources").then((S) => {
-    if (document.getElementById("gl-src") !== src) return;   // the student left the page
-    src.innerHTML = `<div class="scroll"><table><tr><th>Source</th><th>Producteur</th><th>Précision</th><th>Statut</th></tr>
-    ${S.map((s) => `<tr><td>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)} ↗</a>` : esc(s.title)}<div class="muted small">${esc(ACCESS_LABEL[s.access] || "")}</div></td>
-      <td>${esc(s.producer)}</td><td>${esc(s.granularity)}</td>
-      <td>${s.status === "en_ligne" ? '<span class="badge exact">en ligne</span>' : '<span class="badge">prévue</span>'}</td></tr>`).join("")}</table></div>`;
-    a11yScrollRegions(src);
-  }).catch((e) => {
-    if (document.getElementById("gl-src") === src) src.innerHTML = `<p class="muted small">La liste des sources n'a pas pu être chargée (${esc(e.message)}).</p>`;
-  });
+    <p class="small">D'où viennent les chiffres : <a class="lien-seul" href="#/qualite/sources">les sources et leurs dates</a>.</p>
+    <div id="gl-list"></div></div>`;
   const inp = document.getElementById("gl-q");
   inp.oninput = () => draw(inp.value);
   draw(q);
@@ -11293,6 +11315,7 @@ const localIso = (t = new Date()) => {
 // audit 5 (Dubois): « jeudi 1er avril », the French ordinal of the first of the month
 const fr1er = (t) => String(t).replace(/(^|\s)1(?= [a-zéû]+)/, "$11er");
 const frDate = (iso) => fr1er(new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+const frJour = (iso) => frDate(iso).replace(/^\S+ /, "");      // the same day, without its weekday
 const daysBetween = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 86400000);
 // audit 8 (second pass, Karim): outside terminale no zone is read: the calendar's two list notes speak to an adult
 const CAL_REO = { voeux: "Construisez votre liste dans « Mes vœux » (10 vœux au plus sur Parcoursup, hors sous-vœux) et partagez-la avec la personne qui vous accompagne.",
@@ -11977,7 +12000,7 @@ const CHIFFRES_PAGES = [
   { href: "#/selectivite", title: "Vraie sélectivité", text: "Le taux d'accès officiel à côté des mentions des admis : deux façons de lire une même formation." },
   { href: "#/observatoire", title: "Observatoire", text: "Les vœux par place, les taux d'accès et le profil des admis, par type de formation et par académie." },
   { href: "#/specialites", title: "Spécialités", text: "Où vont les admis de chaque paire de spécialités, et quelles paires on trouve dans chaque filière." },
-  { href: "#/qualite", title: "Qualité des données", text: "Ce que les fichiers publics contiennent, ce qui manque, et comment SupCompass les vérifie." },
+  { href: "#/qualite", title: "Qualité des données", text: "Les sources et leurs dates, ce qui manque dans les fichiers publics, et comment SupCompass les vérifie." },
 ];
 function viewChiffres() {
   $view.innerHTML = `<div class="card"><h1>Comprendre les chiffres</h1>
@@ -13444,6 +13467,7 @@ let charge = null;                                   // the page being loaded: t
 function placeGarde() {                              // never what the student did not choose: the page before, a place being put back
   clearTimeout(scrollSave);
   if (tenue || (charge && !charge.lu)) return;
+  if (!routedOnce && !window.scrollY) return;      // nothing drawn yet: the top of « Chargement… » is no place to come back to (a link to a section would stay there)
   try { history.replaceState({ ...(history.state || {}), y: Math.round(window.scrollY), r: reperes() }, ""); } catch (e) { /* ignore */ }
 }
 const placeSuit = () => { const ici = location.href; clearTimeout(scrollSave); scrollSave = setTimeout(() => { if (location.href === ici) placeGarde(); }, 100); };
@@ -13555,7 +13579,7 @@ async function routeView(a, b, c) {
     if (a === "evolution") return await viewEvolution(b);
     if (a === "compare") return await viewCompare();
     if (a === "specialites") return await viewSpecialites(b, c);
-    if (a === "qualite") return await viewQualite();
+    if (a === "qualite") return await viewQualite(b || "");
     if (a === "parcours") return await viewParcours();
     if (a === "profil") return await viewProfil();
     if (a === "classe") {

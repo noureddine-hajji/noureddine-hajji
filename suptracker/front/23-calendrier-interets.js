@@ -11,6 +11,7 @@ const localIso = (t = new Date()) => {
 // audit 5 (Dubois): « jeudi 1er avril », the French ordinal of the first of the month
 const fr1er = (t) => String(t).replace(/(^|\s)1(?= [a-zéû]+)/, "$11er");
 const frDate = (iso) => fr1er(new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+const frJour = (iso) => frDate(iso).replace(/^\S+ /, "");      // the same day, without its weekday
 const daysBetween = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${a}T12:00:00`)) / 86400000);
 // audit 8 (second pass, Karim): outside terminale no zone is read: the calendar's two list notes speak to an adult
 const CAL_REO = { voeux: "Construisez votre liste dans « Mes vœux » (10 vœux au plus sur Parcoursup, hors sous-vœux) et partagez-la avec la personne qui vous accompagne.",

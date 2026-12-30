@@ -895,8 +895,7 @@ function readForm(fd, p, serie, lyc, form, raw) {
     maths_expertes: form.querySelector('[name="maths_expertes"]') ? !!fd.get("maths_expertes") : !!(raw ? raw.maths_expertes : p.maths_expertes), lycee: lyc, statut: fd.get("statut") === "reorientation" ? "reorientation" : "terminale" };
 }
 
-// ---- A5 glossary (V1) and the source register ---------------------------------------------
-const ACCESS_LABEL = { ods: "téléchargée automatiquement", owner_upload: "fichier déposé (site du producteur fermé aux robots)", planned: "prévue" };
+// ---- A5 glossary (V1) ---------------------------------------------
 // « methode-<key> » in the address (the link of an « i »): the page opens on that word, its method unfolded
 function viewGlossaire(q) {
   const but = /^methode-[a-z0-9_]+$/.test(q) ? q : "";
@@ -913,22 +912,8 @@ function viewGlossaire(q) {
   $view.innerHTML = `<div class="card"><h1>Glossaire</h1>
     <p class="small muted">Les mots de Parcoursup et des statistiques du site, expliqués simplement.</p>
     <input id="gl-q" type="search" placeholder="Chercher un mot (vœu, mention, taux d'accès…)" aria-label="Chercher dans le glossaire" value="${esc(q)}" class="gl-q">
-    <div id="gl-list"></div></div>
-  <div class="card"><h2>Sources des données</h2>
-    <p class="small muted">Chaque chiffre du site vient d'une de ces sources publiques. Les sources « prévues » arriveront dans les prochaines étapes du parcours.</p>
-    <div id="gl-src"><p class="muted small">Chargement de la liste des sources…</p></div></div>`;
-  // RM5 (2026-12-06): the register is served apart (/api/sources), never in META: every page loads META, only this one lists it
-  const src = document.getElementById("gl-src");
-  api("/api/sources").then((S) => {
-    if (document.getElementById("gl-src") !== src) return;   // the student left the page
-    src.innerHTML = `<div class="scroll"><table><tr><th>Source</th><th>Producteur</th><th>Précision</th><th>Statut</th></tr>
-    ${S.map((s) => `<tr><td>${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)} ↗</a>` : esc(s.title)}<div class="muted small">${esc(ACCESS_LABEL[s.access] || "")}</div></td>
-      <td>${esc(s.producer)}</td><td>${esc(s.granularity)}</td>
-      <td>${s.status === "en_ligne" ? '<span class="badge exact">en ligne</span>' : '<span class="badge">prévue</span>'}</td></tr>`).join("")}</table></div>`;
-    a11yScrollRegions(src);
-  }).catch((e) => {
-    if (document.getElementById("gl-src") === src) src.innerHTML = `<p class="muted small">La liste des sources n'a pas pu être chargée (${esc(e.message)}).</p>`;
-  });
+    <p class="small">D'où viennent les chiffres : <a class="lien-seul" href="#/qualite/sources">les sources et leurs dates</a>.</p>
+    <div id="gl-list"></div></div>`;
   const inp = document.getElementById("gl-q");
   inp.oninput = () => draw(inp.value);
   draw(q);

@@ -56,7 +56,7 @@ POLICY = [
     (r"/google5a62cea0cce6a333\.html", PAGE, "the proof for Google Search Console (owner, 2026-12-26), a constant"),
     (r"/api/lycees", None, "sets its own day-long public cache"),
     (r"/api/meta", PUBLIC, "warehouse metadata"),
-    (r"/api/sources", PUBLIC, "RM5: the source register the glossary lists (no parameter), apart from META"),
+    (r"/api/sources", PUBLIC, "RM5: the sources « Qualité des données » lists (no parameter), apart from META"),
     (r"/api/formation/[^/]+", PUBLIC, "formation page data"),
     (r"/api/projet/liste", NO_STORE, "sprint A4: the fiche texts of the student's whole list (POST, codes in the body): never shared-cached"),
     (r"/api/projet/[^/]+", PUBLIC, "« projet de formation motivé »: one formation's fiche texts (no profile, the draft stays in the browser)"),

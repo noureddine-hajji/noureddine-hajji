@@ -31,7 +31,7 @@ TAGLINE = "Les chiffres officiels de l'orientation post-bac, expliqués"
 PUBLISHER = "M. N. HAJJI"
 # one date a page (28 December 2026): the privacy page still said 20 December after four changes of its text. Changing the text of one of these
 # functions without its date fails QC12 of redteam_conformite.py
-UPDATED = {"a-propos": "30 décembre 2026", "mentions-legales": "20 décembre 2026", "confidentialite": "30 décembre 2026", "accessibilite": "20 décembre 2026"}
+UPDATED = {"a-propos": "30 décembre 2026", "mentions-legales": "30 décembre 2026", "confidentialite": "30 décembre 2026", "accessibilite": "20 décembre 2026"}
 HOST = {"name": "Vercel Inc.", "address": "440 N Barranca Ave #4133, Covina, CA 91723, États-Unis", "url": "https://vercel.com"}
 STORE = {"name": "Upstash, Inc.", "country": "États-Unis", "url": "https://upstash.com"}
 TILES = {"name": "OpenStreetMap Foundation", "country": "Royaume-Uni", "host": "tile.openstreetmap.org",
@@ -90,7 +90,8 @@ principal, d'un psychologue de l'Éducation nationale ou d'un centre d'informati
 </ul>
 <h2>Méthode et sources</h2>
 <p>La méthode de chaque chiffre est expliquée à côté de lui (bouton « i »), dans le <a href="/#/glossaire">glossaire</a> et
-sur la page <a href="/#/qualite">Qualité des données</a>. La liste des sources et de leurs licences figure dans les
+sur la page <a href="/#/qualite">Qualité des données</a>. Les sources et leur date de lecture sont sur
+<a href="/#/qualite/sources">Qualité des données</a>. Leurs licences figurent aussi dans les
 <a href="/mentions-legales">mentions légales</a>.</p>
 <h2>Une erreur, une question ?</h2>
 <p>Écrivez-nous avec le {_contact_link()}. Chaque signalement d'erreur est vérifié sur les données officielles.</p>
@@ -128,6 +129,7 @@ publiques.</p>
 <p>Les chiffres affichés viennent des jeux de données publics suivants, réutilisés selon leur licence. Les indicateurs
 officiels sont repris tels qu'ils sont publiés ; un chiffre calculé par {SITE} est signalé comme une estimation.</p>
 {_sources()}
+<p>La date de lecture de chaque source est sur la page <a href="/#/qualite/sources">Qualité des données</a>.</p>
 <p>Fond de carte : © les contributeurs d'OpenStreetMap (licence ODbL), affiché avec la bibliothèque Leaflet (licence BSD).
 Polices de caractères hébergées par le site, sous licence SIL Open Font License. Les QR codes sont dessinés dans le
 navigateur avec la bibliothèque qrcode-generator de Kazuhiko Arase (licence MIT) ; « QR Code » est une marque de DENSO WAVE.</p>

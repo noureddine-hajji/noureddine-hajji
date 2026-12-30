@@ -810,6 +810,12 @@ footer .legal-links a { min-height: 24px; display: inline-flex; align-items: cen
 /* PR T7: Mes vœux's secondary cards folded (robustesse side by side, share, transfer); the hub's list of pages */
 .vx-fold > summary { cursor: pointer; min-height: 44px; box-sizing: border-box; padding: 9px 0; }
 .vx-fold > summary h2 { display: inline; margin: 0; }
+/* the sources and their dates, folded by group (« Qualité des données ») */
+.src-g { border-top: 1px solid var(--line); }
+.src-g > summary h3 { display: inline; margin: 0; font-size: var(--fs-md); }
+.src-g ul { display: grid; gap: 16px; padding-left: 20px; margin: 4px 0 12px; }
+.src-liens { display: flex; flex-wrap: wrap; column-gap: 20px; }
+.src-liens a { display: inline-flex; align-items: center; min-height: 44px; }
 .chiffres-list { display: grid; gap: 12px; padding-left: 0; list-style: none; }
 .reo-svcs { display: grid; gap: 12px; padding-left: 0; list-style: none; }
 .projet > summary .small { display: block; }

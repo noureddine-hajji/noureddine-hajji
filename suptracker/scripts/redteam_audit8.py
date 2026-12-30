@@ -217,8 +217,8 @@ def au8(c: Ctx):
         bad.append("a later route keeps the previous 404 sentence")
     if re.search(r"formation\(s\)|voie\(s\)|diplôme\(s\)", c.seo):
         bad.append("« (s) » plurals on the job page")
-    if "s.role" in fn_body(c.js, "viewGlossaire"):
-        bad.append("the glossary prints repository paths")
+    if any("s.role" in fn_body(c.js, f) for f in ("viewGlossaire", "sourceLi", "viewQualite")):
+        bad.append("the glossary or the list of sources prints repository paths")
     if "écart attendu : ce contrôle compare à un autre total" not in fn_body(c.js, "verificationCard"):
         bad.append("the quality page calls an expected gap an inconsistency")
     if "esc(famNom(fam[2]))" not in fn_body(c.js, "interetsFamille") or '"BTS")' not in body(c.js, "famNom"):
