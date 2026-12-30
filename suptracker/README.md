@@ -10566,6 +10566,8 @@ official text read here (Parcoursup refuses our reader).
 Red team `scripts/redteam_ouisi.py` (OS1 the approved words; OS2 each claim against the calendar, service-public and the fiches kept in the repository; OS3 when
 and where the box is drawn, hostile input; OS4 one name everywhere, and the glossary's search under a new one; OS5 wiring; OS6 in the browser; OS7 and OS8 the seeded bugs); `tests/test_ouisi.py`.
 
+to make a vœu it leaves the page. Red team `scripts/redteam_viser.py` (VI1-VI5); `tests/test_viser.py`.
+
 ## Google, the agenda and « Partager » (sprint 7, PR 7.1, 28 December 2026)
 
 Under its table, a diploma page lists the map's newest formations (no figure of the ministry yet) by académie, each linked to its own page: the
@@ -10584,6 +10586,39 @@ number in the title is the number of links on the page (audit 14; checks DF1 and
   Google ignores dates it finds unreliable.
 
 Red team `scripts/redteam_diffusion.py` (DF1 to DF4, 22 seeded bugs); `tests/test_diffusion.py`.
+
+
+Red team `scripts/redteam_diffusion.py` (DF1 to DF4, 16 seeded bugs); `tests/test_diffusion.py`.
+
+## The class kit for a teacher who does not know the site (sprint 6, PR 6.1, 28 December 2026)
+
+Audit 13 said that the kit had never met a class: nothing before the session, nothing after it, one example only.
+
+- **Kit** (`#/kit`, and `/kit` without JavaScript, one source in `static/app.js`: `KIT_AVANT`, `KIT_LIRE`, `KIT_APRES`, `KIT_ETAB`):
+  « Avant la séance », « Lire une ligne de la liste en trois phrases », « Après la séance », « Pour votre établissement » (what the
+  privacy page says, in six lines). The paper version carries the kit's address and its QR code. The student sheet ends with three
+  lines to write on (`KIT_SESSIONS[…].lignes`: at the confirmation, what is left to finish; during the answers, the proposal and its last day), and still holds on one A4 page.
+- **Two invented students** to project (`KIT_LISTES`): bac général maths-SES, and bac professionnel électricité. The kit asks the class
+  which of the two sécurités is solid; `--real` checks that one is.
+- **Parcoursup's own simulator** (`KIT_SIMULATEUR`): one sentence on the kit, « Accompagner un élève » and « Nos chiffres et ceux de
+  Parcoursup ». The official 2027 calendar names the tool; the harvest of the fiches says it is on many of them, not for every bac
+  (`--real`). The fiche prevails.
+
+Red team `scripts/redteam_kit.py` (KC1-KC6, `--real`), test `tests/test_kit.py`.
+Audit 14: the paper sheet starts with « Nom et classe : », written by hand and absent from the screen (nobody types a name on the site); the four
+sheets each hold on one A4 page, measured in the browser (KC7, `python scripts/redteam_kit.py --browser`).
+
+
+## « Je ne sais pas quoi faire » keeps your pistes (sprint 6, PR 6.2, 28 December 2026)
+
+- **Five diplomas first**, then « Voir les autres diplômes » (eight before): three interests gave 115 blocks.
+- **« Garder cette piste »** on each diploma, ten at most. The kept ones show at the top of the page, « Mes pistes à discuter », and print:
+  on a sheet of their own after the one-page list of vœux (which keeps its one page), or alone when there is no vœu yet, with three questions to ask.
+- **Where they live.** The browser keeps a short code of each diploma (its type and name, hashed), never sent; the names always come from the
+  server's list. A diploma that left the map is counted and said, never replaced by another. The key follows the shared computer's mode, « tout
+  effacer » and the transfer link, which ADDS them to those of the other device and never erases them; a link or QR code on screen follows a change made in another tab. A link of pistes alone leaves the
+  other device's vœux and profile as they are; what the limit of ten refuses is said.
+- Red team `scripts/redteam_pistes.py` (PI1 to PI6, 18 seeded bugs; `--real` reads the 187 diplomas, `--browser` a phone); `tests/test_pistes.py`.
 
 ## The search with a keyboard and a screen reader (audit 14, 28 December 2026)
 

@@ -203,8 +203,9 @@ def tx4(c: Ctx):
     textes = "".join(c.src.values())
     if re.search(r"séance d'une heure|PT60M", textes) or '"PT45M"' not in c.src["kit"] or "séance de 45 minutes" not in c.src["kit"]:
         bad.append("one hour is still said")
-    m = re.search(r'href="#/liste/([\d,]+)/([^"]+)">la liste d\'un élève inventé<', top(js, "viewKit"))
-    if not m or 'href="#/interets"' not in top(js, "viewKit"):
+    # sprint 6: two invented students now (KIT_LISTES); this check keeps the first, redteam_kit.py reads both
+    m = re.search(r'^const KIT_LISTES = \[\n  \["bac général[^"]+", "#/liste/([\d,]+)/([^"]+)"\]', js, flags=re.M)
+    if not m or "KIT_LISTES.map(" not in top(js, "viewKit") or 'href="#/interets"' not in top(js, "viewKit"):
         return False, "no example to project, or no way for the undecided"
     codes = m.group(1).split(",")
     if m.group(2) != "s=bg&m=ab&a=MATHS&b=SES" or len(codes) < 3:
@@ -251,7 +252,7 @@ def mutants(c: Ctx):
     yield "TX3", "another line of the table", {"js": m_(js, 'x.dim === "bac" && x.code === s', "x.code === s")}
     yield "TX3", "server: every bac", {"voeux": m_(c.src["voeux"], 'if serie not in ("bt", "bp"):', "if False:")}
     yield "TX4", "a step longer", {"js": m_(js, '["15 min", "Explorer et choisir"', '["20 min", "Explorer et choisir"')}
-    yield "TX4", "no idea, no help", {"js": m_(js, "Pas d'idée ? La page « Je ne sais pas quoi faire » part des centres d'intérêt, et MonProjetSup propose des pistes. ", "")}
+    yield "TX4", "no idea, no help", {"js": m_(js, "Pas d'idée ? La page « Je ne sais pas quoi faire » part des centres d'intérêt : l'élève garde trois diplômes avec « Garder cette piste ». MonProjetSup en propose d'autres. ", "")}
     yield "TX4", "one hour in the page's address card", {"kit": m_(c.src["kit"], '"PT45M"', '"PT60M"')}
     yield "TX5", "sous-vœux counted", {"seo": m_(c.src["seo"], "jusqu'à 10 vœux, hors sous-vœux", "jusqu'à 10 vœux et sous-vœux")}
     yield "TX5", "the list capped at 10", {"glossary": m_(c.src["glossary"], "relue pour votre profil actuel. Parcoursup", "10 au maximum, comme sur Parcoursup. Parcoursup")}
