@@ -14,13 +14,13 @@ import hashlib
 import html
 import json
 import re
-import subprocess
 import sys
 import types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import nodefile  # noqa: E402
 from redteam_chiffres import top  # noqa: E402
 
 FILES = {"js": "static/app.js", "css": "static/style.css", "seo": "seo.py", "glo": "glossary.py", "obs": "observee.py", "api": "api.py"}
@@ -77,7 +77,7 @@ def tf2(c):
     cas = [e, {**e, "plage": [40, 50], "cumul_avant": "2021-2022"}, {**e, "sortants": "but", "cumul": None, "promo": "2025", "une_seule": True, "provisoire": True}]
     prog = ("const esc = (s) => String(s), fmt = (x) => String(x), nbspPct = (s) => s, estimTag = (t) => `[estimation ${t}]`;\n" + consts + "\n"
             + "\n".join(top(js, n) for n in ("obsWhen", "obsOrigin", "obsNote")) + f"\nconsole.log(JSON.stringify({json.dumps(cas)}.map((e) => [obsOrigin(e), obsNote(e)])));")
-    r = subprocess.run(["node", "-e", prog], capture_output=True, text=True, timeout=60)
+    r = nodefile.run(["node", "-e", prog], capture_output=True, text=True, timeout=60)
     if r.returncode:
         return False, r.stderr[-300:]
     (a, na), (b, nb), (d, nd) = json.loads(r.stdout)
@@ -172,7 +172,7 @@ def tf4(c):
 def tf5(c):
     js, bad = c.src("js"), []
     prog = "const fmt = String, vxCompte = (v) => v.length;\n" + top(js, "vxTitre") + "\nconsole.log(JSON.stringify([1, 2].map((n) => vxTitre(Array(n).fill({})))));"
-    r = subprocess.run(["node", "-e", prog], capture_output=True, text=True, timeout=60)
+    r = nodefile.run(["node", "-e", prog], capture_output=True, text=True, timeout=60)
     if r.returncode or json.loads(r.stdout) != ["Mon vœu", "Mes 2 vœux"]:
         bad.append((r.stdout, r.stderr[-200:]))
     from suptracker import lps as L
