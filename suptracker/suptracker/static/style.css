@@ -1863,6 +1863,9 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
 @media (min-width: 721px) { .ap-l { columns: 2; column-gap: 28px; } .ap-m { break-inside: avoid; } }
 #ap-types[hidden] { display: none; }
 #ap input::placeholder { color: var(--muted); opacity: 1; }
+/* sprint 10: 200 letters without a space, typed in a field and read back in a message, made the phone lay the whole page out at 1,560 px.
+   « anywhere », not « break-word »: the status is a grid, whose narrowest width « break-word » does not lower */
+.warn, .info, .po-fsum, .po-empty { overflow-wrap: anywhere; }
 /* audit 12, lot 3 [f] (28 December 2026): on a phone, a link or a box that stands alone is 44 px for a thumb. Links inside a sentence and the
    footer (24 px, WCAG 2.5.8) stay as they are. « screen »: an A4 sheet is under 720 px wide, and paper has no thumb */
 @media screen and (max-width: 720px) {
@@ -1917,6 +1920,3 @@ details.dip[open] > summary::after, .zone-legend[open] > summary::after, .adm-mo
   #po-list .po-more > summary::after { content: "\25BE" / ""; }
   #po-list .po-more[open] > summary::after { content: "\25B4" / ""; }
 }
-/* sprint 10: 200 letters without a space, typed in a field and read back in a message, made the phone lay the whole page out at 1,560 px.
-   « anywhere », not « break-word »: the status is a grid, whose narrowest width « break-word » does not lower */
-.warn, .info, .po-fsum, .po-empty { overflow-wrap: anywhere; }
