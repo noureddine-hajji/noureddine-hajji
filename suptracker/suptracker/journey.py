@@ -613,6 +613,8 @@ ZONE_RULES = {
     "pres_seuil": 5.0,
     # owner, 28 December 2026 (tenue.py): comparable rates in 100 that still held a year later; under it a sécurité is not solid
     "tenue_min": 70.0,
+    # owner, 30 December 2026 (tenue.muette): under it, a sécurité whose comparable rates were never measured is not solid either
+    "mesure_access": 90.0,
     # owner, 2026-11-19: « sécurité large », a nuance of a SURE sécurité (never a zone of its own): a very high access rate AND,
     # even at the LOWER end of the 95 % interval of the share, a clear majority of admits at or below the student's level.
     # Chosen on the 2024-2025 back-test before use (README): 60 % of the sure safeties, 90 % still « sécurité » the next campaign
@@ -1331,6 +1333,10 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
         # owner, 28 December 2026: at this level, fewer than 70 comparable rates in 100 held a year later (tenue.py)
         x["lec"]["bas"] = TE.basse(tenues, serie, x["fili"], (x["taux_zone_source"] or {}).get("source"), x["taux_zone"])
         if x["lec"]["bas"] and x["zone"] == "securite":
+            x["uncertain"] = True
+        # owner, 30 December 2026: from 80 to 90 % where the site has no measure of the comparable rates (tenue.muette)
+        x["lec"]["muet"] = TE.muette(tenues, serie, x["fili"], (x["taux_zone_source"] or {}).get("source"), x["taux_zone"])
+        if x["lec"]["muet"] and x["zone"] == "securite":
             x["uncertain"] = True
         if x["rate_fragile"] and x["zone"] != "non_ouvert":
             # 2 techno candidates, 2 proposals = "100 %": a handful of candidates cannot set a zone

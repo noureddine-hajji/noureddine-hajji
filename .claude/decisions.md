@@ -955,3 +955,18 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   December 2026) and first asks « Est-ce bien à vous ? »; « Ouvrir une séance vide » also clears the lists and the transfer read before it in the page's memory. (5) The transfer address is cleaned as soon as it is read, installed or not; its content stays in
   the tab's storage until it is installed or left, then in the page's memory until the tab is closed, loaded again or erased. No decision is reversed: the transfer link still carries the average for its owner alone (PR 17), the shared link still only on a tick. No figure or
   zone changes, one key is added for the tab alone (`transfertLu`), and nothing new leaves the browser. The header of the other pages, « bac au rattrapage » on paper and the page's memory follow the independent review of 31 December 2026.
+
+
+- **30 December 2026, no measure, no « fiabilité : forte » under 90 % (owner: « oui, applique la règle dans le sprint 12 »)**, after this explanation: « Entre 80 et
+  90 %, sans preuve que le taux tient : « moyenne » au lieu de « forte ». À 90 % ou plus : rien ne change, car 90 taux sur 100 ont tenu. Prépas, écoles
+  d'ingénieurs et de commerce : elles gardent « forte ». La formation reste un vœu de sécurité et son taux ne bouge pas, mais elle ne compte plus comme
+  « sécurité solide ». » The owner was also told: about ten formations per profile without a mention, a hundred or more with one. **It reverses the decision
+  of 27 December 2026 on the report's « Autres » line** (« unchanged »), which rested on the « cible » measure (82 % against 80 %); for a sécurité from 80 to
+  90 % that line held 62 times in 100 (345 rates, 2025 to 2026). It applies to every source without a measured band and to every bac. For the profiles
+  measured, « about ten » is too low: a bac général with two specialities loses 16 to 28 formations without a mention (8 to 21 of them on the « Autres » line) and 104 to
+  214 with one. Without its two specialities it loses 14 without a mention, 68 to 109 with one. A bac techno loses 0 to 13, a bac pro none. The three types
+  spared held 81, 96 and 86 times in 100 on that line (53, 56 and 21 rates): Claude's own choice, a named list (`tenue.EPARGNEES`), the third being too small for a
+  measure the site would publish; TN10 of `redteam_tenue.py` fails when one falls under 70, and the owner then decides again. Not extended at 90 % and more,
+  even to a family that held less. The words (independent review, 91/100): « nous n'avons pas la preuve », never « pas mesuré », because the project did measure the
+  « Autres » line; and « ont mieux tenu pour le bac général », because the proof of the exception is that bac's only. The definitions of
+  « sécurité solide » were made simpler after a second independent review (92/100); the owner reads them before the merge.

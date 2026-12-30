@@ -360,8 +360,8 @@ def k5(c: Ctx):
 def sous_solide(x: dict) -> bool:
     """Owner, 2026-12-24: a sécurité read on a rate under 80 % is not solid, nor one whose previous campaign was published under 70 %
     for the student's bac (`lec.une`, re-derived by redteam_solide80 SO8 and redteam_lecture LE1), nor one whose comparable rates held under 70 times in 100
-    (`lec.bas`, redteam_tenue TN8)."""
-    return x["zone"] == "securite" and (x["taux_zone"] < 80 or any((x.get("lec") or {}).get(k) for k in ("une", "bas")))
+    (`lec.bas`, redteam_tenue TN8) or were not measured from 80 to 90 % (`lec.muet`, TN10)."""
+    return x["zone"] == "securite" and (x["taux_zone"] < 80 or any((x.get("lec") or {}).get(k) for k in ("une", "bas", "muet")))
 
 
 def own_key(x: dict) -> tuple:

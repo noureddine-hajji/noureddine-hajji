@@ -23,9 +23,13 @@ def db(tmp_path_factory):
     make_raw(d / "raw")
     path = cached_build(d / "raw", d / "w.duckdb", success_source=None, poursuite_sources=None, cereq_source=None,
                         onisep_sources={})
-    # One MPSI (98 %) and one BTS (87 %), solid from 80 %, leaving their historical peers absent (the MPSI 1134, 87 %, is
+    # One MPSI (98 %) and one BTS (87 %, read 92 % below), solid, leaving their historical peers absent (the MPSI 1134, 87 %, is
     # solid but off the map: the map alone makes it « needed »; the BTS 1123 reads 76 %).
     add_map_safeties(path, ("1120", "1130"))
+    # owner, 30 December 2026: from 80 to 90 % a rate nobody measured is no longer solid, and this small warehouse measures nothing. The BTS
+    # reads 92 % here; test_unmeasured_rate_is_needed keeps its 87 %
+    with duckdb.connect(str(path)) as con:
+        con.execute("UPDATE core.formation_year SET taux_acces_ens = 92 WHERE cod_aff_form = '1130' AND session = (SELECT max(session) FROM core.formation_year)")
     return path
 
 
@@ -37,6 +41,16 @@ def test_completer_checks_current_map(db):
             result = VX.completer(con, [missing], **profile)
             assert result["needed"]
             assert present in {f["cod_aff_form"] for g in result["filieres"] for f in g["formations"]}
+
+
+def test_unmeasured_rate_is_needed(db, tmp_path):
+    """The same BTS at its own 87 %, unmeasured: a sécurité, but « Compléter ma liste » still looks for a solid one."""
+    import shutil
+    copie = tmp_path / "w.duckdb"
+    shutil.copy(db, copie)
+    with duckdb.connect(str(copie)) as con:
+        con.execute("UPDATE core.formation_year SET taux_acces_ens = 87 WHERE cod_aff_form = '1130' AND session = (SELECT max(session) FROM core.formation_year)")
+        assert VX.completer(con, ["1130"], serie="bg", dkey="MATHS+SES", mention="tb", include_paid=True)["needed"]
 
 
 def test_clean_ids():

@@ -10544,7 +10544,7 @@ report), the type of formation and the level of that rate: 80 to 85, 85 to 90, 9
 (`tenue.py`, served once in `/api/meta`). It counts rates, not formations: « Pourquoi cette zone ? » gives both numbers. The zone tile of a
 formation page keeps two lines, for its tabs to stay near on a phone: « Notre calcul : 70 taux comparables sur 100 étaient encore à 70 % ou plus
 un an après. » Plan B, the comparator, « Où je me situe » and a shared list print the same figure inside their « lue sur… » line, when the
-zone reads the fiche or the row of a techno or pro series. No zone changes; nothing is said for a band under 50 formations, a PASS, an L.AS, nor for
+zone reads the fiche or the row of a techno or pro series. No zone changes; no figure is said for a band under 50 formations, a PASS, an L.AS, nor for
 another « moyenne » or a « faible ».
 
 Under 70 in 100 (owner, 28 December 2026) the sécurité is « fiabilité : moyenne », no longer solid, and the figure is its reason
@@ -10552,6 +10552,24 @@ Under 70 in 100 (owner, 28 December 2026) the sécurité is « fiabilité : moye
 The search page's stored zones carry the list of flags they were built with: older ones are computed again, never served without the rule. The
 alert of « Mes vœux » names this reason. Method: `docs/methode-securite-solide.md`, 4 quinquies. Red team `scripts/redteam_tenue.py` (TN1 to TN9);
 `tests/test_tenue.py`.
+
+## No measure, no « fiabilité : forte » under 90 % (owner, 30 December 2026)
+
+« Forte » was the default where the site had measured nothing: the report's « Autres » line, small or mixed families (PASS, L.AS, « Autre
+formation »), the all-candidates rate of 2025. On the « Autres » line, 62 rates of 80 to 90 % in 100 held the next year. Such a sécurité is now
+« fiabilité : moyenne »: it stays a sécurité, its rate does not move, but it no longer counts as solid (`tenue.muette`, `lec.muet`,
+`ZONE_RULES.mesure_access`, page `lire`). « Pourquoi cette zone ? » says the true reason: « Pour ce cas, nous n'avons pas la preuve
+que des taux comparables tiennent un an après. »
+
+- **Unchanged:** a rate of 90 % or more; a rate whose band is measured; the preparatory classes, the engineering and the business schools
+  (`tenue.EPARGNEES`), whose rates held 81, 96 and 86 times in 100 on the « Autres » line of the bac
+  général. The definitions say so (« ont mieux tenu pour le bac général »): the reports hold almost no such rate for the two other bacs.
+- **Solid sécurités lost, for the profiles measured:** a bac général with two specialities, 16 to 28 without a mention and 104 to 214 with one; without its
+  two specialities, 14 and 68 to 109. A bac techno, 0 to 13; a bac pro, none.
+- **The warehouse is built again on the branch, before the merge** (`suptracker-data`): the search page's stored zones carry an older list of flags. Until
+  then the server computes them for each new profile (right, but slower) and CL4 of `redteam_classe.py` stays red on the pull request.
+- Method: `docs/methode-securite-solide.md`, 4 sexies. Red team `scripts/redteam_tenue.py`, TN10: `--real` derives every word again on eighteen
+  profiles, and measures the proof of the exception again. It fails when one of the three types falls under 70 in 100.
 
 ## The hiring figure of a job page is the job's own profession, compared with 2019 (owner, 28 December 2026)
 

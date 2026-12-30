@@ -70,7 +70,7 @@ function vxQuery(ids, prof) {
 // ---- R6: the zone read in the browser, twin of journey.stage2 for an average (journey.zone_reading, series_position, wilson,
 // classify_zone; the uniform reading that makes a zone uncertain), of planb.plan_b, of voeux.read_list and voeux.completer.
 // The server's own reading with `moyenne` stays the reference the red team compares every twin with (redteam_lecture.py).
-const ZONE_RULES = { hors_profil_cdf: 0.02, ambitieux_access: 30.0, ambitieux_cdf: 0.15, securite_access: 70.0, securite_cdf: 0.50, solide_access: 80.0, solide_route: 90.0, pres_seuil: 5.0, tenue_min: 70.0, large_access: 85.0, large_cdf_lo: 0.60, ouvert_access: 90.0 };
+const ZONE_RULES = { hors_profil_cdf: 0.02, ambitieux_access: 30.0, ambitieux_cdf: 0.15, securite_access: 70.0, securite_cdf: 0.50, solide_access: 80.0, solide_route: 90.0, pres_seuil: 5.0, tenue_min: 70.0, mesure_access: 90.0, large_access: 85.0, large_cdf_lo: 0.60, ouvert_access: 90.0 };
 const MIN_BOUNDS_N = 10;                                                // journey.MIN_BG_FOR_BOUNDS
 const ZONE_RANK = { hors_profil: 0, ambitieux: 1, cible: 2, ouvert: 3, securite: 4 };
 const SAME_ZONE_ACCESS_GAIN = 15.0, MAX_PER_ETABLISSEMENT = 2, POS_EPS = 1e-9;          // planb.py (POS_EPS: equal positions up to float noise)
@@ -143,6 +143,7 @@ function lire(L, taux, band, g, bg) {
   if ((L.une || L.route || L.sect) && zone === "securite") uncertain = true;   // journey: two campaigns, and the student's own series row           // journey: two campaigns (a bac général one: only when the fiche publishes the previous rate under the threshold)
   if (zone === "securite" && taux < ZONE_RULES.solide_access) uncertain = true;   // journey, owner 2026-12-24: too near the threshold
   if (zone === "securite" && L.bas) uncertain = true;   // journey, owner 2026-12-28 (tenue.py): under 70 comparable rates in 100 held a year later
+  if (zone === "securite" && L.muet) uncertain = true;   // journey, owner 2026-12-30 (tenue.muette): 80 to 90 %, and no measure for this case
   if (L.fragile && zone !== "non_ouvert") { zone = "indetermine"; uncertain = true; }
   // owner, 2026-12-26 (journey.tres_ouvert): a non-selective licence of the student's secteur that called 90 % of their bac or more
   if (L.ouv && L.chez && ["cible", "ambitieux", "hors_profil"].includes(zone)) { zone = "ouvert"; uncertain = false; }
@@ -344,7 +345,7 @@ function completerLocal(d, p, academie) {
 }
 // the map: the zones read here from the answer's `lectures` (asked only when the profile has an average)
 // audit 10, PR 9: the ingredients come as one list per key (carte.colonnes): the plain answer again, value for value
-const LEC_DRAPEAUX = ["ferme", "rare", "une", "route", "spe", "fragile", "ouv", "bac", "bas", "saut"];
+const LEC_DRAPEAUX = ["ferme", "rare", "une", "route", "spe", "fragile", "ouv", "bac", "bas", "saut", "muet"];
 function lecturesDe(z) {
   if (!z || !z.col) return z;
   const { c, acces, tz, n, kt, kb, s, o } = z.col, lectures = {};
@@ -352,7 +353,7 @@ function lecturesDe(z) {
     cod += c[i];
     const f = o[i];
     lectures[cod] = { taux_acces_ens: acces[i], taux_zone: tz[i],
-      lec: { n: n[i], kt: kt[i], kb: kb[i], s: s[i], ferme: !!(f & 1), rare: !!(f & 2), une: !!(f & 4), route: !!(f & 8), spe: !!(f & 16), sect: false, chez: false, fragile: !!(f & 32), ouv: !!(f & 64), bac: !!(f & 128), bas: !!(f & 256), saut: !!(f & 512) } };   // sect, chez: no académie travels with the zones, the page compares (applyZones)
+      lec: { n: n[i], kt: kt[i], kb: kb[i], s: s[i], ferme: !!(f & 1), rare: !!(f & 2), une: !!(f & 4), route: !!(f & 8), spe: !!(f & 16), sect: false, chez: false, fragile: !!(f & 32), ouv: !!(f & 64), bac: !!(f & 128), bas: !!(f & 256), saut: !!(f & 512), muet: !!(f & 1024) } };   // sect, chez: no académie travels with the zones, the page compares (applyZones)
   }
   return { zones: {}, petites: z.petites, sans_chiffres: z.sans_chiffres, tous: z.tous, zeros: z.zeros, lectures };
 }

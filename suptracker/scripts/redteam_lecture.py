@@ -231,8 +231,9 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
     cur = c.con.cursor()
     bad, n_rows = [], 0
     a_fiches = cur.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = 'fiche_profil'").fetchone()[0]
-    from redteam_tenue import bas_de
+    from redteam_tenue import bas_de, muet_de
     bas = bas_de(cur)            # owner, 28 December 2026: under 70 comparable rates in 100 held
+    muet = muet_de(cur)          # owner, 30 December 2026: from 80 to 90 %, no measure for this case
     from redteam_saut import attendu
     sauts = {s: set(attendu(cur, s)) if a_fiches else set() for s in {s for s, _ in SERIES}}      # the rate in another band the campaign before
     for tk in sample_types(c, 3 if c.quick else 6):
@@ -299,7 +300,7 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
                             # audit 11, PR 2: this check asks without an académie, so no candidate is « from another sector »
                             "sect": False,
                             # owner, 2026-12-26: an open licence, the PUBLISHED rate of the profile at 90 % or more over 20 candidates; no académie here
-                            "ouv": ouvert_lu(f), "chez": False, "bac": serie == "bg" and ouvert_lu(f) and tout_bac(cur, f), "bas": bas(f, serie),
+                            "ouv": ouvert_lu(f), "chez": False, "bac": serie == "bg" and ouvert_lu(f) and tout_bac(cur, f), "bas": bas(f, serie), "muet": muet(f, serie),
                             "saut": f["cod_aff_form"] in sauts[serie]}
                     if jsonable(L) != jsonable(want):
                         bad.append((tk, serie, band, f["cod_aff_form"], L, want))

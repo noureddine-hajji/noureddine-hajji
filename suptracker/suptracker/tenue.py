@@ -10,7 +10,8 @@ or specialty in the jury's report, never the pooled « Autres » line; a formati
 the formations beside them). One transition per source, the latest that is complete (see `derniere`), 20 candidates at both ends, 5 admits of the bac at the first.
 
 Bands: 80 to 85, 85 to 90, 90 % and more, and 80 to 90 only when one of its halves is too small. The page takes the first band served that
-holds the rate the zone reads; a band under MIN_FORMATIONS is not served, and the page then says nothing.
+holds the rate the zone reads; a band under MIN_FORMATIONS is not served, and the page then gives no figure: under 90 % the sécurité is
+« moyenne » (`muette`, owner, 30 December 2026).
 """
 from __future__ import annotations
 
@@ -23,6 +24,11 @@ MIN_FORMATIONS = 50
 # not « Autre formation » (too many diplomas), PASS (no transition published) nor L.AS (its lines held 82 in 100, a licence's 91)
 FAMILLES = {"Licence": "licence", "BTS": "bts", "BUT": "but", "CPGE": "cpge", "IFSI": "ifsi", "Ecole d'Ingénieur": "ingenieur",
             "Ecole de Commerce": "commerce", "EFTS": "efts"}
+# owner, 30 December 2026: « Prépas, écoles d'ingénieurs et de commerce : elles gardent « forte » » where nothing is measured. On the report's
+# « Autres » line of the bac général, the largest source without a measure, their rates of 80 to 90 % held 81, 96 and 86 times in 100 from 2025 to 2026 (53, 56 and
+# 21 rates), against 31 to 60 for the BTS, BUT and licences. Named, not derived: 21 rates are under MIN_FORMATIONS. redteam_tenue TN10 measures
+# them again on every warehouse, and fails when one falls under `tenue_min`
+EPARGNEES = ("CPGE", "Ecole d'Ingénieur", "Ecole de Commerce")
 SOURCES = {
     "fiche": """SELECT a.cod_aff_form, a.bac, a.annee, a.taux, b.taux FROM core.fiche_profil a JOIN core.fiche_profil b
         ON a.cod_aff_form = b.cod_aff_form AND a.bac = b.bac AND b.annee = a.annee + 1
@@ -47,12 +53,12 @@ _LIGNES: dict = {}
 
 
 def lignes(con) -> dict:
-    """The bands of `mesure`, once a warehouse; {} when it cannot be measured: no reliability changes then."""
+    """The bands of `mesure`, once a warehouse; {} when it cannot be measured: every rate is then without a measure (`muette`)."""
     def lire():
         try:
             return (mesure(con) or {}).get("lignes") or {}
         except duckdb.CatalogException:                    # a warehouse without the fiches or the reports; any other error (memory) is
-            return {}                                      # raised: kept, it would switch the rule off until the next restart
+            return {}                                      # raised: kept, it would change every word until the next restart
     return TB.kept(_LIGNES, con, "tenue", lire)
 
 
@@ -69,6 +75,15 @@ def basse(groupes: dict, serie: str, fili: str | None, source: str | None, taux:
     the one the page prints. The sécurité is then « fiabilité : moyenne » at best, so never « solide » (journey, lec.bas)."""
     b = bande(groupes, serie, fili, source, taux)
     return b is not None and int(100 * b[4] / b[3] + 0.5) < J.ZONE_RULES["tenue_min"]
+
+
+def muette(groupes: dict, serie: str, fili: str | None, source: str | None, taux: float | None) -> bool:
+    """Owner, 30 December 2026: from the solid level to `mesure_access` (90 %), no band is measured for this rate (the « Autres » line, a
+    family too small or left out, the all-candidates rate): the absence of a measure must not give the best word. « Fiabilité : moyenne » at
+    best (journey, lec.muet), but for EPARGNEES. From 90 % nothing changes: 90 such rates in 100 held."""
+    z = J.ZONE_RULES
+    return (taux is not None and z["solide_access"] <= taux < z["mesure_access"] and fili not in EPARGNEES
+            and bande(groupes, serie, fili, source, taux) is None)
 
 
 def derniere(rows: list) -> int | None:

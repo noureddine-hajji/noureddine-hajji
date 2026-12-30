@@ -278,7 +278,8 @@ def zf2(c: Ctx):
         route = serie != "bg" and z.get("source") != "voie" and not deux
         # owner, 2026-12-24: so is any sécurité read on a rate under the « solide » level (80 %, redteam_solide80)
         # owner, 2026-12-28: and one whose comparable rates held under 70 times in 100 (lec.bas, re-derived in redteam_tenue TN8)
-        if want["zone"] == "securite" and (une_of(serie, f) or route or f["lec"]["bas"] or f["taux_zone"] < 80):
+        # owner, 2026-12-30: and one from 80 to 90 % whose comparable rates were never measured (lec.muet, TN10)
+        if want["zone"] == "securite" and (une_of(serie, f) or route or f["lec"]["bas"] or f["lec"]["muet"] or f["taux_zone"] < 80):
             want = {**want, "uncertain": True}
         if (f["zone"], f["uncertain"]) != (want["zone"], want["uncertain"]):
             bad.append((tk, dkey, serie, f["cod_aff_form"], f["zone"], want["zone"]))

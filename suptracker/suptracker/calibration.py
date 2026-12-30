@@ -308,8 +308,10 @@ def persistence_key(z: dict) -> tuple[str, bool]:
     p = "publie:" if src_kind in J.OFFICIEL_SOURCES else "autres:" if src_kind == "autres" else "paire:" if src else ""
     # owner, 2026-12-24: a net sécurité under the « solide » level has no measured row: the back-test counts it with the net ones
     # audit 10, PR 5: nor one held back only by its previous campaign (`lec.une`), or by the comparable rates that did not hold (`lec.bas`)
+    # or were not measured (`lec.muet`, 30 December 2026)
     if z["zone"] == "securite" and z.get("uncertain") and not z.get("hesite") and (
-            J.ZONE_RULES["solide_access"] > (z.get("taux_zone") or 100.0) or (z.get("lec") or {}).get("une") or (z.get("lec") or {}).get("bas")):
+            J.ZONE_RULES["solide_access"] > (z.get("taux_zone") or 100.0) or (z.get("lec") or {}).get("une") or (z.get("lec") or {}).get("bas")
+            or (z.get("lec") or {}).get("muet")):
         p = "sous_solide:"
     return (p + "securite_large", False) if z.get("large") else (p + z["zone"], bool(z.get("uncertain")))
 

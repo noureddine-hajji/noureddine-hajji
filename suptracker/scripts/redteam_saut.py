@@ -103,7 +103,7 @@ def sa2(real: bool) -> list:
 
 def sa3(s: dict) -> list:
     base = {"n": 200, "kt": 60, "kb": 30, "s": [], "ferme": False, "rare": False, "une": False, "route": False, "spe": False, "sect": False, "chez": False, "fragile": False, "ouv": False,
-            "bac": False, "bas": False}
+            "bac": False, "bas": False, "muet": False}
     cas = [(t, saut) for t in (12.0, 50.0, 20.0, 85.0) for saut in (False, True)]
     out = node(s["js"], LIRE, """IN.map(([L, t]) => { const plat = { zone: zoneOf(t, L.kt / L.n), taux_zone: t, lec: L }, m = lire(L, t, "ab", 12.9, true);
         return [plat.zone, fiabiliteOf(plat), m.zone, m.uncertain, fiabiliteOf({ ...plat, ...m }), presSeuil({ ...plat, zone: m.zone })]; })""", [[{**base, "saut": saut}, t] for t, saut in cas])

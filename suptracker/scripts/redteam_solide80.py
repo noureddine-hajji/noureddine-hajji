@@ -86,7 +86,7 @@ def so1(c: FB.Ctx):
             if f["zone"] != brut["zone"]:
                 bad.append(("zone moved", f["cod_aff_form"], f["zone"], brut["zone"]))
             if f["zone"] == "securite":
-                want = brut["uncertain"] or bool(L["une"]) or bool(L["route"]) or bool(L["bas"]) or f["taux_zone"] < SOLIDE      # lec.bas: re-derived in redteam_tenue TN8
+                want = brut["uncertain"] or bool(L["une"]) or bool(L["route"]) or bool(L["bas"]) or bool(L["muet"]) or f["taux_zone"] < SOLIDE      # lec.bas, lec.muet: re-derived in redteam_tenue TN8 and TN10
                 if f["uncertain"] != want or f["hesite"] != brut["uncertain"] or (sous_solide(f) and f["large"]):
                     bad.append(("sécurité", f["cod_aff_form"], f["taux_zone"], f["uncertain"], want))
                 if (f["fiabilite"] == "forte") != (not want and not f["small_cohort"]):
