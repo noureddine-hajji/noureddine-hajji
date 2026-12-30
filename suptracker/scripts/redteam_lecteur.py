@@ -251,7 +251,7 @@ VIVANTS = [
 ]
 
 
-@check("LE4 mutants: each seeded bug is caught")
+@check("LE4 mutants: each seeded bug is caught (--browser for what only it sees)")
 def le4(c):
     manque = []
     for f, nom, a, z in MUTANTS:
@@ -266,7 +266,8 @@ def le4(c):
                 bad = navigateur(base, a, z, "ordinateur" if partie == "metiers" else "telephone", partie)
                 if c.js.count(a) != 1 or not bad or any(x[0] in ("crash", "JS") for x in bad):
                     manque.append(f"{nom} ({c.js.count(a)}) {bad[:1]}")
-    return not manque, f"{n - len(manque)}/{n} caught; missed {manque}"
+    vus = "" if c.browser else f"; {len(VIVANTS)} more skipped: --browser"
+    return not manque, f"{n - len(manque)}/{n} caught{vus}; missed {manque}"
 
 
 def run(real: bool = False, browser: bool = False, checks: set | None = None) -> list[dict]:
