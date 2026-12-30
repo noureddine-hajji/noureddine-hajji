@@ -25,6 +25,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+import nodefile  # noqa: E402
 from suptracker import calibration as C  # noqa: E402
 from suptracker import journey as J  # noqa: E402
 
@@ -540,7 +541,6 @@ def k8(c: Ctx):
 # ---------------------------------------------------------------- SC-07: what is served per mention, and what the page says
 def page_part(js: str) -> list:
     """Node: the student reads the coverage of THEIR mention, a plain sentence when the range is withheld, two different ends."""
-    import nodefile
     import redteam_lecture as RL
     if not RL.shutil.which("node"):
         return []
