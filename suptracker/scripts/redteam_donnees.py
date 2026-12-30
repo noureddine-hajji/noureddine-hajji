@@ -303,7 +303,9 @@ def ds4(c: Ctx):
     runs = [s.get("run", "") for s in job["steps"]]
     gate = [i for i, r in enumerate(runs) if "scripts/data_gate.py" in r]
     build = [i for i, r in enumerate(runs) if "suptracker.build" in r]
-    commit = [i for i, n in enumerate(names) if n == "Commit warehouse"]
+    commit = [i for i, n in enumerate(names) if n == "Keep what was built for the job that publishes"]      # audit 14: another job commits
+    if yaml.safe_load(c.data_wf)["jobs"]["publier"].get("needs") != "build-data":
+        bad.append("published without the build's gate")
     if not (gate and build and commit and build[0] < gate[0] < commit[0]):
         bad.append(("order", gate, build, commit))
     if gate and "data/suptracker.duckdb" not in runs[gate[0]]:

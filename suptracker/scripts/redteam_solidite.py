@@ -232,7 +232,7 @@ def so3(c: Ctx):
     # one release (scripts/entrepot.py publier, before the pointer's commit) and fetched back digest-checked
     ent = (ROOT / "scripts" / "entrepot.py").read_text()
     fich = re.search(r"(?m)^FICHIERS = \(([^)]*)\)", ent)
-    if "python scripts/entrepot.py publier" not in wf or not fich or '"sources_brutes.duckdb"' not in fich.group(1):
+    if "python3 scripts/entrepot.py publier" not in wf or not fich or '"sources_brutes.duckdb"' not in fich.group(1):
         bad.append("the data workflow does not publish the side file")
     if 'bsize=$(stat -c %s data/sources_brutes.duckdb)' not in wf or 'test "$bsize" -lt 95000000' not in wf:
         bad.append("the data workflow does not check the side file's size")
@@ -521,7 +521,7 @@ MUTANTS = [
     ("api", "group joined without the filière", "AND d.fil_lib_voe_acc IS NOT DISTINCT FROM r.fil_lib_voe_acc\n                           WHERE",
      "\n                           WHERE", "SO4"),
     ("vercelignore", "side file shipped to Vercel", "**/data/sources_brutes.duckdb\n", "", "SO5"),
-    ("workflow", "side file not published", "          python scripts/entrepot.py publier\n", "", "SO3"),
+    ("workflow", "side file not published", "          python3 scripts/entrepot.py publier\n", "", "SO3"),
     ("workflow", "no early warning", 'test "$size" -lt 85000000 || echo "::warning::', 'true || echo "::warning::', "SO3"),
     ("charge", "errors do not fail", "    return 1 if errs else 0", "    return 0", "SO6"),
     ("carte", "no lock", "    with _lock_of(cache):\n        if key not in cache:", "    if True:\n        if key not in cache:", "SO9"),

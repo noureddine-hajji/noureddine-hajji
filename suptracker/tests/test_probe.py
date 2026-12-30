@@ -21,3 +21,9 @@ def test_names_are_safe_and_deterministic():
     a = dest_name("https://x.fr/f/Tableaux%20r%C3%A9ussite%20(2024).xlsx", set())
     assert "/" not in a and " " not in a and a.endswith(".xlsx")
     assert dest_name("https://x.fr/2025/r.csv", {"r.csv"}) == dest_name("https://x.fr/2025/r.csv", {"r.csv"})
+
+
+def test_a_name_ending_with_dots_is_accepted_by_the_job_that_writes():
+    from moisson import chemin_ok
+    for u in ("https://x.fr/a.", "https://x.fr/a..", "https://x.fr/..", "https://x.fr/.-a.csv"):
+        assert chemin_ok("data/probe/" + dest_name(u, set()), ["data/probe"]), u
