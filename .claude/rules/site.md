@@ -1,6 +1,7 @@
 ---
 paths:
   - "suptracker/suptracker/static/**"
+  - "suptracker/front/**"
   - "suptracker/suptracker/tables.py"
   - "suptracker/suptracker/aide.py"
   - "suptracker/suptracker/aides.py"
@@ -1039,3 +1040,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (server and `planBLocal`); (7) the search page shows paid private establishments by default with their badge (a filter
   stored with the former default moves, a student's own choice `statutChoisi` never); Plan B and « Compléter » keep them on
   request. Rule 9 (zones asked after the layer) REFUSED: the zones stay. Rules 3, 5, 6, 8 follow in their own pull request.
+- **The page script is written by domain (sprint 8.2, 30 December 2026).** `front/*.js` put end to end = `static/app.js`, byte for byte, both committed: after an edit in
+  `front/`, `python scripts/decoupe.py assembler`; after an edit in `app.js`, `decouper`. A side is written over without a question only when its exact bytes are
+  those of the last agreement (the command's last run if HEAD has not moved since, else HEAD); otherwise the diff is printed: read it, then `--force` saves that side in
+  `reports/decoupe/` and writes. No line-by-line analysis of what git did (three reviews found it lost edits). Red team `redteam_decoupe.py` (DC1-DC5).

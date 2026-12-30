@@ -1,4 +1,7 @@
 **/data/raw/
+# sprint 8.2: the page script by domain; the site serves static/app.js, the same text in one file (scripts/decoupe.py)
+**/front/
+**/.gitattributes
 tests/
 scripts/
 reports/

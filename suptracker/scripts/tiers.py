@@ -6,7 +6,7 @@
    readers of the touched code, « certain » and « possible », the test files and red teams the push edited, the test
    files that import an edited script, the readers of an edited stylesheet, page shell or other asset: test files and red
    teams naming the file), the importers of a package module whose diff touches a line outside every function (a constant,
-   Codex), plus ALWAYS (the release and shard tables). The diff is the push's own
+   Codex), plus ALWAYS (the release and shard tables, front/ = app.js). The diff is the push's own
    (`before..after`), so a fix round runs the few files it concerns.
 2. « complet » — a pull request that is ready for review (opened ready, `ready_for_review`, any push after), main's
    nightly run and a manual run: every shard, the timed job and the browser checks. A PR is merged only on a green `test`
@@ -50,7 +50,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import blast  # noqa: E402
 
-ALWAYS = ("tests/test_release.py", "tests/test_shards.py")
+# sprint 8.2: static/app.js edited without front/, or the other way round, is said on the first draft push, not after a complet run
+ALWAYS = ("tests/test_release.py", "tests/test_shards.py", "tests/test_decoupe.py")
 TIMED = ("tests/test_analytics.py", "tests/test_janvier.py", "tests/test_planb.py", "tests/test_search.py")
 HEAVY = re.compile(r"^tests/test_(?:\w+_mutants_\d+|robustesse\w*)\.py$")
 BROAD = (
