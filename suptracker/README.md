@@ -10796,12 +10796,16 @@ check of the data build passed, the warehouse went online, and the site lost the
 - **The publication gate** (`scripts/data_gate.py`) runs the red team below on the new warehouse, before the commit step: the newest map must be session 2027 or
   later, with at least 18,000 formations. The site then keeps the warehouse it had. That floor moves up by hand with a new map, never down.
 
-- **Read again** (second pull request): a cut file is downloaded again after 60, then 180 seconds, before the build stops.
-- **Counted before and after** (`scripts/comptes.py`): the data workflow counts every table of the three published databases before the build, and compares
-  after it. An emptied table, one under half of its rows (from 20 rows up) or a database without a table stops the publication. A table the code no longer
-  makes is not a loss. A fall somebody wants is written in `BAISSES_VOULUES`, in the pull request that causes it, and taken out by the next one.
+- **Read again** (second pull request): a cut or unreadable file is downloaded again after 60, then 180 seconds, before the build stops. An outage
+  or a silent count between two tries changes nothing, and a cut file never sends the build to another dataset.
+- **Counted before and after** (`scripts/comptes.py`): the data workflow counts the three published databases before the build, and compares after it:
+  the rows of each table, those of each session or year of a table that stacks several, the size of a table that keeps everything in one row. What
+  comes out empty or under half (from 20 rows up), or a database gone, stops the publication.
+- **Said, not refused**: a table the code no longer makes; the oldest campaign that leaves as a new one comes; the rents, Crous residences and
+  restaurants when their optional source did not come (`FACULTATIVES`); a fall somebody wants, written with its reason in `BAISSES_VOULUES` in the
+  pull request that causes it, and taken out by the next one.
 
-Red team `scripts/redteam_carte_entiere.py` (CE1-CE8; 22 seeded bugs, and 4 small warehouses cut in four ways). `tests/test_carte_entiere.py`.
+Red team `scripts/redteam_carte_entiere.py` (CE1-CE8; 30 seeded bugs, and 4 small warehouses cut in four ways). `tests/test_carte_entiere.py`.
 
 ## The server in parts (sprint 8.3, 30 December 2026)
 

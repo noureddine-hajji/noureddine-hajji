@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
+import pyarrow as pa
 import pyarrow.parquet as pq
 
 from . import config
@@ -149,24 +150,38 @@ def official_rows(ods_id: str, base: str | None = None, tries: int = 3) -> int |
 
 def check_rows(path: Path, expected: int | None) -> str | None:
     """None when the file holds at least the rows the portal counts, else why it is refused: a cut export looks like a good one."""
+    try:
+        got = pq.ParquetFile(path).metadata.num_rows
+    except (pa.ArrowException, OSError) as exc:
+        return f"is not a whole Parquet file ({type(exc).__name__})"
     if expected is None:
         return None
-    got = pq.ParquetFile(path).metadata.num_rows
     return None if got >= expected else f"is cut: {got} rows read, {expected} counted by the portal"
 
 
 def _download_whole(url: str, dest: Path, ds, ods_id: str) -> str | None:
-    """Download, count, and read again a file that arrives cut; None when it is whole, else why the last one is refused."""
+    """Download, count, and read again a file that arrives cut; None when it is whole, else why it is refused (nothing is left on disk).
+    A download that never gave a file raises, as before: the caller tries the next id. Once a try was cut, it no longer does."""
+    expected = cut = None
     for wait in (*REPRISES, None):
-        _download(url, dest)
-        expected = official_rows(ods_id, ds.base)
-        if expected is None:
-            print(f"::warning title=Fichier non recompté::{ods_id} : le portail ne donne pas son nombre de lignes", file=sys.stderr)
-        cut = check_rows(dest, expected)
-        if not cut or wait is None:
-            return cut
-        print(f"[again] {ds.key}: {ods_id} {cut}; read again in {wait} s", file=sys.stderr)
-        time.sleep(wait)
+        try:
+            _download(url, dest)
+            n = official_rows(ods_id, ds.base)
+            expected = expected if n is None else n        # a count given once is not forgotten when the portal goes silent
+            cut = check_rows(dest, expected)
+        except Exception as exc:  # noqa: BLE001
+            if cut is None:
+                raise
+            print(f"[fail] {ods_id}: {exc}", file=sys.stderr)
+        if not cut:
+            if expected is None:
+                print(f"::warning title=Fichier non recompté::{ods_id} : le portail ne donne pas son nombre de lignes", file=sys.stderr)
+            return None
+        dest.unlink(missing_ok=True)
+        if wait is not None:
+            print(f"[again] {ds.key}: {ods_id} {cut}; read again in {wait} s", file=sys.stderr)
+            time.sleep(wait)
+    return cut
 
 
 def _sha256(path: Path) -> str:

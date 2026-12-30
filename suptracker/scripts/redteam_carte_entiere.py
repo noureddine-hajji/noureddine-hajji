@@ -8,9 +8,9 @@ CE2 ingest: a file shorter than the portal's count is refused, removed, never re
     an optional one is left out; a whole or longer file is kept; no count = kept, and said
 CE3 the publication gate runs this file on the new warehouse, before the commit step
 CE4 (--real) the warehouse holds the newest map: its session, its number of formations, its follow-up of the session before
-CE6 a file that arrives cut is read again, after a wait, before it is refused; the last answer counts
-CE7 scripts/comptes.py: a table that comes out empty, or under half of its rows, a database that is gone: refused; a table the code
-    dropped, a small one that shrinks, a fall somebody wrote down: let through
+CE6 a file that arrives cut is read again, after a wait, before it is refused; an outage or a silent count in between changes nothing
+CE7 scripts/comptes.py: a table, one of its sessions or a one-row store that comes out empty or under half, a database gone: refused;
+    a table the code dropped, a fall somebody wrote down, an optional source that did not come, a window that moves: said
 CE8 the workflow counts before the build and compares after it, in the job that builds, before anything is handed over
 CE5 mutants: each seeded bug is caught by the check it targets
 """
@@ -115,9 +115,14 @@ def _recolte(c, servis: dict, compte: dict, jeux, attentes: list | None = None) 
         i = re.search(r"/datasets/([^/]+)/exports", url).group(1)
         asked.append(i)
         n = servis[i] if isinstance(servis[i], int) else servis[i][min(asked.count(i), len(servis[i])) - 1]
+        if n == "panne":
+            raise IN.httpx.ConnectError("no answer")
+        if n == "illisible":
+            Path(dest).write_bytes(b"PAR1 cut")
+            return
         pq.write_table(pa.table({"x": list(range(n))}), dest)
     IN.time = types.SimpleNamespace(sleep=(attentes if attentes is not None else []).append)
-    IN._download, IN.official_rows = tel, lambda i, base=None, tries=3: compte.get(i)
+    IN._download, IN.official_rows = tel, lambda i, base=None, tries=3: compte.get(i) if not isinstance(compte.get(i), list) else compte[i][min(asked.count(i), len(compte[i])) - 1]
     said = io.StringIO()
     with tempfile.TemporaryDirectory() as d, contextlib.redirect_stdout(said), contextlib.redirect_stderr(said):
         try:
@@ -190,69 +195,114 @@ MUTANTS = [
     ("ingest", "return None if got >= expected", "return None if got >= expected // 2 or got", "CE2", "a cut file accepted"),
     ("ingest", "got >= expected else", "got == expected else", "CE2", "a file that grew meanwhile refused"),
     ("ingest", "            if cut:  ", "            if cut and False:  ", "CE2", "the refusal without effect"),
-    ("ingest", '                dest.unlink(missing_ok=True)\n                last_err = RuntimeError(f"{ods_id} {cut}")', '                last_err = RuntimeError(f"{ods_id} {cut}")', "CE2", "the cut file left on disk"),
     ("ingest", 'counted by the portal"', 'announced"', "CE2", "the reason without the count"),
-    ("ingest", "        if expected is None:\n            print(", "        if False:\n            print(", "CE2", "a missing count not said"),
+    ("ingest", "            if expected is None:\n                print(", "            if False:\n                print(", "CE2", "a missing count not said"),
     ("ingest", "for wait in (*REPRISES, None):", "for wait in (None,):", "CE6", "a cut file never read again"),
-    ("ingest", "        time.sleep(wait)\n\n\ndef _sha256", "\n\ndef _sha256", "CE6", "read again without a wait"),
+    ("ingest", "            time.sleep(wait)\n    return cut", "    return cut", "CE6", "read again without a wait"),
     ("ingest", "REPRISES = (60, 180) ", "REPRISES = (60,) * 30 ", "CE6", "read again for half an hour"),
-    ("comptes", "if m == 0 or", "if", "CE7", "an emptied small table let through"),
+    ("ingest", "expected if n is None else n ", "n ", "CE6", "a count forgotten when the portal goes silent"),
+    ("ingest", "            if cut is None:\n                raise\n", "            raise\n", "CE6", "another dataset after a cut one"),
+    ("ingest", "    except (pa.ArrowException, OSError) as exc:", "    except ZeroDivisionError as exc:", "CE6", "an unreadable file sends to another dataset"),
+    ("comptes", "if n <= 0 or not (m == 0 or (", "if n <= 0 or not ((", "CE7", "an emptied small table let through"),
     ("comptes", "m < n * PART", "m < 0", "CE7", "a halved table let through"),
-    ("comptes", "if m is None or t in voulues or n <= 0:", "if m is None or n <= 0:", "CE7", "a wanted fall refused"),
-    ("comptes", "BAISSES_VOULUES: dict[str, str] = {}", 'BAISSES_VOULUES: dict[str, str] = {"x": "y"}', "CE7", "a fall let through for good"),
-    ("comptes", "    if p:\n", "    if p and False:\n", "CE7", "a loss that stops nothing"),
-    ("comptes", '        out.append(f"{b}: no table left")', "        pass", "CE7", "a database gone let through"),
+    ("comptes", "        if t in voulues:", "        if False:", "CE7", "a wanted fall refused"),
+    ("comptes", "        elif set(FACULTATIVES.get(t, ())) & set(absentes):", "        elif False:", "CE7", "an optional source that blocks the refresh"),
+    ("comptes", "        elif set(FACULTATIVES.get(t, ())) & set(absentes):", "        elif t in FACULTATIVES:", "CE7", "an optional table lost though its source came"),
+    ("comptes", "                m = 0\n", "                continue\n", "CE7", "a session gone let through"),
+    ("comptes", "if v == min(a) and max(b) > max(a):", "if False:", "CE7", "a new campaign that blocks the refresh"),
+    ("comptes", "if v == min(a) and max(b) > max(a):", "if v == min(a):", "CE7", "the oldest campaign lost for nothing"),
+    ("comptes", "                if n == 1:\n", "                if False:\n", "CE7", "a one-row store never weighed"),
+    ("comptes", "    if refus:\n", "    if refus and False:\n", "CE7", "a loss that stops nothing"),
+    ("comptes", '        refus.append(f"{b}: no table left")', "        pass", "CE7", "a database gone let through"),
+    ("comptes", 'or lu[s].get("error")', "", "CE7", "a source in error taken for read"),
     ("wf", '        run: python scripts/comptes.py comparer "$RUNNER_TEMP/comptes.json"', '        continue-on-error: true\n        run: python scripts/comptes.py comparer "$RUNNER_TEMP/comptes.json"', "CE8", "the comparison may fail"),
     ("wf", "comptes.py relever", "comptes.py lire", "CE8", "nothing counted before"),
     ("gate", '    ("redteam_carte_entiere",', '    # ("redteam_carte_entiere",', "CE3", "the gate without the map"),
 ]
 
 
-@check("CE6 a cut file is read again before it is refused, after a real wait")
+@check("CE6 a cut file is read again before it is refused, after a real wait; nothing sends it to another dataset")
 def ce6(c):
     un = lambda C: (C.Dataset("carto", ("a", "b"), "cartographie"),)  # noqa: E731
     bad = []
-    for servis, garde, lus in (([40, 178], True, 2), ([40, 40, 178], True, 3), ([178], True, 1), ([40, 41, 42, 178], False, 3), ([40], False, 3)):
+    # what the portal serves ("panne" = no answer, "illisible" = not a Parquet file), what it counts, kept or not, how many reads
+    for servis, compte, garde, lus in (([40, 178], 178, True, 2), ([40, 40, 178], 178, True, 3), ([178], 178, True, 1), ([40, 41, 42, 178], 178, False, 3),
+                                       ([40], 178, False, 3), ([40], [178, None], False, 3), ([40, "panne"], 178, False, 3), ([40, "panne", 178], 178, True, 3),
+                                       (["illisible"], 178, False, 3), (["illisible", 178], 178, True, 2), (["illisible"], None, False, 3)):
         att = []
-        r, files, _, asked = _recolte(c, {"a": servis, "b": 500}, {"a": 178, "b": 500}, un, att)
-        if (isinstance(r, dict) and files == ["carto"]) != garde or asked != ["a"] * lus or len(att) != lus - 1 or any(s < 30 for s in att) or sum(att) > 600:
-            bad.append((servis, garde, r if isinstance(r, str) else "kept", asked, att))
-    return not bad, bad or "read again twice at most, 60 then 180 s"
+        r, files, _, asked = _recolte(c, {"a": servis, "b": 500}, {"a": compte, "b": 500}, un, att)
+        if (isinstance(r, dict) and files == ["carto"]) != garde or (not garde and files) or asked != ["a"] * lus or len(att) != lus - 1 \
+                or any(s < 30 for s in att) or sum(att) > 600:
+            bad.append((servis, compte, garde, r if isinstance(r, str) else "kept", files, asked, att))
+    # a dataset that never answers is not a cut one: the next id is tried, as before
+    r, files, _, asked = _recolte(c, {"a": ["panne"], "b": 500}, {"b": 500}, un, [])
+    if not isinstance(r, dict) or asked != ["a", "b"]:
+        bad.append(("no answer", r, asked))
+    return not bad, bad or "12 cases: read again twice at most, 60 then 180 s"
 
 
-@check("CE7 comptes.py: an emptied or halved table is refused, a wanted fall and a dropped table are not")
+@check("CE7 comptes.py: an emptied or halved table, session or store is refused; a wanted fall, a missing optional source, a moved window are said")
 def ce7(c):
     import duckdb
     M = types.ModuleType("comptes_essai")
     M.__file__ = str(ROOT / "scripts" / "comptes.py")
     exec(compile(c.src("comptes"), "comptes.py", "exec"), M.__dict__)  # noqa: S102 (our own file, or a seeded bug of it)
-    bad, a = [], {"s.duckdb:c.t": 1000, "s.duckdb:c.p": 10, "r.duckdb:c.u": 500}
-    for nom, apres, perd in (("same", {}, 0), ("empty", {"s.duckdb:c.t": 0}, 1), ("under half", {"s.duckdb:c.t": 499}, 1), ("half", {"s.duckdb:c.t": 500}, 0),
-                             ("small one shrinks", {"s.duckdb:c.p": 2}, 0), ("small one empty", {"s.duckdb:c.p": 0}, 1), ("two", {"s.duckdb:c.t": 0, "r.duckdb:c.u": 1}, 2),
-                             ("dropped by the code", {"s.duckdb:c.t": None}, 0), ("grown", {"s.duckdb:c.t": 9000}, 0), ("a database gone", {"r.duckdb:c.u": None}, 1)):
+    T, Y, L = "s.duckdb:c.t", "s.duckdb:c.y", "suptracker.duckdb:core.vie_loyer"
+    bad, a = [], {T: 1000, "s.duckdb:c.p": 10, "r.duckdb:c.u": 500, Y: 400, f"{Y}#session=2024": 100, f"{Y}#session=2025": 150, f"{Y}#session=2026": 150,
+                  "s.duckdb:c.z": 1, "s.duckdb:c.z#octets": 90_000, "s.duckdb:c.r": 1, "s.duckdb:c.r#octets": 30, L: 900,
+                  "s.duckdb:c.k_audit": 60, "s.duckdb:c.k_audit#session=2025": 30, "s.duckdb:c.k_audit#session=2026": 30}
+    for nom, apres, perd in (("same", {}, 0), ("empty", {T: 0}, 1), ("under half", {T: 499}, 1), ("half", {T: 500}, 0), ("small one shrinks", {"s.duckdb:c.p": 2}, 0),
+                             ("small one empty", {"s.duckdb:c.p": 0}, 1), ("two", {T: 0, "r.duckdb:c.u": 1}, 2), ("dropped by the code", {T: None}, 0),
+                             ("grown", {T: 9000}, 0), ("a database gone", {"r.duckdb:c.u": None}, 1),
+                             ("a session gone", {Y: 250, f"{Y}#session=2025": None}, 1), ("a session halved", {Y: 320, f"{Y}#session=2026": 70}, 1),
+                             ("the oldest gone, no new one", {Y: 300, f"{Y}#session=2024": None}, 1),
+                             ("the window moves", {f"{Y}#session=2024": None, f"{Y}#session=2027": 120}, 0),
+                             ("a store shrinks", {"s.duckdb:c.z#octets": 900}, 1), ("a setting shrinks", {"s.duckdb:c.r#octets": 2}, 0),
+                             ("a list of refusals", {"s.duckdb:c.k_audit": 40, "s.duckdb:c.k_audit#session=2026": 5}, 0)):
         d = {k: v for k, v in {**a, **apres}.items() if v is not None}
-        if len(M.pertes(a, d, {})) != perd:
+        if len(M.pertes(a, d, {})[0]) != perd:
             bad.append((nom, M.pertes(a, d, {})))
-    if M.pertes(a, {**a, "s.duckdb:c.t": 0}, {"s.duckdb:c.t": "wanted"}) or M.pertes({"s.duckdb:c.t": 0}, {"s.duckdb:c.t": 0}, {}):
-        bad.append("a wanted fall, or a table already empty, refused")
-    if M.BAISSES_VOULUES:
-        bad.append(("a fall let through for good", M.BAISSES_VOULUES))
-    with tempfile.TemporaryDirectory() as t, contextlib.redirect_stdout(io.StringIO()):
+    refus, dits = M.pertes(a, {**a, T: 0}, {T: "source closed"})
+    if refus or not any("source closed" in x for x in dits) or M.pertes({T: 0}, {T: 0}, {})[0]:
+        bad.append(("a wanted fall refused or not said, or a table already empty", refus, dits))
+    for abs_, perd in ((set(), 1), ({"loyers_app12_2025"}, 0), ({"crous_logement"}, 1)):
+        if len(M.pertes(a, {**a, L: 0}, {}, abs_)[0]) != perd:
+            bad.append(("optional source", abs_))
+    import suptracker.config as C
+    facult = {d.key for d in C.DATASETS if d.optional}
+    if {s for v in M.FACULTATIVES.values() for s in v} - facult:
+        bad.append(("a mandatory source called optional", M.FACULTATIVES))
+    if any(not re.fullmatch(r"\w+\.duckdb:\w+\.\w+", k) or len(v.split()) < 3 for k, v in M.BAISSES_VOULUES.items()):
+        bad.append(("a wanted fall without its table or its reason", M.BAISSES_VOULUES))
+    with tempfile.TemporaryDirectory() as t, contextlib.redirect_stdout(io.StringIO()) as dit:
         t, f = Path(t), str(Path(t) / "c.json")
 
-        def base(n):
+        def base(n, poids=5000):
             con = duckdb.connect(str(t / "suptracker.duckdb"))
-            con.execute(f'CREATE SCHEMA IF NOT EXISTS core; CREATE OR REPLACE TABLE core."a ""b" AS SELECT * FROM range({n}) t(i); CREATE OR REPLACE VIEW core.v AS SELECT 1 LIMIT 0')
+            con.execute(f'CREATE SCHEMA IF NOT EXISTS core; CREATE OR REPLACE TABLE core."a ""b" AS SELECT i, 2025 + i % 2 AS session FROM range({n}) t(i); '
+                        f"CREATE OR REPLACE TABLE core.blob AS SELECT repeat('é', {poids}) AS data, 'x'::BLOB AS b; CREATE OR REPLACE VIEW core.v AS SELECT 1 LIMIT 0")
             con.close()
+        got = [M.main(["relever", f, str(t)]), M.main(["comparer", f, str(t)])]      # nothing published yet: said
+        if "rien à comparer" not in dit.getvalue():
+            bad.append("no database before: not said")
         base(100)
-        got = [M.main(["relever", f, str(t)])]
+        got.append(M.main(["relever", f, str(t)]))
+        lu = json.loads(Path(f).read_text())
+        if lu.get('suptracker.duckdb:core.a "b#session=2026') != 50 or lu.get("suptracker.duckdb:core.blob#octets") != 10_001 or len(lu) != 5:
+            bad.append(("counted", lu))
         base(90)
+        got.append(M.main(["comparer", f, str(t)]))
+        base(90, 100)
         got.append(M.main(["comparer", f, str(t)]))
         base(0)
         got += [M.main(["comparer", f, str(t)]), M.main(["autre", f])]
-        if got != [0, 0, 1, 2]:
+        if got != [0, 0, 0, 0, 1, 1, 2]:
             bad.append(("exit codes", got))
-    return not bad, bad or "10 cases, and the command on a small warehouse"
+        (t / "raw").mkdir()
+        (t / "raw" / "manifest.json").write_text(json.dumps({"loyers_app12_2025": {"error": "404"}, "crous_logement": {"rows": 3}}))
+        if M.sources_absentes(t) != {"loyers_app12_2025", "crous_restauration"}:
+            bad.append(("sources not read", M.sources_absentes(t)))
+    return not bad, bad or "17 falls, wanted ones, optional sources, and the command on a small warehouse"
 
 
 @check("CE8 the workflow counts before the build and compares after it, before the hand-over")
