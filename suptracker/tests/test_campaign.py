@@ -143,7 +143,7 @@ def test_a_harvest_reaches_the_site():
     # audit 11, PR 9: the reading workflow only runs inside suptracker-rapports, which the rebuild follows
     assert "uses: ./.github/workflows/suptracker-lecture.yml" in (DATA_WF.parent / "suptracker-rapports.yml").read_text()
     assert "suptracker-rapports" in rebuilt_after
-    assert wf.count("bash scripts/harvest_fingerprint.sh") == 2            # the check and the value written read ONE list
+    assert wf.count("bash scripts/harvest_fingerprint.sh") == 4            # the check, the build, the job that publishes and the value written read ONE list
     assert "github.event.workflow_run.conclusion == 'success'" in wf
     fp = re.search(r"fp=\$\( \{ jq.*?\| sha256sum", wf, re.S).group(0)
     assert "data/rapports/harvest" in fp                                  # new reports alone publish a new warehouse

@@ -10620,6 +10620,30 @@ sheets each hold on one A4 page, measured in the browser (KC7, `python scripts/r
   other device's vœux and profile as they are; what the limit of ten refuses is said.
 - Red team `scripts/redteam_pistes.py` (PI1 to PI6, 18 seeded bugs; `--real` reads the 187 diplomas, `--browser` a phone); `tests/test_pistes.py`.
 
+## The data build never holds the key that puts the site online (audit 14, 29 December 2026)
+
+A push to `main` is put online. The data build installs packages and reads outside files, and its last step received the key that pushes: code
+that took over an earlier step could have used it. The harvests were already split (`moisson.py`); the build now is too.
+
+- **`build-data`** can only read the repository. It builds, checks, and hands over eight files (`scripts/construit.py emballer`): the three
+  databases, the four verification files, the digests of the SIES exports.
+- **`publier`** holds the key. It installs nothing and opens no outside file: `construit.py deballer` refuses another file, a link, a size or a
+  kind out of place before one byte is written, then the release is published and its pointer committed.
+- If an input of the warehouse changed on the branch during the build, nothing is published and the run is red, even when nothing else was new:
+  start it again, or leave it to the next daily build.
+- The probe of a new source is split in the same way.
+
+Plan B and « Où je me situe » refuse (422) an académie the ministry never named: each invented value was a new answer to compute.
+
+Red team `scripts/redteam_construit.py` (CO1 to CO5, `--real`), test `tests/test_construit.py`.
+
+## A visitor who leaves is not an error of the site (30 December 2026)
+
+A tab closed, or a train entering a tunnel, while a request was being sent or answered counted as an error of the server: at the peak these would
+hide the real ones in the owner's statistics. `api._lu` (the body cut on its way) and `api._count_server_errors` (gone before the answer) now stop
+there, silently; an answer that is missing while the visitor waits is still counted. Measured with real cut connections: two errors before, none
+after. `redteam_refus11.py` RE5 holds it, with three seeded bugs.
+
 ## The search with a keyboard and a screen reader (audit 14, 28 December 2026)
 
 - **« Retour »** gives the focus back to the formation just opened, in the search, in « Mes vœux » and on every list: the page came back to
