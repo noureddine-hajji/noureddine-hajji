@@ -305,6 +305,12 @@ A_LIRE = [
     ("Frais de scolarité 178€ CVEC 105€ Tarifs notés sur les sites des IFSI. Étudiants étrangers < 2ans sur le territoire Français 2770€", False),
     ("Droits d'inscription: 178 €. Candidats non ressortissants de l'UE, de l'EEE ou de la Suisse: frais différenciés de 2 902 €. (montants 2026-2027)", False),
     ("178 € pour les étudiants de l’UE, de l’EEE ou de Suisse. Pour les autres, 2 909 €, avec un tarif réduit à 178 € selon la situation.", False),
+    # 30 December 2026: 20 formations at the national fee still carried the badge (23250, 14 at one university, six more at 920 €)
+    ("178 € (étudiants UE) / 2 895 € (étudiants hors UE) et 770 euros de contribution forfaitaire par année de formation", False),
+    ("178 € inscription à l'UPJV + 105 € CVEC Attention l'UPJV applique les droits différenciés pour les candidats étrangers Hors UE (2902€ pour 2026/2027)", False),
+    ("920 € (origine Zone Européenne) / 1500 € (origine hors Zone Européenne) (Montant pour 2026/2027)", False),
+    ("10 900€ (UE) / 11 650€ (Hors UE) + Pack pédagogique : 1080€* (*1ère année uniquement)", True),
+    ("178 € + 105 € CVEC, étudiants étrangers : 2 902 €. Frais de laboratoire : 1 400 €", True),
     ("300 € pour les boursiers. Pour les autres, 2 500 €", True),
     ("Français et UE : 2650 € / an - Hors UE : 4850 € / an", True),
     ("1600€ étudiants UE - 8000€ étudiants hors UE", True),
@@ -724,7 +730,11 @@ def mutants(c: Ctx):
     yield "PD3", "a chance in the message", dict(js=_mut(js, "Ce n'est pas un jugement sur votre dossier.", "Vos chances y sont faibles."))
     yield "PD4", "the largest amount shown as the fee", dict(py={"vie": _mut(vie, '                out["frais"][cod] = 0\n', '                out["frais"][cod] = plus_grand_montant(texte)\n')})
     yield "PD4", "the fee of students outside the EU read", dict(py={"vie": _mut(vie, "    amounts = [a for a, hors in montants_cites(texte) if not hors]", "    amounts = [a for a, hors in montants_cites(texte)]")})
-    yield "PD4", "the words always with the amount before", dict(py={"vie": _mut(vie, "            after = i == 0 or (i < len(ms) and _CLAUSE.search(gap[:h.start()]) is not None)", "            after = i == 0")})
+    yield "PD4", "the words always with the amount before", dict(py={"vie": _mut(vie, "            after = i == 0 or (i < len(ms) and not (p and h.start() < p.end())\n"
+                                                                                               "                               and (_CLAUSE.search(gap[:h.start()]) is not None or _CVEC_APRES.match(gap) is not None))", "            after = i == 0")})
+    yield "PD4", "a parenthesis about the amount before given to the next", dict(py={"vie": _mut(vie, " and not (p and h.start() < p.end())", "")})
+    yield "PD4", "the CVEC said to be for foreign students", dict(py={"vie": _mut(vie, " or _CVEC_APRES.match(gap) is not None", "")})
+    yield "PD4", "« hors zone européenne » not read", dict(py={"vie": _mut(vie, "|(?:de\\s+la\\s+)?zone\\s+)?(?:ue", ")?(?:ue")})
     yield "PD4", "amounts without a euro sign missed", dict(py={"vie": _mut(vie, "or any(a >= FRAIS_SEUIL for a in montants_nus(t))\n", "\n")})
     yield "PD4", "pounds missed", dict(py={"vie": _mut(vie, '("£" in t and any(', '(False and any(')})
     yield "PD4", "a year read as a fee", dict(py={"vie": _mut(vie, " or (re.fullmatch(r\"\\d{4}\", m.group(0)) and 1900 <= int(digits) <= 2100 and m.start() > 0)", "")})
