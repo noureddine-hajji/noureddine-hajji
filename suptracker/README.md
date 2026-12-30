@@ -421,6 +421,11 @@ The red team adds four checks:
 - **B16:** on real data, the Plan B opened from an ambitious row reads that formation in the **same zone** as the row and never answers "déjà accessible".
 - **B14 (updated):** the stamp is set before the request and checked after it.
 - **B17, mutation test:** eight seeded UI bugs and two seeded rule bugs (the +15-point threshold dropped, an uncertain zone accepted) must each be caught.
+- **B20 (30 December 2026):** when the formation has no zone for the student's profile, the card used to print the zone's internal
+  name (« … pour votre profil (indetermine) », read on 36211 with a bac pro). It now says why, in one sentence: fewer than 20 candidates
+  of that bac, too few bac général students, the bac not accepted, mentions or access rate not published (`planb.SANS_ZONE`, twin
+  `PB_SANS_ZONE` in `app.js`, the same order as « Pourquoi cette zone ? »). The check reads both twins on crafted targets, allows 30
+  words at most, and refuses any zone code printed as text; 7 seeded bugs.
 
 ## Success in licence (B1, formation page)
 
@@ -6244,6 +6249,8 @@ The audit's testers met four obstacles on a phone, each fixed where it was:
 - « i » buttons are drawn at 17 px, with an invisible 44 px zone around them. That zone was clipped in stacked tables, because the
   cell hid its overflow to contain its floated label. The cell now uses `display: flow-root`, which contains the label without
   clipping, and the wrapper of a stacked table no longer clips sideways (a stacked table never scrolls sideways).
+- The hard shadow (4 px) of the « Partager » icon covered the « É » of « Évolution 4 ans » (30 December 2026). The icon now keeps 8 px on
+  its right, taken from the gap after « Session »: the line keeps its width and the tabs do not move.
 
 The salary of an apprentice stays in words with the official simulator, never a computed amount (sprint V2 rule).
 

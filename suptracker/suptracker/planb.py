@@ -26,6 +26,16 @@ MAX_PER_ETABLISSEMENT = 2
 PAID_CONTRACTS = ("Privé enseignement supérieur", "Privé hors contrat")
 DEFAULT_LIMIT = 6
 OUVERT_DEJA = "l'accès à cette licence est déjà très ouvert pour votre profil"      # twin: app.js OUVERT_DEJA
+# why no Plan B when the target has no zone: the student read the zone's internal name (« (indetermine) »). Printed after
+# « Plan B indisponible : », the same reasons as « Pourquoi cette zone ? » (app.js ZW_NO_ZONE). Twin: app.js PB_SANS_ZONE
+SANS_ZONE = {
+    "ferme": "d'après ses groupes d'appel publiés, cette formation n'accepte pas votre bac",
+    "ferme_bg": "presque aucun admis de cette formation n'a le bac général, ou elle ne l'accepte pas",
+    "rare": "les bacheliers généraux sont trop rares dans cette formation pour la comparer à d'autres",
+    "fragile": f"moins de {J.MIN_SERIES_CANDIDATES} candidats de votre bac, c'est trop peu pour comparer cette formation à d'autres",
+    "mentions": "les mentions au bac des admis ne sont pas publiées pour cette formation",
+    "taux": "le taux d'accès de cette formation n'est pas publié",
+}
 
 
 def _tiebreak(cod: str) -> str:
@@ -61,6 +71,14 @@ def _tz(f: dict):
     publishes it, else the official rate): Plan B compares the same figure the zones are read on."""
     v = f.get("taux_zone")
     return v if v is not None else f.get("taux_acces_ens")
+
+
+def sans_zone(t: dict) -> str:
+    """The plain sentence of a target without a zone, never the zone's internal name (the order of app.js zoneWhyData)."""
+    lec = t["lec"]
+    if lec["ferme"]:
+        return SANS_ZONE["ferme_bg" if t.get("serie") == "bg" else "ferme"]
+    return SANS_ZONE["rare" if lec["rare"] else "fragile" if lec["fragile"] else "taux" if _tz(t) is None else "mentions"]
 
 
 def why_better(target: dict, c: dict) -> str | None:
@@ -149,9 +167,7 @@ def plan_b(con, cod: str, *, serie: str = "bg", dkey: str | None = None, mention
         return {**base, "status": "pool", "target": _pool_view(target, None), "candidates": cands,
                 "include_paid": include_paid, "type_key": type_key, "limit": limit}
     if target["zone"] not in ZONE_RANK:
-        return {**base, "status": "non_disponible", "target": t_view, "alternatives": [],
-                "reason": "la formation visée ne peut pas être située pour votre profil "
-                          f"({target['zone'].replace('_', ' ')})"}
+        return {**base, "status": "non_disponible", "target": t_view, "alternatives": [], "reason": sans_zone(target)}
     if target["zone"] == "securite" and not target["uncertain"]:
         return {**base, "status": "deja_accessible", "target": t_view, "alternatives": [],
                 "reason": "la formation visée est déjà un vœu de sécurité pour votre profil"}
