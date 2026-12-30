@@ -40,19 +40,23 @@ CHECKS: list = []
 # phone screens of 780 px at 360 px wide, the page's own content (#view, without the site's header and footer: 1 screen more) as it opens.
 # Measured before: 7 to 11. Measured now: 4.2 to 5.1; outside terminale the student's own estimate stays open: 5.8 to 6.1 (8.9 to 9.3 before)
 # An IFSI keeps its official cards open (the compulsory test, and without a profile the route for working people): 6.4
-ECRANS = {"sans": 5.5, "bg": 5.5, "stmg": 5.5, "moy": 5.5, "reo": 6.5}
+ECRANS = {"sans": 5.5, "bg": 5.5, "stmg": 5.5, "moy": 5.5, "pro": 5.5, "reo": 6.5}
 # A first plan B kept in view (« ambitieux ») takes half a screen
 ECRANS_IFSI, ECRANS_PB = 6.6, 0.5
+ECRANS_IFSI_REO = 7.6      # an IFSI outside terminale adds the student's own estimate to its official cards: 7.3 to 7.5 (10.2 before)
 CODES = ("24114", "35740", "6668", "4825", "17433", "36211")      # licence, BTS, BUT, CPGE, apprenticeship, private school: measured before the change
 PROFILS = {"sans": None, "bg": {"statut": "terminale", "serie": "bg", "spe1": "PC", "spe2": "SVT", "mention": "b", "academie": "Poitiers"},
            "stmg": {"statut": "terminale", "serie": "bt", "voie": "STMG", "mention": "ab", "academie": "Poitiers"},
            "moy": {"statut": "terminale", "serie": "bg", "spe1": "MATHS", "spe2": "SES", "mention": "ab", "moyenne": 13.5, "academie": "Lille"},
+           "pro": {"statut": "terminale", "serie": "bp", "mention": "ab", "academie": "Poitiers"},
            "reo": {"statut": "reorientation", "academie": "Lyon"}}
 # the pages the critic read: rates by bac far apart, « ambitieux », an IFSI, a jury report alone, fees in words, an equal grid, an online event first
 CRITIQUE = [("9200", "sans"), ("24114", "stmg"), ("23282", "sans"), ("29571", "sans"), ("44310", "bg"), ("12055", "sans"), ("11155", "sans"), ("36211", "sans"), ("24114", "bg"),
             # the second review (88/100): no figure for the bac, so the all-candidates rate is the big one (with and without an official rate); the
             # ministry's zeros, alone and beside a fiche; estimates only and no fee; no open day; three equal criteria; an average and a wide range
-            ("36401", "bg"), ("50423", "bg"), ("39949", "sans"), ("10872", "sans"), ("20736", "sans"), ("11985", "sans"), ("5908", "bg"), ("23265", "moy")]
+            ("36401", "bg"), ("50423", "bg"), ("39949", "sans"), ("10872", "sans"), ("20736", "sans"), ("11985", "sans"), ("5908", "bg"), ("23265", "moy"),
+            # the third review (92/100): the longest page (an IFSI outside terminale); the places kept for the student's own bac, in view
+            ("23078", "reo"), ("2003", "pro"), ("2031", "stmg")]
 RENVOI = re.compile(r"ci-dess[ou]+s|plus (?:loin|bas|haut)|\bvoici\b|repris ici", re.I)
 PLIS = ["${appelCard(d.appel)}", "${jpoCard(d.jpo)}", "${decouvrirCard(d.immersion, d.handicap)}", "${offerCard(r, d.apprentissage)}"]
 
@@ -87,8 +91,9 @@ const { chromium } = require("playwright"); const { base, js, css, paires, profi
     await p.evaluate(() => { document.getElementById("taux-tous").open = false; }); await p.locator('.summary [data-goto="admission"]', { hasText: "Admis 20" }).first().click(); await p.waitForTimeout(250);
     g.admis = await p.evaluate(() => { const x = document.getElementById("taux-tous"); return !!x && x.open && /Admis \(toute la campagne\)/.test(x.textContent); });
     await tape("#en-bref .sum-jpo button"); g.jpo = await p.evaluate(() => { const x = document.getElementById("jpo"); return !!x && !x.closest("details:not([open])"); });
-    await p.evaluate(() => document.querySelectorAll("details.pli").forEach((x) => { x.open = false; }));
+    await p.evaluate(() => document.querySelectorAll("details.pli").forEach((x) => { x.open = x.id === "taux-tous"; }));      // one fold is open: it must be open after the paper too
     g.papier = await p.evaluate(() => { const q = "details.pli, details.pb-more", f = () => [...document.querySelectorAll(q)].filter((x) => x.open).length, N = document.querySelectorAll(q).length; window.dispatchEvent(new Event("beforeprint")); const n = N - f(); window.dispatchEvent(new Event("afterprint")); return [n, f()]; });
+    await p.evaluate(() => { document.getElementById("taux-tous").open = false; });
     // « Partager » (PR 401) hands the formation's public address to the phone; « Retour » finds the fold the student had opened, at the same height
     g.partage = await p.evaluate(async () => { const vu = []; Object.defineProperty(navigator, "share", { configurable: true, value: (x) => { vu.push(x.url); return Promise.resolve(); } }); const b = document.querySelector(".fh-partager"); if (b) b.click(); await new Promise((r) => setTimeout(r, 150)); return vu[0] || null; });
     await p.locator("#taux-tous > summary").click(); await p.evaluate(() => window.scrollTo(0, scrollY + document.getElementById("taux-tous").getBoundingClientRect().top - 120)); await p.waitForTimeout(500);
@@ -212,7 +217,8 @@ def figures(o: dict) -> list[str]:
 
 
 def borne(o: dict) -> float:
-    return (ECRANS_IFSI if o["d"]["ifsi"] and o["pr"] != "reo" else ECRANS[o["pr"]]) + (ECRANS_PB if o["c"]["pbVus"] else 0)
+    ifsi = ECRANS_IFSI_REO if o["pr"] == "reo" else ECRANS_IFSI
+    return (ifsi if o["d"]["ifsi"] else ECRANS[o["pr"]]) + (ECRANS_PB if o["c"]["pbVus"] else 0)
 
 
 @check("FC2 browser: every published figure still in the tab, only what decides in view, 5.5 phone screens at most (half more with a plan B in view, 6.5 outside terminale)")
@@ -249,7 +255,7 @@ def fc3(c: Ctx):
         return True, "skipped: no warehouse or no browser"
     v = c.navigue(True)
     g = v["gestes"]
-    ok = (g["taux"] and g["admis"] and g["jpo"] and g["papier"] == [0, 0] and g["pb"][0] and g["pb"][1] >= 2 and g["pbLarge"][0] == 0 and g["pbLarge"][1] == g["pb"][1] and g["pastilles"] == 1
+    ok = (g["taux"] and g["admis"] and g["jpo"] and g["papier"] == [0, 1] and g["pb"][0] and g["pb"][1] >= 2 and g["pbLarge"][0] == 0 and g["pbLarge"][1] == g["pb"][1] and g["pastilles"] == 1
           and not g["petits"] and (g["partage"] or "").endswith(f"/formation/{v['pages'][0]['cod']}") and None not in g["retour"] and abs(g["retour"][0] - g["retour"][1]) <= 2 and not v["errs"])
     return bool(ok), f"{g} {v['errs'][:2]}"
 
@@ -345,6 +351,11 @@ def points(o: dict) -> list:
         bad.append(("the other dates", len(venir) - dits, lu[-60:]))
     # without a profile: each published rate, its year, above Plan B
     li = net(k["ligne"])
+    # the places kept for the student's own bac stand in view, everyone else's are folded
+    mot = {"stmg": "technologiques", "pro": "professionnels"}.get(o["pr"])
+    miennes = bool(mot) and any(mot in f"{q.get('qui')} {q.get('texte')}" for q in (d["quotas"] or {}).get("lignes") or [])
+    if miennes and ("Places réservées" in o["titres"] or not any("Places réservées" in x for x in o["vus"])):
+        bad.append(("the places of the student's own bac are folded", o["vus"], o["titres"]))
     if o["pr"] == "sans":
         f26, n = d["f26"] or {}, 0
         for b, nom in (("bg", "bac général"), ("bt", "bac techno"), ("bp", "bac pro")):
@@ -353,6 +364,8 @@ def points(o: dict) -> list:
                 n += 1
                 if f"{nom} {fr(x['taux'], 1)} %" not in li or f"Fiche Parcoursup {f26['annee']}" not in li or (x["candidats"] < 20 and "peu de candidats" not in li):
                     bad.append(("rate by bac", b, x, li))
+                if not x["taux"] and x["candidats"] >= 20 and f"{nom} 0 % (rare)" not in li:
+                    bad.append(("a published 0 % without « rare »", b, li))
             elif not x and ((d["bacs"] or {}).get(b) or {}).get("source") == "fiche" and d["bacs"][b].get("taux") and not d["bacs"][b].get("propositions"):
                 n += 1
                 if f"{nom} {fr(d['bacs'][b]['taux'], 1)} %" not in li and f"{nom} " not in li:
@@ -473,6 +486,10 @@ def mutants(js: str, css: str):
     yield "FC7", "small: a fee that arrives late cut from its €", {"js": m("el.outerHTML = insec(fraisBadge(", "el.outerHTML = String(fraisBadge("), "cas": [("36401", "bg")]}
     yield "FC6", "small: the cap untold", {"js": m('x.sens === "maximum" && isNum(x.taux)', 'x.sens === "plafond" && isNum(x.taux)')}
     yield "FC6", "small: five equal criteria listed", {"js": m("first.length < 4 ? A.jury", "first.length < 9 ? A.jury")}
+    # the third review (30 December 2026)
+    yield "FC7", "the student's own reserved places folded", {"js": m("!quotaMien(d.quotas)", "true"), "cas": [("2003", "pro")]}
+    yield "FC7", "« rare » dropped beside a published 0 %", {"js": m('x.zero || x.taux === 0 ? " (rare)"', 'x.zero ? " (rare)"'), "cas": [("23282", "sans")]}
+    yield "FC3", "paper closes the fold the student had opened", {"js": m("details.pli:not([open]), ", "details.pli, ")}
 
 
 @check("FC5 mutation test, in the browser: every seeded bug is caught by the check it targets")

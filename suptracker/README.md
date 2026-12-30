@@ -10742,10 +10742,10 @@ The owner approved it on the before/after screenshots on 30 December 2026 (`.cla
 - A figure is never cut from its « % » or « € » in the first card, the rates' title, Plan B and the notes of L'essentiel's rate (`insec`).
 - A link to a folded card opens its folds; printing opens them all, the plans B too, and closes them afterwards.
 - Length on a 360 x 780 phone, without the site's header and footer: 4.3 to 5.1 screens, 5.4 to 5.6 with a plan B in view, 6 to 6.4 outside terminale
-  and for an IFSI (its official cards stay open). On 80 formations drawn at random, without a profile: 3.8 to 6.5; on 100, with five
-  profiles in turn: 4.3 to 6.2.
+  and for an IFSI (its official cards stay open), 7.3 to 7.5 for both at once (an IFSI read outside terminale; 23078: 10.2 before).
+  On 80 formations drawn at random, without a profile: 3.8 to 6.5; on 100, with five profiles in turn: 4.3 to 6.2.
 - Red team `scripts/redteam_fiche_courte.py` (FC1 order, FC2 every figure of the API still in the tab and the length, FC3 links, paper, « Retour »,
-  « Partager », plans B, 44 px, FC4 words, FC5 50 seeded bugs, FC6 made-up and hostile input, FC7 real pages derived again from the API; `--real 80`
+  « Partager », plans B, 44 px, FC4 words, FC5 53 seeded bugs, FC6 made-up and hostile input, FC7 real pages derived again from the API; `--real 80`
   reads 80 formations drawn at random, with five profiles in turn), `tests/test_fiche_courte.py`.
 
 ## The search with a keyboard and a screen reader (audit 14, 28 December 2026)
