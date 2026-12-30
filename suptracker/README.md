@@ -7458,6 +7458,7 @@ The fourth round scored 87.8 / 100. Its fixes:
 
 - **« Explorer » opens the search page.** Both menus, the guide's step and « Mon profil » sent the student to the home, so they had to
   click again. After the first save, « Mon profil » also names the next step (« Étape suivante : chercher une formation »).
+  Since 30 December 2026 it offers buttons instead (« Three approved texts », at the end).
 - **« Pourquoi cette zone ? »** kept its space: on a wide screen the summary read « Pourquoicette zone ».
 - **Open days, matched formations first.** With a formation typed, a line names the formations it matches first. « BTS MCO » was
   folded under « et 5 autres », behind « BTS Comptabilité ». The others keep their order, and none is dropped.
@@ -10876,3 +10877,26 @@ Red team `scripts/redteam_carte_entiere.py` (CE1-CE8; 30 seeded bugs, and 4 smal
 - **A branch that only knows the whole file** (`scripts/decoupe_api.py`, to delete once there is none left): run on the whole `api.py`, it cuts it again;
   when a later version makes two parts need one another, it says which names do and moves the smallest helper to `api_socle`, or refuses and says why (AP9);
   `--porter <base> <branch>` merges that branch's changes into the parts; `--lecteurs` turns its red teams to `apitext`.
+
+## Three approved texts: a licence as the only solid sécurité, the step after the profile, the Céreq (30 December 2026)
+
+The owner approved three texts, word for word. No figure, no zone and no rule changes.
+
+- **A licence as the only solid sécurité** (bac pro and bac techno). « Solide » measures the entry, and it holds for licences as well as for BTS. But a
+  student could read it as a safe year. When ALL the solid sécurités of the list are licences, a sentence says so right under their count, in « Mes vœux »
+  and on the one-page list. It replaces the usual note there, and the one-page list's footer does not repeat the figure. With one solid BTS or BUT in the
+  list, today's note is unchanged; a bac général sees nothing new.
+  - The rate (17,6 % techno, 6,4 % pro) and its cohort come from the warehouse (`voeux.reussite_licence`); no figure, no sentence.
+  - « Solid » keeps its one definition: `voeux.read_list` and its twin `readList` now also return the codes they counted (`solides_codes`), and the page
+    (`licenceSeuleTxt`) only looks at the diploma of these codes.
+  - The shared list, read by someone else, does not carry the sentence.
+- **After « Enregistrer mon profil »** (`pfSuite`). The next step was an 18 px link in the text. It is now « Et maintenant ? » and real buttons: « Voir où je me
+  situe », « Chercher une formation », « Je ne sais pas quoi faire », each with a line of help. Outside terminale there are two: « Voir les formations » and « Je
+  ne sais pas quoi faire ». « Revenir à la formation que vous regardiez » stays first, and then it is the page's one yellow button. The card « Ce que votre profil
+  change » hides its two buttons that lead to the same pages while these are shown; they come back on the next visit or the next change.
+- **The Céreq sentence** of the card « Après la formation »: « Les enquêtes du Céreq comptent aussi l'emploi à l'étranger. C'est une des raisons de notre correction
+  vers le bas. » It is printed at level D only, the only estimates made by lowering the Céreq's figure. The tile does not repeat it, and it never gives a number of
+  points: the share due to work abroad was never measured.
+
+Red teams extended, none added: `redteam_textes11.py` TX3 (both readings on 12 lists, the two real cases, 11 more seeded bugs), `redteam_tour6.py` SX1 (6 more),
+`redteam_apport.py` AP3 and `redteam_explique.py` EX3 (4 more).

@@ -110,8 +110,9 @@ def ap2(c: Ctx):
 
 @check("AP3 the next step after the profile answers: « Où je me situe », or the reorientation page")
 def ap3(c: Ctx):
-    vp = RB.top(c.js, "viewProfil") + RB.top(c.js, "profileForm")
-    ok = 'href="${isReo(p) ? "#/reorientation" : "#/parcours"}">Étape suivante : ${isReo(p) ? "voir les formations" : "voir où vous vous situez"} →</a>' in vp
+    vp, s = RB.top(c.js, "viewProfil"), RB.top(c.js, "pfSuite")      # owner, 2026-12-30: buttons; the words and the drawing in tour6 SX1
+    ok = ('const pas = isReo(p) ? [["#/reorientation", "Voir les formations"],' in s and ': [["#/parcours", "Voir où je me situe",' in s
+          and 'href="${href}"' in s and "pfSuite(p, retour)" in vp)
     return ok, "wired" if ok else "the step leads elsewhere, or its words name another page"
 
 
@@ -157,7 +158,8 @@ MUTANTS = [
     ("the newer campaign forgotten at home", "js", "${yearsSpan()}${recentTxt()}.", "${yearsSpan()}.", ap1),
     ("the newer campaign said without data", "js", "META && META.recente ?", "META ?", ap1),
     ("the campaign unescaped", "js", "et ceux de ${esc(META.recente)}", "et ceux de ${META.recente}", ap1),
-    ("the step leads to the bare list", "js", '"#/reorientation" : "#/parcours"}">Étape', '"#/reorientation" : "#/carte"}">Étape', ap3),
+    ("the step leads to the bare list", "js", ': [["#/parcours", "Voir où je me situe"', ': [["#/carte", "Voir où je me situe"', ap3),
+    ("the adult sent to the bac's page", "js", '[["#/reorientation", "Voir les formations"]', '[["#/parcours", "Voir les formations"]', ap3),
     ("the number of years typed", "js", "${fmt(metaYears().length)} ans", "4 ans", ap4),
     ("the official site unlinked", "js", '<strong>Trouver des idées :</strong> <a href="https://app.avenirs.onisep.fr/"', '<strong>Trouver des idées :</strong> <a href="#"', ap4),
     ("the server says it always", SEO, "annees_txt", lambda r=None: f"{config.years_span()}, et ceux de {max(config.YEARS) + 1} quand les fiches les publient", ap1),

@@ -220,7 +220,7 @@ function readList(vx) {
     if (sureBg && !large) msgs.push(["info", "aucune_securite_large"]);
     if (n.nouvelle) msgs.push(["info", "nouvelle"]);
   }
-  return { n: vx.length, zones: n, securite_sure: sure, securite_large: large, filets: nets.length, filets_codes: nets.map((v) => (v.cod_aff_form === undefined ? null : v.cod_aff_form)), situes: situated, messages: msgs.map(([niveau, code]) => ({ niveau, code })) };
+  return { n: vx.length, zones: n, securite_sure: sure, solides_codes: ok.map((v) => (v.cod_aff_form === undefined ? null : v.cod_aff_form)), securite_large: large, filets: nets.length, filets_codes: nets.map((v) => (v.cod_aff_form === undefined ? null : v.cod_aff_form)), situes: situated, messages: msgs.map(([niveau, code]) => ({ niveau, code })) };
 }
 function voeuxLocal(d, p) {
   const { band, g, given } = lectureOf(p);
