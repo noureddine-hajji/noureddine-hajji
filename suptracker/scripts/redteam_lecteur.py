@@ -12,12 +12,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import nodefile  # noqa: E402
 from redteam_chiffres import top  # noqa: E402
 
 APP = ROOT / "suptracker" / "static" / "app.js"
@@ -41,7 +41,7 @@ def boutons(js: str) -> list:
     const N = 'BTS <b>"x"</b>, Lycée A', out = [];
     for (const v of [[], ["1"], Array.from({ length: 20 }, (_, i) => String(i + 10))]) { voeux.v = v; basket.v = v; voeuxApp.v = v; out.push([voeuButton("1", false, N), compareButton("1", N), appVoeuButton("1", N), voeuButton("1", true), compareButton("1"), appVoeuButton("1")]); }
     console.log(JSON.stringify(out));"""
-    r = subprocess.run(["node", "-e", prog], capture_output=True, text=True, timeout=60)
+    r = nodefile.run(["node", "-e", prog], capture_output=True, text=True, timeout=60)
     if r.returncode:
         return [("does not run", r.stderr[-200:])]
     bad, nom = [], 'BTS &lt;b&gt;&quot;x&quot;&lt;/b&gt;, Lycée A'
@@ -123,6 +123,9 @@ const { chromium } = require("playwright");
     o.voeux = await aller('#view a[href^="#/f/"]', 2); await p.waitForSelector('.vx-jpo a[href="#/f/7377"], #vx-jpo a[href="#/f/7377"]').catch(() => 0);
     const jpo = await p.evaluate(() => { const x = [...document.querySelectorAll('#view a[href="#/f/7377"]')].find((a) => !a.closest("details") && a.getBoundingClientRect().top + scrollY > 1500); if (x) x.id = "essai-jpo"; return !!x; });
     o.bas = jpo ? await aller("#essai-jpo", 0, false, true) : ["no link far down the page"].map(() => false);
+    // none of the three texts kept for the place is in the fold (a long « Détail » read far down): the link alone opens it again
+    await p.goto(B + "/#/s/licence%20droit"); await p.waitForSelector("#carte-items .carte-rc .zbadge"); await p.waitForTimeout(1200);
+    await p.evaluate(() => { window.reperes = () => []; }); o.nu = await aller('#carte-items .cc-more a[href^="#/f/"]', 5, true); await p.reload();
     }
     if (fait("tard")) {
     // « Détail » opened with the keyboard while the badges are still on their way: they redraw the cards, the title of the fold keeps the focus
@@ -182,11 +185,11 @@ const { chromium } = require("playwright");
 """
 
 
-ATTENDUS = {"cartes", "sens", "garde", "liste", "pli", "plifrais", "barre", "voeux", "bas", "titre", "lien", "offres", "ferme", "tot", "appris", "champ", "onglet", "deborde"}
+ATTENDUS = {"cartes", "sens", "garde", "liste", "pli", "plifrais", "nu", "barre", "voeux", "bas", "titre", "lien", "offres", "ferme", "tot", "appris", "champ", "onglet", "deborde"}
 
 
 def navigateur(base: str, a: str = "", z: str = "", seul: str = "", partie: str = "") -> list:
-    r = subprocess.run(["node", "-e", PROG, base, a, z, seul, partie], capture_output=True, text=True, timeout=280)
+    r = nodefile.run(["node", "-e", PROG, base, a, z, seul, partie], capture_output=True, text=True, timeout=280)
     if r.returncode:
         return [("crash", r.stderr[-300:])]
     d = json.loads(r.stdout)
@@ -200,7 +203,7 @@ def navigateur(base: str, a: str = "", z: str = "", seul: str = "", partie: str 
                 bad.append((nom, "zone not explained", len(o["sens"]), sum(o["sens"])))
             if not o["garde"]:
                 bad.append((nom, "name lost"))
-        bad += [(nom, w, o[w]) for w in ("liste", "pli", "plifrais", "barre", "voeux", "bas", "titre", "lien", "offres", "ferme", "tot", "appris", "champ", "onglet", "metiers") if not all(o.get(w, [True]))]
+        bad += [(nom, w, o[w]) for w in ("liste", "pli", "plifrais", "nu", "barre", "voeux", "bas", "titre", "lien", "offres", "ferme", "tot", "appris", "champ", "onglet", "metiers") if not all(o.get(w, [True]))]
         if o["deborde"] > 0:
             bad.append((nom, "scroll", o["deborde"]))
         if not partie and set(o) - {"metiers"} != ATTENDUS:
@@ -236,8 +239,8 @@ VIVANTS = [
     ("the fold's title lost when the cards are drawn again", 'const carte = on && (cle || on.tagName === "SUMMARY") ?', "const carte = on && cle ?", "tard"),
     ("the card's title for the link in « Détail » when the cards are drawn again", "b = k ? pareils(k)[rang] :", "b = k ? pareils(k)[0] :", "tard"),
     ("a fold opened for a link of another one", "&& pliMot(x) === pli)", ")", "lent"),
-    ("« Retour » before the page is drawn: nothing said, no focus", " else if (backTo !== null && location.href !== premiereAdresse) a11yFirst = false;", "", "lent"),
-    ("the same page drawn again taken for another one", "backTo !== null && location.href !== premiereAdresse) a11yFirst", "backTo !== null) a11yFirst", "suite"),
+    ("« Retour » before the page is drawn: nothing said, no focus", "  if (encore) premiereAdresse = location.href; else if (backTo !== null) a11yFirst = false;\n", "", "lent"),
+    ("the same page drawn again taken for another one", "if (encore) premiereAdresse = location.href; else if (backTo !== null)", "if (backTo !== null)", "suite"),
     ("a fold told by words that come late", '[...s.childNodes].filter((n) => !(n.matches && n.matches(".sr-only")))', "[...s.childNodes]", "suite"),
     ("a field the student reached taken for one the page focused", "(act.dataset.pose && charge && ", "(charge && ", "suite"),
     ("two offers of a CFA with one name", "return [titreCourt(o.formation || \"\"), o.etablissement, ...(k.length > 2 ? [`${k.length} parcours`] : k)]", "return [o.etablissement]", "offres"),
