@@ -8955,7 +8955,7 @@ Lot M (quality):
 - Filters: a right-hand dropdown opens towards the left when it would leave the window (800-1280 px).
 
 The owner's three decisions:
-- With an average, a published bracket 15 points wide or more is THE figure (« entre 12,5 % et 73 % », « chiffres publiés »),
+- With an average, a published bracket 15 points wide or more is THE figure (« entre 12,5 % et 73 % », « chiffres calculés » since 30 December),
   the narrow estimate second (`posMainTxt`, `posWhoTxt`), on the search card, L'essentiel, Mes vœux and the one-page sheet.
 - Without a keyword, the formations absent from the latest Parcoursup map come last in the search list (`absLast`).
 - A zone of medium or weak reliability is drawn dashed and lighter (`z-fiab-moyenne`, `z-fiab-faible`).
