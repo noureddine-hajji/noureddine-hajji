@@ -554,24 +554,27 @@ def ds9(c: Ctx):
         return first[y] if y == 0 else None
 
     first: dict = {}
-    every = {0, 1, 2, 3}
+    n_years = len(VG.config.YEARS)                           # the numbers follow the campaigns: 2026 joins config.YEARS one day
+    asked, every, last = 10 * n_years, set(range(n_years)), n_years - 1
+    in_time = lambda s: 180 // s                             # calls answered within 180 s when each one takes `s` seconds
+    slow = max(s for s in range(1, 60) if in_time(s) >= asked // 2)
     # name -> (the API, overall, exit code of --strict, lost calls of the report)
     cases = {"every call answers": (lambda t, y, k, n: 50.0, "PASS", 0, 0),
              "one call lost": (lost({0}, 1), "PASS", 0, 1),
              "half of a year lost": (lost({0}, 5), "PASS", 0, 5),
              "six of ten lost in one year": (lost({0}, 6), "DEGRADED", 1, 6),
-             "a whole year lost": (lost({3}, 10), "DEGRADED", 1, 10),
-             "every call lost": (lost(every, 10), "DEGRADED", 1, 40),
+             "a whole year lost": (lost({last}, 10), "DEGRADED", 1, 10),
+             "every call lost": (lost(every, 10), "DEGRADED", 1, asked),
              "one mismatch": (wrong_among(0), "FAIL", 1, 0),
              "one mismatch and one lost call": (wrong_among(1), "FAIL", 1, 1),
              "one mismatch and nine lost calls": (wrong_among(9), "FAIL", 1, 9),
              "no answer before the last round": (lambda t, y, k, n: 50.0 if n >= len(VG.LIVE_PAUSES) else None, "PASS", 0, 0),
              "back after half a minute": (lambda t, y, k, n: 50.0 if t.t >= 30 else None, "PASS", 0, 0),
              "a slow API (3 s a call)": (lambda t, y, k, n: (3, 50.0), "PASS", 0, 0),
-             "9 s a call: half of each year asked in time": (lambda t, y, k, n: (9, 50.0), "PASS", 0, 20),
-             "10 s a call: too few asked in time": (lambda t, y, k, n: (10, 50.0), "DEGRADED", 1, 22),
+             "the slowest API that passes: half of each year asked in time": (lambda t, y, k, n: (slow, 50.0), "PASS", 0, asked - in_time(slow)),
+             "one second slower: too few asked in time": (lambda t, y, k, n: (slow + 1, 50.0), "DEGRADED", 1, asked - in_time(slow + 1)),
              "one call that always hangs": (lambda t, y, k, n: (999, 50.0) if k == hang(y, k) else 50.0, "PASS", 0, 1),
-             "a dead API that hangs": (lambda t, y, k, n: (999, 50.0), "DEGRADED", 1, 40)}
+             "a dead API that hangs": (lambda t, y, k, n: (999, 50.0), "DEGRADED", 1, asked)}
     bad = []
     for name, (api, overall, code, n_lost) in cases.items():
         first.clear()
@@ -581,9 +584,9 @@ def ds9(c: Ctx):
             bad.append((name, rep["overall"], got_code, got_lost))
         if spent > 180 + 15:                                 # the promise, written here: about three minutes, whatever the API does
             bad.append((name, f"{spent:.0f} s"))
-        if (f"{n_lost} of 40 calls got no answer in the time allowed" in md) != bool(n_lost) or (rep["n_degraded_checks"] > 0) != bool(n_lost):
+        if (f"{n_lost} of {asked} calls got no answer in the time allowed" in md) != bool(n_lost) or (rep["n_degraded_checks"] > 0) != bool(n_lost):
             bad.append((name, "the lost calls are not said or not counted"))
-        if {r["n_sampled"] for r in rep["taux_live"]} != {10} or calls > 160:
+        if {r["n_sampled"] for r in rep["taux_live"]} != {10} or calls > 4 * asked:
             bad.append((name, "sample or calls", calls))
     return not bad, f"{len(cases)} cases; {bad[:4]}"
 
@@ -617,7 +620,8 @@ console.log(JSON.stringify(reps.map((v) => verificationCard(v))));"""
     if r.returncode:
         return False, r.stderr[-300:]
     got = [re.findall(r'échantillon\)</td><td>\d+</td><td class="num">([^<]*)</td><td class="num">([^<]*)</td>', h) for h in json.loads(r.stdout)]
-    want = [[("5", "0")] + [("10", "0")] * 3, [("10", "0")] * 4, [("10", "0")] * 4]
+    n = len(VG.config.YEARS)
+    want = [[("5", "0")] + [("10", "0")] * (n - 1), [("10", "0")] * n, [("10", "0")] * n]
     return got == want and rep["overall"] == "PASS", f"{rep['overall']}; (compared, gaps) per year {got}"
 
 

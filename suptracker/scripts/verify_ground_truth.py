@@ -164,7 +164,8 @@ def _same(a, b) -> bool:
 # away an hour of build. A lost call is asked again in a later round, after a growing pause, not twice in a row on the same
 # hiccup. A healthy API answers the 40 calls in well under a minute; no call starts after LIVE_BUDGET seconds. Two limits:
 # httpx counts its timeout for each read, not for the whole call, so a server that sends a byte now and then can hold the last
-# call longer (the job's own time limit remains); and an API slower than 9 s a call leaves too few answers: not evaluable, the build stops.
+# call longer (the job's own time limit remains); and an API slower than 9 s a call (four campaigns; 7 s with five) leaves
+# too few answers: not evaluable, the build stops.
 LIVE_PAUSES = (0, 5, 15, 40)       # seconds before each round
 LIVE_TIMEOUT = 15                  # seconds of silence before a call is lost
 LIVE_BUDGET = 180

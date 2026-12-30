@@ -1938,7 +1938,7 @@ The suite also checks:
   stops asking after 180 s (2026-12-30: one lost call of 40 had thrown away an hour of build). A year with fewer than half of its
   sample answered is `not_evaluable` and stops `--strict`, as before; above that, the lost calls are printed and counted
   (`n_errors`, `n_degraded_checks`) and the report passes. The page « Qualité » shows under « Évaluables » the values really
-  compared (asked less lost). An API slower than 9 s a call leaves too few answers and stops the build. Red teams DS9 and DS10
+  compared (asked less lost). An API slower than 9 s a call (four campaigns; 7 s with five) leaves too few answers and stops the build. Red teams DS9 and DS10
   (`redteam_donnees.py`);
 - that bounds hold, keys are unique, links are one-to-one, and every row belongs to exactly one lineage.
 

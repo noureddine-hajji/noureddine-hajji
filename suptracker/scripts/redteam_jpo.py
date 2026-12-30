@@ -785,6 +785,11 @@ def j12(c: Ctx):
     def other(name):
         return lambda d, con, w: (later_fetch(d), (w / name).write_bytes(b"another file"))
 
+    def same_size(d, con, w):                     # only its content tells it from the published one
+        later_fetch(d)
+        f = w / "suptracker.duckdb"
+        f.write_bytes(f.read_bytes()[::-1])
+
     def pointer_gone(d, con, w):
         later_fetch(d)
         (d.parent / "entrepot.json").unlink()
@@ -818,6 +823,7 @@ def j12(c: Ctx):
         "the same, and a wrong row on that page": (same_day(sql("UPDATE jpo_date SET debut = DATE '2027-03-14' WHERE ref_url = 'https://e.fr/jpo2'")), today, built, False),
         "a warehouse just built": (other("suptracker.duckdb"), today, built, False),
         "an open days' file just built": (other("rapport_textes.duckdb"), today, built, False),
+        "a warehouse just built, of the same size": (same_size, today, built, False),
         "no published warehouse": (pointer_gone, today, built, False),
         "the fingerprint unchanged": (fingerprint("a" * 64), today, built, False),
         "the fingerprint unreadable": (fingerprint(""), today, built, False),
@@ -1152,6 +1158,7 @@ SOURCE_MUTANTS += [
     ("attente", "a second fetch's day not counted", "        jours.add(fin)\n", "", "J12"),
     ("attente", "no hour for the fetch before the build", "FETCH_HOURS = 6 ", "FETCH_HOURS = 0 ", "J12"),
     ("attente", "a day for the fetch before the build", "FETCH_HOURS = 6 ", "FETCH_HOURS = 24 ", "J12"),
+    ("attente", "only the size of a published file is read", 'entrepot.sha256(f) != info["sha256"]', 'f.stat().st_size != info["taille"]', "J12"),
     ("attente", "a database of another name may wait", '    if db.name != "suptracker.duckdb":', "    if False:", "J12"),
     ("attente", "wrong rows tolerated", '    faux = [r for r in ecarts if r[7] != "fiche"]', "    faux = []", "J12"),
     ("attente", "wrong rows of a page tolerated", " or ici.get((r[0], r[6])) != avant.get((r[0], r[6])):", ":", "J12"),

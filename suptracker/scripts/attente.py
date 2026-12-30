@@ -23,7 +23,8 @@ Nothing is guessed here, and there is no tolerated share of differences:
 
 What it does not see:
   - the rows of a fiche read again since the build are not compared, whatever they say, even when its text did not change: 6,552
-    fiches on 26 December 2026, a third of those with an open day. The build's gate compared them before it published;
+    fiches on 26 December 2026, a third of those with an open day. The build's gate compared the open days before it published. For
+    the vœux multiples no gate does: a wrong group on fiches read again since passes until the next build;
   - a fiche keeps only its last reading day (etat.csv): one that changed a week ago and was read again today counts 0 days. The
     site pages, the other fiches and fraicheur.py keep the alarm;
   - sites and Onisep versions carry a day, not an hour: for them « later than the build less 6 h » is judged by day, so the real
