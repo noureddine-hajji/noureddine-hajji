@@ -18067,6 +18067,7 @@ cod_aff_form,status,lu_le,n_liens,n_lus,raison
 38402,failed,20261221071409,0,0,fiche
 38403,failed,20261221071410,0,0,fiche
 38404,failed,20261221071410,0,0,fiche
+38405,todo,,,,
 38406,failed,20261221071410,0,0,fiche
 38407,failed,20261221071410,0,0,fiche
 38409,failed,20261221071411,0,0,fiche
@@ -27520,6 +27521,7 @@ cod_aff_form,status,lu_le,n_liens,n_lus,raison
 55605,todo,,,,
 55606,todo,,,,
 55607,todo,,,,
+55608,todo,,,,
 55614,todo,,,,
 55616,todo,,,,
 55617,todo,,,,
@@ -28035,6 +28037,7 @@ cod_aff_form,status,lu_le,n_liens,n_lus,raison
 56527,todo,,,,
 56528,todo,,,,
 56532,todo,,,,
+56535,todo,,,,
 56536,todo,,,,
 56538,todo,,,,
 56539,todo,,,,
