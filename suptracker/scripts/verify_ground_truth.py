@@ -12,7 +12,10 @@ Checks, for every campaign 2022–2025:
      pipeline failure); any other difference is a pipeline "fail".
   3. taux_acces_ens fidelity: warehouse value == value in the raw upstream Parquet,
      re-read independently with pyarrow (no DuckDB transform), and optionally
-     == the live SIES records API for a random sample (--live N)
+     == the live SIES records API for a random sample (--live N). One value that differs is
+     a fail, however many calls were lost. A call without an answer is asked again in later
+     rounds; a year is "not evaluable" (the report is DEGRADED, --strict stops) when fewer
+     than half of its sample answered; above, the calls lost are printed and counted
   4. bounds: SIES shares within [0, 100]
   5. structure: unique (session, cod_aff_form), every row in exactly one lineage
 Then writes the longitudinal continuity report (% of 2025 formations linked back).
@@ -29,6 +32,7 @@ import json
 import math
 import random
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -156,44 +160,81 @@ def _same(a, b) -> bool:
     return abs(a - b) < 1e-9
 
 
-def check_taux_live(con, n: int, seed: int = 0) -> list[dict]:
+# The live sample asks a public API that loses a call now and then: on 30 December 2026 one call of 40 without an answer threw
+# away an hour of build. A lost call is asked again in a later round, after a growing pause, not twice in a row on the same
+# hiccup. A healthy API answers the 40 calls in well under a minute; no call starts after LIVE_BUDGET seconds. Two limits:
+# httpx counts its timeout for each read, not for the whole call, so a server that sends a byte now and then can hold the last
+# call longer (the job's own time limit remains); and an API slower than 9 s a call (four campaigns; 7 s with five) leaves
+# too few answers: not evaluable, the build stops.
+LIVE_PAUSES = (0, 5, 15, 40)       # seconds before each round
+LIVE_TIMEOUT = 15                  # seconds of silence before a call is lost
+LIVE_BUDGET = 180
+# The floor: half of EACH year's sample. This check looks for a year read from the wrong file or column, which shows on nearly
+# every row (check_taux_raw already compares every row with the file). A fault touching half of the rows would escape 5 answers
+# one time in 32; with fewer answers, or a year without any, the check says nothing and says so.
+LIVE_FLOOR = 0.5
+
+
+def live_status(n_sampled: int, n_errors: int, n_mismatch: int) -> str:
+    """A mismatch fails, always; then too few answers = not evaluable; lost calls above the floor stay in the report."""
+    answered = n_sampled - n_errors
+    if n_mismatch:
+        return "fail"
+    return "pass" if answered and answered >= LIVE_FLOOR * n_sampled else "not_evaluable"
+
+
+def ask_live(calls: list[tuple]) -> dict:
+    """{call: the API's rows} for each (dataset id, cod_aff_form) that answered; a call absent from it was lost."""
     import httpx
 
+    got: dict = {}
+    end = time.monotonic() + LIVE_BUDGET
+    for pause in LIVE_PAUSES:
+        left = [c for c in calls if c not in got]
+        if not left or time.monotonic() + pause >= end:
+            break
+        time.sleep(pause)
+        for ods_id, k in left:
+            rest = end - time.monotonic()
+            if rest <= 0:
+                break
+            try:
+                r = httpx.get(config.records_url(ods_id), timeout=min(LIVE_TIMEOUT, rest), params={
+                    "select": "cod_aff_form,taux_acces_ens", "where": f'cod_aff_form="{k}"', "limit": 1})
+                r.raise_for_status()
+                got[ods_id, k] = r.json().get("results", [])
+            except Exception:  # noqa: BLE001 - a lost call is asked again, then counted in the report, never hidden
+                pass
+    return got
+
+
+def check_taux_live(con, n: int, seed: int = 0) -> list[dict]:
     out = []
     rng = random.Random(seed)
     # the id each campaign was really ingested from (the rolling id moves to the next campaign when SIES publishes it)
     from suptracker.ingest import load_manifest
     man = load_manifest()
     ids = {d.year: (man.get(d.key) or {}).get("ods_id") or d.ods_ids[-1] for d in config.DATASETS if d.kind == "voeux"}
+    samples = {}
     for year in config.YEARS:
         keys = [r[0] for r in con.execute(
             "SELECT cod_aff_form FROM core.formation_year WHERE session = ? AND taux_acces_ens IS NOT NULL",
             [year]).fetchall()]
-        sample = rng.sample(keys, min(n, len(keys)))
-        mism, errors = [], 0
-        for k in sample:
-            res = None
-            for attempt in range(2):
-                try:
-                    r = httpx.get(config.records_url(ids[year]), timeout=30, params={
-                        "select": "cod_aff_form,taux_acces_ens", "where": f'cod_aff_form="{k}"', "limit": 1})
-                    r.raise_for_status()
-                    res = r.json().get("results", [])
-                    break
-                except Exception:  # noqa: BLE001 - network errors are reported, not hidden
-                    if attempt == 1:
-                        errors += 1
-            if res is None:
-                continue
+        samples[year] = rng.sample(keys, min(n, len(keys)))
+    # one formation of each year in turn: a check cut short by its budget leaves no year aside
+    got = ask_live([(ids[y], s[i]) for i in range(n) for y, s in samples.items() if i < len(s)])
+    for year, sample in samples.items():
+        answers = {k: got[ids[year], k] for k in sample if (ids[year], k) in got}
+        mism = []
+        for k, res in answers.items():
             up = _to_float(res[0].get("taux_acces_ens")) if res else None
             wh = con.execute("SELECT taux_acces_ens FROM core.formation_year WHERE session=? AND cod_aff_form=?",
                              [year, k]).fetchone()[0]
             if not res or not _same(up, wh):
                 mism.append(k)
+        errors = len(sample) - len(answers)
         out.append({"session": year, "n_sampled": len(sample), "n_errors": errors, "n_mismatch": len(mism),
-                    "sample_mismatch": mism[:5],
-                    "status": "not_evaluable" if errors == len(sample) else ("pass" if not mism and not errors
-                                                                             else "fail")})
+                    "sample_mismatch": mism[:5], "status": live_status(len(sample), errors, len(mism))})
     return out
 
 
@@ -274,8 +315,12 @@ def render_md(rep: dict) -> str:
     if rep.get("taux_live"):
         L += ["", "## taux_acces_ens vs live SIES records API (random sample)", "",
               "| session | sampled | errors | mismatches | status |", "|---|---|---|---|---|"]
+        lost = sum(r["n_errors"] for r in rep["taux_live"])
         for r in rep["taux_live"]:
             L.append(f"| {r['session']} | {r['n_sampled']} | {r['n_errors']} | {r['n_mismatch']} | {r['status']} |")
+        if lost:
+            L += ["", f"{lost} of {sum(r['n_sampled'] for r in rep['taux_live'])} calls got no answer in the time allowed: "
+                      "the values behind them were not compared."]
     bad = [b for b in rep["bounds"] if b["status"] != "pass"]
     L += ["", "## Bounds", "", "All SIES shares within [0, 100]." if not bad else
           "\n".join(f"- {b['field']}: {b['n_out_of_bounds']} out of bounds" for b in bad)]
@@ -317,8 +362,9 @@ def run(db: Path, raw_dir: Path, live: int = 0) -> dict:
     failed = ([r for r in ident if r["primary"] and r["status"] == "fail"]
               + [r for r in raw + lv if r["status"] == "fail"]
               + [b for b in bounds if b["status"] == "fail"] + [s for s in struct if s["violations"]])
-    degraded = [r for r in lv if r["status"] == "not_evaluable"]
-    overall = "FAIL" if failed else ("DEGRADED" if degraded else "PASS")
+    # a year that lost calls counts as degraded in the report; only a year under the floor makes the whole report DEGRADED
+    degraded = [r for r in lv if r["status"] == "not_evaluable" or r["n_errors"]]
+    overall = "FAIL" if failed else ("DEGRADED" if any(r["status"] == "not_evaluable" for r in lv) else "PASS")
     return {"generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "identities": ident, "taux_raw": raw, "taux_live": lv, "bounds": bounds, "structure": struct,
             "timing": timing, "offer": offer, "continuity": cont, "overall": overall,
@@ -332,7 +378,7 @@ def main(argv=None) -> int:
     ap.add_argument("--out", type=Path, default=config.DB_PATH.parent / "verification",
                     help="report directory; /api/verification reads <warehouse dir>/verification")
     ap.add_argument("--live", type=int, default=0, help="sample size per year for the live API check")
-    ap.add_argument("--strict", action="store_true", help="exit 1 if any primary check fails or is degraded")
+    ap.add_argument("--strict", action="store_true", help="exit 1 if any primary check fails or a year of the live sample is not evaluable")
     a = ap.parse_args(argv)
     rep = run(a.db, a.raw_dir, a.live)
     a.out.mkdir(parents=True, exist_ok=True)

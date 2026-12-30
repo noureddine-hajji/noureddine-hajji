@@ -3,7 +3,8 @@
 # grids (CONTENT files; of etat.csv only (code, status), it is rewritten with each reading date: Codex), the open days, the
 # travel fares, the student-aid pages and the RNCP export. suptracker-data rebuilds after one of those fetches only when this
 # differs from data/harvest_fingerprint.txt (the value of the last published warehouse): a fetch that changed nothing costs no
-# build, and a fetch that changed something never leaves main with a warehouse older than its own data (red team J9).
+# build, and a fetch that changed something is built at the next daily check at the latest; until then the published warehouse
+# waits, 3 days at most (scripts/attente.py, red team J9).
 set -euo pipefail
 {
   git ls-files -s -- data/rapports/harvest \
