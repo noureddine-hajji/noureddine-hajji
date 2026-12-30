@@ -31,6 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import redteam_fiabilite as FB  # noqa: E402  (its Ctx: a mutated module is loaded in memory)
 from redteam_audit8g import con, node  # noqa: E402
 
@@ -144,7 +145,7 @@ def so3(c: FB.Ctx):
             bad.append(("reason", t))
         if any(len(s.split()) > 30 for s in re.split(r"(?<=\.)\s", t)) or re.search(r"chances? d|probabilit|\btu\b", t):
             bad.append(("sentence", t))
-    api = (ROOT / "suptracker" / "api.py").read_text(encoding="utf-8")
+    api = apitext.API.read_text(encoding="utf-8")
     if "Une sécurité est « solide » à partir de 80 %" not in api:
         bad.append("the method help does not give the level")
     return not bad, f"{defs[0][:150]}…; problems {bad[:3]}"

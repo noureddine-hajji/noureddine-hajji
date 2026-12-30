@@ -45,6 +45,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 import nodefile  # noqa: E402
 
@@ -79,7 +80,7 @@ class Ctx:
             return self.py[name]
         if name == "workflow":
             return (WORKFLOWS / "suptracker-data.yml").read_text()
-        return ((ROOT / "scripts" if name in SCRIPTS else PKG) / f"{name}.py").read_text()
+        return apitext.chemin((ROOT / "scripts" if name in SCRIPTS else PKG) / f"{name}.py").read_text()
 
     def module(self, name: str):
         real = importlib.import_module(name if name in SCRIPTS else f"suptracker.{name}")
@@ -578,7 +579,7 @@ def tp5(c: Ctx):
         m = todo.pop()
         if m not in seen and (PKG / f"{m}.py").exists():
             seen.add(m)
-            todo += sorted(rx_imports((PKG / f"{m}.py").read_text()))
+            todo += sorted(rx_imports(apitext.chemin(PKG / f"{m}.py").read_text()))
     got = B.closure()
     if sorted(seen) != got:
         bad.append(("the two readings differ", sorted(seen ^ set(got))[:6]))
@@ -593,7 +594,7 @@ def tp5(c: Ctx):
         bad.append(("a module name computed at run time", dyn))
     out = B.outside()
     STORES = {"analytics", "contact"}                    # their own SQLite / Redis stores, never the warehouse
-    writers = [m for m in out if m not in STORES and re.search(r"CREATE (?:OR REPLACE )?(?:TABLE|SCHEMA)|INSERT INTO|COPY ", (PKG / f"{m}.py").read_text())]
+    writers = [m for m in out if m not in STORES and re.search(r"CREATE (?:OR REPLACE )?(?:TABLE|SCHEMA)|INSERT INTO|COPY ", apitext.chemin(PKG / f"{m}.py").read_text())]
     if writers:
         bad.append(("a module outside the list writes tables", writers))
     must_in = {"build", "ingest", "harmonize", "carte", "search", "precomp", "journey", "staging", "vie"}

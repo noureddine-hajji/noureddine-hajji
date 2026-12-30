@@ -40,6 +40,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402  (lot 1, PR 9: Node programs through a file)
 
 CHECKS = []
@@ -75,7 +76,7 @@ class Ctx:
         self.con = duckdb.connect(str(db), read_only=True)
         self.js = (STATIC / "app.js").read_text()
         self.src = {k: (ROOT / "suptracker" / f).read_text() for k, f in MODS.items()}
-        self.api = (ROOT / "suptracker" / "api.py").read_text()
+        self.api = apitext.API.read_text()
         self._memo = {}
 
     def mod(self, name):

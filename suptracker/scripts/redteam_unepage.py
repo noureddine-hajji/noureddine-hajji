@@ -39,6 +39,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 CHECKS = []
@@ -63,7 +64,7 @@ class Ctx:
         self.js = (STATIC / "app.js").read_text()
         self.css = (STATIC / "style.css").read_text()
         self.jury = (ROOT / "suptracker" / "jury.py").read_text()
-        self.api = (ROOT / "suptracker" / "api.py").read_text()
+        self.api = apitext.API.read_text()
         self.analytics = (ROOT / "suptracker" / "analytics.py").read_text()
 
 

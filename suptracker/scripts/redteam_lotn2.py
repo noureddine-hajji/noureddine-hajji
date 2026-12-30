@@ -42,6 +42,7 @@ import duckdb
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 
 from redteam_audit8j import node  # noqa: E402
 
@@ -65,7 +66,7 @@ class Ctx:
     def __init__(self, **over):
         self.js = over.get("js", (STATIC / "app.js").read_text())
         self.mod_src = over.get("mod", (PKG / "quotas.py").read_text())
-        self.api = over.get("api", (PKG / "api.py").read_text())
+        self.api = over.get("api", apitext.API.read_text())
         self.build = over.get("build", (PKG / "build.py").read_text())
         self.grilles = over.get("grilles", (PKG / "grilles.py").read_text())
         self.parse_src = over.get("parse", (ROOT / "scripts" / "fiche_parse.py").read_text())

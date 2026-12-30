@@ -21,6 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 APP = ROOT / "suptracker" / "static" / "app.js"
 DB = ROOT / "data" / "suptracker.duckdb"
 CHECKS = []
@@ -142,7 +143,7 @@ def agenda(src: str) -> list:
 @check("DF2 agenda: the calendar page's address and one reminder the day before, in each verified date; the route gives the site's address")
 def df2(c: Ctx):
     bad = agenda(c.cal)
-    api = (ROOT / "suptracker" / "api.py").read_text(encoding="utf-8")
+    api = apitext.API.read_text(encoding="utf-8")
     if "CALR.ics(cal, _base(request))" not in api:
         bad.append("the route gives no address")
     return not bad, f"problems {bad[:4]}"

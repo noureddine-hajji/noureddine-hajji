@@ -34,6 +34,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 from redteam_audit8g import node  # noqa: E402  (the same Node helper)
 
 CHECKS = []
@@ -54,7 +55,7 @@ class Ctx:
     def __init__(self, **over):
         self.js = over.get("js", (STATIC / "app.js").read_text())
         self.css = over.get("css", (STATIC / "style.css").read_text())
-        self.api = over.get("api", (PKG / "api.py").read_text())
+        self.api = over.get("api", apitext.API.read_text())
         self.seo = over.get("seo", (PKG / "seo.py").read_text())
         self.tables = over.get("tables", (PKG / "tables.py").read_text())
         self.carte = over.get("carte", (PKG / "carte.py").read_text())
@@ -70,7 +71,7 @@ class Ctx:
                 return importlib.import_module("assets_br")
         else:
             real = importlib.import_module(f"suptracker.{name}")
-            if src == (PKG / f"{name}.py").read_text():
+            if src == apitext.chemin(PKG / f"{name}.py").read_text():
                 return real
         m = types.ModuleType(f"suptracker._mut_{name}")
         m.__package__ = "suptracker"
@@ -303,7 +304,7 @@ def ai5(c: Ctx):
         bad.append("carte._fingerprint does not go through the cache")
     for mod in ("rapports", "doublettes", "cereq", "semblables", "vie", "profil_officiel", "licence_master", "onisep",
                 "multiples", "reconnaissance", "tension", "apprentissage"):
-        src = (PKG / f"{mod}.py").read_text()
+        src = apitext.chemin(PKG / f"{mod}.py").read_text()
         hm = re.search(r"^def _has\(.*?(?=\n\n\n)", src, re.M | re.S)
         if not hm or "TB.has(" not in hm.group(0) or "information_schema" in hm.group(0):
             bad.append(f"{mod}._has asks the catalogue every time")

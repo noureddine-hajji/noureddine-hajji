@@ -36,6 +36,7 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 from redteam_audit8g import node, top  # noqa: E402
 from suptracker import journey as J  # noqa: E402
 
@@ -322,7 +323,7 @@ def tn8(c: Ctx):
     if 'if (!unc && L.bas && c.zone === "securite") unc = "tenue";' not in top(c.js, "zoneWhyData") or "moins de ${fmt(R.tenue_min)} sur 100 sont restés à" not in zw:
         bad.append("« Pourquoi cette zone ? » does not say it")
     for nom, ok in (("solideDef", top(c.js, "solideDef").count("R.tenue_min") == 2), ("FIAB_HELP", "moins de 70 taux comparables sur 100 ont tenu" in top(c.js, "FIAB_HELP")),
-                    ("METHODOLOGY", "moins de 70 taux comparables sur 100 (même" in (ROOT / "suptracker/api.py").read_text(encoding="utf-8")),
+                    ("METHODOLOGY", "moins de 70 taux comparables sur 100 (même" in apitext.API.read_text(encoding="utf-8")),
                     ("the rule", J.ZONE_RULES["tenue_min"] == 70 and "tenue_min: 70.0" in top(c.js, "ZONE_RULES"))):
         if not ok:
             bad.append(("a definition without it", nom))
@@ -457,7 +458,7 @@ def tn4(c: Ctx):
 
 @check("TN5 wiring: META, Mes vœux, the zone tile, the panel, the type served; nothing promised that is absent")
 def tn5(c: Ctx):
-    api, pb, bad = (ROOT / "suptracker/api.py").read_text(encoding="utf-8"), (ROOT / "suptracker/planb.py").read_text(encoding="utf-8"), []
+    api, pb, bad = apitext.API.read_text(encoding="utf-8"), (ROOT / "suptracker/planb.py").read_text(encoding="utf-8"), []
     for ok, w in (('"tenue": _tenue(),' in api, "META"), ('"" : `${tenueHtml(v)}' in c.js, "Mes vœux"), ('tenueHtml(target, "sum-tenue")' in top(c.js, "fillZoneTile"), "the zone tile"),
                   ('"apprentissage", "fili",' in pb, "the type of formation of the page's target"), ("n'est pas encore mesurée" not in c.js, "« pas encore mesurée »"),
                   ("La stabilité d'une zone lue sur la fiche n'est pas mesurée" not in c.js + api, "« n'est pas mesurée »"),

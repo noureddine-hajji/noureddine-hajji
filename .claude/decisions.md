@@ -699,3 +699,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   counts of one campaign keep « chiffres publiés ».
 - Sprint 8.2, Claude's own choices under that decision (30 December 2026): `static/app.js` stays committed and served as it is, and `front/` holds the same
   text by domain (`scripts/decoupe.py`); no minified script (the « script plus petit » of the plan is not delivered). PR 8.1 (one reader for the checks) is postponed.
+- 30 December 2026, PR 8.3: `api.py` is cut into ten parts by moving its code, as the decision of 29 December above allows. No address, answer or word
+  changes (README, « The server in parts »).

@@ -44,6 +44,7 @@ import types
 from pathlib import Path
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -424,7 +425,7 @@ def tr3(c: Ctx):
 @check("TR4 privacy: no parameter, shared-cached, the town never sent, the card filled only while on the page")
 def tr4(c: Ctx):
     bad = []
-    api = (ROOT / "suptracker" / "api.py").read_text()
+    api = apitext.API.read_text()
     if '@app.get("/api/transports")\ndef transports_data():' not in api:
         bad.append("the route takes a parameter or is gone")
     cache_src = (ROOT / "suptracker" / "cache.py").read_text()

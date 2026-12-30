@@ -32,6 +32,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 import redteam_securite_large as SL  # noqa: E402  (the module loader, the node harness and the oracle's journey)
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
@@ -464,7 +465,7 @@ process.stdout.write(JSON.stringify([zoneAxisNote({ taux_zone_source: { taux: 62
         bad.append("the positioning chart does not place the points on the zone's rate")
     if "${esc(zoneAxis())}" not in SL.top(c.js, "zoneLegend"):
         bad.append("the legend does not say what the zone reads")
-    api = (ROOT / "suptracker" / "api.py").read_text()
+    api = apitext.API.read_text()
     if "Le taux lu est celui de vos deux spécialités" not in api:
         bad.append("method text")
     for mod, needle in (("planb", '"taux_zone", "taux_zone_source"'), ("voeux", '"taux_zone", "taux_zone_source"'), ("carte", '"taux_zone": f["taux_zone"]')):

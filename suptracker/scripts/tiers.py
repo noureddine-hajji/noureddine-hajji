@@ -119,13 +119,13 @@ def module_level(base: str, head: str, path: str, cwd: Path = REPO) -> bool:
 
 
 def module_readers(stem: str, root: Path) -> set[str]:
-    """The test files importing a package module, and the test files of every red team importing it."""
-    pat = re.compile(rf"\bimport[^\n]*(?<![\w.]){re.escape(stem)}\b|\bsuptracker\.{re.escape(stem)}\b|(?<![\w.-]){re.escape(stem)}\.py\b")
-    out = {str(t.relative_to(root)) for t in sorted(root.glob("tests/test_*.py")) if pat.search(t.read_text(encoding="utf-8"))}
-    for sc in sorted(root.glob("scripts/*.py")):
-        if pat.search(sc.read_text(encoding="utf-8")):
-            out |= importers(sc.stem, root)
-    return out
+    """The test files importing a package module, and the test files of every red team importing it. A part of the server (`api_*.py`,
+    sprint 8.3) is read through its front door `api` or, as text, through scripts/apitext.py: nobody names the part itself."""
+    noms = "|".join(map(re.escape, [stem, *(("api", "apitext") if stem.startswith("api_") else ())]))
+    pat = re.compile(rf"\bimport[^\n]*(?<![\w.])(?:{noms})\b|\bsuptracker\.(?:{noms})\b|(?<![\w.-])(?:{noms})\.py\b")
+    lecteurs = [re.escape(sc.stem) for sc in sorted(root.glob("scripts/*.py")) if pat.search(sc.read_text(encoding="utf-8"))]
+    nomme = re.compile(rf"\b(?:{'|'.join(lecteurs)})\b") if lecteurs else pat         # `importers` of every one of them, each test read once
+    return {str(t.relative_to(root)) for t in sorted(root.glob("tests/test_*.py")) if pat.search(x := t.read_text(encoding="utf-8")) or nomme.search(x)}
 
 
 def importers(stem: str, root: Path) -> set[str]:

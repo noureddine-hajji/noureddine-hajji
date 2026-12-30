@@ -44,6 +44,7 @@ import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 from suptracker import calendrier as CAL  # noqa: E402
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 STATIC = ROOT / "suptracker" / "static"
@@ -78,7 +79,7 @@ class Ctx:
         self.css = (STATIC / "style.css").read_text()
         self.html = (STATIC / "index.html").read_text()
         self.stats = (STATIC / "stats.js").read_text()
-        self.api = (ROOT / "suptracker" / "api.py").read_text()
+        self.api = apitext.API.read_text()
         self.cache = (ROOT / "suptracker" / "cache.py").read_text()
         self.analytics = (ROOT / "suptracker" / "analytics.py").read_text()
 

@@ -27,6 +27,7 @@ import duckdb
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from scripts import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 os.environ.setdefault("SUPTRACKER_ANALYTICS_DIR", tempfile.mkdtemp())
 from suptracker import api, evolution, rapports, success, tables as TB, voies  # noqa: E402
 
@@ -299,7 +300,7 @@ def re6() -> list:
 
 def re7() -> list:
     lu = (ROOT / "README.md").read_text(encoding="utf-8")
-    src = (ROOT / "suptracker" / "api.py").read_text(encoding="utf-8")
+    src = apitext.API.read_text(encoding="utf-8")
     need = {"README": "redteam_reponse.py" in lu, "CI duration": "tests/test_reponse.py" in json.loads((ROOT / "tests" / "durations.json").read_text()),
             "the page's block": "with TB.une_reponse():" in src and rapports.TB is TB}
     return [k for k, v in need.items() if not v]

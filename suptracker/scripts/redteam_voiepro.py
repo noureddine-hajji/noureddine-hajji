@@ -36,6 +36,7 @@ import types
 from pathlib import Path
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -66,7 +67,7 @@ class Ctx:
     def __init__(self, db: Path | None = None, real: bool = False):
         self.db = db if db and db.exists() else None
         self.real = real
-        self.src = {k: (ROOT / "suptracker" / f"{f}.py").read_text() for k, f in
+        self.src = {k: apitext.chemin(ROOT / "suptracker" / f"{f}.py").read_text() for k, f in
                     (("ts", "tension"), ("ap", "apprentissage"), ("ing", "ingest"), ("aide", "aide"),
                      ("build", "build"))}
         self.js = (ROOT / "suptracker" / "static" / "app.js").read_text()
@@ -515,7 +516,7 @@ def vp6(c: Ctx):
 def vp7(c: Ctx):
     bad = []
     build = c.src["build"]
-    api = (ROOT / "suptracker" / "api.py").read_text()
+    api = apitext.API.read_text()
     # sprint Vitesse: /api/reconnaissance's payload is defined once in precomp.py (the route and the build share it)
     pc = (ROOT / "suptracker" / "precomp.py").read_text()
     if "apprentissage.build(con)" in build and "insertion.build(con" in build and \

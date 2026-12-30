@@ -38,6 +38,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
+import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import memoire  # noqa: E402  (A5.3: CLAUDE.md + .claude/rules)
 CHECKS = []
 
@@ -337,7 +338,7 @@ def po3(c: Ctx):
             bad.append(("policy", path))
     if (CH.policy("/api/jpo/agenda") or (None,))[0] != CH.PUBLIC:
         bad.append("the agenda's policy")
-    api_src = (ROOT / "suptracker" / "api.py").read_text()
+    api_src = apitext.API.read_text()
     body = api_src[api_src.index('@app.get("/api/jpo/liste")'): api_src.index('@app.get("/api/reorientation/voeux")')]
     if "A.record" in body or "bg.add_task" in body or "def jpo_agenda(" in body and "Query(" in body.split("def jpo_agenda(")[1].split(")")[0]:
         bad.append("a list route records an event, or the agenda takes a parameter")
