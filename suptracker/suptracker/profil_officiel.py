@@ -232,13 +232,11 @@ def recente(con) -> int | None:
 
 def suivante(con, cod: str, session: int | None) -> dict | None:
     """Rule 6 (owner, 2026-12-18): the « selon mon profil » figures the formation's Parcoursup fiche publishes for a campaign
-    AFTER the ministry's latest one, quoted as printed, on the page of the ministry's latest campaign only; None elsewhere.
+    AFTER the ministry's latest one, quoted as printed, on the page a student opens only (rapports.page_courante); None elsewhere.
     {"annee", "bacs": {bac: {"candidats", "classes", "propositions", "taux"}}}: a bac without any lycéen candidate is left out.
     Display only: no zone, estimate or check reads it (they keep the ministry's campaign)."""
-    if session is None or not _has(con):
-        return None
-    latest = TB.lire(con, "SELECT max(session) FROM core.formation_year")[0][0]
-    if latest is None or int(session) != int(latest):
+    latest = RP.page_courante(con, cod, session) if _has(con) else None
+    if latest is None:
         return None
     r = con.execute("SELECT max(annee) FROM core.fiche_profil WHERE cod_aff_form = ? AND annee > ?", [str(cod), int(latest)]).fetchone()
     if not r or r[0] is None:
@@ -248,7 +246,7 @@ def suivante(con, cod: str, session: int | None) -> dict | None:
             WHERE cod_aff_form = ? AND annee = ? ORDER BY bac""", [str(cod), r[0]]).fetchall():
         if cand:
             bacs[bac] = {"candidats": cand, "classes": cla, "propositions": prop, "taux": taux}
-    return {"annee": int(r[0]), "bacs": bacs} if bacs else None
+    return {"annee": int(r[0]), "bacs": bacs, **RP.absente(session, latest)} if bacs else None
 
 
 def sans_proposition(con, cods: list[str], bac: str) -> set[str]:

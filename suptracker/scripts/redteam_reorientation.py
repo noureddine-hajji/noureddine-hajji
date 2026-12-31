@@ -652,7 +652,7 @@ def e6(c: Ctx):
     zones = "" if re.search(r"^const ZONES = ", pre, re.M) else re.search(r"^const ZONES = \{.*?^\};", js, re.M | re.S).group(0) + "\n"
     draw = "".join(top(js, n) for n in ("zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "FIAB_HELP", "fiabChip", "zonePillHtml", "ZONE_AXIS", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "zoneOffNote", "zoneAxisNote", "SOLIDE_BADGES") if not re.search(rf"^(?:const|function) {n}\b", pre, re.M))
     harness = r2 + jstext.q4_defs(js, present=pre) + zones + draw \
-        + top(js, "admisBar") + top(js, "summaryBand") \
+        + top(js, "admisBar") + "".join(top(js, n) for n in ("RUPT_TAUX", "ruptureOf", "ruptureCut", "ruptureNote", "deuxCalculs")) + top(js, "summaryBand") \
         + "".join(top(js, n) for n in ("villeLabel", "villeDepart", "haversineKm", "localIso", "fr1er", "frDate", "jpoUrl", "jpoNext", "jpoWhen", "jpoLine")
                   if not re.search(rf"^(?:const|function) {n}\b", pre, re.M))
     vf = top(js, "viewFormation")

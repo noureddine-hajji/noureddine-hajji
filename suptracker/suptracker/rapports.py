@@ -32,6 +32,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+from . import config
 from . import journey as J
 from . import voies as VO
 
@@ -403,16 +404,33 @@ def pick(block: dict | None, dkey: str | None) -> dict | None:
 SEUIL_LIGNE = 20        # = journey.MIN_SERIES_CANDIDATES, the page's DBL_SEUIL
 
 
-def profil_suivant(con, cod: str, session: int | None) -> dict | None:
-    """Owner, 2026-12-22: the next campaign's published figures the page's « pour votre profil » reads by the same chain as the
-    ministry's latest campaign (journey.rates_next is the zones' twin): {"session", "rapport", "fiche": {bac: {taux, annee,
-    candidats}}, "bacs": {bac: {taux, source, n}}}, on the page of the ministry's latest campaign only. The report block carries
-    no `recoupe` (the choice of a figure must not discard it) but `a_venir`: the ministry has no figure of that campaign yet to
-    compare it with, and the page says so (Codex, PR 295)."""
+def page_courante(con, cod: str, session: int | None) -> int | None:
+    """The ministry's latest campaign when `session` is the page a student opens for `cod`: the page of that campaign, or, for a
+    formation that campaign does not hold (back on Parcoursup after a year without: sprint 12.4), the page of its own newest one. None on
+    any older page: the campaign after the ministry's latest one is never quoted there."""
     if session is None or not _has(con, "core", "formation_year"):
         return None
     latest = TB.lire(con, "SELECT max(session) FROM core.formation_year")[0][0]
-    if latest is None or int(session) != int(latest):
+    if latest is None or int(session) > int(latest):
+        return None
+    if int(session) < int(latest) and TB.lire(con, "SELECT max(session) FROM core.formation_year WHERE cod_aff_form = ?", [str(cod)])[0][0] != int(session):
+        return None
+    return int(latest)
+
+
+def absente(session: int, latest: int) -> dict:
+    """{"absente": the ministry's latest campaign} on the page of a formation it does not hold: no zone there, and the pages say so."""
+    return {"absente": latest} if int(session) < latest else {}
+
+
+def profil_suivant(con, cod: str, session: int | None) -> dict | None:
+    """Owner, 2026-12-22: the next campaign's published figures the page's « pour votre profil » reads by the same chain as the
+    ministry's latest campaign (journey.rates_next is the zones' twin): {"session", "rapport", "fiche": {bac: {taux, annee,
+    candidats}}, "bacs": {bac: {taux, source, n}}}, on the page a student opens only (page_courante). The report block carries
+    no `recoupe` (the choice of a figure must not discard it) but `a_venir`: the ministry has no figure of that campaign yet to
+    compare it with, and the page says so (Codex, PR 295)."""
+    latest = page_courante(con, cod, session)
+    if latest is None:
         return None
     from . import profil_officiel as PO
     y, rp, fiche, bacs = int(latest) + 1, None, {}, {}
@@ -453,11 +471,10 @@ def taux_suivants(con, cods: list[str]) -> dict[str, dict]:
 
 
 def campagne_suivante(con, cod: str, session: int | None) -> dict | None:
-    """The newest report of `cod` for a campaign after SIES's latest one, on the page of SIES's latest campaign only."""
-    if session is None or not _has(con, "core", "rapport") or not _has(con, "core", "formation_year"):
-        return None
-    latest = TB.lire(con, "SELECT max(session) FROM core.formation_year")[0][0]
-    if latest is None or session != latest:
+    """The newest report of `cod` for a campaign after SIES's latest one, on the page a student opens only (page_courante).
+    `precedent`: the official rate of the page's own campaign, only when both are calculated alike (config.RUPTURES: 2024 and 2026 are not)."""
+    latest = page_courante(con, cod, session) if _has(con, "core", "rapport") else None
+    if latest is None:
         return None
     r = con.execute("SELECT max(session) FROM core.rapport WHERE cod_aff_form = ? AND session > ?", [cod, latest]).fetchone()
     if not r or r[0] is None:
@@ -475,7 +492,7 @@ def campagne_suivante(con, cod: str, session: int | None) -> dict | None:
         p = sum(x["en_position"] or 0 for x in rows)
         if c:
             bacs[bac] = {"taux": rate(p, c), "confirmes": c, "en_position": p, "fragile": c < SEUIL_LIGNE}
-    prev = con.execute("SELECT taux_acces_ens FROM core.formation_year WHERE cod_aff_form = ? AND session = ?", [cod, latest]).fetchone()
+    prev = con.execute("SELECT taux_acces_ens FROM core.formation_year WHERE cod_aff_form = ? AND session = ?", [cod, session]).fetchone()
     return {"session": b["session"], "source": b["source"], "capture": b["capture"], "archive": b["archive"], "recoupe": b["recoupe"],
-            "confirmes": b["confirmes"], "en_position": b["en_position"], "taux": b["taux_global"], **peu(b["confirmes"]), "bacs": bacs,
-            "precedent": {"session": latest, "taux": prev[0] if prev else None}}
+            "confirmes": b["confirmes"], "en_position": b["en_position"], "taux": b["taux_global"], **peu(b["confirmes"]), "bacs": bacs, **absente(session, latest),
+            "precedent": {"session": session, "taux": prev[0] if prev else None} if config.meme_calcul("taux_acces_ens", session, b["session"]) else None}

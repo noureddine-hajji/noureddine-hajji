@@ -729,6 +729,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   the site does not know is said (« Frais de la formation : non connus ici, à demander à l'établissement. »). Kept: outside terminale the student's own
   estimate opens the tab (26 November 2026). An independent review scored the first version 78/100, a second one the corrected version 88/100, before
   its last corrections; their points are locked by `redteam_fiche_courte.py`.
+
 - 2026-12-30 (sprint 10), the comparator with a formation no longer published. The owner accepted the sentences with one change, word for word: « définir
   plutot le titre raccourci de celle ci que le no de la formation ». The page says « Une formation de votre comparateur ([titre]) n'est plus publiée :
   elle n'est pas dans ce tableau. », button « La retirer du comparateur », in the plural when there are several; when none is published any more, « Les
@@ -743,3 +744,24 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   says that the Céreq's surveys also count jobs abroad, one reason for our correction downwards. The texts of the éducateur spécialisé and of the
   ascensoriste, the fourth pending item, had been settled by the messages v62. The sentence of (1) is the third one of `app.js` to name « oui, si »: a new name goes
   there too.
+
+- **31 December 2026, sprint 12.3: the caveat beside every rate a search engine reads.** The owner typed « oui, lance le sprint 12 » on
+  30 December 2026, after the plan that describes this correction. The indexable pages of 710 new formations of the 2027 map printed a 2026
+  access rate without the site's own sentence « Des résultats des campagnes passées, pas des chances d'admission. »; it now stands under the
+  rate, as on the other pages (`redteam_google11.py` GO10 locks it for every page type). No figure changes and no earlier decision is
+  changed. The sentence is the site's existing one; the owner then typed « Lance le plan complet en
+  autonomie comme précédemment » (30 December 2026), and reads the words of each correction when it is published.
+
+- **31 December 2026, sprint 12.4: the page of a formation back after a year without ministry figures leads with its 2026 rate.** The owner
+  typed « oui, lance le sprint 12 » on 30 December 2026, after the plan that describes this correction. The search card and « Mes vœux »
+  printed the 2026 rate of 30203, 36155, 43425 and 45607 while their page, its title and its description printed 2024 alone. Two others were
+  found by query, 8633 and 13416 (« Mes vœux » and page; they are not on the 2027 map). It extends the owner's rule of 18 December 2026
+  (rule 6 of `donnees.md`: the next campaign's figures « on SIES's latest campaign page only »): such a formation has no such page, so its
+  own newest record's page shows them; an older page of any formation still shows none. The rule of 24 December (the 2026 rate as the large
+  figure) then applies as it is. Claude's own choices, not put to the owner one by one: the official 2024 rate and the 2026 one are not
+  calculated alike, so nothing compares them and one sentence says so; the description a search engine quotes says « chiffre fragile »
+  under 20 candidates, on every formation page, and « ancien calcul » beside a 2024 rate that follows a 2026 one. On these pages the estimate
+  for a bac techno or pro (owner, 18 December 2026: folded under the official rate) says in sight that it is made on 2024, under the former
+  calculation, and carries no margin (29 December 2026: the margins were measured within one campaign). The owner then typed « Lance le plan complet
+  en autonomie comme précédemment » (30 December 2026), and reads the words of each correction when it is published. An independent review
+  scored the first version 84/100 and the corrected one 92/100 (`redteam_revenues.py`).

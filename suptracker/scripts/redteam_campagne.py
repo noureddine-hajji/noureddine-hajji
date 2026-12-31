@@ -273,7 +273,15 @@ def cs4(c: Ctx):
     if pr.count("campagne_suivante") != 3 or 'const seul = !!was0 && (was0.source === "officiel" || (was0.kind === "aucun" && !["bt", "bp"].includes(prof.serie)))' not in pr \
             or "const was = !seul ? was0\n" not in pr:
         bad.append("profileRate reads the next campaign's rate outside the no-figure case")
-    ailleurs = c.js.replace(top(c.js, "viewNouvelle"), "").replace(pr, "")
+    # sprint 12.4: deuxCalculs reads it to say that two rates are not calculated alike, and prints neither
+    dc = top(c.js, "deuxCalculs")
+    if dc.count("campagne_suivante") != 1 or "ruptureNote(ans, RUPT_TAUX" not in dc or "sv.taux}" in dc:
+        bad.append("deuxCalculs does more than tell the two calculations apart")
+    # and L'essentiel's « Votre zone » tile, only to say that there is no zone on a page the ministry's latest campaign does not hold
+    zt = "const { absente } = d.campagne_suivante || {};"
+    if top(c.js, "summaryBand").count("campagne_suivante") != 1 or c.js.count(zt) != 1:
+        bad.append("L'essentiel reads more than the absence from the ministry's latest campaign")
+    ailleurs = c.js.replace(top(c.js, "viewNouvelle"), "").replace(pr, "").replace(dc, "").replace(zt, "")
     if ailleurs.count("campagne_suivante") != 3 or "{ campagne_suivante: c26, fiche_suivante: f26 } = d, s26 =" not in c.js or "const c26 = d.campagne_suivante, sv =" not in c.js:      # owner, 2026-12-22: L'essentiel's tile too
         bad.append(("the page reads campagne_suivante elsewhere", ailleurs.count("campagne_suivante")))
     for f in READERS:
@@ -292,9 +300,10 @@ PY_MUTANTS = [
     ("the ratio inverted", "bacs[bac] = {\"taux\": rate(p, c),", "bacs[bac] = {\"taux\": rate(c, p),"),
     ("masked bac read anyway", "        if bac in b[\"masques\"]:\n            bacs[bac] = {\"taux\": None, \"masque\": True}\n            continue\n", ""),
     ("fragile threshold dropped", "\"fragile\": c < SEUIL_LIGNE}", "\"fragile\": False}"),
-    ("shown on an older page", "    if latest is None or session != latest:\n        return None\n", "    if latest is None:\n        return None\n"),
-    ("the previous campaign's rate from the wrong session", "WHERE cod_aff_form = ? AND session = ?\", [cod, latest]).fetchone()\n    return",
-     "WHERE cod_aff_form = ? AND session = ?\", [cod, latest - 1]).fetchone()\n    return"),
+    # sprint 12.4: the gate is rapports.page_courante, which also opens the page of a formation the latest campaign does not hold (red team revenues)
+    ("shown on an older page", "[str(cod)])[0][0] != int(session):\n        return None\n", "[str(cod)])[0][0] != int(session):\n        pass\n"),
+    ("the previous campaign's rate from the wrong session", "WHERE cod_aff_form = ? AND session = ?\", [cod, session]).fetchone()\n    return",
+     "WHERE cod_aff_form = ? AND session = ?\", [cod, session - 1]).fetchone()\n    return"),
     ("a published campaign kept", "WHERE cod_aff_form = ? AND session > ?\", [cod, latest]", "WHERE cod_aff_form = ? AND session >= ?\", [cod, latest]"),
     ("the Autres bucket left out", "rows = b[\"doublettes\"].get(bac) or []", "rows = [x for x in (b[\"doublettes\"].get(bac) or []) if not x[\"autres\"]]"),
 ]
