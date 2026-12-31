@@ -567,7 +567,7 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   `redteam_salaires.py` (SA1-SA5).
 - **Combien on gagne, par métier (PR S2, owner 2026-12-01).** `salaires_metier.py`, job-page tab « Combien on gagne ». Insee salaries
   per detailed profession (workflow `suptracker-salaires`, data/salaires, out of the bundle, in the data fingerprint): only the MEAN net
-  monthly full-time-equivalent salary is published (no median), private (2025) and public (2024) apart, + the under-30 band. Job -> ROME
+  monthly full-time-equivalent salary is published (no median), private (2025) and public (2024) apart, + the under-30 band of both. Job -> ROME
   -> FAP-2009 (sprint 13) -> PCS 2003 (Dares xls) -> the SAME Insee PCS-ESE code, never a guess (2017 split codes unlinked). The RANGE
   over professions, never an average; professions by headcount, never by salary; « en moyenne / pas de médiane », the under-30 band is
   not a starting salary, name links « moins sûr », never « vous gagnerez ». The Dares portraits page refuses robots (owner may commit
@@ -606,6 +606,12 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   Justice), served before Insee's. A soldier's figure is his CATEGORY's (net, bonuses included), the category proven by Onisep's words: two categories = two lines,
   never a range nor a mean; no rank named = no figure; armed forces (2023) and gendarmerie (2022) never together. A legal income is per YEAR, before tax, estimated, never a
   salary nor divided by twelve; its median and quartiles are the OFFICES', not the persons'; a mean above the third quartile is not shown. SM18, SM19.
+  The under-30s of the civil service (owner, 2026-12-31): Insee's public under-30 mean (2024; civil servants and contract staff, no apprentice), shown as the private one, with its
+  sector and year. Not shown for the professions of `data/metiers/salaires_moins_30_retires.csv` (people paid while still learning the job weigh on it: 333B, 342H, 343A); no table =
+  no public under-30 mean. In both sectors, when a single one of a page's several professions has an under-30 mean, it is named, never given as the job's, never on the tile.
+  A job whose OWN profession is one of those not shown gets no range of the others' (`metiers` of its line: MET.59, MET.7987). Same rule, both sectors, when Insee publishes none for that own profession:
+  `salaires_moins_30_absents.csv`, only jobs that one of Insee's titles names (a préfet is not: never guess). A range that leaves professions out says how many of its SECTOR it covers, tab and tile. Private under-30 means count « alternants » and « stagiaires »,
+  public ones no apprentice: the page says both. SM20.
 - **Travel costs (owner, 2026-11-18).** `transports.py`, workflow `suptracker-transports` (monthly; `transports_fetch.py`, official
   hosts only: SNCF « Tarifs TGV INOUI et OUIGO » + « Gares de voyageurs », ODbL; « Prix des carburants », Licence Ouverte) into
   data/transports (fingerprint, out of the bundle); ONE parameter-less answer `/api/transports` (shared-cached, a zlib JSON value in

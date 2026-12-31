@@ -144,3 +144,44 @@ def test_soldiers_and_legal_professions_on_real_pages():
 def test_the_tables_of_a_page_are_not_in_the_data_folder():
     import redteam_salaires_metier as R
     assert not R.tables_ailleurs()
+
+
+@pytest.mark.skipif(not (REAL_DB.exists() and _has(REAL_DB)), reason="real warehouse without the PR S2 tables (run the data workflow)")
+def test_under_30s_of_the_civil_service_on_real_pages():
+    """31 December 2026: Insee's under-30 means of the public sector, none where people in training weigh, one profession's never the whole job's."""
+    from suptracker import metiers as MT
+    con = duckdb.connect(str(REAL_DB), read_only=True)
+    try:
+        ecole, paix, sociologue, orientation, mouleur, agronome, avocat, auditeur, urbaniste, douanes, impots = (
+            MT.detail(con, m)["salaires"] for m in ("MET.557", "MET.336", "MET.180", "MET.634", "MET.34", "MET.428", "MET.33", "MET.8305", "MET.407", "MET.59", "MET.7987"))
+    finally:
+        con.close()
+    def public(x, pcs):
+        return next(p for p in x["professions"] if p["pcs"] == pcs)["public"]["moins_30"]
+    assert [round(v) for v in ecole["fourchette_moins_30_public"]] == [2343, 2343] and ecole["annees"]["public"] == 2024 and ecole["fourchette_moins_30"] is None
+    assert round(public(paix, "531A")) == 2343 and public(paix, "533A") is None and paix["fourchette_moins_30_public"] is None       # one profession of three
+    assert public(sociologue, "342H") is None and round(public(sociologue, "342G")) == 2086 and sociologue["fourchette_moins_30_public"] is None
+    assert "doctorants" in next(p for p in sociologue["professions"] if p["pcs"] == "342H")["note"]
+    assert public(orientation, "343A") is None and "en formation" in orientation["professions"][0]["note"]
+    assert auditeur["lien"] == "insee" and public(auditeur, "333B") is None and "élèves inspecteurs" in auditeur["professions"][0]["note"]
+    assert public(urbaniste, "333B") is None and [round(v) for v in urbaniste["fourchette_moins_30_public"]] == [2354, 2556]
+    assert all(x["fourchette_moins_30_public"] is None and x["moins_30_retire"] == {"public": "333B"} and round(public(x, "451C")) == 2198 for x in (douanes, impots))   # the others' stay in the table
+    assert "policiers adjoints" in paix["professions"][0]["note"] and "moins_30_retire" not in urbaniste
+    assert mouleur["fourchette_moins_30"] is None and agronome["fourchette_moins_30"] is None                                     # the figure stays in the table
+    assert [p["prive"]["moins_30"] is None for p in mouleur["professions"]] == [False, True]
+    assert avocat["fourchette_moins_30"] is None and avocat["fourchette_moins_30_public"] is None
+
+
+@pytest.mark.skipif(not (REAL_DB.exists() and _has(REAL_DB)), reason="real warehouse without the PR S2 tables (run the data workflow)")
+def test_no_under_30_range_when_insee_has_none_for_the_jobs_own_profession():
+    """31 December 2026: a conservateur du patrimoine never reads the attachés' under-30s; a préfet, whom no title of Insee names, is not guessed."""
+    from suptracker import metiers as MT
+    con = duckdb.connect(str(REAL_DB), read_only=True)
+    try:
+        conservateur, puer, pompier, prefet = (MT.detail(con, m)["salaires"] for m in ("MET.692", "MET.163", "MET.572", "MET.7928"))
+    finally:
+        con.close()
+    assert [x["moins_30_absent"] for x in (conservateur, puer, pompier)] == ["351A", "431C", "533A"]
+    assert all(x["fourchette_moins_30"] is None and x["fourchette_moins_30_public"] is None for x in (conservateur, puer, pompier))
+    assert sum(p["public"]["moins_30"] is not None for p in conservateur["professions"]) == 4                                   # the others' stay in the table
+    assert "moins_30_absent" not in prefet and [round(v) for v in prefet["fourchette_moins_30_public"]] == [2354, 2556]

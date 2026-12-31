@@ -88,13 +88,20 @@ READ_STDIN = "const IN = JSON.parse(require('fs').readFileSync(0, 'utf8'));\n"
 
 
 # ------------------------------------------------------------------------------------------------------ RC1 salary tile
-def prof(pcs, prive=None, public=None, eqtp=100):
+def prof(pcs, prive=None, public=None, eqtp=100, jeunes=None):
     p = {"pcs": pcs, "libelle": f"Profession {pcs}", "familles": ["X"]}
     if prive is not None:
         p["prive"] = {"annee": 2025, "moyenne": prive, "moins_30": prive * 0.8, "eqtp": eqtp}
     if public is not None:
-        p["public"] = {"annee": 2024, "moyenne": public, "moins_30": None, "eqtp": None}
+        p["public"] = {"annee": 2024, "moyenne": public, "moins_30": jeunes, "eqtp": None}
     return p
+
+
+def sous_30(profs, s):
+    """The under-30 means of one sector, lowest and highest; none when a single one of several professions has it (31 December 2026)."""
+    v = [p[s].get("moins_30") for p in profs if p.get(s)]
+    u = [x for x in v if x is not None]
+    return [min(u), max(u)] if u and not (len(u) == 1 and len(v) > 1) else None
 
 
 def block(profs, status="ok", moins_sur=False):
@@ -102,10 +109,9 @@ def block(profs, status="ok", moins_sur=False):
     def span(s):
         v = [p[s]["moyenne"] for p in profs if p.get(s)]
         return [min(v), max(v)] if v else None
-    m30 = [p["prive"]["moins_30"] for p in profs if p.get("prive") and p["prive"].get("moins_30") is not None]
     return {"status": status, "moins_sur": moins_sur, "professions": profs, "a_son_compte": [], "sans_chiffre": [],
             "fourchette": {"prive": span("prive"), "public": span("public")},
-            "fourchette_moins_30": [min(m30), max(m30)] if m30 else None,
+            "fourchette_moins_30": sous_30(profs, "prive"), "fourchette_moins_30_public": sous_30(profs, "public"),
             "annees": {"prive": 2025 if any(p.get("prive") for p in profs) else None, "public": 2024 if any(p.get("public") for p in profs) else None}}
 
 
@@ -130,6 +136,9 @@ def solde(ensemble, annee, *cats):
 def tile_cases():
     return [
         ("both", block([prof("A", 2100.4, 2500.5), prof("B", 2900.5, None), prof("C", None, 3100.2)])),
+        ("under-30s in both sectors", block([prof("A", 2100.4, 2500.5, jeunes=2001.4), prof("B", 2900.5, 2600.0, jeunes=2100.6)])),
+        ("one profession's public under-30s among two", block([prof("A", None, 3008.2, jeunes=2343.2), prof("B", None, 2997.0)])),
+        ("a public profession and its under-30s", block([prof("A", None, 3672.2, jeunes=3027.9)])),
         ("private only", block([prof("A", 1800.0), prof("B", 2400.49)])),
         ("public only", block([prof("A", None, 1846.9), prof("B", None, 4317.3)])),
         ("one profession", block([prof("A", 2000.0, 2000.0)])),
@@ -138,10 +147,10 @@ def tile_cases():
         ("sans salaire", {"status": "sans_salaire", "professions": [], "a_son_compte": [], "sans_chiffre": [{"pcs": "342E"}]}),
         ("sans famille", {"status": "sans_famille", "professions": []}),
         # sprint 12: every profession reached is another job (a greffier's « Avocats », a gendarme's three): no figure, the reason said
-        ("autres professions", {**block([prof("A", 2600.0), prof("B", 2800.0)], status="autre_profession"), "fourchette": {"prive": None, "public": None}, "fourchette_moins_30": None}),
-        ("autre profession", {**block([prof("A", 5165.0, None, 1642.0)] , status="autre_profession"), "fourchette": {"prive": None, "public": None}, "fourchette_moins_30": None}),
+        ("autres professions", {**block([prof("A", 2600.0), prof("B", 2800.0)], status="autre_profession"), "fourchette": {"prive": None, "public": None}, "fourchette_moins_30": None, "fourchette_moins_30_public": None}),
+        ("autre profession", {**block([prof("A", 5165.0, None, 1642.0)] , status="autre_profession"), "fourchette": {"prive": None, "public": None}, "fourchette_moins_30": None, "fourchette_moins_30_public": None}),
         # 31 December 2026: one private figure among several professions: the closest profession's sector first, its own mean, the other sector's after
-        ("public first", {**block([prof("A", 1845.0, 1565.0), prof("B", None, 3146.0)]), "ouverture": [{"secteur": "public", "pcs": ["B"]}, {"secteur": "prive", "pcs": ["A"]}]}),
+        ("public first", {**block([prof("A", 1845.0, 1565.0, jeunes=1551.0), prof("B", None, 3146.0, jeunes=2508.4)]), "ouverture": [{"secteur": "public", "pcs": ["B"]}, {"secteur": "prive", "pcs": ["A"]}]}),
         ("public range first", {**block([prof("A", 2504.0, 2558.0), prof("B", None, 2392.0), prof("C", None, 3437.0)]), "ouverture": [{"secteur": "public", "pcs": ["B", "C"]}, {"secteur": "prive", "pcs": ["A"]}]}),
         ("private first", {**block([prof("A", 3701.0), prof("B", None, 2299.0)]), "ouverture": [{"secteur": "prive", "pcs": ["A"]}, {"secteur": "public", "pcs": ["B"]}]}),
         # 31 December 2026: the ministries' figures (red team SM18, SM19 of redteam_salaires_metier hold them): one category, two of them, none, an income per year
@@ -156,7 +165,7 @@ def tile_cases():
 
 
 def read_tiles(c: Ctx, cases) -> list[str]:
-    prog = READ_STDIN + defs(c.js, ("fmt", "esc", "salEur", "salNom", "salOuvert", "salMille", "metierSalaireTile")) + TILE_PROG
+    prog = READ_STDIN + defs(c.js, ("fmt", "esc", "salEur", "salNom", "salOuvert", "salCouvre", "salDeux", "salMille", "metierSalaireTile")) + TILE_PROG
     return node(prog, [b for _n, b in cases])
 
 
@@ -203,16 +212,16 @@ def tile_problems(name, b, h) -> list:
         want += [year] + ([lo] if lo == hi else [lo, hi])
         if f"{label} {year}" not in txt:
             bad.append((name, "the sector or its own year missing", label, year))
-        if s == "prive":
-            # audit 8 seventh pass: the PUBLISHED under-30 means of the private sector, their own line, never computed
-            u = [p["prive"]["moins_30"] for p in profs if p.get("prive") and p["prive"].get("moins_30") is not None]
-            if u:
-                ulo, uhi = euros(min(u)), euros(max(u))
-                want += [30, year] + ([ulo] if ulo == uhi else [ulo, uhi])
-                if f"Privé, moins de 30 ans {year}" not in txt:
-                    bad.append((name, "the under-30 line or its year missing"))
-            elif "moins de 30 ans" in txt:
-                bad.append((name, "an under-30 line without a published under-30 mean"))
+        # audit 8 seventh pass, then 31 December 2026 for the civil service: the PUBLISHED under-30 means, a line under their own sector, never computed
+        siens = [p for p in profs if p.get(s) and p["pcs"] in dits[s]] if dits.get(s) and len(dits[s]) == 1 else profs
+        sans = b.get("moins_30_absent") or s in (b.get("moins_30_retire") or {})         # the job's own profession has none: no other's
+        if u := None if sans else sous_30(siens, s):
+            ulo, uhi = euros(u[0]), euros(u[1])
+            want += [30, year] + ([ulo] if ulo == uhi else [ulo, uhi])
+            if f"{label}, moins de 30 ans {year}" not in txt:
+                bad.append((name, "the under-30 line or its year missing", label))
+        elif f"{label}, moins de 30 ans" in txt:
+            bad.append((name, "an under-30 line without a published under-30 mean of its own", label))
     if got != want:
         bad.append((name, "figures != min / max of the published means", got, want))
     if "Insee" not in txt or "net par mois" not in txt or "temps plein" not in txt:
@@ -487,10 +496,11 @@ def mutants():
     return [
         ("tile: average of the two bounds", "js", "const span = (r) => (r[0] === r[1] ? salEur(r[0]) : `${fmt(r[0])} à ${salEur(r[1])}`);\n  const line = (k, label, r = fr[k])",
          "const span = (r) => salEur((r[0] + r[1]) / 2);\n  const line = (k, label, r = fr[k])", "RC1"),
-        ("tile: private only", "js", '[{ s: "prive" }, { s: "public" }]', '[{ s: "prive" }]', "RC1"),
+        ("tile: private only", "js", ', { s: "public", j: x.fourchette_moins_30_public }]', "]", "RC1"),
         ("tile: the private figure first again", "js", "(ouv.length ? ouv : [", "(false ? ouv : [", "RC1"),
-        ("tile: under-30 line dropped", "js", '(o.s === "prive" ? m30 : "")).join("")', '"").join("")', "RC1"),
-        ("tile: under-30 line on all-ages means", "js", '${span(x.fourchette_moins_30)}</span>` : "";', '${span(fr.prive)}</span>` : "";', "RC1"),
+        ("tile: under-30 lines dropped", "js", '+ jeunes(o.s, o.j)).join("")', ').join("")', "RC1"),
+        ("tile: the civil service's under-30s dropped", "js", '{ s: "public", j: x.fourchette_moins_30_public }', '{ s: "public" }', "RC1"),
+        ("tile: under-30 line on all-ages means", "js", "(o.s, o.j)).join", "(o.s, o.j && fr[o.s])).join", "RC1"),
         ("tile: one year for both", "js", '${label}${an[k] ? ` ${esc(an[k])}` : ""}', '${label}${an.prive ? ` ${esc(an.prive)}` : ""}', "RC1"),
         ("tile: no reason for a self-employed job", "js", '"surtout exercé à son compte : pas de salaire publié"', '"—"', "RC1"),
         ("tile: two military categories, the first alone", "js", "${x.categories.map((c) => `<span class=\"sal-tl\">", "${x.categories.slice(0, 1).map((c) => `<span class=\"sal-tl\">", "RC1"),
@@ -634,9 +644,9 @@ def rc6(c: Ctx):
     bad = []
     for cs in ("light", "dark"):
         o = m[cs]
-        # audit 8 seventh pass: the published under-30 private line may sit between the two sectors' lines
-        t = [y for y in (x.replace("\u00a0", " ").replace("\u202f", " ") for x in o["tile"]) if not y.startswith("Privé, moins de 30 ans")]
-        if sorted(x.rsplit(" ", 1)[0] for x in t) != ["Fonction publique", "Privé"] or not o["tab"] or len(o["tile"]) > 3:
+        # audit 8 seventh pass, 31 December 2026: each sector's published under-30 line may sit under its own
+        t = [y for y in (x.replace("\u00a0", " ").replace("\u202f", " ") for x in o["tile"]) if ", moins de 30 ans" not in y]
+        if sorted(x.rsplit(" ", 1)[0] for x in t) != ["Fonction publique", "Privé"] or not o["tab"] or len(o["tile"]) > 4:
             bad.append((cs, "tile", o["tile"], o["tab"]))
         # the calendar may lack verified dates in a crafted warehouse's data dir: then nothing shows, said by the page
         for k in ("home", "voeux"):

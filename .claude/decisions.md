@@ -918,3 +918,19 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   law no. 2004-575 (version of 31 December 2026): article 1-1, in force since 23 May 2024, holds the rule on « personnes éditant à titre non professionnel ».
   Only the article's number and the page's date changed. Point 7 (the host's phone number) is closed by the same text: 1-1, II asks a non-professional
   publisher for the host's name and address only.
+
+
+- **31 December 2026, the job pages show the salary of the under-30s of the civil service.** The owner typed that day: « ok préviens-moi quand les salaires des moins de 30 ans sont
+  prêts ». Insee's public file gives this mean for 52 professions (2024) and the pages showed the private one alone. It is shown as the private one is, with its sector and its year, and said
+  to be an age band, not a first salary; civil servants and contract staff are counted, apprentices are not (Insee's description of the dataset). It completes PR S2 (1 December 2026) and the
+  salary tile of 16 December 2026. Three professions are refused, like the lawyers: the pupil inspectors of the taxes and customs, the doctoral students and the pupil psychologists of the
+  school system are paid while they still learn the job, and Insee counts them in a small group. When a single profession of a page has an under-30 mean, the page names that profession
+  and the tile gives nothing. That rule also corrects 28 pages already online, not the mouleur-noyauteur and the agronome alone: they gave one profession's private figure as the job's.
+  The sentences are Claude's; the owner reads them when they are published.
+  The inspecteurs des douanes and des finances publiques get no under-30 range at all: their own profession is one of the three, and the range would be other professions' (the page says
+  so before the table). Insee's private file counts « alternants » and « stagiaires » (its description of the dataset): every page with a private under-30 mean now says it, beside the
+  civil service's « pas les apprentis ». Insee's titles also put the « policiers adjoints » among the police officers: said on their pages.
+  Nine jobs get no range either because Insee has no under-30 mean for their own profession (conservateur du patrimoine, puériculteur, garde, directeur d'agence bancaire, sapeur-pompier, surveillant
+  pénitentiaire, convoyeur de fonds, enquêteur privé, chargé de recherche): the same rule, and the page says why. Insee's titles name neither the préfet nor the ambassadeur, so nothing was guessed for
+  them. The tab and the tile say how many professions a range covers, counted in its own sector.
+  To confirm by the owner: the three refusals (Insee publishes no share of the people in training: it is a judgement), the 26 other pages corrected, those nine jobs, and those two sentences.

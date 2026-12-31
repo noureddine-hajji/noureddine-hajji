@@ -7113,17 +7113,17 @@ The job page has a « Combien on gagne » tab (`salaires_metier.py`, `metiers.de
   (Licence Ouverte), fetched by the `suptracker-salaires` workflow into `data/salaires/` (resource URLs read from the data.gouv.fr API,
   Insee hosts only; the host is blocked in the sandbox). Checked on the first files: only the MEAN net monthly salary converted to a
   full time is published per profession (no median, no quartile), with the full-time headcount; 365 private professions (2025) and
-  71 public ones (2024), with the under-30 band. The newest file of each dataset is read.
+  71 public ones (2024), with the under-30 band (52 of the public ones have it). The newest file of each dataset is read.
 - **Link:** job ROME codes -> FAP-2009 families (sprint 13) -> PCS 2003 professions of each family (Dares xls « Table de
   correspondance PCS-2003, Rome-V3 vers Fap-2009 ») -> the Insee PCS-ESE code of the same code. A 2017 split code the table does not
   carry gets no link. 932 of the 1,124 Onisep jobs get at least one profession with a salary (measured 2026-12-01).
 - **Page:** the range over professions (lowest - highest mean, never an average), then each profession with its private mean, its
-  under-30 mean and its public mean when published, ordered by headcount (never by salary); « en moyenne », « pas de médiane », the
+  under-30 mean, its public mean and its public under-30 mean when published, ordered by headcount (never by salary); « en moyenne », « pas de médiane », the
   under-30 band is not a starting salary, name-linked codes flagged « moins sûr », never « vous gagnerez ».
 - The Dares « Portraits statistiques des métiers » page refuses robots: no Dares figure yet (the owner may commit its file by hand).
 
-Red team `scripts/redteam_salaires_metier.py` (SM1-SM19: own parse of the Insee files and of the Dares xls, own join, Node render,
-wiring, 308 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
+Red team `scripts/redteam_salaires_metier.py` (SM1-SM20: own parse of the Insee files and of the Dares xls, own join, Node render,
+wiring, 398 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
 
 ### Whose salary it is (sprint 12, correction 12.7, 31 December 2026)
 
@@ -7176,7 +7176,7 @@ SM12 finds the 21 again from the tables, holds the list and the closest professi
 kind fails until somebody reads it. When a published profession that the job does not reach carries its name, or one of Onisep's other names for it,
 the line's reason must give its code (archiviste, documentaliste and « responsable d'équipe » in a library: 351A). No opening sentence is over 30 words.
 
-**Where the small tables are read.** `salaires_exceptions.csv`, `salaires_premieres.csv`, `salaires_liens.csv`, `salaires_debutant.csv`, `soldes_*.csv`, `revenus_droit.csv`, `data/apres/*.csv` and `data/embauches/metiers.json` are read
+**Where the small tables are read.** `salaires_exceptions.csv`, `salaires_premieres.csv`, `salaires_liens.csv`, `salaires_debutant.csv`, `salaires_moins_30_retires.csv`, `salaires_moins_30_absents.csv`, `soldes_*.csv`, `revenus_droit.csv`, `data/apres/*.csv` and `data/embauches/metiers.json` are read
 next to the package (`config.REPO_DATA`), no longer in `SUPTRACKER_DATA`: with Docker's `/data` volume the exceptions were missing without a word.
 The image now copies them. SM13 fails when one is missing, empty or out of the image; a job page still opens without its tables.
 
@@ -7279,6 +7279,44 @@ advertising use: read it again if the site ever stops being free and without adv
 
 SM18 and SM19 hold every figure, job, category and sentence, written in the red team too; they read Onisep's words again in its file. With
 `--documents FOLDER` (the two workbooks and the report, kept outside the repository) they read every figure again at its source.
+
+### The under-30s of the civil service (owner, 31 December 2026)
+
+Insee publishes the mean of the under-30s in the public file too. It was in the warehouse (`core.salaire_pcs.moyenne_moins_30`) and shown nowhere: a professeur
+des écoles had no figure for the young, and a comment of the page said that only the private file had one.
+
+- **What the figure is**, read in the file and in Insee's description of the dataset (`DS_DERA_PUBLIC_ANNUEL`, catalogue of api.insee.fr, 31 December 2026): the mean net monthly
+  salary, converted to a full time, of the agents under 30, in 2024. Civil servants and contract staff, all three branches, France without Mayotte. Left out: the military,
+  apprentices, « contrats d'engagement du service public », hospital interns, foster families. 52 of the 71 public professions have it, on 762 full-time jobs at least.
+- **How it is shown:** as the private one is. In the first sentence, on the tile and in a column of the table, always with « fonction publique » and 2024. The page says « « Moins de
+  30 ans » est une tranche d'âge, pas un salaire de premier emploi », and that civil servants and contract staff are counted, not apprentices. Of the private sector it says « Dans le privé, les
+  alternants et les stagiaires sont comptés. »: Insee's scope for that file reads « y compris alternants, stagiaires et bénéficiaires de contrats aidés ».
+- **Three professions are refused** (`data/metiers/salaires_moins_30_retires.csv`: Insee's title, a reason, a source, a date), as the lawyers' was. Insee's titles put in them people
+  who are paid while they still learn the job, and who weigh on a small group: the pupil inspectors of the taxes and customs (333B), the doctoral students
+  (342H), the pupil psychologists of the school system (343A). The page says why, in the fold of a withheld page too. Without the table, no public under-30 mean is shown.
+- **A job whose own profession is refused gets no range at all.** The page of an inspecteur des douanes (or des finances publiques) reaches eight professions: « 2 198 € à 2 556 € » came from
+  the contrôleurs, the attachés and the State engineers. The column `metiers` of the table names those two jobs: no range in the first sentence nor on the tile, « La profession de ce métier est « … ». Les
+  élèves inspecteurs y sont comptés […] Le tableau donne celui d'autres professions. »
+- **Nor does a job whose own profession has no such mean at Insee** (`data/metiers/salaires_moins_30_absents.csv`, nine jobs read by hand). A conservateur du patrimoine read « 2 354 € à 2 556 € » for the
+  under-30s: the attachés' and the engineers'. No range, in either sector, and the page says « La profession de ce métier est « … ». L'Insee ne publie pas de chiffre pour ses moins de 30 ans. Le
+  tableau donne celui d'autres professions. » A job is in the table only when one of Insee's titles carries its name: garde, puériculteur, convoyeur de fonds, directeur d'agence bancaire, sapeur-pompier,
+  conservateur du patrimoine, chargé de recherche, enquêteur privé, surveillant pénitentiaire. No title names a préfet or an ambassadeur: nothing is guessed, their pages keep the range and say how many
+  professions it covers. The two glassblowing jobs keep it too: Insee names their work in several professions. The day Insee publishes such a mean, the line does nothing.
+- **A range says how many professions it covers** when it does not cover them all. In the tab: « Le chiffre des moins de 30 ans est donné pour 4 des 7 professions. », with the sector when the page has both
+  (« Dans le privé, … pour 3 des 4 professions. Dans la fonction publique, il est donné pour 2 des 5 professions. »): the count is the sector's, never the page's. On the tile: « Moins de 30 ans : 4 professions
+  sur 7. », without « reliées à ce métier »: at most two lines more on a 360 px phone
+  (37 px), three on the four nurses' pages, which give two counts.
+- The police officers' profession (531A) also holds the « policiers adjoints » (Insee's titles « Adjoint de sécurité », « Agent contractuel de la police nationale »): the page says so.
+- Eight other professions have such a title and keep their figure (`JEUNES_GARDES` in the red team, a reason each): the interns are out of the scope, a student nurse is not paid as an
+  agent, a trainee teacher takes classes. Read by hand: Insee gives no share of the trainees, so how much they weigh on a mean is not measured.
+- **One profession's young are never the whole job's** (`salaires_metier._jeunes`). A page with several professions gives the lowest and the highest under-30 mean of a sector; when a single
+  profession has one, the page names it (« … pour les moins de 30 ans de la profession « … » ») and the tile gives none. This corrects a fault already online on 28 pages,
+  the mouleur-noyauteur and the agronome among them: « 1 819 € pour les moins de 30 ans » was the machine moulders' alone.
+
+1,011 of the 1,124 job pages change. 217 gain the column (154 of them the line on the tile), 28 lose a private under-30 figure that was one profession's (it is named instead on 26 of them). Nine say that Insee has none for the
+job's own profession: three of these also lose a private range that was other professions'. 904 say who is counted
+in the private figure, 108 how many professions a range covers, in the tab and on the tile; for 679 pages that sentence and the year in the column's heading are the only change. No tile changes for those. SM20 reads the 52
+means again in Insee's file, and every page of the catalogue. With `--documents FOLDER`, it reads Insee's titles again (`pcsese2017.json`, from `api.insee.fr/metadonnees`, not in the repository).
 
 ### What the figures leave out (PR S3, owner 2026-12-01)
 
@@ -8839,7 +8877,7 @@ What changes (red team `scripts/redteam_audit8.py`, AU1-AU10):
   (`vxVoieNote`). Measured on the warehouse (every type, sure sécurités before → after): STI2D 313 → 33 without mention, 491 → 83
   with AB, 749 → 157 with B; STMG (mercatique) 305 → 125, 474 → 172, 713 → 211; bac pro (gestion des organisations) 14 → 4,
   257 → 32, 476 → 45; a bac techno / pro profile without its series has none. Owner's decision: the job page's salary tile adds
-  the PUBLISHED under-30 means of the same professions (private sector) beside the all-ages range.
+  the PUBLISHED under-30 means of the same professions (private sector; the civil service since 31 December 2026) beside the all-ages range.
   Lot I: the search card names an uncertain hors-profil « Hors-profil incertain »; the zone filter « Vœu de sécurité » keeps the
   solid sécurités only and says so; the header strip says how many sécurités are solid; the one-page and shared lists print the
   second figure each zone reads (« Admis à cette mention ou moins », `zoneShareLine`) and what a zone crosses; the shared list

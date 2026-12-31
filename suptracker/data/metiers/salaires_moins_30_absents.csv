@@ -1,0 +1,10 @@
+met_id,nom,pcs,titre_insee,raison,source,date
+MET.71,"garde (chasse, pêche, littoral, rivière, parcs nationaux)",533B,Garde chasse | Garde pêche | Garde du littoral | Garde rivière,"Ces quatre gardes, que l'Onisep nomme, sont dans cette profession et dans aucune autre.","Insee, PCS-ESE 2017, titres de professions",2026-12-31
+MET.163,puériculteur/trice,431C,Puéricultrice (sauf auxiliaire),La profession porte le nom du métier ; l'Insee écrit qu'une infirmière puéricultrice n'est pas comptée avec les autres infirmiers.,"Insee, PCS-ESE 2017, titres de professions",2026-12-31
+MET.484,convoyeur/euse de fonds,534B,Convoyeur de fonds,La profession porte le nom du métier ; l'Insee écrit qu'il n'est pas compté avec les agents de sécurité.,"Insee, PCS-ESE 2017, titres de professions",2026-12-31
+MET.544,directeur/trice d'agence bancaire,376D,Directeur d'agence (banque),Le titre porte le nom du métier ; l'Insee écrit qu'il n'est pas compté avec les cadres commerciaux de la banque.,"Insee, PCS-ESE 2017, titres de professions",2026-12-31
+MET.572,sapeur/euse-pompier/ère,533A,Sapeur-pompier (collectivités locales),La profession porte le nom du métier.,"Insee, PCS-ESE 2017, titres de professions",2026-12-31
+MET.692,conservateur/trice du patrimoine,351A,"Conservateur du patrimoine (archives, bibliothèques, musées, Etat, coll. loc.).",Le titre porte le nom du métier.,"Insee, PCS-ESE 2017, titres de professions",2026-12-31
+MET.715,chargé/e de recherche en acoustique musicale,342F,Chargé de recherche (recherche publique),"Le titre porte le nom du métier, et l'Onisep dit qu'il est le plus souvent fonctionnaire d'un organisme public de recherche.","Insee, PCS-ESE 2017, titres de professions",2026-12-31
+MET.817,enquêteur/trice privé,534B,Enquêteur privé,La profession porte le nom du métier.,"Insee, PCS-ESE 2017, titres de professions",2026-12-31
+MET.926,surveillant/e de centre pénitentiaire,531C,Surveillant <administration pénitentiaire>,La profession porte le nom du métier.,"Insee, PCS-ESE 2017, titres de professions",2026-12-31

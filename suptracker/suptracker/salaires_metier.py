@@ -17,7 +17,8 @@ code (case only). A PCS-ESE code the 2003 table does not carry (codes split in 2
 
 Rules: the published MEAN as published (« salaire moyen », never « médian »), with its year and headcount; per job the list of its
 professions with their own figures and the RANGE (lowest - highest mean), never an average over professions; « moins de 30 ans »
-is the mean of the under-30s of the same profession, said to be an age band, not a starting salary; private and public apart;
+is the mean of the under-30s of the same profession, said to be an age band, not a starting salary, published in both sectors
+(52 of the 71 public professions have one); private and public apart;
 professions sorted by headcount, never by salary; never « vous gagnerez ».
 """
 from __future__ import annotations
@@ -185,7 +186,7 @@ def for_codes(con, codes: list[dict]) -> dict | None:
     prof: dict = {}
     for pcs, lib, sect, annee, moy, m30, eqtp, fams, vias in rows:
         p = prof.setdefault(pcs, {"pcs": pcs, "libelle": lib, "familles": fams})
-        p[sect] = {"annee": annee, "moyenne": moy, "moins_30": m30, "eqtp": eqtp}
+        p[sect] = {"annee": annee, "moyenne": moy, "moins_30": moins_30(sect, pcs, m30), "eqtp": eqtp}
         p["libelle"] = p["libelle"] or lib
         if vias:
             p["via"] = [{"pcs": v[0], "libelle": v[1]} for v in vias]
@@ -210,7 +211,7 @@ def for_codes(con, codes: list[dict]) -> dict | None:
     status = "ok" if out else "a_son_compte" if a_son_compte and all(non_salarie(c) for c, _ in compte) else "sans_salaire"
     return {"status": status, "familles": faps, "moins_sur": moins_sur, "professions": out, "a_son_compte": a_son_compte,
             "sans_chiffre": sans_chiffre,
-            "fourchette": {s: span(s, "moyenne") for s in SECTEURS}, "fourchette_moins_30": span("prive", "moins_30"),
+            "fourchette": {s: span(s, "moyenne") for s in SECTEURS}, **_jeunes(out),
             "annees": {s: next((p[s]["annee"] for p in out if p.get(s)), None) for s in SECTEURS}}
 
 
@@ -242,11 +243,20 @@ DEBUTANT = config.REPO_DATA / "metiers" / "salaires_debutant.csv"
 SOLDES = config.REPO_DATA / "metiers" / "soldes_metiers.csv"
 SOLDES_CATEGORIES = config.REPO_DATA / "metiers" / "soldes_categories.csv"
 DROIT = config.REPO_DATA / "metiers" / "revenus_droit.csv"
+# Owner, 31 December 2026 (« ok préviens-moi quand les salaires des moins de 30 ans sont prêts »): the under-30 means of the PUBLIC sector. Insee's own
+# scope for DS_DERA_PUBLIC_ANNUEL: « France hors Mayotte, agents de la fonction publique, hors militaires, apprentis, contrats d'engagement du service
+# public, internes et externes médicaux, assistants maternels et familiaux ; y compris contrats aidés ». Apprentices are out, but Insee's titles still
+# put people in paid training in some professions. The three where they weigh on the under-30s are read by hand, one line each: that mean is never sent.
+JEUNES_RETIRES = config.REPO_DATA / "metiers" / "salaires_moins_30_retires.csv"
+# The jobs whose OWN profession has no under-30 mean at Insee, while other professions of the page do: no range for them either. A job is here only when
+# one of Insee's titles carries its name (read by hand): a préfet or an ambassadeur, whom no title names, is not.
+JEUNES_ABSENTS = config.REPO_DATA / "metiers" / "salaires_moins_30_absents.csv"
 
 # The official label of 424A counts two groups; the Insee salary file prints only « Sportifs professionnels » (a swimming
 # teacher read 3,335 € before 30). The household nomenclature's own words, and who else is in the mean.
 LIBELLES = {"424A": "Moniteurs et éducateurs sportifs, sportifs professionnels"}
-COMPTE_AUSSI = {"424A": "Les sportifs professionnels y sont comptés avec les éducateurs sportifs."}
+COMPTE_AUSSI = {"424A": "Les sportifs professionnels y sont comptés avec les éducateurs sportifs.",
+                "531A": "Les policiers adjoints y sont comptés aussi."}         # Insee's titles « Adjoint de sécurité », « Agent contractuel de la police nationale »
 
 # Owner, 31 December 2026: who the private file leaves out. Insee's own scope for DS_DERA_PRIVE_ANNUEL: « France, salariés du privé [...] hors
 # salariés de l'agriculture et des particuliers employeurs »; the file agrees (no activity « Agriculture, sylviculture et pêche », and the ones it
@@ -327,6 +337,30 @@ def droit() -> dict:
     return _lignes(DROIT)
 
 
+@functools.lru_cache(maxsize=1)
+def jeunes_retires() -> dict | None:
+    """{(sector, profession): its line}, the under-30 means that are not sent. None when the file is missing: then no public one is (moins_30)."""
+    lignes = _lignes(JEUNES_RETIRES, "pcs")
+    return {(r["secteur"], p): r for p, r in lignes.items()} or None
+
+
+@functools.lru_cache(maxsize=1)
+def jeunes_absents() -> dict:
+    """{job: its line}, the jobs whose own profession has no under-30 mean at Insee."""
+    return _lignes(JEUNES_ABSENTS)
+
+
+def moins_30(sect: str, pcs: str, valeur: float | None) -> float | None:
+    """The published mean of the under-30s of ONE profession, or None when people in training weigh on it."""
+    retires = jeunes_retires()
+    return None if (sect == "public" and retires is None) or (sect, pcs) in (retires or {}) else valeur
+
+
+def note_moins_30(p: dict) -> str | None:
+    """Why ONE profession of a page has no under-30 figure, when it is our choice and not Insee's."""
+    return next((r["note"] for s in SECTEURS if p.get(s) and (r := (jeunes_retires() or {}).get((s, p["pcs"])))), None)
+
+
 def solde(met_id: str) -> dict | None:
     """What the ministry of the Armed Forces publishes for the category of ONE military job: its own figures, to the euro (the gendarmerie prints
     cents). Two categories stand side by side, never a range nor a mean of both; none when Onisep's sheet names no rank."""
@@ -383,6 +417,23 @@ def _span(profs: list[dict], s: str, cle: str = "moyenne") -> list | None:
     return [min(v), max(v)] if v else None
 
 
+def _jeunes(profs: list[dict], met_id: str = "") -> dict:
+    """The under-30 means a page may give for the whole job, one sector each: none when a single one of its several professions has that figure (a
+    mouleur read the under-30s of the machine moulders as his own): the page then names that profession. None either when the job's OWN profession is
+    the one whose mean is not sent (`metiers` of its line): an inspecteur des douanes read the contrôleurs' under-30s; the page says why. Nor, in any
+    sector, when Insee publishes none for that own profession (JEUNES_ABSENTS): a conservateur du patrimoine read the attachés'. The day Insee has one,
+    the line does nothing."""
+    propre = (jeunes_absents().get(met_id) or {}).get("pcs")
+    if any(p["pcs"] == propre and all((p.get(s) or {}).get("moins_30") is None for s in SECTEURS) for p in profs):
+        return {"fourchette_moins_30": None, "fourchette_moins_30_public": None, "moins_30_absent": propre}
+    sienne = {r["secteur"]: r["pcs"] for r in (jeunes_retires() or {}).values() if met_id in r["metiers"].split() and any(p["pcs"] == r["pcs"] and p.get(r["secteur"]) for p in profs)}
+
+    def un(s):
+        tous = [p for p in profs if p.get(s)]
+        return None if s in sienne or len(tous) > 1 and sum(p[s].get("moins_30") is not None for p in tous) == 1 else _span(profs, s, "moins_30")
+    return {"fourchette_moins_30": un("prive"), "fourchette_moins_30_public": un("public"), **({"moins_30_retire": sienne} if sienne else {})}
+
+
 def _relie(con, ligne: dict) -> dict:
     """The block of a job linked by Insee's titles: the published figures of its own professions, side by side, in the one sector of its line."""
     pcs, s = ligne["professions"].split(), ligne["secteur"]
@@ -392,16 +443,17 @@ def _relie(con, ligne: dict) -> dict:
     base = {"familles": [], "moins_sur": False, "lien": "insee", "a_son_compte": [], "sans_chiffre": [], "notes": [], "ouverture": None, "nom_propre": False,
             "sans_moins_30": not jeunes, "qui_a_son_compte": ligne["qui_a_son_compte"] or None}
     if {r[0] for r in rows} != set(pcs):         # one of its professions has no figure any more: a figure that says half of the job is not shown
-        return {**base, "status": "sans_salaire", "professions": [], "fourchette": {x: None for x in SECTEURS}, "fourchette_moins_30": None,
+        return {**base, "status": "sans_salaire", "professions": [], "fourchette": {x: None for x in SECTEURS}, **_jeunes([]),
                 "annees": {x: None for x in SECTEURS}}
-    profs = [{"pcs": c, "libelle": LIBELLES.get(c, lib), "familles": [], s: {"annee": an, "moyenne": moy, "moins_30": m30 if jeunes else None, "eqtp": n}}
+    profs = [{"pcs": c, "libelle": LIBELLES.get(c, lib), "familles": [], s: {"annee": an, "moyenne": moy, "moins_30": moins_30(s, c, m30) if jeunes else None, "eqtp": n}}
              for c, lib, an, moy, m30, n in sorted(rows, key=lambda r: (-(r[5] or 0), r[0]))]
+    profs = [{**p, **({"note": note} if (note := COMPTE_AUSSI.get(p["pcs"]) or note_moins_30(p)) else {})} for p in profs]
     if ligne["a_son_compte"]:
         compte = con.execute("SELECT any_value(libelle) FROM core.salaire_fap_pcs WHERE pcs = ?", [ligne["a_son_compte"]]).fetchone()
         base["a_son_compte"] = [{"pcs": ligne["a_son_compte"], "libelle": compte[0]}] if compte and compte[0] else []
     champ = hors_champ(pcs) if s == "prive" else None
     return {**base, "status": "ok", "professions": profs, "notes": [ligne["note"], *([champ] if champ else [])],
-            "fourchette": {x: _span(profs, x) for x in SECTEURS}, "fourchette_moins_30": _span(profs, "prive", "moins_30"),
+            "fourchette": {x: _span(profs, x) for x in SECTEURS}, **_jeunes(profs, ligne["met_id"]),
             "annees": {x: profs[0][x]["annee"] if x == s else None for x in SECTEURS}}
 
 
@@ -442,7 +494,7 @@ def for_metier(con, met_id: str, codes: list[dict], noms: tuple = ()) -> dict | 
     x = for_codes(con, codes)
     if not x or x["status"] != "ok":
         return x
-    profs = [{**p, "libelle": LIBELLES.get(p["pcs"], p["libelle"]), **({"note": COMPTE_AUSSI[p["pcs"]]} if p["pcs"] in COMPTE_AUSSI else {})}
+    profs = [{**p, "libelle": LIBELLES.get(p["pcs"], p["libelle"]), **({"note": note} if (note := COMPTE_AUSSI.get(p["pcs"]) or note_moins_30(p)) else {})}
              for p in x["professions"]]
     # who is left out: once for the page when it is true of every private figure, else beside each profession concerned
     prives = [p for p in profs if p.get("prive")]
@@ -454,8 +506,9 @@ def for_metier(con, met_id: str, codes: list[dict], noms: tuple = ()) -> dict | 
     lues, propre = exceptions().get(met_id, (None, ""))
     if lues and {p["pcs"] for p in profs} <= lues:
         # « à son compte » stays true for a notaire (312B) or an ébéniste (214A): only the job's OWN profession, never its family's others
-        return {**x, "status": "autre_profession", "fourchette": {s: None for s in SECTEURS}, "fourchette_moins_30": None,
+        return {**x, "status": "autre_profession", "fourchette": {s: None for s in SECTEURS}, **_jeunes([]),
                 "a_son_compte": [p for p in x["a_son_compte"] if p["pcs"] == propre]}
+    x.update(_jeunes(profs, met_id))
     x["ouverture"] = ouverture(met_id, profs)
     x["nom_propre"] = len(profs) == 1 and _nom(profs[0]["libelle"]) in {_nom(n) for n in noms if n}
     return x
