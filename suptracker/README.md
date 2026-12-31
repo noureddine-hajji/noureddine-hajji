@@ -102,7 +102,7 @@ docker run -p 8000:8000 -v suptracker-data:/data suptracker-sies
   | variable | default | purpose |
   |---|---|---|
   | `PORT` | `8000` | port the app listens on |
-  | `SUPTRACKER_DATA` | `/data` | data directory |
+  | `SUPTRACKER_DATA` | `/data` | data directory (the small tables of `data/metiers`, `data/apres`, `data/embauches` stay in the image) |
   | `SUPTRACKER_DB` | `$SUPTRACKER_DATA/suptracker.duckdb` | warehouse path |
   | `SUPTRACKER_AUTOBUILD` | `1` | build the warehouse on first start; `0` to turn off |
   | `SIES_ODS_BASE` | SIES v2.1 API | API base URL |
@@ -7122,8 +7122,8 @@ The job page has a « Combien on gagne » tab (`salaires_metier.py`, `metiers.de
   under-30 band is not a starting salary, name-linked codes flagged « moins sûr », never « vous gagnerez ».
 - The Dares « Portraits statistiques des métiers » page refuses robots: no Dares figure yet (the owner may commit its file by hand).
 
-Red team `scripts/redteam_salaires_metier.py` (SM1-SM11: own parse of the Insee files and of the Dares xls, own join, Node render,
-wiring, 65 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
+Red team `scripts/redteam_salaires_metier.py` (SM1-SM13: own parse of the Insee files and of the Dares xls, own join, Node render,
+wiring, 102 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
 
 ### Whose salary it is (sprint 12, correction 12.7, 31 December 2026)
 
@@ -7131,17 +7131,17 @@ The figure is the figure of an Insee PROFESSION, and that profession is not alwa
 justice » all read the mean of the « Avocats ». `salaires_metier.for_metier` now says whose it is. It is computed when the page is served:
 no data build. Measured on the 1,124 jobs:
 
-- **116 jobs lose their headline** (`autre_profession`): every profession the official tables reach is another job (45 reach one, 71 reach
+- **117 jobs lose their headline** (`autre_profession`): every profession the official tables reach is another job (45 reach one, 72 reach
   several). One sentence takes its place; the figures stay, folded, under their own names. The list is
   `data/metiers/salaires_exceptions.csv`: the professions it was read with, the job's own profession when Insee has one, a reason, a source,
   a date. A line holds only while the job reaches no other profession: a new link gives the figures back. « À son compte » stays said when it
   is true of the job's OWN profession (10 of them: notaire, commissaire de justice, ébéniste).
 - **161 jobs name the one profession** beside the figure, in the tile and in the tab; 20 of them reach 424A, whose official name, « Moniteurs et
   éducateurs sportifs, sportifs professionnels », replaces the file's « Sportifs professionnels », and the page says the players are counted.
-- **744 jobs reach several professions**: the tile gives their number, the tab names the lowest and the highest. Their figures are unchanged.
+- **743 jobs reach several professions**: the tile gives their number, the tab names the lowest and the highest. Their figures are unchanged.
 - 7 jobs carry the profession's own name and 96 have no figure: unchanged.
 
-How the 116 were found: each job's title was looked up in the Insee and the Dares title lists (two routes, compared with the professions reached), its
+How the 117 were found: each job's title was looked up in the Insee and the Dares title lists (two routes, compared with the professions reached), its
 own words in every Insee label, « sauf » and « hors » included, then the 1,028 pages with a figure were read one by one, twice, then once more by an
 independent review. A job is withheld only when no profession reached can contain it, which three facts show: Insee has another profession for it
 (facteur, « Employés de la Poste »); Onisep gives it to civil servants alone and every figure is the private sector's (secrétaire administratif); or
@@ -7151,6 +7151,34 @@ confirms, and the salaried side of an own-account trade (a market gardener). SM1
 the red team too (a line taken out, added or changed fails), a kept job entered below bac + 3 under managers' salaries alone fails until somebody
 reads it (13 read), no line may stand on a profession that carries the job's own name, Onisep's civil servants are read again from its file, and a new
 job named by a profession it does not reach fails until somebody reads it.
+
+**Both sectors first (31 December 2026).** 22 jobs with several professions had ONE private figure and public ones. Their tab opened on
+the private figure alone, and it was sometimes another job's: a conseiller principal d'éducation read « 1 845 € », the mean of the « Surveillants et
+aides-éducateurs », while his own profession's 3,146 € (public, 2024) stood lower in the table.
+
+- `salaires_metier.ouverture` sends the two sectors in order; the tab opens on one sentence for each, with its profession and its year. The
+  « Salaire » tile gives the same figures in the same order. Published means only: one profession's, or the lowest and the highest of a sector. The
+  under-30 mean has its own short sentence.
+- One of the 22 is withheld instead: « directeur/trice de bibliothèque-médiathèque » reached the « Sous-bibliothécaires » (425A, one level below) and
+  the « Cadres de la documentation » outside the civil service (372F), while Insee has a profession for category A librarians and curators (351A) that
+  the tables do not link to the job. It joins `salaires_exceptions.csv`; its page gives no headline. 21 pages open on both sectors.
+- The first sector is the one of the profession closest to the job, among those the official tables link to it.
+  `data/metiers/salaires_premieres.csv` says which one, read by hand with Onisep's sheet: a reason, a source and a date per line. 19 jobs have one (2 carry its very name: 422D and 422B); a teacher of an agricultural
+  lycée and an « enseignant spécialisé » have none closer than another, so the public range comes first, its two ends named.
+- When the closest profession has a figure in both sectors, the sector with the most published jobs comes first. A profession that nobody has
+  read is never called the closest: without a line that holds, the page gives each sector's range, the largest sector first.
+- « Selon la profession » is said only over several figures (7 pages whose only profession carries the job's own name lose these words).
+- The table under the sentences keeps its order (private jobs first): it is the rule of PR S2.
+- Not changed: 129 other pages have several private figures AND public ones. Their tab still opens on the private range, its two ends named; their
+  tile gives both sectors. So do 5 pages with one profession, whose public figure is that same profession's.
+
+SM12 finds the 21 again from the tables, holds the list and the closest profession of each, and re-reads every published mean quoted. A new job of this
+kind fails until somebody reads it. When a published profession that the job does not reach carries its name, or one of Onisep's other names for it,
+the line's reason must give its code (archiviste, documentaliste and « responsable d'équipe » in a library: 351A). No opening sentence is over 30 words.
+
+**Where the small tables are read.** `salaires_exceptions.csv`, `salaires_premieres.csv`, `data/apres/*.csv` and `data/embauches/metiers.json` are read
+next to the package (`config.REPO_DATA`), no longer in `SUPTRACKER_DATA`: with Docker's `/data` volume the exceptions were missing without a word.
+The image now copies them. SM13 fails when one is missing, empty or out of the image; a job page still opens without its two tables.
 
 ### What the figures leave out (PR S3, owner 2026-12-01)
 

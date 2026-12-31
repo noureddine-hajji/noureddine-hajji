@@ -10171,6 +10171,25 @@ function salDeQui(x) {
   if (l.length === 1) return `<p class="small sal-qui">Ce chiffre est la moyenne de la profession ${salNom(bas)}.</p>`;
   return l.length > 1 && v(bas) !== v(haut) ? `<p class="small sal-qui">Le chiffre le plus bas : ${salNom(bas)}. Le plus haut : ${salNom(haut)}.</p>` : "";
 }
+// 31 December 2026 (owner's « plan complet » of 30 December 2026): several professions and ONE private figure (a « conseiller principal d'éducation »
+// read the « Surveillants » alone): both sectors first, each with its profession and its year, the closest profession to the job in front
+// (salaires_metier.ouverture, a table read by hand). One published mean each, or the lowest and the highest; nothing computed.
+function salOuvert(x) {
+  const de = new Map((x.professions || []).map((p) => [p.pcs, p]));
+  return (x.ouverture || []).map(({ secteur: s, pcs }) => {
+    const l = pcs.map((c) => de.get(c));
+    return { s, l, an: (x.annees || {})[s], r: [l[0][s].moyenne, l[l.length - 1][s].moyenne], ou: s === "prive" ? "dans le privé" : "dans la fonction publique" };
+  });
+}
+function salOuverture(x) {
+  const ouv = salOuvert(x), dits = new Set(ouv.flatMap((o) => o.l)), m30 = x.fourchette_moins_30;
+  return ouv.map((o) => {
+    const fin = `net par mois en moyenne ${o.ou} en ${esc(o.an)}`, jeunes = o.s === "prive" && m30 ? ` Pour les moins de 30 ans : <strong>${salEur(m30[0])}</strong>.` : "";
+    return `<p class="mt-accroche sal-ouvre">${o.l.length === 1 ? `<strong>${salEur(o.r[0])}</strong> ${fin}, pour la profession ${salNom(o.l[0])}.${jeunes}`
+      : o.r[0] === o.r[1] ? `<strong>${salEur(o.r[0])}</strong> ${fin}.${jeunes}`
+      : `De <strong>${salEur(o.r[0])} à ${salEur(o.r[1])}</strong> ${fin}, selon la profession.${jeunes} Le chiffre le plus bas : ${salNom(o.l[0])}. Le plus haut : ${salNom(o.l[1])}.`}</p>`;
+  }).join("") + (x.professions.some((p) => !dits.has(p)) ? `<p class="small sal-toutes">Le tableau donne toutes les professions reliées à ce métier.</p>` : "");
+}
 function metierSalairesCard(x) {
   if (!x) return "";
   const head = `<h2>Combien gagnent les salariés de ce métier ?</h2>`;
@@ -10184,10 +10203,10 @@ function metierSalairesCard(x) {
   const an = x.annees || {}, fr = x.fourchette || {};
   const span = (r) => (r ? (r[0] === r[1] ? salEur(r[0]) : `${salEur(r[0])} à ${salEur(r[1])}`) : "");
   const de = (r) => (r[0] === r[1] ? "" : "De ");
-  const qui = x.professions.length === 1 && !x.nom_propre ? "" : " selon la profession";
-  const lead = fr.prive ? `<p class="mt-accroche">${de(fr.prive)}<strong>${span(fr.prive)}</strong> net par mois en moyenne${qui}, salariés du privé en ${esc(an.prive)}${x.fourchette_moins_30 ? ` ; <strong>${span(x.fourchette_moins_30)}</strong> pour les moins de 30 ans` : ""}.</p>`
-    : fr.public ? `<p class="mt-accroche">${de(fr.public)}<strong>${span(fr.public)}</strong> net par mois en moyenne${qui}, fonction publique en ${esc(an.public)}.</p>` : "";
-  return `<div class="card" id="salaires">${head}${lead}${salDeQui(x)}${salCompteNote(x)}${salSansChiffre(x)}
+  const qui = (r) => (r[0] === r[1] ? "" : " selon la profession");              // one figure depends on nothing
+  const lead = (x.ouverture || []).length ? salOuverture(x) : (fr.prive ? `<p class="mt-accroche">${de(fr.prive)}<strong>${span(fr.prive)}</strong> net par mois en moyenne${qui(fr.prive)}, salariés du privé en ${esc(an.prive)}${x.fourchette_moins_30 ? ` ; <strong>${span(x.fourchette_moins_30)}</strong> pour les moins de 30 ans` : ""}.</p>`
+    : fr.public ? `<p class="mt-accroche">${de(fr.public)}<strong>${span(fr.public)}</strong> net par mois en moyenne${qui(fr.public)}, fonction publique en ${esc(an.public)}.</p>` : "") + salDeQui(x);
+  return `<div class="card" id="salaires">${head}${lead}${salCompteNote(x)}${salSansChiffre(x)}
     ${salTableau(x)}</div>`;
 }
 function salTableau(x) {
@@ -10213,12 +10232,17 @@ function metierSalaireTile(d, tile) {
   if (x.status !== "ok") return tile("salaires", "Salaire", "—", x.status === "autre_profession" ? ((x.professions || []).length === 1 ? "le chiffre officiel relié est celui d'un autre métier" : "les chiffres officiels reliés sont ceux d'autres métiers") : x.status === "a_son_compte" ? "surtout exercé à son compte : pas de salaire publié" : "pas de salaire publié par l'Insee");
   const fr = x.fourchette || {}, an = x.annees || {}, l = x.professions || [];       // sprint 12: whose salary it is, under the figure
   const span = (r) => (r[0] === r[1] ? salEur(r[0]) : `${fmt(r[0])} à ${salEur(r[1])}`);
-  const line = (k, label) => (fr[k] ? `<span class="sal-tl"><span class="sal-tk">${label}${an[k] ? ` ${esc(an[k])}` : ""}</span>${span(fr[k])}</span>` : "");
+  const line = (k, label, r = fr[k]) => (r ? `<span class="sal-tl"><span class="sal-tk">${label}${an[k] ? ` ${esc(an[k])}` : ""}</span>${span(r)}</span>` : "");
   // audit 8 seventh pass (Léa; owner, 2026-12-16): a 17-year-old read the all-ages range as a first salary: the PUBLISHED
   // under-30 means of the same professions (private sector, the only ones Insee publishes by age) stand beside it
   const m30 = x.fourchette_moins_30 ? `<span class="sal-tl"><span class="sal-tk">Privé, moins de 30 ans${an.prive ? ` ${esc(an.prive)}` : ""}</span>${span(x.fourchette_moins_30)}</span>` : "";
-  return tile("salaires", "Salaire", `<span class="text">${line("prive", "Privé")}${m30}${line("public", "Fonction publique")}</span>`,
-    `net par mois, temps plein, ${l.length !== 1 ? `moyennes de ${fmt(l.length)} professions reliées à ce métier` : x.nom_propre ? "moyennes par profession" : `moyenne de la profession ${salNom(l[0])}`} (Insee)${x.moins_sur ? ", lien moins sûr" : ""}`);
+  const ouv = salOuvert(x), memes = ouv.length > 1 && ouv.every((o) => o.l.length === 1 && o.l[0] === ouv[0].l[0]);      // the tab's two figures, in its order
+  const nom = (k) => (k === "prive" ? "Privé" : "Fonction publique");
+  const lignes = (ouv.length ? ouv : [{ s: "prive" }, { s: "public" }]).map((o) => line(o.s, nom(o.s), o.r) + (o.s === "prive" ? m30 : "")).join("");
+  const de = memes ? `moyennes de la profession ${salNom(ouv[0].l[0])}` : ouv.length ? "moyennes" : l.length !== 1 ? `moyennes de ${fmt(l.length)} professions reliées à ce métier`
+    : x.nom_propre ? "moyennes par profession" : `moyenne de la profession ${salNom(l[0])}`;
+  const quoi = memes ? "" : ouv.map((o) => ` ${nom(o.s)}\u00a0: ${o.l.length === 1 ? salNom(o.l[0]) : `${fmt(l.filter((p) => p[o.s]).length)} professions`}.`).join("");
+  return tile("salaires", "Salaire", `<span class="text">${lignes}</span>`, `net par mois, temps plein, ${de} (Insee)${x.moins_sur ? ", lien moins sûr" : ""}${quoi && "."}${quoi}`);
 }
 function metierSources(d) {
   const inner = `${emploi2030Card(d.emploi2030)}${bmoCard(d.bmo)}${iaCard(d.ia)}${codesCard(d.codes)}`;

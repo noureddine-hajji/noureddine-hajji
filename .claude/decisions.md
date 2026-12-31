@@ -795,7 +795,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   2027 map holds near a student, by type of diploma, then in alphabetical order, public, under contract or fee-charging. No access rate and no ranking.
   « Nouvelles sur la carte 2027 » holds only what the map lists first; 100 licences with a new number stand apart under « Licences réorganisées ».
 
-
 - **31 December 2026, « Où je me situe » says which formation each row is (sprint 12.1).** The owner typed « oui, lance le sprint 12 » on 30 December 2026,
   after the plan that describes this correction, then « Lance le plan complet en autonomie comme précédemment » (30 December 2026), and reads the exact
   words on the page when they are published. Each row, each point of the chart and
@@ -812,10 +811,25 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   profile and « Où je me situe » no longer tell boursiers that the minimum rates « ne sont pas publiés formation par formation »: « Le taux minimum de
   boursiers, quand la fiche Parcoursup en publie un, est sur la page de la formation, dans « Places réservées ». » No decision is reversed: still no
   adjustment for boursiers, and no figure changes. Not done, to decide apart: a mark on that line when « boursier » is ticked, the rate in « Mes vœux ».
+
 - **Arrows and the accessibility statement (sprint 10).** Owner, 31 December 2026: « Oui, j'accepte les flèches et les phrases de la page Accessibilité ». 13 links that open
   a new tab without saying so (12 on « Réorientation », « carte » on a formation page) end with « ↗ ». The Onisep links of « Les métiers visés » keep none:
   « Ok, laisse les liens Onisep sans flèche » (the list can hold more than 20 jobs; a screen reader is told). The statement names WCAG 2.2, the version
   axe-core is now asked, and says that tables announce their headers. It still says « non conforme »: no RGAA audit has been made.
+
+- **31 December 2026, a job page never opens on one private figure alone when public ones exist (follow-up of the correction 12.7).** The owner typed
+  « Lance le plan complet en autonomie comme précédemment » on 30 December 2026. Measured on the 1,124 jobs: 22 kept pages with several professions
+  opened on a single private figure, sometimes another job's (conseiller principal d'éducation: « 1 845 € », the « Surveillants », while the CPE's own
+  3,146 € of the public sector stood in the table below; the teachers opened on the « Maîtres auxiliaires »). 21 of them now open on both sectors, each
+  with its profession and its year, first the profession closest to the job among those the official tables link to it; the tile gives the same figures
+  in the same order. Which one is the closest was read by hand, job by job (`data/metiers/salaires_premieres.csv`, 19 jobs with one, 2 without). The
+  22nd, directeur de bibliothèque-médiathèque, loses its headline under the rule of the correction 12.7 (116 jobs become 117): it reaches the
+  « Sous-bibliothécaires » (425A), one level below, and private managers (372F), while Insee counts category A librarians and curators apart (351A, 3,432 €
+  in the public sector, 2024), a profession the tables do not link to it. Linking it is a later choice for the owner. This completes PR S2 (1 December
+  2026) and PR T8 (3 December 2026) for these 22 pages, and changes no published figure. « Selon la profession » is no longer said over a single figure.
+  Not changed: the order of the table (private headcount, PR S2), and the 129 pages with several private figures, whose tab opens on the private range
+  alone: a later choice for the owner. The small tables a page reads are now read next to the package, not in `SUPTRACKER_DATA`, and copied in the
+  Docker image.
 - **Off the 2027 map, « à vérifier » (after sprint 10).** Owner, 31 December 2026: « Oui, ajoute le bloc « Absentes de la carte 2027 » avec une alerte "a vérifier". En effet ayant
   fait une vérification directement sur le site internet du lycée Déodat de Séverac et les ptsi et pcsi sont bien listées comme classe prepa ». The académie pages
   gain that fold. The text first proposed said « sans doute fermées »; after the owner's check it says that they may have closed, changed name or been

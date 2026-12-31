@@ -270,7 +270,7 @@ def ag7(c: Ctx):
     st = top(c.js, "metierSalaireTile")
     if "x.fourchette_moins_30" not in st or "Privé, moins de 30 ans" not in st:
         bad.append("the under-30 means are missing")
-    if "${line(\"prive\", \"Privé\")}${m30}" not in st:
+    if "line(o.s, nom(o.s), o.r) + (o.s === \"prive\" ? m30 : \"\")" not in st:
         bad.append("the under-30 line is not beside the private range")
     flat = " ".join(c.legal.split())
     if "l'ouverture d'une étape de « Où je me situe »" not in flat:
@@ -308,7 +308,7 @@ def mutants(c: Ctx):
     yield "AG5", "estimate first", {"js": m(js, "Hors terminale, lisez d'abord la part publiée", "Hors terminale, lisez d'abord l'estimation")}
     yield "AG6", "plot open", {"js": m(js, 'narrow() ? `<details class="pc-plot"><summary>Voir le nuage de points</summary>${nuage}</details>` : nuage}', 'false ? `<details class="pc-plot"><summary>Voir le nuage de points</summary>${nuage}</details>` : nuage}')}
     yield "AG6", "rows full", {"js": m(js, 'const PC_MORE = ["Mention exacte", ', 'const PC_MORE = [')}
-    yield "AG7", "all ages only", {"js": m(js, "${line(\"prive\", \"Privé\")}${m30}", "${line(\"prive\", \"Privé\")}")}
+    yield "AG7", "all ages only", {"js": m(js, '(o.s === "prive" ? m30 : "")).join("")', '"").join("")')}
     yield "AG7", "no parcours", {"api": m(c.api, "fil_lib_voe_acc AS filiere, lib_comp_voe_ins AS complement, ", "")}
 
 

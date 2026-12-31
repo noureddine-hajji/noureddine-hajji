@@ -52,3 +52,28 @@ def test_whose_salary_on_real_pages():
     assert voyages["status"] == mairie["status"] == "autre_profession" and voyages["a_son_compte"] == []
     assert facteur["status"] == "autre_profession" and psychologue["status"] == "ok"
     assert [p["pcs"] for p in notaire["a_son_compte"]] == ["312B"] and greffier["a_son_compte"] == []
+
+
+@pytest.mark.skipif(not (REAL_DB.exists() and _has(REAL_DB)), reason="real warehouse without the PR S2 tables (run the data workflow)")
+def test_both_sectors_first_on_real_pages():
+    """31 December 2026: a CPE never opens on the mean of the « Surveillants » alone, nor a teacher on the « Maîtres auxiliaires »."""
+    from suptracker import metiers as MT
+    con = duckdb.connect(str(REAL_DB), read_only=True)
+    try:
+        cpe, prof, biblio, doc, psychologue, directeur = (MT.detail(con, m)["salaires"] for m in ("MET.278", "MET.51", "MET.8176", "MET.172", "MET.871", "MET.136"))
+    finally:
+        con.close()
+    def dits(x):
+        return [(o["secteur"], o["pcs"]) for o in x["ouverture"]]
+    assert dits(cpe) == [("public", ["422D"]), ("prive", ["422E"])]
+    assert next(p for p in cpe["professions"] if p["pcs"] == "422D")["public"]["annee"] == 2024
+    assert dits(prof) == [("public", ["341A"]), ("prive", ["422C"])]
+    assert dits(biblio) == [("public", ["425A"]), ("prive", ["372F"])] and dits(doc) == [("prive", ["372F"]), ("public", ["425A"])]
+    assert psychologue["ouverture"] is None
+    # the « Bibliothécaires, conservateurs » (351A) are another profession than the « Sous-bibliothécaires » this job reaches: no headline
+    assert directeur["status"] == "autre_profession" and not any(directeur["fourchette"].values())
+
+
+def test_the_tables_of_a_page_are_not_in_the_data_folder():
+    import redteam_salaires_metier as R
+    assert not R.tables_ailleurs()
