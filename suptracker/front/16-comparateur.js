@@ -381,8 +381,8 @@ const QUAL_CHECK = {
   mentions_eq_acc_neobac: "Mentions = admis nouveaux bacheliers",
   series_plus_at_eq_acc_tot: "Bacs + autres admis = tous les admis",
   mention_by_series_eq_acc_neobac: "Mentions par bac = admis nouveaux bacheliers",
-  series_eq_acc_term: "Bacs = admis venant de terminale (contrôle du dénominateur)",
-  mentions_eq_acc_term: "Mentions = admis venant de terminale (contrôle du dénominateur)",
+  series_eq_acc_term: "Bacs = admis venant du même établissement (contrôle du dénominateur)",
+  mentions_eq_acc_term: "Mentions = admis venant du même établissement (contrôle du dénominateur)",
 };
 const QUAL_STATUS = { PASS: "réussie", FAIL: "en échec" };
 function qualCol(k) {

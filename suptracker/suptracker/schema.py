@@ -79,8 +79,10 @@ VOEUX_FIELDS: tuple[Field, ...] = (
     F("acc_tot_f", "BIGINT", stage="admitted", label="Admises"),
     F("acc_pp", "BIGINT", stage="admitted", label="Admis en phase principale"),
     F("acc_pc", "BIGINT", stage="admitted", label="Admis en phase complémentaire"),
-    F("acc_term", "BIGINT", stage="admitted", label="Admis issus de terminale"),
-    F("acc_term_f", "BIGINT", stage="admitted", label="Admises issues de terminale"),
+    # the ministry's own label: « Dont effectif des admis issus du même établissement (BTS/CPGE) »; over acc_neobac it is pct_etab_orig on every row of
+    # the four campaigns. Read « issus de terminale » until 31 December 2026: 1 admit out of 18 « de terminale » where 18 came straight from it
+    F("acc_term", "BIGINT", stage="admitted", label="Admis venant du même établissement"),
+    F("acc_term_f", "BIGINT", stage="admitted", label="Admises venant du même établissement"),
     F("acc_neobac", "BIGINT", stage="admitted", label="Admis nouveaux bacheliers"),
     F("acc_brs", "BIGINT", stage="admitted", label="Admis boursiers"),
     F("acc_bg", "BIGINT", stage="admitted", label="Admis bac général"),
