@@ -579,8 +579,8 @@ const AXE_PATH = __AXE__; const AXE = AXE_PATH ? require('fs').readFileSync(AXE_
 # ------------------------------------------------------------------ QC12 the date of each page
 # page: (its date, the digest of the source of its function). The text changed? Write the new date in legal.UPDATED, then both here.
 TEXTES = {
-    "a-propos": ("30 décembre 2026", "c4933f12f382"),
-    "mentions-legales": ("30 décembre 2026", "a63e802ded69"),
+    "a-propos": ("31 décembre 2026", "c4933f12f382"),
+    "mentions-legales": ("31 décembre 2026", "a63e802ded69"),
     "confidentialite": ("30 décembre 2026", "269d70313ef9"),
     "accessibilite": ("20 décembre 2026", "803e12e1ddb4"),
 }
