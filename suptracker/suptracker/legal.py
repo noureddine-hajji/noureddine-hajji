@@ -31,7 +31,7 @@ TAGLINE = "Les chiffres officiels de l'orientation post-bac, expliqués"
 PUBLISHER = "M. N. HAJJI"
 # one date a page (28 December 2026): the privacy page still said 20 December after four changes of its text. Changing the text of one of these
 # functions without its date fails QC12 of redteam_conformite.py
-UPDATED = {"a-propos": "30 décembre 2026", "mentions-legales": "30 décembre 2026", "confidentialite": "30 décembre 2026", "accessibilite": "20 décembre 2026"}
+UPDATED = {"a-propos": "31 décembre 2026", "mentions-legales": "31 décembre 2026", "confidentialite": "30 décembre 2026", "accessibilite": "20 décembre 2026"}
 HOST = {"name": "Vercel Inc.", "address": "440 N Barranca Ave #4133, Covina, CA 91723, États-Unis", "url": "https://vercel.com"}
 STORE = {"name": "Upstash, Inc.", "country": "États-Unis", "url": "https://upstash.com"}
 TILES = {"name": "OpenStreetMap Foundation", "country": "Royaume-Uni", "host": "tile.openstreetmap.org",
