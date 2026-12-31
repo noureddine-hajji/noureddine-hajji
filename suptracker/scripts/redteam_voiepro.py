@@ -540,7 +540,7 @@ def vp7(c: Ctx):
     dur = json.loads((ROOT / "tests" / "durations.json").read_text())
     if "tests/test_voiepro.py" not in dur or not (ROOT / "tests" / "test_voiepro.py").exists():
         bad.append("tests/test_voiepro.py missing or absent from durations.json")
-    for js in ("function tensionCard(", "function apprentiCard(", "function bindVille(", "bindVille(() => draw());", "${villeField()}",
+    for js in ("function tensionCard(", "function apprentiCard(", "function bindVille(", "bindVille(() => { draw();", "${villeField()}",
                 "kmFromHome(v.lat, v.lon)", 'id="chome"', "tensionBadge(f.cod_aff_form)",
                "tensionBadge(cod)", "apprentiCard(d.apprenti, ", "apprentiInsertionCard(d.apprenti)", "tensionCard(d.tension, r.session)"):
         if js not in c.js:

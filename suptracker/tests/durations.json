@@ -56,6 +56,7 @@
  "tests/test_estimation.py": 45,
  "tests/test_embauches.py": 10,
  "tests/test_focus_page.py": 2,
+ "tests/test_focus_listes.py": 2,
  "tests/test_frais_nouvelles.py": 30,
  "tests/test_libelles.py": 25,
  "tests/test_lieux_metiers.py": 20,

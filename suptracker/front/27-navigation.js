@@ -98,12 +98,14 @@ function safeDecode(x) { try { return decodeURIComponent(x); } catch (_) { retur
 let a11yFirst = true;
 function a11yAfterRoute() {
   fraisFill();                                                       // sprint A1: the fee marks of the page just drawn; never awaited
+  listePerdue();                                                     // a list changed at the keyboard whose page cannot be read: from its top
   const i = (routeBackTo !== null || routeBackI) && retour(routeBackTo, routeBackR, routeBackI, a11yFirst);   // back / forward: where the student was (U9), the same texts held there; the « i » left for its method, under the keyboard
   const h = $view.querySelector("h1");
   // audit 8 (second pass): a heading may name the page more fully for the tab (a formation page: the formation, then the lycée)
   const name = h ? (h.dataset.title || h.textContent).replace(/\s+/g, " ").trim() : "";
   // audit 11, PR 8: on the page a search engine opened, the server's title stays (the app's own dropped the town and the rate)
   if (!(a11yFirst && pathRoute(location.pathname, location.hash))) document.title = name ? `${name} — SupCompass` : HOME_TITLE;
+  if (listeArrive()) return;                          // a list changed at the keyboard: the student stays on it
   if (a11yFirst) { a11yFirst = false; return; }
   const st = document.getElementById("sr-status");
   if (st) st.textContent = name ? `Page : ${name}` : "Page chargée";
@@ -404,6 +406,7 @@ function setTrust(a) {
 async function route() {
   tipPanneau(null);      // a help panel left open belongs to the page before
   const seq = ++routeSeq, encore = location.href === premiereAdresse;
+  if (listeVers.part && listeVers.part.href !== location.href) listeVers.part = null;      // a link or « Retour » while a choice was loading
   if (location.pathname !== "/" && location.hash && location.hash !== "#") history.replaceState(null, "", "/" + location.hash);
   // plan, step 5: « #/carte?q=droit » (typed or pasted) stayed on « Chargement… » for ever: the page's own guards read the bare
   // address. The words after « ?q= » become a search; anything else pasted after a page's address leaves it

@@ -830,3 +830,11 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   Not changed: the order of the table (private headcount, PR S2), and the 129 pages with several private figures, whose tab opens on the private range
   alone: a later choice for the owner. The small tables a page reads are now read next to the package, not in `SUPTRACKER_DATA`, and copied in the
   Docker image.
+
+- **31 December 2026, the keyboard keeps its place (points a11y-1 and a11y-2 of the audit).** The owner typed « Lance le plan complet en autonomie comme
+  précédemment » (30 December 2026); the correction is Claude's, inside that plan. No sentence, figure or zone changes, and nothing on the screen changes with a mouse or a
+  finger. One exception to « after every navigation the focus moves to the h1 » (sprint R8, 12 November 2026): a list that opens a page (« Session », « Type de
+  diplôme », « Discipline »...), changed at the keyboard, keeps the focus and its place on the screen, replaces the history entry instead of adding one, and says the
+  choice. Until its page comes, the figures before it stand under the new choice: « Chargement… », words the site already had, is shown beside the list. An
+  independent review scored the first versions 74/100 and 82/100, the corrected ones 92/100 then 94/100 (`redteam_focus_listes.py`). Added after that last review: the text of
+  an « i » closed with Escape, on the card of the map, stays closed when the late figures come.

@@ -46,7 +46,7 @@ function gardeFocus(done, sels, msg, bouge = true) {     // bouge = false: the c
     // audit 10, PR 9: after « Retirer » the focused heading was above the screen: brought back only when it is out of it
     const r = to.getBoundingClientRect();
     const hors = r.bottom < 0 || r.top > window.innerHeight, coupe = r.top < 0 && r.height < window.innerHeight;     // coupe: a title half out of the screen
-    if (bouge && geste === gardeFocus.geste && (hors || coupe)) to.scrollIntoView({ block: hors ? "center" : "nearest" });
+    if (bouge && geste === gardeFocus.geste && (hors || coupe)) to.scrollIntoView({ block: !hors ? "nearest" : gardeFocus.clavier && r.height > window.innerHeight ? "start" : "center" });      // at the keyboard, taller than the screen (a vœu stacked on a phone): from its top
   });
 }
 // a student who scrolled while a slow answer came keeps the place they scrolled to
@@ -56,6 +56,94 @@ for (const ev of ["wheel", "touchmove", "pointerdown", "keydown"]) window.addEve
   if (e.key && !espace && !/^(Page(Up|Down)|Home|End|Arrow(Up|Down))$/.test(e.key)) return;
   gardeFocus.geste = (gardeFocus.geste || 0) + 1;
 }, { passive: true });
+// January 2027 (the audit replayed the site at the keyboard): was the last gesture a key? With a mouse or a finger, a gesture that did not move the
+// focus still does not (`auClavier`): on a page that still fills, the browser holds the focused element in place, and the page jumped
+for (const ev of ["keydown", "pointerdown"]) window.addEventListener(ev, (e) => {
+  gardeFocus.clavier = e.type === "keydown";
+  if (e.type === "keydown" && pfLetter(e, Date.now() - listeVers.lettre < PF_TYPING)) listeVers.lettre = Date.now();
+}, { capture: true, passive: true });
+const auClavier = (...sels) => (gardeFocus.clavier ? sels : []);      // the places given to gardeFocus: none, the change is only said
+// A list that opens another page of the same kind (« Session », « Type de diplôme »...). With a mouse or a finger, a new page, as ever. At
+// the keyboard each arrow is a choice: the student stays on the list, at the same height, the address replaces the one before, and the
+// choice is said with the list's own words. An arrow waits a moment (a key held asked for every page on its way), a letter as long as on
+// « Mon profil » (« Paris » is one choice); a newer choice always wins over an answer still on its way
+const LISTE_PAUSE = 350;
+function listeVers(sel, adresse) {
+  if (!gardeFocus.clavier) { location.hash = adresse; return; }
+  listeAttend(sel);
+  if (listeVers.part) { routeSeq++; delete $view.dataset.rendered; }     // the page asked by the choice before is never drawn
+  const ici = location.href, arme = (ms) => { clearTimeout(listeVers.attente); listeVers.attente = setTimeout(ouvre, ms); };
+  const ouvre = () => {
+    // a page drawn again meanwhile (« Comparer » answered) has the same list, without the choice
+    const l = sel.isConnected ? sel : document.getElementById(sel.id);
+    const reste = Date.now() - listeVers.presse < 2000 ? 50 : listeVers.lettre + PF_TYPING - Date.now();
+    if (location.href === ici && l && reste > 0) return arme(reste);
+    listeVers.quitte = null;
+    if (location.href !== ici || !l) return;                             // the student left the page meanwhile
+    if (l !== sel) l.value = sel.value;
+    listeOuvre(l, adresse);
+  };
+  arme(LISTE_PAUSE);
+  listeVers.quitte = (x) => { if (x === sel) { listeVers.lettre = 0; arme(0); } };
+}
+// 2024 on the list, the figures of 2025 under it: until the page comes the list says « Chargement… » (style.css), and what is around it, the
+// other lists aside, is marked as out of date. The page drawn again takes both away
+function listeAttend(sel) {
+  const l = sel.closest("label");
+  l.dataset.attend = "";
+  for (let x = l; x !== $view; x = x.parentElement) for (const f of x.parentElement.children) if (f !== x && f.tagName !== "LABEL") f.setAttribute("aria-busy", "true");
+}
+listeVers.lettre = listeVers.presse = 0;
+listeVers.part = null;                               // the choice whose page is being read
+listeVers.quitte = null;                             // a choice still waiting: what to do when the student leaves its list
+// the list left, its choice is made: opened at once, the focus moved and the press under way ended (its click must find its target)
+document.addEventListener("focusout", (e) => { if (listeVers.quitte) listeVers.quitte(e.target); });
+for (const ev of ["pointerdown", "pointerup", "pointercancel"]) window.addEventListener(ev, () => { listeVers.presse = ev === "pointerdown" ? Date.now() : 0; }, { capture: true, passive: true });
+function listeOuvre(sel, adresse) {
+  const l = sel.closest("label"), avant = listeVers.part ? listeVers.part.avant : [history.state, location.href];
+  listeAttend(sel);                                  // a page drawn again since the choice
+  // what `retour` holds in place while the page fills: the control the student has gone to (its fold open), else the label of the list. Then the folds
+  // opened since the choice, only to be opened again (2)
+  const plis = listeVers.part ? listeVers.part.plis : new Set();
+  const repere = (x) => { const t = x.textContent, h = nombre(t); return [x.tagName, t.length, h, memes(x.tagName, t.length, h).indexOf(x), dixieme(x.getBoundingClientRect().top), pliDe(x) ? 1 : 0]; };
+  const place = () => { const x = document.activeElement; return { y: Math.round(window.scrollY), r: [...[...(x !== sel && x !== $view && $view.contains(x) ? [x] : []), l].map(repere),
+    ...[...plis].filter((d) => d.isConnected && d.open).map((d) => [...repere(d.querySelector("summary")).slice(0, 5), 2])] }; };
+  const { i, de, ...etat } = history.state || {};                        // neither the link nor the « i » this entry had left
+  history.replaceState({ ...etat, ...place() }, "", `/${adresse}`);
+  const p = listeVers.part = { href: location.href, avant, id: sel.id, ou: marqueDe(document.activeElement), dit: `${l.firstChild.textContent.trim()} : ${sel.selectedOptions[0].textContent.trim()}`,
+    // the student goes on in the page while the answer comes: the new page takes the place they are at, not the one they left
+    plis, suit: () => { if (l.isConnected) ({ y: routeBackTo, r: routeBackR } = place()); } };
+  setTimeout(() => { if (listeVers.part === p) dire("Chargement…"); }, 1000);      // a slow answer: the page still shows the choice before
+  route();
+}
+// a control found again on the page that comes: its id, else what it carries or says (without the figures, which change with the year), and its rank
+const marqueDe = (x) => { const c = cleDe(x); return [x.tagName, c, memesCles(x.tagName, c).indexOf(x)]; };
+const cleDe = (x) => x.id || JSON.stringify([x.tagName, x.name, Object.keys(x.dataset).length ? { ...x.dataset } : (x.getAttribute("aria-label") || x.textContent).replace(/[\d\s,.]+/g, " ")]);
+const memesCles = (q, c) => [...$view.getElementsByTagName(q)].filter((e) => cleDe(e) === c);
+// Tab pressed before the answer: the page that comes gives the focus back to that control
+document.addEventListener("focusin", (e) => { if (listeVers.part && $view.contains(e.target)) { listeVers.part.ou = marqueDe(e.target); listeVers.part.suit(); } });
+document.addEventListener("toggle", (e) => { if (listeVers.part && $view.contains(e.target) && e.target.querySelector(":scope > summary")) { listeVers.part.plis.add(e.target); listeVers.part.suit(); } }, true);
+document.addEventListener("scroll", () => { if (listeVers.part) listeVers.part.suit(); }, { passive: true });
+// the page of the choice cannot be read, the list is gone: its message is read from the top, like any other page. « Retour » must then lead to
+// the choice before it, not out of the page
+function listePerdue() {
+  const p = listeVers.part;
+  if (!p || document.getElementById(p.id)) return;
+  listeVers.part = routeBackTo = routeBackI = null;
+  history.replaceState(p.avant[0], "", p.avant[1]);
+  history.pushState(null, "", p.href);
+  window.scrollTo(0, 0);
+}
+// the page has come: true when the student is on it where they were: on the list, or on the control they had gone to (`retour` has opened its fold again)
+function listeArrive() {
+  const p = listeVers.part;
+  listeVers.part = null;
+  if (!p) return false;
+  const sel = document.getElementById(p.id), [tag, cle, rang] = p.ou, x = memesCles(tag, cle)[rang];
+  const la = x && enVue(x) ? x : sel;
+  gardeFocus(null, [() => la, () => sel], p.dit, cle !== sel.id && gardeFocus.clavier);      // gone from the list with Tab: whatever takes the focus is brought back on the screen
+  return true;
+}
 // the button's own formation in its accessible name, the visible words first (WCAG 2.5.3): three « Retirer » are told apart
 const nomDe = (v, mots) => `aria-label="${esc(`${mots} : ${[v.formation || v.filiere, v.complement, v.etablissement].filter(Boolean).join(", ") || `formation ${v.cod_aff_form}`}`)}"`;
 // what a list gained or lost, in words; nothing when it did not change (full list, blocked storage)

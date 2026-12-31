@@ -593,6 +593,8 @@ async function viewCarte(dArg, mArg) {
     const tour = (carteUI.tour = (carteUI.tour || 0) + 1);
     await souffle();
     if (tour !== carteUI.tour || seq !== carteUI.seq || !carteUI.map || $view.dataset.rendered !== "carte") return;
+    // reached with Tab, a pin near the edge brings the map to itself, and the map that moves draws its pins again: the keyboard stays on that one
+    const pins = () => carteUI.layer.getLayers(), la = gardeFocus.clavier && pins().find((m) => m.getElement() === document.activeElement);
     carteUI.layer.clearLayers();
     const map = carteUI.map, un = (gp) => { const vus = new Set(); return gp.filter((p) => !vus.has(p.f) && vus.add(p.f)); },      // one formation counted once in a circle
       pts = kept.filter((f) => f.lat != null).flatMap((f) => [[f.lat, f.lon], ...autresLieux(f)].map(([lat, lon]) => { const p = map.latLngToLayerPoint([lat, lon]); return { x: p.x, y: p.y, f, lat, lon }; }));
@@ -600,13 +602,20 @@ async function viewCarte(dArg, mArg) {
     for (const gp of (map.getZoom() >= 16 ? pts.map((p) => [p]) : carteClusters(pts, map.getZoom() >= 13 ? 20 : 52).map(un))) {
       if (gp.length === 1) {
         const f = gp[0].f;
-        L.marker([gp[0].lat, gp[0].lon], { icon: L.divIcon({ className: "carte-pin", html: carteMarker(f), iconSize: [18, 18] }), keyboard: true, title: zonesKo ? f.etablissement : `${f.etablissement}${carteMotZone(f)}` })
+        L.marker([gp[0].lat, gp[0].lon], { icon: L.divIcon({ className: "carte-pin", html: carteMarker(f), iconSize: [18, 18] }), keyboard: true, formation: f.cod_aff_form, title: zonesKo ? f.etablissement : `${f.etablissement}${carteMotZone(f)}` })
           .on("click", () => { carteUI.sel = f.cod_aff_form; showSel(true); }).on("keydown", pinTouche).addTo(carteUI.layer);
       } else {
         const lat = gp.reduce((a, p) => a + p.lat, 0) / gp.length, lon = gp.reduce((a, p) => a + p.lon, 0) / gp.length, ring = carteRing(gp);
         L.marker([lat, lon], { icon: L.divIcon({ className: "carte-pin", html: ring.html, iconSize: [ring.size, ring.size] }), keyboard: true, title: `${gp.length} formations` })
           .on("click", () => map.setView([lat, lon], Math.min(map.getZoom() + 2, 18))).on("keydown", pinTouche).addTo(carteUI.layer);
       }
+    }
+    if (la) {
+      const loin = (m) => m.getLatLng().distanceTo(la.getLatLng()), m = pins().filter((x) => x.options.formation === la.options.formation).sort((x, y) => loin(x) - loin(y))[0];
+      const vu = m && L.bounds([0, 0], map.getSize()).contains(map.latLngToContainerPoint(m.getLatLng()));
+      map.panInside = () => map;                                       // the map never moves again for it: moved, drawn, moved without an end
+      (vu ? m.getElement() : map.getContainer()).focus({ preventScroll: true });
+      delete map.panInside;
     }
   }
   function figuresPage() {
@@ -639,8 +648,14 @@ async function viewCarte(dArg, mArg) {
   function showSel(fromMap) {
     const f = rows.find((x) => x.cod_aff_form === carteUI.sel);
     if (fromMap !== undefined) carteUI.pin = !!fromMap;
-    const epingle = document.getElementById("carte-sel");
+    // the figures of the card come after it: drawn again, the control that held the keyboard focus (« Fermer », a link, an « i ») gets it back
+    const epingle = document.getElementById("carte-sel"), actif = document.activeElement, on = actif !== epingle && epingle.contains(actif) ? actif : null;
+    const cle = on && cleDe(on), pareils = () => [...epingle.getElementsByTagName(on.tagName)].filter((x) => cleDe(x) === cle), rang = on && pareils().indexOf(on);
+    const ferme = on && on.matches(".tip-off");      // an « i » closed with Escape stays closed (read before: the « i » taken away forgets it)
     gardeOuverts(epingle, () => { epingle.innerHTML = f && carteUI.pin ? carteCard(f, ctx, true) : ""; });
+    const la = on && pareils()[rang];
+    if (la && ferme) la.classList.add("tip-off");
+    if (la) la.focus({ preventScroll: true });
     bindCarte();
     document.querySelectorAll(".carte-rc").forEach((el) => el.toggleAttribute("aria-current", el.dataset.pick === carteUI.sel));
     if (f) figures([f]);          // a marker's formation may be on no loaded page of the list (Codex): its figures too
@@ -651,7 +666,7 @@ async function viewCarte(dArg, mArg) {
     // audit 10, PR 9: a vœu or a comparator tap changes no filter, count, order or marker: the cards alone (0.57 s before, on a phone)
     bindVoeuButton(drawCards);
     $view.querySelectorAll("[data-cmp]").forEach((b) => { b.onclick = () => basketAction(b.dataset.cmp, drawCards, [`[data-cmp="${b.dataset.cmp}"]`, "#carte-count"], b.dataset.nom); });
-    $view.querySelectorAll("[data-unpin]").forEach((b) => { b.onclick = () => { carteUI.sel = null; carteUI.pin = false; showSel(); }; });
+    $view.querySelectorAll("[data-unpin]").forEach((b) => { b.onclick = () => { carteUI.sel = null; carteUI.pin = false; showSel(); gardeFocus(null, auClavier("#carte-osm")); }; });      // back to the map it was chosen on
   }
   carteUI.tient = false;                          // a drawing that failed on the page before never disables it here
   document.getElementById("carte-voir").onclick = () => carteVers(true);

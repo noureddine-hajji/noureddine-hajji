@@ -815,7 +815,7 @@ function gardeFocus(done, sels, msg, bouge = true) {     // bouge = false: the c
     // audit 10, PR 9: after « Retirer » the focused heading was above the screen: brought back only when it is out of it
     const r = to.getBoundingClientRect();
     const hors = r.bottom < 0 || r.top > window.innerHeight, coupe = r.top < 0 && r.height < window.innerHeight;     // coupe: a title half out of the screen
-    if (bouge && geste === gardeFocus.geste && (hors || coupe)) to.scrollIntoView({ block: hors ? "center" : "nearest" });
+    if (bouge && geste === gardeFocus.geste && (hors || coupe)) to.scrollIntoView({ block: !hors ? "nearest" : gardeFocus.clavier && r.height > window.innerHeight ? "start" : "center" });      // at the keyboard, taller than the screen (a vœu stacked on a phone): from its top
   });
 }
 // a student who scrolled while a slow answer came keeps the place they scrolled to
@@ -825,6 +825,94 @@ for (const ev of ["wheel", "touchmove", "pointerdown", "keydown"]) window.addEve
   if (e.key && !espace && !/^(Page(Up|Down)|Home|End|Arrow(Up|Down))$/.test(e.key)) return;
   gardeFocus.geste = (gardeFocus.geste || 0) + 1;
 }, { passive: true });
+// January 2027 (the audit replayed the site at the keyboard): was the last gesture a key? With a mouse or a finger, a gesture that did not move the
+// focus still does not (`auClavier`): on a page that still fills, the browser holds the focused element in place, and the page jumped
+for (const ev of ["keydown", "pointerdown"]) window.addEventListener(ev, (e) => {
+  gardeFocus.clavier = e.type === "keydown";
+  if (e.type === "keydown" && pfLetter(e, Date.now() - listeVers.lettre < PF_TYPING)) listeVers.lettre = Date.now();
+}, { capture: true, passive: true });
+const auClavier = (...sels) => (gardeFocus.clavier ? sels : []);      // the places given to gardeFocus: none, the change is only said
+// A list that opens another page of the same kind (« Session », « Type de diplôme »...). With a mouse or a finger, a new page, as ever. At
+// the keyboard each arrow is a choice: the student stays on the list, at the same height, the address replaces the one before, and the
+// choice is said with the list's own words. An arrow waits a moment (a key held asked for every page on its way), a letter as long as on
+// « Mon profil » (« Paris » is one choice); a newer choice always wins over an answer still on its way
+const LISTE_PAUSE = 350;
+function listeVers(sel, adresse) {
+  if (!gardeFocus.clavier) { location.hash = adresse; return; }
+  listeAttend(sel);
+  if (listeVers.part) { routeSeq++; delete $view.dataset.rendered; }     // the page asked by the choice before is never drawn
+  const ici = location.href, arme = (ms) => { clearTimeout(listeVers.attente); listeVers.attente = setTimeout(ouvre, ms); };
+  const ouvre = () => {
+    // a page drawn again meanwhile (« Comparer » answered) has the same list, without the choice
+    const l = sel.isConnected ? sel : document.getElementById(sel.id);
+    const reste = Date.now() - listeVers.presse < 2000 ? 50 : listeVers.lettre + PF_TYPING - Date.now();
+    if (location.href === ici && l && reste > 0) return arme(reste);
+    listeVers.quitte = null;
+    if (location.href !== ici || !l) return;                             // the student left the page meanwhile
+    if (l !== sel) l.value = sel.value;
+    listeOuvre(l, adresse);
+  };
+  arme(LISTE_PAUSE);
+  listeVers.quitte = (x) => { if (x === sel) { listeVers.lettre = 0; arme(0); } };
+}
+// 2024 on the list, the figures of 2025 under it: until the page comes the list says « Chargement… » (style.css), and what is around it, the
+// other lists aside, is marked as out of date. The page drawn again takes both away
+function listeAttend(sel) {
+  const l = sel.closest("label");
+  l.dataset.attend = "";
+  for (let x = l; x !== $view; x = x.parentElement) for (const f of x.parentElement.children) if (f !== x && f.tagName !== "LABEL") f.setAttribute("aria-busy", "true");
+}
+listeVers.lettre = listeVers.presse = 0;
+listeVers.part = null;                               // the choice whose page is being read
+listeVers.quitte = null;                             // a choice still waiting: what to do when the student leaves its list
+// the list left, its choice is made: opened at once, the focus moved and the press under way ended (its click must find its target)
+document.addEventListener("focusout", (e) => { if (listeVers.quitte) listeVers.quitte(e.target); });
+for (const ev of ["pointerdown", "pointerup", "pointercancel"]) window.addEventListener(ev, () => { listeVers.presse = ev === "pointerdown" ? Date.now() : 0; }, { capture: true, passive: true });
+function listeOuvre(sel, adresse) {
+  const l = sel.closest("label"), avant = listeVers.part ? listeVers.part.avant : [history.state, location.href];
+  listeAttend(sel);                                  // a page drawn again since the choice
+  // what `retour` holds in place while the page fills: the control the student has gone to (its fold open), else the label of the list. Then the folds
+  // opened since the choice, only to be opened again (2)
+  const plis = listeVers.part ? listeVers.part.plis : new Set();
+  const repere = (x) => { const t = x.textContent, h = nombre(t); return [x.tagName, t.length, h, memes(x.tagName, t.length, h).indexOf(x), dixieme(x.getBoundingClientRect().top), pliDe(x) ? 1 : 0]; };
+  const place = () => { const x = document.activeElement; return { y: Math.round(window.scrollY), r: [...[...(x !== sel && x !== $view && $view.contains(x) ? [x] : []), l].map(repere),
+    ...[...plis].filter((d) => d.isConnected && d.open).map((d) => [...repere(d.querySelector("summary")).slice(0, 5), 2])] }; };
+  const { i, de, ...etat } = history.state || {};                        // neither the link nor the « i » this entry had left
+  history.replaceState({ ...etat, ...place() }, "", `/${adresse}`);
+  const p = listeVers.part = { href: location.href, avant, id: sel.id, ou: marqueDe(document.activeElement), dit: `${l.firstChild.textContent.trim()} : ${sel.selectedOptions[0].textContent.trim()}`,
+    // the student goes on in the page while the answer comes: the new page takes the place they are at, not the one they left
+    plis, suit: () => { if (l.isConnected) ({ y: routeBackTo, r: routeBackR } = place()); } };
+  setTimeout(() => { if (listeVers.part === p) dire("Chargement…"); }, 1000);      // a slow answer: the page still shows the choice before
+  route();
+}
+// a control found again on the page that comes: its id, else what it carries or says (without the figures, which change with the year), and its rank
+const marqueDe = (x) => { const c = cleDe(x); return [x.tagName, c, memesCles(x.tagName, c).indexOf(x)]; };
+const cleDe = (x) => x.id || JSON.stringify([x.tagName, x.name, Object.keys(x.dataset).length ? { ...x.dataset } : (x.getAttribute("aria-label") || x.textContent).replace(/[\d\s,.]+/g, " ")]);
+const memesCles = (q, c) => [...$view.getElementsByTagName(q)].filter((e) => cleDe(e) === c);
+// Tab pressed before the answer: the page that comes gives the focus back to that control
+document.addEventListener("focusin", (e) => { if (listeVers.part && $view.contains(e.target)) { listeVers.part.ou = marqueDe(e.target); listeVers.part.suit(); } });
+document.addEventListener("toggle", (e) => { if (listeVers.part && $view.contains(e.target) && e.target.querySelector(":scope > summary")) { listeVers.part.plis.add(e.target); listeVers.part.suit(); } }, true);
+document.addEventListener("scroll", () => { if (listeVers.part) listeVers.part.suit(); }, { passive: true });
+// the page of the choice cannot be read, the list is gone: its message is read from the top, like any other page. « Retour » must then lead to
+// the choice before it, not out of the page
+function listePerdue() {
+  const p = listeVers.part;
+  if (!p || document.getElementById(p.id)) return;
+  listeVers.part = routeBackTo = routeBackI = null;
+  history.replaceState(p.avant[0], "", p.avant[1]);
+  history.pushState(null, "", p.href);
+  window.scrollTo(0, 0);
+}
+// the page has come: true when the student is on it where they were: on the list, or on the control they had gone to (`retour` has opened its fold again)
+function listeArrive() {
+  const p = listeVers.part;
+  listeVers.part = null;
+  if (!p) return false;
+  const sel = document.getElementById(p.id), [tag, cle, rang] = p.ou, x = memesCles(tag, cle)[rang];
+  const la = x && enVue(x) ? x : sel;
+  gardeFocus(null, [() => la, () => sel], p.dit, cle !== sel.id && gardeFocus.clavier);      // gone from the list with Tab: whatever takes the focus is brought back on the screen
+  return true;
+}
 // the button's own formation in its accessible name, the visible words first (WCAG 2.5.3): three « Retirer » are told apart
 const nomDe = (v, mots) => `aria-label="${esc(`${mots} : ${[v.formation || v.filiere, v.complement, v.etablissement].filter(Boolean).join(", ") || `formation ${v.cod_aff_form}`}`)}"`;
 // what a list gained or lost, in words; nothing when it did not change (full list, blocked storage)
@@ -4368,6 +4456,8 @@ async function viewCarte(dArg, mArg) {
     const tour = (carteUI.tour = (carteUI.tour || 0) + 1);
     await souffle();
     if (tour !== carteUI.tour || seq !== carteUI.seq || !carteUI.map || $view.dataset.rendered !== "carte") return;
+    // reached with Tab, a pin near the edge brings the map to itself, and the map that moves draws its pins again: the keyboard stays on that one
+    const pins = () => carteUI.layer.getLayers(), la = gardeFocus.clavier && pins().find((m) => m.getElement() === document.activeElement);
     carteUI.layer.clearLayers();
     const map = carteUI.map, un = (gp) => { const vus = new Set(); return gp.filter((p) => !vus.has(p.f) && vus.add(p.f)); },      // one formation counted once in a circle
       pts = kept.filter((f) => f.lat != null).flatMap((f) => [[f.lat, f.lon], ...autresLieux(f)].map(([lat, lon]) => { const p = map.latLngToLayerPoint([lat, lon]); return { x: p.x, y: p.y, f, lat, lon }; }));
@@ -4375,13 +4465,20 @@ async function viewCarte(dArg, mArg) {
     for (const gp of (map.getZoom() >= 16 ? pts.map((p) => [p]) : carteClusters(pts, map.getZoom() >= 13 ? 20 : 52).map(un))) {
       if (gp.length === 1) {
         const f = gp[0].f;
-        L.marker([gp[0].lat, gp[0].lon], { icon: L.divIcon({ className: "carte-pin", html: carteMarker(f), iconSize: [18, 18] }), keyboard: true, title: zonesKo ? f.etablissement : `${f.etablissement}${carteMotZone(f)}` })
+        L.marker([gp[0].lat, gp[0].lon], { icon: L.divIcon({ className: "carte-pin", html: carteMarker(f), iconSize: [18, 18] }), keyboard: true, formation: f.cod_aff_form, title: zonesKo ? f.etablissement : `${f.etablissement}${carteMotZone(f)}` })
           .on("click", () => { carteUI.sel = f.cod_aff_form; showSel(true); }).on("keydown", pinTouche).addTo(carteUI.layer);
       } else {
         const lat = gp.reduce((a, p) => a + p.lat, 0) / gp.length, lon = gp.reduce((a, p) => a + p.lon, 0) / gp.length, ring = carteRing(gp);
         L.marker([lat, lon], { icon: L.divIcon({ className: "carte-pin", html: ring.html, iconSize: [ring.size, ring.size] }), keyboard: true, title: `${gp.length} formations` })
           .on("click", () => map.setView([lat, lon], Math.min(map.getZoom() + 2, 18))).on("keydown", pinTouche).addTo(carteUI.layer);
       }
+    }
+    if (la) {
+      const loin = (m) => m.getLatLng().distanceTo(la.getLatLng()), m = pins().filter((x) => x.options.formation === la.options.formation).sort((x, y) => loin(x) - loin(y))[0];
+      const vu = m && L.bounds([0, 0], map.getSize()).contains(map.latLngToContainerPoint(m.getLatLng()));
+      map.panInside = () => map;                                       // the map never moves again for it: moved, drawn, moved without an end
+      (vu ? m.getElement() : map.getContainer()).focus({ preventScroll: true });
+      delete map.panInside;
     }
   }
   function figuresPage() {
@@ -4414,8 +4511,14 @@ async function viewCarte(dArg, mArg) {
   function showSel(fromMap) {
     const f = rows.find((x) => x.cod_aff_form === carteUI.sel);
     if (fromMap !== undefined) carteUI.pin = !!fromMap;
-    const epingle = document.getElementById("carte-sel");
+    // the figures of the card come after it: drawn again, the control that held the keyboard focus (« Fermer », a link, an « i ») gets it back
+    const epingle = document.getElementById("carte-sel"), actif = document.activeElement, on = actif !== epingle && epingle.contains(actif) ? actif : null;
+    const cle = on && cleDe(on), pareils = () => [...epingle.getElementsByTagName(on.tagName)].filter((x) => cleDe(x) === cle), rang = on && pareils().indexOf(on);
+    const ferme = on && on.matches(".tip-off");      // an « i » closed with Escape stays closed (read before: the « i » taken away forgets it)
     gardeOuverts(epingle, () => { epingle.innerHTML = f && carteUI.pin ? carteCard(f, ctx, true) : ""; });
+    const la = on && pareils()[rang];
+    if (la && ferme) la.classList.add("tip-off");
+    if (la) la.focus({ preventScroll: true });
     bindCarte();
     document.querySelectorAll(".carte-rc").forEach((el) => el.toggleAttribute("aria-current", el.dataset.pick === carteUI.sel));
     if (f) figures([f]);          // a marker's formation may be on no loaded page of the list (Codex): its figures too
@@ -4426,7 +4529,7 @@ async function viewCarte(dArg, mArg) {
     // audit 10, PR 9: a vœu or a comparator tap changes no filter, count, order or marker: the cards alone (0.57 s before, on a phone)
     bindVoeuButton(drawCards);
     $view.querySelectorAll("[data-cmp]").forEach((b) => { b.onclick = () => basketAction(b.dataset.cmp, drawCards, [`[data-cmp="${b.dataset.cmp}"]`, "#carte-count"], b.dataset.nom); });
-    $view.querySelectorAll("[data-unpin]").forEach((b) => { b.onclick = () => { carteUI.sel = null; carteUI.pin = false; showSel(); }; });
+    $view.querySelectorAll("[data-unpin]").forEach((b) => { b.onclick = () => { carteUI.sel = null; carteUI.pin = false; showSel(); gardeFocus(null, auClavier("#carte-osm")); }; });      // back to the map it was chosen on
   }
   carteUI.tient = false;                          // a drawing that failed on the page before never disables it here
   document.getElementById("carte-voir").onclick = () => carteVers(true);
@@ -6692,7 +6795,7 @@ async function viewFormation(cod, session, refresh) {
   // the page is never without its heading while the fiche loads (~4 s on a cold server, red team A4); the server's own summary
   // of an indexable page ([data-seo]) is kept as it is: showError relies on it (Codex). An in-place refresh (« Comparer »,
   // « Ajouter à mes vœux ») keeps the fiche on screen until the new one is ready (Codex, PR #88)
-  if (!refresh && !$view.querySelector("[data-seo]")) {
+  if (!refresh && !listeVers.part && !$view.querySelector("[data-seo]")) {      // « Session » at the keyboard: the page stays until the other year is there
     $view.innerHTML = `<div class="card fhead"><h1>Fiche formation</h1><p class="small muted" role="status">Chargement de la fiche…</p></div>`;
     if (!pathRoute(location.pathname, location.hash)) document.title = "Fiche formation — SupCompass";               // the tab names the page while it loads (R8 rule)
   }
@@ -6840,7 +6943,7 @@ async function viewFormation(cod, session, refresh) {
   bindTabs("fiche");
   bindCriteres(d.criteres);
   fillTransports(d.vie);
-  document.getElementById("sess").onchange = (e) => { location.hash = `#/f/${r.cod_aff_form}/${e.target.value}`; };
+  document.getElementById("sess").onchange = (e) => listeVers(e.target, `#/f/${r.cod_aff_form}/${e.target.value}`);
   loadPlanB(r.cod_aff_form);
   // an in-place refresh: the fiche stays on screen; a failed reload says so above it, never a blank page (Codex, PR #88)
   const refreshFiche = () => viewFormation(cod, session, true).catch((e) => {
@@ -6848,7 +6951,16 @@ async function viewFormation(cod, session, refresh) {
     $view.insertAdjacentHTML("afterbegin", `<div class="warn">${esc(e.message)}</div>`);
   });
   // audit 8 sixth pass (A1): the in-place refresh redraws the page; the button that held the keyboard focus gets it back
-  const refocus = (sel) => () => refreshFiche().then(() => { const el = $view.querySelector(sel); if (el) el.focus(); });
+  // January 2027: while another year chosen at the keyboard is being read, this one is not drawn again over it, under the other's address:
+  // the two buttons alone say what was done, and the page that comes says it too
+  const enRoute = () => {
+    document.getElementById("bask").textContent = basket.get().includes(r.cod_aff_form) ? "Retirer du comparateur" : "Comparer";
+    $view.querySelectorAll(".fhead [data-voeu]").forEach((el) => { el.outerHTML = voeuButton(el.dataset.voeu, true); });
+    bindVoeuButton(refocus(`[data-voeu="${r.cod_aff_form}"]`));
+    listeVers.part.suit();
+    return Promise.resolve();
+  };
+  const refocus = (sel) => () => { const seq = routeSeq; return (listeVers.part ? enRoute() : refreshFiche()).then(() => { const el = seq === routeSeq && $view.querySelector(listeVers.quitte ? "#sess" : sel); if (el) el.focus(); }); };      // « Session » changed since: the student is there
   document.getElementById("bask").onclick = () => { basket.toggle(r.cod_aff_form); basket.nomme({ [r.cod_aff_form]: basketNom(r.lib_for_voe_ins, r.g_ea_lib_vx) }); refocus("#bask")(); };
   bindVoeuButton(refocus(`[data-voeu="${r.cod_aff_form}"]`));
 }
@@ -6972,7 +7084,7 @@ async function loadPlanB(cod, opts = {}) {
   const why = !opts.inline && p ? zoneWhyHtml(d.target, pbProf, "zone-why") : "";
   box.innerHTML = insec(`${opts.inline ? "" : '<div class="card">'}${head}${why}${body}${body.includes("pb-more") ? "" : paid}${opts.inline ? "" : "</div>"}`);
   const t = box.querySelector("[data-pbpaid]");
-  if (t) t.onchange = () => loadPlanB(cod, { ...opts, box, includePaid: t.checked, ouvert: true });
+  if (t) t.onchange = () => gardeFocus(loadPlanB(cod, { ...opts, box, includePaid: t.checked, ouvert: true }), auClavier(() => box.querySelector("[data-pbpaid]"), () => box.querySelector("h2, h3, [data-panne]")));      // the answer failed, no box: the heading of the message, else its button
   if (opts.onPin) {
     box.querySelectorAll("[data-pbpin]").forEach((el) => {
       el.onclick = () => { const a = d.alternatives.find((x) => x.cod_aff_form === el.dataset.pbpin); if (a) opts.onPin(a); };
@@ -7731,6 +7843,10 @@ function pinTouche(e) {
   if (k !== "Enter" && k !== " ") return;
   e.originalEvent.preventDefault();
   e.target.fire("click");
+  // the pins are drawn again and the one pressed is gone: the keyboard goes to the formation's card, or stays on the map that opens a group
+  const { formation, title } = e.target.options, la = document.getElementById(formation ? "carte-sel" : "carte-osm");
+  if (la) focusLa(la);
+  dire(title);
 }
 // sprint 12.4: the 2026 rate of a formation back after a year is of the new calculation too, over its own official one of before
 function cmpTauxMixte(F) {
@@ -7883,8 +7999,8 @@ async function viewSpecialites(session, ftype) {
       <td style="min-width:140px"><svg viewBox="0 0 100 10" preserveAspectRatio="none" style="width:100%;height:10px;display:block"><rect width="${100 * (r.pct_acceptations || 0) / max}" height="10" fill="var(--c1)"/></svg><span class="small">${pct(r.pct_acceptations)}</span></td>
       <td class="num">${fmt(r.n_accepte)}</td><td class="num">${fmt(r.n_proposition)}</td></tr>`).join("") || `<tr><td class="muted">Pas de données pour cette session.</td></tr>`}
     </table></div></div>`;
-  document.getElementById("ss").onchange = (e) => { location.hash = `#/specialites/${e.target.value}/${encodeURIComponent(d.formation_type || "")}`; };
-  document.getElementById("st").onchange = (e) => { location.hash = `#/specialites/${d.session}/${encodeURIComponent(e.target.value)}`; };
+  const ss = document.getElementById("ss"), st = document.getElementById("st");      // both as they are: the page of the first choice may still be on its way
+  for (const l of [ss, st]) l.onchange = () => listeVers(l, `#/specialites/${ss.value}/${encodeURIComponent(st.value)}`);
 }
 
 // lot 1, PR 10: the quality page in French (a teacher read English check codes there); the raw names stay in a folded list
@@ -8720,6 +8836,8 @@ async function viewProfil() {
   }
   const draw = (focusName) => {
     const held = focusName ? pfHold(document.getElementById("pf"), document.activeElement) || { name: focusName } : null;
+    // at the keyboard, the fold that holds the focus stays open: emptied (« boursier » unticked), it closed on the box just pressed
+    const plis = () => [...$view.querySelectorAll("#pf .pf-fold")], pli = gardeFocus.clavier ? plis().findIndex((x) => x.contains(document.activeElement)) : -1;
     const raw = store.get("profile", null);
     const has = !!raw && typeof raw === "object" && !Array.isArray(raw);
     const p = has ? vxProfile(raw) : { ...PF_DEFAULT, ...(draft || {}) };
@@ -8757,14 +8875,16 @@ async function viewProfil() {
     ${partageCard()}
     ${has ? transferCard() : ""}
     </div>`;
+    if (pli >= 0 && plis()[pli]) plis()[pli].open = true;
     $view.dataset.rendered = "profil";
     bind(p, serie, has, raw);
     if (has) bindTransfer();
-    bindVille(() => draw());
+    bindVille(() => { draw(); retourA("#pf-ville"); });
     bindPartage(() => draw(), () => { draft = null; justSaved = false; confirmErase = false; confirmEraseAll = false; pfOrigine = null; });
     const back = pfFind(document.getElementById("pf"), held);
     if (back) back.focus();
   };
+  const retourA = (sel) => gardeFocus(null, auClavier(sel));              // where the focus goes once the control pressed is gone
   const bind = (p, serie, has, raw) => {
     const form = document.getElementById("pf");
     // the lycée picked or removed goes through the same submit: edits made in the form before picking it are kept
@@ -8867,6 +8987,7 @@ async function viewProfil() {
             if (sel && l.academie && JV.academies.includes(l.academie)) sel.value = l.academie;   // académie follows the lycée
             if (has) document.getElementById("pf").requestSubmit();
             else { draft = { ...(draft || {}), ...readForm(new FormData(form), p, serie, lyc, form, null) }; draw(); }
+            retourA("#lyc-q");                                        // the field, which now says the lycée chosen
           };
         });
       };
@@ -8877,19 +8998,20 @@ async function viewProfil() {
       lyc = null;
       if (has) document.getElementById("pf").requestSubmit();
       else { draft = { ...(draft || {}), ...readForm(new FormData(form), p, serie, null, form, null), lycee: null }; draw(); }   // no profile yet: still a draft (review)
+      retourA("#lyc-q");
     };
     const er = document.getElementById("pf-erase");
     if (er) er.onclick = () => { confirmErase = true; confirmEraseAll = false; draw(); document.getElementById("pf-erase-no")?.focus(); };
     const ey = document.getElementById("pf-erase-yes");
-    if (ey) ey.onclick = () => { confirmErase = false; justSaved = false; pfOrigine = null; store.set("profile", null); store.set("drill", null); store.set("villeDepart", null); draw(); };
+    if (ey) ey.onclick = () => { confirmErase = false; justSaved = false; pfOrigine = null; store.set("profile", null); store.set("drill", null); store.set("villeDepart", null); draw(); retourA("h1"); };
     const en = document.getElementById("pf-erase-no");
-    if (en) en.onclick = () => { confirmErase = false; draw(); };
+    if (en) en.onclick = () => { confirmErase = false; draw(); retourA("#pf-erase"); };
     const ea = document.getElementById("pf-erase-all");
     if (ea) ea.onclick = () => { confirmEraseAll = true; eraseSeul = ongletSeul(); confirmErase = false; draw(); document.getElementById("pf-erase-all-no")?.focus(); };
     const eay = document.getElementById("pf-erase-all-yes");
-    if (eay) eay.onclick = () => { confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; pfOrigine = null; eraseAllData(eraseSeul); basket.render(); voeux.render(); profileBar.render(); draw(); };
+    if (eay) eay.onclick = () => { confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; pfOrigine = null; eraseAllData(eraseSeul); basket.render(); voeux.render(); profileBar.render(); draw(); retourA("h1"); };
     const ean = document.getElementById("pf-erase-all-no");
-    if (ean) ean.onclick = () => { confirmEraseAll = false; draw(); };
+    if (ean) ean.onclick = () => { confirmEraseAll = false; draw(); retourA("#pf-erase-all"); };
   };
   // terminale <-> not in terminale: the bac fields the student entered are kept; going back to terminale with none asks for them
   // (the defaults are shown, never stored before "Enregistrer"): the same rule as "Je me réoriente" (sprint 21)
@@ -9224,6 +9346,14 @@ function plusHautClos(cal, today) {
   const fin = listeDate(cal, "fin_voeux"), el = $view.querySelector("[data-plus-haut]");
   if (el && fin && today > fin) el.remove();
 }
+// a formation added from the page itself: the page is drawn again, the change is said, and at the keyboard the student stays near the place of the button
+function vxAjoute(cod, sels) {
+  const avant = voeux.has(cod), seq = routeSeq;
+  if (!voeux.add(cod)) return false;
+  // another page opened before this one is drawn again: nothing is said over its title
+  gardeFocus(viewVoeux().then(() => seq === routeSeq || new Promise(() => {})), auClavier(...sels, "#vx-h", "h1"), listeDit(avant, true, voeux.get().length, "votre liste de vœux"));
+  return true;
+}
 async function viewVoeux() {
   const ids = voeux.get();
   // before the list is read, its vœux cannot be counted; once read, vxLimitesFill says what exceeds the official limits, if anything
@@ -9347,8 +9477,9 @@ async function viewVoeux() {
       el.setAttribute("aria-expanded", "true");
       track("action", { a: "planb" });
       loadPlanB(el.dataset.vxplanb, { box: row.querySelector(".planb-inline"), profile: prof, inline: true, onPin: (a) => {
-        if (voeux.add(a.cod_aff_form)) viewVoeux();
-        else if (voeux.get().length >= voeux.MAX) announceLimit(`${voeux.MAX} formations au maximum : retirez-en une d'abord.`, row.querySelector(".planb-inline"));
+        // the row of the vœu whose plan B it was, never its button: a second Enter would open it again
+        if (vxAjoute(a.cod_aff_form, [() => { const b = $view.querySelector(`[data-vxplanb="${CSS.escape(el.dataset.vxplanb)}"]`); return b && b.closest("tr"); }])) return;
+        if (voeux.get().length >= voeux.MAX) announceLimit(`${voeux.MAX} formations au maximum : retirez-en une d'abord.`, row.querySelector(".planb-inline"));
       } });
     };
   });
@@ -9810,11 +9941,13 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   if (local) q.set("pool", "true");
   let d;
   try { d = await apiKept(`/api/voeux/completer?${q}`); if (local) d = completerLocal(d, prof, prof.academie || null); } catch (e) {
+    const la = current() && box().contains(document.activeElement);
     if (current()) box().innerHTML = `<p class="muted small">Suggestions indisponibles pour le moment.</p>`;
+    if (la) gardeFocus(null, auClavier("#vx-h"));                       // the box ticked is gone with the suggestions
     return;
   }
   if (!current()) return;                     // the user navigated, changed the list or toggled again meanwhile
-  if (!d.needed) { box().remove(); return; }
+  if (!d.needed) { const la = box().contains(document.activeElement); box().remove(); if (la) gardeFocus(null, auClavier("#vx-h")); return; }
   const full = voeux.get().length >= voeux.MAX;
   // audit 7 round 4 (Léa): the list's own heading and figure (Mes vœux, the search card), never a second name for it
   const posHead = local ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins", serie = vxProfile(prof).serie;
@@ -9873,7 +10006,8 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
     <p class="muted small">Ce sont des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission ; vérifiez chaque fiche Parcoursup.${full ? ` Votre liste compte déjà ${voeux.MAX} formations : retirez-en une pour en ajouter une autre.` : ""}</p>
     <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p><p class="muted small">Quand une filière n'a aucune sécurité solide près de vous, nous montrons les formations les plus accessibles près de vous. D'abord les sécurités dont la lecture est moins sûre, puis les accès très ouverts, puis les vœux cibles ; dans chaque groupe, du taux le plus élevé au plus bas. Une formation dont la fiche Parcoursup limite les candidats d'un autre secteur ou d'une autre académie vient après toutes les autres, si cette limite peut vous concerner. Son taux compte tous les candidats, d'ici et d'ailleurs.</p><p class="muted small">Une zone lue sur la fiche Parcoursup repose sur le taux publié pour votre bac. Sa stabilité d'une année sur l'autre n'est mesurée que pour une sécurité solide, quand au moins 50 formations comparables le permettent.</p></details>`;
   const ajouts = (el0) => el0.querySelectorAll("[data-vxadd]").forEach((el) => {
-    el.onclick = () => { if (voeux.add(el.dataset.vxadd)) viewVoeux(); };
+    // the suggestions while they stay open (`section.card`: a list without a sure safety), else the student's list
+    el.onclick = () => vxAjoute(el.dataset.vxadd, [el.closest("#vx-completer-plus") ? "#vx-completer-plus" : "section.card#vx-completer"]);
   });
   ajouts(box());
   const bp = box().querySelector("[data-cp-proches]");
@@ -9899,7 +10033,7 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   const pr = box().querySelector("[data-cp-autour]");
   if (pr) pr.onclick = () => { carteUI.pendingProche = true; carteUI.prochePayant = !!paid; store.set("carteSel", { d: [], m: {} }); carteUI.sel = null; location.hash = "#/carte"; };
   const cb = document.getElementById("vx-paid");
-  if (cb) cb.onchange = () => loadCompleter(qs, marker, rate, cb.checked, prof);
+  if (cb) cb.onchange = () => gardeFocus(loadCompleter(qs, marker, rate, cb.checked, prof), auClavier("#vx-paid"));
 }
 
 // ---- Sprint 12: "Du métier aux formations" (the jobs card read backwards; the catalogue is searched here) ----
@@ -11165,7 +11299,7 @@ async function viewSelectivite(dArg, mArg) {
   const d = await api(`/api/selectivite?diplome=${encodeURIComponent(D.label)}${mention ? `&mention=${encodeURIComponent(mention)}` : ""}`);
   if ((typeof routeSeq === "number" && seq !== routeSeq) || !/^#\/selectivite/.test(location.hash)) return;
   const by = Object.fromEntries(SEL_Q.map((q) => [q, d.formations.filter((f) => f.quadrant === q)]));
-  const goTo = (lab, m) => { location.hash = `#/selectivite/${encodeURIComponent(lab)}${m ? `/${encodeURIComponent(m)}` : ""}`; };
+  const goTo = (sel, lab, m) => listeVers(sel, `#/selectivite/${encodeURIComponent(lab)}${m ? `/${encodeURIComponent(m)}` : ""}`);
   const row = (f) => `<tr><td data-label="Formation"><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${titreHtml(f.formation)} · ${esc(f.ville)}</div></td>
     <td class="num" data-label="Taux d'accès">${pct(f.taux_acces_ens)}</td><td class="num" data-label="Mention Bien ou mieux">${pct(f.part_bien_plus)}</td><td class="num" data-label="Candidats par place">${fmt(f.candidats_par_place, 1)}${f.concours ? ' <span class="muted small">(tout le concours)</span>' : ""}</td></tr>`;
   $view.innerHTML = `<div class="card"><h1>Vraie sélectivité</h1>
@@ -11180,8 +11314,8 @@ async function viewSelectivite(dArg, mArg) {
   ${selApart(d)}
   <p class="muted small">Candidats par place : vœux confirmés divisés par les places, un ordre de grandeur (un même élève fait plusieurs vœux).</p>`;
   $view.dataset.rendered = "selectivite";
-  document.getElementById("sdip").onchange = (e) => goTo(e.target.value, "");
-  document.getElementById("smen").onchange = (e) => goTo(D.label, e.target.value);
+  document.getElementById("sdip").onchange = (e) => goTo(e.target, e.target.value, "");
+  document.getElementById("smen").onchange = (e) => goTo(e.target, D.label, e.target.value);
   document.querySelectorAll(".sel-dot").forEach((c) => { c.onclick = () => { location.hash = `#/f/${encodeURIComponent(c.dataset.pick)}`; }; });
 }
 
@@ -11373,7 +11507,7 @@ async function viewReorientation(dArg, mArg) {
   $view.dataset.rendered = marker;
   const d = await api(`/api/reorientation?${qs}`);
   if ($view.dataset.rendered !== marker) return;                       // the user navigated meanwhile
-  const goTo = (lab, m) => { location.hash = `#/reorientation/${encodeURIComponent(lab)}${m ? `/${encodeURIComponent(m)}` : ""}`; };
+  const goTo = (sel, lab, m) => listeVers(sel, `#/reorientation/${encodeURIComponent(lab)}${m ? `/${encodeURIComponent(m)}` : ""}`);
   const acads = [...new Set(d.formations.map((f) => f.academie).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
   // audit 8 (Sophie): paid private formations are hidden by default, as on the search page, and said with a button to show them
   const { ici = false, autres = false } = viewReorientation.attente || {};
@@ -11442,8 +11576,8 @@ async function viewReorientation(dArg, mArg) {
     if (listes === "gardees" && $view.querySelector(".carte-pick")) autour(page); else $view.innerHTML = page;
     if (pli) $view.querySelector(".reo-adultes")?.setAttribute("open", "");
     $view.dataset.rendered = marker;
-    document.getElementById("rdip").onchange = (e) => goTo(e.target.value, "");
-    document.getElementById("rmen").onchange = (e) => goTo(D.label, e.target.value);
+    document.getElementById("rdip").onchange = (e) => goTo(e.target, e.target.value, "");
+    document.getElementById("rmen").onchange = (e) => goTo(e.target, D.label, e.target.value);
     document.getElementById("racad").onchange = (e) => {
       const p0 = store.get("profile", null);
       if (p0 && typeof p0 === "object" && !Array.isArray(p0)) store.set("profile", { ...p0, academie: e.target.value });
@@ -13451,12 +13585,14 @@ function safeDecode(x) { try { return decodeURIComponent(x); } catch (_) { retur
 let a11yFirst = true;
 function a11yAfterRoute() {
   fraisFill();                                                       // sprint A1: the fee marks of the page just drawn; never awaited
+  listePerdue();                                                     // a list changed at the keyboard whose page cannot be read: from its top
   const i = (routeBackTo !== null || routeBackI) && retour(routeBackTo, routeBackR, routeBackI, a11yFirst);   // back / forward: where the student was (U9), the same texts held there; the « i » left for its method, under the keyboard
   const h = $view.querySelector("h1");
   // audit 8 (second pass): a heading may name the page more fully for the tab (a formation page: the formation, then the lycée)
   const name = h ? (h.dataset.title || h.textContent).replace(/\s+/g, " ").trim() : "";
   // audit 11, PR 8: on the page a search engine opened, the server's title stays (the app's own dropped the town and the rate)
   if (!(a11yFirst && pathRoute(location.pathname, location.hash))) document.title = name ? `${name} — SupCompass` : HOME_TITLE;
+  if (listeArrive()) return;                          // a list changed at the keyboard: the student stays on it
   if (a11yFirst) { a11yFirst = false; return; }
   const st = document.getElementById("sr-status");
   if (st) st.textContent = name ? `Page : ${name}` : "Page chargée";
@@ -13757,6 +13893,7 @@ function setTrust(a) {
 async function route() {
   tipPanneau(null);      // a help panel left open belongs to the page before
   const seq = ++routeSeq, encore = location.href === premiereAdresse;
+  if (listeVers.part && listeVers.part.href !== location.href) listeVers.part = null;      // a link or « Retour » while a choice was loading
   if (location.pathname !== "/" && location.hash && location.hash !== "#") history.replaceState(null, "", "/" + location.hash);
   // plan, step 5: « #/carte?q=droit » (typed or pasted) stayed on « Chargement… » for ever: the page's own guards read the bare
   // address. The words after « ?q= » become a search; anything else pasted after a page's address leaves it

@@ -197,7 +197,7 @@ PAGE_ANCHORS = (
     'body = !narrow() || opts.inline || (vu && n === 1) ? `${visee}${table(d.alternatives)}${reserve}`',
     ': vu ? `${table(d.alternatives.slice(0, 1))}${reserve}${plie(n > 2 ? `les ${fmt(n - 1)} autres plans B` : "l\'autre plan B", visee + table(d.alternatives.slice(1)))}`',
     ': plie(n > 1 ? `les ${fmt(n)} plans B` : "le plan B", visee + table(d.alternatives) + reserve);',
-    '${body.includes("pb-more") ? "" : paid}', "includePaid: t.checked, ouvert: true });",
+    '${body.includes("pb-more") ? "" : paid}', "includePaid: t.checked, ouvert: true }), auClavier(",
 )
 
 

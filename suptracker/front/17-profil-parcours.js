@@ -740,6 +740,8 @@ async function viewProfil() {
   }
   const draw = (focusName) => {
     const held = focusName ? pfHold(document.getElementById("pf"), document.activeElement) || { name: focusName } : null;
+    // at the keyboard, the fold that holds the focus stays open: emptied (« boursier » unticked), it closed on the box just pressed
+    const plis = () => [...$view.querySelectorAll("#pf .pf-fold")], pli = gardeFocus.clavier ? plis().findIndex((x) => x.contains(document.activeElement)) : -1;
     const raw = store.get("profile", null);
     const has = !!raw && typeof raw === "object" && !Array.isArray(raw);
     const p = has ? vxProfile(raw) : { ...PF_DEFAULT, ...(draft || {}) };
@@ -777,14 +779,16 @@ async function viewProfil() {
     ${partageCard()}
     ${has ? transferCard() : ""}
     </div>`;
+    if (pli >= 0 && plis()[pli]) plis()[pli].open = true;
     $view.dataset.rendered = "profil";
     bind(p, serie, has, raw);
     if (has) bindTransfer();
-    bindVille(() => draw());
+    bindVille(() => { draw(); retourA("#pf-ville"); });
     bindPartage(() => draw(), () => { draft = null; justSaved = false; confirmErase = false; confirmEraseAll = false; pfOrigine = null; });
     const back = pfFind(document.getElementById("pf"), held);
     if (back) back.focus();
   };
+  const retourA = (sel) => gardeFocus(null, auClavier(sel));              // where the focus goes once the control pressed is gone
   const bind = (p, serie, has, raw) => {
     const form = document.getElementById("pf");
     // the lycée picked or removed goes through the same submit: edits made in the form before picking it are kept
@@ -887,6 +891,7 @@ async function viewProfil() {
             if (sel && l.academie && JV.academies.includes(l.academie)) sel.value = l.academie;   // académie follows the lycée
             if (has) document.getElementById("pf").requestSubmit();
             else { draft = { ...(draft || {}), ...readForm(new FormData(form), p, serie, lyc, form, null) }; draw(); }
+            retourA("#lyc-q");                                        // the field, which now says the lycée chosen
           };
         });
       };
@@ -897,19 +902,20 @@ async function viewProfil() {
       lyc = null;
       if (has) document.getElementById("pf").requestSubmit();
       else { draft = { ...(draft || {}), ...readForm(new FormData(form), p, serie, null, form, null), lycee: null }; draw(); }   // no profile yet: still a draft (review)
+      retourA("#lyc-q");
     };
     const er = document.getElementById("pf-erase");
     if (er) er.onclick = () => { confirmErase = true; confirmEraseAll = false; draw(); document.getElementById("pf-erase-no")?.focus(); };
     const ey = document.getElementById("pf-erase-yes");
-    if (ey) ey.onclick = () => { confirmErase = false; justSaved = false; pfOrigine = null; store.set("profile", null); store.set("drill", null); store.set("villeDepart", null); draw(); };
+    if (ey) ey.onclick = () => { confirmErase = false; justSaved = false; pfOrigine = null; store.set("profile", null); store.set("drill", null); store.set("villeDepart", null); draw(); retourA("h1"); };
     const en = document.getElementById("pf-erase-no");
-    if (en) en.onclick = () => { confirmErase = false; draw(); };
+    if (en) en.onclick = () => { confirmErase = false; draw(); retourA("#pf-erase"); };
     const ea = document.getElementById("pf-erase-all");
     if (ea) ea.onclick = () => { confirmEraseAll = true; eraseSeul = ongletSeul(); confirmErase = false; draw(); document.getElementById("pf-erase-all-no")?.focus(); };
     const eay = document.getElementById("pf-erase-all-yes");
-    if (eay) eay.onclick = () => { confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; pfOrigine = null; eraseAllData(eraseSeul); basket.render(); voeux.render(); profileBar.render(); draw(); };
+    if (eay) eay.onclick = () => { confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; pfOrigine = null; eraseAllData(eraseSeul); basket.render(); voeux.render(); profileBar.render(); draw(); retourA("h1"); };
     const ean = document.getElementById("pf-erase-all-no");
-    if (ean) ean.onclick = () => { confirmEraseAll = false; draw(); };
+    if (ean) ean.onclick = () => { confirmEraseAll = false; draw(); retourA("#pf-erase-all"); };
   };
   // terminale <-> not in terminale: the bac fields the student entered are kept; going back to terminale with none asks for them
   // (the defaults are shown, never stored before "Enregistrer"): the same rule as "Je me réoriente" (sprint 21)

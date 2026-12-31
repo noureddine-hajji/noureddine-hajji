@@ -186,7 +186,7 @@ async function viewReorientation(dArg, mArg) {
   $view.dataset.rendered = marker;
   const d = await api(`/api/reorientation?${qs}`);
   if ($view.dataset.rendered !== marker) return;                       // the user navigated meanwhile
-  const goTo = (lab, m) => { location.hash = `#/reorientation/${encodeURIComponent(lab)}${m ? `/${encodeURIComponent(m)}` : ""}`; };
+  const goTo = (sel, lab, m) => listeVers(sel, `#/reorientation/${encodeURIComponent(lab)}${m ? `/${encodeURIComponent(m)}` : ""}`);
   const acads = [...new Set(d.formations.map((f) => f.academie).filter(Boolean))].sort((a, b) => a.localeCompare(b, "fr"));
   // audit 8 (Sophie): paid private formations are hidden by default, as on the search page, and said with a button to show them
   const { ici = false, autres = false } = viewReorientation.attente || {};
@@ -255,8 +255,8 @@ async function viewReorientation(dArg, mArg) {
     if (listes === "gardees" && $view.querySelector(".carte-pick")) autour(page); else $view.innerHTML = page;
     if (pli) $view.querySelector(".reo-adultes")?.setAttribute("open", "");
     $view.dataset.rendered = marker;
-    document.getElementById("rdip").onchange = (e) => goTo(e.target.value, "");
-    document.getElementById("rmen").onchange = (e) => goTo(D.label, e.target.value);
+    document.getElementById("rdip").onchange = (e) => goTo(e.target, e.target.value, "");
+    document.getElementById("rmen").onchange = (e) => goTo(e.target, D.label, e.target.value);
     document.getElementById("racad").onchange = (e) => {
       const p0 = store.get("profile", null);
       if (p0 && typeof p0 === "object" && !Array.isArray(p0)) store.set("profile", { ...p0, academie: e.target.value });

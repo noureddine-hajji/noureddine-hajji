@@ -206,7 +206,7 @@ WEB = [
     ("the type just ticked loses the keyboard", 'carteUI.focus = `[data-dip="${CSS.escape(el.dataset.dip)}"]`;', "carteUI.focus = null;"),
     ("the next page throws the keyboard to the top", "if (top) { focusLa(top);", "if (top) {"),
     ("a search leaves the focus half a screen above", "if (el) focusLa(el);", ""),
-    ("« Retirer » leaves the focus above the screen", 'if (bouge && geste === gardeFocus.geste && (hors || coupe)) to.scrollIntoView({ block: hors ? "center" : "nearest" });', ""),
+    ("« Retirer » leaves the focus above the screen", 'if (bouge && geste === gardeFocus.geste && (hors || coupe)) to.scrollIntoView({ block: !hors ? "nearest" : gardeFocus.clavier && r.height > window.innerHeight ? "start" : "center" });', ""),
     ("a comparator tap draws the map again", "basketAction(b.dataset.cmp, drawCards", "basketAction(b.dataset.cmp, draw"),
     ("the late zones throw the keyboard to the top", "    if (on && !carteUI.focus) carteUI.focus = [", "    if (false) carteUI.focus = ["),
     ("a type of formation is silent", "const reselect = () => { carteUI.dit = true;", "const reselect = () => {"),
