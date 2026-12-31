@@ -12,7 +12,8 @@ dans la même PR »). carte_suivie.py, harmonize.build_carto_suivi, and the list
       « pas encore », the newest map's year; with no rule in force the old answer, unchanged
   CV4 --real (or --db PATH): on a warehouse where the rule is in force, no formation off the newest map in the map layer, the
       facets or Mon parcours' list; every new formation listed once, with no figure; the waiting offers marked
-  CV5 the page: the owner's words « sans doute fermée ou renommée » on the page and the badge, never on a waiting apprenticeship
+  CV5 the page: « à vérifier » and the same two sentences on the page, the badge, Mes vœux, the comparator and the server's page; never « sans
+      doute fermée » (owner, 31 December 2026), never on a waiting apprenticeship
       offer; a new formation's card has no zone, no rate, no vœu button, its fiche link; the count says the new ones apart;
       the add button hidden on a retired formation's page unless it is already listed; sentences of at most 30 words, escaped
   CV6 mutation test: seeded bugs in carte_suivie, build_carto_suivi and the page are each caught
@@ -279,20 +280,25 @@ def sentences(t: str) -> list:
     return [s for s in re.split(r"(?<=[.!?])\s+", t) if s]
 
 
+A_VERIFIER = "Elle a pu fermer, changer de nom ou être réorganisée. Demandez à l'établissement si elle est toujours proposée."
+
+
 def page_problems(js: str) -> list:
     bad = []
     m = {k: re.search(rf"const {k} = \(session\) => `([^`]*)`;", js) for k in ("RETIREE_TXT", "PAS_ENCORE_TXT", "NOUVELLE_TXT")}
     if not all(m.values()):
         return ["the three texts are missing"]
     ret, pe, nv = (m[k].group(1).replace("${session}", "2027") for k in ("RETIREE_TXT", "PAS_ENCORE_TXT", "NOUVELLE_TXT"))
-    if "sans doute fermée ou renommée" not in ret:
+    if ret != f"Absente de la carte des formations Parcoursup 2027 : à vérifier. {A_VERIFIER}":
         bad.append("the owner's words on the page")
+    if js.count(A_VERIFIER) != 4 or re.search(r"sans doute ferm", re.sub(r"(?m)^\s*//.*$", "", js)):
+        bad.append(("not said the same way everywhere", js.count(A_VERIFIER)))
     if "fermée" in pe or "fermée" in nv:
         bad.append("« fermée » on a waiting offer or a new formation")
     for t in (ret, pe, nv):
         if any(len(s.split()) > 30 for s in sentences(t)) or re.search(r"\b(tu|ton|ta|tes)\b", t) or "chance" in t:
             bad.append(f"wording: {t[:60]}")
-    if not re.search(r"ABS\.retirees \? `<span class=\"badge warnb\" title=\"\$\{esc\(RETIREE_TXT\(ABS\.session\)\)\}\">absente de la carte \$\{esc\(ABS\.session\)\} : sans doute fermée ou renommée", js):
+    if not re.search(r"ABS\.retirees \? `<span class=\"badge warnb\" title=\"\$\{esc\(RETIREE_TXT\(ABS\.session\)\)\}\">absente de la carte \$\{esc\(ABS\.session\)\} : à vérifier</span>", js):
         bad.append("the badge does not say the owner's words when the rule is in force")
     if "d.carte.retiree ? RETIREE_TXT(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session)" not in js:
         bad.append("the formation page's note")
@@ -551,7 +557,7 @@ def cv11_jobs(PA) -> list:
 
 def cv11_seo(SEO) -> list:
     pages = {f: SEO.retiree_html({"retiree": 2027, "fili": f}) for f in ("PASS", "Licence_Las", "BTS")}
-    bad = [f for f, h in pages.items() if "Absente de la carte des formations Parcoursup 2027" not in h or "sans doute fermée ou renommée" not in h]
+    bad = [f for f, h in pages.items() if "Absente de la carte des formations Parcoursup 2027" not in h or f": à vérifier. {A_VERIFIER}" not in h or "sans doute ferm" in h]
     bad += [(f, "LPS sentence") for f, h in pages.items() if ("remplace le PASS et les L.AS" in h and SEO.LPS_URL in h) != (f != "BTS")]
     if SEO.retiree_html({"retiree": None, "fili": "PASS"}):
         bad.append("a formation on the map says it left")
@@ -658,7 +664,7 @@ CA_MUTANTS = [
      '    if t.startswith("Priv"):\n        return "contrat"\n    return None\n\n\ndef _fold'),
 ]
 JS_MUTANTS = [
-    ("« fermée » softened", "formation sans doute fermée ou renommée. Elle", "elle a pu changer. Elle"),
+    ("called closed again", "${session} : à vérifier. Elle a pu fermer", "${session} : formation sans doute fermée. Elle a pu fermer"),
     ("no vœu button on new formations", '${f.stats === false && f.nouvelle ? `${voeuButton(f.cod_aff_form, false, nom)}', '${f.stats === false && f.nouvelle ? `'),
     ("retired page keeps the add button", 'd.carte && d.carte.retiree && !voeux.has(r.cod_aff_form) ? "" : `${voeuButton', 'false ? "" : `${voeuButton'),
     ("new ones counted as apprenticeship", 'nNew ? `${fmt(nNew)} sans', 'false ? `${fmt(nNew)} sans'),

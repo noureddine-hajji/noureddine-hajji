@@ -803,3 +803,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   gain that fold. The text first proposed said « sans doute fermées »; after the owner's check it says that they may have closed, changed name or been
   reorganised, and that a school may still announce them. It holds what left the map between 2026 and 2027 (15 in Toulouse, where the proposal counted 63 with
   those already gone in 2026 and the reorganised licences).
+- **« À vérifier » replaces « sans doute fermée ou renommée » everywhere.** Owner, 31 December 2026: « Oui, remplace partout par le texte « à vérifier » ». This reverses the
+  words of 22 December on the formation page, its badge, « Mes vœux », « Avant de confirmer », the shared and printed lists, the comparator and the page a search engine reads.
+  One text: « Absente de la carte des formations Parcoursup 2027 : à vérifier. Elle a pu fermer, changer de nom ou être réorganisée. Demandez à l'établissement si elle est
+  toujours proposée. » The rest stands: out of the lists, no zone, no add button. Red team `redteam_carte_suivie.py` CV5 holds the wording in its five places.

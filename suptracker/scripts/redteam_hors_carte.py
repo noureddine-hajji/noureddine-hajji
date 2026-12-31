@@ -129,7 +129,7 @@ console.log(JSON.stringify({{ plain: readList(D.voeux), avg: voeuxLocal(D, {{ g:
     if any(v.get("hors_carte") and (v.get("zone") or v.get("fiabilite") or v.get("large") or (v.get("position_moyenne") or {}).get("n") != 7) for v in o["avg"]["voeux"]):
         bad.append(("HC2", "the average gives the zone back"))
     b = o["badge"]
-    if "ZONE" in b or "<b" in b or "sans doute fermée ou renommée" not in b or "Vérifiez sur Parcoursup" not in b or "pas de zone" not in b:
+    if "ZONE" in b or "<b" in b or ": à vérifier</span>" not in b or "absente de la carte " not in b or "Demandez à l'établissement" not in b or "Pas de zone." not in b:
         bad.append(("HC3", "badge", b))
     if o["axis"] != "" or o["why"] is not None or o["other"] != "ZONE":
         bad.append(("HC3", "axis / why / other", o["axis"], o["why"], o["other"]))
@@ -152,7 +152,7 @@ JS = [("the average gives the zone back", "...(v.hors_carte ? { zone: null, unce
       ("browser gives no warning", 'if (n.hors_carte) msgs.push(["warn", "hors_carte"]);', ""),
       ("badge back to the zone's", "if (f && f.hors_carte) return horsCarteHtml(f);", ""),
       ("axis note kept", "const s = f && !f.hors_carte && f.taux_zone_source;", "const s = f && f.taux_zone_source;"),
-      ("session unescaped", "Parcoursup ${esc(v.hors_carte)} : pas de zone", "Parcoursup ${v.hors_carte} : pas de zone"),
+      ("session unescaped", "absente de la carte ${esc(v.hors_carte)}", "absente de la carte ${v.hors_carte}"),
       ("shared list prints a dash", '(v.hors_carte || v.zone && ZONES[v.zone]) ? `', "v.zone && ZONES[v.zone] ? `")]
 
 

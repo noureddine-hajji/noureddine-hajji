@@ -569,8 +569,8 @@ def retiree_html(r: dict) -> str:
     if not r.get("retiree"):
         return ""
     sante = f' {esc(LPS_REMPLACE)} <a href="{LPS_URL}">Ce qu\'en dit Parcoursup</a>' if r.get("fili") in ("PASS", "Licence_Las") else ""
-    return (f'<p class="warn">Absente de la carte des formations Parcoursup {esc(r["retiree"])} : formation sans doute fermée ou renommée. '
-            f'Vérifiez sur Parcoursup.{sante}</p>')
+    return (f'<p class="warn">Absente de la carte des formations Parcoursup {esc(r["retiree"])} : à vérifier. Elle a pu fermer, changer de nom ou être '
+            f"réorganisée. Demandez à l'établissement si elle est toujours proposée.{sante}</p>")
 
 
 def taux_bas_html(r: dict) -> str:

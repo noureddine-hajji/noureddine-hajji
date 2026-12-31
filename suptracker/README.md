@@ -9330,7 +9330,8 @@ disponibles depuis cette référence »), then approved the two rules below and 
   lists, initial formations and apprenticeship offers apart. Nothing before the 2027 map. `carte_suivie.py` reads them.
 - **Initial formations off the newest map leave the lists**: the search and its map, the facets, Mon parcours, Plan B and
   « Compléter ma liste ». Their page stays reachable by a link and says « Absente de la carte des formations Parcoursup 2027 :
-  formation sans doute fermée ou renommée » (the owner's words), without the add button unless the vœu is already listed. A vœu
+  à vérifier. Elle a pu fermer, changer de nom ou être réorganisée. Demandez à l'établissement si elle est toujours proposée. » (31 December 2026; it said
+  « sans doute fermée ou renommée » until the owner found, on a lycée's site, two prépas the map had dropped), without the add button unless the vœu is already listed. A vœu
   already listed stays, with that note in « Avant de confirmer ».
 - **New formations of the newest map are listed with no figure**: name, place, Parcoursup fiche, the badge « nouvelle sur la
   carte 2027 », no zone, no rate, no vœu button. The « Licence Portail Santé », which replaces PASS and L.AS on the 2027 map, is a
@@ -9574,7 +9575,7 @@ division ours. The per-bac figures of the report keep their label. The 292 fiche
 compared again at every run (`redteam_taux_suivant.py`, TS6).
 One function draws the cell (`tauxTousCell`), under one name (« Taux d'accès, tous candidats »).
 
-The comparator also says when a formation is off the newest Parcoursup map (« sans doute fermée ou renommée »), as « Mes vœux » does.
+The comparator also says when a formation is off the newest Parcoursup map (« à vérifier »), as « Mes vœux » does.
 Its chart and its rank keep the ministry's campaigns only. The lists of the job pages keep the official rate, named so.
 
 Red team: `python scripts/redteam_memes_chiffres.py --real --browser` (13 seeded bugs).

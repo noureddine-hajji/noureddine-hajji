@@ -5181,8 +5181,9 @@ function absLast(f) {
 const ABSENTE_POURQUOI = "elle a pu changer de nom ou de code, être regroupée avec une autre formation ou ne plus recruter";
 const absenteText = (session) => `Absente de la carte des formations Parcoursup ${session} : ${ABSENTE_POURQUOI}. Vérifiez sur Parcoursup qu'elle existe toujours.`;
 // owner, 2026-12-22 (carte_suivie): from the 2027 map on, an initial formation off the newest map leaves the lists; its page and a
-// list that still holds it say the owner's words « sans doute fermée ou renommée »
-const RETIREE_TXT = (session) => `Absente de la carte des formations Parcoursup ${session} : formation sans doute fermée ou renommée. Elle n'apparaît plus dans les listes de SupCompass. Vérifiez sur Parcoursup.`;
+// list that still holds it say so. 31 December 2026: « à vérifier », no longer « sans doute fermée ou renommée » (the owner found on a lycée's
+// site two prépas the 2027 map had dropped). The same two sentences follow in horsCarteHtml, the comparator, Mes vœux and seo.retiree_html
+const RETIREE_TXT = (session) => `Absente de la carte des formations Parcoursup ${session} : à vérifier. Elle a pu fermer, changer de nom ou être réorganisée. Demandez à l'établissement si elle est toujours proposée.`;
 const PAS_ENCORE_TXT = (session) => `Pas encore sur la carte des formations Parcoursup ${session} : les CFA ajoutent leurs formations en apprentissage pendant la campagne. Vérifiez sur Parcoursup.`;
 // audit 10, PR 2 (24 December 2026): 836 of the 1,760 were already on the 2026 map and 700 publish a 2026 figure on their fiche or in
 // their report: the sentence says what is true of each of them (absent from the ministry's figures), never « aucun chiffre publié »
@@ -5229,11 +5230,11 @@ function avantHtml(d) {
 // the old page names the new code, when one formation of the map carries the same name in the same establishment
 const apresHtml = (a) => (a && carteFiche({ fiche: a.fiche_url }) ? `<p class="small">Sur la carte ${esc(a.session)}, une formation du même nom existe dans cet établissement : <a href="${esc(carteFiche({ fiche: a.fiche_url }))}" target="_blank" rel="noopener noreferrer">${titreHtml(a.formation)} ↗</a>. C'est sans doute la même.</p>` : "");
 // owner, 2026-12-22: in the student's list such a formation has no zone (voeux.evaluate) and says why in the zone's own place
-const horsCarteHtml = (v) => `<span class="badge warnb">sans doute fermée ou renommée</span><p class="small vx-hc">Absente de la carte des formations Parcoursup ${esc(v.hors_carte)} : pas de zone. Vérifiez sur Parcoursup.</p>`;
+const horsCarteHtml = (v) => `<span class="badge warnb">absente de la carte ${esc(v.hors_carte)} : à vérifier</span><p class="small vx-hc">Pas de zone. Elle a pu fermer, changer de nom ou être réorganisée. Demandez à l'établissement si elle est toujours proposée.</p>`;
 function absBadge(cod) {
   // audit 7 round 8 (Sarah): the reason is readable on a phone too (tipTxt, the « i » of the other badges)
   if (!(ABS && ABS.session && ABS.codes.has(String(cod)))) return "";
-  return ABS.retirees ? `<span class="badge warnb" title="${esc(RETIREE_TXT(ABS.session))}">absente de la carte ${esc(ABS.session)} : sans doute fermée ou renommée</span>${tipTxt(RETIREE_TXT(ABS.session))}`
+  return ABS.retirees ? `<span class="badge warnb" title="${esc(RETIREE_TXT(ABS.session))}">absente de la carte ${esc(ABS.session)} : à vérifier</span>${tipTxt(RETIREE_TXT(ABS.session))}`
     : `<span class="badge warnb" title="${esc(absenteText(ABS.session))}">absente de la carte ${esc(ABS.session)} : vérifiez qu'elle existe toujours</span>${tipTxt(absenteText(ABS.session))}`;
 }
 // sprint A1 (audit of 2026-12-05): a formation outside « privé payant » whose fiche prints a year's fee of at least FRAIS.seuil
@@ -7845,7 +7846,7 @@ async function viewCompare() {
   const mixte = new Set(F.map((f) => f.record.session)).size > 1;                  // two campaigns side by side: the year stays in sight
   const lignes = (plus) => rowsDef.filter(([l]) => (CMP_PLUS.test(l) && !(mixte && l === "Session")) === plus).map(([l, fn]) => `<tr><th scope="row">${l}</th>${F.map((f) => `<td>${fn(f)}</td>`).join("")}</tr>`).join("");
   $view.innerHTML = `<div class="card"><h1>Comparateur</h1>${avis}${moi || isReo(store.get("profile", null)) ? "" : '<p class="small"><a href="#/profil">Indiquez votre profil</a> pour voir ici votre zone et le taux de votre bac.</p>'}<p class="muted small">${narrow() && F.length > 2 ? "Faites glisser le tableau pour voir les autres formations ; la première colonne reste en place." : ""}</p><div class="scroll"><table class="cmp">
-    <tr><th><span class="sr-only">Indicateur</span></th>${F.map((f) => { const tag = cmpTag(f); return `<th><a href="#/f/${esc(f.record.cod_aff_form)}">${esc(f.record.g_ea_lib_vx)}</a><div class="small">${esc(f.record.fil_lib_voe_acc)}</div><div class="muted small">${esc(f.record.ville_etab)}${tag ? " · " + esc(tag) : ""}</div>${f.hors_carte ? `<div class="small cmp-hc"><span class="badge warnb">sans doute fermée ou renommée</span> Absente de la carte Parcoursup ${esc(f.hors_carte)}. Vérifiez sur Parcoursup.</div>` : ""}
+    <tr><th><span class="sr-only">Indicateur</span></th>${F.map((f) => { const tag = cmpTag(f); return `<th><a href="#/f/${esc(f.record.cod_aff_form)}">${esc(f.record.g_ea_lib_vx)}</a><div class="small">${esc(f.record.fil_lib_voe_acc)}</div><div class="muted small">${esc(f.record.ville_etab)}${tag ? " · " + esc(tag) : ""}</div>${f.hors_carte ? `<div class="small cmp-hc"><span class="badge warnb">à vérifier</span> Absente de la carte Parcoursup ${esc(f.hors_carte)}. Elle a pu fermer, changer de nom ou être réorganisée. Demandez à l'établissement si elle est toujours proposée.</div>` : ""}
       <button data-rm="${esc(f.record.cod_aff_form)}" class="small" aria-label="Retirer ${esc(cmpBtnLabel(f))} du comparateur">Retirer</button></th>`; }).join("")}</tr>
     ${moi ? `<tbody id="cmp-moi">${["Votre zone", "Pour votre profil"].map((l) => `<tr><th scope="row">${l}</th>${F.map(() => '<td><span class="muted small">lecture…</span></td>').join("")}</tr>`).join("")}</tbody>` : ""}
     <tbody>${lignes(false)}</tbody><tbody id="cmp-plus" hidden>${lignes(true)}</tbody>
@@ -9634,8 +9635,8 @@ function verifierCard(ids, f, cal, opts) {
   }
   const gone = f.voeux.filter((v) => v.dans_carte === false && !v.pas_encore);
   if (gone.length && f.carte_suivie) {
-    // owner, 2026-12-22 (carte_suivie): off the newest map = out of the lists, in the owner's words
-    items.push(li(look, `${gone.map((v) => nom(v.cod_aff_form)).join(", ")}&nbsp;: absente${gone.length > 1 ? "s" : ""} de la carte des formations Parcoursup ${esc(f.carte_session || "")}&nbsp;: ${gone.length > 1 ? "formations sans doute fermées ou renommées" : "formation sans doute fermée ou renommée"}. Vérifiez sur Parcoursup.`));
+    // owner, 2026-12-22 (carte_suivie): off the newest map = out of the lists; « à vérifier » since 31 December 2026
+    items.push(li(look, `${gone.map((v) => nom(v.cod_aff_form)).join(", ")}&nbsp;: absente${gone.length > 1 ? "s" : ""} de la carte des formations Parcoursup ${esc(f.carte_session || "")}, à vérifier. ${gone.length > 1 ? "Elles ont pu fermer, changer de nom ou être réorganisées. Demandez aux établissements si elles sont toujours proposées." : "Elle a pu fermer, changer de nom ou être réorganisée. Demandez à l'établissement si elle est toujours proposée."}`));
   } else if (gone.length) {
     // audit 7 round 4 (Sarah): a formation gone from the map whose (older) fiche names a vœu multiple of the list is counted apart
     // (the group is the SAME fiche campaign, multiples.compte): said, with the reason, never merged by hand
