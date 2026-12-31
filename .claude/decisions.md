@@ -765,3 +765,25 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   calculation, and carries no margin (29 December 2026: the margins were measured within one campaign). The owner then typed « Lance le plan complet
   en autonomie comme précédemment » (30 December 2026), and reads the words of each correction when it is published. An independent review
   scored the first version 84/100 and the corrected one 92/100 (`redteam_revenues.py`).
+
+- **31 December 2026, whose salary a job page shows (sprint 12, correction 12.7).** The owner typed « oui, lance le sprint 12 » on 30 December 2026
+  after the plan that describes this correction, then « Lance le plan complet en autonomie comme précédemment »; the words and the list of
+  the jobs concerned are given to the owner when it is published. It changes two earlier decisions. (1) PR S2 (1 December 2026), « the range over the professions of the job's
+  families » on every job reached: 116 jobs lose that headline, because every profession the official tables reach is another job (greffier,
+  notaire and commissaire de justice read the « Avocats », avocat read the « Juristes », gendarme read the police, the firemen and the prison
+  staff). (2) PR T8 (3 December 2026), the « Salaire » tile « moyennes par profession »: it now names the profession, or says how many. Measured on
+  the 1,124 jobs: 116 withheld, 161 named, 744 with several professions, 7 already right, 96 without a figure. Kept: every published figure, unchanged,
+  and the splits of PR S4: no new one was added. For some of the 116, Insee does publish the right profession under a code that only
+  a new split, confirmed by the owner, would reach (train drivers, welders, dancers): that is a later choice, and it needs a data build.
+  An independent review scored the first version, with 82 jobs, 84/100: five more jobs broke its own rule (secrétaire administratif, facteur,
+  soigneur d'animaux, cordiste, responsable des espaces verts). Every kept page was read again with the same rule: 31 jobs added, and the red
+  team now holds the table line by line. A second one scored 88/100 and found three more: directeur d'agences de voyages (heads of companies),
+  secrétaire de mairie and conseiller en développement rural (managers of the civil service, for jobs entered at bac and bac + 2). The jobs kept
+  despite a doubt are listed for the owner. The last review: 92/100.
+
+- **31 December 2026, no « emploi stable » after a veterinary school or a preparatory year (sprint 12, correction 12.7).** The owner typed « oui, lance le
+  sprint 12 » on 30 December 2026 after the plan that describes this correction. No new sentence is written: two that the site
+  already shows now appear on 134 more pages. It extends the correction of 26 December 2026 (audit 12, IFSI, social
+  schools, PASS, CPGE) and changes no earlier decision. The plan asked for the PASS sentence everywhere; the 6 veterinary schools
+  get the health schools' one instead, because « on continue presque toujours ses études » would be false for a school that leads to its job. The
+  128 preparatory years get the PASS sentence. The ladder and its digests (v48, v49) are untouched.
