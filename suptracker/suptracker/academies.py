@@ -93,7 +93,11 @@ def _absentes(con) -> dict:
             out.setdefault(a, []).append({"cod": cod, "etablissement": NV.nom(etab), "formation": SEO.tidy(nom_ or ""), "frais": "",
                                           "villes": [v for v in [SEO.ville_courte(ville)] if v],
                                           "payant": CA.statut_of(contrat) == "prive"})
-    return {"annee": annee, "avant": CS.etat(con)["session_precedente"], "acads": out}
+    sante: dict = {}
+    for a, fili, n in con.execute("""SELECT acad_mies, fili, count(DISTINCT cod_aff_form) FROM core.formation_year WHERE session = ? AND list_contains(?, fili)
+            AND list_contains(?, cod_aff_form) GROUP BY ALL""", [annee, list(LPSP.SANTE_FILI), CS.retirees(con)]).fetchall():
+        sante.setdefault(a, {})[fili] = n
+    return {"annee": annee, "sante": sante, "avant": CS.etat(con)["session_precedente"], "acads": out}
 
 
 def index(con) -> dict | None:
@@ -150,7 +154,7 @@ def page(con, s: str) -> dict | None:
             **{cle: [{**f, "frais": frais(a, VIE.frais_mot(sig, f["cod"]))} for f in sorted(neuves, key=par) if (f["cod"] in suite) == dedans]
                for cle, dedans in (("nouvelles", False), ("renumerotees", True))},
             "lps": sum(f["diplome"] == NV.LPS for f in rows), "sante_remplacee": LPSP.sante_remplacee(con),
-            "absentes": sorted(absentes["acads"].get(a, []), key=par), "publiees": absentes["annee"], "carte_avant": absentes["avant"],
+            "absentes": sorted(absentes["acads"].get(a, []), key=par), "publiees": absentes["annee"], "sante_partie": absentes["sante"].get(a, {}), "carte_avant": absentes["avant"],
             "autres": [x for x in catalogue(con)["academies"] if x["slug"] != s]}
 
 
@@ -266,11 +270,24 @@ def _pli(fs: list[dict], titre: str, texte: str, verifier: bool = False) -> str:
             f'<p{" class=\"warn\"" if verifier else ""}>{e(texte)}</p><ul>{li}</ul></details>')
 
 
+def _sante_partie(d: dict) -> str:
+    """Owner, 31 December 2026: an académie whose PASS and L.AS all left the map and that has no LPS on it (Rennes, Strasbourg, Guadeloupe, Mayotte)."""
+    p = d["sante_partie"]
+    n = sum(p.values())
+    if not n or not d["sante_remplacee"]:
+        return ""
+    quoi = " et ".join(m for f, m in (("PASS", "PASS"), ("Licence_Las", "L.AS")) if p.get(f))
+    compte, aucune = (f"{SEO.num(n)} formations {quoi}", "Aucune n'est") if n > 1 else (f"une formation {quoi}", "Elle n'est pas")
+    texte = (f"En {d['publiees']}, cette académie comptait {compte}. {aucune} sur la carte Parcoursup {d['session']}, où l'académie n'a pas non plus de "
+             "Licence Portail Santé (LPS). Demandez à votre université comment entrer en études de santé.")
+    return f'<section class="card dp-sante"><h2>Études de santé <span class="badge warnb">à vérifier</span></h2><p class="warn">{SEO.esc(texte)}</p></section>'
+
+
 def _lps(d: dict) -> str:
-    """The LPS have their own page, with Parcoursup's rules. None here = nothing said (the web page of an académie without one)."""
+    """The LPS have their own page, with Parcoursup's rules."""
     n = d["lps"]
     if not n:
-        return ""
+        return _sante_partie(d)
     quoi = f"{SEO.num(n)} Licences Portail Santé (LPS)" if n > 1 else "Une Licence Portail Santé (LPS)"
     suite = ("remplacent" if n > 1 else "remplace") + " ici le PASS et les L.AS." if d["sante_remplacee"] else ("figurent" if n > 1 else "figure") + " sur cette carte."
     return f'<section class="card"><h2>Licence Portail Santé</h2><p>{SEO.esc(quoi)} {suite} <a href="/lps">Voir la liste et les règles</a></p></section>'

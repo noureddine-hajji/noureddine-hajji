@@ -825,3 +825,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   words of 22 December on the formation page, its badge, « Mes vœux », « Avant de confirmer », the shared and printed lists, the comparator and the page a search engine reads.
   One text: « Absente de la carte des formations Parcoursup 2027 : à vérifier. Elle a pu fermer, changer de nom ou être réorganisée. Demandez à l'établissement si elle est
   toujours proposée. » The rest stands: out of the lists, no zone, no add button. Red team `redteam_carte_suivie.py` CV5 holds the wording in its five places.
+- **Health studies in the académies without an LPS.** Owner, 31 December 2026: « Oui ajoute le texte sur les études de santé aux pages de Rennes, Strasbourg, Guadeloupe et
+  Mayotte ». Their 94 PASS and L.AS of 2025 are off the 2027 map and no Licence Portail Santé stands there; the page said nothing of it. The text says « où l'académie n'a pas non plus
+  de Licence Portail Santé (LPS) » where the proposal wrote « aucune […] n'y figure », which could be read of the whole map.

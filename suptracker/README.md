@@ -11177,6 +11177,9 @@ each formation page. The app shows the same html at `#/academie/lille` and `#/ac
   the 2027 one: 472 on the 31 pages, 15 in Toulouse. It never calls them « fermées »: the map gives no reason, and the text sends the student to the school. Left out: PASS
   and L.AS, a formation listed under another number, a licence that one of « Licences réorganisées » follows, and what had already left the 2026 map. They are named
   as the 2026 map named them, or several lines would read the same.
+- **Health studies where no LPS is on the map** (owner, 31 December 2026): in Rennes (64), Guadeloupe (18), Strasbourg (11) and Mayotte (1) every PASS and L.AS of 2025 left the
+  map and no Licence Portail Santé replaces them there. The page says it, « à vérifier », and sends the student to the university. The four names are not written in the
+  code: an académie that gains an LPS on the map loses the notice by itself.
 - **What it never says**: an access rate, a number of vœux, a place in a ranking, an open day. The order is never by size.
 - **One number**: the count printed is the one the search page shows when the link opens. Red team AC4 reads all 2,548 links with the app's own code.
 - **Belonging**: a formation is on the page of each of its campuses, as in the search page's filter (52 formations have one more campus). A new formation takes its
@@ -11187,7 +11190,7 @@ each formation page. The app shows the same html at `#/academie/lille` and `#/ac
 - **Source and speed** (`suptracker/academies.py`): read once per warehouse from the map layer the data build stores (0.5 s), then about 3 ms a page. The first
   page of a new server also reads the new formations' fees (about 1 s, shared with the formation pages). No newest map: no page, nothing in the sitemap.
 
-Red team `scripts/redteam_academies.py` (AC1-AC14, 49 seeded bugs; `--real` counts again in plain SQL; `--browser` opens 18 views and six links). `tests/test_academies.py`.
+Red team `scripts/redteam_academies.py` (AC1-AC15, 55 seeded bugs; `--real` counts again in plain SQL; `--browser` opens 18 views and six links). `tests/test_academies.py`.
 
 ## « Où je me situe »: which formation, and does it charge fees (31 December 2026)
 
