@@ -331,6 +331,7 @@ function metierDebutantCard(d) {
 // the Armed Forces publishes it (salaires_metier.solde), with who is counted. Two categories: two lines, never a range nor a mean of both.
 // The armed forces (2023) and the gendarmerie (2022) never share a page
 function salLien(url, texte, titre) { return `<a href="${esc(url)}"${titre ? ` title="${esc(titre)}"` : ""} target="_blank" rel="noopener">${texte}\u00a0↗</a>`; }
+// The ministry's note says « toute l'année » under the mean (figure 1), not under the median and the deciles (figure 3): two scopes, both said
 function salSoldeCard(x) {
   const l = x.categories || [], a = l[0], gend = x.ensemble === "gendarmerie", an = esc(x.annee), ligne = (t) => `<p class="small">${t}</p>`;
   const head = `<h2>Combien gagnent les ${gend ? "gendarmes" : "militaires"} ?</h2>`;
@@ -343,7 +344,7 @@ function salSoldeCard(x) {
     ${ligne(`La moitié d'entre eux ont moins de ${salEur(a.mediane)} net par mois. Un sur dix a moins de ${salEur(a.d1)}, un sur dix a plus de ${salEur(a.d9)}.`)}
     ${ligne(!gend ? "C'est la moyenne de toute la catégorie, pas celle de ce métier ni celle d'un débutant." : a.nom === "Officiers" ? "C'est la moyenne de tous les officiers de la gendarmerie, pas celle d'un débutant." : "C'est la moyenne de toute la catégorie, pas celle d'un débutant.")}${prec}`;
   const champ = gend ? `Les élèves, les volontaires et les réservistes ne sont pas comptés.${a.nom === "Officiers" ? "" : " Un gendarme adjoint volontaire n'est donc pas compté."} Montants arrondis à l'euro.`
-    : "Sont comptés les militaires affectés en France, outre-mer compris, toute l'année. Les gendarmes, les élèves et les volontaires ne sont pas comptés. La direction générale de l'armement (DGA) et le contrôle général des armées (CGA) non plus.";
+    : (l.length > 1 ? "Sont comptés les militaires affectés en France, outre-mer compris, toute l'année." : "Sont comptés les militaires affectés en France, outre-mer compris. Pour la moyenne, ce sont ceux qui y étaient affectés toute l'année.") + " Les gendarmes, les élèves et les volontaires ne sont pas comptés. La direction générale de l'armement (DGA) et le contrôle général des armées (CGA) non plus.";
   const source = gend ? `${salLien(x.url, "« La rémunération des personnels militaires de la Gendarmerie en 2022 »")}, Ecodef Statistiques n° 239, mars 2024, figures 3 et 6 (licence ouverte 2.0).`
     : `${salLien(x.url, "« La rémunération des personnels militaires des armées en 2023 »")}, Ecodef Statistiques n° 266, figures 1 à 3. Données mises en ligne en août 2025 (licence ouverte 2.0).`;
   return `<div class="card" id="salaires">${head}${lead}

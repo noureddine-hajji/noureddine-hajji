@@ -757,6 +757,8 @@ def sm5(c: Ctx):
         ("who is not counted dropped", lambda s: s.replace('<p class="muted small">${champ}</p>', "", 1)),
         ("the gendarmes' page asking what the soldiers earn", lambda s: s.replace('les ${gend ? "gendarmes" : "militaires"} ?</h2>', "les militaires ?</h2>")),
         ("the gendarmes said to be of the armed forces", lambda s: s.replace('${gend ? "de la gendarmerie" : "des armées"}, en', "des armées, en", 1)),
+        ("the mean's scope said of the median too", lambda s: s.replace('(l.length > 1 ? "Sont comptés', '(l.length ? "Sont comptés', 1)),
+        ("two means said to have two scopes", lambda s: s.replace('(l.length > 1 ? "Sont comptés', '(l.length > 9 ? "Sont comptés', 1)),
         ("the rounding not said", lambda s: s.replace(" Montants arrondis à l'euro.", "", 1)),
         ("the defence service not cited", lambda s: s.replace("ministère des Armées, Observatoire économique de la défense. ${source}", "ministère des Armées. ${source}", 1)),
         ("the ministry's source without its link", lambda s: s.replace('${salLien(x.url, "« La rémunération des personnels militaires des armées en 2023 »")}', "« La rémunération des personnels militaires des armées en 2023 »\u00a0↗", 1)),
@@ -2269,7 +2271,10 @@ def mots_solde(cats: tuple, origine: str | None, precisions: list[str], voies: l
     if not cats:
         return [titre, "La solde (le salaire d'un militaire) dépend du grade. La fiche de l'Onisep ne précise pas le grade de ce métier : nous n'affichons pas de chiffre."]
     ens, nom, an, moy, med, d1, d9 = CATEGORIES_LUES[cats[0]]
-    armees = ["Sont comptés les militaires affectés en France, outre-mer compris, toute l'année. Les gendarmes, les élèves et les volontaires ne sont pas comptés. "
+    # « toute l'année » is the scope of the mean alone (SOLDES_SOURCE): beside a median and deciles, the page says it of the mean only
+    portee = ("Sont comptés les militaires affectés en France, outre-mer compris, toute l'année." if len(cats) == 2 else
+              "Sont comptés les militaires affectés en France, outre-mer compris. Pour la moyenne, ce sont ceux qui y étaient affectés toute l'année.")
+    armees = [f"{portee} Les gendarmes, les élèves et les volontaires ne sont pas comptés. "
               "La direction générale de l'armement (DGA) et le contrôle général des armées (CGA) non plus.",
               "Source : ministère des Armées, Observatoire économique de la défense. « La rémunération des personnels militaires des armées en 2023 » ↗, Ecodef Statistiques n° 266, "
               "figures 1 à 3. Données mises en ligne en août 2025 (licence ouverte 2.0)."]
