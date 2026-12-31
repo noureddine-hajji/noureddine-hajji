@@ -197,7 +197,8 @@ def _formation(cod: str, session: int | None):
             # robustesse 2035 per formation (owner, 2026-11-17): outlets, skills, insertion, an estimation of the model
             "robustesse": ROBF.for_formation(_con().cursor(), rec["cod_aff_form"]) or ROBF.absent(rec),
             # « version observée » (owner 2026-12-15, pre-registration v48): employment figure + share going to the end
-            "observee": OBSV.for_formation(_con().cursor(), str(rec["cod_aff_form"]), rec.get("fili"), rec.get("fil_lib_voe_acc")),
+            "observee": OBSV.for_formation(_con().cursor(), str(rec["cod_aff_form"]), rec.get("fili"), rec.get("fil_lib_voe_acc"),
+                                           rec.get("form_lib_voe_acc")),
             "apprenti": APP.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"]),
             # the apprenticeship offers of the same establishment for the same diploma (cartographie, no statistics)
             "apprentissage": CA.for_formation(_con().cursor(), rec["cod_aff_form"]),

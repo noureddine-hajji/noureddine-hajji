@@ -581,6 +581,12 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   PR S4 (owner, 2026-12-01): `PCS_ESE_SPLITS` = the confirmed splits (342e -> 342f/g/h, 342a -> 342b, 561a -> 561b/c, 461a -> 461b,
   543d -> 543g/h, 656a -> 656c; 352b is not split, Insee publishes no salary for it): a profession reached that way names the older
   one (`via`); a new split only with the owner's confirmation. SM9 checks each against Insee's own PCS 2003 / PCS-ESE 2017 lists.
+  Sprint 12 (2026-12-31): the page serves `for_metier` = for_codes + WHOSE salary it is. Every profession reached is another job
+  (`data/metiers/salaires_exceptions.csv`, read by hand, a reason per line, served from the bundle) = no headline, one sentence, the figures
+  folded; else the one profession is named, or the lowest and the highest of several. A line holds only for the professions it was read with.
+  Withhold only when NO profession reached can contain the job (Insee has another one for it; civil servants alone for Onisep under private
+  figures; another activity or level); never for a salaried side of an own-account trade nor a link the Dares title list confirms at the job's
+  entry level. A line added or removed is also added or removed in `RETIRES`, its own profession in `PROPRES` (redteam_salaires_metier.py). SM10, SM11.
 - **Travel costs (owner, 2026-11-18).** `transports.py`, workflow `suptracker-transports` (monthly; `transports_fetch.py`, official
   hosts only: SNCF « Tarifs TGV INOUI et OUIGO » + « Gares de voyageurs », ODbL; « Prix des carburants », Licence Ouverte) into
   data/transports (fingerprint, out of the bundle); ONE parameter-less answer `/api/transports` (shared-cached, a zlib JSON value in

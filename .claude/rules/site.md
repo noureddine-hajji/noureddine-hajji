@@ -785,8 +785,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   screens). A browser check opening a folded card opens it first. Red team `redteam_pages_courtes.py` (PG1-PG6; PG6 nightly).
 - **Salary tile, countdown, kit by period (PR T8, 2026-12-03; decision 5 of 2026-12-02).** Job page L'essentiel: « Salaire »
   (`metierSalaireTile`) = the card's `fourchette` (min-max of the professions' PUBLISHED Insee means), private AND public on two lines
-  each with its year (owner, 2026-12-03: « les deux »), never an average or « vous gagnerez »; no figure = « — » + why; opens « Combien
-  on gagne ». Countdown: ONE reading (`calNext` / `calLine`, `calLoad` = memoised `/api/calendrier`, `calFill` per page marker) on the
+  each with its year (owner, 2026-12-03: « les deux »), never an average or « vous gagnerez »; no figure = « — » + why; the profession named under
+  the figure when it is not the job's own name (sprint 12); opens « Combien on gagne ». Countdown: ONE reading (`calNext` / `calLine`, `calLoad` = memoised `/api/calendrier`, `calFill` per page marker) on the
   home, Mes vœux (both situations: an empty list under its explanation, a list as the first line of « Avant de confirmer », never
   in the heading: PC7's 2.5 phone screens), the calendar heading and the kit: a started step puts every earlier one behind; an UNVERIFIED next
   step gets no count (« à vérifier sur parcoursup.gouv.fr »); nothing sent. Kit: `KIT_SESSIONS` (découvrir, vœux, confirmer, réponses),
