@@ -164,6 +164,7 @@ const { chromium } = require("playwright");
       location.hash = "#/parcours";
       await new Promise((r) => setTimeout(r, 1500));
       const page = async () => { await viewParcours(); return $view.innerHTML.replace(/ tabindex="-1"/g, ""); };       // the router's focus lands when it wants
+      await fraisLoad();                                     // the fees are answered apart: read them first, else a mark still empty in `a` is filled in `c` (CI, 31 December 2026)
       await page();                                          // the first drawing also settles the page's own state
       const a = await page(); lourd = true; const c = await page();
       let j = 0; while (j < a.length && a[j] === c[j]) j += 1;
