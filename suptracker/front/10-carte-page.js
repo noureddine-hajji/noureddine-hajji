@@ -171,16 +171,21 @@ async function viewCarte(dArg, mArg) {
   // page had chosen: « 0 dans la partie visible de la carte »)
   if (carteUI.pendingQ != null) { F.q = carteUI.pendingQ.slice(0, 200); F.lieu = null; F.autour = null; F.lieuTxt = ""; F.auto = ""; carteUI.lieuAuto = ""; carteUI.fit = true; carteUI.pendingQ = null; store.set("carteFiltres2", F); }
   // audit 10, PR 11: « Voir les vœux de sécurité à moins de 50 km de ma ville » (Mes vœux): the filters start again from their
-  // default, with the two sécurité boxes (solid ones only gave 0 to a bac techno: another dead end), and the place is the first visit's own (below)
+  // default, with the two sécurité boxes (solid ones only gave 0 to a bac techno: another dead end) and, for a bac général, « Accès très ouvert »
+  // (sprint 13.1); the place is the first visit's own (below), or the one chosen in Mes vœux (procheOu: an académie, « france »)
   const proche = carteUI.pendingProche === true && shareRaw == null;
-  carteUI.pendingProche = false;
+  const procheOu = proche ? carteUI.procheOu || null : null;
+  carteUI.pendingProche = false; carteUI.procheOu = null;
   if (proche) {
     for (const [gr] of carteGroups()) F[gr] = [...(CARTE_DEFAULT[gr] || [])];
-    Object.assign(F, { zones: ["securite", "confirmer"], q: "", lieu: null, autour: null, lieuTxt: "", auto: "", autoTown: "", autoQ: "", autoVide: "", autoAvant: null });
+    Object.assign(F, { zones: procheZones(VP), q: "", lieu: null, autour: null, lieuTxt: "", auto: "", autoTown: "", autoQ: "", autoVide: "", autoAvant: null });
     // the card's own choice on the paid private schools goes with the button (Plan B's rule): left out unless its box is ticked, and the
     // list says how many, with the button that shows them
     if (!carteUI.prochePayant) F.statut = F.statut.filter((x) => x !== "prive");
-    carteUI.lieuAuto = ""; carteUI.tri = "voeux"; store.set("carteFiltres2", F);
+    carteUI.lieuAuto = ""; carteUI.tri = "solides"; carteUI.page = 0;
+    if (procheOu && procheOu.t === "acad") { F.lieu = { t: "acad", v: procheOu.v }; F.lieuTxt = acadLieu(procheOu.v); carteUI.fit = true; }
+    if (procheOu === "france") { carteUI.fit = false; carteUI.bounds = null; }
+    store.set("carteFiltres2", F);
   }
   const share = shareRaw != null ? carteShareRead(shareRaw, FAC) : null;   // CARTE_ACADS is filled: the académies are checked too
   if (share) {
@@ -213,7 +218,7 @@ async function viewCarte(dArg, mArg) {
   // « toute la France »; stored at once, so it never comes back once the student changes or clears it. Nothing is sent.
   // Audit 7 round 8 (Yanis, Roubaix: the académie put Valenciennes and Calais first, two BTS 1 km away came later): the town
   // first when « Mon profil » has one, the académie only without a town.
-  if ((proche || (fresh && !share && !fromOldLink && !firstStore)) && !F.lieu && !F.autour) {
+  if (!procheOu && (proche || (fresh && !share && !fromOldLink && !firstStore)) && !F.lieu && !F.autour) {
     const a = carteNear(CARTE_ACADS);
     if (home && Number.isFinite(home.lat) && Number.isFinite(home.lon)) {
       F.lieuTxt = `Ma ville : ${villeLabel(home)}`;
@@ -250,7 +255,7 @@ async function viewCarte(dArg, mArg) {
       <div id="carte-dip"></div>
       <p class="muted small" id="carte-count"></p>
       <button type="button" class="btn-sec carte-vers" id="carte-voir" hidden>Voir la carte</button>
-      <label class="cs-tri small">Trier par <select id="cs-tri">${CARTE_TRIS.map(([k, l]) => `<option value="${k}"${carteUI.tri === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+      <label class="cs-tri small">Trier par <select id="cs-tri">${CARTE_TRIS.filter(([k]) => k !== "solides" || carteUI.tri === k).map(([k, l]) => `<option value="${k}"${carteUI.tri === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
       <div id="carte-sel" aria-live="off"></div>
       <div id="carte-items"></div>
       <p class="muted small" id="cs-ordre">${carteOrdreTxt(carteUI.tri, F)}</p>
@@ -482,18 +487,19 @@ async function viewCarte(dArg, mArg) {
     let tri = carteUI.tri === "distance" && !ref ? "pertinence" : carteUI.tri;
     let voisin = null, reliees = false;
     const rang = (f) => { const s = voisin(f); return s === 1 ? 2 : s > 0 ? 1 : 0; };
-    if (tri === "voeux") {
+    if (tri === "voeux" || tri === "solides") {
       const mes = new Set(voeux.get()), cle = (f) => `${f.diplome}|${f.groupe ?? ""}`;
       const miennes = new Set(C.rows.filter((f) => mes.has(f.cod_aff_form)).flatMap((f) => [cle(f), ...(f.nouvelle && f.diplome === "Licence Portail Santé (LPS)" ? [`Licence|${f.groupe ?? ""}`] : [])]));
-      if (!miennes.size) tri = "pertinence";
+      if (!miennes.size) { if (tri === "voeux") tri = "pertinence"; else voisin = () => 0; }
       else if (INTERETS) { const M = filieresProches(INTERETS, miennes); reliees = M.reliees; voisin = (f) => { const s = M.get(cle(f)) || M.get(`${f.diplome}|`) || 0; return s >= PROCHE_MIN ? s : 0; }; }
-      else { voisin = (f) => (miennes.has(cle(f)) ? 1 : 0); api("/api/interets").then((d) => { INTERETS = d; if (carteUI.tri === "voeux" && seq === carteUI.seq) draw(); }, () => {}); }
+      else { voisin = (f) => (miennes.has(cle(f)) ? 1 : 0); api("/api/interets").then((d) => { INTERETS = d; if (["voeux", "solides"].includes(carteUI.tri) && seq === carteUI.seq) draw(); }, () => {}); }
     }
     if (tri !== "pertinence") {
       const key = tri === "taux" ? (a, b) => (isNum(b.taux_acces_ens) ? b.taux_acces_ens : -1) - (isNum(a.taux_acces_ens) ? a.taux_acces_ens : -1)
         : tri === "distance" ? (a, b) => kmOf(a) - kmOf(b)
         // the list's own filières, then the ones that lead to the same jobs, then the others; in each, the solid sécurités first
-        : tri === "voeux" ? (a, b) => rang(b) - rang(a) || (carteSorte(b) === "securite") - (carteSorte(a) === "securite") || voisin(b) - voisin(a) || kmOf(a) - kmOf(b) : () => 0;
+        // « solides »: the order of Mes vœux's button, those of every filière before anything else
+        : tri === "voeux" || tri === "solides" ? (a, b) => (tri === "solides" ? (carteSorte(b) === "securite") - (carteSorte(a) === "securite") : 0) || rang(b) - rang(a) || (carteSorte(b) === "securite") - (carteSorte(a) === "securite") || voisin(b) - voisin(a) || kmOf(a) - kmOf(b) : () => 0;
       const pos = new Map(listed.map((f, i) => [f, i]));
       listed.sort((a, b) => (a.stats === false) - (b.stats === false) || key(a, b) || (tri === "nom" ? byName(a, b) : pos.get(a) - pos.get(b)));
     }
@@ -516,7 +522,7 @@ async function viewCarte(dArg, mArg) {
       carteUI.lieuAuto && (F.lieu || F.autour) ? `<p class="small cs-auto">${carteUI.lieuAuto === "academie" ? "La recherche part de votre académie" : `La recherche part de votre ville, ${fmt(CARTE_KM_DEFAULT)} km autour`}, indiquée dans « Mon profil ». <button type="button" class="linkish" data-toute-france>Chercher dans toute la France</button></p>` : "",
       // sprint A4 (Léa: a zone filter kept from a visit hid most formations): an active zone filter is ALWAYS said, never only on entry
       zonesKo ? `<div class="warn cs-zones-ko" role="alert">Vos zones n'ont pas pu être chargées. La liste et les taux restent justes${(F.zones || []).length ? " ; votre filtre par zone est suspendu" : ""}. <button type="button" data-err-retry>Réessayer</button></div>` : "",
-      !zonesKo && (F.zones || []).length ? `<p class="small cs-zones">Filtre « Votre zone » actif : seulement ${esc(F.zones.map(carteSorteLabel).join(", "))}. <button type="button" class="linkish" data-clear-zones>Retirer ce filtre</button></p>` : "",
+      !zonesKo && (F.zones || []).length ? `<p class="small cs-zones">Filtre « Votre zone » actif : seulement ${esc(F.zones.map(carteSorteLabel).join(", "))}${F.zones.includes("securite") && F.zones.includes("confirmer") ? "<span data-zones-n></span>" : ""}. <button type="button" class="linkish" data-clear-zones>Retirer ce filtre</button></p>` : "",
       (carteUI.restored || []).filter((x) => x !== "Votre zone").length ? `<p class="small cs-restored">Filtres gardés de votre dernière visite : ${esc(carteUI.restored.filter((x) => x !== "Votre zone").join(", "))}. <button type="button" class="linkish" data-reset-filters>Réinitialiser les filtres</button></p>` : "",
       // audit PR 8: nothing kept but paid formations hidden = say THAT, never « aucune formation ne correspond » beside them
       !kept.length && paid ? `<p class="info cs-paid-only">Les ${fmt(paid)} formation${paid > 1 ? "s" : ""} qui correspond${paid > 1 ? "ent" : ""} à votre recherche ${paid > 1 ? "sont" : "est"} dans des établissements privés payants, masqués par défaut. <button type="button" class="linkish" data-show-paid>Les afficher</button></p>`
@@ -533,6 +539,9 @@ async function viewCarte(dArg, mArg) {
       carteUI.fit = false; if (carteUI.map) carteUI.map.fitBounds(CARTE_FRANCE, { animate: false }); save();
     }; });
     const counts = {}; kept.forEach((f) => { const k = carteSorte(f); counts[k] = (counts[k] || 0) + 1; });
+    // sprint 13.1: « 1 solide, 22 à confirmer », as beside the button of Mes vœux
+    const zc = document.querySelector("#cs-status [data-zones-n]");
+    if (zc && zonesReady && kept.length) zc.textContent = ` : ${aireTxt({ securite: 0, confirmer: 0, ouvert: 0, ...counts }, (F.zones || []).includes("ouvert"))}`;
     // audit 8 ninth pass (Inès m1): « en montre 3 » above « 7 formations » counted the apprenticeship offers on one side only
     const nNoStat = kept.filter((f) => f.stats === false).length, nNew = kept.filter((f) => f.stats === false && f.nouvelle).length;
     // owner, 2026-12-22: the newest map's new formations are counted apart from the apprenticeship offers (neither has figures)
@@ -802,6 +811,7 @@ function carteOrdreTxt(tri, F) {
   if (tri === "taux") return `${first}, puis par taux d'accès officiel, du plus élevé au plus bas. Ce taux n'est pas vos chances d'admission.`;
   if (tri === "distance") return `${first}, puis les plus proches d'abord.`;
   if (tri === "nom") return `${first}, puis par nom.`;
+  if (tri === "solides") return "Liste : les sécurités solides d'abord, puis les filières de vos vœux et celles qui mènent aux mêmes métiers, puis les autres. Cet ordre n'est pas un classement par chances.";
   if (tri === "voeux") {
     const metiers = INTERETS ? "puis celles qui mènent aux mêmes métiers selon l'Onisep, " : "";      // said once the jobs are read
     return `${first}, puis les filières de vos vœux, ${metiers}puis les autres. Dans chaque groupe, les sécurités solides d'abord. Cet ordre n'est pas un classement par chances.`;

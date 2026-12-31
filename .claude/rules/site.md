@@ -57,6 +57,7 @@ paths:
   - "suptracker/scripts/fraicheur.py"
   - "suptracker/scripts/monitor.py"
   - "suptracker/scripts/redteam_a11y.py"
+  - "suptracker/scripts/redteam_alerte_voeux.py"
   - "suptracker/scripts/redteam_api_parties.py"
   - "suptracker/scripts/redteam_accompagnement.py"
   - "suptracker/scripts/redteam_adulte.py"
@@ -214,6 +215,12 @@ The student-facing site: pages, wording, design, search, map, Mes vœux, speed, 
     student's bac (`small_cohort`, as `planb.usable`; audit 4, 2026-11-28); never a combined chance of admission.
     Parcoursup vœux are not ranked: no ordering.
   - The list lives in localStorage (codes only, validated, deduplicated, max 10); `/api/voeux` records no analytics event.
+  - **The alert « Aucun vœu de sécurité solide » (sprint 13.1, 31 December 2026)**: three sentences, ONE action, the professeur principal; everything else
+    under « Pourquoi ? » (closed, open on paper): each own sécurité held back with ITS reason (`vxRaisons` = `zoneWhyData`), then the general list. A new
+    reason that holds a sécurité back goes in `VX_RAISON` and in that list. The button after « Compléter ma liste » counts before it opens
+    (`bindAutour`, on the search page's own answers): « 1 solide, 22 à confirmer », never added up without a word; « Accès très ouvert » ticked and named
+    for a bac général only, once its académie is given (before: unknown, so never « ni accès très ouvert », and the card asks for it); nothing there = the places around with their counts, never an empty page. The shared and one-page lists keep their
+    own short words, unfolded. Red team `redteam_alerte_voeux.py` (AV1-AV8).
   - "Compléter ma liste" (owner, 2026-11-10): only on `aucune_securite`; Plan B's rules restricted to a SURE safety (same
     `fil_lib_voe_acc` as a listed vœu, `planb.usable`, not listed, no shared concours pool, paid only on request and flagged, 2 per
     establishment, 3 per filière, académie then distance to the nearest vœu of the filière; since PR T5 formations taught entirely at

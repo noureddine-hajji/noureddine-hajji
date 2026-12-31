@@ -411,7 +411,7 @@ def so10(c: FB.Ctx):
         bad.append(("sentence", txt))
     if not all("nous n'avons pas assez de chiffres publiés" in t and "Votre liste n'est pas en cause" in t for t in txt[:2]) or "au moins deux" not in txt[2]:
         bad.append(("words", txt))
-    if 'm.code === "aucune_securite" && peu ?' not in c.js or "vxPeuPublie(vx, prof || null) ?" not in c.js:
+    if 'm.code === "aucune_securite" ? vxAlerte(L, vx, peu)' not in c.js or ": peu ? vxPeuTxt(peu) : VX_MSG.aucune_securite;" not in c.js or "vxPeuPublie(vx, prof || null) ?" not in c.js:
         bad.append("a page does not say it")
     return not bad, f"{len(lists)} lists, {len(cas)} cases; problems {bad[:3]}"
 

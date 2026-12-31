@@ -139,7 +139,7 @@ def completer_ok(js: str) -> tuple[bool, str]:
         bad.append("not right after the reading of the list")
     if 'querySelector(".next-steps").insertAdjacentHTML("beforebegin", \'<section class="card" id="vx-completer"' in js:
         bad.append("still at the bottom")
-    if "La carte « Compléter ma liste », juste en dessous, en cherche" not in js:
+    if "Ajoutez au moins une formation plus sûre : « Compléter ma liste », juste en dessous, en cherche." not in js:
         bad.append("the alert does not say where the card is")
     return not bad, f"problems {bad}"
 

@@ -162,7 +162,7 @@ def sp3(c):
             "async function viewListe(": ["lpsListe(d.voeux) ? `<p class=\"small\">${lpsListe(d.voeux)}</p>`"]}
     want["async function loadCompleter("] = ['if (!g.formations.length && g.lps) return `<h3>${title}</h3><p class="small">${lpsPhrase()}</p>${acces}`;',
                                              "esc(FILI_TXT[g.fili] || g.fili)", "${g.lps ? `<p class=\"small\">${LPS_PHRASE} Voici d'autres formations.</p>` : \"\"}${head}",
-                                             '${d.filieres.every((g) => g.lps) ? "" : ` Ce n\'est pas un jugement']
+                                             '${d.filieres.every((g) => g.lps) ? "" : ` ${cpAucunePourquoi(']
     for f, textes in want.items():
         corps = fonction(c.js, f)
         bad += [(f, t[:40]) for t in textes if corps.count(t) != 1]

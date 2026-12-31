@@ -11,7 +11,7 @@ const CARTE_ATTRIB = "© les contributeurs d'OpenStreetMap";
 const carteUI = { sel: null, page: 0, map: null, layer: null, type: null, tri: "pertinence" };
 // lot N part 2 (owner 2026-12-18, Parcoursup audit): the list's order is the student's choice. « Taux d'accès » is the OFFICIAL
 // rate, said so, never the chances; formations without figures (apprenticeship offers) stay last whatever the order
-const CARTE_TRIS = [["pertinence", "Pertinence"], ["distance", "Distance"], ["taux", "Taux d'accès officiel"], ["nom", "Nom"], ["voeux", "Proche de vos vœux"]];
+const CARTE_TRIS = [["pertinence", "Pertinence"], ["distance", "Distance"], ["taux", "Taux d'accès officiel"], ["nom", "Nom"], ["voeux", "Proche de vos vœux"], ["solides", "Sécurités solides d'abord"]];
 // audit 11, PR 4 (Léa: a BUT GEA in her list, the search around her town opened on a 3D art school): how close a filière is to the ones of
 // the list = the jobs both lead to, on Onisep's sheets (the answer of « Je ne sais pas quoi faire », no parameter: the list stays here), a
 // job many filières lead to counting less. 1 = a filière of the list, 0 = no job in common

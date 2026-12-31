@@ -1919,6 +1919,20 @@ label[data-attend]::after { content: "Chargement…"; content: "Chargement…" /
 .kit-adresses { list-style: none; padding: 0; }
 .kit-adresses li { margin: 6px 0; }
 .kit-adresses span { font-weight: 700; overflow-wrap: anywhere; }
+/* sprint 13.1: the alert of Mes vœux in three sentences, one button, and « Pourquoi ? » closed under them */
+.vx-al { flex: 1; min-width: 0; }
+.vx-al > p, .vx-pourquoi > p, .cp-autour > p { margin: 0 0 8px; }
+.vx-al > .vx-agir { margin-bottom: 0; }
+.vx-pourquoi > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; width: fit-content; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.vx-pourquoi > summary::-webkit-details-marker { display: none; }
+.vx-pourquoi > summary::after { content: "+"; content: "+" / ""; margin-left: 8px; font-size: var(--fs-lg); text-decoration: none; display: inline-block; }
+.vx-pourquoi[open] > summary::after { content: "\2212"; content: "\2212" / ""; }
+.vx-pourquoi > ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 4px; }
+.vx-pourquoi li { overflow-wrap: anywhere; }
+.cp-autour { margin: 12px 0; }
+.cp-ou { display: flex; flex-wrap: wrap; gap: 10px; }
+.cp-ou > button { text-align: left; }
+.cp-ou + p { margin-top: 14px; }
 /* audit 12, lot 3 [f] (28 December 2026): on a phone, a link or a box that stands alone is 44 px for a thumb. Links inside a sentence stay
    as they are (WCAG 2.5.8); the footer has its own rule, higher. « screen »: an A4 sheet is under 720 px wide, and paper has no thumb */
 @media screen and (max-width: 720px) {

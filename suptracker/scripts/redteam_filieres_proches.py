@@ -89,12 +89,14 @@ def fp1(c):
 
 @check("FP2 on request only, the search page's addresses, the server reads the chosen ones, a late answer is never drawn")
 def fp2(c):
-    lire, carte, load, bad = top(c.js, "cpProchesLire"), top(c.js, "viewCarte"), top(c.js, "loadCompleter"), []
+    lire, carte, load, bad = top(c.js, "cpProchesLire") + top(c.js, "zonesDeTous"), top(c.js, "viewCarte"), top(c.js, "loadCompleter"), []
     adresse = lambda t, v: re.search(r"api\(`(/api/carte/zones\?diplome=.*?)`\)\.then\(lecturesDe\)", t).group(1).replace("bandParam(VP)", v).replace("encodeURIComponent(d)", "encodeURIComponent(CARTE_TOUS)")  # noqa: E731
     if adresse(lire, "band") != adresse(carte, "band"):
         bad.append("the zones are asked at another address than the search page's: read twice by the server")
     if 'garde("couche", () => api("/api/carte/couche").then(coucheDecode))' not in lire or "z|${CARTE_TOUS}|${sq}${vq}|${band}|${avg}" not in lire:
         bad.append("not the search page's cache")
+    if "...zonesDeTous(prof)" not in top(c.js, "cpProchesLire"):      # sprint 13.1: one reader for the two buttons
+        bad.append("not read where it is checked")
     if load.count("cpProchesLire(") != 1 or "if (bp) bp.onclick = chercher;" not in load:
         bad.append("read without being asked")
     h = load[load.index("const chercher = async"):load.index("if (bp) bp.onclick")]

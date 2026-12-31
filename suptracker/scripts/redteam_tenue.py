@@ -463,7 +463,7 @@ def tn10(c: Ctx):
     for nom, ok in (*((f"solideDef {s}", preuve + exc in d) for s, d in zip(("bg", "bt", "bp"), defs)),
                     ("METHODOLOGY", preuve + exc in api),
                     ("FIAB_HELP", "Entre 80 et 90 %, ce peut être aussi que nous n'avons pas la preuve que des taux comparables tiennent." in top(c.js, "FIAB_HELP")),
-                    ("the alert", "Ou encore, entre ${fmt(ZONE_RULES.solide_access)} et ${fmt(ZONE_RULES.mesure_access)} %, nous n'avons pas la preuve que des taux comparables tiennent un an après." in top(c.js, "vxMessages"))):
+                    ("the alert", "<li>entre ${fmt(R.solide_access)} et ${fmt(R.mesure_access)} %, nous n'avons pas la preuve que des taux comparables tiennent un an après ;</li>" in top(c.js, "vxPourquoi"))):
         if not ok:
             bad.append(("a definition without it", nom))
     vus = {"moyenne": 0, "gardent": 0, "mesurees": 0, "90": 0}
@@ -544,8 +544,8 @@ def tn9(c: Ctx):
              [{**v, "lec": {"route": True, "bas": False}}, {**v, "lec": {"route": True, "bas": True}}])
     if n != [1, 0]:
         bad.append(("« pas assez de chiffres publiés » for a measured one", n))
-    msg = top(c.js, "vxMessages")
-    if "des chiffres qui hésitent ou des taux comparables qui ont peu tenu." not in msg:
+    msg = top(c.js, "vxPourquoi")      # sprint 13.1: under « Pourquoi ? »
+    if "<li>des chiffres qui hésitent ou des taux comparables qui ont peu tenu ;</li>" not in msg:
         bad.append("the alert of Mes vœux leaves the reason out")
     if "Sous ${fmt(R.solide_access)} %, une sécurité n'est jamais comptée solide." not in top(c.js, "zoneWhyHtml") or "comptée solide à partir de ${fmt(R.solide_access)}" in c.js:
         bad.append("80 % promised as enough")
@@ -632,7 +632,7 @@ def mutants(c: Ctx):
     yield "TN9", "a memory error kept as no measure", {"py": m_(py, "except duckdb.CatalogException:", "except duckdb.Error:")}
     yield "TN9", "« non mesurée » beside its measure", {"js": m_(js, 'L && L.bas && f.zone === "securite" ? "" : "stabilité non mesurée"', '"stabilité non mesurée"')}
     yield "TN9", "« pas assez de chiffres » for a measured one", {"js": m_(js, "&& !v.lec.une && !v.lec.bas &&", "&& !v.lec.une &&")}
-    yield "TN9", "the reason left out of the alert", {"js": m_(js, " ou des taux comparables qui ont peu tenu.", " ou autre chose.")}
+    yield "TN9", "the reason left out of the alert", {"js": m_(js, " ou des taux comparables qui ont peu tenu ;", " ou autre chose ;")}
     yield "TN2", "the pooled line counted", {"py": m_(py, "NOT a.autres AND NOT b.autres", "true")}
     yield "TN2", "few admits counted", {"py": m_(py, "not fam or (admis or 0) < J.SMALL_COHORT:", "not fam:")}
     yield "TN2", "a small end counted", {"py": m_(py, "a.candidats >= 20 AND b.candidats >= 20", "a.candidats >= 20")}
@@ -668,7 +668,7 @@ def mutants(c: Ctx):
     yield "TN10", "the exception's proof claimed for every bac", {"js": js.replace("dont les taux ont mieux tenu pour le bac général.", "dont les taux ont mieux tenu.")}
     yield "TN10", "the page says « not measured » where the project measured it", {"js": m_(js, "Pour ce cas, nous n'avons pas la preuve que des", "Nous n'avons pas mesuré si des")}
     yield "TN10", "a definition without it", {"js": m_(js, " Entre 80 et 90 %, ce peut être aussi que nous n'avons pas la preuve que des taux comparables tiennent.", "")}
-    yield "TN10", "the alert without it", {"js": m_(js, " Ou encore, entre ${fmt(ZONE_RULES.solide_access)} et ${fmt(ZONE_RULES.mesure_access)} %, nous n'avons pas la preuve que des taux comparables tiennent un an après.", "")}
+    yield "TN10", "the alert without it", {"js": m_(js, "<li>entre ${fmt(R.solide_access)} et ${fmt(R.mesure_access)} %, nous n'avons pas la preuve que des taux comparables tiennent un an après ;</li>", "")}
     yield "TN10", "another level in the page", {"js": m_(js, "mesure_access: 90.0", "mesure_access: 95.0")}
     yield "TN8", "the server ignores it", {"journey": m_(c.journey, BAS, "")}
     yield "TN8", "the page's twin ignores it", {"js": m_(js, '  if (zone === "securite" && L.bas) uncertain = true;', "")}

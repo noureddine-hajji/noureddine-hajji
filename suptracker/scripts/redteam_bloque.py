@@ -183,13 +183,17 @@ def bl6(c: Ctx):
 @check("BL7 no near suggestion in any filière = one button, by the town else the académie, to the two sécurité boxes")
 def bl7(c: Ctx):
     pre = "const CARTE_KM_DEFAULT = 50;"
-    o = node(c, ["cpSplit", "carteAcadDe", "cpAutour"], """(() => { const near = [{formations: [{loin: true}]}, {formations: [{loin: false}]}],
+    o = node(c, ["cpSplit", "carteAcadDe", "aireOu", "cpAutourNom", "procheZones", "ouvertMuet", "CP_ACAD", "cpOuvertMuet", "cpAutour"], """(() => { const near = [{formations: [{loin: true}]}, {formations: [{loin: false}]}],
       far = [{formations: [{loin: true}]}, {formations: []}], h = {lat: 1, lon: 2};
       return [cpAutour(near, h, 'Lyon'), cpAutour(far, h, 'Lyon'), cpAutour(far, null, carteAcadDe({academie: 'Lyon'})), cpAutour(far, null, carteAcadDe({academie: 'Etranger'})), cpAutour(far, null, carteAcadDe(null))]; })()""", pre)
     bad = []
     if o[0] or o[3] or o[4] or "à moins de 50 km de ma ville" not in o[1] or "de mon académie" not in o[2]:
         bad.append(o)
-    if 'zones: ["securite", "confirmer"], q: ""' not in c.js or "if ((proche || (fresh && !share && !fromOldLink && !firstStore)) && !F.lieu && !F.autour) {" not in c.js \
+    # sprint 13.1: « Accès très ouvert » too for a bac général alone (its net), once its académie is given; a place chosen in Mes vœux wins over the first visit's
+    z = node(c, ["procheZones"], "['bg', 'bt', 'bp'].map((serie) => procheZones({serie, academie: 'Lille'}))")
+    if z != [["securite", "confirmer", "ouvert"], ["securite", "confirmer"], ["securite", "confirmer"]]:
+        bad.append(z)
+    if 'zones: procheZones(VP), q: ""' not in c.js or "if (!procheOu && (proche || (fresh && !share && !fromOldLink && !firstStore)) && !F.lieu && !F.autour) {" not in c.js \
             or "carteUI.pendingProche = false;" not in c.js:
         bad.append("the search does not open on it")
     if re.search(r"chance|probab", " ".join(o)):
@@ -230,7 +234,7 @@ MUTANTS = (
     ("js", "the words printed raw", "Chercher « ${esc(F.q)} »", "Chercher « ${F.q} »", "BL6"),
     ("js", "a count of nothing offered", "${partout ? `<li>", "${true ? `<li>", "BL6"),
     ("js", "the button beside a near suggestion", 'if (filieres.some((g) => cpSplit(g.formations).proches.length)) return "";', "", "BL7"),
-    ("js", "solid ones only", 'zones: ["securite", "confirmer"], q: ""', 'zones: ["securite"], q: ""', "BL7"),
+    ("js", "solid ones only", 'zones: procheZones(VP), q: ""', 'zones: ["securite"], q: ""', "BL7"),
     ("js", "the test quoted from anywhere", "pcsLien(x.source)).map(q)", "true).map(q)", "BL2"),
     ("js", "the sentence printed raw", "const q = (x) => `« ${esc(x.texte)} »", "const q = (x) => `« ${x.texte} »", "BL2"),
     ("js", "a foreign link on the calendar", r"/^https:\/\/[a-z0-9.-]+\.gouv\.fr\//.test(u || \"\") ? `<a href=\"${esc(u)}\" target=\"_blank\" rel=\"noopener\">${t} ↗</a>` : \"\");\n  if (!b".replace('\\"', '"').replace("\\n", "\n"),

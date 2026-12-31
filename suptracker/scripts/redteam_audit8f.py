@@ -144,7 +144,9 @@ def af1(c: Ctx):
             bad.append(f"wrong note for {out}")
     except Exception as e:  # noqa: BLE001
         bad.append(f"node: {e}")
-    if top(c.js, "vxMessages").count("placesPrioNote(vx)") != 2:      # the alert has two wordings (audit 10, PR 5)
+    # sprint 13.1: one fold for the alert's two wordings (audit 10, PR 5), so one call, and the alert always has the fold
+    if top(c.js, "vxPourquoi").count("placesPrioNote(vx)") != 1 or "${vxPourquoi(L, vx, true)}" not in top(c.js, "vxAlerte") \
+            or 'm.code === "aucune_securite" ? vxAlerte(L, vx, peu)' not in top(c.js, "vxMessages"):
         bad.append("Mes vœux's alert does not quote it")
     if "placesPrioNote(vx, prof, true)" not in top(c.js, "upZonesHtml"):
         bad.append("the one-page / shared list alert does not quote it")
@@ -391,7 +393,7 @@ def mutants(c: Ctx):
     yield "AF1", "any link", {"js": m(js, "/^https:\\/\\/[a-z.]*parcoursup\\.fr\\//.test(x.fiche_url", "/./.test(x.fiche_url")}
     yield "AF1", "any type", {"js": m(js, "x.fili === P.fili &&", "")}
     yield "AF1", "bac général too", {"js": m(js, "P = p && PLACES_PRIO[p.serie]", "P = p && (PLACES_PRIO[p.serie] || PLACES_PRIO.bp)")}
-    yield "AF1", "alert without it", {"js": m(js, '${m.code === "aucune_securite" ? `${esc(ouvertPasFilet(L, vx))}${placesPrioNote(vx)}` : ""}', "")}
+    yield "AF1", "alert without it", {"js": m(js, "esc(ouvertPasFilet(L, vx)), placesPrioNote(vx), ", "")}
     yield "AF1", "Compléter without it", {"js": m(js, "${placesPrioNote(vxLastRows)}", "")}
     yield "AF2", "threshold strict", {"journey": m(c.journey, 'return v is not None and v >= ZONE_RULES["securite_access"]', 'return v is not None and v > ZONE_RULES["securite_access"]')}
     yield "AF2", "any campaign", {"journey": m(c.journey, 't.get("session") == latest - 1', 't.get("session") <= latest')}
