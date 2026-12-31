@@ -9388,9 +9388,15 @@ profil » block of the fiches. Every rate and zone reads 2026 first and falls ba
 ## « Ce qui existait avant » on a new formation
 
 A formation new on the newest Parcoursup map has no figure of its own. `avant.py` links it to the older one(s) it follows, on two facts only:
-the same establishment and the same printed name, one to one (55 formations on 22 December 2026), or a Licence Portail Santé and the PASS and
+the same establishment and the same printed name, one to one (68 formations on 31 December 2026), or a Licence Portail Santé and the PASS and
 L.AS of its university (306 of 333). Its card unfolds their official access rates under their own name and year (`/api/carte/avant?cod=`); the old
 page names the new code. Never a rate, a zone or a chance for the new formation. `python scripts/redteam_avant.py --real`.
+
+The same establishment is its number, or its printed name in the same place: the universities of Évry and Versailles - Saint-Quentin changed
+their number in 2027, so nine of their licences were called « nouvelles » on one line and « absentes » on another (independent review, 31 December
+2026). A small word (« rentrée en » or « de » septembre) no longer separates two titles, and the school's printed name tells apart two
+programmes of one title (EBS Paris). Words in another order, another variant of a title, another entry month or a second candidate link
+nothing: the five BPJEPS « Natation et activités aquatiques » stay « à vérifier », their official title did change.
 
 ## A blank session on a shared computer
 
@@ -11174,7 +11180,7 @@ each formation page. The app shows the same html at `#/academie/lille` and `#/ac
   46 in Lyon, 43 in Toulouse…). They are told in their own fold, never « pour la première fois »; the page of each unfolds what existed before.
 - **« Absentes de la carte 2027 », à vérifier** (owner, 31 December 2026, who looked for the PTSI of Lycée Déodat de Séverac, in Toulouse: the 2027 map dropped it and
   the lycée's site still announces it). A fold, never open by itself, names the formations that were on the 2026 map with published figures and are not on
-  the 2027 one: 472 on the 31 pages, 15 in Toulouse. It never calls them « fermées »: the map gives no reason, and the text sends the student to the school. Left out: PASS
+  the 2027 one: 459 on the 31 pages, 15 in Toulouse. It never calls them « fermées »: the map gives no reason, and the text sends the student to the school. Left out: PASS
   and L.AS, a formation listed under another number, a licence that one of « Licences réorganisées » follows, and what had already left the 2026 map. They are named
   as the 2026 map named them, or several lines would read the same.
 - **Health studies where no LPS is on the map** (owner, 31 December 2026): in Rennes (64), Guadeloupe (18), Strasbourg (11) and Mayotte (1) every PASS and L.AS of 2025 left the
@@ -11190,7 +11196,7 @@ each formation page. The app shows the same html at `#/academie/lille` and `#/ac
 - **Source and speed** (`suptracker/academies.py`): read once per warehouse from the map layer the data build stores (0.5 s), then about 3 ms a page. The first
   page of a new server also reads the new formations' fees (about 1 s, shared with the formation pages). No newest map: no page, nothing in the sitemap.
 
-Red team `scripts/redteam_academies.py` (AC1-AC15, 55 seeded bugs; `--real` counts again in plain SQL; `--browser` opens 18 views and six links). `tests/test_academies.py`.
+Red team `scripts/redteam_academies.py` (AC1-AC15, 59 seeded bugs; `--real` counts again in plain SQL; `--browser` opens 18 views and six links). `tests/test_academies.py`.
 
 ## « Où je me situe »: which formation, and does it charge fees (31 December 2026)
 

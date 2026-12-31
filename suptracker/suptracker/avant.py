@@ -4,6 +4,8 @@ its own; this module names the older formation(s) it follows, with THEIR publish
 Three links, and nothing guessed beyond them:
   * `meme`: the same establishment (UAI) and the same printed name as a formation that left the map (carte_suivie.retirees), one to one
     on both sides. A name two formations share, or an entry month (« rentrée de février ») only one side prints, links nothing;
+    since 31 December 2026 also (`_memes_lieux`) when the name differs by a small word only (« rentrée en / de septembre »), when the school's
+    printed name tells apart two formations of one title, or when the school itself changed its number (Évry, Guyancourt) and stayed in place;
   * `sante`: a « Licence Portail Santé » replaces PASS and L.AS (the owner's words, Parcoursup's page): the PASS of the same university
     (ref.formation_etablissement's identifier), and its L.AS of the same subject; those of the same town alone when there are some.
   * `mention` (audit 10, PR 12): a licence whose code changed with its name (« Licence - Histoire » became « Licence - Histoire - Histoire »):
@@ -12,6 +14,7 @@ Never a rate, a zone or a chance FOR the new formation: the public and the place
 """
 from __future__ import annotations
 
+import math
 import re
 import unicodedata
 
@@ -47,6 +50,55 @@ def _mention(nom) -> str:
     p = [x.strip() for x in re.split(r"\s+-\s+", nom or "")]
     m = norm(p[1]) if len(p) > 1 and norm(p[0]) == "licence" else ""
     return "" if m.startswith("double ") else m         # « Double diplôme » is not a mention
+
+
+# what a title may gain or lose and stay the same title; the entry month is compared apart (`_rentree`)
+PETITS = set("a au aux d de des du en et l la le les ou rentree janvier fevrier mars septembre octobre".split())
+# what the name of a school may gain or lose and stay the same school
+LIEU = PETITS | set("antenne arrondissement campus ecole institut lycee site universite".split())
+PLACE_KM, ECOLE_KM = 1.0, 3.0         # a school whose number changed: its place, or its town's when the whole name is the same
+
+
+def _mots(s) -> list:
+    return norm((s or "").replace("’", " ")).split()            # « Campus d’Evry » is Evry
+
+
+def _titre(nom) -> tuple:
+    return tuple(m for m in _mots(nom) if m not in PETITS)
+
+
+def _ecole(nom) -> frozenset:
+    return frozenset(m for m in _mots(nom) if m not in LIEU)
+
+
+def _km(a, b) -> float:
+    if None in (*a, *b):
+        return math.inf
+    p = math.pi / 180
+    return 6371 * math.hypot((b[0] - a[0]) * p, (b[1] - a[1]) * p * math.cos((a[0] + b[0]) / 2 * p))
+
+
+def _memes_lieux(new: list, old: list) -> dict:
+    """{new code: old code} among the formations nothing links yet, (code, uai, school, title, lat, lon): the same title and entry month,
+    in the same school. The school is its number, or its printed name in the same place. One candidate on each side, or nothing."""
+    par: dict = {}
+    for o in old:
+        par.setdefault((_titre(o[3]), _rentree(o[2], o[3])), []).append(o)
+    deux, un = {}, {}
+    for n in new:
+        t, e = _titre(n[3]), _ecole(n[2])
+        got = []
+        for o in par.get((t, _rentree(n[2], n[3])), ()) if t else ():
+            eo = _ecole(o[2])
+            loin = PLACE_KM if e != eo else ECOLE_KM
+            if n[1] and n[1] == o[1] or e and eo and (e <= eo or eo <= e) and _km(n[4:6], o[4:6]) <= loin:
+                got.append((o[0], e == eo))
+        if len(got) > 1:                      # one school, one title, several formations: its printed name tells them apart
+            got = [g for g in got if g[1]]
+        for o, _ in got:
+            un.setdefault(n[0], []).append(o)
+            deux.setdefault(o, []).append(n[0])
+    return {n: os[0] for n, os in un.items() if len(os) == 1 and len(deux[os[0]]) == 1}
 
 
 def _liens(con) -> dict:
@@ -101,6 +153,14 @@ def _liens(con) -> dict:
             if got:                      # the closest names first (the card shows MAX_LIGNES of them)
                 mots = set(norm(nom).split()) - set(_mention(nom).split()) - VIDES      # the mention's own words are in every name
                 out["avant"][cod] = ("mention", sorted(got, key=lambda o: (-len(mots & noms[o]), len(noms[o] - mots), o)))      # then the plainest name
+    lus = {o for _, os in out["avant"].values() for o in os}
+    sql = "SELECT cod_aff_form, etab_uai, etab_nom, nom_long, lat, lon FROM core.{} WHERE NOT coalesce(apprentissage, false)"
+    restent = {r[0] for r in new} - set(out["avant"])
+    for n, o in _memes_lieux([r for r in con.execute(sql.format("carto_nouvelle") + " ORDER BY 1").fetchall() if r[0] in restent],
+                             [r for r in con.execute(sql.format("cartographie") + " AND carto_session = ? AND list_contains(?, cod_aff_form) ORDER BY 1",
+                                                     [e["session_precedente"], gone]).fetchall() if r[0] not in lus]).items():
+        out["avant"][n] = ("meme", [o])
+        out["apres"][o] = n
     if not TB.has(con, "ref", "formation_etablissement"):
         return out
     by: dict = {}

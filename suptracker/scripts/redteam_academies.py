@@ -183,6 +183,17 @@ def reference(c: Ctx) -> dict:
     return c.partage["ref"]
 
 
+def norm_rt(s) -> list:
+    return re.findall(r"[a-z0-9]+", unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower())
+
+
+def communes(c: Ctx) -> dict:
+    if "communes" not in c.partage:
+        c.partage["communes"] = dict(c.con.execute("""SELECT k.cod_aff_form, coalesce(k.commune, f.ville_etab) FROM core.cartographie k LEFT JOIN core.formation_year f ON f.cod_aff_form = k.cod_aff_form
+            AND f.session = (SELECT max(session) FROM core.formation_year) WHERE k.carto_session = ?""", [carte_ref.session(c.con) - 1]).fetchall())
+    return c.partage["communes"]
+
+
 def absentes_ref(c: Ctx) -> tuple:
     """(the last published campaign, {code: (académie, fee-charging)}) of what left the map this year: PASS, L.AS and the
     reorganised licences apart."""
@@ -493,11 +504,19 @@ def ac14(c: Ctx):
                 bad.append((ou, s, "its head", titre, plat(tete)))
             if '<p class="warn">' not in x or f"chiffres officiels de {an}" not in dit or f"sur la carte Parcoursup {d['session'] - 1}." not in dit or f"sur celle de {d['session']}" not in dit or "vérifiez auprès" not in dit or "peut-être encore annoncée" not in dit:
                 bad.append((ou, s, "what it says", dit[:200]))
-            if re.search(r"ferm[ée]e|supprim|n'existe", dit.split(" : vérifiez")[0]):
-                bad.append((ou, s, "called closed"))
-            villes = [html.unescape(v).rsplit(", ", 1)[-1] for v in re.findall(r'</a> <small>(.*?)</small>', x)]
-            if ou == "inventé" and not trie(villes):
-                bad.append((ou, s, "order", villes))
+            une, phrase = len(voulues) == 1, plat(re.search(r'<p class="warn">(.*?)</p>', x, re.S).group(1)) if '<p class="warn">' in x else ""
+            if re.search(r"ferm(?!er\b)|supprim|n'existe", phrase) or f"{'Elle a' if une else 'Elles ont'} pu fermer, changer de nom ou être réorganisée{'' if une else 's'}." not in phrase:
+                bad.append((ou, s, "called closed, or no longer the approved words", phrase))
+            if not phrase.startswith("Cette formation était " if une else f"Ces {len(voulues)} formations étaient "):
+                bad.append((ou, s, "the count in its sentence", phrase[:60]))
+            lignes = {cod: html.unescape(v) for cod, v in re.findall(r'href="/formation/([^"]+)">[^<]*</a> <small>(.*?)</small>', x)}
+            if not trie([v.rsplit(", ", 1)[-1] for v in lignes.values()]):
+                bad.append((ou, s, "order", list(lignes.values())[:5]))
+            if ou != "inventé":                                          # the town the map before printed; no name both new and gone on one page
+                bad += [(s, cod, "town", lignes.get(cod), communes(c).get(cod)) for cod in voulues if not lignes.get(cod, "").endswith(communes(c).get(cod) or "?")][:3]
+                cle = lambda f: (" ".join(norm_rt(f["etablissement"])), " ".join(norm_rt(f["formation"])), tuple(f["villes"]))  # noqa: E731
+                ici = {cle(f) for t in d["types"] for g in t["groupes"] for f in g["formations"]}
+                bad += [(s, f["cod"], "listed as new or open under the same name", cle(f)) for f in d["absentes"] if cle(f) in ici][:3]
     if c.real:
         noms = [(d["slug"], f["etablissement"], f["villes"], f["formation"]) for d in c.pages()[1][3].values() for f in d["absentes"]]
         if deux := [x for x in noms if noms.count(x) > 1]:
@@ -745,6 +764,10 @@ def mutants(c: Ctx):
     yield "AC7", "a rate beside an absent formation", {"academies": m(a, "<small>{_lieu(f)}</small>", "<small>{_lieu(f)}, 34 %</small>")}
     yield "AC14", "the block left out", {"academies": m(a, "{_lps(d)}\n{_absentes_pli(d)}", "{_lps(d)}")}
     yield "AC14", "called closed", {"academies": m(a, "Elles ont pu fermer, ", "Elles sont fermées, ")}
+    yield "AC14", "said closed in other words", {"academies": m(a, "Elles ont pu fermer, changer de nom ou être réorganisées.", "Elles ont fermé.")}
+    yield "AC14", "said closed at the end", {"academies": m(a, "garde les chiffres officiels", "est fermée et garde les chiffres officiels")}
+    yield "AC14", "another list's count in its sentence", {"academies": m(a, 'f"Ces {n} formations étaient', 'f"Ces {len(d["types"])} formations étaient')}
+    yield "AC14", "the département for the town", {"academies": m(a, "coalesce(k.commune, f.ville_etab)", "f.dep_lib")}
     yield "AC14", "no alert", {"academies": m(a, ">à vérifier</span> \"", "></span> \"")}
     yield "AC14", "open like the new ones", {"academies": m(a, "if n <= OUVERTES and not verifier", "if n <= OUVERTES")}
     yield "AC14", "another académie's", {"academies": m(a, 'absentes["acads"].get(a, [])', '[f for x in absentes["acads"].values() for f in x]')}
