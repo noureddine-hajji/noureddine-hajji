@@ -769,3 +769,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   données » ends with the 53 public sources in seven folded groups: who publishes each, what the site uses it for, its period, its licence and the day the
   site read it (« Lu le »), which is not its date of publication; when that day is not known, the page says so. The list replaces the glossary's table
   of 85 rows, where 33 files already read were still marked « prévue » (`sources.py`, `redteam_sources.py`).
+- **One page per académie (sprint 10).** The same words of the owner (31 December 2026) accept the texts of the 31 pages `/academie/<nom>` and of `/academies`: what the
+  2027 map holds near a student, by type of diploma, then in alphabetical order, public, under contract or fee-charging. No access rate and no ranking.
+  « Nouvelles sur la carte 2027 » holds only what the map lists first; 100 licences with a new number stand apart under « Licences réorganisées ».
