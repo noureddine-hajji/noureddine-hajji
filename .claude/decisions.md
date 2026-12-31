@@ -846,3 +846,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   « Médecine, pharmacie, dentaire, sage-femme : à vérifier » and ends « comment entrer dans ces études »: « Études de santé » also named the nursing schools, which are on the map.
   (2) The page of a former PASS or L.AS says it is off the map, that the LPS replaces it, and « Demandez à votre université comment entrer dans ces études. »; no « à vérifier » nor
   « toujours proposée » there, since the reason is known. Every other formation keeps « à vérifier ».
+- **Library updates of the weekly check, second time.** 31 December 2026, under the owner's standing go-ahead: fastapi 0.169.1 and annotated-types 0.9.0 (issue
+  376). 2,975 requests (every GET route, ordinary and odd values) answered by the old and the new version: the same answers.
