@@ -6133,7 +6133,7 @@ async function viewPortesOuvertes() {
   };
   const results = document.getElementById("po-list") && document.getElementById("po-list").closest("section");
   // the page's ONE status says the file is ready, after the count
-  const icsOut = (t) => { const o = document.getElementById("po-count"); if (o) o.textContent = `${o.textContent.replace(/ Fichier prêt : .*$/, "")} ${t}`; };
+  const icsOut = (t) => { const o = document.getElementById("po-count"); if (o) o.textContent = `${o.textContent.replace(/\sFichier prêt\s: .*$/, "")} ${t}`; };
   if (results) results.onclick = (e) => {
     const s = e.target.closest("button[data-po-set]"), m = e.target.closest("button[data-po-more]");
     const one = e.target.closest("button[data-po-ics]"), all = e.target.closest("button[data-po-icsall]");
@@ -6177,7 +6177,7 @@ async function viewPortesOuvertes() {
           const hs = poHomonymes(txt, Cm || []).slice(0, 8);
           lbox.setAttribute("aria-invalid", "true");
           if (hs.length > 1 && llist) llist.innerHTML = "";   // review 10: the homonyms once, as buttons, not again in the suggestions
-          const st = document.getElementById("po-count"); if (st) st.textContent = st.textContent.replace(/ Fichier prêt : .*$/, "");
+          const st = document.getElementById("po-count"); if (st) st.textContent = st.textContent.replace(/\sFichier prêt\s: .*$/, "");
           if (lout) lout.innerHTML = hs.length > 1 ? `Plusieurs communes portent ce nom : <span class="po-homs">${hs.map((c) => `<button type="button" class="btn-sec" data-po-lieu="${esc(villeLabel(c))}">${esc(villeLabel(c))}</button>`).join("")}</span> La liste montre encore : ${esc(placeTxt())}.`
             : `${Cm ? "Lieu non reconnu : choisissez une commune ou un département dans la liste." : "La liste des communes n'a pas pu être chargée : choisissez un département."} La liste montre encore : ${esc(placeTxt())}.`;
           return;
@@ -6717,7 +6717,7 @@ async function viewFormation(cod, session, refresh) {
   // lot 1, PR 12: outside terminale the estimate that concerns the student comes first in « Y entrer », before « Selon votre bac »
   // (Sarah found it as the last block of the folded part); in terminale it stays folded, where it was
   const reoFirst = isReo(store.get("profile", null)) && !!d.reorientation;
-  const geo = r.lat != null ? ` · <a href="https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lon}#map=15/${r.lat}/${r.lon}" target="_blank" rel="noopener">carte</a>` : "";
+  const geo = r.lat != null ? ` · <a href="https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lon}#map=15/${r.lat}/${r.lon}" target="_blank" rel="noopener">carte ↗</a>` : "";
   // sprint 19: the jury tab is rendered once; the summary links to it (own report first, else the similar formations' reports)
   // the fiche's grid first (the campaign it serves), then the jury's own report, else the similar formations' reports
   // owner, 2026-11-18: the fiche and the jury's own report in ONE card (juryMerged), the fiche first and prevailing
@@ -11259,7 +11259,7 @@ function reoAdultesCard() {
   const R = typeof META !== "undefined" && META && META.reprise;
   if (!R || !Array.isArray(R.services) || !R.services.length) return "";
   const svc = (s) => `<li class="reo-svc"><strong>${esc(s.titre)}</strong><div class="small">${esc(s.pour)} ${esc(s.comment)}</div>
-    <div class="small liens-rang">${(s.liens || []).filter((x) => /^https:\/\//.test(String(x.url || ""))).map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.texte)}</a>`).join(" · ")}</div></li>`;
+    <div class="small liens-rang">${(s.liens || []).filter((x) => /^https:\/\//.test(String(x.url || ""))).map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.texte)} ↗</a>`).join(" · ")}</div></li>`;
   return `<details class="card reo-adultes"><summary><h2>Se faire accompagner pour reprendre des études</h2></summary>
     <p class="small">${esc(R.intro)}</p><ul class="reo-svcs">${R.services.map(svc).join("")}</ul>
     <p class="muted small">Pages officielles lues le ${esc(R.verifie)}. <a href="#/info/aide">Tous les services qui aident à choisir</a></p></details>`;
@@ -13513,6 +13513,10 @@ function a11yTables(root) {
     const box = t.closest(".scroll[aria-label]"), name = box ? box.getAttribute("aria-label").replace(/^Tableau( : )?/, "") : a11yNom(t);
     if (name) t.setAttribute("aria-label", name);
   });
+  // « ↗ » alone says nothing to a screen reader; an attribute changes no text, seen or copied
+  root.querySelectorAll('a[target="_blank"]:not([aria-description])').forEach((a) => {
+    if (!/nouvel onglet/i.test(`${a.textContent} ${a.title} ${a.getAttribute("aria-label")}`)) a.setAttribute("aria-description", "S'ouvre dans un nouvel onglet");
+  });
 }
 if (typeof MutationObserver !== "undefined") new MutationObserver(() => a11yScrollRegions($view)).observe($view, { childList: true, subtree: true });
 // the skip link focuses <main> (its "#view" target would otherwise be read as a route)
@@ -13895,13 +13899,27 @@ function ctTel(n) {
   const d = n.replace(/\D/g, "");
   return `tel:+33${d.startsWith("33") ? d.slice(2) : d.slice(1)}`;
 }
+// sprint 10 (30 December 2026): on a phone a line began with « : » or « % », ended with « « », or cut « 20 » from « places ». The space there
+// becomes non-breaking in the texts the page draws, before the screen shows them: `front/` keeps its ordinary spaces. Never an attribute, a field,
+// a drawing, nor what only a screen reader reads. The server's pages follow the same rule (`seo.insec`). « en 2026 128 lycéens » is two numbers
+const NB_SKIP = ".sr-only,script,style,textarea,select,option,svg,code,pre,[contenteditable],[data-ct-non]";
+const NB_VITE = /[ \n\t][:;?!»%€↗]|«[ \n\t]|\d[ \n\t]+[\dkmhapevcfbljs]/;      // most texts are refused here
+const insecTxt = (s) => s.replace(/[ \n\t]+(?=[:;?!»%€↗])/g, "\u00a0").replace(/«[ \n\t]+/g, "«\u00a0")
+  .replace(/(^|[^\d.,])(\d{1,3}(?: \d{3})+)(?!\d)/g, (m, a, n) => a + n.replace(/ /g, "\u00a0"))
+  .replace(/(\d)[ \n\t]+(?=(?:km|m²|min|h|kg|pts?|points?|ans?|mois|euros?|places?|candidats?|formations?|vœux?|admis|bacheliers?|lycéens?|jours?|semaines?|heures?)(?![\p{L}\d]))/gu, "$1\u00a0");
+function insecNode(n) {
+  const v = n.nodeValue;
+  if (!NB_VITE.test(v) || !n.parentElement || n.parentElement.closest(NB_SKIP)) return;
+  const s = insecTxt(v);
+  if (s !== v) n.nodeValue = s;      // the observer reads what is added, never a text that changes: no loop
+}
 function contactLinks(root) {
   if (!root) return;
-  if (root.nodeType === 3) { ctNode(root); return; }
-  if (root.nodeType !== 1 || root.closest(CT_SKIP)) return;
+  if (root.nodeType === 3) { insecNode(root); ctNode(root); return; }
+  if (root.nodeType !== 1 || root.closest(NB_SKIP)) return;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const todo = [];
-  for (let n = w.nextNode(); n; n = w.nextNode()) if (/@|\d\d/.test(n.nodeValue)) todo.push(n);
+  for (let n = w.nextNode(); n; n = w.nextNode()) { insecNode(n); if (/@|\d\d/.test(n.nodeValue)) todo.push(n); }
   todo.forEach(ctNode);
 }
 function ctNode(n) {

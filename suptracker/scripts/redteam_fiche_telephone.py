@@ -201,7 +201,7 @@ const { chromium, devices } = require('playwright');
   // Mes vœux with no sure safety: Compléter ma liste right under the alert, above the list
   await p.goto(`${base}/#/voeux`); await p.waitForSelector('#vx-completer', { timeout: 120000 }); await p.waitForTimeout(2500);
   o.vx = await p.evaluate(() => { const a = document.querySelector('.vx-alert'), c = document.getElementById('vx-completer');
-    const list = [...document.querySelectorAll('.card h2')].find((h) => /^Mes \d+ vœux/.test(h.textContent));
+    const list = [...document.querySelectorAll('.card h2')].find((h) => /^Mes \d+\svœux/.test(h.textContent));
     if (!a || !c || !list) return { missing: [!!a, !!c, !!list] };
     const y = (el) => el.getBoundingClientRect().top + window.scrollY;
     return { gap: Math.round(y(c) - y(a)), above: y(c) < y(list), h: window.innerHeight }; });

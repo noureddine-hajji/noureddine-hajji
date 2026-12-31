@@ -722,7 +722,7 @@ const DBL = /\bdoublettes?\b/i, ALLOWED = /(?:on dit aussi |\()« doublette »/i
       await p.goto(base + '/' + u); await p.waitForTimeout(3500);
       await p.evaluate(() => { document.querySelectorAll('details').forEach((d) => { d.open = true; });
         document.querySelectorAll('[role="tabpanel"]').forEach((t) => { t.hidden = false; t.style.display = 'block'; }); });
-      const t = await p.evaluate(() => document.querySelector('#view').innerText); n += 1;
+      const t = (await p.evaluate(() => document.querySelector('#view').innerText)).replace(/\u00a0/g, ' '); n += 1;      // the page glues its French spaces (redteam_insecables)
       for (const line of t.split('\n')) {
         const l = line.replace(ALLOWED, ' ');
         if (RAW.test(l) || CODE.test(l) || DBL.test(l)) hits.push(`${pk} ${u}: ${line.trim().slice(0, 110)}`);

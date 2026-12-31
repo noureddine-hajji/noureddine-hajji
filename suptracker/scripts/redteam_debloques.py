@@ -700,7 +700,7 @@ def pd8(c: Ctx):
     if not cp["none"] or "pas de sécurité solide" not in cp["h2"] or cp["add"] != 0 or "en propose" in cp["alert"] or any(
             "Ce ne sont pas des sécurités solides" not in t for t in cp["acces"]):      # owner, 27 December 2026: the most reachable ones, said for what they are
         bad.append(("completer", cp))
-    if not v["frais"]["badges"] or any(not re.match(r"frais (: [\d\s\u202f\u00a0]+ € par an|à lire sur la fiche)$", t) for t in v["frais"]["badges"]):
+    if not v["frais"]["badges"] or any(not re.match(r"frais(\s: [\d\s\u202f\u00a0]+\s€ par an| à lire sur la fiche)$", t) for t in v["frais"]["badges"]):
         bad.append(("frais", v["frais"]["badges"][:3]))
     if P["lasCode"] is None:
         return not bad, f"4 journeys on a phone (no L.AS on the newest map: the L.AS journey has nothing to open); problems {bad[:4]}"

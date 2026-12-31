@@ -184,7 +184,7 @@ async function lien(page, touche) {
     const lu = async () => (await peint(page), page.evaluate(() => {
       const b = (q) => { const e = document.querySelector(q), x = e && e.getBoundingClientRect(); return x && x.width ? [x.top, x.bottom, x.height].map(Math.round) : null; };
       const a = document.activeElement, s = carteUI.map ? carteUI.map.getSize() : { x: 0, y: 0 }, o = document.getElementById('carte-osm');
-      return { voir: b('#carte-voir'), liste: b('#carte-liste'), box: b('#carte-osm'), h2: b('#carte-h2'), n: document.querySelectorAll('.carte-list .carte-rc').length, compte: document.getElementById('carte-count').textContent,
+      return { voir: b('#carte-voir'), liste: b('#carte-liste'), box: b('#carte-osm'), h2: b('#carte-h2'), n: document.querySelectorAll('.carte-list .carte-rc').length, compte: document.getElementById('carte-count').textContent.replace(/\u00a0/g, ' '),
         barre: Math.round(document.querySelector('.tabbar').getBoundingClientRect().top), foc: a.id || a.tagName, y: Math.round(scrollY), rayon: [Math.abs(s.x - o.clientWidth), Math.abs(s.y - o.clientHeight)],
         large: document.documentElement.scrollWidth - innerWidth, liste0: b('.carte-results')[0] < b('.carte-mapcol')[0] }; }));
     r.avant = await lu();

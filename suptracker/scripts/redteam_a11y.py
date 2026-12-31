@@ -10,11 +10,13 @@
      no empty table header
   A3 contrast (WCAG formulas, light and dark tokens): text >= 4.5:1 on the page and the cards, links (accent) >= 4.5:1, form
      fields' edges and the focus ring >= 3:1, zone marks >= 3:1 (1.4.3, 1.4.11)
-  A4 browser (--browser / --real): every page on a phone and a wide screen, light and dark: axe-core (WCAG 2.1 A/AA + best
-     practices, when axe-core is installed) finds nothing; one h1 per page; each title "<h1> — SupCompass"; no horizontal scroll at
-     320 px (1.4.10); the skip link is the first Tab stop and moves the focus to the page; a link click moves the focus to the new
+  A4 browser (--browser / --real): every page on a phone and a wide screen, light and dark: axe-core (WCAG 2.2 A/AA + best
+     practices, when axe-core is installed) finds nothing; one h1 per page; each title "<h1> — SupCompass" (a server page keeps the
+     server's); no horizontal scroll at 320 px (1.4.10), nor with a reader's own spacing of the text (1.4.12); what has the keyboard
+     focus on a phone is outlined and never wholly under a fixed bar (2.4.7, 2.4.11); the skip link is the first Tab stop and moves the focus to the page; a link click moves the focus to the new
      page's heading; the "Comprendre" menu opens with the keyboard and Escape closes it back on its button; Escape hides a tooltip
   A5 mutation test of A1-A3 (mutants built in memory)
+  A7 browser: what axe is asked, on a crafted page: a 16 px button is found, the map's marks alone are left out, three seeded bugs
 """
 from __future__ import annotations
 
@@ -298,33 +300,57 @@ def axe_path() -> str | None:
     return next((p for p in cands if p and os.path.exists(p)), None)
 
 
+# what is asked of axe-core, in A4 and in A7
+AXE_REGLES = r"""const regles = async (hors) => (await axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] },
+  resultTypes: ["violations"] })).violations.map((x) => [x.id, x.nodes.filter((n) => x.id !== "target-size" || !document.querySelector(n.target[0]).matches(hors))])
+  .filter(([, ns]) => ns.length).map(([id, ns]) => id + ":" + ns.length + " " + ns[0].target[0]);"""
+# what has the focus, read after each Tab: null (nothing), "" (seen and outlined), else what is wrong. A shadow is not an outline: the site's buttons,
+# tabs and cards always carry one
+REGARD = r"""const regard = () => {
+  const e = document.activeElement; if (!e || e === document.body || e.matches(".leaflet-container *")) return null;
+  const c = e.getBoundingClientRect(), x0 = Math.max(0, c.left), x1 = Math.min(innerWidth, c.right), y0 = Math.max(0, c.top), y1 = Math.min(innerHeight, c.bottom);
+  const vu = [[.5, .5], [.1, .2], [.9, .8], [.1, .8], [.9, .2]].some(([a, z]) => { const t = document.elementFromPoint(x0 + (x1 - x0) * a, y0 + (y1 - y0) * z);
+    return t && (e.contains(t) || (t.contains(e) && !t.matches(".top, .tabbar")) || [...(e.labels || [])].some((l) => l.contains(t))); });
+  const trait = [e, e.closest("label") || e.parentElement].some((n) => { const s = getComputedStyle(n); return s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0; });
+  return vu && trait ? "" : `${e.tagName}.${e.className} « ${e.textContent.trim().slice(0, 30)} » ${vu ? "no outline" : "hidden, y " + Math.round(c.top)}`; };"""
+
 BROWSER = r"""
 const { chromium } = require('playwright'); const fs = require('fs');
 const base = process.argv[2], cod = process.argv[3], axePath = process.argv[4];
 const AXE = axePath ? fs.readFileSync(axePath, 'utf8') : null;
 const PAGES = ["#/", "#/s/bts%20informatique", "#/f/" + cod, "#/parcours", "#/profil", "#/voeux", "#/guide", "#/carte", "#/metiers",
   "#/compare", "#/chiffres", "#/comprendre", "#/selectivite", "#/observatoire", "#/specialites", "#/qualite", "#/glossaire", "#/calendrier", "#/accompagner",
-  "#/premiere", "#/reorientation", "#/liste/" + cod, "#/evolution/" + cod, "#/metiers-apres", "#/metiers-apres/licence-droit"];
+  "#/premiere", "#/reorientation", "#/liste/" + cod, "#/evolution/" + cod, "#/metiers-apres", "#/metiers-apres/licence-droit",
+  "#/interets", "#/portes-ouvertes", "#/une-page", "#/projet", "#/apres-juin", "#/transfert",
+  "/formation/" + cod, "/metier/MET.561", "/diplomes", "/lps", "/kit", "/aide"];                          // sprint 10: the server's own pages, with their own title
+const ici = (h) => base + (h.startsWith("/") ? h : "/" + h);
+AXE_REGLES
+REGARD
+// target-size (WCAG 2.5.8, 24 px) leaves out the map's marks and nothing else: the place of a mark is its meaning, and the list beside the
+// map opens the same formations (the two exceptions the rule itself gives). Spread apart, they would show a wrong place
+const HORS_TAILLE = ".leaflet-marker-pane .carte-pin";
 (async () => {
-  const b = await chromium.launch(); const o = { axe: [], h1: [], title: [], reflow: [], errs: [] };
+  const b = await chromium.launch(); const o = { axe: [], h1: [], title: [], reflow: [], errs: [], focus: [], tabs: {} };
   for (const [mode, vp, scheme] of [["phone-light", { width: 390, height: 844 }, "light"], ["wide-dark", { width: 1280, height: 900 }, "dark"]]) {
     // the site's CSP refuses inline scripts (sprint Q2): only this test browser lets axe-core in (bypassCSP), the site is unchanged
     const ctx = await b.newContext({ viewport: vp, colorScheme: scheme, bypassCSP: !!AXE });
     await ctx.addInitScript((c) => { localStorage.setItem("profile", JSON.stringify({ serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab", moyenne: 12.6, statut: "terminale", academie: "Paris" })); localStorage.setItem("voeux", JSON.stringify([c])); }, cod);
     const p = await ctx.newPage(); p.on("pageerror", (e) => o.errs.push(e.message));
     for (const h of PAGES) {
-      await p.goto(base + "/" + h); await p.reload();
+      await p.goto(ici(h)); await p.reload();
       // the page's own heading first (a slow CI runner can take more than the fixed pause to boot and route: PR 287/288's
       // phone-light #/f/ read 0 h1), then the same settle pause as before; a page that never writes its h1 still fails below
       await p.waitForSelector("#view h1", { timeout: 30000 }).catch(() => {});
+      // the home's own heading can still be there while a slow page loads its data: wait for the tab's name, a page never named fails below
+      if (/^#\/./.test(h)) await p.waitForFunction(() => { const x = document.querySelector("#view h1"); return x && document.title.startsWith((x.dataset.title || x.textContent).replace(/\s+/g, " ").trim()); }, null, { timeout: 20000 }).catch(() => {});
       await p.waitForTimeout(h.startsWith("#/carte") ? 4500 : 2500);
       await p.evaluate(() => document.querySelectorAll("details").forEach((d) => (d.open = true)));
       const r = await p.evaluate(() => ({ h1: [...document.querySelectorAll("#view h1")].map((x) => (x.dataset.title || x.textContent).replace(/\s+/g, " ").trim()), t: document.title }));
       if (r.h1.length !== 1) o.h1.push([mode, h, r.h1.length]);
-      else if (r.t !== r.h1[0] + " — SupCompass") o.title.push([mode, h, r.t]);
+      else if (h.startsWith("/") ? !/SupCompass/.test(r.t) : r.t !== r.h1[0] + " — SupCompass") o.title.push([mode, h, r.t]);
       if (AXE) {
         await p.addScriptTag({ content: AXE });
-        const v = await p.evaluate(async () => (await axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"] }, resultTypes: ["violations"] })).violations.map((x) => x.id + ":" + x.nodes.length));
+        const v = await p.evaluate(regles, HORS_TAILLE);
         if (v.length) o.axe.push([mode, h, v]);
       }
     }
@@ -334,9 +360,23 @@ const PAGES = ["#/", "#/s/bts%20informatique", "#/f/" + cod, "#/parcours", "#/pr
   await ctx.addInitScript((c) => { localStorage.setItem("profile", JSON.stringify({ serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab", statut: "terminale" })); localStorage.setItem("voeux", JSON.stringify([c])); }, cod);
   const p = await ctx.newPage(); p.on("pageerror", (e) => o.errs.push(e.message));
   for (const h of PAGES) {
-    await p.goto(base + "/" + h); await p.reload(); await p.waitForTimeout(h.startsWith("#/carte") ? 4500 : 2500);
+    await p.goto(ici(h)); await p.reload(); await p.waitForTimeout(h.startsWith("#/carte") ? 4500 : 2500);
     const w = await p.evaluate(() => document.documentElement.scrollWidth);
     if (w > 320) o.reflow.push([h, w]);
+    // 1.4.12: a reader may set these spacings on any page
+    const e = await p.evaluate(() => { const s = new CSSStyleSheet(); s.replaceSync("* { line-height: 1.5 !important; letter-spacing: .12em !important; word-spacing: .16em !important; } p { margin-bottom: 2em !important; }");
+      document.adoptedStyleSheets = [s]; return document.documentElement.scrollWidth; });
+    if (e > 320) o.reflow.push([h, "spaced text", e]);
+  }
+  // 2.4.7 and 2.4.11: under the keyboard on a phone (sticky header, bar at the bottom). The part on the screen: a table may be taller than it
+  await p.setViewportSize({ width: 360, height: 640 });
+  for (const h of ["#/s/droit", "#/f/" + cod, "#/voeux", "#/profil"]) {
+    await p.goto(ici(h)); await p.reload(); await p.waitForSelector("#view h1", { timeout: 30000 }).catch(() => {}); await p.waitForTimeout(2500);
+    for (let k = 0; k < 60; k++) {
+      await p.keyboard.press("Tab");
+      const f = await p.evaluate(regard);
+      if (f) o.focus.push([h, f]); if (f !== null) o.tabs[h] = (o.tabs[h] || 0) + 1;
+    }
   }
   // keyboard: the skip link first, then into the page
   await p.setViewportSize({ width: 1280, height: 900 });
@@ -377,7 +417,7 @@ const PAGES = ["#/", "#/s/bts%20informatique", "#/f/" + cod, "#/parcours", "#/pr
   o.stale = await q.evaluate((s0) => ({ id: document.activeElement.id, same: document.getElementById("sr-status").textContent === s0, h1: document.querySelector("#view h1")?.textContent.slice(0, 20) }), st0);
   process.stdout.write(JSON.stringify(o)); await b.close();
 })();
-"""
+""".replace("AXE_REGLES", AXE_REGLES).replace("\nREGARD\n", "\n" + REGARD + "\n")
 
 
 @check("A4 browser: axe finds nothing on every page (phone light, wide dark), one h1 and its title, 320 px reflow, keyboard paths")
@@ -403,7 +443,7 @@ def a4(c: Ctx):
         tmp = ROOT / ".a11y_probe.js"
         tmp.write_text(BROWSER)
         try:
-            r = subprocess.run([exe, str(tmp), f"http://127.0.0.1:{port}", cod, axe or ""], capture_output=True, text=True, timeout=900,
+            r = subprocess.run([exe, str(tmp), f"http://127.0.0.1:{port}", cod, axe or ""], capture_output=True, text=True, timeout=1500,
                                cwd=str(ROOT))
         finally:
             tmp.unlink(missing_ok=True)
@@ -413,9 +453,11 @@ def a4(c: Ctx):
         return False, r.stderr[-500:]
     o = json.loads(r.stdout)
     bad = []
-    for k in ("axe", "h1", "title", "reflow", "errs"):
+    for k in ("axe", "h1", "title", "reflow", "errs", "focus"):
         if o[k]:
             bad.append((k, o[k][:3]))
+    if len(o["tabs"]) != 4 or min(o["tabs"].values()) < 30:              # 60 presses a page: too few read would prove nothing
+        bad.append(("too few places reached by the keyboard", o["tabs"]))
     if o.get("firstTab") != "skip" or o.get("afterSkip") != "view":
         bad.append(("skip link", o.get("firstTab"), o.get("afterSkip")))
     nav = o.get("afterNav") or {}
@@ -431,7 +473,47 @@ def a4(c: Ctx):
     reg = o.get("regions") or {}
     if not reg.get("n") or not reg.get("ok") or not reg.get("unique"):
         bad.append(("scrolling tables", reg))
-    return not bad, f"axe {'on' if axe else 'not installed (skipped)'}; {json.dumps({k: o.get(k) for k in ('firstTab', 'afterSkip', 'afterNav', 'regions')})}; problems {bad[:4]}"
+    return not bad, f"axe {'on' if axe else 'not installed (skipped)'}; {json.dumps({k: o.get(k) for k in ('tabs', 'firstTab', 'afterSkip', 'afterNav', 'regions')})}; problems {bad[:4]}"
+
+
+# ------------------------------------------------------------------ A7 what axe is asked, on a crafted page
+PETITS = r"""
+const { chromium } = require('playwright'); const fs = require('fs');
+const [axe, cas] = JSON.parse(fs.readFileSync(0, 'utf8'));
+(async () => { const b = await chromium.launch(), out = [];
+  for (const [regles, hors] of cas) { const p = await b.newPage();
+    await p.setContent(`<!doctype html><html lang="fr"><head><title>x</title><style>button, .carte-pin { position: absolute; width: 16px; height: 16px; padding: 0; border: 0; top: 60px } .carte-pin { top: 120px }</style></head><body><main><h1>x</h1>
+      <button style="left:0" aria-label="un"></button><button style="left:16px" aria-label="deux"></button><div class="leaflet-container"><div class="leaflet-marker-pane">
+      <div class="carte-pin" role="button" tabindex="0" style="left:0" aria-label="A"></div><div class="carte-pin" role="button" tabindex="0" style="left:9px" aria-label="B"></div></div></div></main></body></html>`);
+    await p.addScriptTag({ content: fs.readFileSync(axe, 'utf8') }); await p.addScriptTag({ content: regles.replace('const regles =', 'window.regles =') });
+    out.push(await p.evaluate((h) => window.regles(h), hors)); await p.close(); }
+  // the keyboard's eye, on a page with a bar at the bottom whose buttons carry a shadow at all times: sound, then each fault alone
+  eval(REGARD_ICI.replace("const regard =", "globalThis.regard ="));
+  for (const faute of ["", "html { scroll-padding: 0 !important }", ".btn-sec:focus-visible { outline: none !important }"]) { const p = await b.newPage({ viewport: { width: 360, height: 640 } });
+    await p.setContent(`<!doctype html><html lang="fr"><head><title>x</title><style>html { scroll-padding: 80px 0 } body { padding-bottom: 80px } .tabbar { position: fixed; bottom: 0; left: 0; right: 0; height: 70px; background: #fff }
+      button { display: block; height: 40px; margin: 10px; box-shadow: 4px 4px 0 0 #000 } :focus-visible { outline: 3px solid #00f } ${faute}</style></head><body>${"<button>a</button><button class='btn-sec'>b</button>".repeat(20)}<div class="tabbar"></div></body></html>`);
+    const vus = []; for (let k = 0; k < 40; k++) { await p.keyboard.press("Tab"); vus.push(await p.evaluate(globalThis.regard)); }
+    out.push([vus.filter((x) => x !== null).length, vus.filter((x) => /no outline/.test(x)).length, vus.filter((x) => /hidden/.test(x)).length]); await p.close(); }
+  process.stdout.write(JSON.stringify(out)); await b.close(); })();
+""".replace("REGARD_ICI", json.dumps(REGARD))
+
+
+@check("A7 browser: axe is asked the 24 px of WCAG 2.2 (a 16 px button is found), only the map's marks are left out; a lost or hidden focus is seen")
+def a7(c: Ctx):
+    exe, axe = shutil.which("node"), axe_path()
+    if not c.browser or not exe or not axe or nodefile.run([exe, "-e", "require('playwright')"], capture_output=True, text=True).returncode:
+        return True, "skipped (run with --browser, playwright and axe-core)"
+    hors = re.search(r'const HORS_TAILLE = "([^"]+)";', BROWSER).group(1)
+    r = nodefile.run([exe, "-e", PETITS], capture_output=True, text=True, timeout=120, cwd=str(ROOT), input=json.dumps([axe, [
+        [AXE_REGLES, hors], [AXE_REGLES.replace('"wcag22aa", ', ""), hors], [AXE_REGLES, "button, " + hors], [AXE_REGLES, ".rien"]]]))
+    if r.returncode:
+        return False, r.stderr[-500:]
+    res = json.loads(r.stdout)
+    lu, sans_22, trop_large, rien_hors = ([x.split(" ")[0] for x in v] for v in res[:4])
+    sain, cache, sans_trait = res[4:]
+    ok = lu == ["target-size:2"] and sans_22 == [] and trop_large == [] and rien_hors == ["target-size:4"]
+    ok = ok and sain == [40, 0, 0] and cache[2] > 0 and sans_trait == [40, 20, 0] and BROWSER.count("evaluate(regard)") == 1
+    return ok and BROWSER.count("evaluate(regles, HORS_TAILLE)") == 1, f"found {lu}; seeded: without the 2.2 rules {sans_22}, buttons left out {trop_large}, nothing left out {rien_hors}; focus read / not outlined / hidden: sound {sain}, no scroll-padding {cache}, no outline on a button {sans_trait}"
 
 
 # ------------------------------------------------------------------ A5 mutation test

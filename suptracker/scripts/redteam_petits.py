@@ -236,6 +236,7 @@ def navigateur(base: str, a: str = "", z: str = "", feuille: str = "", partie: s
             bad.append(("no title: its number", o["numero"]))
         if json.loads(o["noms"] or "{}") != NOMS:
             bad.append(("the titles of the others", o["noms"]))
+        o["aucune"], o["seul"] = (o[k].replace("\u00a0", " ") for k in ("aucune", "seul"))      # the page glues its French spaces (redteam_insecables)
         if o["aucune"] != "Les formations de votre comparateur ne sont plus publiées : il n'y a rien à afficher.":
             bad.append(("aucune", o["aucune"]))
         if o["ajout"] != {"6888": NOMS["6888"], o["carte"][0]: o["carte"][1]}:

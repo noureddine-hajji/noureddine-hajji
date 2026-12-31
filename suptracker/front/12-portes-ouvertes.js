@@ -736,7 +736,7 @@ async function viewPortesOuvertes() {
   };
   const results = document.getElementById("po-list") && document.getElementById("po-list").closest("section");
   // the page's ONE status says the file is ready, after the count
-  const icsOut = (t) => { const o = document.getElementById("po-count"); if (o) o.textContent = `${o.textContent.replace(/ Fichier prêt : .*$/, "")} ${t}`; };
+  const icsOut = (t) => { const o = document.getElementById("po-count"); if (o) o.textContent = `${o.textContent.replace(/\sFichier prêt\s: .*$/, "")} ${t}`; };
   if (results) results.onclick = (e) => {
     const s = e.target.closest("button[data-po-set]"), m = e.target.closest("button[data-po-more]");
     const one = e.target.closest("button[data-po-ics]"), all = e.target.closest("button[data-po-icsall]");
@@ -780,7 +780,7 @@ async function viewPortesOuvertes() {
           const hs = poHomonymes(txt, Cm || []).slice(0, 8);
           lbox.setAttribute("aria-invalid", "true");
           if (hs.length > 1 && llist) llist.innerHTML = "";   // review 10: the homonyms once, as buttons, not again in the suggestions
-          const st = document.getElementById("po-count"); if (st) st.textContent = st.textContent.replace(/ Fichier prêt : .*$/, "");
+          const st = document.getElementById("po-count"); if (st) st.textContent = st.textContent.replace(/\sFichier prêt\s: .*$/, "");
           if (lout) lout.innerHTML = hs.length > 1 ? `Plusieurs communes portent ce nom : <span class="po-homs">${hs.map((c) => `<button type="button" class="btn-sec" data-po-lieu="${esc(villeLabel(c))}">${esc(villeLabel(c))}</button>`).join("")}</span> La liste montre encore : ${esc(placeTxt())}.`
             : `${Cm ? "Lieu non reconnu : choisissez une commune ou un département dans la liste." : "La liste des communes n'a pas pu être chargée : choisissez un département."} La liste montre encore : ${esc(placeTxt())}.`;
           return;

@@ -164,8 +164,8 @@ const { chromium } = require("playwright");
       location.hash = "#/parcours";
       await new Promise((r) => setTimeout(r, 1500));
       const page = async () => { await viewParcours(); return $view.innerHTML.replace(/ tabindex="-1"/g, ""); };       // the router's focus lands when it wants
-      await fraisLoad();                                     // the fees are answered apart: read them first, else a mark still empty in `a` is filled in `c` (CI, 31 December 2026)
       await page();                                          // the first drawing also settles the page's own state
+      for (let k = 0; k < 20 && !FRAIS.lu; k += 1) { await fraisLoad(); if (!FRAIS.lu) await new Promise((r) => setTimeout(r, 500)); }      // the fee marks are filled when their answer comes
       const a = await page(); lourd = true; const c = await page();
       let j = 0; while (j < a.length && a[j] === c[j]) j += 1;
       return { type, servi, lus: [...lus], badges: $view.querySelectorAll('.badge[title="En apprentissage"]').length, lignes: $view.querySelectorAll("#stage3 table.stack tr").length, pareil: a === c, ici: a === c ? "" : a.slice(Math.max(0, j - 60), j + 80) + " // " + c.slice(Math.max(0, j - 60), j + 80) };

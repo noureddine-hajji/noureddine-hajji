@@ -812,6 +812,11 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   boursiers, quand la fiche Parcoursup en publie un, est sur la page de la formation, dans « Places réservées ». » No decision is reversed: still no
   adjustment for boursiers, and no figure changes. Not done, to decide apart: a mark on that line when « boursier » is ticked, the rate in « Mes vœux ».
 
+- **Arrows and the accessibility statement (sprint 10).** Owner, 31 December 2026: « Oui, j'accepte les flèches et les phrases de la page Accessibilité ». 13 links that open
+  a new tab without saying so (12 on « Réorientation », « carte » on a formation page) end with « ↗ ». The Onisep links of « Les métiers visés » keep none:
+  « Ok, laisse les liens Onisep sans flèche » (the list can hold more than 20 jobs; a screen reader is told). The statement names WCAG 2.2, the version
+  axe-core is now asked, and says that tables announce their headers. It still says « non conforme »: no RGAA audit has been made.
+
 - **31 December 2026, a job page never opens on one private figure alone when public ones exist (follow-up of the correction 12.7).** The owner typed
   « Lance le plan complet en autonomie comme précédemment » on 30 December 2026. Measured on the 1,124 jobs: 22 kept pages with several professions
   opened on a single private figure, sometimes another job's (conseiller principal d'éducation: « 1 845 € », the « Surveillants », while the CPE's own

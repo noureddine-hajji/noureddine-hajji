@@ -609,7 +609,7 @@ def rc6(c: Ctx):
     for cs in ("light", "dark"):
         o = m[cs]
         # audit 8 seventh pass: the published under-30 private line may sit between the two sectors' lines
-        t = [x for x in o["tile"] if not x.startswith("Privé, moins de 30 ans")]
+        t = [y for y in (x.replace("\u00a0", " ").replace("\u202f", " ") for x in o["tile"]) if not y.startswith("Privé, moins de 30 ans")]
         if sorted(x.rsplit(" ", 1)[0] for x in t) != ["Fonction publique", "Privé"] or not o["tab"] or len(o["tile"]) > 3:
             bad.append((cs, "tile", o["tile"], o["tab"]))
         # the calendar may lack verified dates in a crafted warehouse's data dir: then nothing shows, said by the page

@@ -386,7 +386,8 @@ def dp5(c: Ctx):
     if idx.status_code != 200 or idx.text.count("/diplome/") < len(c.dp.sitemap_paths(c.con)) - 1:
         bad.append("index lists every page")
     art = t[t.index('<article class="seo dp" data-seo="diplome"'):t.index("</article>") + len("</article>")]
-    if ap.get("html", "").strip() != art.strip() or ap404 != 404:
+    from suptracker.seo import insecables                        # the page glues its French spaces, the answer keeps ours
+    if insecables(ap.get("html", "")).strip() != art.strip() or ap404 != 404:
         bad.append("the app's html is not the page's")
     if p["url"] not in [x["url"] for x in fo.get("diplomes", [])]:
         bad.append(("formation page link", cod, fo.get("diplomes")))
@@ -857,9 +858,9 @@ const { chromium, devices } = require('playwright');
   await p.click(`.fhead-links a[href="#${url}"]`); await p.waitForSelector('[data-seo="diplome"] h1', { timeout: 60000 });
   out.nav = await p.evaluate(() => [location.hash, document.querySelector('h1').textContent]);
   await p.click('[data-seo="diplome"] a.btnlink.primary');
-  await p.waitForFunction(() => /\d+ formations? correspondant/.test(document.body.innerText) || /Aucune formation/.test(document.body.innerText), null, { timeout: 90000 });
-  out.carte = await p.evaluate(() => [(document.body.innerText.match(/(\d+) formations? correspondant/) || [])[1],
-    (document.body.innerText.match(/(\d+) formations? d.établissements privés payants masquées/) || [])[1]]);
+  await p.waitForFunction(() => /\d+\sformations? correspondant/.test(document.body.innerText) || /Aucune formation/.test(document.body.innerText), null, { timeout: 90000 });
+  out.carte = await p.evaluate(() => [(document.body.innerText.match(/(\d+)\sformations? correspondant/) || [])[1],
+    (document.body.innerText.match(/(\d+)\sformations? d.établissements privés payants masquées/) || [])[1]]);
   await p.waitForSelector('#carte-dip .dp-hint a', { timeout: 60000 });
   out.dip = await p.evaluate(() => { const d = document.querySelector('#carte-dip .dp-hint');
     return [d.querySelector('a').getAttribute('href'), d.querySelector('strong').textContent, d.innerText,
