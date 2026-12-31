@@ -594,9 +594,65 @@ In "Mon parcours", the student can pick their lycée (optional). The page then s
 **Method, fixed before looking at the hold-out.**
 - **Point forecast of the access rate:** among last campaign, mean of the last two, and mean of all, the predictor with the lowest error on 2024 (mean of the last two; on 2024 it ties with the overall mean).
 - **Point forecast of the share:** counts pooled over every campaign, as "Mon parcours" does.
-- **Ranges:** the point forecast plus the 10th–90th percentiles of the errors on the 2023 and 2024 transitions.
-- **Hold-out:** 2025 is forecast without being seen. **76.6 %** of the 2025 access rates and **76.5 %** of the shares fell in their 80 % range. The page prints these figures as they are, read from the data, never hard-coded.
+- **Ranges:** the point forecast plus the 10th–90th percentiles of the errors on the 2023 and 2024 transitions. For the share, the errors
+  are those of the same size **and the same mention** (SC-07, below).
+- **Hold-out:** 2025 is forecast without being seen, and the page prints the share of the true values inside their range as measured, read from the data, never hard-coded.
 - **Served ranges:** the ranges served for 2026 use the errors of every transition, 2025 included.
+
+**SC-07: a range per mention (30 December 2026).** Asked « J'adopte les fourchettes calculées pour chaque mention, avant l'arrivée des données
+2026 ? », the owner typed « oui, adopte les fourchettes par mention » the same day (what they had read, and what is Claude's own choice: `.claude/decisions.md`).
+The width was chosen per size only, so one width served every mention. For ranges announced at 80 %, the 2025 shares really fell inside:
+
+| Mention | One width (before) | Width per mention | As served | under 30 admits in all | 30 to 99 | 100 or more |
+|---|---|---|---|---|---|---|
+| sans mention | 58.5 % | 73.9 % | 74.4 % | 83.7 % | 72.5 % | 75.7 % |
+| assez bien | 62.8 % | 75.2 % | 75.7 % | 77.8 % | 75.0 % | 75.1 % |
+| bien | 86.0 % | 76.9 % | 77.8 % | 79.9 % | 79.4 % | 72.2 % |
+| très bien | 98.5 % | 84.4 % | 89.9 % | 96.9 % | 92.5 % | 77.1 % |
+
+« As served » = at least one admit wide, the ranges over half the scale left out. The last three columns split it by the admits added up over the
+past campaigns: the single figure the page prints still averages formations of different sizes, mostly for « très bien ».
+
+**The ranges are not narrower.** They get wider where they were too narrow, and narrower where they were too wide. Average width in points, cut to
+0-100 % as the page always did, all formations, those withheld included:
+
+| Mention | 2025 test, before | 2025 test, as served | 2026 forecast, before | 2026 forecast, as served |
+|---|---|---|---|---|
+| sans mention | 20.5 | 30.9 | 20.0 | 30.8 |
+| assez bien | 20.1 | 26.8 | 19.8 | 27.0 |
+| bien | 14.9 | 13.2 | 14.8 | 13.9 |
+| très bien | 10.8 | 8.3 | 10.8 | 9.2 |
+| all | 16.6 | 19.8 | 16.3 | 20.2 |
+
+Over the ranges really shown in the 2025 test (17.7 % withheld sans mention, 0.9 % for each other mention), the average width is 25.6 points sans mention,
+26.3 for « assez bien », 12.6 for « bien » and 7.6 for « très bien »; the former width over the same formations was 17.6, 20.1, 14.9 and 10.8.
+
+The gain is honesty. A score that adds the width and the misses (interval score, lower is better; ranges withheld included) goes from 38.7 to 35.2 in 2025 and from 39.3 to 35.6
+in 2024. It improves for every mention but « bien » (25.3 to 27.5 in 2025), whose former range held more than the 80 % announced.
+The figures were derived again in SQL, outside this code; K11 re-derives both tables.
+One limit: this choice was made after reading the 2025 results, so 2025 is no longer a year nobody had looked at. 2026 will be the first one.
+The method text says « puis testée sur 2025 sans l'avoir vue »: exact for the widths (2023 and 2024 alone set them), not for the choice of one width per mention.
+- **Never a zero width.** « Très bien » or below holds nearly every admit, so every past error of a small formation can be 0. A range is at least
+  one admit of an average past campaign wide (`cdf_range`; the method text says « La fourchette de la part d'admis représente toujours au moins un admis. »),
+  and its ends are rounded outwards on the page. For « très bien » this rule, not the
+  measured errors, sets the width of 91 % of the 2025 ranges shown (16 % for « bien », 1 to 2 % for the other two): hence 89.9 % held, not 80 %.
+- **Too wide = withheld.** Over half the scale (`PART_LARGE`), the page writes « trop peu d'élèves ou d'années publiées pour une fourchette utile ».
+  In the 2026 forecast that is 14.6 % of the formations for a student without a mention, 1.5 % for the other mentions. All of them have fewer than 30 admits
+  in all since 2022, about 6 a year: among these, 73 % are withheld for a student without a mention.
+- **Wide = said.** Over a quarter of the scale, the page adds « fourchette large, car peu d'élèves ou peu d'années publiées ». It is common: 56 % of the 2026
+  ranges shown sans mention, 55 % for « assez bien », 4 % for the other two. Some come from one or two campaigns of a larger formation, hence « peu d'années ».
+- **Without a mention**, the line reads « part des admis sans mention », not « avec votre mention ou moins ».
+  On a wide screen the « Repère » column is at least 13 rem wide, and a range never breaks over two lines.
+  The table keeps its own scroll: its hidden « Actions » heading is anchored in its cell, so the page is never wider than the screen (measured at 768 and 1024 px).
+- **The coverage printed is the student's own mention's**, measured on the ranges shown. With an average, or for bac techno and pro, no
+  range of the share is shown, so no coverage of it either.
+- **A figure that is not one gives no range.** A bound or a coverage missing or not a number (NaN) shows nothing, never half a range nor « NaN % » (`fini`).
+- **A warehouse built before** (`par_mention`) shows no range of the share: its single width does not match the coverage per mention.
+- **Never an access rate by mention.** The ministry publishes admits by mention, not candidates: it would be a probability of admission.
+- Today only the method text changes for a reader: the 2026 campaign is over (`prevision.passee`), no range is shown. The ranges come back when `config.YEARS` gains 2026, so this must be
+  merged, with a data build, before that switch.
+- **A merge does not start that build.** The daily check compares the harvested files only (`harvest_fingerprint.sh`), not the code: a new `calibration.py` waits for the next
+  harvest that changed, for the Monday build (03:17 UTC, which always runs), or for a run by hand. A build already running when it is merged refuses to publish.
 
 **Zone stability.**
 - **How it is measured:** the zone computed from campaigns up to *Y* − 1 is compared with the zone the next campaign alone gives. Both use the reading the page shows for bac général: the all-series share is projected into the bac-général bounds when they are usable (`journey.zone_reading`, shared by stage 2 and `calibration.zone_of`). Formations closed to bac général in practice are left out, like on the page.
@@ -611,8 +667,14 @@ In "Mon parcours", the student can pick their lycée (optional). The page then s
 - **K5.** Zone stability is re-derived independently (bac-général bounds summed campaign by campaign) on the next campaign alone; uncertain zones are less stable.
 - **K6.** The API attaches the right forecast and stability.
 - **K7.** The page reads the coverage from the data, says it is not a chance, and gates the series-specific parts.
-- **K8, mutation test:** 10 seeded bugs, all caught: the hold-out leaking into its own history, 90 % quantiles announced as 80 %, the predictor chosen on the hold-out, a same-year "stability", a stability measured on the all-series zone instead of the displayed one, unclipped ranges, and UI bugs.
+- **K8, mutation test:** 11 seeded bugs, all caught: the hold-out leaking into its own history, 90 % quantiles announced as 80 %, the predictor chosen on the hold-out, a same-year "stability", a stability measured on the all-series zone instead of the displayed one, unclipped ranges, and UI bugs.
 - **K9.** For every zone stage 2 shows (three formation types, two mentions), the back-test classifier gives the same zone and *incertain* flag.
+- **K10 (SC-07).** The calibration is rebuilt on a sample: each range is its own mention's and at least one admit wide, the coverage announced is
+  recomputed from the ranges shown, and the page is run in Node for every mention, and with an average (no word of the share's range stays).
+  The error ranges served for the next campaign are derived again from every transition (K3 does it on the whole warehouse), so ranges built without the latest
+  campaign's errors are caught. 24 seeded bugs, all caught. On a warehouse built before SC-07,
+  the red team rebuilds the calibration in a temporary copy.
+- **K11 (SC-07, real data, while 2025 is the hold-out).** The two tables above, the widths over the ranges shown, the withheld and wide shares, re-derived with numpy. 7 false READMEs, all caught.
 
 ## Success beyond licence: BUT and master (sprint 6, formation page)
 
