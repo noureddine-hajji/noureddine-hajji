@@ -14,6 +14,7 @@ import json
 import re
 
 from . import aide as AIDE
+from . import avant as AV
 from . import carte as CA
 from . import carte_suivie as CS
 from . import lps as LPSP
@@ -115,12 +116,16 @@ def page(con, s: str) -> dict | None:
         gs = [{"nom": c["noms"].get((d, g), g), "carte": carte_link(a, d, g), "formations": fs} for g, fs in types[d].items()]
         out.append({"diplome": d, "n": len({f["cod"] for g in gs for f in g["formations"]}), "groupes": sorted(gs, key=lambda g: (k(g["nom"]), g["nom"]))})
     neuves = [f for f in rows if f["nouvelle"] and f["diplome"] != NV.LPS]
+    # a licence under a new number whose school already had licences of that discipline (avant.py, « mention »): never said to be there
+    # « pour la première fois »; its own page unfolds what existed before
+    suite = {x for x, (genre, _) in AV.liens(con)["avant"].items() if genre == "mention"} if neuves else set()
     sig = VIE.signal(con) if neuves else None
     par = lambda f: (k(f["villes"][0]) if f["villes"] else "", k(f["etablissement"]), k(f["formation"]), f["cod"])  # noqa: E731
     return {"academie": a, "nom": nom(a), "slug": s, "url": f"/academie/{s}", "session": c["session"], "n": len(rows), "types": out,
             "statuts": {x: sum(f["statut"] == x for f in rows) for x in ("public", "contrat", "prive")}, "carte": carte_link(a),
             "apprentissage": c["acads"][a]["apprentissage"], "app_actif": CS.etat(con)["app_actif"],
-            "nouvelles": [{**f, "frais": frais(a, VIE.frais_mot(sig, f["cod"]))} for f in sorted(neuves, key=par)],
+            **{cle: [{**f, "frais": frais(a, VIE.frais_mot(sig, f["cod"]))} for f in sorted(neuves, key=par) if (f["cod"] in suite) == dedans]
+               for cle, dedans in (("nouvelles", False), ("renumerotees", True))},
             "lps": sum(f["diplome"] == NV.LPS for f in rows), "sante_remplacee": LPSP.sante_remplacee(con),
             "autres": [x for x in catalogue(con)["academies"] if x["slug"] != s]}
 
@@ -200,15 +205,27 @@ def _type(t: dict) -> str:
 
 
 def _nouvelles(d: dict) -> str:
-    fs, e = d["nouvelles"], SEO.esc
-    if not fs:
-        return ""
-    n = len(fs)
+    n = len(d["nouvelles"])
     texte = (f"Ces {SEO.num(n)} formations figurent pour la première fois sur la carte Parcoursup. Le ministère n'a pas encore publié de chiffres pour elles." if n > 1 else
              "Cette formation figure pour la première fois sur la carte Parcoursup. Le ministère n'a pas encore publié de chiffres pour elle.")
+    return _pli(d["nouvelles"], f"Nouvelles sur la carte {d['session']}", texte)
+
+
+def _renumerotees(d: dict) -> str:
+    n = len(d["renumerotees"])
+    texte = (f"Ces {SEO.num(n)} licences ont un nouveau numéro sur la carte Parcoursup. " if n > 1 else "Cette licence a un nouveau numéro sur la carte Parcoursup. ") + (
+        "Le même établissement proposait déjà des licences dans la même discipline. " + ("Ouvrez-en une pour voir ce qui existait avant." if n > 1 else "Ouvrez-la pour voir ce qui existait avant."))
+    return _pli(d["renumerotees"], "Licences réorganisées", texte)
+
+
+def _pli(fs: list[dict], titre: str, texte: str) -> str:
+    """Formations told one by one, by town: open when they are few."""
+    if not fs:
+        return ""
+    n, e = len(fs), SEO.esc
     li = "".join(f'<li><a href="/formation/{e(f["cod"])}">{e(SEO.joli(f["formation"]))}</a> <span class="muted small">{_lieu(f)}</span>'
                  f'{_payant() if f["payant"] else f" <span class=\"muted small\">· {e(f["frais"])}</span>" if f["frais"] else ""}</li>' for f in fs)
-    return (f'<details class="card dp-type dp-neuves"{" open" if n <= OUVERTES else ""}><summary><h2>Nouvelles sur la carte {e(d["session"])}</h2> '
+    return (f'<details class="card dp-type dp-neuves"{" open" if n <= OUVERTES else ""}><summary><h2>{e(titre)}</h2> '
             f'<span class="muted small">{e(_compte(n))}, par ville</span></summary><p>{e(texte)}</p><ul>{li}</ul></details>')
 
 
@@ -247,11 +264,12 @@ def body(d: dict) -> str:
 <p>{e(_compte(d['n']))} de la carte Parcoursup {an} se {'trouvent' if d['n'] > 1 else 'trouve'} {ici}, hors apprentissage.{' Elles sont rangées par type de diplôme, puis par ordre alphabétique.' if d['n'] > 1 else ''}</p>
 {app}
 <p><a class="btnlink primary" href="{e(d['carte'])}">Voir ces formations sur la carte</a></p>
-<p class="small muted">Cette page ne donne aucun taux d'accès. Ouvrez une formation pour lire ses chiffres officiels.</p></section>
+<p class="small muted">Cette page ne donne aucun taux d'accès. Ouvrez une formation pour lire ses chiffres officiels, quand le ministère en publie.</p></section>
 <section class="card summary"><h2>Publics et privés</h2><div class="sum-grid">{tiles}</div>{paye}</section>
 <h2>Les diplômes proposés</h2>
 {''.join(_type(t) for t in d['types'])}
 {_nouvelles(d)}
+{_renumerotees(d)}
 {_lps(d)}
 <section class="card"><h2>Pour aller plus loin</h2><ul class="liens-desc">
 <li>Les portes ouvertes se cherchent par ville ou par département. <a href="/portes-ouvertes">Voir les portes ouvertes</a></li>

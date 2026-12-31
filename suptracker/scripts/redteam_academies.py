@@ -100,8 +100,14 @@ INVENTE = [
     f_("19", "Hostile" + HOSTILE, "Type" + HOSTILE, "Groupe" + HOSTILE, etablissement="Etab" + HOSTILE, ville="Ville" + HOSTILE, nouvelle=True, arrivee="nouvelle",
        formation="Formation" + HOSTILE),
     f_("20", "Hostile" + HOSTILE, "Type" + HOSTILE, "Paire" + HOSTILE), f_("21", "Hostile" + HOSTILE, "Type" + HOSTILE, "Paire" + HOSTILE),
+    f_("24", "Lille", "Licence", "Histoire", nouvelle=True, arrivee="nouvelle", ville="Douai", formation="Licence - Histoire - Histoire"),
+    f_("25", "Orleans-Tours", "Licence", "Histoire", nouvelle=True, arrivee="nouvelle", ville="Blois", formation="Licence - Histoire - A"),
+    f_("26", "Orleans-Tours", "Licence", "Histoire", nouvelle=True, arrivee="nouvelle", ville="Tours", formation="Licence - Histoire - B"),
     f_("22", "Orleans-Tours", "Licence", "Droit"), f_("23", "Lille", "BUT", "Packaging", "prive"),
 ]
+
+
+AVANT_INVENTE = {"24": ("mention", ["900"]), "25": ("mention", ["901", "902"]), "26": ("mention", ["901"]), "13": ("sante", ["903"])}      # avant.liens
 
 
 def invente(c: Ctx):
@@ -113,6 +119,7 @@ def invente(c: Ctx):
         A.CA = types.SimpleNamespace(once=lambda d, k, f: d.setdefault(k, f()), _fingerprint=lambda con: "inventé", sort_key=A.CA.sort_key)
         A._by_cod = lambda con: {"1": [{"diplome": "Licence", "groupe": "Economie et gestion", "nom": "Économie et gestion"}]}
         A.VIE = types.SimpleNamespace(signal=lambda con: None, frais_mot=lambda s, cod: "frais : 470 700 € par an")
+        A.AV = types.SimpleNamespace(liens=lambda con: {"avant": AVANT_INVENTE, "apres": {}})
         A.LPSP = types.SimpleNamespace(sante_remplacee=lambda con: True)
         c._m["inv"] = {x["slug"]: A.page(None, x["slug"]) for x in A.catalogue(None)["academies"]}
     return A, None, c._m["inv"]
@@ -121,6 +128,11 @@ def invente(c: Ctx):
 # ------------------------------------------------------------------ the reference, in plain SQL
 def plie(x):
     return "".join(ch for ch in unicodedata.normalize("NFKD", x or "").lower() if ch.isascii() and ch.isalnum())
+
+
+def suite_ref(con) -> set:
+    """The licences whose school already had licences of the same discipline on its last published campaign, all off this map since."""
+    return {x for x, (genre, codes) in __import__("suptracker.avant", fromlist=["x"]).liens(con)["avant"].items() if genre == "mention" and codes}
 
 
 def reference(c: Ctx) -> dict:
@@ -152,6 +164,7 @@ def reference(c: Ctx) -> dict:
         for s, p in carte_ref.seconds(con).items():
             if p in out:
                 out[p][0].add(acad(s, True))
+        c.partage["suite"] = suite_ref(con)
         c.partage.update(ref=out, lps=carte_ref.lps(con), acad=acad, sies_app=[(x[1], x[0]) for x in sies if x[3]])
     return c.partage["ref"]
 
@@ -187,7 +200,7 @@ def ac1(c: Ctx):
                 if set(ref) != set(codes(d)) or Counter(ref.values()) != Counter({k: n for k, n in d["statuts"].items() if n}):
                     bad.append((s, "not the map's", sorted(set(ref) ^ set(codes(d)))[:4], d["statuts"]))
     inv = invente(c)[2]["lille"]
-    if (inv["n"], inv["statuts"], inv["apprentissage"]) != (14, {"public": 10, "contrat": 1, "prive": 3}, 1) or "9" not in codes(inv):
+    if (inv["n"], inv["statuts"], inv["apprentissage"]) != (15, {"public": 11, "contrat": 1, "prive": 3}, 1) or "9" not in codes(inv):
         bad.append(("inventé", "lille", inv["n"], inv["statuts"], inv["apprentissage"], codes(inv)))
     if next((t["n"], len(t["groupes"])) for t in inv["types"] if t["diplome"] == "Double licence") != (1, 2):
         bad.append("a double licence is not counted once under its two disciplines")
@@ -386,15 +399,27 @@ def ac7(c: Ctx):
             h = A.body(d)
             if ou == "inventé":
                 neuves = {f["cod_aff_form"] for f in INVENTE if f.get("arrivee") == "nouvelle" and "LPS" not in f["diplome"] and f["academie"] == d["academie"]}
+                suite = {x for x, (genre, _) in AVANT_INVENTE.items() if genre == "mention"}
                 lps = sum("LPS" in f["diplome"] and f["academie"] == d["academie"] for f in INVENTE)
             else:
                 neuves = {x for x, (a, _, n) in reference(c).items() if n and d["academie"] in a} - c.partage["lps"]
+                suite = c.partage["suite"]
                 lps = sum(d["academie"] in reference(c)[x][0] for x in c.partage["lps"] if x in reference(c))
-            bloc = re.search(r'<details class="card dp-type dp-neuves"( open)?>.*?</details>', h, re.S)
-            dits = set(re.findall(r'href="/formation/([^"]+)"', bloc.group(0))) if bloc else set()
-            vus += len(dits)
-            if dits != neuves or bool(bloc) != bool(neuves) or bloc and bool(bloc.group(1)) != (len(neuves) <= 12):
-                bad.append((ou, s, "the new formations", sorted(dits ^ neuves)[:4]))
+            # two folds: the truly new ones, and the licences that follow others (« Ce qui existait avant » on their page)
+            plis = {t: (o, x) for o, t, x in re.findall(r'<details class="card dp-type dp-neuves"( open)?><summary><h2>(.*?)</h2>(.*?)</details>', h, re.S)}
+            if set(plis) - {f"Nouvelles sur la carte {d['session']}", "Licences réorganisées"}:
+                bad.append((ou, s, "another fold", sorted(plis)))
+            for t, voulues, premiere in ((f"Nouvelles sur la carte {d['session']}", neuves - suite, True), ("Licences réorganisées", neuves & suite, False)):
+                o, x = plis.get(t, ("", ""))
+                dits = set(re.findall(r'href="/formation/([^"]+)"', x))
+                vus += len(dits)
+                if dits != voulues or (t in plis) != bool(voulues) or t in plis and bool(o) != (len(voulues) <= 12):
+                    bad.append((ou, s, t, sorted(dits ^ voulues)[:4]))
+                dit = plat(x)
+                if voulues and (("pour la première fois" in dit) != premiere or ("pas encore publié de chiffres" in dit) != premiere or ("proposait déjà des licences dans la même discipline" in dit) == premiere):
+                    bad.append((ou, s, t, "what the fold says of them"))
+                if voulues and (f"Ces {len(voulues)} " in dit) != (len(voulues) > 1):
+                    bad.append((ou, s, t, "the number said"))
             m = re.search(r"(\d+|Une) Licences? Portail Santé \(LPS\) (?:remplace|figure)", plat(h))
             if (0 if not m else 1 if m.group(1) == "Une" else int(m.group(1))) != lps:
                 bad.append((ou, s, "the LPS", lps))
@@ -596,6 +621,10 @@ def mutants(c: Ctx):
     yield "AC6", "the fee-charging ones of a line not said", {"academies": m(a, 'p = sum(f["payant"] for f in fs)', "p = 0")}
     yield "AC6", "francs CFP called euros", {"academies": m(a, "if a == POLYNESIE and mot else mot", "if False else mot")}
     yield "AC7", "« ouverte en 2030 » called new", {"academies": m(a, ' and x.get("arrivee", "nouvelle") == "nouvelle"', "")}
+    yield "AC7", "a licence that follows others called new", {"academies": m(a, 'if genre == "mention"} if neuves', 'if genre == "autre"} if neuves')}
+    yield "AC7", "every linked formation called reorganised", {"academies": m(a, 'if genre == "mention"} if neuves', 'if genre} | {"12"} if neuves')}
+    yield "AC7", "the two folds exchanged", {"academies": m(a, '(("nouvelles", False), ("renumerotees", True))', '(("nouvelles", True), ("renumerotees", False))')}
+    yield "AC7", "the reorganised licences left out", {"academies": m(a, "{_nouvelles(d)}\n{_renumerotees(d)}", "{_nouvelles(d)}")}
     yield "AC7", "the LPS among the new ones", {"academies": m(a, ' and f["diplome"] != NV.LPS]', "]")}
     yield "AC7", "an académie without LPS says it has some", {"academies": m(a, "    if not n:\n        return \"\"\n    quoi", "    quoi")}
     yield "AC8", "a school unescaped", {"academies": m(a, '    return SEO.esc(", ".join([f["etablissement"]', '    return str(", ".join([f["etablissement"]')}

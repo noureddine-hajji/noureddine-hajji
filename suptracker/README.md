@@ -11039,14 +11039,17 @@ each formation page. The app shows the same html at `#/academie/lille` and `#/ac
 
 - **What a page says**: how many formations, outside apprenticeship; how many public, under contract, fee-charging; each type of diploma, folded, with its
   diplomas in alphabetical order (one formation: its page; several: the search page, already filtered); the formations this map lists for the first
-  time, by town; the Licences Portail Santé, which have their own page; the open days page, the CIO directory and the diploma pages.
+  time, by town; apart from them, « Licences réorganisées »; the Licences Portail Santé, which have their own page; the open days page, the CIO directory and the diploma pages.
+- **« Nouvelle » said truly**: 100 licences have a new number while their school already had licences of the same discipline (`avant.liens`, kind `mention`:
+  46 in Lyon, 43 in Toulouse…). They are told in their own fold, never « pour la première fois »; the page of each unfolds what existed before.
 - **What it never says**: an access rate, a number of vœux, a place in a ranking, an open day. The order is never by size.
 - **One number**: the count printed is the one the search page shows when the link opens. Red team AC4 reads all 2,548 links with the app's own code.
 - **Belonging**: a formation is on the page of each of its campuses, as in the search page's filter (52 formations have one more campus). A new formation takes its
-  school's académie, else its département's: four of them (EPITA at Puteaux, EFPP at Issy-les-Moulineaux) stand under Créteil or Paris, as in the search page.
+  school's académie, else its département's: four of them (EPITA at Puteaux, EFPP at Issy-les-Moulineaux) stand under Créteil or Paris, as in the search page, and 39083
+  (taught at Issy-les-Moulineaux) under Lille, the académie the ministry prints for it.
 - **Left out**: « Étranger » and Nouvelle-Calédonie (one formation) have no page. Polynésie française is not called « académie », and shows no amount: its
   fiches print their fees in francs CFP.
 - **Source and speed** (`suptracker/academies.py`): read once per warehouse from the map layer the data build stores (0.5 s), then about 3 ms a page. The first
   page of a new server also reads the new formations' fees (about 1 s, shared with the formation pages). No newest map: no page, nothing in the sitemap.
 
-Red team `scripts/redteam_academies.py` (AC1-AC13, 34 seeded bugs; `--real` counts again in plain SQL; `--browser` opens 18 views and six links). `tests/test_academies.py`.
+Red team `scripts/redteam_academies.py` (AC1-AC13, 38 seeded bugs; `--real` counts again in plain SQL; `--browser` opens 18 views and six links). `tests/test_academies.py`.
