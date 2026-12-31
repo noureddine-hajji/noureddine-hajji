@@ -7122,8 +7122,8 @@ The job page has a « Combien on gagne » tab (`salaires_metier.py`, `metiers.de
   under-30 band is not a starting salary, name-linked codes flagged « moins sûr », never « vous gagnerez ».
 - The Dares « Portraits statistiques des métiers » page refuses robots: no Dares figure yet (the owner may commit its file by hand).
 
-Red team `scripts/redteam_salaires_metier.py` (SM1-SM16: own parse of the Insee files and of the Dares xls, own join, Node render,
-wiring, 162 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
+Red team `scripts/redteam_salaires_metier.py` (SM1-SM17: own parse of the Insee files and of the Dares xls, own join, Node render,
+wiring, 213 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
 
 ### Whose salary it is (sprint 12, correction 12.7, 31 December 2026)
 
@@ -7176,7 +7176,7 @@ SM12 finds the 21 again from the tables, holds the list and the closest professi
 kind fails until somebody reads it. When a published profession that the job does not reach carries its name, or one of Onisep's other names for it,
 the line's reason must give its code (archiviste, documentaliste and « responsable d'équipe » in a library: 351A). No opening sentence is over 30 words.
 
-**Where the small tables are read.** `salaires_exceptions.csv`, `salaires_premieres.csv`, `salaires_liens.csv`, `data/apres/*.csv` and `data/embauches/metiers.json` are read
+**Where the small tables are read.** `salaires_exceptions.csv`, `salaires_premieres.csv`, `salaires_liens.csv`, `salaires_debutant.csv`, `data/apres/*.csv` and `data/embauches/metiers.json` are read
 next to the package (`config.REPO_DATA`), no longer in `SUPTRACKER_DATA`: with Docker's `/data` volume the exceptions were missing without a word.
 The image now copies them. SM13 fails when one is missing, empty or out of the image; a job page still opens without its tables.
 
@@ -7213,6 +7213,29 @@ SM15 holds the 62 lines in the red team too, checks every title against the job'
 refuses the links the plan had set aside (animateur du patrimoine, artiste de cirque, attaché parlementaire, ingénieur forestier...). It also holds the
 official name of each profession, the two notes of a page, the own-account list and the words « lue à la main par SupCompass pour ce métier » as printed.
 SM16 holds the words of each line (title, note, own-account words and profession, source, date): a changed one fails until it is read again.
+
+### What Onisep says of a beginner's salary (owner, 31 December 2026)
+
+Onisep's sheets hold a sentence on the beginner's salary: « A partir de 2295 euros brut par mois ». It is not a statistic: a GROSS amount, without a year
+or a method. `data/metiers/salaires_debutant.csv` quotes it for 79 jobs, and `metiers.detail` serves it as `salaire_debutant` (`salaires_metier.debutant`):
+
+- **58 jobs show the sentence**, word for word, in a block of its own under the tab « Combien on gagne »: 47 had no salary of their own, 11 have Insee's figure first.
+  21 of the 47 had no tab at all. Four sentences have two lines (physicien médical: private sector, civil service). It is never turned into a net salary, never mixed with
+  Insee's net means, never on the « Salaire » tile. The block says that it is gross, not to compare it with the net figures, and that Onisep gives neither year nor method.
+  It speaks of « ces montants » when there are several. Beside Insee's figure it says « brut et sans les primes » when Onisep writes « hors primes » (attaché d'administration, IESSA).
+  The agent des finances publiques has one more line: « L'Onisep ne dit pas si les primes sont comptées. »
+- **A sentence with any amount under today's Smic is not sent.** The Smic is read in the warehouse (`core.aides`), from Service Public's page F2918 (1 897,35 € gross
+  per month, checked on 1 December 2026), so a rise hides more sentences without a code change, and SM17 follows it: its two lists hold for the Smic of the day they were read (`DEBUTANT_SMIC`),
+  and the check is run again with two higher ones. 8 of the 58 are less than 100 € above it. Without the Smic, no sentence.
+  21 jobs without any figure say « L'Onisep donne un salaire de débutant, mais il est inférieur au Smic actuel. Nous ne l'affichons pas. », with the link to Onisep's sheet. Four of
+  them say « au moins un des montants est inférieur », because the other one is not (1890 € for a technician, 2500 € for an engineer: MET.8009).
+- **Above it, a withheld page says « Pas de salaire moyen affiché »** instead of « Pas de salaire affiché » (26 pages), since a beginner's salary stands below.
+- **Left out:** danseur/euse (fees per day in the sentence; Insee's figure instead), « Entre 3333 et 2830 euros » (ingénieur traitement de l'image), the directeur de
+  bibliothèque (to be linked to the librarians' own profession), and nine military pages whose sentence is under the Smic: their category's mean pay comes next.
+- **Limit:** an amount above the Smic can be old too. Nothing in Onisep's file tells.
+
+SM17 reads the 79 sentences again in Onisep's file, the Smic in the page's text, finds any job without a figure whose sentence nobody has read, and holds
+the words of the block. The table is an extract of Onisep's ODbL file: it stays public under the ODbL (DATA-LICENSE.md).
 
 ### What the figures leave out (PR S3, owner 2026-12-01)
 

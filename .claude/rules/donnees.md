@@ -598,6 +598,10 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   never sent; a wide profession is one the job is « compté dans », never « celui des »; an employer outside Insee's scope (ONF) refuses the
   link; a line with a missing figure shows nothing; no table = no salary at all. The own-account profession is the one whose Insee list holds the title
   (`LIENS_INDEPENDANTS`: encadreur 214E, not 214A). A new line needs the owner's yes, Insee's title, `LIENS_LUS` and `LIENS_TEXTES` (redteam_salaires_metier.py); the job then leaves `salaires_exceptions.csv`. SM15, SM16.
+  Onisep's sentence on a beginner's salary (owner, 2026-12-31): `data/metiers/salaires_debutant.csv`, 79 lines, `salaires_metier.debutant`. GROSS, no year, no
+  method: quoted word for word in its own block, never converted, never beside or mixed with Insee's net means, never on the tile. Any amount under the
+  gross Smic of F2918 (`core.aides`) hides the whole sentence; the page says so only when it has no figure (« au moins un des montants » when another one is above). A new line needs a reading, `DEBUTANT_LUS` or
+  `DEBUTANT_SOUS_SMIC`, and for a job with an Insee figure `DEBUTANT_AVEC_INSEE`. SM17.
 - **Travel costs (owner, 2026-11-18).** `transports.py`, workflow `suptracker-transports` (monthly; `transports_fetch.py`, official
   hosts only: SNCF « Tarifs TGV INOUI et OUIGO » + « Gares de voyageurs », ODbL; « Prix des carburants », Licence Ouverte) into
   data/transports (fingerprint, out of the bundle); ONE parameter-less answer `/api/transports` (shared-cached, a zlib JSON value in

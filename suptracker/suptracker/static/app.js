@@ -10330,12 +10330,28 @@ function salOuverture(x) {
       : `De <strong>${salEur(o.r[0])} à ${salEur(o.r[1])}</strong> ${fin}, selon la profession.${jeunes} Le chiffre le plus bas : ${salNom(o.l[0])}. Le plus haut : ${salNom(o.l[1])}.`}</p>`;
   }).join("") + (x.professions.some((p) => !dits.has(p)) ? `<p class="small sal-toutes">Le tableau donne toutes les professions reliées à ce métier.</p>` : "");
 }
-function metierSalairesCard(x) {
+// 31 December 2026 (owner: « oui, affiche la phrase de l'Onisep avec l'avertissement »): Onisep's sentence on a beginner's GROSS salary, word for
+// word, in a block of its own and never on the « Salaire » tile; an amount under today's Smic is out of date: the sentence is not shown
+// (salaires_metier.debutant), and a page without any figure says why
+function metierDebutantCard(d) {
+  const x = d.salaire_debutant, s = d.salaires || {};
+  if (!x) return "";
+  const lien = (url, texte) => `<a href="${esc(url)}" target="_blank" rel="noopener">${texte}\u00a0↗</a>`;
+  const dit = (x.phrases || []).join(" "), des = (dit.match(/\d{3,}/g) || []).length > 1, primes = s.status === "ok" && /hors primes?\b/.test(dit);      // several amounts; bonuses left out
+  const corps = x.status !== "phrase"
+    ? `<p>L'Onisep donne un salaire de débutant, mais ${x.partiel ? "au moins un des montants" : "il"} est inférieur au ${lien(x.smic_url, "Smic actuel")}. Nous ne l'affichons pas.</p>`
+    : `${x.phrases.map((p) => `<p class="mt-accroche">«\u00a0${esc(p)}\u00a0»</p>`).join("")}${x.precision ? `<p class="small">${esc(x.precision)}</p>` : ""}
+    <p class="small">${des ? "Ce sont des salaires bruts" : "C'est un salaire brut"}${primes ? " et sans les primes" : ", avant cotisations"}. Ne ${des ? "les" : "le"} comparez pas ${s.status !== "ok" ? "aux salaires nets de ce site" : s.professions.length > 1 ? "aux salaires nets de l'Insee ci-dessus" : "au salaire net de l'Insee ci-dessus"}.</p>
+    <p class="small">L'Onisep ne dit pas de quelle année ${des ? "datent ces montants, ni comment ils sont calculés" : "date ce montant, ni comment il est calculé"}.</p>`;
+  return `<div class="card" id="salaire-debutant"><h2>Salaire du débutant, selon l'Onisep</h2>${corps}
+    <p class="muted small">Source : ${lien(d.url, "Onisep, Idéo-Fiches métiers")}, fichier de ${esc(x.fichier)} (licence ODbL).</p></div>`;
+}
+function metierSalairesCard(x, debutant) {
   if (!x) return "";
   const head = `<h2>Combien gagnent les salariés de ce métier ?</h2>`;
   if (x.status === "autre_profession") {
     const l = x.professions || [], un = l.length === 1;
-    return `<div class="card" id="salaires">${head}<p class="mt-accroche sal-autre">Pas de salaire affiché : les tables officielles relient ce métier à ${un ? `la profession ${salNom(l[0])}, qui est un autre métier` : `${fmt(l.length)} professions, qui sont d'autres métiers`}.</p>${salCompteNote(x)}${salSansChiffre(x)}
+    return `<div class="card" id="salaires">${head}<p class="mt-accroche sal-autre">Pas de salaire${debutant && debutant.status === "phrase" ? " moyen" : ""} affiché : les tables officielles relient ce métier à ${un ? `la profession ${salNom(l[0])}, qui est un autre métier` : `${fmt(l.length)} professions, qui sont d'autres métiers`}.</p>${salCompteNote(x)}${salSansChiffre(x)}
     <details class="small sal-autre-liste"><summary>${un ? "Voir le salaire de cette autre profession" : "Voir les salaires de ces autres professions"}</summary>${salNotes(x)}${salTableau(x)}</details></div>`;
   }
   if (x.status === "a_son_compte") return `<div class="card" id="salaires">${head}${salCompteNote(x)}</div>`;
@@ -10449,7 +10465,7 @@ async function viewMetier(id, from = "") {
     <p class="muted small">Liste nationale : un établissement figure parce qu'il prépare le diplôme, pas parce que ses étudiants exercent ce métier. Ce n'est pas une promesse d'emploi. Les formations sont rangées par distance de votre ville, ou par académie et par ville, pas par chances d'admission.</p>
     ${dips}
     <p class="muted small">Source : Onisep, Idéo (licence ODbL) ; formations Parcoursup ${d.session}.</p>`],
-      ["salaires", "Combien on gagne", metierSalairesCard(d.salaires)],
+      ["salaires", "Combien on gagne", metierSalairesCard(d.salaires, d.salaire_debutant) + metierDebutantCard(d)],
       ["avenir", "Avenir du métier", `${robustesseCard(d.robustesse)}${metierSources(d)}`],
     ])}${assoc.length ? `<div class="card"><h2>Métiers proches</h2><ul class="mt-assoc">${assoc.map((j) => `<li><a href="#/metiers/${esc(j.id)}">${esc(j.titre)}</a></li>`).join("")}</ul>
       <p class="muted small">Les « métiers associés » de la fiche Onisep (licence ODbL).</p></div>` : ""}${nextSteps("metier", /^https:\/\//.test(d.url || "") ? [{ href: d.url, text: "Lire la fiche du métier sur le site de l'Onisep" }] : [])}`;

@@ -257,7 +257,9 @@ def detail(con, met_id: str) -> dict | None:
             "ia": IA.for_codes(con, codes),
             # PR S2 (owner, 2026-12-01): the Insee mean salary of each profession of the job's families (salaires_metier.py)
             # sprint 12: withheld when every profession reached is another job, the profession named otherwise
-            "salaires": SM.for_metier(con, mid, codes, (nom, *_genres(con, mid).get(mid, (None, None)))),
+            "salaires": (paie := SM.for_metier(con, mid, codes, (nom, *_genres(con, mid).get(mid, (None, None))))),
+            # owner, 31 December 2026: Onisep's sentence on a beginner's gross salary, apart from Insee's net means
+            "salaire_debutant": SM.debutant(con, mid, paie),
             # owner, 2026-11-14: the route from the bac to the job (entries on Parcoursup, the steps after them; parcours.py)
             "parcours": PA.for_metier(con, mid),
             "status": "ok" if n_form else "hors_parcoursup" if dips else "sans_diplome",

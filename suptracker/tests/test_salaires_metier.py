@@ -100,6 +100,26 @@ def test_who_the_private_file_leaves_out():
     assert dentiste["notes"] == [] and not any("ne sont pas comptés" in p.get("note", "") for p in dentiste["professions"])
 
 
+@pytest.mark.skipif(not (REAL_DB.exists() and _has(REAL_DB)), reason="real warehouse without the PR S2 tables (run the data workflow)")
+def test_onisep_beginner_sentence_on_real_pages():
+    """31 December 2026: Onisep's gross sentence word for word, never one under the Smic, never in the block of Insee's figures."""
+    from suptracker import metiers as MT
+    con = duckdb.connect(str(REAL_DB), read_only=True)
+    try:
+        commissaire, physicien, agent, facteur, chimie, danseur, gendarme, biblio, bois = (
+            MT.detail(con, m) for m in ("MET.786", "MET.366", "MET.7986", "MET.763", "MET.628", "MET.42", "MET.313", "MET.136", "MET.8009"))
+    finally:
+        con.close()
+    assert commissaire["salaire_debutant"] == {"status": "phrase", "phrases": ["A partir de 2295 euros brut par mois"], "precision": None, "fichier": "septembre 2026"}
+    assert physicien["salaire_debutant"]["phrases"] == ["A partir de 4100 euros brut par mois, dans le privé", "A partir de 2462 euros brut par mois, dans la fonction publique"]
+    assert agent["salaire_debutant"]["precision"] == "L'Onisep ne dit pas si les primes sont comptées."
+    assert facteur["salaire_debutant"]["status"] == "sous_smic" and "1880" not in str(facteur["salaire_debutant"]) and facteur["salaire_debutant"]["partiel"] is False
+    assert bois["salaire_debutant"]["partiel"] is True and "1890" not in str(bois["salaire_debutant"])        # a technician under the Smic, an engineer well above
+    assert chimie["salaires"]["fourchette"]["prive"] and "3330" not in str(chimie["salaires"]) and chimie["salaire_debutant"]["phrases"] == ["A partir de 3330 euros brut par mois"]
+    assert danseur["salaire_debutant"] is None and danseur["salaires"]["status"] == "ok"
+    assert gendarme["salaire_debutant"] is None and biblio["salaire_debutant"] is None        # read, and left out for now
+
+
 def test_the_tables_of_a_page_are_not_in_the_data_folder():
     import redteam_salaires_metier as R
     assert not R.tables_ailleurs()

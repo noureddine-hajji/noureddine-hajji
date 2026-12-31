@@ -890,3 +890,14 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   d'art » (214E), not « Artisans de l'ameublement ». It also made the page of the officier de sapeur-pompier say that the military are not counted, and the under-30s are
   explained only where their column is shown.
   Not decided yet: Onisep's sentence on a beginner's gross salary (part A3 of the plan).
+
+- **31 December 2026, the job pages quote Onisep's sentence on a beginner's gross salary.** The owner typed: « oui, affiche la phrase de l'Onisep avec
+  l'avertissement ». It answers part A3 of the plan of the missing job salaries, left open by the entry above. 58 pages show the sentence as Onisep prints it
+  (« A partir de 2295 euros brut par mois »), in a block of its own, with the warnings: gross, not to be compared with the net salaries, no year and no
+  method given. 47 of them had no salary of their own; the 11 others keep Insee's figure first. It is never converted, never on the « Salaire » tile. A sentence with an
+  amount under today's gross Smic (Service Public, F2918: 1 897,35 €) is out of date: it is not shown, and 21 pages without any figure say so (« au moins un des
+  montants » on the four where another amount is above it). The
+  agent des finances publiques says that Onisep does not tell whether bonuses are counted. Danseur/euse is not in it: that page has Insee's own profession now, and Onisep's
+  sentence mixes a month's pay with fees per day. The sentences around the quote are Claude's, from the plan's. One word of an earlier
+  text moved with it: 26 withheld pages now say « Pas de salaire moyen affiché », because « Pas de salaire affiché » above a beginner's salary was false;
+  to be confirmed by the owner. Not done here: the mean pay of the military categories, the legal professions, the directeur de bibliothèque.

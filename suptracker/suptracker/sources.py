@@ -795,6 +795,9 @@ def data_license_md() -> str:
     lines += [f"- **{s['title']}** ({s['producer']}){' — ' + s['url'] if s.get('url') else ''}" for s in odbl]
     lines += [
         "",
+        "One small table outside the databases is an extract of Onisep's job sheets, under the ODbL as well:",
+        "`suptracker/data/metiers/salaires_debutant.csv` (its sentences on a beginner's salary, quoted word for word).",
+        "",
         "## Every other source",
         "",
         "Every other figure keeps the licence of its producer, listed below (most are under the Licence Ouverte / Open Licence 2.0",

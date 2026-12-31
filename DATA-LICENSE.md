@@ -18,6 +18,9 @@ derive from them under the ODbL.
 - **SNCF, Tarifs TGV INOUI et OUIGO (fourchette de prix plein tarif par origine-destination et classe)** (SNCF Voyageurs) — https://www.data.gouv.fr/datasets/tarifs-tgv-inoui-et-ouigo/
 - **SNCF, Gares de voyageurs (nom, code UIC, position géographique)** (SNCF Gares & Connexions) — https://www.data.gouv.fr/datasets/gares-de-voyageurs-1/
 
+One small table outside the databases is an extract of Onisep's job sheets, under the ODbL as well:
+`suptracker/data/metiers/salaires_debutant.csv` (its sentences on a beginner's salary, quoted word for word).
+
 ## Every other source
 
 Every other figure keeps the licence of its producer, listed below (most are under the Licence Ouverte / Open Licence 2.0
