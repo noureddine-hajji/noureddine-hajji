@@ -765,3 +765,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   calculation, and carries no margin (29 December 2026: the margins were measured within one campaign). The owner then typed « Lance le plan complet
   en autonomie comme précédemment » (30 December 2026), and reads the words of each correction when it is published. An independent review
   scored the first version 84/100 and the corrected one 92/100 (`redteam_revenues.py`).
+- **The sources page (sprint 10).** Owner, 31 December 2026: « Oui j'accepte les textes des pages « Sources des données » et « par académie » ». « Qualité des
+  données » ends with the 53 public sources in seven folded groups: who publishes each, what the site uses it for, its period, its licence and the day the
+  site read it (« Lu le »), which is not its date of publication; when that day is not known, the page says so. The list replaces the glossary's table
+  of 85 rows, where 33 files already read were still marked « prévue » (`sources.py`, `redteam_sources.py`).
