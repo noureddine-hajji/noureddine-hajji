@@ -9067,7 +9067,7 @@ function licencesSeules(L, vs) {
 }
 function licenceSeuleTxt(L, vs, r, serie) {
   const n = licencesSeules(L, vs), fait = licencePhrase(r, serie);
-  return n && fait ? `${n > 1 ? `Vos ${fmt(n)} sécurités solides sont toutes des licences` : "Votre seule sécurité solide est une licence"}. «\u00a0Solide\u00a0» décrit l'entrée, pas la réussite. ${fait} (ministère de l'Enseignement supérieur). Si possible, ajoutez aussi un vœu de sécurité en BTS${serie === "bt" ? " ou en BUT" : ""}. Demandez si ${n > 1 ? "ces licences proposent" : "la licence propose"} un accompagnement («\u00a0oui, si\u00a0»).` : "";
+  return n && fait ? `${n > 1 ? `Vos ${fmt(n)} sécurités solides sont toutes des licences` : "Votre seule sécurité solide est une licence"}. «\u00a0Solide\u00a0» décrit l'entrée, pas la réussite. ${fait} (ministère de l'Enseignement supérieur). Si possible, ajoutez aussi un vœu de sécurité en BTS${serie === "bt" ? " ou en BUT" : ""}. Demandez si ${n > 1 ? "ces licences proposent" : "la licence propose"} un accompagnement (« oui, si »).` : "";
 }
 function vxVoieCell(v, prof) {
   return `<td class="num" data-label="Pour votre bac">${vxVoieFigure(v, prof)}</td>`;

@@ -3,7 +3,7 @@
     python scripts/redteam_ouisi.py [--real] [--browser] [--db data/suptracker.duckdb]
 
 OS1 the owner's words: the box of « Après le 1er juin » (run in Node) and the two glossary entries, word for word, bold and links included;
-    a new name for the answer goes on the line glossary.OUI_SI and in the two sentences of app.js (OS4), and is approved here (`NOM`,
+    a new name for the answer goes on the line glossary.OUI_SI and in the three sentences of app.js (OS4), and is approved here (`NOM`,
     the one line of this file to change)
 OS2 every claim is still held by the official texts and the fiches kept in the repository, read here without the site's code: the calendar
     (every version), service-public F2861, the three fiches the text cites, the other campus said by Aix-Marseille alone, the fiches that
@@ -319,10 +319,11 @@ ANCIEN_LU = re.compile(r"(?i)\boui\b(?:&nbsp;|&quot;|[\s\u00a0\u202f,\-«»\"'�
 NOM_LU = re.compile(ANCIEN_LU.pattern + "|" + re.escape(NOM.strip("« »")))   # under a new name, the former one left on a page is « another spelling »
 CALENDRIER = "(Oui ou Oui-si) des formations"          # the calendar's own words, quoted
 # where a student reads the name, outside the calendar's quote: file -> how many times it is written. A new name of the answer goes to these
-# three places: the line of glossary.py and the two sentences of app.js, which name it to a student who meets it elsewhere
-LIEUX = {"glossary.py": 1, "app.js": 2}
+# four places: the line of glossary.py and the three sentences of app.js, which name it to a student who meets it elsewhere
+LIEUX = {"glossary.py": 1, "app.js": 3}
 PHRASES = (f"Elle peut aussi répondre {NOM} : vous êtes admis à condition de suivre un accompagnement.",
-           f"Demandez si la licence propose un accompagnement ({NOM}), et comparez avec un BTS ou un BUT.")
+           f"Demandez si la licence propose un accompagnement ({NOM}), et comparez avec un BTS ou un BUT.",
+           f" un accompagnement ({NOM}).")          # licenceSeuleTxt (owner, 30 December 2026): a licence as the only solid sécurité
 REFUS = re.compile(r"(?i)refus\w* (?:(?:la|une|cette|sa|votre|les|des|vos) )?propositions?\b|proposition\b[^.;:]{0,30}\b(?:la|l') ?refus(?:er|ez|e)\b")
 
 
