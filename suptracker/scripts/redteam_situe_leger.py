@@ -23,12 +23,14 @@ import nodefile  # noqa: E402
 from suptracker import journey as J  # noqa: E402
 
 CHECKS: list = []
-# the list decided on 27 December 2026, written apart from the code
-RETIRES = {"complement", "contrat_etab", "fiche_url", "select_form", "subwish_flag", "s_camps", "s_zero_camps", "years", "academie"}
+# the list decided on 27 December 2026, written apart from the code; 31 December 2026: `filiere` too, the row prints its search card's title
+# (`formation` and its three companions of carte.nom_carte, added by the address before the same view: redteam_situe_noms.py)
+RETIRES = {"filiere", "complement", "contrat_etab", "fiche_url", "select_form", "subwish_flag", "s_camps", "s_zero_camps", "years", "academie"}
 SOUS = {"trend": {"acc_tot"}, "group": {"group", "specialty_split"}}
 # what a row of the list goes through in app.js, from the answer to the cell
 PAGE = ("stage2Local", "relire", "lire", "lecturesDe", "zoneBadgeOf", "zoneAxisNote", "situeTaux", "bgCell", "moyRange", "scatter",
-        "carteSortName", "spark", "offerBadges", "offerList", "repereCell", "presSeuil", "sautDe", "fiabiliteOf")
+        "carteSortName", "spark", "offerBadges", "offerList", "repereCell", "presSeuil", "sautDe", "fiabiliteOf",
+        "situeMention", "situeTitre", "situeMots", "situeCle", "situeMemes", "situeNumero", "situePayant", "situeFrais", "situeNomHtml", "situeBouton")
 
 
 def check(name):
@@ -59,7 +61,7 @@ def attendu(f: dict, passee: bool) -> dict:
     return out
 
 
-FAUX = {"cod_aff_form": "1", "etablissement": "Lycée é", "zone": "cible", "cdf": 0.1234567891, "complement": "x", "contrat_etab": "Public",
+FAUX = {"cod_aff_form": "1", "etablissement": "Lycée é", "zone": "cible", "cdf": 0.1234567891, "filiere": "Droit", "complement": "x", "contrat_etab": "Public",
         "fiche_url": "https://x", "fili": "BTS", "select_form": "s", "subwish_flag": True, "s_camps": 2, "s_zero_camps": 0, "years": 4,
         "academie": "Lyon", "apprentissage": False, "bg": 1, "repere": {"taux_hat": 0.5}, "home_academie": True, "fiabilite": "forte",
         "trend": [{"session": 2025, "cdf": 0.7654321987, "taux_acces_ens": 12.0, "acc_tot": 30, "kt": 3, "kb": 1, "n": 9}, {"session": 2024, "cdf": None}],
@@ -108,13 +110,13 @@ def sl2(c):
 def sl3(c):
     if not c.real:
         return True, "skipped (run with --real)"
-    from suptracker import api as A, calibration as CAL
+    from suptracker import api as A, calibration as CAL, carte as CA
     bad, poids = [], {}
     for serie, dkey, m, t in (("bg", "HGGSP+SES", "ab", "bts service"), ("bt", None, "b", "but production"), ("bp", None, "sansmention", "bts agricole")):
         con = A._con().cursor()
         res = J.stage2(con, dkey, m, t, "Lyon", serie=serie)
         gone = set(A.CSV.retirees(con))
-        res["formations"] = [f for f in res["formations"] if f["cod_aff_form"] not in gone]
+        res["formations"] = [{**f, **CA.nom_carte(f)} for f in res["formations"] if f["cod_aff_form"] not in gone]
         CAL.attach(con, res, m)
         passee = bool((res["calibration"] or {}).get("passee"))
         lourd = {**res, "formations": [{k: J._round(v) for k, v in f.items() if k not in J.STAGE2_DROPPED} for f in res["formations"]]}
@@ -181,7 +183,7 @@ def sl4(c):
     import subprocess
     import tempfile
     import time
-    from suptracker import api as A, calibration as CAL
+    from suptracker import api as A, calibration as CAL, carte as CA
     if not c.browser:
         return True, "skipped (run with --browser)"
     pleins = []
@@ -192,7 +194,7 @@ def sl4(c):
         con = A._con().cursor()
         res = J.stage2(con, dkey, m, t, aca, serie=serie, moyenne=moy)
         gone = set(A.CSV.retirees(con))
-        res["formations"] = [f for f in res["formations"] if f["cod_aff_form"] not in gone]
+        res["formations"] = [{**f, **CA.nom_carte(f)} for f in res["formations"] if f["cod_aff_form"] not in gone]
         CAL.attach(con, res, m)
         passee = bool((res["calibration"] or {}).get("passee"))          # before the end of its campaign the page reads the ranges
         pleins.append(A._json_bytes({**res, "formations": [J._round(f) for f in res["formations"]]}).decode())
@@ -228,6 +230,7 @@ def sl4(c):
 MUTANTS = (
     ("a field the page reads goes too", ('                   "academie")', '                   "academie", "home_academie")')),
     ("the badge « Apprentissage » loses its field (review)", ('                   "academie")', '                   "academie", "apprentissage")')),
+    ("the ministry's filière comes back", ('("filiere", "complement",', '("complement",')),
     ("a field comes back", ('"contrat_etab", "fiche_url", ', '"contrat_etab", ')),
     ("the shares of a campaign go", ('"trend": frozenset(("acc_tot",))', '"trend": frozenset(("acc_tot", "kt"))')),
     ("the calling group keeps its inner number", ('frozenset(("group", "specialty_split"))', 'frozenset(("specialty_split",))')),

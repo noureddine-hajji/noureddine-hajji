@@ -794,3 +794,12 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **One page per académie (sprint 10).** The same words of the owner (31 December 2026) accept the texts of the 31 pages `/academie/<nom>` and of `/academies`: what the
   2027 map holds near a student, by type of diploma, then in alphabetical order, public, under contract or fee-charging. No access rate and no ranking.
   « Nouvelles sur la carte 2027 » holds only what the map lists first; 100 licences with a new number stand apart under « Licences réorganisées ».
+
+
+- **31 December 2026, « Où je me situe » says which formation each row is (sprint 12.1).** The owner typed « oui, lance le sprint 12 » on 30 December 2026,
+  after the plan that describes this correction, then « Lance le plan complet en autonomie comme précédemment » (30 December 2026), and reads the exact
+  words on the page when they are published. Each row, each point of the chart and
+  each button takes the title, the mention and the parcours of the search card, and the card's « Privé hors contrat (payant) »; the Parcoursup number shows only
+  where the ministry gives two offers of one school the same words. « peu de bacheliers généraux parmi les admis » shows for a bac général only. It reverses no
+  decision: the order (own académie, distance, name; audit 11), the zones and the formations shown stay. It changes one line of audit 12, lot 2: `filiere`
+  leaves this answer, `formation` and, when printed, `mention`, `precision` and `statut` enter it.
