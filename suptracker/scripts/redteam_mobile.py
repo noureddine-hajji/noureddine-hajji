@@ -121,7 +121,11 @@ def mb3(c: Ctx):
         probs.append("the formation page does not ask for the primary vœu button")
     if re.search(r'id="bask"[^>]*primary', head) or head.count("primary") != 0:
         probs.append("'Comparer' (or another control) is primary in the header")
-    other_calls = [m.group(0) for m in re.finditer(r"voeuButton\([^)]*,\s*true\)", js)]
+    # the keyboard keeps its place (31 December 2026): the SAME header button is drawn again in place when the list changes, never another one
+    redraw = '$view.querySelectorAll(".fhead [data-voeu]").forEach((el) => { el.outerHTML = voeuButton(el.dataset.voeu, true); });'
+    if js.count(redraw) > 1 or vf.count(redraw) != js.count(redraw):
+        probs.append("the header's vœu button is drawn again from elsewhere than the formation page")
+    other_calls = [m.group(0) for m in re.finditer(r"voeuButton\([^)]*,\s*true\)", js.replace(redraw, ""))]
     # audit 10, PR 2: the page of a formation new on the map has the same header button (one per page)
     if len(other_calls) != 2 or top(js, "viewNouvelle").count("voeuButton(n.cod_aff_form, true)") != 1:
         probs.append(f"{len(other_calls)} primary vœu buttons in the page code (only the header of the two formation pages)")
@@ -400,6 +404,7 @@ SOURCE_MUTANTS = [
     ("js", "Comparer primary again", '<button id="bask">', '<button id="bask" class="primary">', "MB3"),
     ("js", "the vœu button never primary", "${voeuButton(r.cod_aff_form, true)}", "${voeuButton(r.cod_aff_form)}", "MB3"),
     ("js", "a listed formation still primary", '${primary && !inV && !full ? \' class="primary"\' : ""}', '${primary ? \' class="primary"\' : ""}', "MB3"),
+    ("js", "every vœu button of the page drawn again as the main one", '$view.querySelectorAll(".fhead [data-voeu]").forEach((el) => { el.outerHTML', '$view.querySelectorAll("[data-voeu]").forEach((el) => { el.outerHTML', "MB3"),
     ("css", "tabs not sticky", ".tabs { position: sticky; top: 0;", ".tabs { position: static; top: 0;", "MB4"),
     ("css", "transparent sticky bar", "z-index: 20; background: var(--bg); }", "z-index: 20; }", "MB4"),
     ("css", "the map above the tab bar", ".carte-osm, .leaflet-container { position: relative; z-index: 0; isolation: isolate; }", "", "MB4"),
