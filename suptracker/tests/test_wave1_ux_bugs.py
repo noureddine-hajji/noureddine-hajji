@@ -38,6 +38,7 @@ def test_async_views_guard_against_stale_routeseq():
         "viewInfo",
         "viewDiplome",
         "viewDiplomes",
+        "viewAcademie",
     ]
     for name in views:
         fn = _extract_fn(APP_JS, name)

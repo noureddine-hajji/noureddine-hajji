@@ -10536,7 +10536,7 @@ team X9 accepts it for these two only; the text stays in the page).
 Not changed: a phone held sideways (over 720 px wide); links inside a sentence and the footer (24 px, WCAG 2.5.8); the small links of the open days
 (32 px); the pins of the map; the list of the health licences (`/lps`, 337 lines of 18 px), which would grow by several screens.
 
-Red team `scripts/redteam_pouce.py`, on twenty-five pages at 320, 360 and 390 px, asks the browser what answers 21 px above and below each target, at
+Red team `scripts/redteam_pouce.py`, on twenty-six pages at 320, 360 and 390 px, asks the browser what answers 21 px above and below each target, at
 its start and near its end; that its words are drawn; that no invisible zone lies over a neighbour (PO2). A link that is the whole of its cell, line
 or paragraph, or one of a line of links, is never short, whatever its name. The keyboard's ring goes around the words, never through them. Nothing
 moves at 721 px (PO3). Forty-three seeded bugs, every night; `tests/test_pouce.py`.
@@ -11159,3 +11159,26 @@ table of 85 rows, which called « prévue » 33 files already deposited, most of
 - **A slow start no longer loses a link to a section**: the top of « Chargement… » was kept as a place to come back to (`placeGarde`).
 
 Red team `scripts/redteam_sources.py` (SO1-SO12; 39 seeded bugs, `--real`, `--browser`). `tests/test_sources.py`.
+
+## One page per académie (sprint 10, 30 December 2026)
+
+`/academie/lille` lists what the 2027 Parcoursup map holds in one académie; `/academies` lists the 31 pages. They answer « what is there near me? », where the
+diploma pages answer « where is this diploma? ». Both are in the sitemap, linked from the home page a search engine reads and from the académie named on
+each formation page. The app shows the same html at `#/academie/lille` and `#/academies`.
+
+- **What a page says**: how many formations, outside apprenticeship; how many public, under contract, fee-charging; each type of diploma, folded, with its
+  diplomas in alphabetical order (one formation: its page; several: the search page, already filtered); the formations this map lists for the first
+  time, by town; apart from them, « Licences réorganisées »; the Licences Portail Santé, which have their own page; the open days page, the CIO directory and the diploma pages.
+- **« Nouvelle » said truly**: 100 licences have a new number while their school already had licences of the same discipline (`avant.liens`, kind `mention`:
+  46 in Lyon, 43 in Toulouse…). They are told in their own fold, never « pour la première fois »; the page of each unfolds what existed before.
+- **What it never says**: an access rate, a number of vœux, a place in a ranking, an open day. The order is never by size.
+- **One number**: the count printed is the one the search page shows when the link opens. Red team AC4 reads all 2,548 links with the app's own code.
+- **Belonging**: a formation is on the page of each of its campuses, as in the search page's filter (52 formations have one more campus). A new formation takes its
+  school's académie, else its département's: four of them (EPITA at Puteaux, EFPP at Issy-les-Moulineaux) stand under Créteil or Paris, as in the search page, and 39083
+  (taught at Issy-les-Moulineaux) under Lille, the académie the ministry prints for it.
+- **Left out**: « Étranger » and Nouvelle-Calédonie (one formation) have no page. Polynésie française is not called « académie », and shows no amount: its
+  fiches print their fees in francs CFP.
+- **Source and speed** (`suptracker/academies.py`): read once per warehouse from the map layer the data build stores (0.5 s), then about 3 ms a page. The first
+  page of a new server also reads the new formations' fees (about 1 s, shared with the formation pages). No newest map: no page, nothing in the sitemap.
+
+Red team `scripts/redteam_academies.py` (AC1-AC13, 38 seeded bugs; `--real` counts again in plain SQL; `--browser` opens 18 views and six links). `tests/test_academies.py`.

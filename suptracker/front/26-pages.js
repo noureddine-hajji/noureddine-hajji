@@ -113,6 +113,18 @@ async function viewLps() {                        // one html, the server's (lps
   }
   $view.dataset.rendered = "lps";
 }
+async function viewAcademie(s) {                   // sprint 10: one html, the server's (academies.py); "" = the list of the académies
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
+  const kept = $view.querySelector(`[data-seo="academie${s ? "" : "s"}"]`);
+  if (!kept || (kept.dataset.key || "") !== s) {
+    if (s && !DIPLOME_SLUG.test(s)) throw Object.assign(new Error(NF_WHAT.academie), { status: 404 });
+    $view.innerHTML = `<h1>Les formations par académie</h1><p class="muted">chargement…</p>`;
+    const p = await api(s ? `/api/academie/${s}` : "/api/academies");
+    if (typeof routeSeq === "number" && seq !== routeSeq) return;
+    $view.innerHTML = p.html;
+  }
+  $view.dataset.rendered = "academie";
+}
 async function viewDiplomes() {
   const seq = typeof routeSeq === "number" ? routeSeq : 0;
   if (!$view.querySelector('[data-seo="diplomes"]')) {

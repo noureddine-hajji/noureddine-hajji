@@ -13214,6 +13214,18 @@ async function viewLps() {                        // one html, the server's (lps
   }
   $view.dataset.rendered = "lps";
 }
+async function viewAcademie(s) {                   // sprint 10: one html, the server's (academies.py); "" = the list of the académies
+  const seq = typeof routeSeq === "number" ? routeSeq : 0;
+  const kept = $view.querySelector(`[data-seo="academie${s ? "" : "s"}"]`);
+  if (!kept || (kept.dataset.key || "") !== s) {
+    if (s && !DIPLOME_SLUG.test(s)) throw Object.assign(new Error(NF_WHAT.academie), { status: 404 });
+    $view.innerHTML = `<h1>Les formations par académie</h1><p class="muted">chargement…</p>`;
+    const p = await api(s ? `/api/academie/${s}` : "/api/academies");
+    if (typeof routeSeq === "number" && seq !== routeSeq) return;
+    $view.innerHTML = p.html;
+  }
+  $view.dataset.rendered = "academie";
+}
 async function viewDiplomes() {
   const seq = typeof routeSeq === "number" ? routeSeq : 0;
   if (!$view.querySelector('[data-seo="diplomes"]')) {
@@ -13295,7 +13307,7 @@ const TAB_OF = { info: "info", s: "home", recherche: "home", f: "home", evolutio
   carte: "home", compare: "compare", specialites: "chiffres", qualite: "chiffres", glossaire: "glossaire", stats: "stats",
   comprendre: "chiffres", selectivite: "chiffres", observatoire: "chiffres", reorientation: "profil", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "profil", liste: "liste", guide: "voeux", projet: "voeux",
-  "portes-ouvertes": "calendrier", transfert: "voeux", kit: "accompagner", "apres-juin": "calendrier", diplome: "home", lps: "home", diplomes: "home", "une-page": "voeux", "metiers-apres": "home", interets: "home" };
+  "portes-ouvertes": "calendrier", transfert: "voeux", kit: "accompagner", "apres-juin": "calendrier", diplome: "home", lps: "home", diplomes: "home", academie: "home", academies: "home", "une-page": "voeux", "metiers-apres": "home", interets: "home" };
 const COMP_TABS = ["compare", "chiffres", "glossaire"];   // "Comprendre" on a wide screen (PR T7: the five pages behind « chiffres »)
 const MORE_TABS = [...COMP_TABS, "accompagner", "aide"];                                                   // "Plus" on a phone
 function markTab(tab) {
@@ -13318,7 +13330,7 @@ for (const [b, m] of [["more-btn", "more-menu"], ["comp-btn", "comp-menu"]]) {
 }
 
 // ---- router ----------------------------------------------------------------
-const ROUTE_NAME = { lps: "diplome", info: "info", s: "search", recherche: "search", f: "fiche", evolution: "evolution", compare: "compare", specialites: "specialites",
+const ROUTE_NAME = { lps: "diplome", academie: "diplome", academies: "diplome", info: "info", s: "search", recherche: "search", f: "fiche", evolution: "evolution", compare: "compare", specialites: "specialites",
   qualite: "qualite", parcours: "parcours", stats: "stats", glossaire: "glossaire", voeux: "voeux", metiers: "metiers", carte: "carte",
   comprendre: "comprendre", selectivite: "selectivite", observatoire: "observatoire", reorientation: "reorientation", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "premiere", liste: "liste", profil: "profil", guide: "guide", projet: "projet",
@@ -13336,6 +13348,9 @@ function pathRoute(pathname, hash) {
   if (dp) return `/diplome/${dp[1]}/${dp[2]}`;
   if (/^\/diplomes\/?$/.test(pathname)) return "/diplomes";
   if (/^\/lps\/?$/.test(pathname)) return "/lps";                                             // audit 11, PR 8: every LPS, by académie
+  const ac = /^\/academie\/([a-z0-9-]{1,120})\/?$/.exec(pathname);                             // sprint 10: one page per académie
+  if (ac) return `/academie/${ac[1]}`;
+  if (/^\/academies\/?$/.test(pathname)) return "/academies";
   if (/^\/kit\/?$/.test(pathname)) return "/kit";                                       // PR T9 (owner, 2026-12-03): the public kit
   const sp = /^\/(calendrier|portes-ouvertes|accompagner|premiere|apres-juin)\/?$/.exec(pathname);   // P0-10: seasonal SSR guides
   if (sp) return `/${sp[1]}`;
@@ -13362,7 +13377,7 @@ function viewIntrouvable(what) {
 // page « introuvable »; a missing sub-request (a comparator code) never does. The server's own 404 sentence is kept (nfServer)
 const NF_WHAT = { f: "Cette formation n'existe pas ou n'est plus publiée par le ministère.", evolution: "Cette formation n'existe pas ou n'est plus publiée par le ministère.",
   metier: "Ce métier n'est pas dans le catalogue de SupCompass.", metiers: "Ce métier n'est pas dans le catalogue de SupCompass.",
-  diplome: "Ce diplôme n'a pas de page dans la dernière campagne publiée.", info: "Cette page d'information n'existe pas." };
+  diplome: "Ce diplôme n'a pas de page dans la dernière campagne publiée.", academie: "Cette académie n'a pas de page sur SupCompass.", info: "Cette page d'information n'existe pas." };
 // plan, step 5: every page that could not be read says so with « Réessayer » (one listener: the button reads the page again)
 const errBox = (e) => `<div class="warn" role="alert">${esc(e.message)} <button type="button" data-err-retry>Réessayer</button></div>`;
 document.addEventListener("click", (ev) => { const b = ev.target.closest && ev.target.closest("[data-err-retry]"); if (b) (META ? route() : boot()); });
@@ -13790,6 +13805,7 @@ async function routeView(a, b, c) {
     if (a === "diplome") return await viewDiplome(b || "", c || "");
     if (a === "diplomes") return await viewDiplomes();
     if (a === "lps") return await viewLps();
+    if (a === "academie" || a === "academies") return await viewAcademie(a === "academie" ? b || "" : "");
     if (a === "guide") return await viewGuide();
     if (a === "projet") return await viewProjet(b || "");
     if (a === "une-page") return await viewUnePage();
