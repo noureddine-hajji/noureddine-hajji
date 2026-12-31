@@ -536,7 +536,8 @@ def ac15(c: Ctx):
         if ou == "inventé":
             an, ref = 2029, {a: (sum(x.values()), " et ".join(m for f, m in (("PASS", "PASS"), ("Licence_Las", "L.AS")) if f in x)) for a, x in SANTE_PARTIE.items() if a != "Lille"}
         else:
-            an, lps = absentes_ref(c)[0], {a for x in c.partage["lps"] if x in reference(c) for a in reference(c)[x][0]}
+            r = reference(c)                                                 # it finds the LPS too
+            an, lps = absentes_ref(c)[0], {a for x in c.partage["lps"] if x in r for a in r[x][0]}
             ref, reste = {}, set()
             for a, p, l, sur in c.con.execute("""SELECT f.acad_mies, count(*) FILTER (WHERE f.fili = 'PASS'), count(*) FILTER (WHERE f.fili = 'Licence_Las'), count(n.cod_aff_form)
                     FROM core.formation_year f LEFT JOIN core.carto_nouvelle n USING (cod_aff_form) WHERE f.session = ? AND f.fili IN ('PASS', 'Licence_Las')
