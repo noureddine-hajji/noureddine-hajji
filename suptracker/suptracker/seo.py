@@ -137,11 +137,14 @@ def formation(con, cod: str) -> dict | None:
     # audit 11, PR 8: the next campaign's figures (the app's own functions), beside the ministry's: the search pages were a year behind
     from . import profil_officiel as PO
     from . import rapports as RP
-    rec["suivant"] = RP.taux_suivants(con, [cod]).get(cod) if rec["session"] == last else None
+    # sprint 12.4: also for a formation back on Parcoursup after a year the ministry did not publish (its last official rate is older)
+    rec["suivant"] = RP.taux_suivants(con, [cod]).get(cod)
     rec["fiche_suivante"] = PO.suivante(con, cod, rec["session"])
     # owner, 2026-12-22: a formation off the newest Parcoursup map says so on the page a search engine opens too, in the owner's words
     suivi = CSV.etat(con)
-    rec["retiree"] = suivi["session"] if suivi["actif"] and cod in CSV.retirees(con, suivi) else None
+    # sprint 12.4: also one back after a year without ministry figures, then off the newest map (retirees holds the latest campaign's only)
+    parti = rec["suivant"] is not None and rec["session"] != last and CSV.dans(con, cod, suivi) is False and not CSV.pas_encore(con, cod, suivi)
+    rec["retiree"] = suivi["session"] if suivi["actif"] and (parti or cod in CSV.retirees(con, suivi)) else None
     from . import academies as ACA
     from . import nouvelle as NV
     rec["academie_url"] = ACA.url_de(con, rec["acad_mies"])
@@ -246,6 +249,21 @@ def suivant_peu(sv: dict) -> str:
     """The app's own words (app.js suivPeu) beside a rate read on fewer than 20 candidates."""
     n = sv.get("peu")
     return f" · {n} candidat{'s' if n > 1 else ''} seulement : chiffre fragile" if n else ""
+
+
+def calcul_change(r: dict) -> int | None:
+    """The first campaign of the new calculation when the page shows a rate of each side of it (config.RUPTURES: 2024 beside 2026), else None."""
+    if r.get("taux_acces_ens") is None:
+        return None
+    return next((y for y in config.RUPTURES["taux_acces_ens"] if r["session"] < y <= annee_taux(r)), None)
+
+
+def autre_calcul_html(r: dict) -> str:
+    """Sprint 12.4: two rates side by side that are not calculated alike, said in the app's words (deuxCalculs)."""
+    a, b, depuis = r["session"], annee_taux(r), calcul_change(r)
+    if depuis is None:
+        return ""
+    return f"<p class=\"small\">À partir de {esc(depuis)}, le taux d'accès n'est plus calculé comme avant : ne comparez pas le taux de {esc(b)} à celui de {esc(a)}.</p>"
 
 
 def fiche_suivante_html(r: dict) -> str:
@@ -536,10 +554,11 @@ def formation_title(r: dict) -> str:
 def formation_description(r: dict) -> str:
     """The official figures and the caveat first (a search engine shows about 160 characters), the full label after."""
     places = f" pour {num(r['capa_fin'])} places" if r.get("capa_fin") is not None else ""
-    rate = f"taux d'accès {r['session']} de {pct(r['taux_acces_ens'])} (indicateur officiel)" if r.get("taux_acces_ens") is not None \
+    rate = f"taux d'accès {r['session']} de {pct(r['taux_acces_ens'])} (indicateur officiel{', ancien calcul' if calcul_change(r) else ''})" if r.get("taux_acces_ens") is not None \
         else f"taux d'accès {r['session']} non publié"
     if r.get("suivant"):
-        rate = f"taux d'accès {r['suivant']['session']} : {pct(r['suivant']['taux'])} ; {rate}"
+        peu = suivant_peu(r["suivant"]).removeprefix(" · ")
+        rate = f"taux d'accès {r['suivant']['session']} : {pct(r['suivant']['taux'])}{f' ({peu})' if peu else ''} ; {rate}"
     s = (f"{r['g_ea_lib_vx']} ({r['ville_etab']}) : {rate}, {num(r['acc_tot'])} admis{places}. Ce ne sont pas des chances d'admission. "
          f"{r['lib_for_voe_ins']}.")
     return s if len(s) <= 300 else s[:299].rstrip() + "…"
@@ -574,7 +593,7 @@ def formation_body(r: dict) -> str:
 {tile(f"Taux d'accès {esc(r['suivant']['session'])}", esc(pct(r['suivant']['taux'])), "tous les candidats, phase principale" + suivant_peu(r["suivant"])) if r.get("suivant") else ""}
 {tile(f"Taux d'accès {esc(r['session'])}", esc(pct(r['taux_acces_ens'])), "indicateur officiel, phase principale")}
 {tile(f"Admis {esc(r['session'])}", esc(num(r['acc_tot'])), places)}
-</div>{taux_bas_html(r)}<p class="muted small">{CAVEAT}</p></section>
+</div>{taux_bas_html(r)}{autre_calcul_html(r)}<p class="muted small">{CAVEAT}</p></section>
 {fiche_suivante_html(r)}
 {admis_html(r)}
 {fiche_html(r)}
@@ -911,7 +930,8 @@ def nouvelle_body(n: dict, autres: list[dict] | None = None, lps: bool = False, 
     """Audit 10, PR 2: the server page of a formation new on the newest Parcoursup map (nouvelle.py): names, no figure of the ministry, the
     fiche. Audit 14: the rate of its first campaign and its fees, as the app's page prints them."""
     sv = n.get("taux_suivant")
-    taux = (f'<p>Taux d\'accès {esc(sv["session"])} : <strong>{esc(pct(sv["taux"]))}</strong>, tous les candidats, phase principale{suivant_peu(sv)}.</p>' if sv else "")
+    taux = (f'<p>Taux d\'accès {esc(sv["session"])} : <strong>{esc(pct(sv["taux"]))}</strong>, tous les candidats, phase principale{suivant_peu(sv)}.</p>'
+            f'<p class="muted small">{CAVEAT}</p>' if sv else "")          # sprint 12.3: the site's caveat beside every rate it prints
     lignes = "".join(f'<li>{esc(x["rubrique"])} : {esc(x["texte"])}</li>' for x in (frais or {}).get("lignes") or [])
     cout = f'<section class="card"><h2>{esc(frais["titre"])}</h2><ul>{lignes}</ul><p class="muted small">Source : la fiche Parcoursup.</p></section>' if lignes else ""
     fiche = f' · <a href="{esc(n["fiche_url"])}" rel="noopener">Fiche Parcoursup</a>' if n.get("fiche_url") else ""
