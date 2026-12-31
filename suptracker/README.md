@@ -10983,7 +10983,25 @@ parameter, yet were computed again at every request the CDN did not hold. On a d
 - **Who reads them:** `/lps`, `/api/lps` and the sitemap; `/observatoire` and `/api/observatoire`. Each receives its own copy (about 4 ms).
 - **The first list too:** it asked the file's stamp and the database's name about a thousand times, for one answer. Inside `tables.une_reponse()` they
   are asked once.
-- **Measured** (second request, same machine): `/lps`, `/api/lps`, `/observatoire` and `/api/observatoire` 10 to 40 ms, `/sitemap.xml` 40 to 60 ms (1.1 s
+- **Measured** (second request, same machine): `/lps`, `/api/lps`, `/observatoire` and `/api/observatoire` 10 to 40 ms, `/sitemap.xml` 40 to 115 ms (1.1 s
   before; the rest is its 15,000 or so addresses).
 - **The proof:** `scripts/comparer_api.py`, 806 calls on both versions, these five addresses asked again and again: no difference.
-- Red team `scripts/redteam_listes_gardees.py` (LG1-LG7, 10 seeded bugs; `--real` reads the warehouse and the routes), `tests/test_listes_gardees.py`.
+- Red team `scripts/redteam_listes_gardees.py` (LG1-LG7, 11 seeded bugs; `--real` reads the warehouse and the routes), `tests/test_listes_gardees.py`.
+- **A new warehouse is a new process** (it is, on Vercel): a file replaced under a connection still open would be kept with the new file's stamp.
+
+## Four small defects of audit 14 (sprint 10, 30 December 2026)
+
+- **The comparator with a code no longer published.** One such code out of six hid the five others and the only way out was to empty the list.
+  `/api/compare` now answers the known ones and names the rest in `absents` (the key is there only when there is something to say; only unknown codes
+  stay a 404). The page tells it by its short
+  title and establishment (owner, 30 December) and removes it only when the student asks. A formation that is gone has no title left in the data: it is
+  kept beside the list, in this browser (`basketNoms`, erased with the list), when a formation is added or shown; without it, the number is said.
+- **A stored profile without a mention** was read « assez bien », zone included, while the home said « à faire ». With neither mention nor average it
+  is no profile (`profileOk`); « Mon profil » opens with the rest filled in and nothing is saved before « Enregistrer ».
+- **Words after an address.** `#/f/9220/licence-droit` said « la campagne licence-droit n'est plus publiée »; `#/diplome/licence/droit/abc` stayed on
+  « chargement… » for ever. Only four digits are a campaign, and a diploma's page is recognised with or without words after it.
+- **200 letters without a space** read back in a message made a phone lay the page out at 1,560 px: `overflow-wrap: anywhere` on the messages
+  (`break-word` does not lower the narrowest width of a grid).
+
+Red team `redteam_petits.py` (PT1-PT5): the bytes of each answer against the same codes asked alone, nine stored profiles, the title of every formation
+(over 90 characters it is cut at a word, « … » says so, and the establishment stays whole), a phone, 34 seeded bugs.

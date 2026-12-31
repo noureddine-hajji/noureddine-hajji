@@ -729,3 +729,10 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   the site does not know is said (« Frais de la formation : non connus ici, à demander à l'établissement. »). Kept: outside terminale the student's own
   estimate opens the tab (26 November 2026). An independent review scored the first version 78/100, a second one the corrected version 88/100, before
   its last corrections; their points are locked by `redteam_fiche_courte.py`.
+- 2026-12-30 (sprint 10), the comparator with a formation no longer published. The owner accepted the sentences with one change, word for word: « définir
+  plutot le titre raccourci de celle ci que le no de la formation ». The page says « Une formation de votre comparateur ([titre]) n'est plus publiée :
+  elle n'est pas dans ce tableau. », button « La retirer du comparateur », in the plural when there are several; when none is published any more, « Les
+  formations de votre comparateur ne sont plus publiées : il n'y a rien à afficher. » The title is the one of the search cards, establishment
+  included; it is kept in the browser with the list. A list made before this change and not opened since has no title: its number is said.
+- 30 December 2026, a stored profile with neither mention nor average is no profile (it was read « assez bien »): the rule « an impossible stored
+  profile is no profile » applied, no new sentence.

@@ -7,7 +7,7 @@ function profileOk(p) {
   if (!p || typeof p !== "object" || Array.isArray(p)) return false;
   if (p.statut === "reorientation") return true;
   if (!["bg", "bt", "bp"].includes(p.serie)) return false;
-  if (p.mention !== undefined && p.mention !== null && !MENTION_CODES.includes(p.mention) && validMoyenne(p.moyenne) === null) return false;
+  if (!MENTION_CODES.includes(p.mention) && validMoyenne(p.moyenne) === null) return false;      // sprint 10: no mention at all was read « assez bien »
   if (p.serie !== "bg") return true;
   return typeof p.spe1 === "string" && typeof p.spe2 === "string" && SPE_CODE.test(p.spe1) && SPE_CODE.test(p.spe2) && p.spe1 !== p.spe2;
 }
@@ -684,11 +684,17 @@ async function viewParcours() {
 // audit 7 round 4 (Léa): a new profile has NO specialty nor mention chosen for the student (a hurried student saved Maths + SES,
 // « assez bien » without choosing): the lists open on « Choisissez » and the form cannot be saved until they are picked
 const PF_DEFAULT = { serie: "bg", spe1: "", spe2: "", mention: "", academie: "", boursier: false, statut: "terminale" };
+// a stored profile refused only for its missing mention: the form keeps the rest, nothing is saved before « Enregistrer »
+function profilSansMention() {
+  let p = null;
+  try { p = JSON.parse(lsStore().getItem("profile")); } catch (_) { return null; }
+  return !profileOk(p) && p && typeof p === "object" && profileOk({ ...p, mention: "ab" }) ? { ...p, mention: "", moyenne: null } : null;
+}
 async function viewProfil() {
   $view.dataset.rendered = "profil:loading";                           // marker before the first await (navigation races)
   JV = JV || await api("/api/journey/vocab");
   if ($view.dataset.rendered !== "profil:loading") return;
-  let draft = null, justSaved = false, confirmErase = false, confirmEraseAll = false, eraseSeul = false;
+  let draft = profilSansMention(), justSaved = false, confirmErase = false, confirmEraseAll = false, eraseSeul = false;
   const sugg = store.get("profilDraft", null);                        // the lycée picked from a search, before any profile (review)
   if (sugg) {
     store.set("profilDraft", null);
@@ -876,7 +882,7 @@ async function viewProfil() {
       draft = st === "reorientation" ? { ...readForm(asTerminale, p, serie, lyc, form, null), statut: "reorientation" }
         : { ...(draft || {}), academie: fd.get("academie") || "", statut: "terminale" };
     } else if (st === "reorientation") store.set("profile", { ...raw, statut: "reorientation" });
-    else if (raw.serie || raw.spe1 || raw.voie) store.set("profile", { ...raw, statut: "terminale" });
+    else if (raw.serie || raw.spe1 || raw.voie) { store.set("profile", { ...raw, statut: "terminale" }); draft = profilSansMention(); }
     else {                                                            // no bac field was ever entered: ask for them, keep the rest
       const keep = Object.fromEntries(["academie", "lycee", "boursier"].filter((k) => raw[k] != null).map((k) => [k, raw[k]]));
       store.set("profile", null); draft = { ...keep, statut: "terminale" };

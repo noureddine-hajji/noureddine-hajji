@@ -631,7 +631,7 @@ function apiKept(path) {
 // then, and is gone when the tab closes. Every read and write of the student's data goes through lsStore(); SITE_KEYS lists
 // them all (red team PT1: a key the page stores and the list misses fails).
 const PARTAGE_KEY = "ordiPartage";
-const SITE_KEYS = ["profile", "voeux", "voeuxApp", "wishlist", "basket", "villeDepart", "projet", "profilDraft", "carteSel", "drill", "pistes",
+const SITE_KEYS = ["profile", "voeux", "voeuxApp", "wishlist", "basket", "basketNoms", "villeDepart", "projet", "profilDraft", "carteSel", "drill", "pistes",
   "carteFiltres2", "gates", "guideVu", "guidePartage", "metierHome", "onlyHome", "premiere", "premiereAll", "reoAcademie", "reoSel", "allFilieres",
   "allPositions"];
 const CLASSE_KEY = "ordiPartageClasse";      // audit 11, PR 7: a tab opened by #/classe never offers the earlier person's data
@@ -787,7 +787,14 @@ const codesPropres = (v, max) => [...new Set((Array.isArray(v) ? v : []).filter(
 const basket = {
   // audit 10, PR 8: stored data is never trusted (one damaged value stopped every page)
   get() { try { return codesPropres(JSON.parse(lsStore().getItem("basket")), 6); } catch (_) { return []; } },
-  set(v) { garder("basket", v); this.render(); },
+  set(v) { garder("basket", v); this.nomme({}); this.render(); },
+  // owner, 2026-12-30: a formation no longer published is told by its title, which the site no longer has: kept beside the list, in this
+  // browser, for the formations of the list only
+  noms() { try { return Object.fromEntries(Object.entries(JSON.parse(lsStore().getItem("basketNoms"))).filter(([, n]) => typeof n === "string" && n)); } catch (_) { return {}; } },
+  nomme(neufs) {
+    const n = { ...this.noms(), ...neufs }, v = Object.fromEntries(this.get().filter((c) => n[c]).map((c) => [c, String(n[c]).slice(0, 300)]));
+    try { Object.keys(v).length ? lsStore().setItem("basketNoms", JSON.stringify(v)) : lsStore().removeItem("basketNoms"); } catch (_) { /* its number is said instead */ }
+  },
   toggle(cod) { const b = this.get(); const i = b.indexOf(cod); i >= 0 ? b.splice(i, 1) : b.length < 6 && b.push(cod); this.set(b); },
   render() { const n = this.get().length; document.querySelectorAll('[data-count="basket"]').forEach((el) => { el.textContent = n; el.hidden = n === 0 && !!el.closest(".tabbar"); }); },
 };
@@ -824,9 +831,15 @@ const nomDe = (v, mots) => `aria-label="${esc(`${mots} : ${[v.formation || v.fil
 function listeDit(avant, apres, n, ou) {
   return avant === apres ? "" : `Formation ${apres ? "ajoutée à" : "retirée de"} ${ou} : ${fmt(n)} formation${n > 1 ? "s" : ""}`;
 }
-function basketAction(cod, redraw, sels) {
+// the short title said by the comparator: a long one is cut at a word, « … » says so, and the establishment is always whole
+function basketNom(formation, etab) {
+  const t = titreCourt(formation || "");
+  return [t.length > 90 ? `${t.slice(0, 90).replace(/[\s,;:(/-]+\S*$/, "")}…` : t, etab].filter(Boolean).join(", ");
+}
+function basketAction(cod, redraw, sels, nom) {
   const avant = basket.get().includes(cod);
   basket.toggle(cod);
+  if (nom) basket.nomme({ [cod]: nom });
   return gardeFocus(redraw(), sels, listeDit(avant, basket.get().includes(cod), basket.get().length, "votre comparateur"));
 }
 function voeuAction(cod, redraw, sels) {
@@ -4410,7 +4423,7 @@ async function viewCarte(dArg, mArg) {
   function bindCarte() {
     // audit 10, PR 9: a vœu or a comparator tap changes no filter, count, order or marker: the cards alone (0.57 s before, on a phone)
     bindVoeuButton(drawCards);
-    $view.querySelectorAll("[data-cmp]").forEach((b) => { b.onclick = () => basketAction(b.dataset.cmp, drawCards, [`[data-cmp="${b.dataset.cmp}"]`, "#carte-count"]); });
+    $view.querySelectorAll("[data-cmp]").forEach((b) => { b.onclick = () => basketAction(b.dataset.cmp, drawCards, [`[data-cmp="${b.dataset.cmp}"]`, "#carte-count"], b.dataset.nom); });
     $view.querySelectorAll("[data-unpin]").forEach((b) => { b.onclick = () => { carteUI.sel = null; carteUI.pin = false; showSel(); }; });
   }
   carteUI.tient = false;                          // a drawing that failed on the page before never disables it here
@@ -6651,6 +6664,7 @@ function viewNouvelle(d) {
 }
 
 async function viewFormation(cod, session, refresh) {
+  if (!/^\d{4}$/.test(session || "")) session = "";      // words after the number (a pasted link) are not a campaign
   // the page is never without its heading while the fiche loads (~4 s on a cold server, red team A4); the server's own summary
   // of an indexable page ([data-seo]) is kept as it is: showError relies on it (Codex). An in-place refresh (« Comparer »,
   // « Ajouter à mes vœux ») keeps the fiche on screen until the new one is ready (Codex, PR #88)
@@ -6811,7 +6825,7 @@ async function viewFormation(cod, session, refresh) {
   });
   // audit 8 sixth pass (A1): the in-place refresh redraws the page; the button that held the keyboard focus gets it back
   const refocus = (sel) => () => refreshFiche().then(() => { const el = $view.querySelector(sel); if (el) el.focus(); });
-  document.getElementById("bask").onclick = () => { basket.toggle(r.cod_aff_form); refocus("#bask")(); };
+  document.getElementById("bask").onclick = () => { basket.toggle(r.cod_aff_form); basket.nomme({ [r.cod_aff_form]: basketNom(r.lib_for_voe_ins, r.g_ea_lib_vx) }); refocus("#bask")(); };
   bindVoeuButton(refocus(`[data-voeu="${r.cod_aff_form}"]`));
 }
 
@@ -7733,13 +7747,15 @@ async function viewCompare() {
     if (typeof routeSeq === "number" && seq !== routeSeq) return;
     if (e.status !== 404 && e.status !== 422) throw e;
     // elite red team of A4: a code the ministry no longer publishes never makes the comparator « introuvable »: said, and emptied
-    $view.innerHTML = `<div class="card"><h1>Comparateur</h1><div class="warn">Une des formations du comparateur n'est plus publiée : il ne peut pas les afficher.</div>
+    $view.innerHTML = `<div class="card"><h1>Comparateur</h1><div class="warn">${ids.length === 1 ? "La formation de votre comparateur n'est plus publiée" : "Les formations de votre comparateur ne sont plus publiées"} : il n'y a rien à afficher.</div>
       <p><button type="button" id="cmp-vider">Vider le comparateur</button></p></div>`;
     $view.querySelector("#cmp-vider").onclick = () => { basket.set([]); route(); };
     return;
   }
   if (typeof routeSeq === "number" && seq !== routeSeq) return;
-  const F = d.formations, years = META.years, cmpSv = (F.find((f) => f.taux_suivant) || {}).taux_suivant;
+  // sprint 10: one code of six that is no longer published is named, the others stay; it leaves the list only when the student asks
+  const partis = ids.filter((c) => (d.absents || []).includes(c)), un = partis.length === 1;
+  const F = d.formations, noms = basket.noms(), years = META.years, cmpSv = (F.find((f) => f.taux_suivant) || {}).taux_suivant;
   const metric = (f, m) => f.peers.find((p) => p.metric === m) || {};
   const rowsDef = [
     ["Session", (f) => f.record.session], ["Filière", (f) => esc(f.record.fil_lib_voe_acc)],
@@ -7796,9 +7812,11 @@ async function viewCompare() {
     return { name: r.g_ea_lib_vx + " · " + r.fil_lib_voe_acc + (t ? " · " + t : ""), values: years.map((y) => by[y] ?? null) };
   });
   const moi = bacProfile(), codes = F.map((f) => String(f.record.cod_aff_form));
+  const avis = !partis.length ? "" : `<div class="warn" id="cmp-partis"><p>${un ? "Une formation" : `${partis.length} formations`} de votre comparateur (${partis.map((c) => esc(noms[c] || `n°\u00a0${c}`)).join("\u00a0; ")}) ${un ? "n'est plus publiée : elle n'est pas" : "ne sont plus publiées : elles ne sont pas"} dans ce tableau.</p>
+    <button type="button" id="cmp-retirer">${un ? "La" : "Les"} retirer du comparateur</button></div>`;
   const mixte = new Set(F.map((f) => f.record.session)).size > 1;                  // two campaigns side by side: the year stays in sight
   const lignes = (plus) => rowsDef.filter(([l]) => (CMP_PLUS.test(l) && !(mixte && l === "Session")) === plus).map(([l, fn]) => `<tr><th scope="row">${l}</th>${F.map((f) => `<td>${fn(f)}</td>`).join("")}</tr>`).join("");
-  $view.innerHTML = `<div class="card"><h1>Comparateur</h1>${moi || isReo(store.get("profile", null)) ? "" : '<p class="small"><a href="#/profil">Indiquez votre profil</a> pour voir ici votre zone et le taux de votre bac.</p>'}<p class="muted small">${narrow() && F.length > 2 ? "Faites glisser le tableau pour voir les autres formations ; la première colonne reste en place." : ""}</p><div class="scroll"><table class="cmp">
+  $view.innerHTML = `<div class="card"><h1>Comparateur</h1>${avis}${moi || isReo(store.get("profile", null)) ? "" : '<p class="small"><a href="#/profil">Indiquez votre profil</a> pour voir ici votre zone et le taux de votre bac.</p>'}<p class="muted small">${narrow() && F.length > 2 ? "Faites glisser le tableau pour voir les autres formations ; la première colonne reste en place." : ""}</p><div class="scroll"><table class="cmp">
     <tr><th><span class="sr-only">Indicateur</span></th>${F.map((f) => { const tag = cmpTag(f); return `<th><a href="#/f/${esc(f.record.cod_aff_form)}">${esc(f.record.g_ea_lib_vx)}</a><div class="small">${esc(f.record.fil_lib_voe_acc)}</div><div class="muted small">${esc(f.record.ville_etab)}${tag ? " · " + esc(tag) : ""}</div>${f.hors_carte ? `<div class="small cmp-hc"><span class="badge warnb">sans doute fermée ou renommée</span> Absente de la carte Parcoursup ${esc(f.hors_carte)}. Vérifiez sur Parcoursup.</div>` : ""}
       <button data-rm="${esc(f.record.cod_aff_form)}" class="small" aria-label="Retirer ${esc(cmpBtnLabel(f))} du comparateur">Retirer</button></th>`; }).join("")}</tr>
     ${moi ? `<tbody id="cmp-moi">${["Votre zone", "Pour votre profil"].map((l) => `<tr><th scope="row">${l}</th>${F.map(() => '<td><span class="muted small">lecture…</span></td>').join("")}</tr>`).join("")}</tbody>` : ""}
@@ -7807,6 +7825,12 @@ async function viewCompare() {
   ${F.flatMap((f) => f.warnings.map((w) => `<div class="warn">${ICONS.warn} ${esc(f.record.g_ea_lib_vx)} : ${esc(w.text)}</div>`)).join("")}
   <div class="card"><h2>Taux d'accès ${yearsSpan()}</h2>${lineLegend(series)}${lineChart(years, series.map((x) => ({ ...x, cut: true })), { cut: ruptureCut(years) })}${ruptureNote(years)}</div>`;
   $view.querySelectorAll("[data-rm]").forEach((b) => { b.onclick = () => basketAction(b.dataset.rm, viewCompare, ["h1"]); });
+  basket.nomme(Object.fromEntries(F.map((f) => [f.record.cod_aff_form, basketNom(f.record.lib_for_voe_ins, f.record.g_ea_lib_vx)])));
+  const ret = document.getElementById("cmp-retirer");
+  if (ret) ret.onclick = () => {
+    basket.set(basket.get().filter((c) => !partis.includes(c)));
+    gardeFocus(viewCompare(), ["h1"], un ? "Formation retirée de votre comparateur" : "Formations retirées de votre comparateur");
+  };
   const tout = document.getElementById("cmp-tout"), plus = document.getElementById("cmp-plus");
   tout.onclick = () => { plus.hidden = !plus.hidden; tout.setAttribute("aria-expanded", String(!plus.hidden)); tout.textContent = plus.hidden ? "Voir les autres chiffres" : "Masquer les autres chiffres"; };
   cmpMoi(codes);
@@ -7898,7 +7922,7 @@ function profileOk(p) {
   if (!p || typeof p !== "object" || Array.isArray(p)) return false;
   if (p.statut === "reorientation") return true;
   if (!["bg", "bt", "bp"].includes(p.serie)) return false;
-  if (p.mention !== undefined && p.mention !== null && !MENTION_CODES.includes(p.mention) && validMoyenne(p.moyenne) === null) return false;
+  if (!MENTION_CODES.includes(p.mention) && validMoyenne(p.moyenne) === null) return false;      // sprint 10: no mention at all was read « assez bien »
   if (p.serie !== "bg") return true;
   return typeof p.spe1 === "string" && typeof p.spe2 === "string" && SPE_CODE.test(p.spe1) && SPE_CODE.test(p.spe2) && p.spe1 !== p.spe2;
 }
@@ -8575,11 +8599,17 @@ async function viewParcours() {
 // audit 7 round 4 (Léa): a new profile has NO specialty nor mention chosen for the student (a hurried student saved Maths + SES,
 // « assez bien » without choosing): the lists open on « Choisissez » and the form cannot be saved until they are picked
 const PF_DEFAULT = { serie: "bg", spe1: "", spe2: "", mention: "", academie: "", boursier: false, statut: "terminale" };
+// a stored profile refused only for its missing mention: the form keeps the rest, nothing is saved before « Enregistrer »
+function profilSansMention() {
+  let p = null;
+  try { p = JSON.parse(lsStore().getItem("profile")); } catch (_) { return null; }
+  return !profileOk(p) && p && typeof p === "object" && profileOk({ ...p, mention: "ab" }) ? { ...p, mention: "", moyenne: null } : null;
+}
 async function viewProfil() {
   $view.dataset.rendered = "profil:loading";                           // marker before the first await (navigation races)
   JV = JV || await api("/api/journey/vocab");
   if ($view.dataset.rendered !== "profil:loading") return;
-  let draft = null, justSaved = false, confirmErase = false, confirmEraseAll = false, eraseSeul = false;
+  let draft = profilSansMention(), justSaved = false, confirmErase = false, confirmEraseAll = false, eraseSeul = false;
   const sugg = store.get("profilDraft", null);                        // the lycée picked from a search, before any profile (review)
   if (sugg) {
     store.set("profilDraft", null);
@@ -8767,7 +8797,7 @@ async function viewProfil() {
       draft = st === "reorientation" ? { ...readForm(asTerminale, p, serie, lyc, form, null), statut: "reorientation" }
         : { ...(draft || {}), academie: fd.get("academie") || "", statut: "terminale" };
     } else if (st === "reorientation") store.set("profile", { ...raw, statut: "reorientation" });
-    else if (raw.serie || raw.spe1 || raw.voie) store.set("profile", { ...raw, statut: "terminale" });
+    else if (raw.serie || raw.spe1 || raw.voie) { store.set("profile", { ...raw, statut: "terminale" }); draft = profilSansMention(); }
     else {                                                            // no bac field was ever entered: ask for them, keep the rest
       const keep = Object.fromEntries(["academie", "lycee", "boursier"].filter((k) => raw[k] != null).map((k) => [k, raw[k]]));
       store.set("profile", null); draft = { ...keep, statut: "terminale" };
@@ -13074,7 +13104,7 @@ async function viewDiplome(t, g) {
     if (!DIPLOME_SLUG.test(t) || !DIPLOME_SLUG.test(g)) throw Object.assign(new Error("Ce diplôme n'existe pas dans la dernière campagne Parcoursup publiée."), { status: 404 });
     $view.innerHTML = `<h1>Diplôme</h1><p class="muted">chargement…</p>`;
     const p = await api(`/api/diplome/${t}/${g}`);
-    if ((typeof routeSeq === "number" && seq !== routeSeq) || (location.hash !== `#/diplome/${key}` && pathRoute(location.pathname, location.hash) !== `/diplome/${key}`)) return;
+    if ((typeof routeSeq === "number" && seq !== routeSeq) || (!`${location.hash.slice(1)}/`.startsWith(`/diplome/${key}/`) && pathRoute(location.pathname, location.hash) !== `/diplome/${key}`)) return;
     $view.innerHTML = p.html;
   }
   $view.dataset.rendered = "diplome";
@@ -13094,7 +13124,7 @@ async function viewDiplomes() {
   if (!$view.querySelector('[data-seo="diplomes"]')) {
     $view.innerHTML = `<h1>Tous les diplômes</h1><p class="muted">chargement…</p>`;
     const p = await api("/api/diplomes");
-    if ((typeof routeSeq === "number" && seq !== routeSeq) || (!/^#\/diplomes\/?$/.test(location.hash) && pathRoute(location.pathname, location.hash) !== "/diplomes")) return;
+    if ((typeof routeSeq === "number" && seq !== routeSeq) || (!/^#\/diplomes(\/|$)/.test(location.hash) && pathRoute(location.pathname, location.hash) !== "/diplomes")) return;
     $view.innerHTML = p.html;
   }
   $view.dataset.rendered = "diplomes";

@@ -37,6 +37,7 @@ from suptracker import lps as L, observatoire as O, tables as TB  # noqa: E402
 DB = ROOT / "data" / "suptracker.duckdb"
 ROUTES = ("/lps", "/api/lps", "/observatoire", "/api/observatoire", "/sitemap.xml")
 MAX_LUS = 2          # the file's stamp and the database's name (6 ms measured with the copy); 1,015 reads and 0.9 s before for the LPS
+MAX_PREMIERE = 60    # reads of the first LPS list, the rest of the map being kept
 # (module, the kept function, the one that computes, where it is kept)
 LISTES = ((L, "lignes", "_lignes", "_LIGNES"), (O, "build", "_build", "_BUILD"))
 HOSTILE = '<img src=x onerror=alert(1)>'
@@ -133,6 +134,11 @@ def lg2(real) -> list:
         getattr(mod, garde)(con)
         if not 0 < len(lus) <= MAX_LUS:
             bad.append((garde, "reads", len(lus)))
+    L._LIGNES.clear()                                      # the first list too, the map's other facts being already kept: 1,015 reads without
+    lus.clear()
+    L.lignes(con)                                          # `reponse_unique`, 2 with it
+    if not 0 < len(lus) <= MAX_PREMIERE:
+        bad.append(("lignes", "reads of the first list", len(lus)))
     return bad
 
 
@@ -278,6 +284,7 @@ MUTANTS = [
     ("LG1", "another order once kept", L, "lignes", lambda con: sorted(L._lignes(con), key=lambda x: x["cod_aff_form"])),
     ("LG1", "the Observatoire's keys sorted", O, "build", lambda con: dict(sorted(O._build(con).items()))),
     ("LG2", "the LPS read at every request again", L, "lignes", lambda con: L._lignes(con)),
+    ("LG2", "the first list asks the file's stamp a thousand times", L, "lignes", lambda con: copy.deepcopy(TB.kept(L._LIGNES, con, "lps", lambda: L._lignes(con)))),
     ("LG2", "the Observatoire computed at every request again", O, "build", lambda con: O._build(con)),
     ("LG3", "kept whatever the warehouse", TB, "kept", _kept_partout),
     ("LG3", "a rewritten file never read again", TB, "kept", _kept_par_nom),

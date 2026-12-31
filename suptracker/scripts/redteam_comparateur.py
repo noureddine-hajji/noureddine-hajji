@@ -54,8 +54,11 @@ def cp1(X) -> tuple[list, str]:
         if a["formations"][0]["record"]["session"] != y or b["formations"][0]["record"]["session"] == y:
             bad.append(("the campaign asked is not the one answered", c, y))
     for _ in range(2):
-        if ask(tc, [cods[0], "inconnu"])[0] != 404:
-            bad.append("an unknown code is not a 404")
+        st, d, _ = ask(tc, [cods[0], "inconnu", cods[1]])      # sprint 10: named, and the others stay
+        if st != 200 or d != {"formations": [want[cods[0]], want[cods[1]]], "absents": ["inconnu"]}:
+            bad.append("an unknown code hides the others or is not named")
+        if ask(tc, ["inconnu"])[0] != 404:
+            bad.append("unknown codes only: not a 404")
     if ask(tc, [])[1] != {"formations": []}:
         bad.append("empty basket")
     return bad, f"{len(cods)} formations, {len(X.older)} read for an earlier campaign too"

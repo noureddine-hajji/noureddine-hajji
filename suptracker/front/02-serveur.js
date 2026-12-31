@@ -93,7 +93,7 @@ function apiKept(path) {
 // then, and is gone when the tab closes. Every read and write of the student's data goes through lsStore(); SITE_KEYS lists
 // them all (red team PT1: a key the page stores and the list misses fails).
 const PARTAGE_KEY = "ordiPartage";
-const SITE_KEYS = ["profile", "voeux", "voeuxApp", "wishlist", "basket", "villeDepart", "projet", "profilDraft", "carteSel", "drill", "pistes",
+const SITE_KEYS = ["profile", "voeux", "voeuxApp", "wishlist", "basket", "basketNoms", "villeDepart", "projet", "profilDraft", "carteSel", "drill", "pistes",
   "carteFiltres2", "gates", "guideVu", "guidePartage", "metierHome", "onlyHome", "premiere", "premiereAll", "reoAcademie", "reoSel", "allFilieres",
   "allPositions"];
 const CLASSE_KEY = "ordiPartageClasse";      // audit 11, PR 7: a tab opened by #/classe never offers the earlier person's data
