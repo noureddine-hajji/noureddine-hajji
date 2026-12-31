@@ -293,6 +293,8 @@ def page_problems(js: str) -> list:
         bad.append("the owner's words on the page")
     if js.count(A_VERIFIER) != 4 or re.search(r"sans doute ferm", re.sub(r"(?m)^\s*//.*$", "", js)):
         bad.append(("not said the same way everywhere", js.count(A_VERIFIER)))
+    if js.count("Elles ont pu fermer, changer de nom ou être réorganisées. Demandez aux établissements si elles sont toujours proposées.") != 1:
+        bad.append("several vœux off the map: the same two sentences in the plural")
     if "fermée" in pe or "fermée" in nv:
         bad.append("« fermée » on a waiting offer or a new formation")
     for t in (ret, pe, nv):
@@ -741,7 +743,7 @@ def cv7(c: Ctx):
     mem = memoire.texte()
     if "redteam_carte_suivie.py" not in mem:
         bad.append("memory rule")
-    if "sans doute fermée ou renommée" not in (ROOT.parent / ".claude" / "decisions.md").read_text(encoding="utf-8"):
+    if "« Oui, remplace partout par le texte « à vérifier » »" not in (ROOT.parent / ".claude" / "decisions.md").read_text(encoding="utf-8"):
         bad.append("decision")
     if not (ROOT / "tests" / "test_carte_suivie.py").exists():
         bad.append("test file")

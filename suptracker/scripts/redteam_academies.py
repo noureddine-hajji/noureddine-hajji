@@ -187,7 +187,9 @@ def absentes_ref(c: Ctx) -> tuple:
     if "absentes" not in c.partage:
         last = c.con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
         liens = __import__("suptracker.avant", fromlist=["x"]).liens(c.con)
-        dites = {*liens["apres"], *(o for genre, codes_ in liens["avant"].values() if genre == "mention" for o in codes_)}
+        premiere = dict(c.con.execute("SELECT cod_aff_form, premiere_session FROM core.carto_origine").fetchall())
+        neuf = lambda x: premiere.get(x) is None or premiere[x] >= carte_ref.session(c.con)  # noqa: E731 - first listed by this very map
+        dites = {*liens["apres"], *(o for n, (genre, codes_) in liens["avant"].items() if genre == "mention" and neuf(n) for o in codes_)}
         avant = carte_ref.session(c.con) - 1
         c.partage["absentes"] = (last, {cod: (a, k not in ("Public", "Privé sous contrat d'association")) for cod, a, k in c.con.execute("""
             SELECT f.cod_aff_form, f.acad_mies, f.contrat_etab FROM core.formation_year f JOIN core.cartographie k ON k.cod_aff_form = f.cod_aff_form AND k.carto_session = ?
@@ -664,7 +666,7 @@ def ac12(c: Ctx):
 
 
 # ------------------------------------------------------------------ mutants
-REELS = ("one gone since the map before", "the PASS and L.AS among them", "a renumbered formation called absent", "the fee-charging absent ones not said")
+REELS = ("a licence left out because of one already beside it", "one gone since the map before", "the PASS and L.AS among them", "a renumbered formation called absent", "the fee-charging absent ones not said")
 
 
 def mutants(c: Ctx):
@@ -716,6 +718,7 @@ def mutants(c: Ctx):
     if not c.real:
         return
     yield "AC14", "the PASS and L.AS among them", {"academies": m(a, "list(LPSP.SANTE_FILI)]", '["X"]]')}
+    yield "AC14", "a licence left out because of one already beside it", {"academies": m(a, 'if genre == "mention" and n in neuves for o', 'if genre == "mention" for o')}
     yield "AC14", "a renumbered formation called absent", {"academies": m(a, "        if cod not in ailleurs:", "        if True:")}
     yield "AC14", "one gone since the map before", {"academies": m(a, "AND k.carto_session = ?", "AND k.carto_session >= ? - 5")}
     yield "AC6", "the fee-charging absent ones not said", {"academies": m(a, '"payant": CA.statut_of(contrat) == "prive"})', '"payant": False})')}

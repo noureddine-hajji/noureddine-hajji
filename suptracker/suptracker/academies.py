@@ -78,10 +78,11 @@ def _build(con, rows: list[dict]) -> dict:
 def _absentes(con) -> dict:
     """{"annee": the latest published campaign, "acads": {académie: its formations of that campaign that were on the map
     before and are not on the newest one}} (owner, 2026-12-31: a lycée still announced two prépas the map had dropped). Left out: the PASS
-    and L.AS (the LPS section speaks of them), a formation the map lists under another number, and a licence its school reorganised (« Licences
-    réorganisées », whose pages name it)."""
+    and L.AS (the LPS section speaks of them), a formation the map lists under another number, and a licence that a new one of the fold
+    « Licences réorganisées » follows. A licence linked only to one that was already beside it on the map before is absent, and said so."""
     liens, annee, out = AV.liens(con), CS._latest(con), {}
-    ailleurs = set(liens["apres"]) | {o for genre, codes in liens["avant"].values() if genre == "mention" for o in codes}
+    neuves = {x["cod_aff_form"] for x in CA.nouvelles(con) if x.get("arrivee", "nouvelle") == "nouvelle"}
+    ailleurs = set(liens["apres"]) | {o for n, (genre, codes) in liens["avant"].items() if genre == "mention" and n in neuves for o in codes}
     # named as on the map before: SIES gives one name to three licences of Toulouse 2, or to five courses of an engineering school
     for cod, a, etab, nom_, ville, contrat in con.execute("""SELECT f.cod_aff_form, f.acad_mies, coalesce(k.etab_nom, f.g_ea_lib_vx),
             coalesce(k.nom_long, f.lib_for_voe_ins), coalesce(k.commune, f.ville_etab), f.contrat_etab FROM core.formation_year f JOIN core.cartographie k ON k.cod_aff_form = f.cod_aff_form AND k.carto_session = ?

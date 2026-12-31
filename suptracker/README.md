@@ -11174,8 +11174,8 @@ each formation page. The app shows the same html at `#/academie/lille` and `#/ac
   46 in Lyon, 43 in Toulouse…). They are told in their own fold, never « pour la première fois »; the page of each unfolds what existed before.
 - **« Absentes de la carte 2027 », à vérifier** (owner, 31 December 2026, who looked for the PTSI of Lycée Déodat de Séverac, in Toulouse: the 2027 map dropped it and
   the lycée's site still announces it). A fold, never open by itself, names the formations that were on the 2026 map with published figures and are not on
-  the 2027 one: 468 in France, 15 in Toulouse. It never calls them « fermées »: the map gives no reason, and the text sends the student to the school. Left out: PASS
-  and L.AS, a formation listed under another number, a licence told under « Licences réorganisées », and what had already left the 2026 map. They are named
+  the 2027 one: 472 on the 31 pages, 15 in Toulouse. It never calls them « fermées »: the map gives no reason, and the text sends the student to the school. Left out: PASS
+  and L.AS, a formation listed under another number, a licence that one of « Licences réorganisées » follows, and what had already left the 2026 map. They are named
   as the 2026 map named them, or several lines would read the same.
 - **What it never says**: an access rate, a number of vœux, a place in a ranking, an open day. The order is never by size.
 - **One number**: the count printed is the one the search page shows when the link opens. Red team AC4 reads all 2,548 links with the app's own code.
@@ -11187,7 +11187,7 @@ each formation page. The app shows the same html at `#/academie/lille` and `#/ac
 - **Source and speed** (`suptracker/academies.py`): read once per warehouse from the map layer the data build stores (0.5 s), then about 3 ms a page. The first
   page of a new server also reads the new formations' fees (about 1 s, shared with the formation pages). No newest map: no page, nothing in the sitemap.
 
-Red team `scripts/redteam_academies.py` (AC1-AC14, 48 seeded bugs; `--real` counts again in plain SQL; `--browser` opens 18 views and six links). `tests/test_academies.py`.
+Red team `scripts/redteam_academies.py` (AC1-AC14, 49 seeded bugs; `--real` counts again in plain SQL; `--browser` opens 18 views and six links). `tests/test_academies.py`.
 
 ## French spaces, and the last accessibility gaps (sprint 10, 30 December 2026)
 
