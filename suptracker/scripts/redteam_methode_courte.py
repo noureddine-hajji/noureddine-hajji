@@ -349,7 +349,7 @@ def glossaire(c, glossary: list, methodology: dict, adresse: str) -> dict:
                  + "const vus = {}, faits = {};\nconst el = (id) => (vus[id] = vus[id] || { id, innerHTML: '', value: '', dataset: {} });\n"
                  "const titre = { dataset: {}, tagName: 'H2', scrollIntoView() { faits.la = 'h2'; } }, resume = { dataset: {}, tagName: 'SUMMARY', scrollIntoView() { faits.la = 'summary'; } };\n"
                  "const mot = { offsetTop: 0, querySelector: () => titre };\n"
-                 "const $view = { innerHTML: '' }, window = { innerHeight: 600 }, ACCESS_LABEL = {}, a11yScrollRegions = () => {}, api = () => new Promise(() => {});\n"
+                 "const $view = { innerHTML: '' }, window = { innerHeight: 600 }, api = () => new Promise(() => {});\n"
                  "const document = { getElementById: (id) => { if (!id.startsWith('methode-')) return el(id); if (!el('gl-list').innerHTML.includes(`id=\"${id}\"`)) return null;\n"
                  "  faits.but = id; return faits.d = { closest: () => mot, querySelector: () => resume, offsetTop: 100, open: false }; } };\n"
                  + corps(c.js, "function viewGlossaire(q) {", "\n}\n") + "\n}\n"

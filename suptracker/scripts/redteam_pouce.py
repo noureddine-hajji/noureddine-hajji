@@ -3,7 +3,7 @@
     python scripts/redteam_pouce.py [--real] [--browser] [--db data/suptracker.duckdb]
 
 PO1 the rules live inside the phone query of a screen (never on paper), and none of them names the footer or the links inside a sentence
-PO2 (--browser) at 320, 360 and 390 px, on twenty-five pages: a finger 21 px above or below the middle of each target, at its start and near its end, still
+PO2 (--browser) at 320, 360 and 390 px, on twenty-six pages: a finger 21 px above or below the middle of each target, at its start and near its end, still
     opens THAT target (measured by what the browser answers at the point, never by the CSS), and its words are drawn (12 px or more); every
     other control still answers at its own middle and near its corners, so no invisible zone lies over a neighbour; the page is not longer by
     more than GAGNE px than without the rules; the zoom of the map is 44 px although leaflet.css is read after ours; 0 JS error, no horizontal scroll
@@ -50,6 +50,7 @@ CIBLES = {"/#/f/10": {".brand": 1, ".fhead-links > a": 2, ".report-link > a": 1,
           "/#/voeux": {".liens-rang > a": 5, ".jury-detail td > a": 1, "table.stack td > a:first-child:has(+ .muted.small)": 2},
           "/#/profil": {"label.pf-check": 1},
           "/#/diplomes": {".dp-list li > a": 20},
+          "/#/academie/lille": {".dp-list li > a": 30, "a.lien-seul": 1, ".liens-desc li > a": 1},
           "/#/info/aide": {".aide-adulte li > a": 3, ".aide-financer li > a": 2, "a.lien-seul": 6},
           "/#/": {".liens-rang > a": 3, "a.lien-seul": 1},
           "/#/parcours": {".brand": 1, "#view h2 .tip": 2}}
@@ -190,7 +191,7 @@ def fautes(mesures, cibles: dict = CIBLES) -> list:
     return bad
 
 
-@check("PO2 (--browser) at 320, 360 and 390 px, twenty-five pages: 44 px under the finger, no zone over a neighbour, no longer page")
+@check("PO2 (--browser) at 320, 360 and 390 px, twenty-six pages: 44 px under the finger, no zone over a neighbour, no longer page")
 def po2(c: K.Ctx):
     if not c.browser or not shutil.which("node"):
         return True, "skipped (no --browser)"

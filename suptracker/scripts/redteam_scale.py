@@ -61,6 +61,7 @@ class Ctx:
         self.met_id = (row and row[0]) or "MET.1"
         self.has_jobs = bool(row and row[0])
         import carte_ref
+        self.has_map = carte_ref._newest(con) is not None    # sprint 10: a warehouse without the newest map has no page per académie
         self.has_lps = bool(carte_ref.lps(con))              # audit 11, PR 8: a warehouse without the 2027 map has no LPS page
         self.lineage = con.execute("SELECT lineage_id FROM core.lineage WHERE cod_aff_form = ? LIMIT 1", [self.cod]).fetchone()[0]
         big = con.execute("""SELECT r.spe_type_key, count(*) n FROM core.taxonomy_link t JOIN core.taxonomy_rule r USING (rule_id)
@@ -120,6 +121,8 @@ class Ctx:
             "/accompagner": "/accompagner", "/premiere": "/premiere", "/apres-juin": "/apres-juin",
             "/diplome/{t}/{g}": self.diplome_page, "/diplomes": "/diplomes", "/lps": "/lps", "/api/lps": "/api/lps",       # owner, 2026-12-05: one page per diploma
             "/api/diplome/{t}/{g}": "/api" + self.diplome_page, "/api/diplomes": "/api/diplomes",
+            "/academie/{slug}": "/academie/lille", "/academies": "/academies",       # sprint 10: one page per académie, on the newest map
+            "/api/academie/{slug}": "/api/academie/lille", "/api/academies": "/api/academies",
         }
 
 
@@ -162,6 +165,7 @@ def s1(c: Ctx):
         # persona / verification reports exist for the real warehouse only; a job page needs the Onisep jobs (sprint 12)
         ok_codes = lambda r: ({200, 404} if r in ("/api/metier/{met_id}", "/metier/{met_id}") and not c.has_jobs else  # noqa: E731
                               {200 if c.has_lps else 404} if r in ("/lps", "/api/lps") else
+                              {200 if c.has_map else 404} if "/academie" in r else
                               {200} if c.real or r not in ("/api/journey/persona", "/api/verification") else {200, 404})
         bad = [(r, cl.get(samples[r]).status_code) for r in routes if r in samples and r not in ("/api/stats", "/api/contact/messages")
                and cl.get(samples[r]).status_code not in ok_codes(r)]

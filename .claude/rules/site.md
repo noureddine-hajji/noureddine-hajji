@@ -3,6 +3,7 @@ paths:
   - "suptracker/suptracker/static/**"
   - "suptracker/front/**"
   - "suptracker/suptracker/tables.py"
+  - "suptracker/suptracker/academies.py"
   - "suptracker/suptracker/aide.py"
   - "suptracker/suptracker/aides.py"
   - "suptracker/suptracker/analytics.py"
@@ -67,6 +68,7 @@ paths:
   - "suptracker/scripts/redteam_methode_courte.py"
   - "suptracker/scripts/redteam_carterecherche.py"
   - "suptracker/scripts/redteam_chiffres.py"
+  - "suptracker/scripts/redteam_academies.py"
   - "suptracker/scripts/redteam_clair.py"
   - "suptracker/scripts/redteam_coherence.py"
   - "suptracker/scripts/redteam_compris.py"
@@ -783,8 +785,8 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   screens). A browser check opening a folded card opens it first. Red team `redteam_pages_courtes.py` (PG1-PG6; PG6 nightly).
 - **Salary tile, countdown, kit by period (PR T8, 2026-12-03; decision 5 of 2026-12-02).** Job page L'essentiel: « Salaire »
   (`metierSalaireTile`) = the card's `fourchette` (min-max of the professions' PUBLISHED Insee means), private AND public on two lines
-  each with its year (owner, 2026-12-03: « les deux »), never an average or « vous gagnerez »; no figure = « — » + why; opens « Combien
-  on gagne ». Countdown: ONE reading (`calNext` / `calLine`, `calLoad` = memoised `/api/calendrier`, `calFill` per page marker) on the
+  each with its year (owner, 2026-12-03: « les deux »), never an average or « vous gagnerez »; no figure = « — » + why; the profession named under
+  the figure when it is not the job's own name (sprint 12); opens « Combien on gagne ». Countdown: ONE reading (`calNext` / `calLine`, `calLoad` = memoised `/api/calendrier`, `calFill` per page marker) on the
   home, Mes vœux (both situations: an empty list under its explanation, a list as the first line of « Avant de confirmer », never
   in the heading: PC7's 2.5 phone screens), the calendar heading and the kit: a started step puts every earlier one behind; an UNVERIFIED next
   step gets no count (« à vérifier sur parcoursup.gouv.fr »); nothing sent. Kit: `KIT_SESSIONS` (découvrir, vœux, confirmer, réponses),
@@ -858,6 +860,10 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   (interval or the average's other placement), small cohort, large, or why no zone; values never rounded across a threshold
   (`zwNum`); the badge's own name; `ZONE_NOT_CHANCE` last. The Plan B target carries `lec` (server and `planBLocal`). Never a chance.
   Red team `redteam_zone_pourquoi.py` (ZW1-ZW8; ZW3 = every sampled row vs `journey.stage2`, ZW7 nightly).
+- **Pages par académie (sprint 10).** `academies.py`: `/academie/<slug>` and `/academies`, the newest map's formations by type then diploma, new ones
+  apart; html shared with `#/academie/…`. Names, places, statuses and counts of formations only: never a rate, a vœux figure, an open day or an
+  order by size. The number is « hors apprentissage », the one its search link opens on. No page for « Étranger » or Nouvelle-Calédonie; Polynésie is
+  never « académie » and shows no amount (its fiches print francs CFP). Red team `redteam_academies.py` (AC1-AC13; AC11 nightly).
 - **Page par diplôme (owner, 2026-12-05).** `diplomes.py`: one indexable page per (type, mention group) of the search page's mention
   filter (`/diplome/<type-slug>/<group-slug>`, `/diplomes`; slugs accent-free, unique, « -2 » on a collision), built from the map
   layer (latest campaign, SIES rows only; a double licence on its two disciplines' pages). Rows = published rate, places, admits, by
@@ -915,6 +921,11 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   name would be missed (TP5 forbids one). `fraicheur.VEILLE`: every scheduled workflow has a limit or an exemption with its reason
   (a new scheduled workflow goes there). `scripts/bundle.py` in the data workflow: alert 230 MB, fail 240 MB of Vercel's 250 (owner, 2026-12-17: the deploy workflow prints the true unpacked size after `vercel build`, 218.9 MB that day for an estimate of about 224 MB).
   Contact cap per address (`contact.cap_address`, IPv6 /64), never the User-Agent. Red team `redteam_tenir.py` (TP1-TP11).
+- **The formation page's own limit (30 December 2026).** `/api/formation/{cod}` reads at most three formations at once
+  (`api_formations.FORMATION_GARDE`, a `garde.Memo` that keeps nothing; same formation and campaign = one reading; no turn in 10 s: the
+  503 « très demandé » the page asks again). Its waiting requests hold threads of their own (`garde.Fils`), never the 40 of the other
+  routes: a new long queue does the same. FORMATION_WAIT + the reading stays under the page's `API_WAIT_MS`. `api.formation()` is the plain function (no
+  bound), `formation_route` the route. Red team `redteam_limite_fiche.py` (LF1-LF9).
 - **Moins de chiffres, plus clair (sprint A4, owner 2026-12-06).** A search card shows ONE figure big, the profile's
   (`carteProfil` = L'essentiel's `profileRate`, red team MC13 on 652 real cards: bac général = `dblParts`: own report pair
   line incl. « Autres », an own bac général table without it = « — » (`bg_table`), else semblables, never the

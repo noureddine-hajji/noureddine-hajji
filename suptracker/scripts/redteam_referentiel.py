@@ -349,24 +349,28 @@ def f9(c: Ctx):
 def ui_glossary(js: str, html: str) -> tuple[bool, str]:
     i = js.index("function viewGlossaire")
     blk = js[i: js.index("// ---- audience measurement", i)]
-    raw = re.findall(r"\$\{(?:g|s)\.(?:terme|definition|title|producer|granularity|url|key|sprint)\}", blk)
+    k = js.index("function srcLu(")
+    vue = js[k: js.index("\n}\n", js.index("async function viewQualite(")) + 3]      # 2026-12-30: the register moved to « Qualité des données »
+    raw = re.findall(r"\$\{(?:g|s|x)\.(?:terme|definition|title|producer|granularity|url|key|sprint|nom|publie|sert|periode|groupe)\}", blk)
+    raw += [m for m in re.findall(r"<strong>\$\{s\.nom\}|\$\{s\.url\}|<div class=\"small\">\$\{t\}", vue)]
     meth = "esc(META.methodology[g.methode])" in blk
     routed = 'if (a === "glossaire") return viewGlossaire(' in js and 'glossaire: "glossaire"' in js
     nav = 'href="#/glossaire"' in html
     from suptracker.analytics import ROUTES
-    # RM5 (2026-12-06): the register comes from /api/sources, read by this page only; META (loaded by every page) never carries it
-    apart = 'api("/api/sources")' in blk and "META.sources" not in js and 'document.getElementById("gl-src") !== src' in blk
+    # RM5 (2026-12-06): the register comes from /api/sources, read by one page only; META (loaded by every page) never carries it
+    apart = 'api("/api/sources")' in vue and js.count('api("/api/sources")') == 1 and "META.sources" not in js and 'document.getElementById("ql-src") !== src' in vue
     ok = not raw and meth and routed and nav and "glossaire" in ROUTES and apart
     return ok, (f"unescaped {raw[:3]}; method text escaped {meth}; routed {routed}; nav link {nav}; analytics route {'glossaire' in ROUTES}; "
                 f"register read apart from META, race-checked {apart}")
 
 
 def api_register() -> tuple[bool, str]:
-    """RM5: /api/sources serves the register the glossary lists; /api/meta does not carry it (every page loads META)."""
+    """RM5: /api/sources serves the register's online sources, untouched; /api/meta does not carry it (every page loads META)."""
     import inspect
     from suptracker import api as API
     from suptracker import cache as CA
-    served = API.sources_register() == SRC.public_view()
+    champs, dits = {r["key"]: r for r in SRC.public_view() if r["status"] == "en_ligne"}, API.sources_register()
+    served = len(dits) == len(champs) and all({k: r[k] for k in champs[r["key"]]} == champs[r["key"]] for r in dits)      # with the page's own words beside
     lean = "public_view" not in inspect.getsource(API.meta)
     cached = any(p == r"/api/sources" and pol == CA.PUBLIC for p, pol, _ in CA.POLICY)
     return served and lean and cached, f"/api/sources = the register {served}; META without it {lean}; public cache {cached}"
@@ -417,7 +421,7 @@ def f13(c: Ctx):
         ("glossary method unescaped", "esc(META.methodology[g.methode])", "META.methodology[g.methode]", lambda j: ui_glossary(j, html)),
         ("register read from META again", "const G = (META && META.glossary) || [];", "const G = (META && META.glossary) || [], S = (META && META.sources) || [];",
          lambda j: ui_glossary(j, html)),
-        ("register drawn without the race check", 'if (document.getElementById("gl-src") !== src) return;', "", lambda j: ui_glossary(j, html)),
+        ("register drawn without the race check", 'if (document.getElementById("ql-src") !== src) return;', "", lambda j: ui_glossary(j, html)),
         ("badge reasons unescaped", 'esc((m.raisons || []).join(" ; "))', '(m.raisons || []).join(" ; ")', ui_badge),
         ("grade not whitelisted", '["A", "B", "C"].includes(m.fiabilite) ? m.fiabilite : "C"', "m.fiabilite", ui_badge),
     ]:

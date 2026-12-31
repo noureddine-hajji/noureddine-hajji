@@ -216,6 +216,10 @@ svg.chart:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; 
 .lyc-res button { text-align: left; border-radius: 0; border-width: 0 0 1px 0; padding: 8px 10px; }
 .lyc-suggest { border-color: var(--c1); }
 .nowrap { white-space: nowrap; }
+/* « Où je me situe » : the Repère cell holds sentences; at the table's own width it ran over twenty lines */
+@media (min-width: 721px) { table.stack td[data-label="Repère"] { min-width: 13rem; } }
+/* the hidden « Actions » heading is absolute: anchored in its cell, it stays inside the table's own scroll and never widens the page */
+table.stack .stack-head th:has(> .sr-only) { position: relative; }
 td.sub { padding-left: 22px; color: var(--muted); }
 input.wide { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; margin: 6px 0; }
 /* sprint 16: on a phone, each master of the licence → master table becomes a stacked block, the column name before each value */
@@ -812,6 +816,12 @@ footer .legal-links a { min-height: 24px; display: inline-flex; align-items: cen
 /* PR T7: Mes vœux's secondary cards folded (robustesse side by side, share, transfer); the hub's list of pages */
 .vx-fold > summary { cursor: pointer; min-height: 44px; box-sizing: border-box; padding: 9px 0; }
 .vx-fold > summary h2 { display: inline; margin: 0; }
+/* the sources and their dates, folded by group (« Qualité des données ») */
+.src-g { border-top: 1px solid var(--line); }
+.src-g > summary h3 { display: inline; margin: 0; font-size: var(--fs-md); }
+.src-g ul { display: grid; gap: 16px; padding-left: 20px; margin: 4px 0 12px; }
+.src-liens { display: flex; flex-wrap: wrap; column-gap: 20px; }
+.src-liens a { display: inline-flex; align-items: center; min-height: 44px; }
 .chiffres-list { display: grid; gap: 12px; padding-left: 0; list-style: none; }
 .reo-svcs { display: grid; gap: 12px; padding-left: 0; list-style: none; }
 .projet > summary .small { display: block; }
@@ -1591,7 +1601,7 @@ h3.po-day { position: sticky; top: 0; z-index: 3; }
 /* owner, 2026-12-05: one page per diploma (diplomes.py). The académie heads its formations; on a phone each formation is one
    compact block (name, then town and status, then the three published figures side by side), never a figure dropped. */
 table.dp-table tr.dp-acad th { text-align: left; padding-top: 18px; font-size: var(--fs-md); }
-.dp-list { columns: 2 260px; padding-left: 18px; }
+.dp-list { columns: 2 260px; column-gap: 34px; padding-left: 18px; }
 .dp-type > summary { min-height: 44px; padding-block: 10px; cursor: pointer; }
 .dp-type > summary h2 { display: inline; margin: 0 6px 0 0; font-size: var(--fs-md); }
 @media (max-width: 720px) {

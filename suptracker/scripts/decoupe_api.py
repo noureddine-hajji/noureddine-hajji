@@ -51,7 +51,7 @@ PLAN: dict[str, tuple[str, str]] = {
                   "_stage2 planb_prive planb voeux _with_groups reorientation apres_juin_voeux liste_verifier apprentissage_voeux _jpo_codes jpo_liste jpo_liste_ics "
                   "reorientation_voeux voeux_completer"),
     "api_reperes": ("The answers without a profile that the pages load whole: metadata, sources, calendar, lycées, jobs, towns, national overviews.",
-                    "_JURY _jury_meta sources_register _TENUE _tenue _recente meta verification journey_persona _RECO _reco_body comprendre observatoire "
+                    "_JURY _jury_meta _SOURCES sources_register _TENUE _tenue _recente meta verification journey_persona _RECO _reco_body comprendre observatoire "
                     "LYCEE_FIELDS IVAL_FIELDS lycees calendrier calendrier_ics apres_juin _JPO_AGENDA JPO_EMPTY jpo_agenda _COMMUNES communes_liste "
                     "transports_data reconnaissance_liste metiers interets metiers_apres metiers_apres_codes metier continuity"),
     "api_audience": ("The audience count, and the owner's token that opens it.",

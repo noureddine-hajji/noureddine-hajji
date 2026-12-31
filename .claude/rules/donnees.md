@@ -146,7 +146,10 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   - Privacy: `/api/lycees` takes no parameter and is searched in the browser; the lycée is never sent.
 - **Repère (sprint 5).**
   - Never a probability: only next-campaign RANGES of published indicators, with the hold-out coverage
-    printed as measured (76.6 % / 76.5 % for a nominal 80 %), never hard-coded.
+    printed as measured, never hard-coded. SC-07 (owner's yes, 30 December 2026): the range of the share of admits is per
+    size AND mention (`calibration.pick_cdf`), at least one admit wide, withheld over half the scale with a plain sentence; the page prints the
+    coverage measured for the student's own mention (`cdf_by_mention`), never the overall one. Never an access rate by mention:
+    candidates by mention are not published.
   - The method is fixed before the hold-out: predictor chosen on 2024, ranges from the 2023-2024 errors.
   - Zone stability is shown for bac général only. It is measured with the zone the page shows
     (`calibration.zone_of`, which calls `journey.zone_reading`, also used by stage 2): never the all-series reading.
@@ -391,6 +394,12 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
     candidates; fewer than 20 candidates = « chiffre fragile »), the student's bac first, its year in the title, the caveat
     that zones stay on SIES's campaign, the fiche linked (« fait foi »). `profil_officiel.suivante`, on SIES's latest campaign
     page only; display only, never an estimate label (nothing is computed). Red team `redteam_fiche_suivante.py` (FS1-FS6).
+    **Extended (sprint 12.4, 2026-12-31): one gate, `rapports.page_courante`, for both cards, the comparator and the server page.** A
+    formation SIES's latest campaign does not hold (its last record is older) shows them on its own newest record's page: the 2026 rate
+    first, the older official one below with its year, `absente` = no zone there. 2024 and 2026 are not calculated alike
+    (`config.RUPTURES`): no « Pour comparer », and `deuxCalculs` / `seo.autre_calcul_html` say it; an estimate made on the older rate says
+    its year (`bacRetour`). Older pages still show nothing.
+    Red team `redteam_revenues.py` (RV1-RV7).
 - **Carte (map of formations).**
   - The zones are the `journey.stage2` rows (`/api/journey/stage2`), never recomputed. With no profile, there are no zones.
   - Two levels: type of diploma, then mention (`carte.diplome_of`, fixed rules on the published labels; every formation in
@@ -572,6 +581,12 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   PR S4 (owner, 2026-12-01): `PCS_ESE_SPLITS` = the confirmed splits (342e -> 342f/g/h, 342a -> 342b, 561a -> 561b/c, 461a -> 461b,
   543d -> 543g/h, 656a -> 656c; 352b is not split, Insee publishes no salary for it): a profession reached that way names the older
   one (`via`); a new split only with the owner's confirmation. SM9 checks each against Insee's own PCS 2003 / PCS-ESE 2017 lists.
+  Sprint 12 (2026-12-31): the page serves `for_metier` = for_codes + WHOSE salary it is. Every profession reached is another job
+  (`data/metiers/salaires_exceptions.csv`, read by hand, a reason per line, served from the bundle) = no headline, one sentence, the figures
+  folded; else the one profession is named, or the lowest and the highest of several. A line holds only for the professions it was read with.
+  Withhold only when NO profession reached can contain the job (Insee has another one for it; civil servants alone for Onisep under private
+  figures; another activity or level); never for a salaried side of an own-account trade nor a link the Dares title list confirms at the job's
+  entry level. A line added or removed is also added or removed in `RETIRES`, its own profession in `PROPRES` (redteam_salaires_metier.py). SM10, SM11.
 - **Travel costs (owner, 2026-11-18).** `transports.py`, workflow `suptracker-transports` (monthly; `transports_fetch.py`, official
   hosts only: SNCF « Tarifs TGV INOUI et OUIGO » + « Gares de voyageurs », ODbL; « Prix des carburants », Licence Ouverte) into
   data/transports (fingerprint, out of the bundle); ONE parameter-less answer `/api/transports` (shared-cached, a zlib JSON value in

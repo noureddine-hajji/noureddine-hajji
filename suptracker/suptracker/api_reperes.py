@@ -17,6 +17,7 @@ from . import metiers as MT
 from . import glossary as G
 from . import evidence as EV
 from . import calibration as CAL
+from . import rapports as RP
 from . import rupture as RUPT
 from . import calendrier as CALR
 from . import transports as TR
@@ -44,11 +45,21 @@ def _jury_meta() -> dict:
     return CA.once(_JURY, CA._fingerprint(con), lambda: JU.meta(con))
 
 
+_SOURCES: dict = {}
+
+
 @app.get("/api/sources")
 def sources_register():
-    """The source register the glossary page lists (RM5, 2026-12-06): served apart, never in /api/meta, which every page
-    loads (with it the phone's search list went past VT6's 9 s budget). No parameter, shared cache."""
-    return SRC.public_view()
+    """The online sources « Qualité des données » lists, with the day we read each (RM5, 2026-12-06): served apart, never in
+    /api/meta, which every page loads (with it the phone's search list went past VT6's 9 s budget). No parameter, shared cache.
+    Without a warehouse: the list, without its dates."""
+    try:
+        con = _con().cursor()
+        return CA.once(_SOURCES, CA._fingerprint(con), lambda: SRC.registre(con, RP.textes_path(_db_path())))
+    except duckdb.OutOfMemoryException:                   # never an answer without the dates, kept a day by the CDN
+        raise
+    except Exception:  # noqa: BLE001
+        return SRC.registre()
 
 
 _TENUE: dict = {}

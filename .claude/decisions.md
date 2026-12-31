@@ -704,6 +704,21 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 
 - 30 December 2026, PR 8.3: `api.py` is cut into ten parts by moving its code, as the decision of 29 December above allows. No address, answer or word
   changes (README, « The server in parts »).
+- **SC-07, a range per mention (owner, 30 December 2026)**: asked « J'adopte les fourchettes calculées pour chaque mention, avant l'arrivée des données 2026 ? », the owner
+  typed « oui, adopte les fourchettes par mention ». The message before the question said: announced right 8 times in 10, the range really held about 6 times in 10 for
+  a student without a mention in 2025; with a width per mention, about 7.5 in 10 without a mention and 9 in 10 with « très bien »; the price is clearly wider ranges without a
+  mention and with « assez bien »; when a range would be too wide, a sentence says so instead; no range shows today, only the method text changes. What it does: the « Repère » range of
+  the share of admits (« Où je me situe », bac général without an average) takes the errors of the student's own mention, and the page prints the coverage measured for that
+  mention. Measured: one width for every mention, announced at 80 %, held 58.5 % (sans mention), 62.8 % (assez bien), 86.0 % (bien) and 98.5 % (très bien) of the 2025 values.
+  Per mention: 73.9 / 75.2 / 76.9 / 84.4 %; as served 74.4 / 75.7 / 77.8 / 89.9 %. Average width in 2025: sans mention 20.5 to 30.9 points, assez bien 20.1 to 26.8,
+  bien 14.9 to 13.2, très bien 10.8 to 8.3; 16.6 to 19.8 over all, the ranges withheld included. Over the ranges really shown: 25.6 / 26.3 / 12.6 / 7.6 points.
+  2025 had been read before this choice: the method text's « testée sur 2025 sans l'avoir vue » is exact for the widths, not for the choice of one width per mention.
+  Claude's own choices under that yes, not put to the owner one by one: a range is at least one admit wide (« La fourchette de la part d'admis représente toujours au moins un admis. »); the threshold of half the scale for « trop peu d'élèves ou d'années
+  publiées pour une fourchette utile » (14.6 % of the formations sans mention); over a quarter, « fourchette large, car peu d'élèves ou peu d'années publiées » (over half of the
+  ranges sans mention or assez bien); « part des admis avec votre mention ou moins » (« part des admis sans mention » for a student without one) in place of
+  « votre mention ou moins »; the sentences added to the method text. Never an access rate by mention (candidates by mention are not published). No range shows before
+  `config.YEARS` gains 2026; it must be merged and the data rebuilt before that switch, freeze or not.
+
 - **30 December 2026, a shorter formation page (sprint 9.1): approved on the before/after screenshots (owner: « oui, publie la fiche formation plus
   courte », answering « Je publie la fiche formation plus courte telle que sur les captures ? »).** On every screen « Y entrer » opens on « Portes ouvertes,
   coût, dossier », then Plan B, and folds the other cards under their own titles. It changes two earlier decisions of the owner. (1) 4 December 2026,
@@ -714,6 +729,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   the site does not know is said (« Frais de la formation : non connus ici, à demander à l'établissement. »). Kept: outside terminale the student's own
   estimate opens the tab (26 November 2026). An independent review scored the first version 78/100, a second one the corrected version 88/100, before
   its last corrections; their points are locked by `redteam_fiche_courte.py`.
+
 - 2026-12-30 (sprint 10), the comparator with a formation no longer published. The owner accepted the sentences with one change, word for word: « définir
   plutot le titre raccourci de celle ci que le no de la formation ». The page says « Une formation de votre comparateur ([titre]) n'est plus publiée :
   elle n'est pas dans ce tableau. », button « La retirer du comparateur », in the plural when there are several; when none is published any more, « Les
@@ -726,4 +742,55 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   sentence with the ministry's rate says so right after their count, in « Mes vœux » and on the one-page list, instead of the earlier warning. (2) After
   « Enregistrer mon profil », « Et maintenant ? » offers three buttons (two outside terminale), never « Mes vœux ». (3) The card « Après la formation »
   says that the Céreq's surveys also count jobs abroad, one reason for our correction downwards. The texts of the éducateur spécialisé and of the
-  ascensoriste, the fourth pending item, had been settled by the messages v62.
+  ascensoriste, the fourth pending item, had been settled by the messages v62. The sentence of (1) is the third one of `app.js` to name « oui, si »: a new name goes
+  there too.
+
+- **31 December 2026, sprint 12.3: the caveat beside every rate a search engine reads.** The owner typed « oui, lance le sprint 12 » on
+  30 December 2026, after the plan that describes this correction. The indexable pages of 710 new formations of the 2027 map printed a 2026
+  access rate without the site's own sentence « Des résultats des campagnes passées, pas des chances d'admission. »; it now stands under the
+  rate, as on the other pages (`redteam_google11.py` GO10 locks it for every page type). No figure changes and no earlier decision is
+  changed. The sentence is the site's existing one; the owner then typed « Lance le plan complet en
+  autonomie comme précédemment » (30 December 2026), and reads the words of each correction when it is published.
+
+- **31 December 2026, sprint 12.4: the page of a formation back after a year without ministry figures leads with its 2026 rate.** The owner
+  typed « oui, lance le sprint 12 » on 30 December 2026, after the plan that describes this correction. The search card and « Mes vœux »
+  printed the 2026 rate of 30203, 36155, 43425 and 45607 while their page, its title and its description printed 2024 alone. Two others were
+  found by query, 8633 and 13416 (« Mes vœux » and page; they are not on the 2027 map). It extends the owner's rule of 18 December 2026
+  (rule 6 of `donnees.md`: the next campaign's figures « on SIES's latest campaign page only »): such a formation has no such page, so its
+  own newest record's page shows them; an older page of any formation still shows none. The rule of 24 December (the 2026 rate as the large
+  figure) then applies as it is. Claude's own choices, not put to the owner one by one: the official 2024 rate and the 2026 one are not
+  calculated alike, so nothing compares them and one sentence says so; the description a search engine quotes says « chiffre fragile »
+  under 20 candidates, on every formation page, and « ancien calcul » beside a 2024 rate that follows a 2026 one. On these pages the estimate
+  for a bac techno or pro (owner, 18 December 2026: folded under the official rate) says in sight that it is made on 2024, under the former
+  calculation, and carries no margin (29 December 2026: the margins were measured within one campaign). The owner then typed « Lance le plan complet
+  en autonomie comme précédemment » (30 December 2026), and reads the words of each correction when it is published. An independent review
+  scored the first version 84/100 and the corrected one 92/100 (`redteam_revenues.py`).
+
+- **31 December 2026, whose salary a job page shows (sprint 12, correction 12.7).** The owner typed « oui, lance le sprint 12 » on 30 December 2026
+  after the plan that describes this correction, then « Lance le plan complet en autonomie comme précédemment »; the words and the list of
+  the jobs concerned are given to the owner when it is published. It changes two earlier decisions. (1) PR S2 (1 December 2026), « the range over the professions of the job's
+  families » on every job reached: 116 jobs lose that headline, because every profession the official tables reach is another job (greffier,
+  notaire and commissaire de justice read the « Avocats », avocat read the « Juristes », gendarme read the police, the firemen and the prison
+  staff). (2) PR T8 (3 December 2026), the « Salaire » tile « moyennes par profession »: it now names the profession, or says how many. Measured on
+  the 1,124 jobs: 116 withheld, 161 named, 744 with several professions, 7 already right, 96 without a figure. Kept: every published figure, unchanged,
+  and the splits of PR S4: no new one was added. For some of the 116, Insee does publish the right profession under a code that only
+  a new split, confirmed by the owner, would reach (train drivers, welders, dancers): that is a later choice, and it needs a data build.
+  An independent review scored the first version, with 82 jobs, 84/100: five more jobs broke its own rule (secrétaire administratif, facteur,
+  soigneur d'animaux, cordiste, responsable des espaces verts). Every kept page was read again with the same rule: 31 jobs added, and the red
+  team now holds the table line by line. A second one scored 88/100 and found three more: directeur d'agences de voyages (heads of companies),
+  secrétaire de mairie and conseiller en développement rural (managers of the civil service, for jobs entered at bac and bac + 2). The jobs kept
+  despite a doubt are listed for the owner. The last review: 92/100.
+
+- **31 December 2026, no « emploi stable » after a veterinary school or a preparatory year (sprint 12, correction 12.7).** The owner typed « oui, lance le
+  sprint 12 » on 30 December 2026 after the plan that describes this correction. No new sentence is written: two that the site
+  already shows now appear on 134 more pages. It extends the correction of 26 December 2026 (audit 12, IFSI, social
+  schools, PASS, CPGE) and changes no earlier decision. The plan asked for the PASS sentence everywhere; the 6 veterinary schools
+  get the health schools' one instead, because « on continue presque toujours ses études » would be false for a school that leads to its job. The
+  128 preparatory years get the PASS sentence. The ladder and its digests (v48, v49) are untouched.
+- **The sources page (sprint 10).** Owner, 31 December 2026: « Oui j'accepte les textes des pages « Sources des données » et « par académie » ». « Qualité des
+  données » ends with the 53 public sources in seven folded groups: who publishes each, what the site uses it for, its period, its licence and the day the
+  site read it (« Lu le »), which is not its date of publication; when that day is not known, the page says so. The list replaces the glossary's table
+  of 85 rows, where 33 files already read were still marked « prévue » (`sources.py`, `redteam_sources.py`).
+- **One page per académie (sprint 10).** The same words of the owner (31 December 2026) accept the texts of the 31 pages `/academie/<nom>` and of `/academies`: what the
+  2027 map holds near a student, by type of diploma, then in alphabetical order, public, under contract or fee-charging. No access rate and no ranking.
+  « Nouvelles sur la carte 2027 » holds only what the map lists first; 100 licences with a new number stand apart under « Licences réorganisées ».

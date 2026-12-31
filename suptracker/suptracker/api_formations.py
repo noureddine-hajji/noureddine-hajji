@@ -52,7 +52,7 @@ from . import immersion as IMM
 from .crosswalk import INFERRED
 from .indicators import PEER_METRICS
 from .schema import FIELD_BY_NAME, MENTION_FIELDS, SERIES_FIELDS
-from .api_socle import app, Campagne, _con, _DUCK, _json_bytes, _occupe, rows
+from .api_socle import app, Campagne, _con, _direct, _DUCK, _json_bytes, _occupe, rows
 
 
 def _record(cod: str, session: int | None) -> dict:
@@ -100,10 +100,31 @@ def _grouped(rec: dict) -> dict:
     return stages
 
 
-@app.get("/api/formation/{cod}")
-def formation(cod: str, session: Campagne = None):
+def formation(cod: str, session: int | None = None) -> dict:
     with TB.une_reponse():          # audit 12, lot 2: the blocks below ask the warehouse the same things many times over
         return _formation(cod, session)
+
+
+# 30 December 2026: the page of a formation (0.3 s, 130 KB) had no bound of its own. With many pages opened at once, some
+# were refused, others came after the page had given up, and the rest of the site waited. Three at a time now (two: slower; four: no
+# faster, and « Mes vœux » slower beside them); two students opening the same formation share one reading. The others wait in threads of
+# their own (garde.Fils), not in the 40 the rest of the site answers with, and at most FORMATION_WAIT seconds: with the reading itself,
+# under the 15 s the page waits (API_WAIT_MS); whoever is refused is asked again by the page. Nothing is kept: the CDN already keeps
+# each answer a day (cache.PUBLIC), and 8 MB would hold 60 formations of 14,000.
+FORMATION_PARALLEL, FORMATION_WAIT, FORMATION_QUEUE = 3, 10.0, 40
+FORMATION_GARDE = GD.Memo(1, FORMATION_PARALLEL, FORMATION_WAIT, FORMATION_QUEUE)
+FORMATION_FILS = GD.Fils("fiche", FORMATION_PARALLEL + FORMATION_QUEUE)
+
+
+@app.get("/api/formation/{cod}")
+async def formation_route(cod: str, session: Campagne = None):
+    def lire() -> bytes:
+        return FORMATION_GARDE.get(_DUCK["epoch"], (cod, session), lambda: _direct(formation(cod, session)).body)
+
+    try:
+        return Response(await FORMATION_FILS.appeler(lire), media_type="application/json")
+    except GD.Occupe:                                     # no turn in time: ask again (DuckDB's own limit: api_serveur, the same answer)
+        return _occupe()
 
 
 def _formation(cod: str, session: int | None):
@@ -176,7 +197,8 @@ def _formation(cod: str, session: int | None):
             # robustesse 2035 per formation (owner, 2026-11-17): outlets, skills, insertion, an estimation of the model
             "robustesse": ROBF.for_formation(_con().cursor(), rec["cod_aff_form"]) or ROBF.absent(rec),
             # « version observée » (owner 2026-12-15, pre-registration v48): employment figure + share going to the end
-            "observee": OBSV.for_formation(_con().cursor(), str(rec["cod_aff_form"]), rec.get("fili"), rec.get("fil_lib_voe_acc")),
+            "observee": OBSV.for_formation(_con().cursor(), str(rec["cod_aff_form"]), rec.get("fili"), rec.get("fil_lib_voe_acc"),
+                                           rec.get("form_lib_voe_acc")),
             "apprenti": APP.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"]),
             # the apprenticeship offers of the same establishment for the same diploma (cartographie, no statistics)
             "apprentissage": CA.for_formation(_con().cursor(), rec["cod_aff_form"]),
@@ -309,10 +331,11 @@ COMPARE_PARALLEL, COMPARE_WAIT, COMPARE_QUEUE = 8, 8.0, 6
 COMPARE_GARDE = GD.Memo(COMPARE_BYTES, COMPARE_PARALLEL, COMPARE_WAIT, COMPARE_QUEUE)
 
 
-def _hors_carte(con, cod: str) -> int | None:
+def _hors_carte(con, cod: str, retour: bool = False) -> int | None:
     """The newest map's session when it leads the lists and the formation is not on it (liste.absentes, Mes vœux's rule)."""
     a = LST.absentes(con)
-    return a["carte_session"] if a.get("retirees") and cod in a["codes"] else None
+    # sprint 12.4: `retour`, a formation of no latest campaign whose newer rate is shown: its page's own rule (liste.presence)
+    return a["carte_session"] if a.get("retirees") and (cod in a["codes"] or (retour and LST.presence(con, cod)["retiree"])) else None
 
 
 def _compare_item(cod: str, session: int | None = None) -> dict:
@@ -335,6 +358,7 @@ def _compare_item(cod: str, session: int | None = None) -> dict:
     if not hist:
         raise HTTPException(404, "lignée inconnue")
     comp = PB.complement_fiche(rec)
+    suivant = RP.taux_suivants(con, [rec["cod_aff_form"]]).get(rec["cod_aff_form"]) if RP.page_courante(con, rec["cod_aff_form"], rec["session"]) else None
     return {"record": {k: rec.get(k) for k in
                        ("session", "cod_aff_form", "g_ea_lib_vx", "ville_etab", "fil_lib_voe_acc",
                         "lib_for_voe_ins", "lib_comp_voe_ins", "detail_forma", "lineage_id", "lineage_confidence", "fiche_url",
@@ -342,8 +366,8 @@ def _compare_item(cod: str, session: int | None = None) -> dict:
             "complement": comp, "carto_nom": _carto_nom(rec["cod_aff_form"]),
             "admis": ADM.repartition(rec), "peers": peers, "history": hist, "warnings": _warnings(rec, peers),
             # audit 10, PR 4: the 2026 rate of the page and of the card, and the map's session when the formation is off it
-            "taux_suivant": RP.taux_suivants(con, [rec["cod_aff_form"]]).get(rec["cod_aff_form"]) if rec["session"] == config.LATEST_YEAR else None,
-            "hors_carte": _hors_carte(con, rec["cod_aff_form"]),
+            "taux_suivant": suivant,
+            "hors_carte": _hors_carte(con, rec["cod_aff_form"], bool(suivant) and rec["session"] < config.LATEST_YEAR),
             # sprint V1: the State label and the cost lines the formation page shows (same answers)
             "reconnaissance": RC.for_formation(con, rec["cod_aff_form"]), "vie": vie,
             # sprint V2: the demand per place and the apprenticeship block (same answers as the formation page)
