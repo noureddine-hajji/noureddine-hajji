@@ -205,7 +205,7 @@ def rc1(c: Ctx):
     vm = top(c.js, "viewMetier")
     if "${metierSalaireTile(d, tile)}" not in vm or vm.index("${metierSalaireTile(d, tile)}") > vm.index("</div></section>`;"):
         bad.append("the tile is not in L'essentiel")
-    if '["salaires", "Combien on gagne", metierSalairesCard(d.salaires)]' not in vm:
+    if '["salaires", "Combien on gagne", metierSalairesCard(d.salaires, d.salaire_debutant) + metierDebutantCard(d)]' not in vm:
         bad.append("the tab the tile opens is gone")
     n = len(cases)
     if c.real and c.db.exists():

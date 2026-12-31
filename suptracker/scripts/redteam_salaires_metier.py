@@ -48,6 +48,10 @@ Always on CRAFTED files (a masked cell, an older and a newer year, a sector tota
       lawyers' under-30 figure nowhere; no line kept half; without the table no salary at all; a single reader of these figures on the site (Node)
   SM16 the words of that table (Insee's title, the note, who works on their own account and in which profession, the source, the date) are the ones read
       against Insee's lists, line by line
+  SM17 Onisep's sentence on a beginner's gross salary (owner, 31 December 2026): the jobs written here too, each sentence against Onisep's own file, each
+      amount a gross amount per month; the Smic read again on Service Public's page; one amount under it and the sentence is not sent; every job
+      without a figure whose sheet gives a monthly amount is in the table or left out here with a reason; the exact words of the block, its source, never a
+      figure on the tile, « pas de salaire moyen » above it (Node)
   SM13 the tables read when a page is served stand next to the package: found with SUPTRACKER_DATA elsewhere, none missing or empty, all in
       the Docker image
 """
@@ -56,8 +60,10 @@ from __future__ import annotations
 import argparse
 import csv
 import fnmatch
+import functools
 import gzip
 import hashlib
+import html
 import inspect
 import io
 import json
@@ -77,6 +83,7 @@ REPO = ROOT.parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from suptracker import aides as AIDES  # noqa: E402
 from suptracker import salaires_metier as SM  # noqa: E402
 from suptracker import sources as SRC  # noqa: E402
 import nodefile  # noqa: E402
@@ -84,6 +91,7 @@ import nodefile  # noqa: E402
 STATIC = ROOT / "suptracker" / "static"
 HOSTILE = "<img src=x onerror=alert(1)>"
 CHECKS = []
+ONGLET = '["salaires", "Combien on gagne", metierSalairesCard(d.salaires, d.salaire_debutant) + metierDebutantCard(d)]'
 HEAD = ["ACTIVITY", "AGE", "DERA_MEASURE", "FREQ", "GEO", "GEO_OBJECT", "NUMBER_EMPL", "PCS_ESE", "QUANTILE", "SEX", "UNIT_MEASURE",
         "WKTIME", "TIME_PERIOD", "OBS_VALUE"]
 
@@ -401,9 +409,11 @@ def sm3(c: Ctx):
 def sm4(c: Ctx):
     bad = []
     # sprint 12: the page serves for_metier (for_codes + whose salary it is), with the job's own names for `nom_propre`
-    if '"salaires": SM.for_metier(con, mid, codes, (nom, *_genres(con, mid)' not in (ROOT / "suptracker" / "metiers.py").read_text():
+    if '"salaires": (paie := SM.for_metier(con, mid, codes, (nom, *_genres(con, mid)' not in (ROOT / "suptracker" / "metiers.py").read_text():
         bad.append("metiers.detail does not serve salaires")
-    if '["salaires", "Combien on gagne", metierSalairesCard(d.salaires)]' not in c.js:
+    if '"salaire_debutant": SM.debutant(con, mid, paie),' not in (ROOT / "suptracker" / "metiers.py").read_text():
+        bad.append("metiers.detail does not serve Onisep's sentence")
+    if ONGLET not in c.js:
         bad.append("no « Combien on gagne » tab")
     keys = {s["key"] for s in SRC.SOURCES}
     if not {"insee_salaires_prive_pcs", "insee_salaires_public_pcs"} <= keys:
@@ -417,7 +427,7 @@ def sm4(c: Ctx):
     ign = [x.strip().removeprefix("**/").removeprefix("suptracker/").rstrip("/") for x in
            [*(ROOT / ".vercelignore").read_text().splitlines(), *((REPO / ".vercelignore").read_text().splitlines() if (REPO / ".vercelignore").exists() else [])]
            if x.strip() and not x.startswith("#")]
-    for table in (SM.EXCEPTIONS, SM.PREMIERES, SM.LIENS):
+    for table in (SM.EXCEPTIONS, SM.PREMIERES, SM.LIENS, SM.DEBUTANT):
         rel = table.relative_to(ROOT).as_posix()
         if any(fnmatch.fnmatch(rel, i) or rel.startswith(i + "/") for i in ign) or not table.exists():
             bad.append(f"{table.name} is not in the Vercel bundle")
@@ -430,9 +440,12 @@ def sm4(c: Ctx):
 def sm5(c: Ctx):
     missed = []
     crafted = Ctx(None, False, c.js) if c.real else c
-    for chk in (sm10, sm12, sm13, sm14, sm15, sm16):                   # a check that already fails would « catch » every mutant
+    FABRIQUES = (sm10, sm12, sm14, sm15, sm17)                               # the checks whose crafted cases are the ones written for the mutants
+    for chk in (sm10, sm12, sm13, sm14, sm15, sm16, sm17):                   # a check that already fails would « catch » every mutant
         if not chk(crafted)[0]:
             missed.append(f"{chk.__name__} fails before any mutant")
+    if not hausse_du_smic(crafted):
+        missed.append("SM17 fails on a day the Smic rises")
     py = [
         ("older file read", "latest", "if m and (best is None or int(m.group(1)) > best[0]):", "if m and (best is None or int(m.group(1)) < best[0]):", sm1),
         ("a sector row taken", "read_sector", "if any(r.get(k, v) != v for k, v in TOTALS.items())", "if False", sm1),
@@ -488,18 +501,40 @@ def sm5(c: Ctx):
         ("the farms not said of a linked job", "_relie", "*([champ] if champ else [])", "", sm15),
         ("an average over a linked job's professions", "_span", "[min(v), max(v)]", "[sum(v) / len(v)] * 2", sm15),
         ("who works on their own account not sent", "_relie", 'ligne["qui_a_son_compte"] or None', "None", sm15),
+        ("the sentence under the Smic still sent", "debutant", "min(montants) < smic", "min(montants) < 0", sm17),
+        ("the highest amount compared with the Smic", "debutant", "min(montants)", "max(montants)", sm17),
+        ("the Smic of the day ignored", "debutant", "smic_brut(con) if ligne else None", "1897.35", sm17),
+        ("a hidden sentence announced beside an Insee figure", "debutant", 'if (salaires or {}).get("status") == "ok" else', "if False else", sm17),
+        ("a hidden sentence never announced", "debutant", 'return None if (salaires or {}).get("status")', 'return None if True or (salaires or {}).get("status")', sm17),
+        ("a hidden sentence never announced on an own-account job", "debutant", '== "ok" else {', 'in ("ok", "a_son_compte") else {', sm17),
+        ("one amount under the Smic said of both", "debutant", "any(n >= smic for n in montants)", "False", sm17),
+        ("both amounts under the Smic said of one", "debutant", "any(n >= smic for n in montants)", "True", sm17),
+        ("the file of a hidden sentence not sent", "debutant", '"smic_url": aides.PAGES["apprenti"], "fichier": ligne["fichier"]}', '"smic_url": aides.PAGES["apprenti"], "fichier": None}', sm17),
+        ("the second line of a sentence dropped", "debutant", '(ligne["phrase_1"], ligne["phrase_2"])', '(ligne["phrase_1"],)', sm17),
+        ("the precision on the bonuses dropped", "debutant", 'ligne["precision"] or None', "None", sm17),
+        ("one of two Smic amounts taken", "smic_brut", "if len(lus) == 1 else None", "if lus else None", sm17),
+        ("half of the Smic taken", "smic_brut", 'r"entre le Smic \\(([\\d\\s]+,\\d\\d) €\\)"', 'r"soit ([\\d\\s]+,\\d\\d) €$"', sm17),
         ("name links not flagged", "for_codes", 'moins_sur = any(c.get("origine") not in (None, "onisep") for c in codes)', "moins_sur = False", sm2),
     ]
+    # a function put back unchanged must pass its checks: else the harness, not the mutant, is what a check catches (31 December 2026: it was the case of several)
+    for fn, chk in sorted({(x[1], x[4]) for x in py}, key=lambda x: (x[0], x[1].__name__)):
+        saved = getattr(SM, fn)
+        try:
+            exec(inspect.getsource(saved), vars(SM))  # noqa: S102 - the module's own source, unchanged
+            if not chk(crafted if chk in FABRIQUES else c)[0]:
+                missed.append(f"{fn} unchanged fails {chk.__name__}")
+        except Exception as e:  # noqa: BLE001
+            missed.append(f"{fn} unchanged crashes {chk.__name__}: {type(e).__name__}")
+        finally:
+            setattr(SM, fn, saved)
     for name, fn, old, new, chk in py:
         src = inspect.getsource(getattr(SM, fn))
         if old not in src:
             missed.append(name + " (mutant not applied)")
             continue
-        ns = dict(vars(SM))
-        exec(src.replace(old, new, 1), ns)  # noqa: S102 - the module's own source, one line changed
         saved = getattr(SM, fn)
-        setattr(SM, fn, ns[fn])
         try:
+            exec(src.replace(old, new, 1), vars(SM))  # noqa: S102 - the module's own source, one line changed, among the module's own names: it sees what a check puts there
             if chk is sm1 and not c.real:            # the reading mutants act at build: rebuild the crafted tables
                 c.con.execute("DELETE FROM core.salaire_pcs")
                 rows, labels = SM.read_sector(c.dir, SM.SECTEURS["prive"])
@@ -509,7 +544,7 @@ def sm5(c: Ctx):
                 c.con.executemany("INSERT INTO core.salaire_pcs VALUES ('public', ?, ?, ?, ?, ?, ?, ?)",
                                   [(k, labels.get(k), v["annee"], v["tous"], v.get("moins_30"), v.get("eqtp"), v.get("eqtp_moins_30")) for k, v in rows.items()])
             # SM10's crafted cases are the ones written for these mutants; the whole catalogue is read once, in SM10 itself
-            caught = not chk(crafted if chk in (sm10, sm12, sm14, sm15) else c)[0]
+            caught = not chk(crafted if chk in FABRIQUES else c)[0]
         except Exception:  # noqa: BLE001
             caught = True
         finally:
@@ -534,6 +569,30 @@ def sm5(c: Ctx):
         ("who is left out not said beside the figure", lambda s: s.replace("${lead}${salNotes(x)}", "${lead}", 1)),
         ("who is left out not said in the fold", lambda s: s.replace("${salNotes(x)}${salTableau(x)}</details>", "${salTableau(x)}</details>", 1)),
         ("who is left out unescaped", lambda s: s.replace('x.notes.map(esc).join(" ")', 'x.notes.join(" ")', 1)),
+        ("the beginner's sentence dropped from the page", lambda s: s.replace(" + metierDebutantCard(d)]", "]", 1)),
+        ("the beginner's sentence before Insee's figures", lambda s: s.replace("metierSalairesCard(d.salaires, d.salaire_debutant) + metierDebutantCard(d)", "metierDebutantCard(d) + metierSalairesCard(d.salaires, d.salaire_debutant)", 1)),
+        ("gross said to be net", lambda s: s.replace('"C\'est un salaire brut"', '"C\'est un salaire net"', 1)),
+        ("several gross amounts said to be net", lambda s: s.replace('"Ce sont des salaires bruts"', '"Ce sont des salaires nets"', 1)),
+        ("two amounts called one", lambda s: s.replace(".length > 1, primes =", ".length > 9, primes =", 1)),
+        ("« sans les primes » not said beside Insee's figure", lambda s: s.replace('primes = s.status === "ok" && ', "primes = false && ", 1)),
+        ("« il est inférieur au Smic » over an amount above it", lambda s: s.replace('x.partiel ? "au moins un des montants" : "il"', '"il"', 1)),
+        ("a net salary worked out under the sentence", lambda s: s.replace("selon l'Onisep</h2>${corps}", "selon l'Onisep</h2>${corps}<div>Soit environ 1 790 € net par mois.</div>", 1)),
+        ("a warning hidden", lambda s: s.replace('<p class="small">L\'Onisep ne dit pas de quelle année', '<p hidden class="small">L\'Onisep ne dit pas de quelle année', 1)),
+        ("the warnings folded", lambda s: s.replace('<p class="small">${des ? "Ce sont', '<details><summary>Voir</summary></details><p class="small">${des ? "Ce sont', 1)),
+        ("the file's month unescaped", lambda s: s.replace("fichier de ${esc(x.fichier)}", "fichier de ${x.fichier}", 1)),
+        ("the beginner's links without noopener", lambda s: s.replace('const lien = (url, texte) => `<a href="${esc(url)}" target="_blank" rel="noopener">', 'const lien = (url, texte) => `<a href="${esc(url)}" target="_blank">', 1)),
+        ("« ne le comparez pas » dropped", lambda s: s.replace('. Ne ${des ? "les" : "le"} comparez pas ${', ". Comparez avec ${", 1)),
+        ("« ci-dessus » over no Insee figure", lambda s: s.replace('s.status !== "ok" ? "aux salaires nets de ce site"', 'false ? "aux salaires nets de ce site"', 1)),
+        ("« au salaire net » over two of them", lambda s: s.replace('s.professions.length > 1 ? "aux salaires nets de l\'Insee', 's.professions.length > 9 ? "aux salaires nets de l\'Insee', 1)),
+        ("no year not said", lambda s: re.sub(r'<p class="small">L.Onisep ne dit pas de quelle année .*?</p>', "", s, count=1)),
+        ("the beginner's licence dropped", lambda s: s.replace("fichier de ${esc(x.fichier)} (licence ODbL)", "fichier de ${esc(x.fichier)}", 1)),
+        ("the beginner's source without its link", lambda s: s.replace('${lien(d.url, "Onisep, Idéo-Fiches métiers")}', "Onisep, Idéo-Fiches métiers\u00a0↗", 1)),
+        ("Onisep's words unescaped", lambda s: s.replace("«\\u00a0${esc(p)}\\u00a0»</p>", "«\\u00a0${p}\\u00a0»</p>", 1)),
+        ("the precision unescaped", lambda s: s.replace("${esc(x.precision)}", "${x.precision}", 1)),
+        ("the first line of two alone", lambda s: s.replace("${x.phrases.map((p) =>", "${x.phrases.slice(0, 1).map((p) =>", 1)),
+        ("« pas de salaire affiché » over a sentence", lambda s: s.replace('debutant && debutant.status === "phrase" ? " moyen" : ""', "", 1).replace("Pas de salaire${} affiché", "Pas de salaire affiché", 1)),
+        ("« moyen » over a hidden sentence", lambda s: s.replace('debutant && debutant.status === "phrase" ? " moyen"', 'debutant ? " moyen"', 1)),
+        ("the sentence on the tile", lambda s: s.replace('return tile("salaires", "Salaire", "—",', 'return tile("salaires", "Salaire", d.salaire_debutant ? (d.salaire_debutant.phrases || [""])[0] : "—",', 1)),
         ("the first of two notes alone", lambda s: s.replace('x.notes.map(esc).join(" ")', "esc(x.notes[0])", 1)),
         ("« lue à la main » dropped from the source", lambda s: s.replace(", lue à la main par SupCompass pour ce métier", "", 1)),
         ("the own-account list hidden", lambda s: s.replace('<details class="small sal-compte-liste">', '<details hidden class="small sal-compte-liste">', 1)),
@@ -586,7 +645,7 @@ def sm5(c: Ctx):
         ("private columns always", lambda s: s.replace("const priv = x.professions.some((p) => p.prive),", "const priv = true,", 1)),
         ("public column always", lambda s: s.replace("const pub = x.professions.some((p) => p.public);", "const pub = true;", 1)),
         ("moins sûr never said", lambda s: s.replace('${x.moins_sur ? " Le lien', '${false ? " Le lien', 1)),
-        ("the tab removed", lambda s: s.replace('      ["salaires", "Combien on gagne", metierSalairesCard(d.salaires)],\n', "", 1)),
+        ("the tab removed", lambda s: s.replace(f"      {ONGLET},\n", "", 1)),
     ]
     # the table of exceptions itself (sprint 12): a line out, a false line in, a false line in with this red team's own list changed too
     faux = "MET.871,psychologue,311D,,Une raison inventée de plus de six mots.,source,2026-12-31\n"
@@ -638,9 +697,25 @@ def sm5(c: Ctx):
         ("a source changed alone", lambda t: re.sub(r'(?m)^(MET\.72,.*)"Insee, PCS-ESE 2017, titres de professions"', r'\1"Insee, enquête Emploi"', t)),
         ("a date changed alone", lambda t: re.sub(r"(?m)^(MET\.72,.*)2026-12-31$", r"\g<1>2025-12-31", t)),
         ("an invented title of Insee", lambda t: t.replace("Agent de constatation <douanes, impôts, droits indirects>", "Agent des douanes"))]
+    debuts = [
+        ("an amount changed", lambda t: t.replace("A partir de 2295 euros brut", "A partir de 2395 euros brut")),
+        ("a gross amount turned into a net one", lambda t: t.replace("A partir de 2295 euros brut par mois", "A partir de 1790 euros net par mois")),
+        ("Onisep's accent corrected", lambda t: re.sub(r"(?m)^(MET\.786,.*?)A partir", r"\1À partir", t)),
+        ("the second line taken out", lambda t: t.replace('"A partir de 2462 euros brut par mois, dans la fonction publique"', "")),
+        ("the bonuses' precision taken out", lambda t: t.replace("L'Onisep ne dit pas si les primes sont comptées.", "")),
+        ("the precision on another job", lambda t: re.sub(r"(?m)^(MET\.786,.*par mois,),,", r"\1,L'Onisep ne dit pas si les primes sont comptées.,", t)),
+        ("the dancer's sentence added", lambda t: t + 'MET.42,danseur/euse,"A partir de 2140 euros brut par mois, En création mensualisé.",,,septembre 2026,"Onisep, Idéo-Fiches métiers, x (licence ODbL)",2026-12-31\n'),
+        ("the commissaire's line taken out", lambda t: re.sub(r"(?m)^MET\.786,.*\n", "", t)),
+        ("a hidden line taken out", lambda t: re.sub(r"(?m)^MET\.763,.*\n", "", t)),
+        ("another month for the file", lambda t: t.replace("septembre 2026", "décembre 2026", 1)),
+        ("a line without Onisep's licence", lambda t: t.replace(" (licence ODbL)", "", 1)),
+        ("another day of reading", lambda t: t.replace(",2026-12-31", ",2025-12-31", 1)),
+        ("the table empty", lambda t: t.split("\n", 1)[0] + "\n"),
+        ("the table missing", lambda t: None)]
     autre, gardes = crafted.tmp / "table.csv", set(RETIRES)
     lignes = [("EXCEPTIONS", SM.exceptions, sm10, *x) for x in tables] + [("PREMIERES", SM.premieres, sm12, *x, set()) for x in seconde] \
-        + [("LIENS", SM.liens, sm15, *x, set()) for x in relies] + [("LIENS", SM.liens, sm16, *x, set()) for x in mots]
+        + [("LIENS", SM.liens, sm15, *x, set()) for x in relies] + [("LIENS", SM.liens, sm16, *x, set()) for x in mots] \
+        + [("DEBUTANT", SM.debutants, sm17, *x, set()) for x in debuts]
     for attr, lue, chk, name, mut, plus in lignes:
         vrai = getattr(SM, attr)
         t = vrai.read_text(encoding="utf-8")
@@ -678,7 +753,7 @@ def sm5(c: Ctx):
             continue
         c.js = crafted.js = m
         try:
-            caught = not (sm3(c)[0] and sm11(c)[0] and sm4(c)[0] and sm14(crafted)[0] and sm15(crafted)[0] and sm8(c)[0])        # the cheapest first: SM8 reads the warehouse
+            caught = not (sm3(c)[0] and sm17(crafted)[0] and sm11(c)[0] and sm4(c)[0] and sm14(crafted)[0] and sm15(crafted)[0] and sm8(c)[0])        # the cheapest first: SM8 reads the warehouse
         except Exception:  # noqa: BLE001
             caught = True
         finally:
@@ -1421,7 +1496,7 @@ def _brut(x: str) -> list[str]:
     return re.findall(r"[a-z]+", unicodedata.normalize("NFKD", (x or "").replace("œ", "oe")).encode("ascii", "ignore").decode().lower())
 
 
-SERVIES = ("data/metiers/salaires_exceptions.csv", "data/metiers/salaires_premieres.csv", "data/metiers/salaires_liens.csv", "data/apres/paires.csv", "data/apres/acces.csv", "data/embauches/metiers.json")
+SERVIES = ("data/metiers/salaires_exceptions.csv", "data/metiers/salaires_premieres.csv", "data/metiers/salaires_liens.csv", "data/metiers/salaires_debutant.csv", "data/apres/paires.csv", "data/apres/acces.csv", "data/embauches/metiers.json")
 
 
 def tables_ailleurs(avant: str = "") -> list:
@@ -1432,7 +1507,7 @@ from suptracker import config
 from suptracker import apres, embauches, salaires_metier as SM
 import json
 n = {{}}
-for k, f in (("exceptions", SM.exceptions), ("premieres", SM.premieres), ("liens", SM.liens), ("paires", apres.paires), ("acces", apres.acces), ("embauches", embauches._donnees)):
+for k, f in (("exceptions", SM.exceptions), ("premieres", SM.premieres), ("liens", SM.liens), ("debutants", SM.debutants), ("paires", apres.paires), ("acces", apres.acces), ("embauches", embauches._donnees)):
     try:
         n[k] = len(f())
     except OSError:
@@ -1443,7 +1518,7 @@ print(json.dumps(n))"""
     if r.returncode:
         return [r.stderr[-200:]]
     n = json.loads(r.stdout)
-    return [k for k in ("exceptions", "premieres", "liens", "paires", "acces", "embauches") if not n.get(k)]
+    return [k for k in ("exceptions", "premieres", "liens", "debutants", "paires", "acces", "embauches") if not n.get(k)]
 
 
 def docker_manque(docker: str, ignore: str) -> list:
@@ -1536,7 +1611,6 @@ def sm14(c: Ctx):
 
 def fiches_onisep() -> dict[str, str]:
     """{job: the words of its sheet}, from Onisep's own file."""
-    import html
     p = ROOT / "data" / "sources" / "ONISEP-Fiches_Metiers.zip"
     if not p.exists():
         return {}
@@ -1701,6 +1775,222 @@ def sm16(c: Ctx):
         lus = {r["met_id"]: hashlib.sha256(" / ".join(r[k] for k in ("titres_insee", "note", "qui_a_son_compte", "a_son_compte", "source", "date")).encode()).hexdigest()[:8] for r in csv.DictReader(f)}
     bad = [f"{m}:{lus.get(m)}" for m in sorted(set(lus) | set(LIENS_TEXTES)) if lus.get(m) != LIENS_TEXTES.get(m)]
     return not bad, f"{len(lus)} lines; read again, then: {bad[:3]}" if bad else f"{len(lus)} lines"
+
+
+# Onisep's sentence on a beginner's gross salary (owner, 31 December 2026: « oui, affiche la phrase de l'Onisep avec l'avertissement »): the 58 jobs whose
+# sentence was read and accepted, the 21 without any figure whose sentence is under the Smic (the page says so, never the amount), and every other job without a
+# figure whose sheet gives an amount per month, left out with its reason.
+DEBUTANT_LUS = {"MET." + n for n in """1 102 156 158 159 168 323 342 349 352 366 428 437 465 474 543 558 567 620 628 632 638 687 691 702 703 720 786 791 809 828 829 830 882 886 898
+      908 921 930 944 7772 7904 7905 7907 7908 7967 7986 7995 7996 8074 8086 8193 8194 8211 8212 8232 8261 8264""".split()}
+DEBUTANT_SOUS_SMIC = {"MET." + n for n in "96 155 219 272 341 445 674 763 779 801 816 832 892 893 905 7817 7969 8009 8184 8217 8221".split()}
+DEBUTANT_LAISSES = {**dict.fromkeys(("MET." + n for n in "313 427 565 587 683 689 690 695 889".split()), "the military: their category's mean pay is the owner's next step"),
+                    "MET.136": "linked next to the librarians' own profession (351A)", "MET.612": "« Entre 3333 et 2830 »: the bounds are the wrong way round"}
+# With one of Insee's figures too, the sentence is only added to the linked jobs read for it; danseur/euse is not one (fees per day in its sentence).
+DEBUTANT_AVEC_INSEE = {"MET." + n for n in "168 323 428 474 628 638 687 882 886 898 944".split()}
+DEBUTANT_PRECISION = {"MET.7986": "L'Onisep ne dit pas si les primes sont comptées."}
+MOIS_FR = ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre")
+
+
+@functools.lru_cache(maxsize=1)
+def phrases_onisep() -> tuple[dict, str]:
+    """({job: (its name, the lines under « Salaire du débutant »)}, the file's name), from Onisep's own file."""
+    with zipfile.ZipFile(ROOT / "data" / "sources" / "ONISEP-Fiches_Metiers.zip") as z:
+        nom = z.namelist()[0]
+        x = z.read(nom).decode("utf-8")
+    out = {}
+    for b in re.split(r"(?=<identifiant>MET\.)", x)[1:]:
+        p = re.search(r"Salaire du débutant</h5>\s*<p>(.*?)</p>", b, re.S)
+        out[re.match(r"<identifiant>(MET\.\d+)", b).group(1)] = (html.unescape(re.search(r"<nom_metier>(.*?)</nom_metier>", b, re.S).group(1)).strip(),
+                                                                [html.unescape(x).strip() for x in re.split(r"<br\s*/>", p.group(1))] if p else [])
+    return out, nom
+
+
+def par_mois(phrases: list[str]) -> list[int]:
+    """The amounts a sentence gives per month, gross: « A partir de 2295 euros brut par mois », « Entre 2500 et 3000 euros brut par mois »."""
+    return [int(n) for p in phrases for m in re.finditer(r"(?:(\d{3,}) (?:et|à) )?(\d{3,}) euros brut par mois", p) for n in m.groups() if n]
+
+
+AIDES_DIR = ROOT / "data" / "aides"
+F2918 = "www.service-public.gouv.fr_particuliers_vosdroits_F2918.txt"
+DEBUTANT_SMIC = 1897.35                                                 # the Smic of the day the 79 sentences were read: the two lists above hold for it
+
+
+def smic_lu() -> float:
+    """The gross monthly Smic on Service Public's page, checked with the half of it that the page prints as well."""
+    t = (AIDES_DIR / F2918).read_text(encoding="utf-8")
+    nombre = lambda x: float(re.sub(r"\s", "", x).replace(",", "."))  # noqa: E731
+    plein = {nombre(x) for x in re.findall(r"^Salaire le \+ élevé entre le Smic : titleContent \( ([\d\s]+,\d\d) € \)", t, re.M)}
+    demi = {nombre(x) for x in re.findall(r"50 % du Smic : titleContent soit \( ([\d\s]+,\d\d) € \)", t)}
+    if len(plein) != 1 or len(demi) != 1 or abs(min(plein) / 2 - min(demi)) > 0.006:
+        raise RuntimeError(f"the Smic of the page: {plein}, {demi}")
+    return plein.pop()
+
+
+def lisible(h: str) -> list[str]:
+    """The lines a reader sees: one per heading or paragraph."""
+    return [re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", x))).strip() for x in re.findall(r"<(?:h2|p)\b[^>]*>(.*?)</(?:h2|p)>", h, re.S)]
+
+
+def tout_le_texte(h: str) -> str:
+    """Every word a reader finds in a card, folded or not."""
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", h))).replace(" ,", ",").replace(" .", ".").strip()
+
+
+def tout_se_voit(h: str) -> bool:
+    """Nothing folded, hidden or styled away: a card made of these tags and these attributes alone."""
+    return all(m.group(1) in ("div", "h2", "p", "a") and not re.sub(r' (?:class="(?:card|mt-accroche|small|muted small)"|id="[\w-]+"|href="[^"]*"|title="[^"]*"|target="_blank"|rel="noopener")', "", m.group(2))
+               for m in re.finditer(r"<(\w+)([^>]*)>", h))
+
+
+SOURCE_DEBUTANT = "Source : Onisep, Idéo-Fiches métiers ↗, fichier de {} (licence ODbL)."
+
+
+def mots_debutant(phrases: list[str], precision: str | None, n_insee: int, fichier: str = "septembre 2026") -> list[str]:
+    quoi = "aux salaires nets de ce site" if not n_insee else "au salaire net de l'Insee ci-dessus" if n_insee == 1 else "aux salaires nets de l'Insee ci-dessus"
+    des = sum(len(re.findall(r"\d{3,}", p)) for p in phrases) > 1
+    primes = " et sans les primes" if n_insee and any("hors prime" in p for p in phrases) else ", avant cotisations"
+    return ["Salaire du débutant, selon l'Onisep", *[f"« {p} »" for p in phrases], *([precision] if precision else []),
+            f"Ce sont des salaires bruts{primes}. Ne les comparez pas {quoi}." if des else f"C'est un salaire brut{primes}. Ne le comparez pas {quoi}.",
+            f"L'Onisep ne dit pas de quelle année {'datent ces montants, ni comment ils sont calculés' if des else 'date ce montant, ni comment il est calculé'}.", SOURCE_DEBUTANT.format(fichier)]
+
+
+def mots_sous_smic(phrases: list[str], smic: float) -> list[str]:
+    """« il est inférieur » is true when every amount is under the Smic alone: MET.8009 gives 1890 euros to a technician and 2500 to an engineer."""
+    quoi = "au moins un des montants" if max(par_mois(phrases)) >= smic else "il"
+    return ["Salaire du débutant, selon l'Onisep", f"L'Onisep donne un salaire de débutant, mais {quoi} est inférieur au Smic actuel ↗. Nous ne l'affichons pas.", SOURCE_DEBUTANT.format("septembre 2026")]
+
+
+def hausse_du_smic(crafted) -> bool:
+    """The weekly job commits a new F2918 by itself: with a higher Smic the same check must still pass, the sentences leaving the page by themselves."""
+    global AIDES_DIR
+    vrai, autre = AIDES_DIR, crafted.tmp / "aides"
+    shutil.copytree(vrai, autre)
+    try:
+        for plein, demi in (("1 927,70", "963,85"), ("2 000,00", "1 000,00")):
+            (autre / F2918).write_text((vrai / F2918).read_text(encoding="utf-8").replace("1 897,35", plein).replace("948,68", demi), encoding="utf-8")
+            AIDES_DIR = autre
+            if smic_lu() <= DEBUTANT_SMIC or not sm17(crafted)[0]:
+                return False
+        return True
+    finally:
+        AIDES_DIR = vrai
+        shutil.rmtree(autre)
+
+
+@check("SM17 Onisep's sentence on a beginner's gross salary: word for word, never under the Smic, in its own block, never on the tile")
+def sm17(c: Ctx):
+    bad = []
+    with open(SM.DEBUTANT, encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    fiches, fichier = phrases_onisep()
+    jour = re.search(r"_\d\d(\d\d)(\d{4})\.xml$", fichier)
+    lignes = {r["met_id"]: r for r in rows}
+    if set(lignes) != DEBUTANT_LUS | DEBUTANT_SOUS_SMIC or len(rows) != len(lignes):
+        bad.append(f"the jobs are not the ones read: {sorted(set(lignes) ^ (DEBUTANT_LUS | DEBUTANT_SOUS_SMIC))[:4]}")
+    smic = smic_lu()
+    if smic < DEBUTANT_SMIC:
+        bad.append(f"the Smic of the page went down: {smic}")
+
+    def sous(mid):
+        return min(par_mois(fiches[mid][1])) < smic
+
+    for mid, r in lignes.items():
+        nom, phrases = fiches.get(mid, ("", []))
+        if r["nom"] != nom or [p for p in (r["phrase_1"], r["phrase_2"]) if p] != phrases:
+            bad.append(f"{mid} {nom}: not Onisep's words")
+        nombres = [int(x) for p in phrases for x in re.findall(r"\d{3,}", p)]
+        if not nombres or sorted(nombres) != sorted(par_mois(phrases)) or any(p.count("euros") != 1 for p in phrases):
+            bad.append(f"{mid} {nom}: an amount that is not gross and per month")
+        elif (min(nombres) < DEBUTANT_SMIC) != (mid in DEBUTANT_SOUS_SMIC):
+            bad.append(f"{mid} {nom}: on the wrong side of the Smic, {min(nombres)}")
+        if r["precision"] != DEBUTANT_PRECISION.get(mid, "") or r["fichier"] != f"{MOIS_FR[int(jour.group(1)) - 1]} {jour.group(2)}" \
+                or r["source"] != f"Onisep, Idéo-Fiches métiers, {fichier} (licence ODbL)" or r["date"] != "2026-12-31":
+            bad.append(f"{mid} {nom}: its precision, its file, its source or its date")
+
+    def attendu(mid, statut):
+        if mid not in DEBUTANT_LUS | DEBUTANT_SOUS_SMIC:
+            return None
+        if not sous(mid):
+            return {"status": "phrase", "phrases": fiches[mid][1], "precision": DEBUTANT_PRECISION.get(mid), "fichier": "septembre 2026"}
+        return None if statut == "ok" else {"status": "sous_smic", "partiel": max(par_mois(fiches[mid][1])) >= smic,
+                                            "smic_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2918", "fichier": "septembre 2026"}
+
+    cas = []                                                            # (the detail the page receives, the lines expected)
+    adresse = "https://www.onisep.fr/http/redirection/metier/slug/"
+    if c.real:
+        if SM.smic_brut(c.con) != smic:
+            bad.append(f"the Smic: {SM.smic_brut(c.con)}, the page prints {smic}")
+        if len(getattr(c, "servis", [])) < 900:
+            return False, "the catalogue was not read by SM10"
+        blocs = {mid: b for mid, _n, _r, b in c.servis + c.lies}
+        for mid, (nom, phrases) in fiches.items():
+            b = blocs.get(mid)
+            statut, x = (b or {}).get("status"), SM.debutant(c.con, mid, b)
+            if x != attendu(mid, statut):
+                bad.append(f"{mid} {nom}: {x}")
+            if statut == "ok" and mid in lignes and mid not in DEBUTANT_AVEC_INSEE:
+                bad.append(f"{mid} {nom}: a sentence beside an Insee figure, never read")
+            if statut != "ok" and par_mois(phrases) and mid not in lignes and mid not in DEBUTANT_LAISSES:
+                bad.append(f"{mid} {nom}: a sentence nobody has read, {phrases}")
+            if x:
+                cas.append(({"url": adresse + mid, "salaires": b, "salaire_debutant": x},
+                            mots_debutant(phrases, DEBUTANT_PRECISION.get(mid), len(b["professions"]) if statut == "ok" else 0) if x["status"] == "phrase" else mots_sous_smic(phrases, smic)))
+        if len(cas) != len([m for m in lignes if attendu(m, (blocs.get(m) or {}).get("status"))]) or (smic == DEBUTANT_SMIC and len(cas) != 79):
+            bad.append(f"{len(cas)} blocks")
+    else:
+        page, dit = AIDES.read(AIDES_DIR), f"{smic:,.2f}".replace(",", " ").replace(".", ",")       # « 1 897,35 »
+        texte = json.dumps(page["apprenti"], ensure_ascii=False)
+
+        def avec(t):
+            c.con.execute("CREATE OR REPLACE TABLE core.aides (data VARCHAR)")
+            c.con.execute("INSERT INTO core.aides VALUES (?)", [json.dumps({"apprenti": t and json.loads(t)}, ensure_ascii=False)])
+            return {m: SM.debutant(c.con, m, s) for m, s in (("MET.786", {"status": "autre_profession"}), ("MET.366", None), ("MET.763", {"status": "autre_profession"}), ("MET.7986", None),
+                                                             ("MET.8009", None), ("MET.628", {"status": "ok"}), ("MET.72", {"status": "ok"}), ("MET.42", {"status": "ok"}),
+                                                             ("MET.816", {"status": "a_son_compte"}), ("MET.219", {"status": "sans_famille"}))}
+        try:
+            lu = avec(texte)
+            if SM.smic_brut(c.con) != smic or lu != {m: attendu(m, "ok" if m == "MET.628" else None) for m in lu}:
+                bad.append(f"crafted: {SM.smic_brut(c.con)}, {[m for m in lu if lu[m] != attendu(m, None)]}")
+            haut = avec(texte.replace(dit, "2 462,01"))                  # a higher Smic: two sentences leave by themselves, one line of two is enough
+            cache = {"status": "sous_smic", "partiel": False, "smic_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F2918", "fichier": "septembre 2026"}
+            if haut["MET.786"] != cache or haut["MET.366"] != {**cache, "partiel": True} or haut["MET.816"] != cache or not haut["MET.628"]:
+                bad.append("an amount under a new Smic still shown")
+            if avec(texte.replace(dit, "9 000,00"))["MET.628"] is not None:
+                bad.append("a hidden sentence announced beside an Insee figure")
+            if any(avec(texte.replace(dit, "1 900,00", 1)).values()) or any(avec(None).values()):
+                bad.append("a sentence shown without the Smic of the day")
+        finally:
+            c.con.execute("DROP TABLE core.aides")
+        if any(SM.debutant(c.con, m, None) for m in ("MET.786", "MET.763")):
+            bad.append("a sentence shown on a warehouse without the Smic")
+        rien = {"status": "a_son_compte", "professions": [], "a_son_compte": [], "sans_chiffre": []}
+        un, deux, autre = _bloc([_prof("385B", "Cadres", 4959)]), _bloc([_prof("381B", "A", 3387), _prof("381C", "B", 3846)]), _bloc([_prof("312A", "Avocats", 5165)], "autre_profession")
+        pire = {"status": "phrase", "phrases": [f"Un {HOSTILE}"], "precision": HOSTILE, "fichier": HOSTILE}
+        cas = [({"url": adresse + m, "salaires": s, "salaire_debutant": attendu(m, None)}, mots_debutant(fiches[m][1], DEBUTANT_PRECISION.get(m), n))
+               for m, s, n in (("MET.786", autre, 0), ("MET.366", None, 0), ("MET.7986", autre, 0), ("MET.628", un, 1), ("MET.428", deux, 2), ("MET.687", un, 1), ("MET.474", deux, 2), ("MET.7995", None, 0))
+               if not sous(m)]
+        cas += [({"url": adresse + m, "salaires": s, "salaire_debutant": attendu(m, None)}, mots_sous_smic(fiches[m][1], smic)) for m, s in (("MET.763", autre), ("MET.8009", None), ("MET.779", autre), ("MET.816", rien))]
+        cas += [
+                ({"url": 'https://x.fr/"><img src=x>', "salaires": None, "salaire_debutant": pire}, mots_debutant(pire["phrases"], HOSTILE, 0, HOSTILE)),
+                ({"url": adresse + "MET.9", "salaires": un, "salaire_debutant": None}, [])]
+    out = node(defs(c.js, (*NAMES, "metierDebutantCard")) + """
+      const D = JSON.parse(require('fs').readFileSync(0, 'utf8')), tile = (...a) => a.join(' | ');
+      process.stdout.write(JSON.stringify(D.map((d) => [metierDebutantCard(d), metierSalairesCard(d.salaires, d.salaire_debutant), metierSalairesCard(d.salaires),
+        metierSalaireTile(d, tile), metierSalaireTile({ ...d, salaire_debutant: null }, tile)])));""", [d for d, _w in cas])
+    for (d, mots), (carte, bloc, sans, tuile, tuile_sans) in zip(cas, out or []):
+        x, qui = d["salaire_debutant"] or {}, d["url"].rsplit("/", 1)[1]
+        if lisible(carte) != mots or tout_le_texte(carte) != " ".join(mots) or not tout_se_voit(carte) or "<img" in carte or (carte and not carte.startswith('<div class="card" id="salaire-debutant"><h2>')):
+            bad.append(f"{qui}: {lisible(carte)}")
+        liens = [*([x["smic_url"]] if x.get("smic_url") else []), html.escape(d["url"]).replace("&#x27;", "&#39;")]
+        if x and re.findall(r'<a href="([^"]*)" target="_blank" rel="noopener">', carte) != liens:
+            bad.append(f"{qui}: the link of the source")
+        if x.get("status") != "phrase" and re.search(r"\d{3}|euros", tout_le_texte(carte).replace("septembre 2026", "")):
+            bad.append(f"{qui}: an amount under the Smic printed")
+        if tuile != tuile_sans or "euros" in tuile or "Onisep" in tuile or "Onisep" in bloc:
+            bad.append(f"{qui}: on the tile, or in Insee's block")
+        if bloc != (sans.replace("Pas de salaire affiché", "Pas de salaire moyen affiché") if x.get("status") == "phrase" else sans):
+            bad.append(f"{qui}: « pas de salaire affiché » over a salary, or another word changed")
+    return not bad, f"{len(rows)} lines, {len(cas)} blocks, Smic {smic}; {bad[:3]}"
 
 
 @check("SM6 robustness: no salary file -> empty tables and no block, the build goes on (Codex, PR #148); an older warehouse still serves (#150)")

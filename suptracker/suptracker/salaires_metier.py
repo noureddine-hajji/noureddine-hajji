@@ -31,7 +31,7 @@ from pathlib import Path
 
 import duckdb
 
-from . import config
+from . import aides, config
 from .nomenclatures import fold
 
 MEASURE = "SALAIRE_NET_EQTP_MENSUEL_MOYENNE"
@@ -230,6 +230,9 @@ def for_codes(con, codes: list[dict]) -> dict | None:
 EXCEPTIONS = config.REPO_DATA / "metiers" / "salaires_exceptions.csv"
 PREMIERES = config.REPO_DATA / "metiers" / "salaires_premieres.csv"
 LIENS = config.REPO_DATA / "metiers" / "salaires_liens.csv"
+# Owner, 31 December 2026 (« oui, affiche la phrase de l'Onisep avec l'avertissement »): Onisep's own sentence on a beginner's GROSS salary, quoted
+# as printed, never converted, never mixed with Insee's NET means, in a block of its own. Read by hand, one job per line.
+DEBUTANT = config.REPO_DATA / "metiers" / "salaires_debutant.csv"
 
 # The official label of 424A counts two groups; the Insee salary file prints only « Sportifs professionnels » (a swimming
 # teacher read 3,335 € before 30). The household nomenclature's own words, and who else is in the mean.
@@ -282,6 +285,41 @@ def liens() -> dict:
             return {r["met_id"]: r for r in csv.DictReader(f)}
     except OSError:
         return {}
+
+
+@functools.lru_cache(maxsize=1)
+def debutants() -> dict:
+    """{job: its line}, Onisep's sentences on a beginner's salary. A missing file shows none of them."""
+    try:
+        with open(DEBUTANT, encoding="utf-8", newline="") as f:
+            return {r["met_id"]: r for r in csv.DictReader(f)}
+    except OSError:
+        return {}
+
+
+def smic_brut(con) -> float | None:
+    """The gross monthly Smic, as Service Public prints it on its page on the apprentice's pay (F2918, read into core.aides): « entre le Smic
+    (1 897,35 €) et ». One amount only, else None."""
+    page = (aides.national(con) or {}).get("apprenti") or {}
+    lignes = [x for a in page.get("annees", []) for cellule in a["cellules"] for x in cellule]
+    lus = {m.group(1) for x in lignes for m in [re.search(r"entre le Smic \(([\d\s]+,\d\d) €\)", x)] if m}
+    return float(re.sub(r"\s", "", lus.pop()).replace(",", ".")) if len(lus) == 1 else None
+
+
+def debutant(con, met_id: str, salaires: dict | None) -> dict | None:
+    """Onisep's sentence for ONE job: `phrase` as printed; `sous_smic` when an amount is below today's Smic, so out of date: it is not sent, and
+    the page says so only when it has no other figure (`partiel`: an amount reaches the Smic, so « il est inférieur au Smic » would be false).
+    Without the Smic nothing is said."""
+    ligne = debutants().get(met_id)
+    smic = smic_brut(con) if ligne else None
+    if not smic:
+        return None
+    phrases = [p for p in (ligne["phrase_1"], ligne["phrase_2"]) if p]
+    montants = [int(n) for p in phrases for n in re.findall(r"\d{3,}", p)]           # every number of three digits or more is euros per month (red team SM17)
+    if not montants or min(montants) < smic:
+        return None if (salaires or {}).get("status") == "ok" else {
+            "status": "sous_smic", "partiel": any(n >= smic for n in montants), "smic_url": aides.PAGES["apprenti"], "fichier": ligne["fichier"]}
+    return {"status": "phrase", "phrases": phrases, "precision": ligne["precision"] or None, "fichier": ligne["fichier"]}
 
 
 def _span(profs: list[dict], s: str, cle: str = "moyenne") -> list | None:
