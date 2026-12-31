@@ -23,12 +23,16 @@ professions sorted by headcount, never by salary; never « vous gagnerez ».
 from __future__ import annotations
 
 import csv
+import functools
 import gzip
 import io
 import re
 from pathlib import Path
 
 import duckdb
+
+from . import config
+from .nomenclatures import fold
 
 MEASURE = "SALAIRE_NET_EQTP_MENSUEL_MOYENNE"
 HEADCOUNT = "EFFECTIFS_EQTP"
@@ -207,3 +211,50 @@ def for_codes(con, codes: list[dict]) -> dict | None:
             "sans_chiffre": sans_chiffre,
             "fourchette": {s: span(s, "moyenne") for s in SECTEURS}, "fourchette_moins_30": span("prive", "moins_30"),
             "annees": {s: next((p[s]["annee"] for p in out if p.get(s)), None) for s in SECTEURS}}
+
+
+# Sprint 12 (owner, 2026-12-30: « oui, lance le sprint 12 »): the headline figure of a job page is the figure of a PROFESSION, and that
+# profession is not always the job (a « greffier » read the mean salary of the « Avocats »). for_metier says, on top of for_codes:
+#   - `autre_profession`: every profession reached is another job (data/metiers/salaires_exceptions.csv, read by hand on 2026-12-31, one
+#     reason and one source per line): no headline figure, one sentence instead;
+#   - `nom_propre`: the only profession reached carries the job's own name, so the figure needs no other label.
+# The table holds for the professions it was read with: a job that one day reaches a new one gets its figures back.
+EXCEPTIONS = config.DATA_DIR / "metiers" / "salaires_exceptions.csv"
+
+# The official label of 424A counts two groups; the Insee salary file prints only « Sportifs professionnels » (a swimming
+# teacher read 3,335 € before 30). The household nomenclature's own words, and who else is in the mean.
+LIBELLES = {"424A": "Moniteurs et éducateurs sportifs, sportifs professionnels"}
+COMPTE_AUSSI = {"424A": "Les sportifs professionnels y sont comptés avec les éducateurs sportifs."}
+
+
+@functools.lru_cache(maxsize=1)
+def exceptions() -> dict:
+    """{job: (the professions its line was read with, the job's own profession or "")}. A missing file withholds nothing: the page still opens."""
+    try:
+        with open(EXCEPTIONS, encoding="utf-8", newline="") as f:
+            return {r["met_id"]: (frozenset((r["professions_reliees"] or "").split()), r["profession_officielle"] or "") for r in csv.DictReader(f)}
+    except OSError:
+        return {}
+
+
+def _nom(x: str | None) -> str:
+    """A name without its brackets, its plurals and the word « salarié »: « Chirurgiens dentistes » is « chirurgien-dentiste »."""
+    mots = re.findall(r"[a-z0-9]+", fold(re.sub(r"\(.*?\)", " ", x or "")).replace("œ", "oe"))
+    return " ".join(re.sub(r"(?<=\w\w)[sx]$", "", m) for m in mots if not m.startswith("salarie"))
+
+
+def for_metier(con, met_id: str, codes: list[dict], noms: tuple = ()) -> dict | None:
+    """The salary block of ONE job: for_codes, minus the headline of a profession that is another job, plus what must be named."""
+    x = for_codes(con, codes)
+    if not x or x["status"] != "ok":
+        return x
+    profs = [{**p, "libelle": LIBELLES.get(p["pcs"], p["libelle"]), **({"note": COMPTE_AUSSI[p["pcs"]]} if p["pcs"] in COMPTE_AUSSI else {})}
+             for p in x["professions"]]
+    x = {**x, "professions": profs}
+    lues, propre = exceptions().get(met_id, (None, ""))
+    if lues and {p["pcs"] for p in profs} <= lues:
+        # « à son compte » stays true for a notaire (312B) or an ébéniste (214A): only the job's OWN profession, never its family's others
+        return {**x, "status": "autre_profession", "fourchette": {s: None for s in SECTEURS}, "fourchette_moins_30": None,
+                "a_son_compte": [p for p in x["a_son_compte"] if p["pcs"] == propre]}
+    x["nom_propre"] = len(profs) == 1 and _nom(profs[0]["libelle"]) in {_nom(n) for n in noms if n}
+    return x

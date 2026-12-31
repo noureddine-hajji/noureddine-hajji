@@ -253,28 +253,48 @@ function salSansChiffre(x) {
   if (!l.length) return "";
   return `<details class="small sal-sans"><summary>Professions sans salaire publié par l'Insee (${fmt(l.length)})</summary><p>Leur code de 2003 a été découpé dans la nomenclature des salaires, ou l'Insee ne publie pas leur salaire : aucun chiffre n'est repris d'une autre profession.</p><ul>${l.map((p) => `<li>${esc(p.libelle || p.pcs)}</li>`).join("")}</ul></details>`;
 }
+// sprint 12 (owner, 2026-12-30): the figure is a PROFESSION's, and the page says whose. `autre_profession` (salaires_metier.for_metier):
+// every profession the official tables reach is another job: no headline, one sentence, the figures folded under their own names
+function salNom(p) { return `«\u00a0${esc(p.libelle || p.pcs)}\u00a0»`; }
+function salDeQui(x) {
+  const ps = x.professions || [], s = (x.fourchette || {}).prive ? "prive" : "public", v = (p) => p[s] && p[s].moyenne;
+  if (ps.length === 1) return x.nom_propre ? "" : `<p class="small sal-qui">C'est la moyenne de la profession ${salNom(ps[0])}.${ps[0].note ? ` ${esc(ps[0].note)}` : ""}</p>`;
+  const l = ps.filter((p) => v(p) != null).sort((a, b) => v(a) - v(b)), bas = l[0], haut = l[l.length - 1];
+  if (l.length === 1) return `<p class="small sal-qui">Ce chiffre est la moyenne de la profession ${salNom(bas)}.</p>`;
+  return l.length > 1 && v(bas) !== v(haut) ? `<p class="small sal-qui">Le chiffre le plus bas : ${salNom(bas)}. Le plus haut : ${salNom(haut)}.</p>` : "";
+}
 function metierSalairesCard(x) {
   if (!x) return "";
   const head = `<h2>Combien gagnent les salariés de ce métier ?</h2>`;
+  if (x.status === "autre_profession") {
+    const l = x.professions || [], un = l.length === 1;
+    return `<div class="card" id="salaires">${head}<p class="mt-accroche sal-autre">Pas de salaire affiché : les tables officielles relient ce métier à ${un ? `la profession ${salNom(l[0])}, qui est un autre métier` : `${fmt(l.length)} professions, qui sont d'autres métiers`}.</p>${salCompteNote(x)}${salSansChiffre(x)}
+    <details class="small sal-autre-liste"><summary>${un ? "Voir le salaire de cette autre profession" : "Voir les salaires de ces autres professions"}</summary>${salTableau(x)}</details></div>`;
+  }
   if (x.status === "a_son_compte") return `<div class="card" id="salaires">${head}${salCompteNote(x)}</div>`;
   if (x.status !== "ok") return `<div class="card" id="salaires">${head}<p class="small muted">${x.status === "sans_famille" ? "Ce métier n'est relié à aucune famille de métiers officielle : pas de salaire." : "L'Insee ne publie pas de salaire pour les professions de ce métier."}</p>${x.status === "sans_famille" ? "" : salSansChiffre(x) + salCompteNote(x)}</div>`;
   const an = x.annees || {}, fr = x.fourchette || {};
   const span = (r) => (r ? (r[0] === r[1] ? salEur(r[0]) : `${salEur(r[0])} à ${salEur(r[1])}`) : "");
   const de = (r) => (r[0] === r[1] ? "" : "De ");
-  const lead = fr.prive ? `<p class="mt-accroche">${de(fr.prive)}<strong>${span(fr.prive)}</strong> net par mois en moyenne selon la profession, salariés du privé en ${esc(an.prive)}${x.fourchette_moins_30 ? ` ; <strong>${span(x.fourchette_moins_30)}</strong> pour les moins de 30 ans` : ""}.</p>`
-    : fr.public ? `<p class="mt-accroche">${de(fr.public)}<strong>${span(fr.public)}</strong> net par mois en moyenne selon la profession, fonction publique en ${esc(an.public)}.</p>` : "";
+  const qui = x.professions.length === 1 && !x.nom_propre ? "" : " selon la profession";
+  const lead = fr.prive ? `<p class="mt-accroche">${de(fr.prive)}<strong>${span(fr.prive)}</strong> net par mois en moyenne${qui}, salariés du privé en ${esc(an.prive)}${x.fourchette_moins_30 ? ` ; <strong>${span(x.fourchette_moins_30)}</strong> pour les moins de 30 ans` : ""}.</p>`
+    : fr.public ? `<p class="mt-accroche">${de(fr.public)}<strong>${span(fr.public)}</strong> net par mois en moyenne${qui}, fonction publique en ${esc(an.public)}.</p>` : "";
+  return `<div class="card" id="salaires">${head}${lead}${salDeQui(x)}${salCompteNote(x)}${salSansChiffre(x)}
+    ${salTableau(x)}</div>`;
+}
+function salTableau(x) {
+  const an = x.annees || {};
   const cell = (v, l) => `<td class="num" data-label="${l}">${salEur(v)}</td>`;
   const pub = x.professions.some((p) => p.public);
   // PR S4: the private columns only when a profession has a private figure (researchers are public only: no column of dashes)
   const priv = x.professions.some((p) => p.prive);
   // PR S4: a profession reached through a 2003 code the Insee split (owner-confirmed) names that older profession
   const via = (p) => (p.via || []).length ? `<div class="muted small">Ancienne profession : ${p.via.map((v) => `« ${esc(v.libelle || v.pcs)} »`).join(", ")}, découpée par l'Insee.</div>` : "";
-  const rows = x.professions.map((p) => `<tr><td data-label="Profession">${esc(p.libelle || p.pcs)}${via(p)}${p.prive && p.prive.eqtp != null ? `<div class="muted small">${fmt(p.prive.eqtp)} emplois à temps plein dans le privé</div>` : ""}</td>
+  const rows = x.professions.map((p) => `<tr><td data-label="Profession">${esc(p.libelle || p.pcs)}${via(p)}${p.note && x.professions.length > 1 ? `<div class="muted small">${esc(p.note)}</div>` : ""}${p.prive && p.prive.eqtp != null ? `<div class="muted small">${fmt(p.prive.eqtp)} emplois à temps plein dans le privé</div>` : ""}</td>
     ${priv ? cell(p.prive && p.prive.moyenne, `Privé, tous âges (${esc(an.prive)})`) + cell(p.prive && p.prive.moins_30, "Privé, moins de 30 ans") : ""}${pub ? cell(p.public && p.public.moyenne, `Fonction publique (${esc(an.public)})`) : ""}</tr>`).join("");
-  return `<div class="card" id="salaires">${head}${lead}${salCompteNote(x)}${salSansChiffre(x)}
-    <div class="scroll"><table class="stack"><tr class="stack-head"><th>Profession</th>${priv ? `<th class="num">Privé, tous âges${an.prive ? ` (${esc(an.prive)})` : ""}</th><th class="num">Privé, moins de 30 ans</th>` : ""}${pub ? `<th class="num">Fonction publique${an.public ? ` (${esc(an.public)})` : ""}</th>` : ""}</tr>${rows}</table></div>
+  return `<div class="scroll"><table class="stack"><tr class="stack-head"><th>Profession</th>${priv ? `<th class="num">Privé, tous âges${an.prive ? ` (${esc(an.prive)})` : ""}</th><th class="num">Privé, moins de 30 ans</th>` : ""}${pub ? `<th class="num">Fonction publique${an.public ? ` (${esc(an.public)})` : ""}</th>` : ""}</tr>${rows}</table></div>
     <p class="muted small">Salaire net par mois, ramené à un temps plein, en moyenne : quelques très hauts salaires tirent la moyenne vers le haut, et l'Insee ne publie pas de médiane par profession. « Moins de 30 ans » est une tranche d'âge, pas un salaire de premier emploi. Les professions sont celles de la nomenclature officielle reliée à ce métier : elles regroupent parfois d'autres métiers proches. Ce sont des salaires passés, pas ce que vous gagnerez.${x.moins_sur ? " Le lien entre ce métier et ses codes officiels a été fait par son nom : il est moins sûr." : ""}</p>
-    <p class="muted small">Source : Insee, salaires dans le secteur privé et dans la fonction publique par catégorie socioprofessionnelle détaillée (licence ouverte) ; lien métier-profession : tables officielles de France Travail et de la Dares.</p></div>`;
+    <p class="muted small">Source : Insee, salaires dans le secteur privé et dans la fonction publique par catégorie socioprofessionnelle détaillée (licence ouverte) ; lien métier-profession : tables officielles de France Travail et de la Dares.</p>`;
 }
 // PR T8 (owner, 2026-12-02 decision 5; 2026-12-03: « les deux », private AND public): L'essentiel's « Salaire » tile = the RANGE of the
 // published Insee means of the job's professions (the « Combien on gagne » card's `fourchette`), each sector with its own year;
@@ -282,15 +302,15 @@ function metierSalairesCard(x) {
 function metierSalaireTile(d, tile) {
   const x = d.salaires;
   if (!x) return "";
-  if (x.status !== "ok") return tile("salaires", "Salaire", "—", x.status === "a_son_compte" ? "surtout exercé à son compte : pas de salaire publié" : "pas de salaire publié par l'Insee");
-  const fr = x.fourchette || {}, an = x.annees || {};
+  if (x.status !== "ok") return tile("salaires", "Salaire", "—", x.status === "autre_profession" ? ((x.professions || []).length === 1 ? "le chiffre officiel relié est celui d'un autre métier" : "les chiffres officiels reliés sont ceux d'autres métiers") : x.status === "a_son_compte" ? "surtout exercé à son compte : pas de salaire publié" : "pas de salaire publié par l'Insee");
+  const fr = x.fourchette || {}, an = x.annees || {}, l = x.professions || [];       // sprint 12: whose salary it is, under the figure
   const span = (r) => (r[0] === r[1] ? salEur(r[0]) : `${fmt(r[0])} à ${salEur(r[1])}`);
   const line = (k, label) => (fr[k] ? `<span class="sal-tl"><span class="sal-tk">${label}${an[k] ? ` ${esc(an[k])}` : ""}</span>${span(fr[k])}</span>` : "");
   // audit 8 seventh pass (Léa; owner, 2026-12-16): a 17-year-old read the all-ages range as a first salary: the PUBLISHED
   // under-30 means of the same professions (private sector, the only ones Insee publishes by age) stand beside it
   const m30 = x.fourchette_moins_30 ? `<span class="sal-tl"><span class="sal-tk">Privé, moins de 30 ans${an.prive ? ` ${esc(an.prive)}` : ""}</span>${span(x.fourchette_moins_30)}</span>` : "";
   return tile("salaires", "Salaire", `<span class="text">${line("prive", "Privé")}${m30}${line("public", "Fonction publique")}</span>`,
-    `net par mois, temps plein, moyennes par profession (Insee)${x.moins_sur ? ", lien moins sûr" : ""}`);
+    `net par mois, temps plein, ${l.length !== 1 ? `moyennes de ${fmt(l.length)} professions reliées à ce métier` : x.nom_propre ? "moyennes par profession" : `moyenne de la profession ${salNom(l[0])}`} (Insee)${x.moins_sur ? ", lien moins sûr" : ""}`);
 }
 function metierSources(d) {
   const inner = `${emploi2030Card(d.emploi2030)}${bmoCard(d.bmo)}${iaCard(d.ia)}${codesCard(d.codes)}`;

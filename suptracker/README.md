@@ -7122,8 +7122,35 @@ The job page has a « Combien on gagne » tab (`salaires_metier.py`, `metiers.de
   under-30 band is not a starting salary, name-linked codes flagged « moins sûr », never « vous gagnerez ».
 - The Dares « Portraits statistiques des métiers » page refuses robots: no Dares figure yet (the owner may commit its file by hand).
 
-Red team `scripts/redteam_salaires_metier.py` (SM1-SM9: own parse of the Insee files and of the Dares xls, own join, Node render,
-wiring, 25 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
+Red team `scripts/redteam_salaires_metier.py` (SM1-SM11: own parse of the Insee files and of the Dares xls, own join, Node render,
+wiring, 65 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
+
+### Whose salary it is (sprint 12, correction 12.7, 31 December 2026)
+
+The figure is the figure of an Insee PROFESSION, and that profession is not always the job: « greffier », « notaire » and « commissaire de
+justice » all read the mean of the « Avocats ». `salaires_metier.for_metier` now says whose it is. It is computed when the page is served:
+no data build. Measured on the 1,124 jobs:
+
+- **116 jobs lose their headline** (`autre_profession`): every profession the official tables reach is another job (45 reach one, 71 reach
+  several). One sentence takes its place; the figures stay, folded, under their own names. The list is
+  `data/metiers/salaires_exceptions.csv`: the professions it was read with, the job's own profession when Insee has one, a reason, a source,
+  a date. A line holds only while the job reaches no other profession: a new link gives the figures back. « À son compte » stays said when it
+  is true of the job's OWN profession (10 of them: notaire, commissaire de justice, ébéniste).
+- **161 jobs name the one profession** beside the figure, in the tile and in the tab; 20 of them reach 424A, whose official name, « Moniteurs et
+  éducateurs sportifs, sportifs professionnels », replaces the file's « Sportifs professionnels », and the page says the players are counted.
+- **744 jobs reach several professions**: the tile gives their number, the tab names the lowest and the highest. Their figures are unchanged.
+- 7 jobs carry the profession's own name and 96 have no figure: unchanged.
+
+How the 116 were found: each job's title was looked up in the Insee and the Dares title lists (two routes, compared with the professions reached), its
+own words in every Insee label, « sauf » and « hors » included, then the 1,028 pages with a figure were read one by one, twice, then once more by an
+independent review. A job is withheld only when no profession reached can contain it, which three facts show: Insee has another profession for it
+(facteur, « Employés de la Poste »); Onisep gives it to civil servants alone and every figure is the private sector's (secrétaire administratif); or
+the activity or the level is another (a head of parks under « Jardiniers », a zoo keeper under « Aides-soignants », a secrétaire de mairie, entered at
+bac level, under the managers of the civil service). Kept, and named: the same work in a neighbouring trade, a link that the Dares list of job titles
+confirms, and the salaried side of an own-account trade (a market gardener). SM10 holds the table: its jobs and their own professions are written in
+the red team too (a line taken out, added or changed fails), a kept job entered below bac + 3 under managers' salaries alone fails until somebody
+reads it (13 read), no line may stand on a profession that carries the job's own name, Onisep's civil servants are read again from its file, and a new
+job named by a profession it does not reach fails until somebody reads it.
 
 ### What the figures leave out (PR S3, owner 2026-12-01)
 
@@ -8774,11 +8801,17 @@ failed its stability test (T3) and stays in shadow.
   schools (344 IFSI, 243 EFTS, 181 other State diplomas), « 23 à 64 % » on 287 PASS. None of these publishes a figure to check it. They
   and the 304 CPGE at level D show no tile and no range; the card says why. A CPGE read on its students' next schools (level E) keeps
   its range. The ladder, its digests (v48, v49) and the Robustesse scores are untouched. Check OB8.
+  Sprint 12 (31 December 2026, correction 12.7): the same defect on 134 more formations. The 6 national veterinary schools read the Céreq's
+  « doctorat santé » lowered by a gap measured on other fields (« 40 à 64 % »): withheld with the health schools' reason, not the PASS one, since a
+  veterinary school does lead to its job. The 128 preparatory years (59 « Mise à niveau », 42 « Classe préparatoire aux études supérieures », 27
+  « Année préparatoire », by Parcoursup's own type) read « 34 à 68 % »: withheld with the PASS sentence. Computed when the page is served, no data
+  build. Still shown, not judged here: the 72 other formations of the same Céreq groups (university and school diplomas, 23 PAREO among them),
+  the CPES and the CUPGE. Check OB5.
 - **Whom the BTS share counts (28 December 2026).** « 58,6 % » is the total of the SIES note flash n° 8 of May 2026, opened and read. Its
   field: students first entered in September 2022, the whole course under school status, State or private « sous contrat » schools,
   without agricultural or maritime BTS. The card now says so and links the note (`observee.BOUT_SOURCES`). The shares of the IFSI,
   social work and DCG keep no link until their own document is opened. Check OB10.
-- Module `suptracker/observee.py` (`for_formation`, payload key `observee`); red team `scripts/redteam_observee.py` (OB1-OB10, 25
+- Module `suptracker/observee.py` (`for_formation`, payload key `observee`); red team `scripts/redteam_observee.py` (OB1-OB10, 32
   mutants; OB6 in the browser suite); `tests/test_observee.py`.
 
 ## Robustesse 2035: judged with today's public data, the gate kept open (owner, 2026-12-15, pre-registration v50)

@@ -226,6 +226,10 @@ def ob5_cases(fn=None):
               "mx": {"niveau": "D", "e1": None, "bas": 40.0, "haut": 60.0, "confiance": "faible", "groupes": [420, 441]},
               "ps": {"niveau": "D", "e1": None, "bas": 23.0, "haut": 64.0, "confiance": "faible", "groupes": [532, 441]},
               "pd": {"niveau": "D", "e1": 52.0, "bas": 40.0, "haut": 64.0, "confiance": "faible", "groupes": [512]},
+              # sprint 12: the veterinary schools (532 alone) and the preparatory years; a type that only looks like one stays shown
+              "ve": {"niveau": "D", "e1": 52.29, "bas": 40.29, "haut": 64.29, "confiance": "faible", "groupes": [532]},
+              **{k: {"niveau": "D", "e1": None, "bas": 33.5, "haut": 68.23, "confiance": "faible", "groupes": [400, 500]} for k in ("an", "mn", "cp", "du", "xx", "nt")},
+              "ap": {"niveau": "A", "e1": 50.0, "h": 18, "confiance": "élevée"},
               "pe": {"niveau": "E", "e1": 64.0, "bas": 57.0, "haut": 72.0, "confiance": "réduite", "voie": True},
               "l": {"niveau": "A", "e1": 40.0, "h": 18, "confiance": "élevée"},
               "m": {"niveau": "A", "e1": 40.0, "h": 18, "confiance": "élevée"}}
@@ -242,7 +246,10 @@ def ob5_cases(fn=None):
     for ok in (True, False):
         res = {"groupes": {g: {"reussi": ok} for g in (*O.GROUPES, "but")}, "formations": form}
         with served(ladder, cells, res):
-            out[ok] = {k: fn(FakeCon(), k, f) for k, f in (("a", "Ecole d'Ingénieur"), ("b", "BTS"), ("c", "BTS"), ("u", "BUT"),
+            types = {"ve": "Formations des écoles vétérinaires", "an": "Année préparatoire", "mn": "Mise à niveau", "cp": "Classe préparatoire aux études supérieures",
+                     "du": "Diplôme d'Université", "xx": "Année préparatoire <img src=x>", "ap": "Année préparatoire"}
+            out[ok] = {k: fn(FakeCon(), k, "Autre formation", None, types.get(k)) for k in ("ve", "an", "mn", "cp", "du", "xx", "nt", "ap")}
+            out[ok] |= {k: fn(FakeCon(), k, f) for k, f in (("a", "Ecole d'Ingénieur"), ("b", "BTS"), ("c", "BTS"), ("u", "BUT"),
                                                                     ("d", "Autre formation"), ("si", "IFSI"), ("mx", "Autre formation"), ("ps", "PASS"), ("pd", "CPGE"), ("pe", "CPGE"), ("l", "Licence"), ("m", "Licence"), ("k", "Licence"))}
     return out
 
@@ -265,7 +272,8 @@ def ob5(c):
     d = (out[True].get("d") or {}).get("emploi") or {}
     if (d.get("bas"), d.get("haut")) != (19, 56):
         bad.append(f"a range without a point must still be shown: {d}")
-    for k, want in (("si", "sante_social"), ("ps", "etudes"), ("pd", "etudes"), ("mx", None), ("pe", None)):
+    for k, want in (("si", "sante_social"), ("ps", "etudes"), ("pd", "etudes"), ("mx", None), ("pe", None),
+                    ("ve", "sante_social"), ("an", "etudes"), ("mn", "etudes"), ("cp", "etudes"), ("du", None), ("xx", None), ("nt", None), ("ap", None)):
         r = out[True].get(k) or {}
         if r.get("sans") != want or bool(r.get("emploi")) != (want is None) or "bout" not in r:
             bad.append(f"withheld estimate {k}: {r}")
@@ -282,6 +290,9 @@ def ob5(c):
         u = out[ok]["u"]["emploi"]
         if not u.get("une_seule") or "plage" in u or u.get("sortants") != "but" or "sortants" in (out[ok]["a"].get("emploi") or {}) or (out[ok]["b"].get("emploi") or {}).get("sortants") != "bts":
             bad.append(f"BUT: {u}")
+    api = " ".join((ROOT / "suptracker" / "api_formations.py").read_text(encoding="utf-8").split())
+    if 'rec.get("fil_lib_voe_acc"), rec.get("form_lib_voe_acc"))' not in api:
+        bad.append("the page does not say the formation's type: no preparatory year is withheld")
     txt = json.dumps(out, ensure_ascii=False).lower()
     for w in ("chance", "probab", "score", "classe"):
         if w in txt:
@@ -292,15 +303,24 @@ def ob5(c):
         con = duckdb.connect(str(config.DB_PATH), read_only=True)
         O.reset()
         n = miss = 0
-        sans = {}
-        for cod, fili, titre in con.execute("""SELECT cod_aff_form, any_value(fili), any_value(fil_lib_voe_acc) FROM core.formation_year
+        sans, prepa, veto = {}, 0, 0
+        for cod, fili, titre, typ, etab in con.execute("""SELECT cod_aff_form, any_value(fili), any_value(fil_lib_voe_acc), any_value(form_lib_voe_acc), any_value(g_ea_lib_vx) FROM core.formation_year
                 WHERE session = (SELECT max(session) FROM core.formation_year) GROUP BY 1""").fetchall():
             n += 1
-            r = O.for_formation(con, str(cod), fili, titre)
+            r = O.for_formation(con, str(cod), fili, titre, typ)
             if r is None:
                 miss += 1
                 continue
             e = r["emploi"]
+            # sprint 12, by words this red team reads itself: the national veterinary schools, the years that prepare other studies
+            if "vétérinaire" in (typ or "").lower():
+                veto += 1
+                if e or r["sans"] != "sante_social":
+                    bad.append(f"{cod} {etab}: a veterinary school with a range, or « on continue ses études »")
+            elif fili == "Autre formation" and re.search(r"^(mise à niveau|année préparatoire|classe préparatoire)", (typ or "").lower()):
+                prepa += 1
+                if e or r["sans"] != "etudes":
+                    bad.append(f"{cod} {etab} {typ}: an employment rate after a preparatory year")
             if e is None:
                 sans[(fili, r["sans"])] = sans.get((fili, r["sans"]), 0) + 1
                 continue
@@ -310,9 +330,11 @@ def ob5(c):
                 bad.append(f"{cod}: range {e}")
             if fili == "BTS" and e["stable"]:
                 bad.append(f"{cod}: BTS read as stable")
+        if not (veto and prepa):
+            bad.append(f"{veto} veterinary schools, {prepa} preparatory years read")
         if miss:
             bad.append(f"{miss} of {n} formations without a figure")
-        if {k for k in sans} != {("IFSI", "sante_social"), ("EFTS", "sante_social"), ("Autre formation", "sante_social"), ("PASS", "etudes"), ("CPGE", "etudes")}:
+        if {k for k in sans} != {("IFSI", "sante_social"), ("EFTS", "sante_social"), ("Autre formation", "sante_social"), ("Autre formation", "etudes"), ("PASS", "etudes"), ("CPGE", "etudes")}:
             bad.append(f"withheld: {sans}")
     return not bad, bad[:6]
 
@@ -609,11 +631,11 @@ def browser_codes(db) -> list[str]:
     con = duckdb.connect(str(db), read_only=True)
     O.reset()
     lad, _cells = O._details(con)
-    rows = con.execute("""SELECT cod_aff_form, any_value(fili) FROM core.formation_year
+    rows = con.execute("""SELECT cod_aff_form, any_value(fili), any_value(form_lib_voe_acc) FROM core.formation_year
                           WHERE session = (SELECT max(session) FROM core.formation_year) GROUP BY 1 ORDER BY 1""").fetchall()
     want, got = {"lic": None, "bts": None, "est": None, "lest": None}, []
-    for cod, fili in rows:
-        o = O.for_formation(con, str(cod), fili)
+    for cod, fili, typ in rows:
+        o = O.for_formation(con, str(cod), fili, None, typ)
         if not o:
             continue
         e = o["emploi"]
@@ -748,14 +770,21 @@ def mutants():
         "BTS horizon not checked": ("paires", None),
         "BTS previous at its first horizon": ("paires", "first"),
         "strict < 10": ("verdict", lambda ds: verdict([d * 1.0001 if abs(d) == 10 else d for d in ds])),
-        "range kept for a passed group": ("for_formation", lambda con, cod, fili, titre=None: _force_range(fff(con, cod, fili, titre))),
-        "range without a point dropped": ("for_formation", lambda con, cod, fili, titre=None: None if cod == "d" else fff(con, cod, fili, titre)),
-        "the withheld estimate shown again": ("sans_estimation", lambda e, fili: None),
-        "a published prépa's schools withheld too": ("sans_estimation", lambda e, fili: "etudes" if fili in ("PASS", "CPGE") else SANS(e, fili)),
-        "a range over two groups withheld": ("sans_estimation", lambda e, fili: SANS(dict(e, groupes=[420] if 420 in (e.get("groupes") or []) else e.get("groupes")), fili)),
-        "BTS read as stable": ("for_formation", lambda con, cod, fili, titre=None: _stable(fff(con, cod, fili, titre))),
-        "scope of a pooled figure not said": ("for_formation", lambda con, cod, fili, titre=None: _no_scope(fff(con, cod, fili, titre))),
-        "licence shows the pooled horizon": ("for_formation", lambda con, cod, fili, titre=None: _pooled_h(fff(con, cod, fili, titre), cod)),
+        "range kept for a passed group": ("for_formation", lambda con, cod, fili, titre=None, type_=None: _force_range(fff(con, cod, fili, titre, type_))),
+        "range without a point dropped": ("for_formation", lambda con, cod, fili, titre=None, type_=None: None if cod == "d" else fff(con, cod, fili, titre, type_)),
+        "the withheld estimate shown again": ("sans_estimation", lambda e, fili, t=None: None),
+        "a published prépa's schools withheld too": ("sans_estimation", lambda e, fili, t=None: "etudes" if fili in ("PASS", "CPGE") else SANS(e, fili, t)),
+        "a range over two groups withheld": ("sans_estimation", lambda e, fili, t=None: SANS(dict(e, groupes=[420] if 420 in (e.get("groupes") or []) else e.get("groupes")), fili, t)),
+        "the veterinary schools shown again": ("VETERINAIRE", [999]),
+        "a veterinary school said to go on studying": ("sans_estimation", lambda e, fili, t=None: "etudes" if e.get("groupes") == [532] else SANS(e, fili, t)),
+        "a preparatory year shown again": ("ANNEES_PREPA", ("Mise à niveau", "Année préparatoire")),
+        "every other diploma withheld": ("sans_estimation", lambda e, fili, t=None: SANS(e, fili, t) or ("etudes" if e.get("groupes") == [400, 500] else None)),
+        "a type read by its first words": ("sans_estimation", lambda e, fili, t=None: SANS(e, fili, t) or ("etudes" if (t or "").startswith("Année préparatoire") else None)),
+        "a published figure withheld": ("sans_estimation", lambda e, fili, t=None: "etudes" if t in O.ANNEES_PREPA else SANS(e, fili, t)),
+        "the type not passed on": ("for_formation", lambda con, cod, fili, titre=None, type_=None: fff(con, cod, fili, titre)),
+        "BTS read as stable": ("for_formation", lambda con, cod, fili, titre=None, type_=None: _stable(fff(con, cod, fili, titre, type_))),
+        "scope of a pooled figure not said": ("for_formation", lambda con, cod, fili, titre=None, type_=None: _no_scope(fff(con, cod, fili, titre, type_))),
+        "licence shows the pooled horizon": ("for_formation", lambda con, cod, fili, titre=None, type_=None: _pooled_h(fff(con, cod, fili, titre, type_), cod)),
         "v49 units read the pooled E1": ("licence_sortants", _lic_pooled),
         "v49 level D without δ": ("licence_sortants", lambda inp12, lad, t_d: LIC(inp12, lad, dict(t_d, delta=0.0))),
         "v49 file ignored on the page": ("licence_resultat", lambda: None),
