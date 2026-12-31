@@ -217,19 +217,40 @@ def for_codes(con, codes: list[dict]) -> dict | None:
 # profession is not always the job (a « greffier » read the mean salary of the « Avocats »). for_metier says, on top of for_codes:
 #   - `autre_profession`: every profession reached is another job (data/metiers/salaires_exceptions.csv, read by hand on 2026-12-31, one
 #     reason and one source per line): no headline figure, one sentence instead;
+#   - `notes`: the sentences that hold for every figure of the page (who Insee leaves out);
 #   - `nom_propre`: the only profession reached carries the job's own name, so the figure needs no other label.
 #   - `ouverture` (31 December 2026): on a page with several professions and ONE private figure, that figure stood alone in the first
 #     sentence, and it was sometimes another job's (a « conseiller principal d'éducation » read the mean of the « Surveillants »). Both
 #     sectors are sent, first the one of the profession closest to the job (data/metiers/salaires_premieres.csv, read by hand too).
-# The tables hold for the professions they were read with: a job that one day reaches a new one gets its figures back. They are read next to
+#   - `lien` = "insee" (owner, 31 December 2026): for 62 jobs the official chain ends at another job, or at nothing, while Insee's own list of
+#     the titles each profession contains names the job, a close title, another name Onisep gives it or the competition that leads to it. One line per job
+#     in data/metiers/salaires_liens.csv: its professions, their sector, the title that proves each, the note the page prints.
+# The two tables read above hold for the professions they were read with: a job that one day reaches a new one gets its figures back. They are read next to
 # the package (config.REPO_DATA): with SUPTRACKER_DATA elsewhere they used to be missing without a word.
 EXCEPTIONS = config.REPO_DATA / "metiers" / "salaires_exceptions.csv"
 PREMIERES = config.REPO_DATA / "metiers" / "salaires_premieres.csv"
+LIENS = config.REPO_DATA / "metiers" / "salaires_liens.csv"
 
 # The official label of 424A counts two groups; the Insee salary file prints only « Sportifs professionnels » (a swimming
 # teacher read 3,335 € before 30). The household nomenclature's own words, and who else is in the mean.
 LIBELLES = {"424A": "Moniteurs et éducateurs sportifs, sportifs professionnels"}
 COMPTE_AUSSI = {"424A": "Les sportifs professionnels y sont comptés avec les éducateurs sportifs."}
+
+# Owner, 31 December 2026: who the private file leaves out. Insee's own scope for DS_DERA_PRIVE_ANNUEL: « France, salariés du privé [...] hors
+# salariés de l'agriculture et des particuliers employeurs »; the file agrees (no activity « Agriculture, sylviculture et pêche », and the ones it
+# has add up to its total). A berger read the mean of the few « Ouvriers de l'élevage » that no farm employs. The farm, forestry and fishing
+# professions of the file, by their names; the public file has its own scope and gets no such sentence.
+_TERRE = "Les salariés des exploitations agricoles et forestières"
+HORS_CHAMP = {**dict.fromkeys(("381B", "381C", "471A", "471B", "480A", "533B", "691A", "691B", "691C", "691D", "691E", "691F"), _TERRE),
+              "692A": "Les salariés des entreprises de pêche et d'aquaculture"}
+
+
+def hors_champ(pcs: list[str]) -> str | None:
+    """The sentence on who is left out of the private figures of these professions, when it is the same for all of them; else None."""
+    qui = {HORS_CHAMP.get(p) for p in pcs}
+    if len(qui) != 1 or None in qui:
+        return None
+    return f"{qui.pop()} ne sont pas comptés dans {'ce chiffre' if len(pcs) == 1 else 'ces chiffres'}."
 
 
 def _table(path: Path, colonne: str) -> dict:
@@ -251,6 +272,43 @@ def exceptions() -> dict:
 def premieres() -> dict:
     """The jobs read by hand for `ouverture`, each with the profession it reaches that is the job's own, or the closest ("": none more than another)."""
     return _table(PREMIERES, "profession_premiere")
+
+
+@functools.lru_cache(maxsize=1)
+def liens() -> dict:
+    """{job: its line}, the jobs linked to their professions by Insee's own titles. Without the file no job shows a salary (for_metier)."""
+    try:
+        with open(LIENS, encoding="utf-8", newline="") as f:
+            return {r["met_id"]: r for r in csv.DictReader(f)}
+    except OSError:
+        return {}
+
+
+def _span(profs: list[dict], s: str, cle: str = "moyenne") -> list | None:
+    v = [p[s][cle] for p in profs if p.get(s) and p[s].get(cle) is not None]
+    return [min(v), max(v)] if v else None
+
+
+def _relie(con, ligne: dict) -> dict:
+    """The block of a job linked by Insee's titles: the published figures of its own professions, side by side, in the one sector of its line."""
+    pcs, s = ligne["professions"].split(), ligne["secteur"]
+    jeunes = ligne["moins_30"] != "non"          # the trainees of the bar are in the under-30 figure of the « Avocats »: never sent
+    rows = con.execute(f"""SELECT pcs, any_value(libelle), any_value(annee), any_value(moyenne), any_value(moyenne_moins_30), any_value(eqtp)
+                           FROM core.salaire_pcs WHERE secteur = ? AND moyenne IS NOT NULL AND pcs IN ({", ".join("?" * len(pcs))}) GROUP BY pcs""", [s, *pcs]).fetchall()
+    base = {"familles": [], "moins_sur": False, "lien": "insee", "a_son_compte": [], "sans_chiffre": [], "notes": [], "ouverture": None, "nom_propre": False,
+            "sans_moins_30": not jeunes, "qui_a_son_compte": ligne["qui_a_son_compte"] or None}
+    if {r[0] for r in rows} != set(pcs):         # one of its professions has no figure any more: a figure that says half of the job is not shown
+        return {**base, "status": "sans_salaire", "professions": [], "fourchette": {x: None for x in SECTEURS}, "fourchette_moins_30": None,
+                "annees": {x: None for x in SECTEURS}}
+    profs = [{"pcs": c, "libelle": LIBELLES.get(c, lib), "familles": [], s: {"annee": an, "moyenne": moy, "moins_30": m30 if jeunes else None, "eqtp": n}}
+             for c, lib, an, moy, m30, n in sorted(rows, key=lambda r: (-(r[5] or 0), r[0]))]
+    if ligne["a_son_compte"]:
+        compte = con.execute("SELECT any_value(libelle) FROM core.salaire_fap_pcs WHERE pcs = ?", [ligne["a_son_compte"]]).fetchone()
+        base["a_son_compte"] = [{"pcs": ligne["a_son_compte"], "libelle": compte[0]}] if compte and compte[0] else []
+    champ = hors_champ(pcs) if s == "prive" else None
+    return {**base, "status": "ok", "professions": profs, "notes": [ligne["note"], *([champ] if champ else [])],
+            "fourchette": {x: _span(profs, x) for x in SECTEURS}, "fourchette_moins_30": _span(profs, "prive", "moins_30"),
+            "annees": {x: profs[0][x]["annee"] if x == s else None for x in SECTEURS}}
 
 
 def ouverture(met_id: str, profs: list[dict]) -> list[dict] | None:
@@ -280,12 +338,22 @@ def _nom(x: str | None) -> str:
 
 def for_metier(con, met_id: str, codes: list[dict], noms: tuple = ()) -> dict | None:
     """The salary block of ONE job: for_codes, minus the headline of a profession that is another job, plus what must be named."""
+    if not _ready(con) or not liens():           # without its table, 42 jobs would read another job's salary again: no figure rather than that
+        return None
+    if ligne := liens().get(met_id):
+        return _relie(con, ligne)
     x = for_codes(con, codes)
     if not x or x["status"] != "ok":
         return x
     profs = [{**p, "libelle": LIBELLES.get(p["pcs"], p["libelle"]), **({"note": COMPTE_AUSSI[p["pcs"]]} if p["pcs"] in COMPTE_AUSSI else {})}
              for p in x["professions"]]
-    x = {**x, "professions": profs}
+    # who is left out: once for the page when it is true of every private figure, else beside each profession concerned
+    prives = [p for p in profs if p.get("prive")]
+    commun = hors_champ([p["pcs"] for p in prives])
+    for p in prives if not commun else []:
+        if note := hors_champ([p["pcs"]]):
+            p["note"] = note
+    x = {**x, "professions": profs, "notes": [commun] if commun else []}
     lues, propre = exceptions().get(met_id, (None, ""))
     if lues and {p["pcs"] for p in profs} <= lues:
         # « à son compte » stays true for a notaire (312B) or an ébéniste (214A): only the job's OWN profession, never its family's others

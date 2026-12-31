@@ -860,3 +860,33 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   The first full run on GitHub (Chromium 141; 158 where it was written) then showed that « Mes vœux », drawn again after a vœu added or removed, left the student near the top or at the end of
   the page: true for a student with such a browser, and before this change too. The place is now kept, also after a removal (`tientPlace`), whose title was pushed off the screen in every version. The same words
   and cards, in the same order. Not reviewed again.
+
+
+- **31 December 2026, the pages of farm and forestry jobs say who their salary leaves out.** The owner, asked about the plan of the missing job salaries,
+  typed: « Oui, et si tu as la possibilité de trouver d'autres sources fiable open source pour enrichir les fiches métiers ». The plan reported this
+  defect of pages already online. Insee's private file covers the private sector « hors salariés de l'agriculture et des particuliers employeurs »: a
+  berger read 1,790 €, the mean of the « Ouvriers de l'élevage » that no farm employs. 35 pages now say « Les salariés des exploitations agricoles et
+  forestières ne sont pas comptés dans ce chiffre. » (« des entreprises de pêche et d'aquaculture » for the aquaculteur). The plan counted 25, on the workers alone;
+  10 more read the farm foremen (480A) beside technicians and engineers of the same field. It completes PR S2 (1 December 2026) and changes no
+  figure. Seen and not changed, a question for the owner: the same scope leaves out the staff of private households. The pages of the assistant maternel and
+  of the assistant familial do not count those whom parents employ. Less certain, and to be read first: the home helps (technicien de l'intervention sociale
+  et familiale, accompagnant éducatif et social) and the « Jardiniers » (ouvrier and technicien paysagiste).
+
+- **31 December 2026, 62 job pages get the salary of their own profession, through Insee's job titles.** The owner's go-ahead, word for word: « Oui, et si tu as
+  la possibilité de trouver d'autres sources fiable open source pour enrichir les fiches métiers ». It answers the plan of the missing job salaries: 55
+  links proven by a title of Insee's own lists (PCS-ESE 2017), by another name Onisep gives the job or by the competition that leads to it, and 7
+  accepted ones. It is the « later choice » left open by the correction 12.7 of the same day, without a data build: 42 of the 117 withheld jobs show a
+  figure again, this time their own profession's (greffier 2,565 €, not the lawyers'; conducteur de train 3,481 €), and 20 pages that showed none have one.
+  It completes PR S4 (1 December 2026: a code is split only with the owner's confirmation): the link is made job by job, not
+  by splitting a code for every job, because a split would give the circus artists' salary to the dancers. Each profession is read in one sector; two or three professions
+  stand side by side, never averaged. The page names the profession, says that the job is counted in it, who else is, and that own-account incomes are not in the figure.
+  The lawyers' under-30 mean (1,643 €) is not shown: trainees of the bar are counted in it. Every line was read again against Insee's titles and figures
+  before being written. One was refused by the review: the ingénieur forestier. Its title (« Ingénieur O.N.F. ») is right, but the ONF is registered in forestry
+  (NAF 02.40Z), an activity the private file leaves out: the figure would count almost no forest engineer. The job stays withheld. Animateur 2D et 3D keeps one
+  profession (465A) of the two first considered. A mean is never given as the job's own when it is a wider group's: officers of the fire service are « comptés
+  dans » a figure of mostly administrative staff. The sentences are Claude's, from the plan's; the owner reads them when they are published. To confirm by the
+  owner: if the table of links is ever missing, no job page shows a salary, rather than 42 of them another job's. To check: the reuse terms of Insee's title lists; until then the public
+  pages say « quelques titres cités, source : Insee ». A second review (89/100) corrected the own-account profession of the encadreur and of the sculpteur sur bois: « Artisans
+  d'art » (214E), not « Artisans de l'ameublement ». It also made the page of the officier de sapeur-pompier say that the military are not counted, and the under-30s are
+  explained only where their column is shown.
+  Not decided yet: Onisep's sentence on a beginner's gross salary (part A3 of the plan).

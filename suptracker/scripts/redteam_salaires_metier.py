@@ -40,6 +40,14 @@ Always on CRAFTED files (a masked cell, an older and a newer year, a sector tota
       first with its own published mean, any other sector gives its lowest and its highest; a profession nobody has read is never called the closest.
       A published profession that the job does not reach and that carries its name, or one of Onisep's other names for it, is given by its code in
       the line's reason; no opening sentence is over 30 words, the official names counted in full
+  SM14 who the private file leaves out (owner, 31 December 2026): read here from the file itself (no activity « Agriculture, sylviculture et
+      pêche », and its activities add up to its total); the farm, forestry and fishing professions found by their names; the sentence once beside
+      figures it is all true of, else in the row of each profession concerned; nowhere else; on the page and in the fold (Node)
+  SM15 the 62 jobs linked by Insee's own titles (owner, 31 December 2026): the table line by line against this red team's own list, each title against the
+      job's name or Onisep's sheet, who else is counted, the lowest and the highest named rightly; figures read again in Insee's files, never averaged, the
+      lawyers' under-30 figure nowhere; no line kept half; without the table no salary at all; a single reader of these figures on the site (Node)
+  SM16 the words of that table (Insee's title, the note, who works on their own account and in which profession, the source, the date) are the ones read
+      against Insee's lists, line by line
   SM13 the tables read when a page is served stand next to the package: found with SUPTRACKER_DATA elsewhere, none missing or empty, all in
       the Docker image
 """
@@ -49,6 +57,7 @@ import argparse
 import csv
 import fnmatch
 import gzip
+import hashlib
 import inspect
 import io
 import json
@@ -158,6 +167,12 @@ def own_sector(d: Path, prefix: str) -> dict:
         if key:
             out.setdefault(r["PCS_ESE"], {"annee": int(r["TIME_PERIOD"])})[key] = float(r["OBS_VALUE"])
     return {k: v for k, v in out.items() if "tous" in v}
+
+
+def own_libelles(d: Path, prefix: str) -> dict:
+    """{profession: its official name}, from the metadata of the same newest file."""
+    f = max(d.glob(f"*{prefix}_*_metadata.csv.gz"), key=lambda p: int(re.search(rf"{prefix}_(\d{{4}})_metadata", p.name).group(1)))
+    return {r["COD_MOD"]: r["LIB_MOD"] for r in csv.DictReader(io.StringIO(gzip.decompress(f.read_bytes()).decode("utf-8-sig")), delimiter=";") if r["COD_VAR"] == "PCS_ESE"}
 
 
 def own_non_salaried() -> set:
@@ -286,7 +301,7 @@ def sm2(c: Ctx):
     return not bad and jobs > 0, f"{jobs} jobs; {bad[:3]}"
 
 
-NAMES = ("esc", "fmt", "salEur", "salCompteNote", "salSansChiffre", "salNom", "salDeQui", "salOuvert", "salOuverture", "metierSalairesCard", "salTableau", "metierSalaireTile")
+NAMES = ("esc", "fmt", "salEur", "salCompteNote", "salSansChiffre", "salNom", "salNotes", "salDeQui", "salOuvert", "salOuverture", "metierSalairesCard", "salTableau", "metierSalaireTile")
 
 
 def defs(js: str, names) -> str:
@@ -402,7 +417,7 @@ def sm4(c: Ctx):
     ign = [x.strip().removeprefix("**/").removeprefix("suptracker/").rstrip("/") for x in
            [*(ROOT / ".vercelignore").read_text().splitlines(), *((REPO / ".vercelignore").read_text().splitlines() if (REPO / ".vercelignore").exists() else [])]
            if x.strip() and not x.startswith("#")]
-    for table in (SM.EXCEPTIONS, SM.PREMIERES):
+    for table in (SM.EXCEPTIONS, SM.PREMIERES, SM.LIENS):
         rel = table.relative_to(ROOT).as_posix()
         if any(fnmatch.fnmatch(rel, i) or rel.startswith(i + "/") for i in ign) or not table.exists():
             bad.append(f"{table.name} is not in the Vercel bundle")
@@ -415,7 +430,7 @@ def sm4(c: Ctx):
 def sm5(c: Ctx):
     missed = []
     crafted = Ctx(None, False, c.js) if c.real else c
-    for chk in (sm10, sm12, sm13):                   # a check that already fails would « catch » every mutant
+    for chk in (sm10, sm12, sm13, sm14, sm15, sm16):                   # a check that already fails would « catch » every mutant
         if not chk(crafted)[0]:
             missed.append(f"{chk.__name__} fails before any mutant")
     py = [
@@ -453,6 +468,26 @@ def sm5(c: Ctx):
         ("the closest profession kept beside one nobody has read", "ouverture", 'if not {p["pcs"] for p in profs} <= lues:', "if False:", sm12),
         ("a page with several private figures opened the same way", "ouverture", 'if p.get("prive")) != 1', 'if p.get("prive")) < 1', sm12),
         ("a page without a public figure opened the same way", "ouverture", 'or not any(p.get("public") for p in profs)', "", sm12),
+        ("who is left out never said", "for_metier", '"notes": [commun] if commun else []', '"notes": []', sm14),
+        ("who is left out said of every profession", "hors_champ", "if len(qui) != 1 or None in qui:", "if not qui - {None}:", sm14),
+        ("the row of a farm profession without its sentence", "for_metier", 'p["note"] = note', "pass", sm14),
+        ("the sentence twice", "for_metier", "for p in prives if not commun else []:", "for p in prives:", sm14),
+        ("« ces chiffres » over one figure", "hors_champ", "if len(pcs) == 1 else", "if len(pcs) == 0 else", sm14),
+        ("said of a public figure", "for_metier", 'prives = [p for p in profs if p.get("prive")]', "prives = profs", sm14),
+        ("the links ignored", "for_metier", "if ligne := liens().get(met_id):", "if ligne := None:", sm15),
+        ("another job's salary back when the table is missing", "for_metier", "or not liens():", "or False:", sm15),
+        ("the under-30 figure of the lawyers sent", "_relie", '"moins_30": m30 if jeunes else None', '"moins_30": m30', sm15),
+        ("the under-30 column kept over nothing", "_relie", '"sans_moins_30": not jeunes', '"sans_moins_30": False', sm15),
+        ("the other sector read", "_relie", "WHERE secteur = ? AND", "WHERE secteur <> ? AND", sm15),
+        ("a job shown on half of its professions", "_relie", "if {r[0] for r in rows} != set(pcs):", "if not rows:", sm15),
+        ("linked professions sorted by salary", "_relie", "-(r[5] or 0)", "-(r[3] or 0)", sm15),
+        ("the note of the line dropped", "_relie", '[ligne["note"], *', "[*", sm15),
+        ("the link's origin not said", "_relie", '"lien": "insee"', '"lien": None', sm15),
+        ("the own-account profession of a linked job dropped", "_relie", 'if compte and compte[0] else []', "if False else []", sm15),
+        ("a linked profession named by its code", "_relie", '"libelle": LIBELLES.get(c, lib)', '"libelle": c', sm15),
+        ("the farms not said of a linked job", "_relie", "*([champ] if champ else [])", "", sm15),
+        ("an average over a linked job's professions", "_span", "[min(v), max(v)]", "[sum(v) / len(v)] * 2", sm15),
+        ("who works on their own account not sent", "_relie", 'ligne["qui_a_son_compte"] or None', "None", sm15),
         ("name links not flagged", "for_codes", 'moins_sur = any(c.get("origine") not in (None, "onisep") for c in codes)', "moins_sur = False", sm2),
     ]
     for name, fn, old, new, chk in py:
@@ -474,7 +509,7 @@ def sm5(c: Ctx):
                 c.con.executemany("INSERT INTO core.salaire_pcs VALUES ('public', ?, ?, ?, ?, ?, ?, ?)",
                                   [(k, labels.get(k), v["annee"], v["tous"], v.get("moins_30"), v.get("eqtp"), v.get("eqtp_moins_30")) for k, v in rows.items()])
             # SM10's crafted cases are the ones written for these mutants; the whole catalogue is read once, in SM10 itself
-            caught = not chk(crafted if chk in (sm10, sm12) else c)[0]
+            caught = not chk(crafted if chk in (sm10, sm12, sm14, sm15) else c)[0]
         except Exception:  # noqa: BLE001
             caught = True
         finally:
@@ -489,6 +524,20 @@ def sm5(c: Ctx):
         if not caught:
             missed.append(name)
     js = [
+        ("the link of Insee's titles said to be the official tables'", lambda s: s.replace('x.lien === "insee"', "false", 1)),
+        ("Insee's titles said of every job", lambda s: s.replace('x.lien === "insee"', "true", 1)),
+        ("the under-30 caveat over no column", lambda s: s.replace('${m30 ? " « Moins de 30 ans »', '${true ? " « Moins de 30 ans »', 1)),
+        ("« une partie » said of the lawyers", lambda s: s.replace("x.qui_a_son_compte ? esc(x.qui_a_son_compte)", "false ? esc(x.qui_a_son_compte)", 1)),
+        ("the own-account words unescaped", lambda s: s.replace("? esc(x.qui_a_son_compte)", "? x.qui_a_son_compte", 1)),
+        ("a column of dashes for the under-30s withheld", lambda s: s.replace("m30 = priv && !x.sans_moins_30;", "m30 = priv;", 1)),
+        ("the under-30s explained over public figures alone", lambda s: s.replace("m30 = priv && !x.sans_moins_30;", "m30 = !x.sans_moins_30;", 1)),
+        ("who is left out not said beside the figure", lambda s: s.replace("${lead}${salNotes(x)}", "${lead}", 1)),
+        ("who is left out not said in the fold", lambda s: s.replace("${salNotes(x)}${salTableau(x)}</details>", "${salTableau(x)}</details>", 1)),
+        ("who is left out unescaped", lambda s: s.replace('x.notes.map(esc).join(" ")', 'x.notes.join(" ")', 1)),
+        ("the first of two notes alone", lambda s: s.replace('x.notes.map(esc).join(" ")', "esc(x.notes[0])", 1)),
+        ("« lue à la main » dropped from the source", lambda s: s.replace(", lue à la main par SupCompass pour ce métier", "", 1)),
+        ("the own-account list hidden", lambda s: s.replace('<details class="small sal-compte-liste">', '<details hidden class="small sal-compte-liste">', 1)),
+        ("the own-account list dropped", lambda s: s.replace('<p class="small sal-compte">${intro}</p><details', '<p class="small sal-compte">${intro}</p>`; return `<details', 1)),
         ("a named profession unescaped", lambda s: s.replace("`«\\u00a0${esc(p.libelle || p.pcs)}\\u00a0»`", "`«\\u00a0${p.libelle || p.pcs}\\u00a0»`", 1)),
         ("another job's figure as an ordinary block", lambda s: s.replace('if (x.status === "autre_profession") {', "if (false) {", 1)),
         ("another job's figures unfolded", lambda s: s.replace('<details class="small sal-autre-liste"><summary>', '<div class="small sal-autre-liste"><summary>', 1)),
@@ -510,7 +559,7 @@ def sm5(c: Ctx):
         ("lowest and highest of two equal figures", lambda s: s.replace("l.length > 1 && v(bas) !== v(haut) ?", "l.length > 1 ?", 1)),
         ("the under-30 line dropped from the tile", lambda s: s.replace('(o.s === "prive" ? m30 : "")).join("")', '"").join("")', 1)),
         ("the public line dropped from the tile", lambda s: s.replace('[{ s: "prive" }, { s: "public" }]', '[{ s: "prive" }]', 1)),
-        ("the own-account note dropped", lambda s: s.replace("${lead}${salCompteNote(x)}", "${lead}", 1)),
+        ("the own-account note dropped", lambda s: s.replace("${lead}${salNotes(x)}${salCompteNote(x)}", "${lead}${salNotes(x)}", 1)),
         ("the other professions' fold open by default", lambda s: s.replace('<details class="small sal-autre-liste">', '<details open class="small sal-autre-liste">', 1)),
         ("« (Insee) » dropped from the tile", lambda s: s.replace("temps plein, ${de} (Insee)$", "temps plein, ${de}$", 1)),
         ("« selon la profession » over one private figure", lambda s: s.replace("${qui(fr.prive)}", " selon la profession", 1)),
@@ -534,7 +583,7 @@ def sm5(c: Ctx):
         ("an own-account job read as no data", lambda s: s.replace('  if (x.status === "a_son_compte") return', '  if (false) return', 1)),
         ("the median caveat dropped", lambda s: s.replace(", et l'Insee ne publie pas de médiane par profession", "", 1)),
         ("the under-30 caveat dropped", lambda s: s.replace(" « Moins de 30 ans » est une tranche d'âge, pas un salaire de premier emploi.", "", 1)),
-        ("private columns always", lambda s: s.replace("const priv = x.professions.some((p) => p.prive);", "const priv = true;", 1)),
+        ("private columns always", lambda s: s.replace("const priv = x.professions.some((p) => p.prive),", "const priv = true,", 1)),
         ("public column always", lambda s: s.replace("const pub = x.professions.some((p) => p.public);", "const pub = true;", 1)),
         ("moins sûr never said", lambda s: s.replace('${x.moins_sur ? " Le lien', '${false ? " Le lien', 1)),
         ("the tab removed", lambda s: s.replace('      ["salaires", "Combien on gagne", metierSalairesCard(d.salaires)],\n', "", 1)),
@@ -551,18 +600,47 @@ def sm5(c: Ctx):
     tables = [
         ("the table empty", lambda t: t.split("\n", 1)[0] + "\n", set()),
         ("the table missing", lambda t: None, set()),
-        ("the greffier's line taken out", lambda t: re.sub(r"(?m)^MET\.72,.*\n", "", t), set()),
-        ("the ébéniste's line taken out", lambda t: re.sub(r"(?m)^MET\.289,.*\n", "", t), set()),
-        ("the secrétaire administratif's line taken out", lambda t: re.sub(r"(?m)^MET\.891,.*\n", "", t), set()),
-        ("the secrétaire de mairie's line taken out", lambda t: re.sub(r"(?m)^MET\.523,.*\n", "", t), set()),
+        ("the notaire's line taken out", lambda t: re.sub(r"(?m)^MET\.558,.*\n", "", t), set()),
+        ("the facteur's line taken out", lambda t: re.sub(r"(?m)^MET\.763,.*\n", "", t), set()),
+        ("the capitaine pénitentiaire's line taken out", lambda t: re.sub(r"(?m)^MET\.8191,.*\n", "", t), set()),
         ("the library director's line taken out", lambda t: re.sub(r"(?m)^MET\.136,.*\n", "", t), set()),
+        ("a linked job withheld again", lambda t: t + "MET.72,greffier/ère,312A,451E,Une raison inventée de plus de six mots.,source,2026-12-31\n", {"MET.72"}),
         ("the notaire's own profession changed", lambda t: t.replace("MET.558,notaire,312A,312B,", "MET.558,notaire,312A,312G,"), set()),
         ("the facteur's own profession taken out", lambda t: t.replace("MET.763,facteur/trice,643A 644A,521A,", "MET.763,facteur/trice,643A 644A,,"), set()),
         ("a psychologue withheld", lambda t: t + faux, set()),
         ("a psychologue withheld, the red team's list changed with it", lambda t: t + faux, {"MET.871"}),
     ]
+    relies = [
+        ("the greffier linked to the lawyers", lambda t: t.replace(",451E,public,Greffier,", ",312A,prive,Greffier,", 1)),
+        ("the greffier's line taken out", lambda t: re.sub(r"(?m)^MET\.72,.*\n", "", t)),
+        ("a refused job linked", lambda t: t + "MET.779,artiste de cirque,354F,prive,Artiste de cirque,D'autres métiers y sont comptés.,,,oui,Insee,2026-12-31\n"),
+        ("the lawyers' under-30 figure let through", lambda t: t.replace("des avocats,non,", "des avocats,oui,")),
+        ("the lawyers' own account forgotten", lambda t: t.replace(",312A,La plupart des avocats,non,", ",,La plupart des avocats,non,")),
+        ("a profession without its title", lambda t: t.replace("Démolisseur, ouvrier qualifié | Démolisseur, ouvrier non qualifié", "Démolisseur, ouvrier qualifié")),
+        ("a title that names another job", lambda t: t.replace(",Lapidaire", ",Diamantaire").replace('"Lapidaire', '"Diamantaire')),
+        ("the lowest and the highest exchanged", lambda t: t.replace("de catégorie C sont comptés dans le chiffre le plus bas, ceux des catégories A et B dans le plus haut.", "de catégorie C sont comptés dans le chiffre le plus haut.")),
+        ("nobody else said to be counted", lambda t: t.replace("Les conducteurs de métro et de tramway y sont comptés aussi.", "Un métier du rail.")),
+        ("the mean of 102,000 administrative jobs said to be the lieutenants'", lambda t: t.replace("Les lieutenants sont comptés dans le chiffre le plus bas, les capitaines et les grades au-dessus dans le plus haut.", "Le chiffre le plus bas est celui des lieutenants, le plus haut celui des capitaines.")),
+        ("the forest engineer linked again", lambda t: t + "MET.156,ingénieur/e forestier/ère,381B 381C,prive,Ingénieur O.N.F. | Ingénieur O.N.F.,D'autres métiers y sont comptés.,,,oui,Insee,2026-12-31\n"),
+        ("the lawyers said to be partly on their own account", lambda t: t.replace(",312A,La plupart des avocats,", ",312A,,")),
+        ("the frame maker's own account said to be a furniture maker's", lambda t: re.sub(r"(?m)^(MET\.63,.*),214E,", r"\1,214A,", t)),
+        ("the upholsterer's own account forgotten", lambda t: re.sub(r"(?m)^(MET\.177,.*),214A,", r"\1,,", t)),
+        ("the cabinet maker's own account said to be a locksmith's", lambda t: re.sub(r"(?m)^(MET\.289,.*),214A,", r"\1,211G,", t)),
+        ("a note over 30 words", lambda t: t.replace("D'autres ouvriers d'art y sont comptés.", "D'autres ouvriers d'art y sont comptés" + " avec eux" * 15 + ".")),
+        ("the table empty", lambda t: t.split("\n", 1)[0] + "\n"),
+        ("the table missing", lambda t: None)]
+    mots = [
+        ("the dancer's part of the year dropped", lambda t: t.replace(" Beaucoup ne travaillent qu'une partie de l'année : ils ne touchent pas cette somme chaque mois.", "")),
+        ("firefighters said to be alone in the figure", lambda t: t.replace("Ces deux groupes comptent surtout des agents administratifs.", "Seuls les officiers de sapeurs-pompiers y sont comptés.")),
+        ("the own-account gem cutters said to be counted", lambda t: t.replace("Les lapidaires à leur compte n'y sont pas comptés.", "Les lapidaires à leur compte y sont comptés.")),
+        ("the military firefighters no longer said to be left out", lambda t: t.replace(" Les sapeurs-pompiers militaires n'y sont pas comptés : les militaires sont absents de ce fichier de l'Insee.", "")),
+        ("the own-account profession changed alone", lambda t: re.sub(r"(?m)^(MET\.394,.*),214E,", r"\1,214A,", t)),
+        ("a source changed alone", lambda t: re.sub(r'(?m)^(MET\.72,.*)"Insee, PCS-ESE 2017, titres de professions"', r'\1"Insee, enquête Emploi"', t)),
+        ("a date changed alone", lambda t: re.sub(r"(?m)^(MET\.72,.*)2026-12-31$", r"\g<1>2025-12-31", t)),
+        ("an invented title of Insee", lambda t: t.replace("Agent de constatation <douanes, impôts, droits indirects>", "Agent des douanes"))]
     autre, gardes = crafted.tmp / "table.csv", set(RETIRES)
-    lignes = [("EXCEPTIONS", SM.exceptions, sm10, *x) for x in tables] + [("PREMIERES", SM.premieres, sm12, *x, set()) for x in seconde]
+    lignes = [("EXCEPTIONS", SM.exceptions, sm10, *x) for x in tables] + [("PREMIERES", SM.premieres, sm12, *x, set()) for x in seconde] \
+        + [("LIENS", SM.liens, sm15, *x, set()) for x in relies] + [("LIENS", SM.liens, sm16, *x, set()) for x in mots]
     for attr, lue, chk, name, mut, plus in lignes:
         vrai = getattr(SM, attr)
         t = vrai.read_text(encoding="utf-8")
@@ -598,13 +676,13 @@ def sm5(c: Ctx):
         if m == orig:
             missed.append(name + " (mutant not applied)")
             continue
-        c.js = m
+        c.js = crafted.js = m
         try:
-            caught = not (sm3(c)[0] and sm11(c)[0] and sm4(c)[0] and sm8(c)[0])        # the cheapest first: SM8 reads the warehouse
+            caught = not (sm3(c)[0] and sm11(c)[0] and sm4(c)[0] and sm14(crafted)[0] and sm15(crafted)[0] and sm8(c)[0])        # the cheapest first: SM8 reads the warehouse
         except Exception:  # noqa: BLE001
             caught = True
         finally:
-            c.js = orig
+            c.js = crafted.js = orig
         if not caught:
             missed.append(name)
     if crafted is not c:
@@ -783,28 +861,20 @@ LUS = set("""MET.157 MET.16 MET.174 MET.18 MET.187 MET.200 MET.210 MET.283 MET.2
       MET.699 MET.718 MET.719 MET.743 MET.7766 MET.7768 MET.7776 MET.7777 MET.7858 MET.7929 MET.7944 MET.7965 MET.7993 MET.800 MET.8003
       MET.8073 MET.8190 MET.820 MET.8263 MET.848 MET.86 MET.864 MET.897 MET.90 MET.918 MET.925 MET.941 MET.952""".split())
 # The jobs withheld, one by one: the table cannot lose a line (a greffier reading the lawyers' mean again) nor gain one without this list.
-RETIRES = set("""MET.1 MET.33 MET.34 MET.42 MET.54 MET.63 MET.72 MET.100 MET.102 MET.136 MET.137 MET.154 MET.155 MET.156 MET.158 MET.159 MET.164 MET.168
-      MET.177 MET.183 MET.219 MET.272 MET.285 MET.289 MET.313 MET.323 MET.341 MET.342 MET.349 MET.352 MET.366 MET.386 MET.394 MET.427
-      MET.428 MET.437 MET.444 MET.445 MET.465 MET.470 MET.474 MET.523 MET.527 MET.528 MET.543 MET.549 MET.558 MET.565 MET.567 MET.578
-      MET.587 MET.608 MET.620 MET.628 MET.673 MET.674 MET.683 MET.689 MET.690 MET.691 MET.695 MET.702 MET.703 MET.742 MET.750 MET.763
-      MET.779 MET.786 MET.791 MET.792 MET.801 MET.811 MET.818 MET.828 MET.829 MET.832 MET.872 MET.886 MET.889 MET.891 MET.892 MET.893
-      MET.899 MET.905 MET.934 MET.944 MET.1264 MET.1266 MET.7772 MET.7816 MET.7923 MET.7925 MET.7948 MET.7951 MET.7969 MET.7986 MET.7995
-      MET.7996 MET.8110 MET.8117 MET.8183 MET.8187 MET.8191 MET.8197 MET.8201 MET.8217 MET.8228 MET.8230 MET.8236 MET.8257 MET.8274 MET.8283
-      MET.8285 MET.8294 MET.8308 MET.8310 MET.8312""".split())
+RETIRES = set("""MET.1 MET.100 MET.102 MET.136 MET.137 MET.155 MET.156 MET.158 MET.159 MET.219 MET.272 MET.313 MET.341 MET.342 MET.349 MET.352 MET.366 MET.386 MET.427
+      MET.437 MET.445 MET.465 MET.543 MET.558 MET.565 MET.567 MET.587 MET.620 MET.673 MET.674 MET.683 MET.689 MET.690 MET.691 MET.695 MET.702
+      MET.703 MET.742 MET.750 MET.763 MET.779 MET.786 MET.791 MET.792 MET.801 MET.818 MET.828 MET.829 MET.832 MET.872 MET.889 MET.892 MET.893
+      MET.905 MET.7772 MET.7925 MET.7948 MET.7969 MET.7986 MET.7995 MET.7996 MET.8117 MET.8183 MET.8187 MET.8191 MET.8197 MET.8217 MET.8228
+      MET.8230 MET.8257 MET.8274 MET.8283 MET.8285 MET.8294 MET.8310""".split())
 # The job's own profession, written here too (« profession_officielle »): it decides which own-account profession a withheld page names.
-PROPRES = {"122C": "MET.801", "214A": "MET.63 MET.177 MET.289 MET.394", "226B": "MET.811", "312A": "MET.33 MET.1264", "312B": "MET.558",
-           "312G": "MET.673 MET.750 MET.792 MET.818 MET.872", "332A": "MET.164 MET.474",
-           "334A": "MET.565 MET.567 MET.683 MET.691 MET.8257", "342E": "MET.703 MET.829", "351A": "MET.136", "354D": "MET.42 MET.608 MET.779",
-           "375B": "MET.8230", "381A": "MET.156 MET.349 MET.428 MET.620 MET.944", "385B": "MET.628", "389A": "MET.934 MET.8236",
-           "451D": "MET.1", "451E": "MET.72 MET.891 MET.8201", "451G": "MET.523", "461D": "MET.7772", "474B": "MET.528",
-           "478D": "MET.470", "479B": "MET.886", "487A": "MET.8110", "521A": "MET.763", "523A": "MET.578", "524A": "MET.7986",
-           "525A": "MET.8312", "532A": "MET.313", "532B": "MET.427 MET.587 MET.695", "532C": "MET.689 MET.690 MET.889", "541A": "MET.285",
-           "621D": "MET.7969", "622B": "MET.183 MET.7816", "623C": "MET.899", "625E": "MET.549", "634B": "MET.527",
-           "637A": "MET.34 MET.7925", "654A": "MET.154 MET.444", "656B": "MET.54", "671B": "MET.7951", "691B": "MET.155",
+PROPRES = {"122C": "MET.801", "312B": "MET.558", "312G": "MET.673 MET.750 MET.792 MET.818 MET.872",
+           "334A": "MET.565 MET.567 MET.683 MET.691 MET.8257", "342E": "MET.703 MET.829", "351A": "MET.136", "354D": "MET.779", "375B": "MET.8230",
+           "381A": "MET.156 MET.349 MET.620", "451D": "MET.1", "461D": "MET.7772", "521A": "MET.763", "524A": "MET.7986", "532A": "MET.313",
+           "532B": "MET.427 MET.587 MET.695", "532C": "MET.689 MET.690 MET.889", "621D": "MET.7969", "637A": "MET.7925", "691B": "MET.155",
            "692A": "MET.674"}
 # Withheld although a label carries the job's first word: the word names another trade there (« matelots timoniers de la navigation
-# fluviale », « pompiers militaires », « artistes dramatiques ») or is excluded by the label itself (« sauf moulistes »). Read on 2026-12-31.
-MOT_LU = {"MET.34", "MET.54", "MET.674", "MET.689", "MET.690", "MET.779", "MET.889"}
+# fluviale », « pompiers militaires », « artistes dramatiques »). Read on 2026-12-31.
+MOT_LU = {"MET.674", "MET.689", "MET.690", "MET.779", "MET.889"}
 # Civil servants alone for Onisep, no public figure, and kept: their profession is the right one (gardes des espaces naturels 533B, officiers
 # de la marine marchande 389C) or Insee has no other for them (professeur de sport, 424A). Read on 2026-12-31.
 AGENTS_LUS = {"MET.71", "MET.522", "MET.8107"}
@@ -812,6 +882,59 @@ AGENTS_LUS = {"MET.71", "MET.522", "MET.8107"}
 # store), or the profession is the job's whatever the level (helicopter pilot, press photographer, estate agent employed by an agency). Read on
 # 2026-12-31. This guard also points at the three jobs the second review added (secrétaire de mairie, agences de voyages, développement rural).
 NIVEAU_LUS = set("""MET.113 MET.192 MET.270 MET.358 MET.382 MET.396 MET.541 MET.542 MET.586 MET.659 MET.764 MET.849 MET.8111""".split())
+# The jobs linked by Insee's own titles (owner, 31 December 2026), one by one: the sector and the professions read, written here too.
+LIENS_LUS = {m: (secteur, codes) for (secteur, codes), ids in {
+    ("prive", "312A"): "MET.33 MET.1264", ("prive", "354E"): "MET.42 MET.608", ("prive", "372C"): "MET.898", ("prive", "372E"): "MET.8103",
+    ("prive", "374A"): "MET.953", ("prive", "381B 381C"): "MET.428", ("prive", "385A"): "MET.882", ("prive", "385B"): "MET.628",
+    ("prive", "386C"): "MET.638", ("prive", "387F"): "MET.944", ("prive", "389A"): "MET.8236", ("prive", "434A"): "MET.8079",
+    ("prive", "461E 372E"): "MET.168", ("prive", "465A"): "MET.778", ("prive", "466A 389A"): "MET.811", ("prive", "466C 389A"): "MET.934",
+    ("prive", "474B"): "MET.886", ("prive", "474B 474C"): "MET.528", ("prive", "475A 475B"): "MET.722", ("prive", "476B 475A"): "MET.7985",
+    ("prive", "478D 478B"): "MET.470", ("prive", "485A"): "MET.8120", ("prive", "487A 389A"): "MET.8110", ("prive", "526B"): "MET.323",
+    ("prive", "541B 541C"): "MET.285", ("prive", "622C 622D 622E"): "MET.183", ("prive", "622F"): "MET.7816", ("prive", "623E 623D"): "MET.899",
+    ("prive", "625A"): "MET.549", ("prive", "625C"): "MET.7923", ("prive", "627D 637B"): "MET.289", ("prive", "632A 681A"): "MET.7951",
+    ("prive", "634B"): "MET.527", ("prive", "635A"): "MET.177", ("prive", "637A 674D"): "MET.34", ("prive", "637B"): "MET.63 MET.394 MET.1176",
+    ("prive", "654B"): "MET.154 MET.444", ("prive", "656B"): "MET.54", ("public", "332A"): "MET.164 MET.474", ("public", "333B"): "MET.8305 MET.8308",
+    ("public", "333E"): "MET.687 MET.8099", ("public", "333F"): "MET.8085", ("public", "451C 333B"): "MET.8306 MET.8307",
+    ("public", "451E"): "MET.72 MET.891 MET.8201", ("public", "451G"): "MET.776", ("public", "451G 333F"): "MET.1266",
+    ("public", "522A 451C 333B"): "MET.8303", ("public", "523B 523C 523D"): "MET.578", ("public", "523C 451G"): "MET.523",
+    ("public", "525A"): "MET.8312", ("public", "531A 452A"): "MET.8302",
+}.items() for m in ids.split()}
+# Links refused by the owner's plan or by the review, with the profession each was refused with: never linked by a later hand without a new reading.
+# The forest engineer: Insee's title is the right one (« Ingénieur O.N.F. »), but the ONF is itself a forestry employer (NAF 02.40Z), outside the private file.
+LIENS_REFUSES = {"MET.445": "382A 332B", "MET.779": "354F", "MET.8183": "451H", "MET.8230": "464A 375B", "MET.786": "351A", "MET.8217": "333E", "MET.8075": "452A",
+                 "MET.156": "381B 381C", "MET.349": "387F", "MET.905": "691B", "MET.778": "353C"}
+# The title that proves the link is not the job's name: Onisep's own sheet must hold these words (another name of the job, or its competition).
+LIEN_AUTREMENT = {"MET.944": ["ingénieur écologue"], "MET.8308": ["concours externe d'inspecteur des douanes"], "MET.8305": ["concours externe d'inspecteur des douanes"],
+                  "MET.8306": ["concours de contrôleur", "concours d'inspecteur"], "MET.8307": ["concours contrôleur des douanes", "concours inspecteur des douanes"],
+                  "MET.8303": ["concours d'agent de constatation des douanes", "concours de contrôleur des douanes", "concours d'inspecteur des douanes"],
+                  "MET.8302": ["Officier de Police"],
+                  "MET.164": ["ingénieurs de la météorologie"], "MET.7816": ["bobinier électromécanique"], "MET.882": ["ingénieur/e R&D en agroalimentaire"]}
+# The page says in which figure the job is counted: the profession that must stay the lowest, and the one that must stay the highest. « Compté dans »,
+# never « le chiffre des lieutenants »: the mean is that of the whole profession, 102,000 administrative jobs.
+LIENS_BAS_HAUT = {"MET.34": "674D 637A", "MET.168": "461E 372E", "MET.289": "627D 637B", "MET.428": "381B 381C", "MET.523": "523C 451G", "MET.528": "474B 474C",
+                  "MET.811": "466A 389A", "MET.934": "466C 389A", "MET.1266": "451G 333F", "MET.7985": "476B 475A", "MET.8110": "487A 389A", "MET.8302": "531A 452A"}
+# Their profession holds the job alone, or Insee's label says who else is in it: every other note says who else is counted.
+LIENS_SEULS = {"MET.899", "MET.7816"}
+# The own-account profession the page names, line by line: the one whose Insee list (PCS 2003) holds the job's title. « Encadreur <sauf commerce> » and
+# « Sculpteur sur bois, cuir, ivoire, pierre <sauf artiste> » are « Artisans d'art » (214E), not « Artisans de l'ameublement » (214A: « Ebéniste »,
+# « Tapissier en siège »); « Serrurier » is 211G. Every other line names none.
+LIENS_INDEPENDANTS = {m: p for p, ids in {"211G": "MET.527", "214A": "MET.177 MET.289", "214E": "MET.63 MET.394", "312A": "MET.33 MET.1264"}.items() for m in ids.split()}
+# « La plupart des avocats travaillent à leur compte »: Onisep's sheet must say it (a lawyer's own sheet, for the business lawyer too).
+LIENS_COMPTE = {"MET.33": ("La plupart des avocats", "MET.33", "La plupart des avocats exercent à titre libéral"),
+                "MET.1264": ("La plupart des avocats", "MET.33", "La plupart des avocats exercent à titre libéral"),
+                "MET.527": ("La plupart des serruriers dépanneurs", "MET.527", "La plupart du temps il est installé à son compte"),
+                "MET.394": ("Beaucoup de sculpteurs sur bois", "MET.394", "travaille souvent comme artisan ou artisane à son compte")}
+# The words of each line as they were read against Insee's lists on 31 December 2026 (sha256 of title, note, own-account words and profession, source and date,
+# 8 characters):
+# a changed word needs a new reading, then a new fingerprint (SM16 prints it).
+LIENS_TEXTES = dict(x.split(":") for x in """MET.33:f442e83d MET.34:3a39bd02 MET.42:f3aa7cac MET.54:9690e8e9 MET.63:baa71e65 MET.72:10b0f702
+      MET.154:8f69e14f MET.164:cfc2c555 MET.168:f68b509e MET.177:4fbe72ec MET.183:fc8a59b2 MET.285:ab7eb7f2 MET.289:5f08dbd0 MET.323:b2d1250a
+      MET.394:c4b08f83 MET.428:fddae734 MET.444:87358345 MET.470:3253b8b0 MET.474:a86cccb3 MET.523:00d268bd MET.527:ede54b05 MET.528:f12252b5
+      MET.549:b50226a1 MET.578:bbbb7c77 MET.608:122b67ba MET.628:112e521b MET.638:208d04ac MET.687:48bbe865 MET.722:eed3f48d MET.776:d971b56f
+      MET.778:5386ffad MET.811:1e283abc MET.882:ccfacb00 MET.886:41317b2e MET.891:408056d4 MET.898:7496537a MET.899:836fb542 MET.934:6f7f0c59
+      MET.944:801270ef MET.953:7cca5c85 MET.1176:6f78cb46 MET.1264:9d789d34 MET.1266:f92262b4 MET.7816:abf4e993 MET.7923:65119baa MET.7951:d556899a
+      MET.7985:425e3550 MET.8079:bfcc0f77 MET.8085:5f3d07b9 MET.8099:ab9a75d1 MET.8103:50877c7c MET.8110:ae9796ce MET.8120:5cf99ec5 MET.8201:10b0f702
+      MET.8236:9ef6995a MET.8302:e7a314c5 MET.8303:88074e90 MET.8305:ec002f52 MET.8306:d2250c36 MET.8307:d2250c36 MET.8308:ec002f52 MET.8312:95c79429""".split())
 GENERIQUES = set("""agent technicien chef responsable ingenieur cadre employe ouvrier directeur charge assistant conseiller operateur officier inspecteur
 professeur enseignant maitre expert gestionnaire animateur administrateur controleur conducteur commercial vendeur professionnel adjoint auxiliaire gardien
 moniteur specialiste accompagnateur accompagnant concepteur patron pilote educateur redacteur monteur secretaire createur attache consultant""".split())
@@ -954,7 +1077,7 @@ def sm10(c: Ctx):
     if len(courts) < 300:
         bad.append(f"Onisep's entry levels not read: {len(courts)}")
     propre = {r[0]: r[3] for r in rows}
-    genres, vus, new, c.servis = MT._genres(c.con), set(), [], []
+    genres, vus, new, c.servis, c.lies = MT._genres(c.con), set(), [], [], []
     for mid, nom in c.con.execute("SELECT met_id, nom FROM core.onisep_metier ORDER BY met_id").fetchall():
         siens, orig = romes.get(mid, set()), "onisep"
         if not any(r in fap for r in siens):
@@ -968,6 +1091,11 @@ def sm10(c: Ctx):
             b = SM.for_metier(c.con, mid, codes, (nom, *genres.get(mid, (None, None))))
         finally:
             SM.for_codes = lire
+        if mid in LIENS_LUS:                           # linked by Insee's titles: SM15 reads their figures again
+            c.lies.append((mid, nom, reached, b))
+            if mid in table:
+                bad.append(f"{mid} {nom}: linked and withheld")
+            continue
         if not reached:
             if mid in table or (b and b["status"] == "autre_profession"):
                 bad.append(f"{mid}: withheld with no profession")
@@ -1293,7 +1421,7 @@ def _brut(x: str) -> list[str]:
     return re.findall(r"[a-z]+", unicodedata.normalize("NFKD", (x or "").replace("œ", "oe")).encode("ascii", "ignore").decode().lower())
 
 
-SERVIES = ("data/metiers/salaires_exceptions.csv", "data/metiers/salaires_premieres.csv", "data/apres/paires.csv", "data/apres/acces.csv", "data/embauches/metiers.json")
+SERVIES = ("data/metiers/salaires_exceptions.csv", "data/metiers/salaires_premieres.csv", "data/metiers/salaires_liens.csv", "data/apres/paires.csv", "data/apres/acces.csv", "data/embauches/metiers.json")
 
 
 def tables_ailleurs(avant: str = "") -> list:
@@ -1304,7 +1432,7 @@ from suptracker import config
 from suptracker import apres, embauches, salaires_metier as SM
 import json
 n = {{}}
-for k, f in (("exceptions", SM.exceptions), ("premieres", SM.premieres), ("paires", apres.paires), ("acces", apres.acces), ("embauches", embauches._donnees)):
+for k, f in (("exceptions", SM.exceptions), ("premieres", SM.premieres), ("liens", SM.liens), ("paires", apres.paires), ("acces", apres.acces), ("embauches", embauches._donnees)):
     try:
         n[k] = len(f())
     except OSError:
@@ -1315,7 +1443,7 @@ print(json.dumps(n))"""
     if r.returncode:
         return [r.stderr[-200:]]
     n = json.loads(r.stdout)
-    return [k for k in ("exceptions", "premieres", "paires", "acces", "embauches") if not n.get(k)]
+    return [k for k in ("exceptions", "premieres", "liens", "paires", "acces", "embauches") if not n.get(k)]
 
 
 def docker_manque(docker: str, ignore: str) -> list:
@@ -1340,6 +1468,239 @@ def sm13(c: Ctx):
     bad += [f"not read with SUPTRACKER_DATA elsewhere: {x}" for x in tables_ailleurs()]
     bad += [f"not in the Docker image: {x}" for x in docker_manque((ROOT / "Dockerfile").read_text(encoding="utf-8"), (ROOT / ".dockerignore").read_text(encoding="utf-8"))]
     return not bad, f"{len(SERVIES)} tables; {bad[:3]}"
+
+
+TERRE, MER = "Les salariés des exploitations agricoles et forestières", "Les salariés des entreprises de pêche et d'aquaculture"
+
+
+def reste(qui: str, n: int) -> str:
+    return qui + " ne sont pas comptés dans " + ("ces chiffres." if n > 1 else "ce chiffre.")
+
+
+@check("SM14 who the private file leaves out: no farm, forest or fishing activity in it, said beside their professions and nowhere else")
+def sm14(c: Ctx):
+    bad = []
+    noms = r"agric|sylvic|forest|l'élevage|maraîch|viticult|pêch|aquacult"
+    if c.real:
+        data = sorted(c.dir.glob("prive_*_data.csv.gz"))[-1]
+        meta = {(r["COD_VAR"], r["COD_MOD"]): r["LIB_MOD"] for r in csv.DictReader(io.StringIO(gzip.decompress(
+            data.with_name(data.name.replace("_data.", "_metadata.")).read_bytes()).decode("utf-8-sig")), delimiter=";")}
+        activites = {k: v for (var, k), v in meta.items() if var == "ACTIVITY"}
+        par = {r["ACTIVITY"]: float(r["OBS_VALUE"]) for r in csv.DictReader(io.StringIO(gzip.decompress(data.read_bytes()).decode("utf-8-sig")), delimiter=";")
+               if r["PCS_ESE"] == "_T" and r["DERA_MEASURE"] == SM.HEADCOUNT and all(r[k] == "_T" for k in ("AGE", "SEX", "NUMBER_EMPL", "WKTIME", "QUANTILE"))}
+        total = par.pop("_T")
+        if set(par) != set(activites) - {"_T"} or abs(sum(par.values()) - total) > 1 or any(re.search(r"agriculture|sylvi|pêche|ménages", v, re.I) for v in activites.values()):
+            bad.append("the file counts the farms, or its activities do not add up to its total: the sentence would be false")
+        payes = {p for (p,) in c.con.execute("SELECT pcs FROM core.salaire_pcs WHERE secteur = 'prive'").fetchall()}
+        siennes = {p for p in payes if re.search(noms, meta.get(("PCS_ESE", p), ""), re.I)}
+        if siennes != set(SM.HORS_CHAMP):
+            bad.append(f"the farm, forest and fishing professions: {sorted(siennes ^ set(SM.HORS_CHAMP))}")
+        if len(getattr(c, "servis", [])) < 900:
+            return False, "the catalogue was not read by SM10"
+        une = lignes = 0
+        for mid, nom, _reached, b in c.servis + c.lies:
+            prives = [p["pcs"] for p in b["professions"] if p.get("prive")]
+            qui = [MER if p == "692A" else TERRE if p in siennes else None for p in prives]
+            tous = len(set(qui)) == 1 and qui[0] is not None
+            if [n for n in b.get("notes", []) if "ne sont pas comptés" in n] != ([reste(qui[0], len(prives))] if tous else []):
+                bad.append(f"{mid} {nom}: {b.get('notes')}")
+            rang = {p["pcs"]: p["note"] for p in b["professions"] if "ne sont pas comptés" in p.get("note", "")}
+            if rang != ({} if tous else {p: reste(q, 1) for p, q in zip(prives, qui) if q}):
+                bad.append(f"{mid} {nom}: rows {rang}")
+            une, lignes = une + (b["status"] == "ok" and tous), lignes + (b["status"] == "ok" and bool(rang))
+        return not bad and une > 20, f"{une} pages with the sentence beside their figures, {lignes} with it in a row; {bad[:3]}"
+    c.con.execute("INSERT INTO core.salaire_fap_pcs VALUES ('A0Z01', '691B', 'x'), ('A0Z02', '691B', 'x'), ('A0Z02', '480A', 'x'), ('A0Z03', '692A', 'x'), "
+                  "('A0Z04', '691B', 'x'), ('A0Z04', '431A', 'x'), ('A0Z05', '471A', 'x')")
+    c.con.execute("INSERT INTO core.salaire_pcs VALUES ('prive', '691B', 'Ouvriers', 2025, 1789, 1569, 5, 2), ('prive', '480A', 'Contremaîtres', 2025, 2780, NULL, 5, 2), "
+                  "('prive', '692A', 'Marins', 2025, 2146, NULL, 5, 2), ('public', '471A', 'Techniciens', 2024, 2805, NULL, 5, NULL)")
+    try:
+        for fap, notes, rangs in (("A0Z01", [reste(TERRE, 1)], {}), ("A0Z02", [reste(TERRE, 2)], {}), ("A0Z03", [reste(MER, 1)], {}), ("A0Z04", [], {"691B": reste(TERRE, 1)}),
+                                  ("A0Z05", [], {}), ("V0Z60", [], {})):
+            b = SM.for_metier(c.con, "MET.9", _codes_v(fap), ("x",))
+            if b.get("notes") != notes or {p["pcs"]: p["note"] for p in b["professions"] if p.get("note")} != rangs:
+                bad.append(f"{fap}: {b.get('notes')}, rows {[p.get('note') for p in b['professions']]}")
+    finally:
+        c.con.execute("DELETE FROM core.salaire_fap_pcs WHERE fap2009 LIKE 'A0Z0%'")
+        c.con.execute("DELETE FROM core.salaire_pcs WHERE pcs IN ('691B', '480A', '692A', '471A')")
+    berger = _bloc([_prof("691B", "Ouvriers", 1789)], nom_propre=False, notes=["Une phrase.", HOSTILE])
+    out = node(defs(c.js, NAMES) + """
+      const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+      process.stdout.write(JSON.stringify(D.map(metierSalairesCard)));""", [berger, {**berger, "status": "autre_profession"}, {**berger, "notes": []}])
+    if out is not None:
+        if any("<img" in h for h in out) or any(h.count("Une phrase. &lt;img src=x onerror=alert(1)&gt;</p>") != 1 for h in out[:2]) or "sal-notes" in out[2]:
+            bad.append("the sentence missing, twice, unescaped, or an empty line")
+        elif out[0].index("Une phrase.") > out[0].index("<table") or not out[1].index("<details") < out[1].index("Une phrase.") < out[1].index("<table"):
+            bad.append("the sentence is not beside the figures")
+    return not bad, f"6 crafted jobs; {bad[:3]}"
+
+
+def fiches_onisep() -> dict[str, str]:
+    """{job: the words of its sheet}, from Onisep's own file."""
+    import html
+    p = ROOT / "data" / "sources" / "ONISEP-Fiches_Metiers.zip"
+    if not p.exists():
+        return {}
+    with zipfile.ZipFile(p) as z:
+        x = z.read(z.namelist()[0]).decode("utf-8")
+    return {re.match(r"<identifiant>(MET\.\d+)", b).group(1): re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html.unescape(b)).replace("’", "'"))
+            for b in re.split(r"(?=<identifiant>MET\.)", x)[1:]}
+
+
+def _phrases(x: str) -> list[str]:
+    return [p for p in re.split(r"(?<=[.!?])\s+", x.strip()) if p]
+
+
+@check("SM15 the jobs linked by Insee's titles: every line read again, its figures from Insee's files side by side, no salary at all without the table")
+def sm15(c: Ctx):
+    bad = []
+    rows = list(csv.reader(io.StringIO(SM.LIENS.read_text(encoding="utf-8"))))
+    if rows[0] != ["met_id", "nom", "professions", "secteur", "titres_insee", "note", "a_son_compte", "qui_a_son_compte", "moins_30", "source", "date"]:
+        return False, f"columns {rows[0]}"
+    rows, ese = rows[1:], own_list("insee_pcs_PCS-ESE_2017_Liste.xls.gz")
+    menages = own_list("insee_pcs_pcs2003_liste_n4.xls.gz")
+    if {r[0]: (r[3], r[2]) for r in rows} != LIENS_LUS or len(rows) != len(LIENS_LUS):
+        bad.append("the lines are not the ones read")
+    if {r[0] for r in rows} & (set(SM.exceptions()) | set(SM.premieres())):
+        bad.append("a linked job is still in another table")
+    fiches = fiches_onisep()
+    for mid, nom, codes, _s, titres, note, compte, qui, m30, source, date in rows:
+        codes, titres = codes.split(), titres.split(" | ")
+        if set(codes) & set(LIENS_REFUSES.get(mid, "").split()) or any(p not in ese for p in codes) or len(set(codes)) != len(codes):
+            bad.append(f"{mid} {nom}: a refused or unknown profession, {codes}")
+        if len(titres) != len(codes) or not source.startswith("Insee") or not re.fullmatch(r"20\d\d-\d\d-\d\d", date):
+            bad.append(f"{mid} {nom}: a profession without its title, or a line without its source or date")
+        if mid in LIEN_AUTREMENT:
+            if any(w.lower() not in fiches.get(mid, "").lower() for w in LIEN_AUTREMENT[mid]):
+                bad.append(f"{mid} {nom}: Onisep's sheet does not say {LIEN_AUTREMENT[mid]}")
+        elif any(not set(_racines(nom)) & set(_racines(x)) for x in titres):
+            bad.append(f"{mid} {nom}: a title that does not name it, {titres}")
+        if compte != LIENS_INDEPENDANTS.get(mid, ""):
+            bad.append(f"{mid} {nom}: own account in {compte!r}, read in {LIENS_INDEPENDANTS.get(mid)!r}")
+        if m30 != ("non" if "312A" in codes else "oui") or (compte and (compte not in menages or not SM.non_salarie(compte))) or ("312A" in codes and compte != "312A"):
+            bad.append(f"{mid} {nom}: under-30s {m30!r}, own account {compte!r}")
+        if any(len(p.split()) > 30 for p in _phrases(note)) or not note.endswith(".") or re.search(r"probabilit|chances|vous gagn|PCS|\bcode", note):
+            bad.append(f"{mid} {nom}: note {note!r}")
+        if qui != LIENS_COMPTE.get(mid, ("",))[0] or (qui and (not compte or LIENS_COMPTE[mid][2] not in fiches.get(LIENS_COMPTE[mid][1], ""))):
+            bad.append(f"{mid} {nom}: who works on their own account, {qui!r}")
+        if mid not in LIENS_SEULS and not re.search(r"\by sont comptée?s|deux groupes comptent (aussi|surtout) d", note):
+            bad.append(f"{mid} {nom}: nobody else said to be counted")
+        if mid in LIENS_BAS_HAUT and not re.search(r"^[^.]* comptée?s? dans le chiffre le plus bas, [^.]* dans le plus haut\.", note) \
+                or mid not in LIENS_BAS_HAUT and "le plus bas" in note or "est celui" in note:
+            bad.append(f"{mid} {nom}: which figure is whose")
+    if set(LIENS_BAS_HAUT) - set(LIENS_LUS):
+        bad.append("LIENS_BAS_HAUT")
+    # one reader of the figures: what the page, its tile and any later list show can only be the block of for_metier (the Robustesse 2035 rule, frozen, reads its own)
+    lecteurs = sorted(p.name for p in (ROOT / "suptracker").glob("*.py") if p.name != "salaires_metier.py" and not p.name.startswith("robustesse") and re.search(r"salaire_pcs|import salaires_metier|salaires_metier as", p.read_text(encoding="utf-8")))
+    # sources.py reads the YEARS of the two files, for « Qualité des données »: never a figure
+    annees = re.findall(r'"([^"]*salaire_pcs[^"]*)"', (ROOT / "suptracker" / "sources.py").read_text(encoding="utf-8"))
+    if lecteurs != ["metiers.py", "sources.py"] or any(not re.fullmatch(r"SELECT DISTINCT annee FROM core\.salaire_pcs WHERE secteur = '\w+'", q) for q in annees):
+        bad.append(f"the Insee salaries are read by {lecteurs}")
+
+    def lu(mid, b, fichier, compte, officiels):                         # compte, officiels: {profession: its official name}, own account and salaried
+        s, codes = LIENS_LUS[mid]
+        want = {p: fichier[p] for p in codes.split()}
+        jeunes = lambda p: None if p == "312A" else want[p].get("moins_30")  # noqa: E731
+        got = {p["pcs"]: (p.get(s) or {}) for p in b["professions"]}
+        autre = "public" if s == "prive" else "prive"
+        if b["status"] != "ok" or set(got) != set(want) or any(p.get(autre) for p in b["professions"]) or b["fourchette"][autre] or b.get("ouverture"):
+            return f"{mid}: {b['status']}, {sorted(got)}"
+        if any((v["moyenne"], v["moins_30"], v["annee"]) != (want[p]["tous"], jeunes(p), want[p]["annee"]) for p, v in got.items()):
+            return f"{mid}: a figure is not Insee's"
+        if {p["pcs"]: p["libelle"] for p in b["professions"]} != {p: officiels.get(p) for p in want}:
+            return f"{mid}: not the official name, {[p['libelle'] for p in b['professions']]}"
+        tous, js = sorted(v["tous"] for v in want.values()), sorted(x for x in map(jeunes, want) if x is not None and s == "prive")
+        if b["fourchette"][s] != [tous[0], tous[-1]] or b["fourchette_moins_30"] != ([js[0], js[-1]] if js else None) or b["annees"][s] != next(iter(want.values()))["annee"]:
+            return f"{mid}: the range"
+        if [p["pcs"] for p in b["professions"]] != sorted(want, key=lambda p: (-(want[p].get("eqtp") or 0), p)):
+            return f"{mid}: the order"
+        if b.get("lien") != "insee" or b["nom_propre"] or b["moins_sur"] or b["sans_chiffre"] or b["sans_moins_30"] != ("312A" in want) or b["qui_a_son_compte"] != LIENS_COMPTE.get(mid, (None,))[0]:
+            return f"{mid}: the flags"
+        ligne = next(r for r in rows if r[0] == mid)
+        champ = {MER if p == "692A" else TERRE if p in SM.HORS_CHAMP else None for p in want} if s == "prive" else {None}
+        if b["notes"] != [ligne[5]] + ([reste(next(iter(champ)), len(want))] if len(champ) == 1 and None not in champ else []):
+            return f"{mid}: notes {b['notes']}"
+        sien = LIENS_INDEPENDANTS.get(mid)
+        if [(p["pcs"], p["libelle"]) for p in b["a_son_compte"]] != ([(sien, compte[sien])] if sien in compte else []):
+            return f"{mid}: own account {b['a_son_compte']}"
+        return None
+
+    if c.real:
+        fichiers = {"prive": own_sector(c.dir, "DS_DERA_PRIVE_ANNUEL"), "public": own_sector(c.dir, "DS_DERA_PUBLIC_ANNUEL")}
+        officiels = {"prive": own_libelles(c.dir, "DS_DERA_PRIVE_ANNUEL"), "public": own_libelles(c.dir, "DS_DERA_PUBLIC_ANNUEL")}
+        compte = {p: menages[p] for (p,) in c.con.execute("SELECT DISTINCT pcs FROM core.salaire_fap_pcs").fetchall() if p in menages}
+        if not set(LIENS_INDEPENDANTS.values()) <= set(compte):
+            bad.append("an own-account profession is not in the warehouse: its page would say nothing")
+        if {x[0] for x in getattr(c, "lies", [])} != set(LIENS_LUS):
+            return False, "a linked job is not a job of the catalogue, or SM10 did not read them"
+        noms = {r[0]: r[1] for r in rows}
+        for mid, nom, _reached, b in c.lies:
+            if err := lu(mid, b, fichiers[LIENS_LUS[mid][0]], compte, officiels[LIENS_LUS[mid][0]]):
+                bad.append(f"{nom}, {err}")
+            if noms[mid] != nom.strip():
+                bad.append(f"{mid}: {noms[mid]!r} is not {nom!r}")
+        for mid, bh in LIENS_BAS_HAUT.items():
+            s, codes = LIENS_LUS[mid]
+            f = fichiers[s]
+            if bh.split() != [q(codes.split(), key=lambda p: f[p]["tous"]) for q in (min, max)]:
+                bad.append(f"{mid}: the note names the wrong lowest or highest")
+        return not bad, f"{len(rows)} jobs, {sum(len(r[2].split()) for r in rows)} links; {bad[:3]}"
+    # crafted: two professions in the two sectors, one without an under-30 figure, the lawyers, a farm engineer; then a figure gone, then no table
+    data = {"prive": {"312A": (5000.5, 1600.0, 4), "632A": (2115.0, 1875.0, 13), "681A": (1714.0, 1530.0, 12), "381B": (3387.0, 2288.0, 10), "381C": (3846.0, None, 4)},
+            "public": {"451E": (2565.0, 2011.0, 130), "681A": (1.0, 1.0, 1)}}
+    for s, d in data.items():
+        for p, (m, j, n) in d.items():
+            c.con.execute("INSERT INTO core.salaire_pcs VALUES (?, ?, ?, ?, ?, ?, ?, 1)", [s, p, f"Profession {p}", 2025 if s == "prive" else 2024, m, j, n])
+    c.con.execute("INSERT INTO core.salaire_fap_pcs VALUES ('Z9Z99', '312A', 'Avocats')")
+    lire, SM.liens = SM.liens, SM.liens.__wrapped__                     # the file as it is now (a mutant's table)
+    try:
+        for mid in ("MET.72", "MET.33", "MET.7951", "MET.428"):
+            f = {p: {"tous": m, "moins_30": j, "eqtp": n, "annee": 2025 if LIENS_LUS[mid][0] == "prive" else 2024} for p, (m, j, n) in data[LIENS_LUS[mid][0]].items()}
+            for codes in (_codes_v("V0Z60"), []):                       # reached by the official tables or by nothing: the same block
+                b = SM.for_metier(c.con, mid, codes, ("avocat",))
+                if err := lu(mid, b, f, {"312A": "Avocats"}, {p: f"Profession {p}" for p in f}) if b else f"{mid}: no block":
+                    bad.append(err)
+                if b and "1600" in json.dumps(b):
+                    bad.append("the lawyers' under-30 figure is sent")
+        c.con.execute("DELETE FROM core.salaire_pcs WHERE pcs = '381C'")
+        b = SM.for_metier(c.con, "MET.428", _codes_v("V0Z60"), ())
+        if b["status"] != "sans_salaire" or b["professions"] or any(b["fourchette"].values()):
+            bad.append("a job shown on half of its professions")
+        vrai, SM.LIENS = SM.LIENS, c.tmp / "absent.csv"
+        try:
+            if any(SM.for_metier(c.con, m, _codes_v("V0Z60"), ()) is not None for m in ("MET.72", "MET.9")):
+                bad.append("without the table, another job's salary is back")
+        finally:
+            SM.LIENS = vrai
+    finally:
+        SM.liens = lire
+        c.con.execute("DELETE FROM core.salaire_pcs WHERE pcs IN ('312A', '632A', '681A', '381B', '381C', '451E')")
+        c.con.execute("DELETE FROM core.salaire_fap_pcs WHERE fap2009 = 'Z9Z99'")
+    relie = _bloc([_prof("312A", "Avocats", 5165)], nom_propre=False, notes=["Une note."], lien="insee", sans_moins_30=True, qui_a_son_compte="La plupart des <b>avocats</b>",
+                  a_son_compte=[{"pcs": "312A", "libelle": "Avocats à leur compte"}])
+    out = node(defs(c.js, NAMES) + """
+      const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+      process.stdout.write(JSON.stringify(D.map(metierSalairesCard)));""", [relie, _bloc([_prof("431A", "Infirmiers", 2800, 2500)], nom_propre=False), _bloc([_prof("451E", "Greffiers", None, public=2565)], nom_propre=False)])
+    if out is not None:
+        if "lien métier-profession : liste des titres de métiers de l'Insee, lue à la main par SupCompass pour ce métier.</p>" not in out[0] or "Dares" in out[0] or "titres de métiers" in out[1] or "Dares" not in out[1]:
+            bad.append("where the link comes from")
+        if "moins de 30 ans</th>" in out[0] or 'data-label="Privé, moins de 30 ans"' in out[0] or "moins de 30 ans</th>" not in out[1]:
+            bad.append("the under-30 column")
+        if "oins de 30 ans" in out[0] + out[2] or "« Moins de 30 ans » est une tranche d'âge" not in out[1]:
+            bad.append("the under-30 caveat")
+        if "La plupart des &lt;b&gt;avocats&lt;/b&gt; travaillent à leur compte" not in out[0] or "Une partie des personnes qui font ce métier travaillent à leur compte" not in out[1] \
+                or '<details class="small sal-compte-liste"><summary>Professions exercées à son compte (1)</summary><ul><li>Avocats à leur compte</li></ul></details>' not in out[0]:
+            bad.append("who works on their own account")
+        if "« Avocats »".replace(" ", "\u00a0") not in out[0].replace("&nbsp;", "\u00a0") or out[0].count("Une note.") != 1:
+            bad.append("the profession or the note not said")
+    return not bad, f"{len(rows)} lines, 4 crafted jobs; {bad[:3]}"
+
+
+@check("SM16 the words of the links table: Insee's title, the note, the own-account words and profession, the source and the date of every line are the ones read")
+def sm16(c: Ctx):
+    with open(SM.LIENS, encoding="utf-8", newline="") as f:
+        lus = {r["met_id"]: hashlib.sha256(" / ".join(r[k] for k in ("titres_insee", "note", "qui_a_son_compte", "a_son_compte", "source", "date")).encode()).hexdigest()[:8] for r in csv.DictReader(f)}
+    bad = [f"{m}:{lus.get(m)}" for m in sorted(set(lus) | set(LIENS_TEXTES)) if lus.get(m) != LIENS_TEXTES.get(m)]
+    return not bad, f"{len(lus)} lines; read again, then: {bad[:3]}" if bad else f"{len(lus)} lines"
 
 
 @check("SM6 robustness: no salary file -> empty tables and no block, the build goes on (Codex, PR #148); an older warehouse still serves (#150)")
