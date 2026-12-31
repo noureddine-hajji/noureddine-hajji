@@ -25,6 +25,9 @@ from .observee import BOUT_SOURCES
 
 LICENCE_OUVERTE = "Licence Ouverte / Open Licence 2.0"
 ODBL = "Open Database License (ODbL) 1.0"
+# the ministry's legal notice (read on 31 December 2026): Licence Ouverte 2.0, the information kept whole, the ministry and the date cited, and this
+# sentence on the rights; no commercial or advertising use: to be read again if the site stops being free and without advertising
+LICENCE_JUSTICE = "ministère de la Justice, droits de reproduction réservés et strictement limités (Licence Ouverte 2.0)"
 
 SOURCES = (
     {"key": "parcoursup", "title": f"Parcoursup {config.years_span('-')} : vœux et réponses des établissements", "producer": "MESR-SIES",
@@ -303,9 +306,27 @@ SOURCES = (
      "licence": "Licence Ouverte v2.0", "url": "https://www.insee.fr/fr/information/2400059"},
     {"key": "insee_pcs_titres", "title": "Insee, titres de métiers que contient chaque profession (PCS-ESE 2017 et PCS 2020)",
      "producer": "Insee", "access": "download",
-     "granularity": "profession (relevé à la main par SupCompass : seuls les titres qui prouvent les liens de 62 métiers sont cités)",
+     "granularity": "profession (relevé à la main par SupCompass : seuls les titres qui prouvent les liens de 63 métiers sont cités)",
      "keys": ("PCS-ESE",), "feeds": ("salaires_metier",), "status": "en_ligne", "sprint": "Salaires",
      "licence": "quelques titres cités, source : Insee", "url": "https://www.insee.fr/fr/information/2400059", "lu_le": "2026-12-31"},
+    # owner, 31 December 2026: two workbooks and one report he sent, read by hand; only the quoted figures are in the repository
+    # (data/metiers/soldes_categories.csv, revenus_droit.csv). The legal notices of both ministries were read the same day: the author, the service
+    # and the year are cited, no logo; the ministry of Justice also asks for the sentence written in its licence below
+    {"key": "armees_soldes", "title": "Ministère des Armées, Ecodef Statistiques n° 266 : La rémunération des personnels militaires des armées en 2023 (solde nette par catégorie de grade)",
+     "producer": "Ministère des Armées, Observatoire économique de la défense", "access": "download",
+     "granularity": "officiers, sous-officiers, militaires du rang ; France, hors gendarmerie (relevé à la main par SupCompass dans les figures 1 à 3) ; licence lue dans les mentions légales de defense.gouv.fr, data.gouv.fr ne la précise pas",
+     "keys": ("catégorie de grade",), "feeds": ("salaires_metier",), "status": "en_ligne", "sprint": "Salaires", "licence": LICENCE_OUVERTE,
+     "url": "https://www.data.gouv.fr/datasets/ecodef-ndeg-266-la-remuneration-des-personnels-militaires-des-armees-en-2023/", "lu_le": "2026-12-31"},
+    {"key": "gendarmerie_soldes", "title": "Ministère des Armées, Ecodef Statistiques n° 239 : La rémunération des personnels militaires de la Gendarmerie en 2022 (solde nette par catégorie de grade)",
+     "producer": "Ministère des Armées, Observatoire économique de la défense", "access": "download",
+     "granularity": "officiers, sous-officiers de la gendarmerie (relevé à la main par SupCompass dans les figures 3 et 6) ; licence lue dans les mentions légales de defense.gouv.fr, data.gouv.fr ne la précise pas",
+     "keys": ("catégorie de grade",), "feeds": ("salaires_metier",), "status": "en_ligne", "sprint": "Salaires", "licence": LICENCE_OUVERTE,
+     "url": "https://www.data.gouv.fr/datasets/ecodef-statistiques-ndeg239-la-remuneration-des-personnels-militaires-de-la-gendarmerie-en-2022-mars-2024/", "lu_le": "2026-12-31"},
+    {"key": "igf_igj_droit", "title": "Bilan des mesures de la loi de 2015 pour la croissance, l'activité et l'égalité des chances économiques relatives aux professions du droit (rapport, février 2026)",
+     "producer": "Inspection générale des finances (ministère de l'Économie) et Inspection générale de la justice, publié par le ministère de la Justice", "access": "download",
+     "granularity": "cinq professions du droit à leur compte, 2024 (relevé à la main par SupCompass dans les tableaux 3 et 5)",
+     "keys": ("profession",), "feeds": ("salaires_metier",), "status": "en_ligne", "sprint": "Salaires", "licence": LICENCE_JUSTICE,
+     "url": "https://www.justice.gouv.fr/documentation/ressources/bilan-mesures-loi-relative-aux-professions-du-droit", "lu_le": "2026-12-31"},
     {"key": "sncf_tarifs_tgv", "title": "SNCF, Tarifs TGV INOUI et OUIGO (fourchette de prix plein tarif par origine-destination et classe)",
      "producer": "SNCF Voyageurs", "access": "download",
      "granularity": "origine-destination (code UIC) ; 2de classe, « Tarif Normal » (relevé par SupCompass à la source officielle)",
@@ -601,7 +622,11 @@ FICHES = (
         ("insee_salaires_prive_pcs", "Salaires dans le secteur privé", "l'Insee", "le salaire moyen par métier", None),
         ("insee_salaires_public_pcs", "Salaires dans la fonction publique", "l'Insee", "le salaire moyen par métier", None),
         ("insee_pcs_nomenclatures", "Anciennes listes de professions", "l'Insee", "relier un salaire à un métier", "éditions 2003 et 2017"),
-        ("insee_pcs_titres", "Titres de métiers de chaque profession", "l'Insee", "relier 62 métiers à leur propre profession", "éditions 2017 et 2020"),
+        ("insee_pcs_titres", "Titres de métiers de chaque profession", "l'Insee", "relier 63 métiers à leur propre profession", "éditions 2017 et 2020"),
+        ("armees_soldes", "Salaires des militaires", "le ministère des Armées (Observatoire économique de la défense)", "le salaire moyen des officiers, des sous-officiers et des militaires du rang", "2023"),
+        ("gendarmerie_soldes", "Salaires des gendarmes", "le ministère des Armées (Observatoire économique de la défense)", "le salaire moyen des officiers et des sous-officiers de la gendarmerie", "2022"),
+        ("igf_igj_droit", "Rapport sur les professions du droit", "le ministère de la Justice, pour deux inspections : celle des finances (ministère de l'Économie) et celle de la justice",
+         "le revenu des notaires et de quatre autres professions à leur compte", "2024, rapport de février 2026"),
         ("bmo", "Besoins en main-d'œuvre", "France Travail ; tableau remis en forme par SupCompass", "les projets d'embauche par métier", None),
         ("metiers_2030", "Les métiers en 2030", "France Stratégie et le ministère du Travail (Dares)", "les postes à pourvoir d'ici 2030", "édition 2022"))),
     ("Avenir des métiers, Robustesse 2035", (
@@ -764,6 +789,11 @@ def registre(con=None, textes=None, calendrier=None) -> list[dict]:
     return out
 
 
+def adresse(key: str) -> str:
+    """The address of one source of the register."""
+    return next(s["url"] for s in SOURCES if s["key"] == key)
+
+
 def is_odbl(s: dict) -> bool:
     lic = s.get("licence") or ""
     return "ODbL" in lic or "Open Database License" in lic
@@ -795,13 +825,16 @@ def data_license_md() -> str:
     lines += [f"- **{s['title']}** ({s['producer']}){' — ' + s['url'] if s.get('url') else ''}" for s in odbl]
     lines += [
         "",
-        "One small table outside the databases is an extract of Onisep's job sheets, under the ODbL as well:",
-        "`suptracker/data/metiers/salaires_debutant.csv` (its sentences on a beginner's salary, quoted word for word).",
+        "Two small tables outside the databases are extracts of Onisep's job sheets, under the ODbL as well:",
+        "`suptracker/data/metiers/salaires_debutant.csv` (its sentences on a beginner's salary, quoted word for word) and",
+        "`suptracker/data/metiers/soldes_metiers.csv` (the words that give a military job its rank).",
         "",
         "## Every other source",
         "",
         "Every other figure keeps the licence of its producer, listed below (most are under the Licence Ouverte / Open Licence 2.0",
         "of Etalab: reuse is free when the source and the date of the last update are cited). SupCompass adds no restriction.",
+        "The licence of the two workbooks of the ministry of the Armed Forces (Ecodef Statistiques n° 239 and 266) was read in the legal notice of",
+        "defense.gouv.fr on 31 December 2026: their pages on data.gouv.fr say « notspecified ».",
         "",
         "| Source | Producer | Licence |",
         "|---|---|---|",

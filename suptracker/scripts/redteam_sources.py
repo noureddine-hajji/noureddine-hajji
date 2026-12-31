@@ -90,6 +90,14 @@ def par_cle(rows):
 
 
 # ------------------------------------------------------------------ the register
+# three sources read by hand on 31 December 2026: who publishes them, what they serve, the year of the figures (the gendarmerie's is not the armed forces')
+_DEFENSE = "le ministère des Armées (Observatoire économique de la défense)"
+DITS = {"armees_soldes": (_DEFENSE, "le salaire moyen des officiers, des sous-officiers et des militaires du rang", "2023"),
+        "gendarmerie_soldes": (_DEFENSE, "le salaire moyen des officiers et des sous-officiers de la gendarmerie", "2022"),
+        "igf_igj_droit": ("le ministère de la Justice, pour deux inspections : celle des finances (ministère de l'Économie) et celle de la justice",
+                          "le revenu des notaires et de quatre autres professions à leur compte", "2024, rapport de février 2026")}
+
+
 @check("SO1 every online source has plain words, once")
 def so1(c: Ctx):
     S, bad = c.S, []
@@ -104,6 +112,8 @@ def so1(c: Ctx):
         bad.append("two sources with one name")
     if len(S.FICHES) != 7 or len({r["groupe"] for r in rows}) != 7:
         bad.append(("groups", len(S.FICHES)))
+    if {k: tuple(par_cle(rows)[k][x] for x in ("publie", "sert", "periode")) for k in DITS} != DITS or any("defense.gouv.fr" not in vues[k]["granularity"] for k in ("armees_soldes", "gendarmerie_soldes")):
+        bad.append("who publishes the pay of the military and the income of the legal professions, what it serves, its year")
     for r in rows:
         if not all(isinstance(r[k], str) and r[k].strip() for k in ("nom", "publie", "sert", "groupe", "licence_courte")):
             bad.append((r["key"], "a word missing"))
@@ -147,6 +157,8 @@ def so2(c: Ctx):
 
 
 # ------------------------------------------------------------------ the days read
+# read by hand on 31 December 2026: the sources of the salaries that no workflow downloads
+LUS_MAIN = ("insee_pcs_titres", "armees_soldes", "gendarmerie_soldes", "igf_igj_droit")
 BUILT = "2031-05-05T10:00:00+00:00"
 
 
@@ -182,7 +194,7 @@ MANIFEST = {"parcoursup_2022": {"fetched_at": "2030-01-15T23:59:00+00:00"}, "par
 ATTENDU = {"parcoursup": ("2030-01-12", "2030-01-12"), "insersup": ("2030-01-16", "2030-01-16"), "fiches_parcoursup": ("2030-01-09", "2030-02-03"),
            "rapports_publics_parcoursup": (None, "2030-03-02"), "aides_etudiantes": ("2030-02-28", "2030-02-28"), "onisep_structures": ("2030-01-20", "2030-01-20"),
            "sites_etablissements": ("2029-12-24", "2030-01-22"), "sites_concours": ("2030-01-05", "2030-01-05"), "sncf_tarifs_tgv": ("2030-01-02", "2030-01-02"),
-           "sncf_gares": ("2030-01-03", "2030-01-03"), "calendrier_parcoursup": ("2030-01-07", "2030-01-07"), "reussite_bts": ("2026-12-28", "2026-12-28"), "insee_pcs_titres": ("2026-12-31", "2026-12-31")}
+           "sncf_gares": ("2030-01-03", "2030-01-03"), "calendrier_parcoursup": ("2030-01-07", "2030-01-07"), "reussite_bts": ("2026-12-28", "2026-12-28"), **dict.fromkeys(LUS_MAIN, ("2026-12-31", "2026-12-31"))}
 
 
 def lus(S, manifest):
@@ -209,7 +221,7 @@ def so4(c: Ctx):
     if any(BUILT[:10] in (v or ()) for v in lus(S, MANIFEST).values()):
         bad.append("the day of the build given as a day of reading")
     r = par_cle(S.registre(duckdb.connect()))                       # an empty warehouse: nothing but what is written in the code, and the calendar's log
-    if len(r) != len(S.registre()) or {k for k, x in r.items() if x["lu"]} - {"reussite_bts", "insee_pcs_titres", "calendrier_parcoursup"}:
+    if len(r) != len(S.registre()) or {k for k, x in r.items() if x["lu"]} - {"reussite_bts", *LUS_MAIN, "calendrier_parcoursup"}:
         bad.append(("an empty warehouse", [k for k, x in r.items() if x["lu"]]))
     return not bad, str(bad[:4] or "refused alone")
 
@@ -308,14 +320,15 @@ def so7(c: Ctx):
     tr = json.loads(zlib.decompress(bytes(tout("SELECT data FROM transports_data", t)[0])))["lu_le"]
     want.update({a: (tr[b], tr[b]) for a, b in (("sncf_tarifs_tgv", "tarifs_tgv"), ("sncf_gares", "gares"), ("prix_carburants", "carburants"))})
     cal = sorted(x["fetched"][:10] for x in json.loads((ROOT / "data" / "calendrier" / "fetch_log.json").read_text()) if x["status"] == 200 and x["file"].endswith(".pdf"))
-    want["calendrier_parcoursup"], want["reussite_bts"], want["insee_pcs_titres"] = (cal[0], cal[-1]), ("2026-12-28",) * 2, ("2026-12-31",) * 2      # the last two: read by hand
+    want["calendrier_parcoursup"], want["reussite_bts"] = (cal[0], cal[-1]), ("2026-12-28",) * 2                    # the second and the next ones: read by hand
+    want.update(dict.fromkeys(LUS_MAIN, ("2026-12-31",) * 2))
     got = {key: (r["lu"]["du"], r["lu"]["au"]) for key, r in rows.items() if r["lu"]}
     bad += [(x, got.get(x), want.get(x)) for x in sorted(set(got) | set(want)) if got.get(x) != want.get(x)]
     # the calendar's log and the BTS note are read outside the warehouse (tracked files moved without a build): only the future is refused there
     demain = (date.today() + timedelta(days=1)).isoformat()
     fin = min((date.fromisoformat(build["built_at"][:10]) + timedelta(days=1)).isoformat(), demain)
     bad += [(x, "after the build or in the future", d) for x, d in got.items()
-            if d[1] > (demain if x in ("calendrier_parcoursup", "reussite_bts", "insee_pcs_titres") else max(fin, c.S.DEPOTS.get(x, ""))) or (d[0] or d[1]) > d[1]]
+            if d[1] > (demain if x in ("calendrier_parcoursup", "reussite_bts", *LUS_MAIN) else max(fin, c.S.DEPOTS.get(x, ""))) or (d[0] or d[1]) > d[1]]
     rates = {x for x, s in t.execute("SELECT concours, status FROM jpo_concours_site").fetchall() if s != "ok"}
     if rows["sites_concours"]["lu"].get("non_lus") != [k[1] for k in JPO.CONCOURS if k[0] in rates] or any("non_lus" in (r["lu"] or {}) for x, r in rows.items() if x != "sites_concours"):
         bad.append(("concours not read", rows["sites_concours"]["lu"], sorted(rates)))
@@ -522,6 +535,10 @@ def mutants(c):
     yield "SO1", "a deposited source let through", {"sources": m(s, 'if r["status"] == "en_ligne"}', 'if r["status"] != "prevu"}')}
     yield "SO1", "the edge of the clone as a day of deposit", {"sources": m(s, '"bmo": "2026-11-05"', '"bmo": "2026-11-29"')}
     yield "SO1", "a licence in two spellings", {"sources": m(s, '"Licence Ouverte v2.0": "Licence Ouverte 2.0", ', "")}
+    yield "SO1", "the gendarmerie's figures of another year", {"sources": m(s, 'sous-officiers de la gendarmerie", "2022")', 'sous-officiers de la gendarmerie", "2023")')}
+    yield "SO1", "what the military source serves", {"sources": m(s, '"le salaire moyen des officiers, des sous-officiers et des militaires du rang"', '"le salaire des métiers de la défense"')}
+    yield "SO1", "the inspection of the finances given to the ministry of Justice", {"sources": m(s, "celle des finances (ministère de l'Économie)", "celle des finances")}
+    yield "SO1", "where the defence's licence was read", {"sources": m(s, "dans les figures 3 et 6) ; licence lue dans les mentions légales de defense.gouv.fr, data.gouv.fr ne la précise pas", "dans les figures 3 et 6)")}
     yield "SO2", "the BTS note removed", {"sources": m(s, 'BOUT_SOURCES["BTS"]["url"]', '"https://www.enseignementsup-recherche.gouv.fr/"')}
     yield "SO2", "the concours without their sites", {"sources": m(s, 'if key == "sites_concours" else []', 'if key == "sites" else []')}
     yield "SO3", "the newest file of a source", {"sources": m(s, 'j and {"du": j["du"], "au": j["du"]}', 'j and {"du": j["au"], "au": j["au"]}')}
