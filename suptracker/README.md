@@ -11197,7 +11197,7 @@ figure changes; only the space does.
   and the texts only a screen reader reads (`.sr-only`). A copied text holds ordinary spaces (Chromium; Safari and Firefox not tested).
 - **Not covered:** a number and its noun in two elements (« <b>20</b> places »), a bubble drawn from an attribute.
 - **Links that open a new tab** say it to a screen reader (`aria-description`, `a11yTables`) when their words do not. 13 of them now end
-  with « ↗ » (12 on « Réorientation », « carte » on a formation page; owner, 31 December 2026). The Onisep links of « Les métiers visés » still show no sign.
+  with « ↗ » (12 on « Réorientation », « carte » on a formation page; owner, 31 December 2026). The Onisep links of « Les métiers visés » keep no sign (same day).
 - **The accessibility statement** names WCAG 2.2, the version axe-core is asked (`redteam_conformite.py` QC3 ties the two).
 - **The footer's links** are 44 px high on a phone (24 before), 24 px on a computer. The margins around them are smaller, so that
   « Mes vœux » keeps its height budget (`redteam_allege.py` AL8).

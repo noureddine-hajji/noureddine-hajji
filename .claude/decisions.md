@@ -795,5 +795,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   2027 map holds near a student, by type of diploma, then in alphabetical order, public, under contract or fee-charging. No access rate and no ranking.
   « Nouvelles sur la carte 2027 » holds only what the map lists first; 100 licences with a new number stand apart under « Licences réorganisées ».
 - **Arrows and the accessibility statement (sprint 10).** Owner, 31 December 2026: « Oui, j'accepte les flèches et les phrases de la page Accessibilité ». 13 links that open
-  a new tab without saying so (12 on « Réorientation », « carte » on a formation page) end with « ↗ ». The Onisep links of « Les métiers visés » have none yet. The statement names WCAG 2.2, the version
+  a new tab without saying so (12 on « Réorientation », « carte » on a formation page) end with « ↗ ». The Onisep links of « Les métiers visés » keep none:
+  « Ok, laisse les liens Onisep sans flèche » (the list can hold more than 20 jobs; a screen reader is told). The statement names WCAG 2.2, the version
   axe-core is now asked, and says that tables announce their headers. It still says « non conforme »: no RGAA audit has been made.
