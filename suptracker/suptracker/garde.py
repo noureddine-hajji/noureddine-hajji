@@ -20,11 +20,16 @@ depends on a COARSE profile only (series, two specialties, mention band, diploma
 `run` gives the same bound to an answer that must NOT be kept (one read for a student's average: personal, never shared).
 
 Nothing personal is ever kept here: the route passes only the coarse keys the CDN itself may share (cache.py: PUBLIC).
+
+`Fils` gives a route's waiting requests threads of their own, so that a long queue takes none of the 40 the other routes answer with.
 """
 from __future__ import annotations
 
+import asyncio
 import threading
 from collections import OrderedDict
+from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 
 
 class Occupe(Exception):
@@ -178,3 +183,17 @@ class Memo:
         with self._lock:
             self._stamp, self._kept, self._size = None, OrderedDict(), 0
             self.builds = self.hits = self.shared = self.refused = self.peak = self.waiting_peak = 0
+
+
+class Fils:
+    """Threads for one route whose requests may wait (30 December 2026). `places`: how many its Memo lets work or wait at once; EN_PLUS more
+    answer the refusals and the errors at once, whatever the queue. A thread is only started when a request needs it."""
+    EN_PLUS = 4
+
+    def __init__(self, nom: str, places: int):
+        self.places = places
+        self._threads = ThreadPoolExecutor(places + self.EN_PLUS, thread_name_prefix=nom)
+
+    async def appeler(self, travail):
+        """travail() in one of these threads, with the request's own context, as the server does for its other routes."""
+        return await asyncio.get_running_loop().run_in_executor(self._threads, copy_context().run, travail)
