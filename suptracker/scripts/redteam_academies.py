@@ -724,7 +724,7 @@ def ac12(c: Ctx):
 
 
 # ------------------------------------------------------------------ mutants
-REELS = ("a licence left out because of one already beside it", "one gone since the map before", "the PASS and L.AS among them", "a renumbered formation called absent", "the fee-charging absent ones not said")
+REELS = ("the département for the town", "a licence left out because of one already beside it", "one gone since the map before", "the PASS and L.AS among them", "a renumbered formation called absent", "the fee-charging absent ones not said")
 
 
 def mutants(c: Ctx):
@@ -766,7 +766,7 @@ def mutants(c: Ctx):
     yield "AC14", "called closed", {"academies": m(a, "Elles ont pu fermer, ", "Elles sont fermées, ")}
     yield "AC14", "said closed in other words", {"academies": m(a, "Certaines sont peut-être encore annoncées", "Elles ont fermé. Certaines sont peut-être encore annoncées")}
     yield "AC14", "said closed at the end", {"academies": m(a, " Leur page garde les chiffres", " Elles sont fermées. Leur page garde les chiffres")}
-    yield "AC14", "another list's count in its sentence", {"academies": m(a, 'f"Ces {n} formations étaient', 'f"Ces {len(d["types"])} formations étaient')}
+    yield "AC14", "another list's count in its sentence", {"academies": m(a, 'f"Ces {SEO.num(n)} formations étaient', 'f"Ces {len(d["types"])} formations étaient')}
     yield "AC14", "the département for the town", {"academies": m(a, "coalesce(k.commune, f.ville_etab)", "f.dep_lib")}
     yield "AC14", "no alert", {"academies": m(a, ">à vérifier</span> \"", "></span> \"")}
     yield "AC14", "open like the new ones", {"academies": m(a, "if n <= OUVERTES and not verifier", "if n <= OUVERTES")}
