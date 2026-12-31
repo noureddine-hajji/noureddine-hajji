@@ -915,6 +915,11 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   name would be missed (TP5 forbids one). `fraicheur.VEILLE`: every scheduled workflow has a limit or an exemption with its reason
   (a new scheduled workflow goes there). `scripts/bundle.py` in the data workflow: alert 230 MB, fail 240 MB of Vercel's 250 (owner, 2026-12-17: the deploy workflow prints the true unpacked size after `vercel build`, 218.9 MB that day for an estimate of about 224 MB).
   Contact cap per address (`contact.cap_address`, IPv6 /64), never the User-Agent. Red team `redteam_tenir.py` (TP1-TP11).
+- **The formation page's own limit (30 December 2026).** `/api/formation/{cod}` reads at most three formations at once
+  (`api_formations.FORMATION_GARDE`, a `garde.Memo` that keeps nothing; same formation and campaign = one reading; no turn in 10 s: the
+  503 « très demandé » the page asks again). Its waiting requests hold threads of their own (`garde.Fils`), never the 40 of the other
+  routes: a new long queue does the same. FORMATION_WAIT + the reading stays under the page's `API_WAIT_MS`. `api.formation()` is the plain function (no
+  bound), `formation_route` the route. Red team `redteam_limite_fiche.py` (LF1-LF9).
 - **Moins de chiffres, plus clair (sprint A4, owner 2026-12-06).** A search card shows ONE figure big, the profile's
   (`carteProfil` = L'essentiel's `profileRate`, red team MC13 on 652 real cards: bac général = `dblParts`: own report pair
   line incl. « Autres », an own bac général table without it = « — » (`bg_table`), else semblables, never the
