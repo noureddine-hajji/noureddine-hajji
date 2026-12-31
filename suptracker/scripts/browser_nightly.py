@@ -119,16 +119,22 @@ SUITE = {
     "vitesse": ("VT6",),
 }
 SKIP_WORDS = ("skipped", "skip (", "not installed", "non installé")
-# seconds each red team took on a GitHub runner (nightly of 2026-11-28; prive and partage: their first local runs): the shard
-# plan only, never a budget. A red team missing here counts SECONDS_DEFAULT
-SECONDS = {"a11y": 330, "insecables": 180, "interets": 45, "carterecherche": 60, "chiffres": 53, "coherence": 43, "conformite": 28, "design": 68, "evolution": 22,
-           "fiche_telephone": 20, "coordonnees": 10, "criteres": 60, "filtres": 34, "guide": 36, "langage": 245, "unchiffre": 50, "adulte": 30, "compris": 20,
-           "jury": 18, "lecteur": 550, "petits": 150, "portes": 50, "portes_ui": 30, "transfert": 12, "prive": 30, "partage": 30, "refus11": 25, "google11": 25, "sources": 20, "academies": 60, "vite11": 60, "payant": 40, "rayon": 70, "estimation": 150, "pages_courtes": 20, "unepage": 45, "allege": 45, "zone_pourquoi": 20, "debloques": 45, "ouverts": 25, "clair": 60, "reperes": 25, "pages_publiques": 30, "diplomes": 20, "apercu": 40, "vitesse_vecue": 25, "lecture": 22, "masque": 40, "reprise": 15, "kit": 20, "pistes": 25,
-           "mobile": 15, "moyenne": 23, "observee": 30, "navigation": 32, "recherche": 38, "securite": 41, "seo": 181, "tauxprofil": 35,
-           "fiche_courte": 300, "ux": 89, "visuel": 42, "vitesse": 38, "tableaux": 100, "saisie": 25, "carte_clavier": 40, "comparer_moi": 60, "nouvelle": 60, "memes_chiffres": 45, "situe_leger": 30, "situe_noms": 30, "libelles": 30, "focus_page": 250, "trois_pas": 150, "embauches": 80, "apres": 40, "pouce": 170, "vers_carte": 450, "retour": 590, "methode_courte": 320, "ouisi": 35}
+# seconds each red team took on a GitHub runner (the longer of two full suites of 2026-12-31): the shard plan only, never a budget. A
+# red team missing here counts SECONDS_DEFAULT. Out of date, they cost a run: methode_courte noted 320 s and taking 668, one runner of the
+# three carried 44 minutes and was cut at its 45. Copy the « PASS name (n s) » lines of the three jobs again when one passes 40 minutes
+SECONDS = {"a11y": 358, "academies": 12, "adulte": 93, "allege": 38, "apercu": 30, "apres": 29, "carte_clavier": 32, "carterecherche": 82, "cartes_courtes": 40,
+           "chiffres": 52, "clair": 31, "clavier_tel": 177, "coherence": 42, "comparer_moi": 14, "compris": 18, "conformite": 37, "coordonnees": 1,
+           "criteres": 120, "debloques": 13, "design": 67, "diplomes": 10, "embauches": 70, "estimation": 58, "evolution": 24, "fiche_courte": 187,
+           "fiche_telephone": 19, "filtres": 27, "focus_page": 350, "google11": 129, "guide": 32, "insecables": 112, "interets": 12, "jury": 108, "kit": 4,
+           "langage": 250, "lecteur": 546, "lecture": 22, "libelles": 28, "masque": 39, "memes_chiffres": 15, "methode_courte": 668, "mobile": 13,
+           "moyenne": 28, "navigation": 35, "nouvelle": 52, "observee": 19, "ouisi": 26, "ouverts": 18, "pages_courtes": 8, "pages_publiques": 6, "partage": 4,
+           "payant": 7, "petits": 187, "pistes": 17, "portes": 220, "portes_ui": 41, "pouce": 173, "prive": 8, "rayon": 28, "recherche": 39, "refus11": 10,
+           "reperes": 8, "reprise": 16, "retour": 378, "saisie": 13, "securite": 43, "seo": 242, "situe_leger": 11, "situe_noms": 47, "sources": 15,
+           "tableaux": 61, "tauxprofil": 40, "transfert": 13, "trois_pas": 103, "unchiffre": 49, "unepage": 10, "ux": 90, "vers_carte": 445, "visuel": 37,
+           "vite11": 136, "vitesse": 63, "vitesse_vecue": 8, "zone_pourquoi": 11}
 SECONDS_DEFAULT = 40
 DETAIL_MAX = 2000  # characters of a failure kept in the report (240 until 2026-11-30 cut MB5's reason off)
-SHARDS = 3        # the pull-request job's runners (suptracker.yml); ~13 minutes of checks each
+SHARDS = 3        # the pull-request job's runners (suptracker.yml); ~38 minutes of checks each, cut at 45
 
 
 def shard_plan(names: list[str], n: int) -> list[list[str]]:
