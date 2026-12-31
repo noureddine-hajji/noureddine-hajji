@@ -5402,7 +5402,7 @@ The nightly browser checks (`suptracker-browser.yml`) had been red for six night
 regression reach the live site. Two guards now run BEFORE the merge.
 
 - **The browser checks on every pull request.** The CI workflow (`suptracker.yml`) has a « browser » job: the 33 red teams of
-  `browser_nightly.py` on the pull request's own code and committed warehouse, split over 3 runners (`--shard i/3`, each red team
+  `browser_nightly.py` on the pull request's own code and committed warehouse, split over 4 runners (`--shard i/4`; 3 until 31 December 2026, each red team
   in exactly one shard, balanced by its measured seconds `SECONDS`, about 9 minutes each), same pinned Playwright, axe-core and
   runner image as the nightly. The « test » check waits for them. A failure keeps 2,000 characters of its reason in the report (240
   cut MB5's off).

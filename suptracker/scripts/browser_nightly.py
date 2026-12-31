@@ -122,7 +122,7 @@ SUITE = {
 SKIP_WORDS = ("skipped", "skip (", "not installed", "non installé")
 # seconds each red team took on a GitHub runner (the longer of two full suites of 2026-12-31): the shard plan only, never a budget. A
 # red team missing here counts SECONDS_DEFAULT. Out of date, they cost a run: methode_courte noted 320 s and taking 668, one runner of the
-# three carried 44 minutes and was cut at its 45. Copy the « PASS name (n s) » lines of the three jobs again when one passes 40 minutes
+# three carried 44 minutes and was cut at its 45. Copy the « PASS name (n s) » lines of the four jobs again when one passes 40 minutes
 SECONDS = {"a11y": 358, "academies": 12, "adulte": 93, "allege": 38, "apercu": 30, "apres": 29, "carte_clavier": 32, "carterecherche": 82, "cartes_courtes": 40,
            "chiffres": 52, "clair": 31, "clavier_tel": 177, "coherence": 42, "comparer_moi": 14, "compris": 18, "conformite": 37, "coordonnees": 1,
            "criteres": 120, "debloques": 13, "design": 67, "diplomes": 10, "embauches": 70, "estimation": 58, "evolution": 24, "fiche_courte": 187,
@@ -135,7 +135,7 @@ SECONDS = {"a11y": 358, "academies": 12, "adulte": 93, "allege": 38, "apercu": 3
            "vite11": 136, "vitesse": 63, "vitesse_vecue": 8, "zone_pourquoi": 11}
 SECONDS_DEFAULT = 40
 DETAIL_MAX = 2000  # characters of a failure kept in the report (240 until 2026-11-30 cut MB5's reason off)
-SHARDS = 3        # the pull-request job's runners (suptracker.yml); ~38 minutes of checks each, cut at 45
+SHARDS = 4        # the pull-request job's runners (suptracker.yml); ~32 minutes of checks each, cut at 45 (three carried 42 with focus_listes)
 
 
 def shard_plan(names: list[str], n: int) -> list[list[str]]:
