@@ -258,7 +258,7 @@ function observeeTile(o) {
 // who works abroad (review of PR 322): InserSup counts them among the leavers without a job in France; the Céreq survey counts their job.
 // Level E with a track is a prépa, computed from InserSup's rates of the schools it leads to; without one, a BPJEPS (INJEP)
 const obsAbroad = (e) => (e.stable && (e.niveau === "A" || e.niveau === "C" || (e.niveau === "E" && e.voie)) ? "Ceux qui travaillent à l'étranger comptent comme sans emploi en France : le chiffre baisse quand ils sont nombreux. "
-  : e.niveau === "D" ? "Les enquêtes du Céreq comptent aussi l'emploi à l'étranger. " : "");
+  : e.niveau === "D" ? "Les enquêtes du Céreq comptent aussi l'emploi à l'étranger. C'est une des raisons de notre correction vers le bas. " : "");
 // the card « Après la formation »: three lines (go to the end, find a job, the jobs aimed at in 2035) + what the figures are not
 // audit 12: no employment range where nothing allows checking it (observee.sans_estimation); the reason is said instead
 const OBS_SANS = { etudes: "Après cette formation, on continue presque toujours ses études. Un taux d'emploi à la sortie serait trompeur : SupCompass n'en affiche pas.",

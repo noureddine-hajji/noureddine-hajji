@@ -1623,6 +1623,12 @@ table.dp-table .dp-lib { display: block; }
 /* sprint A4: the optional fields of « Mon profil » folded under one summary (opened when one is filled) */
 .pf-fold { margin: 8px 0; }
 .pf-fold > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+/* the steps offered once the profile is saved (owner, 2026-12-30): one under the other on a phone, side by side where there is room */
+.pf-suite { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px 14px; margin-top: 14px; }
+.pf-suite h2 { grid-column: 1 / -1; margin: 0; }
+.pf-suite .btnlink { display: flex; justify-content: center; text-align: center; padding: 8px 12px; font-weight: 700; }
+.pf-suite .pf-retour { grid-column: 1 / -1; }
+.pf-suite p { margin: 5px 0 0; }
 /* sprint A4: « D'où viennent ces chiffres ? », the same block under every page that shows figures */
 .trust { max-width: 980px; margin: 16px auto 0; padding: 0 16px; font-size: var(--fs-sm); color: var(--ink); }
 .trust p { margin: 0; padding: 10px 12px; border: 2px dashed var(--line); border-radius: var(--r-sm); background: var(--surface); }
