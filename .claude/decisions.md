@@ -798,3 +798,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   a new tab without saying so (12 on « Réorientation », « carte » on a formation page) end with « ↗ ». The Onisep links of « Les métiers visés » keep none:
   « Ok, laisse les liens Onisep sans flèche » (the list can hold more than 20 jobs; a screen reader is told). The statement names WCAG 2.2, the version
   axe-core is now asked, and says that tables announce their headers. It still says « non conforme »: no RGAA audit has been made.
+- **Off the 2027 map, « à vérifier » (after sprint 10).** Owner, 31 December 2026: « Oui, ajoute le bloc « Absentes de la carte 2027 » avec une alerte "a vérifier". En effet ayant
+  fait une vérification directement sur le site internet du lycée Déodat de Séverac et les ptsi et pcsi sont bien listées comme classe prepa ». The académie pages
+  gain that fold. The text first proposed said « sans doute fermées »; after the owner's check it says that they may have closed, changed name or been
+  reorganised, and that a school may still announce them. It holds what left the map between 2026 and 2027 (15 in Toulouse, where the proposal counted 63 with
+  those already gone in 2026 and the reorganised licences).
