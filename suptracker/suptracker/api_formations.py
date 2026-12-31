@@ -330,10 +330,11 @@ COMPARE_PARALLEL, COMPARE_WAIT, COMPARE_QUEUE = 8, 8.0, 6
 COMPARE_GARDE = GD.Memo(COMPARE_BYTES, COMPARE_PARALLEL, COMPARE_WAIT, COMPARE_QUEUE)
 
 
-def _hors_carte(con, cod: str) -> int | None:
+def _hors_carte(con, cod: str, retour: bool = False) -> int | None:
     """The newest map's session when it leads the lists and the formation is not on it (liste.absentes, Mes vœux's rule)."""
     a = LST.absentes(con)
-    return a["carte_session"] if a.get("retirees") and cod in a["codes"] else None
+    # sprint 12.4: `retour`, a formation of no latest campaign whose newer rate is shown: its page's own rule (liste.presence)
+    return a["carte_session"] if a.get("retirees") and (cod in a["codes"] or (retour and LST.presence(con, cod)["retiree"])) else None
 
 
 def _compare_item(cod: str, session: int | None = None) -> dict:
@@ -356,6 +357,7 @@ def _compare_item(cod: str, session: int | None = None) -> dict:
     if not hist:
         raise HTTPException(404, "lignée inconnue")
     comp = PB.complement_fiche(rec)
+    suivant = RP.taux_suivants(con, [rec["cod_aff_form"]]).get(rec["cod_aff_form"]) if RP.page_courante(con, rec["cod_aff_form"], rec["session"]) else None
     return {"record": {k: rec.get(k) for k in
                        ("session", "cod_aff_form", "g_ea_lib_vx", "ville_etab", "fil_lib_voe_acc",
                         "lib_for_voe_ins", "lib_comp_voe_ins", "detail_forma", "lineage_id", "lineage_confidence", "fiche_url",
@@ -363,8 +365,8 @@ def _compare_item(cod: str, session: int | None = None) -> dict:
             "complement": comp, "carto_nom": _carto_nom(rec["cod_aff_form"]),
             "admis": ADM.repartition(rec), "peers": peers, "history": hist, "warnings": _warnings(rec, peers),
             # audit 10, PR 4: the 2026 rate of the page and of the card, and the map's session when the formation is off it
-            "taux_suivant": RP.taux_suivants(con, [rec["cod_aff_form"]]).get(rec["cod_aff_form"]) if rec["session"] == config.LATEST_YEAR else None,
-            "hors_carte": _hors_carte(con, rec["cod_aff_form"]),
+            "taux_suivant": suivant,
+            "hors_carte": _hors_carte(con, rec["cod_aff_form"], bool(suivant) and rec["session"] < config.LATEST_YEAR),
             # sprint V1: the State label and the cost lines the formation page shows (same answers)
             "reconnaissance": RC.for_formation(con, rec["cod_aff_form"]), "vie": vie,
             # sprint V2: the demand per place and the apprenticeship block (same answers as the formation page)

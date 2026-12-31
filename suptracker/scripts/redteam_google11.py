@@ -456,7 +456,7 @@ def mutants(c):
     yield "GO10", "a new formation's rate alone", {"seo": m_(seo, f"f'{reserve}' if sv else", "'' if sv else")}
     if not c.real:
         return
-    yield "GO10", "L'essentiel without its caveat", {"seo": m_(seo, f"</div>{{taux_bas_html(r)}}{reserve}", "</div>{taux_bas_html(r)}")}
+    yield "GO10", "L'essentiel without its caveat", {"seo": m_(seo, f"{{autre_calcul_html(r)}}{reserve}", "{autre_calcul_html(r)}")}
     yield "GO10", "the 2026 fiche without its caveat", {"seo": m_(seo, f"{{li}}</ul>{reserve}</section>') if li", "{li}</ul></section>') if li")}
     yield "GO10", "a diploma's page without its caveat", {"diplomes": m_(c.src["diplomes"], "<strong>{e(SEO.CAVEAT)}</strong> Taux", "Taux")}
     yield "GO10", "a page type nobody checks", {"seo": m_(seo, '+ ["/observatoire", "/kit"]', '+ ["/observatoire", "/kit", "/palmares"]')}
