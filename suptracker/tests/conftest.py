@@ -98,6 +98,10 @@ def _forget_warehouse():
     carte = sys.modules.get("suptracker.carte")
     if carte is not None:
         carte._COUCHE.clear()
+    for nom, garde in (("lps", "_LIGNES"), ("observatoire", "_BUILD")):      # kept once per warehouse: computed again in each file
+        module = sys.modules.get(f"suptracker.{nom}")
+        if module is not None:
+            getattr(module, garde).clear()
 
 
 def _same_warehouse_per_file():

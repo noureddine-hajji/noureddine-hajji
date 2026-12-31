@@ -704,3 +704,41 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 
 - 30 December 2026, PR 8.3: `api.py` is cut into ten parts by moving its code, as the decision of 29 December above allows. No address, answer or word
   changes (README, « The server in parts »).
+- **SC-07, a range per mention (owner, 30 December 2026)**: asked « J'adopte les fourchettes calculées pour chaque mention, avant l'arrivée des données 2026 ? », the owner
+  typed « oui, adopte les fourchettes par mention ». The message before the question said: announced right 8 times in 10, the range really held about 6 times in 10 for
+  a student without a mention in 2025; with a width per mention, about 7.5 in 10 without a mention and 9 in 10 with « très bien »; the price is clearly wider ranges without a
+  mention and with « assez bien »; when a range would be too wide, a sentence says so instead; no range shows today, only the method text changes. What it does: the « Repère » range of
+  the share of admits (« Où je me situe », bac général without an average) takes the errors of the student's own mention, and the page prints the coverage measured for that
+  mention. Measured: one width for every mention, announced at 80 %, held 58.5 % (sans mention), 62.8 % (assez bien), 86.0 % (bien) and 98.5 % (très bien) of the 2025 values.
+  Per mention: 73.9 / 75.2 / 76.9 / 84.4 %; as served 74.4 / 75.7 / 77.8 / 89.9 %. Average width in 2025: sans mention 20.5 to 30.9 points, assez bien 20.1 to 26.8,
+  bien 14.9 to 13.2, très bien 10.8 to 8.3; 16.6 to 19.8 over all, the ranges withheld included. Over the ranges really shown: 25.6 / 26.3 / 12.6 / 7.6 points.
+  2025 had been read before this choice: the method text's « testée sur 2025 sans l'avoir vue » is exact for the widths, not for the choice of one width per mention.
+  Claude's own choices under that yes, not put to the owner one by one: a range is at least one admit wide (« La fourchette de la part d'admis représente toujours au moins un admis. »); the threshold of half the scale for « trop peu d'élèves ou d'années
+  publiées pour une fourchette utile » (14.6 % of the formations sans mention); over a quarter, « fourchette large, car peu d'élèves ou peu d'années publiées » (over half of the
+  ranges sans mention or assez bien); « part des admis avec votre mention ou moins » (« part des admis sans mention » for a student without one) in place of
+  « votre mention ou moins »; the sentences added to the method text. Never an access rate by mention (candidates by mention are not published). No range shows before
+  `config.YEARS` gains 2026; it must be merged and the data rebuilt before that switch, freeze or not.
+
+- **30 December 2026, a shorter formation page (sprint 9.1): approved on the before/after screenshots (owner: « oui, publie la fiche formation plus
+  courte », answering « Je publie la fiche formation plus courte telle que sur les captures ? »).** On every screen « Y entrer » opens on « Portes ouvertes,
+  coût, dossier », then Plan B, and folds the other cards under their own titles. It changes two earlier decisions of the owner. (1) 4 December 2026,
+  « two plans B shown first »: on a phone they are now all behind « Voir les N plans B », except for an « ambitieux » or a « hors-profil », which keeps
+  the first one in view. (2) 6 December 2026 (sprint A4), « each tab opens on its answer »: « Y entrer » loses this paragraph when L'essentiel, just
+  above, already gives the profile's figure; the other tabs keep theirs. Two more points shown with the screenshots and approved with them: without a
+  profile the detail of the rates is folded, but the published rates of the three bacs stay in sight, in the title of « Tous les taux d'accès »; a fee
+  the site does not know is said (« Frais de la formation : non connus ici, à demander à l'établissement. »). Kept: outside terminale the student's own
+  estimate opens the tab (26 November 2026). An independent review scored the first version 78/100, a second one the corrected version 88/100, before
+  its last corrections; their points are locked by `redteam_fiche_courte.py`.
+- 2026-12-30 (sprint 10), the comparator with a formation no longer published. The owner accepted the sentences with one change, word for word: « définir
+  plutot le titre raccourci de celle ci que le no de la formation ». The page says « Une formation de votre comparateur ([titre]) n'est plus publiée :
+  elle n'est pas dans ce tableau. », button « La retirer du comparateur », in the plural when there are several; when none is published any more, « Les
+  formations de votre comparateur ne sont plus publiées : il n'y a rien à afficher. » The title is the one of the search cards, establishment
+  included; it is kept in the browser with the list. A list made before this change and not opened since has no title: its number is said.
+- 30 December 2026, a stored profile with neither mention nor average is no profile (it was read « assez bien »): the rule « an impossible stored
+  profile is no profile » applied, no new sentence.
+- 2026-12-30 (sprint 10), three pending decisions closed. The owner, word for word: « Oui j'accepte les trois recommandations (1, 2 et 3) et leurs textes ».
+  (1) A licence stays a solid sécurité (« solide » describes the entry, not success); for a bac pro or techno whose solid sécurités are all licences, a
+  sentence with the ministry's rate says so right after their count, in « Mes vœux » and on the one-page list, instead of the earlier warning. (2) After
+  « Enregistrer mon profil », « Et maintenant ? » offers three buttons (two outside terminale), never « Mes vœux ». (3) The card « Après la formation »
+  says that the Céreq's surveys also count jobs abroad, one reason for our correction downwards. The texts of the éducateur spécialisé and of the
+  ascensoriste, the fourth pending item, had been settled by the messages v62.

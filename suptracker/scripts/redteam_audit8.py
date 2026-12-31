@@ -124,7 +124,7 @@ def au3(c: Ctx):
     bad = []
     if "upZonesHtml(d.lecture, d.voeux, prof)" not in li:
         bad.append("the shared list has no zone summary")
-    if "upZonesHtml(L, d.voeux, prof)" not in up:
+    if "upZonesHtml(L, d.voeux, prof, seules)" not in up:
         bad.append("the one-page list draws its own summary")
     if "${zoneAxisNote(v)}" not in li:
         bad.append("the shared list does not say what a zone was read on")

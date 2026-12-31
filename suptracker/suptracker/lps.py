@@ -4,6 +4,8 @@ The LPS replaces the PASS and the L.AS in 2027: no campaign has published a figu
 fiche of each and the rules Parcoursup writes, quoted. No rate, no zone, nothing deduced. Red team scripts/redteam_google11.py."""
 from __future__ import annotations
 
+from copy import deepcopy
+
 from . import carte as CA
 from . import carte_suivie as CS
 from . import nouvelle as NV
@@ -43,8 +45,16 @@ def sante_remplacee(con) -> bool:
     return TB.kept(CS._KEPT, con, "sante", build)
 
 
+_LIGNES: dict = {}
+
+
 def lignes(con) -> list[dict]:
-    """The LPS of the newest map, by académie, town, establishment."""
+    """The LPS of the newest map, by académie, town, establishment. Read once per warehouse (the page, its JSON twin and the sitemap
+    ask it at every request, about a second each), one stamp for the whole list; the caller gets its own copy."""
+    return deepcopy(TB.kept(_LIGNES, con, "lps", TB.reponse_unique(lambda: _lignes(con))))
+
+
+def _lignes(con) -> list[dict]:
     from .diplomes import acad_label
     from . import vie as VIE
     sig = VIE.signal(con)                                  # the fee its fiche prints, in the words of the page's badge

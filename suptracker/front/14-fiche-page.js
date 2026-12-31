@@ -20,6 +20,7 @@ function viewNouvelle(d) {
 }
 
 async function viewFormation(cod, session, refresh) {
+  if (!/^\d{4}$/.test(session || "")) session = "";      // words after the number (a pasted link) are not a campaign
   // the page is never without its heading while the fiche loads (~4 s on a cold server, red team A4); the server's own summary
   // of an indexable page ([data-seo]) is kept as it is: showError relies on it (Codex). An in-place refresh (« Comparer »,
   // « Ajouter à mes vœux ») keeps the fiche on screen until the new one is ready (Codex, PR #88)
@@ -70,6 +71,17 @@ async function viewFormation(cod, session, refresh) {
   const plie26 = (html) => (html && pr26 && pr26.kind === "publie" && pr26.suivant && pr26.source !== "officiel"
     ? `<details class="more-card" id="camp-26"><summary>Campagne ${esc(s26 ? c26.session : f26.annee)} : ${s26 && f26 ? "le rapport du jury et la fiche Parcoursup" : s26 ? "le rapport du jury" : "la fiche Parcoursup"}, pour comparer</summary>
     <p class="small">Le chiffre à lire pour vous est « Pour votre profil », dans « L'essentiel ».${deux26 ? ` ${deux26}` : ""}</p>${html}</details>` : html && deux26 ? `${html}<p class="small muted" id="deux-26">${deux26}</p>` : html);
+  const places = `${quotasCard(d.quotas) || placesPrioFiche(r)}`, plPlie = !!d.quotas && !quotaMien(d.quotas) && !places.includes("places-prio");   // sprint 9: folded unless it names the student's bac
+  // sprint 9: every rate in one fold, after Plan B; right under the first card without a profile, where Plan B is only an invitation
+  const prof = store.get("profile", null), tauxTous = pli(`${profileLead(pr26) ? "" : `<p class="tab-answer">${ANS.admission}</p>`}
+  ${doubletteCard(d.doublettes, (d.suivant && d.suivant.rapport) || d.rapport, d.semblables, profileRate(d, bacProfile()))}
+  <div class="card"><h2>Chiffres officiels du ministère · ${r.session}</h2>
+    <div class="grid3">
+      <div><div class="muted small">Taux d'accès (phase principale) ${tip("taux_acces_ens")}</div><div class="big">${pct(r.taux_acces_ens)}</div>${pvLine(d.prevision, "taux_acces_ens")}</div>
+      <div><div class="muted small">${partVoieLabel(bacProfile())}</div><div class="big">${pct(r[partVoie(bacProfile())[0]])}</div>${pvLine(d.prevision, partVoie(bacProfile())[0])}</div>
+      <div><div class="muted small">Admis (toute la campagne)</div><div class="big">${fmt(r.acc_tot)}</div><div class="muted small">capacité ${fmt(r.capa_fin)}</div>${pvLine(d.prevision, "acc_tot")}</div>
+    </div></div>
+  ${plie26(`${campagneCard(d.campagne_suivante, r)}${ficheSuivanteCard(d.fiche_suivante, r)}`)}`, "Tous les taux d'accès", `${prof && !isReo(prof) ? "votre bac, vos spécialités" : "chaque bac"}, tous les candidats${c26 || f26 ? `, ${esc(r.session)} et ${esc((c26 || {}).session || f26.annee)}` : ""}`, "taux-tous", prof ? "" : tauxBacsLigne(d));
   $view.innerHTML = `
   <div class="card fhead">
     <h1 data-title="${esc(r.lib_for_voe_ins + " · " + r.g_ea_lib_vx)}">${esc(r.g_ea_lib_vx)}</h1>
@@ -92,21 +104,19 @@ async function viewFormation(cod, session, refresh) {
   ${tabbed("fiche", [
     ["admission", "Y entrer", `
   ${d.warnings.filter((w) => w.code === "low_n").map((w) => `<div class="warn">${ICONS.warn} ${esc(w.text)}</div>`).join("")}
-  ${jpoCard(d.jpo)}
-  ${decouvrirCard(d.immersion, d.handicap)}
-  <div class="card"><h2>Chiffres officiels du ministère · ${r.session}</h2>
-    <div class="grid3">
-      <div><div class="muted small">Taux d'accès (phase principale) ${tip("taux_acces_ens")}</div><div class="big">${pct(r.taux_acces_ens)}</div>${pvLine(d.prevision, "taux_acces_ens")}</div>
-      <div><div class="muted small">${partVoieLabel(bacProfile())}</div><div class="big">${pct(r[partVoie(bacProfile())[0]])}</div>${pvLine(d.prevision, partVoie(bacProfile())[0])}</div>
-      <div><div class="muted small">Admis (toute la campagne)</div><div class="big">${fmt(r.acc_tot)}</div><div class="muted small">capacité ${fmt(r.capa_fin)}</div>${pvLine(d.prevision, "acc_tot")}</div>
-    </div></div>
-  ${plie26(`${campagneCard(d.campagne_suivante, r)}${ficheSuivanteCard(d.fiche_suivante, r)}`)}
+  ${reoFirst ? "" : enBrefCard(r, d, ANS)}
+  ${prof ? "" : tauxTous}
   ${ifsiTestCard(d.aides)}
   ${reoFirst ? reoCard(d.reorientation) + ifsiFpcCard(d.aides) + (ifsiFpcCard(d.aides) ? "" : reoVaeCard()) : (store.get("profile", null) ? "" : ifsiFpcCard(d.aides))}
-  ${doubletteCard(d.doublettes, (d.suivant && d.suivant.rapport) || d.rapport, d.semblables, profileRate(d, bacProfile()))}${quotasCard(d.quotas) || placesPrioFiche(r)}
-  ${appelCard(d.appel)}
+  ${reoFirst ? enBrefCard(r, d, ANS) : ""}
+  ${plPlie ? "" : places}
   <div id="planb"></div>
-  ${offerCard(r, d.apprentissage)}
+  ${prof ? tauxTous : ""}
+  ${plPlie ? pli(places, "Places réservées", `les taux fixés pour l'égalité d'accès${quotaLimite(d.quotas)}`) : ""}
+  ${pli(`${appelCard(d.appel)}`, "Jusqu'où la liste a été appelée", "le rang du dernier candidat appelé, campagne par campagne")}
+  ${pli(`${jpoCard(d.jpo)}`, "Portes ouvertes et webinaires : le détail", "dates, horaires et sources")}
+  ${pli(`${decouvrirCard(d.immersion, d.handicap)}`, "Immersions, mini-stages, étudiants à qui parler")}
+  ${pli(`${offerCard(r, d.apprentissage)}`, "Bon à savoir", offerList(r).map(([, t]) => esc(t.toLowerCase())).join(", ") || (d.apprentissage && d.apprentissage.length ? "offres en apprentissage" : "ni internat ni apprentissage signalés"))}
   <details class="more-card"><summary><strong>Plus de chiffres sur l'admission</strong> <span class="muted small">candidats par place, ${isReo(store.get("profile", null)) ? "" : "votre moyenne parmi les admis, "}moyennes de terminale des élèves entrés, ${d.prevision && !d.prevision.passee ? "prévision, " : ""}calendrier des propositions, lycées d'origine, étapes de la sélection, comparaison avec la filière, candidats hors terminale</span></summary>
   ${tensionCard(d.tension, r.session)}
   ${isReo(store.get("profile", null)) ? "" : moyenneCard(r)}
@@ -130,7 +140,7 @@ async function viewFormation(cod, session, refresh) {
       <div class="muted small">n=${fmt(p.n_peers)}${p.unstable ? " instable" : ""}</div></div></div>`).join("")}
   </div>
   </details>
-`, ANS.admission],
+`],
     ["jury", "Ce que regarde le jury", juryHtml, ANS.jury],
     ["cout", "Combien ça coûte", coutCard(d.vie, r) + transportsCard(d.vie) + aidesCard(d.aides, d.vie) + apprentiCard(d.apprenti, isReo(store.get("profile", null))), ANS.cout],
     ["reussite", "Réussir et poursuivre", `
@@ -158,6 +168,7 @@ async function viewFormation(cod, session, refresh) {
       <td>${h.link_to_next ? lineageBadge(h.link_to_next) : `<span class="muted small">—</span>`}</td><td class="num">${fmt(h.acc_tot)}</td><td class="num">${pct(h.taux_acces_ens)}</td></tr>`).join("")}
   </table></div>${ruptureNote(d.history.map((h) => h.session))}</div>`, ANS.historique],
   ])}${nextSteps("formation", /^https:\/\//.test(r.fiche_url || "") ? [{ href: r.fiche_url, text: "Lire les attendus et les critères du jury sur la fiche Parcoursup : c'est elle qui fait foi" }] : [])}${feedbackBox("fiche")}${reportLink(r.cod_aff_form)}`;
+  $view.querySelectorAll('.summary [data-goto="admission"]:not([data-goto-card])').forEach((b) => { b.dataset.gotoCard = "taux-tous"; });   // sprint 9: the tiles of the rate and of the admits open the fold that holds them
   bindTabs("fiche");
   bindCriteres(d.criteres);
   fillTransports(d.vie);
@@ -170,7 +181,7 @@ async function viewFormation(cod, session, refresh) {
   });
   // audit 8 sixth pass (A1): the in-place refresh redraws the page; the button that held the keyboard focus gets it back
   const refocus = (sel) => () => refreshFiche().then(() => { const el = $view.querySelector(sel); if (el) el.focus(); });
-  document.getElementById("bask").onclick = () => { basket.toggle(r.cod_aff_form); refocus("#bask")(); };
+  document.getElementById("bask").onclick = () => { basket.toggle(r.cod_aff_form); basket.nomme({ [r.cod_aff_form]: basketNom(r.lib_for_voe_ins, r.g_ea_lib_vx) }); refocus("#bask")(); };
   bindVoeuButton(refocus(`[data-voeu="${r.cod_aff_form}"]`));
 }
 

@@ -641,7 +641,7 @@ def page_ok(js: str) -> tuple[bool, str]:
     vf = js[js.index("async function viewFormation("):]
     adm = vf[vf.index('["admission", "Y entrer", `'):vf.index('["jury", "Ce que regarde le jury"')]
     reu = vf[vf.index('["reussite", "Réussir et poursuivre", `'):vf.index('["emploi", "Emploi et métiers"')]
-    if "  ${jpoCard(d.jpo)}\n  ${decouvrirCard(d.immersion, d.handicap)}\n" not in adm:
+    if not re.search(r"  \$\{pli\(`\$\{jpoCard\(d\.jpo\)\}`[^\n]*\n  \$\{pli\(`\$\{decouvrirCard\(d\.immersion, d\.handicap\)\}`", adm):   # sprint 9: folds
         bad.append("decouvrirCard not right after the open days")
     if "${handicapCard(d.handicap)}" not in reu:
         bad.append("handicapCard not in « Réussir et poursuivre »")
@@ -725,7 +725,7 @@ MUTANTS = [
      "La formation est accessible : c'est la personne à qui parler de vos besoins.", "HA6"),
     ("js", "card shown empty", '  if (!ph.length && !amb) return "";', "", "HA6"),
     ("js", "unknown referent said no", '    : ha.referent === false ?', "    : ha.referent !== true ?", "HA6"),
-    ("js", "card moved after the SIES figures", "  ${jpoCard(d.jpo)}\n  ${decouvrirCard(d.immersion, d.handicap)}\n", "  ${jpoCard(d.jpo)}\n", "HA6"),
+    ("js", "card moved after the SIES figures", "  ${pli(`${decouvrirCard(d.immersion, d.handicap)}`", "  ${pli(``", "HA6"),
     ("api", "route without the blocks", '            "handicap": HA.for_formation(_con().cursor(), rec["cod_aff_form"]),\n', "", "HA7"),
     ("fp", "reader version not bumped", "VERSION = 9 ", "VERSION = 7 ", "HA7"),
 ]

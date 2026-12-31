@@ -147,6 +147,18 @@ def ex2(c: Ctx):
     return not bad, bad or "the formation's page"
 
 
+def _ecart_d():
+    """The points level D takes off the Céreq's figure, as stored by the build; None without a warehouse or its ladder."""
+    if not DB.is_file():
+        return None
+    from suptracker import robustesse_echelle13 as E13
+    db = duckdb.connect(str(DB), read_only=True)
+    try:
+        return (((E13.stored(db) or {}).get("tests") or {}).get("D") or {}).get("delta")
+    finally:
+        db.close()
+
+
 @check("EX3 « Emploi stable » of a published source is said as computed, and who works abroad is counted")
 def ex3(c: Ctx):
     pre = "const estimTag = () => '[calcul]', OBS_PORTEE = {}, obsSrc = () => 'src', obsWhen = () => '30 mois après la sortie';"
@@ -162,6 +174,17 @@ def ex3(c: Ctx):
     ab = node(c, ["obsAbroad"], "[['A', true], ['C', true], ['D', true], ['E', true], ['A', false], ['C', false], ['D', false], ['E', true, 'MPSI']].map(([niveau, stable, voie]) => obsAbroad({niveau, stable, voie}))")
     if [("sans emploi en France" in x, "Céreq comptent aussi" in x) for x in ab] != [(True, False), (True, False), (False, True), (False, False), (False, False), (False, False), (False, True), (True, False)]:
         bad.append(("abroad", ab))
+    # owner, 2026-12-30: at level D, and only there, the estimate is the Céreq's figure lowered (observee, v13): the sentence says it is ONE
+    # reason of it, in the card, never in the tile, never « la raison » nor a number of points
+    raison = "Les enquêtes du Céreq comptent aussi l'emploi à l'étranger. C'est une des raisons de notre correction vers le bas. "
+    if [x == raison for x in ab] != [False, False, True, False, False, False, True, False] or any("correction" in x for i, x in enumerate(ab) if i not in (2, 6)):
+        bad.append(("the reason of the correction", ab))
+    if c.js.count("une des raisons de notre correction") != 1 or c.js.count("${obsAbroad(") != 1 or "obsAbroad" in cut(c.js, "obsNote") + cut(c.js, "observeeTile"):
+        bad.append("the reason said out of the card")
+    if "corrigées vers le bas" not in cut(c.js, "OBS_SRC") or (ROOT / "suptracker/observee.py").read_text().count("corr = [E12._clip(v - delta) for v in vals]") != 1:
+        bad.append("level D is no longer the Céreq's figure lowered")
+    if (ecart := _ecart_d()) is not None and not ecart > 0:
+        bad.append(("the correction does not lower", ecart))
     if "${obsAbroad(e)}" not in c.js or c.js.count("comptent comme sans emploi en France") != 1:
         bad.append("abroad not wired")
     if 'masters de la discipline)` : ""} ${estimTag("calculé à partir des taux publiés par InserSup"' not in c.js:
@@ -247,6 +270,10 @@ MUTANTS = (
     ("js", "a published rate said computed", '${e.stable ? "calculé par SupCompass', '${true ? "calculé par SupCompass', "EX3"),
     ("js", "abroad not counted again", "comptent comme sans emploi en France", "ne comptent pas", "EX3"),
     ("js", "InserSup's rule said of the Céreq survey", '(e.niveau === "A" || e.niveau === "C" || (e.niveau === "E" && e.voie))', "true", "EX3"),
+    ("js", "the reason of the correction lost", " C'est une des raisons de notre correction vers le bas.", "", "EX3"),
+    ("js", "said to be the reason", "C'est une des raisons de notre correction", "C'est la raison de notre correction", "EX3"),
+    ("js", "the reason said without a correction", ': e.niveau === "D" ? "Les enquêtes', ': e.niveau ? "Les enquêtes', "EX3"),
+    ("js", "the reason in the tile", "return `<button type=\"button\" class=\"sum-tile sum-obs\"", "return `${obsAbroad(e)}<button type=\"button\" class=\"sum-tile sum-obs\"", "EX3"),
     ("js", "the prépas say nothing of who works abroad", ' || (e.niveau === "E" && e.voie)', "", "EX3"),
     ("js", "InserSup's rule said of a BPJEPS", '(e.niveau === "E" && e.voie)', 'e.niveau === "E"', "EX3"),
     ("js", "the masters' figure said published", 'masters de la discipline)` : ""} ${estimTag("calculé à partir des taux publiés par InserSup", false, true)}', 'masters de la discipline)` : ""}', "EX3"),

@@ -7,7 +7,7 @@ function profileOk(p) {
   if (!p || typeof p !== "object" || Array.isArray(p)) return false;
   if (p.statut === "reorientation") return true;
   if (!["bg", "bt", "bp"].includes(p.serie)) return false;
-  if (p.mention !== undefined && p.mention !== null && !MENTION_CODES.includes(p.mention) && validMoyenne(p.moyenne) === null) return false;
+  if (!MENTION_CODES.includes(p.mention) && validMoyenne(p.moyenne) === null) return false;      // sprint 10: no mention at all was read « assez bien »
   if (p.serie !== "bg") return true;
   return typeof p.spe1 === "string" && typeof p.spe2 === "string" && SPE_CODE.test(p.spe1) && SPE_CODE.test(p.spe2) && p.spe1 !== p.spe2;
 }
@@ -228,7 +228,9 @@ async function suggestLycee(q, marker) {
 }
 // ---- Sprint 5: the next-campaign "repère" (calibrated ranges, back-tested, never a probability) ----
 const pct0 = (v) => `${Math.round(v)} %`;
-function repereNote(cal) {
+// SC-07: `mention` = the student's own, given only when the table shows the range of the share (bac général, no average): the coverage
+// printed is the one measured for THAT mention, never the overall one (58 to 98 times in 100 from one mention to the other)
+function repereNote(cal, mention) {
   if (!cal || cal.passee) return "";        // the campaign is over (prevision.passee, as the formation page)
   const c = cal.coverage || {};
   const cv = (m) => (c[m] ? `${Math.round(100 * c[m].coverage)} %` : "—");
@@ -240,13 +242,18 @@ function repereNote(cal) {
   const txR = cal.taux && Array.isArray(cal.taux.ruptures) ? cal.taux.ruptures.filter((y) => Number.isInteger(y)) : [];
   const tx = cal.taux && Number.isInteger(cal.taux.holdout) && txR.length && txCal.length
     && (cal.taux.holdout !== cal.holdout || txCal.join() !== calYears.join()) ? cal.taux : null;
-  return `<p class="small muted">Repère ${esc(cal.target)} : fourchettes à ${Math.round(100 * cal.level)} %, ${calYears.length ? `réglées sur ${calYears.join("-")} et ` : ""}testées sur ${esc(cal.holdout)} sans l'avoir vu : ${tx ? `${cv("cdf")} des parts d'admis tombaient dans leur fourchette. Le taux d'accès a changé de calcul en ${esc(Math.max(...txR))} : sa fourchette part des seuls taux publiés depuis ${esc(Math.max(...txR))}. Sa largeur a été réglée sur ${esc(txCal.join("-"))}, puis testée sur ${esc(tx.holdout)} (${cv("taux")} dans la fourchette)${tx.holdout < Math.max(...txR) ? ", avant ce changement" : ""}.` : `${cv("taux")} des taux d'accès et ${cv("cdf")} des parts d'admis tombaient dans leur fourchette.`} Ce ne sont pas des chances d'admission. ${tip("repere")}</p>`;
+  const pm = mention && cal.cdf_by_mention && cal.cdf_by_mention[mention];
+  const part = pm && Number.isFinite(pm.coverage) ? `${mention === "sansmention" ? "Sans mention" : `Avec la mention « ${esc(MENTION_SHORT[mention])} »`}, ${Math.round(100 * pm.coverage)} % des parts d'admis tombaient dans leur fourchette. ` : "";
+  return `<p class="small muted">Repère ${esc(cal.target)} : fourchettes à ${Math.round(100 * cal.level)} %, ${calYears.length ? `réglées sur ${calYears.join("-")} et ` : ""}testées sur ${esc(cal.holdout)} sans l'avoir vu. ${part}${tx ? `Le taux d'accès a changé de calcul en ${esc(Math.max(...txR))} : sa fourchette part des seuls taux publiés depuis ${esc(Math.max(...txR))}. Sa largeur a été réglée sur ${esc(txCal.join("-"))}, puis testée sur ${esc(tx.holdout)} (${cv("taux")} dans la fourchette)${tx.holdout < Math.max(...txR) ? ", avant ce changement" : ""}.` : `${cv("taux")} des taux d'accès tombaient dans leur fourchette.`} Ce ne sont pas des chances d'admission. ${tip("repere")}</p>`;
 }
-function repereCell(f, serie) {
+function repereCell(f, serie, mention) {
   const r = f.repere;
   if (!r) return '<span class="muted">—</span>';
-  const acc = r.taux_lo != null ? `accès ${pct0(r.taux_lo)}–${pct0(r.taux_hi)}${serie !== "bg" ? " <span class=\"muted\">(tous candidats)</span>" : ""}` : "";
-  const pos = serie === "bg" && r.cdf_lo != null ? `<div>votre mention ou moins ${pct0(100 * r.cdf_lo)}–${pct0(100 * r.cdf_hi)} <span class="muted">(tous bacs)</span></div>` : "";
+  const acc = r.taux_lo != null ? `accès <span class="nowrap">${pct0(r.taux_lo)}–${pct0(r.taux_hi)}</span>${serie !== "bg" ? " <span class=\"muted\">(tous candidats)</span>" : ""}` : "";
+  const part = `part des admis ${mention === "sansmention" ? "sans mention" : "avec votre mention ou moins"} :`;
+  // SC-07: the ends are rounded outwards, so a narrow range never prints one figure twice; a range over half the scale is not sent
+  const pos = serie === "bg" && r.cdf_lo != null ? `<div>${part} <span class="nowrap">${pct0(Math.floor(100 * r.cdf_lo + 1e-3))}–${pct0(Math.ceil(100 * r.cdf_hi - 1e-3))}</span> <span class="muted">(tous bacs)${r.cdf_etat === "large" ? " ; fourchette large, car peu d'élèves ou peu d'années publiées" : ""}</span></div>`
+    : serie === "bg" && r.cdf_etat === "trop_large" ? `<div class="muted">${part} trop peu d'élèves ou d'années publiées pour une fourchette utile</div>` : "";
   // the confirmation rate was measured with the bac-général reading of the zone (calibration.zone_of):
   // only comparable for bac général (bac techno and pro use an estimated series access)
   const conf = serie === "bg" && r.zone_confirmed != null ? `<div class="muted">zone confirmée l'année suivante dans ${pct0(100 * r.zone_confirmed)} des cas comparables</div>`
@@ -593,7 +600,7 @@ async function viewParcours() {
     <div class="legend">${Object.entries(ZONES).map(([k, z]) => `<span style="color:${z.color}">${zoneMark(k)}<span class="lg-text">${z.label} (${F.filter((f) => f.zone === k).length})</span></span>`).join("")}</div>
     ${F.some((f) => f.zone === "ouvert") ? '<p class="small muted">Le losange « Accès très ouvert » se lit sur le taux seul : il peut se trouver dans l\'aire d\'une autre zone.</p>' : ""}
     ${zoneLegend()}
-    ${repereNote(s2.calibration) ? `<details class="more-card"><summary class="small">Comment les fourchettes « Repère » ont été testées</summary>${repereNote(s2.calibration)}</details>` : ""}
+    ${repereNote(s2.calibration) ? `<details class="more-card"><summary class="small">Comment les fourchettes « Repère » ont été testées</summary>${repereNote(s2.calibration, serie === "bg" && localAverage(vp) === null ? vp.mention : null)}</details>` : ""}
     ${narrow() ? `<details class="pc-plot"><summary>Voir le nuage de points</summary>${nuage}</details>` : nuage}
     <div class="scroll"><table class="stack"><tr class="stack-head"><th>Formation</th><th>Zone</th><th class="num">Taux lu pour votre bac ${tip("serie_offer")}</th><th class="num">${serie === "bg" ? "Bacs généraux" : serie === "bt" ? "Bacs technos" : "Bacs pros"} admis ${vp.moyenne !== null ? "sous votre moyenne (estimation)" : "avec votre mention ou moins"} ${tip("journey_bg")}</th><th class="num">Mention exacte</th><th class="num">${serie === "bg" ? "Bac général" : `Part ${SERIE_SHORT[serie]}`}</th><th class="num">${p.boursier ? "<strong>Boursiers</strong>" : "Boursiers"}</th><th>Votre groupe d'appel ${tip("journey_groups")}</th>${s2.calibration && !s2.calibration.passee ? `<th>Repère ${esc(s2.calibration.target)} ${tip("repere")}</th>` : ""}<th>Évolution</th><th><span class="sr-only">Actions</span></th></tr>
     ${F.slice().sort((a, b) => (b.home_academie ? 1 : 0) - (a.home_academie ? 1 : 0) || kmPos(a) - kmPos(b) || FR_COLL.compare(carteSortName(a), carteSortName(b))).slice(0, pas.montre).map((f) => `<tr><td><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${esc(f.filiere)} · ${esc(f.ville)}${f.home_academie ? ' · <span class="badge exact">votre académie</span>' : ""}${p.lycee && f.cod_uai === p.lycee.uai ? ` · <span class="badge exact">dans votre lycée${f.pct_etab_orig != null ? ` · ${fmt(f.pct_etab_orig)} % des admis en venaient` : ""}</span>` : ""}${f.non_selective && f.home_academie ? ` · ${fmt(f.pct_aca_orig)} % d'admis de l'académie` : ""}</div>${offerBadges(f, true)}</td>
@@ -601,7 +608,7 @@ async function viewParcours() {
       <td class="num" data-label="Taux lu pour votre bac">${situeTaux(f, serie)}</td><td class="num" data-label="${vp.moyenne !== null ? "Admis sous votre moyenne (estimation)" : "Admis avec votre mention ou moins"}">${bgCell(f)}${moyRange(f.position)}</td>
       <td class="num" data-label="Mention exacte">${pc1(f.exact_share)}</td><td class="num" data-label="${serie === "bg" ? "Bac général" : "Part de votre série"}">${pc1(serie === "bg" ? f.pct_bg : f.pct_serie)}</td><td class="num" data-label="Boursiers">${pc1(f.pct_boursiers)}</td>
       <td class="small" data-label="Groupe d'appel">${f.group && !f.group.ambiguous ? `${esc(String(f.group.label).replace(/\bseries\b/g, "séries"))}<div class="muted">dernier appelé : rang ${fmt(f.group.last_called_rank)}</div>` : '<span class="muted">non déterminé</span>'}</td>
-      ${s2.calibration && !s2.calibration.passee ? `<td class="small" data-label="Repère">${repereCell(f, serie)}</td>` : ""}
+      ${s2.calibration && !s2.calibration.passee ? `<td class="small" data-label="Repère">${repereCell(f, serie, vp.mention)}</td>` : ""}
       <td data-label="Évolution">${spark(f.trend, "cdf")}${spark(f.trend, "taux_acces_ens", 100, RUPT_TAUX)}</td>
       <td class="acts"><button data-pin="${esc(f.cod_aff_form)}" class="small">${W.includes(f.cod_aff_form) ? "dans mes vœux" : "ajouter à mes vœux"}</button>${PLANB_ZONES.includes(f.zone) ? `<button type="button" data-planb="${esc(f.cod_aff_form)}" class="small planb-btn" aria-expanded="false">Voir un plan B</button>` : ""}</td></tr>`).join("")}
     </table></div>${pas.bouton ? `<p>${pasBouton("allpos", pas, "formations", `Afficher ${F.length > 80 ? "les 80 premières" : `les ${fmt(F.length)}`} formations`, narrow() ? "Réduire" : "Afficher les 20 premières formations")}</p>` : ""}
@@ -677,11 +684,26 @@ async function viewParcours() {
 // audit 7 round 4 (Léa): a new profile has NO specialty nor mention chosen for the student (a hurried student saved Maths + SES,
 // « assez bien » without choosing): the lists open on « Choisissez » and the form cannot be saved until they are picked
 const PF_DEFAULT = { serie: "bg", spe1: "", spe2: "", mention: "", academie: "", boursier: false, statut: "terminale" };
+// owner, 2026-12-30: what to do once the profile is saved: real buttons (the former step was an 18 px link in the text). One yellow button a page:
+// the way back to the formation the student came from, else the first step
+function pfSuite(p, retour) {
+  const pas = isReo(p) ? [["#/reorientation", "Voir les formations"], ["#/interets", "Je ne sais pas quoi faire"]]
+    : [["#/parcours", "Voir où je me situe", "Les filières qui recrutent votre profil, puis leurs formations avec votre zone."],
+      ["#/carte", "Chercher une formation", "Vous avez déjà une idée : un diplôme, une ville, une école."],
+      ["#/interets", "Je ne sais pas quoi faire", "Partez de ce que vous aimez."]];
+  return `<div class="pf-suite"><h2>Et maintenant ?</h2>${retour}${pas.map(([href, mots, aide], i) => `<div><a class="btnlink${i || retour ? "" : " primary"}" href="${href}"${aide ? ` aria-describedby="pf-pas-${i}"` : ""}>${mots}</a>${aide ? `<p class="small" id="pf-pas-${i}">${aide}</p>` : ""}</div>`).join("")}</div>`;
+}
+// a stored profile refused only for its missing mention: the form keeps the rest, nothing is saved before « Enregistrer »
+function profilSansMention() {
+  let p = null;
+  try { p = JSON.parse(lsStore().getItem("profile")); } catch (_) { return null; }
+  return !profileOk(p) && p && typeof p === "object" && profileOk({ ...p, mention: "ab" }) ? { ...p, mention: "", moyenne: null } : null;
+}
 async function viewProfil() {
   $view.dataset.rendered = "profil:loading";                           // marker before the first await (navigation races)
   JV = JV || await api("/api/journey/vocab");
   if ($view.dataset.rendered !== "profil:loading") return;
-  let draft = null, justSaved = false, confirmErase = false, confirmEraseAll = false, eraseSeul = false;
+  let draft = profilSansMention(), justSaved = false, confirmErase = false, confirmEraseAll = false, eraseSeul = false;
   const sugg = store.get("profilDraft", null);                        // the lycée picked from a search, before any profile (review)
   if (sugg) {
     store.set("profilDraft", null);
@@ -703,14 +725,15 @@ async function viewProfil() {
         <li><strong>Carte des formations</strong>chaque formation colorée selon votre zone</li>
         <li><strong>Mes vœux</strong>votre liste comptée en vœux de sécurité, cibles et ambitieux</li>
         <li><strong>Où je me situe</strong>les filières qui recrutent votre profil, formation par formation</li>`;
+    const retour = pfOrigine ? `<a class="btnlink primary pf-retour" href="#/f/${esc(pfOrigine)}">Revenir à la formation que vous regardiez</a>` : "";
     $view.innerHTML = `<div class="pf-page">${partageNeufHtml()}${partageAvantHtml()}
     <div class="card"><h1>Mon profil</h1>
       <p>SupCompass lit les chiffres officiels de Parcoursup pour vous : vos réponses servent à placer chaque formation par rapport aux admis des années passées. Ce sont des repères, jamais des chances d'admission.</p>
-      ${has ? `<p class="info">Profil ${justSaved ? "enregistré" : "en place"} : <strong>${profileLine(p, serie)}</strong>. Chaque modification est enregistrée aussitôt.${pfOrigine ? ` <a class="btnlink primary pf-retour" href="#/f/${esc(pfOrigine)}">Revenir à la formation que vous regardiez</a>` : ""}${justSaved ? ` <a class="pf-next" href="${isReo(p) ? "#/reorientation" : "#/parcours"}">Étape suivante : ${isReo(p) ? "voir les formations" : "voir où vous vous situez"} →</a>` : ""}</p>`
+      ${has ? `<p class="info">Profil ${justSaved ? "enregistré" : "en place"} : <strong>${profileLine(p, serie)}</strong>. Chaque modification est enregistrée aussitôt.${retour && !justSaved ? ` ${retour}` : ""}</p>${justSaved ? pfSuite(p, retour) : ""}`
         : `<p class="info">Pas encore de profil : les pages affichent des chiffres généraux. Remplissez les champs ci-dessous puis enregistrez.</p>`}</div>
     ${profileForm(p, has)}
     ${has ? `<div class="card"><h2>Ce que votre profil change</h2><ul class="pf-uses">${uses}</ul>
-      <p class="toolbar">${isReo(p) ? '<a class="btnlink" href="#/reorientation">Voir les formations</a>' : '<a class="btnlink" href="#/parcours">Où je me situe</a><a class="btnlink" href="#/carte">Explorer les formations</a>'}<a class="btnlink" href="#/voeux">Mes vœux</a></p></div>` : ""}
+      <p class="toolbar">${justSaved ? "" : isReo(p) ? '<a class="btnlink" href="#/reorientation">Voir les formations</a>' : '<a class="btnlink" href="#/parcours">Où je me situe</a><a class="btnlink" href="#/carte">Explorer les formations</a>'}<a class="btnlink" href="#/voeux">Mes vœux</a></p></div>` : ""}
     <div class="card"><h2>Ce que devient votre profil</h2>
       <ul class="small">
         <li>Il reste dans ce navigateur : pas de compte, pas d'adresse e-mail.</li>
@@ -869,7 +892,7 @@ async function viewProfil() {
       draft = st === "reorientation" ? { ...readForm(asTerminale, p, serie, lyc, form, null), statut: "reorientation" }
         : { ...(draft || {}), academie: fd.get("academie") || "", statut: "terminale" };
     } else if (st === "reorientation") store.set("profile", { ...raw, statut: "reorientation" });
-    else if (raw.serie || raw.spe1 || raw.voie) store.set("profile", { ...raw, statut: "terminale" });
+    else if (raw.serie || raw.spe1 || raw.voie) { store.set("profile", { ...raw, statut: "terminale" }); draft = profilSansMention(); }
     else {                                                            // no bac field was ever entered: ask for them, keep the rest
       const keep = Object.fromEntries(["academie", "lycee", "boursier"].filter((k) => raw[k] != null).map((k) => [k, raw[k]]));
       store.set("profile", null); draft = { ...keep, statut: "terminale" };

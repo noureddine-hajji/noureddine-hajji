@@ -22,8 +22,9 @@
      honoured; an archived capture already read is never downloaded again.
   J8 plumbing: workflow (daily schedule, request push on a claude/ branch, data/jpo committed), build, API, fingerprint (Onisep
      versions, site extracts, each site's status, never a check date), vercelignore, source register, README, CLAUDE.md, tests.
-  J9 real data (--real, when data/jpo holds versions): the warehouse equals a reading of data/jpo (no stale build), every served
-     date is in the season, and the coverage of the latest campaign's formations is printed (measured, never typed).
+  J9 real data (--real, when data/jpo holds versions): the warehouse equals a reading of data/jpo (no stale build), or it is the
+     published one and equals, row for row, that reading as it was at its build (scripts/attente.py: J12), every served date is
+     in the season, and the coverage of the latest campaign's formations is printed (measured, never typed).
   J10 mutation test.
   J11 (owner, 2026-11-18) concours and placement: the concours of a formation from its Parcoursup labels (registry, folded words);
       the events of a concours page read by an INDEPENDENT oracle (an event word and a date on the same line or under a short
@@ -31,6 +32,9 @@
       official site shown only when read AND naming the concours, the season's latest dates only, passed ones flagged; the page:
       the card in « Y entrer » before the SIES indicators (never in « Combien ça coûte »), the summary line opening that tab,
       on-site and online sessions apart, the concours block escaped with « à vérifier » and https links only.
+  J12 (2026-12-30) waiting is not being wrong: on a crafted warehouse, a fetch made after the build waits (3 days at most) and says
+      so; a wrong, missing or added row, a reading the build should have had, a fiche not read again, a warehouse just built, an
+      unchanged fingerprint all still fail; with several fetches waiting, the oldest of each source counts, and none is in the future.
 """
 from __future__ import annotations
 
@@ -46,7 +50,7 @@ import sys
 import tempfile
 import time
 import types
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 import os as _os_nf, sys as _sys_nf  # noqa: E401,E402  lot 1, PR 9: Node programs through a file (nodefile.py)
 _sys_nf.path.insert(0, _os_nf.path.dirname(_os_nf.path.abspath(__file__)))
@@ -82,12 +86,16 @@ class Ctx:
     def __init__(self, db: Path | None = None, real: bool = False):
         self.db = db if db and db.exists() else None
         self.real = real
-        self.src = {"jpo": (ROOT / "suptracker" / "jpo.py").read_text(), "fetch": (ROOT / "scripts" / "jpo_fetch.py").read_text()}
+        self.src = {"jpo": (ROOT / "suptracker" / "jpo.py").read_text(), "fetch": (ROOT / "scripts" / "jpo_fetch.py").read_text(),
+                    "attente": (ROOT / "scripts" / "attente.py").read_text()}
         self.js = (ROOT / "suptracker" / "static" / "app.js").read_text()
 
     def J(self):
         import suptracker  # noqa: F401
         return load(ROOT / "suptracker" / "jpo.py", "suptracker.jpo_rt", self.src["jpo"])
+
+    def A(self):
+        return load(ROOT / "scripts" / "attente.py", "attente_rt", self.src["attente"])
 
     def F(self):
         return load(ROOT / "scripts" / "jpo_fetch.py", "jpo_fetch_rt", self.src["fetch"])
@@ -442,7 +450,7 @@ const frDate = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString("fr-FR", 
 
 @check("J6 page: escaped, passed dates marked, a period is not a date, ODbL credit, safe links, vouvoiement, no chance, no call")
 def j6(c: Ctx):
-    names = ("jpoUrl", "jpoNext", "jpoHeures", "jpoWhen", "jpoLine", "JPO_KIND", "jpoConcours", "jpoSrc", "JPO_NON_LU", "jpoCard")
+    names = ("fmt", "jpoUrl", "jpoNext", "jpoHeures", "jpoWhen", "jpoLine", "JPO_KIND", "jpoConcours", "jpoSrc", "JPO_NON_LU", "jpoCard")
     if not all(top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     J = c.J()
@@ -670,9 +678,13 @@ def j9(c: Ctx):
     mem = duckdb.connect()
     mem.execute("CREATE SCHEMA core")
     J.build(mem, ROOT / "data" / "jpo")
+    today, note = date.today(), ""
     if src.execute("SELECT * FROM jpo_date ORDER BY ALL").fetchall() != mem.execute("SELECT * FROM core.jpo_date ORDER BY ALL").fetchall():
-        return False, "the open days built differ from data/jpo and data/fiches: rebuild the warehouse"
-    today = date.today()
+        built = con.execute("SELECT value FROM meta.build WHERE key = 'built_at'").fetchone()[0]
+        ok, why = c.A().verdict(J, src, c.db, ROOT / "data" / "jpo", built, datetime.now(timezone.utc).date())
+        if not ok:
+            return False, f"the open days built differ from data/jpo and data/fiches: rebuild the warehouse ({why})"
+        note = f"{why}; "
     s = J.current_season(today)
     w0, w1 = J.window(s)
     cods = [r[0] for r in con.execute("""SELECT cod_aff_form FROM core.formation_year
@@ -690,8 +702,165 @@ def j9(c: Ctx):
         for e in b["dates"]:
             if not (w0.isoformat() <= e["date"] <= w1.isoformat()):
                 bad.append(f"{cod}: {e['date']}")
-    return not bad, (f"{n} dates read; season {w0}..{w1}: {dated}/{len(cods)} formations with a date "
+    return not bad, (f"{note}{n} dates read; season {w0}..{w1}: {dated}/{len(cods)} formations with a date "
                      f"({100 * dated / max(1, len(cods)):.1f} %), {environ} with a period from past seasons; out of season {bad[:3]}")
+
+
+# ---------------------------------------------------------------------------------------------------------------------- J12
+def rewrite(p: Path, change) -> None:
+    """The rows of a csv or csv.gz file, changed in place by `change(rows)` (which may return another list)."""
+    raw = p.read_bytes()
+    rows = list(csv.DictReader(io.StringIO((gzip.decompress(raw) if p.suffix == ".gz" else raw).decode())))
+    cols = list(rows[0])
+    text = csvtext(change(rows) or rows, cols)
+    p.write_bytes(gz(text) if p.suffix == ".gz" else text.encode())
+
+
+SOURCES = ("site", "onisep", "fiche")
+
+
+def later_fetch(d: Path, day: str = "2026-11-13", what=SOURCES, hour: str = "101500") -> None:
+    """A fetch after the build: a page changed, a new page, a new Onisep version, the fiche 8 read again with another day."""
+    if "site" in what:
+        rewrite(d / "sites" / "extraits.csv.gz", lambda rs: rs + [
+            {"uai": E, "url": "https://e.fr/jpo2", "fetched": day, "text": "JPO le samedi 20 mars 2027"},
+            {"uai": D, "url": "https://d.fr/jpo", "fetched": day, "text": "JPO le samedi 20 février 2027"}])
+    if "onisep" in what:
+        name = f"sup_{day.replace('-', '')}_onisep.csv.gz"
+        (d / "onisep" / name).write_bytes(gz(csvtext([{"uai": A, "nom": "Université A", "jpo": "le 28/11/2026"}],
+                                                     ["uai", "nom", "onisep_url", "jpo", "modif", "univ"])))
+        rewrite(d / "onisep" / "versions.csv", lambda rs: rs + [dict(rs[0], file=name, kind="sup", as_of=day, source="onisep", sha256=name)])
+    if "fiche" in what:
+        fiche_again(d, day.replace("-", "") + hour, "t8b")
+
+
+def fiche_again(d: Path, lu_le: str, text: str) -> None:
+    fd = d.parent / "fiches"
+    rewrite(fd / "textes.csv.gz", lambda rs: rs + [{"id": "t8b", "texte": "Journées portes ouvertes le samedi 23 janvier 2027."}])
+    rewrite(fd / "etat.csv", lambda rs: [dict(r, lu_le=lu_le) if r["cod_aff_form"] == "8" else r for r in rs])
+    rewrite(fd / "attendus.csv", lambda rs: [dict(r, conseils_id=text) if r["cod_aff_form"] == "8" else r for r in rs])
+
+
+@check("J12 waiting is not being wrong: a later fetch waits, 3 days at most; a wrong row, a late build or a new warehouse still fails")
+def j12(c: Ctx):
+    import duckdb
+    import entrepot
+    J, AT = c.J(), c.A()
+    built, today = "2026-11-12T17:00:00+00:00", date(2026, 11, 13)
+    fp = {}                                       # set again before each case: the fingerprint now, the database judged
+    row = f"('{E}', DATE '2027-01-16', NULL, NULL, NULL, false, 'https://e.fr/jpo2', 'site', '2026-11-12', true)"
+
+    def sql(q):
+        return lambda d, con, w: con.execute(q)
+
+    def later(day="2026-11-13", then=None, **kw):
+        def f(d, con, w):
+            later_fetch(d, day, **kw)
+            if then:
+                then(d, con, w)
+        return f
+
+    def alone(source, day, others):               # one source read on `day`, the two others on `others`
+        return later(day, later(others, what=[s for s in SOURCES if s != source]), what=[source])
+
+    def same_day(then=None):                      # a second fetch on the build's day: one page read again
+        def f(d, con, w):
+            rewrite(d / "sites" / "extraits.csv.gz", lambda rs: [r for r in rs if r["url"] != "https://e.fr/jpo2"] + [
+                {"uai": E, "url": "https://e.fr/jpo2", "fetched": "2026-11-05", "text": "JPO le samedi 13 mars 2027"},
+                {"uai": E, "url": "https://e.fr/jpo2", "fetched": "2026-11-12", "text": "JPO le samedi 20 mars 2027"}])
+            con.execute("UPDATE jpo_date SET as_of = '2026-11-05' WHERE ref_url = 'https://e.fr/jpo2'")
+            con.execute(f"UPDATE jpo_site SET checked = '2026-11-05' WHERE uai = '{E}'")
+            if then:
+                then(d, con, w)
+        return f
+
+    def held_fiche(d, con, w):                    # the warehouse holds the fiche's reading of its own day, wrongly read
+        fiche_again(d, "20261112121500", "t8b")
+        con.execute("UPDATE jpo_date SET as_of = '2026-11-12' WHERE uai = 'formation:8'")
+
+    def lost_fiche(d, con, w):                    # read in the morning, built in the evening without it
+        fiche_again(d, "20261112091500", "t8b")
+        con.execute("DELETE FROM jpo_date WHERE uai = 'formation:8'")
+
+    def other(name):
+        return lambda d, con, w: (later_fetch(d), (w / name).write_bytes(b"another file"))
+
+    def same_size(d, con, w):                     # only its content tells it from the published one
+        later_fetch(d)
+        f = w / "suptracker.duckdb"
+        f.write_bytes(f.read_bytes()[::-1])
+
+    def pointer_gone(d, con, w):
+        later_fetch(d)
+        (d.parent / "entrepot.json").unlink()
+
+    def fingerprint(v):
+        def f(d, con, w):
+            later_fetch(d)
+            fp["now"] = v
+        return f
+
+    def other_name(d, con, w):                    # a new database beside the published files
+        later_fetch(d)
+        fp["db"] = "new.duckdb"
+    # name -> (what happens after the build, today, built_at, it waits)
+    cases = {
+        "a fetch after the build": (later(), today, built, True),
+        "the third day": (later(), date(2026, 11, 16), built, True),
+        "the fourth day": (later(), date(2026, 11, 17), built, False),
+        "a reading of tomorrow": (later("2026-11-14"), today, built, False),
+        "a fetch the build should have had": (later(), date(2026, 11, 15), "2026-11-14T17:00:00+00:00", False),
+        "the same, sites and Onisep only": (later(what=SOURCES[:2]), date(2026, 11, 15), "2026-11-14T17:00:00+00:00", False),
+        "a wrong site row": (later(then=sql("UPDATE jpo_date SET debut = DATE '2027-03-14' WHERE ref_url = 'https://e.fr/jpo2'")), today, built, False),
+        "a wrong Onisep row": (later(then=sql(f"UPDATE jpo_date SET heures = '8h00 à 9h00' WHERE uai = '{A}' AND source = 'onisep' AND latest")), today, built, False),
+        "a missing Onisep row": (later(then=sql(f"DELETE FROM jpo_date WHERE uai = '{G}'")), today, built, False),
+        "an added row": (later(then=sql(f"INSERT INTO jpo_date VALUES {row}")), today, built, False),
+        "every site row lost": (later(then=sql("DELETE FROM jpo_date WHERE source LIKE 'site%'")), today, built, False),
+        "a wrong row on a fiche not read again": (later(then=sql("UPDATE jpo_date SET debut = DATE '2027-02-07' WHERE uai = 'formation:1'")), today, built, False),
+        "a wrong row on a fiche read before the build": (held_fiche, today, built, False),
+        "the rows of a fiche read before the build lost": (lost_fiche, today, built, False),
+        "a second fetch on the build's day": (same_day(), today, built, True),
+        "the same, and a wrong row on that page": (same_day(sql("UPDATE jpo_date SET debut = DATE '2027-03-14' WHERE ref_url = 'https://e.fr/jpo2'")), today, built, False),
+        "a warehouse just built": (other("suptracker.duckdb"), today, built, False),
+        "an open days' file just built": (other("rapport_textes.duckdb"), today, built, False),
+        "a warehouse just built, of the same size": (same_size, today, built, False),
+        "no published warehouse": (pointer_gone, today, built, False),
+        "the fingerprint unchanged": (fingerprint("a" * 64), today, built, False),
+        "the fingerprint unreadable": (fingerprint(""), today, built, False),
+        "a new database of another name": (other_name, today, built, False),
+        "builds stopped for a week, a fetch today": (later(then=later("2026-11-16", later("2026-11-18"))), date(2026, 11, 18), built, False),
+        "a second fetch on the build's day and one today, the third day": (same_day(later("2026-11-15")), date(2026, 11, 15), built, True),
+        "the same, the fourth day": (same_day(later("2026-11-16")), date(2026, 11, 16), built, False),
+        # a build at 3:00 may miss a reading of the evening before (6 hours, sites and Onisep by day); at 7:00 it may not
+        "read the evening before a build at 3:00": (later(hour="221500"), date(2026, 11, 14), "2026-11-14T03:00:00+00:00", True),
+        "the same, the fiche read that morning": (later(), date(2026, 11, 14), "2026-11-14T03:00:00+00:00", False),
+        "read the evening before a build at 7:00": (later(what=SOURCES[:2]), date(2026, 11, 14), "2026-11-14T07:00:00+00:00", False)}
+    for s in SOURCES:
+        cases[f"{s} alone since the third day, the rest today"] = (alone(s, "2026-11-13", "2026-11-16"), date(2026, 11, 16), built, True)
+        cases[f"{s} alone since the fourth day, the rest today"] = (alone(s, "2026-11-13", "2026-11-17"), date(2026, 11, 17), built, False)
+        cases[f"{s} alone dated next June, the rest today"] = (alone(s, "2027-06-01", "2026-11-13"), today, built, False)
+    bad = []
+    for name, (after, day, built_at, waits) in cases.items():
+        fp.update(now="b" * 64, db="suptracker.duckdb")
+        with tempfile.TemporaryDirectory() as tmp:
+            base, w = Path(tmp), Path(tmp) / "warehouse"
+            d = make_dir(base)
+            con = duckdb.connect()
+            con.execute("CREATE SCHEMA core")
+            J.build(con, d)
+            con.execute("SET schema = 'core'")
+            con.execute(f"INSERT INTO jpo_site SELECT u, 'https://x.fr/', 'ok', '2026-11-12' FROM unnest(['{B}', '{E}']) t(u)")
+            w.mkdir()
+            for f in entrepot.FICHIERS:
+                (w / f).write_bytes(f.encode())
+            entrepot.ecrire_pointeur("a/b", "entrepot-2026-11-12-" + "0" * 12,
+                                     {f: {"sha256": entrepot.sha256(w / f), "taille": len(f)} for f in entrepot.FICHIERS}, base / "entrepot.json")
+            (base / "harvest_fingerprint.txt").write_text("a" * 64 + "\n")
+            after(d, con, w)
+            ok, why = AT.verdict(J, con, w / fp["db"], d, built_at, day, fp["now"])
+        if ok != waits or (waits and "WAITS" not in why):
+            bad.append((name, ok, why))
+    return not bad, f"{len(cases)} cases; {bad[:3]}"
 
 
 # ---------------------------------------------------------------------------------------------------------------------- J10
@@ -838,7 +1007,7 @@ def j11(c: Ctx):
     if none and none.get("concours"):
         bad.append("a formation of no concours gets a concours block")
     # the page
-    names = ("jpoUrl", "jpoNext", "jpoHeures", "jpoWhen", "jpoLine", "JPO_KIND", "jpoConcours", "jpoSrc", "JPO_NON_LU", "jpoCard")
+    names = ("fmt", "jpoUrl", "jpoNext", "jpoHeures", "jpoWhen", "jpoLine", "JPO_KIND", "jpoConcours", "jpoSrc", "JPO_NON_LU", "jpoCard")
     if not all(top(c.js, n) for n in names):
         return False, "a renderer is missing from app.js"
     prog = STUB + "\n".join(top(c.js, n) for n in names) + """
@@ -869,7 +1038,10 @@ def j11(c: Ctx):
     vf = c.js[c.js.index("async function viewFormation("):]
     adm = vf[vf.index('["admission", "Y entrer", `'):vf.index('["jury", "Ce que regarde le jury"')]
     cout = vf[vf.index('["cout", "Combien ça coûte"'):vf.index('["reussite", "Réussir et poursuivre"')]
-    if "${jpoCard(d.jpo)}" not in adm or adm.index("${jpoCard(d.jpo)}") > adm.index("Chiffres officiels du ministère"):
+    # January 2027, sprint 9: the next date opens the tab (enBrefCard), its whole card is one tap away, folded, never dropped
+    eb = c.js[c.js.index("function enBrefCard("):]
+    if "${pli(`${jpoCard(d.jpo)}`" not in adm or "${jpoLine(d.jpo)}" not in eb[:eb.index("\n}\n")] \
+            or adm.count("enBrefCard(r, d, ANS)") != 2 or adm.rindex("enBrefCard(r, d, ANS)") > adm.index('${prof ? tauxTous : ""}'):
         bad.append("the open days are not in « Y entrer » before the SIES indicators")
     if "jpoCard" in cout:
         bad.append("the open days are still in « Combien ça coûte »")
@@ -970,16 +1142,48 @@ SOURCE_MUTANTS += [
     ("js", "online sessions mixed", "const surPlace = dates.filter((e) => !e.virtuel), enLigne = dates.filter((e) => e.virtuel);",
      "const surPlace = dates, enLigne = [];", "J11"),
     ("js", "card left in the cost tab", '    ["cout", "Combien ça coûte", coutCard(d.vie, r)', '    ["cout", "Combien ça coûte", jpoCard(d.jpo) + coutCard(d.vie, r)', "J11"),
-    ("js", "card after the SIES indicators", "  ${jpoCard(d.jpo)}\n  ${decouvrirCard(d.immersion, d.handicap)}\n  <div class=\"card\"><h2>Chiffres officiels du ministère",
-     "  ${decouvrirCard(d.immersion, d.handicap)}\n  <div class=\"card\"><h2>Chiffres officiels du ministère", "J11"),
-    ("js", "summary line opens the cost tab", '<button type="button" class="linkish" data-goto="admission">${txt} →</button>',
-     '<button type="button" class="linkish" data-goto="cout">${txt} →</button>', "J11"),
+    ("js", "card after the SIES indicators", '  ${reoFirst ? "" : enBrefCard(r, d, ANS)}\n', "", "J11"),
+    ("js", "card dropped from the tab", "  ${pli(`${jpoCard(d.jpo)}`, ", "  ${pli(``, ", "J11"),
+    ("js", "summary line opens the cost tab", '<button type="button" class="linkish" data-goto="admission" data-goto-card="jpo">${reste.length',
+     '<button type="button" class="linkish" data-goto="cout">${reste.length', "J11"),
+]
+
+
+SOURCE_MUTANTS += [
+    ("attente", "waiting without limit", "    if attente > WAIT_DAYS:", "    if False:", "J12"),
+    ("attente", "a week of waiting", "    if attente > WAIT_DAYS:", "    if attente > 7:", "J12"),
+    ("attente", "a reading of tomorrow waits", "    if neuf > today.isoformat():", "    if False:", "J12"),
+    ("attente", "a future reading hidden by an honest one", "    vieux, neuf = min(jours), max(jours)", "    vieux = neuf = min(jours)", "J12"),
+    ("attente", "the wait counted from the newest reading", "    vieux, neuf = min(jours), max(jours)", "    vieux = neuf = max(jours)", "J12"),
+    ("attente", "the sites' days not counted", '        ecartes |= {r["fetched"][:10] for r in lus if not garder(r["fetched"][:10])}\n', "", "J12"),
+    ("attente", "the Onisep days not counted", '                ecartes.add(v["as_of"][:10])\n', "", "J12"),
+    ("attente", "the fiches' days not counted", "        jours.add(relu[c])\n", "", "J12"),
+    ("attente", "a second fetch's day not counted", "        jours.add(fin)\n", "", "J12"),
+    ("attente", "no hour for the fetch before the build", "FETCH_HOURS = 6 ", "FETCH_HOURS = 0 ", "J12"),
+    ("attente", "a day for the fetch before the build", "FETCH_HOURS = 6 ", "FETCH_HOURS = 24 ", "J12"),
+    ("attente", "only the size of a published file is read", 'entrepot.sha256(f) != info["sha256"]', 'f.stat().st_size != info["taille"]', "J12"),
+    ("attente", "a database of another name may wait", '    if db.name != "suptracker.duckdb":', "    if False:", "J12"),
+    ("attente", "wrong rows tolerated", '    faux = [r for r in ecarts if r[7] != "fiche"]', "    faux = []", "J12"),
+    ("attente", "wrong rows of a page tolerated", " or ici.get((r[0], r[6])) != avant.get((r[0], r[6])):", ":", "J12"),
+    ("attente", "wrong Onisep rows tolerated", '            if not r[7].startswith("site") or r[0] in deja', "            if r[0] in deja", "J12"),
+    ("attente", "a page the warehouse checked that day tolerated", " or r[0] in deja or ", " or ", "J12"),
+    ("attente", "only the rows missing from the warehouse compared", "list(((bati - alors) + (alors - bati)).elements())",
+     "list((alors - bati).elements())", "J12"),
+    ("attente", "only the rows the warehouse adds compared", "list(((bati - alors) + (alors - bati)).elements())",
+     "list((bati - alors).elements())", "J12"),
+    ("attente", "a fiche not read again tolerated", 'if (r.get("lu_le") or "") >= seuil}', "}", "J12"),
+    ("attente", "a fiche the warehouse holds tolerated", " or tenus[c] == relu[c]:", ":", "J12"),
+    ("attente", "a build that missed a reading tolerated", "    if vieux < _seuil(built_at).date().isoformat():", "    if False:", "J12"),
+    ("attente", "a new warehouse may wait", "if nom != \"sources_brutes.duckdb\" and (", "if False and (", "J12"),
+    ("attente", "the open days' file not looked at", 'if nom != "sources_brutes.duckdb" and (', 'if nom == "suptracker.duckdb" and (', "J12"),
+    ("attente", "an unchanged fingerprint may wait", '    if pub.read_text(encoding="utf-8").strip() == empreinte:', "    if False:", "J12"),
+    ("attente", "an unreadable fingerprint may wait", "    if not empreinte or not pub.exists():", "    if not pub.exists():", "J12"),
 ]
 
 
 @check("J10 mutation test: every seeded bug is caught")
 def j10(c: Ctx):
-    base_bad = [fn.check_name.split()[0] for fn in CHECKS[:7] if not fn(c)[0]]
+    base_bad = [fn.check_name.split()[0] for fn in (*CHECKS[:7], j12) if not fn(c)[0]]
     if base_bad:
         return False, f"the unmutated code fails {base_bad}: mutants not counted"
     caught, missed = 0, []

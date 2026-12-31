@@ -169,20 +169,21 @@ const IN = JSON.parse(require("fs").readFileSync(0, "utf8"));
       await ouvre(p, "#/f/" + f, 600); await p.evaluate(() => window.scrollTo(0, 1800)); const lu = await lire(p); await p.evaluate(() => window.scrollTo(0, 600)); await p.waitForTimeout(300);
       await p.evaluate((h) => { document.getElementById("sr-status").textContent = "?"; window.scrollTo(0, 1800); const a = document.createElement("a"); a.href = h; document.body.appendChild(a); a.click(); a.remove(); }, autre);
       out.vite = await revient(lu);
-      await p.goto("about:blank"); p.tard = 2500; await p.goto(IN.base + "/#/f/" + f); await p.waitForSelector("[data-tabs]"); await p.waitForTimeout(400); await p.evaluate(() => window.scrollTo(0, 1800)); await p.waitForTimeout(300);
+      await p.goto("about:blank"); p.tard = 2500; await p.goto(IN.base + "/#/f/" + f); await p.waitForSelector("[data-tabs]"); await p.waitForTimeout(400); await p.evaluate(() => window.scrollTo(0, 3400)); await p.waitForTimeout(300);   // below Plan B since sprint 9
       const tot = await lire(p); await p.waitForTimeout(2900); p.tard = 0; const la = await lire(p); out.bouge = [tot, la];
       await p.evaluate((h) => { document.getElementById("sr-status").textContent = "?"; location.hash = h; }, autre); out.tardif = await revient(la); await p.context().close(); }
     if (fait("plan B")) {                                           // the screen is full of Plan B, which is not there yet on the way back: its place at once, its text when it comes
-      const p = await page({ sans: true }); await ouvre(p, "#/f/" + f, 0); await p.waitForFunction(() => { const e = document.getElementById("planb"); return e && e.getBoundingClientRect().height > 1000; });
+      const p = await page({ sans: true }); await ouvre(p, "#/f/" + f, 0); await p.waitForFunction(() => { const e = document.getElementById("planb"), d = e && e.querySelector(".pb-more"); if (d) d.open = true; return e && e.getBoundingClientRect().height > 1000; });   // folded on a phone since sprint 9: the student opens it
       const y = await p.evaluate(() => { window.scrollTo(0, scrollY + document.getElementById("planb").getBoundingClientRect().top + 200); return Math.round(scrollY); }); await p.waitForFunction((v) => history.state && history.state.y === v, y);
       const lu = await lire(p); await part(p, "#/calendrier"); const lache = await retient(p, /\/api\/planb/);
       await va(p, "goBack"); await dessinee(p); const la = await p.evaluate((t) => document.getElementById("planb").textContent.includes(t), lu[1]), y1 = await p.evaluate(() => Math.round(scrollY)), n = await lache();
       out.planb = { y, y1, la, n, voulu: lu[3], enfin: await pose(p, lu) }; await p.context().close(); }
     if (fait("tourne")) {                                           // the phone turned before Plan B comes: another length, a scroll of the browser's own; then the answer, and the phone turned back
-      const p = await page({ sans: true }); await ouvre(p, "#/f/" + f, 0); await p.waitForFunction(() => { const e = document.getElementById("planb"); return e && e.getBoundingClientRect().height > 1000; });
+      const p = await page({ sans: true }); await ouvre(p, "#/f/" + f, 0); await p.waitForFunction(() => { const e = document.getElementById("planb"), d = e && e.querySelector(".pb-more"); if (d) d.open = true; return e && e.getBoundingClientRect().height > 1000; });   // folded on a phone since sprint 9: the student opens it
       await auBout(p); const lu = await lire(p); await part(p, "#/calendrier"); const lache = await retient(p, /\/api\/planb/); await va(p, "goBack"); await dessinee(p);
       const un = await pose(p, lu), long = () => p.evaluate(() => document.documentElement.scrollHeight), l0 = await long(); await p.setViewportSize({ width: 640, height: 320 }); await p.waitForFunction(() => innerWidth === 640); const deux = await visible(p, lu), l1 = await long(), n = await lache();
-      await p.waitForFunction((l) => document.documentElement.scrollHeight > l + 300, l1); const trois = await visible(p, lu); await p.setViewportSize({ width: 320, height: 640 });
+      await p.waitForFunction((l) => document.querySelector("#planb .pb-more") && document.documentElement.scrollHeight > l, l1);   // folded: it lengthens the page by less
+      const trois = await visible(p, lu); await p.setViewportSize({ width: 320, height: 640 });
       out.tourne = { voulu: lu[3], n, l0, l1, un, deux, trois, enfin: await pose(p, lu, 320) }; await p.context().close(); }
     if (["barre", "adresse"].some(fait)) {                          // one page held, without any gesture of the student
       const p = await page({ sans: true }), haute = () => p.evaluate(() => Math.round(document.getElementById("profile-bar").getBoundingClientRect().height));
@@ -372,7 +373,7 @@ def rb8(c: Ctx):
     if not c.pret():
         return True, "skipped: no warehouse or no browser"
     f, lent = "#/f/9200", {"tard": 1200, "toutes": 400}
-    t = [[f, "#/evolution/9200", 1800, {**lent, "sans": True}, 2], [f, "#/evolution/9200", 1800, lent, 3], [f, "#/voeux", 5000, {**lent, "sans": True}, 1],
+    t = [[f, "#/evolution/9200", 1800, {**lent, "sans": True}, 2], [f, "#/evolution/9200", 1800, lent, 3], [f, "#/voeux", 3600, {**lent, "sans": True}, 1],     # below Plan B, which comes late and grows above (its own text: RB9 « planb »)
          ["#/compare", f, 800, {**lent, "sans": True}, 2], ["#/voeux", f, 4000, lent, 1]]
     o = c.place("trajets", t[:1] if c.mutant else t)
     bad = places(o)

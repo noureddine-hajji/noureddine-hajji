@@ -229,7 +229,7 @@ def af4(c: Ctx):
         bad.append("the lists' alert lacks the sans-mention note")
     if "given !== undefined ? given :" not in top(c.js, "vxSansMentionNote"):
         bad.append("the note reads the stored profile only")
-    if c.js.count("upZonesHtml(L, d.voeux, prof)") != 1 or c.js.count("upZonesHtml(d.lecture, d.voeux, prof)") != 1:
+    if c.js.count("upZonesHtml(L, d.voeux, prof, seules)") != 1 or c.js.count("upZonesHtml(d.lecture, d.voeux, prof)") != 1:
         bad.append("a list does not pass its profile")
     return not bad, "; ".join(bad) or "one-page and shared lists"
 
