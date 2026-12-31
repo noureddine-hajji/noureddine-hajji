@@ -914,3 +914,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   The sentences are Claude's, from the plan's. To confirm by the owner: the three titles (« Combien gagnent les militaires ? », « Combien gagnent les gendarmes ? » on the two
   pages of the gendarmerie, « Combien gagne-t-on à son compte dans ce métier ? »), the pilote de chasse shown as an officer with the words « L'Onisep range les pilotes de chasse parmi les officiers de l'armée de l'Air »,
   the drone pilot's two lines, « ni le revenu d'un débutant » on the five legal pages, and the library director without Onisep's sentence on a beginner's salary.
+- **1 January 2027, the legal notice cites article 1-1 of the 2004 law.** Point 6 of the trust texts of 29 December. The owner sent the Légifrance page of
+  law no. 2004-575 (version of 31 December 2026): article 1-1, in force since 23 May 2024, holds the rule on « personnes éditant à titre non professionnel ».
+  Only the article's number and the page's date changed. Point 7 (the host's phone number) is closed by the same text: 1-1, II asks a non-professional
+  publisher for the host's name and address only.

@@ -11062,6 +11062,10 @@ at most; the storage provider keeps that counter too; how to find a message agai
 
 `redteam_conformite.py` QC13 holds these texts and checks the counter's two days in both stores; changing one needs the owner's new answer.
 
+Since 1 January 2027 the legal notice cites article 1-1 of the law of 21 June 2004: the rule on publishers who are not professionals left article 6 on
+23 May 2024 (law no. 2024-449, art. 48). The owner sent the Légifrance page. Its II asks such a publisher for the host's name and address only, not its phone
+number, so the page prints none (QC1).
+
 ## Tables as a screen reader gets them (sprint 10, PR 10.1, 29 December 2026)
 
 Read in Chromium's accessibility tree on 31 pages (a computer, folds open): 457 of 553 table headers did not say whether they head a column or a
