@@ -11208,3 +11208,34 @@ degrees, and nothing said that the school charges fees. Each row, each point of 
 - **The boursiers' minimum rates « ne sont pas publiés formation par formation »** (profile, « Où je me situe »): the fiches of 10,954 of the 14,252
   formations of 2025 print theirs, and the formation page quotes it. One sentence, the same on both pages, says where to read it. No zone reads it.
 - Red team `scripts/redteam_libelles.py` (LI1-LI7, 20 mutants, `--real`; LI6 in the browser suite), `tests/test_libelles.py`.
+
+## French spaces, and the last accessibility gaps (sprint 10, 30 December 2026)
+
+On a phone, a line could begin with « : » or « % », end with « « », or cut « 20 » from « places »: 187 times on 20 pages at 360 px. No word and no
+figure changes; only the space does.
+
+- **One rule, applied when a text is drawn.** The space before `: ; ? ! » % € ↗` and after `«`, those inside « 126 650 », and the one between a number and
+  what it counts (km, min, ans, places, vœux, candidats...) become non-breaking. « en 2026 128 lycéens » is two numbers: that space stays.
+  - In the browser: `insecTxt` and `insecNode` (`front/27-navigation.js`), in the observer that already turns phones and addresses into links, before the
+    screen shows the text. `front/` keeps its ordinary spaces: write them as before.
+  - On the server: `seo.insec` and `seo.insecables`, called once, in `seo.page`, on the page's content only. The JSON answers keep our ordinary spaces.
+- **Left as they are:** attributes, fields, what a student types, the project's draft, downloaded files, addresses, the head and its JSON-LD, drawings, code,
+  and the texts only a screen reader reads (`.sr-only`). A copied text holds ordinary spaces (Chromium; Safari and Firefox not tested).
+- **Not covered:** a number and its noun in two elements (« <b>20</b> places »), a bubble drawn from an attribute.
+- **Links that open a new tab** say it to a screen reader (`aria-description`, `a11yTables`) when their words do not. 13 of them now end
+  with « ↗ » (12 on « Réorientation », « carte » on a formation page; owner, 31 December 2026). The Onisep links of « Les métiers visés » keep no sign (same day).
+- **The accessibility statement** names WCAG 2.2, the version axe-core is asked (`redteam_conformite.py` QC3 ties the two).
+- **The footer's links** are 44 px high on a phone (24 before), 24 px on a computer. The margins around them are smaller and the version number
+  shares the last row, whatever its letters, so that « Mes vœux » keeps its height budget (`redteam_allege.py` AL8, 29 px to spare on 31 December 2026).
+- **axe-core** is now asked the WCAG 2.2 rules (`wcag22aa`: 24 px targets) on 37 pages, server pages included. Only the map's marks are left out of that
+  rule: their place is their meaning, and the list beside opens the same formations. The same check (A4) now also forces a reader's own text spacing
+  (WCAG 1.4.12) and follows the keyboard on a phone (2.4.7, 2.4.11). It found one page too wide by a few pixels: the site's address on
+  the kit's pupil sheet, which now wraps.
+
+Red team `redteam_insecables.py` (IN1-IN8, 30 seeded bugs; `--real`: 30 pages at 320 and 360 px, without JavaScript too, and the same measure with the rule
+switched off), `tests/test_insecables.py`; `redteam_a11y.py` A4 and A7. The checks below compared an exact
+space with the page; they now read any, and nothing else about them changed: `moyenne` MO7, `debloques` PD8, `trois_pas` TP4, `diplomes` DP5 and DP9,
+`conformite` QC1, `masque` MQ6, `coherence` CO6, `pistes` PI5, `rayon`, `reperes`, `fiche_telephone`, `clair` MC11, `langage` LA10, `interets` IN11,
+`embauches` EM6, `petits` PT3, `estimation` ES11, `methode_courte` MC6, `vers_carte` VC3. Two more had seeded bugs that the change hid, and still catch them all:
+`fiche_courte` FC5 switches the rule off in its five « figure cut from its unit » bugs, and `focus_page` FP4 reads one phone scene on an 894 px screen,
+because the page is a little taller.

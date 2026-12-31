@@ -596,10 +596,10 @@ const { chromium, devices } = require('playwright');
     global.STEP = 'voeux';
     await p.evaluate((L) => { localStorage.setItem('voeux', JSON.stringify(L)); localStorage.setItem('profile', JSON.stringify({ statut: 'reorientation', academie: 'Lille' })); }, P.group);
     await p.goto(base + '/#/accueil'); await p.goto(base + '/#/voeux'); await p.waitForSelector('#vx-verifier .vf-list', { timeout: 120000 });
-    o.reo = await p.evaluate(() => document.getElementById('view').innerText);
+    o.reo = await p.evaluate(() => document.getElementById('view').innerText.replace(/\u00a0/g, ' '));      // the page glues its French spaces (redteam_insecables)
     await p.evaluate(() => localStorage.setItem('profile', JSON.stringify({ statut: 'terminale', serie: 'bg', spe1: 'MATHS', spe2: 'SES', mention: 'ab' })));
     await p.goto(base + '/#/accueil'); await p.goto(base + '/#/voeux'); await p.waitForSelector('#vx-verifier .vf-list', { timeout: 120000 });
-    o.term = await p.evaluate(() => document.getElementById('view').innerText);
+    o.term = await p.evaluate(() => document.getElementById('view').innerText.replace(/\u00a0/g, ' '));
   }
   global.STEP = 'profil';
   const c2 = await b.newContext({ viewport: { width: 1440, height: 900 } }); const q = await c2.newPage(); const perr = []; q.on('pageerror', (e) => perr.push(String(e)));

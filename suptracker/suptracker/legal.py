@@ -31,7 +31,7 @@ TAGLINE = "Les chiffres officiels de l'orientation post-bac, expliqués"
 PUBLISHER = "M. N. HAJJI"
 # one date a page (28 December 2026): the privacy page still said 20 December after four changes of its text. Changing the text of one of these
 # functions without its date fails QC12 of redteam_conformite.py
-UPDATED = {"a-propos": "31 décembre 2026", "mentions-legales": "31 décembre 2026", "confidentialite": "30 décembre 2026", "accessibilite": "20 décembre 2026"}
+UPDATED = {"a-propos": "31 décembre 2026", "mentions-legales": "31 décembre 2026", "confidentialite": "30 décembre 2026", "accessibilite": "31 décembre 2026"}
 HOST = {"name": "Vercel Inc.", "address": "440 N Barranca Ave #4133, Covina, CA 91723, États-Unis", "url": "https://vercel.com"}
 STORE = {"name": "Upstash, Inc.", "country": "États-Unis", "url": "https://upstash.com"}
 TILES = {"name": "OpenStreetMap Foundation", "country": "Royaume-Uni", "host": "tile.openstreetmap.org",
@@ -283,14 +283,15 @@ avec un zoom important ou sur un petit écran. Cette déclaration s'applique à 
 <h2>État de conformité</h2>
 <p>{SITE} <strong>n'a pas encore fait l'objet d'un audit de conformité</strong> au référentiel général d'amélioration de
 l'accessibilité (RGAA 4.1). En l'absence d'audit, il est déclaré <strong>non conforme</strong> au sens du RGAA, même si
-le site vise le niveau AA des règles internationales WCAG 2.1.</p>
+le site vise le niveau AA des règles internationales WCAG 2.2.</p>
 <h2>Ce qui est vérifié à chaque modification</h2>
 <ul class="legal-list">
-<li>Un contrôle automatique (outil axe-core) des règles WCAG 2.1 A et AA sur les pages principales, en thème clair et
+<li>Un contrôle automatique (outil axe-core) des règles WCAG 2.2 A et AA sur les pages principales, en thème clair et
 sombre, sur grand écran et sur téléphone.</li>
 <li>Des contrôles programmés : un seul titre principal par page, titres dans l'ordre, nom de page annoncé et focus placé
 sur le titre après chaque navigation, lien d'évitement, contrastes d'au moins 4,5:1 pour le texte, champs de formulaire
 étiquetés, affichage sans défilement horizontal à 320 pixels de large, animations réduites si vous le demandez.</li>
+<li>Des tableaux qui annoncent leurs titres de colonnes et de lignes à un lecteur d'écran.</li>
 </ul>
 <h2>Limites connues</h2>
 <ul class="legal-list">

@@ -433,6 +433,10 @@ def mutants(js: str, css: str):
     def m(old, new, txt=js):
         assert txt.count(old) == 1, f"seeded bug not found once: {old[:70]!r} ({txt.count(old)})"
         return txt.replace(old, new)
+
+    def seul(txt):
+        """The page glues its own French spaces (redteam_insecables): switched off here, so that each guard is still tested on its own."""
+        return m("  if (s !== v) n.nodeValue = s;", "", txt)
     yield "FC1", "the call's card dropped", {"js": m("${pli(`${appelCard(d.appel)}`", "${pli(``")}
     yield "FC1", "the open days unfolded", {"js": m("${pli(`${jpoCard(d.jpo)}`, ", "${jpoCard(d.jpo)}${pli(``, ")}
     yield "FC1", "the priority places dropped", {"js": m("${quotasCard(d.quotas) || placesPrioFiche(r)}", "${quotasCard(d.quotas)}")}
@@ -462,8 +466,8 @@ def mutants(js: str, css: str):
     yield "FC7", "3: the line dropped", {"js": m('prof ? "" : tauxBacsLigne(d))', '"")'), "cas": [("9200", "sans")]}
     yield "FC7", "3: the rates under Plan B", {"js": m('  ${prof ? "" : tauxTous}\n', "").replace('  ${prof ? tauxTous : ""}\n', "  ${tauxTous}\n"), "cas": [("9200", "sans")]}
     yield "FC1", "4: the sentence kept beside the profile's figure", {"js": m('${profileLead(pr26) ? "" : `<p class="tab-answer">${ANS.admission}</p>`}', '<p class="tab-answer">${ANS.admission}</p>')}
-    yield "FC7", "5: a figure cut from its unit", {"js": m("</h2>${insec(blocs.map(", "</h2>${String(blocs.map("), "cas": [("24114", "bg")]}
-    yield "FC7", "5: the same in Plan B", {"js": m("box.innerHTML = insec(`", "box.innerHTML = String(`"), "cas": [("24114", "stmg")]}
+    yield "FC7", "5: a figure cut from its unit", {"js": seul(m("</h2>${insec(blocs.map(", "</h2>${String(blocs.map(")), "cas": [("24114", "bg")]}
+    yield "FC7", "5: the same in Plan B", {"js": seul(m("box.innerHTML = insec(`", "box.innerHTML = String(`")), "cas": [("24114", "stmg")]}
     yield "FC7", "6: the caution lost beside the all-candidates rate", {"js": m("${suivAttente(sv)}${suivPeu(sv)}</span></button>", "${suivPeu(sv)}</span></button>"), "cas": [("9200", "sans")]}
     yield "FC7", "6: the same with a profile", {"js": m("sv))}${suivAttente(sv)}`", "sv))}`"), "cas": [("24114", "stmg")]}
     yield "FC6", "6: the caution lost when the 2026 rate stands in the profile's place", {"js": m("${pr && pr.attente ? `chiffre ${esc(pr.session)} pas encore recoupé · ` : \"\"}", "")}
@@ -481,9 +485,9 @@ def mutants(js: str, css: str):
     yield "FC7", "small: a fee nobody knows left unsaid", {"js": m("<p>Frais de la formation : non connus ici, à demander à l'établissement.</p>", ""), "cas": [("20736", "sans")]}
     yield "FC6", "small: « Sur place » twice in one card", {"js": m("Pour vivre sur place, comptez", "Sur place, comptez")}
     yield "FC6", "small: « A et B et C »", {"js": m('i === l.length - 1 ? " et " : ", "', '" et "')}
-    yield "FC7", "small: the average's range cut from its unit", {"js": m("${nbspPct(esc(posWhoTxt(pos, v.serie)))}", "${esc(posWhoTxt(pos, v.serie))}"), "cas": [("23265", "moy")]}
-    yield "FC7", "small: the same outside terminale", {"js": m("accès estimé ${nbspPct(pct1(d.reorientation.acces_estime))}", "accès estimé ${pct1(d.reorientation.acces_estime)}"), "cas": [("24114", "reo")]}
-    yield "FC7", "small: a fee that arrives late cut from its €", {"js": m("el.outerHTML = insec(fraisBadge(", "el.outerHTML = String(fraisBadge("), "cas": [("36401", "bg")]}
+    yield "FC7", "small: the average's range cut from its unit", {"js": seul(m("${nbspPct(esc(posWhoTxt(pos, v.serie)))}", "${esc(posWhoTxt(pos, v.serie))}")), "cas": [("23265", "moy")]}
+    yield "FC7", "small: the same outside terminale", {"js": seul(m("accès estimé ${nbspPct(pct1(d.reorientation.acces_estime))}", "accès estimé ${pct1(d.reorientation.acces_estime)}")), "cas": [("24114", "reo")]}
+    yield "FC7", "small: a fee that arrives late cut from its €", {"js": seul(m("el.outerHTML = insec(fraisBadge(", "el.outerHTML = String(fraisBadge(")), "cas": [("36401", "bg")]}
     yield "FC6", "small: the cap untold", {"js": m('x.sens === "maximum" && isNum(x.taux)', 'x.sens === "plafond" && isNum(x.taux)')}
     yield "FC6", "small: five equal criteria listed", {"js": m("first.length < 4 ? A.jury", "first.length < 9 ? A.jury")}
     # the third review (30 December 2026)

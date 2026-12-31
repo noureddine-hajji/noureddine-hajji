@@ -480,7 +480,7 @@ const { chromium } = require("playwright");
         const e = document.getElementById("tip-panneau"); if (!e) { out.push({ k, e: "closed" }); continue; }
         const r = e.getBoundingClientRect(), x = e.querySelector(".tip-texte"), a = e.querySelector("a"), f = e.querySelector("button"), A = a.getBoundingClientRect(), Z = f.getBoundingClientRect();
         const haut = document.elementFromPoint(A.left + 5, A.top + 5), pb = [];
-        if (x.textContent !== dit || a.getAttribute("href") !== "#/glossaire/methode-" + m || !(k in META.bulles ? k.split(":")[0] === m : m === "taux_acces_ens" && dit === ruptureTxt(true))) pb.push("text");
+        if (x.textContent.replace(/\u00a0/g, " ") !== dit.replace(/\u00a0/g, " ") || a.getAttribute("href") !== "#/glossaire/methode-" + m || !(k in META.bulles ? k.split(":")[0] === m : m === "taux_acces_ens" && dit === ruptureTxt(true))) pb.push("text");
         if (r.top < 0 || r.left < 0 || r.bottom > innerHeight + 1 || r.right > innerWidth + 1) pb.push("out of the screen " + [r.left, r.top, r.right, r.bottom].map(Math.round));
         if (x.scrollHeight > x.clientHeight + 1) pb.push("scrolls"); if (A.height < 44 || Z.height < 44) pb.push("under 44 px");
         if (!e.contains(haut)) pb.push("hidden"); if (document.documentElement.scrollWidth > innerWidth) pb.push("the page scrolls sideways");
@@ -565,7 +565,7 @@ const { chromium } = require("playwright");
     await p.keyboard.press("Enter");
   }
   await p.waitForTimeout(700);
-  const g = await p.evaluate(() => { const d = document.getElementById("methode-journey_zones"), r = d && d.getBoundingClientRect(); return { url: location.hash, open: !!d && d.open, whole: !!d && d.querySelector("p").textContent === META.methodology.journey_zones,
+  const g = await p.evaluate(() => { const d = document.getElementById("methode-journey_zones"), r = d && d.getBoundingClientRect(); return { url: location.hash, open: !!d && d.open, whole: !!d && d.querySelector("p").textContent.replace(/\u00a0/g, " ") === META.methodology.journey_zones.replace(/\u00a0/g, " "),
     vue: !!d && r.top >= 0 && r.top < innerHeight * 0.75, focus: document.activeElement.dataset.arrivee === "1", reste: !!document.getElementById("tip-panneau"), large: document.documentElement.scrollWidth - innerWidth }; });
   if (g.url !== "#/glossaire/methode-journey_zones" || !g.open || !g.whole || !g.vue || !g.focus || g.reste || g.large > 0) bad.push(["glossary", g]);
   await p.goBack(); await p.waitForTimeout(600); if (!/parcours/.test(p.url())) bad.push(["back", p.url()]);

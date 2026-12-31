@@ -200,9 +200,18 @@ const { chromium } = require("playwright");
     const [, p] = await open(wide, "/#/profil", P);
     await press(p, "#pf-partage", "Space", "#pf-avant h2", null);
     await press(p, "#pf-avant-mine", "Enter", "h1");
-    const [, t] = await open({ viewport: { width: 390, height: 844 } }, "/#/profil", null);           // a phone: the title is read, not cut
-    await t.locator("#pf-partage").check(); await t.evaluate(() => { sessionStorage.setItem("profile", JSON.stringify({ serie: "bg", spe1: "MATHS", spe2: "PC", mention: "ab" })); viewProfil(); });
-    await press(t, "#pf-partage-erase", "Enter", "#pf-partage-card h2", null);       // the erased page is shorter
+    // a phone: the title is read, not cut. The erased page is shorter: on the screen of height H below, its end leaves the title half out. H is
+    // measured first (a figure written here went wrong with each browser and each change of the footer: 31 December 2026)
+    const efface = async (height) => {
+      const [, t] = await open({ viewport: { width: 390, height } }, "/#/profil", null);
+      await t.locator("#pf-partage").check(); await t.evaluate(() => { sessionStorage.setItem("profile", JSON.stringify({ serie: "bg", spe1: "MATHS", spe2: "PC", mention: "ab" })); viewProfil(); });
+      return t;
+    };
+    const m = await efface(844); await m.locator("#pf-partage-erase").focus(); await m.keyboard.press("Enter"); await m.locator("#pf-partage-card h2").waitFor(); await m.waitForTimeout(700);
+    const H = await m.evaluate(() => { const r = document.querySelector("#pf-partage-card h2").getBoundingClientRect(); return Math.round(document.documentElement.scrollHeight - (r.top + scrollY) - r.height / 2); });
+    if (!(H > 500 && H < 2000)) errs.push("no screen leaves the title half out: " + H);
+    const t = await efface(Math.min(2000, Math.max(500, H)));
+    await press(t, "#pf-partage-erase", "Enter", "#pf-partage-card h2", null);
     out["titre lu"] = await t.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return document.activeElement.tagName === "H2" && r.top >= 0 && r.bottom <= innerHeight; });
   };
   // since 29 December the « i » of a method says 40 words (redteam_methode_courte): the longest text of the site is put in one, as a text without a method

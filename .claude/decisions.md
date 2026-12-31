@@ -812,3 +812,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   profile and « Où je me situe » no longer tell boursiers that the minimum rates « ne sont pas publiés formation par formation »: « Le taux minimum de
   boursiers, quand la fiche Parcoursup en publie un, est sur la page de la formation, dans « Places réservées ». » No decision is reversed: still no
   adjustment for boursiers, and no figure changes. Not done, to decide apart: a mark on that line when « boursier » is ticked, the rate in « Mes vœux ».
+- **Arrows and the accessibility statement (sprint 10).** Owner, 31 December 2026: « Oui, j'accepte les flèches et les phrases de la page Accessibilité ». 13 links that open
+  a new tab without saying so (12 on « Réorientation », « carte » on a formation page) end with « ↗ ». The Onisep links of « Les métiers visés » keep none:
+  « Ok, laisse les liens Onisep sans flèche » (the list can hold more than 20 jobs; a screen reader is told). The statement names WCAG 2.2, the version
+  axe-core is now asked, and says that tables announce their headers. It still says « non conforme »: no RGAA audit has been made.

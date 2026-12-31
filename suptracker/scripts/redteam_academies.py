@@ -536,7 +536,7 @@ const { chromium } = require('playwright');
   await ctx.route('**/tile.openstreetmap.org/**', (q) => q.abort());
   for (const [u, n] of JSON.parse(liens)) {
     const p = await ctx.newPage(); await p.goto(base + u);
-    const lu = await p.waitForFunction(() => { const m = /([\d\s\u00a0\u202f]+) formations? correspond/.exec(document.querySelector('#view').textContent); return m && m[1].replace(/\D/g, ''); }, null, { timeout: 60000 }).then((x) => x.jsonValue(), () => null);
+    const lu = await p.waitForFunction(() => { const m = /(\d[\d\s]*)\sformations?\scorrespond/.exec(document.querySelector('#view').textContent); return m && m[1].replace(/\D/g, ''); }, null, { timeout: 60000 }).then((x) => x.jsonValue(), () => null);
     out.liens.push([u, n, Number(lu)]); await p.close();
   }
   console.log(JSON.stringify(out)); await b.close();

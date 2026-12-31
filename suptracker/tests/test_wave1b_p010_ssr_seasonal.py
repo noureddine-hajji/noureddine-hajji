@@ -18,9 +18,9 @@ def test_seasonal_pages_serve_ssr_html_canonical_and_cache():
         r = cl.get(f"/{slug}")
         assert r.status_code == 200, slug
         assert f'data-page="{slug}"' in r.text
-        assert f"<h1>{SEO.esc(SEO.SEASONAL_PAGES[slug]['h1'])}</h1>" in r.text
+        assert SEO.insecables(f"<h1>{SEO.esc(SEO.SEASONAL_PAGES[slug]['h1'])}</h1>") in r.text
         assert '<link rel="canonical" href="' in r.text and f'/{slug}">' in r.text
-        assert SEO.esc(SEO.CAVEAT) in r.text
+        assert SEO.insecables(SEO.esc(SEO.CAVEAT)) in r.text
         assert r.headers.get("cache-control") == CACHE.PAGE
         h = cl.head(f"/{slug}")
         assert h.status_code == 200

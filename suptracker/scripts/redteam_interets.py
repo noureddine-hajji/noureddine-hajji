@@ -1012,6 +1012,7 @@ def in11(c: Ctx):
             bad.append((k, "page", v["h1"], v["hs"], v["tab"]))
         if sorted(v["pressed"]) != sorted(sel) or v["extra"] != "false":
             bad.append((k, "ticks", v["pressed"], v["extra"]))
+        v["fams"] = [x.replace("\u00a0", " ") for x in v["fams"]]             # the page glues its French spaces (redteam_insecables)
         if v["jobs"] != want_jobs or v["fams"] != want_fams:
             bad.append((k, "order", v["jobs"][:3], want_jobs[:3], v["fams"][:3], want_fams[:3]))
         if any(not (h.startswith("#/recherche/") or h.startswith("#/diplome/")) for h in v["links"]):

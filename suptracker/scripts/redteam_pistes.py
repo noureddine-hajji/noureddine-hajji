@@ -231,7 +231,7 @@ const { chromium, devices } = require('playwright'); const base = process.argv[1
   await p.evaluate(() => { localStorage.setItem('voeux', JSON.stringify(['4825'])); localStorage.setItem('profile', JSON.stringify({ serie: 'bg', spe1: 'MATHS', spe2: 'SES', mention: 'ab', statut: 'terminale' })); });
   await p.goto('about:blank'); await p.goto(base + '/#/une-page'); await p.waitForFunction(pret); out.avec = await p.evaluate(() => [document.querySelector('h1').textContent, document.querySelectorAll('#up-pistes .up-app-list li').length]);
   // a link of pistes alone on a device with a list: one button, « Ajouter », the list untouched; the limit said; the same link again
-  const lire = () => p.evaluate(() => [localStorage.getItem('voeux'), JSON.parse(localStorage.getItem('pistes')).length, (document.querySelector('[role=status].info') || {}).textContent || '']);
+  const lire = () => p.evaluate(() => [localStorage.getItem('voeux'), JSON.parse(localStorage.getItem('pistes')).length, ((document.querySelector('[role=status].info') || {}).textContent || '').replace(/\u00a0/g, ' ')]);
   const lien = async (i) => { await p.goto('about:blank'); await p.goto(base + '/#/transfert/i=' + i); await p.waitForSelector('#tf-install'); const t = await p.locator('main .toolbar button').allTextContents(); await p.click('#tf-install'); return [t, ...await lire()]; };
   out.lien = await lien('a1.b2'); out.encore = await lien('a1.b2');
   await p.evaluate(() => localStorage.setItem('pistes', JSON.stringify(Array.from({ length: 9 }, (_, i) => 'm' + i)))); out.plein = await lien('a1.b2.c3');
