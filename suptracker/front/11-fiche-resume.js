@@ -608,8 +608,12 @@ function absLast(f) {
 const ABSENTE_POURQUOI = "elle a pu changer de nom ou de code, être regroupée avec une autre formation ou ne plus recruter";
 const absenteText = (session) => `Absente de la carte des formations Parcoursup ${session} : ${ABSENTE_POURQUOI}. Vérifiez sur Parcoursup qu'elle existe toujours.`;
 // owner, 2026-12-22 (carte_suivie): from the 2027 map on, an initial formation off the newest map leaves the lists; its page and a
-// list that still holds it say the owner's words « sans doute fermée ou renommée »
-const RETIREE_TXT = (session) => `Absente de la carte des formations Parcoursup ${session} : formation sans doute fermée ou renommée. Elle n'apparaît plus dans les listes de SupCompass. Vérifiez sur Parcoursup.`;
+// list that still holds it say so. 31 December 2026: « à vérifier », no longer « sans doute fermée ou renommée » (the owner found on a lycée's
+// site two prépas the 2027 map had dropped). The same two sentences follow in horsCarteHtml, the comparator, Mes vœux and seo.retiree_html
+// A PASS or an L.AS (owner, 2026-12-31): the reason is known, so the page does not send the student to ask whether it still exists
+const PARTIE_TXT = (session) => `Absente de la carte des formations Parcoursup ${session}.`;
+const SANTE_SUITE = "Demandez à votre université comment entrer dans ces études.";
+const RETIREE_TXT = (session) => `Absente de la carte des formations Parcoursup ${session} : à vérifier. Elle a pu fermer, changer de nom ou être réorganisée. Demandez à l'établissement si elle est toujours proposée.`;
 const PAS_ENCORE_TXT = (session) => `Pas encore sur la carte des formations Parcoursup ${session} : les CFA ajoutent leurs formations en apprentissage pendant la campagne. Vérifiez sur Parcoursup.`;
 // audit 10, PR 2 (24 December 2026): 836 of the 1,760 were already on the 2026 map and 700 publish a 2026 figure on their fiche or in
 // their report: the sentence says what is true of each of them (absent from the ministry's figures), never « aucun chiffre publié »
@@ -656,11 +660,11 @@ function avantHtml(d) {
 // the old page names the new code, when one formation of the map carries the same name in the same establishment
 const apresHtml = (a) => (a && carteFiche({ fiche: a.fiche_url }) ? `<p class="small">Sur la carte ${esc(a.session)}, une formation du même nom existe dans cet établissement : <a href="${esc(carteFiche({ fiche: a.fiche_url }))}" target="_blank" rel="noopener noreferrer">${titreHtml(a.formation)} ↗</a>. C'est sans doute la même.</p>` : "");
 // owner, 2026-12-22: in the student's list such a formation has no zone (voeux.evaluate) and says why in the zone's own place
-const horsCarteHtml = (v) => `<span class="badge warnb">sans doute fermée ou renommée</span><p class="small vx-hc">Absente de la carte des formations Parcoursup ${esc(v.hors_carte)} : pas de zone. Vérifiez sur Parcoursup.</p>`;
+const horsCarteHtml = (v) => `<span class="badge warnb">absente de la carte ${esc(v.hors_carte)} : à vérifier</span><p class="small vx-hc">Pas de zone. Elle a pu fermer, changer de nom ou être réorganisée. Demandez à l'établissement si elle est toujours proposée.</p>`;
 function absBadge(cod) {
   // audit 7 round 8 (Sarah): the reason is readable on a phone too (tipTxt, the « i » of the other badges)
   if (!(ABS && ABS.session && ABS.codes.has(String(cod)))) return "";
-  return ABS.retirees ? `<span class="badge warnb" title="${esc(RETIREE_TXT(ABS.session))}">absente de la carte ${esc(ABS.session)} : sans doute fermée ou renommée</span>${tipTxt(RETIREE_TXT(ABS.session))}`
+  return ABS.retirees ? `<span class="badge warnb" title="${esc(RETIREE_TXT(ABS.session))}">absente de la carte ${esc(ABS.session)} : à vérifier</span>${tipTxt(RETIREE_TXT(ABS.session))}`
     : `<span class="badge warnb" title="${esc(absenteText(ABS.session))}">absente de la carte ${esc(ABS.session)} : vérifiez qu'elle existe toujours</span>${tipTxt(absenteText(ABS.session))}`;
 }
 // sprint A1 (audit of 2026-12-05): a formation outside « privé payant » whose fiche prints a year's fee of at least FRAIS.seuil

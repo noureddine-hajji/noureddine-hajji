@@ -95,7 +95,7 @@ async function viewFormation(cod, session, refresh) {
     </div>${vmNote(d.voeu_multiple)}
   </div>
   ${d.warnings.filter((w) => w.code !== "low_n").map((w) => `<div class="warn">${ICONS.warn} ${esc(w.text)}</div>`).join("")}
-  ${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(d.carte.retiree ? RETIREE_TXT(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session) : absenteText(d.carte.session))}${d.carte.lps ? ` ${lpsPhrase()}` : ""}${apresHtml(d.carte.apres)}</div>` : ""}
+  ${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(d.carte.retiree ? (d.carte.lps ? PARTIE_TXT : RETIREE_TXT)(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session) : absenteText(d.carte.session))}${d.carte.lps ? ` ${lpsPhrase()} ${SANTE_SUITE}` : ""}${apresHtml(d.carte.apres)}</div>` : ""}
   ${summaryBand(r, d)}
   <p class="small fhead-links"><label>Session <select id="sess">${years.map((y) => `<option ${y === r.session ? "selected" : ""}>${y}</option>`).join("")}</select></label>
       <button type="button" class="btn-sec fh-partager" data-partager="/formation/${esc(r.cod_aff_form)}">${ICONS.partager}<span>Partager</span></button><span data-partage-dit role="status"></span>

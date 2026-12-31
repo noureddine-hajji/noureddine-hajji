@@ -65,7 +65,7 @@ def presence(con, cod: str) -> dict:
     s = carte_session(con)
     e = CS.etat(con)
     dans = dans_carte(con, cod, s)
-    # owner, 2026-12-22: an initial formation off the newest map is out of the lists (« sans doute fermée ou renommée »); an
+    # owner, 2026-12-22: an initial formation off the newest map is out of the lists (« à vérifier »); an
     # apprenticeship offer of the session before is « pas encore sur la carte » while the apprenticeship rule waits
     pe = bool(dans is False and CS.pas_encore(con, cod, e))
     return {"session": s, "dans": dans, "retiree": bool(e["actif"] and dans is False and not pe), "pas_encore": pe,

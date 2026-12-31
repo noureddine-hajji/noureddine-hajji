@@ -591,8 +591,8 @@ function verifierCard(ids, f, cal, opts) {
   }
   const gone = f.voeux.filter((v) => v.dans_carte === false && !v.pas_encore);
   if (gone.length && f.carte_suivie) {
-    // owner, 2026-12-22 (carte_suivie): off the newest map = out of the lists, in the owner's words
-    items.push(li(look, `${gone.map((v) => nom(v.cod_aff_form)).join(", ")}&nbsp;: absente${gone.length > 1 ? "s" : ""} de la carte des formations Parcoursup ${esc(f.carte_session || "")}&nbsp;: ${gone.length > 1 ? "formations sans doute fermées ou renommées" : "formation sans doute fermée ou renommée"}. Vérifiez sur Parcoursup.`));
+    // owner, 2026-12-22 (carte_suivie): off the newest map = out of the lists; « à vérifier » since 31 December 2026
+    items.push(li(look, `${gone.map((v) => nom(v.cod_aff_form)).join(", ")}&nbsp;: absente${gone.length > 1 ? "s" : ""} de la carte des formations Parcoursup ${esc(f.carte_session || "")}, à vérifier. ${gone.length > 1 ? "Elles ont pu fermer, changer de nom ou être réorganisées. Demandez aux établissements si elles sont toujours proposées." : "Elle a pu fermer, changer de nom ou être réorganisée. Demandez à l'établissement si elle est toujours proposée."}`));
   } else if (gone.length) {
     // audit 7 round 4 (Sarah): a formation gone from the map whose (older) fiche names a vœu multiple of the list is counted apart
     // (the group is the SAME fiche campaign, multiples.compte): said, with the reason, never merged by hand

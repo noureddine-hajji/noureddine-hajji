@@ -8,10 +8,10 @@ requires-python = ">=3.12"
 dependencies = [
     # the same exact pins as requirements.txt (red team VS1-VS2; why: requirements.txt and scripts/versions.py)
     "duckdb==2.0.0",
-    "fastapi==0.168.3",
+    "fastapi==0.169.1",
     "uvicorn==0.58.0",
     "annotated-doc==0.0.7",
-    "annotated-types==0.8.0",
+    "annotated-types==0.9.0",
     "anyio==4.16.0",
     "click==8.5.1",
     "h11==0.16.0",

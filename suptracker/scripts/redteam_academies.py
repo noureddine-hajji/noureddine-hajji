@@ -14,6 +14,9 @@ AC9 titles and descriptions: one each; sentences of 30 words at most; vouvoiemen
 AC10 (--real) the page read from the stored answers = the page read from the layer; under 90 KB; the map is read once for all the pages
 AC11 (--browser) 320 and 390 px, light and dark: no error, no scroll sideways, the server's title kept, six links open on their number
 AC12 the app's view: the server's html kept, a late answer never drawn over the page opened since
+AC14 « Absentes de la carte » (owner, 31 December 2026: Lycée Déodat de Séverac still announces the PTSI and PCSI the 2027 map dropped): those of
+    the map before with published figures, re-derived in plain SQL; « à vérifier », folded, never called « fermée », never counted above
+AC15 health studies: an académie with no LPS whose PASS and L.AS all left the map says so, with their number; no other page does
 AC13 mutants: each seeded bug is caught by the check it targets
 """
 from __future__ import annotations
@@ -110,6 +113,16 @@ INVENTE = [
 AVANT_INVENTE = {"24": ("mention", ["900"]), "25": ("mention", ["901", "902"]), "26": ("mention", ["901"]), "13": ("sante", ["903"])}      # avant.liens
 
 
+def g_(cod, ville, payant=False, nom="CPGE - PTSI", etab="Lycée Absent"):
+    return {"cod": cod, "etablissement": etab, "formation": nom, "frais": "", "villes": [ville], "payant": payant}
+
+
+ABSENTES = {"Lille": [g_("902", "Roubaix"), g_("901", "Arras", True)], "Paris": [g_("903", "Paris 5e")], "Atlantide": [g_("904", "X")],
+            "Hostile" + HOSTILE: [g_("905", "Ville" + HOSTILE, nom="Nom" + HOSTILE, etab="Etab" + HOSTILE)]}
+SANTE_PARTIE = {"Lille": {"PASS": 5}, "Paris": {"PASS": 2, "Licence_Las": 3}, "Orleans-Tours": {"Licence_Las": 1}}          # Lille has an LPS
+PLI_ABSENT = re.compile(r'<details class="card dp-type dp-neuves dp-absentes"( open)?><summary><h2>(.*?)</h2>(.*?)</summary>(.*?)</details>', re.S)
+
+
 def invente(c: Ctx):
     A = c.mod(sous="inv_mod")
     if "inv" not in c._m:
@@ -121,6 +134,7 @@ def invente(c: Ctx):
         A.VIE = types.SimpleNamespace(signal=lambda con: None, frais_mot=lambda s, cod: "frais : 470 700 € par an")
         A.AV = types.SimpleNamespace(liens=lambda con: {"avant": AVANT_INVENTE, "apres": {}})
         A.LPSP = types.SimpleNamespace(sante_remplacee=lambda con: True)
+        A._absentes = lambda con: {"annee": 2029, "sante": SANTE_PARTIE, "avant": 2030, "acads": json.loads(json.dumps(ABSENTES))}
         c._m["inv"] = {x["slug"]: A.page(None, x["slug"]) for x in A.catalogue(None)["academies"]}
     return A, None, c._m["inv"]
 
@@ -167,6 +181,34 @@ def reference(c: Ctx) -> dict:
         c.partage["suite"] = suite_ref(con)
         c.partage.update(ref=out, lps=carte_ref.lps(con), acad=acad, sies_app=[(x[1], x[0]) for x in sies if x[3]])
     return c.partage["ref"]
+
+
+def norm_rt(s) -> list:
+    return re.findall(r"[a-z0-9]+", unicodedata.normalize("NFKD", s or "").encode("ascii", "ignore").decode().lower())
+
+
+def communes(c: Ctx) -> dict:
+    if "communes" not in c.partage:
+        c.partage["communes"] = dict(c.con.execute("""SELECT k.cod_aff_form, coalesce(k.commune, f.ville_etab) FROM core.cartographie k LEFT JOIN core.formation_year f ON f.cod_aff_form = k.cod_aff_form
+            AND f.session = (SELECT max(session) FROM core.formation_year) WHERE k.carto_session = ?""", [carte_ref.session(c.con) - 1]).fetchall())
+    return c.partage["communes"]
+
+
+def absentes_ref(c: Ctx) -> tuple:
+    """(the last published campaign, {code: (académie, fee-charging)}) of what left the map this year: PASS, L.AS and the
+    reorganised licences apart."""
+    if "absentes" not in c.partage:
+        last = c.con.execute("SELECT max(session) FROM core.formation_year").fetchone()[0]
+        liens = __import__("suptracker.avant", fromlist=["x"]).liens(c.con)
+        premiere = dict(c.con.execute("SELECT cod_aff_form, premiere_session FROM core.carto_origine").fetchall())
+        neuf = lambda x: premiere.get(x) is None or premiere[x] >= carte_ref.session(c.con)  # noqa: E731 - first listed by this very map
+        dites = {*liens["apres"], *(o for n, (genre, codes_) in liens["avant"].items() if genre == "mention" and neuf(n) for o in codes_)}
+        avant = carte_ref.session(c.con) - 1
+        c.partage["absentes"] = (last, {cod: (a, k not in ("Public", "Privé sous contrat d'association")) for cod, a, k in c.con.execute("""
+            SELECT f.cod_aff_form, f.acad_mies, f.contrat_etab FROM core.formation_year f JOIN core.cartographie k ON k.cod_aff_form = f.cod_aff_form AND k.carto_session = ?
+            LEFT JOIN core.carto_nouvelle n ON n.cod_aff_form = f.cod_aff_form WHERE f.session = ? AND n.cod_aff_form IS NULL AND NOT coalesce(f.apprentissage, false) AND f.fili IS DISTINCT FROM 'PASS'
+            AND f.fili IS DISTINCT FROM 'Licence_Las'""", [avant, last]).fetchall() if cod not in dites})
+    return c.partage["absentes"]
 
 
 def codes(d) -> list:
@@ -226,7 +268,7 @@ def ac2(c: Ctx):
     if c.real:
         partis, on = carte_ref.partis(c.con), carte_ref.codes(c.con)
         for s, d in c.pages()[1][3].items():
-            liens = set(re.findall(r'href="/formation/([^"]+)"', c.mod().body(d)))
+            liens = set(re.findall(r'href="/formation/([^"]+)"', PLI_ABSENT.sub("", c.mod().body(d))))         # AC14 reads that fold
             n += len(liens)
             if (x := (liens | set(codes(d))) & partis) or (x := {y for y in codes(d) if y not in on}):
                 bad.append((s, sorted(x)[:3]))
@@ -293,7 +335,7 @@ def liens_carte(A, d) -> list:
     """[(address, number printed beside it)]: the page's button, then each diploma of several formations."""
     h = A.body(d).replace("\u00a0", " ")
     out = [(html.unescape(re.search(r'class="btnlink primary" href="([^"]+)"', h).group(1)), d["n"])]
-    return out + [(html.unescape(u), entier(n)) for u, n in re.findall(r'<li><a href="(/#/recherche/[^"]+)">[^<]*</a> <span class="muted small">([^<]*?) formations?[,<]', h)]
+    return out + [(html.unescape(u), entier(n)) for u, n in re.findall(r'<li><a href="(/#/recherche/[^"]+)">[^<]*</a> <small>([^<]*?) formations?[,<]', h)]
 
 
 def compte_app(js, rows, fac, liens) -> list:
@@ -366,7 +408,8 @@ def ac5(c: Ctx):
 def ac6(c: Ctx):
     bad, vus = [], 0
     for ou, A, _, pages in c.pages():
-        paye = {f["cod_aff_form"] for f in INVENTE if f["statut"] == "prive"} if ou == "inventé" else {x for x, (_, k, _) in reference(c).items() if k == "prive"}
+        paye = {f["cod_aff_form"] for f in INVENTE if f["statut"] == "prive"} | {f["cod"] for fs in ABSENTES.values() for f in fs if f["payant"]} if ou == "inventé" \
+            else {x for x, (_, k, _) in reference(c).items() if k == "prive"} | {x for x, (_, p) in absentes_ref(c)[1].items() if p}
         for s, d in pages.items():
             h = A.body(d)
             for cod, reste in re.findall(r'<li><a href="/formation/([^"]+)">(.*?)</li>', h, re.S):
@@ -384,6 +427,11 @@ def ac6(c: Ctx):
         if POLY in pages and "€" in plat(A.body(pages[POLY])):
             bad.append((ou, "francs CFP called euros"))
     return not bad, str(bad[:4]) if bad else f"{vus} lines"
+
+
+def sans_noms(h):
+    """The page without the names Parcoursup gives to the absent formations: « Global Business Track (100% English) » is no rate."""
+    return PLI_ABSENT.sub(lambda m: re.sub(r'(<a href="/formation/[^"]+">)[^<]*', r"\1", m.group(0)), h)
 
 
 INTERDITS = re.compile(r"%|médian|chances?\b|meilleure?s?\b|classement|probabilit|bon à savoir|\bv[oœ]e?ux\b|Étranger", re.I)
@@ -426,13 +474,92 @@ def ac7(c: Ctx):
             texte = plat(re.sub(r"<li>.*?</li>|<h2>.*?</h2>", " ", h, flags=re.S)) + " " + A.title(d) + " " + A.description(d)
             for mot in INTERDITS.findall(texte.replace("ne donne aucun taux d'accès", "")):
                 bad.append((ou, s, "a word that has no place here", mot))
-            if re.search(r"\d\s?%|\b\d{1,2}(?:er)? (?:janvier|février|mars|avril|mai|juin|décembre)|\d{1,2}/\d{1,2}/\d{4}", plat(h)):
+            if re.search(r"\d\s?%|\b\d{1,2}(?:er)? (?:janvier|février|mars|avril|mai|juin|décembre)|\d{1,2}/\d{1,2}/\d{4}", plat(sans_noms(h))):
                 bad.append((ou, s, "a rate or a date"))
             if f'href="{html.escape(cio["url"])}" rel="noopener">{html.escape(cio["lien"])}</a>' not in h:
                 bad.append((ou, s, "the CIO link"))
     if c.real and "fr-esr-cartographie_formations_parcoursup" not in c.mod().source_url():
         bad.append(("the source", c.mod().source_url()))
     return not bad, str(bad[:4]) if bad else f"{vus} new formations"
+
+
+@check("AC14 the formations the newest map no longer lists: all of them, to check with the school, never called closed nor counted above")
+def ac14(c: Ctx):
+    bad, vus = [], 0
+    for ou, A, _, pages in c.pages():
+        an, ref = (2029, {f["cod"]: (a, f["payant"]) for a, fs in ABSENTES.items() for f in fs}) if ou == "inventé" else absentes_ref(c)
+        for s, d in pages.items():
+            h, voulues = A.body(d), {x for x, (a, _) in ref.items() if a == d["academie"]}
+            plis = PLI_ABSENT.findall(h)
+            if len(plis) != bool(voulues):
+                bad.append((ou, s, "folds", len(plis), len(voulues)))
+                continue
+            if not voulues:
+                continue
+            ouvert, titre, tete, x = plis[0]
+            dits, dit, vus = re.findall(r'href="/formation/([^"]+)"', x), plat(x), vus + len(voulues)
+            if set(dits) != voulues or len(dits) != len(voulues) or set(dits) & set(codes(d)):
+                bad.append((ou, s, sorted(set(dits) ^ voulues)[:4]))
+            if ouvert or titre != f"Absentes de la carte {d['session']}" or ">à vérifier</span>" not in tete or entier(plat(tete)) != len(voulues):
+                bad.append((ou, s, "its head", titre, plat(tete)))
+            if '<p class="warn">' not in x or f"chiffres officiels de {an}" not in dit or f"sur la carte Parcoursup {d['session'] - 1}." not in dit or f"sur celle de {d['session']}" not in dit or "vérifiez auprès" not in dit or "peut-être encore annoncée" not in dit:
+                bad.append((ou, s, "what it says", dit[:200]))
+            une, phrase = len(voulues) == 1, plat(re.search(r'<p class="warn">(.*?)</p>', x, re.S).group(1)) if '<p class="warn">' in x else ""
+            if re.search(r"ferm(?!er\b)|supprim|n'existe", phrase) or f"{'Elle a' if une else 'Elles ont'} pu fermer, changer de nom ou être réorganisée{'' if une else 's'}." not in phrase:
+                bad.append((ou, s, "called closed, or no longer the approved words", phrase))
+            if not phrase.startswith("Cette formation était " if une else f"Ces {len(voulues)} formations étaient "):
+                bad.append((ou, s, "the count in its sentence", phrase[:60]))
+            lignes = {cod: html.unescape(v) for cod, v in re.findall(r'href="/formation/([^"]+)">[^<]*</a> <small>(.*?)</small>', x)}
+            if not trie([v.rsplit(", ", 1)[-1] for v in lignes.values()]):
+                bad.append((ou, s, "order", list(lignes.values())[:5]))
+            if ou != "inventé":                                          # the town the map before printed; no name both new and gone on one page
+                bad += [(s, cod, "town", lignes.get(cod), communes(c).get(cod)) for cod in voulues if not lignes.get(cod, "").endswith(communes(c).get(cod) or "?")][:3]
+                cle = lambda f: (" ".join(norm_rt(f["etablissement"])), " ".join(norm_rt(f["formation"])), tuple(f["villes"]))  # noqa: E731
+                ici = {cle(f) for t in d["types"] for g in t["groupes"] for f in g["formations"]}
+                bad += [(s, f["cod"], "listed as new or open under the same name", cle(f)) for f in d["absentes"] if cle(f) in ici][:3]
+    if c.real:
+        noms = [(d["slug"], f["etablissement"], f["villes"], f["formation"]) for d in c.pages()[1][3].values() for f in d["absentes"]]
+        if deux := [x for x in noms if noms.count(x) > 1]:
+            bad.append(("lines a student cannot tell apart", len(deux), deux[:3]))
+        t = next(d for d in c.pages()[1][3].values() if d["academie"] == "Toulouse")
+        ici = {f["cod"]: f for f in t["absentes"]}
+        for cod in ("4052", "4053"):                                   # the owner's own search: true while the newest map leaves them out
+            if cod not in carte_ref.codes(c.con) and "Déodat de Séverac" not in ici.get(cod, {}).get("etablissement", ""):
+                bad.append(("the owner's case", cod))
+    return not bad, str(bad[:4]) if bad else f"{vus} formations"
+
+
+@check("AC15 health studies: no LPS here and the PASS, L.AS gone from the map: the page says it, with their number; no other page does")
+def ac15(c: Ctx):
+    bad, dites = [], []
+    for ou, A, _, pages in c.pages():
+        if ou == "inventé":
+            an, ref = 2029, {a: (sum(x.values()), " et ".join(m for f, m in (("PASS", "PASS"), ("Licence_Las", "L.AS")) if f in x)) for a, x in SANTE_PARTIE.items() if a != "Lille"}
+        else:
+            r = reference(c)                                                 # it finds the LPS too
+            an, lps = absentes_ref(c)[0], {a for x in c.partage["lps"] if x in r for a in r[x][0]}
+            ref, reste = {}, set()
+            for a, p, l, sur in c.con.execute("""SELECT f.acad_mies, count(*) FILTER (WHERE f.fili = 'PASS'), count(*) FILTER (WHERE f.fili = 'Licence_Las'), count(n.cod_aff_form)
+                    FROM core.formation_year f LEFT JOIN core.carto_nouvelle n USING (cod_aff_form) WHERE f.session = ? AND f.fili IN ('PASS', 'Licence_Las')
+                    GROUP BY 1""", [an]).fetchall():
+                reste |= {a} if sur else set()
+                if a not in lps and not sur:
+                    ref[a] = (p + l, " et ".join(m for k, m in ((p, "PASS"), (l, "L.AS")) if k))
+            ref = {} if reste else ref                                   # one PASS still on the map: the ordinary lists
+        for s, d in pages.items():
+            m = re.findall(r'<section class="card dp-sante">(.*?)</section>', A.body(d), re.S)
+            if len(m) != (d["academie"] in ref):
+                bad.append((ou, s, len(m), ref.get(d["academie"])))
+            elif m:
+                n, quoi = ref[d["academie"]]
+                dit, compte = plat(m[0]), f"comptait {n} formations {quoi}. Aucune n'est sur" if n > 1 else f"comptait une formation {quoi}. Elle n'est pas sur"
+                dites.append(s)
+                if f"En {an}, cette académie {compte} la carte Parcoursup {d['session']}, où l'académie n'a pas non plus de Licence Portail Santé (LPS)." not in dit \
+                        or not dit.endswith("Demandez à votre université comment entrer dans ces études.") or not dit.startswith("Médecine, pharmacie, dentaire, sage-femme à vérifier ") or "à vérifier" not in dit or "Licence Portail Santé</h2>" in A.body(d):
+                    bad.append((ou, s, dit))
+        parle = [d for d in pages.values() if 'dp-sante' in A.body(d)]                      # a map that still lists a PASS somewhere: nothing is said to have left
+        bad += [(ou, d["academie"], "said while a PASS is still on the map") for d in parle[:3] if "dp-sante" in A.body({**d, "sante_remplacee": False})]
+    return not bad, str(bad[:4]) if bad else str(dites)
 
 
 @check("AC8 a hostile name is escaped in the html, the addresses and the structured data")
@@ -598,6 +725,9 @@ def ac12(c: Ctx):
 
 
 # ------------------------------------------------------------------ mutants
+REELS = ("the département for the town", "a licence left out because of one already beside it", "one gone since the map before", "the PASS and L.AS among them", "a renumbered formation called absent", "the fee-charging absent ones not said")
+
+
 def mutants(c: Ctx):
     def m(s, a, b):
         assert s.count(a) == 1, (s.count(a), a)
@@ -626,7 +756,22 @@ def mutants(c: Ctx):
     yield "AC7", "the two folds exchanged", {"academies": m(a, '(("nouvelles", False), ("renumerotees", True))', '(("nouvelles", True), ("renumerotees", False))')}
     yield "AC7", "the reorganised licences left out", {"academies": m(a, "{_nouvelles(d)}\n{_renumerotees(d)}", "{_nouvelles(d)}")}
     yield "AC7", "the LPS among the new ones", {"academies": m(a, ' and f["diplome"] != NV.LPS]', "]")}
-    yield "AC7", "an académie without LPS says it has some", {"academies": m(a, "    if not n:\n        return \"\"\n    quoi", "    quoi")}
+    yield "AC7", "an académie without LPS says it has some", {"academies": m(a, "    if not n:\n        return _sante_partie(d)\n    quoi", "    quoi")}
+    yield "AC15", "no alert on health studies", {"academies": m(a, ">à vérifier</span></h2>", "></span></h2>")}
+    yield "AC15", "nothing said without an LPS", {"academies": m(a, "        return _sante_partie(d)\n", '        return ""\n')}
+    yield "AC15", "said while the PASS are still on the map", {"academies": m(a, "if not n or not d[\"sante_remplacee\"]:", "if not n:")}
+    yield "AC15", "« 1 formations »", {"academies": m(a, '"Aucune n\'est") if n > 1 else', '"Aucune n\'est") if n else')}
+    yield "AC15", "PASS said where there was none", {"academies": m(a, 'if p.get(f))', 'if p)')}
+    yield "AC7", "a rate beside an absent formation", {"academies": m(a, "<small>{_lieu(f)}</small>", "<small>{_lieu(f)}, 34 %</small>")}
+    yield "AC14", "the block left out", {"academies": m(a, "{_lps(d)}\n{_absentes_pli(d)}", "{_lps(d)}")}
+    yield "AC14", "called closed", {"academies": m(a, "Elles ont pu fermer, ", "Elles sont fermées, ")}
+    yield "AC14", "said closed in other words", {"academies": m(a, "Certaines sont peut-être encore annoncées", "Elles ont fermé. Certaines sont peut-être encore annoncées")}
+    yield "AC14", "said closed at the end", {"academies": m(a, " Leur page garde les chiffres", " Elles sont fermées. Leur page garde les chiffres")}
+    yield "AC14", "another list's count in its sentence", {"academies": m(a, 'f"Ces {SEO.num(n)} formations étaient', 'f"Ces {len(d["types"])} formations étaient')}
+    yield "AC14", "no alert", {"academies": m(a, ">à vérifier</span> \"", "></span> \"")}
+    yield "AC14", "open like the new ones", {"academies": m(a, "if n <= OUVERTES and not verifier", "if n <= OUVERTES")}
+    yield "AC14", "another académie's", {"academies": m(a, 'absentes["acads"].get(a, [])', '[f for x in absentes["acads"].values() for f in x]')}
+    yield "AC14", "the campaign said wrong", {"academies": m(a, '"publiees": absentes["annee"]', '"publiees": c["session"]')}
     yield "AC8", "a school unescaped", {"academies": m(a, '    return SEO.esc(", ".join([f["etablissement"]', '    return str(", ".join([f["etablissement"]')}
     yield "AC8", "a diploma unescaped", {"academies": m(a, '<li><a href="{e(g["carte"])}">{e(g["nom"])}</a>', '<li><a href="{e(g["carte"])}">{g["nom"]}</a>')}
     yield "AC8", "a type unescaped", {"academies": m(a, '<summary><h2>{e(t["diplome"])}</h2>', '<summary><h2>{t["diplome"]}</h2>')}
@@ -640,6 +785,12 @@ def mutants(c: Ctx):
     yield "AC12", "the address unknown to the app", {"js": m(js, 'if (/^\\/academies\\/?$/.test(pathname)) return "/academies";', "")}
     if not c.real:
         return
+    yield "AC14", "the département for the town", {"academies": m(a, "coalesce(k.commune, f.ville_etab)", "f.dep_lib")}
+    yield "AC14", "the PASS and L.AS among them", {"academies": m(a, "list(LPSP.SANTE_FILI)]", '["X"]]')}
+    yield "AC14", "a licence left out because of one already beside it", {"academies": m(a, 'if genre == "mention" and n in neuves for o', 'if genre == "mention" for o')}
+    yield "AC14", "a renumbered formation called absent", {"academies": m(a, "        if cod not in ailleurs:", "        if True:")}
+    yield "AC14", "one gone since the map before", {"academies": m(a, "AND k.carto_session = ?", "AND k.carto_session >= ? - 5")}
+    yield "AC6", "the fee-charging absent ones not said", {"academies": m(a, '"payant": CA.statut_of(contrat) == "prive"})', '"payant": False})')}
     yield "AC2", "the withdrawn formations listed", {"academies": m(a, "    return lire, st[\"etag\"]\n", "    return (lambda: (rows := lire()) + [{**rows[0], 'cod_aff_form': r, 'initiale': True} for r in CS.retirees(con)]), st[\"etag\"]\n")}
     yield "AC3", "the pages missing from the sitemap", {"seo": m(seo, " + academies.sitemap_paths(con)", "")}
     yield "AC3", "no link from the page of a formation", {"seo": m(seo, "return f'<a href=\"{esc(url)}\">{nom}</a>' if url else nom", "return nom")}
@@ -654,7 +805,7 @@ def ac13(c: Ctx):
         if cible in ("AC4", "AC12") and not shutil.which("node"):
             continue
         # the invented map is enough for most of them; a bug only the warehouse shows is read there
-        reel = c.real and cible in ("AC2", "AC3", "AC10")
+        reel = c.real and (cible in ("AC2", "AC3", "AC10") or nom in REELS)
         try:
             ok = fns[cible](Ctx(c.db, reel, partage=c.partage if reel else None, **{**c.src, **over}))[0]
         except Exception:  # noqa: BLE001  (a mutant that breaks the code is caught)

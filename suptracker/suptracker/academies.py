@@ -23,7 +23,7 @@ from . import precomp as PC
 from . import seo as SEO
 from . import sources as SRC
 from . import vie as VIE
-from .diplomes import PAID_HELP, PAID_TXT, acad_label
+from .diplomes import PAID_TXT, acad_label
 from .diplomes_liens import SLUG, SLUG_MAX, _by_cod, slug
 
 SANS_PAGE = ("Etranger", "Nouvelle-Calédonie")          # not an académie; one formation
@@ -35,6 +35,7 @@ FAMILLES = (("licences", ("Licence",)), ("BUT", ("BUT",)), ("BTS", ("BTS - BTSA 
             ("classes prépas", ("CPGE scientifique", "CPGE ECG", "CPGE ECT", "CPGE économique (ENS)", "CPGE littéraire")),
             ("écoles", ("Écoles d'ingénieurs", "Écoles de commerce et de management")))
 _IDX: dict = {}
+_ABS: dict = {}
 
 
 # ------------------------------------------------------------------------- data
@@ -72,6 +73,31 @@ def _build(con, rows: list[dict]) -> dict:
                 y["formations"].append(f)
     acads = {a: y for a, y in acads.items() if y["formations"]}
     return {"session": CS.etat(con)["session"], "noms": noms, "acads": acads, "slugs": {slug(acad_label(a)): a for a in acads}}
+
+
+def _absentes(con) -> dict:
+    """{"annee": the latest published campaign, "acads": {académie: its formations of that campaign that were on the map
+    before and are not on the newest one}} (owner, 2026-12-31: a lycée still announced two prépas the map had dropped). Left out: the PASS
+    and L.AS (the LPS section speaks of them), a formation the map lists under another number, and a licence that a new one of the fold
+    « Licences réorganisées » follows. A licence linked only to one that was already beside it on the map before is absent, and said so."""
+    liens, annee, out = AV.liens(con), CS._latest(con), {}
+    neuves = {x["cod_aff_form"] for x in CA.nouvelles(con) if x.get("arrivee", "nouvelle") == "nouvelle"}
+    ailleurs = set(liens["apres"]) | {o for n, (genre, codes) in liens["avant"].items() if genre == "mention" and n in neuves for o in codes}
+    # named as on the map before: SIES gives one name to three licences of Toulouse 2, or to five courses of an engineering school
+    for cod, a, etab, nom_, ville, contrat in con.execute("""SELECT f.cod_aff_form, f.acad_mies, coalesce(k.etab_nom, f.g_ea_lib_vx),
+            coalesce(k.nom_long, f.lib_for_voe_ins), coalesce(k.commune, f.ville_etab), f.contrat_etab FROM core.formation_year f JOIN core.cartographie k ON k.cod_aff_form = f.cod_aff_form AND k.carto_session = ?
+            WHERE f.session = ? AND NOT coalesce(f.apprentissage, false) AND list_contains(?, f.cod_aff_form)
+            AND NOT list_contains(?, coalesce(f.fili, '')) ORDER BY 1""",
+                                                              [CS.etat(con)["session_precedente"], annee, CS.retirees(con), list(LPSP.SANTE_FILI)]).fetchall():
+        if cod not in ailleurs:
+            out.setdefault(a, []).append({"cod": cod, "etablissement": NV.nom(etab), "formation": SEO.tidy(nom_ or ""), "frais": "",
+                                          "villes": [v for v in [SEO.ville_courte(ville)] if v],
+                                          "payant": CA.statut_of(contrat) == "prive"})
+    sante: dict = {}
+    for a, fili, n in con.execute("""SELECT acad_mies, fili, count(DISTINCT cod_aff_form) FROM core.formation_year WHERE session = ? AND list_contains(?, fili)
+            AND list_contains(?, cod_aff_form) GROUP BY ALL""", [annee, list(LPSP.SANTE_FILI), CS.retirees(con)]).fetchall():
+        sante.setdefault(a, {})[fili] = n
+    return {"annee": annee, "sante": sante, "avant": CS.etat(con)["session_precedente"], "acads": out}
 
 
 def index(con) -> dict | None:
@@ -120,6 +146,7 @@ def page(con, s: str) -> dict | None:
     # « pour la première fois »; its own page unfolds what existed before
     suite = {x for x, (genre, _) in AV.liens(con)["avant"].items() if genre == "mention"} if neuves else set()
     sig = VIE.signal(con) if neuves else None
+    absentes = CA.once(_ABS, CA._fingerprint(con), lambda: _absentes(con))
     par = lambda f: (k(f["villes"][0]) if f["villes"] else "", k(f["etablissement"]), k(f["formation"]), f["cod"])  # noqa: E731
     return {"academie": a, "nom": nom(a), "slug": s, "url": f"/academie/{s}", "session": c["session"], "n": len(rows), "types": out,
             "statuts": {x: sum(f["statut"] == x for f in rows) for x in ("public", "contrat", "prive")}, "carte": carte_link(a),
@@ -127,6 +154,7 @@ def page(con, s: str) -> dict | None:
             **{cle: [{**f, "frais": frais(a, VIE.frais_mot(sig, f["cod"]))} for f in sorted(neuves, key=par) if (f["cod"] in suite) == dedans]
                for cle, dedans in (("nouvelles", False), ("renumerotees", True))},
             "lps": sum(f["diplome"] == NV.LPS for f in rows), "sante_remplacee": LPSP.sante_remplacee(con),
+            "absentes": sorted(absentes["acads"].get(a, []), key=par), "publiees": absentes["annee"], "sante_partie": absentes["sante"].get(a, {}), "carte_avant": absentes["avant"],
             "autres": [x for x in catalogue(con)["academies"] if x["slug"] != s]}
 
 
@@ -179,7 +207,8 @@ def description(d: dict) -> str:
 
 
 def _payant() -> str:
-    return f' <span class="badge warnb" title="{SEO.esc(PAID_HELP)}">{PAID_TXT}</span>'
+    """Without the help text of the other pages in a `title`: this page says once, at the top, what « privé payant » means."""
+    return f' <span class="badge warnb">{PAID_TXT}</span>'
 
 
 def _lieu(f: dict) -> str:
@@ -191,10 +220,10 @@ def _lieu(f: dict) -> str:
 def _ligne(g: dict) -> str:
     fs, e = g["formations"], SEO.esc
     if len(fs) == 1:
-        return f'<li><a href="/formation/{e(fs[0]["cod"])}">{e(g["nom"])}</a> <span class="muted small">{_lieu(fs[0])}</span>{_payant() if fs[0]["payant"] else ""}</li>'
+        return f'<li><a href="/formation/{e(fs[0]["cod"])}">{e(g["nom"])}</a> <small>{_lieu(fs[0])}</small>{_payant() if fs[0]["payant"] else ""}</li>'
     p = sum(f["payant"] for f in fs)
     dont = f", dont {e(SEO.num(p))} privée{'s' if p > 1 else ''} payante{'s' if p > 1 else ''}" if p else ""
-    return f'<li><a href="{e(g["carte"])}">{e(g["nom"])}</a> <span class="muted small">{e(_compte(len(fs)))}{dont}</span></li>'
+    return f'<li><a href="{e(g["carte"])}">{e(g["nom"])}</a> <small>{e(_compte(len(fs)))}{dont}</small></li>'
 
 
 def _type(t: dict) -> str:
@@ -218,22 +247,48 @@ def _renumerotees(d: dict) -> str:
     return _pli(d["renumerotees"], "Licences réorganisées", texte)
 
 
-def _pli(fs: list[dict], titre: str, texte: str) -> str:
-    """Formations told one by one, by town: open when they are few."""
+def _absentes_pli(d: dict) -> str:
+    """Never « fermée »: the map does not say why a formation is not on it, and a school may still announce it."""
+    n = len(d["absentes"])
+    texte = (f"Ces {SEO.num(n)} formations étaient sur la carte Parcoursup {d['carte_avant']}. Elles ne sont pas sur celle de {d['session']}. Elles ont pu fermer, "
+             "changer de nom ou être réorganisées. Certaines sont peut-être encore annoncées par leur établissement : vérifiez auprès de lui avant de compter dessus." if n > 1 else
+             f"Cette formation était sur la carte Parcoursup {d['carte_avant']}. Elle n'est pas sur celle de {d['session']}. Elle a pu fermer, changer de nom ou être "
+             "réorganisée. Elle est peut-être encore annoncée par son établissement : vérifiez auprès de lui avant de compter dessus.")
+    texte += f" Leur page garde les chiffres officiels de {d['publiees']}." if n > 1 else f" Sa page garde les chiffres officiels de {d['publiees']}."
+    return _pli(d["absentes"], f"Absentes de la carte {d['session']}", texte, verifier=True)
+
+
+def _pli(fs: list[dict], titre: str, texte: str, verifier: bool = False) -> str:
+    """Formations told one by one, by town: open when they are few. `verifier`: a warning, always folded, never among the page's formations."""
     if not fs:
         return ""
     n, e = len(fs), SEO.esc
-    li = "".join(f'<li><a href="/formation/{e(f["cod"])}">{e(SEO.joli(f["formation"]))}</a> <span class="muted small">{_lieu(f)}</span>'
-                 f'{_payant() if f["payant"] else f" <span class=\"muted small\">· {e(f["frais"])}</span>" if f["frais"] else ""}</li>' for f in fs)
-    return (f'<details class="card dp-type dp-neuves"{" open" if n <= OUVERTES else ""}><summary><h2>{e(titre)}</h2> '
-            f'<span class="muted small">{e(_compte(n))}, par ville</span></summary><p>{e(texte)}</p><ul>{li}</ul></details>')
+    li = "".join(f'<li><a href="/formation/{e(f["cod"])}">{e(SEO.joli(f["formation"]))}</a> <small>{_lieu(f)}</small>'
+                 f'{_payant() if f["payant"] else f" <small>· {e(f["frais"])}</small>" if f["frais"] else ""}</li>' for f in fs)
+    return (f'<details class="card dp-type dp-neuves{" dp-absentes" if verifier else ""}"{" open" if n <= OUVERTES and not verifier else ""}><summary><h2>{e(titre)}</h2> '
+            f'{"<span class=\"badge warnb\">à vérifier</span> " if verifier else ""}<span class="muted small">{e(_compte(n))}, par ville</span></summary>'
+            f'<p{" class=\"warn\"" if verifier else ""}>{e(texte)}</p><ul>{li}</ul></details>')
+
+
+def _sante_partie(d: dict) -> str:
+    """Owner, 31 December 2026: an académie whose PASS and L.AS all left the map and that has no LPS on it (Rennes, Strasbourg, Guadeloupe, Mayotte).
+    Its title names the studies: the nursing schools are still on the map, under « Études de santé »."""
+    p = d["sante_partie"]
+    n = sum(p.values())
+    if not n or not d["sante_remplacee"]:
+        return ""
+    quoi = " et ".join(m for f, m in (("PASS", "PASS"), ("Licence_Las", "L.AS")) if p.get(f))
+    compte, aucune = (f"{SEO.num(n)} formations {quoi}", "Aucune n'est") if n > 1 else (f"une formation {quoi}", "Elle n'est pas")
+    texte = (f"En {d['publiees']}, cette académie comptait {compte}. {aucune} sur la carte Parcoursup {d['session']}, où l'académie n'a pas non plus de "
+             "Licence Portail Santé (LPS). Demandez à votre université comment entrer dans ces études.")
+    return f'<section class="card dp-sante"><h2>Médecine, pharmacie, dentaire, sage-femme <span class="badge warnb">à vérifier</span></h2><p class="warn">{SEO.esc(texte)}</p></section>'
 
 
 def _lps(d: dict) -> str:
-    """The LPS have their own page, with Parcoursup's rules. None here = nothing said (the web page of an académie without one)."""
+    """The LPS have their own page, with Parcoursup's rules."""
     n = d["lps"]
     if not n:
-        return ""
+        return _sante_partie(d)
     quoi = f"{SEO.num(n)} Licences Portail Santé (LPS)" if n > 1 else "Une Licence Portail Santé (LPS)"
     suite = ("remplacent" if n > 1 else "remplace") + " ici le PASS et les L.AS." if d["sante_remplacee"] else ("figurent" if n > 1 else "figure") + " sur cette carte."
     return f'<section class="card"><h2>Licence Portail Santé</h2><p>{SEO.esc(quoi)} {suite} <a href="/lps">Voir la liste et les règles</a></p></section>'
@@ -271,6 +326,7 @@ def body(d: dict) -> str:
 {_nouvelles(d)}
 {_renumerotees(d)}
 {_lps(d)}
+{_absentes_pli(d)}
 <section class="card"><h2>Pour aller plus loin</h2><ul class="liens-desc">
 <li>Les portes ouvertes se cherchent par ville ou par département. <a href="/portes-ouvertes">Voir les portes ouvertes</a></li>
 <li>Un centre d'information et d'orientation (CIO) vous reçoit gratuitement. <a href="{e(cio['url'])}" rel="noopener">{e(cio['lien'])}</a></li>

@@ -369,10 +369,13 @@ CAVEAT = "Des résultats des campagnes passées, pas des chances d'admission."  
 RAPPORT = "Ce sont des résultats passés, pas des chances d'admission."                 # the jury report's own paragraph ends with it
 
 
+LANGUE = re.compile(r"(?i)\b100\s?% (?:english|en anglais|anglais)\b")      # Parcoursup's own names: « Global Business Track (100% English) » is no rate
+
+
 def sans_reserve(corps, par_carte):
     """The cards (or the whole page) that print an access rate and not the caveat."""
     blocs = re.split(r'(?=<section\b|<div class="card)', corps) if par_carte else [corps]
-    textes = [plat(b).replace("’", "'") for b in blocs]
+    textes = [LANGUE.sub(" ", plat(b).replace("’", "'")) for b in blocs]
     return [t[:120] for t in textes if re.search(r"(?i)taux d'accès", t) and re.search(r"\d\s?%", t) and CAVEAT not in t and not (par_carte and RAPPORT in t)]
 
 
@@ -424,7 +427,8 @@ def go10(c: Ctx):
     avec, sans = S.nouvelle_body({**n, "taux_suivant": {"taux": 41.5, "session": 2026}}), S.nouvelle_body(n)
     if S.CAVEAT != CAVEAT or f'<p class="muted small">{CAVEAT}</p>' not in avec or sans_reserve(avec, True) or CAVEAT in sans:
         bad.append(("a new formation", plat(avec)[-160:]))
-    if len(sans_reserve(f'<section>Taux d’accès 2026 : 41 %</section><section>{CAVEAT}</section>', True)) != 1 or sans_reserve(f"<p>Taux d'accès 4 %</p>{CAVEAT}", False):
+    if len(sans_reserve(f'<section>Taux d’accès 2026 : 41 %</section><section>{CAVEAT}</section>', True)) != 1 or sans_reserve(f"<p>Taux d'accès 4 %</p>{CAVEAT}", False) \
+            or sans_reserve("<p>Aucun taux d'accès. BBA (100% English)</p>", False) or not sans_reserve("<p>Taux d'accès 100 %. BBA (100% English)</p>", False):
         bad.append("the check itself is blind")
     vus = {}
     if c.real:
