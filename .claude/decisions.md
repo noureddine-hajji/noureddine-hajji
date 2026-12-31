@@ -901,3 +901,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   sentence mixes a month's pay with fees per day. The sentences around the quote are Claude's, from the plan's. One word of an earlier
   text moved with it: 26 withheld pages now say « Pas de salaire moyen affiché », because « Pas de salaire affiché » above a beginner's salary was false;
   to be confirmed by the owner. Not done here: the mean pay of the military categories, the legal professions, the directeur de bibliothèque.
+- **1 January 2027, the legal notice cites article 1-1 of the 2004 law.** Point 6 of the trust texts of 29 December. The owner sent the Légifrance page of
+  law no. 2004-575 (version of 31 December 2026): article 1-1, in force since 23 May 2024, holds the rule on « personnes éditant à titre non professionnel ».
+  Only the article's number and the page's date changed. Point 7 (the host's phone number) is closed by the same text: 1-1, II asks a non-professional
+  publisher for the host's name and address only.

@@ -152,7 +152,7 @@ def qc1(c: Ctx):
         "publisher": f"édité par {OWNER}, à titre personnel" in t,
         "director": "Directeur de la publication" in t and t.count(OWNER) >= 2,
         "host": HOST_NAME in t and HOST_STREET in t,
-        "lcen": "2004-575" in t and "éléments d'identification à l'hébergeur" in t,
+        "lcen": "l'article 1-1 de la loi n° 2004-575" in t and "éléments d'identification à l'hébergeur" in t,
         "independent": "n'est affilié ni à Parcoursup" in t,
         "contact": 'href="/contact"' in LG.mentions_legales(),
         "privacy link": 'href="/confidentialite"' in LG.mentions_legales(),
@@ -583,7 +583,7 @@ const AXE_PATH = __AXE__; const AXE = AXE_PATH ? require('fs').readFileSync(AXE_
 # page: (its date, the digest of the source of its function). The text changed? Write the new date in legal.UPDATED, then both here.
 TEXTES = {
     "a-propos": ("31 décembre 2026", "c4933f12f382"),
-    "mentions-legales": ("31 décembre 2026", "a63e802ded69"),
+    "mentions-legales": ("1er janvier 2027", "52f0b1351e93"),
     "confidentialite": ("30 décembre 2026", "269d70313ef9"),
     "accessibilite": ("31 décembre 2026", "3305451fd110"),
 }
@@ -750,6 +750,7 @@ def mutants():
             c.reload()
         out.append((name, apply, restore, checks))
 
+    py("the law cited by its old article", LG, "mentions_legales", lambda f: (lambda: f().replace("l'article 1-1 de", "l'article 6 de")), {"QC1"})
     py("an approved text reworded", LG, "a_propos", lambda f: (lambda: f().replace("à l'avance", "dès que possible")), {"QC13"})
     py("the counter called anonymous again", LG, "confidentialite", lambda f: (lambda: f().replace("sous un pseudonyme calculé", "de façon anonyme, calculé")), {"QC13"})
     py("a counter kept a month", CT.UpstashStore, "LIMIT_LUA", CT.UpstashStore.LIMIT_LUA.replace("172800", "2592000"), {"QC13"})

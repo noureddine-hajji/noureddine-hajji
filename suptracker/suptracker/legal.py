@@ -31,7 +31,7 @@ TAGLINE = "Les chiffres officiels de l'orientation post-bac, expliqués"
 PUBLISHER = "M. N. HAJJI"
 # one date a page (28 December 2026): the privacy page still said 20 December after four changes of its text. Changing the text of one of these
 # functions without its date fails QC12 of redteam_conformite.py
-UPDATED = {"a-propos": "31 décembre 2026", "mentions-legales": "31 décembre 2026", "confidentialite": "30 décembre 2026", "accessibilite": "31 décembre 2026"}
+UPDATED = {"a-propos": "31 décembre 2026", "mentions-legales": "1er janvier 2027", "confidentialite": "30 décembre 2026", "accessibilite": "31 décembre 2026"}
 HOST = {"name": "Vercel Inc.", "address": "440 N Barranca Ave #4133, Covina, CA 91723, États-Unis", "url": "https://vercel.com"}
 STORE = {"name": "Upstash, Inc.", "country": "États-Unis", "url": "https://upstash.com"}
 TILES = {"name": "OpenStreetMap Foundation", "country": "Royaume-Uni", "host": "tile.openstreetmap.org",
@@ -115,7 +115,7 @@ def mentions_legales() -> str:
     return f"""<h1>Mentions légales</h1>
 <h2>Éditeur du site</h2>
 <p>{SITE} est édité par {PUBLISHER}, à titre personnel et non professionnel. Contact : {_contact_link()}.</p>
-<p>Conformément à l'article 6 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique, l'éditeur,
+<p>Conformément à l'article 1-1 de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique, l'éditeur,
 qui agit à titre non professionnel, a communiqué ses éléments d'identification à l'hébergeur.</p>
 <h2>Directeur de la publication</h2>
 <p>{PUBLISHER}.</p>
