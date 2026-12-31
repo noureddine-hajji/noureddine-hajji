@@ -334,8 +334,8 @@ MUTANTS = (
     ("another filière keeps the step", 'if (narrow() && !(drill && drill.type === el.dataset.type)) store.set("allPositions", false); ', ""),
     ("« les 5 meilleures »", "formations affichées sur ${fmt(F.length)}", "meilleures formations affichées sur ${fmt(F.length)}"),
 )
-ATTENTE = "  await lyP;\n  if ($view.dataset.rendered !== mk) return;\n  $view.dataset.rendered = \"parcours\";\n  const nuage = s2 ? scatter(F, (f) => pin(f)) : \"\", points"
-TROP_TOT = "  const trop = s2 ? scatter(F, (f) => pin(f)) : \"\";\n" + ATTENTE.replace("s2 ? scatter(F, (f) => pin(f)) : \"\"", "trop")
+ATTENTE = "  await lyP;\n  if ($view.dataset.rendered !== mk) return;\n  $view.dataset.rendered = \"parcours\";\n  const nuage = s2 ? scatter(F, (f) => pin(f), memes) : \"\", points"
+TROP_TOT = "  const trop = s2 ? scatter(F, (f) => pin(f), memes) : \"\";\n" + ATTENTE.replace("s2 ? scatter(F, (f) => pin(f), memes) : \"\"", "trop")
 VIVANTS = (
     ("a bac général's button that does nothing", "stage1Matrix(s1, show, allF)", "stage1Matrix(s1, show, false)", "sur"),
     ("the number of filières said on a computer", "(narrow() && pas.montre < n", "(pas.montre < n", "sur"),

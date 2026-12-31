@@ -370,12 +370,13 @@ def ou7(c: FB.Ctx):
 @check("OU9 the chart: one closed shape per formation, side by side, whatever its zone")
 def ou9(c: FB.Ctx):
     import xml.etree.ElementTree as ET
+    import redteam_situe_noms as SN                                                      # what the label of a point reads (sprint 12.1)
     zs = ("ouvert", "securite", "cible", "ambitieux", "hors_profil", "indetermine", "non_ouvert", "ouvert", "cible")
     pts = [{"cod_aff_form": str(i), "etablissement": "Université d'É & <b>", "filiere": "Licence", "zone": z, "uncertain": False, "taux_acces_ens": 95.0,
             "taux_zone": 95.0, "cdf": 0.2 + i / 20, "spos": None, "serie": "bg", "home_academie": i % 2 == 0} for i, z in enumerate(zs)]
-    names = [n for n in FB.PAGE] + ["scatter", "zoneShape", "ZONE_FILLED", "SERIE_SHORT", "pos", "pc1", "zonePublie", "ficheTxt"]
+    names = [n for n in FB.PAGE] + ["scatter", "zoneShape", "ZONE_FILLED", "SERIE_SHORT", "pos", "pc1", "zonePublie", "ficheTxt", *SN.SOCLE, *SN.FONCTIONS]
     svg = node(c.js, list(dict.fromkeys(names)), """(() => { Object.assign(globalThis, { store: { get: () => ({}) }, vxProfile: () => ({ moyenne: null }),
-        JV: { zone_rules: ZONE_RULES }, setTimeout: () => 0 }); return scatter(IN, () => 0); })()""", pts)
+        JV: { zone_rules: ZONE_RULES }, setTimeout: () => 0 }); return scatter(IN, () => 0, situeMemes(IN)); })()""", pts)
     try:
         root = ET.fromstring(svg)
     except ET.ParseError as e:

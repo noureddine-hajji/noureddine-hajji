@@ -363,8 +363,8 @@ METHODOLOGY = {
         "moyenne dedans, avec la même règle que le serveur. Aucune page ne l'envoie, la recherche non plus. Ce sont des repères tirés des admis passés, jamais une chance d'admission."),
     "mentions": (
         "Les décompositions par série et par mention portent sur les admis nouveaux bacheliers, "
-        f"le dénominateur que SIES utilise effectivement : sur les exports {config.years_span()}, les séries s'additionnent "
-        "exactement au nombre d'admis nouveaux bacheliers, et non au nombre d'admis venant de terminale. Les parts "
+        f"le dénominateur que SIES utilise effectivement. Sur les exports {config.years_span()}, les séries s'additionnent "
+        "exactement à ce nombre, et non au nombre d'admis venant du même établissement. Les parts "
         "affichées sont celles publiées par SIES. "
         "Quelques lignes de l'export SIES lui-même ne s'additionnent pas ; elles sont signalées."),
 }
