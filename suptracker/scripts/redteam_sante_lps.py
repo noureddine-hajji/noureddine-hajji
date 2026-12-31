@@ -166,7 +166,10 @@ def sp3(c):
     for f, textes in want.items():
         corps = fonction(c.js, f)
         bad += [(f, t[:40]) for t in textes if corps.count(t) != 1]
-    if c.js.count('${d.carte.lps ? ` ${lpsPhrase()}` : ""}${apresHtml(d.carte.apres)}') != 1:
+    if c.js.count('${d.carte.lps ? ` ${lpsPhrase()} ${SANTE_SUITE}` : ""}${apresHtml(d.carte.apres)}') != 1 or \
+            c.js.count('d.carte.retiree ? (d.carte.lps ? PARTIE_TXT : RETIREE_TXT)(d.carte.session) :') != 1 or \
+            c.js.count('const PARTIE_TXT = (session) => `Absente de la carte des formations Parcoursup ${session}.`;') != 1 or \
+            c.js.count('const SANTE_SUITE = "Demandez à votre université comment entrer dans ces études.";') != 1:
         bad.append("retired page")
     return not bad, f"6 pages and the retired one; wrong {bad}"
 
@@ -253,7 +256,8 @@ MUTANTS = [
     ("js", "a link on paper", "lpsListe(d.voeux, false)", "lpsListe(d.voeux)", "SP3"),
     ("js", "the empty card back", "s1 && s2raw && !lps ? stage2Local", "s1 && s2raw ? stage2Local", "SP3"),
     ("js", "Mes vœux silent", 'm.code === "hors_carte" && lpsListe(vx)', "false && lpsListe(vx)", "SP3"),
-    ("js", "the retired page silent", "d.carte.lps ? ` ${lpsPhrase()}`", "false ? ` ${lpsPhrase()}`", "SP3"),
+    ("js", "the retired page silent", "d.carte.lps ? ` ${lpsPhrase()} ${SANTE_SUITE}`", "false ? ` ${lpsPhrase()} ${SANTE_SUITE}`", "SP3"),
+    ("js", "its reason and the doubt together", "(d.carte.lps ? PARTIE_TXT : RETIREE_TXT)", "RETIREE_TXT", "SP3"),
     ("js", "the sentence reworded", f'LPS_PHRASE = "{PHRASE}"', f'LPS_PHRASE = "{PHRASE.replace("remplace", "remplacera")}"', "SP6"),
     ("api", "every licence marked", 'if sante and v.get("fili") in LPSP.SANTE_FILI', "if sante", "SP4"),
     ("api", "the bac techno rows unmarked", "return _sante(J.stage1_series(_con().cursor(), serie))", "return J.stage1_series(_con().cursor(), serie)", "SP4"),

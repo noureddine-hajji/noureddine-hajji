@@ -271,7 +271,8 @@ def _pli(fs: list[dict], titre: str, texte: str, verifier: bool = False) -> str:
 
 
 def _sante_partie(d: dict) -> str:
-    """Owner, 31 December 2026: an académie whose PASS and L.AS all left the map and that has no LPS on it (Rennes, Strasbourg, Guadeloupe, Mayotte)."""
+    """Owner, 31 December 2026: an académie whose PASS and L.AS all left the map and that has no LPS on it (Rennes, Strasbourg, Guadeloupe, Mayotte).
+    Its title names the studies: the nursing schools are still on the map, under « Études de santé »."""
     p = d["sante_partie"]
     n = sum(p.values())
     if not n or not d["sante_remplacee"]:
@@ -279,8 +280,8 @@ def _sante_partie(d: dict) -> str:
     quoi = " et ".join(m for f, m in (("PASS", "PASS"), ("Licence_Las", "L.AS")) if p.get(f))
     compte, aucune = (f"{SEO.num(n)} formations {quoi}", "Aucune n'est") if n > 1 else (f"une formation {quoi}", "Elle n'est pas")
     texte = (f"En {d['publiees']}, cette académie comptait {compte}. {aucune} sur la carte Parcoursup {d['session']}, où l'académie n'a pas non plus de "
-             "Licence Portail Santé (LPS). Demandez à votre université comment entrer en études de santé.")
-    return f'<section class="card dp-sante"><h2>Études de santé <span class="badge warnb">à vérifier</span></h2><p class="warn">{SEO.esc(texte)}</p></section>'
+             "Licence Portail Santé (LPS). Demandez à votre université comment entrer dans ces études.")
+    return f'<section class="card dp-sante"><h2>Médecine, pharmacie, dentaire, sage-femme <span class="badge warnb">à vérifier</span></h2><p class="warn">{SEO.esc(texte)}</p></section>'
 
 
 def _lps(d: dict) -> str:

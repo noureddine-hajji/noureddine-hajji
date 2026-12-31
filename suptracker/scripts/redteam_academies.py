@@ -555,7 +555,7 @@ def ac15(c: Ctx):
                 dit, compte = plat(m[0]), f"comptait {n} formations {quoi}. Aucune n'est sur" if n > 1 else f"comptait une formation {quoi}. Elle n'est pas sur"
                 dites.append(s)
                 if f"En {an}, cette académie {compte} la carte Parcoursup {d['session']}, où l'académie n'a pas non plus de Licence Portail Santé (LPS)." not in dit \
-                        or "Demandez à votre université comment entrer en études de santé." not in dit or "à vérifier" not in dit or "Licence Portail Santé</h2>" in A.body(d):
+                        or not dit.endswith("Demandez à votre université comment entrer dans ces études.") or not dit.startswith("Médecine, pharmacie, dentaire, sage-femme à vérifier ") or "à vérifier" not in dit or "Licence Portail Santé</h2>" in A.body(d):
                     bad.append((ou, s, dit))
         parle = [d for d in pages.values() if 'dp-sante' in A.body(d)]                      # a map that still lists a PASS somewhere: nothing is said to have left
         bad += [(ou, d["academie"], "said while a PASS is still on the map") for d in parle[:3] if "dp-sante" in A.body({**d, "sante_remplacee": False})]

@@ -5183,6 +5183,9 @@ const absenteText = (session) => `Absente de la carte des formations Parcoursup 
 // owner, 2026-12-22 (carte_suivie): from the 2027 map on, an initial formation off the newest map leaves the lists; its page and a
 // list that still holds it say so. 31 December 2026: « à vérifier », no longer « sans doute fermée ou renommée » (the owner found on a lycée's
 // site two prépas the 2027 map had dropped). The same two sentences follow in horsCarteHtml, the comparator, Mes vœux and seo.retiree_html
+// A PASS or an L.AS (owner, 2026-12-31): the reason is known, so the page does not send the student to ask whether it still exists
+const PARTIE_TXT = (session) => `Absente de la carte des formations Parcoursup ${session}.`;
+const SANTE_SUITE = "Demandez à votre université comment entrer dans ces études.";
 const RETIREE_TXT = (session) => `Absente de la carte des formations Parcoursup ${session} : à vérifier. Elle a pu fermer, changer de nom ou être réorganisée. Demandez à l'établissement si elle est toujours proposée.`;
 const PAS_ENCORE_TXT = (session) => `Pas encore sur la carte des formations Parcoursup ${session} : les CFA ajoutent leurs formations en apprentissage pendant la campagne. Vérifiez sur Parcoursup.`;
 // audit 10, PR 2 (24 December 2026): 836 of the 1,760 were already on the 2026 map and 700 publish a 2026 figure on their fiche or in
@@ -6764,7 +6767,7 @@ async function viewFormation(cod, session, refresh) {
     </div>${vmNote(d.voeu_multiple)}
   </div>
   ${d.warnings.filter((w) => w.code !== "low_n").map((w) => `<div class="warn">${ICONS.warn} ${esc(w.text)}</div>`).join("")}
-  ${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(d.carte.retiree ? RETIREE_TXT(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session) : absenteText(d.carte.session))}${d.carte.lps ? ` ${lpsPhrase()}` : ""}${apresHtml(d.carte.apres)}</div>` : ""}
+  ${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(d.carte.retiree ? (d.carte.lps ? PARTIE_TXT : RETIREE_TXT)(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session) : absenteText(d.carte.session))}${d.carte.lps ? ` ${lpsPhrase()} ${SANTE_SUITE}` : ""}${apresHtml(d.carte.apres)}</div>` : ""}
   ${summaryBand(r, d)}
   <p class="small fhead-links"><label>Session <select id="sess">${years.map((y) => `<option ${y === r.session ? "selected" : ""}>${y}</option>`).join("")}</select></label>
       <button type="button" class="btn-sec fh-partager" data-partager="/formation/${esc(r.cod_aff_form)}">${ICONS.partager}<span>Partager</span></button><span data-partage-dit role="status"></span>

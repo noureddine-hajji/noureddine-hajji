@@ -302,7 +302,7 @@ def page_problems(js: str) -> list:
             bad.append(f"wording: {t[:60]}")
     if not re.search(r"ABS\.retirees \? `<span class=\"badge warnb\" title=\"\$\{esc\(RETIREE_TXT\(ABS\.session\)\)\}\">absente de la carte \$\{esc\(ABS\.session\)\} : à vérifier</span>", js):
         bad.append("the badge does not say the owner's words when the rule is in force")
-    if "d.carte.retiree ? RETIREE_TXT(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session)" not in js:
+    if "d.carte.retiree ? (d.carte.lps ? PARTIE_TXT : RETIREE_TXT)(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session)" not in js:
         bad.append("the formation page's note")
     if 'd.carte && d.carte.retiree && !voeux.has(r.cod_aff_form) ? "" : `${voeuButton(r.cod_aff_form, true)}`' not in js:
         bad.append("the add button on a retired page")
@@ -559,7 +559,9 @@ def cv11_jobs(PA) -> list:
 
 def cv11_seo(SEO) -> list:
     pages = {f: SEO.retiree_html({"retiree": 2027, "fili": f}) for f in ("PASS", "Licence_Las", "BTS")}
-    bad = [f for f, h in pages.items() if "Absente de la carte des formations Parcoursup 2027" not in h or f": à vérifier. {A_VERIFIER}" not in h or "sans doute ferm" in h]
+    bad = [f for f, h in pages.items() if "Absente de la carte des formations Parcoursup 2027" not in h or (f": à vérifier. {A_VERIFIER}" in h) != (f == "BTS") or "sans doute ferm" in h]
+    bad += [(f, "its reason and the doubt together, or no way on") for f, h in pages.items() if f != "BTS" and ("à vérifier" in h or "toujours proposée" in h
+                                                                                                        or not h.endswith("</a>. Demandez à votre université comment entrer dans ces études.</p>"))]
     bad += [(f, "LPS sentence") for f, h in pages.items() if ("remplace le PASS et les L.AS" in h and SEO.LPS_URL in h) != (f != "BTS")]
     if SEO.retiree_html({"retiree": None, "fili": "PASS"}):
         bad.append("a formation on the map says it left")
@@ -611,7 +613,12 @@ CV11_MUTANTS = [
     ("parcours", "apprenticeship licences counted", "WHERE NOT coalesce(apprentissage, false)\n        AND regexp", "WHERE true\n        AND regexp"),
     ("parcours", "the stored sentence kept", 'dict(g, texte=RULE_TEXT.get(g["id"], g["texte"]))', "dict(g)"),
     ("seo", "retired public page silent", 'if not r.get("retiree"):', "if True:"),
-    ("seo", "every retired page sent to the LPS", """dit Parcoursup</a>' if r.get("fili") in ("PASS", "Licence_Las") else """"", """dit Parcoursup</a>' if True else """""),
+    ("seo", "every retired page sent to the LPS", '''    if r.get("fili") in ("PASS", "Licence_Las"):
+        return (f'<p class="warn">Absente''', '''    if True:
+        return (f'<p class="warn">Absente'''),
+    ("seo", "a former PASS told as any other", '''    if r.get("fili") in ("PASS", "Licence_Las"):
+        return (f'<p class="warn">Absente''', '''    if False:
+        return (f'<p class="warn">Absente'''),
     ("app", "note without its source", "${lpsText(n)}</div>", "${esc(n)}</div>"),
     ("app", "note not escaped", "const lpsText = (t) => `${esc(t)}", "const lpsText = (t) => `${t}"),
 ]

@@ -828,3 +828,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **Health studies in the académies without an LPS.** Owner, 31 December 2026: « Oui ajoute le texte sur les études de santé aux pages de Rennes, Strasbourg, Guadeloupe et
   Mayotte ». Their 94 PASS and L.AS of 2025 are off the 2027 map and no Licence Portail Santé stands there; the page said nothing of it. The text says « où l'académie n'a pas non plus
   de Licence Portail Santé (LPS) » where the proposal wrote « aucune […] n'y figure », which could be read of the whole map.
+- **Two touch-ups of the health texts.** Owner, 31 December 2026: « Oui, applique les deux retouches aux textes santé ». (1) In the four académies without an LPS the notice is titled
+  « Médecine, pharmacie, dentaire, sage-femme : à vérifier » and ends « comment entrer dans ces études »: « Études de santé » also named the nursing schools, which are on the map.
+  (2) The page of a former PASS or L.AS says it is off the map, that the LPS replaces it, and « Demandez à votre université comment entrer dans ces études. »; no « à vérifier » nor
+  « toujours proposée » there, since the reason is known. Every other formation keeps « à vérifier ».

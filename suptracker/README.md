@@ -11186,6 +11186,8 @@ each formation page. The app shows the same html at `#/academie/lille` and `#/ac
 - **Health studies where no LPS is on the map** (owner, 31 December 2026): in Rennes (64), Guadeloupe (18), Strasbourg (11) and Mayotte (1) every PASS and L.AS of 2025 left the
   map and no Licence Portail Santé replaces them there. The page says it, « à vérifier », and sends the student to the university. The four names are not written in the
   code: an académie that gains an LPS on the map loses the notice by itself.
+  Its title names medicine, pharmacy, dentistry and midwifery: the nursing schools are still on the map. The page of a former PASS or L.AS says the LPS
+  replaces it and where to ask, never « à vérifier »: the reason is known.
 - **What it never says**: an access rate, a number of vœux, a place in a ranking, an open day. The order is never by size.
 - **One number**: the count printed is the one the search page shows when the link opens. Red team AC4 reads all 2,548 links with the app's own code.
 - **Belonging**: a formation is on the page of each of its campuses, as in the search page's filter (52 formations have one more campus). A new formation takes its
