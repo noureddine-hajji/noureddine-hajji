@@ -585,7 +585,7 @@ def rv5(c: Ctx):
         if ok:
             rates.append(nom)
     # the comparator's gate is the page's own (the route itself is run by RV4)
-    api = apitext.chemin(ROOT / "suptracker" / "api.py").read_text(encoding="utf-8")
+    api = apitext.API.read_text()
     porte = 'if RP.page_courante(con, rec["cod_aff_form"], rec["session"]) else None' in api
     return not rates and not perdus and porte, f"{len(liste)} mutants ({len(casses)} stop the code: {casses}); survivors {rates}; anchors not found {perdus}; comparator gate {porte}"
 
