@@ -803,3 +803,12 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   where the ministry gives two offers of one school the same words. « peu de bacheliers généraux parmi les admis » shows for a bac général only. It reverses no
   decision: the order (own académie, distance, name; audit 11), the zones and the formations shown stay. It changes one line of audit 12, lot 2: `filiere`
   leaves this answer, `formation` and, when printed, `mention`, `precision` and `statut` enter it.
+
+- **31 December 2026, two false sentences corrected (sprint 12.2).** The owner typed « oui, lance le sprint 12 » on 30 December 2026, after the plan that
+  describes this correction, then « Lance le plan complet en autonomie comme précédemment » (30 December 2026), and reads the exact words when they are
+  published. (1) « Admis issus de terminale » becomes « Admis venant du même
+  établissement »: the ministry's field counts the admits of the same school (BTS and CPGE only), and equals its published share on every row; the quality page and the method of
+  « Nouveau bachelier » (glossary) say it too, where they read « venant de terminale ». (2) The
+  profile and « Où je me situe » no longer tell boursiers that the minimum rates « ne sont pas publiés formation par formation »: « Le taux minimum de
+  boursiers, quand la fiche Parcoursup en publie un, est sur la page de la formation, dans « Places réservées ». » No decision is reversed: still no
+  adjustment for boursiers, and no figure changes. Not done, to decide apart: a mark on that line when « boursier » is ticked, the rate in « Mes vœux ».

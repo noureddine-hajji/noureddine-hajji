@@ -11198,3 +11198,13 @@ degrees, and nothing said that the school charges fees. Each row, each point of 
   another one, now 0; 680 and 727 fee-charging rows, all marked, none before. The answer weighs 1 % more before compression for the largest
   type, 0.3 % after; at most 11 % after compression for a small one (9 KB).
 - Red team `scripts/redteam_situe_noms.py` (SN1-SN6, 30 mutants, `--real`; SN5 in the browser suite), `tests/test_situe_noms.py`.
+
+## Two sentences that were false (31 December 2026)
+
+- **« Admis issus de terminale »** labelled `acc_term` on the formation page (« Plus de chiffres sur l'admission »), the evolution page and, in other
+  words, the quality page and the method of « Nouveau bachelier » on the glossary page (`METHODOLOGY["mentions"]`). The ministry's own label is
+  « Dont effectif des admis issus du même établissement (BTS/CPGE) », and over the new bacheliers it is its published share « même établissement » on every BTS and CPGE of the four campaigns (6,239 to 6,297 rows). In 2025: 24,375 admits of the
+  same establishment among 129,375 new bacheliers. The label is now « Admis venant du même établissement » (`schema.py`); the figures do not change.
+- **The boursiers' minimum rates « ne sont pas publiés formation par formation »** (profile, « Où je me situe »): the fiches of 10,954 of the 14,252
+  formations of 2025 print theirs, and the formation page quotes it. One sentence, the same on both pages, says where to read it. No zone reads it.
+- Red team `scripts/redteam_libelles.py` (LI1-LI7, 20 mutants, `--real`; LI6 in the browser suite), `tests/test_libelles.py`.
