@@ -587,6 +587,10 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   Withhold only when NO profession reached can contain the job (Insee has another one for it; civil servants alone for Onisep under private
   figures; another activity or level); never for a salaried side of an own-account trade nor a link the Dares title list confirms at the job's
   entry level. A line added or removed is also added or removed in `RETIRES`, its own profession in `PROPRES` (redteam_salaires_metier.py). SM10, SM11.
+  One private figure among several professions (21 jobs, 2026-12-31): both sectors first (`ouverture`), the closest profession's in front
+  (`salaires_premieres.csv`, one line per job, also held in `PREMIERES_LUES`; its reason gives the code of any published profession NOT reached that
+  carries the job's name or an Onisep synonym, else the job belongs to the exceptions: MET.136), never a private figure alone; « selon la profession » only over
+  several figures. SM12. Tables read when a page is served: `config.REPO_DATA`, never `DATA_DIR`, and copied by the Dockerfile. SM13.
 - **Travel costs (owner, 2026-11-18).** `transports.py`, workflow `suptracker-transports` (monthly; `transports_fetch.py`, official
   hosts only: SNCF « Tarifs TGV INOUI et OUIGO » + « Gares de voyageurs », ODbL; « Prix des carburants », Licence Ouverte) into
   data/transports (fingerprint, out of the bundle); ONE parameter-less answer `/api/transports` (shared-cached, a zlib JSON value in

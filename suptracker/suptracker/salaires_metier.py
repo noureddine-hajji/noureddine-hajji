@@ -218,8 +218,13 @@ def for_codes(con, codes: list[dict]) -> dict | None:
 #   - `autre_profession`: every profession reached is another job (data/metiers/salaires_exceptions.csv, read by hand on 2026-12-31, one
 #     reason and one source per line): no headline figure, one sentence instead;
 #   - `nom_propre`: the only profession reached carries the job's own name, so the figure needs no other label.
-# The table holds for the professions it was read with: a job that one day reaches a new one gets its figures back.
-EXCEPTIONS = config.DATA_DIR / "metiers" / "salaires_exceptions.csv"
+#   - `ouverture` (31 December 2026): on a page with several professions and ONE private figure, that figure stood alone in the first
+#     sentence, and it was sometimes another job's (a « conseiller principal d'éducation » read the mean of the « Surveillants »). Both
+#     sectors are sent, first the one of the profession closest to the job (data/metiers/salaires_premieres.csv, read by hand too).
+# The tables hold for the professions they were read with: a job that one day reaches a new one gets its figures back. They are read next to
+# the package (config.REPO_DATA): with SUPTRACKER_DATA elsewhere they used to be missing without a word.
+EXCEPTIONS = config.REPO_DATA / "metiers" / "salaires_exceptions.csv"
+PREMIERES = config.REPO_DATA / "metiers" / "salaires_premieres.csv"
 
 # The official label of 424A counts two groups; the Insee salary file prints only « Sportifs professionnels » (a swimming
 # teacher read 3,335 € before 30). The household nomenclature's own words, and who else is in the mean.
@@ -227,14 +232,44 @@ LIBELLES = {"424A": "Moniteurs et éducateurs sportifs, sportifs professionnels"
 COMPTE_AUSSI = {"424A": "Les sportifs professionnels y sont comptés avec les éducateurs sportifs."}
 
 
-@functools.lru_cache(maxsize=1)
-def exceptions() -> dict:
-    """{job: (the professions its line was read with, the job's own profession or "")}. A missing file withholds nothing: the page still opens."""
+def _table(path: Path, colonne: str) -> dict:
+    """{job: (the professions its line was read with, its profession in `colonne` or "")}. A missing file never stops a page: the red team fails."""
     try:
-        with open(EXCEPTIONS, encoding="utf-8", newline="") as f:
-            return {r["met_id"]: (frozenset((r["professions_reliees"] or "").split()), r["profession_officielle"] or "") for r in csv.DictReader(f)}
+        with open(path, encoding="utf-8", newline="") as f:
+            return {r["met_id"]: (frozenset((r["professions_reliees"] or "").split()), r[colonne] or "") for r in csv.DictReader(f)}
     except OSError:
         return {}
+
+
+@functools.lru_cache(maxsize=1)
+def exceptions() -> dict:
+    """The jobs without a headline, each with its own profession when Insee has one."""
+    return _table(EXCEPTIONS, "profession_officielle")
+
+
+@functools.lru_cache(maxsize=1)
+def premieres() -> dict:
+    """The jobs read by hand for `ouverture`, each with the profession it reaches that is the job's own, or the closest ("": none more than another)."""
+    return _table(PREMIERES, "profession_premiere")
+
+
+def ouverture(met_id: str, profs: list[dict]) -> list[dict] | None:
+    """What the page says first when several professions share ONE private figure: [{secteur, pcs}], both sectors, `pcs` naming the profession
+    whose published mean is quoted (the closest to the job), else the lowest and the highest of the sector. The sector of the closest profession
+    comes first; between two sectors alike, the one with the most jobs."""
+    if len(profs) < 2 or sum(1 for p in profs if p.get("prive")) != 1 or not any(p.get("public") for p in profs):
+        return None
+    lues, une = premieres().get(met_id, (frozenset(), ""))
+    if not {p["pcs"] for p in profs} <= lues:
+        une = ""                                      # a profession nobody has read: no profession is called the closest
+    out = []
+    for s in SECTEURS:
+        tous = [p for p in profs if p.get(s)]
+        sienne = [p for p in tous if p["pcs"] == une]
+        dits = sorted(sienne or tous, key=lambda p, s=s: p[s]["moyenne"])
+        rang = (bool(sienne), sum(p[s].get("eqtp") or 0 for p in dits))
+        out.append((rang, {"secteur": s, "pcs": list(dict.fromkeys((dits[0]["pcs"], dits[-1]["pcs"])))}))
+    return [x for _r, x in sorted(out, key=lambda x: x[0], reverse=True)]
 
 
 def _nom(x: str | None) -> str:
@@ -256,5 +291,6 @@ def for_metier(con, met_id: str, codes: list[dict], noms: tuple = ()) -> dict | 
         # « à son compte » stays true for a notaire (312B) or an ébéniste (214A): only the job's OWN profession, never its family's others
         return {**x, "status": "autre_profession", "fourchette": {s: None for s in SECTEURS}, "fourchette_moins_30": None,
                 "a_son_compte": [p for p in x["a_son_compte"] if p["pcs"] == propre]}
+    x["ouverture"] = ouverture(met_id, profs)
     x["nom_propre"] = len(profs) == 1 and _nom(profs[0]["libelle"]) in {_nom(n) for n in noms if n}
     return x

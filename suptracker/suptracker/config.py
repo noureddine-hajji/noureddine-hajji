@@ -56,6 +56,9 @@ def transitions(indicator: str, years: tuple[int, ...] | None = None) -> tuple[i
 DATA_DIR = Path(os.environ.get("SUPTRACKER_DATA", Path(__file__).resolve().parents[1] / "data"))
 RAW_DIR = DATA_DIR / "raw"
 DB_PATH = DATA_DIR / "suptracker.duckdb"
+# The small tables committed with the code and read when a page is served (data/metiers, data/apres, data/embauches): always the ones next to the
+# package. SUPTRACKER_DATA may name another folder (Docker's /data volume), which holds the warehouse and none of them.
+REPO_DATA = Path(__file__).resolve().parents[1] / "data"
 
 LOW_N_THRESHOLD = 10          # acc_tot below this -> low-denominator warning
 MIN_PEERS = 5                 # fewer peers than this -> peer quantiles flagged unstable

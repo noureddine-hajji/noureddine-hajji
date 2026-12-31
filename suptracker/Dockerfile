@@ -10,6 +10,10 @@ RUN pip install --no-cache-dir -r requirements-pipeline.txt
 
 COPY suptracker ./suptracker
 COPY scripts ./scripts
+# the small tables a page reads, next to the package (config.REPO_DATA), never in the /data volume
+COPY data/metiers ./data/metiers
+COPY data/apres ./data/apres
+COPY data/embauches/metiers.json ./data/embauches/
 COPY docker-entrypoint.sh .
 
 # PREBUILD=1 bakes the SIES data into the image (the build host needs network access to

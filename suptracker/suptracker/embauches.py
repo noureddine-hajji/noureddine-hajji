@@ -73,7 +73,7 @@ def depuis(bas: float, centre: float, reference: float) -> str | None:
 
 @lru_cache(maxsize=1)
 def _lues() -> dict:
-    return json.loads((config.DATA_DIR / "embauches" / "metiers.json").read_text(encoding="utf-8"))
+    return json.loads((config.REPO_DATA / "embauches" / "metiers.json").read_text(encoding="utf-8"))
 
 
 def _donnees() -> dict:

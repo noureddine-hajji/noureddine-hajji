@@ -136,12 +136,16 @@ def tile_cases():
         # sprint 12: every profession reached is another job (a greffier's « Avocats », a gendarme's three): no figure, the reason said
         ("autres professions", {**block([prof("A", 2600.0), prof("B", 2800.0)], status="autre_profession"), "fourchette": {"prive": None, "public": None}, "fourchette_moins_30": None}),
         ("autre profession", {**block([prof("A", 5165.0, None, 1642.0)] , status="autre_profession"), "fourchette": {"prive": None, "public": None}, "fourchette_moins_30": None}),
+        # 31 December 2026: one private figure among several professions: the closest profession's sector first, its own mean, the other sector's after
+        ("public first", {**block([prof("A", 1845.0, 1565.0), prof("B", None, 3146.0)]), "ouverture": [{"secteur": "public", "pcs": ["B"]}, {"secteur": "prive", "pcs": ["A"]}]}),
+        ("public range first", {**block([prof("A", 2504.0, 2558.0), prof("B", None, 2392.0), prof("C", None, 3437.0)]), "ouverture": [{"secteur": "public", "pcs": ["B", "C"]}, {"secteur": "prive", "pcs": ["A"]}]}),
+        ("private first", {**block([prof("A", 3701.0), prof("B", None, 2299.0)]), "ouverture": [{"secteur": "prive", "pcs": ["A"]}, {"secteur": "public", "pcs": ["B"]}]}),
         ("none", None),
     ]
 
 
 def read_tiles(c: Ctx, cases) -> list[str]:
-    prog = READ_STDIN + defs(c.js, ("fmt", "esc", "salEur", "salNom", "metierSalaireTile")) + TILE_PROG
+    prog = READ_STDIN + defs(c.js, ("fmt", "esc", "salEur", "salNom", "salOuvert", "metierSalaireTile")) + TILE_PROG
     return node(prog, [b for _n, b in cases])
 
 
@@ -164,8 +168,9 @@ def tile_problems(name, b, h) -> list:
     profs = b["professions"]
     got = nums(re.search(r'<span class="sum-value">(.*?)</span><span class="sum-note">', h).group(1))
     want = []
-    for s, label, year in (("prive", "Privé", 2025), ("public", "Fonction publique", 2024)):
-        v = [p[s]["moyenne"] for p in profs if p.get(s) and p[s].get("moyenne") is not None]
+    dits = {o["secteur"]: o["pcs"] for o in b.get("ouverture") or []}                 # the tab's figures and its order (SM12 holds which)
+    for s, label, year in sorted((("prive", "Privé", 2025), ("public", "Fonction publique", 2024)), key=lambda x: list(dits).index(x[0]) if dits else 0):
+        v = [p[s]["moyenne"] for p in profs if p.get(s) and p[s].get("moyenne") is not None and (not dits or p["pcs"] in dits[s])]
         if not v:
             if label in txt:
                 bad.append((name, "a line for a sector with no figure", label))
@@ -456,10 +461,11 @@ def rc4(c: Ctx):
 # ------------------------------------------------------------------------------------------------------ RC5 mutants
 def mutants():
     return [
-        ("tile: average of the two bounds", "js", "const span = (r) => (r[0] === r[1] ? salEur(r[0]) : `${fmt(r[0])} à ${salEur(r[1])}`);\n  const line = (k, label)",
-         "const span = (r) => salEur((r[0] + r[1]) / 2);\n  const line = (k, label)", "RC1"),
-        ("tile: private only", "js", '${line("public", "Fonction publique")}', "", "RC1"),
-        ("tile: under-30 line dropped", "js", '${line("prive", "Privé")}${m30}', '${line("prive", "Privé")}', "RC1"),
+        ("tile: average of the two bounds", "js", "const span = (r) => (r[0] === r[1] ? salEur(r[0]) : `${fmt(r[0])} à ${salEur(r[1])}`);\n  const line = (k, label, r = fr[k])",
+         "const span = (r) => salEur((r[0] + r[1]) / 2);\n  const line = (k, label, r = fr[k])", "RC1"),
+        ("tile: private only", "js", '[{ s: "prive" }, { s: "public" }]', '[{ s: "prive" }]', "RC1"),
+        ("tile: the private figure first again", "js", "(ouv.length ? ouv : [", "(false ? ouv : [", "RC1"),
+        ("tile: under-30 line dropped", "js", '(o.s === "prive" ? m30 : "")).join("")', '"").join("")', "RC1"),
         ("tile: under-30 line on all-ages means", "js", '${span(x.fourchette_moins_30)}</span>` : "";', '${span(fr.prive)}</span>` : "";', "RC1"),
         ("tile: one year for both", "js", '${label}${an[k] ? ` ${esc(an[k])}` : ""}', '${label}${an.prive ? ` ${esc(an.prive)}` : ""}', "RC1"),
         ("tile: no reason for a self-employed job", "js", '"surtout exercé à son compte : pas de salaire publié"', '"—"', "RC1"),
@@ -604,7 +610,7 @@ def rc6(c: Ctx):
         o = m[cs]
         # audit 8 seventh pass: the published under-30 private line may sit between the two sectors' lines
         t = [x for x in o["tile"] if not x.startswith("Privé, moins de 30 ans")]
-        if len(t) != 2 or not t[0].startswith("Privé") or not t[1].startswith("Fonction publique") or not o["tab"] or len(o["tile"]) > 3:
+        if sorted(x.rsplit(" ", 1)[0] for x in t) != ["Fonction publique", "Privé"] or not o["tab"] or len(o["tile"]) > 3:
             bad.append((cs, "tile", o["tile"], o["tab"]))
         # the calendar may lack verified dates in a crafted warehouse's data dir: then nothing shows, said by the page
         for k in ("home", "voeux"):
