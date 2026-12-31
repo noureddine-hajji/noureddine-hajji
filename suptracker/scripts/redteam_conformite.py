@@ -219,7 +219,10 @@ def qc3(c: Ctx):
         "no audit said": "n'a pas encore fait l'objet d'un audit" in t,
         "non conforme": "non conforme" in t,
         "no false claim": not re.search(r"(partiellement|totalement|pleinement) conforme", t, re.I),
-        "rgaa": "RGAA 4.1" in t and "WCAG 2.1" in t,
+        "rgaa": "RGAA 4.1" in t,
+        # the version the page names is the one axe-core is asked (redteam_a11y), at both places
+        "wcag": re.findall(r"WCAG (\d\.\d)", t) == ["2.2", "2.2"] and '"wcag22aa"' in (ROOT / "scripts" / "redteam_a11y.py").read_text(encoding="utf-8"),
+        "tables": "Des tableaux qui annoncent leurs titres de colonnes et de lignes à un lecteur d'écran." in t,
         "checks": "axe-core" in t and "320 pixels" in t,
         "limits": "Limites connues" in t and "carte" in t and "PDF" in t and "lecteur d'écran" in t,
         "contact": 'href="/contact"' in page,
@@ -582,7 +585,7 @@ TEXTES = {
     "a-propos": ("31 décembre 2026", "c4933f12f382"),
     "mentions-legales": ("31 décembre 2026", "a63e802ded69"),
     "confidentialite": ("30 décembre 2026", "269d70313ef9"),
-    "accessibilite": ("20 décembre 2026", "803e12e1ddb4"),
+    "accessibilite": ("31 décembre 2026", "3305451fd110"),
 }
 
 
@@ -672,6 +675,7 @@ def mutants():
     py("the map's tile host not named", LG, "TILES", {**LG.TILES, "name": "un prestataire"}, {"QC2"})
     py("the analytics store not named", LG, "STORE", {**LG.STORE, "name": "un prestataire"}, {"QC2"})
     py("conformity claimed", LG, "accessibilite", lambda f: (lambda: f().replace("non conforme", "partiellement conforme")), {"QC3"})
+    py("an older version of the rules named", LG, "accessibilite", lambda f: (lambda: f().replace("WCAG 2.2 A et AA", "WCAG 2.1 A et AA")), {"QC3"})
     py("no Défenseur des droits", LG, "accessibilite", lambda f: (lambda: re.sub(r"Défenseur des\s+droits", "médiateur", f())), {"QC3"})
     py("open list of subjects", CT, "TYPES", {**CT.TYPES, "spam": "Spam"}, {"QC4"})
     def no_honeypot(f):
