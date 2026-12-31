@@ -193,6 +193,7 @@
  "tests/test_reponse.py": 120,
  "tests/test_reprise.py": 343,
  "tests/test_retour.py": 110,
+ "tests/test_revenues.py": 120,
  "tests/test_robustesse.py": 308,
  "tests/test_robustesse_diagnostics.py": 10,
  "tests/test_robustesse_echelle.py": 35,

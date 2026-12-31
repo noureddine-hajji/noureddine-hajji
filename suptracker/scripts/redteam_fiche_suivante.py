@@ -242,7 +242,11 @@ def fs4(c: Ctx):
         bad.append("not shown after the next-campaign report card")
     from redteam_robustesse import top
     # sprint 9.1 (2027): the published rates of the three bacs, in sight without a profile, quote it too (no zone there)
-    ailleurs = c.js.replace(top(c.js, "viewNouvelle"), "").replace(top(c.js, "tauxBacsLigne"), "")      # audit 10, PR 2: the page of a formation new on the map quotes it too, no zone there
+    # sprint 12.4: bacRetour reads the number of candidates of the student's bac there (« moins de 20 »), never its rate
+    ret = top(c.js, "bacRetour")
+    if ret.count("fiche_suivante") != 1 or "f.taux" in ret or "f.propositions" in ret:
+        bad.append("bacRetour reads more than the number of candidates")
+    ailleurs = c.js.replace(top(c.js, "viewNouvelle"), "").replace(top(c.js, "tauxBacsLigne"), "").replace(ret, "")      # audit 10, PR 2: the page of a formation new on the map quotes it too, no zone there
     if ailleurs.count("d.fiche_suivante") != 1:
         bad.append(("the page reads fiche_suivante elsewhere", ailleurs.count("d.fiche_suivante")))
     for f in READERS:
@@ -257,8 +261,8 @@ def fs4(c: Ctx):
 
 
 PY_MUTANTS = [
-    ("shown on an older page", "    if latest is None or int(session) != int(latest):\n        return None\n    r = con.execute(\"SELECT max(annee)",
-     "    if latest is None:\n        return None\n    r = con.execute(\"SELECT max(annee)"),
+    # sprint 12.4: the gate is rapports.page_courante, shared with the report (red team revenues)
+    ("shown on an older page", "latest = RP.page_courante(con, cod, session) if _has(con) else None", "latest = RP.page_courante(con, cod, 2025) if _has(con) else None"),
     ("the ministry's campaign served too", "WHERE cod_aff_form = ? AND annee > ?\", [str(cod), int(latest)]", "WHERE cod_aff_form = ? AND annee >= ?\", [str(cod), int(latest)]"),
     ("an empty bac kept", "        if cand:\n            bacs[bac] =", "        if True:\n            bacs[bac] ="),
     ("the oldest campaign after the ministry's", "r = con.execute(\"SELECT max(annee) FROM core.fiche_profil WHERE cod_aff_form = ? AND annee > ?\"",

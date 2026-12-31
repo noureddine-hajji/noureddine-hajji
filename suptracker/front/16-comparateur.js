@@ -220,8 +220,9 @@ function pinTouche(e) {
   e.originalEvent.preventDefault();
   e.target.fire("click");
 }
+// sprint 12.4: the 2026 rate of a formation back after a year is of the new calculation too, over its own official one of before
 function cmpTauxMixte(F) {
-  const r = ruptureOf(RUPT_TAUX), ss = F.map((f) => Number(f.record.session));
+  const r = ruptureOf(RUPT_TAUX), ss = F.flatMap((f) => [f.record, f.taux_suivant].filter(Boolean).map((x) => Number(x.session)));
   return !!r && ss.some((s) => s >= r.depuis) && ss.some((s) => s < r.depuis);
 }
 function cmpTauxCell(f, F) {
@@ -295,7 +296,10 @@ async function viewCompare() {
   // owner, 2026-12-13: the table may put a formation of the new calculation beside one of before: said under it, like the chart
   const cmpSessions = [...new Set(F.map((f) => Number(f.record.session)))].sort((x, y) => x - y);
   const cmpR = ruptureOf(RUPT_TAUX);
-  const cmpNote = ruptureNote(cmpSessions, RUPT_TAUX, cmpR ? `dans ce tableau, un taux de ${cmpR.depuis} ne se compare pas à celui d'une session d'avant` : "");
+  // sprint 12.4: a formation back after a year has its 2026 rate over an official one of the old calculation: the two are on both sides too
+  const cmpApres = !!cmpR && F.some((f) => f.taux_suivant && Number(f.record.session) < cmpR.depuis);
+  if (cmpApres && !cmpSessions.includes(cmpR.depuis)) cmpSessions.push(cmpR.depuis);
+  const cmpNote = ruptureNote(cmpSessions, RUPT_TAUX, cmpR ? `dans ce tableau, un taux de ${cmpR.depuis}${cmpApres ? " ou plus récent" : ""} ne se compare pas à celui d'une session d'avant` : "");
   const cmpDetail = (f) => {
     const r = f.record, base = String(r.lib_for_voe_ins || r.fil_lib_voe_acc || "").trim();
     const nom = String(f.carto_nom || "").trim();

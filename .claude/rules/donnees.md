@@ -394,6 +394,12 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
     candidates; fewer than 20 candidates = « chiffre fragile »), the student's bac first, its year in the title, the caveat
     that zones stay on SIES's campaign, the fiche linked (« fait foi »). `profil_officiel.suivante`, on SIES's latest campaign
     page only; display only, never an estimate label (nothing is computed). Red team `redteam_fiche_suivante.py` (FS1-FS6).
+    **Extended (sprint 12.4, 2026-12-31): one gate, `rapports.page_courante`, for both cards, the comparator and the server page.** A
+    formation SIES's latest campaign does not hold (its last record is older) shows them on its own newest record's page: the 2026 rate
+    first, the older official one below with its year, `absente` = no zone there. 2024 and 2026 are not calculated alike
+    (`config.RUPTURES`): no « Pour comparer », and `deuxCalculs` / `seo.autre_calcul_html` say it; an estimate made on the older rate says
+    its year (`bacRetour`). Older pages still show nothing.
+    Red team `redteam_revenues.py` (RV1-RV7).
 - **Carte (map of formations).**
   - The zones are the `journey.stage2` rows (`/api/journey/stage2`), never recomputed. With no profile, there are no zones.
   - Two levels: type of diploma, then mention (`carte.diplome_of`, fixed rules on the published labels; every formation in

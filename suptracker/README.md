@@ -9846,6 +9846,30 @@ A person may ask for the removal of their address or number (`/contact`). The re
 
 Removals: none so far.
 
+## A formation back after a year without ministry figures (sprint 12.4, 31 December 2026)
+
+Six formations have a 2026 rate and no 2025 record at the ministry (their last one is of 2024): 30203, 36155, 43425 and 45607, back on the
+2027 map, and 8633 and 13416, on the 2026 map only. The search card, for those on the 2027 map, and « Mes vœux » printed the 2026 rate; their own page, its title
+and its description printed 2024 alone.
+
+- `rapports.page_courante` is the one gate of the next campaign's figures: the page of the ministry's latest campaign, or the page of the
+  formation's own newest record when that campaign does not hold it. `campagne_suivante`, `profil_officiel.suivante`, the comparator and
+  the server page all use it. An older page of any formation still shows no later figure.
+- The 2026 rate comes first and the official 2024 one stands below, with its year. `absente` names the campaign the formation is missing
+  from: its cards say that it has no zone.
+- The official rates of 2022-2024 and those of 2025 on are not calculated alike (`config.RUPTURES`). « Pour comparer » is not printed
+  there, and one sentence says so in L'essentiel (`deuxCalculs`), on the server page (`seo.autre_calcul_html`) and under the comparator.
+- An estimate for a bac techno or pro is made on the 2024 rate: it says so in sight, with « (ancien calcul) », and no margin, since ours was
+  measured within one campaign (`bacRetour`). A bac with fewer than 20 candidates in 2026 is said so, never « aucun chiffre publié ».
+- The « Votre zone » tile says at once that there is none. The comparator writes « (ancien calcul, 2024) » beside the official rate.
+- 8633 and 13416 are off the 2027 map: their server page and the comparator say it, as the app's page did.
+- Known limit: for those two, « Mes vœux » and the comparator's « Pour votre profil » row give no figure by bac, though the page does.
+- Under 20 candidates (45607 has one) the pages say « chiffre fragile », the description a search engine quotes included; the search card
+  keeps withholding the rate.
+- Red team `scripts/redteam_revenues.py` (RV1-RV7, 47 mutants with `--real`): the same rate, re-derived in plain SQL, on the server page,
+  its title and description, `/api/formation`, the comparator, « Mes vœux » and the search card. RV7 runs the whole `app.js` in Node on the
+  API's answers and reads the screens as drawn: L'essentiel, « Selon votre bac » and the comparator, for each bac and outside terminale.
+
 ## What a search engine reads (audit 11, PR 8)
 
 - **Titles.** `seo.titre_debut`: the formation as a student types it (« BUT Informatique », « PASS », « L.AS Portail Droit »), its town, then
