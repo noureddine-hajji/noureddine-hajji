@@ -741,4 +741,5 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   sentence with the ministry's rate says so right after their count, in « Mes vœux » and on the one-page list, instead of the earlier warning. (2) After
   « Enregistrer mon profil », « Et maintenant ? » offers three buttons (two outside terminale), never « Mes vœux ». (3) The card « Après la formation »
   says that the Céreq's surveys also count jobs abroad, one reason for our correction downwards. The texts of the éducateur spécialisé and of the
-  ascensoriste, the fourth pending item, had been settled by the messages v62.
+  ascensoriste, the fourth pending item, had been settled by the messages v62. The sentence of (1) is the third one of `app.js` to name « oui, si »: a new name goes
+  there too.

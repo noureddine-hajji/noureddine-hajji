@@ -10688,9 +10688,10 @@ official text read here (Parcoursup refuses our reader).
   their own pages on SupCompass use (`apres_juin.ouisi`). An address that cannot be read leaves its words without a link.
 - **Glossary**: a new entry, « Réponse « oui, si » », and « Proposition d'admission » corrected: a proposal is accepted or given up, never « refusée ». The
   search of the glossary finds both for « oui si » and « oui-si ».
-- **What a new name requires** (three places on the site and one in the red team, all in the same PR):
+- **What a new name requires** (four places on the site and one in the red team, all in the same PR):
   - `glossary.OUI_SI`: the box's title and both glossary entries follow it.
-  - The two sentences of `app.js` that name the answer: « Pourquoi cette zone ? » of a non-selective licence, and the note on the success in licence.
+  - The three sentences of `app.js` that name the answer: « Pourquoi cette zone ? » of a non-selective licence, the note on the success in licence, and
+    the one on a licence as the only solid sécurité (`licenceSeuleTxt`, owner, 30 December 2026).
   - `NOM` in `scripts/redteam_ouisi.py`, where the owner's approval is recorded: the red team fails while one of these places keeps the former name.
   - Nothing for the search: `glossary.SYNONYMES` keeps « oui, si », searched and never displayed, so the glossary is found by both names.
   - The calendar's own sentence (« Oui ou Oui-si ») is a quotation: it changes only with the calendar (`calendrier.REGLES_ADMISSION` and the quote in `app.js`).
