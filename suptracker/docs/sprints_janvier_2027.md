@@ -29,7 +29,7 @@ Source : l'audit complet du 27 décembre 2026 (huit spécialistes, moyenne 73,1 
 | 7 | 7.1 | Google, calendrier, partage | petite | avant le gel |
 | 7 | 7.2 | Confiance et mentions légales | petite | avant le gel, textes soumis avant |
 | 8 | 8.1 à 8.3 | Découpage du code | grande | le plus tôt possible, sans date limite |
-| 9 | 9.1 | Fiche formation plus courte | moyenne | dès que possible, après votre accord sur les captures |
+| 9 | 9.1 | Fiche formation plus courte | moyenne | accord donné sur les captures le 30 décembre 2026 |
 | 10 | 10.1, 10.2 | Accessibilité de fond, prévisions par mention | moyenne | dès que possible |
 
 **Pourquoi cet ordre pour vos trois demandes**
@@ -216,5 +216,5 @@ Source : l'audit complet du 27 décembre 2026 (huit spécialistes, moyenne 73,1 
 - **Other session** (`session_0147kGQXyKYyGoPZhmCnQohR`, branch `claude/vigilant-shannon-dqq1iw`): tell it before opening a PR and after each merge; never two data runs at once; whoever merges second merges main in and tests again.
 - **Data.** A change in what the build writes needs `suptracker-data` dispatched on the branch, the « Refresh SIES warehouse » commit pulled, `entrepot.py recuperer` and `verifier`. Never while another data run is pending. Never `git add` a `.duckdb`.
 - **Never.** Relax a speed budget; skip or disable a test; write « chances », « probabilité », « garanti », « anonyme » for the audience count, « doublette », « tu »; put security details in the public repository beyond what the code change itself shows; load-test Vercel.
-- **Deadline.** Freeze 18 January to 11 March 2027: fixes only. If a sprint slips, sprints 1 to 4 come first; PR 6.2 is the first to move after 11 March. Sprints 8, 9 and 10 no longer wait for 11 March (owner, 29 December 2026): the code split has no deadline, the sooner the better. These words do not name the freeze: its rule in `CLAUDE.md` stands until the owner says otherwise. PR 5.3 and PR 9.1 wait for the owner's yes on before/after screenshots. PR 3.1 must never drop a test: every file runs either in the PR or in the nightly run, proven by a check.
+- **Deadline.** Freeze 18 January to 11 March 2027: fixes only. If a sprint slips, sprints 1 to 4 come first; PR 6.2 is the first to move after 11 March. Sprints 8, 9 and 10 no longer wait for 11 March (owner, 29 December 2026): the code split has no deadline, the sooner the better. These words do not name the freeze: its rule in `CLAUDE.md` stands until the owner says otherwise. PR 5.3 waits for the owner's yes on before/after screenshots; PR 9.1 got it on 30 December 2026. PR 3.1 must never drop a test: every file runs either in the PR or in the nightly run, proven by a check.
 - **Reporting.** After each merge: one short French message (what the student sees, what was verified, what was not). A question to the owner goes last, alone in its paragraph.

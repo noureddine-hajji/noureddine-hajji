@@ -175,7 +175,7 @@ function relire(f, band, g) {
   return { ...f, zone: r.zone, uncertain: r.uncertain, large: r.large, hesite: r.hesite, fiabilite: fiabiliteOf({ ...f, ...r }), cdf: r.cdf, cdf_ci: [r.lo, r.hi], spos: r.sp, position: r.position,
     trend: Array.isArray(f.trend) ? f.trend.map((t) => (isNum(t.kt) ? { ...t, cdf: t.n ? (t.kt - (1 - r.w) * t.kb) / t.n : null } : t)) : f.trend,
     // calibration.attach(continuous): the share's ranges and the zone's stability were measured on the band's reading
-    repere: f.repere ? { ...f.repere, cdf_hat: null, cdf_lo: null, cdf_hi: null, zone_confirmed: null, zone_n: null, continu: true } : f.repere };
+    repere: f.repere ? { ...f.repere, cdf_hat: null, cdf_lo: null, cdf_hi: null, zone_confirmed: null, zone_n: null, cdf_etat: null, continu: true } : f.repere };
 }
 // a Plan B / Mes vœux view (planb._view): the position is the series reading when it exists, else the all-series share
 function relireVue(v, band, g) {
@@ -220,7 +220,7 @@ function readList(vx) {
     if (sureBg && !large) msgs.push(["info", "aucune_securite_large"]);
     if (n.nouvelle) msgs.push(["info", "nouvelle"]);
   }
-  return { n: vx.length, zones: n, securite_sure: sure, securite_large: large, filets: nets.length, filets_codes: nets.map((v) => (v.cod_aff_form === undefined ? null : v.cod_aff_form)), situes: situated, messages: msgs.map(([niveau, code]) => ({ niveau, code })) };
+  return { n: vx.length, zones: n, securite_sure: sure, solides_codes: ok.map((v) => (v.cod_aff_form === undefined ? null : v.cod_aff_form)), securite_large: large, filets: nets.length, filets_codes: nets.map((v) => (v.cod_aff_form === undefined ? null : v.cod_aff_form)), situes: situated, messages: msgs.map(([niveau, code]) => ({ niveau, code })) };
 }
 function voeuxLocal(d, p) {
   const { band, g, given } = lectureOf(p);

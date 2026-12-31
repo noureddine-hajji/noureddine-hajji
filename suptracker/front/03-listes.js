@@ -18,7 +18,14 @@ const codesPropres = (v, max) => [...new Set((Array.isArray(v) ? v : []).filter(
 const basket = {
   // audit 10, PR 8: stored data is never trusted (one damaged value stopped every page)
   get() { try { return codesPropres(JSON.parse(lsStore().getItem("basket")), 6); } catch (_) { return []; } },
-  set(v) { garder("basket", v); this.render(); },
+  set(v) { garder("basket", v); this.nomme({}); this.render(); },
+  // owner, 2026-12-30: a formation no longer published is told by its title, which the site no longer has: kept beside the list, in this
+  // browser, for the formations of the list only
+  noms() { try { return Object.fromEntries(Object.entries(JSON.parse(lsStore().getItem("basketNoms"))).filter(([, n]) => typeof n === "string" && n)); } catch (_) { return {}; } },
+  nomme(neufs) {
+    const n = { ...this.noms(), ...neufs }, v = Object.fromEntries(this.get().filter((c) => n[c]).map((c) => [c, String(n[c]).slice(0, 300)]));
+    try { Object.keys(v).length ? lsStore().setItem("basketNoms", JSON.stringify(v)) : lsStore().removeItem("basketNoms"); } catch (_) { /* its number is said instead */ }
+  },
   toggle(cod) { const b = this.get(); const i = b.indexOf(cod); i >= 0 ? b.splice(i, 1) : b.length < 6 && b.push(cod); this.set(b); },
   render() { const n = this.get().length; document.querySelectorAll('[data-count="basket"]').forEach((el) => { el.textContent = n; el.hidden = n === 0 && !!el.closest(".tabbar"); }); },
 };
@@ -55,9 +62,15 @@ const nomDe = (v, mots) => `aria-label="${esc(`${mots} : ${[v.formation || v.fil
 function listeDit(avant, apres, n, ou) {
   return avant === apres ? "" : `Formation ${apres ? "ajoutée à" : "retirée de"} ${ou} : ${fmt(n)} formation${n > 1 ? "s" : ""}`;
 }
-function basketAction(cod, redraw, sels) {
+// the short title said by the comparator: a long one is cut at a word, « … » says so, and the establishment is always whole
+function basketNom(formation, etab) {
+  const t = titreCourt(formation || "");
+  return [t.length > 90 ? `${t.slice(0, 90).replace(/[\s,;:(/-]+\S*$/, "")}…` : t, etab].filter(Boolean).join(", ");
+}
+function basketAction(cod, redraw, sels, nom) {
   const avant = basket.get().includes(cod);
   basket.toggle(cod);
+  if (nom) basket.nomme({ [cod]: nom });
   return gardeFocus(redraw(), sels, listeDit(avant, basket.get().includes(cod), basket.get().length, "votre comparateur"));
 }
 function voeuAction(cod, redraw, sels) {

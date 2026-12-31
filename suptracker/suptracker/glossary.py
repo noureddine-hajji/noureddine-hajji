@@ -8,7 +8,7 @@ from . import config
 from . import prevision as PV  # PR T3 (Codex): the hold-out year is read, never typed
 
 # The name of the answer « oui, si »: the box of « Après le 1er juin » and the two entries below follow this line. Parcoursup may now call it
-# otherwise; once its new name is read in an official text (owner, 29 December 2026), it goes here, in the two sentences of app.js that name
+# otherwise; once its new name is read in an official text (owner, 29 December 2026), it goes here, in the three sentences of app.js that name
 # the answer, and in the red team's NOM (redteam_ouisi.py). SYNONYMES does not move: students will still type the former name
 OUI_SI = "« oui, si »"
 

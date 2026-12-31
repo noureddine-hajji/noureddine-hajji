@@ -146,7 +146,10 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   - Privacy: `/api/lycees` takes no parameter and is searched in the browser; the lycée is never sent.
 - **Repère (sprint 5).**
   - Never a probability: only next-campaign RANGES of published indicators, with the hold-out coverage
-    printed as measured (76.6 % / 76.5 % for a nominal 80 %), never hard-coded.
+    printed as measured, never hard-coded. SC-07 (owner's yes, 30 December 2026): the range of the share of admits is per
+    size AND mention (`calibration.pick_cdf`), at least one admit wide, withheld over half the scale with a plain sentence; the page prints the
+    coverage measured for the student's own mention (`cdf_by_mention`), never the overall one. Never an access rate by mention:
+    candidates by mention are not published.
   - The method is fixed before the hold-out: predictor chosen on 2024, ranges from the 2023-2024 errors.
   - Zone stability is shown for bac général only. It is measured with the zone the page shows
     (`calibration.zone_of`, which calls `journey.zone_reading`, also used by stage 2): never the all-series reading.

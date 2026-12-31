@@ -56,6 +56,16 @@ function vxVoieFigure(v, prof) {
 const licencePhrase = (r, serie) => (r && isNum(r.taux) && ["bt", "bp"].includes(serie) ? `En France, ${pct1(r.taux)} des bacheliers ${serie === "bp" ? "professionnels" : "technologiques"} entrés en licence en ${esc(r.cohorte)} l'ont obtenue en 3 ou 4 ans` : "");
 const licenceNote = (r, serie) => (licencePhrase(r, serie) ? `<div class="info small lic-note">Être admis en licence n'est pas la réussir. ${licencePhrase(r, serie)} (ministère de l'Enseignement supérieur). Demandez si la licence propose un accompagnement (« oui, si »), et comparez avec un BTS ou un BUT.</div>` : "");
 const licenceDe = (vs) => (vs || []).some((v) => ["Licence", "Licence_Las"].includes(v.fili) || (v.status === "nouvelle" && /^(Double )?licence(?! pro)/i.test(v.formation || "")));
+// owner, 2026-12-30: every solid sécurité of a bac techno or pro is a licence: « solide » describes the entry, said right under the count and in
+// place of the note above. The solid ones are the reading's own (solides_codes, voeux.read_list and readList), never read again here
+function licencesSeules(L, vs) {
+  const codes = (L && L.solides_codes) || [];
+  return codes.length && codes.every((c) => licenceDe((vs || []).filter((v) => v.cod_aff_form === c))) ? codes.length : 0;
+}
+function licenceSeuleTxt(L, vs, r, serie) {
+  const n = licencesSeules(L, vs), fait = licencePhrase(r, serie);
+  return n && fait ? `${n > 1 ? `Vos ${fmt(n)} sécurités solides sont toutes des licences` : "Votre seule sécurité solide est une licence"}. «\u00a0Solide\u00a0» décrit l'entrée, pas la réussite. ${fait} (ministère de l'Enseignement supérieur). Si possible, ajoutez aussi un vœu de sécurité en BTS${serie === "bt" ? " ou en BUT" : ""}. Demandez si ${n > 1 ? "ces licences proposent" : "la licence propose"} un accompagnement (« oui, si »).` : "";
+}
 function vxVoieCell(v, prof) {
   return `<td class="num" data-label="Pour votre bac">${vxVoieFigure(v, prof)}</td>`;
 }
@@ -201,13 +211,15 @@ async function viewVoeux() {
       <td class="acts">${v.status === "ok" && VX_PLANB.includes(v.zone) ? `<button type="button" class="small planb-btn" data-vxplanb="${esc(v.cod_aff_form)}" aria-expanded="false" ${nomDe(v, "Voir un plan B")}>Voir un plan B</button>` : ""}<button type="button" class="small" data-vxdel="${esc(v.cod_aff_form)}" ${nomDe(v, "Retirer")}>Retirer</button></td></tr>`;
   }).join("");
   const haut = plusHautTxt(L, d.voeux);
+  const seules = licenceSeuleTxt(L, d.voeux, d.reussite_licence, serie);
   $view.innerHTML = `${head}
   <section class="card summary vx-read" aria-label="Lecture de votre liste"><h2>Lecture de votre liste</h2>
     ${zoneTiles(z, z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe + (z.hors_carte || 0) + (z.nouvelle || 0), L.securite_large, vxCompte(d.voeux) === d.voeux.length ? "vœu" : "formation", L.securite_sure)}
     ${zoneLegend()}
     ${L.securite_sure > 0 ? `<div class="info">${solideCountTxt(L.securite_sure)}</div>` : ""}
+    ${seules ? `<div class="info small lic-note" data-lic-seules>${seules}</div>` : ""}
     ${haut ? `<div class="info" data-plus-haut>${haut}</div>` : ""}
-    ${vxMessages(L, phone, (vxLastRows = d.voeux))}${vxSansAcad(d.voeux, prof)}${licenceDe(d.voeux) ? licenceNote(d.reussite_licence, serie) : ""}
+    ${vxMessages(L, phone, (vxLastRows = d.voeux))}${vxSansAcad(d.voeux, prof)}${!seules && licenceDe(d.voeux) ? licenceNote(d.reussite_licence, serie) : ""}
     <details class="vx-lire"><summary>Pas vos chances d'admission : comment lire ces repères</summary>${solideNote(serie)}
     <p class="muted small">Ces repères comptent les zones de votre liste, une par formation. Ils ne disent pas vos chances d'être admis quelque part : les zones décrivent les admis des campagnes passées, et vos vœux ne se combinent pas en une probabilité.</p></details></section>
   <div class="card"><h2 id="vx-h">${vxTitre(d.voeux)}</h2>
@@ -439,6 +451,16 @@ function quotaLine(l, mine) {
   const t = `<strong>${esc(fmt(l.taux, 1))} %</strong>`, words = esc(l.texte || "");
   const body = /^de\s/i.test(l.texte || "") ? `${t} ${words}` : `${words} : ${t}`;
   return `<li${mine ? ' class="qt-mine"' : ""}>${body}${mine ? ' <span class="qt-tag">votre bac</span>' : ""}</li>`;
+}
+// sprint 9: a share of the places kept for the student's own bac stays in sight; the others fold
+function quotaMien(q) {
+  const p = bacProfile(), re = p && QUOTA_BAC[p.serie];
+  return !!re && ((q && q.lignes) || []).some((l) => l && l.texte && re.test(l.qui || l.texte));
+}
+// a cap on the candidates from elsewhere is said in the fold's title: it can close a door the other rates only open
+function quotaLimite(q) {
+  const l = ((q && q.lignes) || []).find((x) => x && x.sens === "maximum" && isNum(x.taux) && /secteur|acad[ée]mie/i.test(`${x.qui || ""} ${x.texte || ""}`));
+  return !l ? "" : `, dont une limite hors ${/secteur/i.test(`${l.qui || ""} ${l.texte || ""}`) ? "secteur" : "académie"}`;
 }
 function quotasCard(q) {
   const L = ((q && q.lignes) || []).filter((l) => l && typeof l.taux === "number" && l.taux >= 0 && l.taux <= 100 && l.texte);

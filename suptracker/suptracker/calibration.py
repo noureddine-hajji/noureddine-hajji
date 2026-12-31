@@ -16,7 +16,9 @@ Method, fixed before looking at the hold-out year:
   over all past campaigns, as "Mon parcours" does;
 * 80 % range: point + the 10th and 90th percentiles of the errors observed on the calibration
   transitions (the two campaigns before the hold-out), per stratum (selectivity x number of past campaigns for the
-  access rate; admits headcount for the share);
+  access rate; admits headcount x the student's mention for the share, SC-07: one width for every mention held 58 times in 100
+  without a mention and 98 times in 100 with « très bien », while the page announced 80);
+* a range of the share is at least one admit wide, and one that covers more than half of the scale is not shown;
 * hold-out: the same method forecasts the LATEST campaign without seeing it; the share of its values inside their
   range is the published coverage. The ranges served for the next campaign use the errors of every
   transition, the hold-out included.
@@ -28,6 +30,7 @@ hand) moves them to 2026, (2024, 2025) and 2027 with no other change (tests/test
 from __future__ import annotations
 
 import json
+import math
 from collections import defaultdict
 
 import duckdb
@@ -50,6 +53,8 @@ TAUX_CALIB = TAUX_TARGETS[:-1][-2:] if TAUX_HOLDOUT else ()             # set th
 PERSISTENCE_TARGETS = TAUX_TARGETS[-2:]               # zone stability: the two latest transitions inside one calculation
 SIZE_BUCKETS = ((0, 30, "moins de 30 admis"), (30, 100, "30 à 99 admis"), (100, 10 ** 9, "100 admis ou plus"))
 MIN_STRATUM = 30                   # fewer errors than this in a stratum: use the pooled errors
+PART_LARGE = 0.5                   # SC-07: a range of the share wider than half the scale says nothing useful, it is withheld
+PART_SIGNALEE = 0.25               # over a quarter of the scale (few admits, or few campaigns published), the page says the range is wide
 PREDICTORS = ("derniere", "moyenne_2", "moyenne")
 MENTIONS = J.MENTIONS[:4]          # the mentions a student can choose
 VOIES_EST = ("bt", "bp")           # the routes whose zone reads an ESTIMATED access rate (journey.series_access_sql)
@@ -122,8 +127,8 @@ def taux_hist(years: dict, target: int) -> list[float]:
 
 
 def errors(data: dict, target: int, predictor: str) -> tuple[list, list]:
-    """(access-rate errors, share errors) of forecasting `target` from the campaigns before it. No access-rate error when
-    `target` is the first campaign of a new calculation (sprint A3)."""
+    """(access-rate errors (stratum, error), share errors (stratum, mention, forecast, cohort, error)) of forecasting `target` from the
+    campaigns before it. No access-rate error when `target` is the first campaign of a new calculation (sprint A3)."""
     te, ce = [], []
     measurable = config.meme_calcul(TAUX, target - 1, target)
     for lid, years in data.items():
@@ -139,7 +144,7 @@ def errors(data: dict, target: int, predictor: str) -> tuple[list, list]:
                 pred, known = cdf_of([years[s]["counts"] for s in hist], m)
                 obs, kn_obs = cdf_of([y["counts"]], m)
                 if pred is not None and obs is not None:
-                    ce.append((size_bucket(known), m, obs - pred))
+                    ce.append((cdf_stratum(known, m), m, pred, cohorte([years[s]["counts"] for s in hist]), obs - pred))
     return te, ce
 
 
@@ -159,6 +164,56 @@ def pick(r: dict, stratum: str) -> tuple[float, float, int, str]:
     return (*r["*"], "*")
 
 
+def cdf_stratum(known: float, mention: str) -> str:
+    """SC-07: the share's errors are read per cohort size AND mention."""
+    return f"{size_bucket(known)}:{mention}"
+
+
+def cohorte(counts_list: list[dict]) -> float:
+    """Admits with a known mention in an average past campaign (campaigns without any are not counted)."""
+    ns = [n for n in (sum(c[m] for m in J.MENTIONS) for c in counts_list) if n]
+    return sum(ns) / len(ns) if ns else 0.0
+
+
+def cdf_ranges(errs: list) -> dict:
+    """The error ranges of the share: per size and mention, per mention (« *:mention »), and pooled."""
+    by_m = ranges(errs, key=lambda e: f"*:{e[1]}")
+    return {**by_m, **ranges(errs)}
+
+
+def pick_cdf(r: dict, stratum: str, mention: str) -> tuple[float, float, int, str]:
+    """The range of the size and mention; too few errors there: the mention's own over every size, never another mention's
+    before that."""
+    for k in (stratum, f"*:{mention}"):
+        if k in r and r[k][2] >= MIN_STRATUM:
+            return (*r[k], k)
+    return (*r["*"], "*")
+
+
+def cdf_range(hat: float, q_lo: float, q_hi: float, cohort: float) -> tuple[float, float]:
+    """The range served: forecast + errors, inside 0-100 %, and at least one admit wide. Every past error of « très bien » under 30 admits
+    can be 0 (nobody above): « 100 % à 100 % » would be a certainty the next campaign cannot give."""
+    lo, hi = max(0.0, hat + q_lo), min(1.0, hat + q_hi)
+    need = (min(1.0, 1.0 / cohort) if cohort else 1.0) - (hi - lo)
+    if need > 0:
+        lo, hi = lo - need / 2, hi + need / 2
+        lo, hi = max(0.0, lo - max(0.0, hi - 1.0)), min(1.0, hi + max(0.0, -lo))
+    return lo, hi
+
+
+def fini(x) -> bool:
+    """A real figure: neither missing nor NaN (NaN compares false with every threshold, so it would pass for a narrow range)."""
+    return x is not None and math.isfinite(x)
+
+
+def cdf_etat(lo: float | None, hi: float | None) -> str | None:
+    """« trop_large » = withheld, the page says why; « large » = shown and said wide; « ok »; None = no range (a bound missing or not a number)."""
+    if not (fini(lo) and fini(hi)):
+        return None
+    w = hi - lo - 1e-9
+    return "trop_large" if w > PART_LARGE else "large" if w > PART_SIGNALEE else "ok"
+
+
 def choose_predictor(data: dict) -> tuple[str, dict]:
     mae = {}
     for p in PREDICTORS:
@@ -167,50 +222,49 @@ def choose_predictor(data: dict) -> tuple[str, dict]:
     return min(PREDICTORS, key=lambda p: (mae[p], PREDICTORS.index(p))), mae
 
 
-def cdf_stratum(known: float, mention: str) -> str:
-    """SC-07: stratify CDF calibration errors by both cohort size and mention band."""
-    return f"{size_bucket(known)}:{mention}"
-
-
 def backtest(data: dict, predictor: str, calib: tuple = CALIBRATION_TARGETS, target: int = HOLDOUT,
              taux_calib: tuple = TAUX_CALIB, taux_target: int | None = TAUX_HOLDOUT) -> dict:
     """Ranges set on `calib`, applied to forecast `target`; coverage and error per stratum. Sprint A3: the access rate has its
-    own transitions (`taux_calib`, `taux_target`), all inside one calculation; none = no range and no coverage for the rate."""
+    own transitions (`taux_calib`, `taux_target`), all inside one calculation; none = no range and no coverage for the rate.
+    SC-07: the share is tested on the ranges SERVED (cdf_range, by size and mention), the withheld ones left out, as the page shows
+    them; `coverage_by_mention` is what the page prints. `coverage_by_mention_pooled` is the former single width, for comparison."""
     te, ce = [], []
     for t in calib:
         ce += errors(data, t, predictor)[1]
     for t in taux_calib:
         te += errors(data, t, predictor)[0]
-    rt, rc = ranges(te), ranges(ce)
-    rc_m = ranges(ce, key=lambda e: f"{e[0]}:{e[1]}")
+    rt, rc = ranges(te), cdf_ranges(ce)
+    one_width = ranges(ce, key=lambda e: e[0].rsplit(":", 1)[0])            # what was served before SC-07
     hc = errors(data, target, predictor)[1]
     ht = errors(data, taux_target, predictor)[0] if taux_target is not None and rt else []
     rep = {"taux": defaultdict(lambda: [0, 0, 0.0]), "cdf": defaultdict(lambda: [0, 0, 0.0])}
-    rep_m = defaultdict(lambda: [0, 0, 0.0])
-    rep_m_pool = defaultdict(lambda: [0, 0, 0.0])
+    rep_m, rep_m_pool = defaultdict(lambda: [0, 0, 0.0]), defaultdict(lambda: [0, 0, 0.0])
+    withheld = defaultdict(int)
+
+    def ajoute(c, inside, e):
+        c[0] += 1
+        c[1] += inside
+        c[2] += abs(e)
     for st, e in ht:
         lo, hi, _, _ = pick(rt, st)
         for k in (st, "*"):
-            rep["taux"][k][0] += 1
-            rep["taux"][k][1] += lo <= e <= hi
-            rep["taux"][k][2] += abs(e)
-    for st, m, e in hc:
-        lo, hi, _, _ = pick(rc, st)
-        for k in (st, "*"):
-            rep["cdf"][k][0] += 1
-            rep["cdf"][k][1] += lo <= e <= hi
-            rep["cdf"][k][2] += abs(e)
-        rep_m_pool[m][0] += 1
-        rep_m_pool[m][1] += lo <= e <= hi
-        rep_m_pool[m][2] += abs(e)
-        lo_m, hi_m, _, _ = pick(rc_m, f"{st}:{m}")
-        rep_m[m][0] += 1
-        rep_m[m][1] += lo_m <= e <= hi_m
-        rep_m[m][2] += abs(e)
-    return {"ranges_taux": rt, "ranges_cdf": rc, "ranges_cdf_mention": rc_m,
-            "coverage": {m: {k: (n, inside / n, err / n) for k, (n, inside, err) in v.items()} for m, v in rep.items()},
-            "coverage_by_mention": {m: (n, inside / n, err / n) for m, (n, inside, err) in rep_m.items()},
-            "coverage_by_mention_pooled": {m: (n, inside / n, err / n) for m, (n, inside, err) in rep_m_pool.items()}}
+            ajoute(rep["taux"][k], lo <= e <= hi, e)
+    for st, m, hat, coh, e in hc:
+        lo, hi, _, _ = pick(one_width, st.rsplit(":", 1)[0])
+        ajoute(rep_m_pool[m], lo <= e <= hi, e)
+        q_lo, q_hi, _, _ = pick_cdf(rc, st, m)
+        lo, hi = cdf_range(hat, q_lo, q_hi, coh)
+        if cdf_etat(lo, hi) == "trop_large":
+            withheld[m] += 1
+            continue
+        inside = lo - 1e-9 <= hat + e <= hi + 1e-9
+        for c in (rep["cdf"][st], rep["cdf"]["*"], rep_m[m]):
+            ajoute(c, inside, e)
+
+    def part(v):
+        return {k: (n, inside / n, err / n) for k, (n, inside, err) in v.items()}
+    return {"ranges_taux": rt, "ranges_cdf": rc, "coverage": {m: part(v) for m, v in rep.items()},
+            "coverage_by_mention": part(rep_m), "coverage_by_mention_pooled": part(rep_m_pool), "withheld": dict(withheld)}
 
 
 def zone_of(years: dict, sessions: list[int], mention: str, taux: float | None, serie: str = "bg") -> dict | None:
@@ -415,7 +469,7 @@ def build_calibration(con) -> dict:
     for metric in ("taux", "cdf"):
         rr = bt[f"ranges_{metric}"]
         for st, (n, cov, err) in bt["coverage"][metric].items():
-            lo, hi, _, _ = pick(rr, st)
+            lo, hi, _, _ = pick(rr, st) if metric == "taux" else pick_cdf(rr, st, st.rsplit(":", 1)[-1])
             rows.append(("holdout", metric, st, TAUX_HOLDOUT if metric == "taux" else HOLDOUT, n, cov, err, lo, hi, predictor))
     for m, (n, cov, err) in bt.get("coverage_by_mention", {}).items():
         rows.append(("holdout", "cdf_mention", m, HOLDOUT, n, cov, err, None, None, predictor))
@@ -430,7 +484,7 @@ def build_calibration(con) -> dict:
     if config.meme_calcul(TAUX, latest, latest + 1):
         for t in TAUX_TARGETS:
             te += errors(data, t, predictor)[0]
-    rt, rc = ranges(te), ranges(ce)
+    rt, rc = ranges(te), cdf_ranges(ce)
     for metric, rr in (("taux", rt), ("cdf", rc)):
         for st, (lo, hi, n) in rr.items():
             rows.append(("serving", metric, st, latest + 1, n, None, None, lo, hi, predictor))
@@ -452,12 +506,16 @@ def build_calibration(con) -> dict:
         for m in MENTIONS:
             c_hat, known = cdf_of([years[s]["counts"] for s in hist], m)
             if c_hat is not None:
-                lo, hi, _, used_c = pick(rc, size_bucket(known))
-                c_lo, c_hi = max(0.0, c_hat + lo), min(1.0, c_hat + hi)
+                q_lo, q_hi, _, used_c = pick_cdf(rc, cdf_stratum(known, m), m)
+                c_lo, c_hi = cdf_range(c_hat, q_lo, q_hi, cohorte([years[s]["counts"] for s in hist]))
             else:
                 c_lo = c_hi = used_c = None
             fc.append((lid, cur["cod"], latest + 1, m, t_hat, t_lo, t_hi, used_t, c_hat, c_lo, c_hi, used_c, known, len(hist), predictor))
-    con.executemany("INSERT INTO mart.forecast VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", fc)
+    if fc:                                # 57,000 rows: a registered frame, as prevision.py (executemany took over a minute)
+        import pandas as pd
+        con.register("_fc", pd.DataFrame(fc))
+        con.execute("INSERT INTO mart.forecast SELECT * FROM _fc")
+        con.unregister("_fc")
     zp = {**zone_persistence(data), **pair_persistence(con, data)}
     con.executemany("INSERT INTO mart.zone_persistence VALUES (?, ?, ?, ?)", [(z, u, n, r) for (z, u), (n, r) in zp.items()])
     sp = solide_persistence(data)
@@ -508,6 +566,15 @@ def taux_phrase() -> str:
             + (", deux campagnes d'avant ce changement" if TAUX_HOLDOUT < r else "") + ". ")
 
 
+def par_mention(con) -> bool:
+    """SC-07: whether the ranges of the share in this warehouse are per mention. A warehouse built before serves one width for all: its
+    ranges are not shown, since the coverage measured per mention is not theirs."""
+    try:
+        return con.execute("SELECT 1 FROM mart.forecast WHERE contains(cdf_stratum, ':') LIMIT 1").fetchone() is not None
+    except duckdb.BinderException:
+        return False
+
+
 def summary(con) -> dict | None:
     """Hold-out coverage and target campaign, for the page header."""
     try:
@@ -516,10 +583,12 @@ def summary(con) -> dict | None:
         mrows = con.execute("""SELECT stratum, coverage, n FROM mart.calibration_report
                                WHERE phase = 'holdout' AND metric = 'cdf_mention'""").fetchall()
         target = con.execute("SELECT max(target) FROM mart.forecast").fetchone()[0]
+        servie = par_mention(con)
     except duckdb.OutOfMemoryException:
         raise
     except Exception:  # noqa: BLE001 - warehouse built before sprint 5
         return None
+    rows, mrows = ([r for r in rr if fini(r[1])] for rr in (rows, mrows))      # a coverage missing or NaN was not measured
     if not rows or target is None:
         return None
     cov = {m: {"coverage": c, "n": n} for m, c, n in rows}
@@ -527,7 +596,7 @@ def summary(con) -> dict | None:
     out = {"level": LEVEL, "target": target, "passee": passee(target), "holdout": HOLDOUT, "calibration": list(CALIBRATION_TARGETS), "coverage": cov,
            # sprint A3: the access rate is tested on its own campaigns, inside one calculation
            "taux": {"holdout": TAUX_HOLDOUT, "calibration": list(TAUX_CALIB), "ruptures": list(config.RUPTURES.get(TAUX, ()))}}
-    if mrows:
+    if mrows and servie:
         out["cdf_by_mention"] = {m: {"coverage": c, "n": n} for m, c, n in mrows}
     return out
 
@@ -547,16 +616,25 @@ def attach(con, res: dict, mention: str, continuous: bool = False) -> dict:
         q = ", ".join("?" * len(cods))
         for r in con.execute(f"""SELECT cod_aff_form, taux_hat, taux_lo, taux_hi, cdf_hat, cdf_lo, cdf_hi, n_hist
                                  FROM mart.forecast WHERE mention = ? AND cod_aff_form IN ({q})""", [mention, *cods]).fetchall():
+            r = [r[0], *(x if fini(x) else None for x in r[1:])]              # a NaN is no figure: it would read « NaN % »
+            for k in (1, 4):                                                 # one bound missing: no range at all, never half of one
+                if None in r[k + 1: k + 3]:
+                    r[k + 1: k + 3] = None, None
             fc[r[0]] = dict(zip(("taux_hat", "taux_lo", "taux_hi", "cdf_hat", "cdf_lo", "cdf_hi", "n_hist"), r[1:]))
     zp = {(z, u): (n, rate) for z, u, n, rate in con.execute("SELECT zone, uncertain, n, rate FROM mart.zone_persistence").fetchall()}
+    # SC-07: a range of the share is shown only with the coverage measured for the student's own mention
+    mesuree = mention in (head.get("cdf_by_mention") or {})
     for f in res.get("formations", []):
         r = fc.get(f["cod_aff_form"])
         if r is None or f.get("zone") not in ZONES_WITH_REPERE:
             f["repere"] = None
             continue
         n, rate = zp.get(persistence_key(f), (None, None))
-        f["repere"] = {**r, "zone_confirmed": rate, "zone_n": n}
+        etat = cdf_etat(r["cdf_lo"], r["cdf_hi"]) if mesuree else None
+        if etat not in ("ok", "large"):                          # withheld (over half the scale: the page says so) or not measured (nothing)
+            r = {**r, "cdf_lo": None, "cdf_hi": None}
+        f["repere"] = {**r, "cdf_etat": etat, "zone_confirmed": rate, "zone_n": n}
         if continuous:
-            f["repere"].update({"cdf_hat": None, "cdf_lo": None, "cdf_hi": None, "zone_confirmed": None, "zone_n": None,
+            f["repere"].update({"cdf_hat": None, "cdf_lo": None, "cdf_hi": None, "cdf_etat": None, "zone_confirmed": None, "zone_n": None,
                                 "continu": True})
     return res

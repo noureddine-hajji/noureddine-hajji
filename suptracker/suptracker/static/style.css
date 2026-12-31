@@ -216,6 +216,10 @@ svg.chart:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; 
 .lyc-res button { text-align: left; border-radius: 0; border-width: 0 0 1px 0; padding: 8px 10px; }
 .lyc-suggest { border-color: var(--c1); }
 .nowrap { white-space: nowrap; }
+/* « Où je me situe » : the Repère cell holds sentences; at the table's own width it ran over twenty lines */
+@media (min-width: 721px) { table.stack td[data-label="Repère"] { min-width: 13rem; } }
+/* the hidden « Actions » heading is absolute: anchored in its cell, it stays inside the table's own scroll and never widens the page */
+table.stack .stack-head th:has(> .sr-only) { position: relative; }
 td.sub { padding-left: 22px; color: var(--muted); }
 input.wide { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; margin: 6px 0; }
 /* sprint 16: on a phone, each master of the licence → master table becomes a stacked block, the column name before each value */
@@ -1619,6 +1623,12 @@ table.dp-table .dp-lib { display: block; }
 /* sprint A4: the optional fields of « Mon profil » folded under one summary (opened when one is filled) */
 .pf-fold { margin: 8px 0; }
 .pf-fold > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+/* the steps offered once the profile is saved (owner, 2026-12-30): one under the other on a phone, side by side where there is room */
+.pf-suite { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px 14px; margin-top: 14px; }
+.pf-suite h2 { grid-column: 1 / -1; margin: 0; }
+.pf-suite .btnlink { display: flex; justify-content: center; text-align: center; padding: 8px 12px; font-weight: 700; }
+.pf-suite .pf-retour { grid-column: 1 / -1; }
+.pf-suite p { margin: 5px 0 0; }
 /* sprint A4: « D'où viennent ces chiffres ? », the same block under every page that shows figures */
 .trust { max-width: 980px; margin: 16px auto 0; padding: 0 16px; font-size: var(--fs-sm); color: var(--ink); }
 .trust p { margin: 0; padding: 10px 12px; border: 2px dashed var(--line); border-radius: var(--r-sm); background: var(--surface); }
@@ -1863,6 +1873,21 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
 @media (min-width: 721px) { .ap-l { columns: 2; column-gap: 28px; } .ap-m { break-inside: avoid; } }
 #ap-types[hidden] { display: none; }
 #ap input::placeholder { color: var(--muted); opacity: 1; }
+/* sprint 10: 200 letters without a space, typed in a field and read back in a message, made the phone lay the whole page out at 1,560 px.
+   « anywhere », not « break-word »: the status is a grid, whose narrowest width « break-word » does not lower */
+.warn, .info, .po-fsum, .po-empty { overflow-wrap: anywhere; }
+/* January 2027, sprint 9: a shorter formation page. « Portes ouvertes, coût, dossier », the folds, and one zone pill on a phone */
+#en-bref .eb-bloc { border-top: 1px solid var(--line); padding: 8px 0; }
+#en-bref .eb-bloc:last-child { padding-bottom: 0; }
+#en-bref h3 { margin: 0 0 2px; }
+#en-bref p { margin: 4px 0; }
+.pli > .card { margin-top: 0; }
+.pli > summary .pli-ligne { display: block; margin-top: 4px; font-weight: 400; }
+.tabpanel .pli > .card:last-child, .tabpanel #planb > .card:last-child { border-bottom: 2px solid var(--edge); }
+@media (max-width: 720px) {
+  .summary .sum-grid:has(#sum-zone-mini:not([hidden])) #sum-zone .sum-value { display: none; }   /* the pill stands in the access tile, right above */
+  .tabpanel > .more-card { margin: 6px 0; }
+}
 /* audit 12, lot 3 [f] (28 December 2026): on a phone, a link or a box that stands alone is 44 px for a thumb. Links inside a sentence and the
    footer (24 px, WCAG 2.5.8) stay as they are. « screen »: an A4 sheet is under 720 px wide, and paper has no thumb */
 @media screen and (max-width: 720px) {

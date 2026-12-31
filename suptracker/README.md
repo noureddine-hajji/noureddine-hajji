@@ -594,9 +594,65 @@ In "Mon parcours", the student can pick their lycée (optional). The page then s
 **Method, fixed before looking at the hold-out.**
 - **Point forecast of the access rate:** among last campaign, mean of the last two, and mean of all, the predictor with the lowest error on 2024 (mean of the last two; on 2024 it ties with the overall mean).
 - **Point forecast of the share:** counts pooled over every campaign, as "Mon parcours" does.
-- **Ranges:** the point forecast plus the 10th–90th percentiles of the errors on the 2023 and 2024 transitions.
-- **Hold-out:** 2025 is forecast without being seen. **76.6 %** of the 2025 access rates and **76.5 %** of the shares fell in their 80 % range. The page prints these figures as they are, read from the data, never hard-coded.
+- **Ranges:** the point forecast plus the 10th–90th percentiles of the errors on the 2023 and 2024 transitions. For the share, the errors
+  are those of the same size **and the same mention** (SC-07, below).
+- **Hold-out:** 2025 is forecast without being seen, and the page prints the share of the true values inside their range as measured, read from the data, never hard-coded.
 - **Served ranges:** the ranges served for 2026 use the errors of every transition, 2025 included.
+
+**SC-07: a range per mention (30 December 2026).** Asked « J'adopte les fourchettes calculées pour chaque mention, avant l'arrivée des données
+2026 ? », the owner typed « oui, adopte les fourchettes par mention » the same day (what they had read, and what is Claude's own choice: `.claude/decisions.md`).
+The width was chosen per size only, so one width served every mention. For ranges announced at 80 %, the 2025 shares really fell inside:
+
+| Mention | One width (before) | Width per mention | As served | under 30 admits in all | 30 to 99 | 100 or more |
+|---|---|---|---|---|---|---|
+| sans mention | 58.5 % | 73.9 % | 74.4 % | 83.7 % | 72.5 % | 75.7 % |
+| assez bien | 62.8 % | 75.2 % | 75.7 % | 77.8 % | 75.0 % | 75.1 % |
+| bien | 86.0 % | 76.9 % | 77.8 % | 79.9 % | 79.4 % | 72.2 % |
+| très bien | 98.5 % | 84.4 % | 89.9 % | 96.9 % | 92.5 % | 77.1 % |
+
+« As served » = at least one admit wide, the ranges over half the scale left out. The last three columns split it by the admits added up over the
+past campaigns: the single figure the page prints still averages formations of different sizes, mostly for « très bien ».
+
+**The ranges are not narrower.** They get wider where they were too narrow, and narrower where they were too wide. Average width in points, cut to
+0-100 % as the page always did, all formations, those withheld included:
+
+| Mention | 2025 test, before | 2025 test, as served | 2026 forecast, before | 2026 forecast, as served |
+|---|---|---|---|---|
+| sans mention | 20.5 | 30.9 | 20.0 | 30.8 |
+| assez bien | 20.1 | 26.8 | 19.8 | 27.0 |
+| bien | 14.9 | 13.2 | 14.8 | 13.9 |
+| très bien | 10.8 | 8.3 | 10.8 | 9.2 |
+| all | 16.6 | 19.8 | 16.3 | 20.2 |
+
+Over the ranges really shown in the 2025 test (17.7 % withheld sans mention, 0.9 % for each other mention), the average width is 25.6 points sans mention,
+26.3 for « assez bien », 12.6 for « bien » and 7.6 for « très bien »; the former width over the same formations was 17.6, 20.1, 14.9 and 10.8.
+
+The gain is honesty. A score that adds the width and the misses (interval score, lower is better; ranges withheld included) goes from 38.7 to 35.2 in 2025 and from 39.3 to 35.6
+in 2024. It improves for every mention but « bien » (25.3 to 27.5 in 2025), whose former range held more than the 80 % announced.
+The figures were derived again in SQL, outside this code; K11 re-derives both tables.
+One limit: this choice was made after reading the 2025 results, so 2025 is no longer a year nobody had looked at. 2026 will be the first one.
+The method text says « puis testée sur 2025 sans l'avoir vue »: exact for the widths (2023 and 2024 alone set them), not for the choice of one width per mention.
+- **Never a zero width.** « Très bien » or below holds nearly every admit, so every past error of a small formation can be 0. A range is at least
+  one admit of an average past campaign wide (`cdf_range`; the method text says « La fourchette de la part d'admis représente toujours au moins un admis. »),
+  and its ends are rounded outwards on the page. For « très bien » this rule, not the
+  measured errors, sets the width of 91 % of the 2025 ranges shown (16 % for « bien », 1 to 2 % for the other two): hence 89.9 % held, not 80 %.
+- **Too wide = withheld.** Over half the scale (`PART_LARGE`), the page writes « trop peu d'élèves ou d'années publiées pour une fourchette utile ».
+  In the 2026 forecast that is 14.6 % of the formations for a student without a mention, 1.5 % for the other mentions. All of them have fewer than 30 admits
+  in all since 2022, about 6 a year: among these, 73 % are withheld for a student without a mention.
+- **Wide = said.** Over a quarter of the scale, the page adds « fourchette large, car peu d'élèves ou peu d'années publiées ». It is common: 56 % of the 2026
+  ranges shown sans mention, 55 % for « assez bien », 4 % for the other two. Some come from one or two campaigns of a larger formation, hence « peu d'années ».
+- **Without a mention**, the line reads « part des admis sans mention », not « avec votre mention ou moins ».
+  On a wide screen the « Repère » column is at least 13 rem wide, and a range never breaks over two lines.
+  The table keeps its own scroll: its hidden « Actions » heading is anchored in its cell, so the page is never wider than the screen (measured at 768 and 1024 px).
+- **The coverage printed is the student's own mention's**, measured on the ranges shown. With an average, or for bac techno and pro, no
+  range of the share is shown, so no coverage of it either.
+- **A figure that is not one gives no range.** A bound or a coverage missing or not a number (NaN) shows nothing, never half a range nor « NaN % » (`fini`).
+- **A warehouse built before** (`par_mention`) shows no range of the share: its single width does not match the coverage per mention.
+- **Never an access rate by mention.** The ministry publishes admits by mention, not candidates: it would be a probability of admission.
+- Today only the method text changes for a reader: the 2026 campaign is over (`prevision.passee`), no range is shown. The ranges come back when `config.YEARS` gains 2026, so this must be
+  merged, with a data build, before that switch.
+- **A merge does not start that build.** The daily check compares the harvested files only (`harvest_fingerprint.sh`), not the code: a new `calibration.py` waits for the next
+  harvest that changed, for the Monday build (03:17 UTC, which always runs), or for a run by hand. A build already running when it is merged refuses to publish.
 
 **Zone stability.**
 - **How it is measured:** the zone computed from campaigns up to *Y* − 1 is compared with the zone the next campaign alone gives. Both use the reading the page shows for bac général: the all-series share is projected into the bac-général bounds when they are usable (`journey.zone_reading`, shared by stage 2 and `calibration.zone_of`). Formations closed to bac général in practice are left out, like on the page.
@@ -611,8 +667,14 @@ In "Mon parcours", the student can pick their lycée (optional). The page then s
 - **K5.** Zone stability is re-derived independently (bac-général bounds summed campaign by campaign) on the next campaign alone; uncertain zones are less stable.
 - **K6.** The API attaches the right forecast and stability.
 - **K7.** The page reads the coverage from the data, says it is not a chance, and gates the series-specific parts.
-- **K8, mutation test:** 10 seeded bugs, all caught: the hold-out leaking into its own history, 90 % quantiles announced as 80 %, the predictor chosen on the hold-out, a same-year "stability", a stability measured on the all-series zone instead of the displayed one, unclipped ranges, and UI bugs.
+- **K8, mutation test:** 11 seeded bugs, all caught: the hold-out leaking into its own history, 90 % quantiles announced as 80 %, the predictor chosen on the hold-out, a same-year "stability", a stability measured on the all-series zone instead of the displayed one, unclipped ranges, and UI bugs.
 - **K9.** For every zone stage 2 shows (three formation types, two mentions), the back-test classifier gives the same zone and *incertain* flag.
+- **K10 (SC-07).** The calibration is rebuilt on a sample: each range is its own mention's and at least one admit wide, the coverage announced is
+  recomputed from the ranges shown, and the page is run in Node for every mention, and with an average (no word of the share's range stays).
+  The error ranges served for the next campaign are derived again from every transition (K3 does it on the whole warehouse), so ranges built without the latest
+  campaign's errors are caught. 24 seeded bugs, all caught. On a warehouse built before SC-07,
+  the red team rebuilds the calibration in a temporary copy.
+- **K11 (SC-07, real data, while 2025 is the hold-out).** The two tables above, the widths over the ranges shown, the withheld and wide shares, re-derived with numpy. 7 false READMEs, all caught.
 
 ## Success beyond licence: BUT and master (sprint 6, formation page)
 
@@ -7458,6 +7520,7 @@ The fourth round scored 87.8 / 100. Its fixes:
 
 - **« Explorer » opens the search page.** Both menus, the guide's step and « Mon profil » sent the student to the home, so they had to
   click again. After the first save, « Mon profil » also names the next step (« Étape suivante : chercher une formation »).
+  Since 30 December 2026 it offers buttons instead (« Three approved texts », at the end).
 - **« Pourquoi cette zone ? »** kept its space: on a wide screen the summary read « Pourquoicette zone ».
 - **Open days, matched formations first.** With a formation typed, a line names the formations it matches first. « BTS MCO » was
   folded under « et 5 autres », behind « BTS Comptabilité ». The others keep their order, and none is dropped.
@@ -10622,9 +10685,10 @@ official text read here (Parcoursup refuses our reader).
   their own pages on SupCompass use (`apres_juin.ouisi`). An address that cannot be read leaves its words without a link.
 - **Glossary**: a new entry, « Réponse « oui, si » », and « Proposition d'admission » corrected: a proposal is accepted or given up, never « refusée ». The
   search of the glossary finds both for « oui si » and « oui-si ».
-- **What a new name requires** (three places on the site and one in the red team, all in the same PR):
+- **What a new name requires** (four places on the site and one in the red team, all in the same PR):
   - `glossary.OUI_SI`: the box's title and both glossary entries follow it.
-  - The two sentences of `app.js` that name the answer: « Pourquoi cette zone ? » of a non-selective licence, and the note on the success in licence.
+  - The three sentences of `app.js` that name the answer: « Pourquoi cette zone ? » of a non-selective licence, the note on the success in licence, and
+    the one on a licence as the only solid sécurité (`licenceSeuleTxt`, owner, 30 December 2026).
   - `NOM` in `scripts/redteam_ouisi.py`, where the owner's approval is recorded: the red team fails while one of these places keeps the former name.
   - Nothing for the search: `glossary.SYNONYMES` keeps « oui, si », searched and never displayed, so the glossary is found by both names.
   - The calendar's own sentence (« Oui ou Oui-si ») is a quotation: it changes only with the calendar (`calendrier.REGLES_ADMISSION` and the quote in `app.js`).
@@ -10715,6 +10779,38 @@ A tab closed, or a train entering a tunnel, while a request was being sent or an
 hide the real ones in the owner's statistics. `api._lu` (the body cut on its way) and `api._count_server_errors` (gone before the answer) now stop
 there, silently; an answer that is missing while the visitor waits is still counted. Measured with real cut connections: two errors before, none
 after. `redteam_refus11.py` RE5 holds it, with three seeded bugs.
+
+## The formation page opens on what decides (sprint 9.1, January 2027)
+
+On a phone the page took 7 to 11 screens with « Y entrer » open, and repeated the student's rate up to ten times. No published figure has left it.
+The owner approved it on the before/after screenshots on 30 December 2026 (`.claude/decisions.md`):
+
+- « Y entrer » opens on « Portes ouvertes, coût, dossier » (`enBrefCard`; the title names only the blocks the card holds), with sentences of its own: none points at a text of another tab. The four
+  links that stood under L'essentiel (jury, apprenticeship, open days, distance) stand there, once. An IFSI names its compulsory test, quoted below.
+- **Open days** (`jpoLine`): the next date on site first, with its hours; an online one is said « En ligne », and shown beside it when it comes
+  sooner; then how many other dates there are. No Parcoursup deadline is in the page's data, so the block is not called « Dates ».
+- **Without a profile**, « Tous les taux d'accès » comes right after this card and its title gives the published rate of each bac, with the source and
+  the year (`tauxBacsLigne`): « Fiche Parcoursup 2026 : bac général 12 %, bac techno 1 %, bac pro 2 % » where all candidates together read 10,6 %.
+  The ministry's published zeros count too (« Chiffres du ministère 2025 : bac techno aucune proposition (rare) »). An estimate is never in this line
+  (« non publié »; with estimates only, it says that they are inside); under 20 candidates it says so.
+- When the site has no fee to show, the card says so: « Frais de la formation : non connus ici, à demander à l'établissement » (not for a
+  formation given in apprenticeship only: it is free).
+- In L'essentiel the tiles of the rate and of the admits open « Tous les taux d'accès », the fold that holds both.
+- With a profile: the places kept for their bac, then Plan B. On a phone the plans B are one tap away; an « ambitieux » keeps the first one in view.
+  Outside terminale the student's own estimate comes before everything (owner, 26 November 2026).
+- Every other card is the same card, folded under its own title (`pli`): « Tous les taux d'accès », « Places réservées » (« dont une limite hors
+  secteur » when the fiche prints one), « Jusqu'où la liste a été appelée », « Portes ouvertes et webinaires », « Immersions », « Bon à savoir »,
+  then « Plus de chiffres sur l'admission » as before.
+- L'essentiel says « chiffre 2026 pas encore recoupé » beside a rate of the 2026 jury report: the badge that said it is now in a fold (`suivAttente`;
+  `PR_SOURCE.officiel` when that rate stands in the profile's place, no figure being published for the student's bac).
+- A figure is never cut from its « % » or « € » in the first card, the rates' title, Plan B and the notes of L'essentiel's rate (`insec`).
+- A link to a folded card opens its folds; printing opens them all, the plans B too, and closes them afterwards.
+- Length on a 360 x 780 phone, without the site's header and footer: 4.3 to 5.1 screens, 5.4 to 5.6 with a plan B in view, 6 to 6.4 outside terminale
+  and for an IFSI (its official cards stay open), 7.3 to 7.5 for both at once (an IFSI read outside terminale; 23078: 10.2 before).
+  On 80 formations drawn at random, without a profile: 3.8 to 6.5; on 100, with five profiles in turn: 4.3 to 6.2.
+- Red team `scripts/redteam_fiche_courte.py` (FC1 order, FC2 every figure of the API still in the tab and the length, FC3 links, paper, « Retour »,
+  « Partager », plans B, 44 px, FC4 words, FC5 53 seeded bugs, FC6 made-up and hostile input, FC7 real pages derived again from the API; `--real 80`
+  reads 80 formations drawn at random, with five profiles in turn), `tests/test_fiche_courte.py`.
 
 ## The search with a keyboard and a screen reader (audit 14, 28 December 2026)
 
@@ -10834,11 +10930,13 @@ check of the data build passed, the warehouse went online, and the site lost the
 - **Counted before and after** (`scripts/comptes.py`): the data workflow counts the three published databases before the build, and compares after it:
   the rows of each table, those of each session or year of a table that stacks several, the size of a table that keeps everything in one row. What
   comes out empty or under half (from 20 rows up), or a database gone, stops the publication.
+- **Rows that move on are not lost**: the map keeps one row per formation, at its newest session, and the salaries the newest file of each sector.
+  A session that falls is let through when the sessions after it gained as many rows. The open days' agenda is not weighed: it starts again on 2 May.
 - **Said, not refused**: a table the code no longer makes; the oldest campaign that leaves as a new one comes; the rents, Crous residences and
   restaurants when their optional source did not come (`FACULTATIVES`); a fall somebody wants, written with its reason in `BAISSES_VOULUES` in the
   pull request that causes it, and taken out by the next one.
 
-Red team `scripts/redteam_carte_entiere.py` (CE1-CE8; 30 seeded bugs, and 4 small warehouses cut in four ways). `tests/test_carte_entiere.py`.
+Red team `scripts/redteam_carte_entiere.py` (CE1-CE8; 35 seeded bugs, and 4 small warehouses cut in four ways). `tests/test_carte_entiere.py`.
 
 ## The server in parts (sprint 8.3, 30 December 2026)
 
@@ -10876,6 +10974,62 @@ Red team `scripts/redteam_carte_entiere.py` (CE1-CE8; 30 seeded bugs, and 4 smal
 - **A branch that only knows the whole file** (`scripts/decoupe_api.py`, to delete once there is none left): run on the whole `api.py`, it cuts it again;
   when a later version makes two parts need one another, it says which names do and moves the smallest helper to `api_socle`, or refuses and says why (AP9);
   `--porter <base> <branch>` merges that branch's changes into the parts; `--lecteurs` turns its red teams to `apitext`.
+
+## /lps and /observatoire read once per warehouse (30 December 2026)
+
+Nothing changes for a visitor. The list of the Licences Portail Santé (`lps.lignes`) and the Observatoire (`observatoire.build`) take no
+parameter, yet were computed again at every request the CDN did not hold. On a development machine: about 0.9 s and 0.5 s each time.
+
+- **Kept** by `tables.kept`, as the other facts of the warehouse: until the file changes, never for a database in memory. An error, a lack of memory
+  included, is raised and nothing is kept.
+- **Who reads them:** `/lps`, `/api/lps` and the sitemap; `/observatoire` and `/api/observatoire`. Each receives its own copy (about 4 ms).
+- **The first list too:** it asked the file's stamp and the database's name about a thousand times, for one answer. Inside `tables.une_reponse()` they
+  are asked once.
+- **Measured** (second request, same machine): `/lps`, `/api/lps`, `/observatoire` and `/api/observatoire` 10 to 40 ms, `/sitemap.xml` 40 to 115 ms (1.1 s
+  before; the rest is its 15,000 or so addresses).
+- **The proof:** `scripts/comparer_api.py`, 806 calls on both versions, these five addresses asked again and again: no difference.
+- Red team `scripts/redteam_listes_gardees.py` (LG1-LG7, 11 seeded bugs; `--real` reads the warehouse and the routes), `tests/test_listes_gardees.py`.
+- **A new warehouse is a new process** (it is, on Vercel): a file replaced under a connection still open would be kept with the new file's stamp.
+
+## Four small defects of audit 14 (sprint 10, 30 December 2026)
+
+- **The comparator with a code no longer published.** One such code out of six hid the five others and the only way out was to empty the list.
+  `/api/compare` now answers the known ones and names the rest in `absents` (the key is there only when there is something to say; only unknown codes
+  stay a 404). The page tells it by its short
+  title and establishment (owner, 30 December) and removes it only when the student asks. A formation that is gone has no title left in the data: it is
+  kept beside the list, in this browser (`basketNoms`, erased with the list), when a formation is added or shown; without it, the number is said.
+- **A stored profile without a mention** was read « assez bien », zone included, while the home said « à faire ». With neither mention nor average it
+  is no profile (`profileOk`); « Mon profil » opens with the rest filled in and nothing is saved before « Enregistrer ».
+- **Words after an address.** `#/f/9220/licence-droit` said « la campagne licence-droit n'est plus publiée »; `#/diplome/licence/droit/abc` stayed on
+  « chargement… » for ever. Only four digits are a campaign, and a diploma's page is recognised with or without words after it.
+- **200 letters without a space** read back in a message made a phone lay the page out at 1,560 px: `overflow-wrap: anywhere` on the messages
+  (`break-word` does not lower the narrowest width of a grid).
+
+Red team `redteam_petits.py` (PT1-PT5): the bytes of each answer against the same codes asked alone, nine stored profiles, the title of every formation
+(over 90 characters it is cut at a word, « … » says so, and the establishment stays whole), a phone, 34 seeded bugs.
+
+## Three approved texts: a licence as the only solid sécurité, the step after the profile, the Céreq (30 December 2026)
+
+The owner approved three texts, word for word. No figure, no zone and no rule changes.
+
+- **A licence as the only solid sécurité** (bac pro and bac techno). « Solide » measures the entry, and it holds for licences as well as for BTS. But a
+  student could read it as a safe year. When ALL the solid sécurités of the list are licences, a sentence says so right under their count, in « Mes vœux »
+  and on the one-page list. It replaces the usual note there, and the one-page list's footer does not repeat the figure. With one solid BTS or BUT in the
+  list, today's note is unchanged; a bac général sees nothing new.
+  - The rate (17,6 % techno, 6,4 % pro) and its cohort come from the warehouse (`voeux.reussite_licence`); no figure, no sentence.
+  - « Solid » keeps its one definition: `voeux.read_list` and its twin `readList` now also return the codes they counted (`solides_codes`), and the page
+    (`licenceSeuleTxt`) only looks at the diploma of these codes.
+  - The shared list, read by someone else, does not carry the sentence.
+- **After « Enregistrer mon profil »** (`pfSuite`). The next step was an 18 px link in the text. It is now « Et maintenant ? » and real buttons: « Voir où je me
+  situe », « Chercher une formation », « Je ne sais pas quoi faire », each with a line of help. Outside terminale there are two: « Voir les formations » and « Je
+  ne sais pas quoi faire ». « Revenir à la formation que vous regardiez » stays first, and then it is the page's one yellow button. The card « Ce que votre profil
+  change » hides its two buttons that lead to the same pages while these are shown; they come back on the next visit or the next change.
+- **The Céreq sentence** of the card « Après la formation »: « Les enquêtes du Céreq comptent aussi l'emploi à l'étranger. C'est une des raisons de notre correction
+  vers le bas. » It is printed at level D only, the only estimates made by lowering the Céreq's figure. The tile does not repeat it, and it never gives a number of
+  points: the share due to work abroad was never measured.
+
+Red teams extended, none added: `redteam_textes11.py` TX3 (both readings on 12 lists, the two real cases, 11 more seeded bugs), `redteam_tour6.py` SX1 (6 more),
+`redteam_apport.py` AP3 and `redteam_explique.py` EX3 (4 more).
 
 ## One page per académie (sprint 10, 30 December 2026)
 

@@ -6,7 +6,8 @@ TX1 « La Licence Portail Santé en 5 règles »: every quoted sentence is in Pa
     on every new LPS page and under the health searches
 TX2 a job page says « hors de Parcoursup » only when no diploma it names has a direct Parcoursup route
 TX3 the licence success of the bacs techno and pro is the ministry's own figure, with its cohort; never for the bac général, never
-    without a licence, and no zone reads it
+    without a licence, and no zone reads it; when every solid sécurité is a licence, the owner's sentence (30 December 2026) replaces the
+    usual note, right under the count, in Mes vœux and on the one-page list
 TX4 the class kit: 45 minutes, plus 5 in option, erasing the computer last; « Pas d'idée ? »; the invented list is on the map and shows
     more than one zone
 TX5 the false sentences are gone: ten vœux « et sous-vœux », a list « 10 au maximum », « Presque tous les métiers »
@@ -144,6 +145,49 @@ def tx2(c: Ctx):
     return not bad, f"{len(reels)} real jobs without studies after the bac, {n} with a direct route; {bad[:3]}"
 
 
+# owner, 2026-12-30: the approved words; the rate and the cohort are filled from the figure
+SEULE = ("Votre seule sécurité solide est une licence.", "Vos {n} sécurités solides sont toutes des licences.")
+SUITE = ("« Solide » décrit l'entrée, pas la réussite. En France, {t} % des bacheliers {b} entrés en licence en {y} l'ont obtenue en 3 ou 4 ans "
+         "(ministère de l'Enseignement supérieur). Si possible, ajoutez aussi un vœu de sécurité en {d}. Demandez si {l} un accompagnement (« oui, si »).")
+
+
+def voulu(n, serie, taux="6,4", cohorte=2017):
+    b, d = {"bt": ("technologiques", "BTS ou en BUT"), "bp": ("professionnels", "BTS")}[serie]
+    return (SEULE[0] if n == 1 else SEULE[1].format(n=n)) + " " + SUITE.format(
+        t=taux, b=b, y=cohorte, d=d, l="la licence propose" if n == 1 else "ces licences proposent")
+
+
+def seules(c, m):
+    """The lists read by both readings (voeux.read_list, readList): the sentence, only when every SOLID sécurité is a licence."""
+    def v(cod, fili, **k):
+        return {"cod_aff_form": cod, "fili": fili, "status": "ok", "zone": "securite", "uncertain": False, "small_cohort": False, "absente_carte": False, "serie": "bt", **k}
+    lic, las, bts, but = v("1", "Licence"), v("2", "Licence_Las"), v("3", "BTS"), v("4", "BUT")
+    listes = [([lic], 1), ([lic, las], 2), ([lic, las, v("5", "Licence")], 3), ([lic, bts], 0), ([las, but, lic], 0), ([lic, v("6", "Autre formation")], 0),
+              ([lic, {**bts, "uncertain": True}, {**but, "small_cohort": True}, {**bts, "cod_aff_form": "7", "absente_carte": True}, v("8", "BTS", zone="cible")], 1),
+              ([{**lic, "uncertain": True}], 0), ([{**lic, "small_cohort": True}, bts], 0), ([bts], 0), ([v("9", "Licence", zone="ouvert")], 0), ([], 0)]
+    prog = (ESC + "".join(const(c.js, k) for k in ("licencePhrase", "licenceDe", "VX_SITUATED")) + "".join(top(c.js, k) for k in ("licencesSeules", "licenceSeuleTxt", "readList"))
+            + "const R = { taux: 6.4, cohorte: 2017 }, IN = " + json.dumps([x for x, _ in listes])
+            + ";\nprocess.stdout.write(JSON.stringify(IN.map((vs) => { const L = readList(vs); return [L.solides_codes, ...['bt', 'bp', 'bg'].map((s) => licenceSeuleTxt(L, vs, R, s)),"
+            + " licenceSeuleTxt(L, vs, null, 'bt'), licenceSeuleTxt({ ...L, solides_codes: undefined }, vs, R, 'bt')]; })));")
+    bad = []
+    for (vs, n), (codes, bt, bp, bg, sans, vieux) in zip(listes, node(prog)):
+        lu = m.read_list(vs)
+        if codes != lu["solides_codes"] or len(codes) != lu["securite_sure"]:
+            bad.append(("the two readings", codes))
+        if (plat(bt), plat(bp)) != ((voulu(n, "bt"), voulu(n, "bp")) if n else ("", "")):
+            bad.append(("only licences", n, bt[:60], bp[:60]))
+        if bg or sans or vieux:
+            bad.append("said to a bac général, or without a figure")
+    if any(len(s.split()) > 30 for n in (1, 3) for s in re.split(r"(?<=[.!?])\s", voulu(n, "bt"))):
+        bad.append("a sentence over 30 words")
+    for w in ("${solideCountTxt(L.securite_sure)}</div>` : \"\"}\n    ${seules ? `<div class=\"info small lic-note\" data-lic-seules>${seules}</div>` : \"\"}\n",
+              "seules = licenceSeuleTxt(L, d.voeux, d.reussite_licence, serie);", 'seules = reo ? "" : licenceSeuleTxt(L, d.voeux, d.reussite_licence, serie);',
+              "upZonesHtml(L, d.voeux, prof, seules)", 'autres ${fmt(other)}</p>${note ? `<p class="small lic-note">${note}</p>` : ""}${alert}'):
+        if c.js.count(w) != 1:
+            bad.append(("not wired", w[:60]))
+    return bad
+
+
 @check("TX3 the licence success is the ministry's figure, for the bacs techno and pro only, and no zone reads it")
 def tx3(c: Ctx):
     js, bad = c.js, []
@@ -163,13 +207,14 @@ process.stdout.write(JSON.stringify({ bp: licenceNote(R, "bp"), bt: licenceNote(
         bad.append("the formation page")
     if re.search(r"chance|risque|échec", o["bp"]):
         bad.append("a verdict")
-    for w in ("${licenceDe(d.voeux) ? licenceNote(d.reussite_licence, serie) : \"\"}", '(target.zone === "securite" || target.zone === "ouvert") && el.dataset.lic',
-              "!reo && licenceDe(d.voeux) && d.reussite_licence ?"):
+    for w in ("${!seules && licenceDe(d.voeux) ? licenceNote(d.reussite_licence, serie) : \"\"}", '(target.zone === "securite" || target.zone === "ouvert") && el.dataset.lic',
+              "!reo && !seules && licenceDe(d.voeux) && d.reussite_licence ?"):
         if w not in js:
             bad.append(("not wired", w[:40]))
     m = types.ModuleType("suptracker.voeux")
     m.__package__, m.__file__ = "suptracker", str(ROOT / "suptracker/voeux.py")
     exec(compile(c.src["voeux"], m.__file__, "exec"), m.__dict__)  # noqa: S102  (our own source, mutated in memory)
+    bad += seules(c, m)
     vide = duckdb.connect()
     if m.reussite_licence(vide, "bp") is not None:
         bad.append("breaks on an old warehouse")
@@ -184,6 +229,15 @@ process.stdout.write(JSON.stringify({ bp: licenceNote(R, "bp"), bt: licenceNote(
         rs = [m.evaluate(c.con, [r[0] for r in lic], serie=s, dkey=None, mention="ab") for s in ("bt", "bp")]
         if any(r["reussite_licence"] is None for r in rs) or any("reussite" in k for r in rs for v in r["voeux"] for k in v):
             bad.append("the list's answer")
+        # the owner's two cases (AES at Agen for a STI2D, at Besançon for a bac pro), whole: the warehouse's rate and year, the server's solid ones
+        for s, cod, voie in (("bt", "28197", "sti2d"), ("bp", "3542", None)):
+            r = m.evaluate(c.con, [cod], serie=s, dkey=None, mention="ab")
+            t, y = want[s]
+            o = node(ESC + "".join(const(js, k) for k in ("licencePhrase", "licenceDe")) + top(js, "licencesSeules") + top(js, "licenceSeuleTxt")
+                     + f"const D = {json.dumps({k: r[k] for k in ('lecture', 'voeux', 'reussite_licence')}, default=str)};\n"
+                     + f"process.stdout.write(JSON.stringify(licenceSeuleTxt(D.lecture, D.voeux, D.reussite_licence, '{s}')));")
+            if r["lecture"]["solides_codes"] != [cod] or plat(o) != voulu(1, s, str(t).replace(".", ","), y):
+                bad.append(("the owner's case", s, r["lecture"]["solides_codes"], o[:80]))
     return not bad, f"{bad[:4]}"
 
 
@@ -250,6 +304,17 @@ def mutants(c: Ctx):
     yield "TX3", "without a licence", {"js": m_(js, '["Licence", "Licence_Las"].includes(v.fili) || (v.status', "true || (v.status")}
     yield "TX3", "a new licence forgotten", {"js": m_(js, 'const licenceDe = (vs) => (vs || []).some((v) => ["Licence", "Licence_Las"].includes(v.fili) || (v.status === "nouvelle" &&', "const licenceDe = (vs) => (vs || []).some((v) => [\"Licence\", \"Licence_Las\"].includes(v.fili) || (false &&")}
     yield "TX3", "another line of the table", {"js": m_(js, 'x.dim === "bac" && x.code === s', "x.code === s")}
+    yield "TX3", "alone though a BTS is solid", {"js": m_(js, "codes.every((c) => licenceDe(", "codes.some((c) => licenceDe(")}
+    yield "TX3", "read on every vœu, not the solid ones", {"js": m_(js, "const codes = (L && L.solides_codes) || [];", "const codes = L && L.solides_codes ? vs.map((v) => v.cod_aff_form) : [];")}
+    yield "TX3", "a small cohort called solid by the page", {"js": m_(js, "!v.uncertain && !v.small_cohort && !v.absente_carte);   // audit 4 + SC-02: = voeux.read_list", "!v.uncertain && !v.absente_carte);")}
+    yield "TX3", "a BUT advised to a bac pro", {"js": m_(js, 'serie === "bt" ? " ou en BUT" : ""', 'true ? " ou en BUT" : ""')}
+    yield "TX3", "the singular for three", {"js": m_(js, 'n > 1 ? "ces licences proposent" : "la licence propose"', '"la licence propose"')}
+    yield "TX3", "both notes at once", {"js": m_(js, "${!seules && licenceDe(d.voeux) ? licenceNote(", "${licenceDe(d.voeux) ? licenceNote(")}
+    yield "TX3", "twice on paper", {"js": m_(js, "!reo && !seules && licenceDe(d.voeux)", "!reo && licenceDe(d.voeux)")}
+    yield "TX3", "gone from the paper", {"js": m_(js, "upZonesHtml(L, d.voeux, prof, seules)", "upZonesHtml(L, d.voeux, prof)")}
+    yield "TX3", "far from the count", {"js": m_(js, '\n    ${seules ? `<div class="info small lic-note" data-lic-seules>${seules}</div>` : ""}\n', "\n")}
+    yield "TX3", "a typed rate", {"js": m_(js, "fait = licencePhrase(r, serie);", "fait = \"En France, 17,6 % des bacheliers technologiques entrés en licence en 2017 l'ont obtenue en 3 ou 4 ans\";")}
+    yield "TX3", "server: another list of solid ones", {"voeux": m_(c.src["voeux"], '"solides_codes": [v.get("cod_aff_form") for v in ok]', '"solides_codes": [v.get("cod_aff_form") for v in voeux]')}
     yield "TX3", "server: every bac", {"voeux": m_(c.src["voeux"], 'if serie not in ("bt", "bp"):', "if False:")}
     yield "TX4", "a step longer", {"js": m_(js, '["15 min", "Explorer et choisir"', '["20 min", "Explorer et choisir"')}
     yield "TX4", "no idea, no help", {"js": m_(js, "Pas d'idée ? La page « Je ne sais pas quoi faire » part des centres d'intérêt : l'élève garde trois diplômes avec « Garder cette piste ». MonProjetSup en propose d'autres. ", "")}
