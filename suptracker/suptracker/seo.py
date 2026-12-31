@@ -565,12 +565,15 @@ def formation_description(r: dict) -> str:
 
 
 def retiree_html(r: dict) -> str:
-    """The app's sentence (RETIREE_TXT) on the server page of a formation off the newest map; PASS and L.AS name what replaces them."""
+    """The app's sentence (RETIREE_TXT) on the server page of a formation off the newest map; PASS and L.AS name what replaces them, and
+    nothing beside it that doubts it (owner, 31 December 2026)."""
     if not r.get("retiree"):
         return ""
-    sante = f' {esc(LPS_REMPLACE)} <a href="{LPS_URL}">Ce qu\'en dit Parcoursup</a>' if r.get("fili") in ("PASS", "Licence_Las") else ""
-    return (f'<p class="warn">Absente de la carte des formations Parcoursup {esc(r["retiree"])} : formation sans doute fermée ou renommée. '
-            f'Vérifiez sur Parcoursup.{sante}</p>')
+    if r.get("fili") in ("PASS", "Licence_Las"):
+        return (f'<p class="warn">Absente de la carte des formations Parcoursup {esc(r["retiree"])}. {esc(LPS_REMPLACE)} '
+                f'<a href="{LPS_URL}">Ce qu\'en dit Parcoursup</a>. Demandez à votre université comment entrer dans ces études.</p>')
+    return (f'<p class="warn">Absente de la carte des formations Parcoursup {esc(r["retiree"])} : à vérifier. Elle a pu fermer, changer de nom ou être '
+            f"réorganisée. Demandez à l'établissement si elle est toujours proposée.</p>")
 
 
 def taux_bas_html(r: dict) -> str:

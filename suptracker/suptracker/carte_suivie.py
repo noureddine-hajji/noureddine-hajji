@@ -5,7 +5,7 @@ la même PR »).
 From session harmonize.CARTO_GUARD_FROM (2027) on, the NEWEST map session N (core.carto_nouvelle, built even while the 80 %
 guard holds the map back) decides what the lists show:
   * `retirees`: the latest SIES campaign's initial formations absent from N leave the lists (search, map, Plan B, Compléter
-    ma liste). Their page stays reachable by a link and says « absente de la carte N : formation sans doute fermée ou renommée »
+    ma liste). Their page stays reachable by a link and says « absente de la carte N : à vérifier »
     (the owner's words); a vœu already on a student's list stays there with that note.
   * `nouvelles`: N's initial formations the latest SIES campaign does not publish (new codes: the « Licence Portail Santé »
     that replace PASS and L.AS, new licences, schools, BTS) are listed with their name, place and Parcoursup fiche, and NO figure

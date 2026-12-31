@@ -4,6 +4,8 @@
 AV1 crafted map: same establishment + same printed name, one to one; a name twice, another establishment, an entry month only one side
     prints, a formation still on the map and an apprenticeship offer link nothing; a health licence gets its university's L.AS of the same
     subject and PASS, those of its town alone when there are some
+AV5 the school that changed its number (owner, 2026-12-31): the same title there, or one school's two formations told apart by its printed name;
+    another school of the place, the same name far away, another entry month, words in another order link nothing
 AV2 real warehouse: every link re-derived by plain loops; the served rates are the ministry's rows, under their own year; no rate for the
     new code; both directions agree
 AV3 the page: names, years and rates escaped, « — » without a figure, the change of calculation said, no zone, no chance; the old page
@@ -47,7 +49,7 @@ def crafted():
     con.execute("""CREATE TABLE core.formation_year (session INT, cod_aff_form VARCHAR, cod_uai VARCHAR, g_ea_lib_vx VARCHAR, ville_etab VARCHAR,
         lib_for_voe_ins VARCHAR, detail_forma VARCHAR, fili VARCHAR, fil_lib_voe_acc VARCHAR, taux_acces_ens DOUBLE, apprentissage BOOLEAN)""")
     cols = """(cod_aff_form VARCHAR, etab_uai VARCHAR, etab_nom VARCHAR, nom_long VARCHAR, commune VARCHAR, type_formation VARCHAR,
-        etablissement_id_paysage VARCHAR, apprentissage BOOLEAN, carto_session INT, fiche_url VARCHAR)"""
+        etablissement_id_paysage VARCHAR, apprentissage BOOLEAN, carto_session INT, fiche_url VARCHAR, lat DOUBLE, lon DOUBLE)"""
     con.execute(f"CREATE TABLE core.carto_nouvelle {cols}")
     con.execute(f"CREATE TABLE core.cartographie {cols}")
     con.execute("CREATE TABLE ref.formation_etablissement (session INT, cod_aff_form VARCHAR, id_resolu VARCHAR)")
@@ -59,7 +61,7 @@ def crafted():
             con.execute("INSERT INTO ref.formation_etablissement VALUES (2025, ?, ?)", [cod, pid])
 
     def new(cod, uai, nom, typ="Licence", ville="Lyon", pid=None, app=False, etab="E"):
-        con.execute("INSERT INTO core.carto_nouvelle VALUES (?, ?, ?, ?, ?, ?, ?, ?, 2027, 'https://x')", [cod, uai, etab, nom, ville, typ, pid, app])
+        con.execute("INSERT INTO core.carto_nouvelle VALUES (?, ?, ?, ?, ?, ?, ?, ?, 2027, 'https://x', 45, 5)", [cod, uai, etab, nom, ville, typ, pid, app])
     old("1", "A", "Licence - Éco"), new("101", "A", "Licence – éco")
     old("2", "B", "Archi"), new("102", "C", "Archi")                                   # another establishment
     old("3", "D", "Bac + 3"), old("4", "D", "Bac + 3"), new("103", "D", "Bac + 3")      # two old ones
@@ -67,7 +69,7 @@ def crafted():
     old("7", "G", "D.E Infirmier"), new("107", "G", "D.E Infirmier", etab="IFSI - rentrée de février")
     old("8", "H", "Droit"), new("8", "H", "Droit"), new("108", "H", "Droit")             # the old one is still on the map
     old("9", "I", "CAP"), new("109", "I", "CAP", app=True)
-    con.execute("INSERT INTO core.cartographie SELECT '25', 'U', 'E', 'Licence - PASS - option Psychologie', 'Dijon', 'Licence', 'p1', false, 2026, NULL")
+    con.execute("INSERT INTO core.cartographie SELECT '25', 'U', 'E', 'Licence - PASS - option Psychologie', 'Dijon', 'Licence', 'p1', false, 2026, NULL, 45, 5")
     lps = "Etudes de santé,Licence,LPS - Licence Portail Santé"
     old("20", "U", "PASS", "PASS", "Dijon", "PASS", "p1"), old("21", "U", "PASS", "PASS", "Nevers", "PASS", "p1")
     old("22", "U", "Licence - Psychologie - Accès Santé", "Licence_Las", "Nevers", "Psychologie", "p1")
@@ -89,6 +91,71 @@ def av1(A) -> list:
     return bad
 
 
+DOUBLES = [      # (what, old: [code, uai, school, title, km from the point], new: the same, links wanted)
+    ("the university's number changed", [("1", "A", "Université Paris-Saclay, Campus d’Evry", "Licence - Histoire", 0)],
+     [("101", "B", "Université Evry Paris-Saclay", "Licence - Histoire", 0.1)], {"101": "1"}),
+    ("another school of the place", [("1", "A", "Lycée Jean Moulin", "BTS - Tourisme", 0)], [("101", "B", "Lycée Victor Hugo", "BTS - Tourisme", 0.1)], {}),
+    ("part of a name, another district", [("1", "A", "Lycée Jeanne d'Arc", "BTS - Tourisme", 0)], [("101", "B", "Lycée Jeanne d'Arc Sainte Marie", "BTS - Tourisme", 2)], {}),
+    ("the whole name, across the town", [("1", "A", "CREPS de Mulhouse", "BPJEPS", 0)], [("101", "B", "Antenne CREPS Mulhouse", "BPJEPS", 2.4)], {"101": "1"}),
+    ("the same name, another town", [("1", "A", "Lycée Jean Moulin", "BTS - Tourisme", 0)], [("101", "B", "Lycée Jean Moulin", "BTS - Tourisme", 40)], {}),
+    ("no school named", [("1", "A", "Université", "Licence - Droit", 0)], [("101", "B", "Campus", "Licence - Droit", 0)], {}),
+    ("a place not known", [("1", "A", "Lycée Hugo", "BTS", None)], [("101", "B", "Lycée Hugo", "BTS", 0)], {}),
+    ("a small word", [("1", "A", "IFSI", "D.E Infirmier - rentrée en septembre", 0)], [("101", "A", "IFSI", "D.E Infirmier - rentrée de septembre", 0)], {"101": "1"}),
+    ("the month said by the school's name", [("1", "A", "IFSI - rentrée en septembre", "D.E Infirmier", 0)], [("101", "A", "IFSI", "D.E Infirmier - rentrée de septembre", 0)], {"101": "1"}),
+    ("another month", [("1", "A", "IFSI", "D.E Infirmier - rentrée en février", 0)], [("101", "A", "IFSI", "D.E Infirmier - rentrée de septembre", 0)], {}),
+    ("the month said by the ministry's line only", [("1", "A", "IFSI", "D.E Infirmier", 0, "rentrée de février")], [("101", "A", "IFSI", "D.E Infirmier", 0)], {}),
+    ("the month on one map only: left to check", [("1", "A", "IFSI", "D.E Infirmier", 0, "rentrée de février")], [("101", "A", "IFSI", "D.E Infirmier - rentrée en février", 0)], {}),
+    ("the words in another order", [("1", "A", "CREPS", "BPJEPS - Activités aquatiques et de la natation", 0)], [("101", "A", "CREPS", "BPJEPS - Natation et activités aquatiques", 0)], {}),
+    ("two programmes of one title", [("1", "A", "EBS French Track", "Bac + 5", 0), ("2", "A", "EBS European track", "Bac + 5", 0)],
+     [("101", "A", "EBS French Track", "Bac + 5", 0), ("102", "A", "EBS European Track", "Bac + 5", 0)], {"101": "1", "102": "2"}),
+    ("two alike, nothing to tell", [("1", "A", "EBS", "Bac + 5", 0), ("2", "A", "EBS", "Bac + 5", 0)], [("101", "A", "EBS", "Bac + 5", 0)], {}),
+    ("three variants (owner: never mix them)", [("1", "A", "Lycée Joffre", "CPES - Maths, économie", 0)],
+     [("101", "A", "Lycée Joffre", "CPES - Maths, sciences de la vie", 0), ("102", "A", "Lycée Joffre", "CPES - Maths, sciences de la matière", 0)], {}),
+    ("one variant for another", [("1", "A", "Lycée Joffre", "CPES - Maths, économie", 0)], [("101", "A", "Lycée Joffre", "CPES - Maths, sciences de la vie", 0)], {}),
+    ("two new ones for one", [("1", "A", "Lycée Hugo", "BTS", 0)], [("101", "B", "Lycée Hugo", "BTS", 0.1), ("102", "C", "Lycée Hugo", "BTS", 0.2)], {})]
+
+
+def av5(A) -> list:
+    bad = []
+    for quoi, vieux, neufs, veut in DOUBLES:
+        con = duckdb.connect(":memory:")
+        con.execute("CREATE SCHEMA core; CREATE SCHEMA meta; CREATE TABLE meta.carto_suivi AS SELECT 2027 a, 2026 b, 10 c, 9 d, 10 e, 5 f")
+        con.execute("""CREATE TABLE core.formation_year (session INT, cod_aff_form VARCHAR, cod_uai VARCHAR, g_ea_lib_vx VARCHAR, ville_etab VARCHAR,
+            lib_for_voe_ins VARCHAR, detail_forma VARCHAR, fili VARCHAR, fil_lib_voe_acc VARCHAR, taux_acces_ens DOUBLE, apprentissage BOOLEAN)""")
+        for t, rows, y in (("cartographie", vieux, 2026), ("carto_nouvelle", neufs, 2027)):
+            con.execute(f"""CREATE TABLE core.{t} (cod_aff_form VARCHAR, etab_uai VARCHAR, etab_nom VARCHAR, nom_long VARCHAR, commune VARCHAR, type_formation VARCHAR,
+                etablissement_id_paysage VARCHAR, apprentissage BOOLEAN, carto_session INT, fiche_url VARCHAR, lat DOUBLE, lon DOUBLE)""")
+            for cod, uai, ecole, titre, km, *_r in rows:
+                con.execute(f"INSERT INTO core.{t} VALUES (?, ?, ?, ?, 'V', 'X', NULL, false, ?, NULL, ?, 5)", [cod, uai, ecole, titre, y, None if km is None else 45 + km / 111.2])
+        for cod, _, ecole, _t, _km, *mois in vieux:            # the ministry's own title differs: only the maps can link
+            con.execute("INSERT INTO core.formation_year VALUES (2025, ?, 'Z', ?, 'V', 'autre titre', ?, 'X', NULL, 50, false)", [cod, ecole, mois[0] if mois else None])
+        got = A._liens(con)
+        if {n: o[0] for n, (g, o) in got["avant"].items() if g == "meme" and len(o) == 1} != veut or got["apres"] != {o: n for n, o in veut.items()}:
+            bad.append((quoi, got))
+    return bad
+
+
+PETITS_RT = {"a", "au", "aux", "d", "de", "des", "du", "en", "et", "l", "la", "le", "les", "ou", "rentree", "janvier", "fevrier", "mars", "septembre", "octobre"}
+VAGUES_RT = PETITS_RT | {"antenne", "arrondissement", "campus", "ecole", "institut", "lycee", "site", "universite"}
+
+
+def meme_lieu(n, o) -> bool:
+    """AV2's own reading of the second rule, (uai, school, title, lat, lon) each: same title but small words, same school there."""
+    import math
+    n, o = ([y.replace("’", " ") if isinstance(y, str) else y for y in x] for x in (n, o))
+    titre = [[m for m in fold(x[2]).split() if m not in PETITS_RT] for x in (n, o)]
+    mois = [sorted(set(re.findall(r"janvier|fevrier|mars|septembre|octobre", " ".join(re.findall(r"rentree (?:\w+ )?\w+", fold(f"{x[1]} {x[2]}")))))) for x in (n, o)]
+    e = [set(fold(x[1]).split()) - VAGUES_RT for x in (n, o)]
+    if not titre[0] or titre[0] != titre[1] or mois[0] != mois[1]:
+        return False
+    if n[0] and n[0] == o[0]:
+        return True
+    if None in (*n[3:], *o[3:]) or not e[0] or not e[1] or not (e[0] <= e[1] or e[1] <= e[0]):
+        return False
+    km = math.dist((n[3] * 111.2, n[4] * 111.2 * math.cos(math.radians(n[3]))), (o[3] * 111.2, o[4] * 111.2 * math.cos(math.radians(n[3]))))
+    return km <= (3 if e[0] == e[1] else 1)
+
+
 def fold(s) -> str:
     import unicodedata
     return " ".join(re.findall(r"[a-z0-9]+", "".join(ch for ch in unicodedata.normalize("NFKD", s or "") if ord(ch) < 128).lower()))
@@ -105,7 +172,15 @@ def av2(con, A) -> tuple[list, str]:
     olds = {c for _, cs in L["avant"].values() for c in cs}
     if olds & onmap:
         bad.append(("an older formation still on the map", sorted(olds & onmap)[:3]))
-    n = {"meme": 0, "sante": 0, "mention": 0}
+    lieu = {t: {r[0]: r[1:] for r in con.execute(f"SELECT cod_aff_form, etab_uai, etab_nom, nom_long, lat, lon FROM core.{t} WHERE carto_session = ? AND NOT coalesce(apprentissage, false)", [y]).fetchall()}
+            for t, y in (("carto_nouvelle", CS.etat(con)["session"]), ("cartographie", CS.etat(con)["session_precedente"]))}
+    seuls = {c for c in new if c not in L["avant"] and c not in CS.lieux(con)}
+    partis = [o for o in lieu["cartographie"] if o in sies and o not in onmap and o not in olds]
+    for c in seuls:                          # nothing left aside: a formation called new has no lone twin among those that left
+        j = [o for o in partis if meme_lieu(lieu["carto_nouvelle"][c], lieu["cartographie"][o])]
+        if len(j) == 1 and sum(meme_lieu(lieu["carto_nouvelle"][x], lieu["cartographie"][j[0]]) for x in seuls) == 1:
+            bad.append((c, j, "its older number not found"))
+    n = {"meme": 0, "sante": 0, "mention": 0, "lieu": 0}
     ids = dict(con.execute("SELECT cod_aff_form, id_resolu FROM ref.formation_etablissement WHERE session = ?", [latest]).fetchall())
     pid = dict(con.execute("SELECT cod_aff_form, etablissement_id_paysage FROM core.carto_nouvelle").fetchall())
     for c, (g, cs) in L["avant"].items():
@@ -118,6 +193,13 @@ def av2(con, A) -> tuple[list, str]:
             k = k26.get(cs[0], (None, None, None))
             names = {fold(o[2]), fold(f"{o[2]} {o[3] or ''}"), fold(k[2])}
             twins = [x for x in new.values() if x[1] == new[c][1] and fold(x[2]) == fold(new[c][2])]
+            if cs[0] in lieu["cartographie"] and meme_lieu(lieu["carto_nouvelle"][c], lieu["cartographie"][cs[0]]) and L["apres"].get(cs[0]) == c and len(cs) == 1 \
+                    and (fold(new[c][2]) not in names or new[c][1] not in (o[1], k[1]) or len(twins) != 1):
+                n["lieu"] += 1
+                e = [set(fold(lieu[t][x][1]).split()) - VAGUES_RT for t, x in (("carto_nouvelle", c), ("cartographie", cs[0]))]
+                if len(twins) != 1 and e[0] != e[1]:
+                    bad.append((c, cs, "one of several, and not by its name"))
+                continue
             if len(cs) != 1 or fold(new[c][2]) not in names or new[c][1] not in (o[1], k[1]) or len(twins) != 1 or L["apres"].get(cs[0]) != c:
                 bad.append((c, cs, "same name"))
         elif g == "mention":        # audit 10, PR 12: the licences of the same mention there (names re-read with this file's own fold)
@@ -188,6 +270,16 @@ MPY = [("two old ones", "len(b.get(k, ())) == 1:", "len(b.get(k, ())) >= 1:"), (
        ("any subject", '(f == "PASS" or (r[2] and (sujet == r[2] or sujet.startswith(r[2] + " "))))', "True"),
        ("other towns too", "in sorted(here or rows,", "in sorted(rows,"),
        ("the option of the subject last", "f == \"PASS\" and not (opts", "f == \"PASS\" and bool(opts"), ("any university", "for r in by.get(pid, [])", "for v in by.values() for r in v")]
+MLI = [("a neighbour's formation", "(e <= eo or eo <= e) and", "True and"), ("the same name anywhere", "<= loin:", "< math.inf:"),
+       ("part of a name as far as the whole", "PLACE_KM if e != eo else ECOLE_KM", "ECOLE_KM"), ("the whole name in its street only", "PLACE_KM if e != eo else ECOLE_KM", "PLACE_KM"),
+       ("no name at all", "e and eo and (", "("), ("the order of the words forgotten", "return tuple(m for m in _mots(nom) if m not in PETITS)", "return tuple(sorted(m for m in _mots(nom) if m not in PETITS))"),
+       ("small words kept", "return tuple(m for m in _mots(nom) if m not in PETITS)", "return tuple(_mots(nom))"),
+       ("the month forgotten", "par.get((t, _rentree(n[2], n[3])), ())", "[o for k, v in par.items() if k[0] == t for o in v]"),
+       ("one of several at random", "if len(os) == 1 and len(deux[os[0]]) == 1}", "}"), ("two new ones for one old", "if len(os) == 1 and len(deux[os[0]]) == 1}", "if len(os) == 1}"),
+       ("the programmes not told apart", "            got = [g for g in got if g[1]]\n", "            pass\n"),
+       ("the old page not told", """            out["avant"][n] = ("meme", [o])\n            out["apres"][o] = n\n    if not TB""", """            out["avant"][n] = ("meme", [o])\n    if not TB"""),
+       ("the ministry's month forgotten", "        if ren[n] == ren[o]:              # the month", "        if True:              # the month"),
+       ("the variants of a title mixed", "return tuple(m for m in _mots(nom) if m not in PETITS)", "return tuple(m for m in _mots(nom) if m not in PETITS)[:2]")]
 MJS = [("name unescaped", '">${titreHtml(f.formation)}</a><div', '">${f.formation || ""}</a><div'), ("a missing rate reads 0", 'pct0(a[1]) : "—"', 'pct0(a[1]) : "0 %"'),
        ("the break unsaid", "${ruptureNote(years, RUPT_TAUX)}\n    <p class=\"muted\">Ces chiffres", "\n    <p class=\"muted\">Ces chiffres"),
        ("whose figures unsaid", "Ces chiffres décrivent les anciennes formations, pas la nouvelle", "Ces chiffres décrivent la formation"),
@@ -197,7 +289,7 @@ MJS = [("name unescaped", '">${titreHtml(f.formation)}</a><div', '">${f.formatio
 def run(db: Path, real: bool) -> list[dict]:
     py, js = PY.read_text(encoding="utf-8"), APP.read_text(encoding="utf-8")
     A = module(py)
-    out = [{"check": k, "ok": not v, "detail": str(v[:3])} for k, v in (("AV1", av1(A)), ("AV3", av3(js)))]
+    out = [{"check": k, "ok": not v, "detail": str(v[:3])} for k, v in (("AV1", av1(A)), ("AV5", av5(A)), ("AV3", av3(js)))]
     if real:
         con = duckdb.connect(str(db), read_only=True)
         try:
@@ -206,18 +298,18 @@ def run(db: Path, real: bool) -> list[dict]:
             con.close()
         out.append({"check": "AV2", "ok": not bad, "detail": f"{txt}; {bad[:3]}"})
     missed = []
-    for name, a, b in MPY + MJS:
-        src = py if (name, a, b) in MPY else js
+    for name, a, b in MPY + MLI + MJS:
+        src = js if (name, a, b) in MJS else py
         if src.count(a) != 1:
             missed.append((name, f"anchor ×{src.count(a)}"))
             continue
         try:
-            caught = bool(av1(module(src.replace(a, b))) if src is py else av3(src.replace(a, b)))
+            caught = bool((av5 if (name, a, b) in MLI else av1)(module(src.replace(a, b))) if src is py else av3(src.replace(a, b)))
         except Exception:  # noqa: BLE001 - a crash is a catch
             caught = True
         if not caught:
             missed.append((name, "missed"))
-    out.append({"check": "AV4 mutants", "ok": not missed, "detail": f"{len(MPY + MJS)} tried, missed {missed}"})
+    out.append({"check": "AV4 mutants", "ok": not missed, "detail": f"{len(MPY + MLI + MJS)} tried, missed {missed}"})
     return out
 
 

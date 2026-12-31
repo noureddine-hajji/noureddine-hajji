@@ -830,3 +830,19 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   Not changed: the order of the table (private headcount, PR S2), and the 129 pages with several private figures, whose tab opens on the private range
   alone: a later choice for the owner. The small tables a page reads are now read next to the package, not in `SUPTRACKER_DATA`, and copied in the
   Docker image.
+- **Off the 2027 map, « à vérifier » (after sprint 10).** Owner, 31 December 2026: « Oui, ajoute le bloc « Absentes de la carte 2027 » avec une alerte "a vérifier". En effet ayant
+  fait une vérification directement sur le site internet du lycée Déodat de Séverac et les ptsi et pcsi sont bien listées comme classe prepa ». The académie pages
+  gain that fold. The text first proposed said « sans doute fermées »; after the owner's check it says that they may have closed, changed name or been
+  reorganised, and that a school may still announce them. It holds what left the map between 2026 and 2027 (15 in Toulouse, where the proposal counted 63 with
+  those already gone in 2026 and the reorganised licences).
+- **« À vérifier » replaces « sans doute fermée ou renommée » everywhere.** Owner, 31 December 2026: « Oui, remplace partout par le texte « à vérifier » ». This reverses the
+  words of 22 December on the formation page, its badge, « Mes vœux », « Avant de confirmer », the shared and printed lists, the comparator and the page a search engine reads.
+  One text: « Absente de la carte des formations Parcoursup 2027 : à vérifier. Elle a pu fermer, changer de nom ou être réorganisée. Demandez à l'établissement si elle est
+  toujours proposée. » The rest stands: out of the lists, no zone, no add button. Red team `redteam_carte_suivie.py` CV5 holds the wording in its five places.
+- **Health studies in the académies without an LPS.** Owner, 31 December 2026: « Oui ajoute le texte sur les études de santé aux pages de Rennes, Strasbourg, Guadeloupe et
+  Mayotte ». Their 94 PASS and L.AS of 2025 are off the 2027 map and no Licence Portail Santé stands there; the page said nothing of it. The text says « où l'académie n'a pas non plus
+  de Licence Portail Santé (LPS) » where the proposal wrote « aucune […] n'y figure », which could be read of the whole map.
+- **Two touch-ups of the health texts.** Owner, 31 December 2026: « Oui, applique les deux retouches aux textes santé ». (1) In the four académies without an LPS the notice is titled
+  « Médecine, pharmacie, dentaire, sage-femme : à vérifier » and ends « comment entrer dans ces études »: « Études de santé » also named the nursing schools, which are on the map.
+  (2) The page of a former PASS or L.AS says it is off the map, that the LPS replaces it, and « Demandez à votre université comment entrer dans ces études. »; no « à vérifier » nor
+  « toujours proposée » there, since the reason is known. Every other formation keeps « à vérifier ».

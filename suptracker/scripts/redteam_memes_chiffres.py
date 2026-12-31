@@ -204,7 +204,7 @@ console.log(JSON.stringify([tauxTousCell(67, 2025, {{session: 2026, taux: 26.7}}
     i, j = c.find("Taux d'accès ${esc(cmpSv.session)}, tous candidats`"), c.find('["Taux d\'accès officiel "')
     if not 0 < i < j or "...(cmpSv ? [[" not in c or "pct(f.taux_suivant.taux)" not in c or "${tousNote(F)}" not in c:
         out.append("the comparator's two rows")
-    if "f.hors_carte ?" not in c or "Absente de la carte Parcoursup ${esc(f.hors_carte)}" not in c or "fermée ou renommée" not in c:
+    if "f.hors_carte ?" not in c or "Absente de la carte Parcoursup ${esc(f.hors_carte)}" not in c or ">à vérifier</span>" not in c:
         out.append("the comparator's word on a formation off the map")
     return out
 
@@ -279,8 +279,8 @@ def mc5(con, db: Path) -> list:
     o = json.loads(r.stdout)
     f = lambda x: f"{x:.1f}".replace(".", ",").removesuffix(",0") + " %"  # noqa: E731
     out = [("the newest rate or the official one is missing", k, cod) for k in ("voeux", "page", "liste", "cmp") if f(ref[cod][1]) not in o[k] or f(off_rate) not in o[k]]
-    if "fermée ou renommée" not in o["cmp"] or o["large"] > 0 or o["errs"]:
-        out.append((o["large"], o["errs"], "off the map" if "fermée ou renommée" not in o["cmp"] else ""))
+    if "être réorganisée" not in o["cmp"] or o["large"] > 0 or o["errs"]:
+        out.append((o["large"], o["errs"], "off the map" if "être réorganisée" not in o["cmp"] else ""))
     return out
 
 

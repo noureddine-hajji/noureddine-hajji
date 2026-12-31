@@ -190,9 +190,9 @@ process.stdout.write(JSON.stringify([before, absBadge('1'), absBadge('2'), absen
     if re.search(r"(?i)ferm[ée]", txt + on) or "vérifiez sur parcoursup qu'elle existe toujours" not in txt.lower():
         bad.append(("wording", txt))
     vf = top(c.js, "viewFormation")
-    # owner, 2026-12-22 (carte_suivie): a formation off the 2027 map says « sans doute fermée ou renommée » (redteam_carte_suivie CV5);
+    # owner, 2026-12-22 (carte_suivie): a formation off the 2027 map says « à vérifier » (redteam_carte_suivie CV5);
     # absent from an older map, still « vérifiez qu'elle existe toujours »
-    if '${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(d.carte.retiree ? RETIREE_TXT(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session) : absenteText(d.carte.session))}${d.carte.lps ? ` ${lpsPhrase()}` : ""}${apresHtml(d.carte.apres)}</div>` : ""}' not in vf:
+    if '${d.carte && d.carte.dans === false && d.carte.session ? `<div class="warn">${ICONS.warn} ${esc(d.carte.retiree ? (d.carte.lps ? PARTIE_TXT : RETIREE_TXT)(d.carte.session) : d.carte.pas_encore ? PAS_ENCORE_TXT(d.carte.session) : absenteText(d.carte.session))}${d.carte.lps ? ` ${lpsPhrase()} ${SANTE_SUITE}` : ""}${apresHtml(d.carte.apres)}</div>` : ""}' not in vf:
         bad.append("the formation page does not warn")
     if "absBadge(f.cod_aff_form)" not in top(c.js, "carteCard") or "absLoad()]" not in c.js:
         bad.append("the search card does not draw or load the badge")
@@ -333,7 +333,7 @@ const [base, absent] = process.argv.slice(1);                  // run through no
       const heads = [...panel.querySelectorAll('h2')].map((h) => h.textContent);
       const folded = (re) => { const h = [...panel.querySelectorAll('h2')].find((x) => re.test(x.textContent)); return !!(h && h.closest('details.more-card')); };
       return { warn: [...document.querySelectorAll('.warn')].some((w) => /existe toujours/.test(w.textContent)),
-        retiree: [...document.querySelectorAll('.warn')].some((w) => /sans doute fermée ou renommée/.test(w.textContent)),
+        retiree: [...document.querySelectorAll('.warn')].some((w) => /à\s+vérifier\. Elle a pu fermer/.test(w.textContent)),
         reo: heads.findIndex((h) => /plus en terminale/.test(h)), bac: heads.findIndex((h) => /Selon (?:votre bac|le bac des candidats en terminale)/.test(h)), bacTitle: heads.find((h) => /^Selon /.test(h)) || null, reoFolded: folded(/plus en terminale/) };
     });
     if (k === 'reo') {
@@ -391,7 +391,7 @@ def ad7(c: Ctx):
     o = json.loads(r.stdout)
     x, bad = o["out"], []
     reo, term = x.get("reo", {}), x.get("term", {})
-    key = "retiree" if new else "warn"    # PR 288: off the newest map = « sans doute fermée ou renommée », and out of the search
+    key = "retiree" if new else "warn"    # PR 288: off the newest map = « à vérifier », and out of the search
     if not reo.get(key) or not term.get(key):
         bad.append("no warning on the page")
     if not (0 <= reo.get("reo", -1) < reo.get("bac", -1)) or reo.get("reoFolded"):
