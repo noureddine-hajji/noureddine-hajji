@@ -10078,7 +10078,7 @@ never read. The answer is now about 27 % lighter, and the page is the same, lett
   by themselves with a new target campaign.
 - A new field read by this page must not be in these lists: SL2 looks for it in the code, SL4 records every read in the browser. The badge
   « Apprentissage » (3 formations) needs its field: the independent review found it gone, the first check had not.
-- Red team `scripts/redteam_situe_leger.py` (SL1-SL5, 14 mutants, `--real`; SL4 in the browser suite), `tests/test_situe_leger.py`.
+- Red team `scripts/redteam_situe_leger.py` (SL1-SL5, 15 mutants, `--real`; SL4 in the browser suite), `tests/test_situe_leger.py`.
 
 ## « Fiabilité moyenne » near a zone's threshold (owner, 27 December 2026)
 
@@ -11188,6 +11188,32 @@ each formation page. The app shows the same html at `#/academie/lille` and `#/ac
   page of a new server also reads the new formations' fees (about 1 s, shared with the formation pages). No newest map: no page, nothing in the sitemap.
 
 Red team `scripts/redteam_academies.py` (AC1-AC14, 49 seeded bugs; `--real` counts again in plain SQL; `--browser` opens 18 views and six links). `tests/test_academies.py`.
+
+## « Où je me situe »: which formation, and does it charge fees (31 December 2026)
+
+A row said the establishment, the ministry's filière and the town: « Institut Catholique de Lille · Droit · Lille » four times, for four
+degrees, and nothing said that the school charges fees. Each row, each point of the chart and each button now says what the search card says.
+
+- **The name** (`carte.nom_carte`, added by `/api/journey/stage2`): the title Parcoursup gives, the mention when the title does not say it, the
+  parcours. The page prints them with the card's own functions (`titreHtml`, `carteMentionTail`), in place of `filiere`, which leaves this answer.
+- **The Parcoursup number**, only where the ministry gives the same words to two offers of one school and town (144 formations).
+- **The fee mark**: « Privé hors contrat (payant) », the card's words and rule (`carte.statut_sies`, Plan B's contracts); elsewhere the fee the
+  fiche prints (`fraisBadge`; `/api/frais` holds no fee-charging private school). Nobody is hidden, the order does not change.
+- **« peu de bacheliers généraux parmi les admis »** is for a bac général only: it stood on 5,611 of the 11,407 rows a bac pro can open.
+- **Measured** on the 20 largest filières of six profiles: 1,580 rows of 9,554 (bac général) and 1,692 of 9,872 (techno, pro) read the same as
+  another one, now 0; 680 and 727 fee-charging rows, all marked, none before. The answer weighs 1 % more before compression for the largest
+  type, 0.3 % after; at most 11 % after compression for a small one (9 KB).
+- Red team `scripts/redteam_situe_noms.py` (SN1-SN6, 30 mutants, `--real`; SN5 in the browser suite), `tests/test_situe_noms.py`.
+
+## Two sentences that were false (31 December 2026)
+
+- **« Admis issus de terminale »** labelled `acc_term` on the formation page (« Plus de chiffres sur l'admission »), the evolution page and, in other
+  words, the quality page and the method of « Nouveau bachelier » on the glossary page (`METHODOLOGY["mentions"]`). The ministry's own label is
+  « Dont effectif des admis issus du même établissement (BTS/CPGE) », and over the new bacheliers it is its published share « même établissement » on every BTS and CPGE of the four campaigns (6,239 to 6,297 rows). In 2025: 24,375 admits of the
+  same establishment among 129,375 new bacheliers. The label is now « Admis venant du même établissement » (`schema.py`); the figures do not change.
+- **The boursiers' minimum rates « ne sont pas publiés formation par formation »** (profile, « Où je me situe »): the fiches of 10,954 of the 14,252
+  formations of 2025 print theirs, and the formation page quotes it. One sentence, the same on both pages, says where to read it. No zone reads it.
+- Red team `scripts/redteam_libelles.py` (LI1-LI7, 20 mutants, `--real`; LI6 in the browser suite), `tests/test_libelles.py`.
 
 ## French spaces, and the last accessibility gaps (sprint 10, 30 December 2026)
 

@@ -1177,7 +1177,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
            t.nb_voe_pp_bg AS bg_cand_latest, t.prop_tot_bg AS bg_prop_latest,
            t.lib_grp1, t.ran_grp1, t.lib_grp2, t.ran_grp2, t.lib_grp3, t.ran_grp3, t.subwish_flag,
            t.internat, t.distance, t.apprentissage, t.contrat_etab, t.fili, t.form_lib_voe_acc, t.detail_forma,
-           t.cod_uai, t.pct_etab_orig,
+           t.cod_uai, t.pct_etab_orig, t.lib_for_voe_ins,
            h.n_known, h.k_cum, h.k_exact, h.neobac, h.bg, h.brs, h.years, h.trend, h.bg_margins, h.s_sum, h.s_camps, h.s_zero_camps
     FROM target t JOIN hist h USING (lineage_id)
     ORDER BY taux NULLS LAST, t.cod_aff_form LIMIT {int(limit)}""", {"latest": latest, "types": tlist,
@@ -1187,7 +1187,7 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
             "taux_acces_all", "acc_serie_latest", "serie_candidates", "serie_proposal_rate", "bg_cand_latest", "bg_prop_latest",
             "lib_grp1", "ran_grp1", "lib_grp2", "ran_grp2", "lib_grp3", "ran_grp3", "subwish_flag",
             "internat", "distance", "apprentissage", "contrat_etab", "fili", "form_lib_voe_acc", "detail_forma",
-            "cod_uai", "pct_etab_orig",
+            "cod_uai", "pct_etab_orig", "formation",
             "n_known", "k_cum", "k_exact", "neobac", "bg", "brs", "years", "trend", "bg_margins", "s_sum", "s_camps", "s_zero_camps"]
     # owner, 2026-11-19: the zone reads the student's pair rate when the formation's own report publishes it (bac général)
     prates = (pair_rates(con, [r[0] for r in rows], latest, dkey) if serie == "bg" and dkey
@@ -1412,7 +1412,8 @@ STAGE2_DROPPED = ("bg", "acc_bg_latest", "acc_neobac_latest", "acc_serie_latest"
 # audit 12, lot 2: read on other pages, never on « Où je me situe » (the only page that asks this answer): 3,096 BTS of the services weighed
 # 6.6 MB. The page rendered with and without them is the same, letter for letter (red team situe_leger)
 # `fili` is served again (27 December 2026): the measured stability of a solid sécurité is read by type of formation (tenueOf, red team tenue TN5)
-STAGE2_AILLEURS = ("complement", "contrat_etab", "fiche_url", "select_form", "subwish_flag", "s_camps", "s_zero_camps", "years",
+# `filiere` left on 31 December 2026: the row prints the search card's own title (carte.nom_carte) in its place
+STAGE2_AILLEURS = ("filiere", "complement", "contrat_etab", "fiche_url", "select_form", "subwish_flag", "s_camps", "s_zero_camps", "years",
                    "academie")
 STAGE2_SOUS = {"trend": frozenset(("acc_tot",)), "group": frozenset(("group", "specialty_split"))}
 PUBLIC_DECIMALS = 6

@@ -316,6 +316,8 @@ def _stage2(dkey, mention, type, academie, sex, serie, moyenne, voie, given) -> 
     gone = set(CSV.retirees(_con().cursor()))
     if gone and isinstance(res.get("formations"), list):
         res["formations"] = [f for f in res["formations"] if f.get("cod_aff_form") not in gone]
+    for f in res["formations"]:                 # 31 December 2026: each row named, and marked when it charges fees, as its search card
+        f.update(CA.nom_carte(f))
     res["calibration"] = CAL.summary(_con().cursor())
     if not (res["calibration"] or {}).get("passee"):       # ranges for a campaign already over are neither read nor sent (J.public_stage2)
         CAL.attach(_con().cursor(), res, mention, continuous=moyenne is not None)

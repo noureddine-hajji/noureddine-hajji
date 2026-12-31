@@ -794,6 +794,24 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 - **One page per académie (sprint 10).** The same words of the owner (31 December 2026) accept the texts of the 31 pages `/academie/<nom>` and of `/academies`: what the
   2027 map holds near a student, by type of diploma, then in alphabetical order, public, under contract or fee-charging. No access rate and no ranking.
   « Nouvelles sur la carte 2027 » holds only what the map lists first; 100 licences with a new number stand apart under « Licences réorganisées ».
+
+
+- **31 December 2026, « Où je me situe » says which formation each row is (sprint 12.1).** The owner typed « oui, lance le sprint 12 » on 30 December 2026,
+  after the plan that describes this correction, then « Lance le plan complet en autonomie comme précédemment » (30 December 2026), and reads the exact
+  words on the page when they are published. Each row, each point of the chart and
+  each button takes the title, the mention and the parcours of the search card, and the card's « Privé hors contrat (payant) »; the Parcoursup number shows only
+  where the ministry gives two offers of one school the same words. « peu de bacheliers généraux parmi les admis » shows for a bac général only. It reverses no
+  decision: the order (own académie, distance, name; audit 11), the zones and the formations shown stay. It changes one line of audit 12, lot 2: `filiere`
+  leaves this answer, `formation` and, when printed, `mention`, `precision` and `statut` enter it.
+
+- **31 December 2026, two false sentences corrected (sprint 12.2).** The owner typed « oui, lance le sprint 12 » on 30 December 2026, after the plan that
+  describes this correction, then « Lance le plan complet en autonomie comme précédemment » (30 December 2026), and reads the exact words when they are
+  published. (1) « Admis issus de terminale » becomes « Admis venant du même
+  établissement »: the ministry's field counts the admits of the same school (BTS and CPGE only), and equals its published share on every row; the quality page and the method of
+  « Nouveau bachelier » (glossary) say it too, where they read « venant de terminale ». (2) The
+  profile and « Où je me situe » no longer tell boursiers that the minimum rates « ne sont pas publiés formation par formation »: « Le taux minimum de
+  boursiers, quand la fiche Parcoursup en publie un, est sur la page de la formation, dans « Places réservées ». » No decision is reversed: still no
+  adjustment for boursiers, and no figure changes. Not done, to decide apart: a mark on that line when « boursier » is ticked, the rate in « Mes vœux ».
 - **Arrows and the accessibility statement (sprint 10).** Owner, 31 December 2026: « Oui, j'accepte les flèches et les phrases de la page Accessibilité ». 13 links that open
   a new tab without saying so (12 on « Réorientation », « carte » on a formation page) end with « ↗ ». The Onisep links of « Les métiers visés » keep none:
   « Ok, laisse les liens Onisep sans flèche » (the list can hold more than 20 jobs; a screen reader is told). The statement names WCAG 2.2, the version

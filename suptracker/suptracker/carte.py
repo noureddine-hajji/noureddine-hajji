@@ -52,6 +52,30 @@ def statut_of(contrat: str | None) -> str:
     return "contrat"                      # private under contract with the State (and the EESC)
 
 
+def statut_sies(contrat: str | None, apprentissage) -> str:
+    """statut_of, but free for the apprentice: a private SIES formation « en apprentissage » is never under the fee-charging rule."""
+    s = statut_of(contrat)
+    return "prive_app" if apprentissage and s == "prive" else s
+
+
+def nom_carte(f: dict) -> dict:
+    """What a row of « Où je me situe » (journey.stage2, complete) prints of the search card of the same formation, by the card's own rules
+    (_layer): its title, its mention when the title does not say it (carteMentionTail), its parcours, its kind of establishment when it is
+    the fee-charging one. Only what would be printed is sent: 3,000 rows an answer."""
+    titre = f.get("formation") or f.get("filiere") or ""
+    rec = {"lib_comp_voe_ins": f.get("complement"), "detail_forma": f.get("detail_forma"), "g_ea_lib_vx": f.get("etablissement"),
+           "lib_for_voe_ins": f.get("formation"), "fili": f.get("fili"), "form_lib_voe_acc": f.get("form_lib_voe_acc"), "fil_lib_voe_acc": f.get("filiere")}
+    _, mention = diplome_of(rec["fili"], rec["form_lib_voe_acc"], rec["fil_lib_voe_acc"], rec["lib_for_voe_ins"])
+    out = {"formation": titre}
+    if mention and mention.lower() not in titre.lower():
+        out["mention"] = mention
+    if prec := PB.complement_fiche(rec):
+        out["precision"] = prec
+    if statut_sies(f.get("contrat_etab"), f.get("apprentissage")) == "prive":
+        out["statut"] = "prive"
+    return out
+
+
 def statut_carto(types_etab: str | None) -> str | None:
     """The cartographie's three kinds of establishment, for an apprenticeship offer (free for the apprentice)."""
     t = (types_etab or "").strip()
@@ -906,7 +930,7 @@ def _layer(con) -> tuple:
         if x["lat"] is not None:
             x["lat"], x["lon"] = round(x["lat"], 4), round(x["lon"], 4)   # 4 decimals = 11 m: the page prints whole km, the layer stays under VT3
         gs = groupes_of(d, m, dom)
-        x["mention"], x["groupe"], x["statut"] = m, gs[0], statut_of(x["contrat_etab"])
+        x["mention"], x["groupe"], x["statut"] = m, gs[0], statut_sies(x["contrat_etab"], r[18])       # free for the apprentice: never the fee-charging rule
         if len(gs) > 1:
             x["groupe2"] = gs[1]              # owner, 2026-11-21: a double licence is also listed under its second discipline
         x["capa_fin"], x["acc_pc"] = r[19], r[20]       # sprint R3: capacity and complementary-phase admits (the map's filters)
@@ -915,8 +939,6 @@ def _layer(con) -> tuple:
             x["ville"] = vcours[x["cod_aff_form"]]      # sprint 1: the town of the point (and of its distance)
         sies_app = bool(r[18])                # SIES's own "en apprentissage" formations (3 in 2025)
         x["stats"], x["fiche"] = True, None
-        if sies_app and x["statut"] == "prive":
-            x["statut"] = "prive_app"         # free for the apprentice: never the fee-charging rule
         x["payant"] = x["statut"] == "prive"
         x["offres_app"] = offres.get(x["cod_aff_form"], [])
         ln = lines.get(x["cod_aff_form"]) or {}
