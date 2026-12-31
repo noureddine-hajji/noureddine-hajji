@@ -593,6 +593,11 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   several figures. SM12. Tables read when a page is served: `config.REPO_DATA`, never `DATA_DIR`, and copied by the Dockerfile. SM13.
   The private file leaves out the employees of farms, forestry, fishing and private households (Insee's scope): `HORS_CHAMP` names the farm, forestry
   and fishing professions it still publishes; the page says who is not counted, once when true of every private figure, else in the row. SM14.
+  Linked by Insee's titles (owner, 2026-12-31): `data/metiers/salaires_liens.csv`, 62 jobs, one line each (professions, ONE sector, the title that
+  proves each, the note printed). Their own professions only, side by side, never averaged; never the other job's row; the lawyers' under-30 figure
+  never sent; a wide profession is one the job is « compté dans », never « celui des »; an employer outside Insee's scope (ONF) refuses the
+  link; a line with a missing figure shows nothing; no table = no salary at all. The own-account profession is the one whose Insee list holds the title
+  (`LIENS_INDEPENDANTS`: encadreur 214E, not 214A). A new line needs the owner's yes, Insee's title, `LIENS_LUS` and `LIENS_TEXTES` (redteam_salaires_metier.py); the job then leaves `salaires_exceptions.csv`. SM15, SM16.
 - **Travel costs (owner, 2026-11-18).** `transports.py`, workflow `suptracker-transports` (monthly; `transports_fetch.py`, official
   hosts only: SNCF « Tarifs TGV INOUI et OUIGO » + « Gares de voyageurs », ODbL; « Prix des carburants », Licence Ouverte) into
   data/transports (fingerprint, out of the bundle); ONE parameter-less answer `/api/transports` (shared-cached, a zlib JSON value in

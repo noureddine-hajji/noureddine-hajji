@@ -37,19 +37,29 @@ def test_red_team_on_real_data():
 
 @pytest.mark.skipif(not (REAL_DB.exists() and _has(REAL_DB)), reason="real warehouse without the PR S2 tables (run the data workflow)")
 def test_whose_salary_on_real_pages():
-    """Sprint 12: a greffier never reads the lawyers' mean as his own; a swimming teacher knows the professional players are in it."""
+    """Sprint 12: a notaire never reads the lawyers' mean as his own; a swimming teacher knows the professional players are in it. 31 December 2026:
+    a greffier, a train driver, a dancer read their own profession, linked by Insee's titles; never the trainees' figure on a lawyer's page."""
     from suptracker import metiers as MT
     con = duckdb.connect(str(REAL_DB), read_only=True)
     try:
-        greffier, sport, dentiste, notaire, facteur, psychologue, voyages, mairie = (
-            MT.detail(con, m)["salaires"] for m in ("MET.72", "MET.569", "MET.870", "MET.558", "MET.763", "MET.871", "MET.811", "MET.523"))
+        greffier, sport, dentiste, notaire, facteur, psychologue, voyages, mairie, avocat, lapidaire, refuse, forestier, pompier, encadreur, sculpteur = (
+            MT.detail(con, m)["salaires"] for m in ("MET.72", "MET.569", "MET.870", "MET.558", "MET.763", "MET.871", "MET.811", "MET.523", "MET.33", "MET.1176", "MET.779", "MET.156", "MET.1266", "MET.63", "MET.394"))
     finally:
         con.close()
-    assert greffier["status"] == "autre_profession" and not any(greffier["fourchette"].values()) and greffier["fourchette_moins_30"] is None
-    assert [p["pcs"] for p in greffier["professions"]] == ["312A"]
+    assert notaire["status"] == "autre_profession" and not any(notaire["fourchette"].values()) and notaire["fourchette_moins_30"] is None
+    assert [p["pcs"] for p in notaire["professions"]] == ["312A"]
+    assert greffier["status"] == "ok" and [p["pcs"] for p in greffier["professions"]] == ["451E"] and greffier["fourchette"]["prive"] is None
+    assert greffier["lien"] == "insee" and "y sont comptés" in greffier["notes"][0]
+    assert [p["pcs"] for p in voyages["professions"]] == ["389A", "466A"] and voyages["fourchette"]["prive"][0] < voyages["fourchette"]["prive"][1]
+    assert {p["pcs"] for p in mairie["professions"]} == {"523C", "451G"} and not any(p.get("prive") for p in mairie["professions"])
+    assert avocat["fourchette_moins_30"] is None and avocat["professions"][0]["prive"]["moins_30"] is None and [p["pcs"] for p in avocat["a_son_compte"]] == ["312A"]
+    assert lapidaire["status"] == "ok" and refuse["status"] == "autre_profession"
+    assert forestier["status"] == "autre_profession" and not any(forestier["fourchette"].values())      # the ONF is outside the private file
+    assert "Ces deux groupes comptent surtout des agents administratifs." in pompier["notes"][0] and avocat["qui_a_son_compte"] == "La plupart des avocats"
+    assert "Les sapeurs-pompiers militaires n'y sont pas comptés" in pompier["notes"][0]
+    assert all([(p["pcs"], p["libelle"]) for p in x["a_son_compte"]] == [("214E", "Artisans d'art")] for x in (encadreur, sculpteur))
     assert sport["status"] == "ok" and not sport["nom_propre"] and "sportifs professionnels" in sport["professions"][0]["note"]
     assert dentiste["nom_propre"] and "note" not in dentiste["professions"][0]
-    assert voyages["status"] == mairie["status"] == "autre_profession" and voyages["a_son_compte"] == []
     assert facteur["status"] == "autre_profession" and psychologue["status"] == "ok"
     assert [p["pcs"] for p in notaire["a_son_compte"]] == ["312B"] and greffier["a_son_compte"] == []
 

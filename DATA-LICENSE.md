@@ -63,6 +63,7 @@ of Etalab: reuse is free when the source and the date of the last update are cit
 | Insee, Salaires dans le secteur privé par catégorie socioprofessionnelle détaillée (salaire net moyen en équivalent temps plein, effectifs) | Insee | Licence Ouverte v2.0 |
 | Insee, Salaires dans la fonction publique par catégorie socioprofessionnelle détaillée (salaire net moyen en équivalent temps plein, effectifs) | Insee | Licence Ouverte v2.0 |
 | Insee, nomenclatures PCS 2003 (listes et niveaux) et PCS-ESE 2017 (listes, codes ajoutés à la PCS-ESE 2003) | Insee | Licence Ouverte v2.0 |
+| Insee, titres de métiers que contient chaque profession (PCS-ESE 2017 et PCS 2020) | Insee | quelques titres cités, source : Insee |
 | Prix des carburants en France, flux instantané v2 (prix par station et par carburant) | Ministères économiques et financiers | Licence Ouverte v2.0 |
 | Sites officiels des concours post-bac (Puissance Alpha, Avenir, Geipi Polytech, SESAME, Advance, ACCÈS) : lignes des webinaires et journées d'information | associations et groupements des concours | pages publiques des concours (seules les dates sont reprises, avec le lien de la page) |
 | OVE, enquête Conditions de vie des étudiants 2023 : brochure « Repères » (dépenses mensuelles moyennes, p. 27) | Observatoire national de la vie étudiante | publication publique (source citée) |

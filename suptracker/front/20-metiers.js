@@ -240,10 +240,11 @@ function metierEmploiTile(d, tile, r2030, n2030) {
 function salCompteNote(x) {
   const l = x.a_son_compte || [];
   if (!l.length) return "";
+  const qui = x.qui_a_son_compte ? esc(x.qui_a_son_compte) : "Une partie des personnes qui font ce métier";      // « La plupart des avocats »: Onisep's own words, job by job
   const intro = x.status === "a_son_compte"
     ? "Ce métier s'exerce à son compte : les revenus des indépendants ne sont pas des salaires, l'Insee n'en publie pas ici."
-    : x.status === "ok" ? "Une partie des personnes qui font ce métier travaillent à leur compte. Leurs revenus ne sont pas des salaires : ces chiffres ne comptent que les salariés."
-    : "Une partie des personnes qui font ce métier travaillent à leur compte : leurs revenus ne sont pas des salaires.";
+    : x.status === "ok" ? `${qui} travaillent à leur compte. Leurs revenus ne sont pas des salaires : ces chiffres ne comptent que les salariés.`
+    : `${qui} travaillent à leur compte : leurs revenus ne sont pas des salaires.`;
   return `<p class="small sal-compte">${intro}</p><details class="small sal-compte-liste"><summary>Professions exercées à son compte (${fmt(l.length)})</summary><ul>${l.map((p) => `<li>${esc(p.libelle || p.pcs)}</li>`).join("")}</ul></details>`;
 }
 // PR S3: the salaried professions of the job's families with no Insee figure (a 2003 profession the salary nomenclature splits,
@@ -308,14 +309,14 @@ function salTableau(x) {
   const cell = (v, l) => `<td class="num" data-label="${l}">${salEur(v)}</td>`;
   const pub = x.professions.some((p) => p.public);
   // PR S4: the private columns only when a profession has a private figure (researchers are public only: no column of dashes)
-  const priv = x.professions.some((p) => p.prive);
+  const priv = x.professions.some((p) => p.prive), m30 = priv && !x.sans_moins_30;      // no such column when the figure is withheld (avocats) or every figure is public: not explained either
   // PR S4: a profession reached through a 2003 code the Insee split (owner-confirmed) names that older profession
   const via = (p) => (p.via || []).length ? `<div class="muted small">Ancienne profession : ${p.via.map((v) => `« ${esc(v.libelle || v.pcs)} »`).join(", ")}, découpée par l'Insee.</div>` : "";
   const rows = x.professions.map((p) => `<tr><td data-label="Profession">${esc(p.libelle || p.pcs)}${via(p)}${p.note && x.professions.length > 1 ? `<div class="muted small">${esc(p.note)}</div>` : ""}${p.prive && p.prive.eqtp != null ? `<div class="muted small">${fmt(p.prive.eqtp)} emplois à temps plein dans le privé</div>` : ""}</td>
-    ${priv ? cell(p.prive && p.prive.moyenne, `Privé, tous âges (${esc(an.prive)})`) + cell(p.prive && p.prive.moins_30, "Privé, moins de 30 ans") : ""}${pub ? cell(p.public && p.public.moyenne, `Fonction publique (${esc(an.public)})`) : ""}</tr>`).join("");
-  return `<div class="scroll"><table class="stack"><tr class="stack-head"><th>Profession</th>${priv ? `<th class="num">Privé, tous âges${an.prive ? ` (${esc(an.prive)})` : ""}</th><th class="num">Privé, moins de 30 ans</th>` : ""}${pub ? `<th class="num">Fonction publique${an.public ? ` (${esc(an.public)})` : ""}</th>` : ""}</tr>${rows}</table></div>
-    <p class="muted small">Salaire net par mois, ramené à un temps plein, en moyenne : quelques très hauts salaires tirent la moyenne vers le haut, et l'Insee ne publie pas de médiane par profession. « Moins de 30 ans » est une tranche d'âge, pas un salaire de premier emploi. Les professions sont celles de la nomenclature officielle reliée à ce métier : elles regroupent parfois d'autres métiers proches. Ce sont des salaires passés, pas ce que vous gagnerez.${x.moins_sur ? " Le lien entre ce métier et ses codes officiels a été fait par son nom : il est moins sûr." : ""}</p>
-    <p class="muted small">Source : Insee, salaires dans le secteur privé et dans la fonction publique par catégorie socioprofessionnelle détaillée (licence ouverte) ; lien métier-profession : tables officielles de France Travail et de la Dares.</p>`;
+    ${priv ? cell(p.prive && p.prive.moyenne, `Privé, tous âges (${esc(an.prive)})`) + (m30 ? cell(p.prive && p.prive.moins_30, "Privé, moins de 30 ans") : "") : ""}${pub ? cell(p.public && p.public.moyenne, `Fonction publique (${esc(an.public)})`) : ""}</tr>`).join("");
+  return `<div class="scroll"><table class="stack"><tr class="stack-head"><th>Profession</th>${priv ? `<th class="num">Privé, tous âges${an.prive ? ` (${esc(an.prive)})` : ""}</th>${m30 ? `<th class="num">Privé, moins de 30 ans</th>` : ""}` : ""}${pub ? `<th class="num">Fonction publique${an.public ? ` (${esc(an.public)})` : ""}</th>` : ""}</tr>${rows}</table></div>
+    <p class="muted small">Salaire net par mois, ramené à un temps plein, en moyenne : quelques très hauts salaires tirent la moyenne vers le haut, et l'Insee ne publie pas de médiane par profession.${m30 ? " « Moins de 30 ans » est une tranche d'âge, pas un salaire de premier emploi." : ""} Les professions sont celles de la nomenclature officielle reliée à ce métier : elles regroupent parfois d'autres métiers proches. Ce sont des salaires passés, pas ce que vous gagnerez.${x.moins_sur ? " Le lien entre ce métier et ses codes officiels a été fait par son nom : il est moins sûr." : ""}</p>
+    <p class="muted small">Source : Insee, salaires dans le secteur privé et dans la fonction publique par catégorie socioprofessionnelle détaillée (licence ouverte) ; lien métier-profession : ${x.lien === "insee" ? "liste des titres de métiers de l'Insee, lue à la main par SupCompass pour ce métier" : "tables officielles de France Travail et de la Dares"}.</p>`;
 }
 // PR T8 (owner, 2026-12-02 decision 5; 2026-12-03: « les deux », private AND public): L'essentiel's « Salaire » tile = the RANGE of the
 // published Insee means of the job's professions (the « Combien on gagne » card's `fourchette`), each sector with its own year;

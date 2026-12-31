@@ -7122,26 +7122,26 @@ The job page has a « Combien on gagne » tab (`salaires_metier.py`, `metiers.de
   under-30 band is not a starting salary, name-linked codes flagged « moins sûr », never « vous gagnerez ».
 - The Dares « Portraits statistiques des métiers » page refuses robots: no Dares figure yet (the owner may commit its file by hand).
 
-Red team `scripts/redteam_salaires_metier.py` (SM1-SM14: own parse of the Insee files and of the Dares xls, own join, Node render,
-wiring, 111 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
+Red team `scripts/redteam_salaires_metier.py` (SM1-SM16: own parse of the Insee files and of the Dares xls, own join, Node render,
+wiring, 162 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
 
 ### Whose salary it is (sprint 12, correction 12.7, 31 December 2026)
 
 The figure is the figure of an Insee PROFESSION, and that profession is not always the job: « greffier », « notaire » and « commissaire de
 justice » all read the mean of the « Avocats ». `salaires_metier.for_metier` now says whose it is. It is computed when the page is served:
-no data build. Measured on the 1,124 jobs:
+no data build. Measured on the 1,124 jobs on 31 December 2026, before the links by title (next section: 75, 161, 743, 7 and 76 after them, plus 62 linked):
 
 - **117 jobs lose their headline** (`autre_profession`): every profession the official tables reach is another job (45 reach one, 72 reach
   several). One sentence takes its place; the figures stay, folded, under their own names. The list is
   `data/metiers/salaires_exceptions.csv`: the professions it was read with, the job's own profession when Insee has one, a reason, a source,
   a date. A line holds only while the job reaches no other profession: a new link gives the figures back. « À son compte » stays said when it
-  is true of the job's OWN profession (10 of them: notaire, commissaire de justice, ébéniste).
+  is true of the job's OWN profession (then 10 of them: notaire, commissaire de justice, ébéniste).
 - **161 jobs name the one profession** beside the figure, in the tile and in the tab; 20 of them reach 424A, whose official name, « Moniteurs et
   éducateurs sportifs, sportifs professionnels », replaces the file's « Sportifs professionnels », and the page says the players are counted.
 - **743 jobs reach several professions**: the tile gives their number, the tab names the lowest and the highest. Their figures are unchanged.
 - 7 jobs carry the profession's own name and 96 have no figure: unchanged.
 
-How the 117 were found: each job's title was looked up in the Insee and the Dares title lists (two routes, compared with the professions reached), its
+How these 117 were found: each job's title was looked up in the Insee and the Dares title lists (two routes, compared with the professions reached), its
 own words in every Insee label, « sauf » and « hors » included, then the 1,028 pages with a figure were read one by one, twice, then once more by an
 independent review. A job is withheld only when no profession reached can contain it, which three facts show: Insee has another profession for it
 (facteur, « Employés de la Poste »); Onisep gives it to civil servants alone and every figure is the private sector's (secrétaire administratif); or
@@ -7176,9 +7176,43 @@ SM12 finds the 21 again from the tables, holds the list and the closest professi
 kind fails until somebody reads it. When a published profession that the job does not reach carries its name, or one of Onisep's other names for it,
 the line's reason must give its code (archiviste, documentaliste and « responsable d'équipe » in a library: 351A). No opening sentence is over 30 words.
 
-**Where the small tables are read.** `salaires_exceptions.csv`, `salaires_premieres.csv`, `data/apres/*.csv` and `data/embauches/metiers.json` are read
+**Where the small tables are read.** `salaires_exceptions.csv`, `salaires_premieres.csv`, `salaires_liens.csv`, `data/apres/*.csv` and `data/embauches/metiers.json` are read
 next to the package (`config.REPO_DATA`), no longer in `SUPTRACKER_DATA`: with Docker's `/data` volume the exceptions were missing without a word.
-The image now copies them. SM13 fails when one is missing, empty or out of the image; a job page still opens without its two tables.
+The image now copies them. SM13 fails when one is missing, empty or out of the image; a job page still opens without its tables.
+
+### 62 jobs linked by Insee's own titles (owner, 31 December 2026)
+
+For some jobs the official tables end at another job (greffier: the « Avocats ») or at nothing (rédacteur territorial). Insee also publishes, for each
+profession, the job titles it contains. `data/metiers/salaires_liens.csv` links 62 jobs that way, 42 of the 117 withheld ones and 20 that had no figure:
+
+- **One line per job:** its professions (1 to 3), the one sector they are read in, the title that proves each, the note the page prints, the own-account
+  profession if any, a source, a date. 55 lines are proven by a title of the job, another name Onisep gives it, or the competition that leads to it (customs);
+  7 are wider, recommended one by one in the plan and accepted by the owner (« cadre d'exploitation (transport) » for the air transport engineer). Each line was read twice
+  against Insee's lists (PCS-ESE 2017; PCS 2020 for two of them). Those lists are not in the repository: only the titles used as proof are quoted,
+  and their reuse terms are still to be checked: insee.fr cannot be read from here. The owner opens Insee's legal notice once, then the licence is written.
+  The public lists of sources (`insee_pcs_titres`, on « Qualité des données » and the legal page) say « quelques titres cités, source : Insee ».
+- **The page** (`salaires_metier._relie`, `lien` = « insee ») shows the published figures of these professions alone, side by side, never averaged: the
+  other job's row is gone. It gives the profession's full name, the sector and the year, says who else is counted, in which figure the job is counted
+  when there are two (« comptés dans », never « celui des »: the mean is the whole profession's), and that own-account incomes are not in it (avocats,
+  artisans; « La plupart des avocats » where Onisep says so: `qui_a_son_compte`). The own-account profession is the one whose Insee list holds the
+  title: « Artisans d'art » (214E) for the encadreur and the sculpteur sur bois, « Artisans de l'ameublement » (214A) for the ébéniste and the tapissier. A dancer reads that many work only part of the year. The source line
+  says that the link was read by hand in Insee's titles.
+- **The lawyers' under-30 mean (1,643 €) is never sent:** the trainees of the bar are counted in it. The page says why.
+  « Moins de 30 ans » is explained under a table only when its column is there: 94 more pages, with public figures alone, lose that sentence.
+- **The military are not in the public file.** The météorologiste's page said so; the page of the officier de sapeur-pompier does too, since Onisep gives
+  this job the status « militaire » beside « fonctionnaire ». The policier enquêteur has two figures: a sentence says that Onisep describes the officers.
+- **Half a job is not shown:** a line whose profession has no figure any more gives « pas de salaire publié ». Without the table, no job shows a salary:
+  42 jobs would otherwise read another job's again (to be confirmed by the owner).
+- After it: 973 jobs with a figure (911 before), 75 withheld, 76 without. The tile and the tab are the only places that show a job's salary; the
+  directory, its filters, the comparison of jobs, « Après la formation » and the indexable pages show none, and no page prints a count of these jobs.
+  The Robustesse 2035 rule reads its own frozen chain and does not move.
+- **A right title, a wrong figure:** the ingénieur forestier was refused. Insee's title is « Ingénieur O.N.F. », but the ONF is registered in forestry (NAF 02.40Z),
+  outside the private file, like the State's engineers and the forest owners. It stays withheld.
+
+SM15 holds the 62 lines in the red team too, checks every title against the job's name or Onisep's sheet, reads the figures again in Insee's files, and
+refuses the links the plan had set aside (animateur du patrimoine, artiste de cirque, attaché parlementaire, ingénieur forestier...). It also holds the
+official name of each profession, the two notes of a page, the own-account list and the words « lue à la main par SupCompass pour ce métier » as printed.
+SM16 holds the words of each line (title, note, own-account words and profession, source, date): a changed one fails until it is read again.
 
 ### What the figures leave out (PR S3, owner 2026-12-01)
 
@@ -7188,6 +7222,7 @@ The image now copies them. SM13 fails when one is missing, empty or out of the i
   now say that these employees are not counted: 33 beside their figures (berger, viticulteur, bûcheron, conseiller agricole...), 2 in the row of the
   profession, because their other professions are not concerned (garde, technicien de rivière). 6 withheld jobs say it above the folded table. The
   professions: `salaires_metier.HORS_CHAMP`. SM14 reads the file and finds them again by their names. Every figure is unchanged.
+  The agronome, linked by title above, says it too: 36 pages, and 4 withheld jobs.
   The same scope leaves out the staff of private households: the pages of the assistant maternel and of the assistant familial read the mean of
   « Assistantes maternelles, gardiennes d'enfants, familles d'accueil » without those whom parents employ. The doubt is weaker on four other pages: the
   « Aides à domicile » (technicien de l'intervention sociale et familiale, accompagnant éducatif et social) and the « Jardiniers » (ouvrier and technicien
@@ -11183,7 +11218,7 @@ Red teams extended, none added: `redteam_textes11.py` TX3 (both readings on 12 l
 
 ## The sources and the day we read each (30 December 2026)
 
-« Qualité des données » ends with « Sources des données » (`#/qualite/sources` opens the page on it): the 53 online sources in seven folded groups,
+« Qualité des données » ends with « Sources des données » (`#/qualite/sources` opens the page on it): the 54 online sources in seven folded groups,
 each with its plain name, its publisher, what it is used for, its period, the day we read it, its licence and its link. It replaces the glossary's
 table of 85 rows, which called « prévue » 33 files already deposited, most of them only used to check the method. The glossary keeps one line.
 

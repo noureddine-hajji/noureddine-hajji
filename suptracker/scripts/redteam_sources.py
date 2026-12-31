@@ -182,7 +182,7 @@ MANIFEST = {"parcoursup_2022": {"fetched_at": "2030-01-15T23:59:00+00:00"}, "par
 ATTENDU = {"parcoursup": ("2030-01-12", "2030-01-12"), "insersup": ("2030-01-16", "2030-01-16"), "fiches_parcoursup": ("2030-01-09", "2030-02-03"),
            "rapports_publics_parcoursup": (None, "2030-03-02"), "aides_etudiantes": ("2030-02-28", "2030-02-28"), "onisep_structures": ("2030-01-20", "2030-01-20"),
            "sites_etablissements": ("2029-12-24", "2030-01-22"), "sites_concours": ("2030-01-05", "2030-01-05"), "sncf_tarifs_tgv": ("2030-01-02", "2030-01-02"),
-           "sncf_gares": ("2030-01-03", "2030-01-03"), "calendrier_parcoursup": ("2030-01-07", "2030-01-07"), "reussite_bts": ("2026-12-28", "2026-12-28")}
+           "sncf_gares": ("2030-01-03", "2030-01-03"), "calendrier_parcoursup": ("2030-01-07", "2030-01-07"), "reussite_bts": ("2026-12-28", "2026-12-28"), "insee_pcs_titres": ("2026-12-31", "2026-12-31")}
 
 
 def lus(S, manifest):
@@ -209,7 +209,7 @@ def so4(c: Ctx):
     if any(BUILT[:10] in (v or ()) for v in lus(S, MANIFEST).values()):
         bad.append("the day of the build given as a day of reading")
     r = par_cle(S.registre(duckdb.connect()))                       # an empty warehouse: nothing but what is written in the code, and the calendar's log
-    if len(r) != len(S.registre()) or {k for k, x in r.items() if x["lu"]} - {"reussite_bts", "calendrier_parcoursup"}:
+    if len(r) != len(S.registre()) or {k for k, x in r.items() if x["lu"]} - {"reussite_bts", "insee_pcs_titres", "calendrier_parcoursup"}:
         bad.append(("an empty warehouse", [k for k, x in r.items() if x["lu"]]))
     return not bad, str(bad[:4] or "refused alone")
 
@@ -308,14 +308,14 @@ def so7(c: Ctx):
     tr = json.loads(zlib.decompress(bytes(tout("SELECT data FROM transports_data", t)[0])))["lu_le"]
     want.update({a: (tr[b], tr[b]) for a, b in (("sncf_tarifs_tgv", "tarifs_tgv"), ("sncf_gares", "gares"), ("prix_carburants", "carburants"))})
     cal = sorted(x["fetched"][:10] for x in json.loads((ROOT / "data" / "calendrier" / "fetch_log.json").read_text()) if x["status"] == 200 and x["file"].endswith(".pdf"))
-    want["calendrier_parcoursup"], want["reussite_bts"] = (cal[0], cal[-1]), ("2026-12-28", "2026-12-28")
+    want["calendrier_parcoursup"], want["reussite_bts"], want["insee_pcs_titres"] = (cal[0], cal[-1]), ("2026-12-28",) * 2, ("2026-12-31",) * 2      # the last two: read by hand
     got = {key: (r["lu"]["du"], r["lu"]["au"]) for key, r in rows.items() if r["lu"]}
     bad += [(x, got.get(x), want.get(x)) for x in sorted(set(got) | set(want)) if got.get(x) != want.get(x)]
     # the calendar's log and the BTS note are read outside the warehouse (tracked files moved without a build): only the future is refused there
     demain = (date.today() + timedelta(days=1)).isoformat()
     fin = min((date.fromisoformat(build["built_at"][:10]) + timedelta(days=1)).isoformat(), demain)
     bad += [(x, "after the build or in the future", d) for x, d in got.items()
-            if d[1] > (demain if x in ("calendrier_parcoursup", "reussite_bts") else max(fin, c.S.DEPOTS.get(x, ""))) or (d[0] or d[1]) > d[1]]
+            if d[1] > (demain if x in ("calendrier_parcoursup", "reussite_bts", "insee_pcs_titres") else max(fin, c.S.DEPOTS.get(x, ""))) or (d[0] or d[1]) > d[1]]
     rates = {x for x, s in t.execute("SELECT concours, status FROM jpo_concours_site").fetchall() if s != "ok"}
     if rows["sites_concours"]["lu"].get("non_lus") != [k[1] for k in JPO.CONCOURS if k[0] in rates] or any("non_lus" in (r["lu"] or {}) for x, r in rows.items() if x != "sites_concours"):
         bad.append(("concours not read", rows["sites_concours"]["lu"], sorted(rates)))
