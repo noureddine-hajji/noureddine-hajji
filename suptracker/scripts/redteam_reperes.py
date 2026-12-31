@@ -123,6 +123,10 @@ def nums(txt: str) -> list[int]:
     return [int(re.sub(r"\D", "", m)) for m in re.findall(r"\d[\d\s  ]*\d|\d", txt)]
 
 
+def solde(ensemble, annee, *cats):
+    return {"status": "solde", "ensemble": ensemble, "annee": annee, "categories": [{"nom": n, "voie": v, "moyenne": m} for n, v, m in cats]}
+
+
 def tile_cases():
     return [
         ("both", block([prof("A", 2100.4, 2500.5), prof("B", 2900.5, None), prof("C", None, 3100.2)])),
@@ -140,12 +144,19 @@ def tile_cases():
         ("public first", {**block([prof("A", 1845.0, 1565.0), prof("B", None, 3146.0)]), "ouverture": [{"secteur": "public", "pcs": ["B"]}, {"secteur": "prive", "pcs": ["A"]}]}),
         ("public range first", {**block([prof("A", 2504.0, 2558.0), prof("B", None, 2392.0), prof("C", None, 3437.0)]), "ouverture": [{"secteur": "public", "pcs": ["B", "C"]}, {"secteur": "prive", "pcs": ["A"]}]}),
         ("private first", {**block([prof("A", 3701.0), prof("B", None, 2299.0)]), "ouverture": [{"secteur": "prive", "pcs": ["A"]}, {"secteur": "public", "pcs": ["B"]}]}),
+        # 31 December 2026: the ministries' figures (red team SM18, SM19 of redteam_salaires_metier hold them): one category, two of them, none, an income per year
+        ("one category", solde("armees", 2023, ("Officiers", None, 4943))),
+        ("two categories", solde("armees", 2023, ("Militaires du rang", "Matelot (militaire du rang)", 2195), ("Sous-officiers", "Officier marinier (sous-officier)", 2744))),
+        ("gendarmes", solde("gendarmerie", 2022, ("Sous-officiers", None, 2788))),
+        ("no rank", {"status": "sans_grade"}),
+        ("legal income", {"status": "revenu", "annee": 2024, "mediane_k": 132, "moyenne_k": 190, "quartiles_k": [63, 221], "reponses": None}),
+        ("fragile legal income", {"status": "revenu", "annee": 2024, "mediane_k": 294, "moyenne_k": None, "quartiles_k": [64, 479], "reponses": "Chiffre fragile : 65 études."}),
         ("none", None),
     ]
 
 
 def read_tiles(c: Ctx, cases) -> list[str]:
-    prog = READ_STDIN + defs(c.js, ("fmt", "esc", "salEur", "salNom", "salOuvert", "metierSalaireTile")) + TILE_PROG
+    prog = READ_STDIN + defs(c.js, ("fmt", "esc", "salEur", "salNom", "salOuvert", "salMille", "metierSalaireTile")) + TILE_PROG
     return node(prog, [b for _n, b in cases])
 
 
@@ -158,10 +169,23 @@ def tile_problems(name, b, h) -> list:
         return [(name, "not a « Salaire » tile opening « Combien on gagne »", h[:120])]
     if re.search(r"(?i)vous gagnerez|moyenne des moyennes|en moyenne pour ce métier", txt):
         bad.append((name, "a promise or an average", txt))
+    if b["status"] in ("solde", "revenu"):                                              # a ministry's figure: nothing of Insee, nothing mixed, the year and what it is said
+        got = nums(re.search(r'<span class="sum-value">(.*?)</span><span class="sum-note">', h).group(1))
+        want = [x for k in b["categories"] for x in (b["annee"], k["moyenne"])] if b["status"] == "solde" else [b["mediane_k"] * 1000]
+        dits = ["net par mois en moyenne, primes comprises", "ministère des Armées", *(k["nom"] for k in b["categories"])] \
+            if b["status"] == "solde" else ["À son compte", "par an", f"revenu médian estimé ({b['annee']})", "Ce n'est pas un salaire."]
+        if b.get("ensemble") == "gendarmerie":
+            dits.append("gendarmerie")
+        if (b.get("reponses") or "").startswith("Chiffre fragile"):
+            dits.append("Chiffre fragile.")
+        if got != want or "Insee" in txt:
+            bad.append((name, "figures != the ministry's, one line each", got, want))
+        return bad + [(name, "not said", x) for x in dits if x not in txt]
     if b["status"] != "ok":
         if not re.search(r'<span class="sum-value">—</span>', h):
             bad.append((name, "a figure without a published salary", txt))
-        want = {"a_son_compte": "à son compte", "autre_profession": "celui d'un autre métier" if len(b["professions"]) == 1 else "ceux d'autres métiers"}.get(b["status"], "pas de salaire publié")
+        want = {"a_son_compte": "à son compte", "sans_grade": "la solde dépend du grade",
+                "autre_profession": "celui d'un autre métier" if len(b.get("professions") or []) == 1 else "ceux d'autres métiers"}.get(b["status"], "pas de salaire publié")
         if want not in txt:
             bad.append((name, "the reason not said", want, txt))
         return bad
@@ -469,6 +493,8 @@ def mutants():
         ("tile: under-30 line on all-ages means", "js", '${span(x.fourchette_moins_30)}</span>` : "";', '${span(fr.prive)}</span>` : "";', "RC1"),
         ("tile: one year for both", "js", '${label}${an[k] ? ` ${esc(an[k])}` : ""}', '${label}${an.prive ? ` ${esc(an.prive)}` : ""}', "RC1"),
         ("tile: no reason for a self-employed job", "js", '"surtout exercé à son compte : pas de salaire publié"', '"—"', "RC1"),
+        ("tile: two military categories, the first alone", "js", "${x.categories.map((c) => `<span class=\"sal-tl\">", "${x.categories.slice(0, 1).map((c) => `<span class=\"sal-tl\">", "RC1"),
+        ("tile: a yearly income given per month", "js", "${salMille(x.mediane_k)} par an</span>", "${salMille(x.mediane_k)} par mois</span>", "RC1"),
         ("tile: left out of L'essentiel", "js", "      ${metierSalaireTile(d, tile)}\n", "", "RC1"),
         ("countdown: an unverified step counted", "js", 'return { status: e.verifie ? "compte" : "a_verifier", now, next: e, jours: e.verifie ? daysBetween(today, e.debut) : null };',
          'return { status: "compte", now, next: e, jours: daysBetween(today, e.debut) };', "RC2"),

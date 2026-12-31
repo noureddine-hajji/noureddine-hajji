@@ -18,13 +18,16 @@ derive from them under the ODbL.
 - **SNCF, Tarifs TGV INOUI et OUIGO (fourchette de prix plein tarif par origine-destination et classe)** (SNCF Voyageurs) — https://www.data.gouv.fr/datasets/tarifs-tgv-inoui-et-ouigo/
 - **SNCF, Gares de voyageurs (nom, code UIC, position géographique)** (SNCF Gares & Connexions) — https://www.data.gouv.fr/datasets/gares-de-voyageurs-1/
 
-One small table outside the databases is an extract of Onisep's job sheets, under the ODbL as well:
-`suptracker/data/metiers/salaires_debutant.csv` (its sentences on a beginner's salary, quoted word for word).
+Two small tables outside the databases are extracts of Onisep's job sheets, under the ODbL as well:
+`suptracker/data/metiers/salaires_debutant.csv` (its sentences on a beginner's salary, quoted word for word) and
+`suptracker/data/metiers/soldes_metiers.csv` (the words that give a military job its rank).
 
 ## Every other source
 
 Every other figure keeps the licence of its producer, listed below (most are under the Licence Ouverte / Open Licence 2.0
 of Etalab: reuse is free when the source and the date of the last update are cited). SupCompass adds no restriction.
+The licence of the two workbooks of the ministry of the Armed Forces (Ecodef Statistiques n° 239 and 266) was read in the legal notice of
+defense.gouv.fr on 31 December 2026: their pages on data.gouv.fr say « notspecified ».
 
 | Source | Producer | Licence |
 |---|---|---|
@@ -67,6 +70,9 @@ of Etalab: reuse is free when the source and the date of the last update are cit
 | Insee, Salaires dans la fonction publique par catégorie socioprofessionnelle détaillée (salaire net moyen en équivalent temps plein, effectifs) | Insee | Licence Ouverte v2.0 |
 | Insee, nomenclatures PCS 2003 (listes et niveaux) et PCS-ESE 2017 (listes, codes ajoutés à la PCS-ESE 2003) | Insee | Licence Ouverte v2.0 |
 | Insee, titres de métiers que contient chaque profession (PCS-ESE 2017 et PCS 2020) | Insee | quelques titres cités, source : Insee |
+| Ministère des Armées, Ecodef Statistiques n° 266 : La rémunération des personnels militaires des armées en 2023 (solde nette par catégorie de grade) | Ministère des Armées, Observatoire économique de la défense | Licence Ouverte / Open Licence 2.0 |
+| Ministère des Armées, Ecodef Statistiques n° 239 : La rémunération des personnels militaires de la Gendarmerie en 2022 (solde nette par catégorie de grade) | Ministère des Armées, Observatoire économique de la défense | Licence Ouverte / Open Licence 2.0 |
+| Bilan des mesures de la loi de 2015 pour la croissance, l'activité et l'égalité des chances économiques relatives aux professions du droit (rapport, février 2026) | Inspection générale des finances (ministère de l'Économie) et Inspection générale de la justice, publié par le ministère de la Justice | ministère de la Justice, droits de reproduction réservés et strictement limités (Licence Ouverte 2.0) |
 | Prix des carburants en France, flux instantané v2 (prix par station et par carburant) | Ministères économiques et financiers | Licence Ouverte v2.0 |
 | Sites officiels des concours post-bac (Puissance Alpha, Avenir, Geipi Polytech, SESAME, Advance, ACCÈS) : lignes des webinaires et journées d'information | associations et groupements des concours | pages publiques des concours (seules les dates sont reprises, avec le lien de la page) |
 | OVE, enquête Conditions de vie des étudiants 2023 : brochure « Repères » (dépenses mensuelles moyennes, p. 27) | Observatoire national de la vie étudiante | publication publique (source citée) |

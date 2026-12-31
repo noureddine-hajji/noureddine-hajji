@@ -589,11 +589,11 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   entry level. A line added or removed is also added or removed in `RETIRES`, its own profession in `PROPRES` (redteam_salaires_metier.py). SM10, SM11.
   One private figure among several professions (21 jobs, 2026-12-31): both sectors first (`ouverture`), the closest profession's in front
   (`salaires_premieres.csv`, one line per job, also held in `PREMIERES_LUES`; its reason gives the code of any published profession NOT reached that
-  carries the job's name or an Onisep synonym, else the job belongs to the exceptions: MET.136), never a private figure alone; « selon la profession » only over
+  carries the job's name or an Onisep synonym, else the job belongs to the exceptions or to the links: MET.136), never a private figure alone; « selon la profession » only over
   several figures. SM12. Tables read when a page is served: `config.REPO_DATA`, never `DATA_DIR`, and copied by the Dockerfile. SM13.
   The private file leaves out the employees of farms, forestry, fishing and private households (Insee's scope): `HORS_CHAMP` names the farm, forestry
   and fishing professions it still publishes; the page says who is not counted, once when true of every private figure, else in the row. SM14.
-  Linked by Insee's titles (owner, 2026-12-31): `data/metiers/salaires_liens.csv`, 62 jobs, one line each (professions, ONE sector, the title that
+  Linked by Insee's titles (owner, 2026-12-31): `data/metiers/salaires_liens.csv`, 63 jobs, one line each (professions, ONE sector, the title that
   proves each, the note printed). Their own professions only, side by side, never averaged; never the other job's row; the lawyers' under-30 figure
   never sent; a wide profession is one the job is « compté dans », never « celui des »; an employer outside Insee's scope (ONF) refuses the
   link; a line with a missing figure shows nothing; no table = no salary at all. The own-account profession is the one whose Insee list holds the title
@@ -602,6 +602,10 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   method: quoted word for word in its own block, never converted, never beside or mixed with Insee's net means, never on the tile. Any amount under the
   gross Smic of F2918 (`core.aides`) hides the whole sentence; the page says so only when it has no figure (« au moins un des montants » when another one is above). A new line needs a reading, `DEBUTANT_LUS` or
   `DEBUTANT_SOUS_SMIC`, and for a job with an Insee figure `DEBUTANT_AVEC_INSEE`. SM17.
+  The military and five legal professions (owner, 2026-12-31): `soldes_metiers.csv` + `soldes_categories.csv` (ministère des Armées) and `revenus_droit.csv` (ministère de la
+  Justice), served before Insee's. A soldier's figure is his CATEGORY's (net, bonuses included), the category proven by Onisep's words: two categories = two lines,
+  never a range nor a mean; no rank named = no figure; armed forces (2023) and gendarmerie (2022) never together. A legal income is per YEAR, before tax, estimated, never a
+  salary nor divided by twelve; its median and quartiles are the OFFICES', not the persons'; a mean above the third quartile is not shown. SM18, SM19.
 - **Travel costs (owner, 2026-11-18).** `transports.py`, workflow `suptracker-transports` (monthly; `transports_fetch.py`, official
   hosts only: SNCF « Tarifs TGV INOUI et OUIGO » + « Gares de voyageurs », ODbL; « Prix des carburants », Licence Ouverte) into
   data/transports (fingerprint, out of the bundle); ONE parameter-less answer `/api/transports` (shared-cached, a zlib JSON value in

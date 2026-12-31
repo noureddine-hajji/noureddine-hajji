@@ -901,3 +901,16 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   sentence mixes a month's pay with fees per day. The sentences around the quote are Claude's, from the plan's. One word of an earlier
   text moved with it: 26 withheld pages now say « Pas de salaire moyen affiché », because « Pas de salaire affiché » above a beginner's salary was false;
   to be confirmed by the owner. Not done here: the mean pay of the military categories, the legal professions, the directeur de bibliothèque.
+
+- **31 December 2026, the job pages show the pay of soldiers and gendarmes, and the income of five legal professions.** The owner sent the documents of the two ministries
+  that day and typed: « ok préviens-moi quand les fiches armées et droit sont en prod ». It closes what the entry above left open. 32 military jobs show the mean pay of
+  their category (ministère des Armées: armed forces 2023, gendarmerie 2022), net and with bonuses, or say why there is none (three jobs whose rank Onisep does not name).
+  Two categories are two lines, never a range nor a mean of both: three jobs of the Navy, and the drone pilot (Army: non-commissioned officer; Air Force: officer). Five legal professions show the median income of the offices per professional on their own
+  account, per year, from a report of February 2026: an estimate, never called a salary. The administrateur judiciaire has no mean and says « chiffre
+  fragile », like the mandataire. The directeur de bibliothèque joins the jobs linked by Insee's titles (351A, 3 432 € net, civil service, 2024). The détecteur/trice
+  loses the salaries of four show-business professions, which was a mistake of the official tables' chain: it is a job of the Navy. Reuse terms read that day: Licence
+  Ouverte 2.0 for both; the ministry of Justice also asks for its sentence on the rights, and forbids a commercial or advertising use, so its notice is read again
+  if the site changes its model.
+  The sentences are Claude's, from the plan's. To confirm by the owner: the three titles (« Combien gagnent les militaires ? », « Combien gagnent les gendarmes ? » on the two
+  pages of the gendarmerie, « Combien gagne-t-on à son compte dans ce métier ? »), the pilote de chasse shown as an officer with the words « L'Onisep range les pilotes de chasse parmi les officiers de l'armée de l'Air »,
+  the drone pilot's two lines, « ni le revenu d'un débutant » on the five legal pages, and the library director without Onisep's sentence on a beginner's salary.

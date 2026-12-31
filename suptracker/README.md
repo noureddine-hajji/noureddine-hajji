@@ -7122,8 +7122,8 @@ The job page has a « Combien on gagne » tab (`salaires_metier.py`, `metiers.de
   under-30 band is not a starting salary, name-linked codes flagged « moins sûr », never « vous gagnerez ».
 - The Dares « Portraits statistiques des métiers » page refuses robots: no Dares figure yet (the owner may commit its file by hand).
 
-Red team `scripts/redteam_salaires_metier.py` (SM1-SM17: own parse of the Insee files and of the Dares xls, own join, Node render,
-wiring, 213 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
+Red team `scripts/redteam_salaires_metier.py` (SM1-SM19: own parse of the Insee files and of the Dares xls, own join, Node render,
+wiring, 308 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
 
 ### Whose salary it is (sprint 12, correction 12.7, 31 December 2026)
 
@@ -7161,7 +7161,7 @@ aides-éducateurs », while his own profession's 3,146 € (public, 2024) stood 
   under-30 mean has its own short sentence.
 - One of the 22 is withheld instead: « directeur/trice de bibliothèque-médiathèque » reached the « Sous-bibliothécaires » (425A, one level below) and
   the « Cadres de la documentation » outside the civil service (372F), while Insee has a profession for category A librarians and curators (351A) that
-  the tables do not link to the job. It joins `salaires_exceptions.csv`; its page gives no headline. 21 pages open on both sectors.
+  the tables do not link to the job. It joined `salaires_exceptions.csv`, then got its own profession (next section). 21 pages open on both sectors.
 - The first sector is the one of the profession closest to the job, among those the official tables link to it.
   `data/metiers/salaires_premieres.csv` says which one, read by hand with Onisep's sheet: a reason, a source and a date per line. 19 jobs have one (2 carry its very name: 422D and 422B); a teacher of an agricultural
   lycée and an « enseignant spécialisé » have none closer than another, so the public range comes first, its two ends named.
@@ -7176,17 +7176,17 @@ SM12 finds the 21 again from the tables, holds the list and the closest professi
 kind fails until somebody reads it. When a published profession that the job does not reach carries its name, or one of Onisep's other names for it,
 the line's reason must give its code (archiviste, documentaliste and « responsable d'équipe » in a library: 351A). No opening sentence is over 30 words.
 
-**Where the small tables are read.** `salaires_exceptions.csv`, `salaires_premieres.csv`, `salaires_liens.csv`, `salaires_debutant.csv`, `data/apres/*.csv` and `data/embauches/metiers.json` are read
+**Where the small tables are read.** `salaires_exceptions.csv`, `salaires_premieres.csv`, `salaires_liens.csv`, `salaires_debutant.csv`, `soldes_*.csv`, `revenus_droit.csv`, `data/apres/*.csv` and `data/embauches/metiers.json` are read
 next to the package (`config.REPO_DATA`), no longer in `SUPTRACKER_DATA`: with Docker's `/data` volume the exceptions were missing without a word.
 The image now copies them. SM13 fails when one is missing, empty or out of the image; a job page still opens without its tables.
 
-### 62 jobs linked by Insee's own titles (owner, 31 December 2026)
+### 63 jobs linked by Insee's own titles (owner, 31 December 2026)
 
 For some jobs the official tables end at another job (greffier: the « Avocats ») or at nothing (rédacteur territorial). Insee also publishes, for each
-profession, the job titles it contains. `data/metiers/salaires_liens.csv` links 62 jobs that way, 42 of the 117 withheld ones and 20 that had no figure:
+profession, the job titles it contains. `data/metiers/salaires_liens.csv` links 63 jobs that way, 43 of the 117 withheld ones and 20 that had no figure:
 
 - **One line per job:** its professions (1 to 3), the one sector they are read in, the title that proves each, the note the page prints, the own-account
-  profession if any, a source, a date. 55 lines are proven by a title of the job, another name Onisep gives it, or the competition that leads to it (customs);
+  profession if any, a source, a date. 56 lines are proven by a title of the job, another name Onisep gives it, or the competition that leads to it (customs);
   7 are wider, recommended one by one in the plan and accepted by the owner (« cadre d'exploitation (transport) » for the air transport engineer). Each line was read twice
   against Insee's lists (PCS-ESE 2017; PCS 2020 for two of them). Those lists are not in the repository: only the titles used as proof are quoted,
   and their reuse terms are still to be checked: insee.fr cannot be read from here. The owner opens Insee's legal notice once, then the licence is written.
@@ -7202,14 +7202,16 @@ profession, the job titles it contains. `data/metiers/salaires_liens.csv` links 
 - **The military are not in the public file.** The météorologiste's page said so; the page of the officier de sapeur-pompier does too, since Onisep gives
   this job the status « militaire » beside « fonctionnaire ». The policier enquêteur has two figures: a sentence says that Onisep describes the officers.
 - **Half a job is not shown:** a line whose profession has no figure any more gives « pas de salaire publié ». Without the table, no job shows a salary:
-  42 jobs would otherwise read another job's again (to be confirmed by the owner).
-- After it: 973 jobs with a figure (911 before), 75 withheld, 76 without. The tile and the tab are the only places that show a job's salary; the
+  43 jobs would otherwise read another job's again (to be confirmed by the owner).
+- **The library director (MET.136) came last:** the profession of the librarians, archivists and curators of the civil service (351A, 3,432 € net per month in 2024, public only).
+  Onisep gives « bibliothécaire » and « conservateur de bibliothèque » as its other names; the note says that archivists, museum curators and other heritage managers are counted too.
+- After it: 973 jobs with an Insee figure (911 before the links), 75 lines in the table of withheld jobs, 22 of which have the figure of the next section but one. The tile and the tab are the only places that show a job's salary; the
   directory, its filters, the comparison of jobs, « Après la formation » and the indexable pages show none, and no page prints a count of these jobs.
   The Robustesse 2035 rule reads its own frozen chain and does not move.
 - **A right title, a wrong figure:** the ingénieur forestier was refused. Insee's title is « Ingénieur O.N.F. », but the ONF is registered in forestry (NAF 02.40Z),
   outside the private file, like the State's engineers and the forest owners. It stays withheld.
 
-SM15 holds the 62 lines in the red team too, checks every title against the job's name or Onisep's sheet, reads the figures again in Insee's files, and
+SM15 holds the 63 lines in the red team too, checks every title against the job's name or Onisep's sheet, reads the figures again in Insee's files, and
 refuses the links the plan had set aside (animateur du patrimoine, artiste de cirque, attaché parlementaire, ingénieur forestier...). It also holds the
 official name of each profession, the two notes of a page, the own-account list and the words « lue à la main par SupCompass pour ce métier » as printed.
 SM16 holds the words of each line (title, note, own-account words and profession, source, date): a changed one fails until it is read again.
@@ -7221,7 +7223,7 @@ or a method. `data/metiers/salaires_debutant.csv` quotes it for 79 jobs, and `me
 
 - **58 jobs show the sentence**, word for word, in a block of its own under the tab « Combien on gagne »: 47 had no salary of their own, 11 have Insee's figure first.
   21 of the 47 had no tab at all. Four sentences have two lines (physicien médical: private sector, civil service). It is never turned into a net salary, never mixed with
-  Insee's net means, never on the « Salaire » tile. The block says that it is gross, not to compare it with the net figures, and that Onisep gives neither year nor method.
+  Insee's net means, never on the « Salaire » tile. Under an officer's pay or a notaire's income (next section), its warning names what stands above it. The block says that it is gross, not to compare it with the net figures, and that Onisep gives neither year nor method.
   It speaks of « ces montants » when there are several. Beside Insee's figure it says « brut et sans les primes » when Onisep writes « hors primes » (attaché d'administration, IESSA).
   The agent des finances publiques has one more line: « L'Onisep ne dit pas si les primes sont comptées. »
 - **A sentence with any amount under today's Smic is not sent.** The Smic is read in the warehouse (`core.aides`), from Service Public's page F2918 (1 897,35 € gross
@@ -7229,13 +7231,54 @@ or a method. `data/metiers/salaires_debutant.csv` quotes it for 79 jobs, and `me
   and the check is run again with two higher ones. 8 of the 58 are less than 100 € above it. Without the Smic, no sentence.
   21 jobs without any figure say « L'Onisep donne un salaire de débutant, mais il est inférieur au Smic actuel. Nous ne l'affichons pas. », with the link to Onisep's sheet. Four of
   them say « au moins un des montants est inférieur », because the other one is not (1890 € for a technician, 2500 € for an engineer: MET.8009).
-- **Above it, a withheld page says « Pas de salaire moyen affiché »** instead of « Pas de salaire affiché » (26 pages), since a beginner's salary stands below.
+- **Above it, a withheld page says « Pas de salaire moyen affiché »** instead of « Pas de salaire affiché » (23 pages), since a beginner's salary stands below.
 - **Left out:** danseur/euse (fees per day in the sentence; Insee's figure instead), « Entre 3333 et 2830 euros » (ingénieur traitement de l'image), the directeur de
-  bibliothèque (to be linked to the librarians' own profession), and nine military pages whose sentence is under the Smic: their category's mean pay comes next.
+  bibliothèque (Insee's figure instead; its sentence is about category A staff and was not read for this page), and nine military pages whose sentence is under the Smic: their category's mean pay stands there.
 - **Limit:** an amount above the Smic can be old too. Nothing in Onisep's file tells.
 
 SM17 reads the 79 sentences again in Onisep's file, the Smic in the page's text, finds any job without a figure whose sentence nobody has read, and holds
 the words of the block. The table is an extract of Onisep's ODbL file: it stays public under the ODbL (DATA-LICENSE.md).
+
+### Soldiers, gendarmes and five legal professions (owner, 31 December 2026)
+
+Insee's files leave out the military and the people who work on their own account. Two ministries publish their pay; the owner sent their documents on
+31 December 2026. `metiers.detail` serves them in `salaires`, with a status of their own (`salaires_metier.solde`, `revenu_droit`), before any reading of Insee's tables.
+
+**The military, 32 jobs** (`data/metiers/soldes_metiers.csv`): exactly the jobs whose only status in Onisep's file is « militaire ».
+
+- **The figure is a category's, never the job's.** Ministère des Armées, Observatoire économique de la défense: Ecodef Statistiques n° 266 (officers, non-commissioned
+  officers, other ranks of the armed forces, 2023) and n° 239 (gendarmerie, 2022). `soldes_categories.csv` holds the mean, the median, the first and ninth
+  deciles, who is counted and the cells they were read in. Net per month, bonuses included. The gendarmerie's cents are rounded, and the page says so. Its two pages ask
+  « Combien gagnent les gendarmes ? », the others « Combien gagnent les militaires ? ».
+- **The category comes from Onisep's sheet**, with the words that prove it: 8 jobs of officers, 8 of non-commissioned officers, 7 of other ranks, 2 of the gendarmerie. The page says
+  where it comes from when the job's name does not: a rank, or the school of the first training. The job's own sentence stands above the figure, never between the
+  category and « La moitié d'entre eux »: « eux » are the category's.
+- **Two categories are two lines.** For three jobs of the Navy (fusilier marin, plongeur démineur, opérateur sur sous-marins) one enters as a sailor or as an « officier marinier ».
+  The drone pilot is trained in a school of non-commissioned officers in the Army, and Onisep ranks the drone pilots of the Air Force among the officers (MET.683): two lines too.
+  Each has its own mean; the page prints no range and no mean of the two. The tile keeps the ministry's names (« Militaires du rang », « Sous-officiers »): it publishes
+  nothing on the sailors alone. No page puts the armed forces beside the gendarmerie.
+- **No rank, no figure:** fusilier commando, équipier parachutiste and opérateur planification say why.
+- « Détecteur/trice » (radar of the Navy) read the salaries of four show-business professions. It now shows the non-commissioned officers', and its
+  line in `salaires_exceptions.csv` keeps the old ones out if the table is ever missing.
+
+**Five legal professions** (`revenus_droit.csv`): notaire, commissaire de justice, greffier des tribunaux de commerce, administrateur and mandataire judiciaires.
+
+- **An income, not a salary:** the office's result divided by its professionals on their own account, per YEAR, before tax, 2024, in thousands of euros. It is never divided by twelve.
+  Report of the Inspection générale des finances (ministry of the Economy) and the Inspection générale de la justice, February 2026, tables 3 and 5. The page says that it is not a
+  beginner's income, that what the professionals pay themselves is not among the expenses (the report adds it back for the offices run as companies), and that a buyer « doit
+  souvent encore » repay the loan (about fifteen years).
+- **The median and the quartiles are the offices'**, so the page says « Dans la moitié des offices, ce revenu est plus bas », never « la moitié des notaires ».
+- The mean is folded. The administrateur judiciaire has none: 493 000 € is above the third quartile (479 000 €). That page and the mandataire's say
+  « Chiffre fragile », with the offices that answered: the report calls their response rate « non satisfaisant ».
+- The notaire's page keeps the two situations apart: the income on one's own account, then Onisep's sentence for an employed beginner.
+
+**Reuse.** The legal notices of both ministries were read on 31 December 2026 (Licence Ouverte 2.0); data.gouv.fr gives no licence for the two workbooks, and the
+register says so. The page and « Sources des données » cite the service and the year, without any
+logo, and write the words the ministry of Justice asks for (« droits de reproduction réservés et strictement limités »). Its notice also forbids a commercial or
+advertising use: read it again if the site ever stops being free and without advertising. The documents are not in the repository.
+
+SM18 and SM19 hold every figure, job, category and sentence, written in the red team too; they read Onisep's words again in its file. With
+`--documents FOLDER` (the two workbooks and the report, kept outside the repository) they read every figure again at its source.
 
 ### What the figures leave out (PR S3, owner 2026-12-01)
 

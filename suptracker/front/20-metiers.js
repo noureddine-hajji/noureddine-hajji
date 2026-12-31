@@ -289,20 +289,64 @@ function salOuverture(x) {
 // word, in a block of its own and never on the « Salaire » tile; an amount under today's Smic is out of date: the sentence is not shown
 // (salaires_metier.debutant), and a page without any figure says why
 function metierDebutantCard(d) {
-  const x = d.salaire_debutant, s = d.salaires || {};
+  const x = d.salaire_debutant, s = d.salaires || {}, droit = s.status === "revenu";
   if (!x) return "";
   const lien = (url, texte) => `<a href="${esc(url)}" target="_blank" rel="noopener">${texte}\u00a0↗</a>`;
   const dit = (x.phrases || []).join(" "), des = (dit.match(/\d{3,}/g) || []).length > 1, primes = s.status === "ok" && /hors primes?\b/.test(dit);      // several amounts; bonuses left out
   const corps = x.status !== "phrase"
     ? `<p>L'Onisep donne un salaire de débutant, mais ${x.partiel ? "au moins un des montants" : "il"} est inférieur au ${lien(x.smic_url, "Smic actuel")}. Nous ne l'affichons pas.</p>`
     : `${x.phrases.map((p) => `<p class="mt-accroche">«\u00a0${esc(p)}\u00a0»</p>`).join("")}${x.precision ? `<p class="small">${esc(x.precision)}</p>` : ""}
-    <p class="small">${des ? "Ce sont des salaires bruts" : "C'est un salaire brut"}${primes ? " et sans les primes" : ", avant cotisations"}. Ne ${des ? "les" : "le"} comparez pas ${s.status !== "ok" ? "aux salaires nets de ce site" : s.professions.length > 1 ? "aux salaires nets de l'Insee ci-dessus" : "au salaire net de l'Insee ci-dessus"}.</p>
+    <p class="small">${s.status === "solde" ? `${des ? "Ce sont des salaires bruts" : "C'est un salaire brut"} et sans les primes. Ne ${des ? "les" : "le"} comparez pas à la moyenne ci-dessus, qui est nette et avec primes.`
+      : droit ? "C'est un salaire brut par mois. Ne le comparez pas au revenu par an ci-dessus : ce n'est pas la même situation."
+      : `${des ? "Ce sont des salaires bruts" : "C'est un salaire brut"}${primes ? " et sans les primes" : ", avant cotisations"}. Ne ${des ? "les" : "le"} comparez pas ${s.status !== "ok" ? "aux salaires nets de ce site" : s.professions.length > 1 ? "aux salaires nets de l'Insee ci-dessus" : "au salaire net de l'Insee ci-dessus"}.`}</p>
     <p class="small">L'Onisep ne dit pas de quelle année ${des ? "datent ces montants, ni comment ils sont calculés" : "date ce montant, ni comment il est calculé"}.</p>`;
-  return `<div class="card" id="salaire-debutant"><h2>Salaire du débutant, selon l'Onisep</h2>${corps}
+  return `<div class="card" id="salaire-debutant"><h2>${droit ? `${esc(s.professionnels.replace(/s$/, ""))} salarié débutant` : "Salaire du débutant"}, selon l'Onisep</h2>${corps}
     <p class="muted small">Source : ${lien(d.url, "Onisep, Idéo-Fiches métiers")}, fichier de ${esc(x.fichier)} (licence ODbL).</p></div>`;
+}
+// 31 December 2026 (owner: « ok préviens-moi quand les fiches armées et droit sont en prod »): the pay of a military CATEGORY, as the ministry of
+// the Armed Forces publishes it (salaires_metier.solde), with who is counted. Two categories: two lines, never a range nor a mean of both.
+// The armed forces (2023) and the gendarmerie (2022) never share a page
+function salLien(url, texte, titre) { return `<a href="${esc(url)}"${titre ? ` title="${esc(titre)}"` : ""} target="_blank" rel="noopener">${texte}\u00a0↗</a>`; }
+function salSoldeCard(x) {
+  const l = x.categories || [], a = l[0], gend = x.ensemble === "gendarmerie", an = esc(x.annee), ligne = (t) => `<p class="small">${t}</p>`;
+  const head = `<h2>Combien gagnent les ${gend ? "gendarmes" : "militaires"} ?</h2>`;
+  if (x.status === "sans_grade") return `<div class="card" id="salaires">${head}<p class="mt-accroche">La solde (le salaire d'un militaire) dépend du grade. La fiche de l'Onisep ne précise pas le grade de ce métier : nous n'affichons pas de chiffre.</p></div>`;
+  const prec = (x.precisions || []).map((t) => ligne(esc(t))).join("");
+  const lead = l.length > 1 ? `<p>La solde (le salaire d'un militaire) dépend du grade.</p>${l.map((c) => `<p class="mt-accroche">${esc(c.voie)} : <strong>${salEur(c.moyenne)}</strong> net par mois en moyenne.</p>`).join("")}
+    ${ligne(`Moyennes de ${an}, primes comprises, pour toutes les armées, sans la gendarmerie.`)}${prec}${ligne("Chaque moyenne est celle de toute la catégorie, pas celle de ce métier ni celle d'un débutant.")}`
+    : `${x.origine ? ligne(esc(x.origine)) : ""}<p class="mt-accroche"><strong>${salEur(a.moyenne)}</strong> net par mois en moyenne</p>
+    ${ligne(`${esc(a.nom)} ${gend ? "de la gendarmerie" : "des armées"}, en ${an}, primes comprises.`)}
+    ${ligne(`La moitié d'entre eux ont moins de ${salEur(a.mediane)} net par mois. Un sur dix a moins de ${salEur(a.d1)}, un sur dix a plus de ${salEur(a.d9)}.`)}
+    ${ligne(!gend ? "C'est la moyenne de toute la catégorie, pas celle de ce métier ni celle d'un débutant." : a.nom === "Officiers" ? "C'est la moyenne de tous les officiers de la gendarmerie, pas celle d'un débutant." : "C'est la moyenne de toute la catégorie, pas celle d'un débutant.")}${prec}`;
+  const champ = gend ? `Les élèves, les volontaires et les réservistes ne sont pas comptés.${a.nom === "Officiers" ? "" : " Un gendarme adjoint volontaire n'est donc pas compté."} Montants arrondis à l'euro.`
+    : "Sont comptés les militaires affectés en France, outre-mer compris, toute l'année. Les gendarmes, les élèves et les volontaires ne sont pas comptés. La direction générale de l'armement (DGA) et le contrôle général des armées (CGA) non plus.";
+  const source = gend ? `${salLien(x.url, "« La rémunération des personnels militaires de la Gendarmerie en 2022 »")}, Ecodef Statistiques n° 239, mars 2024, figures 3 et 6 (licence ouverte 2.0).`
+    : `${salLien(x.url, "« La rémunération des personnels militaires des armées en 2023 »")}, Ecodef Statistiques n° 266, figures 1 à 3. Données mises en ligne en août 2025 (licence ouverte 2.0).`;
+  return `<div class="card" id="salaires">${head}${lead}
+    <p class="muted small">${champ}</p><p class="muted small">Source : ministère des Armées, Observatoire économique de la défense. ${source}</p></div>`;
+}
+// The income of a legal profession on its own account (salaires_metier.revenu_droit): an office's result per professional, a year, in thousands of
+// euros. Never a salary, never divided by twelve; the median and the quartiles are the offices'; the mean folded, and none when it is not sent
+const salMille = (k) => `${fmt(k)}\u00a0000\u00a0€`;
+function salDroitCard(x) {
+  const L = { office: ["un office", "de l'office", "d'un office", "un"], greffe: ["un greffe", "du greffe", "d'un greffe", "un"], étude: ["une étude", "de l'étude", "d'une étude", "une"] }[x.lieu];
+  const lieu = esc(x.lieu), pro = esc(x.professionnels), pros = pro.toLowerCase(), notaire = pros === "notaires", ligne = (t) => `<p class="small">${t}</p>`;
+  const estime = "C'est une estimation d'un rapport officiel, arrondie au millier d'euros.", hors = `Les ${pros} salariés ne sont pas comptés.`;
+  return `<div class="card" id="salaires"><h2>Combien gagne-t-on à son compte dans ce métier ?</h2>
+    <p class="mt-accroche">${notaire ? `À son compte : <strong>${salMille(x.mediane_k)}</strong> par an, revenu médian estimé` : `<strong>${salMille(x.mediane_k)}</strong> par an : revenu médian estimé, à son compte`}</p>
+    ${ligne(`${pro} à leur compte, en ${esc(x.annee)}.`)}
+    ${ligne(`${x.lieu === "greffe" ? "" : `${L[0][0].toUpperCase()}${L[0].slice(1)} est le cabinet où ils travaillent. `}Dans la moitié des ${lieu}s, ce revenu est plus bas. Dans ${L[0]} sur quatre, il est sous ${salMille(x.quartiles_k[0])}. Dans ${L[3]} sur quatre, il dépasse ${salMille(x.quartiles_k[1])}.`)}${x.reponses ? ligne(esc(x.reponses)) : ""}
+    ${ligne(`Ce n'est pas un salaire, ni le revenu d'un débutant. C'est le résultat ${L[1]} (ses recettes moins ses dépenses), divisé par le nombre de ${notaire ? "notaires" : "professionnels"} à leur compte. Ce qu'ils se versent n'est pas compté dans les dépenses.`)}
+    ${ligne(`Ce revenu est compté avant impôt. Selon le statut ${L[1]}, les cotisations sociales sont déjà retirées ou non.`)}
+    ${x.emprunt ? ligne("Un professionnel qui a acheté son office doit souvent encore rembourser son emprunt sur ce revenu.") : ""}
+    ${notaire ? ligne(`${estime} ${hors}`) : ligne(hors) + ligne(estime)}
+    ${x.moyenne_k != null ? `<details class="small sal-moyenne"><summary>Voir aussi la moyenne</summary><p>La moyenne est de ${salMille(x.moyenne_k)} par an et par professionnel. Elle dépasse la médiane : les résultats sont très différents ${L[2]} à l'autre.</p></details>` : ""}
+    <p class="muted small">Source : Inspection générale des finances et Inspection générale de la justice, février 2026. ${salLien(x.url, "« Bilan des mesures de la loi de 2015 […] relatives aux professions du droit »", "Bilan des mesures de la loi de 2015 pour la croissance, l'activité et l'égalité des chances économiques relatives aux professions du droit")}, tableaux 3 et 5. Ministère de la Justice : les droits de reproduction sont réservés et strictement limités (licence ouverte 2.0).</p></div>`;
 }
 function metierSalairesCard(x, debutant) {
   if (!x) return "";
+  if (x.status === "solde" || x.status === "sans_grade") return salSoldeCard(x);
+  if (x.status === "revenu") return salDroitCard(x);
   const head = `<h2>Combien gagnent les salariés de ce métier ?</h2>`;
   if (x.status === "autre_profession") {
     const l = x.professions || [], un = l.length === 1;
@@ -340,6 +384,11 @@ function salTableau(x) {
 function metierSalaireTile(d, tile) {
   const x = d.salaires;
   if (!x) return "";
+  if (x.status === "solde") return tile("salaires", "Salaire", `<span class="text">${x.categories.map((c) => `<span class="sal-tl"><span class="sal-tk">${esc(c.nom)} ${esc(x.annee)}</span>${salEur(c.moyenne)}</span>`).join("")}</span>`,
+    `net par mois en moyenne, primes comprises, pour ${x.categories.length > 1 ? "chaque" : "toute la"} catégorie${x.ensemble === "gendarmerie" ? " de la gendarmerie" : ""} (ministère des Armées)`);
+  if (x.status === "sans_grade") return tile("salaires", "Salaire", "—", "la solde dépend du grade, que la fiche de l'Onisep ne précise pas");
+  if (x.status === "revenu") return tile("salaires", "Salaire", `<span class="text"><span class="sal-tl"><span class="sal-tk">À son compte</span>${salMille(x.mediane_k)} par an</span></span>`,
+    `revenu médian estimé (${esc(x.annee)}). Ce n'est pas un salaire.${(x.reponses || "").startsWith("Chiffre fragile") ? " Chiffre fragile." : ""}`);
   if (x.status !== "ok") return tile("salaires", "Salaire", "—", x.status === "autre_profession" ? ((x.professions || []).length === 1 ? "le chiffre officiel relié est celui d'un autre métier" : "les chiffres officiels reliés sont ceux d'autres métiers") : x.status === "a_son_compte" ? "surtout exercé à son compte : pas de salaire publié" : "pas de salaire publié par l'Insee");
   const fr = x.fourchette || {}, an = x.annees || {}, l = x.professions || [];       // sprint 12: whose salary it is, under the figure
   const span = (r) => (r[0] === r[1] ? salEur(r[0]) : `${fmt(r[0])} à ${salEur(r[1])}`);
