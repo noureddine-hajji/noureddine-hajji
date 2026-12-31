@@ -703,6 +703,48 @@ function partageClasse() {
     return true;
   } catch (_) { return false; }
 }
+// sprint 13.4 (audit of 30 December 2026): the class link is written on the board, so pupils open it on their own phone too, where the
+// mode loses their list. A phone is asked first (never a computer nor a tablet). « Mon téléphone »: the normal mode, and what this tab
+// had taken meanwhile joins the phone's own data, which come first
+const telephone = () => { try { return matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600; } catch (_) { return false; } };
+function partageJoindre(k, ici, la) {      // la: what the phone already kept; ici: what this tab holds
+  if (la === null || !plein(la)) return ici;
+  try {
+    const a = JSON.parse(la), b = JSON.parse(ici);
+    if (Array.isArray(a) && Array.isArray(b)) return JSON.stringify([...a, ...b.filter((x) => !a.includes(x))]);
+    if (k === "projet" || k === "basketNoms") return JSON.stringify({ ...b, ...a });
+  } catch (_) { /* a damaged value: the phone's own is kept */ }
+  return la;
+}
+function partageTelephone() {
+  if (!partageOn()) return;
+  try {
+    SITE_KEYS.forEach((k) => { const v = sessionStorage.getItem(k); if (v !== null) localStorage.setItem(k, partageJoindre(k, v, localStorage.getItem(k))); sessionStorage.removeItem(k); });
+    [AVANT_KEY, PARTAGE_KEY, SEANCE_KEY].forEach((k) => localStorage.removeItem(k)); [CLASSE_KEY, MOI_KEY, ONGLET_KEY].forEach((k) => sessionStorage.removeItem(k));
+  } catch (_) { /* storage blocked */ }
+}
+// « Mon téléphone », over data already there: what they replace in what this tab holds, what joins them, and what a full list leaves out. Said before,
+// never dropped without a word. PLACES: how many each list keeps
+const PLACES = { voeux: [30, "vœu", "vœux"], voeuxApp: [10, "vœu en apprentissage", "vœux en apprentissage"], pistes: [10, "piste", "pistes"], basket: [6, "formation à comparer", "formations à comparer"] };
+function partageSuite() {
+  const pris = [], joint = [], trop = [];
+  try {
+    PARTAGE_NOMS.forEach(([k, nom]) => {
+      const la = localStorage.getItem(k), ici = sessionStorage.getItem(k);
+      if (!plein(ici) || ici === la) return;
+      let a = null, b = null;
+      try { a = JSON.parse(la); b = JSON.parse(ici); } catch (_) { /* a damaged value: the phone's own is kept */ }
+      const listes = Array.isArray(a) && Array.isArray(b), memes = k === "projet" && a && b && !Object.keys(b).some((c) => c in a && JSON.stringify(a[c]) !== JSON.stringify(b[c]));
+      const neufs = listes ? new Set(b.filter((x) => !a.includes(x))).size : 0, dehors = PLACES[k] ? Math.min(neufs, Math.max(0, a ? a.length + neufs - PLACES[k][0] : 0)) : 0;
+      if (dehors) trop.push(`${dehors} ${PLACES[k][dehors > 1 ? 2 : 1]}`);
+      if (plein(la) && !listes && !memes) pris.push(nom);
+      else if (!listes || neufs > dehors) joint.push(nom);
+    });
+  } catch (_) { /* storage blocked */ }
+  return [enMots(pris), enMots(joint), enMots(trop)];
+}
+const SEANCE_REFUS = "La séance ne s'est pas ouverte : votre navigateur empêche SupCompass d'enregistrer. Sortez de la navigation privée, ou essayez un autre navigateur.";
+const stockageRefuse = () => { try { localStorage.setItem("essai", "1"); localStorage.removeItem("essai"); return false; } catch (_) { return true; } };
 function partageEffacerAvant() {
   if (!partageAvant()) return;
   try { SITE_KEYS.forEach((k) => localStorage.removeItem(k)); localStorage.removeItem(AVANT_KEY); } catch (_) { /* storage blocked */ }
@@ -733,21 +775,101 @@ partagePurge();
 // said first on « Mon profil » (the mode's entry): never what the earlier data say, only that they exist
 const partageNeufHtml = () => { try { if (sessionStorage.getItem(NEUF_KEY) !== "1") return ""; sessionStorage.removeItem(NEUF_KEY); } catch (_) { return ""; }
   return '<div class="info" id="pf-neuf" role="status">Nouvelle séance : ce que la personne précédente avait saisi dans cet onglet est effacé.</div>'; };
-const partageAvantHtml = () => (partageAvant() ? `<div class="card warn" id="pf-avant" role="status"><h2>Des données étaient déjà sur cet ordinateur</h2>
+// sprint 13.4: what goes is said by its kinds, never by its content (the bac, the formations), and never in one tap
+let partageDemande = "", partageFini = false;      // the question on screen ("avant", "fin"); « tout est effacé » is to be said
+const PARTAGE_NOMS = [["profile", "un profil"], ["profilDraft", "un profil"], ["voeux", "une liste de vœux"], ["wishlist", "une liste de vœux"], ["voeuxApp", "des vœux en apprentissage"],
+  ["pistes", "des pistes"], ["projet", "des projets motivés"], ["basket", "un comparateur"], ["villeDepart", "une ville"]];
+const enMots = (noms) => [...new Set(noms)].join(", ").replace(/, ([^,]*)$/, " et $1");
+// lieu: a FUNCTION that gives the storage. A browser that refuses to store throws as soon as it is named: read out of the try, « Mon profil » did not open
+const partageQuoi = (lieu) => { try { const l = lieu(); return enMots(PARTAGE_NOMS.filter(([k]) => plein(l.getItem(k))).map(([, n]) => n)); } catch (_) { return ""; } };
+const avantEffacer = (sec) => (partageDemande === "avant"
+  ? `<p class="small">Voici ce qui sera effacé de cet appareil : ${partageQuoi(() => localStorage)}. C'est définitif.</p>
+    <div class="toolbar"><button type="button" id="pf-avant-oui">Oui, effacer</button><button type="button" id="pf-avant-non">Annuler</button></div>`
+  : `<div class="toolbar">${sec ? '<button type="button" id="pf-avant-mine">Reprendre mes données dans cet onglet</button>' : ""}<button type="button"${sec ? ' class="btn-sec"' : ""} id="pf-avant-del">Les effacer de cet appareil</button></div>`);
+// owner, 2026-12-31: on a phone only, these two lines say « appareil »; a computer (and a tablet, never taken for a phone) keeps « ordinateur »
+const partageAvantHtml = () => (partageAvant() ? `<div class="card warn" id="pf-avant" role="status"><h2>Des données étaient déjà sur cet appareil</h2>
     ${partageMoi() ? `<p class="small">Votre séance commence vide. Que faire de ce que vous aviez déjà enregistré ici ?</p>
-    <div class="toolbar"><button type="button" id="pf-avant-mine">Reprendre mes données dans cet onglet</button><button type="button" class="btn-sec" id="pf-avant-del">Les effacer de cet ordinateur</button></div>`
+    ${avantEffacer(true)}`
     : `<p class="small">Quelqu'un a déjà utilisé SupCompass ici. Ces données ne s'affichent pas, et votre séance commence vide.</p>
-    <div class="toolbar"><button type="button" id="pf-avant-del">Les effacer de cet ordinateur</button></div>
-    ${enClasse() ? '<p class="small muted">Sur votre propre ordinateur, ouvrez plutôt SupCompass dans un nouvel onglet : vous pourrez y quitter ce mode sans rien perdre.</p>' : `<details class="dip"><summary class="small">Vous êtes sur votre propre ordinateur ?</summary><p class="small">Ces données sont alors les vôtres : quittez le mode « ordinateur partagé » pour les retrouver. Dans un lycée, un CDI ou une bibliothèque, effacez-les plutôt.</p>
-    <p><button type="button" class="btn-sec" id="pf-avant-quitter">C'est mon ordinateur : quitter ce mode</button></p></details>`}`}</div>` : "");
+    ${avantEffacer(false)}
+    ${enClasse() ? '<p class="small muted">Sur votre propre ordinateur, ouvrez plutôt SupCompass dans un nouvel onglet : vous pourrez y quitter ce mode sans rien perdre.</p>' : `<details class="dip"><summary class="small">${telephone() ? "Vous êtes sur votre propre appareil\u00a0?" : "Vous êtes sur votre propre ordinateur ?"}</summary><p class="small">Ces données sont alors les vôtres : quittez le mode « ordinateur partagé » pour les retrouver. Dans un lycée, un CDI ou une bibliothèque, effacez-les plutôt.</p>
+    <p><button type="button" class="btn-sec" id="pf-avant-quitter">${telephone() ? "C'est mon appareil : quitter ce mode" : "C'est mon ordinateur : quitter ce mode"}</button></p></details>`}`}</div>` : "");
 function partageCard() {
   const on = partageOn();
   return `<div class="card" id="pf-partage-card"><h2>Ordinateur partagé</h2>
     <p class="small">Au CDI, en salle informatique ou à la bibliothèque, cochez cette case : votre profil et votre liste ne sont gardés que dans cet onglet, et s'effacent quand vous le fermez.</p>
     <p class="small">L'historique du navigateur garde pourtant les pages ouvertes. Pour ne rien laisser, ouvrez SupCompass dans une fenêtre de navigation privée.</p>
     <p><label><input type="checkbox" id="pf-partage"${on ? " checked" : ""}${partageAvant() || ongletSeul() ? " disabled" : ""}> Je suis sur un ordinateur partagé</label></p>
-    ${ongletSeul() ? '<p class="small">Cet onglet a été ouvert pour une séance en classe : il reste dans ce mode jusqu\'à sa fermeture.</p>' : ""}
-    ${on ? `<p class="info small" role="status">Mode « ordinateur partagé » : fermez cet onglet en partant. Pour garder votre liste, utilisez « Transférer sur mon autre appareil » avant de le fermer.</p>${hasSiteData() ? `<p><button type="button" id="pf-partage-erase">Fin de séance : tout effacer maintenant</button></p>` : ""}` : ""}</div>`;
+    ${ongletSeul() ? '<p class="small">Cet onglet a été ouvert pour une séance en classe : il reste dans ce mode jusqu\'à sa fermeture.</p>' : ""}</div>`;
+}
+// sprint 13.4: ONE block for the end of a session, in the kit's order: carry the list away, then erase. A list is never erased in one
+// tap, and once done the page says so: the former message still asked to transfer a list already gone
+const finListe = () => voeux.get().length + voeuxApp.get().length;
+function finDemande() {
+  const n = finListe(), avant = partageAvant() ? partageQuoi(() => localStorage) : "", seul = !partageQuoi(() => sessionStorage);      // seul: nothing typed in this tab yet
+  const quoi = [n ? `Votre liste compte ${fmt(n)} formation${n > 1 ? "s" : ""}. Elle va disparaître de cet appareil.` : "", store.get("projet", null) && Object.keys(store.get("projet", null)).length ? "Vos brouillons de projets motivés aussi : le transfert ne les contient pas." : "",
+    avant ? `Ce ${partageMoi() ? "que vous aviez enregistré ici" : "qui était là avant vous"} sera effacé${seul ? "" : " aussi"} : ${avant}.` : ""].filter(Boolean).join(" ");
+  return `<p class="small">${quoi || "Tout effacer maintenant ?"}</p><p class="toolbar"><button type="button" id="pf-fin-oui">Oui, tout effacer</button><button type="button" id="pf-fin-non">Annuler</button></p>`;
+}
+function finSeanceCard() {
+  if (!partageOn()) { partageFini = false; return ""; }      // « Tout effacer de ce navigateur » in the normal mode, then the box ticked: a session starts, it is not over
+  const reste = hasSiteData(), tr = transferCard();
+  if (!reste) return `<section class="card fin-seance" id="pf-fin"><h2>Fin de séance</h2>${partageFini
+    ? '<p class="info" id="pf-fin-fait" role="status"><strong>Tout est effacé.</strong> Fermez maintenant cet onglet.</p>'
+    : '<p class="small">Rien n\'est enregistré pour l\'instant. Avant de partir, revenez ici : vous pourrez emporter votre liste, puis tout effacer.</p>'}</section>`;
+  const efface = partageDemande === "fin" ? finDemande() : '<p class="toolbar"><button type="button" id="pf-partage-erase">Fin de séance : tout effacer maintenant</button></p>';
+  return `<section class="card fin-seance" id="pf-fin"><h2>Fin de séance</h2>
+    ${tr ? `<p class="fin-pas">1. Emportez ${finListe() ? 'votre liste</p><p class="small">Au choix : la transférer sur votre téléphone, ou l\'imprimer.' : 'vos réponses</p><p class="small">Transférez-les sur votre téléphone.'}</p>${tr}${finListe() ? '<p class="small liens-rang"><a href="#/une-page">Imprimer ma liste</a></p>' : ""}
+    <p class="fin-pas">2. Effacez tout</p>` : ""}${efface}</section>`;
+}
+// review of 31 December 2026: only « Mon profil » said that data were already there; whoever came back to an empty list believed theirs lost.
+// Said by its existence alone, as `partageAvantHtml` does: neither its content nor its kinds
+const avantLigne = () => (partageAvant() ? '<p>Des données, comme un profil ou une liste, étaient déjà sur cet appareil avant cette séance. Elles y sont toujours, mais ne s\'affichent pas ici.</p><p><a class="lien-seul" href="#/profil">Que faire de ces données ?</a></p>' : "");
+// « Mes vœux » never said the mode: the list was found gone at home
+const voeuxPartage = () => (!partageOn() ? "" : `<div class="info small no-print" id="vx-partage"><p>Mode « ordinateur partagé » : cette liste s'efface quand vous fermez l'onglet.</p>${avantLigne()}
+    <p class="small liens-rang">${transferCard() ? '<a href="#/voeux" data-vx-transfert>Transférer ma liste</a> · ' : ""}<a href="#/profil/fin">Fin de séance</a></p></div>`);
+if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("click", (e) => {
+  const a = e.target && e.target.closest ? e.target.closest("[data-vx-transfert]") : null, d = a && document.getElementById("vx-transfer");
+  if (!a) return;
+  e.preventDefault();
+  if (!d) { location.hash = "#/profil/fin"; return; }      // the list is still being read: « Fin de séance » holds the same card
+  d.open = true; d.scrollIntoView({ block: "start" }); d.querySelector("summary").focus({ preventScroll: true });
+});
+// what was on the device comes back only after this question, whatever the way there (review of 31 December 2026)
+const retourDemande = () => `<p class="small">Voici ce qui va revenir à l'écran : ${partageQuoi(() => localStorage)}. Est-ce bien à vous ?</p>`;
+// the class link opened on a phone: whose phone is it? Nothing is started, read nor erased before the answer. Over data the mode had set
+// aside, « Mon téléphone » asks first: a phone may be lent, or used by someone else before
+function viewClasse(demande) {
+  const ici = partageOn() && partageQuoi(() => sessionStorage), la = partageOn() && partageQuoi(() => localStorage);
+  const tel = () => { partageTelephone(); basket.render(); voeux.render(); location.replace("#/profil"); };
+  $view.dataset.rendered = "classe";
+  if (demande === true && la) {
+    const [pris, joint, trop] = partageSuite();
+    $view.innerHTML = `<div class="card"><h1>Séance en classe</h1>${retourDemande()}
+    ${pris ? `<p class="small">Attention : ce qui était déjà là remplacera ce que vous venez de saisir : ${pris}.</p>` : ""}
+    ${joint ? `<p class="small">Cet onglet y ajoutera : ${joint}.</p>` : ""}
+    ${trop ? `<p class="small">Attention : faute de place, une partie de cet onglet ne sera pas gardée : ${trop}.</p>` : ""}
+    <div class="toolbar"><button type="button" id="cl-oui">Oui, c'est à moi</button><button type="button" id="cl-non">Annuler</button></div></div>`;
+    document.getElementById("cl-oui").onclick = tel;
+    document.getElementById("cl-non").onclick = () => gardeFocus(viewClasse(), ["#cl-tel"]);
+    return;
+  }
+  // « Un appareil du lycée », or the class link on a computer, and the browser no longer writes: « Mon profil » would show the earlier person's data
+  const refus = demande === "refus" ? `<p class="info" id="cl-refus" role="status">${SEANCE_REFUS}</p>` : "";
+  if (refus && !telephone()) { $view.innerHTML = `<div class="card"><h1>Séance en classe</h1>${refus}</div>`; return; }
+  $view.innerHTML = `<div class="card"><h1>Séance en classe</h1>${refus}
+    <p><strong>Est-ce votre téléphone, ou un appareil du lycée ?</strong></p>
+    <p class="toolbar"><button type="button" class="btnlink primary" id="cl-tel">Mon téléphone</button><button type="button" id="cl-lycee">Un appareil du lycée</button></p>
+    <ul class="small"><li><strong>Mon téléphone :</strong> ${stockageRefuse() ? "votre navigateur empêche SupCompass d'enregistrer. Votre profil et votre liste ne seront pas gardés : sortez de la navigation privée, ou essayez un autre navigateur." : "votre profil et votre liste restent dans ce navigateur. Vous les retrouverez chez vous."}</li>
+    <li><strong>Un appareil du lycée :</strong> tout s'efface quand vous fermez l'onglet.${ici ? ` Cet onglet contient déjà ${ici}. Il sera vidé si vous choisissez cette réponse.` : ""}</li></ul></div>`;
+  document.getElementById("cl-tel").onclick = () => (la ? gardeFocus(viewClasse(true), ["#cl-non"]) : tel());
+  document.getElementById("cl-lycee").onclick = classeOuvre;
+}
+function classeOuvre() {
+  // never an entry of the history: « Back » from « Mon profil » must not start another session and erase this one
+  if (partageClasse()) { history.replaceState(null, "", "#/profil"); location.reload(); return; }
+  if (!partageOn()) return gardeFocus(viewClasse("refus"), ["#cl-refus"]);
+  basket.render(); voeux.render(); profileBar.render(); location.replace("#/profil");
 }
 function bindPartage(redraw, onErase) {
   const el = document.getElementById("pf-partage");
@@ -759,12 +881,22 @@ function bindPartage(redraw, onErase) {
   if (el) el.onchange = () => { partageSet(el.checked, true); all("#pf-partage", "#pf-avant h2"); };
   const mine = document.getElementById("pf-avant-mine"), del = document.getElementById("pf-avant-del");
   if (mine) mine.onclick = () => { partageReprendre(); all("h1"); };
-  if (del) del.onclick = () => { partageEffacerAvant(); all("h1"); };
+  // a question opens on « Annuler », like the others of this page
+  const demande = (q, ...sels) => { partageDemande = q; gardeFocus(redraw(), sels); };
+  if (del) del.onclick = () => demande("avant", "#pf-avant-non");
+  const oui = document.getElementById("pf-avant-oui"), non = document.getElementById("pf-avant-non");
+  if (oui) oui.onclick = () => { partageDemande = ""; partageEffacerAvant(); all("h1"); };
+  if (non) non.onclick = () => demande("", "#pf-avant-del");
   const quit = document.getElementById("pf-avant-quitter");
   if (quit) quit.onclick = () => { partageQuitter(); all("h1"); };
   const clr = document.getElementById("pf-partage-erase");
   const seul = ongletSeul();                         // what the page says when it is drawn
-  if (clr) clr.onclick = () => { eraseAllData(seul); all(); };
+  const finir = () => { partageDemande = ""; partageFini = true; eraseAllData(seul); all("#pf-fin-fait"); };
+  const foui = document.getElementById("pf-fin-oui"), fnon = document.getElementById("pf-fin-non");
+  // a profile alone goes in one tap: nothing the student built is lost
+  if (clr) clr.onclick = () => (finListe() || partageAvant() || store.get("pistes", []).length || Object.keys(store.get("projet", null) || {}).length ? demande("fin", "#pf-fin-non") : finir());
+  if (foui) foui.onclick = finir;
+  if (fnon) fnon.onclick = () => demande("", "#pf-partage-erase");
 }
 
 // ---- comparator basket (per-viewer convenience only) -----------------------
@@ -8828,7 +8960,8 @@ function profilSansMention() {
   try { p = JSON.parse(lsStore().getItem("profile")); } catch (_) { return null; }
   return !profileOk(p) && p && typeof p === "object" && profileOk({ ...p, mention: "ab" }) ? { ...p, mention: "", moyenne: null } : null;
 }
-async function viewProfil() {
+async function viewProfil(vers) {      // vers: « fin », the end of a shared session (« Mes vœux » leads to it)
+  partageDemande = ""; partageFini = false;
   $view.dataset.rendered = "profil:loading";                           // marker before the first await (navigation races)
   JV = JV || await api("/api/journey/vocab");
   if ($view.dataset.rendered !== "profil:loading") return;
@@ -8878,13 +9011,13 @@ async function viewProfil() {
         : `<p><button type="button" id="pf-erase">Effacer mon profil</button></p>`) : ""}
       ${has || hasSiteData() ? (confirmEraseAll ? `<p class="toolbar"><span class="small">Tout effacer de ${eraseSeul ? "cet onglet" : "ce navigateur"} (profil, vœux, brouillons, comparateur, ville, centres d'intérêt, pistes) ?</span><button type="button" id="pf-erase-all-yes">Oui, tout effacer</button><button type="button" id="pf-erase-all-no">Annuler</button></p>`
         : `<p><button type="button" id="pf-erase-all">Tout effacer de ${ongletSeul() ? "cet onglet" : "ce navigateur"}</button></p>`) : ""}</div>
-    ${partageCard()}
-    ${has ? transferCard() : ""}
+    ${finSeanceCard()}${partageCard()}
+    ${has && !partageOn() ? transferCard() : ""}
     </div>`;
     if (pli >= 0 && plis()[pli]) plis()[pli].open = true;
     $view.dataset.rendered = "profil";
     bind(p, serie, has, raw);
-    if (has) bindTransfer();
+    bindTransfer();
     bindVille(() => { draw(); retourA("#pf-ville"); });
     bindPartage(() => draw(), () => { draft = null; justSaved = false; confirmErase = false; confirmEraseAll = false; pfOrigine = null; });
     const back = pfFind(document.getElementById("pf"), held);
@@ -9015,7 +9148,8 @@ async function viewProfil() {
     const ea = document.getElementById("pf-erase-all");
     if (ea) ea.onclick = () => { confirmEraseAll = true; eraseSeul = ongletSeul(); confirmErase = false; draw(); document.getElementById("pf-erase-all-no")?.focus(); };
     const eay = document.getElementById("pf-erase-all-yes");
-    if (eay) eay.onclick = () => { confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; pfOrigine = null; eraseAllData(eraseSeul); basket.render(); voeux.render(); profileBar.render(); draw(); retourA("h1"); };
+    if (eay) eay.onclick = () => { confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; pfOrigine = null; eraseAllData(eraseSeul); partageDemande = ""; partageFini = true; basket.render(); voeux.render(); profileBar.render(); draw();
+      if (partageFini) gardeFocus(null, ["#pf-fin-fait", "h1"]); else retourA("h1"); };      // `finSeanceCard`, just drawn, keeps it true in the shared mode only
     const ean = document.getElementById("pf-erase-all-no");
     if (ean) ean.onclick = () => { confirmEraseAll = false; draw(); retourA("#pf-erase-all"); };
   };
@@ -9035,6 +9169,8 @@ async function viewProfil() {
     justSaved = false; draw("statut");
   };
   draw();
+  const fin = vers === "fin" && document.getElementById("pf-fin");
+  if (fin) { const h = fin.querySelector("h2"); h.dataset.arrivee = "1"; h.scrollIntoView(); }      // the focus follows, in a11yAfterRoute
 }
 // one reading of the form for both the first save and later changes; a field the situation does not draw keeps its stored value.
 // Outside terminale only the académie is read and the STORED fields are kept as they are (raw): no bac field is ever invented.
@@ -9368,7 +9504,7 @@ async function viewVoeux() {
   // audit 8 fifth pass (measures M1): without a stored profile, the list is never read for an invented one (it coloured zones
   // and raised « aucune sécurité » for a bac général Maths + SES): the page asks for the profile, as the one-page list does
   if (!store.get("profile", null)) {
-    $view.innerHTML = `<div class="card"><h1 data-title="Mes vœux">Mes vœux ${tip("voeux")}</h1>${overTen}<p>${ids.length ? `Votre liste compte ${fmt(ids.length)} formation${ids.length > 1 ? "s" : ""}. ` : "Aucune formation dans votre liste pour l'instant. "}Pour la lire, SupCompass a besoin de votre profil (bac, spécialités ou voie, mention), ou de savoir que vous n'êtes plus en terminale.</p><p><a href="#/profil">Indiquer mon profil</a></p></div>${APP_SECTION}${transferCard()}`;
+    $view.innerHTML = `<div class="card"><h1 data-title="Mes vœux">Mes vœux ${tip("voeux")}</h1>${overTen}<p>${ids.length ? `Votre liste compte ${fmt(ids.length)} formation${ids.length > 1 ? "s" : ""}. ` : "Aucune formation dans votre liste pour l'instant. "}Pour la lire, SupCompass a besoin de votre profil (bac, spécialités ou voie, mention), ou de savoir que vous n'êtes plus en terminale.</p><p><a href="#/profil">Indiquer mon profil</a></p>${voeuxPartage()}</div>${APP_SECTION}${transferCard()}`;
     $view.dataset.rendered = "voeux:noprofile";
     loadAppVoeux("voeux:noprofile");
     bindTransfer();
@@ -9381,7 +9517,7 @@ async function viewVoeux() {
   const who = `${{ bg: "bac général", bt: "bac technologique", bp: "bac professionnel" }[serie]}${serie === "bg" ? (p.spe1 && p.spe2 ? ` ${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}` : "") : prof.voie_label ? `, ${esc(prof.voie_label)}` : ""}, ${mentionWords(p)}${p.academie ? `, académie ${acadDe(p.academie)}` : ""}`;
   // owner, 2026-12-13 (option A): on a phone the three tools fold under one line (never removed)
   const head = `<div class="card"><h1 data-title="Mes vœux">Mes vœux ${tip("voeux")}</h1>
-    <p class="small no-print">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p>${overTen}${narrow() ? '<details class="vx-outils no-print"><summary class="small">Outils : les 5 étapes, vos projets motivés, la liste en une page</summary>' : ""}<p class="small no-print liens-rang"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p>${narrow() ? "</details>" : ""}<p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
+    <p class="small no-print">Lue pour votre profil actuel : ${narrow() && store.get("profile", null) ? profileLine(p, serie) : who}. <a href="#/profil">Modifier dans « Mon profil »</a></p>${overTen}${narrow() ? '<details class="vx-outils no-print"><summary class="small">Outils : les 5 étapes, vos projets motivés, la liste en une page</summary>' : ""}<p class="small no-print liens-rang"><a href="#/guide">Construire ma liste : les 5 étapes</a> · <a href="#/projet">Préparer mes projets de formation motivés</a> · <a href="#/une-page">Ma liste en une page, pour mon professeur principal</a></p>${narrow() ? "</details>" : ""}<p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p>${voeuxPartage()}</div>`;
   const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche, « Où je me situe » ou un plan B (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici). Sur Parcoursup, les vœux ne sont pas classés : l'ordre de votre liste ne compte pas.</p>`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}${transferCard()}`;
@@ -11725,7 +11861,7 @@ async function viewReorientation(dArg, mArg) {
 // Mes vœux outside terminale: the estimated access of each vœu, no zone tiles, no alert, no Plan B, no "Compléter ma liste"
 async function viewVoeuxReo(ids, prof, overTen = "") {
   const head = `<div class="card"><h1>Mes vœux</h1>${overTen}
-    <p class="small no-print">Lue pour votre situation : ${REO_LABEL}${prof.academie ? `, académie ${acadDe(prof.academie)}` : ""}. <a href="#/profil">Modifier dans « Mon profil »</a></p><p class="small no-print"><a class="lien-seul" href="#/une-page">Ma liste en une page, à montrer à la personne qui vous accompagne</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p></div>`;
+    <p class="small no-print">Lue pour votre situation : ${REO_LABEL}${prof.academie ? `, académie ${acadDe(prof.academie)}` : ""}. <a href="#/profil">Modifier dans « Mon profil »</a></p><p class="small no-print"><a class="lien-seul" href="#/une-page">Ma liste en une page, à montrer à la personne qui vous accompagne</a></p><p class="print-only small">Liste lue sur SupCompass le ${esc(frDate(localIso()))}. Chiffres officiels Parcoursup ${yearsSpan()} : des parts d'admis, pas des chances d'admission.</p>${voeuxPartage()}</div>`;
   const howto = `<p class="muted small">Ajoutez des formations depuis leur fiche ou depuis « Je me réoriente » (${VOEUX_PARCOURSUP_MAX} vœux au maximum sur Parcoursup, hors sous-vœux ; jusqu'à ${voeux.MAX} formations suivies ici).</p>`;
   if (!ids.length) {
     $view.innerHTML = `${head}<div class="card"><p class="muted">Votre liste est vide.</p>${howto}<p class="cal-next small no-print" data-cal-next hidden></p></div>${APP_SECTION}${transferCard()}`;
@@ -13194,7 +13330,7 @@ const KIT_SESSIONS = {
       ["5 min", "Présenter le site", "SupCompass lit les chiffres officiels de Parcoursup. Il montre où se situaient les admis des années passées : des repères, jamais des chances d'admission. Il ne crée pas de compte."],
       ["5 min", "Créer son profil", "Chaque élève ouvre « Mon profil » et indique son bac, ses deux spécialités ou sa voie, et sa mention visée (ou « Je me réoriente » hors terminale). La moyenne est facultative et reste dans son navigateur. Sur un ordinateur de la salle, il ouvre d'abord le lien de classe."],
       ["15 min", "Explorer et choisir", "Les élèves cherchent des formations par mot, par ville ou sur la carte. Pas d'idée ? La page « Je ne sais pas quoi faire » part des centres d'intérêt : l'élève garde trois diplômes avec « Garder cette piste ». MonProjetSup en propose d'autres. Chacun en ajoute trois à cinq à « Mes vœux » et ouvre la fiche de chacune."],
-      ["10 min", "Lire sa liste", "Dans « Mes vœux », chacun regarde ses zones. La liste contient-elle au moins un vœu de sécurité solide ? Hors terminale, le site n'affiche pas de zone : l'élève vérifie une piste réalisable et les frais. La carte « Avant de confirmer » rappelle les dates à ne pas manquer."],
+      ["10 min", "Lire sa liste", "Dans « Mes vœux », chacun regarde ses zones. La liste contient-elle au moins un vœu de sécurité solide ? Hors terminale, le site n'affiche pas de zone : expliquez ce que mesure un taux d'accès. L'élève vérifie une piste réalisable et les frais. La carte « Avant de confirmer » rappelle les dates à ne pas manquer."],
       ["5 min", "Préparer la suite", "Chacun note les portes ouvertes de sa liste et les ajoute à son agenda. Il repère les attendus de chaque formation pour son projet motivé."],
       ["5 min en option", "Répondre aux questions", "S'il reste du temps : projetez la liste d'un élève inventé (lien en haut du kit en ligne) et faites expliquer une zone par la classe."],
       ["5 min", "Emporter sa liste et effacer le poste", "Le profil et la liste de l'élève ne sont enregistrés sur aucun serveur. Pour retrouver sa liste chez soi, l'élève utilise « Transférer sur mon autre appareil ». Pour la montrer à sa famille ou à son professeur principal, « Partager ou imprimer ma liste ». Sur un ordinateur partagé, il clique enfin sur « Fin de séance : tout effacer maintenant » dans « Mon profil » et ferme l'onglet."],
@@ -13210,7 +13346,7 @@ const KIT_SESSIONS = {
     steps: [
       ["5 min", "Rappeler le cadre", "Les vœux se formulent sur Parcoursup, pas sur SupCompass. Le site aide à relire sa liste : des repères, jamais des chances d'admission. Sur un ordinateur de la salle, chaque élève ouvre d'abord le lien de classe."],
       ["5 min", "Vérifier son profil", "Chaque élève relit « Mon profil » : son bac, ses spécialités ou sa voie, sa mention visée (ou « Je me réoriente » hors terminale). Une erreur change la lecture de toute sa liste."],
-      ["15 min", "Relire sa liste", "Dans « Mes vœux », chacun regarde ses zones. Sans vœu de sécurité solide, « Compléter ma liste » propose des formations de la même filière. Hors terminale, l'élève compare les attendus et les frais."],
+      ["15 min", "Relire sa liste", "Dans « Mes vœux », chacun regarde ses zones. Sans vœu de sécurité solide, « Compléter ma liste » propose des formations de la même filière. Hors terminale, expliquez ce que mesure un taux d'accès. L'élève compare les attendus et les frais."],
       ["10 min", "Lire les fiches", "Pour chaque vœu, l'élève ouvre la fiche Parcoursup : attendus, frais, lieu, critères du jury. La fiche fait foi."],
       ["5 min", "Commencer ses projets motivés", "La page « Préparer mes projets de formation motivés » rassemble les attendus et les critères de chaque vœu. L'élève écrit lui-même son texte."],
       ["5 min en option", "Répondre aux questions", "S'il reste du temps : projetez la liste d'un élève inventé (lien en haut du kit en ligne) et faites expliquer une zone par la classe."],
@@ -13234,7 +13370,7 @@ const KIT_SESSIONS = {
     titre: "Avant la confirmation des vœux", quand: "du dernier jour pour formuler ses vœux au dernier jour pour les confirmer",
     steps: [
       ["5 min", "Rappeler la date", "Chaque vœu se confirme sur Parcoursup, avant la date du calendrier officiel. La carte « Avant de confirmer » de « Mes vœux » la rappelle. Sur un ordinateur de la salle, chacun ouvre d'abord le lien de classe."],
-      ["10 min", "Relire sa liste", "Dans « Mes vœux », chacun relit ses zones et les règles de la liste. Il vérifie qu'il garde au moins un vœu de sécurité solide (ou une piste réalisable vérifiée hors terminale)."],
+      ["10 min", "Relire sa liste", "Dans « Mes vœux », chacun relit ses zones et les règles de la liste. Il vérifie qu'il garde au moins un vœu de sécurité solide (ou une piste réalisable vérifiée hors terminale). Hors terminale, expliquez ce que mesure un taux d'accès."],
       ["10 min", "Relire ses projets motivés", "La page « Préparer mes projets de formation motivés » rappelle les attendus de chaque vœu. L'élève relit son texte, qu'il a écrit lui-même, et note ce qu'il finira chez lui."],
       ["10 min", "Vérifier son dossier", "Sur Parcoursup, l'élève vérifie les pièces demandées par chaque formation. La fiche de la formation fait foi."],
       ["5 min", "Noter la suite", "L'élève ajoute les dates du calendrier à son agenda. Il lit la page « Après le 1er juin » : elle explique les réponses."],
@@ -13278,14 +13414,14 @@ const KIT_VIGILANCE = [
   "La fiche de la formation sur Parcoursup fait foi, comme le calendrier officiel.",
   "Un élève qui n'est plus en terminale passe par « Je me réoriente » : le site ne lui montre pas de zone.",
   "Pour un bac professionnel sans mention, une sécurité solide est rare dans la plupart des filières : l'alerte « aucune sécurité » peut rester affichée. C'est un sujet à reprendre avec l'élève, pas une erreur de sa liste.",
-  "Sur un poste de la salle, ouvrez d'abord le lien de classe : l'adresse du site suivie de « #/classe ». En fin de séance, chaque élève transfère sa liste, clique sur « Fin de séance : tout effacer maintenant » dans « Mon profil », puis ferme l'onglet.",
+  "Le lien de classe est pour les ordinateurs de la salle, pas pour les téléphones : la liste s'efface quand l'onglet se ferme. En fin de séance, chaque élève transfère sa liste, clique sur « Fin de séance : tout effacer maintenant » dans « Mon profil », puis ferme l'onglet.",
   "Aucune page ne demande de nom ou de rang. La moyenne visée est facultative dans « Mon profil » et n'est jamais envoyée au site. Deux liens peuvent la contenir : « Transférer sur mon autre appareil », pour l'élève seul, et le lien de partage de la liste, seulement si l'élève coche « Joindre aussi ma moyenne ». Un lien ne passe pas par le serveur.",
 ];
 // sprint 6 (PR 6.1, audit 13: « the kit has never met a class »): before, how to read one line aloud, after, and five lines for the school
 const KIT_AVANT = [
   "Faites la séance une fois vous-même, avec le profil d'un élève inventé.",
   "Ouvrez le site sur un poste de la salle : le réseau de l'établissement peut bloquer certaines adresses.",
-  "Préparez le lien de classe à projeter ou à écrire au tableau : l'adresse du site suivie de « #/classe ».",
+  "Préparez deux adresses à projeter ou à écrire au tableau. Pour les téléphones : l'adresse du site. Pour les ordinateurs de la salle : le lien de classe (l'adresse du site suivie de « #/classe »).",
   "Imprimez une fiche élève par personne.",
   "Jusqu'à la confirmation des vœux, demandez aux élèves de venir avec leur mention visée et deux ou trois idées, même vagues.",
 ];
@@ -13314,6 +13450,8 @@ const KIT_LISTES = [
   ["bac général, mathématiques et SES, mention assez bien", "#/liste/8279,39677,5310,35609/s=bg&m=ab&a=MATHS&b=SES"],
   ["bac professionnel, métiers de l'électricité, mention assez bien", "#/liste/7377,6794,6812,6956/s=bp&m=ab&v=metiers+de+l+electricite+et+de+ses+environnements+connectes"],
 ];
+// sprint 13.4: the answer, in the teacher's part only (never on the pupil's sheet nor in the lists). The red team reads it again on the data (KC2)
+const KIT_REPONSE = "dans la liste du bac professionnel, le BTS Électrotechnique du lycée Auguste Béhal, à Lens. Sa fiabilité est forte. Dans l'autre liste, la licence Économie de Saint-Étienne est un vœu de sécurité, mais son taux est trop près de la limite. Sa fiabilité est moyenne : elle n'est pas solide.";
 const KIT_ORDER = ["decouvrir", "voeux", "confirmer", "reponses"];
 // the session for today from the VERIFIED dates of the calendar: before the vœux open, until the last day to formulate them, until the
 // last day to confirm them, then the answers; an unread date = null (the first session is shown and the page says so)
@@ -13331,6 +13469,8 @@ function kitPhase(d, today) {
 // PR 17's session and its students' check list
 const KIT_STEPS = KIT_SESSIONS.decouvrir.steps;
 const KIT_CHECK = KIT_SESSIONS.decouvrir.check;
+// sprint 13.4: two addresses, each with its use: a pupil who opened the class link on a phone lost the list
+const kitAdresses = (site, qr = "") => `<ul class="kit-adresses"><li><strong>Sur un téléphone :</strong> <span>${esc(site)}</span>${qr}</li><li><strong>Sur un ordinateur de la salle :</strong> <span>${esc(site)}#/classe</span></li></ul>`;
 // audit 11, PR 6: a list to project, of an invented student (bac général, maths and SES, mention assez bien): public formations of the
 // académie de Lyon still on the map (red team TX4), no real student
 async function viewKit(choix) {
@@ -13351,23 +13491,23 @@ async function viewKit(choix) {
     <div class="toolbar no-print"><a class="btnlink" href="#/classe">Démarrer sur ordinateur partagé</a><button type="button" id="kit-print">Imprimer le déroulé et la fiche élève</button><button type="button" id="kit-print-sheet">Imprimer la fiche élève seule</button><a href="#/accompagner">Accompagner un élève</a><a href="#/info/aide">Se faire aider</a></div>
     <p class="small no-print">À projeter pour expliquer les zones, deux listes d'élèves inventés : ${KIT_LISTES.map(([t, h]) => `<a href="${esc(h)}">${esc(t)}</a>`).join(" ; ")}. Pour un élève sans idée : <a href="#/interets">Je ne sais pas quoi faire</a>.</p>
     <div class="print-only kit-adresse"><div id="kit-qr-kit" class="qr-box"></div><p>Ce kit en ligne, avec les deux listes à projeter : <strong>${esc(site)}kit</strong></p></div></div>
-  <section class="card print-flow"><h2>Avant la séance</h2><ul>${KIT_AVANT.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
+  <section class="card print-flow"><h2>Avant la séance</h2><ul>${KIT_AVANT.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${kitAdresses(site)}</section>
   <section class="card print-flow"><h2>${esc(S.titre)} : le déroulé, minute par minute</h2><p class="small muted">Pour la période ${esc(S.quand)}.</p><ol class="kit-steps">${S.steps.map(([d, t, x]) => `<li><strong>${esc(d)} · ${esc(t)}</strong><br>${esc(x)}</li>`).join("")}</ol></section>
-  <section class="card print-flow"><h2>Lire une ligne de la liste en trois phrases</h2><p class="small">Projetez une des deux listes et prenez la première ligne. Puis cherchez un vœu de sécurité solide dans les deux listes : lequel, et pourquoi ?</p>
-    <ol class="kit-lire">${KIT_LIRE.map(([t, x]) => `<li><strong>${esc(t)}.</strong> ${esc(x)}</li>`).join("")}</ol><p class="small">${esc(KIT_SIMULATEUR)}</p></section>
+  <section class="card print-flow"><h2>Lire une ligne de la liste en trois phrases</h2><p class="small">Projetez une des deux listes et prenez la première ligne. Puis demandez à la classe : une seule des deux listes a une sécurité solide. Laquelle, et pourquoi ?</p>
+    <ol class="kit-lire">${KIT_LIRE.map(([t, x]) => `<li><strong>${esc(t)}.</strong> ${esc(x)}</li>`).join("")}</ol><p class="small"><strong>La réponse, pour vous :</strong> ${esc(KIT_REPONSE)}</p><p class="small">${esc(KIT_SIMULATEUR)}</p></section>
   <section class="card print-flow"><h2>Points de vigilance</h2><ul>${KIT_VIGILANCE.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
   <section class="card print-flow"><h2>Après la séance</h2><ul>${KIT_APRES.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>
   <section class="card print-flow"><h2>Pour votre établissement</h2><ul>${KIT_ETAB.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     <p class="small no-print"><a href="#/info/confidentialite">Confidentialité</a> · <a href="#/info/mentions-legales">Mentions légales</a> · <a href="#/info/contact">Contact</a></p></section>
   <section class="card kit-sheet"><h2>Fiche élève</h2>
     <p class="print-only kit-nom">Nom et classe :</p>
-    <p>Ouvrez SupCompass : <strong>${esc(site)}</strong>. Sur un poste de la salle, ouvrez d'abord le lien de classe : <strong>${esc(site)}#/classe</strong>.</p>
+    ${kitAdresses(site, " ou ce QR code")}
     <div id="kit-qr" class="qr-box" aria-live="polite"></div>
     <h3>Trois choses à faire</h3>
     <ol class="kit-actions">${S.actions.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
     <h3>Avant de partir</h3><ul class="kit-check">${S.check.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
     <ul class="kit-lignes">${S.lignes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
-    <p class="small"><strong>En réorientation ou reprise d'études (hors terminale) :</strong> le site n'affiche pas de zone. Expliquez ce que mesure un taux d'accès. Vérifiez une piste réalisable (attendus et frais) sur Parcoursup. Notez qui contacter sur <a href="#/info/aide">Se faire aider</a>.</p>
+    <p class="small"><strong>En réorientation ou reprise d'études (hors terminale) :</strong> le site n'affiche pas de zone. Vérifiez une piste réalisable (attendus et frais) sur Parcoursup. Notez qui contacter sur <a href="#/info/aide">Se faire aider</a>.</p>
     <p class="small"><strong>Sur un ordinateur partagé :</strong> transférez votre liste sur votre téléphone. Cliquez ensuite sur « Fin de séance : tout effacer maintenant » dans « Mon profil », puis fermez l'onglet.</p>
     ${cal ? `<p class="small">${calLine(cal, today, false)}</p>` : ""}
     <p class="small">Des parts d'admis des campagnes passées, pas des chances d'admission. La fiche de chaque formation sur Parcoursup fait foi.</p></section>`;
@@ -13593,7 +13733,7 @@ function contactForm(code) {
 // ---- lot 1 UI: the current tab is marked (aria-current) in both menus; "Plus" opens the other pages ----
 // R1 (owner, 2026-11-11): the tabs follow the student's journey. Explorer ("home") holds the list, the map, the jobs and every
 // formation page; "Mon profil" holds the profile, "Où je me situe", "Je me réoriente" and the seconde/première page.
-const TAB_OF = { info: "info", s: "home", recherche: "home", f: "home", evolution: "home", parcours: "profil", profil: "profil", metiers: "home", voeux: "voeux",
+const TAB_OF = { info: "info", s: "home", recherche: "home", f: "home", evolution: "home", parcours: "profil", profil: "profil", classe: "profil", metiers: "home", voeux: "voeux",
   carte: "home", compare: "compare", specialites: "chiffres", qualite: "chiffres", glossaire: "glossaire", stats: "stats",
   comprendre: "chiffres", selectivite: "chiffres", observatoire: "chiffres", reorientation: "profil", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "profil", liste: "liste", guide: "voeux", projet: "voeux",
@@ -14114,12 +14254,8 @@ async function routeView(a, b, c) {
     if (a === "specialites") return await viewSpecialites(b, c);
     if (a === "qualite") return await viewQualite(b || "");
     if (a === "parcours") return await viewParcours();
-    if (a === "profil") return await viewProfil();
-    if (a === "classe") {
-      // never an entry of the history: « Back » from « Mon profil » must not start another session and erase this one
-      if (partageClasse()) { history.replaceState(null, "", "#/profil"); location.reload(); return; }
-      basket.render(); voeux.render(); profileBar.render(); location.replace("#/profil"); return;
-    }
+    if (a === "profil") return await viewProfil(b);
+    if (a === "classe") return telephone() ? viewClasse() : classeOuvre();
     if (a === "voeux") return await viewVoeux();
     if (a === "carte") return await viewCarte(b || "", c || "");
     if (a === "chiffres") return viewChiffres();

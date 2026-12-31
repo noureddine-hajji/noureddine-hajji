@@ -603,9 +603,9 @@ def tf8(c: Ctx):
         bad.append("routes")
     if 'transfert: "voeux", kit: "accompagner"' not in js or 'transfert: "transfert", kit: "kit"' not in js:
         bad.append("tab or audience name")
-    if js.count("${transferCard()}${nextSteps(\"voeux\")}") != 2 or js.count("  bindTransfer();") != 5:   # PR 18 (Codex): also both empty-list branches; audit 8 lot G: and the no-profile card
+    if js.count("${transferCard()}${nextSteps(\"voeux\")}") != 2 or js.count("  bindTransfer();") != 6:   # PR 18 (Codex): also both empty-list branches; audit 8 lot G: and the no-profile card
         bad.append("the card in both Mes vœux views")
-    if "${has ? transferCard() : \"\"}" not in top(js, "viewProfil") or "if (has) bindTransfer();" not in top(js, "viewProfil"):
+    if "${has && !partageOn() ? transferCard() : \"\"}" not in top(js, "viewProfil") or "tr = transferCard();" not in top(js, "finSeanceCard"):      # on a shared computer it is step 1 of « Fin de séance »
         bad.append("the card in Mon profil")
     if '<a href="#/kit">kit pour une séance en classe</a>' not in top(js, "viewAccompagner"):
         bad.append("the adults' page links the kit")

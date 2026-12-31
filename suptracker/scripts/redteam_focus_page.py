@@ -64,7 +64,7 @@ def fp1(c):
     if 'id="rliste"' not in c.js:
         bad.append("the list's heading has no name to go to")
     carte = c.js[c.js.index("function bindPartage("):c.js.index("// ---- comparator basket")]
-    if (carte.count("all();"), carte.count('all("h1");')) != (1, 3):                              # tout effacer; reprendre, effacer, quitter
+    if (carte.count("all();"), carte.count('all("h1");'), carte.count('all("#pf-fin-fait");')) != (0, 3, 1):      # reprendre, effacer, quitter; tout effacer
         bad.append("a button of the shared-computer card names another control")
     return not bad, bad or f"{len(REDRAWS)} redraws"
 
@@ -200,19 +200,19 @@ const { chromium } = require("playwright");
     const [, p] = await open(wide, "/#/profil", P);
     await press(p, "#pf-partage", "Space", "#pf-avant h2", null);
     await press(p, "#pf-avant-mine", "Enter", "h1");
-    // a phone: the title is read, not cut. The erased page is shorter: on the screen of height H below, its end leaves the title half out. H is
+    // a phone: « Tout est effacé » is read, not cut. The erased page is shorter: on the screen of height H below, its end leaves that line half out. H is
     // measured first (a figure written here went wrong with each browser and each change of the footer: 31 December 2026)
     const efface = async (height) => {
       const [, t] = await open({ viewport: { width: 390, height } }, "/#/profil", null);
       await t.locator("#pf-partage").check(); await t.evaluate(() => { sessionStorage.setItem("profile", JSON.stringify({ serie: "bg", spe1: "MATHS", spe2: "PC", mention: "ab" })); viewProfil(); });
       return t;
     };
-    const m = await efface(844); await m.locator("#pf-partage-erase").focus(); await m.keyboard.press("Enter"); await m.locator("#pf-partage-card h2").waitFor(); await m.waitForTimeout(700);
-    const H = await m.evaluate(() => { const r = document.querySelector("#pf-partage-card h2").getBoundingClientRect(); return Math.round(document.documentElement.scrollHeight - (r.top + scrollY) - r.height / 2); });
-    if (!(H > 500 && H < 2000)) errs.push("no screen leaves the title half out: " + H);
+    const m = await efface(844); await m.locator("#pf-partage-erase").focus(); await m.keyboard.press("Enter"); await m.locator("#pf-fin-fait").waitFor(); await m.waitForTimeout(700);
+    const H = await m.evaluate(() => { const r = document.querySelector("#pf-fin-fait").getBoundingClientRect(); return Math.round(document.documentElement.scrollHeight - (r.top + scrollY) - r.height / 2); });
+    if (!(H > 500 && H < 2000)) errs.push("no screen leaves the line half out: " + H);
     const t = await efface(Math.min(2000, Math.max(500, H)));
-    await press(t, "#pf-partage-erase", "Enter", "#pf-partage-card h2", null);
-    out["titre lu"] = await t.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return document.activeElement.tagName === "H2" && r.top >= 0 && r.bottom <= innerHeight; });
+    await press(t, "#pf-partage-erase", "Enter", "#pf-fin-fait", null);       // « Tout est effacé » is what is read (sprint 13.4)
+    out["titre lu"] = await t.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return document.activeElement.id === "pf-fin-fait" && r.top >= 0 && r.bottom <= innerHeight; });
   };
   // since 29 December the « i » of a method says 40 words (redteam_methode_courte): the longest text of the site is put in one, as a text without a method
   const longue = (pg, k = 0, n = 1e4) => pg.evaluate(([i, c]) => { const x = document.querySelectorAll(".tip")[i]; x.dataset.tip = META.methodology.journey_zones.slice(0, c); delete x.dataset.methode; }, [k, n]);
@@ -357,7 +357,7 @@ VIVANTS = (
     ("the page is scrolled twice, the heading missed", '["#stage3 h2"], "", false)', '["#stage4 h2"], "", false)', '[data-type="licence sciences juridiques"]'),
     ("the wrong row after « Afficher de plus »", "tr:nth-child(${n + 2})`, \"#rliste\"", "tr:nth-child(${n + 2}) a`, \"#rliste\"", "2x#rmore"),
     ("the opposite button under the finger", '["#reo-etat", "h1"]', '["#reo-back", "h1"]', "2x#reo-me"),
-    ("the box under the finger after an erase", '[...sels, "#pf-partage-card h2"]', '[...sels, "#pf-partage", "#pf-partage-card h2"]', "2x#pf-partage-erase"),
+    ("the box under the finger after an erase", '[...sels, "#pf-partage-card h2"]', '["#pf-partage", ...sels, "#pf-partage-card h2"]', "2x#pf-partage-erase"),
     ("a student who scrolled is pulled back", "bouge && geste === gardeFocus.geste", "bouge", "lent"),
     ("the student thrown to the end of the longer list", '`${table} ${b.dataset.ligne}`', '`#${id}`', "#allf"),
     ("the same, formations", '`${table} ${b.dataset.ligne}`', '`#${id}`', "#allpos"),

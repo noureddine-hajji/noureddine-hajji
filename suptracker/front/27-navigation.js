@@ -1,7 +1,7 @@
 // ---- lot 1 UI: the current tab is marked (aria-current) in both menus; "Plus" opens the other pages ----
 // R1 (owner, 2026-11-11): the tabs follow the student's journey. Explorer ("home") holds the list, the map, the jobs and every
 // formation page; "Mon profil" holds the profile, "Où je me situe", "Je me réoriente" and the seconde/première page.
-const TAB_OF = { info: "info", s: "home", recherche: "home", f: "home", evolution: "home", parcours: "profil", profil: "profil", metiers: "home", voeux: "voeux",
+const TAB_OF = { info: "info", s: "home", recherche: "home", f: "home", evolution: "home", parcours: "profil", profil: "profil", classe: "profil", metiers: "home", voeux: "voeux",
   carte: "home", compare: "compare", specialites: "chiffres", qualite: "chiffres", glossaire: "glossaire", stats: "stats",
   comprendre: "chiffres", selectivite: "chiffres", observatoire: "chiffres", reorientation: "profil", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "profil", liste: "liste", guide: "voeux", projet: "voeux",
@@ -522,12 +522,8 @@ async function routeView(a, b, c) {
     if (a === "specialites") return await viewSpecialites(b, c);
     if (a === "qualite") return await viewQualite(b || "");
     if (a === "parcours") return await viewParcours();
-    if (a === "profil") return await viewProfil();
-    if (a === "classe") {
-      // never an entry of the history: « Back » from « Mon profil » must not start another session and erase this one
-      if (partageClasse()) { history.replaceState(null, "", "#/profil"); location.reload(); return; }
-      basket.render(); voeux.render(); profileBar.render(); location.replace("#/profil"); return;
-    }
+    if (a === "profil") return await viewProfil(b);
+    if (a === "classe") return telephone() ? viewClasse() : classeOuvre();
     if (a === "voeux") return await viewVoeux();
     if (a === "carte") return await viewCarte(b || "", c || "");
     if (a === "chiffres") return viewChiffres();

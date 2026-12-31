@@ -11489,3 +11489,31 @@ of the choice is read.
   not covered: a hidden control accepted for the focus, any pin accepted instead of the same formation's, another control left taken for the list left,
   the check of `retour` that its page is still the one shown. Nor is a pause longer than 350 ms. The « i » of a card in the list of results loses
   the focus when late figures draw that list again (before this change too). No real screen reader, Safari, Firefox nor Windows was tried.
+
+## The class link and the end of a session (31 December 2026)
+
+- **On a phone, `#/classe` asks first** (`telephone`: a finger as the pointer, and a screen whose short side is under 600 px): « Mon téléphone » or
+  « Un appareil du lycée ». Before the answer nothing is started, read or erased. « Mon téléphone » (`partageTelephone`) opens the normal mode with
+  everything kept; a phone already in the class mode gets out of it, and what its tab held joins the phone's own lists. When the mode had set data aside, they may be
+  someone else's: « Voici ce qui va revenir à l'écran : […]. Est-ce bien à vous ? » comes first, and says what they replace (« ce que vous venez de saisir : un
+  profil »), what the tab adds to them, and what a full list leaves out: « faute de place, une partie de cet onglet ne sera pas gardée : 4 vœux » (`partageSuite`, `PLACES`). A browser that refuses to store is told so there (`stockageRefuse`), never « Vous les retrouverez chez vous ».
+  A computer or a tablet is asked nothing: `classeOuvre` starts the session as before.
+- **Never in one tap.** « Les effacer de cet appareil » says what goes, one profile, one list, drafts (`partageQuoi`), and waits for « Oui, effacer ». The end
+  of a session does the same when a list, a draft or an earlier person's data would go; a profile alone goes at once. A question left open is closed at the next visit.
+- **« Mes vœux »** says « Mode « ordinateur partagé » : cette liste s'efface quand vous fermez l'onglet. », with the transfer and the end of the session
+  (`voeuxPartage`, in its three views). When data were already on the device, it says that they are still there and where to ask for them (`avantLigne`): an empty
+  list read as a list lost. Neither their content nor their kinds are said.
+- **One block « Fin de séance »** (`finSeanceCard`, `#/profil/fin`): 1. transfer or print, 2. erase, then « Tout est effacé. Fermez maintenant cet onglet. »,
+  which takes the focus and is a `role="status"`. The old sentence that asked to transfer the list, still there once all was gone, is removed.
+  It is said in the shared mode only: after « Tout effacer de ce navigateur » in the normal mode, a session begun at once starts blank, it is not over.
+- **A browser that refuses to store** (all site data blocked) throws as soon as a storage is named: `partageQuoi` takes a function and names it inside its own
+  `try`, so every page is still drawn (PT3, PT10). A browser that still reads but no longer writes (full, or closed to the site) cannot start a session: « Un appareil du
+  lycée », and the class link on a computer, say « La séance ne s'est pas ouverte […] » (`SEANCE_REFUS`) and stay there, instead of « Mon profil » and the earlier
+  person's data. These texts say « appareil »: a school lends phones too.
+- **On a phone only, « Mon profil » says « Vous êtes sur votre propre appareil ? » and « C'est mon appareil : quitter ce mode »** (`telephone`; the owner, 31
+  December 2026). A computer and a tablet keep « ordinateur » (PT10).
+- **The kit**: the phones get the site's address (and the QR code), the room's computers the class link (`kitAdresses`). One of the two example lists has a
+  « sécurité solide »; which one and why is for the teacher (`KIT_REPONSE`), never on the pupil's sheet. « Expliquez ce que mesure un taux d'accès » is in the
+  plan of the sessions, no longer in what the pupil reads.
+- Red teams: `redteam_partage.py` (PT3, PT9, PT10), `redteam_kit.py` (KC2 reads the kit's answer again on the data, KC8), `redteam_refus11.py`,
+  `redteam_transfert.py`, `redteam_focus_page.py`.

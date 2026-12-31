@@ -737,6 +737,9 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   visitor-day, the dashboard shows nothing under K_ANON. Contact messages: 183 days (`contact.retention_months()` = 6). The privacy
   page says all three. Red team `redteam_partage.py` (PT1-PT7). A tab opened during a class session (`#/classe`) stays in it until it
   is closed, whatever another tab does (`partageOn` = the computer's flag or the tab's own mark; owner, 2026-12-27).
+  A phone is asked whose it is first (`telephone`, `viewClasse`), then « Est-ce bien à vous ? » over data the mode had set aside (`retourDemande`); a list is never erased without a question that says what goes (`partageQuoi`); « Mes vœux » says that earlier data
+  are still there (`avantLigne`);
+  one block « Fin de séance » (`finSeanceCard`, PT10; 2026-12-31). « C'est mon appareil : quitter ce mode » on a phone only, « mon ordinateur » elsewhere (owner, 2026-12-31).
 - **Holding the peak (sprint 1, PR 1.3, owner 2026-11-29).** The monitor runs every hour from 15 January to 1 April included
   (`monitor.PEAK`, UTC: three cron lines on the hours the 4-hourly one skips), checks Mes vœux by POST and the search layer, and
   opens / comments / closes the issue « Site en panne ou dégradé » (never closed by a run that checked nothing). `docs/incident.md`

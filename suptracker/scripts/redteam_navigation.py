@@ -217,7 +217,7 @@ def u2(c: Ctx):
     routes = c.analytics.split("ROUTES = (", 1)[1].split(")", 1)[0]
     if [v for v in R.values() if f'"{v}"' not in routes]:
         bad.append(("route name outside the closed analytics routes", [v for v in R.values() if f'"{v}"' not in routes]))
-    if R.get("profil") != "profil" or 'if (a === "profil") return await viewProfil();' not in c.js:
+    if R.get("profil") != "profil" or 'if (a === "profil") return await viewProfil(b);' not in c.js:
         bad.append("profile page not routed")
     if '(!menu.contains(e.target) || e.target.closest("a"))' not in c.js:
         bad.append("a menu stays open after a click on a link to the current page")
@@ -636,7 +636,7 @@ def u7(c: Ctx):
     clear = vpf[vpf.index('if (lc) lc.onclick'):vpf.index("const er =")]
     if "if (has) document.getElementById(\"pf\").requestSubmit();" not in clear or "draft = " not in clear:
         bad.append("Retirer saves before Enregistrer")
-    sit = vpf[vpf.index("const setSituation"):vpf.index("draw();\n}")]
+    sit = vpf[vpf.index("const setSituation"):vpf.rindex("\n  draw();\n")]
     if not sit.lstrip().split("\n")[1].strip().startswith("if (!has) {") or "store.set(" in sit[:sit.index("} else if")]:
         bad.append("a situation switch stores before Enregistrer")
     if '"lycee", "boursier"' not in sit:
@@ -692,7 +692,7 @@ MUTANTS = [
     ("js", "map back under its own tab", 'carte: "home", compare', 'carte: "carte", compare', "u2"),
     ("js", "Où je me situe under no tab", 'parcours: "profil", profil', 'parcours: "parcours", profil', "u2"),
     ("js", "Plus marks the calendar", 'const MORE_TABS = [...COMP_TABS, "accompagner", "aide"];', 'const MORE_TABS = [...COMP_TABS, "calendrier", "accompagner", "aide"];', "u2"),
-    ("js", "profile page not routed", '    if (a === "profil") return await viewProfil();\n', "", "u2"),
+    ("js", "profile page not routed", '    if (a === "profil") return await viewProfil(b);\n', "", "u2"),
     ("js", "menus left open on navigation", "    if (menu) menu.hidden = true;\n  }\n}", "  }\n}", "u2"),
     ("js", "chip unescaped", '`${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}` : p.voie_label ? esc(p.voie_label) : "";',
      '`${p.spe1 || ""} + ${p.spe2 || ""}` : p.voie_label ? p.voie_label : "";', "u3"),

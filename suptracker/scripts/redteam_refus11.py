@@ -80,7 +80,7 @@ def bloc(js):
 
 
 def avant(js):
-    i = js.index("const partageAvantHtml")
+    i = js.index("let partageDemande")
     return js[i:js.index(': "");', i) + 6]
 
 

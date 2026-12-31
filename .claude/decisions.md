@@ -935,3 +935,15 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   The soldiers' pages with one category now say « Pour la moyenne, ce sont ceux qui y étaient affectés toute l'année »: the ministry gives that scope for the mean, not for the median and the
   deciles (Codex, PR 442).
   To confirm by the owner: the three refusals (Insee publishes no share of the people in training: it is a judgement), the 26 other pages corrected, those nine jobs, and those two sentences.
+
+- **31 December 2026, the class link and the end of a session (sprint 13.4).** The owner typed « Lance le plan complet en autonomie comme précédemment »
+  (30 December 2026), and reads the exact words when they are published. (1) On a phone, `#/classe` asks « Est-ce votre téléphone, ou un appareil du
+  lycée ? »; « Mon téléphone » opens the normal mode with everything kept, and asks « Est-ce bien à vous ? » before it brings back data the mode had set aside; a computer or a tablet is asked nothing. (2) What was on the device before the
+  session, and a list at its end, are erased only after a question that says what goes. (3) « Mes vœux » says that the list goes with the tab, and that earlier data are still on the device when there are some. (4) One block
+  « Fin de séance »: take the list away, then erase, then « Tout est effacé. Fermez maintenant cet onglet. ». (5) The kit gives the phones the site's
+  address and the room's computers the class link, and tells the teacher alone which example list has a « sécurité solide ». No decision is reversed: the
+  class link still starts the shared mode, and on a computer or a tablet its tab still offers no return to an earlier person's data (26 and 27 December 2026), the button is still called
+  « Fin de séance : tout effacer maintenant » (28 December 2026), and the kit keeps its 45 minutes, its two lists and its sheet on one page.
+  (6) The owner, 31 December 2026: « Oui », to the question « remplacer ordinateur par appareil dans ces deux phrases, sur téléphone seulement ». On a
+  phone, « Mon profil » says « Vous êtes sur votre propre appareil ? » and « C'est mon appareil : quitter ce mode »; a computer, and a tablet, keep
+  « ordinateur » and the button of 24 and 27 December 2026.

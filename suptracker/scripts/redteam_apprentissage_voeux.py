@@ -445,7 +445,8 @@ out.cap = voeuxApp.get(); out.keys = Object.keys(_ls);
 out.full = appVoeuButton("99"); out.has = appVoeuButton("1");
 voeuxApp.remove("1"); out.removed = voeuxApp.get();
 process.stdout.write(JSON.stringify(out));"""
-ALLOWED = {"AUTRE_ONGLET", "appVoeuBoutons",      # audit 10, PR 8: another tab's change redraws the buttons, no zone read
+ALLOWED = {"PARTAGE_NOMS", "finListe",      # sprint 13.4: the question before an erase counts and names what goes
+           "AUTRE_ONGLET", "appVoeuBoutons",      # audit 10, PR 8: another tab's change redraws the buttons, no zone read
            "shareCard",      # audit 10, PR 7: their number alone, to say that the shared link leaves them out
            "voeuxApp", "appVoeuLabel", "appVoeuButton", "loadAppVoeux", "transferLink", "transferRead", "transferApply", "transferCard", "bindTransfer",
            "transferRefresh", "viewTransfert",

@@ -56,7 +56,7 @@ FILS = {
     "ville removed": 'bindVille(() => { draw(); retourA("#pf-ville"); })',
     "profil effacé": 'store.set("villeDepart", null); draw(); retourA("h1"); }',
     "Annuler": 'confirmErase = false; draw(); retourA("#pf-erase"); }',
-    "tout effacé": 'profileBar.render(); draw(); retourA("h1"); }',
+    "tout effacé": 'if (partageFini) gardeFocus(null, ["#pf-fin-fait", "h1"]); else retourA("h1"); }',
     "Annuler, tout effacer": 'confirmEraseAll = false; draw(); retourA("#pf-erase-all"); }',
     "a pin of the map": 'document.getElementById(formation ? "carte-sel" : "carte-osm");\n  if (la) focusLa(la);\n  dire(title);',
     "Fermer, formation of the map": 'gardeFocus(null, auClavier("#carte-osm"));',

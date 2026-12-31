@@ -1903,6 +1903,14 @@ label[data-attend]::after { content: "Chargement…"; content: "Chargement…" /
   .summary .sum-grid:has(#sum-zone-mini:not([hidden])) #sum-zone .sum-value { display: none; }   /* the pill stands in the access tile, right above */
   .tabpanel > .more-card { margin: 6px 0; }
 }
+/* sprint 13.4: the end of a shared session in one block, and the class kit's two addresses */
+.fin-pas { margin: 16px 0 4px; font-weight: 700; }
+.fin-seance .vx-fold { margin: 8px 0; box-shadow: none; }
+#vx-partage { margin-top: 12px; }
+#vx-partage p { margin: 0; }
+.kit-adresses { list-style: none; padding: 0; }
+.kit-adresses li { margin: 6px 0; }
+.kit-adresses span { font-weight: 700; overflow-wrap: anywhere; }
 /* audit 12, lot 3 [f] (28 December 2026): on a phone, a link or a box that stands alone is 44 px for a thumb. Links inside a sentence stay
    as they are (WCAG 2.5.8); the footer has its own rule, higher. « screen »: an A4 sheet is under 720 px wide, and paper has no thumb */
 @media screen and (max-width: 720px) {
