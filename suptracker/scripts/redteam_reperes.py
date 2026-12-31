@@ -133,12 +133,15 @@ def tile_cases():
         ("à son compte", {"status": "a_son_compte", "professions": [], "a_son_compte": [{"pcs": "211A"}]}),
         ("sans salaire", {"status": "sans_salaire", "professions": [], "a_son_compte": [], "sans_chiffre": [{"pcs": "342E"}]}),
         ("sans famille", {"status": "sans_famille", "professions": []}),
+        # sprint 12: every profession reached is another job (a greffier's « Avocats », a gendarme's three): no figure, the reason said
+        ("autres professions", {**block([prof("A", 2600.0), prof("B", 2800.0)], status="autre_profession"), "fourchette": {"prive": None, "public": None}, "fourchette_moins_30": None}),
+        ("autre profession", {**block([prof("A", 5165.0, None, 1642.0)] , status="autre_profession"), "fourchette": {"prive": None, "public": None}, "fourchette_moins_30": None}),
         ("none", None),
     ]
 
 
 def read_tiles(c: Ctx, cases) -> list[str]:
-    prog = READ_STDIN + defs(c.js, ("fmt", "esc", "salEur", "metierSalaireTile")) + TILE_PROG
+    prog = READ_STDIN + defs(c.js, ("fmt", "esc", "salEur", "salNom", "metierSalaireTile")) + TILE_PROG
     return node(prog, [b for _n, b in cases])
 
 
@@ -154,7 +157,7 @@ def tile_problems(name, b, h) -> list:
     if b["status"] != "ok":
         if not re.search(r'<span class="sum-value">—</span>', h):
             bad.append((name, "a figure without a published salary", txt))
-        want = "à son compte" if b["status"] == "a_son_compte" else "pas de salaire publié"
+        want = {"a_son_compte": "à son compte", "autre_profession": "celui d'un autre métier" if len(b["professions"]) == 1 else "ceux d'autres métiers"}.get(b["status"], "pas de salaire publié")
         if want not in txt:
             bad.append((name, "the reason not said", want, txt))
         return bad
