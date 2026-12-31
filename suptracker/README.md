@@ -7122,8 +7122,8 @@ The job page has a « Combien on gagne » tab (`salaires_metier.py`, `metiers.de
   under-30 band is not a starting salary, name-linked codes flagged « moins sûr », never « vous gagnerez ».
 - The Dares « Portraits statistiques des métiers » page refuses robots: no Dares figure yet (the owner may commit its file by hand).
 
-Red team `scripts/redteam_salaires_metier.py` (SM1-SM13: own parse of the Insee files and of the Dares xls, own join, Node render,
-wiring, 102 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
+Red team `scripts/redteam_salaires_metier.py` (SM1-SM14: own parse of the Insee files and of the Dares xls, own join, Node render,
+wiring, 111 mutants) on crafted files and, with `--real`, on the committed ones; `tests/test_salaires_metier.py`.
 
 ### Whose salary it is (sprint 12, correction 12.7, 31 December 2026)
 
@@ -7182,6 +7182,16 @@ The image now copies them. SM13 fails when one is missing, empty or out of the i
 
 ### What the figures leave out (PR S3, owner 2026-12-01)
 
+- **The employees of farms (31 December 2026).** Insee's private file covers « France, salariés du privé, [...] hors salariés de l'agriculture et des
+  particuliers employeurs ». The file agrees: none of its 16 activities is « Agriculture, sylviculture et pêche », and their full-time jobs add up to
+  the total (18.5 million). It still publishes the farm, forestry and fishing professions, for the few of them that OTHER firms employ. So 35 pages
+  now say that these employees are not counted: 33 beside their figures (berger, viticulteur, bûcheron, conseiller agricole...), 2 in the row of the
+  profession, because their other professions are not concerned (garde, technicien de rivière). 6 withheld jobs say it above the folded table. The
+  professions: `salaires_metier.HORS_CHAMP`. SM14 reads the file and finds them again by their names. Every figure is unchanged.
+  The same scope leaves out the staff of private households: the pages of the assistant maternel and of the assistant familial read the mean of
+  « Assistantes maternelles, gardiennes d'enfants, familles d'accueil » without those whom parents employ. The doubt is weaker on four other pages: the
+  « Aides à domicile » (technicien de l'intervention sociale et familiale, accompagnant éducatif et social) and the « Jardiniers » (ouvrier and technicien
+  paysagiste). Not changed here: a choice for the owner.
 - **Own account.** Many professions of a job's families belong to the self-employed groups of the PCS 2003 (1 farmers, 2 craftsmen,
   shopkeepers and business owners, category 31 liberal professions). An independent's income is not a salary: the card names these
   professions, folded, and says the figures count only employees (292 jobs). Insee still publishes the salaried part of some of them

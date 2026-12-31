@@ -860,3 +860,14 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   The first full run on GitHub (Chromium 141; 158 where it was written) then showed that « Mes vœux », drawn again after a vœu added or removed, left the student near the top or at the end of
   the page: true for a student with such a browser, and before this change too. The place is now kept, also after a removal (`tientPlace`), whose title was pushed off the screen in every version. The same words
   and cards, in the same order. Not reviewed again.
+
+
+- **31 December 2026, the pages of farm and forestry jobs say who their salary leaves out.** The owner, asked about the plan of the missing job salaries,
+  typed: « Oui, et si tu as la possibilité de trouver d'autres sources fiable open source pour enrichir les fiches métiers ». The plan reported this
+  defect of pages already online. Insee's private file covers the private sector « hors salariés de l'agriculture et des particuliers employeurs »: a
+  berger read 1,790 €, the mean of the « Ouvriers de l'élevage » that no farm employs. 35 pages now say « Les salariés des exploitations agricoles et
+  forestières ne sont pas comptés dans ce chiffre. » (« des entreprises de pêche et d'aquaculture » for the aquaculteur). The plan counted 25, on the workers alone;
+  10 more read the farm foremen (480A) beside technicians and engineers of the same field. It completes PR S2 (1 December 2026) and changes no
+  figure. Seen and not changed, a question for the owner: the same scope leaves out the staff of private households. The pages of the assistant maternel and
+  of the assistant familial do not count those whom parents employ. Less certain, and to be read first: the home helps (technicien de l'intervention sociale
+  et familiale, accompagnant éducatif et social) and the « Jardiniers » (ouvrier and technicien paysagiste).

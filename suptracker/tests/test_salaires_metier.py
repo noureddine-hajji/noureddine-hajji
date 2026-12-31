@@ -74,6 +74,22 @@ def test_both_sectors_first_on_real_pages():
     assert directeur["status"] == "autre_profession" and not any(directeur["fourchette"].values())
 
 
+@pytest.mark.skipif(not (REAL_DB.exists() and _has(REAL_DB)), reason="real warehouse without the PR S2 tables (run the data workflow)")
+def test_who_the_private_file_leaves_out():
+    """31 December 2026: Insee's private file has no farm employer; a berger's page says so, a dentist's or a ship's officer's does not."""
+    from suptracker import metiers as MT
+    con = duckdb.connect(str(REAL_DB), read_only=True)
+    try:
+        berger, ouvrier, garde, aquaculteur, dentiste = (MT.detail(con, m)["salaires"] for m in ("MET.7915", "MET.903", "MET.71", "MET.90", "MET.870"))
+    finally:
+        con.close()
+    assert berger["notes"] == ["Les salariés des exploitations agricoles et forestières ne sont pas comptés dans ce chiffre."]
+    assert ouvrier["notes"] == ["Les salariés des exploitations agricoles et forestières ne sont pas comptés dans ces chiffres."]
+    assert aquaculteur["notes"] == ["Les salariés des entreprises de pêche et d'aquaculture ne sont pas comptés dans ce chiffre."]
+    assert garde["notes"] == [] and {p["pcs"] for p in garde["professions"] if "ne sont pas comptés" in p.get("note", "")} == {"691F", "533B"}
+    assert dentiste["notes"] == [] and not any("ne sont pas comptés" in p.get("note", "") for p in dentiste["professions"])
+
+
 def test_the_tables_of_a_page_are_not_in_the_data_folder():
     import redteam_salaires_metier as R
     assert not R.tables_ailleurs()

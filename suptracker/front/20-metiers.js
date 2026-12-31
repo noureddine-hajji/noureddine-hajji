@@ -256,6 +256,8 @@ function salSansChiffre(x) {
 // sprint 12 (owner, 2026-12-30): the figure is a PROFESSION's, and the page says whose. `autre_profession` (salaires_metier.for_metier):
 // every profession the official tables reach is another job: no headline, one sentence, the figures folded under their own names
 function salNom(p) { return `«\u00a0${esc(p.libelle || p.pcs)}\u00a0»`; }
+// 31 December 2026 (owner): what holds for every figure of the page, said beside them (the employees of farms are not in the private file)
+function salNotes(x) { return (x.notes || []).length ? `<p class="small sal-notes">${x.notes.map(esc).join(" ")}</p>` : ""; }
 function salDeQui(x) {
   const ps = x.professions || [], s = (x.fourchette || {}).prive ? "prive" : "public", v = (p) => p[s] && p[s].moyenne;
   if (ps.length === 1) return x.nom_propre ? "" : `<p class="small sal-qui">C'est la moyenne de la profession ${salNom(ps[0])}.${ps[0].note ? ` ${esc(ps[0].note)}` : ""}</p>`;
@@ -288,7 +290,7 @@ function metierSalairesCard(x) {
   if (x.status === "autre_profession") {
     const l = x.professions || [], un = l.length === 1;
     return `<div class="card" id="salaires">${head}<p class="mt-accroche sal-autre">Pas de salaire affiché : les tables officielles relient ce métier à ${un ? `la profession ${salNom(l[0])}, qui est un autre métier` : `${fmt(l.length)} professions, qui sont d'autres métiers`}.</p>${salCompteNote(x)}${salSansChiffre(x)}
-    <details class="small sal-autre-liste"><summary>${un ? "Voir le salaire de cette autre profession" : "Voir les salaires de ces autres professions"}</summary>${salTableau(x)}</details></div>`;
+    <details class="small sal-autre-liste"><summary>${un ? "Voir le salaire de cette autre profession" : "Voir les salaires de ces autres professions"}</summary>${salNotes(x)}${salTableau(x)}</details></div>`;
   }
   if (x.status === "a_son_compte") return `<div class="card" id="salaires">${head}${salCompteNote(x)}</div>`;
   if (x.status !== "ok") return `<div class="card" id="salaires">${head}<p class="small muted">${x.status === "sans_famille" ? "Ce métier n'est relié à aucune famille de métiers officielle : pas de salaire." : "L'Insee ne publie pas de salaire pour les professions de ce métier."}</p>${x.status === "sans_famille" ? "" : salSansChiffre(x) + salCompteNote(x)}</div>`;
@@ -298,7 +300,7 @@ function metierSalairesCard(x) {
   const qui = (r) => (r[0] === r[1] ? "" : " selon la profession");              // one figure depends on nothing
   const lead = (x.ouverture || []).length ? salOuverture(x) : (fr.prive ? `<p class="mt-accroche">${de(fr.prive)}<strong>${span(fr.prive)}</strong> net par mois en moyenne${qui(fr.prive)}, salariés du privé en ${esc(an.prive)}${x.fourchette_moins_30 ? ` ; <strong>${span(x.fourchette_moins_30)}</strong> pour les moins de 30 ans` : ""}.</p>`
     : fr.public ? `<p class="mt-accroche">${de(fr.public)}<strong>${span(fr.public)}</strong> net par mois en moyenne${qui(fr.public)}, fonction publique en ${esc(an.public)}.</p>` : "") + salDeQui(x);
-  return `<div class="card" id="salaires">${head}${lead}${salCompteNote(x)}${salSansChiffre(x)}
+  return `<div class="card" id="salaires">${head}${lead}${salNotes(x)}${salCompteNote(x)}${salSansChiffre(x)}
     ${salTableau(x)}</div>`;
 }
 function salTableau(x) {

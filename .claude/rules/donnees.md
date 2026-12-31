@@ -591,6 +591,8 @@ Data and figures: the pipeline, the sources and every module that reads them (wh
   (`salaires_premieres.csv`, one line per job, also held in `PREMIERES_LUES`; its reason gives the code of any published profession NOT reached that
   carries the job's name or an Onisep synonym, else the job belongs to the exceptions: MET.136), never a private figure alone; « selon la profession » only over
   several figures. SM12. Tables read when a page is served: `config.REPO_DATA`, never `DATA_DIR`, and copied by the Dockerfile. SM13.
+  The private file leaves out the employees of farms, forestry, fishing and private households (Insee's scope): `HORS_CHAMP` names the farm, forestry
+  and fishing professions it still publishes; the page says who is not counted, once when true of every private figure, else in the row. SM14.
 - **Travel costs (owner, 2026-11-18).** `transports.py`, workflow `suptracker-transports` (monthly; `transports_fetch.py`, official
   hosts only: SNCF « Tarifs TGV INOUI et OUIGO » + « Gares de voyageurs », ODbL; « Prix des carburants », Licence Ouverte) into
   data/transports (fingerprint, out of the bundle); ONE parameter-less answer `/api/transports` (shared-cached, a zlib JSON value in

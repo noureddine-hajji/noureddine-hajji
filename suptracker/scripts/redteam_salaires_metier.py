@@ -40,6 +40,9 @@ Always on CRAFTED files (a masked cell, an older and a newer year, a sector tota
       first with its own published mean, any other sector gives its lowest and its highest; a profession nobody has read is never called the closest.
       A published profession that the job does not reach and that carries its name, or one of Onisep's other names for it, is given by its code in
       the line's reason; no opening sentence is over 30 words, the official names counted in full
+  SM14 who the private file leaves out (owner, 31 December 2026): read here from the file itself (no activity « Agriculture, sylviculture et
+      pêche », and its activities add up to its total); the farm, forestry and fishing professions found by their names; the sentence once beside
+      figures it is all true of, else in the row of each profession concerned; nowhere else; on the page and in the fold (Node)
   SM13 the tables read when a page is served stand next to the package: found with SUPTRACKER_DATA elsewhere, none missing or empty, all in
       the Docker image
 """
@@ -286,7 +289,7 @@ def sm2(c: Ctx):
     return not bad and jobs > 0, f"{jobs} jobs; {bad[:3]}"
 
 
-NAMES = ("esc", "fmt", "salEur", "salCompteNote", "salSansChiffre", "salNom", "salDeQui", "salOuvert", "salOuverture", "metierSalairesCard", "salTableau", "metierSalaireTile")
+NAMES = ("esc", "fmt", "salEur", "salCompteNote", "salSansChiffre", "salNom", "salNotes", "salDeQui", "salOuvert", "salOuverture", "metierSalairesCard", "salTableau", "metierSalaireTile")
 
 
 def defs(js: str, names) -> str:
@@ -415,7 +418,7 @@ def sm4(c: Ctx):
 def sm5(c: Ctx):
     missed = []
     crafted = Ctx(None, False, c.js) if c.real else c
-    for chk in (sm10, sm12, sm13):                   # a check that already fails would « catch » every mutant
+    for chk in (sm10, sm12, sm13, sm14):                   # a check that already fails would « catch » every mutant
         if not chk(crafted)[0]:
             missed.append(f"{chk.__name__} fails before any mutant")
     py = [
@@ -453,6 +456,12 @@ def sm5(c: Ctx):
         ("the closest profession kept beside one nobody has read", "ouverture", 'if not {p["pcs"] for p in profs} <= lues:', "if False:", sm12),
         ("a page with several private figures opened the same way", "ouverture", 'if p.get("prive")) != 1', 'if p.get("prive")) < 1', sm12),
         ("a page without a public figure opened the same way", "ouverture", 'or not any(p.get("public") for p in profs)', "", sm12),
+        ("who is left out never said", "for_metier", '"notes": [commun] if commun else []', '"notes": []', sm14),
+        ("who is left out said of every profession", "hors_champ", "if len(qui) != 1 or None in qui:", "if not qui - {None}:", sm14),
+        ("the row of a farm profession without its sentence", "for_metier", 'p["note"] = note', "pass", sm14),
+        ("the sentence twice", "for_metier", "for p in prives if not commun else []:", "for p in prives:", sm14),
+        ("« ces chiffres » over one figure", "hors_champ", "if len(pcs) == 1 else", "if len(pcs) == 0 else", sm14),
+        ("said of a public figure", "for_metier", 'prives = [p for p in profs if p.get("prive")]', "prives = profs", sm14),
         ("name links not flagged", "for_codes", 'moins_sur = any(c.get("origine") not in (None, "onisep") for c in codes)', "moins_sur = False", sm2),
     ]
     for name, fn, old, new, chk in py:
@@ -474,7 +483,7 @@ def sm5(c: Ctx):
                 c.con.executemany("INSERT INTO core.salaire_pcs VALUES ('public', ?, ?, ?, ?, ?, ?, ?)",
                                   [(k, labels.get(k), v["annee"], v["tous"], v.get("moins_30"), v.get("eqtp"), v.get("eqtp_moins_30")) for k, v in rows.items()])
             # SM10's crafted cases are the ones written for these mutants; the whole catalogue is read once, in SM10 itself
-            caught = not chk(crafted if chk in (sm10, sm12) else c)[0]
+            caught = not chk(crafted if chk in (sm10, sm12, sm14) else c)[0]
         except Exception:  # noqa: BLE001
             caught = True
         finally:
@@ -489,6 +498,9 @@ def sm5(c: Ctx):
         if not caught:
             missed.append(name)
     js = [
+        ("who is left out not said beside the figure", lambda s: s.replace("${lead}${salNotes(x)}", "${lead}", 1)),
+        ("who is left out not said in the fold", lambda s: s.replace("${salNotes(x)}${salTableau(x)}</details>", "${salTableau(x)}</details>", 1)),
+        ("who is left out unescaped", lambda s: s.replace('x.notes.map(esc).join(" ")', 'x.notes.join(" ")', 1)),
         ("a named profession unescaped", lambda s: s.replace("`«\\u00a0${esc(p.libelle || p.pcs)}\\u00a0»`", "`«\\u00a0${p.libelle || p.pcs}\\u00a0»`", 1)),
         ("another job's figure as an ordinary block", lambda s: s.replace('if (x.status === "autre_profession") {', "if (false) {", 1)),
         ("another job's figures unfolded", lambda s: s.replace('<details class="small sal-autre-liste"><summary>', '<div class="small sal-autre-liste"><summary>', 1)),
@@ -510,7 +522,7 @@ def sm5(c: Ctx):
         ("lowest and highest of two equal figures", lambda s: s.replace("l.length > 1 && v(bas) !== v(haut) ?", "l.length > 1 ?", 1)),
         ("the under-30 line dropped from the tile", lambda s: s.replace('(o.s === "prive" ? m30 : "")).join("")', '"").join("")', 1)),
         ("the public line dropped from the tile", lambda s: s.replace('[{ s: "prive" }, { s: "public" }]', '[{ s: "prive" }]', 1)),
-        ("the own-account note dropped", lambda s: s.replace("${lead}${salCompteNote(x)}", "${lead}", 1)),
+        ("the own-account note dropped", lambda s: s.replace("${lead}${salNotes(x)}${salCompteNote(x)}", "${lead}${salNotes(x)}", 1)),
         ("the other professions' fold open by default", lambda s: s.replace('<details class="small sal-autre-liste">', '<details open class="small sal-autre-liste">', 1)),
         ("« (Insee) » dropped from the tile", lambda s: s.replace("temps plein, ${de} (Insee)$", "temps plein, ${de}$", 1)),
         ("« selon la profession » over one private figure", lambda s: s.replace("${qui(fr.prive)}", " selon la profession", 1)),
@@ -598,13 +610,13 @@ def sm5(c: Ctx):
         if m == orig:
             missed.append(name + " (mutant not applied)")
             continue
-        c.js = m
+        c.js = crafted.js = m
         try:
-            caught = not (sm3(c)[0] and sm11(c)[0] and sm4(c)[0] and sm8(c)[0])        # the cheapest first: SM8 reads the warehouse
+            caught = not (sm3(c)[0] and sm11(c)[0] and sm4(c)[0] and sm14(crafted)[0] and sm8(c)[0])        # the cheapest first: SM8 reads the warehouse
         except Exception:  # noqa: BLE001
             caught = True
         finally:
-            c.js = orig
+            c.js = crafted.js = orig
         if not caught:
             missed.append(name)
     if crafted is not c:
@@ -1340,6 +1352,70 @@ def sm13(c: Ctx):
     bad += [f"not read with SUPTRACKER_DATA elsewhere: {x}" for x in tables_ailleurs()]
     bad += [f"not in the Docker image: {x}" for x in docker_manque((ROOT / "Dockerfile").read_text(encoding="utf-8"), (ROOT / ".dockerignore").read_text(encoding="utf-8"))]
     return not bad, f"{len(SERVIES)} tables; {bad[:3]}"
+
+
+TERRE, MER = "Les salariés des exploitations agricoles et forestières", "Les salariés des entreprises de pêche et d'aquaculture"
+
+
+def reste(qui: str, n: int) -> str:
+    return qui + " ne sont pas comptés dans " + ("ces chiffres." if n > 1 else "ce chiffre.")
+
+
+@check("SM14 who the private file leaves out: no farm, forest or fishing activity in it, said beside their professions and nowhere else")
+def sm14(c: Ctx):
+    bad = []
+    noms = r"agric|sylvic|forest|l'élevage|maraîch|viticult|pêch|aquacult"
+    if c.real:
+        data = sorted(c.dir.glob("prive_*_data.csv.gz"))[-1]
+        meta = {(r["COD_VAR"], r["COD_MOD"]): r["LIB_MOD"] for r in csv.DictReader(io.StringIO(gzip.decompress(
+            data.with_name(data.name.replace("_data.", "_metadata.")).read_bytes()).decode("utf-8-sig")), delimiter=";")}
+        activites = {k: v for (var, k), v in meta.items() if var == "ACTIVITY"}
+        par = {r["ACTIVITY"]: float(r["OBS_VALUE"]) for r in csv.DictReader(io.StringIO(gzip.decompress(data.read_bytes()).decode("utf-8-sig")), delimiter=";")
+               if r["PCS_ESE"] == "_T" and r["DERA_MEASURE"] == SM.HEADCOUNT and all(r[k] == "_T" for k in ("AGE", "SEX", "NUMBER_EMPL", "WKTIME", "QUANTILE"))}
+        total = par.pop("_T")
+        if set(par) != set(activites) - {"_T"} or abs(sum(par.values()) - total) > 1 or any(re.search(r"agriculture|sylvi|pêche|ménages", v, re.I) for v in activites.values()):
+            bad.append("the file counts the farms, or its activities do not add up to its total: the sentence would be false")
+        payes = {p for (p,) in c.con.execute("SELECT pcs FROM core.salaire_pcs WHERE secteur = 'prive'").fetchall()}
+        siennes = {p for p in payes if re.search(noms, meta.get(("PCS_ESE", p), ""), re.I)}
+        if siennes != set(SM.HORS_CHAMP):
+            bad.append(f"the farm, forest and fishing professions: {sorted(siennes ^ set(SM.HORS_CHAMP))}")
+        if len(getattr(c, "servis", [])) < 900:
+            return False, "the catalogue was not read by SM10"
+        une = lignes = 0
+        for mid, nom, _reached, b in c.servis:
+            prives = [p["pcs"] for p in b["professions"] if p.get("prive")]
+            qui = [MER if p == "692A" else TERRE if p in siennes else None for p in prives]
+            tous = len(set(qui)) == 1 and qui[0] is not None
+            if [n for n in b.get("notes", []) if "ne sont pas comptés" in n] != ([reste(qui[0], len(prives))] if tous else []):
+                bad.append(f"{mid} {nom}: {b.get('notes')}")
+            rang = {p["pcs"]: p["note"] for p in b["professions"] if "ne sont pas comptés" in p.get("note", "")}
+            if rang != ({} if tous else {p: reste(q, 1) for p, q in zip(prives, qui) if q}):
+                bad.append(f"{mid} {nom}: rows {rang}")
+            une, lignes = une + (b["status"] == "ok" and tous), lignes + (b["status"] == "ok" and bool(rang))
+        return not bad and une > 20, f"{une} pages with the sentence beside their figures, {lignes} with it in a row; {bad[:3]}"
+    c.con.execute("INSERT INTO core.salaire_fap_pcs VALUES ('A0Z01', '691B', 'x'), ('A0Z02', '691B', 'x'), ('A0Z02', '480A', 'x'), ('A0Z03', '692A', 'x'), "
+                  "('A0Z04', '691B', 'x'), ('A0Z04', '431A', 'x'), ('A0Z05', '471A', 'x')")
+    c.con.execute("INSERT INTO core.salaire_pcs VALUES ('prive', '691B', 'Ouvriers', 2025, 1789, 1569, 5, 2), ('prive', '480A', 'Contremaîtres', 2025, 2780, NULL, 5, 2), "
+                  "('prive', '692A', 'Marins', 2025, 2146, NULL, 5, 2), ('public', '471A', 'Techniciens', 2024, 2805, NULL, 5, NULL)")
+    try:
+        for fap, notes, rangs in (("A0Z01", [reste(TERRE, 1)], {}), ("A0Z02", [reste(TERRE, 2)], {}), ("A0Z03", [reste(MER, 1)], {}), ("A0Z04", [], {"691B": reste(TERRE, 1)}),
+                                  ("A0Z05", [], {}), ("V0Z60", [], {})):
+            b = SM.for_metier(c.con, "MET.9", _codes_v(fap), ("x",))
+            if b.get("notes") != notes or {p["pcs"]: p["note"] for p in b["professions"] if p.get("note")} != rangs:
+                bad.append(f"{fap}: {b.get('notes')}, rows {[p.get('note') for p in b['professions']]}")
+    finally:
+        c.con.execute("DELETE FROM core.salaire_fap_pcs WHERE fap2009 LIKE 'A0Z0%'")
+        c.con.execute("DELETE FROM core.salaire_pcs WHERE pcs IN ('691B', '480A', '692A', '471A')")
+    berger = _bloc([_prof("691B", "Ouvriers", 1789)], nom_propre=False, notes=["Une phrase.", HOSTILE])
+    out = node(defs(c.js, NAMES) + """
+      const D = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+      process.stdout.write(JSON.stringify(D.map(metierSalairesCard)));""", [berger, {**berger, "status": "autre_profession"}, {**berger, "notes": []}])
+    if out is not None:
+        if any("<img" in h for h in out) or any(h.count("Une phrase.") != 1 for h in out[:2]) or "sal-notes" in out[2]:
+            bad.append("the sentence missing, twice, unescaped, or an empty line")
+        elif out[0].index("Une phrase.") > out[0].index("<table") or not out[1].index("<details") < out[1].index("Une phrase.") < out[1].index("<table"):
+            bad.append("the sentence is not beside the figures")
+    return not bad, f"6 crafted jobs; {bad[:3]}"
 
 
 @check("SM6 robustness: no salary file -> empty tables and no block, the build goes on (Codex, PR #148); an older warehouse still serves (#150)")

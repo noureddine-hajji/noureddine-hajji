@@ -217,6 +217,7 @@ def for_codes(con, codes: list[dict]) -> dict | None:
 # profession is not always the job (a « greffier » read the mean salary of the « Avocats »). for_metier says, on top of for_codes:
 #   - `autre_profession`: every profession reached is another job (data/metiers/salaires_exceptions.csv, read by hand on 2026-12-31, one
 #     reason and one source per line): no headline figure, one sentence instead;
+#   - `notes`: the sentences that hold for every figure of the page (who Insee leaves out);
 #   - `nom_propre`: the only profession reached carries the job's own name, so the figure needs no other label.
 #   - `ouverture` (31 December 2026): on a page with several professions and ONE private figure, that figure stood alone in the first
 #     sentence, and it was sometimes another job's (a « conseiller principal d'éducation » read the mean of the « Surveillants »). Both
@@ -230,6 +231,22 @@ PREMIERES = config.REPO_DATA / "metiers" / "salaires_premieres.csv"
 # teacher read 3,335 € before 30). The household nomenclature's own words, and who else is in the mean.
 LIBELLES = {"424A": "Moniteurs et éducateurs sportifs, sportifs professionnels"}
 COMPTE_AUSSI = {"424A": "Les sportifs professionnels y sont comptés avec les éducateurs sportifs."}
+
+# Owner, 31 December 2026: who the private file leaves out. Insee's own scope for DS_DERA_PRIVE_ANNUEL: « France, salariés du privé [...] hors
+# salariés de l'agriculture et des particuliers employeurs »; the file agrees (no activity « Agriculture, sylviculture et pêche », and the ones it
+# has add up to its total). A berger read the mean of the few « Ouvriers de l'élevage » that no farm employs. The farm, forestry and fishing
+# professions of the file, by their names; the public file has its own scope and gets no such sentence.
+_TERRE = "Les salariés des exploitations agricoles et forestières"
+HORS_CHAMP = {**dict.fromkeys(("381B", "381C", "471A", "471B", "480A", "533B", "691A", "691B", "691C", "691D", "691E", "691F"), _TERRE),
+              "692A": "Les salariés des entreprises de pêche et d'aquaculture"}
+
+
+def hors_champ(pcs: list[str]) -> str | None:
+    """The sentence on who is left out of the private figures of these professions, when it is the same for all of them; else None."""
+    qui = {HORS_CHAMP.get(p) for p in pcs}
+    if len(qui) != 1 or None in qui:
+        return None
+    return f"{qui.pop()} ne sont pas comptés dans {'ce chiffre' if len(pcs) == 1 else 'ces chiffres'}."
 
 
 def _table(path: Path, colonne: str) -> dict:
@@ -285,7 +302,13 @@ def for_metier(con, met_id: str, codes: list[dict], noms: tuple = ()) -> dict | 
         return x
     profs = [{**p, "libelle": LIBELLES.get(p["pcs"], p["libelle"]), **({"note": COMPTE_AUSSI[p["pcs"]]} if p["pcs"] in COMPTE_AUSSI else {})}
              for p in x["professions"]]
-    x = {**x, "professions": profs}
+    # who is left out: once for the page when it is true of every private figure, else beside each profession concerned
+    prives = [p for p in profs if p.get("prive")]
+    commun = hors_champ([p["pcs"] for p in prives])
+    for p in prives if not commun else []:
+        if note := hors_champ([p["pcs"]]):
+            p["note"] = note
+    x = {**x, "professions": profs, "notes": [commun] if commun else []}
     lues, propre = exceptions().get(met_id, (None, ""))
     if lues and {p["pcs"] for p in profs} <= lues:
         # « à son compte » stays true for a notaire (312B) or an ébéniste (214A): only the job's OWN profession, never its family's others
