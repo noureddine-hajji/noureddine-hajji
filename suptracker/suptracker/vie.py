@@ -519,7 +519,7 @@ _SIGNAL: dict = {}
 
 # An amount the line gives for students from outside the European Union only (the differentiated fee, 2,895 EUR in 2025) is
 # not the fee of the site's readers: 36 public formations at the national fee carried « frais à lire » for it (red team of A1).
-_HORS_UE = re.compile(r"hors\s+(?:de\s+l['’]\s*)?(?:ue\b|u\.e|union|europe|cee\b|eee\b|communaut)|extra[\s-]*communautaire|extra[\s-]*europ"
+_HORS_UE = re.compile(r"hors\s+(?:de\s+l['’]\s*|(?:de\s+la\s+)?zone\s+)?(?:ue\b|u\.e|union|europ|cee\b|eee\b|communaut)|extra[\s-]*communautaire|extra[\s-]*europ"
                       r"|non[\s-]+(?:europ|communautaire|ressortissants?\b)|(?:[ée]tudiants?|[ée]l[èe]ves?|candidats?)\s+(?:internationa(?:l|ux)|[ée]trangers?)\b", re.I)
 # « 178 € pour les étudiants de l'UE […]. Pour les autres, 2 909 € » (55565): « les autres » are those students only when the amount just
 # before was given « pour les étudiants de l'UE », without an income or grant condition (« les autres » could then be EU students)
@@ -527,6 +527,10 @@ _AUTRES = re.compile(r"\bpour\s+les\s+autres\b", re.I)
 _POUR_UE = re.compile(r"\bpour\s+les\s+(?:(?:[ée]tudiants?|[ée]l[èe]ves?|candidats?)\s+)?(?:ressortissants?\s+)?(?:de\s+l['’]\s*)?"
                       r"(?:ue\b|union\s+europ|eee\b|espace\s+[ée]conomique)(?!.*(?:bours|revenu|quotient|financ|altern|apprenti))", re.I | re.S)
 _CLAUSE = re.compile(r"[.;\n(]| - | / ")
+# « 2 895 € (étudiants hors UE) et 770 euros » (23250): a parenthesis opened right after an amount and closed before the next one is about the first
+_ENTRE = re.compile(r"\s*\([^()]*\)")
+# « + 105 € CVEC […] candidats étrangers Hors UE (2902€) » (23072): the CVEC is the same for every student, such words are never about it
+_CVEC_APRES = re.compile(r"\s*(?:de\s+(?:la\s+)?)?\(?\s*CVEC\b", re.I)
 FRAIS_TEXTE_MAX = 2000
 # Owner's list of 2026-12-13 (left open by the A1 red team): an amount the line says someone else pays (« pris en charge par la
 # région / le Conseil régional / les OPCO / l'État », « couverts par »), the fee of students NOT eligible to the Region's
@@ -582,7 +586,9 @@ def montants_cites(texte: str | None) -> list[tuple[int, bool]]:
     for i in range(len(ms) + 1):
         gap = t[ms[i - 1].end() if i else 0: ms[i].start() if i < len(ms) else len(t)]
         for h in _HORS_UE.finditer(gap):
-            after = i == 0 or (i < len(ms) and _CLAUSE.search(gap[:h.start()]) is not None)
+            p = _ENTRE.match(gap) if i else None
+            after = i == 0 or (i < len(ms) and not (p and h.start() < p.end())
+                               and (_CLAUSE.search(gap[:h.start()]) is not None or _CVEC_APRES.match(gap) is not None))
             j = i if after else i - 1
             if 0 <= j < len(ms):
                 hors[j] = True

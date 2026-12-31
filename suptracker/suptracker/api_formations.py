@@ -52,7 +52,7 @@ from . import immersion as IMM
 from .crosswalk import INFERRED
 from .indicators import PEER_METRICS
 from .schema import FIELD_BY_NAME, MENTION_FIELDS, SERIES_FIELDS
-from .api_socle import app, Campagne, _con, _DUCK, _json_bytes, _occupe, rows
+from .api_socle import app, Campagne, _con, _direct, _DUCK, _json_bytes, _occupe, rows
 
 
 def _record(cod: str, session: int | None) -> dict:
@@ -100,10 +100,31 @@ def _grouped(rec: dict) -> dict:
     return stages
 
 
-@app.get("/api/formation/{cod}")
-def formation(cod: str, session: Campagne = None):
+def formation(cod: str, session: int | None = None) -> dict:
     with TB.une_reponse():          # audit 12, lot 2: the blocks below ask the warehouse the same things many times over
         return _formation(cod, session)
+
+
+# 30 December 2026: the page of a formation (0.3 s, 130 KB) had no bound of its own. With many pages opened at once, some
+# were refused, others came after the page had given up, and the rest of the site waited. Three at a time now (two: slower; four: no
+# faster, and « Mes vœux » slower beside them); two students opening the same formation share one reading. The others wait in threads of
+# their own (garde.Fils), not in the 40 the rest of the site answers with, and at most FORMATION_WAIT seconds: with the reading itself,
+# under the 15 s the page waits (API_WAIT_MS); whoever is refused is asked again by the page. Nothing is kept: the CDN already keeps
+# each answer a day (cache.PUBLIC), and 8 MB would hold 60 formations of 14,000.
+FORMATION_PARALLEL, FORMATION_WAIT, FORMATION_QUEUE = 3, 10.0, 40
+FORMATION_GARDE = GD.Memo(1, FORMATION_PARALLEL, FORMATION_WAIT, FORMATION_QUEUE)
+FORMATION_FILS = GD.Fils("fiche", FORMATION_PARALLEL + FORMATION_QUEUE)
+
+
+@app.get("/api/formation/{cod}")
+async def formation_route(cod: str, session: Campagne = None):
+    def lire() -> bytes:
+        return FORMATION_GARDE.get(_DUCK["epoch"], (cod, session), lambda: _direct(formation(cod, session)).body)
+
+    try:
+        return Response(await FORMATION_FILS.appeler(lire), media_type="application/json")
+    except GD.Occupe:                                     # no turn in time: ask again (DuckDB's own limit: api_serveur, the same answer)
+        return _occupe()
 
 
 def _formation(cod: str, session: int | None):
