@@ -704,6 +704,21 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
 
 - 30 December 2026, PR 8.3: `api.py` is cut into ten parts by moving its code, as the decision of 29 December above allows. No address, answer or word
   changes (README, « The server in parts »).
+- **SC-07, a range per mention (owner, 30 December 2026)**: asked « J'adopte les fourchettes calculées pour chaque mention, avant l'arrivée des données 2026 ? », the owner
+  typed « oui, adopte les fourchettes par mention ». The message before the question said: announced right 8 times in 10, the range really held about 6 times in 10 for
+  a student without a mention in 2025; with a width per mention, about 7.5 in 10 without a mention and 9 in 10 with « très bien »; the price is clearly wider ranges without a
+  mention and with « assez bien »; when a range would be too wide, a sentence says so instead; no range shows today, only the method text changes. What it does: the « Repère » range of
+  the share of admits (« Où je me situe », bac général without an average) takes the errors of the student's own mention, and the page prints the coverage measured for that
+  mention. Measured: one width for every mention, announced at 80 %, held 58.5 % (sans mention), 62.8 % (assez bien), 86.0 % (bien) and 98.5 % (très bien) of the 2025 values.
+  Per mention: 73.9 / 75.2 / 76.9 / 84.4 %; as served 74.4 / 75.7 / 77.8 / 89.9 %. Average width in 2025: sans mention 20.5 to 30.9 points, assez bien 20.1 to 26.8,
+  bien 14.9 to 13.2, très bien 10.8 to 8.3; 16.6 to 19.8 over all, the ranges withheld included. Over the ranges really shown: 25.6 / 26.3 / 12.6 / 7.6 points.
+  2025 had been read before this choice: the method text's « testée sur 2025 sans l'avoir vue » is exact for the widths, not for the choice of one width per mention.
+  Claude's own choices under that yes, not put to the owner one by one: a range is at least one admit wide (« La fourchette de la part d'admis représente toujours au moins un admis. »); the threshold of half the scale for « trop peu d'élèves ou d'années
+  publiées pour une fourchette utile » (14.6 % of the formations sans mention); over a quarter, « fourchette large, car peu d'élèves ou peu d'années publiées » (over half of the
+  ranges sans mention or assez bien); « part des admis avec votre mention ou moins » (« part des admis sans mention » for a student without one) in place of
+  « votre mention ou moins »; the sentences added to the method text. Never an access rate by mention (candidates by mention are not published). No range shows before
+  `config.YEARS` gains 2026; it must be merged and the data rebuilt before that switch, freeze or not.
+
 - **30 December 2026, a shorter formation page (sprint 9.1): approved on the before/after screenshots (owner: « oui, publie la fiche formation plus
   courte », answering « Je publie la fiche formation plus courte telle que sur les captures ? »).** On every screen « Y entrer » opens on « Portes ouvertes,
   coût, dossier », then Plan B, and folds the other cards under their own titles. It changes two earlier decisions of the owner. (1) 4 December 2026,
