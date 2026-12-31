@@ -536,6 +536,8 @@ def tp4(c: Ctx):
                 if not low.startswith("244"):
                     bad.append(("the limit of the test was not applied", low))
                 code = con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year) LIMIT 1").fetchone()[0]
+                from suptracker import observatoire
+                observatoire._BUILD.clear()             # a kept Observatoire would answer 200 without computing anything
                 for url in (q(diplome="*", serie="bg", spe1=a, spe2=b, mention_bac="ab", lecture="true"), "/api/carte/couche",
                             "/api/search/codes?q=droit", f"/api/formation/{code}", "/api/observatoire", "/api/reconnaissance",
                             f"/api/journey/stage1?spe1={a}&spe2={b}"):

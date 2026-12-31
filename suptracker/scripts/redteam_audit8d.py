@@ -163,7 +163,7 @@ PROFILES = [
     ({"serie": "bt", "mention": "zz"}, False),
     ({"serie": "bt", "mention": "zz", "moyenne": 13.5}, True),
     ({"serie": "bp", "mention": "sansmention", "voie": "x"}, True),
-    ({"serie": "bt"}, True),
+    ({"serie": "bt"}, False),      # sprint 10: no mention at all was read « assez bien »
     ({"statut": "reorientation"}, True),
     ({"serie": "bg", "spe1": "<img>", "spe2": "SES"}, False),
     (None, False), ([1, 2], False), ("bg", False),

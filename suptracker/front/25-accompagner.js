@@ -216,7 +216,8 @@ function upFig(v, prof, reo, papier) {
 }
 // audit 8 (M. Dubois): ONE zone summary for the one-page list and the shared list: counts, « N solide(s), M incertaine(s) » named
 // like the badges below it (a sécurité drawn « Sécurité incertaine »: uncertain or a small cohort), the « aucune sécurité » alert
-function upZonesHtml(L, vx, prof) {
+// `note` (the one-page list only): what goes right after the count of the solid ones
+function upZonesHtml(L, vx, prof, note = "") {
   const z = L.zones, other = z.hors_profil + z.non_ouvert + z.indetermine + z.non_situe + (z.hors_carte || 0) + (z.nouvelle || 0), sure = L.securite_sure;
   // owner, 2026-12-16: the sécurités of « fiabilité forte » (the server's sure count, securite_sure: the alert's rule); each row
   // prints its own level, so the line stays one line on paper
@@ -230,7 +231,7 @@ function upZonesHtml(L, vx, prof) {
     : L.messages.some((m) => m.code === "filet_ouvert") ? `<p class="small">${esc(filetTxt(L, vx))}</p>` : "";
   const si = prof && !prof.academie ? vx.filter((v) => ouvertSiSecteur(v) || filetSiSecteur(v)).length : 0;      // « Accès très ouvert » cannot be read without the académie
   const zu = (k) => `<span class="nowrap">${zoneBadge(k)} ${fmt(z[k] || 0)}</span>`;      // a count never leaves its badge at the end of a line
-  return `<section class="card up-zones" aria-label="Zones de la liste"><p class="up-zline"><strong>Zones pour ce profil :</strong> ${zu("securite")}${so}${z.ouvert ? ` · ${zu("ouvert")}` : ""} · ${zu("cible")} · ${zu("ambitieux")} · autres ${fmt(other)}</p>${alert}${si ? `<p class="small">Pour ${si > 1 ? `${fmt(si)} licences` : "une licence"} de cette liste, la lecture dépend aussi de l'académie, qui n'est pas indiquée ici. C'est écrit à côté de ${si > 1 ? "leur" : "sa"} zone.</p>` : ""}
+  return `<section class="card up-zones" aria-label="Zones de la liste"><p class="up-zline"><strong>Zones pour ce profil :</strong> ${zu("securite")}${so}${z.ouvert ? ` · ${zu("ouvert")}` : ""} · ${zu("cible")} · ${zu("ambitieux")} · autres ${fmt(other)}</p>${note ? `<p class="small lic-note">${note}</p>` : ""}${alert}${si ? `<p class="small">Pour ${si > 1 ? `${fmt(si)} licences` : "une licence"} de cette liste, la lecture dépend aussi de l'académie, qui n'est pas indiquée ici. C'est écrit à côté de ${si > 1 ? "leur" : "sa"} zone.</p>` : ""}
       <p class="muted small">Une zone dit où se situe ce profil parmi les admis des campagnes ${yearsSpan()}, pas une chance d'admission.</p></section>`;
 }
 // audit 8 third pass (Karim): the one-page list keeps the apprenticeship vœux (voeuxApp), names only: no zone, no rate (none is
@@ -310,7 +311,8 @@ async function viewUnePage() {
     + (!withMoy && isNum(prof.moyenne) && !reo ? " · zones lues avec la moyenne (non affichée)" : "");
   const okRows = d.voeux.filter((v) => v.status !== "absente"), noms = vxNoms(okRows);
   const L = reo ? null : d.lecture;
-  const zones = reo ? "" : upZonesHtml(L, d.voeux, prof);
+  const seules = reo ? "" : licenceSeuleTxt(L, d.voeux, d.reussite_licence, serie);      // the footer's sentence is inside it
+  const zones = reo ? "" : upZonesHtml(L, d.voeux, prof, seules);
   const figHead = reo ? "Propositions reçues hors terminale" : serie === "bg" ? "Pour votre profil" : "Pour votre bac";   // audit 8 twelfth pass (m1)
   const rows = d.voeux.map((v) => {
     if (v.status === "absente" || (reo && !vxConnue(v))) return `<tr><td data-label="Formation" colspan="${reo ? 4 : 5}"><span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${esc(d.session)}</span></td></tr>`;
@@ -333,7 +335,7 @@ async function viewUnePage() {
   ${zones}
   <section class="card"><h2>${vxTitre(d.voeux)}</h2>
     <div class="scroll"><table class="stack up-table"><tr class="stack-head"><th>Formation</th>${reo ? "" : "<th>Zone</th>"}${reo ? `<th class="num">${esc(figHead)}</th><th class="num">${TOUS_HEAD}</th>` : `<th class="num">${TOUS_HEAD}</th><th class="num">${esc(figHead)}</th>`}<th>Le jury regarde surtout</th></tr>${rows}</table></div>
-    <p class="small up-foot">${lpsListe(d.voeux) ? `${lpsListe(d.voeux, false)} ` : ""}${!reo && licenceDe(d.voeux) && d.reussite_licence ? `${licencePhrase(d.reussite_licence, prof.serie)}. ` : ""}${reo ? "Des parts de candidats des campagnes passées" : "Des parts d'admis des campagnes passées"}, pas des chances d'admission.${reo ? "" : "<span class=\"print-only\"> Les parts d'admis sous une moyenne ou une mention sont des estimations du site.</span>"}${reo ? "" : " La zone croise deux chiffres : le taux d'accès lu pour ce bac et la part des admis à cette mention ou moins."}${tousNote(d.voeux, "span")} « Le jury regarde surtout » : le critère auquel la fiche Parcoursup donne le plus de poids${META && META.jury && META.jury.session ? ` (fiches de la campagne ${esc(META.jury.session)})` : ""}. La fiche Parcoursup de chaque formation fait foi.</p></section>
+    <p class="small up-foot">${lpsListe(d.voeux) ? `${lpsListe(d.voeux, false)} ` : ""}${!reo && !seules && licenceDe(d.voeux) && d.reussite_licence ? `${licencePhrase(d.reussite_licence, prof.serie)}. ` : ""}${reo ? "Des parts de candidats des campagnes passées" : "Des parts d'admis des campagnes passées"}, pas des chances d'admission.${reo ? "" : "<span class=\"print-only\"> Les parts d'admis sous une moyenne ou une mention sont des estimations du site.</span>"}${reo ? "" : " La zone croise deux chiffres : le taux d'accès lu pour ce bac et la part des admis à cette mention ou moins."}${tousNote(d.voeux, "span")} « Le jury regarde surtout » : le critère auquel la fiche Parcoursup donne le plus de poids${META && META.jury && META.jury.session ? ` (fiches de la campagne ${esc(META.jury.session)})` : ""}. La fiche Parcoursup de chaque formation fait foi.</p></section>
   ${voeuxApp.get().length ? `<section class="card up-app" id="up-app"><h2>Mes vœux en apprentissage (${fmt(voeuxApp.get().length)})</h2><p class="muted small">Lecture…</p></section>` : ""}
   <section class="card" id="vx-verifier"><p class="muted small">Vérification de votre liste…</p></section>
   <section class="card up-talk"><h2>À en parler</h2><div class="up-grid"><div class="up-left">

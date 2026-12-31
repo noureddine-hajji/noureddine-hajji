@@ -660,7 +660,7 @@ process.stdout.write(JSON.stringify(data.map((g) => grilleCard(g))));"""
     vf = top(c.js, "viewFormation")
     if "grilleCard(d.grille)" not in vf or 'const juryHtml = grHtml + crHtml + repHtml ? (isReo(store.get("profile", null)) ? JURY_REO : "") + grHtml + crHtml + repHtml : "";' not in vf or 'kind: "grille"' not in vf:
         bad.append("the jury tab does not put the grid first")
-    if 'd.jury_tab.kind === "grille" ? `Comment votre dossier sera examiné' not in top(c.js, "summaryBand"):
+    if 'd.jury_tab.kind === "grille" ? `Comment votre dossier sera examiné' not in top(c.js, "enBrefCard"):
         bad.append("the summary link does not name the grid")
     return not bad, f"3 cards rendered; {bad[:4]}"
 
@@ -801,7 +801,7 @@ process.stdout.write(JSON.stringify([juryMerged(D.g, D.rp), juryMerged(D.g2, D.r
             or "const grHtml = both ? juryMerged(d.grille, d.rapport) : grilleCard(d.grille);" not in vf \
             or 'const repHtml = both ? "" : juryCard(d.rapport)' not in vf or 'kind: "both"' not in vf:
         bad.append("the jury tab does not merge the two sources")
-    if 'd.jury_tab.kind === "both"' not in top(c.js, "summaryBand"):
+    if 'd.jury_tab.kind === "both"' not in top(c.js, "enBrefCard"):
         bad.append("the summary link does not name both sources")
     return not bad, f"{bad[:4]}"
 

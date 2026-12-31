@@ -74,6 +74,13 @@ def node(prog: str, data=None):
 
 
 # ------------------------------------------------------------------------------------------------------------- SX1 Explorer
+RETOUR = '<a class="btnlink primary pf-retour" href="#/f/1">Revenir</a>'
+SUITE = [[("#/parcours", "Voir où je me situe", "Les filières qui recrutent votre profil, puis leurs formations avec votre zone."),
+          ("#/carte", "Chercher une formation", "Vous avez déjà une idée : un diplôme, une ville, une école."),
+          ("#/interets", "Je ne sais pas quoi faire", "Partez de ce que vous aimez.")],
+         [("#/reorientation", "Voir les formations", ""), ("#/interets", "Je ne sais pas quoi faire", "")]]
+
+
 @check("SX1 Explorer opens the search page")
 def sx1(c: Ctx):
     bad = []
@@ -90,8 +97,29 @@ def sx1(c: Ctx):
     vp = top(c.js, "viewProfil")
     if '<a class="btnlink" href="#/carte">Explorer les formations</a>' not in vp or 'href="#/">Explorer' in vp:
         bad.append("Mon profil's Explorer link")
-    if not re.search(r'\$\{justSaved \? ` <a class="pf-next" href="\$\{isReo\(p\) \? "#/reorientation" : "#/parcours"\}">Étape suivante', vp):
+    # owner, 2026-12-30: real buttons after the first save, in the approved words; the way back to the formation stays the first
+    if '${justSaved ? pfSuite(p, retour) : ""}`' not in vp or "${retour && !justSaved ?" not in vp:
         bad.append("no next step after the first save")
+    if """${justSaved ? "" : isReo(p) ? '<a class="btnlink" href="#/reorientation">""" not in vp:
+        bad.append("the same buttons twice on the page")
+    try:
+        o = node(defs(c.js, ["isReo", "pfSuite"]) + "\nprocess.stdout.write(JSON.stringify(IN.map(([p, r]) => pfSuite(p, r))));",
+                 [[p, r] for p in ({"statut": "terminale"}, {"statut": "reorientation"}) for r in ("", RETOUR)])
+    except Exception as e:  # noqa: BLE001
+        return False, f"does not run: {str(e)[-300:]}"
+    for i, h in enumerate(o):
+        liens = re.findall(r'<a class="btnlink( primary)?(?: pf-retour)?" href="([^"]+)"(?: aria-describedby="([^"]+)")?>([^<]+)</a>(?:<p class="small" id="([^"]+)">([^<]+)</p>)?', h)
+        want = ([("#/f/1", "Revenir", "")] if i % 2 else []) + SUITE[i // 2]
+        if [(x[1], x[3], x[5]) for x in liens] != want or any(x[2] != x[4] for x in liens) or h.count("<a ") != len(want):
+            bad.append(("the steps", i, liens))
+        if [bool(x[0]) for x in liens] != [True] + [False] * (len(want) - 1) or "<h2>Et maintenant ?</h2>" not in h:
+            bad.append(("one yellow button, the first", i))
+    pages = top(c.js, "TAB_OF")
+    if any(f"{p[0][2:]}:" not in pages for s in SUITE for p in s):
+        bad.append("a step leads to a page the site does not have")
+    css = (STATIC / "style.css").read_text()
+    if not re.search(r"^\.btnlink \{[^}]*min-height: 44px;", css, re.M) or re.search(r"\.pf-suite[^{]*\{[^}]*(min-)?height:", css):
+        bad.append("a button under 44 px")
     return not bad, f"{len(bad)} problems {bad}"
 
 
@@ -344,7 +372,13 @@ def _mut(s: str, old: str, new: str) -> str:
 def mutants(js: str, html: str, py: str):
     yield "SX1", "menu to the home", dict(html=_mut(html, 'href="#/carte" data-tab="home"', 'href="#/" data-tab="home"'))
     yield "SX1", "guide to the home", dict(js=_mut(js, '{ key: "explorer", titre: "Explorer les formations", href: "#/carte" }', '{ key: "explorer", titre: "Explorer les formations", href: "#/" }'))
-    yield "SX1", "no next step", dict(js=_mut(js, '${justSaved ? ` <a class="pf-next"', '${false ? ` <a class="pf-next"'))
+    yield "SX1", "no next step", dict(js=_mut(js, "${justSaved ? pfSuite(p, retour)", "${false ? pfSuite(p, retour)"))
+    yield "SX1", "the bac's step offered to an adult", dict(js=_mut(js, 'const pas = isReo(p) ? [["#/reorientation"', 'const pas = false ? [["#/reorientation"'))
+    yield "SX1", "the way back after the others", dict(js=_mut(js, "<h2>Et maintenant ?</h2>${retour}${pas.map(", "<h2>Et maintenant ?</h2>${pas.map("))
+    yield "SX1", "two yellow buttons", dict(js=_mut(js, '${i || retour ? "" : " primary"}', '${i ? "" : " primary"}'))
+    yield "SX1", "the search named, the empty list opened", dict(js=_mut(js, '["#/carte", "Chercher une formation"', '["#/voeux", "Chercher une formation"'))
+    yield "SX1", "the same buttons twice", dict(js=_mut(js, """${justSaved ? "" : isReo(p) ? '<a class="btnlink\"""", """${isReo(p) ? '<a class="btnlink\""""))
+    yield "SX1", "a help line lost", dict(js=_mut(js, '"Je ne sais pas quoi faire", "Partez de ce que vous aimez."', '"Je ne sais pas quoi faire"'))
     yield "SX2", "glued words", dict(js=_mut(js, '<span class="zw-long">&nbsp;cette zone</span>', '<span class="zw-long">cette zone</span>'))
     yield "SX3", "typed order ignored", dict(js=_mut(js, "return [...hits, ...x.formations.filter((c) => !hits.includes(c))];", "return x.formations;"))
     yield "SX3", "unmatched dropped", dict(js=_mut(js, "return [...hits, ...x.formations.filter((c) => !hits.includes(c))];", "return hits.length ? hits : x.formations;"))

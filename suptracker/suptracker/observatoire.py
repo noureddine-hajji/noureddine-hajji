@@ -39,9 +39,11 @@ Nothing here is read for a student: no profile, no parameter, one shared-cached 
 from __future__ import annotations
 
 import unicodedata
+from copy import deepcopy
 from statistics import median
 
 from . import carte as CA
+from . import tables as TB
 from . import tension as TE
 
 MIN_TYPE = 20               # formations of a type in every campaign to follow its trend
@@ -169,7 +171,16 @@ def profils(con, sessions: list) -> dict:
     return {"filles": filles, "bacs": bacs, "mentions": mentions, "mentions_avant": first}
 
 
+_BUILD: dict = {}
+
+
 def build(con) -> dict:
+    """The three overviews, computed once per warehouse (half a second otherwise, at every request of /observatoire and of
+    /api/observatoire); the caller gets its own copy."""
+    return deepcopy(TB.kept(_BUILD, con, "observatoire", lambda: _build(con)))
+
+
+def _build(con) -> dict:
     rows = _rows(con)
     sessions = sorted({r[0] for r in rows})
     if not sessions:

@@ -21,6 +21,9 @@ PETITE = 20           # under 20 rows, only an empty table counts
 GROUPES = ("session", "annee", "carto_session", "year")
 TROP = 40             # a column with more values than this is not a campaign
 OCTETS = 1000         # a one-row table under this size is a setting, not a store
+# stores that empty by themselves: the open days' agenda holds one season, and starts again on 2 May (jpo.current_season); the tables
+# it is made from are counted
+PAS_PESES = {"rapport_textes.duckdb:main.jpo_agenda"}
 # "base.duckdb:schema.table" -> why the fall is wanted; taken out by the next pull request
 BAISSES_VOULUES: dict[str, str] = {}
 # tables fed only by optional sources of config.DATASETS: « a failed download never blocks the refresh »
@@ -55,7 +58,7 @@ def relever(data: Path) -> dict[str, int]:
                 g = next((c for w in GROUPES for c, _ in cols if c.lower() == w), None)
                 if g and n >= PETITE:
                     par = con.execute(f"SELECT CAST({_nom(g)} AS VARCHAR), count(*) FROM {q} WHERE {_nom(g)} IS NOT NULL GROUP BY 1").fetchall()
-                    if 1 < len(par) <= TROP:
+                    if len(par) <= TROP:
                         out.update({f"{k}#{g}={v}": m for v, m in par})
         finally:
             con.close()
@@ -68,12 +71,12 @@ def pertes(avant: dict[str, int], apres: dict[str, int], voulues: dict[str, str]
     refus, dits = [], []
 
     def valeurs(d, t, col):
-        return {x.split("=", 1)[1] for x in d if x.startswith(f"{t}#{col}=")}
+        return {x.split("=", 1)[1]: c for x, c in d.items() if x.startswith(f"{t}#{col}=")}
     for k, n in sorted(avant.items()):
         t, _, groupe = k.partition("#")
         m = apres.get(k)
         if groupe == "octets":
-            if n < OCTETS:
+            if n < OCTETS or t in PAS_PESES:
                 continue
         elif groupe:
             if n < PETITE or t.endswith("_audit"):    # a handful of rows, or a list of what was set aside: free to move
@@ -85,6 +88,11 @@ def pertes(avant: dict[str, int], apres: dict[str, int], voulues: dict[str, str]
                     dits.append(f"{k}: {n} before, the oldest campaign left as a new one came")
                     continue
                 m = 0
+            # a table that keeps one row per formation at its newest session (the map), or each sector's newest file: the rows moved on
+            plus = sum(c for w, c in b.items() if w > v) - sum(c for w, c in a.items() if w > v)
+            if m is not None and m < n * PART and plus >= n - m:
+                dits.append(f"{k}: {n} before, {m} now, {plus} more in the sessions after it")
+                continue
         if m is None:
             if not groupe:
                 dits.append(f"{k}: {n} before, no longer made")
