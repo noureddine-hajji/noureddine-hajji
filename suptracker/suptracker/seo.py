@@ -899,7 +899,8 @@ def nouvelle_body(n: dict, autres: list[dict] | None = None, lps: bool = False, 
     """Audit 10, PR 2: the server page of a formation new on the newest Parcoursup map (nouvelle.py): names, no figure of the ministry, the
     fiche. Audit 14: the rate of its first campaign and its fees, as the app's page prints them."""
     sv = n.get("taux_suivant")
-    taux = (f'<p>Taux d\'accès {esc(sv["session"])} : <strong>{esc(pct(sv["taux"]))}</strong>, tous les candidats, phase principale{suivant_peu(sv)}.</p>' if sv else "")
+    taux = (f'<p>Taux d\'accès {esc(sv["session"])} : <strong>{esc(pct(sv["taux"]))}</strong>, tous les candidats, phase principale{suivant_peu(sv)}.</p>'
+            f'<p class="muted small">{CAVEAT}</p>' if sv else "")          # sprint 12.3: the site's caveat beside every rate it prints
     lignes = "".join(f'<li>{esc(x["rubrique"])} : {esc(x["texte"])}</li>' for x in (frais or {}).get("lignes") or [])
     cout = f'<section class="card"><h2>{esc(frais["titre"])}</h2><ul>{lignes}</ul><p class="muted small">Source : la fiche Parcoursup.</p></section>' if lignes else ""
     fiche = f' · <a href="{esc(n["fiche_url"])}" rel="noopener">Fiche Parcoursup</a>' if n.get("fiche_url") else ""

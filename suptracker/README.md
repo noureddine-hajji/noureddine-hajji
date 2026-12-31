@@ -9861,7 +9861,11 @@ Removals: none so far.
 - **In the app**, the title of the page a search engine opened stays until the student moves (`a11yAfterRoute`).
 - **Google Search Console.** The owner's proof file answers at the root (`/google5a62cea0cce6a333.html`, `api.GOOGLE_PREUVE`), byte for byte;
   removing it ends the declaration. Then submit `/sitemap.xml` there.
-- Red team `scripts/redteam_google11.py` (GO1-GO9, 23 mutants, `--real`, `--browser`), `tests/test_google11.py`.
+- **The caveat beside every rate (sprint 12.3, 31 December 2026).** The pages of the new 2027 formations printed the rate of their first
+  campaign without « Des résultats des campagnes passées, pas des chances d'admission. » (710 pages of 1,704; every other page type of the
+  sitemap already had it). They print it right under the rate. GO10 reads every page type of the sitemap: an access rate without the
+  sentence fails, and so does a page type the check does not know.
+- Red team `scripts/redteam_google11.py` (GO1-GO10, 28 mutants, `--real`, `--browser`), `tests/test_google11.py`.
 
 ## Harvests that cannot write in the repository (audit 11, PR 9)
 
