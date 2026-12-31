@@ -364,7 +364,7 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   Red team `redteam_guide.py` (GU1-GU8).
 - **Accessibility, WCAG 2.1 AA (sprint R8, owner 2026-11-12).** `<main id="view" tabindex="-1">` is NEVER a live region; one
   `#sr-status` (role status) says "Page : <h1>"; after every navigation (`route` -> `routeView` -> `a11yAfterRoute`, errors included)
-  the tab title is "<h1> — SupCompass" and the focus moves to the h1 (not on the first load; a list changed at the keyboard keeps it, « Chargement… » beside it until its page comes: `listeVers`; the gestures that go through `auClavier` move the focus at the keyboard only, `redteam_focus_listes.py`); a route the student left before it ended (`routeSeq`) never moves the focus,
+  the tab title is "<h1> — SupCompass" and the focus moves to the h1 (not on the first load; a list changed at the keyboard keeps it, « Chargement… » beside it until its page comes: `listeVers`; the gestures that go through `auClavier` move the focus at the keyboard only; « Mes vœux » drawn again by a gesture keeps its place, `tientPlace`: `redteam_focus_listes.py`); a route the student left before it ended (`routeSeq`) never moves the focus,
   announces or shows its error (Codex). Every page has exactly one h1, headings
   in order. A skip link is the first Tab stop. `.scroll` tables become focusable named regions (`a11yScrollRegions`, unique names).
   Every table drawn gets its headers' `scope`, its rows' headers and a name by one rule (`a11yTables`, RGAA 5.4/5.6/5.7; `redteam_tableaux.py`): never by hand.

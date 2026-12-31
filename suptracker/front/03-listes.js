@@ -42,11 +42,13 @@ function gardeFocus(done, sels, msg, bouge = true) {     // bouge = false: the c
     const to = sels.map((q) => (typeof q === "function" ? q() : $view.querySelector(q))).find((x) => x && !x.disabled);
     if (!to) return;
     if (!/^(BUTTON|A|INPUT|SELECT|SUMMARY)$/.test(to.tagName) && !to.hasAttribute("tabindex")) to.setAttribute("tabindex", "-1");
+    if (gardeFocus.place) gardeFocus.place.vise();                      // « Mes vœux » drawn again: the student back at their place first
     to.focus({ preventScroll: true });
     // audit 10, PR 9: after « Retirer » the focused heading was above the screen: brought back only when it is out of it
     const r = to.getBoundingClientRect();
     const hors = r.bottom < 0 || r.top > window.innerHeight, coupe = r.top < 0 && r.height < window.innerHeight;     // coupe: a title half out of the screen
     if (bouge && geste === gardeFocus.geste && (hors || coupe)) to.scrollIntoView({ block: !hors ? "nearest" : gardeFocus.clavier && r.height > window.innerHeight ? "start" : "center" });      // at the keyboard, taller than the screen (a vœu stacked on a phone): from its top
+    if (gardeFocus.place) gardeFocus.place.suit(to);                    // then held there while its other cards come
   });
 }
 // a student who scrolled while a slow answer came keeps the place they scrolled to

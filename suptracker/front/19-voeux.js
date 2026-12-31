@@ -146,8 +146,9 @@ function plusHautClos(cal, today) {
 }
 // a formation added from the page itself: the page is drawn again, the change is said, and at the keyboard the student stays near the place of the button
 function vxAjoute(cod, sels) {
-  const avant = voeux.has(cod), seq = routeSeq;
+  const avant = voeux.has(cod), seq = routeSeq, y = window.scrollY;      // y before the profile's bar, above the page, is drawn again
   if (!voeux.add(cod)) return false;
+  tientPlace(y);
   // another page opened before this one is drawn again: nothing is said over its title
   gardeFocus(viewVoeux().then(() => seq === routeSeq || new Promise(() => {})), auClavier(...sels, "#vx-h", "h1"), listeDit(avant, true, voeux.get().length, "votre liste de vœux"));
   return true;
@@ -257,7 +258,7 @@ async function viewVoeux() {
   track("liste", { sure: L.securite_sure > 0 });
   loadJpoListe(ids, marker);
   loadAppVoeux(marker);                                                 // PR 18: the separate apprenticeship list
-  $view.querySelectorAll("[data-vxdel]").forEach((el) => { el.onclick = () => voeuAction(el.dataset.vxdel, viewVoeux, ["#vx-h", "h1"]); });
+  $view.querySelectorAll("[data-vxdel]").forEach((el) => { el.onclick = () => { tientPlace(window.scrollY); voeuAction(el.dataset.vxdel, viewVoeux, ["#vx-h", "h1"]); }; });
   bindShare(ids, store.get("profile", null) ? prof : null);             // sprint 22: never a default profile (review)
   bindTransfer();                                                       // PR 17: the same person, on another device
   $view.querySelectorAll("[data-vxplanb]").forEach((el) => {

@@ -811,11 +811,13 @@ function gardeFocus(done, sels, msg, bouge = true) {     // bouge = false: the c
     const to = sels.map((q) => (typeof q === "function" ? q() : $view.querySelector(q))).find((x) => x && !x.disabled);
     if (!to) return;
     if (!/^(BUTTON|A|INPUT|SELECT|SUMMARY)$/.test(to.tagName) && !to.hasAttribute("tabindex")) to.setAttribute("tabindex", "-1");
+    if (gardeFocus.place) gardeFocus.place.vise();                      // « Mes vœux » drawn again: the student back at their place first
     to.focus({ preventScroll: true });
     // audit 10, PR 9: after « Retirer » the focused heading was above the screen: brought back only when it is out of it
     const r = to.getBoundingClientRect();
     const hors = r.bottom < 0 || r.top > window.innerHeight, coupe = r.top < 0 && r.height < window.innerHeight;     // coupe: a title half out of the screen
     if (bouge && geste === gardeFocus.geste && (hors || coupe)) to.scrollIntoView({ block: !hors ? "nearest" : gardeFocus.clavier && r.height > window.innerHeight ? "start" : "center" });      // at the keyboard, taller than the screen (a vœu stacked on a phone): from its top
+    if (gardeFocus.place) gardeFocus.place.suit(to);                    // then held there while its other cards come
   });
 }
 // a student who scrolled while a slow answer came keeps the place they scrolled to
@@ -9348,8 +9350,9 @@ function plusHautClos(cal, today) {
 }
 // a formation added from the page itself: the page is drawn again, the change is said, and at the keyboard the student stays near the place of the button
 function vxAjoute(cod, sels) {
-  const avant = voeux.has(cod), seq = routeSeq;
+  const avant = voeux.has(cod), seq = routeSeq, y = window.scrollY;      // y before the profile's bar, above the page, is drawn again
   if (!voeux.add(cod)) return false;
+  tientPlace(y);
   // another page opened before this one is drawn again: nothing is said over its title
   gardeFocus(viewVoeux().then(() => seq === routeSeq || new Promise(() => {})), auClavier(...sels, "#vx-h", "h1"), listeDit(avant, true, voeux.get().length, "votre liste de vœux"));
   return true;
@@ -9459,7 +9462,7 @@ async function viewVoeux() {
   track("liste", { sure: L.securite_sure > 0 });
   loadJpoListe(ids, marker);
   loadAppVoeux(marker);                                                 // PR 18: the separate apprenticeship list
-  $view.querySelectorAll("[data-vxdel]").forEach((el) => { el.onclick = () => voeuAction(el.dataset.vxdel, viewVoeux, ["#vx-h", "h1"]); });
+  $view.querySelectorAll("[data-vxdel]").forEach((el) => { el.onclick = () => { tientPlace(window.scrollY); voeuAction(el.dataset.vxdel, viewVoeux, ["#vx-h", "h1"]); }; });
   bindShare(ids, store.get("profile", null) ? prof : null);             // sprint 22: never a default profile (review)
   bindTransfer();                                                       // PR 17: the same person, on another device
   $view.querySelectorAll("[data-vxplanb]").forEach((el) => {
@@ -11666,7 +11669,7 @@ async function viewVoeuxReo(ids, prof, overTen = "") {
   loadVerifier(ids, marker, { noms, securite: null });
   loadJpoListe(ids, marker);
   loadAppVoeux(marker);                                                 // PR 18: the separate apprenticeship list
-  $view.querySelectorAll("[data-vxdel]").forEach((el) => { el.onclick = () => voeuAction(el.dataset.vxdel, viewVoeux, ["#vx-h", "h1"]); });
+  $view.querySelectorAll("[data-vxdel]").forEach((el) => { el.onclick = () => { tientPlace(window.scrollY); voeuAction(el.dataset.vxdel, viewVoeux, ["#vx-h", "h1"]); }; });
   bindShare(ids, store.get("profile", null) ? prof : null);             // sprint 22: never a default profile (review)
   bindTransfer();                                                       // PR 17: the same person, on another device
 }
@@ -13773,6 +13776,40 @@ function retour(y, textes, i, muet) {                // muet: the first page loa
   if (vue) { vue.observe($view); vue.observe(document.body); }      // the body too: the profile's bar, above the page, comes and goes
   return la;
 }
+// January 2027: « Mes vœux » drawn again by a gesture made on it (a vœu added, removed). For a moment the page is only « Lecture de votre liste… », then its
+// cards come one by one, some above the student. The browser cuts `scrollY` to the short page, and only some put it back (Chromium 158 does, 141 does
+// not): the student was left near the top, or at the very end of the page. The same `scrollY` here, whatever the order and the delay of the answers;
+// once an element has the focus (`gardeFocus`, then Tab), that element at the same height. Until the student scrolls or presses another control
+function tientPlace(y) {
+  tenue?.fini();
+  const seq = routeSeq, racine = document.documentElement, cause = window.event;      // cause: the press that draws the page again, still on its way to the window
+  let sur = null, haut = 0, pose = y, long = 0, tab = false;
+  const vise = () => {
+    if (routeSeq !== seq) return;
+    const ecart = sur && sur.isConnected && enVue(sur) ? sur.getBoundingClientRect().top - haut : y - window.scrollY;
+    if (ecart > 0.4 || ecart < -0.4) window.scrollBy(0, ecart);
+    pose = window.scrollY; long = racine.scrollHeight;
+    if (sur) y = pose;
+  };
+  const suit = (e) => { sur = e; haut = e.getBoundingClientRect().top; y = pose = window.scrollY; long = racine.scrollHeight; };
+  const vue = typeof ResizeObserver === "function" ? new ResizeObserver(vise) : null, appuis = ["wheel", "touchstart", "pointerdown", "click", "keydown"];
+  const fini = () => { tenue = gardeFocus.place = null; racine.style.overflowAnchor = ""; if (vue) vue.disconnect(); for (const ev of appuis) window.removeEventListener(ev, appui); };
+  const appui = (e) => {
+    if (e === cause) return;
+    if (e.key === "Tab") {                             // the next control takes the place of the one before, once the browser has shown it
+      tab = true;
+      return requestAnimationFrame(() => { tab = false; const x = document.activeElement; if (seq === routeSeq && x && $view.contains(x)) suit(x); });
+    }
+    // a second press on a button that is gone, a key that scrolls nothing: the place is kept
+    const vide = e.type !== "wheel" && !(e.target.closest && e.target.closest("a,button,summary,label,input,select,textarea"));
+    if (e.key ? /^(Enter|Shift|Control|Alt|Meta)$/.test(e.key) && vide : vide) return;
+    fini();
+  };
+  for (const ev of appuis) window.addEventListener(ev, appui, { passive: true });
+  racine.style.overflowAnchor = "none";
+  tenue = gardeFocus.place = { fini, vise, suit, posee: () => Math.abs(window.scrollY - y) < 2, defile: () => { if (!tab && racine.scrollHeight === long && Math.abs(window.scrollY - pose) > 2) fini(); } };
+  if (vue) for (const x of [$view, document.body]) vue.observe(x);
+}
 // the phone turned: its wide screen has the bubble again, and turned back, the panel
 if (typeof matchMedia === "function") matchMedia("(max-width: 720px)").addEventListener?.("change", () => {
   const el = document.getElementById("tip-panneau"), t = el && el.tipDe;
@@ -13856,9 +13893,10 @@ function retourAttendu(de, pose) {
 let scrollSave = 0, routeBackTo = null, routeBackR = [], routeBackI = null, routeDe = null;   // the place, its texts (`reperes`), the « i » left for its method: restored by a11yAfterRoute, which only the route still current reaches
 let premiereAdresse = location.href;                // the page this tab opened on, or was reloaded on
 let charge = null;                                   // the page being loaded: the student's gestures so far, the page it replaces, and « lu » once the student scrolls in it
-function placeGarde() {                              // never what the student did not choose: the page before, a place being put back
+function placeGarde() {                              // never what the student did not choose: the page before, a place being put back, a page cut short (`posee`)
   clearTimeout(scrollSave);
-  if (tenue || (charge && !charge.lu)) return;
+  if (!tenue?.posee?.())
+    if (tenue || (charge && !charge.lu)) return;
   if (!routedOnce && !window.scrollY) return;      // nothing drawn yet: the top of « Chargement… » is no place to come back to (a link to a section would stay there)
   try { history.replaceState({ ...(history.state || {}), y: Math.round(window.scrollY), r: reperes() }, ""); } catch (e) { /* ignore */ }
 }

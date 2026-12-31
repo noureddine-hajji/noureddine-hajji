@@ -838,3 +838,6 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   choice. Until its page comes, the figures before it stand under the new choice: « Chargement… », words the site already had, is shown beside the list. An
   independent review scored the first versions 74/100 and 82/100, the corrected ones 92/100 then 94/100 (`redteam_focus_listes.py`). Added after that last review: the text of
   an « i » closed with Escape, on the card of the map, stays closed when the late figures come.
+  The first full run on GitHub (Chromium 141; 158 where it was written) then showed that « Mes vœux », drawn again after a vœu added or removed, left the student near the top or at the end of
+  the page: true for a student with such a browser, and before this change too. The place is now kept, also after a removal (`tientPlace`), whose title was pushed off the screen in every version. The same words
+  and cards, in the same order. Not reviewed again.
