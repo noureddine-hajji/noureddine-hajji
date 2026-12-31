@@ -32,6 +32,7 @@ from pathlib import Path
 import duckdb
 
 from . import aides, config
+from . import sources as SRC
 from .nomenclatures import fold
 
 MEASURE = "SALAIRE_NET_EQTP_MENSUEL_MOYENNE"
@@ -222,7 +223,7 @@ def for_codes(con, codes: list[dict]) -> dict | None:
 #   - `ouverture` (31 December 2026): on a page with several professions and ONE private figure, that figure stood alone in the first
 #     sentence, and it was sometimes another job's (a « conseiller principal d'éducation » read the mean of the « Surveillants »). Both
 #     sectors are sent, first the one of the profession closest to the job (data/metiers/salaires_premieres.csv, read by hand too).
-#   - `lien` = "insee" (owner, 31 December 2026): for 62 jobs the official chain ends at another job, or at nothing, while Insee's own list of
+#   - `lien` = "insee" (owner, 31 December 2026): for 63 jobs the official chain ends at another job, or at nothing, while Insee's own list of
 #     the titles each profession contains names the job, a close title, another name Onisep gives it or the competition that leads to it. One line per job
 #     in data/metiers/salaires_liens.csv: its professions, their sector, the title that proves each, the note the page prints.
 # The two tables read above hold for the professions they were read with: a job that one day reaches a new one gets its figures back. They are read next to
@@ -233,6 +234,14 @@ LIENS = config.REPO_DATA / "metiers" / "salaires_liens.csv"
 # Owner, 31 December 2026 (« oui, affiche la phrase de l'Onisep avec l'avertissement »): Onisep's own sentence on a beginner's GROSS salary, quoted
 # as printed, never converted, never mixed with Insee's NET means, in a block of its own. Read by hand, one job per line.
 DEBUTANT = config.REPO_DATA / "metiers" / "salaires_debutant.csv"
+# Owner, 31 December 2026 (« ok préviens-moi quand les fiches armées et droit sont en prod », on the documents he sent that day): Insee's files leave
+# out the military and the own-account professions, two ministries publish their pay. Quoted, one category or one profession per line, never mixed:
+#   - SOLDES: the 32 jobs Onisep gives to the military alone, each with its category (none when its sheet names no rank) and Onisep's words that
+#     prove it; SOLDES_CATEGORIES: the mean, the median and the first and ninth deciles of the five categories (armed forces 2023, gendarmerie 2022);
+#   - DROIT: five legal professions on their own account, the median and the quartiles of the OFFICES' result per professional, in thousands of euros.
+SOLDES = config.REPO_DATA / "metiers" / "soldes_metiers.csv"
+SOLDES_CATEGORIES = config.REPO_DATA / "metiers" / "soldes_categories.csv"
+DROIT = config.REPO_DATA / "metiers" / "revenus_droit.csv"
 
 # The official label of 424A counts two groups; the Insee salary file prints only « Sportifs professionnels » (a swimming
 # teacher read 3,335 € before 30). The household nomenclature's own words, and who else is in the mean.
@@ -297,6 +306,53 @@ def debutants() -> dict:
         return {}
 
 
+def _lignes(path: Path, cle: str = "met_id") -> dict:
+    """{key: its line}. A missing file: no figure from it, and the job falls back on what the tables of Insee say of it."""
+    try:
+        with open(path, encoding="utf-8", newline="") as f:
+            return {r[cle]: r for r in csv.DictReader(f)}
+    except OSError:
+        return {}
+
+
+@functools.lru_cache(maxsize=1)
+def soldes() -> dict:
+    """The military jobs, each with the lines of its categories (0, 1 or 2 of them). A job whose category has no line is left out."""
+    cats = _lignes(SOLDES_CATEGORIES, "cle")
+    return {m: {**r, "lignes": [cats[c] for c in r["categories"].split()]} for m, r in _lignes(SOLDES).items() if set(r["categories"].split()) <= set(cats)}
+
+
+@functools.lru_cache(maxsize=1)
+def droit() -> dict:
+    return _lignes(DROIT)
+
+
+def solde(met_id: str) -> dict | None:
+    """What the ministry of the Armed Forces publishes for the category of ONE military job: its own figures, to the euro (the gendarmerie prints
+    cents). Two categories stand side by side, never a range nor a mean of both; none when Onisep's sheet names no rank."""
+    r = soldes().get(met_id)
+    if not r:
+        return None
+    if not r["lignes"]:
+        return {"status": "sans_grade"}
+    ens, voies = r["lignes"][0]["ensemble"], [v for v in r["voies"].split(" | ") if v]
+    return {"status": "solde", "ensemble": ens, "annee": int(r["lignes"][0]["annee"]), "url": SRC.adresse("armees_soldes" if ens == "armees" else "gendarmerie_soldes"),
+            "origine": r["origine"] or None, "precisions": [p for p in (r["precision_1"], r["precision_2"]) if p],
+            "categories": [{"nom": x["categorie"], "voie": voies[i] if voies else None, **{k: round(float(x[k])) for k in ("moyenne", "mediane", "d1", "d9")}}
+                           for i, x in enumerate(r["lignes"])]}
+
+
+def revenu_droit(met_id: str) -> dict | None:
+    """The income of ONE legal profession on its own account, in thousands of euros per year as the report prints it. The median and the quartiles are
+    the offices', the mean the professionals'; a mean the report's own quartiles contradict (administrateur judiciaire) is not sent."""
+    r = droit().get(met_id)
+    if not r:
+        return None
+    return {"status": "revenu", "professionnels": r["professionnels"], "lieu": r["lieu"], "annee": int(r["annee"]), "url": SRC.adresse("igf_igj_droit"),
+            "mediane_k": int(r["mediane_k"]), "quartiles_k": [int(r["premier_quartile_k"]), int(r["troisieme_quartile_k"])],
+            "moyenne_k": int(r["moyenne_k"]) if r["moyenne_affichee"] == "oui" else None, "emprunt": r["emprunt"] == "oui", "reponses": r["reponses"] or None}
+
+
 def smic_brut(con) -> float | None:
     """The gross monthly Smic, as Service Public prints it on its page on the apprentice's pay (F2918, read into core.aides): « entre le Smic
     (1 897,35 €) et ». One amount only, else None."""
@@ -317,7 +373,7 @@ def debutant(con, met_id: str, salaires: dict | None) -> dict | None:
     phrases = [p for p in (ligne["phrase_1"], ligne["phrase_2"]) if p]
     montants = [int(n) for p in phrases for n in re.findall(r"\d{3,}", p)]           # every number of three digits or more is euros per month (red team SM17)
     if not montants or min(montants) < smic:
-        return None if (salaires or {}).get("status") == "ok" else {
+        return None if (salaires or {}).get("status") in ("ok", "solde", "revenu") else {
             "status": "sous_smic", "partiel": any(n >= smic for n in montants), "smic_url": aides.PAGES["apprenti"], "fichier": ligne["fichier"]}
     return {"status": "phrase", "phrases": phrases, "precision": ligne["precision"] or None, "fichier": ligne["fichier"]}
 
@@ -375,7 +431,10 @@ def _nom(x: str | None) -> str:
 
 
 def for_metier(con, met_id: str, codes: list[dict], noms: tuple = ()) -> dict | None:
-    """The salary block of ONE job: for_codes, minus the headline of a profession that is another job, plus what must be named."""
+    """The salary block of ONE job: a military category's or a legal profession's own figure, else for_codes, minus the headline of a profession
+    that is another job, plus what must be named."""
+    if bloc := solde(met_id) or revenu_droit(met_id):
+        return bloc
     if not _ready(con) or not liens():           # without its table, 42 jobs would read another job's salary again: no figure rather than that
         return None
     if ligne := liens().get(met_id):

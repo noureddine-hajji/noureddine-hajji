@@ -37,17 +37,17 @@ def test_red_team_on_real_data():
 
 @pytest.mark.skipif(not (REAL_DB.exists() and _has(REAL_DB)), reason="real warehouse without the PR S2 tables (run the data workflow)")
 def test_whose_salary_on_real_pages():
-    """Sprint 12: a notaire never reads the lawyers' mean as his own; a swimming teacher knows the professional players are in it. 31 December 2026:
+    """Sprint 12: a collaborateur de commissaire de justice never reads the lawyers' mean as his own; a swimming teacher knows the professional players are in it. 31 December 2026:
     a greffier, a train driver, a dancer read their own profession, linked by Insee's titles; never the trainees' figure on a lawyer's page."""
     from suptracker import metiers as MT
     con = duckdb.connect(str(REAL_DB), read_only=True)
     try:
-        greffier, sport, dentiste, notaire, facteur, psychologue, voyages, mairie, avocat, lapidaire, refuse, forestier, pompier, encadreur, sculpteur = (
-            MT.detail(con, m)["salaires"] for m in ("MET.72", "MET.569", "MET.870", "MET.558", "MET.763", "MET.871", "MET.811", "MET.523", "MET.33", "MET.1176", "MET.779", "MET.156", "MET.1266", "MET.63", "MET.394"))
+        greffier, sport, dentiste, etude, facteur, psychologue, voyages, mairie, avocat, lapidaire, refuse, forestier, pompier, encadreur, sculpteur = (
+            MT.detail(con, m)["salaires"] for m in ("MET.72", "MET.569", "MET.870", "MET.102", "MET.763", "MET.871", "MET.811", "MET.523", "MET.33", "MET.1176", "MET.779", "MET.156", "MET.1266", "MET.63", "MET.394"))
     finally:
         con.close()
-    assert notaire["status"] == "autre_profession" and not any(notaire["fourchette"].values()) and notaire["fourchette_moins_30"] is None
-    assert [p["pcs"] for p in notaire["professions"]] == ["312A"]
+    assert etude["status"] == "autre_profession" and not any(etude["fourchette"].values()) and etude["fourchette_moins_30"] is None
+    assert [p["pcs"] for p in etude["professions"]] == ["312A"]
     assert greffier["status"] == "ok" and [p["pcs"] for p in greffier["professions"]] == ["451E"] and greffier["fourchette"]["prive"] is None
     assert greffier["lien"] == "insee" and "y sont comptés" in greffier["notes"][0]
     assert [p["pcs"] for p in voyages["professions"]] == ["389A", "466A"] and voyages["fourchette"]["prive"][0] < voyages["fourchette"]["prive"][1]
@@ -61,7 +61,7 @@ def test_whose_salary_on_real_pages():
     assert sport["status"] == "ok" and not sport["nom_propre"] and "sportifs professionnels" in sport["professions"][0]["note"]
     assert dentiste["nom_propre"] and "note" not in dentiste["professions"][0]
     assert facteur["status"] == "autre_profession" and psychologue["status"] == "ok"
-    assert [p["pcs"] for p in notaire["a_son_compte"]] == ["312B"] and greffier["a_son_compte"] == []
+    assert etude["a_son_compte"] == [] and greffier["a_son_compte"] == []
 
 
 @pytest.mark.skipif(not (REAL_DB.exists() and _has(REAL_DB)), reason="real warehouse without the PR S2 tables (run the data workflow)")
@@ -80,8 +80,9 @@ def test_both_sectors_first_on_real_pages():
     assert dits(prof) == [("public", ["341A"]), ("prive", ["422C"])]
     assert dits(biblio) == [("public", ["425A"]), ("prive", ["372F"])] and dits(doc) == [("prive", ["372F"]), ("public", ["425A"])]
     assert psychologue["ouverture"] is None
-    # the « Bibliothécaires, conservateurs » (351A) are another profession than the « Sous-bibliothécaires » this job reaches: no headline
-    assert directeur["status"] == "autre_profession" and not any(directeur["fourchette"].values())
+    # the « Bibliothécaires, conservateurs » (351A) are another profession than the « Sous-bibliothécaires » the official tables reach: linked by hand
+    assert directeur["status"] == "ok" and [p["pcs"] for p in directeur["professions"]] == ["351A"] and directeur["fourchette"]["prive"] is None
+    assert round(directeur["fourchette"]["public"][0]) == 3432 and directeur["annees"]["public"] == 2024
 
 
 @pytest.mark.skipif(not (REAL_DB.exists() and _has(REAL_DB)), reason="real warehouse without the PR S2 tables (run the data workflow)")
@@ -117,7 +118,27 @@ def test_onisep_beginner_sentence_on_real_pages():
     assert bois["salaire_debutant"]["partiel"] is True and "1890" not in str(bois["salaire_debutant"])        # a technician under the Smic, an engineer well above
     assert chimie["salaires"]["fourchette"]["prive"] and "3330" not in str(chimie["salaires"]) and chimie["salaire_debutant"]["phrases"] == ["A partir de 3330 euros brut par mois"]
     assert danseur["salaire_debutant"] is None and danseur["salaires"]["status"] == "ok"
-    assert gendarme["salaire_debutant"] is None and biblio["salaire_debutant"] is None        # read, and left out for now
+    assert gendarme["salaire_debutant"] is None and biblio["salaire_debutant"] is None        # read, and left out
+
+
+@pytest.mark.skipif(not (REAL_DB.exists() and _has(REAL_DB)), reason="real warehouse without the PR S2 tables (run the data workflow)")
+def test_soldiers_and_legal_professions_on_real_pages():
+    """31 December 2026: a soldier reads the mean of ONE category, two ways in are two lines, no rank is no figure; a notaire's income is a year's, not a salary."""
+    from suptracker import metiers as MT
+    con = duckdb.connect(str(REAL_DB), read_only=True)
+    try:
+        rang, marin, commando, gendarme, chasse, detecteur, notaire, admin, greffier, drone = (
+            MT.detail(con, m)["salaires"] for m in ("MET.689", "MET.8275", "MET.8274", "MET.313", "MET.8282", "MET.8271", "MET.558", "MET.792", "MET.72", "MET.8283"))
+    finally:
+        con.close()
+    assert [(c["nom"], c["moyenne"]) for c in rang["categories"]] == [("Militaires du rang", 2195)] and rang["annee"] == 2023
+    assert [c["moyenne"] for c in marin["categories"]] == [2195, 2744] and "fourchette" not in marin
+    assert [(c["voie"], c["moyenne"]) for c in drone["categories"]] == [("Armée de Terre (sous-officier)", 2744), ("Armée de l'Air (officier)", 4943)]
+    assert commando == {"status": "sans_grade"}
+    assert (gendarme["ensemble"], gendarme["annee"], gendarme["categories"][0]["moyenne"]) == ("gendarmerie", 2022, 2788)
+    assert chasse["categories"][0]["nom"] == "Officiers" and detecteur["categories"][0]["nom"] == "Sous-officiers" and "professions" not in detecteur
+    assert (notaire["status"], notaire["mediane_k"], notaire["quartiles_k"], notaire["moyenne_k"]) == ("revenu", 132, [63, 221], 190)
+    assert admin["moyenne_k"] is None and admin["reponses"].startswith("Chiffre fragile") and greffier["status"] == "ok"
 
 
 def test_the_tables_of_a_page_are_not_in_the_data_folder():
