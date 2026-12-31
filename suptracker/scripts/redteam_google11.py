@@ -37,7 +37,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
-FILES = {"js": "static/app.js", "seo": "seo.py", "lps": "lps.py", "nouvelle": "nouvelle.py", "api": "api.py", "diplomes": "diplomes.py"}
+FILES = {"js": "static/app.js", "seo": "seo.py", "lps": "lps.py", "nouvelle": "nouvelle.py", "api": "api.py", "diplomes": "diplomes.py", "academies": "academies.py"}
 OFFICIEL = ROOT / "data" / "sources" / "Comment accéder aux études de santé _ La Licence Portail Santé (LPS) _ Parcoursup.html"
 HOSTILE = '"><img src=x onerror=alert(1)></script>'
 CHECKS: list = []
@@ -380,10 +380,11 @@ def rendus(c):
     """(address, its body, card by card) of the pages of the sitemap, by the functions the routes call; an unknown address raises."""
     from suptracker import aide  # noqa: F401  (legal reads it)
     from suptracker import kit, legal, metiers, observatoire, rapports, vie
-    S, N, L, D = c.mod("seo"), c.mod("nouvelle"), c.mod("lps"), c.mod("diplomes")
+    S, N, L, D, A = c.mod("seo"), c.mod("nouvelle"), c.mod("lps"), c.mod("diplomes"), c.mod("academies")
     neuves, par, combien = N.par_code(c.con), {}, 5 if c.bref else 40
     seuls = {"/": lambda: S.home_body(2026), "/lps": lambda: L.body(L.lignes(c.con)), "/kit": kit.body,
              "/observatoire": lambda: S.observatoire_body(observatoire.build(c.con)), "/diplomes": lambda: D.index_body(D.catalogue(c.con)),
+             "/academies": lambda: A.index_body(A.catalogue(c.con)),
              **{f"/{x}": (lambda x=x: legal.body(x)) for x in legal.SLUGS}, **{f"/{x}": (lambda x=x: S.seasonal_page(x, "https://x/")[1]) for x in S.SEASONAL_PAGES}}
     for p in S.sitemap_entries(c.con):
         t = p.split("/")[1] if p.count("/") > 1 else ""
@@ -405,6 +406,8 @@ def rendus(c):
                 yield p, S.metier_body(metiers.detail(c.con, x[0])), False
             elif t == "diplome":
                 yield p, D.body(D.page(c.con, *x)), False
+            elif t == "academie":
+                yield p, A.body(A.page(c.con, x[0])), False
             else:
                 yield p, seuls[p](), False                        # KeyError: a page type nobody checked
 
@@ -459,6 +462,7 @@ def mutants(c):
     yield "GO10", "L'essentiel without its caveat", {"seo": m_(seo, f"{{autre_calcul_html(r)}}{reserve}", "{autre_calcul_html(r)}")}
     yield "GO10", "the 2026 fiche without its caveat", {"seo": m_(seo, f"{{li}}</ul>{reserve}</section>') if li", "{li}</ul></section>') if li")}
     yield "GO10", "a diploma's page without its caveat", {"diplomes": m_(c.src["diplomes"], "<strong>{e(SEO.CAVEAT)}</strong> Taux", "Taux")}
+    yield "GO10", "an access rate on an académie's page", {"academies": m_(c.src["academies"], "Cette page ne donne aucun taux d'accès.", "Taux d’accès moyen : 41 %.")}
     yield "GO10", "a page type nobody checks", {"seo": m_(seo, '+ ["/observatoire", "/kit"]', '+ ["/observatoire", "/kit", "/palmares"]')}
     yield "GO1", "the town's twins ignored", {"seo": m_(seo, "    if not autres:\n        return 0", "    return 0")}
     yield "GO1", "every new page called a novelty", {"seo": m_(seo, '"ouverte": f"ouverte en {n.get(\'depuis\')}", ', "")}
