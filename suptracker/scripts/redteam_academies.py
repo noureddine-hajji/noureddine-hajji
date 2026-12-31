@@ -768,7 +768,6 @@ def mutants(c: Ctx):
     yield "AC14", "said closed in other words", {"academies": m(a, "Certaines sont peut-être encore annoncées", "Elles ont fermé. Certaines sont peut-être encore annoncées")}
     yield "AC14", "said closed at the end", {"academies": m(a, " Leur page garde les chiffres", " Elles sont fermées. Leur page garde les chiffres")}
     yield "AC14", "another list's count in its sentence", {"academies": m(a, 'f"Ces {SEO.num(n)} formations étaient', 'f"Ces {len(d["types"])} formations étaient')}
-    yield "AC14", "the département for the town", {"academies": m(a, "coalesce(k.commune, f.ville_etab)", "f.dep_lib")}
     yield "AC14", "no alert", {"academies": m(a, ">à vérifier</span> \"", "></span> \"")}
     yield "AC14", "open like the new ones", {"academies": m(a, "if n <= OUVERTES and not verifier", "if n <= OUVERTES")}
     yield "AC14", "another académie's", {"academies": m(a, 'absentes["acads"].get(a, [])', '[f for x in absentes["acads"].values() for f in x]')}
@@ -786,6 +785,7 @@ def mutants(c: Ctx):
     yield "AC12", "the address unknown to the app", {"js": m(js, 'if (/^\\/academies\\/?$/.test(pathname)) return "/academies";', "")}
     if not c.real:
         return
+    yield "AC14", "the département for the town", {"academies": m(a, "coalesce(k.commune, f.ville_etab)", "f.dep_lib")}
     yield "AC14", "the PASS and L.AS among them", {"academies": m(a, "list(LPSP.SANTE_FILI)]", '["X"]]')}
     yield "AC14", "a licence left out because of one already beside it", {"academies": m(a, 'if genre == "mention" and n in neuves for o', 'if genre == "mention" for o')}
     yield "AC14", "a renumbered formation called absent", {"academies": m(a, "        if cod not in ailleurs:", "        if True:")}
