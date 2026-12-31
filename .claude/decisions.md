@@ -736,3 +736,10 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   included; it is kept in the browser with the list. A list made before this change and not opened since has no title: its number is said.
 - 30 December 2026, a stored profile with neither mention nor average is no profile (it was read « assez bien »): the rule « an impossible stored
   profile is no profile » applied, no new sentence.
+- 2026-12-30 (sprint 10), three pending decisions closed. The owner, word for word: « Oui j'accepte les trois recommandations (1, 2 et 3) et leurs textes ».
+  (1) A licence stays a solid sécurité (« solide » describes the entry, not success); for a bac pro or techno whose solid sécurités are all licences, a
+  sentence with the ministry's rate says so right after their count, in « Mes vœux » and on the one-page list, instead of the earlier warning. (2) After
+  « Enregistrer mon profil », « Et maintenant ? » offers three buttons (two outside terminale), never « Mes vœux ». (3) The card « Après la formation »
+  says that the Céreq's surveys also count jobs abroad, one reason for our correction downwards. The texts of the éducateur spécialisé and of the
+  ascensoriste, the fourth pending item, had been settled by the messages v62. The sentence of (1) is the third one of `app.js` to name « oui, si »: a new name goes
+  there too.

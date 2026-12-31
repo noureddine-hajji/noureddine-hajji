@@ -295,7 +295,7 @@ def read_list(voeux: list[dict]) -> dict:
             msgs.append(("info", "aucune_securite_large"))
         if n["nouvelle"]:
             msgs.append(("info", "nouvelle"))
-    return {"n": len(voeux), "zones": n, "securite_sure": sure, "securite_large": large, "filets": len(nets), "filets_codes": [v.get("cod_aff_form") for v in nets], "situes": situated,
+    return {"n": len(voeux), "zones": n, "securite_sure": sure, "solides_codes": [v.get("cod_aff_form") for v in ok], "securite_large": large, "filets": len(nets), "filets_codes": [v.get("cod_aff_form") for v in nets], "situes": situated,
             "messages": [{"niveau": a, "code": b} for a, b in msgs]}
 
 
