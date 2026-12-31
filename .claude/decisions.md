@@ -780,3 +780,10 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   team now holds the table line by line. A second one scored 88/100 and found three more: directeur d'agences de voyages (heads of companies),
   secrétaire de mairie and conseiller en développement rural (managers of the civil service, for jobs entered at bac and bac + 2). The jobs kept
   despite a doubt are listed for the owner. The last review: 92/100.
+
+- **31 December 2026, no « emploi stable » after a veterinary school or a preparatory year (sprint 12, correction 12.7).** The owner typed « oui, lance le
+  sprint 12 » on 30 December 2026 after the plan that describes this correction. No new sentence is written: two that the site
+  already shows now appear on 134 more pages. It extends the correction of 26 December 2026 (audit 12, IFSI, social
+  schools, PASS, CPGE) and changes no earlier decision. The plan asked for the PASS sentence everywhere; the 6 veterinary schools
+  get the health schools' one instead, because « on continue presque toujours ses études » would be false for a school that leads to its job. The
+  128 preparatory years get the PASS sentence. The ladder and its digests (v48, v49) are untouched.

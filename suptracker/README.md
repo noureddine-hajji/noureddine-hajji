@@ -8801,11 +8801,17 @@ failed its stability test (T3) and stays in shadow.
   schools (344 IFSI, 243 EFTS, 181 other State diplomas), « 23 à 64 % » on 287 PASS. None of these publishes a figure to check it. They
   and the 304 CPGE at level D show no tile and no range; the card says why. A CPGE read on its students' next schools (level E) keeps
   its range. The ladder, its digests (v48, v49) and the Robustesse scores are untouched. Check OB8.
+  Sprint 12 (31 December 2026, correction 12.7): the same defect on 134 more formations. The 6 national veterinary schools read the Céreq's
+  « doctorat santé » lowered by a gap measured on other fields (« 40 à 64 % »): withheld with the health schools' reason, not the PASS one, since a
+  veterinary school does lead to its job. The 128 preparatory years (59 « Mise à niveau », 42 « Classe préparatoire aux études supérieures », 27
+  « Année préparatoire », by Parcoursup's own type) read « 34 à 68 % »: withheld with the PASS sentence. Computed when the page is served, no data
+  build. Still shown, not judged here: the 72 other formations of the same Céreq groups (university and school diplomas, 23 PAREO among them),
+  the CPES and the CUPGE. Check OB5.
 - **Whom the BTS share counts (28 December 2026).** « 58,6 % » is the total of the SIES note flash n° 8 of May 2026, opened and read. Its
   field: students first entered in September 2022, the whole course under school status, State or private « sous contrat » schools,
   without agricultural or maritime BTS. The card now says so and links the note (`observee.BOUT_SOURCES`). The shares of the IFSI,
   social work and DCG keep no link until their own document is opened. Check OB10.
-- Module `suptracker/observee.py` (`for_formation`, payload key `observee`); red team `scripts/redteam_observee.py` (OB1-OB10, 25
+- Module `suptracker/observee.py` (`for_formation`, payload key `observee`); red team `scripts/redteam_observee.py` (OB1-OB10, 32
   mutants; OB6 in the browser suite); `tests/test_observee.py`.
 
 ## Robustesse 2035: judged with today's public data, the gate kept open (owner, 2026-12-15, pre-registration v50)
