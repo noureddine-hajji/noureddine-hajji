@@ -9,7 +9,7 @@ helper (`a11yTables`, called wherever a table is drawn) replaces hand edits in 7
   TB2 the signs drawn by the style sheet beside a fold's title or an alert (+, −, ▾, !) have an empty text for a screen reader
   TB3 browser, crafted tables: scope, row headers, names (nearest heading, not another fold's, without the « i », cut between two words,
       no two alike), what is already marked by hand kept, a row added later, hostile text
-  TB4 browser, the real site (--real), phone and computer: the same rules re-derived on every table of 13 pages, in Chromium's
+  TB4 browser, the real site (--real), phone and computer: the same rules re-derived on every table of 12 pages, in Chromium's
       accessibility tree too; no horizontal scroll, 0 JS errors
   TB5 mutation test: every seeded bug is caught (19 of the 24 need the browser)
   TB6 docs
@@ -188,7 +188,7 @@ def tb3(c: Ctx):
 SITE = r"""
 const { chromium } = require('playwright');
 const base = process.argv[1], cods = process.argv[2].split(',');
-const PAGES = [...cods.map((c) => '#/f/' + c), '#/voeux', '#/compare', '#/evolution/' + cods[0], '#/liste/' + cods.join(','), '#/observatoire', '#/selectivite', '#/specialites', '#/qualite', '#/glossaire'];
+const PAGES = [...cods.map((c) => '#/f/' + c), '#/voeux', '#/compare', '#/evolution/' + cods[0], '#/liste/' + cods.join(','), '#/observatoire', '#/selectivite', '#/specialites', '#/qualite'];      // the glossary holds no table since 2026-12-30
 (async () => {
   const b = await chromium.launch(), o = { bad: [], n: 0, th: 0, lignes: 0, ax: 0, errs: [] };
   for (const [mode, vp] of [['phone', { width: 360, height: 780 }], ['wide', { width: 1280, height: 900 }]]) {
@@ -265,7 +265,7 @@ def site(db: Path) -> dict:
         srv.wait(timeout=20)
 
 
-@check("TB4 browser, the real site on a phone and a computer: every table of 13 pages has a name, directed headers and named rows")
+@check("TB4 browser, the real site on a phone and a computer: every table of 12 pages has a name, directed headers and named rows")
 def tb4(c: Ctx):
     if not (c.browser and c.real and c.db and playwright()):
         return True, "browser check skipped (--browser with the real warehouse)"

@@ -366,6 +366,7 @@ let charge = null;                                   // the page being loaded: t
 function placeGarde() {                              // never what the student did not choose: the page before, a place being put back
   clearTimeout(scrollSave);
   if (tenue || (charge && !charge.lu)) return;
+  if (!routedOnce && !window.scrollY) return;      // nothing drawn yet: the top of « Chargement… » is no place to come back to (a link to a section would stay there)
   try { history.replaceState({ ...(history.state || {}), y: Math.round(window.scrollY), r: reperes() }, ""); } catch (e) { /* ignore */ }
 }
 const placeSuit = () => { const ici = location.href; clearTimeout(scrollSave); scrollSave = setTimeout(() => { if (location.href === ici) placeGarde(); }, 100); };
@@ -477,7 +478,7 @@ async function routeView(a, b, c) {
     if (a === "evolution") return await viewEvolution(b);
     if (a === "compare") return await viewCompare();
     if (a === "specialites") return await viewSpecialites(b, c);
-    if (a === "qualite") return await viewQualite();
+    if (a === "qualite") return await viewQualite(b || "");
     if (a === "parcours") return await viewParcours();
     if (a === "profil") return await viewProfil();
     if (a === "classe") {

@@ -4537,7 +4537,7 @@ The owner launched the remodel of Robustesse 2035 from its specification. Phase 
   ISCO code per job. The reference is the published scores (rounded to 0.1) and every perturbed score is rounded the same way at
   each stage before its level, so the test measures the levels students actually read. The specification's bar (≥ 90 % same class, ≤ 1 % two classes away) is NOT met: with every weight drawn, 60 % of
   formations and 70 % of jobs keep their level (the published levels give back 99.95 % of formations and every job unperturbed). Said as measured, never typed.
-- **Lighter META:** the source register the glossary lists is served by `/api/sources` (no parameter, public cache), no longer inside
+- **Lighter META:** the source register (listed by « Qualité des données » since 30 December 2026) is served by `/api/sources` (no parameter, public cache), no longer inside
   `/api/meta`, which every page loads: the phone's search list went from 9.04 s to 8.74 s (VT6 budget 9 s).
 - `docs/robustesse/preenregistrement-v0.md` fixes, before any estimation, the estimands, tests T1-T4, competitors, freeze and
   withdrawal rules and the six owner decisions still open; its SHA-256 is printed on the method page (`PREENREGISTREMENT`): a new
@@ -10473,8 +10473,7 @@ line, `.liens-rang` a line of links. In a `.liens-rang` and under the title of a
 team X9 accepts it for these two only; the text stays in the page).
 
 Not changed: a phone held sideways (over 720 px wide); links inside a sentence and the footer (24 px, WCAG 2.5.8); the small links of the open days
-(32 px); the pins of the map; the list of the health licences (`/lps`, 337 lines of 18 px) and the glossary's table of sources, which would grow by
-several screens.
+(32 px); the pins of the map; the list of the health licences (`/lps`, 337 lines of 18 px), which would grow by several screens.
 
 Red team `scripts/redteam_pouce.py`, on twenty-six pages at 320, 360 and 390 px, asks the browser what answers 21 px above and below each target, at
 its start and near its end; that its words are drawn; that no invisible zone lies over a neighbour (PO2). A link that is the whole of its cell, line
@@ -11075,6 +11074,30 @@ The owner approved three texts, word for word. No figure, no zone and no rule ch
 
 Red teams extended, none added: `redteam_textes11.py` TX3 (both readings on 12 lists, the two real cases, 11 more seeded bugs), `redteam_tour6.py` SX1 (6 more),
 `redteam_apport.py` AP3 and `redteam_explique.py` EX3 (4 more).
+
+## The sources and the day we read each (30 December 2026)
+
+« Qualité des données » ends with « Sources des données » (`#/qualite/sources` opens the page on it): the 53 online sources in seven folded groups,
+each with its plain name, its publisher, what it is used for, its period, the day we read it, its licence and its link. It replaces the glossary's
+table of 85 rows, which called « prévue » 33 files already deposited, most of them only used to check the method. The glossary keeps one line.
+
+- **What the day means.** The day we read the version shown, never its date of publication, never « last checked »: a file read again unchanged keeps
+  its first day. `sources.lectures` reads it where it is already kept: the build's manifest (the oldest file of a source), the fiches, the jury reports
+  (the last one read on Parcoursup, not the copies of the Internet Archive), the aids, the open days, the fares, the calendar's log. A site that stopped
+  answering keeps the dates read before, so the range of the establishments' sites starts at the oldest of them. One
+  day stands for the six concours: the sites that did not answer are named under it (`non_lus`).
+- **A file deposited by hand** says the day it entered the repository (`sources.DEPOTS`): the only commit of each path in its whole history, read on
+  GitHub, since a shallow clone gives its own edge instead. A new version of a file moves its day by hand. Six sources have no day the
+  server can read (the Insee pay tables and lists, the « selon mon profil » figures: their day is in git, not in the warehouse; the RNCP and ROME exports:
+  none was kept): the page says « Date de lecture non connue ».
+- **A period that moves with the data is read in it** (`sources.PERIODES`), never typed. The others are written beside the name in `sources.FICHES`.
+- **`/api/sources`** serves the online sources only, in the page's order, never inside `/api/meta`. Without a warehouse the list stands without its
+  dates; out of memory is an error, never an answer without dates that the CDN would keep a day.
+- **Also**: the BTS note quoted on every BTS page enters the register, with observee's own address; the specialties and the map have their link; MonMaster
+  says 2024-2026, the years served; À propos and the legal notice lead to the list.
+- **A slow start no longer loses a link to a section**: the top of « Chargement… » was kept as a place to come back to (`placeGarde`).
+
+Red team `scripts/redteam_sources.py` (SO1-SO12; 39 seeded bugs, `--real`, `--browser`). `tests/test_sources.py`.
 
 ## One page per académie (sprint 10, 30 December 2026)
 
