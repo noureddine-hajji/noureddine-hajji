@@ -14,6 +14,8 @@ GO6 the app keeps the title of the page a search engine opened, then names the n
 GO7 browser: the title after loading, the LPS page on a phone
 GO8 mutants, in memory
 GO9 the owner's proof for Google Search Console is served at the root exactly as Google gave it, and is not a page of the sitemap
+GO10 (sprint 12.3) every page type of the sitemap: an access rate is never printed without the site's caveat, in the same card on a
+    formation's page; a page type this check does not know fails it (--real: every new formation with a rate, and a sample of the others)
 """
 from __future__ import annotations
 
@@ -35,7 +37,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 import apitext  # noqa: E402  (sprint 8.3: the server, whole)
 import nodefile  # noqa: E402
 
-FILES = {"js": "static/app.js", "seo": "seo.py", "lps": "lps.py", "nouvelle": "nouvelle.py", "api": "api.py"}
+FILES = {"js": "static/app.js", "seo": "seo.py", "lps": "lps.py", "nouvelle": "nouvelle.py", "api": "api.py", "diplomes": "diplomes.py"}
 OFFICIEL = ROOT / "data" / "sources" / "Comment accéder aux études de santé _ La Licence Portail Santé (LPS) _ Parcoursup.html"
 HOSTILE = '"><img src=x onerror=alert(1)></script>'
 CHECKS: list = []
@@ -52,7 +54,7 @@ class Ctx:
     def __init__(self, db, real, browser=False, **src):
         self.db, self.real, self.browser = db, real, browser
         self.src = {k: src.get(k) or apitext.chemin(ROOT / "suptracker" / p).read_text(encoding="utf-8") for k, p in FILES.items()}
-        self.js = self.src["js"]
+        self.js, self.bref = self.src["js"], False                    # bref: a mutant's run reads fewer pages
         self.con = duckdb.connect(str(db), read_only=True) if real else None
         self._m = {}
 
@@ -363,6 +365,76 @@ def go9(c: Ctx):
     return not bad, str(bad or "53 bytes, at the root")
 
 
+CAVEAT = "Des résultats des campagnes passées, pas des chances d'admission."          # written here: the words the owner approved
+RAPPORT = "Ce sont des résultats passés, pas des chances d'admission."                 # the jury report's own paragraph ends with it
+
+
+def sans_reserve(corps, par_carte):
+    """The cards (or the whole page) that print an access rate and not the caveat."""
+    blocs = re.split(r'(?=<section\b|<div class="card)', corps) if par_carte else [corps]
+    textes = [plat(b).replace("’", "'") for b in blocs]
+    return [t[:120] for t in textes if re.search(r"(?i)taux d'accès", t) and re.search(r"\d\s?%", t) and CAVEAT not in t and not (par_carte and RAPPORT in t)]
+
+
+def rendus(c):
+    """(address, its body, card by card) of the pages of the sitemap, by the functions the routes call; an unknown address raises."""
+    from suptracker import aide  # noqa: F401  (legal reads it)
+    from suptracker import kit, legal, metiers, observatoire, rapports, vie
+    S, N, L, D = c.mod("seo"), c.mod("nouvelle"), c.mod("lps"), c.mod("diplomes")
+    neuves, par, combien = N.par_code(c.con), {}, 5 if c.bref else 40
+    seuls = {"/": lambda: S.home_body(2026), "/lps": lambda: L.body(L.lignes(c.con)), "/kit": kit.body,
+             "/observatoire": lambda: S.observatoire_body(observatoire.build(c.con)), "/diplomes": lambda: D.index_body(D.catalogue(c.con)),
+             **{f"/{x}": (lambda x=x: legal.body(x)) for x in legal.SLUGS}, **{f"/{x}": (lambda x=x: S.seasonal_page(x, "https://x/")[1]) for x in S.SEASONAL_PAGES}}
+    for p in S.sitemap_entries(c.con):
+        t = p.split("/")[1] if p.count("/") > 1 else ""
+        par.setdefault("nouvelle" if t == "formation" and p.split("/")[2] in neuves else t, []).append(p)
+    taux = rapports.taux_suivants(c.con, sorted(neuves))
+    for t, ps in par.items():
+        if t == "nouvelle":                                       # all those with a rate, and a few without
+            ps = [p for p in ps if p.split("/")[2] in taux][:combien if c.bref else None] + [p for p in ps if p.split("/")[2] not in taux][:combien]
+        elif t:
+            ps = sorted(ps, key=lambda p: hash_de(p))[:combien]
+        for p in ps:
+            x = p.split("/")[2:]
+            if t == "nouvelle":
+                r = S.formation(c.con, x[0])                      # the route's own choice: one the ministry published before keeps its formation page
+                yield p, S.formation_body(r) if r else S.nouvelle_body({**N.vue(c.con, x[0]), "taux_suivant": taux.get(x[0])}, *N.voisines(c.con, x[0]), vie.frais_de(c.con, x[0])), True
+            elif t == "formation":
+                yield p, S.formation_body(S.formation(c.con, x[0])), True
+            elif t == "metier":
+                yield p, S.metier_body(metiers.detail(c.con, x[0])), False
+            elif t == "diplome":
+                yield p, D.body(D.page(c.con, *x)), False
+            else:
+                yield p, seuls[p](), False                        # KeyError: a page type nobody checked
+
+
+def hash_de(p):
+    import hashlib
+    return hashlib.sha256(p.encode()).hexdigest()
+
+
+@check("GO10 every page type: no access rate without the site's caveat beside it")
+def go10(c: Ctx):
+    S, bad = c.mod("seo"), []
+    n = {"cod_aff_form": "1", "etablissement": "É", "formation": "BTS", "ville": "X", "academie": "Lyon", "session_carte": 2027, "arrivee": "nouvelle"}
+    avec, sans = S.nouvelle_body({**n, "taux_suivant": {"taux": 41.5, "session": 2026}}), S.nouvelle_body(n)
+    if S.CAVEAT != CAVEAT or f'<p class="muted small">{CAVEAT}</p>' not in avec or sans_reserve(avec, True) or CAVEAT in sans:
+        bad.append(("a new formation", plat(avec)[-160:]))
+    if len(sans_reserve(f'<section>Taux d’accès 2026 : 41 %</section><section>{CAVEAT}</section>', True)) != 1 or sans_reserve(f"<p>Taux d'accès 4 %</p>{CAVEAT}", False):
+        bad.append("the check itself is blind")
+    vus = {}
+    if c.real:
+        for p, corps, cartes in rendus(c):
+            k = p.split("/")[1] or "/"
+            vus.setdefault(k, [0, 0])[0] += 1
+            vus[k][1] += bool(re.search(r"(?i)taux d.accès[^%]*\d\s?%", plat(corps)))
+            bad += [(p, x) for x in sans_reserve(corps, cartes)]
+        if not c.bref and (vus["formation"][1] < 700 or vus["diplome"][1] < 30):
+            bad.append(("vacuous", vus))
+    return not bad, f"{sum(v[0] for v in vus.values())} pages of {len(vus)} types, {sum(v[1] for v in vus.values())} with a rate; {len(bad)} bad {bad[:3]}"
+
+
 def mutants(c):
     def m_(s, a, b):
         assert s.count(a) >= 1, a
@@ -380,8 +452,14 @@ def mutants(c):
     api = c.src["api"]
     yield "GO9", "a line end added", {"api": m_(api, '"google-site-verification: " + GOOGLE_PREUVE', '"google-site-verification: " + GOOGLE_PREUVE + "\\n"')}
     yield "GO9", "another address", {"api": m_(api, '"/" + GOOGLE_PREUVE', '"/verif/" + GOOGLE_PREUVE')}
+    reserve = '<p class="muted small">{CAVEAT}</p>'
+    yield "GO10", "a new formation's rate alone", {"seo": m_(seo, f"f'{reserve}' if sv else", "'' if sv else")}
     if not c.real:
         return
+    yield "GO10", "L'essentiel without its caveat", {"seo": m_(seo, f"</div>{{taux_bas_html(r)}}{reserve}", "</div>{taux_bas_html(r)}")}
+    yield "GO10", "the 2026 fiche without its caveat", {"seo": m_(seo, f"{{li}}</ul>{reserve}</section>') if li", "{li}</ul></section>') if li")}
+    yield "GO10", "a diploma's page without its caveat", {"diplomes": m_(c.src["diplomes"], "<strong>{e(SEO.CAVEAT)}</strong> Taux", "Taux")}
+    yield "GO10", "a page type nobody checks", {"seo": m_(seo, '+ ["/observatoire", "/kit"]', '+ ["/observatoire", "/kit", "/palmares"]')}
     yield "GO1", "the town's twins ignored", {"seo": m_(seo, "    if not autres:\n        return 0", "    return 0")}
     yield "GO1", "every new page called a novelty", {"seo": m_(seo, '"ouverte": f"ouverte en {n.get(\'depuis\')}", ', "")}
     yield "GO1", "a former one called a novelty", {"seo": m_(seo, '"deja": f"formation Parcoursup {n[\'session_carte\']}"', '"deja": f"nouveauté {n[\'session_carte\']}"')}
@@ -401,7 +479,9 @@ def go8(c: Ctx):
     fns, vus, rates = {n.split()[0]: f for n, f in CHECKS}, 0, []
     for cible, nom, over in mutants(c):
         try:
-            ok = fns[cible](Ctx(c.db, c.real, **{**c.src, **over}))[0]
+            x = Ctx(c.db, c.real, **{**c.src, **over})
+            x.bref = True
+            ok = fns[cible](x)[0]
         except Exception:  # noqa: BLE001  (a mutant that breaks the code is caught)
             ok = False
         vus += 1
