@@ -161,7 +161,7 @@ def appels(db: Path) -> list[dict]:
     a += [_get(f"/api/projet/{c}") for c in (*cods[:6], *old[:1], "999999999", "abc", "٣")]
     # ---- reference answers
     a += [_get(p) for p in ("/api/lycees", "/api/calendrier", "/api/calendrier.ics", "/api/apres-juin", "/api/transports", "/api/metiers", "/api/interets",
-                            "/api/metiers-apres", "/api/metiers-apres/codes", "/api/lps", "/api/diplomes", "/api/sante/vitesse")]
+                            "/api/metiers-apres", "/api/metiers-apres/codes", "/api/lps", "/api/diplomes", "/api/academies", "/api/academie/lille", "/api/academie/zz", "/api/sante/vitesse")]
     a += [_get(f"/api/metier/{m}") for m in (*mets, "MET.999999", "abc", "MET.1' --")]
     a += [_get("/api/reorientation", {"diplome": t}) for t in types[:4]] + [_get("/api/reorientation", {"diplome": "zz"}), _get("/api/reorientation")]
     # ---- search
@@ -175,7 +175,7 @@ def appels(db: Path) -> list[dict]:
     # ---- pages of a search engine
     dip = _diplomes(db)
     for m in ("GET", "HEAD"):
-        a += [_get(p, method=m) for p in ("/", "/lps", "/observatoire", "/diplomes", "/kit", "/calendrier", "/portes-ouvertes", "/accompagner", "/premiere", "/apres-juin",
+        a += [_get(p, method=m) for p in ("/", "/lps", "/observatoire", "/diplomes", "/academies", "/academie/lille", "/academie/zz", "/kit", "/calendrier", "/portes-ouvertes", "/accompagner", "/premiere", "/apres-juin",
                                           "/sitemap.xml", "/robots.txt", "/google5a62cea0cce6a333.html", "/a-propos", "/contact", "/mentions-legales", "/confidentialite",
                                           "/accessibilite", "/aide", "/nos-chiffres", "/robustesse", "/robustesse-technique", "/inconnue", "/healthz", "/readyz")]
     a += [_get(f"/formation/{c}") for c in (*cods[:12], *old[:2], *news[:4], "999999999", "abc")] + [_get(f"/formation/{cods[0]}", method="HEAD")]

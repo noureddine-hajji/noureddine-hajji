@@ -198,7 +198,8 @@ def fr_pct(x) -> str:
 
 
 # ---------------------------------------------------------------- checks
-def sitemap_ok(xml_text: str, robots: str, base: str, latest: list[str], jobs: list[str], diplomes: list[str] = (), lps: bool = True) -> tuple[bool, str]:
+def sitemap_ok(xml_text: str, robots: str, base: str, latest: list[str], jobs: list[str], diplomes: list[str] = (), lps: bool = True,
+               academies: list[str] = ()) -> tuple[bool, str]:
     try:
         root = ET.fromstring(xml_text.encode())
     except ET.ParseError as e:
@@ -212,6 +213,7 @@ def sitemap_ok(xml_text: str, robots: str, base: str, latest: list[str], jobs: l
                                       "robustesse", "robustesse-technique", "observatoire", "kit",
                                       "calendrier", "portes-ouvertes", "accompagner", "premiere", "apres-juin")}
             | {f"{base}/"} | ({f"{base}/lps"} if lps else set())   # audit 11, PR 8: the home page; the LPS page when the map has some
+            | {f"{base}{p}" for p in academies}     # sprint 10: /academies and the page of each (red team AC3 re-derives them)
             | {f"{base}{p}" for p in diplomes})      # owner, 2026-12-05: /diplomes and the diploma pages (red team DP3 re-derives them)
     got = set(locs)
     ok = (root.tag == f"{ns}urlset" and len(locs) == len(got) and got == want and len(locs) <= 50000
@@ -233,10 +235,12 @@ def g1(c: Ctx):
         sm, rb = cl.get("/sitemap.xml"), cl.get("/robots.txt")
     if sm.status_code != 200 or rb.status_code != 200:
         return False, f"status {sm.status_code} / {rb.status_code}"
+    from suptracker import academies as ACA
     from suptracker import diplomes as DPL
     con = duckdb.connect(str(c.db), read_only=True)
     try:
         dpl = DPL.sitemap_paths(con)
+        aca = ACA.sitemap_paths(con)
         # owner, 2026-12-22: a formation off the newest Parcoursup map leaves the sitemap (re-read in plain SQL by carte_ref; an
         # apprenticeship formation only once the apprenticeship rule is on)
         import carte_ref
@@ -246,7 +250,7 @@ def g1(c: Ctx):
         lps = bool(carte_ref.lps(con))
     finally:
         con.close()
-    return sitemap_ok(sm.text, rb.text, "https://supcompass.test", latest, c.jobs, dpl, lps)
+    return sitemap_ok(sm.text, rb.text, "https://supcompass.test", latest, c.jobs, dpl, lps, aca)
 
 
 def formation_ok(html: str, url: str, pub: dict, api_rec: dict, session: int, retiree: bool = False) -> tuple[bool, str]:

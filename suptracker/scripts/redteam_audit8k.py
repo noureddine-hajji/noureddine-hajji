@@ -212,7 +212,7 @@ def ak4(c: Ctx):
         bad.append("« 1 propositions » is back")
     if "`. Pour ${fmt(last.places)} places, la liste descend" not in c.js or "`, pour ${fmt(last.places)} places : la liste" in c.js:
         bad.append("the call card glues the places to « ni le taux d'accès »")
-    if "· académie {_acad_de(r['acad_mies'])} ·" not in c.seo:
+    if "· {_academie(r['acad_mies'], r.get('academie_url'))} ·" not in c.seo or 'nom = f"académie {_acad_de(a)}"' not in c.seo:      # sprint 10: linked to its page
         bad.append("the no-JS page prints « Amiens · Amiens »")
     return not bad, bad or "ok"
 

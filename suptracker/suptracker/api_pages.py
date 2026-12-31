@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from . import carte_suivie as CSV
 from . import nouvelle as NV
 from . import lps as LPSP
+from . import academies as ACA
 from . import config
 from . import cache as CACHE
 from . import precomp as PC
@@ -143,7 +144,8 @@ def formation_page(cod: str, request: Request):
     if r is None and (n := NV.vue(_con().cursor(), cod)):       # audit 10, PR 2: named, with its official fiche; audit 11, PR 8: indexed
         head = SEO.head_tags(SEO.nouvelle_title(n, SEO.nouvelle_niveau(_con().cursor(), cod)), SEO.nouvelle_text(n), f"{_base(request)}/formation/{cod}", True, None)
         voisines, est_lps = NV.voisines(_con().cursor(), cod)
-        n = {**n, "taux_suivant": RP.taux_suivants(_con().cursor(), [cod]).get(cod)}      # the page's own rate, few candidates included
+        n = {**n, "taux_suivant": RP.taux_suivants(_con().cursor(), [cod]).get(cod),      # the page's own rate, few candidates included
+             "academie_url": ACA.url_de(_con().cursor(), n["academie"])}
         return Response(SEO.page(_shell(), head, SEO.nouvelle_body(n, voisines, est_lps, VIE.frais_de(_con().cursor(), cod))), media_type="text/html")
     if r is None:
         return _html_404(request, f"Cette formation n'existe pas dans les données Parcoursup {config.years_span()}.")
@@ -180,6 +182,46 @@ def lps_api():
     if not ls:
         raise HTTPException(404, "La carte Parcoursup lue par ce site ne contient pas de Licence Portail Santé.")
     return {"html": LPSP.body(ls)}
+
+
+@app.api_route("/academie/{slug}", methods=["GET", "HEAD"], include_in_schema=False)
+def academie_page(slug: str, request: Request):
+    """Sprint 10: every formation of the newest map in one académie, by type of diploma (academies.py); no rate."""
+    d = ACA.page(_con().cursor(), slug)
+    if d is None:
+        return _html_404(request, ACADEMIE_404)
+    base = _base(request)
+    head = SEO.head_tags(ACA.title(d), ACA.description(d), base + d["url"], True, ACA.ld(d, base + d["url"], base))
+    return Response(SEO.page(_shell(), head, ACA.body(d)), media_type="text/html")
+
+
+@app.api_route("/academies", methods=["GET", "HEAD"], include_in_schema=False)
+def academies_page(request: Request):
+    c = ACA.catalogue(_con().cursor())
+    if c is None:
+        return _html_404(request, ACADEMIE_404)
+    head = SEO.head_tags(ACA.index_title(c), ACA.index_description(c), _base(request) + "/academies", True, None)
+    return Response(SEO.page(_shell(), head, ACA.index_body(c)), media_type="text/html")
+
+
+ACADEMIE_404 = "Cette académie n'a pas de page sur SupCompass."
+
+
+@app.get("/api/academie/{slug}")
+def academie_api(slug: str):
+    """The app's #/academie/… view: the SAME html as the indexable page (academies.body)."""
+    d = ACA.page(_con().cursor(), slug)
+    if d is None:
+        raise HTTPException(404, ACADEMIE_404)
+    return {"titre": d["nom"], "html": ACA.body(d)}
+
+
+@app.get("/api/academies")
+def academies_api():
+    c = ACA.catalogue(_con().cursor())
+    if c is None:
+        raise HTTPException(404, ACADEMIE_404)
+    return {"titre": "Les formations Parcoursup par académie", "html": ACA.index_body(c)}
 
 
 def _legal_route(slug: str):
