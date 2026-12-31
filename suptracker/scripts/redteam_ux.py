@@ -249,6 +249,7 @@ const guideCard = () => '<div class="card guide-card"><a class="btnlink" href="#
 const calFill = () => {};   // PR T8: the countdown fills itself after the home (red team RC3)
 const META = { years: [2022, 2023, 2024, 2025] };   // audit 10, PR 10: the years counted under the title
 const recentTxt = () => "";
+let autreEtape = ""; const bindPasVous = () => {}, pasVousHtml = () => "", sansNote = (p) => p, avantLigne = () => "", partageOn = () => false;   // sprint 13.5: own red team (partage PT11)
 """ + blk.replace('const HOME_EXAMPLES = [', 'const HOME_EXAMPLES = ["<b>x</b>", ') + """
 viewHome(); process.stdout.write(JSON.stringify([$view.innerHTML, $view.dataset.rendered]));"""
     r = node_run(prog, ["1", "2"])

@@ -97,7 +97,7 @@ process.stdout.write(JSON.stringify(out));""")
     bad = []
     if not o["on"] or 'id="pf-avant"' not in o["classe"]:
         bad.append(("the earlier data are not said", o["classe"][:80]))
-    if "quitter" in re.sub(r"vous pourrez y quitter ce mode", "", o["classe"]):
+    if "quitter" in o["classe"] or "nouvel onglet" in o["classe"] or "elles y restent" not in o["classe"]:       # sprint 13.5: no way there through a new tab either
         bad.append("the classroom entry offers to leave the mode, over someone else's data")
     if "pf-avant-quitter" not in o["boite"]:
         bad.append("one's own computer has no way back")
@@ -386,7 +386,7 @@ def re6(c: Ctx):
     o, bad = servi(c.db), []
     if not o["avant"] or o["signal"]:
         bad.append(("counted by default, never under the browser's own signal", o["avant"], o["signal"]))
-    if o["classe"][0] or "nouvel onglet" not in o["classe"][1]:
+    if o["classe"][0] or "nouvel onglet" in o["classe"][1] or "elles y restent" not in o["classe"][1]:
         bad.append(("classroom", o["classe"]))
     if any(x in o["adresse"] + o["retour"] for x in ("8279", "14.5")):
         bad.append(("address", o["adresse"], o["retour"]))
@@ -403,6 +403,7 @@ def mutants(c):
         return s.replace(a, b, 1)
     js, api, co = c.js, c.src["api"], c.src["coordonnees"]
     yield "RE1", "the class is not noted", {"js": m_(js, '[CLASSE_KEY, ONGLET_KEY].forEach((k) => sessionStorage.setItem', '[ONGLET_KEY].forEach((k) => sessionStorage.setItem')}
+    yield "RE1", "a new tab, where the way back is one click", {"js": m_(js, "ne les effacez pas : elles y restent.", "elles y restent : ouvrez SupCompass dans un nouvel onglet.")}
     yield "RE1", "no way back anywhere", {"js": m_(js, "${enClasse() ? ", "${true ? ")}
     yield "RE2", "the address stays", {"js": m_(js, 'try { history.replaceState({ ...(history.state || {}), liste: n }, "", "#/liste"); }', "try { }")}
     yield "RE2", "the list survives the erasing", {"js": m_(js, 'if (typeof viewListe === "function") listesLues.clear();', "")}

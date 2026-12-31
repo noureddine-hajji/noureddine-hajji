@@ -93,7 +93,7 @@ def test_kit_sessions_cover_shared_mode_erase_all_and_returning_learners():
     assert 'if (a === "classe") return telephone() ? viewClasse() : classeOuvre();' in js and "if (partageClasse()) {" in js
     assert 'id="pf-erase"' in js and 'id="pf-erase-all"' in js
     assert 'id="pf-partage-erase"' in js
-    assert "bindPartage(() => draw(), () => { draft = null;" in js
+    assert "const oubli = () => { draft = null;" in js and "bindPartage(() => draw(), oubli);" in js
     assert "#/classe" in js
     assert "En réorientation ou reprise d'études (hors terminale)" in js
     assert "#/info/aide" in js[js.index("async function viewKit"):js.index("async function viewKit") + 4500]

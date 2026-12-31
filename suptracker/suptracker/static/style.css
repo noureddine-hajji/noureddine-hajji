@@ -1907,7 +1907,15 @@ label[data-attend]::after { content: "Chargement…"; content: "Chargement…" /
 .fin-pas { margin: 16px 0 4px; font-weight: 700; }
 .fin-seance .vx-fold { margin: 8px 0; box-shadow: none; }
 #vx-partage { margin-top: 12px; }
-#vx-partage p { margin: 0; }
+.pas-vous > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.pas-vous p { margin: 0 0 8px; }
+.home-autre { margin-bottom: 12px; }
+@media screen { .up-qr label { display: block; } }   /* one box a line; paper hides them (`.no-print`) */
+@media screen and (max-width: 720px) { .up-qr label:has(> input) { display: flex; } .up-qr label > input { flex: none; } }   /* still 44 px for a thumb, the box at its full size */
+.pas-vous button { min-height: 44px; }
+@media (min-width: 721px) { .pv-tel { display: none; } }   /* a wide screen says the profile on the line above */
+#vx-partage p, #home-avant p { margin: 0; }
+#home-avant { margin-bottom: 12px; }
 .kit-adresses { list-style: none; padding: 0; }
 .kit-adresses li { margin: 6px 0; }
 .kit-adresses span { font-weight: 700; overflow-wrap: anywhere; }

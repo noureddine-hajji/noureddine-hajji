@@ -727,7 +727,7 @@ function profilSansMention() {
   return !profileOk(p) && p && typeof p === "object" && profileOk({ ...p, mention: "ab" }) ? { ...p, mention: "", moyenne: null } : null;
 }
 async function viewProfil(vers) {      // vers: « fin », the end of a shared session (« Mes vœux » leads to it)
-  partageDemande = ""; partageFini = false;
+  partageDemande = ""; partageFini = false; autreEtape = "";
   $view.dataset.rendered = "profil:loading";                           // marker before the first await (navigation races)
   JV = JV || await api("/api/journey/vocab");
   if ($view.dataset.rendered !== "profil:loading") return;
@@ -760,7 +760,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
     <div class="card"><h1>Mon profil</h1>
       <p>SupCompass lit les chiffres officiels de Parcoursup pour vous : vos réponses servent à placer chaque formation par rapport aux admis des années passées. Ce sont des repères, jamais des chances d'admission.</p>
       ${has ? `<p class="info">Profil ${justSaved ? "enregistré" : "en place"} : <strong>${profileLine(p, serie)}</strong>. Chaque modification est enregistrée aussitôt.${retour && !justSaved ? ` ${retour}` : ""}</p>${justSaved ? pfSuite(p, retour) : ""}`
-        : `<p class="info">Pas encore de profil : les pages affichent des chiffres généraux. Remplissez les champs ci-dessous puis enregistrez.</p>`}</div>
+        : `<p class="info">Pas encore de profil : les pages affichent des chiffres généraux. Remplissez les champs ci-dessous puis enregistrez.</p>`}${pasVousHtml()}</div>
     ${profileForm(p, has)}
     ${has ? `<div class="card"><h2>Ce que votre profil change</h2><ul class="pf-uses">${uses}</ul>
       <p class="toolbar">${justSaved ? "" : isReo(p) ? '<a class="btnlink" href="#/reorientation">Voir les formations</a>' : '<a class="btnlink" href="#/parcours">Où je me situe</a><a class="btnlink" href="#/carte">Explorer les formations</a>'}<a class="btnlink" href="#/voeux">Mes vœux</a></p></div>` : ""}
@@ -785,7 +785,9 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
     bind(p, serie, has, raw);
     bindTransfer();
     bindVille(() => { draw(); retourA("#pf-ville"); });
-    bindPartage(() => draw(), () => { draft = null; justSaved = false; confirmErase = false; confirmEraseAll = false; pfOrigine = null; });
+    const oubli = () => { draft = null; justSaved = false; confirmErase = false; confirmEraseAll = false; pfOrigine = null; };
+    bindPartage(() => draw(), oubli);
+    bindPasVous(() => { if (autreEtape === "fini") oubli(); draw(); }, () => { oubli(); gardeFocus(draw(), ["#pf-avant h2", "h1"]); });
     const back = pfFind(document.getElementById("pf"), held);
     if (back) back.focus();
   };

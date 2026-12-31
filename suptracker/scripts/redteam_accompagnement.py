@@ -404,7 +404,7 @@ def page_prog(c: Ctx) -> str:
                                   "REO_NO_ZONE", "LPS_PHRASE", "lpsPhrase", "lpsListe", "reoWhy", "reoShare", "reoParts", "REO_FAR", "reoFar", "REO_FAR_TXT", "reoCell", "SUIV_EXPLAIN", "TOUS_HEAD", "suivPeu", "tauxTousCell", "tousNote",
                                   # R6: the list is read in the browser with the average the profile keeps
                                   "BAND_SIGMA", "erf", "withinBand", "bandParam", "localAverage", "ZONE_RULES", "MIN_BOUNDS_N",
-                                  "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lecAt", "lire", "FIAB_ZONES", "relireVue", "presSeuil", "sautDe", "fiabiliteOf",
+                                  "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone", "seriesPos", "lecAt", "isLarge", "lire", "FIAB_ZONES", "relireVue", "presSeuil", "sautDe", "fiabiliteOf",
                                   "lectureOf", "readList", "voeuxLocal",
                                   "zoneShape", "ZONE_FILLED", "zoneMark", "isLargeShown", "vxPeuPublie", "SMALL_COHORT", "SMALL_COHORT_TXT", "SMALL_COHORT_HELP", "SMALL_COHORT_COURT", "smallCohortBadge", "ROUTE_SINON", "vxSansMentionNote", "vxVoieNote", "PLACES_PRIO", "placesPrioNote", "ouvertSiSecteur", "filetSiSecteur", "filetTag", "ouvertPasFilet", "READ_ZONES", "zoneBadgeOf", "fiabChip", "FIAB_HELP", "zoneBadge", "tipTxt", "FRAIS", "FRAIS_HELP", "FRAIS_LIRE_HELP", "fraisBadge", "PAID_TXT", "PAID_HELP", "paidBadge", "FILI_TXT", "filiTxt", "vxNoms", "vxConnue",   # R4 (audit 7: the diploma type) (+ PR T5: the paid badge): zones drawn through the shared helpers
                                   # sprint Q4: zone titles, the estimation label and "Et maintenant ?"
@@ -593,6 +593,17 @@ def t6(c: Ctx):
     // the page: joined terminale profile -> zones from /api/voeux; none -> official rates; reorientation -> estimate
     API = { "/api/voeux": IN.vx, "/api/reorientation/voeux": IN.ro };
     CALLS = []; await viewListe(IN.cods.join(","), out.link1.split("/").pop()); out.zoned = $view.innerHTML; out.zonedCalls = CALLS.slice();
+    // sprint 13.5: the average joined by the student is on the screen, and on paper only once the box is ticked
+    await viewListe(IN.cods.join(","), out.link1.split("/").pop() + "&y=14.6"); out.note = $view.innerHTML;
+    if (els["liste-moy"]) { els["liste-moy"].checked = true; els["liste-moy"].onchange(); out.noteOui = els["liste-papier"].innerHTML; els["liste-moy"].checked = false; els["liste-moy"].onchange(); out.noteNon = els["liste-papier"].innerHTML; }
+    await viewListe(IN.cods.join(","), out.link1.split("/").pop().replace(/m=[a-z]+/, "m=sansmention") + "&y=11"); els["liste-moy"].checked = false; els["liste-moy"].onchange(); out.sans11 = els["liste-papier"].innerHTML; await viewListe(IN.cods.join(","), out.link1.split("/").pop().replace(/m=[a-z]+/, "m=sansmention")); out.sans = $view.innerHTML;
+    // « bac au rattrapage »: the same box. On the screen, on paper once ticked; else « sans mention », with and without the average
+    out.rat = [];
+    for (const y of ["", "&y=9.2"]) {
+      const lien = out.link1.split("/").pop().replace(/m=[a-z]+/, "m=rattrapage") + y; await viewListe(IN.cods.join(","), lien); const o = [$view.innerHTML]; const el = els["liste-moy"];
+      if (el) { el.checked = true; el.onchange(); o.push(els["liste-papier"].innerHTML); el.checked = false; el.onchange(); o.push(els["liste-papier"].innerHTML); }
+      out.rat.push(o);
+    }
     CALLS = []; await viewListe(IN.cods.join(","), ""); out.plain = $view.innerHTML; out.plainCalls = CALLS.slice();
     CALLS = []; await viewListe(IN.cods.join(","), "t=r"); out.reo = $view.innerHTML;
     API["/api/voeux"] = IN.vxp; await viewListe(IN.cods.join(","), "s=bp&m=b"); out.bp = $view.innerHTML; API["/api/voeux"] = IN.vx;
@@ -670,6 +681,18 @@ def t6(c: Ctx):
         bad.append(("the card's link", r["url0"], r["url1"]))
     if not any(u.startswith("/api/voeux?") for u in r["zonedCalls"]) or "Zone pour ce profil" not in r["zoned"]:
         bad.append("a joined profile is not read with zones")
+    papier = re.sub(r'<(p|label|div)\b[^>]*class="[^"]*\bno-print\b[^"]*".*?</\1>', " ", r["note"], flags=re.S)
+    if "14,6/20" not in r["note"] or "14,6" in papier or "zones lues avec la moyenne (non affichée). Son académie n'est pas" not in papier or 'id="liste-moy"> Imprimer aussi la moyenne' not in r["note"] \
+            or "14,6/20" not in (r.get("noteOui") or "") or "14,6" in (r.get("noteNon") or "14,6") or "liste-moy" in r["zoned"] + r["plain"] + r["reo"]:
+        bad.append("the average on paper without the box, or a box without an average")
+    for o, boite, moy in zip(r["rat"], ("« bac au rattrapage »", "la moyenne et « bac au rattrapage »"), (False, True)):
+        feuille = re.sub(r'<(p|label|div)\b[^>]*class="[^"]*\bno-print\b[^"]*".*?</\1>', " ", o[0], flags=re.S)
+        if len(o) != 3 or "rattrapage" in feuille or "9,2" in feuille or "sans mention" not in feuille or f'id="liste-moy"> Imprimer aussi {boite}</label>' not in o[0] \
+                or "bac au rattrapage" not in o[0].split('id="liste-papier"')[0] or "bac au rattrapage" not in o[1] or "rattrapage" in o[2] or "sans mention" not in o[2] \
+                or ("9,2/20" in o[1]) != moy or "zones lues avec un résultat plus précis (non affiché). Les zones peuvent différer de celles de sa liste. Son académie" not in o[2] \
+                or o[2] != r["sans11"] or "avec la mention seule" in feuille or "sans dire lequel" not in o[0] or "liste-papier" in r["sans"] or "avec la mention seule" not in r["sans"] \
+                or "Sans cette case, la page imprimée dit « sans mention »" not in o[0]:
+            bad.append(("« bac au rattrapage » on paper without the box", boite, o[1:]))
     if HOSTILE in r["zoned"] or "<img" in r["zoned"]:
         bad.append("unescaped name")
     if any(u.startswith("/api/voeux?") for u in r["plainCalls"]) or "Zone" in r["plain"] or "Aucun profil n'a été joint" not in r["plain"]:
@@ -790,6 +813,15 @@ JS_MUTANTS = [
     ("académie shared", 'const SHARE_KEYS = { s: "serie", a: "spe1", b: "spe2", m: "mention", t: "statut", v: "voie", y: "moyenne" };',
      'const SHARE_KEYS = { s: "serie", a: "spe1", b: "spe2", m: "mention", t: "statut", v: "voie", y: "moyenne", academie: "academie" };'),
     ("profile always in the link", "url.value = shareLink(ids, box && box.checked ? prof : null, !!(mbox && mbox.checked));", "url.value = shareLink(ids, prof, !!(mbox && mbox.checked));"),
+    ("the average printed unasked", '<p class="small${cache ? " no-print" : ""}" id="liste-who">', '<p class="small" id="liste-who">'),
+    ("the box ticked from the start", 'id="liste-moy"> Imprimer', 'id="liste-moy" checked> Imprimer'),
+    ("the box does nothing", "tic.checked ? who : papier", "papier"),
+    ("the paper silent on the average", "prof.serie)} · ${luAvec(prof)}.$", "prof.serie)}.$"),
+    ("the paper says the zones read with the mention alone", "prof.serie)} · ${luAvec(prof)}.$", "prof.serie)}${moy ? ` · ${luAvec(prof)}.` : `.${suite}`}$"),
+    ("a sentence that tells the rattrapage", 'discret(p).mention === "sansmention" ? "zones lues', 'p.mention === "rattrapage" ? "zones lues'),
+    ("« bac au rattrapage » printed unasked", 'mention: p.mention === "rattrapage" ? "sansmention" : p.mention });', "mention: p.mention });"),
+    ("a silence that tells the rattrapage", 'mention: p.mention === "rattrapage" ? "sansmention" : p.mention });', 'mention: p.mention === "rattrapage" ? "" : p.mention });'),
+    ("no box for the rattrapage without an average", "cache = moy || rat;", "cache = moy;"),
     ("zones without a profile", "const zoned = prof && !isReo(prof);", "const zoned = !isReo(prof);"),
     ("merge replaces the list", "for (const c of fresh) if (voeux.add(c)) n++;", 'VOEUX = []; for (const c of fresh) if (voeux.add(c)) n++;'),
     ("list race", "  if ($view.dataset.rendered !== marker) return;\n  const noms = vxNoms(", "  const noms = vxNoms("),

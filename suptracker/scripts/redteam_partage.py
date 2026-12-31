@@ -22,6 +22,9 @@
   PT10 (sprint 13.4) a phone is asked whose it is, a computer or a tablet never; « Mon téléphone » keeps everything, what the tab had taken
       included, and asks « Est-ce bien à vous ? » before it brings back what the mode had set aside; what is erased is named, never in one tap; the end of a session says it is done, with no word that contradicts it; the button that leaves the mode says « mon appareil » on a phone, « mon ordinateur » elsewhere; no sentence
       over 30 words with every kind of data; a browser that refuses to store (both storages throw) still draws every block
+  PT11 (sprint 13.5) the header and the phone bar on every page, and the home page's line, say the same thing whatever the average and the mention are; « Ce n'est pas vous ? »
+      erases after a question that says what goes, or opens a blank session without erasing; an earlier person's data come back only after a question;
+      it is answered on the home page itself, on a phone too: « Mon profil » would show the earlier person's average to the one who says no
   PT7 mutation test of PT1-PT6, PT8 and PT9 (mutants built in memory)
 """
 from __future__ import annotations
@@ -62,6 +65,7 @@ class Ctx:
         self.real, self.browser = real and self.db is not None, browser
         self.js = (STATIC / "app.js").read_text()
         self.stats_js = (STATIC / "stats.js").read_text()
+        self.css = (STATIC / "style.css").read_text()
         self.src = {k: (ROOT / "suptracker" / f"{k}.py").read_text() for k in ("analytics", "legal", "contact")}
         self.readme = (ROOT / "README.md").read_text()
         self.claude = memoire.texte() if bool(memoire.fichiers()) else ""
@@ -308,7 +312,8 @@ const { chromium, devices } = require('playwright');
     await q.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; location.hash = '#/classe'; });
     if (o.hasTouch) await q.click('#cl-lycee');
     await q.waitForSelector('#cl-refus', { timeout: 10000 }).catch(() => {}); await q.waitForTimeout(300);
-    muet.push(await q.evaluate(() => [location.hash, document.querySelector('#cl-refus')?.innerText || '', !!document.querySelector('#pf'), localStorage.getItem('voeux') !== null, document.documentElement.scrollWidth <= innerWidth]));
+    const dit = (id) => q.evaluate((i) => [location.hash, document.getElementById(i)?.innerText || '', !!document.querySelector('#pf'), localStorage.getItem('voeux') !== null, document.documentElement.scrollWidth <= innerWidth], id); muet.push(await dit('cl-refus'));
+    await q.evaluate(() => { location.hash = '#/'; }); await q.waitForSelector('#pas-vous'); await q.click('#pas-vous summary'); await q.click('#pv-partage'); await q.waitForSelector('#pv-refus', { timeout: 10000 }).catch(() => {}); await q.waitForTimeout(300); muet.push(await dit('pv-refus'));
   }
   // a browser that refuses all site data: naming either storage throws. Every page of this subject is still drawn
   const no = await b.newContext({ ...devices['Pixel 5'] }); await no.addInitScript(() => { for (const k of ['localStorage', 'sessionStorage']) Object.defineProperty(window, k, { configurable: true, get() { throw new DOMException('no', 'SecurityError'); } }); });
@@ -316,7 +321,37 @@ const { chromium, devices } = require('playwright');
   for (const [h, sel] of [['#/profil', '#pf'], ['#/profil/fin', '#pf'], ['#/voeux', '#view h1'], ['#/', '#view h1'], ['#/classe', '#cl-tel']]) {
     await r.goto('about:blank'); await r.goto(base + '/' + h); await r.waitForSelector(sel, { timeout: 15000 }).catch(() => {});
     refuse.push(await r.evaluate((s) => !!document.querySelector(s) && !/indisponible/i.test(document.querySelector('#view').innerText), sel)); }
-  process.stdout.write(JSON.stringify({ encore, vide, commence, muet, refuse, blank, gone, ls, ss, info, tab2, next, back, errs, question, tel, demande, annule, ligne, ouvert, pcq, fin, reste, fait, dejaLa, ferme }));
+  // sprint 13.5: someone else's phone. The question is answered on the home page: their average is never on the screen
+  const au = await b.newContext({ ...devices['Pixel 5'] }); const h = await au.newPage(); h.on('pageerror', (x) => errs.push('home: ' + x.message)); await h.goto(base + '/');
+  const note = (m = '9[.,]2|rattrapage') => h.evaluate((x) => new RegExp(x).test(document.body.innerText), m), pose = (p) => h.evaluate(([c, x]) => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('voeux', JSON.stringify([c])); if (x) localStorage.setItem('profile', JSON.stringify({ statut: 'terminale', serie: 'bg', spe1: 'MATHS', spe2: 'SES', mention: 'rattrapage', moyenne: 9.2 })); }, [code, p]);
+  const autre = []; await pose(true); await h.reload(); await h.waitForSelector('#pas-vous');
+  autre.push(await note(), await h.evaluate(() => { const r = document.querySelector('#pas-vous summary').getBoundingClientRect(); return r.height >= 44 && document.documentElement.scrollWidth <= innerWidth; }));
+  await h.click('#pas-vous summary'); autre.push(await note()); const colle = [], coller = async (pg, sel) => colle.push(await pg.evaluate((q) => { const t = document.querySelector(q)?.innerText || ''; return t.includes('«\u00a0Mon profil\u00a0»') && !/«[ \n]|[ \n]»/.test(t); }, sel));      // « is never left alone at the end of a line
+  await coller(h, '#pas-vous'); await h.click('#pv-partage'); await h.waitForSelector('#pf-avant'); autre.push(await note('9[.,]2'), await h.evaluate(() => partageOn() && localStorage.getItem('voeux') !== null));
+  // review of 31 December 2026: a transfer read by the person before, then « Ouvrir une séance vide »: « Précédent » does not show it
+  await h.goto('about:blank'); await h.goto(base + '/'); await pose(true); await h.reload(); await h.waitForSelector('#pas-vous'); await h.evaluate((c) => { location.hash = `#/transfert/l=${c}&s=bg&a=MATHS&b=SES&m=rattrapage&n=9.2`; }, code); await h.waitForSelector('#tf-install');
+  const lu = await note('9[.,]2'); await h.evaluate(() => { location.hash = '#/'; }); await h.waitForSelector('#pas-vous summary'); await h.click('#pas-vous summary'); await h.click('#pv-partage'); await h.waitForSelector('#pf-avant');
+  const retours = [lu]; for (let i = 0; i < 3; i++) { await h.goBack().catch(() => {}); await h.waitForTimeout(500); retours.push(await note('9[.,]2')); }
+  // the header (a computer) and the bar (a phone), on every page: the profile without its average nor its mention; « Mon profil » still says them
+  const tete = []; await pose(true); const large = await b.newContext({ viewport: { width: 1366, height: 768 } }), w = await large.newPage(); w.on('pageerror', (x) => errs.push('header: ' + x.message)); await w.goto(base + '/'); await w.evaluate(([c, x]) => { localStorage.setItem('voeux', JSON.stringify([c])); localStorage.setItem('profile', JSON.stringify(x)); }, [code, { statut: 'terminale', serie: 'bg', spe1: 'MATHS', spe2: 'SES', mention: 'rattrapage', moyenne: 9.2 }]);
+  for (const q of [w, h]) for (const a of ['#/', '#/voeux', '#/f/' + code, '#/carte', '#/parcours', '#/calendrier', '#/profil', '#/classe']) { if (q === w && a === '#/classe') continue; await q.goto('about:blank'); await q.goto(base + '/' + a); await q.waitForSelector('#view h1'); await q.waitForTimeout(500);
+    const t = await q.evaluate(() => ['profile-chip', 'profile-bar'].map((i) => document.getElementById(i).textContent).join(' | ')); if (/\/20|rattrapage|mention/.test(t) || !/Mathématiques|Maths/.test(t) || !/SES/.test(t)) tete.push([a, t.slice(0, 200)]); if (a === '#/profil') tete.push(await q.evaluate(() => /bac au rattrapage/.test(document.querySelector('#view').innerText) && /9,2\/20/.test(document.querySelector('#view').innerText))); }
+  await large.close(); await pose(true); await h.goto('about:blank'); await h.goto(base + '/'); await h.click('#pas-vous summary'); await h.click('#pv-partage'); await h.waitForSelector('#pf-avant');
+  // the tab is closed and the site opened again: the list left aside is not a list lost
+  const g = await au.newPage(); g.on('pageerror', (x) => errs.push('again: ' + x.message)); await h.goto('about:blank');
+  const texte = (sel) => g.evaluate((s) => { const t = document.querySelector(s); return !!t && /étaient déjà sur cet appareil/.test(t.innerText) && document.documentElement.scrollWidth <= innerWidth; }, sel);
+  await g.goto(base + '/'); await g.waitForSelector('#view h1'); const rouvert = [await texte('#home-avant'), await g.evaluate(() => /reste dans ce navigateur/.test(document.body.innerText))];
+  await g.goto(base + '/#/voeux'); await g.waitForSelector('#vx-partage'); rouvert.push(await texte('#vx-partage')); await g.click('#vx-partage a.lien-seul'); await g.waitForSelector('#pf-avant');
+  await g.click('#pf-avant summary'); rouvert.push((await g.innerText('#pf-avant-quitter')).replace(/\u00a0/g, ' ')); await g.click('#pf-avant-quitter'); await g.click('#pf-quitter-oui'); rouvert.push(await g.evaluate(() => !partageOn() && voeux.get().length === 1)); await g.close();
+  // an erase question left open on the home page is folded at the next visit
+  await h.goto(base + '/'); await pose(true); await h.goto('about:blank'); await h.goto(base + '/'); await h.click('#pas-vous summary'); await h.click('#pv-efface'); await h.goto(base + '/#/calendrier'); await h.waitForTimeout(400); await h.goto(base + '/#/'); await h.waitForSelector('#pas-vous'); rouvert.push(await h.locator('#pv-oui').count());
+  await pose(true); await h.goto('about:blank'); await h.goto(base + '/'); await h.click('#pas-vous summary'); await h.click('#pv-efface'); await h.click('#pv-oui'); await h.waitForSelector('#pv-fait'); await coller(h, '#pv-fait'); autre.push(await h.evaluate(() => localStorage.getItem('voeux') === null && localStorage.getItem('profile') === null));
+  await pose(false); await h.goto('about:blank'); await h.goto(base + '/'); await h.waitForSelector('#view h1'); autre.push(await h.evaluate(() => document.querySelectorAll('#pas-vous').length));
+  // answers typed and not saved: they do not outlive « Effacer »
+  await h.goto(base + '/#/profil'); await h.waitForSelector('#pf'); await h.evaluate(() => { const m = document.querySelector('#pf [name=moyenne]'); m.closest('details').open = true; }); await h.fill('#pf [name=moyenne]', '9,2'); await h.press('#pf [name=moyenne]', 'Tab');
+  await h.waitForTimeout(300); const saisi = await h.inputValue('#pf [name=moyenne]');
+  await h.click('#pas-vous summary'); await h.click('#pv-efface'); await h.click('#pv-oui'); await h.waitForSelector('#pv-fait'); autre.push(saisi !== '' && (await h.inputValue('#pf [name=moyenne]')) === '');
+  process.stdout.write(JSON.stringify({ retours, tete, colle, encore, vide, commence, muet, rouvert, autre, refuse, blank, gone, ls, ss, info, tab2, next, back, errs, question, tel, demande, annule, ligne, ouvert, pcq, fin, reste, fait, dejaLa, ferme }));
   await b.close();
 })();
 """
@@ -387,8 +422,18 @@ def pt3(c: Ctx):
     if o["vide"] != [None, False] or o["commence"] != [True, False, True]:
         bad.append(("a session that starts, after an erase in the normal mode", o["vide"], o["commence"]))
     refus = "La séance ne s'est pas ouverte : votre navigateur empêche SupCompass d'enregistrer. Sortez de la navigation privée, ou essayez un autre navigateur."
-    if [[h, " ".join(t.split()), *x] for h, t, *x in o["muet"]] != [["#/classe", refus, False, True, True]] * 2:
+    if [[h, " ".join(t.split()), *x] for h, t, *x in o["muet"]] != [["#/classe", refus, False, True, True], ["#/", refus, False, True, True]] * 2:
         bad.append(("a browser that no longer writes", o["muet"]))
+    if o["autre"] != [False, True, False, False, True, True, 1, True]:
+        bad.append(("« Ce n'est pas vous ? » on a phone's home page", o["autre"]))
+    if o["rouvert"] != [True, False, True, "C'est mon appareil : quitter ce mode", True, 0]:
+        bad.append(("the site opened again after « Ouvrir une séance vide »", o["rouvert"]))
+    if o["retours"] != [True, False, False, False]:
+        bad.append(("« Précédent » after « Ouvrir une séance vide » shows the transfer of the person before", o["retours"]))
+    if o["colle"] != [True, True]:
+        bad.append(("a guillemet of « Mon profil » can stand alone at the end of a line", o["colle"]))
+    if o["tete"] != [True, True]:
+        bad.append(("the average or the mention in the header or the phone bar, or missing from « Mon profil »", o["tete"][:3]))
     if o["refuse"] != [True] * 5:
         bad.append(("a page not drawn when the browser refuses to store", o["refuse"]))
     if o["errs"]:
@@ -689,6 +734,18 @@ partageFini = true; page(); const boite = document.getElementById("pf-partage");
 { const plein2 = () => { const m = mk(); m.setItem("profile", '{"serie":"bg"}'); m.setItem("voeux", '["1"]'); m.setItem = () => { throw new Error("QuotaExceededError"); }; return m; }, dit = () => html.includes(`id="cl-refus" role="status">La séance ne s'est pas ouverte : votre navigateur empêche SupCompass d'enregistrer. Sortez de la navigation privée, ou essayez un autre navigateur.</p>`);
   localStorage = plein2(); sessionStorage = plein2(); sessionStorage.removeItem("profile"); sessionStorage.removeItem("voeux"); out.va = ""; viewClasse(); const avant2 = dit(); clic("cl-lycee"); out.muet = [avant2, dit(), html.includes('id="cl-tel"'), suivi.at(-1), out.va, partageOn(), localStorage.getItem("voeux")]; out.pages2 = html;
   souris = true; html = ""; classeOuvre(); out.muetPc = [dit(), html.includes('id="cl-tel"'), suivi.at(-1), out.va]; souris = false; }
+// Codex, PR 445: a browser whose room runs out in the middle of the move. The profile fitted, the list did not: nothing may be lost, neither then nor at the
+// next load, by any of the ways out of the mode; what was already on the phone is as it was; and it is said, with the focus on the sentence
+{ const serre = (m, max) => { const set = m.setItem; m.setItem = (k, v) => { if (m.keys().reduce((n, x) => n + (x === k ? 0 : m.getItem(x).length), String(v).length) > max) throw new Error("QuotaExceededError"); set.call(m, k, v); }; return m; };
+  const P = '{"serie":"bp"}', L = JSON.stringify(Array.from({ length: 12 }, (_, i) => String(9000 + i))), dit = (x) => html.includes(`id="pf-rate" role="status">Rien n'a changé : votre navigateur n'a plus de place pour enregistrer.${x}</p>`), T = " Ce que vous avez saisi est toujours dans cet onglet. Transférez votre liste avant de le fermer.";
+  const fin = (va) => { const la = [localStorage.getItem("profile"), localStorage.getItem("voeux")]; partagePurge(); return [dit(T), suivi.at(-1), out.va === va, partageOn(), sessionStorage.getItem("profile") === P, sessionStorage.getItem("voeux") === L, la, (html.match(/pf-rate/g) || []).length]; };
+  const neuf = (la) => { localStorage = serre(mk(), 60); sessionStorage = mk(); if (la) { localStorage.setItem("voeux", '["1"]'); localStorage.setItem("profile", "{}"); } out.va = "ici"; };
+  neuf(); partageClasse(); sessionStorage.setItem("profile", P); sessionStorage.setItem("voeux", L); viewClasse(); clic("cl-tel"); out.pleinTel = fin("ici"); viewClasse(); out.pleinTel.push(html.includes("pf-rate"));
+  neuf(true); partageClasse(); sessionStorage.setItem("profile", P); sessionStorage.setItem("voeux", L); viewClasse(); clic("cl-tel"); clic("cl-oui"); out.pleinTel2 = fin("ici");
+  neuf(); partageSet(true); sessionStorage.setItem("profile", P); sessionStorage.setItem("voeux", L); page(); const b = document.getElementById("pf-partage"); b.checked = false; b.onchange(); out.pleinBoite = [...fin("ici"), html.includes('id="pf-partage" checked')];
+  neuf(true); localStorage.removeItem("voeux"); localStorage.setItem("villeDepart", '{"nom":"Lyon"}'); partageSet(true); sessionStorage.setItem("profile", P); sessionStorage.setItem("voeux", L); page(); clic("pf-avant-quitter"); clic("pf-quitter-oui"); out.pleinQuitte = [...fin("ici"), localStorage.getItem("villeDepart")];
+  // the other way round, and a tab that holds nothing: the earlier data stay where they were, and no list is said to be in the tab
+  neuf(true); localStorage.setItem("profile", P); partageSet(true, true); sessionStorage = Object.assign(serre(sessionStorage, 15)); page(); clic("pf-avant-mine"); out.pleinMine = [dit(""), suivi.at(-1), partageMoi(), localStorage.getItem("voeux"), localStorage.getItem("profile") === P, sessionStorage.getItem("profile"), sessionStorage.getItem("voeux")]; }
 process.stdout.write(JSON.stringify(out));
 """
 
@@ -705,14 +762,14 @@ for (const k of ["localStorage", "sessionStorage"]) Object.defineProperty(global
 const out = [], essai = (nom, f) => { try { const v = f(); if (v) out.push([nom, String(v).slice(0, 80)]); } catch (e) { out.push([nom, e.message]); } };
 essai("what goes", () => partageQuoi(() => localStorage) + partageQuoi(() => sessionStorage));
 essai("the earlier data", partageAvantHtml); essai("the end of a session", finSeanceCard); essai("the line of « Mes vœux »", voeuxPartage);
-essai("the box", () => { html = partageCard(); bindPartage(() => {}, () => {}); return html.includes('id="pf-partage"') ? "" : "no box"; });
+essai("« Ce n'est pas vous ? »", pasVousHtml); essai("the box", () => { html = partageCard(); bindPartage(() => {}, () => {}); return html.includes('id="pf-partage"') ? "" : "no box"; });
 essai("the class link on a phone", () => { viewClasse(); return html.includes('id="cl-tel"') && html.includes("votre navigateur empêche SupCompass d'enregistrer. Votre profil et votre liste ne seront pas gardés") && !html.includes("retrouverez") ? "" : "no question, or a promise that nothing keeps"; });
 process.stdout.write(JSON.stringify(out));
 """
 
 
 def bloque(js: str) -> list:
-    i, j = js.index("const partageNeufHtml"), js.index("\n}", js.index("function bindPartage(")) + 3
+    i, j = js.index("const partageNeufHtml"), js.index("\n}\n", js.index("function bindPasVous(")) + 3
     r = nodefile.run([NODE, "-e", BLOQUE_PROG.replace("__BLOCK__", block(js).replace("partagePurge();\n", "") + js[i:j])], capture_output=True, text=True, timeout=60)
     return json.loads(r.stdout) if r.returncode == 0 else [r.stderr[-300:]]
 
@@ -739,6 +796,9 @@ def pt10(c: Ctx):
             "ordre": [True, True, 2, False], "fini": {"focus": "#pf-fin-fait", "dit": True, "reste": False, "contredit": False},
             "reprend": [False, True], "profilSeul": [False, True], "normal": ["", ""], "commence": [True, False, True],
             "muet": [False, True, True, "#cl-refus", "", False, '["1"]'], "muetPc": [True, False, "#cl-refus", ""], "rechargee": [True, None], "moi": [True, False],
+            "pleinTel": [True, "#pf-rate", True, True, True, True, [None, None], 1, False], "pleinTel2": [True, "#pf-rate", True, True, True, True, ["{}", '["1"]'], 1],
+            "pleinBoite": [True, "#pf-rate", True, True, True, True, [None, None], 1, True], "pleinQuitte": [True, "#pf-rate", True, True, True, True, ["{}", None], 1, '{"nom":"Lyon"}'],
+            "pleinMine": [True, "#pf-rate", True, '["1"]', True, None, None],
             "seules": [["#pf-fin-non", True, False, True], ["#pf-fin-non", True, False, False], ["#pf-fin-non", True, True, False]]}
     bad = [(k, o.get(k), v) for k, v in want.items() if o.get(k) != v]
     bad += [("a sentence over 30 words", s) for s in {s for page in [*o["pages"], o["pages2"]] for s in phrases(page) if len(re.findall(r"\w[^\s]*", s)) > 30}]
@@ -763,7 +823,146 @@ def pt10(c: Ctx):
     return not bad, f"problems {bad[:3]}"
 
 
+ACCUEIL_PROG = r"""
+const ICONS = { edit: "", profile: "" }, JV = null; let raw = null, chip = { innerHTML: "", classList: { toggle() {} }, setAttribute() {}, removeAttribute() {} }, barre = {};
+const store = { get: (k, d) => (k === "profile" ? raw : d) }, voeux = { get: () => [] }, pasVousHtml = (tel) => `[PV ${tel}]`;
+const document = { getElementById: (id) => (id === "profile-chip" ? chip : id === "profile-bar" ? barre : null) };
+__DEFS__
+const out = [];
+for (const base of JSON.parse(require("fs").readFileSync(0, "utf8"))) for (const tab of ["accueil", "voeux", "home", "profil"]) {
+  const vus = new Set();
+  for (const mention of ["rattrapage", "sansmention", "ab", "b", "tb", "tbf"]) for (const moyenne of [null, 9.2, 14.6]) {
+    raw = { ...base, mention, moyenne }; profileBar.tab = tab; profileBar.render();
+    vus.add([tab === "accueil" ? homeProfile() : "", chip.innerHTML, barre.innerHTML].join("|"));
+  }
+  out.push([tab, vus.size, [...vus][0]]);
+}
+process.stdout.write(JSON.stringify(out));
+"""
+ACCUEIL_DEFS = ("esc", "fmt", "ACAD_LABEL", "acadLabel", "acadDe", "REO_LABEL", "isReo", "SPE_SHORT", "speName", "MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "moyenneText",
+                "vxProfile", "hasStoredProfile", "MENTION_SHORT", "sansNote", "chipLine", "profileChip", "profileBar", "profileLine", "homeProfile")
+AUTRE_PROG = FIN_PROG[:FIN_PROG.index("const out = {};")] + r"""
+const out = {}; let ou = "accueil", apres = 0; const listesLues = new Map(); function viewListe() {}
+const page = () => { for (const k in elems) delete elems[k]; html = partageAvantHtml() + pasVousHtml(); bindPartage(page, () => {}); bindPasVous(page, () => { apres++; page(); }); return html; };
+const clic = (id) => { if (!html.includes(`id="${id}"`)) throw new Error("no " + id); elems[id].onclick(); };
+page(); out.vide = html;
+localStorage.setItem("profile", '{"serie":"bg","moyenne":9.2}'); localStorage.setItem("voeux", '["1","2"]'); localStorage.setItem("drill", "1"); page();
+out.plie = [html.includes('id="pas-vous"><summary>Ce n\'est pas vous ?') && html.includes("Une séance vide n'efface rien. Ce que vous y saisirez s'effacera avec l'onglet. Le site reste ensuite en mode « ordinateur partagé ». Pour en sortir, ouvrez « Mon profil ».") && html.includes(">Ouvrir une séance vide<"), html.includes("un profil et une liste de vœux"), /9[.,]2/.test(html)];
+clic("pv-efface"); out.demande = [suivi.at(-1), html.includes("sera effacé de cet appareil : un profil et une liste de vœux"), localStorage.keys()];
+clic("pv-non"); out.annule = [suivi.at(-1), html.includes('id="pas-vous" open'), localStorage.getItem("voeux")];
+// a blank session over them, then the way back: asked first, and nothing of the earlier person's content is shown
+listesLues.set("lue", "l=8279&n=9.2"); clic("pv-partage"); out.memoire = listesLues.size; out.seance = [partageOn(), partageMoi(), localStorage.getItem("voeux"), sessionStorage.keys(), apres, html.includes("pas-vous")];
+// review of 31 December 2026: the tab closed, the site opened again the next day. The mode is still on: every page that looks empty says that data are there
+sessionStorage = mk(); partagePurge(); const la = "étaient déjà sur cet appareil avant cette séance. Elles y sont toujours, mais ne s'affichent pas ici.";
+out.rouvert = [partageOn(), avantLigne().includes(la) && avantLigne().includes('href="#/profil"'), voeuxPartage().includes(la), homeCta().includes("Il s'efface quand vous fermez l'onglet."), /reste dans ce navigateur/.test(homeCta()), /9[.,]2/.test(avantLigne())];
+sessionStorage.setItem("voeux", '["9"]'); page(); clic("pf-avant-quitter");
+out.retour = [suivi.at(-1), partageOn(), html.includes("Voici ce qui va revenir à l'écran : un profil et une liste de vœux. Est-ce bien à vous ?"), html.includes("remplace ce que vous avez saisi"), /9[.,]2/.test(html)];
+clic("pf-quitter-non"); out.reste = [partageOn(), localStorage.getItem("voeux"), sessionStorage.getItem("voeux")];
+// in the mode, « Effacer » is for the tab: the earlier person's data keep their own question
+clic("pv-efface"); const dit = html.includes("sera effacé de cet onglet : une liste de vœux."); clic("pv-oui");
+out.onglet = [dit, sessionStorage.getItem("voeux"), localStorage.getItem("voeux"), html.includes("pf-avant-del"), html.includes('id="pv-partage"')];
+clic("pf-avant-quitter"); clic("pf-quitter-oui"); out.quitte = [partageOn(), localStorage.getItem("voeux")];
+const plein30 = [mk(), mk()]; { const [a, b] = [localStorage, sessionStorage]; [localStorage, sessionStorage] = plein30; PARTAGE_NOMS.forEach(([k]) => [localStorage, sessionStorage].forEach((s) => s.setItem(k, '["1"]')));
+  out.pages = []; for (const on of [0, 1]) { if (on) { localStorage.setItem(PARTAGE_KEY, "1"); localStorage.setItem(AVANT_KEY, "1"); } for (const e of ["", "ouvert", "efface"]) { autreEtape = e; partageDemande = on ? "quitter" : ""; out.pages.push(page() + pasVousHtml("Un profil est déjà enregistré ici.")); } }
+  autreEtape = partageDemande = ""; [localStorage, sessionStorage] = [a, b]; }
+// the question says « de cet appareil »; another tab turns the mode on before the answer: what was said is what is erased
+{ const [l, s] = [localStorage, sessionStorage]; localStorage = mk(); sessionStorage = mk(); localStorage.setItem("voeux", '["1"]'); autreEtape = ""; page(); clic("pv-efface"); const dit2 = html.includes("sera effacé de cet appareil : une liste de vœux.");
+  localStorage.setItem(PARTAGE_KEY, "1"); localStorage.setItem(AVANT_KEY, "1"); clic("pv-oui"); out.portee = [dit2, localStorage.getItem("voeux"), partageAvant(), html.includes("C'est effacé.")]; [localStorage, sessionStorage] = [l, s]; }
+// a browser that reads but no longer writes: the blank session does not open, and it is said; « Mon profil » and the other person's data stay shut
+{ const [l, s, n] = [localStorage, sessionStorage, apres]; localStorage = mk(); sessionStorage = mk(); localStorage.setItem("voeux", '["1"]'); for (const x of [localStorage, sessionStorage]) x.setItem = () => { throw new Error("QuotaExceededError"); }; autreEtape = ""; page(); const a = html.includes("pv-refus");
+  listesLues.set("lue", "1"); clic("pv-partage"); out.muet = [a, html.includes(`id="pv-refus" role="status">La séance ne s'est pas ouverte : votre navigateur empêche SupCompass d'enregistrer. Sortez de la navigation privée, ou essayez un autre navigateur.</p>`), suivi.at(-1), apres - n, partageOn(), localStorage.getItem("voeux"), html.includes('id="pas-vous" open'), html.includes('id="pv-efface"')]; listesLues.clear(); [localStorage, sessionStorage] = [l, s]; }
+autreEtape = ""; page(); clic("pv-efface"); clic("pv-oui"); out.fini = [suivi.at(-1), html, localStorage.keys()];
+out.maison = [avantLigne(), homeCta().includes("Il reste dans ce navigateur.")]; localStorage.setItem(PARTAGE_KEY, "1"); out.finiMode = pasVousHtml();
+process.stdout.write(JSON.stringify(out));
+"""
+
+
+@check("PT11 the header, the phone bar and the home page never tell the average nor the mention; « Ce n'est pas vous ? »; an earlier person's data come back after a question only")
+def pt11(c: Ctx):
+    if not NODE:
+        return True, "node absent: not run"
+    import redteam_lecture as RL
+    bad = []
+    bases = [{"serie": "bg", "spe1": "MATHS", "spe2": "SES", "academie": "Lyon"}, {"serie": "bt", "voie": "autre", "voie_label": "STMG"}, {"serie": "bp"}]
+    r = nodefile.run([NODE, "-e", ACCUEIL_PROG.replace("__DEFS__", "\n".join(RL.top(c.js, n) for n in ACCUEIL_DEFS))], input=json.dumps(bases), capture_output=True, text=True, timeout=60)
+    if r.returncode:
+        return False, r.stderr[-500:]
+    o = json.loads(r.stdout)
+    for (tab, n, html), base in zip(o, [b for b in bases for _ in range(4)]):
+        accueil = tab == "accueil"      # the header and the phone bar on every page; the home page's own line too
+        if n != 1 or re.search(r"/20|rattrapage|mention|moyenne", html) or {"bg": "SES", "bt": "STMG", "bp": "bac pro"}[base["serie"]] not in html \
+                or html.count("bac ") < (4 if accueil else 3) or ("[PV Un profil est déjà enregistré ici.]" in html) != accueil or "profil/autre" in html:
+            bad.append((tab, base["serie"], n, html[:200]))
+    i = c.js.index("const partageNeufHtml")
+    j = c.js.index("\n}\n", c.js.index("function bindPasVous(")) + 3
+    r = nodefile.run([NODE, "-e", AUTRE_PROG.replace("__BLOCK__", block(c.js).replace("partagePurge();\n", "") + c.js[i:j] + RL.top(c.js, "hasStoredProfile") + "\n" + RL.top(c.js, "homeCta"))], capture_output=True, text=True, timeout=60)
+    if r.returncode:
+        return False, r.stderr[-400:]
+    o = json.loads(r.stdout)
+    fait = '<p class="info" id="pv-fait" role="status"><strong>C\'est effacé.</strong> Vous pouvez commencer.%s</p>'
+    poste = " Sur un ordinateur du lycée ou du CDI, cochez d'abord « Je suis sur un ordinateur partagé » dans « Mon profil » : ce que vous saisirez s'effacera avec l'onglet."
+    want = {"vide": "", "plie": [True, True, False], "demande": ["#pv-non", True, ["drill", "profile", "voeux"]], "annule": ["#pv-efface", True, '["1","2"]'],
+            "seance": [True, False, '["1","2"]', [], 1, False], "retour": ["#pf-quitter-non", True, True, True, False], "reste": [True, '["1","2"]', '["9"]'],
+            "onglet": [True, None, '["1","2"]', True, False], "quitte": [False, '["1","2"]'], "fini": ["#pv-fait", fait % poste, []], "finiMode": fait % "", "memoire": 0, "portee": [True, None, False, True],
+            "rouvert": [True, True, True, True, False, False], "maison": ["", True],
+            "muet": [False, True, "#pv-refus", 0, False, '["1"]', True, True]}
+    bad += [(k, o.get(k), v) for k, v in want.items() if o.get(k) != v]
+    bad += [("a sentence over 30 words", s) for s in {s for page in o["pages"] for s in phrases(page) if len(re.findall(r"\w[^\s]*", s)) > 30}]
+    bad += [("the refused storage", x) for x in bloque(c.js)]
+    classe = c.js[i: c.js.index("function partageCard()", i)]
+    if "nouvel onglet" in classe or "Si c\\'est votre propre appareil, ne les effacez pas : elles y restent." not in classe:
+        bad.append("the class tab sends to a new tab (SC-11)")
+    vues = (RL.top(c.js, "viewHome"), RL.top(c.js, "viewProfil"))
+    if '${avantLigne() ? `<div class="info small" id="home-avant">${avantLigne()}</div>` : ""}' not in vues[0] or "il ${partageOn() ? \"s'efface avec l'onglet\" : \"reste dans ce navigateur\"}" not in RL.top(c.js, "profileBar"):
+        bad.append("the home page or the profile bar silent on the mode: the owner of the list believes it lost")
+    if 'if (garde !== true) autreEtape = "";' not in vues[0] or 'autreEtape = "";' not in vues[1].split("await ", 1)[0]:
+        bad.append("an erase question left open is still open at the next visit")
+    if 'bindPasVous(() => viewHome(true), () => { location.hash = "#/profil"; });' not in vues[0] or "${pasVousHtml()}</div>" not in vues[1] or "bindPasVous(() => {" not in vues[1]:
+        bad.append("one of the two pages without the question")
+    if '${autreEtape === "fini" ? pasVousHtml() : ""}' not in vues[0] or '${homeProfile() ? "" : `<div class="home-autre">${pasVousHtml()}</div>`}' not in vues[0]:
+        bad.append("the home page: « C'est effacé » unsaid, or a list without a profile and no question")
+    # the unsaved answers of the pupil before live in the page's memory: they go with « Effacer » and with « Ouvrir une séance vide »
+    if 'bindPasVous(() => { if (autreEtape === "fini") oubli(); draw(); }, () => { oubli(); gardeFocus(' not in vues[1]:
+        bad.append("the draft of the pupil before is still in the form")
+    if re.search(r"\.home-autre \{[^}]*display: none", c.css) or "@media (min-width: 721px) { .pv-tel { display: none; } }" not in c.css or c.js.count("profil/autre"):
+        bad.append("a phone must open « Mon profil », average shown, to say « this is not me »")
+    return not bad, f"problems {bad[:3]}"
+
+
 MUTANTS = [
+    ("the home page silent on the data already there", "js", '${avantLigne() ? `<div class="info small" id="home-avant">${avantLigne()}</div>` : ""}', "", {"PT11"}),
+    ("the home page promises that the profile stays, in the mode", "js", '${partageOn() ? "Il s\'efface quand vous fermez l\'onglet." : "Il reste dans ce navigateur."}', "Il reste dans ce navigateur.", {"PT11"}),
+    ("the profile bar promises that the profile stays, in the mode", "js", 'il ${partageOn() ? "s\'efface avec l\'onglet" : "reste dans ce navigateur"}', "il reste dans ce navigateur", {"PT11"}),
+    ("« Ouvrir une séance vide »: not said that the mode stays", "js", " Le site reste ensuite en mode « ordinateur partagé ». Pour en sortir, ouvrez « Mon profil ».", "", {"PT11"}),
+    ("the erase question of the home page still open at the next visit", "js", '  if (garde !== true) autreEtape = "";\n', "", {"PT11"}),
+    ("the erase question of « Mon profil » still open at the next visit", "js", 'partageFini = false; autreEtape = "";', "partageFini = false;", {"PT11"}),
+    ("« C'est effacé » silent on a shared computer", "js", '(partageOn() ? "" : " Sur un ordinateur du lycée', '(true ? "" : " Sur un ordinateur du lycée', {"PT11"}),
+    ("a blank session the browser refuses opens « Mon profil » without a word", "js", 'if (!partageOn()) { etape("refus", "#pv-refus"); return; }', "", {"PT11"}),
+    ("the refusal of a blank session unsaid", "js", '<p class="info" id="pv-refus" role="status">${SEANCE_REFUS}</p>', "", {"PT11"}),
+    ("the average on the home line", "js", "const p = sansNote(vxProfile(raw));", "const p = vxProfile(raw);", {"PT11"}),
+    ("the average in the header", "js", "chipLine(sansNote(vxProfile(raw)))", "profileLine(vxProfile(raw), raw.serie)", {"PT11"}),
+    ("the average in the phone bar", "js", "ici = sansNote(prof);", "ici = prof;", {"PT11"}),
+    ("the average in the phone bar of the other pages only", "js", "ici = sansNote(prof);", 'ici = this.tab === "accueil" ? sansNote(prof) : prof;', {"PT11"}),
+    ("a blank session keeps the transfer the person before read", "js", 'if (typeof viewListe === "function") listesLues.clear(); basket', "basket", {"PT11"}),
+    ("« de cet appareil » asked, the tab alone erased", "js", "eraseAllData(seul); basket", "eraseAllData(partageOn()); basket", {"PT11"}),
+    ("the mention kept: « bac au rattrapage »", "js", 'moyenne: null, mention: "" });', "moyenne: null });", {"PT11"}),
+    ("only « bac au rattrapage » hidden: its absence tells it", "js", 'moyenne: null, mention: "" });', 'moyenne: null, mention: p.mention === "rattrapage" ? "" : p.mention });', {"PT11"}),
+    ("« Mon profil » does not open when the browser refuses to store", "js", "const la = partageQuoi(lsStore), ici", "const s = lsStore(), la = partageQuoi(() => s), ici", {"PT11"}),
+    ("a phone sent to « Mon profil », the average beside the question", "js", 'le modifier dans Mon profil)</span></a><span', 'le modifier dans Mon profil)</span></a><a href="#/profil/autre">Ce n\'est pas vous ?</a><span', {"PT11"}),
+    ("the question hidden on a phone", "css", ".home-autre { margin-bottom: 12px; }", ".home-autre { display: none; }", {"PT11"}),
+    ("a list without a profile: no question", "js", '${homeProfile() ? "" : `<div class="home-autre">${pasVousHtml()}</div>`}', "", {"PT11"}),
+    ("the class tab sends to a new tab (SC-11)", "js", "ne les effacez pas : elles y restent. Une fois cet onglet fermé, « Mon profil » vous proposera de les retrouver.", "ouvrez plutôt SupCompass dans un nouvel onglet : vous pourrez y quitter ce mode sans rien perdre.", {"PT11"}),
+    ("« Effacer » leaves the unsaved answers in the form", "js", '{ if (autreEtape === "fini") oubli(); draw(); }', "{ draw(); }", {"PT11"}),
+    ("a blank session keeps the unsaved answers in the form", "js", "() => { oubli(); gardeFocus(draw(),", "() => { gardeFocus(draw(),", {"PT11"}),
+    ("« C'est effacé » unsaid on the home page", "js", '${autreEtape === "fini" ? pasVousHtml() : ""}', "", {"PT11"}),
+    ("a blank session: not said that it erases nothing", "js", " Une séance vide n'efface rien. Ce que vous y saisirez s'effacera avec l'onglet.", "", {"PT11"}),
+    ("a question of more than 30 words", "js", "Voici ce qui va revenir à l'écran :", "Ce qui était déjà enregistré sur cet appareil par une autre personne va revenir à l'écran :", {"PT11"}),
+    ("« Effacer » in one tap", "js", 'sur("pv-efface", () => etape("efface", "#pv-non"));', 'sur("pv-efface", () => { eraseAllData(partageOn()); etape("fini", "#pv-fait"); });', {"PT11"}),
+    ("« Effacer » in a class tab erases the computer's too", "js", "eraseAllData(seul); basket", "eraseAllData(false); basket", {"PT11"}),
+    ("« Ordinateur partagé » erases what was there", "js", 'autreEtape = ""; partageSet(true);', 'autreEtape = ""; eraseAllData(); partageSet(true);', {"PT11"}),
+    ("« Ordinateur partagé » offers the earlier list to someone else", "js", 'autreEtape = ""; partageSet(true);', 'autreEtape = ""; partageSet(true, true);', {"PT11"}),
+    ("the earlier person's list back in one click", "js", 'if (quit) quit.onclick = () => demande("quitter", "#pf-quitter-non");', 'if (quit) quit.onclick = () => { partageQuitter(); all("h1"); };', {"PT11"}),
+    ("what comes back is not said", "js", "Voici ce qui va revenir à l'écran : ${partageQuoi(() => localStorage)}. Est-ce bien à vous ?", "Vos données vont revenir à l'écran.", {"PT11"}),
     ("the kit sends back to the box", "js", "il ouvre d'abord le lien de classe.", "il coche d'abord « Ordinateur partagé ».", {"PT9"}),
     ("the kit names a button a class tab does not show", "js", "il clique enfin sur « Fin de séance : tout effacer maintenant »", "il clique enfin sur « Tout effacer de ce navigateur »", {"PT9"}),
     ("the sheet does not give the class address", "js", "<span>${esc(site)}#/classe</span>", "<span>${esc(site)}</span>", {"PT9"}),
@@ -783,7 +982,14 @@ MUTANTS = [
     ("a draft replaced, said to be added", "js", "JSON.stringify(a[c]) !== JSON.stringify(b[c])", "false", {"PT10"}),
     ("« Annuler » brings the earlier data back", "js", 'document.getElementById("cl-non").onclick = () => gardeFocus(viewClasse(), ["#cl-tel"]);', 'document.getElementById("cl-non").onclick = tel;', {"PT10"}),
     ("a phone that refuses to store is promised its list at home", "js", '${stockageRefuse() ? ', "${false ? ", {"PT10"}),
-    ("« Mon téléphone » loses this tab's list", "js", "if (v !== null) localStorage.setItem(k, partageJoindre(k, v, localStorage.getItem(k)));", "", {"PT10"}),
+    ("« Mon téléphone » loses this tab's list", "js", "partageMove(sessionStorage, localStorage, (k, v) => partageJoindre(k, v, localStorage.getItem(k)));", "SITE_KEYS.forEach((k) => sessionStorage.removeItem(k));", {"PT10"}),
+    ("each key leaves the tab before the next one is written (Codex, PR 445)", "js", "if (v !== null) to.setItem(k, valeur(k, v)); }); }", "if (v !== null) to.setItem(k, valeur(k, v)); from.removeItem(k); }); }", {"PT10"}),
+    ("half a move is left on the phone", "js", "if (v === null) to.removeItem(k); });", "});", {"PT10"}),
+    ("the phone's own data not put back after half a move", "js", "if (v !== null && to.getItem(k) !== v) to.setItem(k, v); });", "});", {"PT10"}),
+    ("a move that failed is not said", "js", "    partageRate = true;\n", "", {"PT10"}),
+    ("a move that failed opens « Mon profil »", "js", 'if (partageRate) return gardeFocus(viewClasse(), ["#pf-rate"]); ', "", {"PT10"}),
+    ("the focus is not on the failure", "js", 'if (partageRate) sels.unshift("#pf-rate"); ', "", {"PT10"}),
+    ("an empty tab is told to transfer its list", "js", "${\n  partageQuoi(() => sessionStorage) ? ", "${\n  true ? ", {"PT10"}),
     ("« Mon téléphone » replaces the phone's own list", "js", "  if (la === null || !plein(la)) return ici;\n", "  return ici;\n", {"PT10"}),
     ("« Mon téléphone » leaves the tab in the mode", "js", "[CLASSE_KEY, MOI_KEY, ONGLET_KEY].forEach", "[MOI_KEY].forEach", {"PT10"}),
     ("the earlier list erased in one tap", "js", 'if (del) del.onclick = () => demande("avant", "#pf-avant-non");', 'if (del) del.onclick = () => { partageEffacerAvant(); all("h1"); };', {"PT10"}),
@@ -817,7 +1023,7 @@ MUTANTS = [
     ("every tab is said to be theirs", "js", 'if (moi && partageAvant()) sessionStorage.setItem(MOI_KEY, "1"); else', 'if (partageAvant()) sessionStorage.setItem(MOI_KEY, "1"); else', {"PT2"}),
     ("#/classe keeps the session of the tab left open", "js", "    [...avant, MOI_KEY].forEach((k) => sessionStorage.removeItem(k));\n", "", {"PT2"}),
     ("#/classe forgets the job page's words", "js", "const avant = [...SITE_KEYS, ...SESSION_ONLY_KEYS].filter", "const avant = [...SITE_KEYS].filter", {"PT2"}),
-    ("leaving the mode replaces the earlier list", "js", "if (v !== null && !plein(localStorage.getItem(k))) localStorage", "if (v !== null) localStorage", {"PT2"}),
+    ("leaving the mode replaces the earlier list", "js", "return plein(la) ? la : v; });", "return v; });", {"PT2"}),
     ("the earlier data imported (SC-11)", "js", "      if (!partageAvant()) SITE_KEYS.forEach((k) => localStorage.removeItem(k));\n      if (moi", "      partageMove(localStorage, sessionStorage);\n      if (moi", {"PT2"}),
     ("the earlier data erased without a word", "js", "  if (partageAvant()) return;      // an earlier", "  // an earlier", {"PT2"}),
     ("the box hands the earlier data over", "js", "if (on === partageFlag() || (!on && partageAvant())) return;", "if (on === partageFlag()) return;", {"PT2"}),
@@ -844,7 +1050,7 @@ MUTANTS = [
     ("one's own computer: the tab that leaves stays in the mode", "js", "[MOI_KEY, ONGLET_KEY].forEach", "[MOI_KEY].forEach", {"PT2"}),
     ("« de cet onglet » erases the computer's list when the box is ticked again meanwhile", "js", "seul || ongletSeul() ? [sessionStorage]", "ongletSeul() ? [sessionStorage]", {"PT2"}),
     ("a box that does nothing left clickable", "js", '${partageAvant() || ongletSeul() ? " disabled" : ""}', '${partageAvant() ? " disabled" : ""}', {"PT2"}),
-    ("turning on copies instead of moving", "js", "if (v !== null) to.setItem(k, v); from.removeItem(k); });", "if (v !== null) to.setItem(k, v); });", {"PT2"}),
+    ("turning on copies instead of moving", "js", "  SITE_KEYS.forEach((k) => from.removeItem(k));\n}", "}", {"PT2"}),
     ("no purge at load", "js", "  try { SITE_KEYS.forEach((k) => localStorage.removeItem(k)); } catch (_) { /* storage blocked */ }", "  return;", {"PT2"}),
     ("the indicator carries a code", "analytics", 'if not isinstance(sure, bool) or set(e) - {"t", "sure"}:', "if not isinstance(sure, bool):", {"PT4"}),
     ("every reading counted", "analytics", 'f"liste|{vid}"))', 'f"liste|{vid}|{p[\'sure\']}"))', {"PT4"}),
@@ -865,7 +1071,7 @@ MUTANTS = [
 def pt7(c: Ctx):
     import types
     by = {fn.check_name.split()[0]: fn for fn in CHECKS}
-    base = [k for k in ("PT1", "PT2", "PT4", "PT5", "PT8", "PT9", "PT10") if not by[k](c)[0]]
+    base = [k for k in ("PT1", "PT2", "PT4", "PT5", "PT8", "PT9", "PT10", "PT11") if not by[k](c)[0]]
     if base:                                                      # a check that already fails would « catch » every mutant
         return False, f"the unmutated code fails {base}"
     missed, n = [], 0
@@ -873,18 +1079,18 @@ def pt7(c: Ctx):
         n += 1
         if where == "js":
             text = c.js
-        elif where == "stats_js":
-            text = c.stats_js
+        elif where in ("stats_js", "css"):
+            text = getattr(c, where)
         else:
             text = c.src[where]
         if old not in text:
             missed.append(f"{name} (anchor gone)")
             continue
-        saved = (c.js, c.stats_js, dict(c.src))
+        saved = (c.js, c.stats_js, dict(c.src), c.css)
         if where == "js":
             c.js = text.replace(old, new, 1)
-        elif where == "stats_js":
-            c.stats_js = text.replace(old, new, 1)
+        elif where in ("stats_js", "css"):
+            setattr(c, where, text.replace(old, new, 1))
         else:
             c.src = dict(c.src, **{where: text.replace(old, new, 1)})
         try:
@@ -898,7 +1104,7 @@ def pt7(c: Ctx):
             if not caught:
                 missed.append(name)
         finally:
-            c.js, c.stats_js, c.src = saved
+            c.js, c.stats_js, c.src, c.css = saved
     # the retention, through the module (PT5)
     import importlib
     CT = importlib.import_module("suptracker.contact")

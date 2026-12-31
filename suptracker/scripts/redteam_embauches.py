@@ -629,7 +629,7 @@ MJS = [("most professions, beside a rise", "e.generale && pros.some((p) => embCi
        ("« dans le privé » unsaid on the page", 'e.public ? ", dans', 'false ? ", dans'),
        ("fewer jobs suggested", " Moins d'embauches ne veut pas dire moins d'emplois.", ""),
        ("the link to the top of the method", 'getElementById("embauches-jeunes")', 'getElementById("x")'),
-       ("the focus lost", 'h.dataset.arrivee = "1"; h.scrollIntoView();', "h.scrollIntoView();"),
+       ("the focus lost", 'if (h) { h.dataset.arrivee = "1"; h.scrollIntoView(); }', "if (h) { h.scrollIntoView(); }"),
        ("one reason for every job", "EMB_SANS[e.sans] || EMB_SANS.profession", "EMB_SANS.profession"),
        ("an unknown reason printed", "EMB_SANS[e.sans] || EMB_SANS.profession", "EMB_SANS[e.sans] || e.sans"),
        ("fragile unsaid", "le chiffre est fragile", "voilà"),

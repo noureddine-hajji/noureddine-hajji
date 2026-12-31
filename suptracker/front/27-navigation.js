@@ -468,6 +468,7 @@ async function route() {
   // audit 8 fourth pass: text pasted after a page's address (« #/parcours?x=1 ») is not part of it; the app's own links encode « ? »
   const [, a, b, c] = (pathRoute(location.pathname, location.hash) || location.hash.slice(1).split("?")[0] || "/").split("/").map(safeDecode);
   if (a === "f" && fusion(b) !== b) return location.replace(`#/f/${fusion(b)}`);          // the other number of a formation opens it, counted once
+  if (a !== "transfert") transfertGarde();      // the transfer page is left: its unread content leaves the tab's storage
   trackView(ROUTE_NAME[a] || "home", a === "f" ? b : null);
   // January 2027, sprint 2: « Mon profil » opened from a formation page offers the way back to it (this tab's memory only: never
   // stored, never sent, gone with a reload, so with the end of a shared session)

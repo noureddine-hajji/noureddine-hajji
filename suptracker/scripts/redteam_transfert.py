@@ -14,6 +14,7 @@
       as a QR code, the students' sheet on its own printed page
   TF6 privacy and credits: the privacy page says what the link carries and that it is not sent; the legal page credits the MIT
       library; the vendored file is the published one with its licence; the cards say « pour vous seul » and what is left out
+      « what the link says » is kept in this tab until installed or left, then in the page's memory alone: a tab loaded again before « Installer » loses nothing
   TF7 browser: sender card (Mes vœux and Mon profil) and QR, receiver install (empty device) and replace after confirmation
       (device with data), the hash cleared, no request carrying the payload, the kit page, 0 JS error, no horizontal scroll
   TF8 wiring and docs
@@ -370,6 +371,18 @@ for (const k of D.cases) {
 process.stdout.write(JSON.stringify(res));"""
 
 
+# the tab's copy: read again under its own history entry only, gone when told, silent when the browser refuses to store
+GARDE_PROG = r"""
+const m = new Map(); let sessionStorage = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) };
+%s
+const out = []; transfertGarde("a", "l=1&n=9.2"); out.push(transfertRelu("a"), transfertRelu("b"), transfertRelu(undefined)); transfertGarde(); out.push(transfertRelu("a"));
+m.set("transfertLu", "{oops"); out.push(transfertRelu("a"));
+sessionStorage = { getItem() { throw new Error("SecurityError"); }, setItem() { throw new Error("SecurityError"); }, removeItem() { throw new Error("SecurityError"); } };
+transfertGarde("a", "x"); transfertGarde(); out.push(transfertRelu("a"));
+process.stdout.write(JSON.stringify(out));
+"""
+
+
 @check("TF4 installing: replace keeps this device's académie, lycée and « boursier »; add never touches the profile; a second click; the link cleared")
 def tf4(c: Ctx, js: str | None = None):
     js = js if js is not None else c.js
@@ -404,8 +417,31 @@ def tf4(c: Ctx, js: str | None = None):
         bad.append("replacing does not ask a second click")
     if ADD_ONLY.replace('\\"', '"') not in view:
         bad.append("« ajouter seulement les formations » hidden when this device has a profile but no list (Codex)")
-    if 'history.replaceState(history.state, "", "#/transfert")' not in view:
-        bad.append("the link stays in the address bar after the install")
+    # sprint 13.5: the address is cleaned before the first wait, whatever the student does next (« Annuler », « Précédent »); what the link says is
+    # kept in this tab until it is installed or left: a phone that loads the tab again has perhaps no QR code left to scan
+    debut = view.split("await ", 1)[0]
+    if 'if (raw) { try { history.replaceState({ ...(history.state || {}), transfert: cle }, "", "#/transfert"); }' not in debut \
+            or 'if (raw) { listesLues.set(cle, raw); transfertGarde(cle, raw); }' not in debut or "listesLues.delete(cle); transfertGarde();" not in view.split("const finish", 1)[1]:
+        bad.append("the link stays in the address bar, or in the page once installed")
+    if 'else raw = listesLues.get(cle) || transfertRelu(cle);' not in debut:
+        bad.append("the tab loaded again before « Installer »: the list is lost")
+    r = nodefile.run([shutil.which("node"), "-e", GARDE_PROG % (top(js, "transfertGarde") + "\n" + top(js, "transfertRelu"))], capture_output=True, text=True, timeout=60)
+    if r.returncode or json.loads(r.stdout) != ["l=1&n=9.2", "", "", "", "", ""]:
+        bad.append(("what the tab keeps", r.stdout or r.stderr[-200:]))
+    if 'if (a !== "transfert") transfertGarde();' not in top(js, "route") or '"transfertLu"]' not in js:
+        bad.append("the average stays in the tab once the page is left, or « tout effacer » forgets it")
+    if "Le contenu du lien n'est pas encore enregistré sur cet appareil.</strong> Choisissez ci-dessous avant de quitter cette page ou d'effacer l'autre appareil." not in view:
+        bad.append("not said: nothing is installed yet")
+    if "Rien n'est encore enregistré" in view:      # false beside « Sur cet appareil : 2 formations »: said of the link, never of the device
+        bad.append("a device that holds a list is said to hold nothing")
+    if 'if (no) no.onclick = () => { draw(); document.getElementById("tf-install")?.focus(); };' not in view:
+        bad.append("« Annuler » loses the keyboard focus")
+    if '<p class="info" id="tf-fait" role="status" tabindex="-1">${done}</p>' not in view or 'document.getElementById("tf-fait")?.focus();' not in top(js, "viewTransfert").split("const finish = ", 1)[1].split("const inst = ", 1)[0]:
+        bad.append("once installed, the keyboard falls back to the top of the page")
+    if '<a class="btnlink" href="#/voeux">Voir ma liste</a></p>\' : ""}</div>`; return; }' not in view:
+        bad.append("« Précédent » after an install reads like a failure")
+    if "if (!raw) {" not in view or "ouvrez de nouveau le lien" not in view:
+        bad.append("a page loaded again does not say how to get the content back")
     if re.search(r"\bapi\(", view.replace('api("/api/journey/vocab")', "")):
         bad.append("the receiving page sends something besides the vocabulary request")
     return not bad, f"{len(cases)} installs; problems {bad[:3]}"
@@ -523,21 +559,30 @@ const { chromium } = require('playwright');
     const c2 = await b.newContext({ viewport: vp }); const q = await c2.newPage(); watch(q, n + '-new');
     await q.goto(link); await q.waitForSelector('#tf-install', { timeout: 60000 });
     await q.click('#tf-install'); await q.waitForSelector('.info[role=status]', { timeout: 10000 }).catch(() => {});
+    const fait = [await q.evaluate(() => document.activeElement.id)]; await q.keyboard.press('Tab'); fait.push(await q.evaluate(() => document.activeElement.getAttribute('href')));      // the focus on the answer, then its first link
     const fresh = await q.evaluate(() => ({ v: localStorage.getItem('voeux'), p: JSON.parse(localStorage.getItem('profile') || 'null'), h: location.hash }));
     // a device with its own data: a second click, its académie kept
     const c3 = await b.newContext({ viewport: vp }); const r = await c3.newPage(); watch(r, n + '-busy');
     await r.goto(base + '/');
     await r.evaluate(() => { localStorage.setItem('voeux', JSON.stringify(['1'])); localStorage.setItem('profile', JSON.stringify({ serie: 'bt', mention: 'ab', academie: 'Nantes', statut: 'terminale' })); });
     await r.goto(link); await r.waitForSelector('#tf-install', { timeout: 60000 });
+    const adresse = [await r.evaluate(() => location.hash)];           // sprint 13.5: cleaned at once; « Annuler », leaving, « Précédent »
+    await r.click('#tf-install'); await r.click('#tf-no'); adresse.push(await r.evaluate(() => location.hash)); const retour = await r.evaluate(() => document.activeElement.id);
+    const relu = []; await r.reload(); relu.push(await r.waitForSelector('#tf-install', { timeout: 30000 }).then(() => true, () => false), await r.evaluate(() => /Le contenu du lien n'est pas encore enregistré/.test(document.querySelector('#view').innerText)));
+    await r.goto(base + '/#/calendrier'); await r.waitForTimeout(500); relu.push(await r.evaluate(() => sessionStorage.getItem('transfertLu')));      // left: gone from the tab
+    await r.goBack(); await r.waitForSelector('#tf-install'); adresse.push(await r.evaluate(() => location.hash));
+    const garde = await r.evaluate(() => JSON.parse(localStorage.getItem('voeux'))[0]);
     await r.click('#tf-install');
     const asked = await r.evaluate(() => !!document.getElementById('tf-yes') && JSON.parse(localStorage.getItem('voeux'))[0] === '1');
     await r.click('#tf-yes'); await r.waitForSelector('.info[role=status]', { timeout: 10000 }).catch(() => {});
     const busy = await r.evaluate(() => ({ v: localStorage.getItem('voeux'), p: JSON.parse(localStorage.getItem('profile') || 'null'), h: location.hash }));
     const scroll2 = await r.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    relu.push(await r.evaluate(() => sessionStorage.getItem('transfertLu'))); await r.goto(base + '/#/voeux'); await r.waitForTimeout(500); await r.goBack(); await r.waitForSelector('#view h1');
+    relu.push(await r.locator('#view a[href="#/voeux"]').count(), await r.locator('#tf-install').count());                        // installed, then « Précédent »
     await r.goto(base + '/#/kit'); await r.waitForSelector('#kit-qr svg', { timeout: 30000 }).catch(() => {});
     const kit = await r.evaluate(() => ({ h1: (document.querySelector('h1') || {}).textContent || '', qr: !!document.querySelector('#kit-qr svg path'),
       scroll: document.documentElement.scrollWidth > document.documentElement.clientWidth }));
-    out[n] = { link, qr, inProfil, fresh, asked, busy, kit, scroll: scroll1 || scroll2 };
+    out[n] = { fait, retour, relu, adresse, garde, link, qr, inProfil, fresh, asked, busy, kit, scroll: scroll1 || scroll2 };
     await ctx.close(); await c2.close(); await c3.close();
   }
   out.errs = errs; out.leak = reqs.filter((u) => /14\.6|moyenne|transfert|MATHS%2CPC|n=14/.test(u) && !/vendor\/qrcode/.test(u));
@@ -581,6 +626,14 @@ def tf7(c: Ctx):
         if json.loads(f["v"] or "[]") != codes or (f["p"] or {}).get("moyenne") != 14.6 or f["h"] != "#/transfert":
             bad.append((n, "install on a fresh device", f))
         bz = x["busy"]
+        if x["relu"] != [True, True, None, None, 1, 0]:
+            bad.append((n, "the tab loaded again, left, or back after an install", x["relu"]))
+        if x["retour"] != "tf-install":
+            bad.append((n, "the focus after « Annuler »", x["retour"]))
+        if x["fait"] != ["tf-fait", "#/voeux"]:
+            bad.append((n, "the focus after « Installer »", x["fait"]))
+        if x["adresse"] != ["#/transfert"] * 3 or x["garde"] != "1":
+            bad.append((n, "the address once cancelled or left", x["adresse"], x["garde"]))
         if not x["asked"] or json.loads(bz["v"] or "[]") != codes or (bz["p"] or {}).get("academie") != "Nantes" or (bz["p"] or {}).get("serie") != "bg" \
                 or bz["h"] != "#/transfert":
             bad.append((n, "replace after a second click", x["asked"], bz))
@@ -653,7 +706,20 @@ MUTANTS = [
     ("TF4", "a link without a profile erases this one", '  if (t.prof) store.set("profile", transferProfile(t.prof, store.get("profile", null)));',
      '  store.set("profile", t.prof ? transferProfile(t.prof, store.get("profile", null)) : null);'),
     ("TF4", "no second click", '    if (inst) inst.onclick = () => { if (replaces) { draw("confirm");', '    if (inst) inst.onclick = () => { if (false) { draw("confirm");'),
-    ("TF4", "the link kept in the address bar", '      try { history.replaceState(history.state, "", "#/transfert"); } catch (_) { /* old browser */ }\n', ""),
+    ("TF4", "the link kept in the address bar", ' try { history.replaceState({ ...(history.state || {}), transfert: cle }, "", "#/transfert"); } catch (_) { /* old browser */ }', ""),
+    ("TF4", "the tab loaded again before « Installer »: the list lost", " || transfertRelu(cle);", ' || "";'),
+    ("TF4", "the content never kept in the tab", "listesLues.set(cle, raw); transfertGarde(cle, raw); }", "listesLues.set(cle, raw); }"),
+    ("TF4", "another transfer's content installed", "return cle && k === cle ? String(raw)", "return raw ? String(raw)"),
+    ("TF4", "the average left in the tab when the page is left", '  if (a !== "transfert") transfertGarde();', '  '),
+    ("TF4", "« tout effacer » forgets the unread transfer", ', "transfertLu"];', "];"),
+    ("TF4", "not said that nothing is installed yet", "<strong>Le contenu du lien n'est pas encore enregistré sur cet appareil.</strong> Choisissez ci-dessous avant de quitter cette page ou d'effacer l'autre appareil.", ""),
+    ("TF4", "a device that holds a list said to hold nothing", "<strong>Le contenu du lien n'est pas encore enregistré sur cet appareil.</strong>", "<strong>Rien n'est encore enregistré sur cet appareil.</strong>"),
+    ("TF4", "« Installer » sends the keyboard to the top of the page", 'document.getElementById("tf-fait")?.focus();', ""),
+    ("TF4", "« Annuler » sends the keyboard to the top of the page", 'draw(); document.getElementById("tf-install")?.focus(); };\n    const add', 'draw(); };\n    const add'),
+    ("TF4", "« Précédent » after an install reads like a failure", '<p><a class="btnlink" href="#/voeux">Voir ma liste</a></p>\' : ""}</div>`; return; }', '\' : ""}</div>`; return; }'),
+    ("TF4", "cleaned after a wait only: the student may have left", "  const cle = raw ? ", "  JV = JV || await api(\"/api/journey/vocab\").catch(() => null);\n  const cle = raw ? "),
+    ("TF4", "the average kept in the page once installed", "      listesLues.delete(cle); transfertGarde();\n", ""),
+    ("TF4", "an empty page that says the link is damaged", "  if (!raw) { $view.innerHTML", "  if (false) { $view.innerHTML"),
     ("TF5", "a chance promised", '"SupCompass lit les chiffres officiels de Parcoursup. Il montre où se situaient les admis des années passées : des repères, jamais des chances d\'admission. Il ne crée pas de compte."',
      '"SupCompass lit les chiffres officiels de Parcoursup. Il donne vos chances d\'admission. Il ne crée pas de compte."'),
     ("TF10", "the apprenticeship codes land in the main list", "    for (const c of app) if (voeuxApp.add(c)) n++;", "    for (const c of app) if (voeux.add(c)) n++;"),
