@@ -787,3 +787,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   schools, PASS, CPGE) and changes no earlier decision. The plan asked for the PASS sentence everywhere; the 6 veterinary schools
   get the health schools' one instead, because « on continue presque toujours ses études » would be false for a school that leads to its job. The
   128 preparatory years get the PASS sentence. The ladder and its digests (v48, v49) are untouched.
+- **The sources page (sprint 10).** Owner, 31 December 2026: « Oui j'accepte les textes des pages « Sources des données » et « par académie » ». « Qualité des
+  données » ends with the 53 public sources in seven folded groups: who publishes each, what the site uses it for, its period, its licence and the day the
+  site read it (« Lu le »), which is not its date of publication; when that day is not known, the page says so. The list replaces the glossary's table
+  of 85 rows, where 33 files already read were still marked « prévue » (`sources.py`, `redteam_sources.py`).
