@@ -764,8 +764,8 @@ def mutants(c: Ctx):
     yield "AC7", "a rate beside an absent formation", {"academies": m(a, "<small>{_lieu(f)}</small>", "<small>{_lieu(f)}, 34 %</small>")}
     yield "AC14", "the block left out", {"academies": m(a, "{_lps(d)}\n{_absentes_pli(d)}", "{_lps(d)}")}
     yield "AC14", "called closed", {"academies": m(a, "Elles ont pu fermer, ", "Elles sont fermées, ")}
-    yield "AC14", "said closed in other words", {"academies": m(a, "Elles ont pu fermer, changer de nom ou être réorganisées.", "Elles ont fermé.")}
-    yield "AC14", "said closed at the end", {"academies": m(a, "garde les chiffres officiels", "est fermée et garde les chiffres officiels")}
+    yield "AC14", "said closed in other words", {"academies": m(a, "Certaines sont peut-être encore annoncées", "Elles ont fermé. Certaines sont peut-être encore annoncées")}
+    yield "AC14", "said closed at the end", {"academies": m(a, " Leur page garde les chiffres", " Elles sont fermées. Leur page garde les chiffres")}
     yield "AC14", "another list's count in its sentence", {"academies": m(a, 'f"Ces {n} formations étaient', 'f"Ces {len(d["types"])} formations étaient')}
     yield "AC14", "the département for the town", {"academies": m(a, "coalesce(k.commune, f.ville_etab)", "f.dep_lib")}
     yield "AC14", "no alert", {"academies": m(a, ">à vérifier</span> \"", "></span> \"")}
