@@ -393,6 +393,8 @@ const [base, codes, profil] = JSON.parse(fs.readFileSync(process.argv[1], 'utf8'
   await p.goto(base + '/#/info/confidentialite'); await p.waitForFunction(() => /\u00a0:/.test(document.getElementById('view').textContent));
   const mot = await p.evaluate(() => { const e = [...document.querySelectorAll('#view p')].find((x) => /\u00a0:/.test(x.textContent)); getSelection().selectAllChildren(e); return e.textContent.match(/\S+\u00a0:/)[0]; });
   await p.keyboard.press('Control+C'); o.copie = await colle(); o.trouve = await p.evaluate((q) => { getSelection().removeAllRanges(); return window.find(q); }, mot.replace(NB, ' '));
+  // Chromium 141 without a window finds nothing at all, not even a word on a bare page: there, « not found » says nothing of the site
+  o.sait = await p.evaluate(() => { getSelection().removeAllRanges(); return window.find('Contact') || window.find('Parcoursup'); });
   const tape = 'moi : 20 places « ici » ?';
   await p.goto(base + '/#/projet'); const t = p.locator('textarea[data-pjt]').first(); await t.waitFor({ timeout: 30000 }); await t.fill(tape); await p.waitForTimeout(800);
   o.champ = await t.inputValue(); o.garde = await p.evaluate(() => localStorage.getItem('projet'));
@@ -497,7 +499,7 @@ def in5(c: Ctx):
             bad.append(f"{k}: a non-breaking space got out")
     if any(NB in x for x in o["envois"]):
         bad.append(f"sent to the server: {[x for x in o['envois'] if NB in x][:1]}")
-    if " :" not in o["copie"] or not o["trouve"]:
+    if " :" not in o["copie"] or o["sait"] and not o["trouve"]:
         bad.append(f"copied {o['copie'][:60]!r}, found {o['trouve']}")
     if o["champ"] != tape or o["rouvert"] != tape or tape not in (o["garde"] or "") or tape not in (o.get("brouillon") or ""):
         bad.append("the student's draft changed")
@@ -507,7 +509,7 @@ def in5(c: Ctx):
         bad.append(f"the search: {o['adresse']} {o['mots']}")
     if not o["lien"].startswith("http") or not o["contacts"]:
         bad.append(f"the shared link {o['lien'][:60]!r}, {o['contacts']} contact links")
-    return not bad, bad[:5] or f"{len(o['envois'])} requests, {o['contacts']} contact links"
+    return not bad, bad[:5] or f"{len(o['envois'])} requests, {o['contacts']} contact links{'' if o['sait'] else '; this browser cannot search in a page: not read'}"
 
 
 @check("IN6 browser, the real site: under 50 ms of script per page on a processor slowed four times")
