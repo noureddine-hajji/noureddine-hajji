@@ -103,6 +103,8 @@ DOUBLES = [      # (what, old: [code, uai, school, title, km from the point], ne
     ("a small word", [("1", "A", "IFSI", "D.E Infirmier - rentrée en septembre", 0)], [("101", "A", "IFSI", "D.E Infirmier - rentrée de septembre", 0)], {"101": "1"}),
     ("the month said by the school's name", [("1", "A", "IFSI - rentrée en septembre", "D.E Infirmier", 0)], [("101", "A", "IFSI", "D.E Infirmier - rentrée de septembre", 0)], {"101": "1"}),
     ("another month", [("1", "A", "IFSI", "D.E Infirmier - rentrée en février", 0)], [("101", "A", "IFSI", "D.E Infirmier - rentrée de septembre", 0)], {}),
+    ("the month said by the ministry's line only", [("1", "A", "IFSI", "D.E Infirmier", 0, "rentrée de février")], [("101", "A", "IFSI", "D.E Infirmier", 0)], {}),
+    ("the month on one map only: left to check", [("1", "A", "IFSI", "D.E Infirmier", 0, "rentrée de février")], [("101", "A", "IFSI", "D.E Infirmier - rentrée en février", 0)], {}),
     ("the words in another order", [("1", "A", "CREPS", "BPJEPS - Activités aquatiques et de la natation", 0)], [("101", "A", "CREPS", "BPJEPS - Natation et activités aquatiques", 0)], {}),
     ("two programmes of one title", [("1", "A", "EBS French Track", "Bac + 5", 0), ("2", "A", "EBS European track", "Bac + 5", 0)],
      [("101", "A", "EBS French Track", "Bac + 5", 0), ("102", "A", "EBS European Track", "Bac + 5", 0)], {"101": "1", "102": "2"}),
@@ -123,10 +125,10 @@ def av5(A) -> list:
         for t, rows, y in (("cartographie", vieux, 2026), ("carto_nouvelle", neufs, 2027)):
             con.execute(f"""CREATE TABLE core.{t} (cod_aff_form VARCHAR, etab_uai VARCHAR, etab_nom VARCHAR, nom_long VARCHAR, commune VARCHAR, type_formation VARCHAR,
                 etablissement_id_paysage VARCHAR, apprentissage BOOLEAN, carto_session INT, fiche_url VARCHAR, lat DOUBLE, lon DOUBLE)""")
-            for cod, uai, ecole, titre, km in rows:
+            for cod, uai, ecole, titre, km, *_r in rows:
                 con.execute(f"INSERT INTO core.{t} VALUES (?, ?, ?, ?, 'V', 'X', NULL, false, ?, NULL, ?, 5)", [cod, uai, ecole, titre, y, None if km is None else 45 + km / 111.2])
-        for cod, _, ecole, *_r in vieux:            # the ministry's own title differs: only the maps can link
-            con.execute("INSERT INTO core.formation_year VALUES (2025, ?, 'Z', ?, 'V', 'autre titre', NULL, 'X', NULL, 50, false)", [cod, ecole])
+        for cod, _, ecole, _t, _km, *mois in vieux:            # the ministry's own title differs: only the maps can link
+            con.execute("INSERT INTO core.formation_year VALUES (2025, ?, 'Z', ?, 'V', 'autre titre', ?, 'X', NULL, 50, false)", [cod, ecole, mois[0] if mois else None])
         got = A._liens(con)
         if {n: o[0] for n, (g, o) in got["avant"].items() if g == "meme" and len(o) == 1} != veut or got["apres"] != {o: n for n, o in veut.items()}:
             bad.append((quoi, got))
@@ -275,7 +277,8 @@ MLI = [("a neighbour's formation", "(e <= eo or eo <= e) and", "True and"), ("th
        ("the month forgotten", "par.get((t, _rentree(n[2], n[3])), ())", "[o for k, v in par.items() if k[0] == t for o in v]"),
        ("one of several at random", "if len(os) == 1 and len(deux[os[0]]) == 1}", "}"), ("two new ones for one old", "if len(os) == 1 and len(deux[os[0]]) == 1}", "if len(os) == 1}"),
        ("the programmes not told apart", "            got = [g for g in got if g[1]]\n", "            pass\n"),
-       ("the old page not told", """        out["avant"][n] = ("meme", [o])\n        out["apres"][o] = n\n    if not TB""", """        out["avant"][n] = ("meme", [o])\n    if not TB"""),
+       ("the old page not told", """            out["avant"][n] = ("meme", [o])\n            out["apres"][o] = n\n    if not TB""", """            out["avant"][n] = ("meme", [o])\n    if not TB"""),
+       ("the ministry's month forgotten", "        if ren[n] == ren[o]:              # the month", "        if True:              # the month"),
        ("the variants of a title mixed", "return tuple(m for m in _mots(nom) if m not in PETITS)", "return tuple(m for m in _mots(nom) if m not in PETITS)[:2]")]
 MJS = [("name unescaped", '">${titreHtml(f.formation)}</a><div', '">${f.formation || ""}</a><div'), ("a missing rate reads 0", 'pct0(a[1]) : "—"', 'pct0(a[1]) : "0 %"'),
        ("the break unsaid", "${ruptureNote(years, RUPT_TAUX)}\n    <p class=\"muted\">Ces chiffres", "\n    <p class=\"muted\">Ces chiffres"),

@@ -159,8 +159,9 @@ def _liens(con) -> dict:
     for n, o in _memes_lieux([r for r in con.execute(sql.format("carto_nouvelle") + " ORDER BY 1").fetchall() if r[0] in restent],
                              [r for r in con.execute(sql.format("cartographie") + " AND carto_session = ? AND list_contains(?, cod_aff_form) ORDER BY 1",
                                                      [e["session_precedente"], gone]).fetchall() if r[0] not in lus]).items():
-        out["avant"][n] = ("meme", [o])
-        out["apres"][o] = n
+        if ren[n] == ren[o]:              # the month may be said by the ministry's own line only (review of PR 437)
+            out["avant"][n] = ("meme", [o])
+            out["apres"][o] = n
     if not TB.has(con, "ref", "formation_etablissement"):
         return out
     by: dict = {}
