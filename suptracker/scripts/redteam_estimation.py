@@ -436,7 +436,7 @@ def es11(js):
         elif x["taille"] == "plein":
             if not (x["plis"] == 1 and x["texte"] == "" and x["fois"] == 0):
                 bad.append((qui, x))
-        elif not (x["plis"] == 1 and x["cible"] >= 44 and x["visible"] and x["dedans"] and x["fois"] == 1 and QUI[x["taille"]] in x["texte"]):
+        elif not (x["plis"] == 1 and x["cible"] >= 44 and x["visible"] and x["dedans"] and x["fois"] == 1 and QUI[x["taille"]] in x["texte"].replace("\u00a0", " ")):      # the page glues its French spaces (redteam_insecables)
             bad.append((qui, x))
     return bad, f"{len(o['out'])} screens, formations {', '.join(c[2] for c in cas[:4])}"
 

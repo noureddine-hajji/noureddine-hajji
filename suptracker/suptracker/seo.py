@@ -714,11 +714,45 @@ def metier_ld(d: dict, url: str) -> dict:
             "occupationLocation": {"@type": "Country", "name": "France"}}
 
 
+# sprint 10: the browser's rule (front/27-navigation.js, `insecTxt`), for a page read without JavaScript
+_NB_MUET = {"script", "style", "textarea", "select", "option", "svg", "code", "pre"}
+_NB_VIDE = {"area", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
+_NB_UNITES = ("km|m²|min|h|kg|pts?|points?|ans?|mois|euros?|places?|candidats?|formations?|vœux?|admis|bacheliers?|lycéens?|jours?|"
+              "semaines?|heures?")
+
+
+def insec(s: str) -> str:
+    """French spaces that never open or close a line: before : ; ? ! » % € ↗, after «, inside « 126 650 », between a number and what it counts."""
+    s = re.sub(r"[ \n\t]+(?=[:;?!»%€↗])", "\u00a0", s)
+    s = re.sub(r"«[ \n\t]+", "«\u00a0", s)
+    s = re.sub(r"(^|[^0-9.,])([0-9]{1,3}(?: [0-9]{3})+)(?![0-9])", lambda m: m[1] + m[2].replace(" ", "\u00a0"), s)
+    return re.sub(rf"([0-9])[ \n\t]+(?=(?:{_NB_UNITES})(?![^\W_]))", "\\1\u00a0", s)
+
+
+def insecables(body: str) -> str:
+    """`insec` on the texts of a page; its tags, its fields and what only a screen reader reads stay as they are."""
+    out, muet, n = [], "", 0                        # the element left as it is, and how many of its name are open
+    for i, x in enumerate(re.split(r"(<[^>]*>)", body)):
+        if i % 2:
+            m = re.match(r"<(/?)([a-zA-Z][a-zA-Z0-9-]*)", x)
+            nom = m[2].lower() if m and not x.endswith("/>") and m[2].lower() not in _NB_VIDE else ""
+            if muet and nom == muet:
+                n += -1 if m[1] else 1
+                muet = muet if n else ""
+            elif not muet and nom and not m[1] and (
+                    nom in _NB_MUET or re.search(r"""\sclass=(["'])(?:[^"']*\s)?sr-only[\s"']|\s(?:contenteditable|data-ct-non)\b""", x)):
+                muet, n = nom, 1
+        elif not muet:
+            x = insec(x)
+        out.append(x)
+    return "".join(out)
+
+
 def page(shell: str, head: str, body: str) -> str:
     """The app shell with the page's head tags (replacing the default title) and its content inside <main id="view">."""
     shell = re.sub(r"<title>.*?</title>", lambda _m: head, shell, count=1, flags=re.S)
     # R8: the shell's own <main> tag (whatever its attributes); a shell without it is an error, never a page without content
-    out, n = re.subn(r'(<main id="view"[^>]*>)(</main>)', lambda m: m.group(1) + body + m.group(2), shell, count=1)
+    out, n = re.subn(r'(<main id="view"[^>]*>)(</main>)', lambda m: m.group(1) + insecables(body) + m.group(2), shell, count=1)
     if n != 1:
         raise RuntimeError("the app shell has no empty <main id=\"view\">")
     return out

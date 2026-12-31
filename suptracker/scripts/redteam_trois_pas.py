@@ -181,7 +181,7 @@ const { chromium } = require("playwright");
   };
   const etat = (p) => p.evaluate(() => {
     const q = (s) => [...document.querySelectorAll(s)], t = q("table.stack"), x = document.activeElement, r = x.getBoundingClientRect(), dit = q("#stage3 p.muted.small").map((e) => e.textContent).find((s) => /affichées/.test(s)) || "";
-    return { f: t[0].querySelectorAll("tr").length - 1, fb: document.getElementById("allf")?.textContent || null, p: q("#stage3 table.stack tr:not(.planb-row)").length - 1, pb: document.getElementById("allpos")?.textContent || null, dit,
+    return { f: t[0].querySelectorAll("tr").length - 1, fb: document.getElementById("allf")?.textContent.replace(/\u00a0/g, " ") || null, p: q("#stage3 table.stack tr:not(.planb-row)").length - 1, pb: document.getElementById("allpos")?.textContent.replace(/\u00a0/g, " ") || null, dit,
       points: q("#stage3 svg.positioning [data-i]").length, cliquables: q("#stage3 svg.positioning [data-i]").filter((e) => e.onclick).length, noms: q("#stage3 table.stack tr:not(.stack-head) td:first-child > a").slice(0, 5).map((e) => e.getAttribute("href")),
       rang: x.tagName === "TR" ? [...x.parentNode.children].indexOf(x) + 1 : x.tagName, dans: x.closest?.("#stage3") ? "p" : "f", vu: r.bottom > 0 && r.top < innerHeight,
       compte: document.querySelector(".pas-compte")?.textContent || "", large: document.documentElement.scrollWidth - document.documentElement.clientWidth, bas: Math.min(99, ...q("#allf, #allpos").map((e) => e.getBoundingClientRect().height)), haut: document.documentElement.scrollHeight,
@@ -229,6 +229,7 @@ def navigue(base, avant="", apres="", scene="") -> list:
 
     def lit(cle, e, tel):
         """What is true of every state of the page, whatever the way there."""
+        e = {**e, "dit": e["dit"].replace("\u00a0", " ")}                         # « 5 formations » never opens a line (redteam_insecables)
         total = re.fullmatch(r"(\d+) filières affichées sur (\d+)\.", e["compte"])
         if bool(e["compte"]) != bool(tel and e["fb"] and e["fb"] != "Réduire") or (e["compte"] and (not total or int(total[1]) != e["f"] or int(total[2]) <= e["f"])):
             bad.append((cle, "the number of filières", e["compte"], e["f"], e["fb"]))

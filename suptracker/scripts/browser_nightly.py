@@ -36,7 +36,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 # red team -> the checks that open the browser (they are the ones that skip without one). The other checks of a red team
 # run too when its run() cannot be restricted: they are the same as in CI, a failure there is still a failure.
 SUITE = {
-    "a11y": ("A4",),
+    "a11y": ("A4", "A7"),
+    "insecables": ("IN3", "IN4", "IN5", "IN6", "IN7"),
     "lecteur": ("LE3", "LE4"),
     "petits": ("PT3", "PT4"),
     "kit": ("KC7",),
@@ -116,7 +117,7 @@ SUITE = {
 SKIP_WORDS = ("skipped", "skip (", "not installed", "non installé")
 # seconds each red team took on a GitHub runner (nightly of 2026-11-28; prive and partage: their first local runs): the shard
 # plan only, never a budget. A red team missing here counts SECONDS_DEFAULT
-SECONDS = {"a11y": 207, "interets": 45, "carterecherche": 60, "chiffres": 53, "coherence": 43, "conformite": 28, "design": 68, "evolution": 22,
+SECONDS = {"a11y": 330, "insecables": 180, "interets": 45, "carterecherche": 60, "chiffres": 53, "coherence": 43, "conformite": 28, "design": 68, "evolution": 22,
            "fiche_telephone": 20, "coordonnees": 10, "criteres": 60, "filtres": 34, "guide": 36, "langage": 245, "unchiffre": 50, "adulte": 30, "compris": 20,
            "jury": 18, "lecteur": 550, "petits": 150, "portes": 50, "portes_ui": 30, "transfert": 12, "prive": 30, "partage": 30, "refus11": 25, "google11": 25, "vite11": 60, "payant": 40, "rayon": 70, "estimation": 150, "pages_courtes": 20, "unepage": 45, "allege": 45, "zone_pourquoi": 20, "debloques": 45, "ouverts": 25, "clair": 60, "reperes": 25, "pages_publiques": 30, "diplomes": 20, "apercu": 40, "vitesse_vecue": 25, "lecture": 22, "masque": 40, "reprise": 15, "kit": 20, "pistes": 25,
            "mobile": 15, "moyenne": 23, "observee": 30, "navigation": 32, "recherche": 38, "securite": 41, "seo": 181, "tauxprofil": 35,

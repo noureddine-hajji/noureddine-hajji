@@ -200,7 +200,7 @@ const { chromium } = require("playwright");
     const [, p] = await open(wide, "/#/profil", P);
     await press(p, "#pf-partage", "Space", "#pf-avant h2", null);
     await press(p, "#pf-avant-mine", "Enter", "h1");
-    const [, t] = await open({ viewport: { width: 390, height: 844 } }, "/#/profil", null);           // a phone: the title is read, not cut
+    const [, t] = await open({ viewport: { width: 390, height: 894 } }, "/#/profil", null);           // a phone: the title is read, not cut (894: the height at which the erased, shorter page leaves it half out)
     await t.locator("#pf-partage").check(); await t.evaluate(() => { sessionStorage.setItem("profile", JSON.stringify({ serie: "bg", spe1: "MATHS", spe2: "PC", mention: "ab" })); viewProfil(); });
     await press(t, "#pf-partage-erase", "Enter", "#pf-partage-card h2", null);       // the erased page is shorter
     out["titre lu"] = await t.evaluate(() => { const r = document.activeElement.getBoundingClientRect(); return document.activeElement.tagName === "H2" && r.top >= 0 && r.bottom <= innerHeight; });

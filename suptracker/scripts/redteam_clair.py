@@ -849,7 +849,7 @@ def mc11(c: Ctx):
     if ca["after"]["auto"] or ca["after"]["lieu"] or ca["reload"]["auto"] or ca["reload"]["lieu"]:
         bad.append(("« toute la France » does not stick", ca["after"], ca["reload"]))
     # Codex: after « toute la France » the visible part of the map is the country (most matching formations listed), not the académie
-    nums = [int(x.replace("\u202f", "").replace("\xa0", "").replace(" ", "")) for x in re.findall(r"([\d\u202f\xa0 ]+?) (?:formations? correspondant|dans la partie visible)", ca["after"].get("count", ""))]
+    nums = [int(x.replace("\u202f", "").replace("\xa0", "").replace(" ", "")) for x in re.findall(r"([\d\u202f\xa0 ]+?)\s(?:formations? correspondant|dans la partie visible)", ca["after"].get("count", ""))]
     if len(nums) != 2 or nums[1] < 0.8 * nums[0]:
         bad.append(("« toute la France » keeps the map on the automatic place", ca["after"].get("count", "")[:160]))
     # « Tous les bacs technos » when the report gives one rate for all of them (review of the short cards)

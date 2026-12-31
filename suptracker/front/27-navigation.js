@@ -157,6 +157,10 @@ function a11yTables(root) {
     const box = t.closest(".scroll[aria-label]"), name = box ? box.getAttribute("aria-label").replace(/^Tableau( : )?/, "") : a11yNom(t);
     if (name) t.setAttribute("aria-label", name);
   });
+  // « ↗ » alone says nothing to a screen reader; an attribute changes no text, seen or copied
+  root.querySelectorAll('a[target="_blank"]:not([aria-description])').forEach((a) => {
+    if (!/nouvel onglet/i.test(`${a.textContent} ${a.title} ${a.getAttribute("aria-label")}`)) a.setAttribute("aria-description", "S'ouvre dans un nouvel onglet");
+  });
 }
 if (typeof MutationObserver !== "undefined") new MutationObserver(() => a11yScrollRegions($view)).observe($view, { childList: true, subtree: true });
 // the skip link focuses <main> (its "#view" target would otherwise be read as a route)
@@ -537,13 +541,27 @@ function ctTel(n) {
   const d = n.replace(/\D/g, "");
   return `tel:+33${d.startsWith("33") ? d.slice(2) : d.slice(1)}`;
 }
+// sprint 10 (30 December 2026): on a phone a line began with « : » or « % », ended with « « », or cut « 20 » from « places ». The space there
+// becomes non-breaking in the texts the page draws, before the screen shows them: `front/` keeps its ordinary spaces. Never an attribute, a field,
+// a drawing, nor what only a screen reader reads. The server's pages follow the same rule (`seo.insec`). « en 2026 128 lycéens » is two numbers
+const NB_SKIP = ".sr-only,script,style,textarea,select,option,svg,code,pre,[contenteditable],[data-ct-non]";
+const NB_VITE = /[ \n\t][:;?!»%€↗]|«[ \n\t]|\d[ \n\t]+[\dkmhapevcfbljs]/;      // most texts are refused here
+const insecTxt = (s) => s.replace(/[ \n\t]+(?=[:;?!»%€↗])/g, "\u00a0").replace(/«[ \n\t]+/g, "«\u00a0")
+  .replace(/(^|[^\d.,])(\d{1,3}(?: \d{3})+)(?!\d)/g, (m, a, n) => a + n.replace(/ /g, "\u00a0"))
+  .replace(/(\d)[ \n\t]+(?=(?:km|m²|min|h|kg|pts?|points?|ans?|mois|euros?|places?|candidats?|formations?|vœux?|admis|bacheliers?|lycéens?|jours?|semaines?|heures?)(?![\p{L}\d]))/gu, "$1\u00a0");
+function insecNode(n) {
+  const v = n.nodeValue;
+  if (!NB_VITE.test(v) || !n.parentElement || n.parentElement.closest(NB_SKIP)) return;
+  const s = insecTxt(v);
+  if (s !== v) n.nodeValue = s;      // the observer reads what is added, never a text that changes: no loop
+}
 function contactLinks(root) {
   if (!root) return;
-  if (root.nodeType === 3) { ctNode(root); return; }
-  if (root.nodeType !== 1 || root.closest(CT_SKIP)) return;
+  if (root.nodeType === 3) { insecNode(root); ctNode(root); return; }
+  if (root.nodeType !== 1 || root.closest(NB_SKIP)) return;
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const todo = [];
-  for (let n = w.nextNode(); n; n = w.nextNode()) if (/@|\d\d/.test(n.nodeValue)) todo.push(n);
+  for (let n = w.nextNode(); n; n = w.nextNode()) { insecNode(n); if (/@|\d\d/.test(n.nodeValue)) todo.push(n); }
   todo.forEach(ctNode);
 }
 function ctNode(n) {

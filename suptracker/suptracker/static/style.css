@@ -658,6 +658,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 .qr .qr-bg { fill: var(--paper-surface); }                       /* --paper-* tokens: the same in both themes */
 .qr .qr-ink { fill: var(--paper-ink); }
 .kit-steps li, .kit-sheet ol li { margin-bottom: 8px; }
+.kit-sheet p { overflow-wrap: anywhere; }      /* the site's address, with a reader's own spacing, on 320 px (red team A4) */
 .kit-check { list-style: none; padding-left: 0; }
 .kit-lignes { list-style: none; padding-left: 0; }
 .kit-nom { border-bottom: 1px solid var(--ink); }
@@ -794,6 +795,7 @@ label:has(> select) { display: inline-block; max-width: 100%; }
 .legal-links { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0; }
 .legal-links a { color: var(--muted); }
 footer .legal-links a { min-height: 24px; display: inline-flex; align-items: center; }
+@media screen and (max-width: 720px) { footer { margin-top: 16px; } footer .legal-links { gap: 0 16px; margin: 0; } footer .legal-links a { min-height: 44px; min-width: 44px; } }      /* sprint 10: a thumb, as the other links that stand alone; they bring their own white space */
 .report-link { margin: 4px 0 16px; }
 .cform { display: grid; gap: 8px; max-width: 640px; }
 .cform fieldset { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 12px; display: grid; gap: 4px; }
@@ -1763,6 +1765,7 @@ a.ct-link { overflow-wrap: anywhere; }
 .chart-vals { margin-top: 8px; }
 .chart-vals > summary { min-height: 44px; padding: 11px 0; box-sizing: border-box; cursor: pointer; font-size: var(--fs-sm); font-weight: 700; }
 .chart-vals td { font-variant-numeric: tabular-nums; }
+.chart-vals td:nth-child(n), .chart-vals th:nth-child(n) { padding-left: 3px; padding-right: 3px; }   /* sprint 10: « 3,8 % » no longer breaks, the last column stays whole */
 table.cmp th[scope="row"] { font-weight: 400; text-align: left; }
 @media (max-height: 420px) and (max-width: 720px) { .tabbar { position: static; } }
 @media (forced-colors: active) {
@@ -1884,8 +1887,8 @@ html.arrive #view::before { content: "Chargement…"; color: var(--muted); }
   .summary .sum-grid:has(#sum-zone-mini:not([hidden])) #sum-zone .sum-value { display: none; }   /* the pill stands in the access tile, right above */
   .tabpanel > .more-card { margin: 6px 0; }
 }
-/* audit 12, lot 3 [f] (28 December 2026): on a phone, a link or a box that stands alone is 44 px for a thumb. Links inside a sentence and the
-   footer (24 px, WCAG 2.5.8) stay as they are. « screen »: an A4 sheet is under 720 px wide, and paper has no thumb */
+/* audit 12, lot 3 [f] (28 December 2026): on a phone, a link or a box that stands alone is 44 px for a thumb. Links inside a sentence stay
+   as they are (WCAG 2.5.8); the footer has its own rule, higher. « screen »: an A4 sheet is under 720 px wide, and paper has no thumb */
 @media screen and (max-width: 720px) {
   .fhead-links > a, .report-link > a, .liens-rang > a, :is(.next-steps, .aide-adulte, .aide-financer) li > a:only-child {
     display: inline-flex; align-items: center; min-height: 44px; }

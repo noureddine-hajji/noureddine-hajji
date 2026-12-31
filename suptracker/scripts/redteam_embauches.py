@@ -734,7 +734,8 @@ def em6(url: str | bool, shots: str = "", large: str = "", db: Path = ROOT / "da
         return [r.stderr[-600:]], "crash"
     bad = []
     for x in json.loads(r.stdout):
-        want = [d["professions"][p]["libelle"] for p in d["metiers"][x["id"]]] or ["Embauches de jeunes"]
+        want = [" ".join(d["professions"][p]["libelle"].split()) for p in d["metiers"][x["id"]]] or ["Embauches de jeunes"]
+        x["txt"] = " ".join(x["txt"].split())                    # the page glues its French spaces (redteam_insecables), and a name may hold two spaces
         if x["err"] or x["over"] > 0 or x["haut"] < 10 or any(w not in x["txt"] for w in want) or "Jardiniers" in x["txt"] or not x["lien"] \
                 or (x["id"] == ids[0] and x["vise"] != "embauches-jeunes true") or ("à leur compte" in x["txt"]) != ("compte" in d["hors_champ"].get(x["id"], {})) \
                 or ("privé seulement" in x["txt"]) != ("public" in d["hors_champ"].get(x["id"], {})):

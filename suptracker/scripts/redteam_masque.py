@@ -571,6 +571,7 @@ def mq6(c: Ctx):
     if o["mco"] != o["full"] or o["mco"] != every_mco:
         bad.append(("acronym", o["mco"], o["full"], every_mco))
     st, cnt = o["app"]
+    st = st.replace("\u00a0", " ")                                        # the page glues « Option : » (redteam_insecables)
     if "Option : apprentissage" not in st or "Ignoré" in st or "statut scolaire" in st:
         bad.append(("apprenticeship", st[:200]))
     if "Types d'établissement" not in o["restored"] or "Internat" not in o["restored"] or o["restoredAfter"] or o["stored"] != ["public", "contrat", "prive_app", "prive"]:

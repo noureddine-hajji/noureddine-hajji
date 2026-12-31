@@ -165,7 +165,7 @@ def qc1(c: Ctx):
         for slug in LG.SLUGS:
             page = cl.get(f"/{slug}").text
             api_html = cl.get(f"/api/page/{slug}").json()["html"]
-            same &= api_html in page
+            same &= SEO.insecables(api_html) in page               # the page glues its French spaces, the answer keeps ours
     bad = [k for k, v in need.items() if not v]
     return not bad and not missing_src and same, f"missing {bad}; sources not listed {missing_src}; server page = app page {same}"
 

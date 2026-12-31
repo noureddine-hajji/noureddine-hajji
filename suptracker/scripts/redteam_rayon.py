@@ -116,7 +116,7 @@ def navigateur() -> list:
         return [r.stderr[-500:]]
     o = json.loads(r.stdout)
     import re
-    lire = lambda t: [int(x.replace(" ", "")) for x in re.findall(r"(\d[\d ]*) formations? correspondant|(\d[\d ]*) dans la partie visible", t) for x in x if x]  # noqa: E731
+    lire = lambda t: [int(x.replace(" ", "")) for x in re.findall(r"(\d[\d ]*) formations? correspondant|(\d[\d ]*) dans la partie visible", t.replace("\u00a0", " ")) for x in x if x]  # noqa: E731
     errs = o.pop("errs")
     bad = [("errors", errs)] if errs else []
     for k, (avant, apres) in o.items():
