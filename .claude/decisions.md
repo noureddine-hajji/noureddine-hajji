@@ -848,3 +848,15 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   « toujours proposée » there, since the reason is known. Every other formation keeps « à vérifier ».
 - **Library updates of the weekly check, second time.** 31 December 2026, under the owner's standing go-ahead: fastapi 0.169.1 and annotated-types 0.9.0 (issue
   376). 2,975 requests (every GET route, ordinary and odd values) answered by the old and the new version: the same answers.
+
+
+- **31 December 2026, the keyboard keeps its place (points a11y-1 and a11y-2 of the audit).** The owner typed « Lance le plan complet en autonomie comme
+  précédemment » (30 December 2026); the correction is Claude's, inside that plan. No sentence, figure or zone changes, and nothing on the screen changes with a mouse or a
+  finger. One exception to « after every navigation the focus moves to the h1 » (sprint R8, 12 November 2026): a list that opens a page (« Session », « Type de
+  diplôme », « Discipline »...), changed at the keyboard, keeps the focus and its place on the screen, replaces the history entry instead of adding one, and says the
+  choice. Until its page comes, the figures before it stand under the new choice: « Chargement… », words the site already had, is shown beside the list. An
+  independent review scored the first versions 74/100 and 82/100, the corrected ones 92/100 then 94/100 (`redteam_focus_listes.py`). Added after that last review: the text of
+  an « i » closed with Escape, on the card of the map, stays closed when the late figures come.
+  The first full run on GitHub (Chromium 141; 158 where it was written) then showed that « Mes vœux », drawn again after a vœu added or removed, left the student near the top or at the end of
+  the page: true for a student with such a browser, and before this change too. The place is now kept, also after a removal (`tientPlace`), whose title was pushed off the screen in every version. The same words
+  and cards, in the same order. Not reviewed again.

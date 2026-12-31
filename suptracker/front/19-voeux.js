@@ -144,6 +144,15 @@ function plusHautClos(cal, today) {
   const fin = listeDate(cal, "fin_voeux"), el = $view.querySelector("[data-plus-haut]");
   if (el && fin && today > fin) el.remove();
 }
+// a formation added from the page itself: the page is drawn again, the change is said, and at the keyboard the student stays near the place of the button
+function vxAjoute(cod, sels) {
+  const avant = voeux.has(cod), seq = routeSeq, y = window.scrollY;      // y before the profile's bar, above the page, is drawn again
+  if (!voeux.add(cod)) return false;
+  tientPlace(y);
+  // another page opened before this one is drawn again: nothing is said over its title
+  gardeFocus(viewVoeux().then(() => seq === routeSeq || new Promise(() => {})), auClavier(...sels, "#vx-h", "h1"), listeDit(avant, true, voeux.get().length, "votre liste de vœux"));
+  return true;
+}
 async function viewVoeux() {
   const ids = voeux.get();
   // before the list is read, its vœux cannot be counted; once read, vxLimitesFill says what exceeds the official limits, if anything
@@ -249,7 +258,7 @@ async function viewVoeux() {
   track("liste", { sure: L.securite_sure > 0 });
   loadJpoListe(ids, marker);
   loadAppVoeux(marker);                                                 // PR 18: the separate apprenticeship list
-  $view.querySelectorAll("[data-vxdel]").forEach((el) => { el.onclick = () => voeuAction(el.dataset.vxdel, viewVoeux, ["#vx-h", "h1"]); });
+  $view.querySelectorAll("[data-vxdel]").forEach((el) => { el.onclick = () => { tientPlace(window.scrollY); voeuAction(el.dataset.vxdel, viewVoeux, ["#vx-h", "h1"]); }; });
   bindShare(ids, store.get("profile", null) ? prof : null);             // sprint 22: never a default profile (review)
   bindTransfer();                                                       // PR 17: the same person, on another device
   $view.querySelectorAll("[data-vxplanb]").forEach((el) => {
@@ -267,8 +276,9 @@ async function viewVoeux() {
       el.setAttribute("aria-expanded", "true");
       track("action", { a: "planb" });
       loadPlanB(el.dataset.vxplanb, { box: row.querySelector(".planb-inline"), profile: prof, inline: true, onPin: (a) => {
-        if (voeux.add(a.cod_aff_form)) viewVoeux();
-        else if (voeux.get().length >= voeux.MAX) announceLimit(`${voeux.MAX} formations au maximum : retirez-en une d'abord.`, row.querySelector(".planb-inline"));
+        // the row of the vœu whose plan B it was, never its button: a second Enter would open it again
+        if (vxAjoute(a.cod_aff_form, [() => { const b = $view.querySelector(`[data-vxplanb="${CSS.escape(el.dataset.vxplanb)}"]`); return b && b.closest("tr"); }])) return;
+        if (voeux.get().length >= voeux.MAX) announceLimit(`${voeux.MAX} formations au maximum : retirez-en une d'abord.`, row.querySelector(".planb-inline"));
       } });
     };
   });
@@ -730,11 +740,13 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   if (local) q.set("pool", "true");
   let d;
   try { d = await apiKept(`/api/voeux/completer?${q}`); if (local) d = completerLocal(d, prof, prof.academie || null); } catch (e) {
+    const la = current() && box().contains(document.activeElement);
     if (current()) box().innerHTML = `<p class="muted small">Suggestions indisponibles pour le moment.</p>`;
+    if (la) gardeFocus(null, auClavier("#vx-h"));                       // the box ticked is gone with the suggestions
     return;
   }
   if (!current()) return;                     // the user navigated, changed the list or toggled again meanwhile
-  if (!d.needed) { box().remove(); return; }
+  if (!d.needed) { const la = box().contains(document.activeElement); box().remove(); if (la) gardeFocus(null, auClavier("#vx-h")); return; }
   const full = voeux.get().length >= voeux.MAX;
   // audit 7 round 4 (Léa): the list's own heading and figure (Mes vœux, the search card), never a second name for it
   const posHead = local ? "Admis sous votre moyenne" : "Admis avec votre mention ou moins", serie = vxProfile(prof).serie;
@@ -793,7 +805,8 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
     <p class="muted small">Ce sont des repères tirés des admis des campagnes ${yearsSpan()}, pas des chances d'admission ; vérifiez chaque fiche Parcoursup.${full ? ` Votre liste compte déjà ${voeux.MAX} formations : retirez-en une pour en ajouter une autre.` : ""}</p>
     <details class="cp-regles"><summary>Comment ces suggestions sont choisies</summary><p class="small">Dans les filières de vos vœux, des formations où votre profil se situe en zone sécurité sans incertitude : les admis ressemblent à votre profil et le taux d'accès est élevé.</p><p class="muted small">Mêmes règles que le plan B : une lecture solide seulement, deux formations au plus par établissement, votre académie d'abord, puis la distance au plus proche de vos vœux de la filière ; les formations entièrement à distance viennent en dernier.</p><p class="muted small">Quand une filière n'a aucune sécurité solide près de vous, nous montrons les formations les plus accessibles près de vous. D'abord les sécurités dont la lecture est moins sûre, puis les accès très ouverts, puis les vœux cibles ; dans chaque groupe, du taux le plus élevé au plus bas. Une formation dont la fiche Parcoursup limite les candidats d'un autre secteur ou d'une autre académie vient après toutes les autres, si cette limite peut vous concerner. Son taux compte tous les candidats, d'ici et d'ailleurs.</p><p class="muted small">Une zone lue sur la fiche Parcoursup repose sur le taux publié pour votre bac. Sa stabilité d'une année sur l'autre n'est mesurée que pour une sécurité solide, quand au moins 50 formations comparables le permettent.</p></details>`;
   const ajouts = (el0) => el0.querySelectorAll("[data-vxadd]").forEach((el) => {
-    el.onclick = () => { if (voeux.add(el.dataset.vxadd)) viewVoeux(); };
+    // the suggestions while they stay open (`section.card`: a list without a sure safety), else the student's list
+    el.onclick = () => vxAjoute(el.dataset.vxadd, [el.closest("#vx-completer-plus") ? "#vx-completer-plus" : "section.card#vx-completer"]);
   });
   ajouts(box());
   const bp = box().querySelector("[data-cp-proches]");
@@ -819,6 +832,6 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   const pr = box().querySelector("[data-cp-autour]");
   if (pr) pr.onclick = () => { carteUI.pendingProche = true; carteUI.prochePayant = !!paid; store.set("carteSel", { d: [], m: {} }); carteUI.sel = null; location.hash = "#/carte"; };
   const cb = document.getElementById("vx-paid");
-  if (cb) cb.onchange = () => loadCompleter(qs, marker, rate, cb.checked, prof);
+  if (cb) cb.onchange = () => gardeFocus(loadCompleter(qs, marker, rate, cb.checked, prof), auClavier("#vx-paid"));
 }
 

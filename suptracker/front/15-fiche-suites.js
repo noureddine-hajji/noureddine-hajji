@@ -117,7 +117,7 @@ async function loadPlanB(cod, opts = {}) {
   const why = !opts.inline && p ? zoneWhyHtml(d.target, pbProf, "zone-why") : "";
   box.innerHTML = insec(`${opts.inline ? "" : '<div class="card">'}${head}${why}${body}${body.includes("pb-more") ? "" : paid}${opts.inline ? "" : "</div>"}`);
   const t = box.querySelector("[data-pbpaid]");
-  if (t) t.onchange = () => loadPlanB(cod, { ...opts, box, includePaid: t.checked, ouvert: true });
+  if (t) t.onchange = () => gardeFocus(loadPlanB(cod, { ...opts, box, includePaid: t.checked, ouvert: true }), auClavier(() => box.querySelector("[data-pbpaid]"), () => box.querySelector("h2, h3, [data-panne]")));      // the answer failed, no box: the heading of the message, else its button
   if (opts.onPin) {
     box.querySelectorAll("[data-pbpin]").forEach((el) => {
       el.onclick = () => { const a = d.alternatives.find((x) => x.cod_aff_form === el.dataset.pbpin); if (a) opts.onPin(a); };

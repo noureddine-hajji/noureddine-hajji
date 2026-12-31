@@ -5402,7 +5402,7 @@ The nightly browser checks (`suptracker-browser.yml`) had been red for six night
 regression reach the live site. Two guards now run BEFORE the merge.
 
 - **The browser checks on every pull request.** The CI workflow (`suptracker.yml`) has a « browser » job: the 33 red teams of
-  `browser_nightly.py` on the pull request's own code and committed warehouse, split over 3 runners (`--shard i/3`, each red team
+  `browser_nightly.py` on the pull request's own code and committed warehouse, split over 4 runners (`--shard i/4`; 3 until 31 December 2026, each red team
   in exactly one shard, balanced by its measured seconds `SECONDS`, about 9 minutes each), same pinned Playwright, axe-core and
   runner image as the nightly. The « test » check waits for them. A failure keeps 2,000 characters of its reason in the report (240
   cut MB5's off).
@@ -11284,3 +11284,55 @@ space with the page; they now read any, and nothing else about them changed: `mo
 `embauches` EM6, `petits` PT3, `estimation` ES11, `methode_courte` MC6, `vers_carte` VC3. Two more had seeded bugs that the change hid, and still catch them all:
 `fiche_courte` FC5 switches the rule off in its five « figure cut from its unit » bugs, and `focus_page` FP4 reads one phone scene on an 894 px screen,
 because the page is a little taller.
+
+## The keyboard keeps its place after nine more gestures, and in the lists that open a page (January 2027)
+
+An independent audit replayed the site at the keyboard. After an ordinary gesture the focus fell on the page's body: the next Tab started again at the
+top, and nothing was said. No sentence, figure or zone changes. One thing is new on the screen, at the keyboard only: « Chargement… » beside a list while the page
+of the choice is read.
+
+- **Gestures** (all through `gardeFocus`): « ajouter à mes vœux » in « Compléter ma liste » (the suggestions while they stay open, else the student's
+  list) and in a plan B of « Mes vœux » (the row of the vœu it came from, never its button: a second Enter would open it again), both said as
+  everywhere else, « Formation ajoutée à votre liste de vœux : 4 formations »; a lycée chosen or removed, a town removed, « Effacer mon profil » and
+  « Tout effacer » with their « Annuler »; the two boxes that show the private schools; Enter on the map (a formation: its card; a group: the map, with the
+  pin's own title said) and « Fermer » on that card. Tab to a pin near the edge moved the map, whose pins were drawn again: the keyboard stays on that pin.
+- **The card of the map whose figures come late** (`showSel`): it is drawn again when they arrive, or when they cannot be read. The control the student had reached
+  in it (« Fermer », a link, « Détail »...) gets the focus back, found by what it carries or says; before, Enter on « Fermer » did nothing.
+  The text of an « i » closed with Escape stays closed: it opened again by itself when the figures came. Left and gone back to, it opens as before.
+- **A box of the private schools whose answer fails** goes away with its card: the focus is on the heading (« Mes vœux », or the one of the card on a formation page), or on
+  « Réessayer » in a plan B of « Mes vœux », which has no heading then.
+- **« Je suis boursier » unticked, an average emptied**: at the keyboard, the fold that holds the focus stays open. With a mouse or a finger it closes as before.
+- **Lists that open a page** (`listeVers`): « Session » of a formation and of the specialties, « Type de diplôme », « Discipline », « Type de
+  formation », « Mention ». They sent the student to the title at the first arrow. At the keyboard the student now stays on the list, at the same
+  height on the screen while the late answers arrive, the address replaces the one before (« Retour » leaves in one step, whatever the number of
+  arrows), and the choice is said with the list's own words (« Session : 2024 »). An arrow waits 350 ms (a key held asked for every page on its way), a
+  letter 1.1 s like « Mon profil » (a word typed is one choice); leaving the list opens it at once. A newer choice wins over an answer on its way,
+  and the two lists of the specialties are both read as they are shown.
+- **While the answer is on its way** (a slow network): the page still shows the choice before, so the list reads 2024 over the figures of 2025. From the key pressed
+  until the page comes, « Chargement… » (the words the site already shows, in the same colour) stands beside the list, or under a list as wide as its column, and what
+  is around it, the other lists aside, carries `aria-busy` (`listeAttend`). It is said after one second. A control
+  reached meanwhile gets the focus back on the new page, at the same height, its fold opened again: found by its id, else by its words without their figures
+  and its rank. A fold opened meanwhile is open on the new page, if its title has the same words there. One the new page does not hold (or holds only after a late answer) leaves the focus on the list. A link opens its page and nothing else.
+  « Comparer » and « Ajouter à mes vœux » change their own words and do not draw the old year again: it covered the new one, under the new address.
+- **When the page of a choice cannot be read**: its message is on the screen, from the top, and « Retour » leads to the choice before it.
+- **Mouse and finger**: a list opens its page as a new entry, as before. After each gesture above, the focus and the page do not move (a page that got shorter shows its end); a vœu added is said, which is
+  new. `gardeFocus.clavier` says whether the last gesture was a key, `auClavier` gives no place to go without one: a focus given while « Mes vœux » still filled made the
+  page jump (2091 px became 4235 on a phone), because the browser holds the focused element in place.
+- **« Mes vœux » drawn again** (`tientPlace`): a vœu added or removed there makes the page short for a moment (« Lecture de votre liste… »), then its cards come one by one, some
+  above the student. The browser cuts the scroll to the short page. Chromium 158 puts it back by itself, Chromium 141 does not: on a computer the student was left near the top, on a
+  phone at the very end of the page, with the mouse, a finger or the keyboard, before this change too. After a removal the title « Mes vœux », which has the focus, was pushed
+  off the screen by the late cards in both versions. Now `scrollY` is the one before the gesture, or the element that has the focus stays at the same height, whatever the order and the delay of the
+  answers, and without the browser's own hold (Safari has none). A double click keeps the place, Tab is followed; the first scroll or press of the student ends it.
+- Known limits. A student who scrolls while a card of « Mes vœux » partly on the screen is still on its way can be moved by its length when it comes (the browser's own hold, before this
+  change too). A phone's screen reader counts as a finger: a list still opens its page at the title there. Not every « Mention » of « Vraie sélectivité » can be
+  read (those with no formation in the last campaign answer « Page indisponible », before this change too). A discipline chosen before the page of a
+  new type has come opens the old type with that discipline (before this change too). With a mouse or a finger, the lists of the specialties, of « Vraie sélectivité » and of
+  « Je me réoriente » still show the new choice over the old figures, with nothing said, until the answer comes (before this change too).
+- `gardeFocus`, for all its callers but at the keyboard only: an element taller than the screen is brought back from its top, not from its middle.
+- Red team `scripts/redteam_focus_listes.py` (FL1-FL6: 29 bugs seeded in the wiring, 76 in the browser; FL2-FL3 press real keys; FL4 a mouse and a
+  finger, with the place on the page read before the gesture and once the page has settled; FL5 a slow and a failed answer); `tests/test_focus_listes.py`. For « Mes vœux » each answer is held and let go in three orders, each once
+  the page shows the one before, and the short page is moved by one pixel, so that every version of Chromium leaves it where it was cut: the result does not depend on the machine nor on the version. A word is
+  typed in a list with its capital: Chromium 141 chooses nothing for « licence », on a page without any script of ours too. Four rare faults are
+  not covered: a hidden control accepted for the focus, any pin accepted instead of the same formation's, another control left taken for the list left,
+  the check of `retour` that its page is still the one shown. Nor is a pause longer than 350 ms. The « i » of a card in the list of results loses
+  the focus when late figures draw that list again (before this change too). No real screen reader, Safari, Firefox nor Windows was tried.

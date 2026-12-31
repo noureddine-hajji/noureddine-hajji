@@ -219,6 +219,10 @@ function pinTouche(e) {
   if (k !== "Enter" && k !== " ") return;
   e.originalEvent.preventDefault();
   e.target.fire("click");
+  // the pins are drawn again and the one pressed is gone: the keyboard goes to the formation's card, or stays on the map that opens a group
+  const { formation, title } = e.target.options, la = document.getElementById(formation ? "carte-sel" : "carte-osm");
+  if (la) focusLa(la);
+  dire(title);
 }
 // sprint 12.4: the 2026 rate of a formation back after a year is of the new calculation too, over its own official one of before
 function cmpTauxMixte(F) {
@@ -371,8 +375,8 @@ async function viewSpecialites(session, ftype) {
       <td style="min-width:140px"><svg viewBox="0 0 100 10" preserveAspectRatio="none" style="width:100%;height:10px;display:block"><rect width="${100 * (r.pct_acceptations || 0) / max}" height="10" fill="var(--c1)"/></svg><span class="small">${pct(r.pct_acceptations)}</span></td>
       <td class="num">${fmt(r.n_accepte)}</td><td class="num">${fmt(r.n_proposition)}</td></tr>`).join("") || `<tr><td class="muted">Pas de données pour cette session.</td></tr>`}
     </table></div></div>`;
-  document.getElementById("ss").onchange = (e) => { location.hash = `#/specialites/${e.target.value}/${encodeURIComponent(d.formation_type || "")}`; };
-  document.getElementById("st").onchange = (e) => { location.hash = `#/specialites/${d.session}/${encodeURIComponent(e.target.value)}`; };
+  const ss = document.getElementById("ss"), st = document.getElementById("st");      // both as they are: the page of the first choice may still be on its way
+  for (const l of [ss, st]) l.onchange = () => listeVers(l, `#/specialites/${ss.value}/${encodeURIComponent(st.value)}`);
 }
 
 // lot 1, PR 10: the quality page in French (a teacher read English check codes there); the raw names stay in a folded list

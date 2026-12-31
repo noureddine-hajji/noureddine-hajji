@@ -279,7 +279,7 @@ async function viewSelectivite(dArg, mArg) {
   const d = await api(`/api/selectivite?diplome=${encodeURIComponent(D.label)}${mention ? `&mention=${encodeURIComponent(mention)}` : ""}`);
   if ((typeof routeSeq === "number" && seq !== routeSeq) || !/^#\/selectivite/.test(location.hash)) return;
   const by = Object.fromEntries(SEL_Q.map((q) => [q, d.formations.filter((f) => f.quadrant === q)]));
-  const goTo = (lab, m) => { location.hash = `#/selectivite/${encodeURIComponent(lab)}${m ? `/${encodeURIComponent(m)}` : ""}`; };
+  const goTo = (sel, lab, m) => listeVers(sel, `#/selectivite/${encodeURIComponent(lab)}${m ? `/${encodeURIComponent(m)}` : ""}`);
   const row = (f) => `<tr><td data-label="Formation"><a href="#/f/${esc(f.cod_aff_form)}">${esc(f.etablissement)}</a><div class="muted small">${titreHtml(f.formation)} · ${esc(f.ville)}</div></td>
     <td class="num" data-label="Taux d'accès">${pct(f.taux_acces_ens)}</td><td class="num" data-label="Mention Bien ou mieux">${pct(f.part_bien_plus)}</td><td class="num" data-label="Candidats par place">${fmt(f.candidats_par_place, 1)}${f.concours ? ' <span class="muted small">(tout le concours)</span>' : ""}</td></tr>`;
   $view.innerHTML = `<div class="card"><h1>Vraie sélectivité</h1>
@@ -294,8 +294,8 @@ async function viewSelectivite(dArg, mArg) {
   ${selApart(d)}
   <p class="muted small">Candidats par place : vœux confirmés divisés par les places, un ordre de grandeur (un même élève fait plusieurs vœux).</p>`;
   $view.dataset.rendered = "selectivite";
-  document.getElementById("sdip").onchange = (e) => goTo(e.target.value, "");
-  document.getElementById("smen").onchange = (e) => goTo(D.label, e.target.value);
+  document.getElementById("sdip").onchange = (e) => goTo(e.target, e.target.value, "");
+  document.getElementById("smen").onchange = (e) => goTo(e.target, D.label, e.target.value);
   document.querySelectorAll(".sel-dot").forEach((c) => { c.onclick = () => { location.hash = `#/f/${encodeURIComponent(c.dataset.pick)}`; }; });
 }
 

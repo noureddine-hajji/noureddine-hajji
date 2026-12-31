@@ -98,12 +98,14 @@ function safeDecode(x) { try { return decodeURIComponent(x); } catch (_) { retur
 let a11yFirst = true;
 function a11yAfterRoute() {
   fraisFill();                                                       // sprint A1: the fee marks of the page just drawn; never awaited
+  listePerdue();                                                     // a list changed at the keyboard whose page cannot be read: from its top
   const i = (routeBackTo !== null || routeBackI) && retour(routeBackTo, routeBackR, routeBackI, a11yFirst);   // back / forward: where the student was (U9), the same texts held there; the « i » left for its method, under the keyboard
   const h = $view.querySelector("h1");
   // audit 8 (second pass): a heading may name the page more fully for the tab (a formation page: the formation, then the lycée)
   const name = h ? (h.dataset.title || h.textContent).replace(/\s+/g, " ").trim() : "";
   // audit 11, PR 8: on the page a search engine opened, the server's title stays (the app's own dropped the town and the rate)
   if (!(a11yFirst && pathRoute(location.pathname, location.hash))) document.title = name ? `${name} — SupCompass` : HOME_TITLE;
+  if (listeArrive()) return;                          // a list changed at the keyboard: the student stays on it
   if (a11yFirst) { a11yFirst = false; return; }
   const st = document.getElementById("sr-status");
   if (st) st.textContent = name ? `Page : ${name}` : "Page chargée";
@@ -284,6 +286,40 @@ function retour(y, textes, i, muet) {                // muet: the first page loa
   if (vue) { vue.observe($view); vue.observe(document.body); }      // the body too: the profile's bar, above the page, comes and goes
   return la;
 }
+// January 2027: « Mes vœux » drawn again by a gesture made on it (a vœu added, removed). For a moment the page is only « Lecture de votre liste… », then its
+// cards come one by one, some above the student. The browser cuts `scrollY` to the short page, and only some put it back (Chromium 158 does, 141 does
+// not): the student was left near the top, or at the very end of the page. The same `scrollY` here, whatever the order and the delay of the answers;
+// once an element has the focus (`gardeFocus`, then Tab), that element at the same height. Until the student scrolls or presses another control
+function tientPlace(y) {
+  tenue?.fini();
+  const seq = routeSeq, racine = document.documentElement, cause = window.event;      // cause: the press that draws the page again, still on its way to the window
+  let sur = null, haut = 0, pose = y, long = 0, tab = false;
+  const vise = () => {
+    if (routeSeq !== seq) return;
+    const ecart = sur && sur.isConnected && enVue(sur) ? sur.getBoundingClientRect().top - haut : y - window.scrollY;
+    if (ecart > 0.4 || ecart < -0.4) window.scrollBy(0, ecart);
+    pose = window.scrollY; long = racine.scrollHeight;
+    if (sur) y = pose;
+  };
+  const suit = (e) => { sur = e; haut = e.getBoundingClientRect().top; y = pose = window.scrollY; long = racine.scrollHeight; };
+  const vue = typeof ResizeObserver === "function" ? new ResizeObserver(vise) : null, appuis = ["wheel", "touchstart", "pointerdown", "click", "keydown"];
+  const fini = () => { tenue = gardeFocus.place = null; racine.style.overflowAnchor = ""; if (vue) vue.disconnect(); for (const ev of appuis) window.removeEventListener(ev, appui); };
+  const appui = (e) => {
+    if (e === cause) return;
+    if (e.key === "Tab") {                             // the next control takes the place of the one before, once the browser has shown it
+      tab = true;
+      return requestAnimationFrame(() => { tab = false; const x = document.activeElement; if (seq === routeSeq && x && $view.contains(x)) suit(x); });
+    }
+    // a second press on a button that is gone, a key that scrolls nothing: the place is kept
+    const vide = e.type !== "wheel" && !(e.target.closest && e.target.closest("a,button,summary,label,input,select,textarea"));
+    if (e.key ? /^(Enter|Shift|Control|Alt|Meta)$/.test(e.key) && vide : vide) return;
+    fini();
+  };
+  for (const ev of appuis) window.addEventListener(ev, appui, { passive: true });
+  racine.style.overflowAnchor = "none";
+  tenue = gardeFocus.place = { fini, vise, suit, posee: () => Math.abs(window.scrollY - y) < 2, defile: () => { if (!tab && racine.scrollHeight === long && Math.abs(window.scrollY - pose) > 2) fini(); } };
+  if (vue) for (const x of [$view, document.body]) vue.observe(x);
+}
 // the phone turned: its wide screen has the bubble again, and turned back, the panel
 if (typeof matchMedia === "function") matchMedia("(max-width: 720px)").addEventListener?.("change", () => {
   const el = document.getElementById("tip-panneau"), t = el && el.tipDe;
@@ -367,9 +403,10 @@ function retourAttendu(de, pose) {
 let scrollSave = 0, routeBackTo = null, routeBackR = [], routeBackI = null, routeDe = null;   // the place, its texts (`reperes`), the « i » left for its method: restored by a11yAfterRoute, which only the route still current reaches
 let premiereAdresse = location.href;                // the page this tab opened on, or was reloaded on
 let charge = null;                                   // the page being loaded: the student's gestures so far, the page it replaces, and « lu » once the student scrolls in it
-function placeGarde() {                              // never what the student did not choose: the page before, a place being put back
+function placeGarde() {                              // never what the student did not choose: the page before, a place being put back, a page cut short (`posee`)
   clearTimeout(scrollSave);
-  if (tenue || (charge && !charge.lu)) return;
+  if (!tenue?.posee?.())
+    if (tenue || (charge && !charge.lu)) return;
   if (!routedOnce && !window.scrollY) return;      // nothing drawn yet: the top of « Chargement… » is no place to come back to (a link to a section would stay there)
   try { history.replaceState({ ...(history.state || {}), y: Math.round(window.scrollY), r: reperes() }, ""); } catch (e) { /* ignore */ }
 }
@@ -404,6 +441,7 @@ function setTrust(a) {
 async function route() {
   tipPanneau(null);      // a help panel left open belongs to the page before
   const seq = ++routeSeq, encore = location.href === premiereAdresse;
+  if (listeVers.part && listeVers.part.href !== location.href) listeVers.part = null;      // a link or « Retour » while a choice was loading
   if (location.pathname !== "/" && location.hash && location.hash !== "#") history.replaceState(null, "", "/" + location.hash);
   // plan, step 5: « #/carte?q=droit » (typed or pasted) stayed on « Chargement… » for ever: the page's own guards read the bare
   // address. The words after « ?q= » become a search; anything else pasted after a page's address leaves it
