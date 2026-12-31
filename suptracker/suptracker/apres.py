@@ -106,7 +106,7 @@ def etape(route: dict, fam: tuple, rang: int | None, metier: str = "") -> str | 
 
 
 def _csv(nom: str) -> list[dict]:
-    with open(config.DATA_DIR / "apres" / nom, encoding="utf-8", newline="") as f:
+    with open(config.REPO_DATA / "apres" / nom, encoding="utf-8", newline="") as f:
         return list(csv.DictReader(f))
 
 

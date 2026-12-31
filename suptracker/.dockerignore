@@ -1,4 +1,7 @@
 data/
+!data/metiers
+!data/apres
+!data/embauches/metiers.json
 reports/
 tests/
 **/__pycache__
