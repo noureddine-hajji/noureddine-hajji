@@ -216,6 +216,10 @@ svg.chart:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; 
 .lyc-res button { text-align: left; border-radius: 0; border-width: 0 0 1px 0; padding: 8px 10px; }
 .lyc-suggest { border-color: var(--c1); }
 .nowrap { white-space: nowrap; }
+/* « Où je me situe » : the Repère cell holds sentences; at the table's own width it ran over twenty lines */
+@media (min-width: 721px) { table.stack td[data-label="Repère"] { min-width: 13rem; } }
+/* the hidden « Actions » heading is absolute: anchored in its cell, it stays inside the table's own scroll and never widens the page */
+table.stack .stack-head th:has(> .sr-only) { position: relative; }
 td.sub { padding-left: 22px; color: var(--muted); }
 input.wide { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit; margin: 6px 0; }
 /* sprint 16: on a phone, each master of the licence → master table becomes a stacked block, the column name before each value */

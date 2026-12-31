@@ -6,11 +6,14 @@ The hold-out back-test is re-implemented independently (numpy, its own strata), 
 and the zone stability are re-derived, the API and the page are checked, and a mutation test
 seeds bugs (leakage of the hold-out year, wrong quantiles, predictor chosen on the hold-out,
 unclipped ranges, a same-year "persistence", hard-coded coverage...) that must each be caught.
+SC-07 (30 December 2026): the ranges of the share of admits are per mention; K10 reads what is served and what the page prints.
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
+import inspect
+import json
 import re
 import sys
 from collections import defaultdict
@@ -22,6 +25,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+import nodefile  # noqa: E402
 from suptracker import calibration as C  # noqa: E402
 from suptracker import journey as J  # noqa: E402
 
@@ -87,6 +91,39 @@ def ref_bucket(n):
     return 0 if n < 30 else 1 if n < 100 else 2
 
 
+MENTIONS_REF = ("sansmention", "ab", "b", "tb")
+LARGE_REF, WIDE_REF = 0.5, 0.25          # SC-07: withheld over half the scale; said wide over a quarter
+
+
+def ref_cohort(counts_list):
+    """Admits with a known mention in an average past campaign, campaigns without any left out."""
+    ns = [sum(c[x] for x in J.MENTIONS) for c in counts_list]
+    ns = [n for n in ns if n > 0]
+    return float(np.mean(ns)) if ns else None
+
+
+def ref_range(hat, q_lo, q_hi, cohort):
+    """The served range, written another way than calibration.cdf_range: when it is narrower than one admit, the window of one admit
+    centred on it and slid inside the scale."""
+    lo, hi = max(0.0, hat + q_lo), min(1.0, hat + q_hi)
+    w = min(1.0, 1.0 / cohort)
+    if hi - lo >= w:
+        return lo, hi
+    a = min(max((lo + hi) / 2 - w / 2, 0.0), 1.0 - w)
+    return a, a + w
+
+
+def ref_cdf_quantiles(errs, lo_q, hi_q):
+    """{(bucket, mention)}: the errors of this size and this mention; fewer than 30 of them = the mention's own over every size."""
+    by = defaultdict(list)
+    for b, m, _, _, e in errs:
+        by[(b, m)].append(e)
+        by[("*", m)].append(e)
+        by["*"].append(e)
+    q = {k: (np.percentile(v, lo_q), np.percentile(v, hi_q), len(v)) for k, v in by.items()}
+    return lambda b, m: next((q[k] for k in ((b, m), ("*", m)) if k in q and q[k][2] >= 30), q["*"])
+
+
 def ref_errors(data, target, predictor):
     te, ce = [], []
     for years in data.values():
@@ -103,27 +140,61 @@ def ref_errors(data, target, predictor):
                 pr, kn = ref_cdf([years[s]["counts"] for s in hist], m)
                 ob, _ = ref_cdf([y["counts"]], m)
                 if pr is not None and ob is not None:
-                    ce.append((ref_bucket(kn), ob - pr))
+                    ce.append((ref_bucket(kn), m, pr, ref_cohort([years[s]["counts"] for s in hist]), ob - pr))
     return te, ce
 
 
 def ref_coverage(data, predictor, level=LEVEL_REF):
     lo_q, hi_q = 100 * (1 - level) / 2, 100 * (1 - (1 - level) / 2)
     out = {}
-    for metric, idx in (("taux", 0), ("cdf", 1)):
-        cal = []
-        for t in (TAUX_CALIB_REF if metric == "taux" else CALIB_REF):
-            cal += ref_errors(data, t, predictor)[idx]
-        by = defaultdict(list)
-        for k, e in cal:
-            by[k].append(e)
-        pooled = [e for _, e in cal]
-        rng = {k: (np.percentile(v, lo_q), np.percentile(v, hi_q)) for k, v in by.items() if len(v) >= 30}
-        allr = (np.percentile(pooled, lo_q), np.percentile(pooled, hi_q))
-        hold = ref_errors(data, TAUX_HOLD_REF if metric == "taux" else HOLDOUT_REF, predictor)[idx]
-        inside = [rng.get(k, allr)[0] <= e <= rng.get(k, allr)[1] for k, e in hold]
-        out[metric] = (len(hold), float(np.mean(inside)) if inside else None)
+    cal = [x for t in TAUX_CALIB_REF for x in ref_errors(data, t, predictor)[0]]
+    by = defaultdict(list)
+    for k, e in cal:
+        by[k].append(e)
+    pooled = [e for _, e in cal]
+    rng = {k: (np.percentile(v, lo_q), np.percentile(v, hi_q)) for k, v in by.items() if len(v) >= 30}
+    allr = (np.percentile(pooled, lo_q), np.percentile(pooled, hi_q))
+    hold = ref_errors(data, TAUX_HOLD_REF, predictor)[0]
+    inside = [rng.get(k, allr)[0] <= e <= rng.get(k, allr)[1] for k, e in hold]
+    out["taux"] = (len(hold), float(np.mean(inside)) if inside else None)
+    out["mention"] = ref_part(data, predictor, CALIB_REF, HOLDOUT_REF, lo_q, hi_q)
+    n = sum(v[0] for v in out["mention"].values())
+    out["cdf"] = (n, sum(v[0] * v[1] for v in out["mention"].values()) / n if n else None)
     return out
+
+
+TAILLES_REF = ("moins de 30 admis", "30 à 99 admis", "100 admis ou plus")
+
+
+def ref_servis(data, predictor):
+    """What is served for the next campaign, derived again from the campaigns: the errors of EVERY transition, the latest one included.
+    ({(metric, stratum): (q_lo, q_hi, n)}, the share's picker by size and mention)."""
+    te, ce = defaultdict(list), []
+    for t in (*CALIB_REF, HOLDOUT_REF):
+        ce += ref_errors(data, t, predictor)[1]
+    if same_calc(HOLDOUT_REF, HOLDOUT_REF + 1):
+        for t in TAUX_TR_REF:
+            for (sel, n), e in ref_errors(data, t, predictor)[0]:
+                te[f"{'sélective' if sel else 'non sélective'} · {n}{'+' if n == 3 else ''} campagne(s)"].append(e)
+                te["*"].append(e)
+    part = defaultdict(list)
+    for b, m, _, _, e in ce:
+        for k in (f"{TAILLES_REF[b]}:{m}", f"*:{m}", "*"):
+            part[k].append(e)
+    return ({(metric, k): (float(np.percentile(v, 10)), float(np.percentile(v, 90)), len(v)) for metric, d in (("taux", te), ("cdf", part)) for k, v in d.items()},
+            ref_cdf_quantiles(ce, 10, 90))
+
+
+def ref_part(data, predictor, calib, target, lo_q=10, hi_q=90):
+    """SC-07: {mention: (n, coverage)} of the ranges a page would show for `target`: at least one admit wide, those over half
+    the scale left out."""
+    pick = ref_cdf_quantiles([x for t in calib for x in ref_errors(data, t, predictor)[1]], lo_q, hi_q)
+    seen = defaultdict(list)
+    for b, m, pr, coh, e in ref_errors(data, target, predictor)[1]:
+        lo, hi = ref_range(pr, *pick(b, m)[:2], coh)
+        if hi - lo <= LARGE_REF + 1e-9:
+            seen[m].append(lo - 1e-9 <= pr + e <= hi + 1e-9)
+    return {m: (len(v), float(np.mean(v))) for m, v in seen.items()}
 
 
 def ref_predictor(data):
@@ -141,9 +212,15 @@ def k1(c: Ctx):
     pred, _ = ref_predictor(c.data)
     ref = ref_coverage(c.data, pred)
     pub = {r.metric: (r.n, r.coverage) for r in c.report.itertuples() if r.phase == "holdout" and r.stratum == "*"}
-    diff = {m: (ref[m], pub.get(m)) for m in ref if pub.get(m) is None or ref[m][0] != pub[m][0] or abs(ref[m][1] - pub[m][1]) > 1e-9}
-    sane = all(0.6 <= pub[m][1] <= 0.95 for m in pub) if c.real else True
-    return not diff and sane and len(pub) == 2, f"published {pub}; independent {ref}; differ {diff}"
+    par = {r.stratum: (r.n, r.coverage) for r in c.report.itertuples() if r.phase == "holdout" and r.metric == "cdf_mention"}
+    ref_m = ref.pop("mention")
+    diff = {m: (a[m], b.get(m)) for a, b in ((ref, pub), (ref_m, par)) for m in a
+            if b.get(m) is None or a[m][0] != b[m][0] or abs(a[m][1] - b[m][1]) > 1e-9}
+    # the two years that can be tested: no mention under 70 times in 100 for a range announced at 80
+    y24 = ref_part(c.data, pred, CALIB_REF[:1], CALIB_REF[1])
+    sane = all(0.6 <= pub[m][1] <= 0.95 for m in pub) and set(par) == set(MENTIONS_REF) and all(
+        0.70 <= v[1] <= 0.95 for v in (*par.values(), *y24.values())) if c.real else True
+    return not diff and sane and len(pub) == 2, f"published {pub}, per mention {par}; {CALIB_REF[1]} per mention {y24}; differ {diff}"
 
 
 @check("K2 the access-rate predictor is chosen on the calibration year only, never on the hold-out")
@@ -153,6 +230,30 @@ def k2(c: Ctx):
     rows = c.report[c.report.phase == "predictor"]
     on_cal = set(rows.target) == {TAUX_CALIB_REF[-1]}
     return used == {pred} and on_cal, f"chosen {used}, independent choice {pred} (MAE on {TAUX_CALIB_REF[-1]}: {mae}); predictor rows target {set(rows.target)}"
+
+
+def part_servie(data, forecast, report) -> list:
+    """SC-07: every served range of the share is its own mention's, at least one admit wide, and rests on quantiles derived again from
+    the campaigns: never on the published ones alone (ranges built without the latest campaign's errors would agree with those)."""
+    ref, pick = ref_servis(data, ref_predictor(data)[0])
+    pub = {(r.metric, r.stratum): (r.q_lo, r.q_hi, r.n) for r in report.itertuples() if r.phase == "serving"}
+    bad = [("served quantiles", k, pub.get(k), ref.get(k)) for k in sorted(set(ref) | set(pub))
+           if k not in ref or k not in pub or pub[k][2] != ref[k][2] or max(abs(a - b) for a, b in zip(pub[k][:2], ref[k][:2])) > 1e-9]
+    seen = set()
+    for r in forecast.dropna(subset=["cdf_hat"]).itertuples():
+        counts = [y["counts"] for y in data[r.lineage_id].values()]
+        kn, coh = sum(ref_cdf([x], "tb")[1] for x in counts), ref_cohort(counts)
+        size = TAILLES_REF[ref_bucket(kn)]
+        if r.cdf_stratum not in (f"{size}:{r.mention}", f"*:{r.mention}"):
+            bad.append(("another stratum", r.cod_aff_form, r.mention, r.cdf_stratum))
+            continue
+        seen.add(r.cdf_stratum)
+        lo, hi = ref_range(r.cdf_hat, *pick(ref_bucket(kn), r.mention)[:2], coh)
+        if abs(lo - r.cdf_lo) > 1e-9 or abs(hi - r.cdf_hi) > 1e-9:
+            bad.append(("another range", r.cod_aff_form, r.mention, (r.cdf_lo, r.cdf_hi), (lo, hi)))
+        if r.cdf_hi - r.cdf_lo < min(1.0, 1 / coh) - 1e-9:
+            bad.append(("narrower than one admit", r.cod_aff_form, r.mention))
+    return bad if seen else ["no range served"]
 
 
 @check("K3 served ranges: inside bounds, contain the point, width = the stratum's error range, only current formations")
@@ -170,10 +271,11 @@ def k3(c: Ctx):
         qlo, qhi = serv[("taux", r.taux_stratum)]
         if r.taux_hat + qlo >= 0 and r.taux_hat + qhi <= 100 and abs((r.taux_hi - r.taux_lo) - (qhi - qlo)) > 1e-6:
             width.append(r.cod_aff_form)
+    part = part_servie(c.data, f, rep)
     targets = set(f.target)
     current = {y[latest]["cod"] for y in c.data.values() if latest in y}
     stray = set(f.cod_aff_form) - current
-    return not bad and not width and targets == {latest + 1} and not stray, f"out of bounds {bad}; wrong width {width[:3]}; targets {targets}; formations not in {latest} {list(stray)[:3]}"
+    return not bad and not width and not part and targets == {latest + 1} and not stray, f"share per mention {len(part)} wrong {part[:2]}; out of bounds {bad}; wrong width {width[:3]}; targets {targets}; formations not in {latest} {list(stray)[:3]}"
 
 
 @check("K4 the point forecast of the share pools every past campaign's counts (as Mon parcours does)")
@@ -271,6 +373,16 @@ def own_key(x: dict) -> tuple:
     return (p + "securite_large", False) if x.get("large") else (p + x["zone"], bool(x["uncertain"]))
 
 
+def etat_ok(r, row) -> bool:
+    """The share as sent: the served range, or nothing and why when it covers more than half of the scale."""
+    if row.cdf_lo != row.cdf_lo:                                   # no forecast
+        return r["cdf_lo"] is None and r["cdf_etat"] is None
+    w = row.cdf_hi - row.cdf_lo - 1e-9
+    if w > LARGE_REF:
+        return r["cdf_etat"] == "trop_large" and r["cdf_lo"] is None and r["cdf_hi"] is None
+    return r["cdf_etat"] == ("large" if w > WIDE_REF else "ok") and abs(r["cdf_lo"] - row.cdf_lo) < 1e-9 and abs(r["cdf_hi"] - row.cdf_hi) < 1e-9
+
+
 @check("K6 the API attaches the forecast of the student's mention and the stability of the row's own zone")
 def k6(c: Ctx):
     con = duckdb.connect(str(c.db), read_only=True)
@@ -281,6 +393,7 @@ def k6(c: Ctx):
     f = c.forecast[c.forecast.mention == "b"].set_index("cod_aff_form")
     pub = {(z, u): r for z, u, n, r in c.persist}
     bad, n = [], 0
+    etats = defaultdict(int)
     for x in res["formations"]:
         r = x.get("repere")
         if x["zone"] not in C.ZONES_WITH_REPERE:
@@ -290,11 +403,12 @@ def k6(c: Ctx):
             continue
         n += 1
         row = f.loc[x["cod_aff_form"]]
-        if abs(r["taux_lo"] - row.taux_lo) > 1e-9 or abs(r["cdf_hi"] - row.cdf_hi) > 1e-9 or r["zone_confirmed"] != (None if sous_solide(x) and not x["hesite"] else pub.get(own_key(x))):
+        if abs(r["taux_lo"] - row.taux_lo) > 1e-9 or not etat_ok(r, row) or r["zone_confirmed"] != (None if sous_solide(x) and not x["hesite"] else pub.get(own_key(x))):
             bad.append(x["cod_aff_form"])
+        etats[r["cdf_etat"]] += 1
     head = res.get("calibration") or {}
     con.close()
-    return n > 0 and not bad and head.get("target") is not None, f"{n} rows checked on '{t}', {len(bad)} wrong {bad[:3]}; header {head}"
+    return n > 0 and not bad and head.get("target") is not None, f"{n} rows checked on '{t}', {len(bad)} wrong {bad[:3]}; states {dict(etats)}; header {head}"
 
 
 def ui(js: str) -> tuple[bool, str]:
@@ -316,7 +430,7 @@ def k7(c: Ctx):
     from suptracker.api import METHODOLOGY
     ok, detail = ui(APP_JS.read_text())
     m = METHODOLOGY.get("repere", "")
-    meth = all(w in m for w in ("80 %", "testée sur 2025", "pas des chances", "mentions des candidats")) and "repere" in G.GLOSSARY
+    meth = all(w in m for w in ("80 %", f"testée sur {HOLDOUT_REF}", "pas des chances", "mentions des candidats")) and "repere" in G.GLOSSARY
     return ok and meth, f"{detail}; methodology and glossary {meth}"
 
 
@@ -325,6 +439,7 @@ UI_MUTANTS = [
     ("hard-coded coverage", "${cv(\"taux\")} des taux d'accès", "77 % des taux d'accès"),
     ("zone stability shown to bac techno and pro", 'serie === "bg" && r.zone_confirmed != null', "r.zone_confirmed != null"),
     ("target unescaped", "${esc(cal.target)}", "${cal.target}"),
+    ("share range shown to bac techno and pro", 'serie === "bg" && r.cdf_lo != null', "r.cdf_lo != null"),
     ("promise wording", "Ce ne sont pas des chances d'admission.", "Ta probabilité d'admission."),
 ]
 
@@ -355,7 +470,7 @@ def k8(c: Ctx):
                 p, kn = C.cdf_of([years[s]["counts"] for s in hist], m)
                 o, _ = C.cdf_of([y["counts"]], m)
                 if p is not None and o is not None:
-                    ce.append((C.size_bucket(kn), m, o - p))
+                    ce.append((C.cdf_stratum(kn, m), m, p, C.cohorte([years[s]["counts"] for s in hist]), o - p))
         return te, ce
 
     def choose_on_holdout(data):
@@ -423,6 +538,311 @@ def k8(c: Ctx):
     return not missed, f"{n - len(missed)}/{n} mutants caught" + (f"; missed {missed}" if missed else "")
 
 
+# ---------------------------------------------------------------- SC-07: what is served per mention, and what the page says
+def page_part(js: str) -> list:
+    """Node: the student reads the coverage of THEIR mention, a plain sentence when the range is withheld, two different ends."""
+    import redteam_lecture as RL
+    if not RL.shutil.which("node"):
+        return []
+    cal = {"target": 2027, "passee": False, "level": 0.8, "holdout": 2026, "calibration": [2024, 2025],
+           "coverage": {"taux": {"coverage": 0.81}, "cdf": {"coverage": 0.79}},
+           "cdf_by_mention": {"sansmention": {"coverage": 0.741}, "ab": {"coverage": 0.752}, "b": {"coverage": 0.768}, "tb": {"coverage": 0.898}}}
+    cells = [{"cdf_lo": 0.986, "cdf_hi": 0.9895, "cdf_etat": "ok"}, {"cdf_lo": 0.3, "cdf_hi": 0.6, "cdf_etat": "large"}, {"cdf_lo": None, "cdf_hi": None, "cdf_etat": "trop_large"},
+             {"cdf_lo": None, "cdf_hi": None, "cdf_etat": None}]
+    names = ("isNum", "pct0", "MENTION_SHORT", "repereNote", "repereCell", "relire")
+    # an average given: the page reads the row again itself (relire), and no word of the share's range may stay, not even « trop peu d'élèves »
+    prog = ("const lire = () => ({ zone: 'cible', w: 1 }), fiabiliteOf = () => null, tauxZone = () => 50;\nconst esc = (x) => String(x), fmt = (v, d = 0) => Number(v).toFixed(d).replace('.', ','), tip = () => '', zonePublie = () => false;\n"
+            + "\n".join(RL.top(js, n) for n in names) + f"""
+const cal = {json.dumps(cal)}, cells = {json.dumps(cells)};
+process.stdout.write(JSON.stringify({{ notes: ["sansmention", "ab", "b", "tb", null, "x"].map((m) => repereNote(cal, m)),
+  old: repereNote({{ ...cal, cdf_by_mention: undefined }}, "b"),
+  bg: cells.map((r) => repereCell({{ repere: {{ ...r, taux_lo: 40, taux_hi: 60 }} }}, "bg", "ab")),
+  moy: cells.map((r) => repereCell(relire({{ lec: {{}}, serie: "bg", repere: {{ ...r, taux_lo: 40, taux_hi: 60 }} }}, "ab", 13), "bg", "ab")),
+  sans: cells.map((r) => repereCell({{ repere: {{ ...r, taux_lo: 40, taux_hi: 60 }} }}, "bg", "sansmention")), bt: cells.map((r) => repereCell({{ repere: {{ ...r, taux_lo: 40, taux_hi: 60 }} }}, "bt")) }}));""")
+    p = nodefile.run([RL.shutil.which("node"), "-e", prog], capture_output=True, text=True, timeout=60)
+    if p.returncode:
+        return [("node", p.stderr[-300:])]
+    o, bad = json.loads(p.stdout), []
+    txt = lambda h: re.sub(r"\s+", " ", re.sub(r"<[^>]*>", "", h)).replace("\u202f", " ").replace("\xa0", " ").strip()  # noqa: E731
+    for note, want in zip(o["notes"], ("Sans mention, 74 % des parts d'admis", "Avec la mention « assez bien », 75 % des parts d'admis", "Avec la mention « bien », 77 % des parts d'admis",
+                                       "Avec la mention « très bien », 90 % des parts d'admis", None, None)):
+        t = txt(note)
+        if (want not in t or t.count("parts d'admis") != 1) if want else "parts d'admis" in t:
+            bad.append(("coverage printed", want, t[:200]))
+        if "79 %" in t or "81 % des taux d'accès" not in t or "Ce ne sont pas des chances d'admission" not in t:
+            bad.append(("note", t[:200]))
+        bad += [("sentence over 30 words", x) for x in re.split(r"(?<=\.) ", t.split(" : ", 1)[1]) if len(x.split()) > 30]
+    if "parts d'admis" in txt(o["old"]):
+        bad.append(("a coverage without a measure per mention", txt(o["old"])))
+    c0, c1, c2, c3 = (txt(x) for x in o["bg"])
+    ends = re.search(r"ou moins : (\d+) %–(\d+) %", c0)
+    if not ends or ends.groups() != ("98", "99"):
+        bad.append(("a narrow range printed as one figure", c0))
+    if "30 %–60 %" not in c1 or "fourchette large, car peu d'élèves ou peu d'années publiées" not in c1 or "fourchette large" in c0:
+        bad.append(("wide range not said", c1))
+    if "trop peu d'élèves ou d'années publiées pour une fourchette utile" not in c2 or re.search(r"ou moins : \d", c2):
+        bad.append(("withheld range", c2))
+    if not re.search(r'<span class="nowrap">98[^<]*–99[^<]*</span>', o["bg"][0]):
+        bad.append(("a range that can break over two lines", o["bg"][0]))
+    # a student without a mention: « votre mention » means nothing to them
+    s0, s1, s2, s3 = (txt(x) for x in o["sans"])
+    if any("votre mention" in x for x in (s0, s1, s2, s3)) or not re.search(r"part des admis sans mention : 98 %–99 %", s0) \
+            or "part des admis sans mention : 30 %–60 %" not in s1 or "part des admis sans mention : trop peu" not in s2 or "part des admis" in s3:
+        bad.append(("a student without a mention reads « votre mention »", s0, s2))
+    if "part des admis" in c3 or any("part des admis" in txt(x) for x in o["bt"]):
+        bad.append(("shown without a measure, or outside bac général", c3))
+    if any(re.sub(r"\s", "", txt(x)) != "accès40%–60%" for x in o["moy"]):
+        bad.append(("with an average, a word of the share's range stays", [txt(x) for x in o["moy"]]))
+    all_txt = " ".join(txt(x) for x in (*o["notes"], *o["bg"], *o["sans"], *o["moy"]))
+    bad += [("wording", w) for w in re.findall(r"probabilit\w*|vos chances|chance d['’]être|sera admis|serez admis", all_txt, re.I)]
+    # the call: the student's band only when the table shows the range (bac général, no average)
+    if 'repereNote(s2.calibration, serie === "bg" && localAverage(vp) === null ? vp.mention : null)' not in js:
+        bad.append("the note is not given the student's own mention")
+    if "${repereCell(f, serie, vp.mention)}" not in js:
+        bad.append("the cell is not given the student's own mention")
+    return bad
+
+
+def rebuilt(c: Ctx):
+    """calibration.build_calibration on a sample of lineages, in memory: what the code would serve now."""
+    if not getattr(c, "_mini", None):
+        keep = sorted(c.small)[:1500]
+        m = duckdb.connect()
+        m.execute(f"ATTACH '{c.db}' AS src (READ_ONLY)")
+        m.execute("CREATE SCHEMA core")
+        m.execute("CREATE TABLE core.lineage AS SELECT * FROM src.core.lineage WHERE lineage_id IN (SELECT unnest(?))", [keep])
+        m.execute("CREATE TABLE core.formation_year AS SELECT f.* FROM src.core.formation_year f JOIN core.lineage USING (session, cod_aff_form)")
+        m.execute("DETACH src")
+        c._mini = m
+    C.build_calibration(c._mini)
+    return c._mini
+
+
+def servi(c: Ctx) -> list:
+    """SC-07 on a rebuilt sample: the table, the coverage announced, what the API sends, and a warehouse built before."""
+    con = rebuilt(c)
+    data, fc, rep = C.load(con), con.execute("SELECT * FROM mart.forecast").df(), con.execute("SELECT * FROM mart.calibration_report").df()
+    bad = part_servie(data, fc, rep)
+    # few errors of a size and mention: the same mention's over every size, never the other mentions'
+    few = C.cdf_ranges([("petit:tb", "tb", 1.0, 10, 0.0)] * 5 + [("grand:tb", "tb", 1.0, 200, 0.01)] * 40 + [("petit:ab", "ab", 0.5, 10, 0.3)] * 90)
+    if C.pick_cdf(few, "petit:tb", "tb")[1] > 0.02 or C.pick_cdf(few, "petit:ab", "ab")[0] != 0.3:
+        bad.append(("fallback", C.pick_cdf(few, "petit:tb", "tb")))
+    # the width rules on crafted forecasts (the fixture has neither a tiny cohort nor a perfect share)
+    for hat, q_lo, q_hi, coh in ((1.0, 0.0, 0.0, 12), (0.0, 0.0, 0.0, 12), (0.98, 0.0, 0.0, 9), (0.5, -0.01, 0.0, 20), (0.6, -0.2, 0.1, 40), (0.7, 0.0, 0.0, 1)):
+        if max(abs(x - y) for x, y in zip(C.cdf_range(hat, q_lo, q_hi, coh), ref_range(hat, q_lo, q_hi, coh))) > 1e-9:
+            bad.append(("width", hat, coh, C.cdf_range(hat, q_lo, q_hi, coh)))
+    if [C.cdf_etat(0.1, x) for x in (0.3, 0.5, 0.7, float("nan"), None)] != ["ok", "large", "trop_large", None, None]:
+        bad.append("states")
+    pred, _ = ref_predictor(data)
+    ref = ref_part(data, pred, CALIB_REF, HOLDOUT_REF)
+    head = C.summary(con) or {}
+    got = {m: (v["n"], v["coverage"]) for m, v in (head.get("cdf_by_mention") or {}).items()}
+    if set(got) != set(ref) or any(got[m][0] != ref[m][0] or abs(got[m][1] - ref[m][1]) > 1e-9 for m in ref):
+        bad.append(("coverage announced", got, ref))
+    states = defaultdict(int)
+    for m in MENTIONS_REF:
+        rows = fc[fc.mention == m].drop_duplicates("cod_aff_form").set_index("cod_aff_form")
+        for cont in (False, True):
+            res = C.attach(con, {"formations": [{"cod_aff_form": k, "zone": "cible", "uncertain": False} for k in rows.index]}, m, continuous=cont)
+            for x in res["formations"]:
+                r = x["repere"]
+                states[r["cdf_etat"]] += not cont
+                if (r["cdf_lo"], r["cdf_hi"], r["cdf_etat"]) != (None, None, None) if cont else m in ref and not etat_ok(r, rows.loc[x["cod_aff_form"]]):
+                    bad.append(("sent", m, cont, x["cod_aff_form"], r))
+    # a warehouse built before SC-07: one width for every mention, its ranges and the coverage per mention are not shown
+    con.execute("UPDATE mart.forecast SET cdf_stratum = split_part(cdf_stratum, ':', 1)")
+    res = C.attach(con, {"formations": [{"cod_aff_form": k, "zone": "cible", "uncertain": False} for k in rows.index[:50]]}, "tb")
+    if "cdf_by_mention" in res["calibration"] or any(x["repere"]["cdf_lo"] is not None or x["repere"]["cdf_etat"] for x in res["formations"]):
+        bad.append("a former warehouse's single width shown")
+    c.etats = dict(states)
+    return bad
+
+
+PART_JS_MUTANTS = [
+    ("the overall coverage printed", "Math.round(100 * pm.coverage)", "Math.round(100 * cal.coverage.cdf.coverage)"),
+    ("another mention's coverage", "cal.cdf_by_mention && cal.cdf_by_mention[mention]", "cal.cdf_by_mention && cal.cdf_by_mention.tb"),
+    ("one figure printed twice", "Math.floor(100 * r.cdf_lo + 1e-3)", "100 * r.cdf_lo"),
+    ("a range broken over two lines", '${part} <span class="nowrap">', "${part} <span>"),
+    ("the withheld range unexplained", 'r.cdf_etat === "trop_large"', "false"),
+    ("the wide range not said", 'r.cdf_etat === "large"', "false"),
+    ("« votre mention » said to a student without one", '${mention === "sansmention" ? "sans mention" : "avec votre mention ou moins"}', "avec votre mention ou moins"),
+    ("the cell not told the mention", "repereCell(f, serie, vp.mention)", "repereCell(f, serie)"),
+    ("few pupils given as the only reason", "peu d'élèves ou peu d'années publiées", "peu d'élèves"),
+    ("a coverage printed beside an average", 'serie === "bg" && localAverage(vp) === null ? vp.mention : null)', "vp.mention)"),
+    ("« trop peu d'élèves » said to a student who gave an average", "zone_n: null, cdf_etat: null, continu", "zone_n: null, continu"),
+]
+
+
+ANCRE_CSS = "table.stack .stack-head th:has(> .sr-only) { position: relative; }"
+
+
+def colonne(css: str) -> list:
+    """The Repère column is wide enough for its sentences, and the table it widens never widens the page (measured: 1043 px at 1024)."""
+    return [x for x in ('@media (min-width: 721px) { table.stack td[data-label="Repère"] { min-width: 13rem; } }', ANCRE_CSS) if x not in css]
+
+
+def construit(old: str, new: str):
+    """calibration.build_calibration with one piece of its text replaced, reading the module as it is."""
+    src = inspect.getsource(C.build_calibration)
+    if src.count(old) != 1:
+        raise LookupError(f"pattern gone: {old}")
+    ns = {}
+    exec(compile(src.replace(old, new), "<mutant>", "exec"), C.__dict__, ns)  # noqa: S102 - our own source, one word changed
+    return ns["build_calibration"]
+
+
+def part_mutants():
+    """(name, attribute of calibration, value): the bugs SC-07 repairs, and those of the repair."""
+    rng, attach, pick = C.cdf_range, C.attach, C.pick_cdf
+    return [
+        ("one width for every mention again", "cdf_stratum", lambda known, m: C.size_bucket(known)),
+        ("a range of zero width served", "cdf_range", lambda hat, lo, hi, coh: (max(0.0, hat + lo), min(1.0, hat + hi))),
+        ("one admit of every campaign pooled", "cdf_range", lambda hat, lo, hi, coh: rng(hat, lo, hi, 4 * coh)),
+        ("a range over half the scale served", "PART_LARGE", 2.0),
+        ("the width not said", "PART_SIGNALEE", 1.0),
+        ("another mention's errors when few", "pick_cdf", lambda r, st, m: pick(r, st, m) if st in r and r[st][2] >= 30 else (*r["*"], "*")),
+        ("the single width of a former warehouse shown", "par_mention", lambda con: True),
+        ("the student's average ignored", "attach", lambda con, res, m, continuous=False: attach(con, res, m)),
+        ("90 % quantiles announced as 80 %", "Q_HI", 0.95),
+        (f"the ranges served without the errors of {HOLDOUT_REF}", "build_calibration", construit("(*CALIBRATION_TARGETS, HOLDOUT)", "CALIBRATION_TARGETS")),
+        ("the access rate's ranges served without the latest transition", "build_calibration", construit("for t in TAUX_TARGETS:", "for t in TAUX_TARGETS[:-1]:")),
+        ("a bound that is not a number read as a range", "fini", lambda x: x is not None),
+    ]
+
+
+@check("K10 SC-07: the range of the share is the student's own mention's, never one figure, withheld when too wide, with its own measured coverage")
+def k10(c: Ctx):
+    js = APP_JS.read_text()
+    css = APP_JS.with_name("style.css").read_text()
+    bad = page_part(js) + servi(c) + colonne(css)
+    detail = f"states on the rebuilt sample {c.etats}"
+    alive = [] if colonne(css.replace(ANCRE_CSS, "")) else ["the hidden heading widens the page"]
+    for name, old, new in PART_JS_MUTANTS:
+        if js.count(old) != 1:
+            alive.append(f"{name} (pattern gone)")
+        elif not page_part(js.replace(old, new)):
+            alive.append(name)
+    muts = part_mutants()
+    for name, attr, value in muts:
+        keep = getattr(C, attr)
+        try:
+            setattr(C, attr, value)
+            if not servi(c):
+                alive.append(name)
+        except Exception:  # noqa: BLE001 - a crash is seen too
+            pass
+        finally:
+            setattr(C, attr, keep)
+    n = len(PART_JS_MUTANTS) + len(muts) + 1
+    return not bad and not alive, f"{detail}; problems {bad[:3]}; {n - len(alive)}/{n} seeded bugs caught{'; alive ' + str(alive) if alive else ''}"
+
+
+def ref_largeurs(data, predictor) -> dict:
+    """What the README says of the widths, re-derived: {"tenues": {mention: 6 figures}, "largeurs": {mention: 4 figures}, "scores": ...}."""
+    def bornes(target, calib):
+        """One row per mention and formation: mention, admits in all, forecast, before SC-07 (lo, hi), as served (lo, hi), the value."""
+        errs = [x for t in calib for x in ref_errors(data, t, predictor)[1]]
+        one, own = defaultdict(list), ref_cdf_quantiles(errs, 10, 90)
+        for b, _, _, _, e in errs:
+            one[b].append(e)
+        one = {b: np.percentile(v, (10, 90)) for b, v in one.items()}
+        if target > HOLDOUT_REF:                             # the ranges served: formations of the latest campaign, value unknown
+            lignes = []
+            for years in data.values():
+                if HOLDOUT_REF in years:
+                    for m in MENTIONS_REF:
+                        hist = [y["counts"] for y in years.values()]
+                        pr, kn = ref_cdf(hist, m)
+                        if pr is not None:
+                            lignes.append((ref_bucket(kn), m, pr, ref_cohort(hist), float("nan")))
+        else:
+            lignes = ref_errors(data, target, predictor)[1]
+        out = []
+        for b, m, pr, coh, e in lignes:
+            lo, hi, _ = own(b, m)
+            out.append((MENTIONS_REF.index(m), b, max(0, pr + one[b][0]), min(1, pr + one[b][1]), *ref_range(pr, lo, hi, coh), pr + e,
+                        one[b][0] - 1e-12 <= e <= one[b][1] + 1e-12, lo - 1e-12 <= e <= hi + 1e-12))
+        return np.array(out, dtype=float)
+
+    def score(lo, hi, v):
+        return 100 * float(np.mean(hi - lo + 10 * np.maximum(lo - v, 0) + 10 * np.maximum(v - hi, 0)))
+    t25, t26, t24 = bornes(HOLDOUT_REF, CALIB_REF), bornes(HOLDOUT_REF + 1, (*CALIB_REF, HOLDOUT_REF)), bornes(CALIB_REF[1], CALIB_REF[:1])
+    tenues, largeurs, retenues, larges, montrees, retenues_test = {}, {}, {}, {}, {}, {}
+    for i, m in enumerate((*MENTIONS_REF, "all")):
+        a, z = (t if m == "all" else t[t[:, 0] == i] for t in (t25, t26))
+        largeurs[m] = [100 * float(np.mean(t[:, k + 1] - t[:, k])) for t in (a, z) for k in (2, 4)]
+        if m == "all":
+            continue
+        vu = a[a[:, 5] - a[:, 4] <= LARGE_REF + 1e-9]
+        dans = (vu[:, 4] - 1e-9 <= vu[:, 6]) & (vu[:, 6] <= vu[:, 5] + 1e-9)
+        tenues[m] = [100 * float(x) for x in (a[:, 7].mean(), a[:, 8].mean(), dans.mean(), *(dans[vu[:, 1] == b].mean() for b in range(3)))]
+        montrees[m] = [100 * float(np.mean(vu[:, k + 1] - vu[:, k])) for k in (4, 2)]           # the ranges really shown: now, and before
+        retenues_test[m] = 100 * (1 - len(vu) / len(a))
+        w = z[:, 5] - z[:, 4]
+        retenues[m] = [100 * float(np.mean(w > LARGE_REF + 1e-9)), 100 * float(np.mean(w[z[:, 1] == 0] > LARGE_REF + 1e-9)),
+                       int(np.sum(w[z[:, 1] > 0] > LARGE_REF + 1e-9))]
+        larges[m] = 100 * float(np.mean(w[w <= LARGE_REF + 1e-9] > WIDE_REF + 1e-9))
+    return {"tenues": tenues, "largeurs": largeurs, "retenues": retenues, "larges": larges, "montrees": montrees, "retenues_test": retenues_test,
+            "scores": [score(t[:, k], t[:, k + 1], t[:, 6]) for t in (t25, t24) for k in (2, 4)]}
+
+
+def readme_sc07(md: str, ref: dict) -> list:
+    """The figures the README gives of SC-07 against the data (within half a point: the file is dated, SIES may revise a line)."""
+    sec = md[md.index("**SC-07: a range per mention"):md.index("**Zone stability.**")]
+    flat, bad = re.sub(r"\s+", " ", sec), []
+    noms = {"sans mention": "sansmention", "assez bien": "ab", "bien": "b", "très bien": "tb", "all": "all"}
+    lu = {"tenues": {}, "largeurs": {}}
+    for ligne in sec.splitlines():
+        cel = [x.strip() for x in ligne.strip().strip("|").split("|")]
+        if cel[0] in noms:
+            lu["tenues" if "%" in cel[1] else "largeurs"][noms[cel[0]]] = [float(x.rstrip(" %")) for x in cel[1:]]
+    for k in lu:
+        for m, want in ref[k].items():
+            got = lu[k].get(m) or []
+            if len(got) != len(want) or any(abs(a - b) > 0.5 for a, b in zip(got, want)):
+                bad.append((k, m, got, [round(x, 1) for x in want]))
+    def dit(motif, *want):
+        g = re.search(motif, flat)
+        if not g or any(abs(float(a) - b) > 0.5 for a, b in zip(g.groups(), want)):
+            bad.append((motif[:50], g and g.groups(), [round(x, 1) for x in want]))
+    r = ref["retenues"]
+    dit(r"goes from ([\d.]+) to ([\d.]+) in 2025 and from ([\d.]+) to ([\d.]+) in 2024", *ref["scores"])
+    dit(r"that is ([\d.]+) % of the formations for a student without a mention, ([\d.]+) % for the other mentions", r["sansmention"][0], r["ab"][0])
+    dit(r"All of them have fewer than 30 admits in all since 2022.{0,60}?, ([\d.]+) % are withheld for a student without a mention", r["sansmention"][1])
+    dit(r"It is common: ([\d.]+) % of the 2026 ranges shown sans mention, ([\d.]+) %", ref["larges"]["sansmention"], ref["larges"]["ab"])
+    dit(r"really shown in the 2025 test \(([\d.]+) % withheld sans mention, ([\d.]+) % for each other mention\)", ref["retenues_test"]["sansmention"], ref["retenues_test"]["ab"])
+    v = [ref["montrees"][m] for m in MENTIONS_REF]
+    dit(r"the average width is ([\d.]+) points sans mention, ([\d.]+) for « assez bien », ([\d.]+) for « bien » and ([\d.]+) for « très bien »", *(x[0] for x in v))
+    dit(r"the former width over the same formations was ([\d.]+), ([\d.]+), ([\d.]+) and ([\d.]+)\.", *(x[1] for x in v))
+    if any(v[2] for v in r.values()):
+        bad.append(("withheld over 30 admits in all", r))
+    larg = ref["largeurs"]
+    if larg["all"][1] > larg["all"][0] and (re.search(r"width falls|narrower ranges", flat) or "The ranges are not narrower" not in flat):
+        bad.append("the README says the ranges got narrower")
+    return bad
+
+
+README_MUTANTS = [
+    ("the widths said to fall", "**The ranges are not narrower.**", "The average width falls from 21.9 to 19.8 points."),
+    ("the widths before the cut to 0-100 %", "| all | 16.6 | 19.8 |", "| all | 21.9 | 19.8 |"),
+    ("the wider range of a student without a mention hidden", "| sans mention | 20.5 | 30.9 |", "| sans mention | 20.5 | 19.9 |"),
+    ("admits a year taken for admits in all", "fewer than 30 admits\n  in all since 2022", "fewer than 30 admits\n  a year"),
+    ("the overall withheld share wrong", "that is 14.6 % of the formations", "that is 73 % of the formations"),
+    ("the width of every range said to be the shown ones'", "the average width is 25.6 points", "the average width is 30.9 points"),
+    ("« très bien » said even over the sizes", "| 96.9 % | 92.5 % | 77.1 % |", "| 89.9 % | 89.9 % | 89.9 % |"),
+]
+
+
+@check("K11 SC-07: the README's widths, coverages and withheld shares are those of the data")
+def k11(c: Ctx):
+    if not c.real or HOLDOUT_REF != 2025:
+        return True, "dated figures: read on the real data while 2025 is the hold-out"
+    md, ref = (ROOT / "README.md").read_text(), ref_largeurs(c.data, ref_predictor(c.data)[0])
+    bad = readme_sc07(md, ref)
+    alive = [n for n, a, b in README_MUTANTS if md.count(a) != 1 or not readme_sc07(md.replace(a, b), ref)]
+    return not bad and not alive, f"problems {bad[:4]}; widths {ref['largeurs']['all']}; {len(README_MUTANTS) - len(alive)}/{len(README_MUTANTS)} false READMEs caught{'; alive ' + str(alive) if alive else ''}"
+
+
 @check("K9 the stability is measured on the zone the page shows (bac-général reading of stage 2)")
 def k9(c: Ctx):
     con = duckdb.connect(str(c.db), read_only=True)
@@ -448,8 +868,25 @@ def k9(c: Ctx):
     return n > 0 and not bad, f"{n} displayed zones re-read by the back-test classifier, {len(bad)} differ {bad[:3]}"
 
 
+def recalibre(db: Path) -> Path:
+    """A copy of the warehouse with its calibration tables rebuilt by the code (never written back)."""
+    import atexit
+    import shutil
+    import tempfile
+    d = Path(tempfile.mkdtemp())
+    atexit.register(shutil.rmtree, d, ignore_errors=True)
+    shutil.copy(db, d / "w.duckdb")
+    con = duckdb.connect(str(d / "w.duckdb"))
+    C.build_calibration(con)
+    con.close()
+    return d / "w.duckdb"
+
+
 def run(db: Path, real: bool = False) -> list[dict]:
     c = Ctx(db, real)
+    if real and c.forecast is not None and not c.forecast.cdf_stratum.dropna().str.contains(":").any():
+        # a warehouse built before SC-07 (between the merge and the next data build): rebuild its calibration in a copy
+        c = Ctx(recalibre(db), real)
     out = []
     for fn in CHECKS:
         try:

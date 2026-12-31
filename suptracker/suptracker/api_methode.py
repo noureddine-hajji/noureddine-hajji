@@ -340,7 +340,10 @@ METHODOLOGY = {
         "Fourchette du taux d'accès officiel et fourchette de la part d'admis ayant votre mention ou moins (tous bacs confondus), "
         f"à 80 % : la méthode a été réglée sur {CAL.CALIBRATION_TARGETS[0]} et {CAL.CALIBRATION_TARGETS[1]}, puis testée sur {CAL.HOLDOUT} sans l'avoir vue ; la part des vraies "
         f"valeurs {CAL.HOLDOUT} tombées dans leur fourchette est affichée telle quelle. Les fourchettes sont plus larges pour les "
-        "petites formations et pour celles qui ont peu d'historique. " + (
+        "petites formations et pour celles qui ont peu d'historique. "
+        "Quand la fourchette de la part d'admis est affichée, sa largeur dépend aussi de votre mention : cette part bouge peu avec « très bien », "
+        "beaucoup plus sans mention. La fourchette de la part d'admis représente toujours au moins un admis. Si elle couvre plus de la moitié de l'échelle, elle n'est pas affichée : "
+        "il y a trop peu d'élèves ou d'années publiées. À côté de ces fourchettes, la page donne la fiabilité mesurée pour votre mention, sur les seules fourchettes affichées. " + (
             CAL.taux_phrase() + "La stabilité des zones est mesurée de la même façon, sans traverser ce changement. "
             if CAL.taux_phrase() else "") + "La stabilité dit dans combien de cas comparables la zone "
         "(sécurité, cible, ambitieux, hors profil) a été confirmée l'année suivante ; elle est mesurée avec la même lecture "
