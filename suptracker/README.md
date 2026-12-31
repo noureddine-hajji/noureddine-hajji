@@ -11199,8 +11199,8 @@ figure changes; only the space does.
 - **Links that open a new tab** say it to a screen reader (`aria-description`, `a11yTables`) when their words do not. 13 of them now end
   with « ↗ » (12 on « Réorientation », « carte » on a formation page; owner, 31 December 2026). The Onisep links of « Les métiers visés » keep no sign (same day).
 - **The accessibility statement** names WCAG 2.2, the version axe-core is asked (`redteam_conformite.py` QC3 ties the two).
-- **The footer's links** are 44 px high on a phone (24 before), 24 px on a computer. The margins around them are smaller, so that
-  « Mes vœux » keeps its height budget (`redteam_allege.py` AL8).
+- **The footer's links** are 44 px high on a phone (24 before), 24 px on a computer. The margins around them are smaller and the version number
+  shares the last row, whatever its letters, so that « Mes vœux » keeps its height budget (`redteam_allege.py` AL8, 29 px to spare on 31 December 2026).
 - **axe-core** is now asked the WCAG 2.2 rules (`wcag22aa`: 24 px targets) on 37 pages, server pages included. Only the map's marks are left out of that
   rule: their place is their meaning, and the list beside opens the same formations. The same check (A4) now also forces a reader's own text spacing
   (WCAG 1.4.12) and follows the keyboard on a phone (2.4.7, 2.4.11). It found one page too wide by a few pixels: the site's address on

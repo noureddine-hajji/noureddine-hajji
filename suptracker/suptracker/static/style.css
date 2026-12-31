@@ -799,7 +799,9 @@ label:has(> select) { display: inline-block; max-width: 100%; }
 .legal-links { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0; }
 .legal-links a { color: var(--muted); }
 footer .legal-links a { min-height: 24px; display: inline-flex; align-items: center; }
-@media screen and (max-width: 720px) { footer { margin-top: 16px; } footer .legal-links { gap: 0 16px; margin: 0; } footer .legal-links a { min-height: 44px; min-width: 44px; } }      /* sprint 10: a thumb, as the other links that stand alone; they bring their own white space */
+@media screen and (max-width: 720px) { footer { margin-top: 12px; margin-bottom: 4px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; }
+  footer .legal-links { display: contents; } footer > .muted { flex: 1 1 148px; min-width: 0; white-space: nowrap; } footer .legal-links a { min-height: 44px; min-width: 44px; } }
+/* sprint 10: a thumb, as the other links that stand alone; they bring their own white space. One row for them and the version: « Mes vœux » keeps its height (AL8) */
 .report-link { margin: 4px 0 16px; }
 .cform { display: grid; gap: 8px; max-width: 640px; }
 .cform fieldset { border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 12px; display: grid; gap: 4px; }

@@ -556,7 +556,7 @@ MUTANTS = [
     ("web", "said twice", "if (!/nouvel onglet/i.test(", "if (true || !/nouvel onglet/i.test(", "onglet"),
     ("web", "a description written by hand is lost", ":not([aria-description])').forEach", "').forEach", "onglet"),
     ("css", "the footer's links 24 px high on a phone", "footer .legal-links a { min-height: 44px; min-width: 44px; }", "", "pied"),
-    ("css", "the footer grows on a computer too", "@media screen and (max-width: 720px) { footer { margin-top: 16px; }", "@media screen { footer { margin-top: 16px; }", "piedLarge"),
+    ("css", "the footer grows on a computer too", "@media screen and (max-width: 720px) { footer { margin-top: 12px;", "@media screen { footer { margin-top: 12px;", "piedLarge"),
 ]
 
 
