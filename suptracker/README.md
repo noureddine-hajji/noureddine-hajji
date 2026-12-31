@@ -10087,6 +10087,9 @@ The 1,708 formations new on the map had no cost section, and 303 of them (277 pr
   page itself.
 - The fee of students from outside the EU alone is no badge. Two more wordings are read: « candidats non ressortissants de l'UE » (52362)
   and « pour les autres » after an amount given « pour les étudiants de l'UE » (55565). Both are public formations at 178 €.
+- 30 December 2026: twenty public formations at 178 € or 920 € a year still carried « frais à lire » for that fee (« 2 895 € (étudiants hors UE) et
+  770 euros », « 105 € CVEC … candidats étrangers Hors UE (2902€ », « hors Zone Européenne »). A parenthesis opened right after an amount is about
+  that amount; words after the CVEC, the same for everyone, are about the next one. Compared on every fee line: 20 badges fewer, none added.
 - Their page has a card « Combien ça coûte »: the fiche's own lines, word for word (`vie.seuls`, drawn by `coutCard`). No rent and no
   year's total: no campaign of the ministry has published these formations yet.
 - `/lps` says the fee in the words of the badge (`vie.frais_mot`).
