@@ -160,9 +160,14 @@ async function gestes(page, prof, m) {
   return g;
 }
 async function lien(page, touche) {
-  await page.evaluate(() => { localStorage.setItem('drill', JSON.stringify({ type: 'bts service', label: 'BTS services' })); location.hash = '#/parcours'; });
-  await page.reload();
-  await page.locator('a[href^="#/carte/t/"]').click({ timeout: 60000 });
+  await page.evaluate(() => localStorage.setItem('drill', JSON.stringify({ type: 'bts service', label: 'BTS services' })));
+  await page.goto(page.url().split('#')[0] + '#/parcours', { waitUntil: 'domcontentloaded' });
+  try {
+    await page.locator('a[href^="#/carte/t/"]').click({ timeout: 60000 });
+  } catch (error) {
+    const vue = await page.locator('main').innerText({ timeout: 2000 }).catch(() => '');
+    throw new Error(`The link to the map was unavailable. Page: ${vue.replace(/\s+/g, ' ').slice(0, 180)}`, { cause: error });
+  }
   if (touche) { await page.waitForTimeout(500); await doigt(page, 300, -60); }
   await page.waitForSelector('.carte-list .carte-rc', { timeout: 90000 });
 }
@@ -229,7 +234,14 @@ async function lien(page, touche) {
     await page.waitForTimeout(300);
     r.clavier3 = await lu();
     // nothing found, then the words taken back
-    const cherche = async (t) => { await page.fill('#cs-q', t); await page.press('#cs-q', 'Enter'); await page.waitForTimeout(t ? 1500 : 2500); };
+    const cherche = async (t) => {
+      await page.fill('#cs-q', t);
+      await page.press('#cs-q', 'Enter');
+      await page.waitForFunction((vide) => {
+        const compteur = document.getElementById('carte-count');
+        return compteur && /^\s*\d/.test(compteur.textContent) && /^\s*0\s/.test(compteur.textContent) === vide;
+      }, !!t, { timeout: 30000 });
+    };
     await page.evaluate(() => { const L = document.getElementById('cs-lieu'); L.value = ''; });
     await cherche('zzqxwv');
     r.zero = await lu();
