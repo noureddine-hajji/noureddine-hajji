@@ -20,6 +20,7 @@ import argparse
 import ast
 import contextlib
 import csv
+import http.client
 import http.server
 import json
 import logging
@@ -70,8 +71,9 @@ DROIT, FROID, PIEGE, SEUL = ("Licence", "Droit"), ("BTS - BTSA - BTSM", "Froid")
 def fabrique(src: str, familles: dict, recherche: dict, table: list):
     """apres.py on a hand-made warehouse: `familles` (the routes' diplomas), `recherche` (the search page's) and the reviewed table."""
     ap = module(src)
-    con = NS(execute=lambda sql: NS(fetchall=lambda: [("MET.1", 3), ("MET.2", 3)] if "niveau_rang" in sql else []))
-    ap.MT = NS(catalogue=lambda c: {"rows": [["MET.1", "", "bac + 3", 0, 0, [], "Juriste", ""], ["MET.2", "", "bac + 3", 0, 0, [], "Frigoriste", ""]]})
+    con = NS(execute=lambda sql: NS(fetchall=lambda: [(f"MET.{i}", 3) for i in range(1, 5)] if "niveau_rang" in sql else [("MET.4",)] if "'postbac'" in sql else []))
+    ap.MT = NS(catalogue=lambda c: {"rows": [["MET.1", "", "bac + 3", 0, 0, [], "Juriste", ""], ["MET.2", "", "bac + 3", 0, 0, [], "Frigoriste", ""], ["MET.3", "", "bac + 3", 0, 0, [], "Sans parcours", ""],
+                                           ["MET.4", "", "bac + 9", 0, 0, [], "Psychiatre", ""]]})
     ap.PA = NS(ON=NS(_has=lambda *a: True), carte_codes=lambda c: ({}, None))
     ap.IN = NS(_familles=lambda c: ({}, {f: {"n_formations": n} for f, n in familles.items()}, {}, {}), type_link=lambda d: f"/{d}")
     ap.D = NS(_cat=lambda c: {"pages": {}})
@@ -93,7 +95,7 @@ def da1(s: dict) -> list:
         with journal() as log:
             p = fabrique(s["apres"], familles, recherche, table)
         vus = {(f[0], g): f[3] for f in p["familles"] for g in f[1] or [None]}
-        if vus != lignes or nommes(log) != perdus or sorted(p["metiers"]) != ["MET.1", "MET.2"]:
+        if vus != lignes or nommes(log) != perdus or sorted(p["metiers"]) != (["MET.1", "MET.2"] if lignes else []) + ["MET.3"]:          # MET.4: linked by Onisep, its route lost
             bad.append((nom, vus, nommes(log), sorted(p["metiers"])))
     return bad
 
@@ -118,26 +120,30 @@ def relus() -> set:
         return {(r["diplome"], r["groupe"] or None) for r in csv.DictReader(f) if r["etape"]}
 
 
-def servi(db: Path) -> tuple[list, dict, list]:
-    """(statuses, {diploma: [count, steps, precisions, formation codes]}, the log) of the site itself on a warehouse."""
+def servi(db: Path) -> tuple[list, dict, list, set]:
+    """(statuses, {diploma: [count, steps, precisions, formation codes]}, the log, the jobs said without any route) of the site itself on a warehouse."""
     from redteam_apercu import app_fetch
     with app_fetch(db) as f, journal() as log:
         r = [f("", p, 60) for p in APRES]
     st = [x[0] for x in r]
     if st != [200, 200]:
-        return st, {}, log
-    lignes = zip(json.loads(r[0][2])["familles"], json.loads(r[1][2])["lignes"], strict=True)          # the same diplomas in both answers
-    return st, {(x[0], g): [x[3], x[4], x[5], set(accumulate(c))] for x, c in lignes for g in x[1] or [None]}, log
+        return st, {}, log, set()
+    p = json.loads(r[0][2])
+    avec = {m for x in p["familles"] for _k, ms in x[4] for m in ms}
+    lignes = zip(p["familles"], json.loads(r[1][2])["lignes"], strict=True)          # the same diplomas in both answers
+    return st, {(x[0], g): [x[3], x[4], x[5], set(accumulate(c))] for x, c in lignes for g in x[1] or [None]}, log, {m for m, x in p["metiers"].items() if m not in avec and not x[6]}
 
 
 def da2(c: dict) -> list:
     bad, ecoles = [], "Écoles de commerce et de management"          # one entry of the table, three diplomas on the page
-    _st, sain, log = servi(DB)
+    _st, sain, log, _sans = servi(DB)
     table = {f for f in relus() if f[0] != ecoles}
     if table - set(sain) or nommes(log):
         bad.append(("the real warehouse", sorted(table - set(sain), key=str), nommes(log)))
     for nom, (db, perdus) in c.items():
-        st, vus, log = servi(db)
+        st, vus, log, sans = servi(db)
+        if sans:                                         # every job without a route has its access sentence in the healthy warehouse: these lost theirs
+            bad.append((nom, "« l'Onisep ne relie aucun parcours » said of a job it links", sorted(sans)))
         if st != [200, 200] or table - set(vus) != perdus or nommes(log) != sorted(" / ".join(x for x in f if x) for f in perdus):
             bad.append((nom, st, sorted(table - set(vus), key=str)[:4], nommes(log)))
         # no other line moved, but for the double diplomas deleted with the licence, which the search page files elsewhere (one, under CUPGE)
@@ -195,14 +201,15 @@ def da3(s: dict) -> list:
         bad.append(("the addresses", warm))
     A.monitor.checks = lambda *a, **k: [("readyz", True, "")]
 
-    def joue(p: str, rep):
+    def joue(p: str, rep, autres: dict | None = None):
         vus = []
 
         def fetch(base, path, timeout, body=None):
             vus.append((base, path, timeout))
-            if path == p and isinstance(rep, Exception):
-                raise rep
-            st, secondes = rep if path == p else (200, 0.1)
+            r = ({p: rep} | (autres or {})).get(path, (200, 0.1))
+            if isinstance(r, Exception):
+                raise r
+            st, secondes = r
             return st, {}, b'{"commit": "abc"}', secondes
         code, res = A.run(url, None, "", False, fetch=fetch)
         return code, next((d for n, _ok, d in res if n == "réponses préchauffées"), ""), vus
@@ -211,12 +218,20 @@ def da3(s: dict) -> list:
             code, dit, vus = joue(p, (500, 0.1))
             if code != 1 or f"erreur 500 sur {p}" not in dit:
                 bad.append(("an error 500 accepted", p, code, dit))
-            if [v[1] for v in vus if v[1] in warm] != warm or {v[0] for v in vus} != {url} or not all(v[2] and v[2] <= 60 for v in vus):
+            if [v[1] for v in vus if v[1] in warm] != warm or {v[0] for v in vus} != {url} or not all(v[2] and 20 <= v[2] <= 60 for v in vus if v[1] in warm):
                 bad.append(("not every address, once, on the version itself", vus[-3:]))
         for rep, code in (((502, 1), 1), ((503, 1), 1), ((504, 30), 1), ((200, 59), 0), ((404, 1), 0), ((429, 1), 0), ((304, 1), 0), (TimeoutError("timed out"), 0)):
             got, dit, _v = joue(APRES[0], rep)
             if got != code or (isinstance(rep, TimeoutError) and APRES[0] not in dit) or (code == 0 and "aucune erreur 500" not in dit):
                 bad.append((repr(rep), got, dit))
+        # the two rules together: the slow address does not hide the error 500 met after it, on the last one
+        code, dit, vus = joue(warm[0], TimeoutError("timed out"), {warm[-1]: (500, 0.1)})
+        if code != 1 or f"erreur 500 sur {warm[-1]}" not in dit or not dit.endswith(f"ne bloque pas : {warm[0]}") or [v[1] for v in vus if v[1] in warm] != warm:
+            bad.append(("a slow address, then an error 500", code, dit))
+        for e in (ConnectionResetError("reset"), http.client.RemoteDisconnected("closed"), http.client.IncompleteRead(b"")):
+            code, dit, vus = joue(APRES[0], e)
+            if code != 1 or f"{type(e).__name__} sur {APRES[0]}" not in dit or "ne bloque pas" in dit or [v[1] for v in vus if v[1] in warm] != warm:
+                bad.append(("a cut connection", code, dit))
     finally:
         A.monitor.checks = vrai
         A.monitor.EXTRA.clear()
@@ -268,7 +283,13 @@ MUTANTS = [
     ("apres", "a line for a diploma that does not exist", "        del fam[f]\n", "", da1),
     ("apres", "the page broken by an apprenticeship", ' for g in fs if g[0] in frows)', " for g in fs)", da1),
     ("apercu", "a slow page refuses the version", "            slow.append(path)\n", "            bad.append(path)\n", da3),
-    ("apercu", "a slow page stops the check", "        except TimeoutError:\n", "        except KeyError:\n", da3),
+    ("apercu", "a slow page refused as a cut connection", "        except TimeoutError:\n", "        except KeyError:\n", da3),
+    ("apercu", "the check stopped at the first slow page", "            slow.append(path)\n            continue\n", "            slow.append(path)\n            break\n", da3),
+    ("apercu", "a slow page hides the error", '"réponses préchauffées", not bad,', '"réponses préchauffées", bool(slow) or not bad,', da3),
+    ("apercu", "a cut connection called slow", "        except TimeoutError:\n", "        except Exception:\n", da3),
+    ("apercu", "a wait of one second", "WARM_TIMEOUT = 30", "WARM_TIMEOUT = 1", da3),
+    ("apres", "« aucun parcours » said of a job whose diploma is missing", "{m for f in absents for m in fam[f]} | ", "", da1),
+    ("apres", "« aucun parcours » said of a job whose route is lost", " | {m for (m,) in con.execute(\"SELECT met_id FROM core.parcours_metier WHERE statut = 'postbac'\").fetchall()}", "", da1),
     ("apercu", "a slow page named nowhere", "ce qui ne bloque pas : {', '.join(slow)}", "ce qui ne bloque pas", da3),
     ("apercu", "an error 500 accepted", "if st >= 500:", "if st > 500:", da3),
     ("apercu", "a 504 accepted", "if st >= 500:", "if st == 500:", da3),

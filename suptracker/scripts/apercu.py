@@ -21,6 +21,7 @@ Exit 0 = every check passed, 1 = a check failed, 3 = the preview is protected an
 from __future__ import annotations
 
 import argparse
+import http.client
 import http.cookiejar
 import json
 import os
@@ -170,10 +171,13 @@ def warm_check(url: str, fetch) -> tuple[str, bool, str]:
         except TimeoutError:
             slow.append(path)
             continue
+        except (OSError, http.client.HTTPException) as e:       # refused or cut: not a slow answer
+            bad.append(f"{type(e).__name__} sur {path}")
+            continue
         if st >= 500:
             bad.append(f"erreur {st} sur {path}")
     lents = f" ; sans réponse en {WARM_TIMEOUT} s, ce qui ne bloque pas : {', '.join(slow)}" if slow else ""
-    return "réponses préchauffées", not bad, (", ".join(bad) or f"aucune erreur 500 sur {len(chauffe.WARM)} adresses") + lents
+    return "réponses préchauffées", not bad, (", ".join(bad) or f"aucune erreur 500 sur {len(chauffe.WARM) - len(slow)} adresses") + lents
 
 
 def run(url: str, sha: str | None, bypass: str, browser: bool, fetch=None) -> tuple[int, list[tuple[str, bool, str]]]:

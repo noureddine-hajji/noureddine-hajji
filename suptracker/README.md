@@ -11676,13 +11676,14 @@ Red team `scripts/redteam_urgence.py` (UR1-UR7, `--browser` for UR6), `tests/tes
   map lists, and the whole page « Quels métiers après chaque parcours ? » answered 500. The checks before a release did not ask for that page.
 - **The page opens without it** (`apres._build`). A diploma that neither the data nor the search page knows is left out, with its codes, and the server's log
   says so each time a server starts and builds the page: « jobs after a diploma: Licence / Professorat des Ecoles is not in the data, left out of the page ». A diploma that only the search page lists (an
-  apprenticeship) keeps its line. On complete data the answers are the same to the byte.
+  apprenticeship) keeps its line. A job whose every route is lost is not listed: « L'Onisep ne relie aucun parcours de Parcoursup à ce métier » would be false. On complete data the answers are the same to the byte.
 - **Asked before a release** (`apercu.warm_check`). `scripts/apercu.py` also asks every address of `chauffe.WARM`, once, on the version being checked. An error 500
-  or more refuses it. A slow answer does not, even without an answer in 30 seconds: the report names it.
+  or more refuses it, and so does a refused or cut connection. A slow answer does not, even without an answer in 30 seconds: the report names it (an error 500
+  whose text never ends counts as slow too).
 - **What it protects.** Every production version sent by `suptracker-deploiement.yml` (a push to main, a data run, by hand): three tries, before the version goes online.
-  Every preview checked by `suptracker-apercu.yml`. That job copies `chauffe.py` beside `apercu.py` before it deletes `scripts/`.
+  `suptracker-deploiement.yml` copies `chauffe.py` beside `apercu.py` before it deletes `scripts/`. Every preview checked by `suptracker-apercu.yml` too.
 - **What it does not.** A pull request without a preview; an « Instant Rollback », a promotion or a redeployment made in Vercel; a version started by hand when its address is
   protected and the key is missing; an error that begins once the version is online (the monitor does not ask these addresses).
 
 Red team: `python scripts/redteam_diplome_absent.py --real` (DA1-DA6): the failure redone by SQL on two copies of the warehouse, the check replayed from the files the
-workflow keeps, 17 seeded bugs all caught. Test: `tests/test_diplome_absent.py`.
+workflow keeps, 23 seeded bugs all caught. Test: `tests/test_diplome_absent.py`.

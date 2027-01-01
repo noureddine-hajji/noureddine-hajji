@@ -220,13 +220,17 @@ def _build(con) -> dict:
     for p in D._cat(con)["pages"].values():                # a diploma only the reviewed table links to a job
         frows.setdefault((p["diplome"], p["groupe"]), {"n_formations": p["n"]})
     # the reviewed table may name a diploma the data no longer hold (30 December 2026: the newest map lost, the whole page answered 500)
-    for f in [f for f in fam if f not in frows and f not in forms]:
+    absents = [f for f in fam if f not in frows and f not in forms]
+    # the jobs a diploma leads to, in the table or in Onisep's routes: « l'Onisep ne relie aucun parcours » would be false of them, whatever the data lost
+    relies = {m for f in absents for m in fam[f]} | {m for (m,) in con.execute("SELECT met_id FROM core.parcours_metier WHERE statut = 'postbac'").fetchall()}
+    for f in absents:
         logging.getLogger("suptracker").error("jobs after a diploma: %s is not in the data, left out of the page", " / ".join(x for x in f if x))
         del fam[f]
     rang = dict(con.execute("SELECT met_id, niveau_rang FROM core.onisep_metier").fetchall())
     used = {m for j in fam.values() for m in j}
     # a job that needs studies and that no diploma reaches here still answers to its name: « l'Onisep ne relie aucun diplôme »
     sans = {m for m, n in rang.items() if (n or 0) >= 2 and m in rows} - used
+    sans -= {m for m in relies if m not in acces()}
     metiers = {m: [rows[m][6], NIVEAU.get(m, rows[m][2]), int(rows[m][7] == "sans_postbac"), _embauche(m), CONCOURS.get(m, 0), rang.get(m) or 0, acces().get(m, "") if m in sans or CONCOURS.get(m, 0) < 2 else "", _mots(rows[m])] for m in sorted(used | sans)}
     lignes: dict = {}
     for f in fam:
