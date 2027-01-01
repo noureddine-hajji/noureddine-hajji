@@ -73,15 +73,13 @@ Vous serez alerté(e) par courriel dès que la page « Compte personnel de forma
 ACTIVER MON ESPACE PERSONNEL
 Le lien vers cette page a été envoyé avec succès aux destinataires.
 Compte personnel de formation (CPF) d'un salarié du secteur privé
-Vérifié le 01 janvier 2027 - Service Public / Direction de l'information légale et administrative (Premier ministre)
+Vérifié le 27 juin 2026 - Service Public / Direction de l'information légale et administrative (Premier ministre)
 Possible augmentation de la participation forfaitaire obligatoire
-La loi de finances pour 2027 prévoit, selon votre situation et la formation choisie, une majoration de la participation forfaitaire obligatoire pour une demande d'utilisation du CPF en 2027, mais aussi pour une demande de formation validée à compter du 2 octobre 2026 .
-Un décret d’application de cette mesure est attendu.
-Dans l’attente de la publication du décret, les informations présentées sur cette page restent valables.
-Vous souhaitez suivre une formation pour évoluer professionnellement ? Sachez que toute personne dispose, dès son entrée sur le marché du travail et jusqu'à son départ à la retraite, d'un compte personnel de formation (CPF). Le CPF est utilisable tout au long de votre vie active (y compris en période de chômage) pour suivre une formation certifiante : titleContent ou non certifiante (exemple : bilan de compétences). Nous vous présentons les règles à connaître.
+Le projet de loi de finances pour 2027 prévoit, selon votre situation et la formation choisie, une majoration de la participation forfaitaire obligatoire pour une demande d'utilisation du CPF en 2027, mais aussi pour une demande de formation validée à compter du 2 octobre 2026 .
+Dans l’attente de l'examen du projet de loi de finances par le Parlement puis de la publication d’un décret, les informations présentées sur cette page restent valables.
+Vous souhaitez suivre une formation pour évoluer professionnellement ? Sachez que toute personne dispose, dès son entrée sur le marché du travail et jusqu'à son départ à la retraite, d'un compte personnel de formation (CPF). Ce compte a remplacé le droit individuel à la formation (Dif). Le CPF est utilisable tout au long de votre vie active (y compris en période de chômage) pour suivre une formation certifiante : titleContent ou non certifiante (exemple : bilan de compétences). Nous vous présentons les règles à connaître.
 À noter
-Les informations présentées ici concernent le compte personnel de formation (CPF) pour le salarié du secteur privé.
-Les agents (titulaires et contractuels) de la fonction publique bénéficient aussi d'un CPF, mais sous d'autres conditions .
+Les informations présentées ici concernent le compte personnel de formation (CPF) pour le salarié du secteur privé. Les agents (titulaires et contractuels) de la fonction publique bénéficient aussi d'un droit au CPF, mais sous d'autres conditions .
 Vidéo - CPF (Compte personnel de formation) : vos questions, nos réponses
 Vidéo désactivée
 Pour lire la vidéo, vous devez accepter les cookies Vidéo
@@ -131,9 +129,9 @@ Non.
 Cette somme d'argent ne peut pas faire l'objet d'un don à un tiers.
 Tout déplier
 Qu'est-ce que le CPF ?
-Le compte personnel de formation (CPF) recense ;
-Les droits acquis tout au long de votre vie active et jusqu'à votre départ à la retraite
-Et les formations dont vous pouvez bénéficier personnellement.
+Le compte personnel de formation (CPF) recense les informations suivantes :
+Droits acquis tout au long de votre vie active et jusqu'à votre départ à la retraite
+Formations dont vous pouvez bénéficier personnellement.
 Comment créer un CPF sur internet ?
 Des particularités existent si vous vivez à l'étranger.
 Cas général
@@ -156,7 +154,7 @@ Questions liées à l’inscription ou à la connexion : 09 70 82 35 51 (appel n
 Où peut-on consulter son CPF ?
 Le compte personnel de formation (CPF) est accessible sur le téléservice Mon compte formation :
 Mon compte formation
-Vous pouvez également télécharger sur votre téléphone mobile l'application Mon compte formation (via AppleStore ou PlayStore ).
+Vous pouvez également télécharger sur votre téléphone mobile l'application Mon compte formation (via AppleStore ou PlayStore).
 À savoir
 Si vous avez oublié votre mot de passe ou si vous n'avez plus accès à votre mail , le site Mon compte formation vous indique la marche à suivre.
 Pour quelles formations peut-on utiliser le CPF ?
@@ -166,10 +164,8 @@ Accompagnement pour la validation des acquis de l'expérience
 Bilan de compétences si vous n’avez pas bénéficié d’un bilan financé par les fonds publics (exemples : Opco : titleContent , France Travail, Agefiph : titleContent , Caisse des dépôts et consignations) au cours des 5 dernières années
 Acquisition de compétences nécessaires à l'exercice des missions de bénévoles ou volontaires en service civique
 Acquisition d'une qualification (diplôme, titre professionnel, certification professionnelle, etc).
+À savoir
 Les formations à l'acquisition de compétences pour créer ou reprendre une entreprise doivent aboutir à une certification pour que le CPF puisse être utillisé.
-En savoir plus en cas d’absence aux évaluations et épreuves d’examen
-Si vous ne vous présentez pas aux évaluations et épreuves d’examen prévues, vous ne pouvez pas mobiliser l’argent de votre CPF pour payer le prestataire de formation. La Caisse des dépôts vous demande à ce moment-là le remboursement des sommes utilisées.
-Cependant, vous pouvez invoquer un motif légitime qui sera appécié par la Caisse des dépôts.
 De plus, le financement de la préparation aux épreuves théoriques et pratiques des catégories de véhicules terrestres à moteur du groupe lourd (transport routier ou collectif) est possible.
 À noter
 Depuis le 21 février 2026, seuls les salariés bénéficiant d’un CPF co-financé (exemples : par un employeur, un Opco : titleContent , un conseil régional) peuvent l’utiliser pour le permis lié aux catégories de véhicules terrestres à moteur (exemple : permis B).
@@ -188,7 +184,7 @@ Comment fonctionne le CPF ?
 Vous commencez à acquérir des droits lorsque vous commencez à travailler.
 Si vous avez un emploi l'année N, vos droits sont crédités entre le 30 janvier et le 15 juin de l'année N+1.
 Exemple :
-Si vous avez travaillé en 2026, les droits à formation apparaîtront sur votre compte le 15 juin 2027 au plus tard.
+Si vous avez travaillé en 2025, les droits à formation apparaîtront sur votre compte le 15 juin 2026 au plus tard.
 Les droits restent acquis même si vous changez d'employeur ou si vous perdez votre emploi.
 À savoir
 Si vous n'avez encore jamais travaillé et êtes inscrit à France Travail (anciennement Pôle emploi), votre CPF est ouvert, crédité à zéro. Il peut donc être alimenté, notamment par France Travail pour financer une formation.
@@ -197,7 +193,7 @@ Si vous êtes à temps plein, ou au moins à mi-temps , l'alimentation de votre 
 À savoir
 Le montant inscrit sur votre CPF n'est pas soumis à l'impôt sur le revenu.
 Si votre durée de travail a été inférieure à la moitié de la durée légale ou conventionnelle de travail, l'alimentation de votre compte est calculée proportionnellement au temps de travail effectué.
-Lorsque le calcul de vos droits aboutit à un montant en euros comportant des décimales, ce montant est arrondi à la 2 ème décimale, au centime d'euro supérieur.
+Lorsque le calcul de vos droits aboutit à un montant en euros comportant des décimales, ce montant est arrondi à la deuxième décimale, au centime d'euro supérieur.
 Exemple :
 Votre entreprise opte pour la durée légale annuelle du travail soit 1 607 heures.
 Vous y travaillez 700 heures par an, soit moins qu'un mi-temps.
@@ -213,7 +209,7 @@ L'alimentation du compte est de 800 € par année de travail jusqu'à atteindre
 Diplôme de CAP/BEP
 Titre professionnel enregistré et classé au niveau 3 du RNCP : titleContent
 Certification reconnue par une convention collective nationale de branche.
-Vous devez pour cela travailler au moins la moitié du temps sur l’ensemble de l’année.
+Vous devez pour cela travailler au moins la moitié du temps .
 Travailleur reconnu handicapé
 Si vous travaillez au moins à mi-temps, l'alimentation du compte est de 800 € par année de travail jusqu'à atteindre 8 000 maximum.
 Victime d'accident du travail ou de maladie professionnelle ayant entraîné une incapacité permanente au moins de 10 %
@@ -240,7 +236,7 @@ Absences pour maladie professionnelle ou accident du travail .
 Contribution de l'employeur
 L'employeur vous verse de l'argent sur votre CPF dans 6 cas :
 Un accord le prévoit (accord collectif d'entreprise, de groupe ou un accord de branche)
-Dans les entreprises d'au moins 50 salariés, l'employeur n'a pas réalisé l'entretien de parcours professionnel , prévu tous les 4 ans, et vous n'avez pas bénéficié, les 8 dernières années, d'au moins une action de formation non obligatoire. Le compte est alors crédité de 3 000 € complémentaires.
+Dans les entreprises d'au moins 50 salariés, l'employeur n'a pas réalisé l'entretien professionnel , prévu tous les 2 ans, et vous n'avez pas bénéficié, les 6 dernières années, d'au moins une action de formation non obligatoire. Le compte est alors crédité de 3 000 € complémentaires.
 Vous êtes licencié à la suite du refus d'une modification de votre contrat de travail résultant de l'application d'un accord de performance collective (vous bénéficiez d'un abondement : titleContent minimum de 3 000 € de votre CPF)
 Vous êtes lanceur d'alerte et une sanction a été prononcée par le conseil des prud'hommes contre votre employeur (vous bénéficiez d'un abondement : titleContent de votre CPF dont le montant est fixé par le conseil des prud'hommes)
 Vous êtes salarié et avez aidé un lanceur d'alerte à effectuer un signalement ou une divulgation (vous bénéficiez d'un abondement maximum de 8 000 € de votre CPF). Il en est de même si vous êtes en lien avec le lanceur d'alerte et risquez des mesures de sanctions de la part de votre employeur.
@@ -362,7 +358,7 @@ Cette somme est indexée sur l'inflation et revue tous les 1 er janvier.
 Les frais de mobilité et annexes (exemples : transport et repas) sont exclus de cette prise en charge.
 Si le CPF ne couvre pas le prix total des frais de la formation , d'autres acteurs (en plus de vous-même) peuvent compléter ce financement.
 Exemple :
-Votre opérateur de compétences (OPCO), : titleContent l' Agefiph : titleContent , votre conseil régional, votre mairie, votre conseil départemental, France Travail (anciennement Pôle emploi), certaines associations par le compte engagement citoyen (CEC) , la Caisse nationale de l'assurance maladie, un organisme consulaire : titleContent .
+Votre opérateur de compétences (OPCO), : titleContent l' Agefiph : titleContent , votre conseil régional, votre mairie, votre conseil départemental, France Travail (anciennement Pôle emploi), certaines associations par le compte engagement citoyen (CEC) , la Caisse nationale de l'assurance maladie.
 Ces financeurs peuvent réserver ces abondements : titleContent à certaines actions et fixer un délai pour leur utilisation. Ils peuvent aussi demander le remboursement des sommes non utilisées.
 Depuis le 26 février 2026, 3 actions sont soumises à un plafond d'utilisation de vos droits inscrits sur le CPF :
 Les actions sanctionnées par des certifications et habilitations enregistrées dans le répertoire spécifique : titleContent (exemples : CACES, habilitations électriques, TOEIC, certifications informatiques) sauf Cléa
@@ -583,7 +579,6 @@ Correspond à la totalité des jours du calendrier de l'année civile, du 1 er j
 Versement d'une somme d'argent
 Formalité par laquelle un acte de procédure ou une décision est porté à la connaissance d’une personne
 Commune, département, région, collectivité à statut particulier, collectivité d'outre-mer
-Établissement public représentant les intérêts de professionnels selon leur activité. Les 3 principales sont les CCI (chambre de commerce et d'industrie), les CMA (chambre des métiers et de l'artisanat) et les chambres d'agriculture.
 Le Répertoire spécifique recense les certifications et habilitations correspondant à des compétences professionnelles complémentaires aux certifications professionnelles.
 Opco :
 Opérateur de compétences

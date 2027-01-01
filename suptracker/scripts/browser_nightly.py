@@ -119,6 +119,7 @@ SUITE = {
     "ux": ("X7",),
     "visuel": ("VI8",),
     "vitesse": ("VT6",),
+    "urgence": ("UR6",),
 }
 SKIP_WORDS = ("skipped", "skip (", "not installed", "non installé")
 # seconds each red team took on a GitHub runner (the longer of two full suites of 2026-12-31): the shard plan only, never a budget. A

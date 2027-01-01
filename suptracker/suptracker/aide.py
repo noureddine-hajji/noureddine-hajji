@@ -12,6 +12,7 @@ Rules (scripts/redteam_langage.py):
   - an association is never listed among the public services: ASSOCIATIONS (owner, 2026-12-13: Inspire's student
     volunteers) has its own block, says « association » and « pas un service public », only what its own site says,
     an https address on ASSO_HOSTS, never a phone number;
+  - the emergency numbers (URGENCE, the 3114) come first, before « Financer ses études » and the adults' block, for everyone;
   - vouvoiement, short sentences, every string escaped.
 """
 from __future__ import annotations
@@ -21,6 +22,19 @@ import html
 CHECKED = "15 novembre 2026"
 OFFICIAL_HOSTS = ("www.parcoursup.gouv.fr", "www.onisep.fr", "www.education.gouv.fr", "www.filsantejeunes.com",
                   "www.monparcourshandicap.gouv.fr")
+
+# ---- PR 17.2 (owner, 2027-01-01): the 3114 first, right under the title, before everything else and for every profile ----
+# Few readers need it, but it is the one block of the page nobody should have to look for. Read on Service Public's own page
+# (data/aides, F33954, « Prévention du suicide : 31 14 »): free, every day, day and night, also for someone worried about a
+# close one. « jour et nuit » is the one exception to « no opening hours » (the owner's rule of 2026-11-13): these never change.
+# Kept out of SERVICES and OFFICIAL_HOSTS: the block has its own numbers, its own official page and its own red team
+# (scripts/redteam_urgence.py).
+URGENCE_LUE = "1er janvier 2027"
+URGENCE = {"titre": "Vous avez des idées noires, ou vous vous inquiétez pour un proche ?",
+           "appel": ("Appelez le ", "3114", ", le numéro national de prévention du suicide. L'appel est gratuit, jour et nuit."),
+           "danger": ("En danger immédiat : appelez le ", "15", " ou le ", "112", "."),
+           "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954",
+           "lien": "Service Public : les numéros d'urgence et d'écoute"}
 
 # (id, title, who it is for, what to do, phone (shown, dialled), address, link text)
 SERVICES = (
@@ -167,6 +181,18 @@ def esc(s) -> str:
     return html.escape("" if s is None else str(s), quote=True)
 
 
+def _numeros(parts: tuple) -> str:
+    """A sentence whose digits are numbers to dial: each one is its own `tel:` link, the words around it are plain text."""
+    return "".join(f'<a href="tel:{p}">{p}</a>' if p.isdigit() else esc(p) for p in parts)
+
+
+def urgence_html() -> str:
+    u = URGENCE
+    return (f'<section class="aide-urgence" id="aide-urgence" aria-labelledby="aide-urgence-t"><h2 id="aide-urgence-t">{esc(u["titre"])}</h2>'
+            f'<p class="aide-urgence-appel">{_numeros(u["appel"])}</p><p>{_numeros(u["danger"])}</p>'
+            f'<p class="muted small"><a href="{esc(u["url"])}" rel="noopener">{esc(u["lien"])}</a>, page lue le {URGENCE_LUE}.</p></section>')
+
+
 def _service(s: dict) -> str:
     tel = f'<p class="aide-tel"><a href="tel:{esc(s["tel"][1])}">{esc(s["tel"][0])}</a></p>' if s["tel"] else ""
     link = f'<p><a class="lien-seul" href="{esc(s["url"])}" rel="noopener">{esc(s["lien"])}</a></p>' if s["url"] else ""
@@ -207,6 +233,7 @@ def adultes_html() -> str:
 
 def page() -> str:
     return f"""<h1>Se faire aider pour choisir</h1>
+{urgence_html()}
 <p>SupCompass montre les chiffres des années passées. Il ne connaît ni vous, ni votre dossier. Pour construire votre liste de
 vœux, parlez-en à une personne : c'est gratuit, et ces services sont faits pour ça.</p>
 <p>Avant un rendez-vous, préparez <a href="/#/voeux">votre liste Mes vœux</a> : vous pouvez la partager ou l'imprimer pour la

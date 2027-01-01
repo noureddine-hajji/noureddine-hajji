@@ -11624,3 +11624,17 @@ Counts in the académie on the 2025 warehouse, paid private schools left out (so
 Outside terminale (réorientation) there is no zone, so neither this alert nor this button.
 
 Red team `scripts/redteam_alerte_voeux.py` (AV1-AV8, `--real` and `--browser`), `tests/test_alerte_voeux.py`.
+
+## The 3114, first on the help page (PR 17.2, 1 January 2027)
+
+**The fault (audit of 1 January).** « Se faire aider » named only Fil Santé Jeunes, 4.3 screens down on a phone; the 3114 was nowhere on the site.
+
+- **The block** (`aide.urgence_html`, `URGENCE`): right after the title of `/aide` and `#/info/aide`, before « Financer ses études », every service and the adults'
+  block (which moves up for a réorientation, `aideAdultesFirst`, but never above it). Three sentences: who it is for, the 3114, then the 15 and the 112. Each number is a `tel:` link
+  of at least 44 px, whose padding is taken back by its margin so the sentence keeps its spaces. Seen without scrolling at 320 and 390 px.
+- **The source**: Service Public, « Prévention du suicide : 31 14 », read by the `suptracker-aides` robot on 1 January 2027
+  (`data/aides/…F33954.txt`): free, 7 days a week, 24 hours a day, also for someone worried about a close one. « jour et nuit » is the one exception to « no opening
+  hours on this page » (owner, 1 January 2027).
+- **Its own list**: the block is not one of `SERVICES`, nor its host one of `OFFICIAL_HOSTS`; red team LA5 keeps its table as it was.
+
+Red team `scripts/redteam_urgence.py` (UR1-UR7, `--browser` for UR6), `tests/test_urgence.py`. It holds its own copy of the sentences and of the numbers.
