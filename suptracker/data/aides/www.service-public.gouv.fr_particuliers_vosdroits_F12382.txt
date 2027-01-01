@@ -73,7 +73,7 @@ Vous serez alerté(e) par courriel dès que la page « Compte personnel de forma
 ACTIVER MON ESPACE PERSONNEL
 Le lien vers cette page a été envoyé avec succès aux destinataires.
 Compte personnel de formation (CPF) d'un demandeur d'emploi inscrit à France Travail
-Vérifié le 27 juin 2026 - Service Public / Direction de l'information légale et administrative (Premier ministre)
+Vérifié le 01 janvier 2027 - Service Public / Direction de l'information légale et administrative (Premier ministre)
 Vous avez au moins 16 ans et vous êtes demandeur d'emploi indemnisé ou non ? Vous bénéficiez d'un compte personnel de formation (CPF). Il suffit de le créer même si vous n'avez jamais travaillé. Le CPF recense les droits acquis à la formation. Votre CPF n'est pas alimenté pendant votre période de chômage. Pour connaître vos droits acquis, connectez-vous directement à votre compte CPF. Nous vous exposons les règles à connaître.
 Tout déplier
 Un demandeur d'emploi inscrit à France Travail peut-il avoir un CPF ?
@@ -99,8 +99,10 @@ Accompagnement pour la validation des acquis de l'expérience
 Bilan de compétences si vous n’avez pas bénéficié d’un bilan financé par les fonds publics (exemples : Opco : titleContent , France Travail, Agefiph : titleContent , Caisse des dépôts et consignations) au cours des 5 dernières années
 Acquisition de compétences nécessaires à l'exercice des missions de bénévoles ou volontaires en service civique
 Acquisition d'une qualification (diplôme, titre professionnel, certification professionnelle, etc).
-À savoir
 Les formations à l'acquisition de compétences pour créer ou reprendre une entreprise doivent aboutir à une certification pour que le CPF puisse être utillisé.
+En savoir plus en cas d’absence aux évaluations et épreuves d’examen
+Si vous ne vous présentez pas aux évaluations et épreuves d’examen prévues, vous ne pouvez pas mobiliser l’argent de votre CPF pour payer le prestataire de formation. La Caisse des dépôts vous demande à ce moment-là le remboursement des sommes utilisées.
+Cependant, vous pouvez invoquer un motif légitime qui sera appécié par la Caisse des dépôts.
 De plus, le financement de la préparation aux épreuves théoriques et pratiques d’un permis de conduire sous conditions est possible.
 Comment le CPF finance la formation d'un demandeur d'emploi inscrit à France Travail ?
 Les modalités d'utilisation du CPF varient selon que vos droits CPF sont ou non suffisants pour financer la formation.
