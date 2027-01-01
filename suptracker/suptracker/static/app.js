@@ -10059,14 +10059,14 @@ function aireGardes(L, vx, acad) {
 function tacheAire(L, vx, prof) {
   if (!L || L.securite_sure || isReo(prof) || (prof.serie !== "bg" && !prof.voie)) return null;
   const bg = prof.serie === "bg", x = aireGardee(prof);
-  if (!prof.academie && !villeDepart()) return { ...aireGardes(L, vx, ""), bg, aire: 0, acad: 0, etat: "lieu", faite: false };
+  if (!prof.academie && !villeDepart()) return { ...aireGardes(L, vx, ""), gen: bg, aire: 0, acad: 0, etat: "lieu", faite: false };
   if (!x || x.n >= AIRE_PEU) return null;
   const g = aireGardes(L, vx, prof.academie), lus = (vx || []).filter((v) => v && x.l.includes(String(v.cod_aff_form)));
   // a vœu just added, for which no suggestion was looked for yet: a step that was done stays done until the list is read again
   if (lus.length < aireCodes(vx).length && aireGardes(L, lus, prof.academie).n < AIRE_GARDE) return null;
   const acad = carteAcadDe(prof), km = `à moins de ${fmt(CARTE_KM_DEFAULT)} km de votre ville`;
   const etat = g.n >= AIRE_GARDE ? "faite" : !prof.academie && (bg || g.inconnus) ? "academie" : !x.f ? "rien" : x.c + x.o >= AIRE_GARDE ? "deux" : x.n ? "solide" : "peu";
-  return { ...g, bg, aire: x.n, loin: x.d, acad: x.a, acadLoin: x.e, etat, faite: etat === "faite", ou: !villeDepart() ? "Dans votre académie" : acad ? `Dans votre académie ou ${km}` : `À moins${km.slice(7)} ou dans l'académie la plus proche` };
+  return { ...g, gen: bg, aire: x.n, loin: x.d, acad: x.a, acadLoin: x.e, etat, faite: etat === "faite", ou: !villeDepart() ? "Dans votre académie" : acad ? `Dans votre académie ou ${km}` : `À moins${km.slice(7)} ou dans l'académie la plus proche` };
 }
 // a count of solid ones says how many are taught entirely at a distance: for many students it is no choice near home
 const aireLoin = (n, loin, tous) => (!loin ? "" : ` (${n === 1 ? "" : loin >= n ? `${tous} ` : `dont ${fmt(loin)} `}entièrement à distance)`);
@@ -10082,7 +10082,7 @@ const tacheAireInconnus = (T) => `${T.inconnus > 1 ? `les fiches de ${fmt(T.inco
 // two lycées of one vœu multiple and nothing else kept: the box itself says why one vœu is missing
 const tacheAireMeme = (T) => T.etat === "deux" && T.meme && !(T.petits + T.secteur);
 // for a bac général the « accès très ouvert » is a net (voeux.filet): at the rattrapage it is often the only one the académie holds
-const tacheAireQuoi = (T, dit) => `au moins deux vœux de sécurité à confirmer${dit ? " (fiabilité moyenne ou faible)" : ""}${T.bg ? " ou à l'accès très ouvert" : ""}`;
+const tacheAireQuoi = (T, dit) => `au moins deux vœux de sécurité à confirmer${dit ? " (fiabilité moyenne ou faible)" : ""}${T.gen ? " ou à l'accès très ouvert" : ""}`;
 const TACHE_PARLER = "Parlez-en à votre professeur principal ou à un CIO : ils peuvent vous aider à élargir votre liste.";
 // what is asked for, by what can be done; never two where the area holds fewer, never a search where France holds none
 const TACHE_DIT = {
@@ -10098,7 +10098,7 @@ const tacheAireTxt = (T) => [T.faite ? `Votre liste garde ${tacheAireGardes(T)},
 // the guide's step: where nothing more can be added around the student, it is a talk, which the site cannot tick
 const tacheAireHors = (T) => T.etat === "peu" || T.etat === "rien";
 // the step starts where the student must go first: « Mon profil » while the académie is what is missing
-const tacheAireProfil = (T) => T.etat === "academie" || (T.etat === "lieu" && T.bg);
+const tacheAireProfil = (T) => T.etat === "academie" || (T.etat === "lieu" && T.gen);
 const tacheAireTitre = (T) => (tacheAireHors(T) ? "Parler de ma liste à mon professeur principal ou à un CIO" : tacheAireProfil(T) ? "Indiquer mon académie pour trouver des vœux plus sûrs" : T.etat === "solide" || T.etat === "lieu" ? "" : `Garder ${tacheAireQuoi(T)}`);
 const TACHE_AIDE = '<a class="btnlink" href="#/info/aide">Trouver à qui en parler</a>';
 // the one action of the task; done: only the solid ones of the académie, when it holds some. The sentence above has said how many are at a distance:
@@ -10114,7 +10114,7 @@ function tacheAirePli(T, peu) {
   // « ne compte pas ici » only under a box that counted them: two kept (the box that asks for two says it itself)
   return [autour, T.petits + T.secteur && T.faite ? `${tacheAireEcartes(T)}${T.secteur ? "" : " C'est trop peu d'élèves pour s'y fier."}` : "", inconnus,
     T.meme && (T.faite || T.etat === "deux") && !tacheAireMeme(T) ? "Plusieurs établissements d'un même BTS, d'un même BUT ou d'une même prépa comptent pour un seul vœu." : "",
-    T.bg && (T.faite || T.etat === "deux") ? "Une licence à l'accès très ouvert compte aussi parmi les deux quand elle sert de filet. « Pourquoi cette zone ? », à côté de chaque formation, le dit. Ce repère décrit l'entrée, pas la réussite en première année." : "",
+    T.gen && (T.faite || T.etat === "deux") ? "Une licence à l'accès très ouvert compte aussi parmi les deux quand elle sert de filet. « Pourquoi cette zone ? », à côté de chaque formation, le dit. Ce repère décrit l'entrée, pas la réussite en première année." : "",
     peu ? vxPeuCause(peu) : ""].filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("");
 }
 function vxAlerte(L, vx, peu) {

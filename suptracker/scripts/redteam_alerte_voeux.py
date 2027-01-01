@@ -827,7 +827,7 @@ const ouvertPasFilet = () => "", placesPrioNote = () => "", vxSansMentionNote = 
              # the 50 km of the town hold another one: what the académie's own are is said on the button
              ("solide", {"aire": 4, "loin": 3, "acadLoin": 3}, "Voir les 3 vœux solides de mon académie (tous entièrement à distance)<"), ("solide", {"aire": 4, "loin": 2, "acadLoin": 1}, "Voir les 3 vœux solides de mon académie (dont 1 entièrement à distance)<"),
              ("faite", fait, "data-vx-solides>Voir les 3 vœux solides de mon académie"), ("faite", {**fait, "aire": 1, "acad": 0}, None), ("deux", {"petits": 1}, "data-vx-agir"), ("faite", {**fait, "petits": 2}, "data-vx-solides")]
-    for (e, t, geste), h in zip(etats, node(c.js, BOX, f"{json.dumps([{**T, 'bg': False, **t, 'etat': e} for e, t, _ in etats])}.map((t) => {{ T = t; P = {{ serie: 'bt' }}; return vxAlerte({json.dumps({**L, 'filets': 0, 'filets_codes': []})}, [], 0); }})", prelude=PRE + stubs)):
+    for (e, t, geste), h in zip(etats, node(c.js, BOX, f"{json.dumps([{**T, 'gen': False, **t, 'etat': e} for e, t, _ in etats])}.map((t) => {{ T = t; P = {{ serie: 'bt' }}; return vxAlerte({json.dumps({**L, 'filets': 0, 'filets_codes': []})}, [], 0); }})", prelude=PRE + stubs)):
         tete, n = h[:h.index("<details")], len(re.findall(r"<(?:button|a)\b", h[:h.index("<details")]))
         if n != (geste is not None) or (geste and geste not in tete) or ("vx-garde" in h) != (e == "faite") or ("plus sûrs</button>" in tete and e == "rien"):
             bad.append(("the action", e, t, nu(tete)))
