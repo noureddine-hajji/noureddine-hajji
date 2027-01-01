@@ -9,7 +9,8 @@ runner, nothing to install); scripts/navigateurs_lire.js says what it refuses an
 
   NA1 every script of the site is read (static/**/*.js; no other script in index.html, in the app's own loads nor in the server's pages) and holds no
       syntax beyond ECMAScript 2021 and no lookbehind, in a pattern or in a text
-  NA2 no call to something later than iOS 15.0, unless the code checks it is there or brings its own version
+  NA2 no call to something later than iOS 15.0, unless the code checks it is there (each use of a name kept in a variable too) or brings its own version,
+      outside any function that may never run
   NA3 the style sheets: no rule an old WebKit drops whole with the page's look (a late selector in a plain list, ranges in @media, nesting, @layer, @container),
       no unit or colour function (`rgb(from …)` included) later than iOS 15.0 without its fallback
   NA4 the contact links: `ctTrouve` finds exactly what the pattern with the lookbehind finds (the same places, groups and texts), on hostile texts
@@ -286,7 +287,7 @@ def genres(v: str) -> set[str]:
 
 def assure(cond: str, absent) -> bool:
     """Does this @supports let the block in ONLY where the browser has the feature? `absent(text)`: does this test speak of it?
-    The condition is read as a browser without the feature reads it, everything else being known to it: it must then be false."""
+    Read as a browser without the feature: that test is false (0), any other may be true or false (.5). The whole must be false whatever the others are worth."""
     jetons = re.findall(r"\b(?:not|and|or)\b(?=\s|\()|selector\(|[()]|[^()\s]+|\s+", re.sub(r"^@supports", "", cond, flags=re.I), re.I)
 
     def groupe(i):          # (the text up to the closing bracket, the next place)
@@ -296,8 +297,8 @@ def assure(cond: str, absent) -> bool:
             j += 1
         return "".join(jetons[i:j - 1]), j
 
-    def lit(texte_i):
-        i, val, op, nie = texte_i, None, None, False
+    def lit(i):
+        val, op, nie = None, None, False
         while i < len(jetons) and jetons[i] != ")":
             j = jetons[i].lower()
             if j in ("and", "or"):
@@ -306,12 +307,12 @@ def assure(cond: str, absent) -> bool:
                 nie = not nie
             elif j[-1] == "(":
                 corps, fin = groupe(i + 1)
-                v = lit(i + 1)[0] if j == "(" and re.match(r"\s*(?:\(|not\b|selector\()", corps, re.I) else not absent(corps)
-                v, nie, i = v != nie, False, fin - 1
-                val = v if val is None else (val and v) if op == "and" else (val or v)
+                v = lit(i + 1) if j == "(" and re.match(r"\s*(?:\(|not\b|selector\()", corps, re.I) else 0 if absent(corps) else .5
+                v, nie, i = 1 - v if nie else v, False, fin - 1
+                val = v if val is None else min(val, v) if op == "and" else max(val, v)
             i += 1
-        return val is not False, i
-    return not lit(0)[0]
+        return .5 if val is None else val
+    return lit(0) == 0
 
 
 def css_constats(css: str) -> list[str]:
@@ -525,6 +526,37 @@ MUT_JS = [      # (what, the check that must see it, code added at the end of ap
     ("l.at.apply", na2, "const zz = (l) => l.at.apply(l, [-1]);"),
     ("an optional call further on", na2, "const zz = (l) => l.at(-1).dire?.();"),
     ("its own version of something else", na2, "const o = {}; if (!o.at) o.at = () => 1; const zz = (l) => l.at(-1);"),
+    ("an alias tested, then called all the same", na2, "const own = Object.hasOwn; if (!own) console.warn('missing'); own({}, 'a');"),
+    ("an alias tested in one function, called in another", na2, "const own = Object.hasOwn; const zz = () => (own ? own({}, 'a') : 0), zy = () => own({}, 'a');"),
+    ("an alias tested the wrong way round", na2, "const own = Object.hasOwn; if (!own) own({}, 'a');"),
+    ("an alias tested, then read through", na2, "const at = Array.prototype.at; if (at) 1; const zz = (l) => at.call(l, -1);"),
+    ("an alias tested, then handed on", na2, "const own = Object.hasOwn; if (own) 1; const zz = (l) => l.filter(own);"),
+    ("an alias of an alias", na2, "const own = Object.hasOwn; if (own) 1; const sien = own; sien({}, 'a');"),
+    ("two aliases at once", na2, "let a, b; a = b = Object.hasOwn; if (b) b({}, 'a'); a({}, 'a');"),
+    ("an alias tested under the name of another variable", na2, "const own = Object.hasOwn; const zz = (own) => own && own(); own({}, 'a');"),
+    ("an alias given the late name again", na2, "let own; if (!own) own = Object.hasOwn; own({}, 'a');"),
+    ("a var that leaves its block", na2, "if (window.fetch) { var own = Object.hasOwn; if (own) 1; } const zz = () => own({}, 'a');"),
+    ("a property tested, then called all the same", na2, "const sait = { copie: window.structuredClone }; if (sait.copie) 1; const zz = (o) => sait.copie(o);"),
+    ("a property taken out of its object", na2, "const sait = { copie: window.structuredClone }; if (sait.copie) 1; const { copie } = sait; copie({});"),
+    ("a property of the window called bare", na2, "window.copie = window.structuredClone; if (window.copie) 1; copie({});"),
+    ("a property tested, then called on another name of its object", na2, "const sait = { clone: window.structuredClone }; if (sait.clone) 1; const b = sait; b.clone({});"),
+    ("a property tested, then called on the object handed on", na2, "const sait = { clone: window.structuredClone }; if (sait.clone) 1; const zz = (o) => o.clone({}); zz(sait);"),
+    ("a property tested, then called on what was copied", na2, "const sait = { clone: window.structuredClone }; if (sait.clone) 1; const { ...b } = sait; b.clone({});"),
+    ("a property tested, then called by a method", na2, "const sait = { clone: window.structuredClone, zz(o) { return this.clone(o); } }; if (sait.clone) 1;"),
+    ("a property tested, then called by a method set later", na2, "const sait = { clone: window.structuredClone }; if (sait.clone) 1; sait.zz = function (o) { return this.clone(o); };"),
+    ("a property tested, then called by a function that becomes a method", na2, "const sait = { clone: window.structuredClone }; if (sait.clone) 1; function zz(o) { return this.clone(o); } sait.zz = zz;"),
+    ("a property tested, its object under two names", na2, "let b; const sait = b = { clone: window.structuredClone }; if (sait.clone) 1; b.clone({});"),
+    ("a property of this tested, then called", na2, "class A { constructor() { this.h = Object.hasOwn; if (this.h) 1; } zz() { return this.h({}, 'a'); } }"),
+    ("a property of an object on the window", na2, "window.sait = { clone: window.structuredClone }; if (sait.clone) 1; window.sait.clone({});"),
+    ("an alias tested the wrong way round in a case", na2, "const own = Object.hasOwn; const zz = (x) => { switch (x) { case 1: if (own) return; own({}, 'a'); } };"),
+    ("an alias tested, one way out of two", na2, "const own = Object.hasOwn; const zz = (x) => { if (!own) { if (x) return 1; else console.warn('missing'); } own({}, 'a'); };"),
+    ("hasOwn taken out, tested, then called", na2, "const { hasOwn: a } = Object; if (!a) console.warn('missing'); a({}, 'a');"),
+    ("its own version in a function nobody calls", na2, "function zz() { if (!Object.hasOwn) Object.hasOwn = (o, k) => k in o; } Object.hasOwn({}, 'a');"),
+    ("its own window name in a function nobody calls", na2, "const zz = () => { window.structuredClone = window.structuredClone || function (o) { return o; }; }; structuredClone({});"),
+    ("its own .at when the page is ready", na2, "document.addEventListener('load', () => { Array.prototype.at ??= function (i) { return this[i]; }; }); [1].at(0);"),
+    ("its own version in a generator", na2, "(function* () { Object.hasOwn ||= (o, k) => k in o; })(); Object.hasOwn({}, 'a');"),
+    ("its own version after an await", na2, "(async () => { await 0; Object.hasOwn ||= (o, k) => k in o; })(); Object.hasOwn({}, 'a');"),
+    ("its own version on the document, in a function", na2, "const zz = () => { if (!document.startViewTransition) document.startViewTransition = (f) => f(); }; document.startViewTransition(zz);"),
     ("RegExp with the v flag", na1, "const zz = (t) => new RegExp(t, 'v');"), ("RegExp with the d flag among others", na1, "const zz = (t) => RegExp(t, 'gd');"),
     ("RegExp with d added", na1, "const zz = (t, i) => new RegExp(t, (i ? 'i' : '') + 'd');"),
     ("RegExp on the window", na1, "const zz = (t) => new window.RegExp(t, `v`);"),
@@ -570,7 +602,27 @@ PERMIS = ["const zz = (l) => (l.at ? l.at(-1) : l[l.length - 1]);", "const zz = 
           "if (!Array.prototype.at) Array.prototype.at = function (i) { return this[i]; }; const zz = (l) => l.at(-1);",
           "const { fetch, structuredClone } = window; const zz = (o) => (structuredClone ? structuredClone(o) : fetch(o));",
           "if (window.navigation !== undefined) window.navigation.navigate('/');", "if (window.cookieStore == null) 1; else cookieStore.getAll();",
-          "window.viewport = { a: 1 }; window.viewport.a; viewport.a;", "const zz = 'une phrase (?) : voir (?ici)';"]
+          "window.viewport = { a: 1 }; window.viewport.a; viewport.a;", "const zz = 'une phrase (?) : voir (?ici)';",
+          "const own = Object.hasOwn; const zz = (o) => { if (!own) return 'a' in o; return own(o, 'a'); }, zy = (o) => own?.(o, 'a'), zx = (l) => (own && l.every((o) => own(o, 'a')));",
+          "const own = Object.hasOwn || ((o, k) => k in o); own({}, 'a');", "const own = Object.hasOwn, sien = own || ((o, k) => k in o); sien({}, 'a');",
+          "let own = Object.hasOwn; if (!own) own = (o, k) => k in o; own({}, 'a');", "let own = Object.hasOwn; own ??= (o, k) => k in o; own({}, 'a');",
+          "const own = Object.hasOwn; const zz = (own) => own(), zy = () => { const own = String; return own(1); }; if (own) own({}, 'a');",
+          "const at = Array.prototype.at; const zz = (l) => (typeof at === 'function' ? at.call(l, -1) : l[l.length - 1]), zy = (l) => at?.call(l, -1);",
+          "const sait = { copie: window.structuredClone }; const { copie } = sait; const zz = (o) => (copie ? copie(o) : o), zy = (o) => sait.copie?.(o);",
+          "const a = { copie: window.structuredClone }, b = { copie: a.copie }; if (b.copie) b.copie({});",
+          "const sait = { clone: window.structuredClone }; const zz = (o) => (sait.clone ? sait.clone(o) : o), zy = (r) => r.clone(), zx = (r) => { const { clone } = r; return clone(); };",
+          "const sait = { clone: window.structuredClone, zz(o) { return this.clone ? this.clone(o) : o; } }, b = { clone() { return 1; }, zz() { return this.clone(); } };",
+          "const sait = {}; sait.idle = window.requestIdleCallback; const zz = (t) => t.idle(), zy = (f) => { if (!sait.idle) return f(); sait.idle(f); };",
+          "let sait; sait = { clone: window.structuredClone }; class B { clone() { return 1; } zz() { return this.clone(); } } const zz = (o) => sait.clone?.(o);",
+          "window.sait = { clone: window.structuredClone }; const zz = (r, o) => (sait.clone ? sait.clone(o) : r.clone());",
+          "window.clone = window.structuredClone; const zz = (r, o) => (window.clone ? window.clone(o) : r.clone());",
+          "const own = Object.hasOwn; const zz = (x) => { switch (x) { case 1: if (!own) return; own({}, 'a'); } };",
+          "const own = Object.hasOwn; const zz = (x) => { if (!own) { if (x) return 1; else return 2; } own({}, 'a'); };",
+          "const own = Object.hasOwn; const zz = (o) => { if (own) console.log('ok'); else return false; return own(o, 'a'); };",
+          "(function () { if (!Object.hasOwn) Object.hasOwn = (o, k) => k in o; })(); Object.hasOwn({}, 'a');",
+          "(() => { Array.prototype.at ??= function (i) { return this[i]; }; }).call(window); [1].at(0);",
+          "try { if (!Object.hasOwn) Object.hasOwn = (o, k) => k in o; } catch (_) { 1; } Object.hasOwn({}, 'a');",
+          "if (window.Object) { window.structuredClone = window.structuredClone || ((o) => o); } structuredClone({});"]
 MUT_TXT = [     # (what, check, file, old, new)
     ("the old pattern back", na1, "app.js", "|((?:\\+33", "|((?<!\\d)(?:\\+33"),
     ("a number after a digit becomes a link", na4, "app.js", "if (m[2] && /\\d/.test(v.charAt(m.index - 1)))", "if (false)"),
@@ -608,6 +660,10 @@ MUT_CSS = [("a range in @media", "@media (width >= 600px) { .a { color: red; } }
            ("@supports for one of the two", "@supports (height: 100svh) { .a { min-height: max(100svh, 9cqw); } }"),
            ("@supports true without the selector", "@supports selector(:has(a)) or (display: grid) { .a, .b:has(i) { color: red; } }"),
            ("@supports of another selector", "@supports selector(:modal) { .a, .b:has(i) { color: red; } }"),
+           ("@supports not something else", "@supports not (color: oklch(0 0 0)) { .a { min-height: 100svh; } }"),
+           ("@supports not something else, and", "@supports (not (gap: 1px)) and (display: grid) { .a { min-height: 100svh; } }"),
+           ("@supports true without it, by a not", "@supports (height: 100svh) or (not (gap: 1px)) { .a { min-height: 100svh; } }"),
+           ("@supports not another selector", "@supports not selector(:modal) { .a, .b:has(i) { color: red; } }"),
            ("@supports about something else", "@supports (display: grid) { .a { color: rgb(from red r g b); } }")]
 CSS_PERMIS = [".a { min-height: 100vh; min-height: 100svh; }", ".a:has(b), .c:has(d) { display: none; }", ".a, :is(.b:has(i)) { display: none; }", ".a:hover, .a:focus-visible { color: red; }",
               "@supports selector(:has(a)) { .a, .b:has(i) { color: red; } }", ".a::after { content: \"{;}\"; }", "@keyframes x { from { opacity: 0; } to { opacity: 1; } }",
@@ -622,6 +678,9 @@ CSS_PERMIS = [".a { min-height: 100vh; min-height: 100svh; }", ".a:has(b), .c:ha
               "@supports (height: 100svh) and (display: grid) { .a { min-height: 100svh; } }",
               "@supports (not (not (height: 100svh))) { .a { min-height: 100svh; } }",
               "@supports ((height: 100svh) and (display: grid)) or ((height: 1svh) and (gap: 1px)) { @media print { .a { min-height: 100svh; } } }",
+              "@supports (height: 100svh) and (not (color: oklch(0 0 0))) { .a { min-height: 100svh; } }",
+              "@supports not ((not (height: 100svh)) or (gap: 1px)) { .a { min-height: 100svh; } }",
+              "@supports not (height: 100svh) { .a { min-height: 100vh; } }",
               "@supports (display: grid) and (selector(:has(a))) { .a, .b:has(i) { color: red; } }",
               "@supports (color: rgb(from red r g b)) { .a { color: rgb(from red r g b); } }",
               ".a { background: conic-gradient(from 45deg, red, blue); color: rgb(1 2 3 / 50%); }"]
@@ -662,6 +721,8 @@ def na6(c: Ctx):
         else:
             rates.append(nom)
     refuses = [f"{x[:50]} {d[f'ok{i}']}" for i, x in enumerate(PERMIS) if d[f"ok{i}"]]
+    bon = "\nconst zzSait = { clone: window.structuredClone }; const zzF = (o) => (zzSait.clone ? zzSait.clone(o) : o);"        # Leaflet has a `this.clone()` of its own
+    refuses += [f"next to Leaflet: {x}" for v in lire({**c.js, "app.js": c.js["app.js"] + bon})["out"].values() for x in v]
     essai("a mutant at the end of app.js is read", na1, "js", "app.js", c.js["app.js"] + MUT_JS[0][2])
     essai("a fault in a vendored script", na2, "js", "vendor/qrcode/qrcode.js", c.js["vendor/qrcode/qrcode.js"] + "\nvar zz = [1].at(-1);")
     essai("a script written in the page", na1, "html", "index.html", c.html["index.html"].replace("</body>", "<script>/(?<!a)b/</script></body>"))

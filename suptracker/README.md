@@ -11649,6 +11649,18 @@ Red team `scripts/redteam_navigateurs.py` (NA1-NA7, `--real`), `tests/test_navig
 ES2021, it refuses every later syntax; the lookbehind is looked for apart. The late names are MDN's compatibility data, kept in `scripts/navigateurs_ios15.json` (written again with
 `--table`). Also seen: a late window name called bare or read on `window` (`requestIdleCallback`), a late name taken out (`const { hasOwn } = Object`, `Array.prototype.at.call`), a pattern given as
 text with the flags `v`, `d` or `(?i:`, in a plain list any selector MDN dates after iOS 15.0 (`:modal`, `::details-content`), and `rgb(from …)` without its fallback.
-Limits: not seen are a method name that an older object also has (`filter` of an iterator), a window name the site also gives to a variable, the window or the flags of a pattern under
-another name (`const w = window`), a name taken out of a function's argument, a late object kept
-in a variable and read without a test, most late selectors written in the page script (`querySelector`), and how a page looks.
+Three rules say when a late thing is allowed:
+- an `@supports` counts when it is false without the feature, whatever its other tests are worth (`not (color: oklch(0 0 0))` proves nothing about `svh`);
+- a late name kept in a variable or a property needs a test, `?.` or `||` at **every** use, not somewhere. A property is followed on the variable that holds its object
+  (`const sait = { clone: window.structuredClone }`: what Leaflet does with its own `clone` does not count); the message says which use has no test;
+- a version of the page's own (`if (!Object.hasOwn) …`) counts only where it runs with the script: outside any function, or in one written and called on the spot (not `async`).
+
+Limits:
+- **refused although it may work**: an alias whose test is itself kept (`const ok = !!own; if (ok) own(…)`), one handed to a function or returned with no test around, `while (own) own(…)`; a property with a
+  late name whose object is not held by one variable alone (`this.h`, `Object.freeze({ … })`, an object in an object or handed to a function), as soon as any object of the site uses the same name without a
+  test; a version of the page's own put in by a named function, even one called at once;
+- **not seen**: a method name that an older object also has (`filter` of an iterator), a window name the site also gives to a variable, the window or the flags of a pattern under
+  another name (`const w = window`), a name taken out of a function's argument, what is read from `document`, `navigator`, an element or a list, kept in a variable and used without a test
+  (`const c = navigator.connection`, `const vt = document.startViewTransition`, `const d = l.findLast`), an alias that may be empty after its test (`Object.hasOwn || null`,
+  `typeof structuredClone === 'function' ? structuredClone : null`, `window.structuredClone?.bind(window)`), a test of the same name on another object (`if (o.own) own(…)`), a version of the
+  page's own that comes after its first use or under an `if` about something else, most late selectors written in the page script (`querySelector`), and how a page looks.
