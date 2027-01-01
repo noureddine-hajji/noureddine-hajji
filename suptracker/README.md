@@ -11669,3 +11669,21 @@ in a variable and read without a test, most late selectors written in the page s
 - **Its own list**: the block is not one of `SERVICES`, nor its host one of `OFFICIAL_HOSTS`; red team LA5 keeps its table as it was.
 
 Red team `scripts/redteam_urgence.py` (UR1-UR7, `--browser` for UR6), `tests/test_urgence.py`. It holds its own copy of the sentences and of the numbers.
+
+## A diploma missing from the data no longer breaks a page (1 January 2027)
+
+- **What had happened.** On 30 December 2026 the newest map was lost. `data/apres/paires.csv` still named « Licence / Professorat des Ecoles », which only that
+  map lists, and the whole page « Quels métiers après chaque parcours ? » answered 500. The checks before a release did not ask for that page.
+- **The page opens without it** (`apres._build`). A diploma that neither the data nor the search page knows is left out, with its codes, and the server's log
+  says so each time a server starts and builds the page: « jobs after a diploma: Licence / Professorat des Ecoles is not in the data, left out of the page ». A diploma that only the search page lists (an
+  apprenticeship) keeps its line. A job whose every route is lost is not listed: « L'Onisep ne relie aucun parcours de Parcoursup à ce métier » would be false. On complete data the answers are the same to the byte.
+- **Asked before a release** (`apercu.warm_check`). `scripts/apercu.py` also asks every address of `chauffe.WARM`, once, on the version being checked. An error 500
+  or more refuses it, and so does a refused or cut connection. A slow answer or a slow connection does not, even without an answer in 30 seconds: the report names it (an error 500
+  whose text never ends counts as slow too).
+- **What it protects.** Every production version sent by `suptracker-deploiement.yml` (a push to main, a data run, by hand): three tries, before the version goes online.
+  `suptracker-deploiement.yml` copies `chauffe.py` beside `apercu.py` before it deletes `scripts/`. Every preview checked by `suptracker-apercu.yml` too.
+- **What it does not.** A pull request without a preview; an « Instant Rollback », a promotion or a redeployment made in Vercel; a version started by hand when its address is
+  protected and the key is missing; an error that begins once the version is online (the monitor does not ask these addresses).
+
+Red team: `python scripts/redteam_diplome_absent.py --real` (DA1-DA6): the failure redone by SQL on two copies of the warehouse, the check replayed from the files the
+workflow keeps, 24 seeded bugs all caught. Test: `tests/test_diplome_absent.py`.

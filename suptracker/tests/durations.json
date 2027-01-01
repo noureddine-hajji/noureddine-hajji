@@ -90,6 +90,7 @@
  "tests/test_diffusion.py": 25,
  "tests/test_kit.py": 15,
  "tests/test_pistes.py": 15,
+ "tests/test_diplome_absent.py": 50,
  "tests/test_diplomes.py": 554,
  "tests/test_donnees.py": 5,
  "tests/test_doublettes.py": 762,
