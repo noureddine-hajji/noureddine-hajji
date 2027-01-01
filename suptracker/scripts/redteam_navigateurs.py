@@ -10,14 +10,15 @@ runner, nothing to install); scripts/navigateurs_lire.js says what it refuses an
   NA1 every script of the site is read (static/**/*.js; no other script in index.html, in the app's own loads nor in the server's pages) and holds no
       syntax beyond ECMAScript 2021 and no lookbehind, in a pattern or in a text
   NA2 no call to something later than iOS 15.0, unless the code checks it is there or brings its own version
-  NA3 the style sheets: no rule an old WebKit drops whole with the page's look (`:has()` in a plain list, ranges in @media, nesting, @layer, @container),
-      no unit or colour function later than iOS 15.0 without its fallback
+  NA3 the style sheets: no rule an old WebKit drops whole with the page's look (a late selector in a plain list, ranges in @media, nesting, @layer, @container),
+      no unit or colour function (`rgb(from …)` included) later than iOS 15.0 without its fallback
   NA4 the contact links: `ctTrouve` finds exactly what the pattern with the lookbehind finds (the same places, groups and texts), on hostile texts
       and, with --real, on every fiche, jury report, criterion and open day that prints a contact
   NA5 « Mon profil » without `requestSubmit`: the fields are checked, then « submit » is said once; a browser that has it keeps its own
   NA6 mutation test: every seeded bug is caught
   NA7 wiring and docs: README, journal, rules, test file and its CI duration
-What it cannot see: a name that an older object has too (`filter` of an iterator, `union` given by the site itself), and how a page looks.
+What it cannot see: a name that an older object has too (`filter` of an iterator, `union` given by the site itself), a window name the site also gives to a
+variable, `window` or the flags of a pattern under another name, most late selectors in a script, and how a page looks. `:nth-child(1 of .b)` is not late: Safari 9.
 """
 from __future__ import annotations
 
@@ -64,14 +65,15 @@ class Ctx:
 
 
 # ------------------------------------------------------------------ the table of names
-def depuis(c: dict | None) -> float | None:
-    """The first Safari on iOS that has it with nothing to turn on, inf when none, None when the data do not say."""
-    s = ((c or {}).get("support") or {}).get("safari_ios")
+def depuis(c: dict | None, nom: str = "safari_ios", partiel: bool = False) -> float | None:
+    """The first Safari on iOS that has it with nothing to turn on, inf when none, None when the data do not say.
+    `partiel`: a first version that did less counts too (the name was there: `devicePixelRatio`, `::marker`)."""
+    s = ((c or {}).get("support") or {}).get(nom)
     if s is None:
         return None
     best = float("inf")
     for x in s if isinstance(s, list) else [s]:
-        if any(x.get(k) for k in ("flags", "prefix", "alternative_name", "version_removed")):
+        if any(x.get(k) for k in ("flags", "prefix", "alternative_name")) or (x.get("version_removed") and not (partiel and x.get("partial_implementation"))):
             continue
         v = x.get("version_added")
         best = min(best, 0.0 if v is True else float(str(v).lstrip("≤").replace("preview", "inf")) if v else float("inf"))
@@ -79,7 +81,8 @@ def depuis(c: dict | None) -> float | None:
 
 
 def table(data: dict) -> dict:
-    """{"js", "api": names every object that has them got after PLANCHER; "statiques": « Object.hasOwn »; "globaux": « structuredClone »}."""
+    """{"js", "api": names every object that has them got after PLANCHER; "statiques": « Object.hasOwn »; "globaux": « structuredClone »;
+    "fenetre": the late names MDN files under Window; "selecteurs": {CSS selector: its first iOS, null for none}; "relatives": the colours with `from`}."""
     membres, stat, glob = {}, {}, {}
 
     def groupe(o: dict, js: bool):
@@ -103,7 +106,22 @@ def table(data: dict) -> dict:
     tard = lambda d: {n: l for n, l in d.items() if all((x[1] if isinstance(x, tuple) else x) > PLANCHER for x in l)}  # noqa: E731
     t = tard(membres)
     return {"js": sorted(n for n, l in t.items() if any(c for c, _ in l)), "api": sorted(n for n, l in t.items() if not any(c for c, _ in l)),
-            "statiques": sorted(tard(stat)), "globaux": sorted(n for n in tard(glob) if n.isidentifier())}
+            "statiques": sorted(tard(stat)), "globaux": sorted(n for n in tard(glob) if n.isidentifier()),
+            "fenetre": sorted(n for n, w in data["api"]["Window"].items() if n.isidentifier() and not n.startswith("__") and not n.endswith("_event")
+                              and n not in glob and (depuis(w["__compat"], partiel=True) or 0) > PLANCHER),
+            "selecteurs": selecteurs(data["css"]["selectors"]),
+            "relatives": sorted(n for n, w in data["css"]["types"]["color"].items() if (depuis(w.get("relative_syntax", {}).get("__compat")) or 0) > PLANCHER)}
+
+
+def selecteurs(d: dict) -> dict:
+    """The selectors an iPhone on iOS 15.0 cannot read. Safari on the Mac says so too: the parser is the same (`::selection` is read on the phone, where it shows
+    nothing). Any `::-webkit-…` is read, known or not. Nesting has its own check."""
+    out = {}
+    for n, w in d.items():
+        vus = [v for v in (depuis(w.get("__compat"), x, True) for x in ("safari_ios", "safari")) if v is not None]
+        if vus and min(vus) > PLANCHER and not n.startswith("-webkit-") and n not in ("nesting", "headingfunction"):
+            out[n] = None if min(vus) == float("inf") else min(vus)
+    return dict(sorted(out.items()))
 
 
 def ecrire_table(src: Path):
@@ -128,11 +146,11 @@ def noms() -> dict:
     return json.loads(TABLE.read_text(encoding="utf-8"))
 
 
-def lire(textes: dict[str, str]) -> dict | None:
-    """{"parseur", "pallies", "out": {file: [finding]}}, None without Node."""
+def lire(textes: dict[str, str], seuls: bool = False) -> dict | None:
+    """{"parseur", "pallies", "out": {file: [finding]}}, None without Node. `seuls`: each file as if it were alone."""
     if not node():
         return None
-    r = nodefile.run([node(), "--expose-internals", str(LIRE)], input=json.dumps({"textes": textes, "table": noms()}), capture_output=True, text=True, timeout=180)
+    r = nodefile.run([node(), "--expose-internals", str(LIRE)], input=json.dumps({"textes": textes, "table": noms(), "seuls": seuls}), capture_output=True, text=True, timeout=180)
     if r.returncode:
         raise RuntimeError(f"the scripts are not read: {r.stderr[-400:]}")
     d = json.loads(r.stdout)
@@ -140,7 +158,7 @@ def lire(textes: dict[str, str]) -> dict | None:
     return d
 
 
-SYNTAXE = ("syntax iOS 15", "lookbehind")
+SYNTAXE = ("syntax iOS 15", "lookbehind", "a RegExp iOS 15", "a group iOS 15")
 
 
 def constats(c: Ctx, syntaxe: bool) -> tuple[list[str], str]:
@@ -177,14 +195,16 @@ def na2(c: Ctx):
     found, note = constats(c, False)
     t = noms()
     bad = [n for n, k in (("at", "js"), ("findLast", "js"), ("toSorted", "js"), ("checkVisibility", "api"), ("requestSubmit", "api"), ("Object.hasOwn", "statiques"),
-                          ("AbortSignal.timeout", "statiques"), ("structuredClone", "globaux"), ("scheduler", "globaux")) if n not in t[k]]
+                          ("AbortSignal.timeout", "statiques"), ("structuredClone", "globaux"), ("scheduler", "globaux"),
+                          ("requestIdleCallback", "fenetre"), ("cookieStore", "fenetre")) if n not in t[k]]
+    bad += [n for n in ("devicePixelRatio", "orientation", "scrollTo", "innerWidth") if n in t["fenetre"]]
     bad += [n for n in ("map", "filter", "replaceChildren", "share", "replaceAll", "closest") if n in t["js"] + t["api"]]
     return not (bad + found) and t["plancher"] == str(PLANCHER), f"{note}, MDN {t['version']} ({t['date']}); table {bad}; {found[:4]}"
 
 
 # ------------------------------------------------------------------ the style sheets
 DECOR = {"border-color", "box-shadow", "background", "color", "outline", "outline-offset", "text-decoration", "text-decoration-thickness"}
-REPLI_U, REPLI_F = re.compile(r"\d(?:d|s|l)v(?:h|w|min|max|b|i)\b|\dcq\w+\b"), re.compile(r"\b(?:color-mix|oklch|oklab|light-dark|round|linear)\(")
+REPLI_U, REPLI_F = re.compile(r"\d(?:d|s|l)v(?:h|w|min|max|b|i)\b|\dcq\w+\b"), re.compile(r"\b(?:color-mix|oklch|oklab|light-dark|round|linear)\(", re.I)
 
 
 def decoupe(s: str, sep: str) -> list[str]:
@@ -244,8 +264,24 @@ def sans_is(sel: str) -> str:
     return sel
 
 
+@lru_cache(maxsize=None)
+def tardifs() -> tuple[re.Pattern, re.Pattern]:
+    """(a late selector, a relative colour): « :modal », « rgb(from … ) »."""
+    t = noms()
+    return (re.compile(r"::?(" + "|".join(sorted(map(re.escape, t["selecteurs"]), key=len, reverse=True)) + r")(?![\w-])", re.I),
+            re.compile(r"(?<![\w-])(?:" + "|".join(t["relatives"]) + r"|rgba|hsla)\(\s*from\b", re.I))
+
+
+def lisible(sel: str, sauf: bool) -> float:
+    """The first iOS that reads this selector; `sauf`: what `:focus-visible` loses is left out."""
+    sel = re.sub(r"\\.|\"[^\"]*\"|'[^']*'", "", sans_is(sel))
+    vus = [m.group(1).lower() for m in tardifs()[0].finditer(sel)]
+    return max([PLANCHER, *(noms()["selecteurs"][n] or float("inf") for n in vus if not (sauf and n == "focus-visible"))])
+
+
 def css_constats(css: str) -> list[str]:
     bad = []
+    tard_v = lambda v: bool(REPLI_U.search(v) or REPLI_F.search(v) or tardifs()[1].search(v))  # noqa: E731
     for tetes, corps in regles(css):
         t = tetes[-1]
         if re.match(r"@(layer|container|scope|starting-style)\b", t):
@@ -256,13 +292,13 @@ def css_constats(css: str) -> list[str]:
         if not t.startswith("@") and any(not p.startswith("@") for p in tetes[:-1]) and not any(re.match(r"@(-webkit-)?keyframes", p) for p in tetes[:-1]):
             bad.append(f"{t[:60]}: a rule inside a rule (iOS 16.5)")
         if not t.startswith("@") and not any("selector(" in p for p in tetes[:-1]):
-            liste = [sans_is(x) for x in decoupe(t, ",")]
-            for mot in (":has(", ":focus-visible"):
-                n = sum(mot in x for x in liste)
-                if 0 < n < len(liste) and not (mot == ":focus-visible" and all(k.strip() in DECOR or (k.strip(), v.strip()) == ("outline", "none") for k, v in decl)):
-                    bad.append(f"{t[:80]}: {mot}…) in a plain list, the whole rule is dropped before iOS 15.4")
-        for i, (k, v) in enumerate(decl):
-            if (REPLI_U.search(v) or REPLI_F.search(v)) and not any(k2.strip() == k.strip() and not REPLI_U.search(v2) and not REPLI_F.search(v2) for k2, v2 in decl[:i]):
+            decor = all(k.strip() in DECOR or (k.strip(), v.strip()) == ("outline", "none") for k, v in decl)
+            lus = [lisible(x, decor) for x in decoupe(t, ",")]
+            if lus and min(lus) < max(lus):          # one selector of the list is read later than the others: until then they are lost with it
+                bad.append(f"{t[:80]}: a late selector in a plain list, the whole rule is dropped before iOS {max(lus)}".replace("before iOS inf", "on every iOS"))
+        essai = any(re.match(r"@supports(?!\s+not\b)", p) and tard_v(p) for p in tetes[:-1])          # asked for around the rule
+        for i, (k, v) in enumerate(decl):          # a variable (`--x`) takes any text: the line before it is lost, so it is no fallback
+            if not essai and tard_v(v) and not any(k2.strip() == k.strip() and k.strip()[:2] != "--" and not tard_v(v2) for k2, v2 in decl[:i]):
                 bad.append(f"{t[:60]}: {k.strip()}: {v.strip()[:40]} has no fallback before it")
     return bad
 
@@ -273,6 +309,9 @@ def na3(c: Ctx):
     if not any(t[-1] == ".toolbar > label" and "max-width: 100%" in d for t, d in regles(c.css["style.css"])):
         bad.append("a long list pushes the page sideways where `label:has(> select)` is not read (iOS 15.0-15.3)")
     n = sum(len(regles(t)) for t in c.css.values())
+    s = noms()["selecteurs"]
+    bad += [f"table: {x}" for x in ("has", "focus-visible", "modal", "user-invalid", "details-content") if x not in s]
+    bad += [f"table: {x}" for x in ("selection", "marker", "nth-child", "not", "is", "where", "placeholder", "-webkit-scrollbar") if x in s]
     return not bad and n > 1000, f"{n} rules; {bad[:4]}"
 
 
@@ -401,23 +440,89 @@ MUT_JS = [      # (what, the check that must see it, code added at the end of ap
     ("a lookbehind in two pieces", na1, "const zz = (k) => new RegExp('(?<' + k + 'a)b');"), ("a class static block", na1, "class Zz { static { Zz.a = 1; } }"),
     ("a class field", na1, "class Zz { a = 1; }"), ("a private name", na1, "class Zz { #a() {} }"), ("the v flag", na1, "const zz = /[a--b]/v;"),
     ("the d flag", na1, "const zz = /a/d;"), ("a modifier group", na1, "const zz = /(?i:a)b/;"), ("one group name twice", na1, "const zz = /(?<a>x)|(?<a>y)/;"),
-    ("an await alone", na1, "await 0;"), ("a worker", na1, "const zz = () => new Worker('/w.js');"), ("a script that is not here", na1, "const zz = '/static/vendor/autre.js';"),
+    ("an await alone", na1, "await 0;"), ("a worker", na1, "const zz = () => new Worker('/w.js');"),
+    ("a script that is not here", na1, "const zz = '/static/vendor/autre.js';"),
     ("Object.hasOwn", na2, "const zz = (o) => Object.hasOwn(o, 'a');"), ("Object.hasOwn given to a list", na2, "const zz = (l, o) => l.filter(Object.hasOwn);"),
-    (".at()", na2, "const zz = (l) => l.at(-1);"), (".at by its text", na2, "const zz = (l) => l['at'](-1);"), ("findLast", na2, "const zz = (l) => l.findLast(Boolean);"),
+    (".at()", na2, "const zz = (l) => l.at(-1);"), (".at by its text", na2, "const zz = (l) => l['at'](-1);"),
+    ("findLast", na2, "const zz = (l) => l.findLast(Boolean);"),
     ("toSorted", na2, "const zz = (l) => l.map(Number)?.toSorted();"), ("structuredClone", na2, "const zz = (o) => structuredClone(o);"),
     ("AbortSignal.timeout", na2, "const zz = () => fetch('/', { signal: AbortSignal.timeout(9) });"), ("showModal", na2, "const zz = (d) => d.showModal();"),
-    ("a test of something else", na2, "const zz = (l) => (l.length ? l.at(-1) : null);"), ("the test the wrong way round", na2, "const zz = (l) => (!l.at ? l.at(-1) : null);"),
-    ("the test after an or", na2, "const zz = (l) => l.at || l.at(-1);"), ("a test that ends nothing", na2, "const zz = (l) => { if (!l.at) l.length; return l.at(-1); };"),
+    ("a test of something else", na2, "const zz = (l) => (l.length ? l.at(-1) : null);"),
+    ("the test the wrong way round", na2, "const zz = (l) => (!l.at ? l.at(-1) : null);"),
+    ("the test after an or", na2, "const zz = (l) => l.at || l.at(-1);"),
+    ("a test that ends nothing", na2, "const zz = (l) => { if (!l.at) l.length; return l.at(-1); };"),
     ("a try that loses the rest", na2, "const zz = (l) => { try { return l.at(-1); } catch (_) { return null; } };"),
-    ("navigator.connection read through", na2, "const zz = () => navigator.connection.saveData;"), (":has() asked in the page", na2, "const zz = () => document.querySelector('p:has(a)');"),
-    ("IntersectionObserver of the new kind", na2, "const zz = () => new ViewTimeline();"), ("startViewTransition", na2, "const zz = (f) => document.startViewTransition(f);"),
+    ("navigator.connection read through", na2, "const zz = () => navigator.connection.saveData;"),
+    (":has() asked in the page", na2, "const zz = () => document.querySelector('p:has(a)');"),
+    ("IntersectionObserver of the new kind", na2, "const zz = () => new ViewTimeline();"),
+    ("startViewTransition", na2, "const zz = (f) => document.startViewTransition(f);"),
+    ("requestIdleCallback called bare", na2, "requestIdleCallback(() => 1);"), ("requestIdleCallback?.() is an error too", na2, "requestIdleCallback?.(() => 1);"),
+    ("cookieStore read bare", na2, "const zz = () => cookieStore.get('a');"), ("navigation used bare", na2, "navigation.addEventListener('navigate', () => 1);"),
+    ("window.requestIdleCallback", na2, "window.requestIdleCallback(() => 1);"),
+    ("window.cookieStore read through", na2, "const zz = () => window.cookieStore.get('a');"),
+    ("window.structuredClone", na2, "const zz = (o) => window.structuredClone(o);"), ("self.structuredClone", na2, "const zz = (o) => self.structuredClone(o);"),
+    ("globalThis.structuredClone handed on", na2, "const zz = (l) => l.map(globalThis.structuredClone);"),
+    ("window['structuredClone']", na2, "const zz = (o) => window['structuredClone'](o);"),
+    ("window.structuredClone kept and never tested", na2, "const copie = window.structuredClone; const zz = (o) => copie(o);"),
+    ("window.Object.hasOwn", na2, "const zz = (o) => window.Object.hasOwn(o, 'a');"),
+    ("a late new on the window", na2, "const zz = () => new window.ViewTimeline();"),
+    ("the comparison the wrong way round", na2, "if (window.navigation === undefined) window.navigation.navigate('/');"),
+    ("a late object called with a late name", na2, "const zz = () => scheduler.yield();"),
+    ("the window tested for something else", na2, "const zz = (o) => (window.fetch ? window.structuredClone(o) : o);"),
+    ("hasOwn taken out of Object", na2, "const { hasOwn } = Object; const zz = (o) => hasOwn(o, 'a');"),
+    ("hasOwn under another name", na2, "const { keys, hasOwn: a } = Object; const zz = (o) => a(o, keys);"),
+    ("at taken out of a prototype", na2, "const { at } = Array.prototype; const zz = (l) => at.call(l, -1);"),
+    ("structuredClone taken out of the window", na2, "const { structuredClone: c } = window; const zz = (o) => c(o);"),
+    ("connection taken out of navigator", na2, "const { connection } = navigator; const zz = () => connection.saveData;"),
+    ("hasOwn taken out later", na2, "let hasOwn; ({ hasOwn } = Object); hasOwn({}, 'a');"),
+    ("Array.prototype.at.call", na2, "const zz = (l) => Array.prototype.at.call(l, -1);"), ("[].at.call", na2, "const zz = (l) => [].at.call(l, -1);"),
+    ("l.findLast.bind", na2, "const zz = (l) => l.findLast.bind(l);"),
+    ("a late method of every element, by its prototype", na2, "const zz = (e) => Element.prototype.checkVisibility.call(e);"),
+    ("a late method kept", na2, "const dernier = Array.prototype.at; const zz = (l) => dernier.call(l, -1);"),
+    ("an optional call further on", na2, "const zz = (l) => l.at(-1).dire?.();"),
+    ("its own version of something else", na2, "const o = {}; if (!o.at) o.at = () => 1; const zz = (l) => l.at(-1);"),
+    ("RegExp with the v flag", na1, "const zz = (t) => new RegExp(t, 'v');"), ("RegExp with the d flag among others", na1, "const zz = (t) => RegExp(t, 'gd');"),
+    ("RegExp with d added", na1, "const zz = (t, i) => new RegExp(t, (i ? 'i' : '') + 'd');"),
+    ("RegExp on the window", na1, "const zz = (t) => new window.RegExp(t, `v`);"),
+    ("a modifier group in a RegExp text", na1, "const zz = new RegExp('(?i:a)b');"),
+    ("a modifier group in a template", na1, "const zz = (k) => new RegExp(`(?i:${k})b`);"),
+    ("a modifier taken away", na1, "const zz = (s) => s.match('(?-i:a)b');"), ("one group name twice in a text", na1, "const zz = new RegExp('(?<a>x)|(?<a>y)');"),
 ]
 # what is checked, or exists at iOS 15: must be accepted, or the check would be switched off at the first good code it refuses
 PERMIS = ["const zz = (l) => (l.at ? l.at(-1) : l[l.length - 1]);", "const zz = (l) => l.at?.(-1);", "const zz = (l) => { if (!l.at) return null; return l.at(-1); };",
           "const zz = (e) => !e.checkVisibility || e.checkVisibility();", "const zz = (o) => (typeof structuredClone === 'function' ? structuredClone(o) : o);",
           "const zz = () => navigator.connection && navigator.connection.saveData;", "const zz = (o) => ('hasOwn' in Object ? Object.hasOwn(o, 'a') : false);",
-          "const zz = /(?<nom>a)(?!b)(?=c)\\p{L}/u;", "const zz = (s) => s.replaceAll('a', 'b'); let zy; zy ??= 1_000;", "const zz = { getSize() { return 1; } }; zz.getSize();",
-          "const zz = async () => { for await (const x of []) Promise.any([x]); };", "const zz = (l) => l.filter(Boolean).flatMap((x) => x).sort();"]
+          "const zz = /(?<nom>a)(?!b)(?=c)\\p{L}/u;",
+          "const zz = (s) => s.replaceAll('a', 'b'); let zy; zy ??= 1_000;",
+          "const zz = { getSize() { return 1; } }; zz.getSize();",
+          "const zz = async () => { for await (const x of []) Promise.any([x]); };", "const zz = (l) => l.filter(Boolean).flatMap((x) => x).sort();",
+          "if (window.requestIdleCallback) requestIdleCallback(() => 1); else setTimeout(() => 1, 1);",
+          "const zz = (f) => (window.requestIdleCallback || setTimeout)(f);",
+          "const zz = (f) => { const plus_tard = window.requestIdleCallback; if (plus_tard) plus_tard(f); else setTimeout(f, 1); };",
+          "window.requestIdleCallback?.(() => 1);",
+          "const zz = (f) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(f) : setTimeout(f, 1));",
+          "if ('cookieStore' in window) cookieStore.get('a');",
+          "const zz = (o) => ('structuredClone' in window ? window.structuredClone(o) : JSON.parse(JSON.stringify(o)));",
+          "const zz = !!globalThis.structuredClone, zy = typeof self.structuredClone === 'function';",
+          "window.navigation?.addEventListener('navigate', () => 1);",
+          "if (window.navigation && window.navigation.canGoBack) history.back();",
+          "const sait = { copie: window.structuredClone }; const zz = (o) => (sait.copie ? sait.copie(o) : o);",
+          "const zz = (o) => { const { orientation, external, restore } = o; external(orientation); restore(); return o.navigation.external + o.viewport; };",
+          "const zz = (c) => { c.save(); c.restore(); return { external: 1, orientation: window.orientation, d: window.devicePixelRatio || 1 }; };",
+          "function navigation(external) { return external.viewport; } navigation({});",
+          "window.structuredClone = window.structuredClone || function (o) { return JSON.parse(JSON.stringify(o)); }; window.structuredClone({}); structuredClone({});",
+          "if (!Object.hasOwn) Object.hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k); Object.hasOwn({}, 'a');",
+          "if (!Array.prototype.at) Array.prototype.at = function (i) { return this[i]; }; [1].at(0);",
+          "const { keys, assign } = Object, { min } = Math; keys(assign({}, { min }));",
+          "const { hasOwn = (o, k) => k in o } = Object; hasOwn({}, 'a');",
+          "const { connection } = navigator; const zz = () => connection && connection.saveData;",
+          "const zz = (l) => (Array.prototype.at ? Array.prototype.at.call(l, -1) : l[l.length - 1]);",
+          "const zz = (l) => Array.prototype.slice.call(l, 1).concat([].map.call(l, String));",
+          "const zz = (t, i) => new RegExp('(^|\\\\s)(?:' + t + ')(?=/|$)', i ? 'giu' : 'my');",
+          "const zz = new RegExp('a/[/]\\n(?<nom>b)\\\\p{L}', 'u'), zy = new RegExp('(?!a)(?::)', 's');",
+          "let v = true; try { new RegExp('', 'v'); } catch (_) { v = false; }",
+          "if (window.navigation !== undefined) window.navigation.navigate('/');", "if (window.cookieStore == null) 1; else cookieStore.getAll();",
+          "window.viewport = { a: 1 }; window.viewport.a; viewport.a;", "const zz = 'une phrase (?) : voir (?ici)';"]
 MUT_TXT = [     # (what, check, file, old, new)
     ("the old pattern back", na1, "app.js", "|((?:\\+33", "|((?<!\\d)(?:\\+33"),
     ("a number after a digit becomes a link", na4, "app.js", "if (m[2] && /\\d/.test(v.charAt(m.index - 1)))", "if (false)"),
@@ -438,9 +543,30 @@ MUT_TXT = [     # (what, check, file, old, new)
 MUT_CSS = [("a range in @media", "@media (width >= 600px) { .a { color: red; } }"), ("a rule in a rule", ".a { color: red; .b { color: blue; } }"), ("& in a rule", ".a { &:hover { color: blue; } }"),
            ("@layer", "@layer base { .a { color: red; } }"), ("@container", "@container (min-width: 1px) { .a { color: red; } }"), ("color-mix alone", ".a { color: color-mix(in srgb, red, blue); }"),
            ("svh alone", ".a { min-height: 100svh; }"), (":has() after a plain one", "@media print { .a, .b:has(i) { display: none; } }"),
-           (":focus-visible in a list that lays out", ".a:hover, .a:focus-visible { display: block; }")]
+           (":focus-visible in a list that lays out", ".a:hover, .a:focus-visible { display: block; }"),
+           (":modal in a list", ".a, .b:modal { color: red; }"),
+           (":user-invalid in a list", "input.faux, input:user-invalid { border-color: red; }"),
+           ("::details-content in a list", ".a, details::details-content { color: red; }"),
+           (":not(:modal) in a list", ".a, .b:not(:modal) { color: red; }"),
+           (":has() lost a little longer with :modal", ".a:modal, .b:has(i) { color: red; }"),
+           ("a name of another browser", ".a, .b::-moz-range-thumb { color: red; }"),
+           ("rgb(from …) alone", ".a { color: rgb(from red r g b / 50%); }"),
+           ("hsl(from …) in a shadow", ".a { box-shadow: 0 0 2px HSL( from var(--c) h s l); }"),
+           ("color(from …) alone", ".a { color: color(from red srgb r g b); }"),
+           ("rgba(from …) after another one", ".a { color: lab(from red l a b); color: rgba(from red r g b / .5); }"), ("a fallback in a variable", ".a { --c: red; --c: rgb(from red r g b); }"),
+           ("@supports about something else", "@supports (display: grid) { .a { color: rgb(from red r g b); } }")]
 CSS_PERMIS = [".a { min-height: 100vh; min-height: 100svh; }", ".a:has(b), .c:has(d) { display: none; }", ".a, :is(.b:has(i)) { display: none; }", ".a:hover, .a:focus-visible { color: red; }",
-              "@supports selector(:has(a)) { .a, .b:has(i) { color: red; } }", ".a::after { content: \"{;}\"; }", "@keyframes x { from { opacity: 0; } to { opacity: 1; } }"]
+              "@supports selector(:has(a)) { .a, .b:has(i) { color: red; } }", ".a::after { content: \"{;}\"; }", "@keyframes x { from { opacity: 0; } to { opacity: 1; } }",
+              ".a { color: red; } .b:modal, .c:modal { color: red; }",
+              "input:user-invalid, input:user-valid { color: red; }",
+              "@supports selector(::details-content) { .a, .b::details-content { color: red; } }",
+              ".a, li:nth-child(1 of .b), li:nth-last-child(2 of .b) { color: red; }",
+              ".a::selection, .b::marker, .c::placeholder, .d::-webkit-scrollbar-thumb { color: red; }",
+              ".a, .b:is(:modal, .c) { color: red; }",
+              ".sm\\:open, .heading:hover, .a\\:modal, [title=\":modal\"] { color: red; }",
+              ".a { color: red; color: rgb(from red r g b / 50%); }",
+              "@supports (color: rgb(from red r g b)) { .a { color: rgb(from red r g b); } }",
+              ".a { background: conic-gradient(from 45deg, red, blue); color: rgb(1 2 3 / 50%); }"]
 
 
 def passe(fn, c: Ctx) -> bool:
@@ -469,7 +595,7 @@ def na6(c: Ctx):
         else:
             vus += 1
     # the added pieces are read together, one small script each: the parser reads app.js once per text mutant only
-    d = lire({str(i): x for i, (_, _, x) in enumerate(MUT_JS)} | {f"ok{i}": x for i, x in enumerate(PERMIS)})["out"]
+    d = lire({str(i): x for i, (_, _, x) in enumerate(MUT_JS)} | {f"ok{i}": x for i, x in enumerate(PERMIS)}, seuls=True)["out"]
     for i, (nom, fn, x) in enumerate(MUT_JS):
         if d[str(i)] and any(s in z for z in d[str(i)] for s in SYNTAXE) is (fn is na1):
             vus += 1
