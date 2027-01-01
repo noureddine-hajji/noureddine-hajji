@@ -23,7 +23,7 @@ propositions pour 4 836 candidats (16 %) » beside the 22 % estimate; a help pag
   AD6 outside terminale (Node): the two aids tied to the lycée and the year's bac are folded, never removed (in terminale
       they stay in the tiles); the share card names a relative or adviser, not « votre professeur principal »
   AD7 browser (--browser, nightly): real data, a reorientation profile: an IFSI absent from the map warned on its page and
-      badged in the search; « Y entrer » order; the help page opens on the adults' services; a terminale profile keeps the
+      badged in the search; « Y entrer » order; the help page opens on the 3114, then the adults' services; a terminale profile keeps the
       old order; 0 JS error
   AD8 mutation test: every seeded return of an audit defect is caught by AD1-AD6
   AD9 wiring and docs: test file and CI duration, README section, CLAUDE.md rule, nightly suite, cache policy
@@ -353,7 +353,7 @@ const [base, absent] = process.argv.slice(1);                  // run through no
 """
 
 
-@check("AD7 browser: absent IFSI warned and badged, « Y entrer » order by situation, help page adults first; 0 JS error")
+@check("AD7 browser: absent IFSI warned and badged, « Y entrer » order by situation, help page: the 3114, then adults first; 0 JS error")
 def ad7(c: Ctx):
     if not c.browser:
         return True, "skipped (run with --browser or --real)"
@@ -403,7 +403,7 @@ def ad7(c: Ctx):
         bad.append(("terminale: the card left its fold", term))
     if x.get("badge") is not (None if new else True):
         bad.append(("search badge", x.get("badge")))
-    if not x.get("aide") or not re.search(r"reprenez", x["aide"][0]):
+    if len(x.get("aide") or []) < 2 or "idées noires" not in x["aide"][0] or not re.search(r"reprenez", x["aide"][1]):
         bad.append(("help page order", x.get("aide")))
     if o["errs"]:
         bad.append(("JS errors", o["errs"][:2]))
