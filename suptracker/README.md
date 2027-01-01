@@ -11592,7 +11592,8 @@ of the choice is read.
 which one held the student's own vœux back. The button after « Compléter ma liste » opened « 0 formation » for every bac général at the rattrapage, and
 never said how few of the sécurités it opened were solid. The card called « trop sélective » a licence that had called every candidate.
 
-- **The box** (`vxAlerte`): three sentences (the fact, what to do, the professeur principal), one action, 27 to 48 words. The action goes to « Compléter ma
+- **The box** (`vxAlerte`): two or three sentences (the fact, what to do, the professeur principal), one action, 27 to 48 words (28 words and 220 px
+  at 375 px in the usual case). On a phone the words run under the « ! », and the student's own list still starts within 2.5 screens (`redteam_payant` PC7). The action goes to « Compléter ma
   liste », or straight to the button that counts when that card has nothing solid; a bac techno or pro whose series or speciality is not said goes to « Mon profil » first.
 - **« Pourquoi ? »** (`vxPourquoi`), closed on screen and open on paper: the student's own sécurités with their reason (`vxRaisons`, read from `zoneWhyData`,
   the very reason of « Pourquoi cette zone ? »; one line a vœu, with the fiche's limit for another sector beside it when it concerns the student), then the notes and the general list the box held before. The message of the « Accès très ouvert » net

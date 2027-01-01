@@ -118,7 +118,7 @@ function vxSansAcad(vx, p) {
   return n ? `<p class="small vx-acad">Pour ${n > 1 ? `${fmt(n)} licences` : "une licence"} de votre liste, la zone dépend aussi de votre académie. <a href="#/profil">Indiquez-la dans « Mon profil »</a>.</p>` : "";
 }
 const VX_MSG = {
-  aucune_securite: "Aucun vœu de sécurité solide dans votre liste. Ajoutez au moins une formation plus sûre : « Compléter ma liste », juste en dessous, en cherche. Parlez-en aussi à votre professeur principal.",
+  aucune_securite: "Aucun vœu de sécurité solide dans votre liste. Ajoutez au moins une formation plus sûre, et parlez-en à votre professeur principal.",
   majorite_ambitieuse: "Plus de la moitié des vœux situés sont ambitieux ou hors-profil.",
   get hors_profil() { return `Au moins un vœu est hors-profil : moins de 2 % des admis ${yearsSpan()} avaient votre mention ou moins.`; },
   non_ouvert: "Au moins un vœu n'est pas ouvert à votre série (groupes d'appel, ou presque aucun admis de votre série) : vérifiez la fiche Parcoursup.",

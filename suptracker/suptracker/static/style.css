@@ -1919,7 +1919,7 @@ label[data-attend]::after { content: "Chargement…"; content: "Chargement…" /
 .kit-adresses { list-style: none; padding: 0; }
 .kit-adresses li { margin: 6px 0; }
 .kit-adresses span { font-weight: 700; overflow-wrap: anywhere; }
-/* sprint 13.1: the alert of Mes vœux in three sentences, one button, and « Pourquoi ? » closed under them */
+/* sprint 13.1: the alert of Mes vœux in a few words, one button, and « Pourquoi ? » closed under them */
 .vx-al { flex: 1; min-width: 0; }
 .vx-al > p, .vx-pourquoi > p, .cp-autour > p { margin: 0 0 8px; }
 .vx-al > .vx-agir { margin-bottom: 0; }
@@ -1933,6 +1933,11 @@ label[data-attend]::after { content: "Chargement…"; content: "Chargement…" /
 .cp-ou { display: flex; flex-wrap: wrap; gap: 10px; }
 .cp-ou > button { text-align: left; }
 .cp-ou + p { margin-top: 14px; }
+@media screen and (max-width: 720px) {   /* the words run under the « ! »: the student's own list stays within 2.5 screens (`redteam_payant` PC7) */
+  .vx-read > .warn.vx-alert { display: block; margin-bottom: 8px; padding-bottom: 0; }   /* « Pourquoi ? » is 44 px: its own room under it */
+  .vx-read > .zone-legend { margin: 2px 0 4px; }
+  .vx-read > .warn.vx-alert::before { float: left; margin-right: 10px; }
+}
 /* audit 12, lot 3 [f] (28 December 2026): on a phone, a link or a box that stands alone is 44 px for a thumb. Links inside a sentence stay
    as they are (WCAG 2.5.8); the footer has its own rule, higher. « screen »: an A4 sheet is under 720 px wide, and paper has no thumb */
 @media screen and (max-width: 720px) {

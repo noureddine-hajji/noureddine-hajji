@@ -206,7 +206,7 @@ def bp_dead_end(con, n: int = 2):
 def pd3(c: Ctx):
     bad = []
     msg = re.search(r'aucune_securite: "([^"]+)"', top(c.js, "VX_MSG"))
-    if not msg or "en propose" in msg.group(1) or "Compléter ma liste" not in msg.group(1):
+    if not msg or "Ajoutez au moins une formation plus sûre, et parlez-en à votre professeur principal." not in msg.group(1) or "en propose" in msg.group(1):
         bad.append(("alert", msg and msg.group(1)[-90:]))
     fn = top(c.js, "loadCompleter")
     if 'const none = d.filieres.length > 0 && d.filieres.every((g) => !g.formations.length);' not in fn:
@@ -725,7 +725,7 @@ def mutants(c: Ctx):
     yield "PD2", "a profile without a mention read", dict(js=_mut(js, "    && (MENTION_CODES.includes(p.mention) || pv.moyenne !== null)\n", "\n"))
     yield "PD2", "the prompt without its link", dict(js=_mut(js, '<p class="toolbar"><a class="btnlink" href="#/profil">Créer mon profil</a></p></div>`;\n    return;', '</div>`;\n    return;'))
     yield "PD2", "says « pour votre profil » with none", dict(js=_mut(js, "Sans profil, il n'y a rien à comparer : aucun plan B n'est affiché.", "Pour votre profil, aucun plan B."))
-    yield "PD3", "the alert promises", dict(js=_mut(js, "juste en dessous, en cherche. Parlez-en", "juste en dessous, en propose. Parlez-en"))
+    yield "PD3", "the alert promises", dict(js=_mut(js, "une formation plus sûre, et parlez-en", "une formation plus sûre : « Compléter ma liste » en propose, et parlez-en"))
     yield "PD3", "heading always promises", dict(js=_mut(js, '  if (n && vides === n) return { head: "pas de sécurité solide dans ces filières", note: "" };', '  if (n && vides === n) return { head: "des vœux de sécurité possibles", note: "" };'))
     yield "PD3", "no way out", dict(js=_mut(js, "${ailleurs}${proches}${autour}${partielNote}${groups}${paidBox}", "${autour}${partielNote}${groups}${paidBox}"))
     yield "PD3", "a chance in the message", dict(js=_mut(js, "Ce n'est pas un jugement sur votre dossier.", "Vos chances y sont faibles."))
