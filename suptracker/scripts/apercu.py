@@ -4,8 +4,9 @@ Vercel builds every pull request into its own deployment (« aperçu »). When i
 `vercel.deployment.success` event; .github/workflows/suptracker-apercu.yml then runs this script ON MAIN'S CODE against that
 deployment's address, and posts the verdict as a check « Aperçu Vercel » on the pull request's commit. What only a real
 deployment shows is checked here: the bundle builds and boots on Vercel (the 225 MB limit, .vercelignore), the deployed commit is
-the pull request's, the live monitor's promises hold (scripts/monitor.py: assets, caches, Mes vœux never cached), and the key
-pages open in Chromium on a phone and a wide screen with no JavaScript error, a title and no horizontal scroll.
+the pull request's, the live monitor's promises hold (scripts/monitor.py: assets, caches, Mes vœux never cached), no answer the pages
+load first (chauffe.WARM) is an error 500 or more, and the key pages open in Chromium on a phone and a wide screen with no JavaScript
+error, a title and no horizontal scroll.
 
     python scripts/apercu.py https://<deployment>.vercel.app [--sha <commit>] [--report report.md] [--no-browser]
 
@@ -20,6 +21,7 @@ Exit 0 = every check passed, 1 = a check failed, 3 = the preview is protected an
 from __future__ import annotations
 
 import argparse
+import http.client
 import http.cookiejar
 import json
 import os
@@ -34,6 +36,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import chauffe  # noqa: E402
 import monitor  # noqa: E402
 import nodefile  # noqa: E402
 
@@ -43,6 +46,7 @@ BYPASS_HEADER = "x-vercel-protection-bypass"
 PROTECTED = 3
 # a preview is a cold deployment: every page gets this long to draw (the phone budgets are the nightly's, red team VT6)
 PAGE_TIMEOUT_MS = 60000
+WARM_TIMEOUT = 30
 
 
 def deployment_url(raw: str) -> str | None:
@@ -157,6 +161,25 @@ def browser_checks(base: str, cod: str, cookies: list[dict]) -> list[tuple[str, 
     return res
 
 
+def warm_check(url: str, fetch) -> tuple[str, bool, str]:
+    """The heavy answers the pages load first: an error 500 or more fails. A slow one never does (owner, 30 November 2026): without an
+    answer in time it is named, no more."""
+    bad, slow = [], []
+    for path in chauffe.WARM:
+        try:
+            st = fetch(url, path, WARM_TIMEOUT)[0]
+        except (OSError, http.client.HTTPException) as e:
+            if isinstance(getattr(e, "reason", e), TimeoutError):       # urllib wraps a connection that times out in a URLError
+                slow.append(path)
+            else:                                                       # refused or cut: not a slow answer
+                bad.append(f"{type(e).__name__} sur {path}")
+            continue
+        if st >= 500:
+            bad.append(f"erreur {st} sur {path}")
+    lents = f" ; sans réponse en {WARM_TIMEOUT} s, ce qui ne bloque pas : {', '.join(slow)}" if slow else ""
+    return "réponses préchauffées", not bad, (", ".join(bad) or f"aucune erreur 500 sur {len(chauffe.WARM) - len(slow)} adresses") + lents
+
+
 def run(url: str, sha: str | None, bypass: str, browser: bool, fetch=None) -> tuple[int, list[tuple[str, bool, str]]]:
     """(exit code, checks). `fetch` = monitor.get's signature (red team: the app itself)."""
     fetch = fetch or monitor.get
@@ -175,6 +198,7 @@ def run(url: str, sha: str | None, bypass: str, browser: bool, fetch=None) -> tu
         res.append(("commit déployé = commit de la PR", st == 200 and bool(ver.get("commit")) and sha.lower().startswith(str(ver.get("commit")).lower()),
                     f"déployé {ver.get('commit')}, attendu {sha[:7]}"))
     res += [(f"contrôle du site : {n}", ok, d) for n, ok, d in monitor.checks(url, 12.0, fetch=fetch) if n not in monitor.VECU]
+    res.append(warm_check(url, fetch))
     if browser:
         st, h, body, _ = fetch(url, "/api/search?q=licence%20droit", 60)
         hits = json.loads(body).get("results", []) if st == 200 else []
