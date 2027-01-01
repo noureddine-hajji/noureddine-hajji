@@ -73,12 +73,7 @@ Vous serez alerté(e) par courriel dès que la page « Validation des acquis de 
 ACTIVER MON ESPACE PERSONNEL
 Le lien vers cette page a été envoyé avec succès aux destinataires.
 Validation des acquis de l'expérience (VAE)
-Vérifié le 01 janvier 2027 - Service Public / Direction de l'information légale et administrative (Premier ministre)
-Réforme de la VAE
-La loi de finances pour 2027 impacte la VAE. Elle réorganise le service public de la VAE.
-Ces changements entrent en vigueur à une date fixée par décret.
-Lors de la publication de ce texte, une mise à jour sera faite.
-Dans l’attente, les informations sur cette page restent valables.
+Vérifié le 13 août 2026 - Service Public / Direction de l'information légale et administrative (Premier ministre)
 Vous souhaitez que votre expérience (professionnelle ou non) soit reconnue notamment par un titre professionnel ou un diplôme ? La validation des acquis de l’expérience (VAE) peut vous intéresser. Cette reconnaissance peut vous permettre de vous reconvertir, de faire évoluer votre carrière ou d'obtenir un meilleur revenu. Si vous êtes salarié, vous pouvez demander à votre employeur un congé d'une durée de 48 heures. Nous vous exposons la réglementation à connaître.
 Attention
 France VAE n’est pas encore ouvert pour les agents publics . Ils doivent contacter leurs interlocuteurs RH habituels.
@@ -154,9 +149,7 @@ Votre parcours VAE peut être financé de plusieurs façons.
 Répondez aux questions successives et les réponses s’afficheront automatiquement
 Via votre CPF
 Vous pouvez mobiliser votre compte personnel de formation (CPF) et les abondements : titleContent de plusieurs acteurs (exemples : votre employeur, l’ Opco : titleContent , le Conseil régional).
-En savoir plus en cas d’absence aux évaluations et épreuves d’examen
-Si vous ne vous présentez pas aux évaluations et épreuves d’examen prévues, vous ne pouvez pas mobiliser l’argent de votre CPF pour payer le prestataire de formation. La Caisse des dépôts vous demande à ce moment-là le remboursement des sommes utilisées.
-Cependant, vous pouvez invoquer un motif légitime qui sera appécié par la Caisse des dépôts.
+À noter
 Vous devez participer au financement à hauteur de 150 € . Si vous bénéficiez d’un abondement : titleContent de votre employeur, vous n’êtes pas concerné par cette obligation.
 Via votre employeur
 L’employeur peut aussi prendre en charge les frais liés à la VAE dans le cadre du plan de développement des compétences .
