@@ -13,7 +13,7 @@ function stockageKo() {
 function garder(k, v) { try { lsStore().setItem(k, JSON.stringify(v)); return true; } catch (_) { stockageKo(); return false; } }
 // owner, 2026-12-25 (« je souhaite que les fiches fusionnent »): two numbers of one formation are one formation. Every number read from the
 // browser's lists, a link or an address goes through `fusion` (META.fusions: {other number: the formation's}, carte_suivie.lieux)
-const fusion = (c) => { const f = (META && META.fusions) || {}; return Object.hasOwn(f, c) ? f[c] : c; };
+const fusion = (c) => { const f = (META && META.fusions) || {}; return Object.prototype.hasOwnProperty.call(f, c) ? f[c] : c; };
 const codesPropres = (v, max) => [...new Set((Array.isArray(v) ? v : []).filter((c) => typeof c === "string" && /^\d{1,9}$/.test(c)).map(fusion))].slice(0, max);
 const basket = {
   // audit 10, PR 8: stored data is never trusted (one damaged value stopped every page)

@@ -11624,3 +11624,28 @@ Counts in the académie on the 2025 warehouse, paid private schools left out (so
 Outside terminale (réorientation) there is no zone, so neither this alert nor this button.
 
 Red team `scripts/redteam_alerte_voeux.py` (AV1-AV8, `--real` and `--browser`), `tests/test_alerte_voeux.py`.
+
+## Old iPhones: what iOS 15 can read (1 January 2027)
+
+**The fault.** The page code is one script. From 18 December 2026 the pattern of the contact links held a lookbehind, `(?<!\d)`, which WebKit reads only since iOS 16.4:
+on an older iPhone (6s, 7, first SE stay on iOS 15) the whole script was refused. The pages of the app showed « Cette page n'a pas pu se charger »; the pages the server
+writes could be read, but their buttons did nothing. The floor is now **iOS 15.0**, and a test holds it.
+
+| Found | On | Before | Now |
+|---|---|---|---|
+| lookbehind in `CT_RE` | iOS 15.0-16.3 | no page of the app | `ctTrouve`: the same links, groups and texts |
+| `Object.hasOwn` in `fusion` | iOS 15.0-15.3 | an error on every page once a vœu is saved | `hasOwnProperty.call` |
+| `requestSubmit` in « Mon profil » | iOS 15 | a choice in a list was not saved | the page brings its own where there is none |
+| `:has()` in a plain selector list | iOS 15.0-15.3 | four rules dropped; in the dark theme, pale text on the coloured tiles | `:is(…)` round it |
+| `label:has(> select)` alone keeps a list in the page | iOS 15.0-15.3 | « Spécialités des admis, par paire » slid sideways (628 px for 375) | `.toolbar > label` keeps it too |
+
+- **Proof for the links**: old and new compared on every text of the three databases (76,157 texts that hold something like a contact, 9,136 links) and on 40,000 hostile ones: no difference.
+- **Proof on an old engine**: WebKitGTK 2.34.0 (September 2021, the branch of Safari 15.0), with the names Safari 15.0 did not have taken away. Before: the error
+  and the message. After: about thirty pages open with no error and no horizontal scroll, « Mon profil » saves, the map opens. **No real old iPhone was tried.**
+- **Left as it is, because the page stays usable**: on iOS 15.0-15.3 what only `:has()` or `:focus-visible` adds is missing (wider columns, some frames, the frame of the keyboard focus on links);
+  `text-wrap: balance`, `scrollbar-width`, smooth scrolling and, before iOS 15.4, `overflow-wrap: anywhere` are ignored (no page slides sideways without them).
+
+Red team `scripts/redteam_navigateurs.py` (NA1-NA7, `--real`), `tests/test_navigateurs.py`. The parser is acorn, the copy Node carries (`scripts/navigateurs_lire.js`): asked for
+ES2021, it refuses every later syntax; the lookbehind is looked for apart. The late names are MDN's compatibility data, kept in `scripts/navigateurs_ios15.json` (written again with
+`--table`). Limits: not seen are a method name that an older object also has (`filter` of an iterator), a late window function called bare (`requestIdleCallback`), a late name taken apart
+(`const { hasOwn } = Object`), other late CSS selectors than `:has` and `:focus-visible`, and how a page looks.
