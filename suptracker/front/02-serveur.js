@@ -128,7 +128,8 @@ function partageMove(from, to, valeur = (k, v) => v) {
   partageRate = false;
   try { SITE_KEYS.forEach((k) => { const v = from.getItem(k); if (v !== null) to.setItem(k, valeur(k, v)); }); } catch (e) {
     partageRate = true;
-    avant.forEach(([k, v]) => { if (v === null) to.removeItem(k); }); avant.forEach(([k, v]) => { if (v !== null && to.getItem(k) !== v) to.setItem(k, v); });
+    const change = avant.filter(([k, v]) => to.getItem(k) !== v);      // all freed before any is put back: a longer value does not fit beside the new ones
+    change.forEach(([k]) => to.removeItem(k)); change.forEach(([k, v]) => { if (v !== null) to.setItem(k, v); });
     throw e;
   }
   SITE_KEYS.forEach((k) => from.removeItem(k));

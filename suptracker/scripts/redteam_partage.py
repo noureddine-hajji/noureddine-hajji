@@ -745,7 +745,10 @@ partageFini = true; page(); const boite = document.getElementById("pf-partage");
   neuf(); partageSet(true); sessionStorage.setItem("profile", P); sessionStorage.setItem("voeux", L); page(); const b = document.getElementById("pf-partage"); b.checked = false; b.onchange(); out.pleinBoite = [...fin("ici"), html.includes('id="pf-partage" checked')];
   neuf(true); localStorage.removeItem("voeux"); localStorage.setItem("villeDepart", '{"nom":"Lyon"}'); partageSet(true); sessionStorage.setItem("profile", P); sessionStorage.setItem("voeux", L); page(); clic("pf-avant-quitter"); clic("pf-quitter-oui"); out.pleinQuitte = [...fin("ici"), localStorage.getItem("villeDepart")];
   // the other way round, and a tab that holds nothing: the earlier data stay where they were, and no list is said to be in the tab
-  neuf(true); localStorage.setItem("profile", P); partageSet(true, true); sessionStorage = Object.assign(serre(sessionStorage, 15)); page(); clic("pf-avant-mine"); out.pleinMine = [dit(""), suivi.at(-1), partageMoi(), localStorage.getItem("voeux"), localStorage.getItem("profile") === P, sessionStorage.getItem("profile"), sessionStorage.getItem("voeux")]; }
+  neuf(true); localStorage.setItem("profile", P); partageSet(true, true); sessionStorage = Object.assign(serre(sessionStorage, 15)); page(); clic("pf-avant-mine"); out.pleinMine = [dit(""), suivi.at(-1), partageMoi(), localStorage.getItem("voeux"), localStorage.getItem("profile") === P, sessionStorage.getItem("profile"), sessionStorage.getItem("voeux")];
+  // what is put back is longer than what had replaced it, and another value had grown meanwhile: both are freed first (Codex, second round)
+  neuf(); localStorage = mk(); localStorage.setItem("profile", "{}"); localStorage.setItem("voeux", L); localStorage.setItem("villeDepart", '{"nom":"Lyon"}'); partageSet(true, true); sessionStorage.setItem("profile", P); sessionStorage.setItem("voeux", '["1"]'); serre(sessionStorage, L.length + 10);
+  sessionStorage.setItem("drill", "1"); page(); clic("pf-avant-mine"); out.pleinRendu = [html.includes("pf-rate"), sessionStorage.getItem("profile") === P, sessionStorage.getItem("voeux"), sessionStorage.getItem("drill"), localStorage.getItem("voeux") === L]; }
 process.stdout.write(JSON.stringify(out));
 """
 
@@ -798,7 +801,7 @@ def pt10(c: Ctx):
             "muet": [False, True, True, "#cl-refus", "", False, '["1"]'], "muetPc": [True, False, "#cl-refus", ""], "rechargee": [True, None], "moi": [True, False],
             "pleinTel": [True, "#pf-rate", True, True, True, True, [None, None], 1, False], "pleinTel2": [True, "#pf-rate", True, True, True, True, ["{}", '["1"]'], 1],
             "pleinBoite": [True, "#pf-rate", True, True, True, True, [None, None], 1, True], "pleinQuitte": [True, "#pf-rate", True, True, True, True, ["{}", None], 1, '{"nom":"Lyon"}'],
-            "pleinMine": [True, "#pf-rate", True, '["1"]', True, None, None],
+            "pleinRendu": [True, True, '["1"]', "1", True], "pleinMine": [True, "#pf-rate", True, '["1"]', True, None, None],
             "seules": [["#pf-fin-non", True, False, True], ["#pf-fin-non", True, False, False], ["#pf-fin-non", True, True, False]]}
     bad = [(k, o.get(k), v) for k, v in want.items() if o.get(k) != v]
     bad += [("a sentence over 30 words", s) for s in {s for page in [*o["pages"], o["pages2"]] for s in phrases(page) if len(re.findall(r"\w[^\s]*", s)) > 30}]
@@ -984,8 +987,9 @@ MUTANTS = [
     ("a phone that refuses to store is promised its list at home", "js", '${stockageRefuse() ? ', "${false ? ", {"PT10"}),
     ("« Mon téléphone » loses this tab's list", "js", "partageMove(sessionStorage, localStorage, (k, v) => partageJoindre(k, v, localStorage.getItem(k)));", "SITE_KEYS.forEach((k) => sessionStorage.removeItem(k));", {"PT10"}),
     ("each key leaves the tab before the next one is written (Codex, PR 445)", "js", "if (v !== null) to.setItem(k, valeur(k, v)); }); }", "if (v !== null) to.setItem(k, valeur(k, v)); from.removeItem(k); }); }", {"PT10"}),
-    ("half a move is left on the phone", "js", "if (v === null) to.removeItem(k); });", "});", {"PT10"}),
-    ("the phone's own data not put back after half a move", "js", "if (v !== null && to.getItem(k) !== v) to.setItem(k, v); });", "});", {"PT10"}),
+    ("half a move is left on the phone", "js", "change.forEach(([k]) => to.removeItem(k)); ", "", {"PT10"}),
+    ("the phone's own data not put back after half a move", "js", "change.forEach(([k, v]) => { if (v !== null) to.setItem(k, v); });", "", {"PT10"}),
+    ("put back one by one, with no room for the longer ones (Codex, second round)", "js", "change.forEach(([k]) => to.removeItem(k)); change.forEach(([k, v]) => { if (v !== null) to.setItem(k, v); });", "change.forEach(([k, v]) => { if (v === null) to.removeItem(k); }); change.forEach(([k, v]) => { if (v !== null) to.setItem(k, v); });", {"PT10"}),
     ("a move that failed is not said", "js", "    partageRate = true;\n", "", {"PT10"}),
     ("a move that failed opens « Mon profil »", "js", 'if (partageRate) return gardeFocus(viewClasse(), ["#pf-rate"]); ', "", {"PT10"}),
     ("the focus is not on the failure", "js", 'if (partageRate) sels.unshift("#pf-rate"); ', "", {"PT10"}),
