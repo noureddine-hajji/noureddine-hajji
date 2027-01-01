@@ -6636,7 +6636,7 @@ The fee rules are in red team V3/V4/V6 (`redteam_vie.py`), the travel ranges in 
   `aides.EN_ATTENTE` (« waiting » in the audit, card hidden). The copy stays out of the Vercel bundle (red team AI1, AI2, AI8).
 - **Outside terminale:**
   - the two aids tied to the lycée and the year's bac (mérite, mobilité Parcoursup) are folded, never removed;
-  - the help page opens on the adults' services;
+  - the help page opens on the adults' services, right after the 3114 (since 1 January 2027);
   - the share card names « un proche ou le conseiller qui vous accompagne ».
 
 **Red team** `scripts/redteam_adulte.py` (AD1-AD9), run by `tests/test_adulte.py`:
