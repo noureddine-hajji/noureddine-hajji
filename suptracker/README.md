@@ -11661,6 +11661,6 @@ Limits:
   test; a version of the page's own put in by a named function, even one called at once;
 - **not seen**: a method name that an older object also has (`filter` of an iterator), a window name the site also gives to a variable, the window or the flags of a pattern under
   another name (`const w = window`), a name taken out of a function's argument, what is read from `document`, `navigator`, an element or a list, kept in a variable and used without a test
-  (`const c = navigator.connection`, `const vt = document.startViewTransition`, `const d = l.findLast`), an alias that may be empty after its test (`Object.hasOwn || null`,
-  `typeof structuredClone === 'function' ? structuredClone : null`, `window.structuredClone?.bind(window)`), a test of the same name on another object (`if (o.own) own(…)`), a version of the
+  (`const c = navigator.connection`, `const vt = document.startViewTransition`, `const d = l.findLast`), an alias that may be empty after its test
+  (`typeof structuredClone === 'function' ? structuredClone : null`, `window.structuredClone?.bind(window)`), a test of the same name on another object (`if (o.own) own(…)`), a version of the
   page's own that comes after its first use or under an `if` about something else, most late selectors written in the page script (`querySelector`), and how a page looks.

@@ -130,11 +130,14 @@ function tenu(v, anc, o) {
   nue = (comptes.find(([, ou]) => ou) || [])[1] || null;
   return comptes.length > 0 && !nue;
 }
+// « || null » replaces nothing: null, undefined, void 0, false, 0, "", or a chain that ends with one
+const creux = (x) => (x.type === "LogicalExpression" && x.operator !== "&&" ? creux(x.right)
+  : (x.type === "Literal" && !x.value && !x.regex && !x.bigint) || (x.type === "Identifier" && x.name === "undefined") || (x.type === "UnaryExpression" && x.operator === "void"));
 // A name that is only read gives `undefined`, no error: is it read to be tested, replaced, or kept in something whose every use is ready for it?
 function eprouve(anc) {
   for (let i = anc.length - 2; i >= 0; i--) {
     const p = anc[i], x = anc[i + 1];
-    if (p.type === "ChainExpression" || (p.type === "LogicalExpression" && p.right === x) || (p.type === "ConditionalExpression" && p.test !== x)) continue;
+    if (p.type === "ChainExpression" || (p.type === "LogicalExpression" && (p.right === x || (p.operator !== "&&" && creux(p.right)))) || (p.type === "ConditionalExpression" && p.test !== x)) continue;
     if (/^(Unary|Logical|Conditional)Expression$|^(Expression|If|While)Statement$/.test(p.type)) return true;
     if (p.type === "BinaryExpression") return /^[!=]==?$/.test(p.operator);
     if (p.type === "CallExpression") return p.callee !== x && p.callee.type === "Identifier" && p.callee.name === "Boolean";
@@ -149,7 +152,7 @@ function eprouve(anc) {
 function donne(s, n, vide) {
   if (s.type === "BlockStatement") return s.body.some((x) => donne(x, n, vide));
   const { type, operator, left, right: r } = s.expression || {};
-  if (type !== "AssignmentExpression" || left.type !== "Identifier" || left.name !== n || (r.type === "MemberExpression" && fixe(r.object, nom(r)))) return false;
+  if (type !== "AssignmentExpression" || left.type !== "Identifier" || left.name !== n || creux(r) || (r.type === "MemberExpression" && fixe(r.object, nom(r)))) return false;
   return vide || /^(\|\||\?\?)=$/.test(operator) || (r.type === "LogicalExpression" && r.operator !== "&&" && dit(r.left, n) === "T");
 }
 // Is this use reached only when the browser has `n`? `anc`: from the script down to the use. A `try` is not a guard: what follows it is lost
