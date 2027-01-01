@@ -984,6 +984,11 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   confirmer », puts the solid ones first and, for a bac général, also ticks « Accès très ouvert » (the net of 26 December 2026, unchanged); where the
   student's place holds none, it offers the places around with their counts. « Trop sélectif » is no longer said of a licence that called everybody.
 
+- **1 January 2027, the browsers the site answers for: iOS 15.0 and later (a technical floor Claude chose, for the owner to read).** Since 18 December 2026 a pattern
+  with a lookbehind stopped the whole page script on every iPhone before iOS 16.4: the app's pages showed « Cette page n'a pas pu se charger ». Four more faults hid
+  behind it on iOS 15 (a merged number read with `Object.hasOwn`, « Mon profil » saved with `requestSubmit`, the coloured tiles unreadable in the dark theme, one page
+  that slid sideways). All five are corrected with the same links, words and figures. Under iOS 15.0 (iPhone 6 and older) nothing is promised. Red team NA1-NA7 holds the floor.
+
 - **1 January 2027, twenty PRs accepted in one yes (core of sprints 17 to 26, `suptracker/docs/sprints_17_a_26.md`).** Question put: « Voulez-vous que je lance les
   20 PR du noyau en autonomie, avec les choix recommandés, et que je fusionne chacune dès que tout est vert et que sa note atteint 85 ? » Owner:
   « Oui ». It covers 17.1 to 17.7, 18.1, 18.3, 18.4, 18.7, 19.1 to 19.4 and 20.1 to 20.5, with the texts of their sheets; anything else is asked again.

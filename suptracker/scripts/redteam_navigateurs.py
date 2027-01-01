@@ -1,0 +1,541 @@
+"""Red team of the old browsers (owner, January 2027): nothing the browser receives is beyond an iPhone kept on iOS 15 (6s, 7, first SE).
+
+    python scripts/redteam_navigateurs.py [--real]
+    python scripts/redteam_navigateurs.py --table <@mdn/browser-compat-data/data.json>     writes scripts/navigateurs_ios15.json again
+
+All the page code is ONE script: one piece of syntax the browser cannot read and no page of the app opens. A lookbehind in a pattern did that from
+18 December 2026 to January 2027 on every WebKit before iOS 16.4. The floor is iOS 15.0. The parser is acorn, the copy Node carries (Node is on every
+runner, nothing to install); scripts/navigateurs_lire.js says what it refuses and why. The names come from MDN's compatibility data, not from memory.
+
+  NA1 every script of the site is read (static/**/*.js; no other script in index.html, in the app's own loads nor in the server's pages) and holds no
+      syntax beyond ECMAScript 2021 and no lookbehind, in a pattern or in a text
+  NA2 no call to something later than iOS 15.0, unless the code checks it is there or brings its own version
+  NA3 the style sheets: no rule an old WebKit drops whole with the page's look (`:has()` in a plain list, ranges in @media, nesting, @layer, @container),
+      no unit or colour function later than iOS 15.0 without its fallback
+  NA4 the contact links: `ctTrouve` finds exactly what the pattern with the lookbehind finds (the same places, groups and texts), on hostile texts
+      and, with --real, on every fiche, jury report, criterion and open day that prints a contact
+  NA5 « Mon profil » without `requestSubmit`: the fields are checked, then « submit » is said once; a browser that has it keeps its own
+  NA6 mutation test: every seeded bug is caught
+  NA7 wiring and docs: README, journal, rules, test file and its CI duration
+What it cannot see: a name that an older object has too (`filter` of an iterator, `union` given by the site itself), and how a page looks.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import json
+import os
+import random
+import re
+import shutil
+import sys
+from functools import lru_cache
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "scripts"))
+import memoire  # noqa: E402  (CLAUDE.md + .claude/rules)
+import nodefile  # noqa: E402
+
+CHECKS = []
+STATIC = ROOT / "suptracker" / "static"
+TABLE = ROOT / "scripts" / "navigateurs_ios15.json"
+LIRE = ROOT / "scripts" / "navigateurs_lire.js"
+PLANCHER = 15.0
+COEUR = ("Array", "String", "Object", "Promise", "RegExp", "Map", "Set", "Math", "Number", "TypedArray")     # never the name of a function of the site
+
+
+def check(name):
+    def deco(fn):
+        fn.check_name = name
+        CHECKS.append(fn)
+        return fn
+    return deco
+
+
+class Ctx:
+    def __init__(self, real: bool = False):
+        self.real = real
+        self.js = {str(p.relative_to(STATIC)): p.read_text(encoding="utf-8") for p in sorted(STATIC.rglob("*.js"))}
+        self.css = {str(p.relative_to(STATIC)): p.read_text(encoding="utf-8") for p in sorted(STATIC.rglob("*.css"))}
+        self.html = {str(p.relative_to(STATIC)): p.read_text(encoding="utf-8") for p in sorted(STATIC.rglob("*.html"))}
+        self.py = {p.name: p.read_text(encoding="utf-8") for p in sorted((ROOT / "suptracker").glob("*.py"))}
+
+
+# ------------------------------------------------------------------ the table of names
+def depuis(c: dict | None) -> float | None:
+    """The first Safari on iOS that has it with nothing to turn on, inf when none, None when the data do not say."""
+    s = ((c or {}).get("support") or {}).get("safari_ios")
+    if s is None:
+        return None
+    best = float("inf")
+    for x in s if isinstance(s, list) else [s]:
+        if any(x.get(k) for k in ("flags", "prefix", "alternative_name", "version_removed")):
+            continue
+        v = x.get("version_added")
+        best = min(best, 0.0 if v is True else float(str(v).lstrip("≤").replace("preview", "inf")) if v else float("inf"))
+    return best
+
+
+def table(data: dict) -> dict:
+    """{"js", "api": names every object that has them got after PLANCHER; "statiques": « Object.hasOwn »; "globaux": « structuredClone »}."""
+    membres, stat, glob = {}, {}, {}
+
+    def groupe(o: dict, js: bool):
+        for i, v in o.items():
+            if i == "__compat":
+                continue
+            s = depuis(v.get("__compat"))
+            if s is not None:
+                glob.setdefault(i, []).append(s)
+            for m, w in v.items():
+                s = depuis(w.get("__compat")) if m not in ("__compat", i) and not m.endswith("_event") else None
+                n = m.removesuffix("_static")
+                if s is None or not n.isidentifier() or (js and "_" in n):
+                    continue
+                membres.setdefault(n, []).append((js and i in COEUR, s))
+                if js or m.endswith("_static"):
+                    stat.setdefault(f"{i}.{n}", []).append(s)
+    b = data["javascript"]["builtins"]
+    for o, js in ((b, True), (b["Intl"], True), (data["api"], False)):
+        groupe(o, js)
+    tard = lambda d: {n: l for n, l in d.items() if all((x[1] if isinstance(x, tuple) else x) > PLANCHER for x in l)}  # noqa: E731
+    t = tard(membres)
+    return {"js": sorted(n for n, l in t.items() if any(c for c, _ in l)), "api": sorted(n for n, l in t.items() if not any(c for c, _ in l)),
+            "statiques": sorted(tard(stat)), "globaux": sorted(n for n in tard(glob) if n.isidentifier())}
+
+
+def ecrire_table(src: Path):
+    data = json.loads(src.read_text(encoding="utf-8"))
+    d = {"source": "MDN browser-compat-data (npm @mdn/browser-compat-data, CC0-1.0), safari_ios", "version": data["__meta"]["version"],
+         "date": data["__meta"]["timestamp"][:10], "plancher": str(PLANCHER), **table(data)}
+    TABLE.write_text("{\n" + ",\n".join(f"{json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in d.items()) + "\n}\n", encoding="utf-8")
+    print({k: len(v) if isinstance(v, list) else v for k, v in d.items()})
+
+
+# ------------------------------------------------------------------ the scripts
+@lru_cache(maxsize=None)
+def node() -> str | None:
+    exe = shutil.which("node")
+    if not exe and os.environ.get("CI"):
+        raise RuntimeError("no Node on this runner: the scripts are not read")       # never a silent skip in CI
+    return exe
+
+
+@lru_cache(maxsize=None)
+def noms() -> dict:
+    return json.loads(TABLE.read_text(encoding="utf-8"))
+
+
+def lire(textes: dict[str, str]) -> dict | None:
+    """{"parseur", "pallies", "out": {file: [finding]}}, None without Node."""
+    if not node():
+        return None
+    r = nodefile.run([node(), "--expose-internals", str(LIRE)], input=json.dumps({"textes": textes, "table": noms()}), capture_output=True, text=True, timeout=180)
+    if r.returncode:
+        raise RuntimeError(f"the scripts are not read: {r.stderr[-400:]}")
+    d = json.loads(r.stdout)
+    d["out"] = {f: sorted(set(v)) for f, v in d["out"].items()}
+    return d
+
+
+SYNTAXE = ("syntax iOS 15", "lookbehind")
+
+
+def constats(c: Ctx, syntaxe: bool) -> tuple[list[str], str]:
+    d = lire(c.js)
+    if d is None:
+        return [], "skipped (node not installed)"
+    return [f"{f}: {x}" for f, v in d["out"].items() for x in v if any(s in x for s in SYNTAXE) is syntaxe], f"acorn {d['parseur']}, {len(c.js)} scripts"
+
+
+@check("NA1 scripts: every script of the site is read, no syntax beyond ECMAScript 2021, no lookbehind")
+def na1(c: Ctx):
+    bad = []
+    for f, h in c.html.items():
+        for m in re.finditer(r"<script\b([^>]*)>(.*?)</script>", h, re.S):
+            s = re.search(r'src="/static/([^"?]+)', m.group(1))
+            if not s or s.group(1) not in c.js:
+                bad.append(f"{f}: a script nobody reads here: {m.group(0)[:80]}")
+    for f, t in c.py.items():
+        for m in re.finditer(r"<script\b([^>]*)>", t):
+            if "application/ld+json" not in m.group(1) and f != "seo.py" or "src=" in m.group(1):
+                bad.append(f"{f}: a script nobody reads here: {m.group(0)[:80]}")
+    for f, t in c.js.items():
+        for s in re.findall(r"/static/([\w./-]+\.js)", t):
+            if s not in c.js:
+                bad.append(f"{f} loads {s}, which is not here")
+        if re.search(r"serviceWorker\s*\.\s*register|new (?:Shared)?Worker\(|importScripts\(", t):
+            bad.append(f"{f} starts a worker: its script must be read here too")
+    found, note = constats(c, True)
+    return not (bad + found), f"{note}; {(bad + found)[:4]}"
+
+
+@check("NA2 calls: nothing later than iOS 15.0 without a check that it is there")
+def na2(c: Ctx):
+    found, note = constats(c, False)
+    t = noms()
+    bad = [n for n, k in (("at", "js"), ("findLast", "js"), ("toSorted", "js"), ("checkVisibility", "api"), ("requestSubmit", "api"), ("Object.hasOwn", "statiques"),
+                          ("AbortSignal.timeout", "statiques"), ("structuredClone", "globaux"), ("scheduler", "globaux")) if n not in t[k]]
+    bad += [n for n in ("map", "filter", "replaceChildren", "share", "replaceAll", "closest") if n in t["js"] + t["api"]]
+    return not (bad + found) and t["plancher"] == str(PLANCHER), f"{note}, MDN {t['version']} ({t['date']}); table {bad}; {found[:4]}"
+
+
+# ------------------------------------------------------------------ the style sheets
+DECOR = {"border-color", "box-shadow", "background", "color", "outline", "outline-offset", "text-decoration", "text-decoration-thickness"}
+REPLI_U, REPLI_F = re.compile(r"\d(?:d|s|l)v(?:h|w|min|max|b|i)\b|\dcq\w+\b"), re.compile(r"\b(?:color-mix|oklch|oklab|light-dark|round|linear)\(")
+
+
+def decoupe(s: str, sep: str) -> list[str]:
+    """Split at `sep`, never inside parentheses, brackets or quotes."""
+    out, cur, depth, q = [], "", 0, ""
+    for ch in s:
+        if q:
+            q = "" if ch == q else q
+        elif ch in "\"'":
+            q = ch
+        elif ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+        if ch == sep and not depth and not q:
+            out.append(cur.strip())
+            cur = ""
+        else:
+            cur += ch
+    return [x for x in [*out, cur.strip()] if x]
+
+
+def regles(css: str) -> list[tuple[tuple[str, ...], str]]:
+    """[((the rules around, its selector), its declarations)] of every block."""
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    out, pile, cur, q = [], [], "", ""
+    for ch in css:
+        if q:
+            q = "" if ch == q else q
+            cur += ch
+        elif ch in "\"'":
+            q = ch
+            cur += ch
+        elif ch == "{":
+            tete = cur.rpartition(";")[2].strip()
+            if pile:
+                pile[-1][1] += cur[:len(cur) - len(cur.rpartition(";")[2])]
+            pile.append([tete, ""])
+            cur = ""
+        elif ch == "}":
+            tete, corps = pile.pop()
+            out.append((tuple(p[0] for p in pile) + (tete,), corps + cur))
+            cur = ""
+        else:
+            cur += ch
+    return out
+
+
+def sans_is(sel: str) -> str:
+    """A selector without what :is() and :where() hold: these two forgive what they do not know (iOS 14)."""
+    while (m := re.search(r":(?:is|where)\(", sel)):
+        i, d = m.end(), 1
+        while i < len(sel) and d:
+            d += {"(": 1, ")": -1}.get(sel[i], 0)
+            i += 1
+        sel = sel[:m.start()] + sel[i:]
+    return sel
+
+
+def css_constats(css: str) -> list[str]:
+    bad = []
+    for tetes, corps in regles(css):
+        t = tetes[-1]
+        if re.match(r"@(layer|container|scope|starting-style)\b", t):
+            bad.append(f"{t[:60]}: an old WebKit drops everything inside")
+        if t.startswith("@media") and re.search(r"[<>]", t):
+            bad.append(f"{t[:60]}: a range in @media (iOS 16.4)")
+        decl = [x.partition(":")[::2] for x in decoupe(corps, ";")]
+        if not t.startswith("@") and any(not p.startswith("@") for p in tetes[:-1]) and not any(re.match(r"@(-webkit-)?keyframes", p) for p in tetes[:-1]):
+            bad.append(f"{t[:60]}: a rule inside a rule (iOS 16.5)")
+        if not t.startswith("@") and not any("selector(" in p for p in tetes[:-1]):
+            liste = [sans_is(x) for x in decoupe(t, ",")]
+            for mot in (":has(", ":focus-visible"):
+                n = sum(mot in x for x in liste)
+                if 0 < n < len(liste) and not (mot == ":focus-visible" and all(k.strip() in DECOR or (k.strip(), v.strip()) == ("outline", "none") for k, v in decl)):
+                    bad.append(f"{t[:80]}: {mot}…) in a plain list, the whole rule is dropped before iOS 15.4")
+        for i, (k, v) in enumerate(decl):
+            if (REPLI_U.search(v) or REPLI_F.search(v)) and not any(k2.strip() == k.strip() and not REPLI_U.search(v2) and not REPLI_F.search(v2) for k2, v2 in decl[:i]):
+                bad.append(f"{t[:60]}: {k.strip()}: {v.strip()[:40]} has no fallback before it")
+    return bad
+
+
+@check("NA3 style sheets: no rule dropped whole, no late unit or colour without its fallback")
+def na3(c: Ctx):
+    bad = [f"{f}: {x}" for f, t in c.css.items() for x in css_constats(t)]
+    if not any(t[-1] == ".toolbar > label" and "max-width: 100%" in d for t, d in regles(c.css["style.css"])):
+        bad.append("a long list pushes the page sideways where `label:has(> select)` is not read (iOS 15.0-15.3)")
+    n = sum(len(regles(t)) for t in c.css.values())
+    return not bad and n > 1000, f"{n} rules; {bad[:4]}"
+
+
+# ------------------------------------------------------------------ the contact links
+AVANT = r"/([\p{L}\p{N}_.+-]+@[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+)|((?<!\d)(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d))/gu"
+COMPARE = r"""
+const d = JSON.parse(require('fs').readFileSync(0, 'utf8')), avant = %s;
+const ctTrouve = new Function(d.js + '; return ctTrouve;')();
+const dit = (l) => JSON.stringify(l.map((m) => [m.index, ...m]));
+let n = 0, mails = 0, tels = 0; const bad = [];
+for (const t of d.textes) { n++; const a = [...t.matchAll(avant)], b = ctTrouve(t); a.forEach((m) => { if (m[1]) mails++; else tels++; });
+  if (dit(a) !== dit(b)) bad.push([t.slice(0, 80), dit(a).slice(0, 120), dit(b).slice(0, 120)]); }
+console.log(JSON.stringify({ n, mails, tels, bad: bad.slice(0, 3), nbad: bad.length }));
+""" % AVANT
+T = "0612345678"
+HOSTILES = ["9" + T, T + T, "1+33612345678", "12+33 6 12 34 56 78", "0033612345678", "+330612345678", "++33612345678", T + " " + T, T + "/" + T, "7" + T + "@x.fr",
+            T + "a@b.fr", "9 " + T + "x@y.fr", "06.12.34.56.78.90", "06 12 34 56 78 07 12 34 56 78", "00612345678", "006 12 34 56 78", "\u0663" + T, "\U0001d7d7" + T,
+            "é" + T, "\U0001f600" + T, "9\u00a0" + T, "", "0", "+33", "@", "a@b", "a@b.c.d.", "-06 12 34 56 78-", "1 234 567 890 12 34", "0123456789012345678 0123456789"]
+MORCEAUX = ("0", "1", "6", "12", "34", "56", "78", "+33", "+", " ", ".", "-", "a", "@", "b.fr", "é", "\U0001f600", T, "+33 6 12 34 56 78", "x@y.fr", "\u00a0", "/", "06123456")
+
+
+def hostiles(n: int = 40000) -> list[str]:
+    r = random.Random(20270101)
+    return HOSTILES + ["".join(r.choice(MORCEAUX) for _ in range(r.randint(2, 16))) for _ in range(n)]
+
+
+def chaines(o):
+    if isinstance(o, str):
+        yield o
+    elif isinstance(o, dict):
+        for k, v in o.items():
+            yield k
+            yield from chaines(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from chaines(v)
+
+
+def reels() -> tuple[list[str], int]:
+    """Every text of the databases that holds something like a contact, the compressed columns included, and how many columns were read."""
+    import gzip
+    import lzma
+    import zlib
+
+    import duckdb
+    filtre, out, cols = r"@|(\+33|0)[\s]?[1-9]([\s.-]?\d{2}){4}", set(), 0
+    quasi = re.compile(filtre)
+    for db in ("suptracker", "rapport_textes", "sources_brutes"):
+        con = duckdb.connect(str(ROOT / "data" / f"{db}.duckdb"), read_only=True)
+        for sc, t, col, ty in con.execute("SELECT table_schema, table_name, column_name, data_type FROM information_schema.columns").fetchall():
+            if "VARCHAR" in ty or "JSON" in ty or "STRUCT" in ty:
+                cols += 1
+                vals = [r[0] for r in con.execute(f'SELECT DISTINCT CAST("{col}" AS VARCHAR) FROM "{sc}"."{t}" WHERE regexp_matches(CAST("{col}" AS VARCHAR), ?)', [filtre]).fetchall()]
+            elif ty == "BLOB" and t != "precomp_br":          # the same bodies as precomp_corps, in brotli
+                cols, vals = cols + 1, []
+                for (b,) in con.execute(f'SELECT "{col}" FROM "{sc}"."{t}"').fetchall():
+                    b = bytes(b)
+                    raw = lzma.decompress(b) if b[:2] == b"\xfd7" else gzip.decompress(b) if b[:2] == b"\x1f\x8b" else zlib.decompress(b)
+                    vals += chaines(json.loads(raw))
+            else:
+                continue
+            for v in vals:
+                # a stored JSON body is read string by string, as the page prints it
+                out.update(p for p in (re.split(r'["\n\r]', v) if len(v) > 2000 else [v]) if quasi.search(p))
+        con.close()
+    return sorted(out), cols
+
+
+def comparer(js: str, textes: list[str]) -> dict:
+    a = js.index("const CT_RE = ")
+    b = js.index("\nconst CT_SKIP", a)
+    r = nodefile.run([node(), "-e", COMPARE], input=json.dumps({"js": js[a:b], "textes": textes}), capture_output=True, text=True, timeout=600)
+    if r.returncode:
+        raise RuntimeError(r.stderr[-300:])
+    return json.loads(r.stdout)
+
+
+@check("NA4 contact links: exactly those of the pattern with the lookbehind, on hostile texts and (--real) on every contact text")
+def na4(c: Ctx):
+    if not node():
+        return True, "skipped (node not installed)"
+    try:
+        d = comparer(c.js["app.js"], hostiles())
+    except (ValueError, RuntimeError) as e:
+        return False, f"does not run: {e}"
+    ok, note = not d["nbad"] and d["tels"] > 1000 and d["mails"] > 1000, f"hostile {d}"
+    if ok and c.real and (ROOT / "data" / "suptracker.duckdb").exists():
+        textes, cols = reels()
+        d = comparer(c.js["app.js"], textes)
+        ok, note = not d["nbad"] and d["mails"] > 1000 and d["tels"] > 1000, f"{note}; real, {cols} columns: {d}"
+    return ok, note
+
+
+# ------------------------------------------------------------------ « Mon profil » without requestSubmit
+FORMULAIRE = r"""
+const js = require('fs').readFileSync(0, 'utf8'), out = [];
+for (const [valide, noValidate, arrete, deja] of [[1, 0, 1, 0], [0, 0, 1, 0], [0, 1, 1, 0], [1, 0, 0, 0], [1, 0, 1, 1]]) {
+  const vu = []; class HTMLFormElement { reportValidity() { vu.push('valide'); return !!valide; } submit() { vu.push('envoie'); }
+    dispatchEvent(e) { vu.push(e.type + e.bubbles + e.cancelable); return !arrete; } }
+  if (deja) HTMLFormElement.prototype.requestSubmit = function () { vu.push('le sien'); };
+  new Function('HTMLFormElement', 'Event', js)(HTMLFormElement, class { constructor(t, o) { Object.assign(this, { type: t }, o); } });
+  const f = new HTMLFormElement(); f.noValidate = !!noValidate; f.requestSubmit(); out.push(vu.join(' ')); }
+console.log(JSON.stringify(out));
+"""
+ATTENDU = ["valide submittruetrue", "valide", "submittruetrue", "valide submittruetrue envoie", "le sien"]
+
+
+@check("NA5 « Mon profil » without requestSubmit: the fields checked, « submit » said once; a browser that has it keeps its own")
+def na5(c: Ctx):
+    if not node():
+        return True, "skipped (node not installed)"
+    js = c.js["app.js"]
+    a = js.find("if (typeof HTMLFormElement")
+    if a < 0 or a > js.index("const $view"):
+        return False, "the page no longer brings its own requestSubmit before anything else"
+    r = nodefile.run([node(), "-e", FORMULAIRE], input=js[a:js.index("\n};\n", a) + 4], capture_output=True, text=True, timeout=60)
+    got = json.loads(r.stdout) if not r.returncode else r.stderr[-200:]
+    return got == ATTENDU and js.count(".requestSubmit()") >= 3, f"{got}"
+
+
+# ------------------------------------------------------------------ NA6 mutants
+FIN = "\ncontactLinks(document.body);\n"
+MUT_JS = [      # (what, the check that must see it, code added at the end of app.js)
+    ("a lookbehind in a pattern", na1, "const zz = /(?<!\\d)0/;"), ("a positive lookbehind", na1, "const zz = (s) => s.replace(/(?<=a)b/g, '');"),
+    ("a lookbehind in a RegExp text", na1, "const zz = new RegExp('(?<!a)b');"), ("a lookbehind in a template", na1, "const zz = (k) => new RegExp(`(?<=${k})b`);"),
+    ("a lookbehind in two pieces", na1, "const zz = (k) => new RegExp('(?<' + k + 'a)b');"), ("a class static block", na1, "class Zz { static { Zz.a = 1; } }"),
+    ("a class field", na1, "class Zz { a = 1; }"), ("a private name", na1, "class Zz { #a() {} }"), ("the v flag", na1, "const zz = /[a--b]/v;"),
+    ("the d flag", na1, "const zz = /a/d;"), ("a modifier group", na1, "const zz = /(?i:a)b/;"), ("one group name twice", na1, "const zz = /(?<a>x)|(?<a>y)/;"),
+    ("an await alone", na1, "await 0;"), ("a worker", na1, "const zz = () => new Worker('/w.js');"), ("a script that is not here", na1, "const zz = '/static/vendor/autre.js';"),
+    ("Object.hasOwn", na2, "const zz = (o) => Object.hasOwn(o, 'a');"), ("Object.hasOwn given to a list", na2, "const zz = (l, o) => l.filter(Object.hasOwn);"),
+    (".at()", na2, "const zz = (l) => l.at(-1);"), (".at by its text", na2, "const zz = (l) => l['at'](-1);"), ("findLast", na2, "const zz = (l) => l.findLast(Boolean);"),
+    ("toSorted", na2, "const zz = (l) => l.map(Number)?.toSorted();"), ("structuredClone", na2, "const zz = (o) => structuredClone(o);"),
+    ("AbortSignal.timeout", na2, "const zz = () => fetch('/', { signal: AbortSignal.timeout(9) });"), ("showModal", na2, "const zz = (d) => d.showModal();"),
+    ("a test of something else", na2, "const zz = (l) => (l.length ? l.at(-1) : null);"), ("the test the wrong way round", na2, "const zz = (l) => (!l.at ? l.at(-1) : null);"),
+    ("the test after an or", na2, "const zz = (l) => l.at || l.at(-1);"), ("a test that ends nothing", na2, "const zz = (l) => { if (!l.at) l.length; return l.at(-1); };"),
+    ("a try that loses the rest", na2, "const zz = (l) => { try { return l.at(-1); } catch (_) { return null; } };"),
+    ("navigator.connection read through", na2, "const zz = () => navigator.connection.saveData;"), (":has() asked in the page", na2, "const zz = () => document.querySelector('p:has(a)');"),
+    ("IntersectionObserver of the new kind", na2, "const zz = () => new ViewTimeline();"), ("startViewTransition", na2, "const zz = (f) => document.startViewTransition(f);"),
+]
+# what is checked, or exists at iOS 15: must be accepted, or the check would be switched off at the first good code it refuses
+PERMIS = ["const zz = (l) => (l.at ? l.at(-1) : l[l.length - 1]);", "const zz = (l) => l.at?.(-1);", "const zz = (l) => { if (!l.at) return null; return l.at(-1); };",
+          "const zz = (e) => !e.checkVisibility || e.checkVisibility();", "const zz = (o) => (typeof structuredClone === 'function' ? structuredClone(o) : o);",
+          "const zz = () => navigator.connection && navigator.connection.saveData;", "const zz = (o) => ('hasOwn' in Object ? Object.hasOwn(o, 'a') : false);",
+          "const zz = /(?<nom>a)(?!b)(?=c)\\p{L}/u;", "const zz = (s) => s.replaceAll('a', 'b'); let zy; zy ??= 1_000;", "const zz = { getSize() { return 1; } }; zz.getSize();",
+          "const zz = async () => { for await (const x of []) Promise.any([x]); };", "const zz = (l) => l.filter(Boolean).flatMap((x) => x).sort();"]
+MUT_TXT = [     # (what, check, file, old, new)
+    ("the old pattern back", na1, "app.js", "|((?:\\+33", "|((?<!\\d)(?:\\+33"),
+    ("a number after a digit becomes a link", na4, "app.js", "if (m[2] && /\\d/.test(v.charAt(m.index - 1)))", "if (false)"),
+    ("the search starts again too far", na4, "app.js", "CT_RE.lastIndex = m.index + 1;", "CT_RE.lastIndex = m.index + m[0].length;"),
+    ("an address after a digit refused", na4, "app.js", "if (m[2] && /\\d/", "if (/\\d/"),
+    ("the two characters before read", na4, "app.js", "v.charAt(m.index - 1)", "v.slice(Math.max(0, m.index - 2), m.index)"),
+    ("no requestSubmit of its own", na2, "app.js", "HTMLFormElement.prototype.requestSubmit = function", "HTMLFormElement.prototype.autre = function"),
+    ("the browser's own replaced", na5, "app.js", "&& !HTMLFormElement.prototype.requestSubmit)", ")"),
+    ("the fields no longer checked", na5, "app.js", "if (!this.noValidate && !this.reportValidity()) return;", ""),
+    ("noValidate forgotten", na5, "app.js", "if (!this.noValidate && !this.reportValidity())", "if (!this.reportValidity())"),
+    ("a submit nobody can stop", na5, "app.js", "{ bubbles: true, cancelable: true }))) this.submit()", "{ bubbles: true }))) this.submit()"),
+    ("hasOwn back in the merged numbers", na2, "app.js", "Object.prototype.hasOwnProperty.call(f, c)", "Object.hasOwn(f, c)"),
+    ("the coloured tiles lost again", na3, "style.css", ":is(.pf-opt:has(input:checked)), .po-day {", ".pf-opt:has(input:checked), .po-day {"),
+    ("the tiles' columns lost again", na3, "style.css", ":is(.summary .sum-grid:has(> :nth-child(5)))", ".summary .sum-grid:has(> :nth-child(5))"),
+    ("a long list out of the page", na3, "style.css", ".toolbar > label { max-width: 100%; }", ""),
+    ("the height without its fallback", na3, "style.css", "max-height: 65vh; max-height: 65dvh;", "max-height: 65dvh;"),
+]
+MUT_CSS = [("a range in @media", "@media (width >= 600px) { .a { color: red; } }"), ("a rule in a rule", ".a { color: red; .b { color: blue; } }"), ("& in a rule", ".a { &:hover { color: blue; } }"),
+           ("@layer", "@layer base { .a { color: red; } }"), ("@container", "@container (min-width: 1px) { .a { color: red; } }"), ("color-mix alone", ".a { color: color-mix(in srgb, red, blue); }"),
+           ("svh alone", ".a { min-height: 100svh; }"), (":has() after a plain one", "@media print { .a, .b:has(i) { display: none; } }"),
+           (":focus-visible in a list that lays out", ".a:hover, .a:focus-visible { display: block; }")]
+CSS_PERMIS = [".a { min-height: 100vh; min-height: 100svh; }", ".a:has(b), .c:has(d) { display: none; }", ".a, :is(.b:has(i)) { display: none; }", ".a:hover, .a:focus-visible { color: red; }",
+              "@supports selector(:has(a)) { .a, .b:has(i) { color: red; } }", ".a::after { content: \"{;}\"; }", "@keyframes x { from { opacity: 0; } to { opacity: 1; } }"]
+
+
+def passe(fn, c: Ctx) -> bool:
+    try:
+        return fn(c)[0]
+    except (ValueError, RuntimeError, KeyError, IndexError):
+        return False
+
+
+@check("NA6 mutation test: every seeded bug is caught, and good code is accepted")
+def na6(c: Ctx):
+    if not node():
+        return True, "skipped (node not installed)"
+    base = copy.copy(c)
+    base.real = False
+    if rouge := [f.__name__ for f in (na1, na2, na3, na4, na5) if not passe(f, base)]:
+        return False, f"the unmutated code fails {rouge}: mutants not counted"
+    vus, rates = 0, []
+
+    def essai(nom, fn, champ, fichier, texte):
+        nonlocal vus
+        m = copy.copy(base)
+        setattr(m, champ, {**getattr(base, champ), fichier: texte})
+        if passe(fn, m):
+            rates.append(nom)
+        else:
+            vus += 1
+    # the added pieces are read together, one small script each: the parser reads app.js once per text mutant only
+    d = lire({str(i): x for i, (_, _, x) in enumerate(MUT_JS)} | {f"ok{i}": x for i, x in enumerate(PERMIS)})["out"]
+    for i, (nom, fn, x) in enumerate(MUT_JS):
+        if d[str(i)] and any(s in z for z in d[str(i)] for s in SYNTAXE) is (fn is na1):
+            vus += 1
+        elif nom in ("a worker", "a script that is not here"):
+            essai(nom, fn, "js", "app.js", c.js["app.js"] + x)
+        else:
+            rates.append(nom)
+    refuses = [f"{x[:50]} {d[f'ok{i}']}" for i, x in enumerate(PERMIS) if d[f"ok{i}"]]
+    essai("a mutant at the end of app.js is read", na1, "js", "app.js", c.js["app.js"] + MUT_JS[0][2])
+    essai("a fault in a vendored script", na2, "js", "vendor/qrcode/qrcode.js", c.js["vendor/qrcode/qrcode.js"] + "\nvar zz = [1].at(-1);")
+    essai("a script written in the page", na1, "html", "index.html", c.html["index.html"].replace("</body>", "<script>/(?<!a)b/</script></body>"))
+    for nom, fn, f, old, new in MUT_TXT:
+        champ = "css" if f.endswith(".css") else "js"
+        src = getattr(c, champ)[f]
+        if old not in src:
+            rates.append(f"{nom} (not found in {f})")
+        else:
+            essai(nom, fn, champ, f, src.replace(old, new))
+    for nom, x in MUT_CSS:
+        if css_constats(x):
+            vus += 1
+        else:
+            rates.append(nom)
+    refuses += [x for x in CSS_PERMIS if css_constats(x)]
+    return not rates and not refuses, f"mutants caught {vus}/{vus + len(rates)}; missed {rates}; good code refused {refuses}"
+
+
+@check("NA7 wiring and docs: README section, journal, rules, test file and its CI duration")
+def na7(c: Ctx):
+    bad = []
+    if "## Old iPhones" not in (ROOT / "README.md").read_text(encoding="utf-8"):
+        bad.append("no README section")
+    if "redteam_navigateurs.py" not in memoire.texte():
+        bad.append("not in the rules")
+    if "tests/test_navigateurs.py" not in json.loads((ROOT / "tests" / "durations.json").read_text(encoding="utf-8")):
+        bad.append("no CI duration")
+    if not (ROOT / "tests" / "test_navigateurs.py").exists():
+        bad.append("no test file")
+    return not bad, f"{bad}"
+
+
+def run(real: bool = False) -> list[dict]:
+    c, out = Ctx(real), []
+    for fn in CHECKS:
+        try:
+            ok, detail = fn(c)
+        except Exception as e:  # noqa: BLE001
+            ok, detail = False, f"{type(e).__name__}: {e}"
+        out.append({"check": fn.check_name, "ok": bool(ok), "detail": detail})
+    return out
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--real", action="store_true")
+    ap.add_argument("--table", type=Path)
+    a = ap.parse_args(argv)
+    if a.table:
+        ecrire_table(a.table)
+        return 0
+    res = run(a.real)
+    for r in res:
+        print(f"{'PASS' if r['ok'] else 'FAIL'}  {r['check']}\n      {r['detail']}")
+    print(f"{sum(r['ok'] for r in res)}/{len(res)} checks passed")
+    return 0 if all(r["ok"] for r in res) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

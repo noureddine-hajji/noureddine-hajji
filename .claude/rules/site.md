@@ -95,6 +95,8 @@ paths:
   - "suptracker/scripts/redteam_metier_recherche.py"
   - "suptracker/scripts/redteam_mobile.py"
   - "suptracker/scripts/redteam_moyenne.py"
+  - "suptracker/scripts/navigateurs_lire.js"
+  - "suptracker/scripts/redteam_navigateurs.py"
   - "suptracker/scripts/redteam_navigation.py"
   - "suptracker/scripts/redteam_ouverts.py"
   - "suptracker/scripts/redteam_pages_courtes.py"
@@ -168,6 +170,7 @@ paths:
   - "suptracker/tests/test_metier_recherche*.py"
   - "suptracker/tests/test_mobile*.py"
   - "suptracker/tests/test_moyenne*.py"
+  - "suptracker/tests/test_navigateurs*.py"
   - "suptracker/tests/test_navigation*.py"
   - "suptracker/tests/test_ouverts*.py"
   - "suptracker/tests/test_pages_courtes*.py"
@@ -1081,3 +1084,6 @@ trend entry; the top-level figure is the lineage's latest: Codex). Report figure
   `front/`, `python scripts/decoupe.py assembler`; after an edit in `app.js`, `decouper`. A side is written over without a question only when its exact bytes are
   those of the last agreement (the command's last run if HEAD has not moved since, else HEAD); otherwise the diff is printed: read it, then `--force` saves that side in
   `reports/decoupe/` and writes. No line-by-line analysis of what git did (three reviews found it lost edits). Red team `redteam_decoupe.py` (DC1-DC5).
+- **Old iPhones: the floor is iOS 15.0 (January 2027).** The page code is one script: one piece of syntax an old browser cannot read and no page of the app opens.
+  No lookbehind `(?<!…)` / `(?<=…)` (iOS 16.4), nothing beyond ES2021; a call later than iOS 15.0 (`Object.hasOwn`, `.at()`, `findLast`, `structuredClone`…) only
+  behind a check that it is there. In the style sheet, `:has()` never stands in a plain selector list: `:is(…)` round it, or a rule of its own. Red team `redteam_navigateurs.py` (NA1-NA7).

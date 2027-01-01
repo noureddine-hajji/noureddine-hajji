@@ -150,6 +150,7 @@
  "tests/test_moyennes_admis.py": 18,
  "tests/test_multiples.py": 26,
  "tests/test_navigateur.py": 1,
+ "tests/test_navigateurs.py": 14,
  "tests/test_navigation.py": 8,
  "tests/test_nomenclatures.py": 988,
  "tests/test_nouvelle.py": 110,

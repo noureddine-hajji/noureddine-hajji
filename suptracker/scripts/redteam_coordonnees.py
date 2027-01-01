@@ -145,7 +145,8 @@ def linkifier(js: str) -> str:
 
 TEXTS = ["écrire à jeanne.martin@univ-exemple.fr.", "Tél. 05 61 55 66 77 ou +33 6 12 34 56 78 / 0612345678",
          "élève.été@lycée-éxemple.fr", "le 06/02/2027 à 14h, 75013 Paris, code 0912408Y, 1 234 567 places",
-         "n° 12345678901 et 061234567890", "contact : scolarite@univ.fr ; 03.20.54.32.32", "rien à voir 2026"]
+         "n° 12345678901 et 061234567890", "contact : scolarite@univ.fr ; 03.20.54.32.32", "rien à voir 2026",
+         "réf. 90612345678 et 4+33612345678, puis 06 12 34 56 78 07 12 34 56 78"]
 PY_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 PY_PHONE = re.compile(r"(?<!\d)(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d)")
 
@@ -153,10 +154,10 @@ NODE = r"""
 const src = require('fs').readFileSync(process.argv[2], 'utf8');
 const doc = { title: '', querySelector: () => ({ textContent: 'Lycée Y', dataset: { title: '  BTS  Management  commercial & co  ' } }) };
 const f = new Function('document', 'NodeFilter', 'MutationObserver', src.replace(/new MutationObserver[\s\S]*$/, '') +
-  '; return { CT_RE, ctTel, ctMailto };');
-const { CT_RE, ctTel, ctMailto } = f(doc, {}, function () {});
+  '; return { ctTrouve, ctTel, ctMailto };');
+const { ctTrouve, ctTel, ctMailto } = f(doc, {}, function () {});
 const texts = JSON.parse(process.argv[3]);
-const found = texts.map((t) => [...t.matchAll(CT_RE)].map((m) => m[0]));
+const found = texts.map((t) => ctTrouve(t).map((m) => m[0]));
 console.log(JSON.stringify({ found, tel: ['05 61 55 66 77', '+33 6 12 34 56 78', '0612345678', '03.20.54.32.32'].map(ctTel),
   mail: ctMailto('a@b.fr') }));
 """
@@ -290,7 +291,8 @@ MUTANTS = [
     ("co", "dicts left alone", "        return {k: garde(x, r) for k, x in v.items()}", "        return v", "CO1"),
     ("co", "every address masked", "EMAIL.sub(lambda m: RETIRE_MASK if _dedans(m.group(0), r) else m.group(0), v)", "EMAIL.sub(RETIRE_MASK, v)", "CO1"),
     ("co", "old mask reused", 'RETIRE_MASK = "[coordonnée retirée à la demande de son titulaire]"', 'RETIRE_MASK = "[adresse masquée]"', "CO1"),
-    ("js", "phone pattern too wide", r"((?<!\d)(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d))", r"((?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4})", "CO3"),
+    ("js", "phone pattern too wide", r"((?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d))", r"((?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4})", "CO3"),
+    ("js", "a phone right after a digit", "if (m[2] && /\\d/.test(v.charAt(m.index - 1)))", "if (false)", "CO3"),
     ("js", "address without accents", r"([\p{L}\p{N}_.+-]+@[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+)", r"([A-Za-z0-9_.+-]+@[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+)", "CO3"),
     ("js", "national tel form", 'return `tel:+33${d.startsWith("33") ? d.slice(2) : d.slice(1)}`;', "return `tel:${d}`;", "CO3"),
     ("js", "subject not encoded", "?subject=${encodeURIComponent(subject)}", "?subject=${subject}", "CO3"),

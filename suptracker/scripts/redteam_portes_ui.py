@@ -298,7 +298,7 @@ def pu4(c: Ctx):
         bad.append("a date with no hours leaves an empty slot")
     if "step = phone ? PO_PAGE_PHONE : PO_PAGE" not in v or "const PO_PAGE_PHONE = 20;" not in c.js:
         bad.append("20 dates a page on a phone")
-    if not re.search(r"\.pf-opt:has\(input:checked\), \.po-day \{\n  --ink: var\(--paper-ink\)", css):
+    if not re.search(r":is\(\.pf-opt:has\(input:checked\)\), \.po-day \{\n  --ink: var\(--paper-ink\)", css):
         bad.append("the yellow tiles must read with the paper tokens (ink text in both themes)")
     if not re.search(r'\.po-pills button\[aria-pressed="true"\] \{ background: var\(--select\); color: var\(--select-ink\); border: 2px solid var\(--edge\); font-weight: 700;', css):
         bad.append("a chosen chip is the selected state: --select, an ink edge and bold")
@@ -854,7 +854,7 @@ MUTANTS = [
     ("js", "PU4", "40 dates on a phone", "const PO_PAGE_PHONE = 20;", "const PO_PAGE_PHONE = 40;"),
     ("js", "PU4", "a select back", '${pills("type", "Type", [["tous", "Tout"], ["place", "Sur place"], ["ligne", "En ligne"]])}',
      '<select id="po-type"><option value="tous">Tout</option></select>'),
-    ("css", "PU4", "the yellow tiles without the paper tokens", ".pf-opt:has(input:checked), .po-day {", ".pf-opt:has(input:checked) {"),
+    ("css", "PU4", "the yellow tiles without the paper tokens", ":is(.pf-opt:has(input:checked)), .po-day {", ":is(.pf-opt:has(input:checked)) {"),
     # PU8 the place
     ("js", "PU8", "a département keeps every place", "return poLieux(x).some((l) => l[3] === home.v);", "return true;"),
     ("js", "PU8", "online sessions filtered by département", 'if (!x.virtuel && home && home.t === "dep") return', 'if (home && home.t === "dep") return'),

@@ -1,6 +1,13 @@
 "use strict";
 // SupCompass front-end: hash router + dependency-free SVG charts.
 
+// An iPhone kept on iOS 15 (6s, 7, first SE) has no `requestSubmit` (iOS 16): without it a choice in « Mon profil » is never saved. The same
+// steps: the fields are checked, then « submit » is said to the form, whose own code does the rest (red team redteam_navigateurs.py)
+if (typeof HTMLFormElement === "function" && !HTMLFormElement.prototype.requestSubmit) HTMLFormElement.prototype.requestSubmit = function () {
+  if (!this.noValidate && !this.reportValidity()) return;
+  if (this.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))) this.submit();
+};
+
 const $view = document.getElementById("view");
 let META = null;
 // PR T3 (owner, 2026-12-02): the campaigns' span read from the served years (/api/meta, config.YEARS), never typed in a page:
