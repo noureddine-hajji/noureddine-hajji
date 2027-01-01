@@ -32,6 +32,7 @@ import tempfile
 import threading
 import time
 import types
+import urllib.error
 from itertools import accumulate
 from pathlib import Path
 from types import SimpleNamespace as NS
@@ -220,15 +221,17 @@ def da3(s: dict) -> list:
                 bad.append(("an error 500 accepted", p, code, dit))
             if [v[1] for v in vus if v[1] in warm] != warm or {v[0] for v in vus} != {url} or not all(v[2] and 20 <= v[2] <= 60 for v in vus if v[1] in warm):
                 bad.append(("not every address, once, on the version itself", vus[-3:]))
-        for rep, code in (((502, 1), 1), ((503, 1), 1), ((504, 30), 1), ((200, 59), 0), ((404, 1), 0), ((429, 1), 0), ((304, 1), 0), (TimeoutError("timed out"), 0)):
+        for rep, code in (((502, 1), 1), ((503, 1), 1), ((504, 30), 1), ((200, 59), 0), ((404, 1), 0), ((429, 1), 0), ((304, 1), 0), (TimeoutError("timed out"), 0),
+                          (urllib.error.URLError(TimeoutError("_ssl.c: the handshake timed out")), 0)):
             got, dit, _v = joue(APRES[0], rep)
-            if got != code or (isinstance(rep, TimeoutError) and APRES[0] not in dit) or (code == 0 and "aucune erreur 500" not in dit):
+            if got != code or (isinstance(rep, OSError) and APRES[0] not in dit) or (code == 0 and "aucune erreur 500" not in dit):
                 bad.append((repr(rep), got, dit))
         # the two rules together: the slow address does not hide the error 500 met after it, on the last one
         code, dit, vus = joue(warm[0], TimeoutError("timed out"), {warm[-1]: (500, 0.1)})
         if code != 1 or f"erreur 500 sur {warm[-1]}" not in dit or not dit.endswith(f"ne bloque pas : {warm[0]}") or [v[1] for v in vus if v[1] in warm] != warm:
             bad.append(("a slow address, then an error 500", code, dit))
-        for e in (ConnectionResetError("reset"), http.client.RemoteDisconnected("closed"), http.client.IncompleteRead(b"")):
+        for e in (ConnectionResetError("reset"), http.client.RemoteDisconnected("closed"), http.client.IncompleteRead(b""),
+                  urllib.error.URLError(ConnectionRefusedError("refused"))):
             code, dit, vus = joue(APRES[0], e)
             if code != 1 or f"{type(e).__name__} sur {APRES[0]}" not in dit or "ne bloque pas" in dit or [v[1] for v in vus if v[1] in warm] != warm:
                 bad.append(("a cut connection", code, dit))
@@ -282,11 +285,12 @@ MUTANTS = [
     ("apres", "the diplomas with a mention left out", "if f not in frows and f not in forms]", "if f not in forms]", da1),
     ("apres", "a line for a diploma that does not exist", "        del fam[f]\n", "", da1),
     ("apres", "the page broken by an apprenticeship", ' for g in fs if g[0] in frows)', " for g in fs)", da1),
-    ("apercu", "a slow page refuses the version", "            slow.append(path)\n", "            bad.append(path)\n", da3),
-    ("apercu", "a slow page refused as a cut connection", "        except TimeoutError:\n", "        except KeyError:\n", da3),
-    ("apercu", "the check stopped at the first slow page", "            slow.append(path)\n            continue\n", "            slow.append(path)\n            break\n", da3),
+    ("apercu", "a slow page refuses the version", "slow.append(path)\n", "bad.append(path)\n", da3),
+    ("apercu", "a slow page refused as a cut connection", "TimeoutError):", "KeyError):", da3),
+    ("apercu", "a connection that times out refused", 'getattr(e, "reason", e)', "e", da3),
+    ("apercu", "the check stopped at the first slow page", "                slow.append(path)\n", "                slow.append(path)\n                break\n", da3),
     ("apercu", "a slow page hides the error", '"réponses préchauffées", not bad,', '"réponses préchauffées", bool(slow) or not bad,', da3),
-    ("apercu", "a cut connection called slow", "        except TimeoutError:\n", "        except Exception:\n", da3),
+    ("apercu", "a cut connection called slow", "TimeoutError):", "Exception):", da3),
     ("apercu", "a wait of one second", "WARM_TIMEOUT = 30", "WARM_TIMEOUT = 1", da3),
     ("apres", "« aucun parcours » said of a job whose diploma is missing", "{m for f in absents for m in fam[f]} | ", "", da1),
     ("apres", "« aucun parcours » said of a job whose route is lost", " | {m for (m,) in con.execute(\"SELECT met_id FROM core.parcours_metier WHERE statut = 'postbac'\").fetchall()}", "", da1),

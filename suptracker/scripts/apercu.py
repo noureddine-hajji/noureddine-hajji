@@ -168,11 +168,11 @@ def warm_check(url: str, fetch) -> tuple[str, bool, str]:
     for path in chauffe.WARM:
         try:
             st = fetch(url, path, WARM_TIMEOUT)[0]
-        except TimeoutError:
-            slow.append(path)
-            continue
-        except (OSError, http.client.HTTPException) as e:       # refused or cut: not a slow answer
-            bad.append(f"{type(e).__name__} sur {path}")
+        except (OSError, http.client.HTTPException) as e:
+            if isinstance(getattr(e, "reason", e), TimeoutError):       # urllib wraps a connection that times out in a URLError
+                slow.append(path)
+            else:                                                       # refused or cut: not a slow answer
+                bad.append(f"{type(e).__name__} sur {path}")
             continue
         if st >= 500:
             bad.append(f"erreur {st} sur {path}")

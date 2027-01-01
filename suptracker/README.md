@@ -11678,7 +11678,7 @@ Red team `scripts/redteam_urgence.py` (UR1-UR7, `--browser` for UR6), `tests/tes
   says so each time a server starts and builds the page: « jobs after a diploma: Licence / Professorat des Ecoles is not in the data, left out of the page ». A diploma that only the search page lists (an
   apprenticeship) keeps its line. A job whose every route is lost is not listed: « L'Onisep ne relie aucun parcours de Parcoursup à ce métier » would be false. On complete data the answers are the same to the byte.
 - **Asked before a release** (`apercu.warm_check`). `scripts/apercu.py` also asks every address of `chauffe.WARM`, once, on the version being checked. An error 500
-  or more refuses it, and so does a refused or cut connection. A slow answer does not, even without an answer in 30 seconds: the report names it (an error 500
+  or more refuses it, and so does a refused or cut connection. A slow answer or a slow connection does not, even without an answer in 30 seconds: the report names it (an error 500
   whose text never ends counts as slow too).
 - **What it protects.** Every production version sent by `suptracker-deploiement.yml` (a push to main, a data run, by hand): three tries, before the version goes online.
   `suptracker-deploiement.yml` copies `chauffe.py` beside `apercu.py` before it deletes `scripts/`. Every preview checked by `suptracker-apercu.yml` too.
@@ -11686,4 +11686,4 @@ Red team `scripts/redteam_urgence.py` (UR1-UR7, `--browser` for UR6), `tests/tes
   protected and the key is missing; an error that begins once the version is online (the monitor does not ask these addresses).
 
 Red team: `python scripts/redteam_diplome_absent.py --real` (DA1-DA6): the failure redone by SQL on two copies of the warehouse, the check replayed from the files the
-workflow keeps, 23 seeded bugs all caught. Test: `tests/test_diplome_absent.py`.
+workflow keeps, 24 seeded bugs all caught. Test: `tests/test_diplome_absent.py`.
