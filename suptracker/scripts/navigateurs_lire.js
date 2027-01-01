@@ -26,12 +26,20 @@ const global = (x) => x.type === "Identifier" && (x.name === "window" || x.name 
 // The name of a global object, written alone or on the window; null for anything of the site's
 const objet = (x) => (x.type === "Identifier" ? (global(x) ? "window" : declares.has(x.name) ? null : x.name) : x.type === "MemberExpression" && global(x.object) ? nom(x) : null);
 const proto = (x) => (x.type === "MemberExpression" && nom(x) === "prototype" ? objet(x.object) : null);
+// Does the page bring its own `k` for what is read on `o`? « String.prototype.at » is no help to a list; of an unknown thing, `at` must be there for a list
+const sien = (x) => (x.type === "ArrayExpression" ? "Array" : x.type === "TemplateLiteral" || (x.type === "Literal" && typeof x.value === "string") ? "String" : proto(x));
+function apporte(o, k) {
+  const x = objet(o), p = sien(o);
+  if (x) return pallies.has(x === "window" ? k : `${x}.${k}`);
+  return p ? pallies.has(`${p}.prototype.${k}`) : k === "at" ? pallies.has("Array.prototype.at") : [...pallies].some((n) => n.endsWith(`.prototype.${k}`));
+}
 // Is `k`, read on `o`, later than iOS 15.0 for sure, whoever calls it? « Object.hasOwn », « Array.prototype.at », « window.structuredClone »
 function fixe(o, k) {
   const x = objet(o), p = proto(o);
-  if (x === "window") return tardive(k) && !declares.has(k) && !pallies.has(k);
-  if (x) return STAT.has(`${x}.${k}`) && !pallies.has(`${x}.${k}`);
-  return !!p && (STAT.has(`${p}.${k}`) || JS.has(k) || API.has(k)) && !pallies.has(k);
+  if (apporte(o, k)) return false;
+  if (x === "window") return tardive(k) && !declares.has(k);
+  if (x) return STAT.has(`${x}.${k}`);
+  return !!p && (STAT.has(`${p}.${k}`) || JS.has(k) || API.has(k));
 }
 
 // What a test says of `n`: "T", it is there when the test is true; "F", when it is false; null, nothing
@@ -107,7 +115,8 @@ function garde(anc, n) {
   return false;
 }
 
-const out = {}, declares = new Set(), propres = new Set(), pallies = new Set();
+const nomCle = (q) => String(q.key.name || q.key.value);
+const out = {}, declares = new Set(), propres = new Set(), pallies = new Set(), tires = new Set();
 // A pattern and its flags, both known: as a literal they go through the parser, which knows what 2021 had. Null when it reads them
 function motif(source, drapeaux) {
   const s = source.replace(/\\[^]|[/\n\r\u2028\u2029]/g, (c) => (c === "/" ? "\\/" : /^\\?[\n\r\u2028\u2029]$/.test(c) ? "\\n" : c)) || "(?:)";
@@ -116,18 +125,24 @@ function motif(source, drapeaux) {
 const fixeTexte = (x) => (!x ? "" : x.type === "Literal" && typeof x.value === "string" ? x.value : x.type === "TemplateElement" ? x.value.cooked || ""
   : x.type === "TemplateLiteral" && !x.expressions.length ? x.quasis[0].value.cooked : null);
 const morceaux = (x) => (!x ? [] : x.type === "BinaryExpression" && x.operator === "+" ? [...morceaux(x.left), ...morceaux(x.right)]
+  : x.type === "ConditionalExpression" ? [...morceaux(x.consequent), ...morceaux(x.alternate)]
   : x.type === "TemplateLiteral" ? x.quasis.map(fixeTexte) : [fixeTexte(x) || ""]);
+// const structuredClone = window.structuredClone: the name is still the window's
+const deLa = (id, i, k) => !!i && id.type === "Identifier" && id.name === k && tardive(k) && !!tires.add(k);
 
 function lit(textes) {
 const arbres = {};
-declares.clear(); propres.clear(); pallies.clear();
+declares.clear(); propres.clear(); pallies.clear(); tires.clear();
 for (const [f, src] of Object.entries(textes)) {
   out[f] = [];
   try { arbres[f] = acorn.parse(src, { ecmaVersion: 2021, locations: true }); } catch (e) { out[f].push(`syntax iOS 15 cannot read: ${e.message}`); continue; }
   const lie = (p) => { if (!p) return; if (p.type === "Identifier") declares.add(p.name); else if (p.type === "ObjectPattern") p.properties.forEach((q) => lie(q.value || q.argument));
     else if (p.type === "ArrayPattern") p.elements.forEach(lie); else if (p.type === "AssignmentPattern") lie(p.left); else if (p.type === "RestElement") lie(p.argument); };
   walk.fullAncestor(arbres[f], (n, _, anc) => {
-    if (n.type === "VariableDeclarator" || n.type === "ClassDeclaration") lie(n.id);
+    if (n.type === "VariableDeclarator" && n.init && n.id.type === "ObjectPattern" && objet(n.init) === "window")
+      n.id.properties.forEach((q) => { if (!(q.type === "Property" && !q.computed && deLa(q.value, n.init, nomCle(q)))) lie(q.value || q.argument); });
+    else if (n.type === "VariableDeclarator" && n.init && n.init.type === "MemberExpression" && global(n.init.object) && deLa(n.id, n.init, nom(n.init))) { /* not the site's */ }
+    else if (n.type === "VariableDeclarator" || n.type === "ClassDeclaration") lie(n.id);
     if (n.type.includes("Function")) { lie(n.id); n.params.forEach(lie); }
     if (n.type === "CatchClause") lie(n.param);
     if (n.type === "Property" && FN(n.value) && !n.computed) propres.add(String(n.key.name || n.key.value));
@@ -142,7 +157,7 @@ for (const [f, src] of Object.entries(textes)) {
       if (x === "window" && n.operator === "=" && !FN(r)) declares.add(k);                            // a global of the site's own, or « window.n = window.n || … »
       const repli = n.operator === "||=" || n.operator === "??=" ? FN(r) : r.type === "LogicalExpression" && r.operator !== "&&" && dit(r.left, k) === "T" && FN(r.right);
       if ((x || proto(o)) && (repli || (FN(r) && anc.some((a, i) => a.type === "IfStatement" && a.consequent === anc[i + 1] && manque(a.test, k)))))
-        pallies.add(x && x !== "window" ? `${x}.${k}` : k);
+        pallies.add(x === "window" ? k : x ? `${x}.${k}` : `${proto(o)}.prototype.${k}`);
     }
   });
 }
@@ -156,7 +171,7 @@ for (const [f, arbre] of Object.entries(arbres)) {
     if (GROUPE.test(clair(txt))) ajoute(n, `a group iOS 15 cannot read, in a text: ${txt.slice(0, 40)}`);
     if (SELECTEUR.test(txt)) ajoute(n, `a selector iOS 15.0 does not know: ${txt.slice(0, 60)}`);
     if ((n.type === "NewExpression" || n.type === "CallExpression") && objet(n.callee) === "RegExp" && n.arguments.length) {
-      const [a, b] = n.arguments, essai = pere.type === "ExpressionStatement" && (anc[anc.length - 4] || {}).block === anc[anc.length - 3];    // try { new RegExp("", "v"); } only asks
+      const [a, b] = n.arguments, essai = anc.some((t, i) => t.type === "TryStatement" && t.handler && t.block === anc[i + 1] && !anc.slice(i).some(FN));    // try { new RegExp("", "v"); } catch only asks
       const s = fixeTexte(a), d = fixeTexte(b), faute = s !== null && d !== null ? motif(s, d) : null;
       if (faute && !essai) ajoute(n, `a RegExp iOS 15 cannot read: ${faute}`);
       else if (!essai && morceaux(b).some((x) => /[dv]/.test(x))) ajoute(n, "a RegExp iOS 15 cannot read: the flag d or v");
@@ -165,12 +180,12 @@ for (const [f, arbre] of Object.entries(arbres)) {
     const sac = n.type === "VariableDeclarator" ? [n.id, n.init] : n.type === "AssignmentExpression" || n.type === "AssignmentPattern" ? [n.left, n.right] : [];
     if (sac[1] && sac[0].type === "ObjectPattern") for (const q of sac[0].properties) {
       const k = q.type === "Property" && !q.computed ? String(q.key.name || q.key.value) : null, x = objet(sac[1]);
-      if (k && q.value.type !== "AssignmentPattern" && (fixe(sac[1], k) || (NAV.has(x) && x !== "window" && API.has(k) && !pallies.has(k)))
+      if (k && q.value.type !== "AssignmentPattern" && (fixe(sac[1], k) || (NAV.has(x) && x !== "window" && API.has(k) && !apporte(sac[1], k)))
         && !garde(anc, k) && !(q.value.type === "Identifier" && demande(autour(anc), q.value.name))) ajoute(q, `{ ${k} } is later than iOS 15.0, and nothing checks it is there`);
     }
     if (n.type === "MemberExpression") {
       const k = nom(n), o = n.object;
-      if (!k || pallies.has(k) || pallies.has(`${objet(o)}.${k}`) || (pere.type === "AssignmentExpression" && pere.left === n)) return;
+      if (!k || apporte(o, k) || (pere.type === "AssignmentExpression" && pere.left === n)) return;
       const x = objet(o);
       if (x === "window" && declares.has(k)) return;
       // what a late object holds is there when it is: the object itself is looked at
@@ -185,6 +200,7 @@ for (const [f, arbre] of Object.entries(arbres)) {
       if (tard && !(pere.optional && (pere.callee === n || pere.object === n)) && !eprouve(anc) && !garde(anc, k)) ajoute(n, `.${k} is later than iOS 15.0, and nothing checks it is there`);
     }
     if (n.type === "Identifier" && tardive(n.name) && !declares.has(n.name) && !pallies.has(n.name)
+      && !(tires.has(n.name) && (pere.id === n || pere.type === "ObjectPattern" || pere.optional || eprouve(anc)))          // taken from the window: undefined, no error, when it is only tested
       && !(pere.type === "AssignmentExpression" && pere.left === n) && !(pere.type === "UnaryExpression" && pere.operator === "typeof")
       && !(pere.type === "MemberExpression" && pere.property === n && !pere.computed) && !(pere.type === "Property" && pere.key === n && !pere.shorthand)
       && !/^(Labeled|Break|Continue)/.test(pere.type) && pere.type !== "MethodDefinition" && !garde(anc, n.name)) ajoute(n, `${n.name} is later than iOS 15.0, and nothing checks it is there`);

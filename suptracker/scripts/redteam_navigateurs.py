@@ -272,16 +272,50 @@ def tardifs() -> tuple[re.Pattern, re.Pattern]:
             re.compile(r"(?<![\w-])(?:" + "|".join(t["relatives"]) + r"|rgba|hsla)\(\s*from\b", re.I))
 
 
-def lisible(sel: str, sauf: bool) -> float:
-    """The first iOS that reads this selector; `sauf`: what `:focus-visible` loses is left out."""
+def lisible(sel: str, sauf: bool, connus: set[str] = frozenset()) -> float:
+    """The first iOS that reads this selector; `sauf`: what `:focus-visible` loses is left out; `connus`: asked for round the rule."""
     sel = re.sub(r"\\.|\"[^\"]*\"|'[^']*'", "", sans_is(sel))
     vus = [m.group(1).lower() for m in tardifs()[0].finditer(sel)]
-    return max([PLANCHER, *(noms()["selecteurs"][n] or float("inf") for n in vus if not (sauf and n == "focus-visible"))])
+    return max([PLANCHER, *(noms()["selecteurs"][n] or float("inf") for n in vus if n not in connus and not (sauf and n == "focus-visible"))])
+
+
+def genres(v: str) -> set[str]:
+    """What a value or a tested condition holds that is later than iOS 15.0: its late units, functions and relative colours."""
+    return {re.sub(r"^\d+", "", m.group(0).lower()).rstrip("(") for r in (REPLI_U, REPLI_F) for m in r.finditer(v)} | ({"from"} if tardifs()[1].search(v) else set())
+
+
+def assure(cond: str, absent) -> bool:
+    """Does this @supports let the block in ONLY where the browser has the feature? `absent(text)`: does this test speak of it?
+    The condition is read as a browser without the feature reads it, everything else being known to it: it must then be false."""
+    jetons = re.findall(r"\b(?:not|and|or)\b(?=\s|\()|selector\(|[()]|[^()\s]+|\s+", re.sub(r"^@supports", "", cond, flags=re.I), re.I)
+
+    def groupe(i):          # (the text up to the closing bracket, the next place)
+        d, j = 1, i
+        while j < len(jetons) and d:
+            d += {"(": 1, ")": -1}.get(jetons[j][-1], 0)
+            j += 1
+        return "".join(jetons[i:j - 1]), j
+
+    def lit(texte_i):
+        i, val, op, nie = texte_i, None, None, False
+        while i < len(jetons) and jetons[i] != ")":
+            j = jetons[i].lower()
+            if j in ("and", "or"):
+                op = j
+            elif j == "not":
+                nie = not nie
+            elif j[-1] == "(":
+                corps, fin = groupe(i + 1)
+                v = lit(i + 1)[0] if j == "(" and re.match(r"\s*(?:\(|not\b|selector\()", corps, re.I) else not absent(corps)
+                v, nie, i = v != nie, False, fin - 1
+                val = v if val is None else (val and v) if op == "and" else (val or v)
+            i += 1
+        return val is not False, i
+    return not lit(0)[0]
 
 
 def css_constats(css: str) -> list[str]:
     bad = []
-    tard_v = lambda v: bool(REPLI_U.search(v) or REPLI_F.search(v) or tardifs()[1].search(v))  # noqa: E731
     for tetes, corps in regles(css):
         t = tetes[-1]
         if re.match(r"@(layer|container|scope|starting-style)\b", t):
@@ -291,14 +325,17 @@ def css_constats(css: str) -> list[str]:
         decl = [x.partition(":")[::2] for x in decoupe(corps, ";")]
         if not t.startswith("@") and any(not p.startswith("@") for p in tetes[:-1]) and not any(re.match(r"@(-webkit-)?keyframes", p) for p in tetes[:-1]):
             bad.append(f"{t[:60]}: a rule inside a rule (iOS 16.5)")
-        if not t.startswith("@") and not any("selector(" in p for p in tetes[:-1]):
+        autour = [p for p in tetes[:-1] if p.startswith("@supports")]
+        if not t.startswith("@"):
             decor = all(k.strip() in DECOR or (k.strip(), v.strip()) == ("outline", "none") for k, v in decl)
-            lus = [lisible(x, decor) for x in decoupe(t, ",")]
+            connus = {n for m in tardifs()[0].finditer(t) if any(assure(p, lambda c, n=m.group(1).lower(): n in (x.group(1).lower() for x in tardifs()[0].finditer(c))) for p in autour)
+                      for n in [m.group(1).lower()]}          # asked for round the rule
+            lus = [lisible(x, decor, connus) for x in decoupe(t, ",")]
             if lus and min(lus) < max(lus):          # one selector of the list is read later than the others: until then they are lost with it
                 bad.append(f"{t[:80]}: a late selector in a plain list, the whole rule is dropped before iOS {max(lus)}".replace("before iOS inf", "on every iOS"))
-        essai = any(re.match(r"@supports(?!\s+not\b)", p) and tard_v(p) for p in tetes[:-1])          # asked for around the rule
         for i, (k, v) in enumerate(decl):          # a variable (`--x`) takes any text: the line before it is lost, so it is no fallback
-            if not essai and tard_v(v) and not any(k2.strip() == k.strip() and k.strip()[:2] != "--" and not tard_v(v2) for k2, v2 in decl[:i]):
+            manque = [g for g in genres(v) if not any(assure(p, lambda c, g=g: g in genres(c)) for p in autour)]
+            if manque and not any(k2.strip() == k.strip() and k.strip()[:2] != "--" and not genres(v2) for k2, v2 in decl[:i]):
                 bad.append(f"{t[:60]}: {k.strip()}: {v.strip()[:40]} has no fallback before it")
     return bad
 
@@ -479,6 +516,13 @@ MUT_JS = [      # (what, the check that must see it, code added at the end of ap
     ("l.findLast.bind", na2, "const zz = (l) => l.findLast.bind(l);"),
     ("a late method of every element, by its prototype", na2, "const zz = (e) => Element.prototype.checkVisibility.call(e);"),
     ("a late method kept", na2, "const dernier = Array.prototype.at; const zz = (l) => dernier.call(l, -1);"),
+    ("a text's own .at is no help to a list", na2, "if (!String.prototype.at) String.prototype.at = function (i) { return this[i]; }; [1].at(0);"),
+    ("nor to what nobody knows", na2, "if (!String.prototype.at) String.prototype.at = function (i) { return this[i]; }; const zz = (l) => l.at(-1);"),
+    ("a list's own .at is no help to a text", na2, "if (!Array.prototype.at) Array.prototype.at = function (i) { return this[i]; }; 'abc'.at(0);"),
+    ("its own version under a test of something else", na2, "if (window.fetch) Object.hasOwn = (o, k) => k in o; Object.hasOwn({}, 'a');"),
+    ("structuredClone taken out under its own name", na2, "const { structuredClone } = window; const zz = (o) => structuredClone(o);"),
+    ("structuredClone kept under its own name", na2, "const structuredClone = window.structuredClone; const zz = (o) => structuredClone(o);"),
+    ("l.at.apply", na2, "const zz = (l) => l.at.apply(l, [-1]);"),
     ("an optional call further on", na2, "const zz = (l) => l.at(-1).dire?.();"),
     ("its own version of something else", na2, "const o = {}; if (!o.at) o.at = () => 1; const zz = (l) => l.at(-1);"),
     ("RegExp with the v flag", na1, "const zz = (t) => new RegExp(t, 'v');"), ("RegExp with the d flag among others", na1, "const zz = (t) => RegExp(t, 'gd');"),
@@ -486,6 +530,7 @@ MUT_JS = [      # (what, the check that must see it, code added at the end of ap
     ("RegExp on the window", na1, "const zz = (t) => new window.RegExp(t, `v`);"),
     ("a modifier group in a RegExp text", na1, "const zz = new RegExp('(?i:a)b');"),
     ("a modifier group in a template", na1, "const zz = (k) => new RegExp(`(?i:${k})b`);"),
+    ("the flag v one way out of two", na1, "const zz = (t, i) => new RegExp(t, i ? 'iv' : 'i');"),
     ("a modifier taken away", na1, "const zz = (s) => s.match('(?-i:a)b');"), ("one group name twice in a text", na1, "const zz = new RegExp('(?<a>x)|(?<a>y)');"),
 ]
 # what is checked, or exists at iOS 15: must be accepted, or the check would be switched off at the first good code it refuses
@@ -521,6 +566,9 @@ PERMIS = ["const zz = (l) => (l.at ? l.at(-1) : l[l.length - 1]);", "const zz = 
           "const zz = (t, i) => new RegExp('(^|\\\\s)(?:' + t + ')(?=/|$)', i ? 'giu' : 'my');",
           "const zz = new RegExp('a/[/]\\n(?<nom>b)\\\\p{L}', 'u'), zy = new RegExp('(?!a)(?::)', 's');",
           "let v = true; try { new RegExp('', 'v'); } catch (_) { v = false; }",
+          "let d = false; try { d = !!new RegExp('a', 'd'); } catch (_) { d = false; }",
+          "if (!Array.prototype.at) Array.prototype.at = function (i) { return this[i]; }; const zz = (l) => l.at(-1);",
+          "const { fetch, structuredClone } = window; const zz = (o) => (structuredClone ? structuredClone(o) : fetch(o));",
           "if (window.navigation !== undefined) window.navigation.navigate('/');", "if (window.cookieStore == null) 1; else cookieStore.getAll();",
           "window.viewport = { a: 1 }; window.viewport.a; viewport.a;", "const zz = 'une phrase (?) : voir (?ici)';"]
 MUT_TXT = [     # (what, check, file, old, new)
@@ -554,6 +602,12 @@ MUT_CSS = [("a range in @media", "@media (width >= 600px) { .a { color: red; } }
            ("hsl(from …) in a shadow", ".a { box-shadow: 0 0 2px HSL( from var(--c) h s l); }"),
            ("color(from …) alone", ".a { color: color(from red srgb r g b); }"),
            ("rgba(from …) after another one", ".a { color: lab(from red l a b); color: rgba(from red r g b / .5); }"), ("a fallback in a variable", ".a { --c: red; --c: rgb(from red r g b); }"),
+           ("@supports true without it", "@supports (height: 100svh) or (display: grid) { .a { min-height: 100svh; } }"),
+           ("@supports not", "@supports not (height: 100svh) { .a { min-height: 100svh; } }"),
+           ("@supports of another late value", "@supports (height: 100svh) { .a { color: rgb(from red r g b); } }"),
+           ("@supports for one of the two", "@supports (height: 100svh) { .a { min-height: max(100svh, 9cqw); } }"),
+           ("@supports true without the selector", "@supports selector(:has(a)) or (display: grid) { .a, .b:has(i) { color: red; } }"),
+           ("@supports of another selector", "@supports selector(:modal) { .a, .b:has(i) { color: red; } }"),
            ("@supports about something else", "@supports (display: grid) { .a { color: rgb(from red r g b); } }")]
 CSS_PERMIS = [".a { min-height: 100vh; min-height: 100svh; }", ".a:has(b), .c:has(d) { display: none; }", ".a, :is(.b:has(i)) { display: none; }", ".a:hover, .a:focus-visible { color: red; }",
               "@supports selector(:has(a)) { .a, .b:has(i) { color: red; } }", ".a::after { content: \"{;}\"; }", "@keyframes x { from { opacity: 0; } to { opacity: 1; } }",
@@ -565,6 +619,10 @@ CSS_PERMIS = [".a { min-height: 100vh; min-height: 100svh; }", ".a:has(b), .c:ha
               ".a, .b:is(:modal, .c) { color: red; }",
               ".sm\\:open, .heading:hover, .a\\:modal, [title=\":modal\"] { color: red; }",
               ".a { color: red; color: rgb(from red r g b / 50%); }",
+              "@supports (height: 100svh) and (display: grid) { .a { min-height: 100svh; } }",
+              "@supports (not (not (height: 100svh))) { .a { min-height: 100svh; } }",
+              "@supports ((height: 100svh) and (display: grid)) or ((height: 1svh) and (gap: 1px)) { @media print { .a { min-height: 100svh; } } }",
+              "@supports (display: grid) and (selector(:has(a))) { .a, .b:has(i) { color: red; } }",
               "@supports (color: rgb(from red r g b)) { .a { color: rgb(from red r g b); } }",
               ".a { background: conic-gradient(from 45deg, red, blue); color: rgb(1 2 3 / 50%); }"]
 
