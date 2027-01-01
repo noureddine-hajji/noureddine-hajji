@@ -307,7 +307,7 @@ h1 { font-size: var(--fs-xl); line-height: 1.15; }
 .sum-grid:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }   /* R2: official rate + the profile's */
 .sum-tile.sum-profil { box-shadow: inset 0 0 0 2px var(--accent-soft); }
 /* owner, 2026-11-18: one access cell (official + profile) spanning two columns, then the other tiles three by row */
-.summary .sum-grid, .summary .sum-grid:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.summary .sum-grid, :is(.summary .sum-grid:has(> :nth-child(5))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sum-tile.sum-acces { grid-column: span 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 12px; }
 .sum-tile.sum-acces:hover { background: var(--bg); }
 .sum-part { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 6px; border: 0; border-radius: var(--r-sm); background: none;
@@ -387,7 +387,7 @@ details.dip > summary .muted { flex: 0 1 auto; text-align: right; }
   .sum-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sum-grid:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sum-grid > :nth-child(5):last-child { grid-column: span 2; }
-  .summary .sum-grid, .summary .sum-grid:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary .sum-grid, :is(.summary .sum-grid:has(> :nth-child(5))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .summary .sum-grid > :nth-child(5):last-child { grid-column: auto; }
   /* the access tile takes a whole row: an even last tile would sit alone on half a row, its text on five lines (red team MB5) */
   .summary .sum-grid:has(> .sum-acces:first-child) > :nth-child(even):last-child { grid-column: 1 / -1; }
@@ -785,6 +785,7 @@ mark { background: var(--accent-soft); color: var(--ink); border-radius: 2px; pa
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea { border-color: var(--line-input); }
 select { max-width: 100%; }
 label:has(> select) { display: inline-block; max-width: 100%; }
+.toolbar > label { max-width: 100%; }      /* the same for an iPhone before iOS 15.4, which has no `:has()`: a long list pushed the page sideways */
 #view:focus, #view h1:focus:not(:focus-visible) { outline: none; }   /* audit 14: with a keyboard, the title a page lands on shows its frame */
 .scroll:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .tip.tip-off::after { display: none; }
@@ -904,7 +905,7 @@ table.stack td[data-label] .zwhy { clear: both; }
 .badge.reco svg { width: 1em; height: 1em; vertical-align: -0.15em; margin-right: 3px; }
 .badge.reco-aucun, .badge.reco-autre { color: var(--muted); }
 .fhead-reco { margin-top: 6px; }
-.sum-grid.cout-tiles, .sum-grid.cout-tiles:has(> :nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sum-grid.cout-tiles, :is(.sum-grid.cout-tiles:has(> :nth-child(5))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .cout-total td { border-top: 2px solid var(--line); }
 .cout-frais li { margin-bottom: 4px; }
 @media (max-width: 640px) { .sum-grid.cout-tiles { grid-template-columns: minmax(0, 1fr); } }
@@ -1020,9 +1021,10 @@ a { color: var(--ink); text-decoration-thickness: 2px; text-underline-offset: 3p
 a:hover { text-decoration-thickness: 4px; }
 .linkish, .drop > button, .profile-bar .pb-link, .zone-legend summary, .adm-more summary { color: var(--ink); }
 .linkish { text-decoration-thickness: 2px; text-underline-offset: 3px; }
+/* `:is(…)` round a `:has()`: in a plain list, an iPhone before iOS 15.4, which has no `:has()`, drops the whole rule (redteam_navigateurs.py) */
 /* the coloured tiles (L'essentiel, the home's hero and doors, coloured badges) keep the light theme's reading tokens in both
    themes: their fill stays vivid, their text ink (the paper tokens of :root) */
-.summary .sum-tile, .hero, .doors .door, .badge.statut, .badge.sel, .trajet .tj-next .tj-dot, .pf-opt:has(input:checked), .po-day {
+.summary .sum-tile, .hero, .doors .door, .badge.statut, .badge.sel, .trajet .tj-next .tj-dot, :is(.pf-opt:has(input:checked)), .po-day {
   --ink: var(--paper-ink); --muted: var(--paper-muted); --surface: var(--paper-surface); --bg: var(--paper-surface); --line: var(--paper-line);
   --line-input: var(--paper-ink); --accent: var(--paper-accent); --accent-soft: var(--paper-soft);
   --zone-securite: var(--paper-securite); --zone-cible: var(--paper-cible); --zone-ambitieux: var(--paper-ambitieux); --zone-ouvert: var(--paper-ouvert); --zone-autre: var(--paper-autre);

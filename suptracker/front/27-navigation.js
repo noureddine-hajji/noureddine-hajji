@@ -565,7 +565,17 @@ async function routeView(a, b, c) {
 // Contacts (owner, 2026-12-18): every e-mail address and phone number a page prints (fiches, jury reports, ranking criteria,
 // open days, help page) is a link: a phone calls (tel:, international form), an address opens the mail app with a subject and a
 // text already written, naming the page's formation. Inside a link, a button, a field or the student's own text: left as is.
-const CT_RE = /([\p{L}\p{N}_.+-]+@[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+)|((?<!\d)(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d))/gu;
+const CT_RE = /([\p{L}\p{N}_.+-]+@[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+)|((?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d))/gu;
+// A phone number never starts right after a digit. Said here, not by a lookbehind in the pattern: an iPhone before iOS 16.4 cannot read one, and
+// refuses the whole script with it (red team redteam_navigateurs.py). The search starts again one character further, as the pattern would
+function ctTrouve(v) {
+  const out = [];
+  for (let m = CT_RE.exec(v); m; m = CT_RE.exec(v)) {
+    if (m[2] && /\d/.test(v.charAt(m.index - 1))) CT_RE.lastIndex = m.index + 1;
+    else out.push(m);
+  }
+  return out;
+}
 const CT_SKIP = "a,button,input,textarea,select,option,script,style,svg,code,pre,[contenteditable],[data-ct-non]";
 function ctTitre() {
   const h = document.querySelector("#view h1, main h1, h1");
@@ -607,12 +617,11 @@ function contactLinks(root) {
 function ctNode(n) {
   const v = n.nodeValue, p = n.parentElement;
   if (!p || p.closest(CT_SKIP)) return;
-  CT_RE.lastIndex = 0;
-  if (!CT_RE.test(v)) return;
-  CT_RE.lastIndex = 0;
+  const trouves = ctTrouve(v);
+  if (!trouves.length) return;
   const frag = document.createDocumentFragment();
   let last = 0;
-  for (const m of v.matchAll(CT_RE)) {
+  for (const m of trouves) {
     if (m.index > last) frag.appendChild(document.createTextNode(v.slice(last, m.index)));
     const a = document.createElement("a");
     a.className = "ct-link";

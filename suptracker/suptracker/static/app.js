@@ -1,6 +1,13 @@
 "use strict";
 // SupCompass front-end: hash router + dependency-free SVG charts.
 
+// An iPhone kept on iOS 15 (6s, 7, first SE) has no `requestSubmit` (iOS 16): without it a choice in « Mon profil » is never saved. The same
+// steps: the fields are checked, then « submit » is said to the form, whose own code does the rest (red team redteam_navigateurs.py)
+if (typeof HTMLFormElement === "function" && !HTMLFormElement.prototype.requestSubmit) HTMLFormElement.prototype.requestSubmit = function () {
+  if (!this.noValidate && !this.reportValidity()) return;
+  if (this.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))) this.submit();
+};
+
 const $view = document.getElementById("view");
 let META = null;
 // PR T3 (owner, 2026-12-02): the campaigns' span read from the served years (/api/meta, config.YEARS), never typed in a page:
@@ -966,7 +973,7 @@ function stockageKo() {
 function garder(k, v) { try { lsStore().setItem(k, JSON.stringify(v)); return true; } catch (_) { stockageKo(); return false; } }
 // owner, 2026-12-25 (« je souhaite que les fiches fusionnent »): two numbers of one formation are one formation. Every number read from the
 // browser's lists, a link or an address goes through `fusion` (META.fusions: {other number: the formation's}, carte_suivie.lieux)
-const fusion = (c) => { const f = (META && META.fusions) || {}; return Object.hasOwn(f, c) ? f[c] : c; };
+const fusion = (c) => { const f = (META && META.fusions) || {}; return Object.prototype.hasOwnProperty.call(f, c) ? f[c] : c; };
 const codesPropres = (v, max) => [...new Set((Array.isArray(v) ? v : []).filter((c) => typeof c === "string" && /^\d{1,9}$/.test(c)).map(fusion))].slice(0, max);
 const basket = {
   // audit 10, PR 8: stored data is never trusted (one damaged value stopped every page)
@@ -14573,7 +14580,17 @@ async function routeView(a, b, c) {
 // Contacts (owner, 2026-12-18): every e-mail address and phone number a page prints (fiches, jury reports, ranking criteria,
 // open days, help page) is a link: a phone calls (tel:, international form), an address opens the mail app with a subject and a
 // text already written, naming the page's formation. Inside a link, a button, a field or the student's own text: left as is.
-const CT_RE = /([\p{L}\p{N}_.+-]+@[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+)|((?<!\d)(?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d))/gu;
+const CT_RE = /([\p{L}\p{N}_.+-]+@[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)+)|((?:\+33\s?|0)[1-9](?:[\s.-]?\d{2}){4}(?!\d))/gu;
+// A phone number never starts right after a digit. Said here, not by a lookbehind in the pattern: an iPhone before iOS 16.4 cannot read one, and
+// refuses the whole script with it (red team redteam_navigateurs.py). The search starts again one character further, as the pattern would
+function ctTrouve(v) {
+  const out = [];
+  for (let m = CT_RE.exec(v); m; m = CT_RE.exec(v)) {
+    if (m[2] && /\d/.test(v.charAt(m.index - 1))) CT_RE.lastIndex = m.index + 1;
+    else out.push(m);
+  }
+  return out;
+}
 const CT_SKIP = "a,button,input,textarea,select,option,script,style,svg,code,pre,[contenteditable],[data-ct-non]";
 function ctTitre() {
   const h = document.querySelector("#view h1, main h1, h1");
@@ -14615,12 +14632,11 @@ function contactLinks(root) {
 function ctNode(n) {
   const v = n.nodeValue, p = n.parentElement;
   if (!p || p.closest(CT_SKIP)) return;
-  CT_RE.lastIndex = 0;
-  if (!CT_RE.test(v)) return;
-  CT_RE.lastIndex = 0;
+  const trouves = ctTrouve(v);
+  if (!trouves.length) return;
   const frag = document.createDocumentFragment();
   let last = 0;
-  for (const m of v.matchAll(CT_RE)) {
+  for (const m of trouves) {
     if (m.index > last) frag.appendChild(document.createTextNode(v.slice(last, m.index)));
     const a = document.createElement("a");
     a.className = "ct-link";
