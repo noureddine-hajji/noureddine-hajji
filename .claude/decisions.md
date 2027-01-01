@@ -999,3 +999,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   en cas de poursuite en bac +5 sur la même école et les formations les plus adaptés au Bachelor. Et bien noté que ces chiffres sont en lien avec une poursuite
   d'études et obtention du master. Si des chiffres dispo pour le Bachelor les mettre en avant puis commenter le cas de la poursuite d'études ». The owner reads
   the captures before that merge.
+
+- **1 January 2027, four small texts accepted in one answer.** Owner, on four recommended points: « Oui applique a tout ces quatre recommandations ». 1) Job page (17.6): where the bac's
+  figure and the zone are is said once, under the lists. 2) Under the 3114: « Sourd ou malentendant : en cas d'urgence, contactez le 114 par SMS. » 3) The help page's last line:
+  « Sauf pour les numéros d'urgence, les horaires changent pendant l'année ». 4) A sentence, with the official link, on the housing aid that the 2027 finance law removes for some
+  students over 20 from 1 September 2027, its decree still to come (with the next data rebuild, which brings the official page's new text).
