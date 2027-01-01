@@ -136,9 +136,9 @@ def ur5(c: Ctx):
     rules = re.findall(r"^\s*(\.aide-urgence[^{]*)\{([^}]*)\}", c.css, re.M)
     tout = " ".join(b for _s, b in rules)
     tel = next((b for s, b in rules if s.strip() == '.aide-urgence a[href^="tel:"]'), "")
-    bad = [f"no «{n}» on the numbers" for n in ("min-height: 44px", "min-width: 44px", "inline-block", "padding: 10px 14px", "margin: -10px -14px") if n not in tel]
-    if re.search(r"display: none|visibility|opacity|clip", tout):
-        bad.append("the block is hidden by the sheet")
+    bad = [f"no «{n}» on the numbers" for n in ("min-height: 44px", "min-width: 44px", "inline-block", "padding: 10px 14px", "margin: -10px -14px", "position: relative") if n not in tel]
+    if re.search(r"display: none|visibility|opacity|clip|pointer-events", tout):
+        bad.append("the block is hidden by the sheet, or closed to a finger")
     if re.search(r"#[0-9a-f]{3,8}\b|rgb|hsl", tout, re.I):
         bad.append("a colour outside the tokens: one of the two themes would not hold")
     if "background: var(--accent-soft)" not in tout:
@@ -163,8 +163,13 @@ const { chromium } = require("playwright");
     const r = { larg: w, haut: w > 600 ? 800 : 844, tel: [] };
     for (const n of ["3114", "15", "112"]) r.tel.push(await boite(`#aide-urgence a[href="tel:${n}"]`));
     r.fin = await boite("#aide-financer"); r.adultes = await boite("#aide-adultes"); r.service = await boite("section.aide-service >> nth=0"); r.bloc = await boite("#aide-urgence");
-    r.barre = (await p.locator(".bottom-bar, nav.tabbar, #tabbar").count()) ? await boite(".bottom-bar, nav.tabbar, #tabbar") : null;
     if (js) {
+      // what a finger really reaches: every 2 px of each number's box, the link must answer, not the line beside it
+      r.doigt = await p.evaluate(() => [...document.querySelectorAll('#aide-urgence a[href^="tel:"]')].map((a) => {
+        const z = a.getBoundingClientRect(); let n = 0, ok = 0;
+        for (let x = z.left + 1; x < z.right - 1; x += 2) for (let y = z.top + 1; y < z.bottom - 1; y += 2) { n++; ok += document.elementFromPoint(x, y) === a; }
+        return ok / n;
+      }));
       r.scrollY = await p.evaluate(() => scrollY); r.large = await p.evaluate(() => document.scrollingElement.scrollWidth);
       r.contraste = await p.evaluate(() => {
         const cv = document.createElement("canvas").getContext("2d", { willReadFrequently: true }), rgb = (v) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = v; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3); };
@@ -216,6 +221,8 @@ def ur6(c: Ctx):
         if any(a["x"] < b["x"] + b["w"] and b["x"] < a["x"] + a["w"] and a["y"] < b["y"] + b["h"] and b["y"] < a["y"] + a["h"]
                for i, a in enumerate(aires) for b in aires[i + 1:]):
             bad.append((nom, "two numbers under one finger", x["tel"]))
+        if "doigt" in x and min(x["doigt"]) < 0.98:
+            bad.append((nom, "a finger on the number does not reach it", [round(d, 2) for d in x["doigt"]]))
         if any(z is None or z["y"] < x["bloc"]["y"] + x["bloc"]["h"] for z in (x["fin"], x["adultes"], x["service"])):
             bad.append((nom, "something stands before the block"))
         if nom in ("adulte", "320 px sombre") and x["adultes"]["y"] > x["fin"]["y"]:
@@ -233,8 +240,9 @@ MUTANTS = [
     ("UR3", "no link to dial", "py", "if p.isdigit() else esc(p)", "if False else esc(p)"),
     ("UR3", "the 112 forgotten", "py", '"15", " ou le ", "112", "."', '"15", "."'),
     ("UR3", "an address that is not official", "py", '"url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954"', '"url": "https://www.service-public.example/F33954"'),
-    ("UR4", "the block under « Financer »", "py", "{urgence_html()}\n", ""),
-    ("UR4", "the block last", "py", "{urgence_html()}\n<p>SupCompass montre", "<p>SupCompass montre"),
+    ("UR4", "the block lost", "py", "{urgence_html()}\n", ""),
+    ("UR4", "the block under « Financer »", "py", [("{urgence_html()}\n", ""), ("{financer_html()}\n", "{financer_html()}\n{urgence_html()}\n")]),
+    ("UR4", "the block after the adults' services", "py", [("{urgence_html()}\n", ""), ("{adultes_html()}\n", "{adultes_html()}\n{urgence_html()}\n")]),
     ("UR4", "the block after the introduction", "py", "</h1>\n{urgence_html()}", "</h1>\n<p>Bonjour</p>{urgence_html()}"),
     ("UR4", "no name for a screen reader", "py", ' aria-labelledby="aide-urgence-t"', ""),
     ("UR1", "« gratuit » lost", "py", "L'appel est gratuit, jour et nuit.", "Jour et nuit."),
@@ -244,6 +252,7 @@ MUTANTS = [
     ("UR1", "another name for the official page", "py", "les numéros d'urgence et d'écoute", "des conseils pour choisir"),
     ("UR4", "hidden from a screen reader", "py", '<section class="aide-urgence" id', '<section class="aide-urgence" aria-hidden="true" id'),
     ("UR5", "hidden on a small screen", "css", ".aide-urgence p { margin: 10px 0; }", ".aide-urgence p { margin: 10px 0; }\n  .aide-urgence { display: none; }"),
+    ("UR5", "numbers a finger cannot press", "css", ".aide-urgence p { margin: 10px 0; }", ".aide-urgence p { margin: 10px 0; pointer-events: none; }"),
     ("UR5", "small numbers", "css", "min-width: 44px; min-height: 44px; font-weight: 700; }\n.aide-urgence-appel", "font-weight: 700; }\n.aide-urgence-appel"),
     ("UR5", "a fixed colour", "css", ".aide-urgence { border: 2px solid var(--accent);", ".aide-urgence { border: 2px solid #c00;"),
 ]
@@ -253,12 +262,15 @@ MUTANTS = [
 def ur7(c: Ctx):
     par = {fn.check_name.split()[0]: fn for fn in CHECKS}
     missed = []
-    for cid, nom, ou, a, b in MUTANTS:
+    for cid, nom, ou, *geste in MUTANTS:
         src = getattr(c, ou)
-        if src.count(a) != 1:
-            missed.append((nom, f"anchor found {src.count(a)} times"))
+        paires = geste[0] if len(geste) == 1 else [tuple(geste)]          # one replacement, or a move (taken out here, put there)
+        if any(src.count(a) != 1 for a, _b in paires):
+            missed.append((nom, "anchor not found once"))
             continue
-        if par[cid](Ctx(**{ou: src.replace(a, b)}))[0]:
+        for a, b in paires:
+            src = src.replace(a, b)
+        if par[cid](Ctx(**{ou: src}))[0]:
             missed.append((cid, nom))
     propre = [k for k in ("UR1", "UR2", "UR3", "UR4", "UR5") if not par[k](c)[0]]
     return not missed and not propre, f"{len(MUTANTS)} mutants; missed {missed}; red without a mutant {propre}"
