@@ -58,6 +58,12 @@ Always on CRAFTED files (a masked cell, an older and a newer year, a sector tota
   SM19 five legal professions on their own account (same day): the figures of the report written here too, in thousands of euros a year; the median and the
       quartiles said of the offices, never a salary, never divided by twelve; no mean for the administrateur judiciaire; the fragile ones said so (Node).
       With --documents FOLDER, SM18 and SM19 read every figure again in the ministries' two workbooks and in the report (never committed)
+  SM20 the under-30s of the civil service (same day): Insee's own means, read again in its file, sector and year beside each, in the tab, the table and the
+      tile; none for the three professions where people in training weigh on it (written here too, with Insee's title and the words printed), none at
+      all without that table; on a page with several professions the under-30 mean of a single one is never the job's: the page names that profession;
+      no range either for the nine jobs whose own profession has none at Insee (written here too, with Insee's title), in either sector, and the page says why; how many
+      professions of its sector a range covers, in the tab and on the tile; the exact words, not a first salary, civil servants and contract staff counted, apprentices not (Node); with --real, every page of the
+      catalogue; with --documents, Insee's titles read again (pcsese2017.json, its public list)
   SM13 the tables read when a page is served stand next to the package: found with SUPTRACKER_DATA elsewhere, none missing or empty, all in
       the Docker image
 """
@@ -277,6 +283,7 @@ def sm2(c: Ctx):
             bad.append(f"FAP -> PCS table differs from the xls: {len(stored ^ pairs)} pairs")
     sal = {(s, p): (a, m, m30, e) for s, p, a, m, m30, e in c.con.execute(
         "SELECT secteur, pcs, annee, moyenne, moyenne_moins_30, eqtp FROM core.salaire_pcs").fetchall()}
+    sal.update({k: (*sal[k][:2], None, sal[k][3]) for k in sal if k[0] == "public" and k[1] in JEUNES_RETIRES_LUS})          # SM20 holds these
     if c.real:
         from suptracker import metiers as MT
         ids = [m for (m,) in c.con.execute("SELECT met_id FROM core.onisep_metier ORDER BY met_id").fetchall()][::25]
@@ -315,7 +322,7 @@ def sm2(c: Ctx):
     return not bad and jobs > 0, f"{jobs} jobs; {bad[:3]}"
 
 
-NAMES = ("esc", "fmt", "salEur", "salCompteNote", "salSansChiffre", "salNom", "salNotes", "salDeQui", "salOuvert", "salOuverture", "salLien", "salSoldeCard", "salMille", "salDroitCard", "metierSalairesCard", "salTableau", "metierSalaireTile")
+NAMES = ("esc", "fmt", "salEur", "salCompteNote", "salSansChiffre", "salNom", "salNotes", "salDeQui", "salJeuneSeul", "salCouvre", "salDeux", "salCouvreDit", "salOuvert", "salOuverture", "salLien", "salSoldeCard", "salMille", "salDroitCard", "metierSalairesCard", "salTableau", "metierSalaireTile")
 
 
 def defs(js: str, names) -> str:
@@ -433,7 +440,7 @@ def sm4(c: Ctx):
     ign = [x.strip().removeprefix("**/").removeprefix("suptracker/").rstrip("/") for x in
            [*(ROOT / ".vercelignore").read_text().splitlines(), *((REPO / ".vercelignore").read_text().splitlines() if (REPO / ".vercelignore").exists() else [])]
            if x.strip() and not x.startswith("#")]
-    for table in (SM.EXCEPTIONS, SM.PREMIERES, SM.LIENS, SM.DEBUTANT, SM.SOLDES, SM.SOLDES_CATEGORIES, SM.DROIT):
+    for table in (SM.EXCEPTIONS, SM.PREMIERES, SM.LIENS, SM.DEBUTANT, SM.SOLDES, SM.SOLDES_CATEGORIES, SM.DROIT, SM.JEUNES_RETIRES):
         rel = table.relative_to(ROOT).as_posix()
         if any(fnmatch.fnmatch(rel, i) or rel.startswith(i + "/") for i in ign) or not table.exists():
             bad.append(f"{table.name} is not in the Vercel bundle")
@@ -446,8 +453,8 @@ def sm4(c: Ctx):
 def sm5(c: Ctx):
     missed = []
     crafted = Ctx(None, False, c.js) if c.real else c
-    FABRIQUES = (sm10, sm12, sm14, sm15, sm17, sm18, sm19)                               # the checks whose crafted cases are the ones written for the mutants
-    for chk in (sm10, sm12, sm13, sm14, sm15, sm16, sm17, sm18, sm19):                   # a check that already fails would « catch » every mutant
+    FABRIQUES = (sm10, sm12, sm14, sm15, sm17, sm18, sm19, sm20)                               # the checks whose crafted cases are the ones written for the mutants
+    for chk in (sm10, sm12, sm13, sm14, sm15, sm16, sm17, sm18, sm19, sm20):                   # a check that already fails would « catch » every mutant
         if not chk(crafted)[0]:
             missed.append(f"{chk.__name__} fails before any mutant")
     if not hausse_du_smic(crafted):
@@ -471,12 +478,13 @@ def sm5(c: Ctx):
         ("the exceptions ignored", "for_metier", "if lues and {p", "if False and {p", sm10),
         ("one common profession is enough to withhold", "for_metier", '{p["pcs"] for p in profs} <= lues', '{p["pcs"] for p in profs} & lues', sm10),
         ("the headline still sent", "for_metier", '"fourchette": {s: None for s in SECTEURS}', '"fourchette": x["fourchette"]', sm10),
-        ("the under-30 headline still sent", "for_metier", ', "fourchette_moins_30": None,', ",", sm10),
+        ("the under-30 headline still sent", "for_metier", '**_jeunes([]),', "", sm20),
         ("the professions of a withheld job dropped", "for_metier", '**x, "status": "autre_profession"', '**x, "professions": [], "status": "autre_profession"', sm10),
         ("every own-account profession of the family kept", "for_metier", 'if p["pcs"] == propre]', "]", sm10),
         ("the own-account sentence of a withheld job dropped", "for_metier", '[p for p in x["a_son_compte"] if p["pcs"] == propre]', "[]", sm10),
         ("424A keeps the file's short label", "for_metier", 'LIBELLES.get(p["pcs"], p["libelle"])', 'p["libelle"]', sm10),
-        ("the players' note dropped", "for_metier", 'if p["pcs"] in COMPTE_AUSSI else {}', 'if False else {}', sm10),
+        ("the players' note dropped", "for_metier", 'COMPTE_AUSSI.get(p["pcs"]) or note_moins_30(p)', 'note_moins_30(p)', sm10),
+        ("why a mean is not shown lost on the official chain", "for_metier", 'COMPTE_AUSSI.get(p["pcs"]) or note_moins_30(p)', 'COMPTE_AUSSI.get(p["pcs"])', sm20),
         ("every single profession read as the job's own name", "for_metier", 'and _nom(profs[0]["libelle"]) in', 'or _nom(profs[0]["libelle"]) in', sm10),
         ("the words « salariés » and the plural not set aside", "_nom", '(?<=\\w\\w)[sx]$', '(?<=\\w\\w)[z]$', sm10),
         ("both sectors not sent", "for_metier", 'x["ouverture"] = ouverture(met_id, profs)', 'x["ouverture"] = None', sm12),
@@ -495,7 +503,7 @@ def sm5(c: Ctx):
         ("said of a public figure", "for_metier", 'prives = [p for p in profs if p.get("prive")]', "prives = profs", sm14),
         ("the links ignored", "for_metier", "if ligne := liens().get(met_id):", "if ligne := None:", sm15),
         ("another job's salary back when the table is missing", "for_metier", "or not liens():", "or False:", sm15),
-        ("the under-30 figure of the lawyers sent", "_relie", '"moins_30": m30 if jeunes else None', '"moins_30": m30', sm15),
+        ("the under-30 figure of the lawyers sent", "_relie", '"moins_30": moins_30(s, c, m30) if jeunes else None', '"moins_30": m30', sm15),
         ("the under-30 column kept over nothing", "_relie", '"sans_moins_30": not jeunes', '"sans_moins_30": False', sm15),
         ("the other sector read", "_relie", "WHERE secteur = ? AND", "WHERE secteur <> ? AND", sm15),
         ("a job shown on half of its professions", "_relie", "if {r[0] for r in rows} != set(pcs):", "if not rows:", sm15),
@@ -538,6 +546,28 @@ def sm5(c: Ctx):
         ("the offices that answered not sent", "revenu_droit", 'r["reponses"] or None', "None", sm19),
         ("a hidden sentence announced under a military pay", "debutant", '("ok", "solde", "revenu")', '("ok", "revenu")', sm17),
         ("a hidden sentence announced under a legal income", "debutant", '("ok", "solde", "revenu")', '("ok", "solde")', sm17),
+        ("the under-30 mean of people in training sent", "moins_30", "return None if", "return valeur if", sm20),
+        ("without its table, every public under-30 mean sent", "moins_30", '(sect == "public" and retires is None) or ', "", sm20),
+        ("the private under-30 means lost with the table", "moins_30", '(sect == "public" and retires is None)', "retires is None", sm20),
+        ("the three professions withheld in the private file too", "moins_30", "(sect, pcs) in (retires or {})", "pcs in {p for _s, p in (retires or {})}", sm20),
+        ("the official chain sends it unread", "for_codes", '"moins_30": moins_30(sect, pcs, m30)', '"moins_30": m30', sm20),
+        ("a linked job sends it unread", "_relie", "moins_30(s, c, m30) if jeunes", "m30 if jeunes", sm20),
+        ("one profession's under-30 mean as the job's", "_jeunes", "len(tous) > 1 and", "False and", sm20),
+        ("the under-30 mean of a single profession lost", "_jeunes", "len(tous) > 1 and", "", sm20),
+        ("the under-30s of others given to an inspector", "_jeunes", "return None if s in sienne or", "return None if", sm20),
+        ("why an inspector has none not sent", "_jeunes", '**({"moins_30_retire": sienne} if sienne else {})', "", sm20),
+        ("the inspectors of a page without their profession", "_jeunes", 'any(p["pcs"] == r["pcs"] and p.get(r["secteur"]) for p in profs)', "True", sm20),
+        ("the job not named to the under-30s", "for_metier", "x.update(_jeunes(profs, met_id))", "", sm20),
+        ("the under-30s of others given to a conservateur", "_jeunes", 'p["pcs"] == propre and', 'False and', sm20),
+        ("his private range kept", "_jeunes", '{"fourchette_moins_30": None, "fourchette_moins_30_public": None, "moins_30_absent"', '{"fourchette_moins_30": _span(profs, "prive", "moins_30"), "fourchette_moins_30_public": None, "moins_30_absent"', sm20),
+        ("why a conservateur has none not sent", "_jeunes", ', "moins_30_absent": propre', "", sm20),
+        ("the line still read the day Insee has a figure", "_jeunes", 'all((p.get(s) or {}).get("moins_30") is None for s in SECTEURS)', "True", sm20),
+        ("two under-30 means out of three thrown away", "_jeunes", "for p in tous) == 1", "for p in tous) < len(tous)", sm20),
+        ("the private under-30s under the civil service", "_jeunes", '"fourchette_moins_30_public": un("public")', '"fourchette_moins_30_public": un("prive")', sm20),
+        ("the public under-30s not sent", "_jeunes", '"fourchette_moins_30_public": un("public")', '"fourchette_moins_30_public": None', sm20),
+        ("why a mean is not shown never said", "note_moins_30", 'return next((r["note"]', 'return next((None', sm20),
+        ("nor on a linked job", "_relie", 'COMPTE_AUSSI.get(p["pcs"]) or note_moins_30(p)', 'COMPTE_AUSSI.get(p["pcs"])', sm20),
+        ("the police officers' note lost on a linked job", "_relie", 'COMPTE_AUSSI.get(p["pcs"]) or note_moins_30(p)', 'note_moins_30(p)', sm20),
         ("name links not flagged", "for_codes", 'moins_sur = any(c.get("origine") not in (None, "onisep") for c in codes)', "moins_sur = False", sm2),
     ]
     # a function put back unchanged must pass its checks: else the harness, not the mutant, is what a check catches (31 December 2026: it was the case of several)
@@ -585,7 +615,7 @@ def sm5(c: Ctx):
     js = [
         ("the link of Insee's titles said to be the official tables'", lambda s: s.replace('x.lien === "insee"', "false", 1)),
         ("Insee's titles said of every job", lambda s: s.replace('x.lien === "insee"', "true", 1)),
-        ("the under-30 caveat over no column", lambda s: s.replace('${m30 ? " « Moins de 30 ans »', '${true ? " « Moins de 30 ans »', 1)),
+        ("the under-30 caveat over no column", lambda s: s.replace('${m30 || m30p ? " « Moins de 30 ans »', '${true ? " « Moins de 30 ans »', 1)),
         ("« une partie » said of the lawyers", lambda s: s.replace("x.qui_a_son_compte ? esc(x.qui_a_son_compte)", "false ? esc(x.qui_a_son_compte)", 1)),
         ("the own-account words unescaped", lambda s: s.replace("? esc(x.qui_a_son_compte)", "? x.qui_a_son_compte", 1)),
         ("a column of dashes for the under-30s withheld", lambda s: s.replace("m30 = priv && !x.sans_moins_30;", "m30 = priv;", 1)),
@@ -626,7 +656,7 @@ def sm5(c: Ctx):
         ("another job's figures unfolded", lambda s: s.replace('<details class="small sal-autre-liste"><summary>', '<div class="small sal-autre-liste"><summary>', 1)),
         ("the tile says « pas de salaire publié » for another job's figure", lambda s: s.replace('x.status === "autre_profession" ? (', 'x.status === "jamais" ? (', 1)),
         ("lowest and highest swapped", lambda s: s.replace("Le chiffre le plus bas : ${salNom(bas)}. Le plus haut : ${salNom(haut)}.", "Le chiffre le plus bas : ${salNom(haut)}. Le plus haut : ${salNom(bas)}.", 1)),
-        ("the profession not named in the tab", lambda s: s.replace('</p>` : "") + salDeQui(x);', '</p>` : "");', 1)),
+        ("the profession not named in the tab", lambda s: s.replace('</p>` : "") + salDeQui(x) + (seul', '</p>` : "") + (seul', 1)),
         ("the profession not named in the tile", lambda s: s.replace("`moyenne de la profession ${salNom(l[0])}`", '"moyennes par profession"', 1)),
         ("« lien moins sûr » dropped from the tile", lambda s: s.replace('(Insee)${x.moins_sur ? ", lien moins sûr" : ""}', "(Insee)", 1)),
         ("the professions without a figure dropped from a withheld page", lambda s: s.replace("${salCompteNote(x)}${salSansChiffre(x)}\n    <details", "${salCompteNote(x)}\n    <details", 1)),
@@ -640,8 +670,54 @@ def sm5(c: Ctx):
         ("« qui est un autre métier » dropped", lambda s: s.replace("${salNom(l[0])}, qui est un autre métier`", "${salNom(l[0])}`", 1)),
         ("the public figure under the private year", lambda s: s.replace("fonction publique en ${esc(an.public)}", "fonction publique en ${esc(an.prive)}", 1)),
         ("lowest and highest of two equal figures", lambda s: s.replace("l.length > 1 && v(bas) !== v(haut) ?", "l.length > 1 ?", 1)),
-        ("the under-30 line dropped from the tile", lambda s: s.replace('(o.s === "prive" ? m30 : "")).join("")', '"").join("")', 1)),
-        ("the public line dropped from the tile", lambda s: s.replace('[{ s: "prive" }, { s: "public" }]', '[{ s: "prive" }]', 1)),
+        ("the under-30 line dropped from the tile", lambda s: s.replace("+ jeunes(o.s, o.j)).join", ").join", 1)),
+        ("the public line dropped from the tile", lambda s: s.replace(', { s: "public", j: x.fourchette_moins_30_public }]', "]", 1)),
+        ("the private under-30s alone in the tile", lambda s: s.replace('{ s: "public", j: x.fourchette_moins_30_public }]', '{ s: "public" }]', 1)),
+        ("the private under-30s under the civil service's name in the tile", lambda s: s.replace('{ s: "public", j: x.fourchette_moins_30_public }]', '{ s: "public", j: x.fourchette_moins_30 }]', 1)),
+        ("the tile's under-30s without their sector", lambda s: s.replace("${nom(k)}, moins de 30 ans${an[k]", "Moins de 30 ans${an[k]", 1)),
+        ("the tile's public under-30s under the private year", lambda s: s.replace("moins de 30 ans${an[k] ? ` ${esc(an[k])}`", "moins de 30 ans${an.prive ? ` ${esc(an.prive)}`", 1)),
+        ("the public under-30s not said first", lambda s: s.replace("${moins(x.fourchette_moins_30_public)}", "", 1)),
+        ("the private under-30s not said first", lambda s: s.replace("${moins(x.fourchette_moins_30)}", "", 1)),
+        ("the only profession with an under-30 mean not named", lambda s: s.replace('const seul', 'const seul', 1).replace("+ (seul && `<p class=\"small sal-jeunes\">${seul}</p>`)", "", 1)),
+        ("its name unescaped", lambda s: s.replace("moins de 30 ans de la profession ${salNom(y[0])}.", "moins de 30 ans de la profession « ${y[0].libelle} ».", 1)),
+        ("its name dropped, the mean read as the job's", lambda s: s.replace("moins de 30 ans de la profession ${salNom(y[0])}. Ce chiffre", "moins de 30 ans. Ce chiffre", 1)),
+        ("its year taken from the other sector", lambda s: s.replace("en ${esc((x.annees || {})[s])} ; il n'est", "en ${esc((x.annees || {})[s === \"prive\" ? \"public\" : \"prive\"])} ; il n'est", 1)),
+        ("its sector's name exchanged", lambda s: s.replace('${s === "prive" ? "les salariés du privé" : "la fonction publique"} en', '${s !== "prive" ? "les salariés du privé" : "la fonction publique"} en', 1)),
+        ("the other professions' silence not said", lambda s: s.replace(" ; il n'est pas donné pour les autres professions.", ".", 1)),
+        ("the single mean dropped after a public range", lambda s: s.replace("seul = o.l.length > 1 ? salJeuneSeul(x, o.s) || ", 'seul = o.l.length > 1 ? ', 1)),
+        ("every profession's under-30s given for the one quoted", lambda s: s.replace("j = l.length === 1 ? (m != null ? [m, m] : null) : s", "j = s", 1)),
+        ("the under-30 column of the civil service dropped", lambda s: s.replace("const m30p = x.professions.some((p) => p.public && p.public.moins_30 != null)", "const m30p = false", 1)),
+        ("a column of dashes for the public under-30s", lambda s: s.replace("const m30p = x.professions.some((p) => p.public && p.public.moins_30 != null)", "const m30p = pub", 1)),
+        ("the public under-30 column without its year", lambda s: s.replace("moins de 30 ans (${esc(an.public)})</th>", "moins de 30 ans</th>", 1)),
+        ("the public under-30 cell without its year on a phone", lambda s: s.replace("moins de 30 ans (${esc(an.public)})`)", "moins de 30 ans`)", 1)),
+        ("the mean of all ages in the under-30 column", lambda s: s.replace("cell(p.public && p.public.moins_30,", "cell(p.public && p.public.moyenne,", 1)),
+        ("« tous âges » not said beside the under-30s", lambda s: s.replace('m30p ? "Fonction publique, tous âges" : "Fonction publique"', '"Fonction publique"', 1)),
+        ("« pas un salaire de premier emploi » not said of the civil service", lambda s: s.replace('${m30 || m30p ? " « Moins', '${m30 ? " « Moins', 1)),
+        ("the contract staff and the apprentices not said", lambda s: s.replace('" Dans la fonction publique, les fonctionnaires et les contractuels sont comptés, pas les apprentis."', '""', 1)),
+        ("the trainees of the private sector not said", lambda s: s.replace(" Dans le privé, les alternants et les stagiaires sont comptés.", "", 1)),
+        ("the trainees said on a public page", lambda s: s.replace("m30 && x.professions.some((p) => p.prive && p.prive.moins_30 != null)", "true", 1)),
+        ("the private under-30s without their year", lambda s: s.replace('Privé, moins de 30 ans${an.prive ? ` (${esc(an.prive)})` : ""}</th>', "Privé, moins de 30 ans</th>", 1)),
+        ("how many professions the range covers not said", lambda s: s.replace(", salCouvreDit(x)].filter", "].filter", 1)),
+        ("that said of a full range", lambda s: s.replace(" && n < l.length ? [{ s, n,", " ? [{ s, n,", 1)),
+        ("all the page's professions counted, not the sector's", lambda s: s.replace("sur: l.length }", "sur: x.professions.length }", 1)),
+        ("nor said after the first sentence of a sector", lambda s: s.replace("salJeuneSeul(x, o.s) || salCouvre(x, [o.s])", "salJeuneSeul(x, o.s) || []", 1)),
+        ("the sector counted not said", lambda s: s.replace("${salDeux(x) ? `Dans", "${false ? `Dans", 1)),
+        ("a sector named on a page that has one", lambda s: s.replace("${salDeux(x) ? `Dans", "${true ? `Dans", 1)),
+        ("the public range counted for the private one", lambda s: s.replace('return (s === "prive" ? x.fourchette_moins_30 : x.fourchette_moins_30_public) && n', "return x.fourchette_moins_30 && n", 1)),
+        ("the civil service's coverage left to the tile", lambda s: s.replace("return salCouvre(x).map((c, i)", 'return salCouvre(x, [(x.fourchette || {}).prive ? "prive" : "public"]).map((c, i)', 1)),
+        ("the coverage dropped from the tile", lambda s: s.replace("${quoi}${jeune}`", "${quoi}`", 1)),
+        ("the tile's coverage without its sector", lambda s: s.replace('${salDeux(x) ? ` (${c.s === "prive" ? "privé" : "public"})` : ""}', "", 1)),
+        ("the tile's two sectors exchanged in it", lambda s: s.replace('(${c.s === "prive" ? "privé" : "public"})', '(${c.s !== "prive" ? "privé" : "public"})', 1)),
+        ("the coverage of a range the tile does not show", lambda s: s.replace("ouv.length ? ouv.filter((o) => o.l.length > 1).map((o) => o.s) : undefined", "undefined", 1)),
+        ("why a conservateur has no under-30s not said", lambda s: s.replace("  if (a) return `La profession", "  if (false) return `La profession", 1)),
+        ("his profession unescaped", lambda s: s.replace("est ${salNom(a)}. L'Insee", "est « ${a.libelle} ». L'Insee", 1)),
+        ("one other profession called several", lambda s: s.replace('n > 1 ? "autres professions"', 'n > 0 ? "autres professions"', 1)),
+        ("the trainees of the private sector said beside a public column alone", lambda s: s.replace("${m30 && x.professions.some((p) => p.prive && p.prive.moins_30 != null)", "${pub && m30 && x.professions.some((p) => p.prive && p.prive.moins_30 != null)", 1)),
+        ("why an inspector has no under-30s not said", lambda s: s.replace("  if (p) return `La profession", "  if (false) return `La profession", 1)),
+        ("why, unescaped", lambda s: s.replace("est ${salNom(p)}. ${esc(p.note)}", "est « ${p.libelle} ». ${p.note}", 1)),
+        ("why a withheld page has none dropped from its fold", lambda s: s.replace("${un && l[0].note ?", "${false ?", 1)),
+        ("its fold's reason unescaped", lambda s: s.replace('un && l[0].note ? `<p class="small">${esc(l[0].note)}</p>`', 'un && l[0].note ? `<p class="small">${l[0].note}</p>`', 1)),
+        ("the contract staff said of the private sector", lambda s: s.replace('${m30p ? " Dans la fonction publique, les', '${true ? " Dans la fonction publique, les', 1)),
         ("the own-account note dropped", lambda s: s.replace("${lead}${salNotes(x)}${salCompteNote(x)}", "${lead}${salNotes(x)}", 1)),
         ("the other professions' fold open by default", lambda s: s.replace('<details class="small sal-autre-liste">', '<details open class="small sal-autre-liste">', 1)),
         ("« (Insee) » dropped from the tile", lambda s: s.replace("temps plein, ${de} (Insee)$", "temps plein, ${de}$", 1)),
@@ -654,7 +730,7 @@ def sm5(c: Ctx):
         ("the profession not named in the first sentence", lambda s: s.replace("${fin}, pour la profession ${salNom(o.l[0])}", "${fin}", 1)),
         ("the public figure under the private year in the first sentence", lambda s: s.replace("an: (x.annees || {})[s]", "an: (x.annees || {}).prive", 1)),
         ("a sector called by the other's name", lambda s: s.replace('ou: s === "prive" ?', 'ou: s !== "prive" ?', 1)),
-        ("the under-30 figure after the public sector", lambda s: s.replace('jeunes = o.s === "prive" && m30', 'jeunes = o.s === "public" && m30', 1)),
+        ("the under-30 figures not said in the first sentences", lambda s: s.replace("pour la profession ${salNom(o.l[0])}.${jeunes}", "pour la profession ${salNom(o.l[0])}.", 1)),
         ("lowest and highest swapped in the first sentence", lambda s: s.replace("plus bas : ${salNom(o.l[0])}. Le plus haut : ${salNom(o.l[1])}", "plus bas : ${salNom(o.l[1])}. Le plus haut : ${salNom(o.l[0])}", 1)),
         ("the table's other professions not said", lambda s: s.replace("x.professions.some((p) => !dits.has(p)) ?", "false ?", 1)),
         ("the tile back to the private figure first", lambda s: s.replace("(ouv.length ? ouv : [", "(false ? ouv : [", 1)),
@@ -681,6 +757,8 @@ def sm5(c: Ctx):
         ("who is not counted dropped", lambda s: s.replace('<p class="muted small">${champ}</p>', "", 1)),
         ("the gendarmes' page asking what the soldiers earn", lambda s: s.replace('les ${gend ? "gendarmes" : "militaires"} ?</h2>', "les militaires ?</h2>")),
         ("the gendarmes said to be of the armed forces", lambda s: s.replace('${gend ? "de la gendarmerie" : "des armées"}, en', "des armées, en", 1)),
+        ("the mean's scope said of the median too", lambda s: s.replace('(l.length > 1 ? "Sont comptés', '(l.length ? "Sont comptés', 1)),
+        ("two means said to have two scopes", lambda s: s.replace('(l.length > 1 ? "Sont comptés', '(l.length > 9 ? "Sont comptés', 1)),
         ("the rounding not said", lambda s: s.replace(" Montants arrondis à l'euro.", "", 1)),
         ("the defence service not cited", lambda s: s.replace("ministère des Armées, Observatoire économique de la défense. ${source}", "ministère des Armées. ${source}", 1)),
         ("the ministry's source without its link", lambda s: s.replace('${salLien(x.url, "« La rémunération des personnels militaires des armées en 2023 »")}', "« La rémunération des personnels militaires des armées en 2023 »\u00a0↗", 1)),
@@ -818,11 +896,36 @@ def sm5(c: Ctx):
         ("a lawyer added", lambda t: t + "MET.33,avocat/e,Avocats,office,2024,1,1,1,1,oui,oui,,x,2026-12-31\n"),
         ("the table empty", lambda t: t.split("\n", 1)[0] + "\n"),
         ("the table missing", lambda t: None)]
+    retires = [
+        ("the inspectors' jobs taken out of the line", lambda t: t.replace("MET.59 MET.7987", "")),
+        ("one inspector left out", lambda t: t.replace("MET.59 MET.7987", "MET.59")),
+        ("two doctoral students out of five", lambda t: t.replace("quatre sur cinq", "deux sur cinq")),
+        ("another day of reading", lambda t: t.replace(",2026-12-31", ",2027-12-31", 1)),
+        ("the pupil inspectors' line taken out", lambda t: re.sub(r"(?m)^333B,.*\n", "", t)),
+        ("the doctoral students' line taken out", lambda t: re.sub(r"(?m)^342H,.*\n", "", t)),
+        ("the sage-femmes' under-30s withheld", lambda t: t + "431E,public,Sages-femmes salariées,Sage-femme,Une note.,,Une raison inventée de plus de six mots.,Insee,2026-12-31\n"),
+        ("a line on the private sector", lambda t: t.replace("343A,public,", "343A,prive,")),
+        ("the reason printed changed", lambda t: t.replace("Les élèves inspecteurs y sont comptés", "Les élèves inspecteurs n'y sont pas comptés")),
+        ("an invented title of Insee", lambda t: t.replace(",Doctorant,", ",Jeune chercheur,")),
+        ("a headcount changed in the reason", lambda t: t.replace("762 emplois", "726 emplois")),
+        ("the table empty", lambda t: t.split("\n", 1)[0] + "\n"),
+        ("the table missing", lambda t: None)]
+    absents = [
+        ("the conservateur's line taken out", lambda t: re.sub(r"(?m)^MET\.692,.*\n", "", t)),
+        ("a préfet added, whom no title names", lambda t: t + "MET.7928,préfet/ète,331A,Préfet,Une raison inventée de plus de six mots.,\"Insee, PCS-ESE 2017, titres de professions\",2026-12-31\n"),
+        ("another profession given to the pompier", lambda t: t.replace("pompier/ère,533A,", "pompier/ère,531C,")),
+        ("an invented title of Insee for the private investigator", lambda t: t.replace(",Enquêteur privé,", ",Détective,")),
+        ("the reason of a line taken out", lambda t: t.replace("Le titre porte le nom du métier.,", ",")),
+        ("a line without its date", lambda t: t.replace(",2026-12-31", ",", 1)),
+        ("the table empty", lambda t: t.split("\n", 1)[0] + "\n"),
+        ("the table missing", lambda t: None)]
     autre, gardes = crafted.tmp / "table.csv", set(RETIRES)
     lignes = [("EXCEPTIONS", SM.exceptions, sm10, *x) for x in tables] + [("PREMIERES", SM.premieres, sm12, *x, set()) for x in seconde] \
         + [("LIENS", SM.liens, sm15, *x, set()) for x in relies] + [("LIENS", SM.liens, sm16, *x, set()) for x in mots] \
         + [("DEBUTANT", SM.debutants, sm17, *x, set()) for x in debuts] + [("SOLDES_CATEGORIES", SM.soldes, sm18, *x, set()) for x in cats] \
-        + [("SOLDES", SM.soldes, sm18, *x, set()) for x in grades] + [("DROIT", SM.droit, sm19, *x, set()) for x in offices]
+        + [("SOLDES", SM.soldes, sm18, *x, set()) for x in grades] + [("DROIT", SM.droit, sm19, *x, set()) for x in offices] \
+        + [("JEUNES_RETIRES", SM.jeunes_retires, sm20, *x, set()) for x in retires] \
+        + [("JEUNES_ABSENTS", SM.jeunes_absents, sm20, *x, set()) for x in absents]
     for attr, lue, chk, name, mut, plus in lignes:
         vrai = getattr(SM, attr)
         t = vrai.read_text(encoding="utf-8")
@@ -860,7 +963,7 @@ def sm5(c: Ctx):
             continue
         c.js = crafted.js = m
         try:
-            caught = not (sm3(c)[0] and sm18(crafted)[0] and sm19(crafted)[0] and sm17(crafted)[0] and sm11(c)[0] and sm4(c)[0] and sm14(crafted)[0] and sm15(crafted)[0] and sm8(c)[0])        # the cheapest first: SM8 reads the warehouse
+            caught = not (sm3(c)[0] and sm20(crafted)[0] and sm18(crafted)[0] and sm19(crafted)[0] and sm17(crafted)[0] and sm11(c)[0] and sm4(c)[0] and sm14(crafted)[0] and sm15(crafted)[0] and sm8(c)[0])        # the cheapest first: SM8 reads the warehouse
         except Exception:  # noqa: BLE001
             caught = True
         finally:
@@ -1205,8 +1308,8 @@ def sm10(c: Ctx):
                 ref, b = SM.for_codes(c.con, _codes_v("V0Z60")), SM.for_metier(c.con, "MET.1", _codes_v("V0Z60"), ("infirmier",))
                 if b["status"] != want:
                     bad.append(f"read with {sorted(lues)}: {b['status']}, not {want}")
-                figures = (b["fourchette"]["prive"], b["fourchette"]["public"], b["fourchette_moins_30"])
-                if want == "ok" and figures != (ref["fourchette"]["prive"], ref["fourchette"]["public"], ref["fourchette_moins_30"]):
+                figures = (b["fourchette"]["prive"], b["fourchette"]["public"], b["fourchette_moins_30"], b["fourchette_moins_30_public"])
+                if want == "ok" and figures != (ref["fourchette"]["prive"], ref["fourchette"]["public"], ref["fourchette_moins_30"], ref["fourchette_moins_30_public"]):
                     bad.append("an exception that does not hold changed a figure")
                 if want != "ok" and any(figures):
                     bad.append("a headline sent for another job's profession")
@@ -1306,7 +1409,8 @@ def sm10(c: Ctx):
             continue
         if mid in courts and mid not in NIVEAU_LUS and all(p[0] in "23" and p[:3] != "354" for p in reached):
             bad.append(f"{mid} {nom}: entered below bac + 3, under the salary of managers alone, never read")
-        if (b["fourchette"], b["fourchette_moins_30"]) != (ref["fourchette"], ref["fourchette_moins_30"]):
+        sans = "fourchette_moins_30_public" if any(mid in ids for ids in JEUNES_SIENS.values()) else None      # its own profession's is not shown: none of the others' (SM20)
+        if any(b[k] != (None if k == sans or mid in JEUNES_ABSENTS_LUS and k != "fourchette" else ref[k]) for k in ("fourchette", "fourchette_moins_30", "fourchette_moins_30_public")):
             bad.append(f"{mid} {nom}: a figure changed")
         if [p["libelle"] for p in b["professions"] if p["pcs"] != "424A"] != [p["libelle"] for p in ref["professions"] if p["pcs"] != "424A"]:
             bad.append(f"{mid} {nom}: a label changed")
@@ -1322,13 +1426,20 @@ def sm10(c: Ctx):
     return not bad and n > 900, f"{n} jobs, {len(vus)} withheld; {bad[:3]}"
 
 
-def _prof(pcs, lib, moy, m30=None, public=None, note=None):
+def _prof(pcs, lib, moy, m30=None, public=None, note=None, public30=None):
     p = {"pcs": pcs, "libelle": lib}
     if moy is not None:
         p["prive"] = {"annee": 2025, "moyenne": moy, "moins_30": m30, "eqtp": 10}
     if public is not None:
-        p["public"] = {"annee": 2024, "moyenne": public, "moins_30": None, "eqtp": 10}
+        p["public"] = {"annee": 2024, "moyenne": public, "moins_30": public30, "eqtp": 10}
     return {**p, **({"note": note} if note else {})}
+
+
+def jeunes_du_metier(profs: list, s: str) -> list | None:
+    """This red team's own rule: the lowest and the highest under-30 mean of the sector; none when several professions share a single one."""
+    des = [p[s].get("moins_30") for p in profs if p.get(s)]
+    lus = sorted(x for x in des if x is not None)
+    return [lus[0], lus[-1]] if lus and (len(lus) > 1 or len(des) == 1) else None
 
 
 def _bloc(profs, status="ok", **kw):
@@ -1338,7 +1449,7 @@ def _bloc(profs, status="ok", **kw):
     return {"status": status, "moins_sur": False, "professions": profs, "sans_chiffre": [],
             "a_son_compte": [{"pcs": "312A", "libelle": "Avocats libéraux"}] if status == "ok" else [],
             "annees": {"prive": 2025, "public": 2024}, "fourchette": {"prive": span("prive"), "public": span("public")},
-            "fourchette_moins_30": span("prive", "moins_30"), **kw}
+            "fourchette_moins_30": status == "ok" and jeunes_du_metier(profs, "prive") or None, "fourchette_moins_30_public": status == "ok" and jeunes_du_metier(profs, "public") or None, **kw}
 
 
 @check("SM11 whose salary, on the page and in the tile: another job's figure folded, the profession named, the players said, all escaped")
@@ -1611,7 +1722,7 @@ def _brut(x: str) -> list[str]:
     return re.findall(r"[a-z]+", unicodedata.normalize("NFKD", (x or "").replace("œ", "oe")).encode("ascii", "ignore").decode().lower())
 
 
-SERVIES = ("data/metiers/soldes_metiers.csv", "data/metiers/soldes_categories.csv", "data/metiers/revenus_droit.csv", "data/metiers/salaires_exceptions.csv", "data/metiers/salaires_premieres.csv", "data/metiers/salaires_liens.csv", "data/metiers/salaires_debutant.csv", "data/apres/paires.csv", "data/apres/acces.csv", "data/embauches/metiers.json")
+SERVIES = ("data/metiers/salaires_moins_30_absents.csv", "data/metiers/salaires_moins_30_retires.csv", "data/metiers/soldes_metiers.csv", "data/metiers/soldes_categories.csv", "data/metiers/revenus_droit.csv", "data/metiers/salaires_exceptions.csv", "data/metiers/salaires_premieres.csv", "data/metiers/salaires_liens.csv", "data/metiers/salaires_debutant.csv", "data/apres/paires.csv", "data/apres/acces.csv", "data/embauches/metiers.json")
 
 
 def tables_ailleurs(avant: str = "") -> list:
@@ -1622,7 +1733,7 @@ from suptracker import config
 from suptracker import apres, embauches, salaires_metier as SM
 import json
 n = {{}}
-for k, f in (("exceptions", SM.exceptions), ("premieres", SM.premieres), ("liens", SM.liens), ("debutants", SM.debutants), ("soldes", lambda: [m for m, r in SM.soldes().items() if r["lignes"]]), ("droit", SM.droit), ("paires", apres.paires), ("acces", apres.acces), ("embauches", embauches._donnees)):
+for k, f in (("exceptions", SM.exceptions), ("premieres", SM.premieres), ("liens", SM.liens), ("debutants", SM.debutants), ("soldes", lambda: [m for m, r in SM.soldes().items() if r["lignes"]]), ("droit", SM.droit), ("jeunes_retires", lambda: SM.jeunes_retires() or {{}}), ("jeunes_absents", SM.jeunes_absents), ("paires", apres.paires), ("acces", apres.acces), ("embauches", embauches._donnees)):
     try:
         n[k] = len(f())
     except OSError:
@@ -1633,7 +1744,7 @@ print(json.dumps(n))"""
     if r.returncode:
         return [r.stderr[-200:]]
     n = json.loads(r.stdout)
-    return [k for k in ("exceptions", "premieres", "liens", "debutants", "soldes", "droit", "paires", "acces", "embauches") if not n.get(k)]
+    return [k for k in ("exceptions", "premieres", "liens", "debutants", "soldes", "droit", "jeunes_retires", "jeunes_absents", "paires", "acces", "embauches") if not n.get(k)]
 
 
 def docker_manque(docker: str, ignore: str) -> list:
@@ -1789,7 +1900,7 @@ def sm15(c: Ctx):
     def lu(mid, b, fichier, compte, officiels):                         # compte, officiels: {profession: its official name}, own account and salaried
         s, codes = LIENS_LUS[mid]
         want = {p: fichier[p] for p in codes.split()}
-        jeunes = lambda p: None if p == "312A" else want[p].get("moins_30")  # noqa: E731
+        jeunes = lambda p: None if p == "312A" or (s == "public" and p in JEUNES_RETIRES_LUS) else want[p].get("moins_30")  # noqa: E731
         got = {p["pcs"]: (p.get(s) or {}) for p in b["professions"]}
         autre = "public" if s == "prive" else "prive"
         if b["status"] != "ok" or set(got) != set(want) or any(p.get(autre) for p in b["professions"]) or b["fourchette"][autre] or b.get("ouverture"):
@@ -1798,8 +1909,8 @@ def sm15(c: Ctx):
             return f"{mid}: a figure is not Insee's"
         if {p["pcs"]: p["libelle"] for p in b["professions"]} != {p: officiels.get(p) for p in want}:
             return f"{mid}: not the official name, {[p['libelle'] for p in b['professions']]}"
-        tous, js = sorted(v["tous"] for v in want.values()), sorted(x for x in map(jeunes, want) if x is not None and s == "prive")
-        if b["fourchette"][s] != [tous[0], tous[-1]] or b["fourchette_moins_30"] != ([js[0], js[-1]] if js else None) or b["annees"][s] != next(iter(want.values()))["annee"]:
+        tous, js = sorted(v["tous"] for v in want.values()), jeunes_du_metier([{s: {"moins_30": jeunes(p)}} for p in want], s)
+        if b["fourchette"][s] != [tous[0], tous[-1]] or (b["fourchette_moins_30"], b["fourchette_moins_30_public"]) != ((js, None) if s == "prive" else (None, js)) or b["annees"][s] != next(iter(want.values()))["annee"]:
             return f"{mid}: the range"
         if [p["pcs"] for p in b["professions"]] != sorted(want, key=lambda p: (-(want[p].get("eqtp") or 0), p)):
             return f"{mid}: the order"
@@ -1873,7 +1984,7 @@ def sm15(c: Ctx):
     if out is not None:
         if "lien métier-profession : liste des titres de métiers de l'Insee, lue à la main par SupCompass pour ce métier.</p>" not in out[0] or "Dares" in out[0] or "titres de métiers" in out[1] or "Dares" not in out[1]:
             bad.append("where the link comes from")
-        if "moins de 30 ans</th>" in out[0] or 'data-label="Privé, moins de 30 ans"' in out[0] or "moins de 30 ans</th>" not in out[1]:
+        if "moins de 30 ans" in out[0] or ">Privé, moins de 30 ans (2025)</th>" not in out[1] or 'data-label="Privé, moins de 30 ans (2025)"' not in out[1]:
             bad.append("the under-30 column")
         if "oins de 30 ans" in out[0] + out[2] or "« Moins de 30 ans » est une tranche d'âge" not in out[1]:
             bad.append("the under-30 caveat")
@@ -2160,7 +2271,10 @@ def mots_solde(cats: tuple, origine: str | None, precisions: list[str], voies: l
     if not cats:
         return [titre, "La solde (le salaire d'un militaire) dépend du grade. La fiche de l'Onisep ne précise pas le grade de ce métier : nous n'affichons pas de chiffre."]
     ens, nom, an, moy, med, d1, d9 = CATEGORIES_LUES[cats[0]]
-    armees = ["Sont comptés les militaires affectés en France, outre-mer compris, toute l'année. Les gendarmes, les élèves et les volontaires ne sont pas comptés. "
+    # « toute l'année » is the scope of the mean alone (SOLDES_SOURCE): beside a median and deciles, the page says it of the mean only
+    portee = ("Sont comptés les militaires affectés en France, outre-mer compris, toute l'année." if len(cats) == 2 else
+              "Sont comptés les militaires affectés en France, outre-mer compris. Pour la moyenne, ce sont ceux qui y étaient affectés toute l'année.")
+    armees = [f"{portee} Les gendarmes, les élèves et les volontaires ne sont pas comptés. "
               "La direction générale de l'armement (DGA) et le contrôle général des armées (CGA) non plus.",
               "Source : ministère des Armées, Observatoire économique de la défense. « La rémunération des personnels militaires des armées en 2023 » ↗, Ecodef Statistiques n° 266, "
               "figures 1 à 3. Données mises en ligne en août 2025 (licence ouverte 2.0)."]
@@ -2405,6 +2519,364 @@ def sm19(c: Ctx):
         if re.search(r"par mois|/ ?12|vous gagn", carte + tuile) or phrases_longues(mots):
             bad.append(f"{m}: a month, a promise, or over 30 words {phrases_longues(mots)[:1]}")
     return not bad, f"{len(rows)} professions{', read again in the report' if c.documents else ''}; {bad[:3]}"
+
+
+# The under-30 means of the civil service that are not shown, read on 31 December 2026 against Insee's titles: {profession: (Insee's title for the people in
+# training, the words printed)}. The scope of the file leaves the apprentices and the hospital interns out; these are paid as agents.
+JEUNES_RETIRES_LUS = {
+    "333B": ("Inspecteur (élève / divisionnaire / principal) des douanes, des impôts, du Trésor", "Les élèves inspecteurs y sont comptés : le chiffre des moins de 30 ans n'est donc pas montré."),
+    "342H": ("Doctorant", "Ce sont des doctorants : ils préparent leur thèse. Le chiffre des moins de 30 ans n'est donc pas montré."),
+    "343A": ("Elève conseiller d'orientation", "Des personnes encore en formation à cette profession y sont comptées : le chiffre des moins de 30 ans n'est donc pas montré.")}
+# Read too, and kept: Insee's title for a student or a trainee, and why the under-30 mean stays that of people at work.
+JEUNES_GARDES = {
+    "344A": ("Médecin interne (des hôpitaux) si salarié", "Insee's scope for this file leaves the interns out"),
+    "421B": ("Elève maître", "a trainee teacher takes classes, on the teachers' pay scale; 34,012 full-time jobs under 30"),
+    "422C": ("Etudiant (ENNA : Ecole Normale Nationale d'Apprentissage)", "these schools closed long ago"),
+    "422E": ("Etudiant maître d'internat (surveillant)", "a student who does the very job"),
+    "431F": ("Elève infirmier (hors bloc opératoire et anesthésie)", "a student nurse is not paid as an agent; 53,123 full-time jobs under 30"),
+    "434B": ("Elève assistant (e) social (e)", "a student is not paid as an agent, an apprentice is out of the scope"),
+    "434D": ("Elève éducateur", "a student is not paid as an agent, an apprentice is out of the scope"),
+    "526A": ("Elève aide soignant", "a student is not paid as an agent; 31,297 full-time jobs under 30")}
+# The jobs whose OWN profession is withheld while others of the page have a figure (31 December 2026): no range at all, and why.
+POLICIERS = "Les policiers adjoints y sont comptés aussi."                 # 531A
+JEUNES_SIENS = {"333B": ["MET.59", "MET.7987"]}
+# The jobs whose OWN profession has no under-30 mean at Insee, in either sector: no range of the others' (same day). Read by hand: one of Insee's titles of
+# that profession carries the job's name, and none of a profession of the page that has such a mean does.
+JEUNES_ABSENTS_LUS = {
+    "MET.71": ("533B", "Garde chasse | Garde pêche | Garde du littoral | Garde rivière"), "MET.163": ("431C", "Puéricultrice (sauf auxiliaire)"),
+    "MET.484": ("534B", "Convoyeur de fonds"), "MET.544": ("376D", "Directeur d'agence (banque)"), "MET.572": ("533A", "Sapeur-pompier (collectivités locales)"),
+    "MET.692": ("351A", "Conservateur du patrimoine (archives, bibliothèques, musées, Etat, coll. loc.)."), "MET.715": ("342F", "Chargé de recherche (recherche publique)"),
+    "MET.817": ("534B", "Enquêteur privé"), "MET.926": ("531C", "Surveillant <administration pénitentiaire>")}
+# Named by such a title too, and left as they are, with the reason.
+JEUNES_ABSENTS_LAISSES = {
+    "MET.874": "« Souffleur de verre au chalumeau » is another technique than the blowpipe, and 637B, which the page does not reach, names both",
+    "MET.560": "two professions name the blowtorch, 637A and 637B, and the page reaches only the first",
+    "MET.183": "both of its professions are its own (linked by hand), and one has a mean", "MET.34": "the same", "MET.428": "the same"}
+EN_FORMATION = re.compile(r"stagiaire|\b[ée]l[èe]ves?\b|[ée]tudiant|doctorant|th[ée]sard|apprenti\b|\binterne\b", re.I)
+
+
+def own_jeunes(d: Path) -> dict:
+    """{profession: (the mean of its under-30s, their full-time jobs)} of the civil service, this red team's own parse of Insee's newest file."""
+    f = max(d.glob("*DS_DERA_PUBLIC_ANNUEL_*_data.csv.gz"), key=lambda p: int(re.search(r"ANNUEL_(\d{4})_data", p.name).group(1)))
+    lus: dict = {}
+    for r in csv.DictReader(io.StringIO(gzip.decompress(f.read_bytes()).decode("utf-8-sig")), delimiter=";"):
+        if r["AGE"] == "Y_LT30" and r["OBS_VALUE"] and re.fullmatch(r"\d{3}[A-Z]", r["PCS_ESE"]) and {r[k] for k in ("CIVILSERVANT_STATUS", "PUBLIC_LEGAL_FORM", "QUANTILE", "SEX", "WKTIME")} == {"_T"}:
+            lus.setdefault(r["PCS_ESE"], {})[r["DERA_MEASURE"]] = float(r["OBS_VALUE"])
+    return {p: (v[SM.MEASURE], v.get(SM.HEADCOUNT)) for p, v in lus.items() if SM.MEASURE in v}
+
+
+def titres_insee(dossier: Path) -> dict:
+    """{profession: its titles}, from Insee's public list (api.insee.fr, metadonnees/nomenclature/pcsese2017/postes), never committed."""
+    f = dossier / "pcsese2017.json"
+    if not f.exists():
+        return {}
+    return {x["code"].upper(): [html.unescape(re.sub(r"<[^>]+>", "", t)).strip() for k in ("contenuCentral", "contenuLimite") for t in re.split(r"</p>|</li>", x.get(k) or "") if re.sub(r"<[^>]+>", "", t).strip()]
+            for x in json.loads(f.read_text(encoding="utf-8")) if len(x["code"]) == 4}
+
+
+def argent(x: float) -> str:
+    return f"{int(x + 0.5):,} €".replace(",", " ")
+
+
+def nomme(x: str) -> str:
+    """The page's text as read, its no-break spaces made plain."""
+    return tout_le_texte(x.replace("&lt;img src=x onerror=alert(1)&gt;", "X"))
+
+
+PREMIER_EMPLOI = "« Moins de 30 ans » est une tranche d'âge, pas un salaire de premier emploi."
+QUI_PRIVE = "Dans le privé, les alternants et les stagiaires sont comptés."
+QUI_PUBLIC = "Dans la fonction publique, les fonctionnaires et les contractuels sont comptés, pas les apprentis."
+
+
+def page_jeunes(b: dict, carte: str, tuile: str) -> list[str]:
+    """What is wrong with the under-30 figures of ONE page, against its own professions."""
+    bad, txt, t, parts, couverts = [], nomme(carte), nomme(tuile), [], []
+    siens, absent, ouverts = b.get("moins_30_retire") or {}, b.get("moins_30_absent"), [o["secteur"] for o in b.get("ouverture") or []]
+    deux, ou = all(any(p.get(s) for p in b["professions"]) for s in ("prive", "public")), {"prive": "dans le privé", "public": "dans la fonction publique"}
+    autres = {n: f" Le tableau donne celui d'{'autres professions' if n > 1 else 'une autre profession'}." if n else "" for n in range(len(b["professions"]) + 1)}
+    avant = txt.split("Profession Privé")[0].split("Profession Fonction")[0]
+    if absent:                                                             # Insee has no such mean for its own profession: named, before the table
+        p = next(p for p in b["professions"] if p["pcs"] == absent)
+        n = sum(any(q.get(s) and q[s].get("moins_30") is not None for s in ou) for q in b["professions"])
+        dit = f"La profession de ce métier est « {nomme(html.escape(p['libelle'], quote=False))} ». L'Insee ne publie pas de chiffre pour ses moins de 30 ans.{autres[n]}"
+        if dit not in avant or any(p.get(s) and p[s].get("moins_30") is not None for s in ou):
+            bad.append(f"Insee has nothing for the job's own profession, and the page does not say it: {dit[:60]}")
+    elif "L'Insee ne publie pas de chiffre pour ses moins de 30 ans" in txt:
+        bad.append("Insee said to have no figure")
+    for s, nom in sorted((("prive", "Privé"), ("public", "Fonction publique")), key=lambda x: ouverts.index(x[0]) if x[0] in ouverts else 0):
+        ont = [p for p in b["professions"] if p.get(s) and p[s].get("moins_30") is not None]
+        col, an = f"{nom}, moins de 30 ans ({b['annees'][s]})", b["annees"][s]
+        cellules = [nomme(x) for x in re.findall(r'data-label="' + re.escape(col) + r'">(.*?)</td>', carte)]
+        voulu = [argent(p[s]["moins_30"]) if p.get(s) and p[s].get("moins_30") is not None else "—" for p in b["professions"]]
+        if s == "public" and (cellules != (voulu if ont else []) or (f"<th class=\"num\">{col}</th>" in carte) != bool(ont) or (f"Fonction publique, tous âges ({an})</th>" in carte) != bool(ont)):
+            bad.append(f"the {s} column: {cellules}, not {voulu if ont else 'none'}")
+        if s == "prive" and ont and (cellules != voulu or f'<th class="num">{col}</th>' not in carte):
+            bad.append(f"the {s} column: {cellules}, not {voulu}")
+        dits = {o["secteur"]: o["pcs"] for o in b.get("ouverture") or []}.get(s)
+        une = next(p for p in b["professions"] if p["pcs"] == dits[0]) if dits and len(dits) == 1 else None
+        m = jeunes_du_metier([une] if une else b["professions"], s) if b["status"] == "ok" and s not in siens and not absent else None
+        tous, devant = [p for p in b["professions"] if p.get(s)], s in ouverts if ouverts else s == ("prive" if (b["fourchette"] or {}).get("prive") else "public")
+        if m and une is None and len(ont) < len(tous):                     # a range that leaves professions out: how many of THIS sector's it covers
+            parts.append(f"{'Dans' + ou[s][4:] + ', ' + ('il' if parts else 'le chiffre des moins de 30 ans') if deux and not ouverts else 'Le chiffre des moins de 30 ans'} est donné pour {len(ont)} des {len(tous)} professions.")
+            couverts.append(f"{len(ont)}{'' if couverts else ' professions'} sur {len(tous)}{(' (privé)' if s == 'prive' else ' (public)') if deux else ''}")
+        if s in siens:                                                     # its own profession is the one not shown: named, with the reason, before the table
+            p = next(p for p in b["professions"] if p["pcs"] == siens[s])
+            dit = f"La profession de ce métier est « {nomme(html.escape(p['libelle'], quote=False))} ». {p['note']}{autres[len(ont)]}"
+            if dit not in avant or p[s].get("moins_30") is not None:
+                bad.append(f"the job's own profession is not shown, and the page does not say it: {dit[:60]}")
+        ligne = re.findall(rf"{nom}, moins de 30 ans {an} ((?:\d[\d ]*(?: à )?)+€)", t)
+        if ligne != ([argent(m[0]) if argent(m[0]) == argent(m[1]) else f"{argent(m[0])[:-2]} à {argent(m[1])}"] if m else []) or (f"{nom}, moins" in t) != bool(m):
+            bad.append(f"the tile's {s} line: {ligne}, for {m}")
+        if m is None and len(ont) == 1 and b["status"] == "ok" and s not in siens:        # never the job's: named, or in the table alone
+            seule = f"{argent(ont[0][s]['moins_30'])} net par mois en moyenne pour les moins de 30 ans de la profession « {nomme(html.escape(ont[0]['libelle'], quote=False))} ». " \
+                    f"Ce chiffre porte sur {'les salariés du privé' if s == 'prive' else 'la fonction publique'} en {an} ; il n'est pas donné pour les autres professions."
+            if (seule in txt) != (devant and une is None and not absent):
+                bad.append(f"one profession's {s} under-30s: {seule[:70]}")
+    dites = re.findall(r"(?:Dans (?:le privé|la fonction publique), (?:le chiffre des moins de 30 ans|il)|Le chiffre des moins de 30 ans) est donné pour \d+ des \d+ professions\.", txt)
+    if dites != parts or len(re.findall(r"donné pour \d+ des", txt)) != len(parts):
+        bad.append(f"how many professions the range covers: {dites}, not {parts}")
+    if re.findall(r"Moins de 30 ans : ([^.]*)\.", t) != ([", ".join(couverts)] if couverts else []):
+        bad.append(f"how many the tile's range covers: not {couverts}")
+    if couverts and not ouverts and f"moyennes de {len(b['professions'])} professions (Insee)" not in t:       # short, and the count of the whole page kept
+        bad.append("the tile's professions not counted")
+    if (QUI_PRIVE in txt) != any(p.get("prive") and p["prive"].get("moins_30") is not None for p in b["professions"]):
+        bad.append("who the private under-30s are")
+    j = any(p.get("public") and p["public"].get("moins_30") is not None for p in b["professions"])
+    if (QUI_PUBLIC in txt) != j or j and PREMIER_EMPLOI not in txt:
+        bad.append("what the under-30 figure is")
+    return bad
+
+
+@functools.lru_cache(maxsize=1)
+def insee_et_onisep() -> tuple[frozenset, dict]:
+    """(the professions with an under-30 mean in one of Insee's two files, {job: its name in Onisep's file})."""
+    d = ROOT / "data" / "salaires"
+    return frozenset(p for pre in SM.SECTEURS.values() for p, v in own_sector(d, pre).items() if v.get("moins_30") is not None), {m: x[0] for m, x in phrases_onisep()[0].items()}
+
+
+def table_absents(c: Ctx) -> list[str]:
+    """The jobs whose own profession has no under-30 mean at Insee: the lines read, and Insee's silence read again in both files."""
+    with open(SM.JEUNES_ABSENTS, encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    bad = [] if {r["met_id"]: (r["pcs"], r["titre_insee"]) for r in rows} == JEUNES_ABSENTS_LUS and len(rows) == len(JEUNES_ABSENTS_LUS) else ["the jobs whose own profession has no under-30 mean, or their titles, are not the ones read"]
+    ont, noms = insee_et_onisep()
+    titres = titres_insee(c.documents) if c.documents else {}
+    for r in rows:
+        if r["nom"].strip() != noms[r["met_id"]] or r["pcs"] in ont or len(r["raison"].split()) < 6 or r["source"] != "Insee, PCS-ESE 2017, titres de professions" or r["date"] != "2026-12-31":
+            bad.append(f"{r['met_id']}: its name, its reason, its source, or a figure at Insee after all")
+        if titres and not set(r["titre_insee"].split(" | ")) <= set(titres[r["pcs"]]):
+            bad.append(f"{r['met_id']}: not a title of {r['pcs']}")
+    return bad
+
+
+def absents_oublies(c: Ctx, pages: dict, noms: dict) -> list[str]:
+    """Insee's titles against the jobs' own names: a page that shows the under-30s of others while the title that carries its job's whole name is of a
+    profession without any, and which neither list has."""
+    titres, out = titres_insee(c.documents) if c.documents else {}, []
+    nu = lambda x: set(_racines(re.sub(r"\(.*?\)|<.*?>|,.*", " ", x)))       # noqa: E731 - a title's own words, without its brackets
+    for m, b in pages.items():
+        muettes = [p for p in b["professions"] if not any((p.get(s) or {}).get("moins_30") is not None for s in SM.SECTEURS)]
+        nom = nu(re.sub(r"/\w+", "", noms.get(m, "")))
+        if not titres or b["status"] != "ok" or not nom or len(muettes) == len(b["professions"]) or b.get("moins_30_retire") or m in JEUNES_ABSENTS_LUS or m in JEUNES_ABSENTS_LAISSES:
+            continue
+        porte = lambda ps: any(nom <= nu(t) for p in ps for t in titres.get(p["pcs"], []))      # noqa: E731
+        if porte(muettes) and not porte([p for p in b["professions"] if p not in muettes]):
+            out.append(f"{m} {noms[m]}: its own profession has no under-30 mean, and the page gives others'")
+    return out
+
+
+@check("SM20 the under-30s of the civil service: Insee's means, sector and year said, none where people in training weigh, one profession's never the job's")
+def sm20(c: Ctx):
+    bad = []
+    rows = list(csv.reader(io.StringIO(SM.JEUNES_RETIRES.read_text(encoding="utf-8"))))
+    if rows[0] != ["pcs", "secteur", "profession", "titre_insee", "note", "metiers", "raison", "source", "date"]:
+        return False, f"columns {rows[0]}"
+    rows, d = rows[1:], ROOT / "data" / "salaires"
+    if [(r[0], r[1], r[3], r[4]) for r in rows] != [(p, "public", *x) for p, x in JEUNES_RETIRES_LUS.items()]:
+        bad.append("the professions withheld, their titles or the words printed are not the ones read")
+    if {r[0]: r[5].split() for r in rows if r[5]} != JEUNES_SIENS:
+        bad.append("the jobs whose own profession is withheld")
+    jeunes, noms = own_jeunes(d), own_libelles(d, "DS_DERA_PUBLIC_ANNUEL")
+    if len(jeunes) != 52 or len(own_sector(d, "DS_DERA_PUBLIC_ANNUEL")) != 71 or min(n for _m, n in jeunes.values()) < 700:
+        bad.append(f"Insee's file: {len(jeunes)} professions with an under-30 mean")
+    for p, _s, nom, _t, note, _m, raison, source, date in rows:
+        if nom != noms.get(p) or p not in jeunes or len(raison.split()) < 6 or source != "Insee, PCS-ESE 2017, titres de professions" or date != "2026-12-31" or phrases_longues([note, raison]):
+            bad.append(f"{p}: a line without its name, reason, source or date")
+        if (dit := re.search(r": ([\d ]+) emplois à temps plein en 2024", raison)) and int(dit.group(1).replace(" ", "")) != round(jeunes[p][1]):
+            bad.append(f"{p}: {dit.group(1)} jobs, not {jeunes[p][1]}")
+        if (dit := re.search(r"(\w+) sur cinq ont moins de 30 ans", raison)) and dit.group(1) != ["zéro", "un", "deux", "trois", "quatre", "cinq"][round(5 * jeunes[p][1] / own_sector(d, "DS_DERA_PUBLIC_ANNUEL")[p]["eqtp"])]:
+            bad.append(f"{p}: {dit.group(0)}")
+    if (set(JEUNES_RETIRES_LUS) | set(JEUNES_GARDES)) - set(jeunes) or set(JEUNES_RETIRES_LUS) & set(JEUNES_GARDES):
+        bad.append("a profession read here has no under-30 mean, or stands on both lists")
+    if c.documents and (titres := titres_insee(c.documents)):              # Insee's own words, for every profession with a public under-30 mean
+        lues = {**JEUNES_RETIRES_LUS, **JEUNES_GARDES}
+        if {p for p in jeunes if any(EN_FORMATION.search(t) for t in titres[p])} != set(lues) or any(lues[p][0] not in titres[p] for p in lues):
+            bad.append("Insee's titles name people in training in another profession")
+        if not {"Adjoint de sécurité", "Agent contractuel de la police nationale"} <= set(titres["531A"]):
+            bad.append("Insee's titles do not put the « policiers adjoints » among the police officers")
+    elif c.documents:
+        bad.append("pcsese2017.json is not in the folder")
+
+    bad += table_absents(c)
+    if not c.real:
+        fam = [("U3Z06", "431F"), ("U3Z06", "431C"), ("U3Z06", "526A"), ("U3Z06", "333B"), ("U3Z01", "431F"), ("U3Z02", "333B"), ("U3Z03", "431F"), ("U3Z03", "431C"), ("U3Z03", "333B"), ("U3Z04", "431F"), ("U3Z04", "431C"), ("U3Z04", "526A"), ("U3Z05", "431F"), ("U3Z05", "333B"), ("U3Z05", "526A")]
+        faux = [("public", "431F", 2894.852, 2504.825), ("public", "333B", 3918.171, 2561.908), ("public", "431C", 3199.631, None), ("public", "526A", 2427.404, 2203.295),
+                ("prive", "333B", 3000.0, 2222.0), ("public", "451C", 2714.273, 2198.236), ("public", "522A", 2718.307, None), ("public", "531A", 3008.156, 2343.178), ("public", "452A", 2900.0, None)]
+        lire, ecarts = (SM.liens, SM.jeunes_retires, SM.JEUNES_RETIRES), SM.exceptions
+        c.con.executemany("INSERT INTO core.salaire_fap_pcs VALUES (?, ?, 'x')", fam)
+        c.con.executemany("INSERT INTO core.salaire_pcs VALUES (?, ?, 'Une', ?, ?, ?, 5, 2)", [(s, p, 2025 if s == "prive" else 2024, m, j) for s, p, m, j in faux])
+        SM.jeunes_retires = SM.jeunes_retires.__wrapped__                   # the file as it is now (a mutant's table)
+        try:
+            def lu(faps, mid="MET.4"):
+                b = SM.for_metier(c.con, mid, _codes_v(*faps), ())
+                return b, {(s, p["pcs"]): p[s]["moins_30"] for p in b["professions"] for s in ("prive", "public") if p.get(s)}, {p["pcs"]: p.get("note") for p in b["professions"]}
+            for faps, prive, public in ((["U3Z01"], None, [2504.825, 2504.825]), (["U3Z02"], [2222.0, 2222.0], None), (["U3Z03"], [2222.0, 2222.0], None), (["U3Z04"], None, [2203.295, 2504.825])):
+                b, vus, notes = lu(faps)
+                if (b["fourchette_moins_30"], b["fourchette_moins_30_public"]) != (prive, public):
+                    bad.append(f"{faps}: under 30 {b['fourchette_moins_30']}, {b['fourchette_moins_30_public']}")
+                if any(v != next(x[3] for x in faux if x[:2] == k) and k != ("public", "333B") or k == ("public", "333B") and v is not None for k, v in vus.items()):
+                    bad.append(f"{faps}: {vus}")
+                if notes.get("333B", JEUNES_RETIRES_LUS["333B"][1]) != JEUNES_RETIRES_LUS["333B"][1] or any(n for p, n in notes.items() if p != "333B"):
+                    bad.append(f"{faps}: why it is not shown, {notes}")
+            for mid in ("MET.4", *JEUNES_SIENS["333B"]):                                # an inspector's own profession is the one withheld: no other's range for him
+                b, vus, notes = lu(["U3Z05"], mid)
+                if (b["fourchette_moins_30_public"], b.get("moins_30_retire")) != (([2203.295, 2504.825], None) if mid == "MET.4" else (None, {"public": "333B"})) \
+                        or b["fourchette_moins_30"] != [2222.0, 2222.0] or vus[("public", "431F")] != 2504.825:
+                    bad.append(f"{mid}: under 30 {b['fourchette_moins_30_public']}, {b.get('moins_30_retire')}")
+            for mid in ("MET.4", "MET.163"):                                             # a puéricultrice's own profession has none at Insee: no other's, in either sector
+                b, vus, notes = lu(["U3Z06"], mid)
+                if (b["fourchette_moins_30"], b["fourchette_moins_30_public"], b.get("moins_30_absent")) != (([2222.0, 2222.0], [2203.295, 2504.825], None) if mid == "MET.4" else (None, None, "431C")) \
+                        or vus[("public", "431F")] != 2504.825:
+                    bad.append(f"{mid}: under 30 {b['fourchette_moins_30']}, {b['fourchette_moins_30_public']}, {b.get('moins_30_absent')}")
+            if "moins_30_absent" in lu(["U3Z01"], "MET.163")[0]:
+                bad.append("a profession without a figure that the page does not reach")
+            absents, SM.jeunes_absents = SM.jeunes_absents, lambda: {"MET.4": {"pcs": "431F"}}      # the day Insee has a figure, the line does nothing
+            try:
+                if lu(["U3Z04"])[0].get("fourchette_moins_30_public") != [2203.295, 2504.825]:
+                    bad.append("a line that outlives Insee's silence")
+            finally:
+                SM.jeunes_absents = absents
+            if "moins_30_retire" in lu(["U3Z04"], "MET.59")[0]:
+                bad.append("a withheld profession the page does not reach")
+            SM.exceptions = lambda: {"MET.4": (frozenset({"431F", "431C", "526A"}), "")}   # another job's figures: no under-30 range either
+            b = lu(["U3Z04"])[0]
+            if (b["status"], b.get("fourchette_moins_30"), b.get("fourchette_moins_30_public")) != ("autre_profession", None, None):
+                bad.append(f"a withheld job: {b['status']}, {b.get('fourchette_moins_30_public')}")
+            SM.exceptions = ecarts
+            for mid, prof, public in (("MET.8305", ["333B"], None), ("MET.8306", ["333B", "451C"], None)):       # linked by Insee's titles
+                b, vus, notes = lu([], mid)
+                if sorted(p for _s, p in vus) != prof or vus[("public", "333B")] is not None or b["fourchette_moins_30_public"] != public or vus.get(("public", "451C"), 2198.236) != 2198.236 \
+                        or notes["333B"] != JEUNES_RETIRES_LUS["333B"][1]:
+                    bad.append(f"{mid}: {vus}, {notes}")
+            if lu([], "MET.8302")[2] != {"531A": POLICIERS, "452A": None}:
+                bad.append("the « policiers adjoints » not said on a linked job")
+            SM.JEUNES_RETIRES = c.tmp / "absent.csv"
+            if lu(["U3Z04"])[0]["fourchette_moins_30_public"] is not None or lu(["U3Z02"])[0]["fourchette_moins_30"] != [2222.0, 2222.0]:
+                bad.append("without its table: a public under-30 mean sent, or a private one lost")
+        finally:
+            (SM.liens, SM.jeunes_retires, SM.JEUNES_RETIRES), SM.exceptions = lire, ecarts
+            c.con.execute("DELETE FROM core.salaire_fap_pcs WHERE fap2009 LIKE 'U3Z0%'")
+            c.con.execute("DELETE FROM core.salaire_pcs WHERE libelle = 'Une'")
+    note = JEUNES_RETIRES_LUS["333B"][1]
+    cas = {"une": _bloc([_prof("A", "Sages-femmes", None, public=3672.2, public30=3027.9)], nom_propre=True),
+           "deux_secteurs": _bloc([_prof("A", "Psychologues", 3010, 2470.6, public=2655.4, public30=1988.2)], nom_propre=True),
+           "plusieurs": _bloc([_prof("A", "Une", None, public=2894.9, public30=2504.8), _prof("B", "Deux", None, public=3199.6), _prof("C", "Trois", None, public=2427.4, public30=2203.3)], nom_propre=False),
+           "seule": _bloc([_prof("A", f"Policiers {HOSTILE}", None, public=3008.2, public30=2343.2), _prof("B", "Pompiers", None, public=2997)], nom_propre=False),
+           "seule_prive": _bloc([_prof("A", f"Machine {HOSTILE}", 2042.1, 1819.3), _prof("B", "Main", 2254.4), _prof("C", "Agents", None, public=2000, public30=1900)], nom_propre=False),
+           "proche": _bloc([_prof("A", "Surveillants", 1845, 1676.1, public=1565.4, public30=1551.1), _prof("B", "Conseillers", None, public=3146, public30=2508.4)], nom_propre=False,
+                           ouverture=[{"secteur": "public", "pcs": ["B"]}, {"secteur": "prive", "pcs": ["A"]}]),
+           "etendue": _bloc([_prof("A", "Contractuels", 2504, 2022.3, public=2558, public30=2365.9), _prof("B", "Bas", None, public=2392, public30=2169), _prof("C", "Haut", None, public=3437, public30=2666.3)], nom_propre=False,
+                            ouverture=[{"secteur": "public", "pcs": ["B", "C"]}, {"secteur": "prive", "pcs": ["A"]}]),
+           "etendue_seule": _bloc([_prof("A", "Contractuels", 2504, 2022.3), _prof("B", "Bas", None, public=2392, public30=2169), _prof("C", "Haut", None, public=3437)], nom_propre=False,
+                                  ouverture=[{"secteur": "public", "pcs": ["B", "C"]}, {"secteur": "prive", "pcs": ["A"]}]),
+           "retiree": _bloc([_prof("333B", "Inspecteurs", None, public=3918.2, note=note + HOSTILE), _prof("B", "Une", None, public=4000, public30=2500), _prof("C", "Deux", None, public=4100, public30=2600)], nom_propre=False),
+           "sienne": _bloc([_prof("333B", f"Inspecteurs {HOSTILE}", None, public=3918.2, note=note), _prof("B", "Une", None, public=4000, public30=2500), _prof("C", "Deux", None, public=4100, public30=2600)],
+                           nom_propre=False, moins_30_retire={"public": "333B"}, fourchette_moins_30_public=None),
+           "deux_partiels": _bloc([_prof("A", "Infirmiers", 2747, 2545, public=2895, public30=2505), _prof("B", "Cadres", 3340, 2604), _prof("C", "Bloc", 3230, public=3949),
+                                   _prof("D", "Aides", None, public=2427, public30=2203), _prof("E", "Autres", None, public=3200)], nom_propre=False),
+           "public_partiel": _bloc([_prof("A", "Une", 7216, 4748), _prof("B", "Deux", 1665, 1254), _prof("C", "Trois", None, public=6870, public30=4324), _prof("D", "Quatre", None, public=3262, public30=2086),
+                                    _prof("E", "Cinq", None, public=1847)], nom_propre=False),
+           "prive_entier": _bloc([_prof("A", "Une", 2747, 2545), _prof("B", "Deux", 3340, 2604)], nom_propre=False),
+           "etendue_partielle": _bloc([_prof("A", "Contractuels", 2504, 2022.3), _prof("B", "Bas", None, public=2392, public30=2169), _prof("C", "Haut", None, public=3437, public30=2666.3), _prof("D", "Rien", None, public=3000)],
+                                      nom_propre=False, ouverture=[{"secteur": "public", "pcs": ["B", "C"]}, {"secteur": "prive", "pcs": ["A"]}]),
+           "proche_partielle": _bloc([_prof("A", "Contractuels", 2504, 2022.3), _prof("B", "Bas", None, public=2392, public30=2169), _prof("C", "Haut", None, public=3437, public30=2666.3), _prof("D", "Rien", None, public=3000)],
+                                     nom_propre=False, ouverture=[{"secteur": "public", "pcs": ["B"]}, {"secteur": "prive", "pcs": ["A"]}]),
+           "absente": _bloc([_prof("431C", f"Puéricultrices {HOSTILE}", None, public=3200), _prof("B", "Une", 2747, 2545, public=2895, public30=2505), _prof("C", "Deux", 3340, 2604)],
+                            nom_propre=False, moins_30_absent="431C", fourchette_moins_30=None, fourchette_moins_30_public=None),
+           "absente_seule": _bloc([_prof("533A", "Pompiers", None, public=2997), _prof("B", "Policiers", None, public=3008, public30=2343)], nom_propre=False, moins_30_absent="533A"),
+           "retiree_autre": _bloc([_prof("343A", "Psychologues", None, public=2655, note=note + HOSTILE)], "autre_profession"),
+           "retiree_seule": _bloc([_prof("333B", "Inspecteurs", None, public=3918.2, note=note)], nom_propre=False),
+           "aucune": _bloc([_prof("A", "Magistrats", None, public=5967.3)], nom_propre=True),
+           "autre": _bloc([_prof("A", "Policiers", None, public=3008.2, public30=2343.2)], "autre_profession")}
+    dits = {"une": ["3 672 € net par mois en moyenne, fonction publique en 2024 ; 3 028 € pour les moins de 30 ans."],
+            "deux_secteurs": ["3 010 € net par mois en moyenne, salariés du privé en 2025 ; 2 471 € pour les moins de 30 ans."],
+            "plusieurs": ["De 2 427 € à 3 200 € net par mois en moyenne selon la profession, fonction publique en 2024 ; 2 203 € à 2 505 € pour les moins de 30 ans.",
+                           "Le chiffre des moins de 30 ans est donné pour 2 des 3 professions."],
+            "sienne": ["De 3 918 € à 4 100 € net par mois en moyenne selon la profession, fonction publique en 2024.",
+                       f"La profession de ce métier est « Inspecteurs X ». {note} Le tableau donne celui d'autres professions."],
+            "seule": ["De 2 997 € à 3 008 € net par mois en moyenne selon la profession, fonction publique en 2024.",
+                      "2 343 € net par mois en moyenne pour les moins de 30 ans de la profession « Policiers X ». Ce chiffre porte sur la fonction publique en 2024 ; il n'est pas donné pour les autres professions."],
+            "seule_prive": ["De 2 042 € à 2 254 € net par mois en moyenne selon la profession, salariés du privé en 2025.",
+                            "1 819 € net par mois en moyenne pour les moins de 30 ans de la profession « Machine X ». Ce chiffre porte sur les salariés du privé en 2025 ; il n'est pas donné pour les autres professions."],
+            "proche": ["3 146 € net par mois en moyenne dans la fonction publique en 2024, pour la profession « Conseillers ». Pour les moins de 30 ans : 2 508 €.",
+                       "1 845 € net par mois en moyenne dans le privé en 2025, pour la profession « Surveillants ». Pour les moins de 30 ans : 1 676 €."],
+            "etendue": ["De 2 392 € à 3 437 € net par mois en moyenne dans la fonction publique en 2024, selon la profession. Le chiffre le plus bas : « Bas ». Le plus haut : « Haut ». "
+                        "Pour les moins de 30 ans : de 2 169 € à 2 666 €, selon la profession.",
+                        "2 504 € net par mois en moyenne dans le privé en 2025, pour la profession « Contractuels ». Pour les moins de 30 ans : 2 022 €."],
+            "etendue_seule": ["De 2 392 € à 3 437 € net par mois en moyenne dans la fonction publique en 2024, selon la profession. Le chiffre le plus bas : « Bas ». Le plus haut : « Haut ». "
+                              "2 169 € net par mois en moyenne pour les moins de 30 ans de la profession « Bas ». Ce chiffre porte sur la fonction publique en 2024 ; il n'est pas donné pour les autres professions.",
+                              "2 504 € net par mois en moyenne dans le privé en 2025, pour la profession « Contractuels ». Pour les moins de 30 ans : 2 022 €."],
+            "retiree": ["De 3 918 € à 4 100 € net par mois en moyenne selon la profession, fonction publique en 2024 ; 2 500 € à 2 600 € pour les moins de 30 ans.",
+                        "Le chiffre des moins de 30 ans est donné pour 2 des 3 professions."],
+            "deux_partiels": ["De 2 747 € à 3 340 € net par mois en moyenne selon la profession, salariés du privé en 2025 ; 2 545 € à 2 604 € pour les moins de 30 ans.",
+                              "Dans le privé, le chiffre des moins de 30 ans est donné pour 2 des 3 professions. Dans la fonction publique, il est donné pour 2 des 4 professions."],
+            "public_partiel": ["De 1 665 € à 7 216 € net par mois en moyenne selon la profession, salariés du privé en 2025 ; 1 254 € à 4 748 € pour les moins de 30 ans.",
+                               "Dans la fonction publique, le chiffre des moins de 30 ans est donné pour 2 des 3 professions."],
+            "prive_entier": ["De 2 747 € à 3 340 € net par mois en moyenne selon la profession, salariés du privé en 2025 ; 2 545 € à 2 604 € pour les moins de 30 ans."],
+            "absente": ["De 2 747 € à 3 340 € net par mois en moyenne selon la profession, salariés du privé en 2025.",
+                        "La profession de ce métier est « Puéricultrices X ». L'Insee ne publie pas de chiffre pour ses moins de 30 ans. Le tableau donne celui d'autres professions."],
+            "absente_seule": ["De 2 997 € à 3 008 € net par mois en moyenne selon la profession, fonction publique en 2024.",
+                              "La profession de ce métier est « Pompiers ». L'Insee ne publie pas de chiffre pour ses moins de 30 ans. Le tableau donne celui d'une autre profession."],
+            "retiree_seule": ["3 918 € net par mois en moyenne, fonction publique en 2024."], "aucune": ["5 967 € net par mois en moyenne, fonction publique en 2024."]}
+    out = cartes(c.js, list(cas.values()))
+    for (k, b), (carte, tuile) in zip(cas.items(), out):
+        bad += [f"{k}: {x}" for x in page_jeunes(b, carte, tuile)]
+        lus = [re.sub(r" ([.,])", r"\1", nomme(x)) for x in re.findall(r'<p class="(?:mt-accroche(?: sal-ouvre)?|small sal-jeunes)">.*?</p>', carte, re.S)]
+        if k in dits and lus != dits[k]:
+            bad.append(f"{k}: the page says {lus}")
+        if "<img" in carte + tuile or phrases_longues([x for x in lus if "« " not in x]):
+            bad.append(f"{k}: a stored word not escaped, or over 30 words")
+        if (note in nomme(carte)) != (k.startswith("retiree") or k == "sienne"):
+            bad.append(f"{k}: why the under-30 mean is not shown")
+    if not c.real or not out:
+        return not bad, f"{len(jeunes)} professions, {len(rows)} withheld; {bad[:3]}"
+    pages = {m: b for m, b in getattr(c, "blocs", {}).items() if b and b.get("professions") and b["status"] in ("ok", "autre_profession")}
+    for m, b in pages.items():
+        for p in b["professions"]:
+            if p.get("public") and p["public"]["moins_30"] != (None if p["pcs"] in JEUNES_RETIRES_LUS else jeunes.get(p["pcs"], (None,))[0]):
+                bad.append(f"{m} {p['pcs']}: {p['public']['moins_30']} is not Insee's")
+            if p["pcs"] == "531A" and p.get("note") != POLICIERS:
+                bad.append(f"{m}: the « policiers adjoints » not said")
+            if p["pcs"] in JEUNES_RETIRES_LUS and p.get("note") != JEUNES_RETIRES_LUS[p["pcs"]][1]:
+                bad.append(f"{m} {p['pcs']}: not said why")
+        for s, cle in (("prive", "fourchette_moins_30"), ("public", "fourchette_moins_30_public")):
+            retire = next((p for p, ids in JEUNES_SIENS.items() if m in ids), None) if s == "public" else None
+            absent = m in JEUNES_ABSENTS_LUS
+            if b[cle] != (jeunes_du_metier(b["professions"], s) if b["status"] == "ok" and not retire and not absent else None) or b.get("moins_30_absent") != (JEUNES_ABSENTS_LUS[m][0] if absent else None) or (s == "public" and (b.get("moins_30_retire") or {}) != ({s: retire} if retire else {})):
+                bad.append(f"{m}: {cle} {b[cle]}")
+    # by the jobs' own names, not by the table: an inspector of the taxes or the customs is a « Inspecteurs [...] des Impôts, du Trésor et des Douanes »
+    noms_reels = {m: nom for m, (nom, _t) in phrases_onisep()[0].items()}
+    if {m for m, b in pages.items() if b["status"] == "ok" and len(b["professions"]) > 1 and any(p["pcs"] == "333B" for p in b["professions"])
+            and re.search(r"(?i)inspect.*(douane|finances publiques|imp[ôo]t|tr[ée]sor)", noms_reels.get(m, ""))} != set(JEUNES_SIENS["333B"]):
+        bad.append("an inspector whose own profession is withheld reads the under-30s of others")
+    bad += absents_oublies(c, pages, noms_reels)
+    n = 0
+    for (m, b), (carte, tuile) in zip(pages.items(), cartes(c.js, list(pages.values()))):
+        n += "Fonction publique, moins de 30 ans" in carte
+        bad += [f"{m}: {x}" for x in page_jeunes(b, carte, tuile)]
+    if len(pages) < 900 or n < 150 or any(pages[m]["fourchette_moins_30"] for m in ("MET.34", "MET.428")):
+        bad.append(f"{len(pages)} pages read, {n} with the under-30s of the civil service")
+    return not bad, f"{len(jeunes)} professions, {len(rows)} withheld; {n} pages of {len(pages)} show them; {bad[:3]}"
 
 
 @check("SM6 robustness: no salary file -> empty tables and no block, the build goes on (Codex, PR #148); an older warehouse still serves (#150)")

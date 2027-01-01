@@ -306,7 +306,7 @@ SOURCES = (
      "licence": "Licence Ouverte v2.0", "url": "https://www.insee.fr/fr/information/2400059"},
     {"key": "insee_pcs_titres", "title": "Insee, titres de métiers que contient chaque profession (PCS-ESE 2017 et PCS 2020)",
      "producer": "Insee", "access": "download",
-     "granularity": "profession (relevé à la main par SupCompass : seuls les titres qui prouvent les liens de 63 métiers sont cités)",
+     "granularity": "profession (relevé à la main par SupCompass : seuls sont cités les titres qui prouvent les liens de 63 métiers, et ceux de onze professions dont le salaire des moins de 30 ans n'est pas publié, ou pas montré)",
      "keys": ("PCS-ESE",), "feeds": ("salaires_metier",), "status": "en_ligne", "sprint": "Salaires",
      "licence": "quelques titres cités, source : Insee", "url": "https://www.insee.fr/fr/information/2400059", "lu_le": "2026-12-31"},
     # owner, 31 December 2026: two workbooks and one report he sent, read by hand; only the quoted figures are in the repository
