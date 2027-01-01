@@ -128,7 +128,7 @@ def pp1(c: Ctx):
                   "lycéens de terminale seulement", "Chaque chiffre est affiché avec son année", "celui que ce bloc publie pour votre type de bac", "Si les deux ne disent pas la même chose, la fiche fait foi."):
             if w not in t:
                 bad.append(f"missing « {w} »")
-        if "Le 1er janvier 2027" not in CH.nouvelle_campagne(cal(2027, "2027-01-01")):
+        if "Le 1er janvier 2099" not in CH.nouvelle_campagne(cal(2027, "2099-01-01")):      # a date to come for long: on 1 January 2027 the sentence said « Depuis le 1er »
             bad.append("first day not « 1er »")
         for name, cl in (("unverified", cal(2027, "2026-12-17", False)), ("no map event", cal(2027, "2026-12-17", key="voeux")),
                          ("no date", cal(2027))):
