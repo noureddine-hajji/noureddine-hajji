@@ -7,7 +7,7 @@ Served like the trust pages (legal.py): `/aide` (indexable, readable without Jav
 Rules (scripts/redteam_langage.py):
   - only official services (public bodies), each with an https address on an official host (OFFICIAL_HOSTS);
   - phone numbers as published by the service, checked against the red team's own table; a `tel:` link dials the
-    number shown; opening hours are NOT printed (they change during the campaign): the page sends to the service's site.
+    number shown (the 114 is an `sms:` link: it is for people who cannot hear); opening hours are NOT printed (they change during the campaign): the page sends to the service's site.
     One exception, URGENCE, open day and night (owner, 2027-01-01);
   - every fact was checked on the services' sites on CHECKED; SupCompass never claims to answer itself;
   - an association is never listed among the public services: ASSOCIATIONS (owner, 2026-12-13: Inspire's student
@@ -34,6 +34,7 @@ URGENCE_LUE = "1er janvier 2027"
 URGENCE = {"titre": "Vous avez des idées noires, ou vous vous inquiétez pour un proche ?",
            "appel": ("Appelez le ", "3114", ", le numéro national de prévention du suicide. L'appel est gratuit, jour et nuit."),
            "danger": ("En danger immédiat : appelez le ", "15", " ou le ", "112", "."),
+           "sourd": ("Sourd ou malentendant : en cas d'urgence, contactez le ", "114", " par SMS."),
            "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954",
            "lien": "Service Public : les numéros d'urgence et d'écoute"}
 
@@ -183,14 +184,14 @@ def esc(s) -> str:
 
 
 def _numeros(parts: tuple) -> str:
-    """A sentence whose digits are numbers to dial: each one is its own `tel:` link, the words around it are plain text."""
-    return "".join(f'<a href="tel:{p}">{p}</a>' if p.isdigit() else esc(p) for p in parts)
+    """A sentence whose digits are numbers to dial: each one is its own `tel:` link (the 114 is written to), the words around it are plain text."""
+    return "".join(f'<a href="{"sms" if p == "114" else "tel"}:{p}">{p}</a>' if p.isdigit() else esc(p) for p in parts)
 
 
 def urgence_html() -> str:
     u = URGENCE
     return (f'<section class="aide-urgence" id="aide-urgence" aria-labelledby="aide-urgence-t"><h2 id="aide-urgence-t">{esc(u["titre"])}</h2>'
-            f'<p class="aide-urgence-appel">{_numeros(u["appel"])}</p><p>{_numeros(u["danger"])}</p>'
+            f'<p class="aide-urgence-appel">{_numeros(u["appel"])}</p><p>{_numeros(u["danger"])}</p><p>{_numeros(u["sourd"])}</p>'
             f'<p class="muted small"><a href="{esc(u["url"])}" rel="noopener">{esc(u["lien"])}</a>, page lue le {URGENCE_LUE}.</p></section>')
 
 
@@ -243,5 +244,5 @@ montrer.</p>
 {''.join(_service(s) for s in SERVICES)}
 {associations_html()}
 {adultes_html()}
-<p class="muted small">Coordonnées vérifiées sur les sites officiels le {CHECKED}. Les horaires changent pendant l'année :
+<p class="muted small">Coordonnées vérifiées sur les sites officiels le {CHECKED}. Sauf pour les numéros d'urgence, les horaires changent pendant l'année :
 consultez le site de chaque service avant d'appeler. SupCompass n'est lié à aucun de ces services ni à ces associations.</p>"""

@@ -13,6 +13,7 @@ DA3 scripts/apercu.py, every address of chauffe.WARM in turn: an error 500 or mo
 DA4 the same from the files the production workflow keeps, alone in a folder, against a local server: an error 500, then an answer too slow
 DA5 (--real) the failure replayed: with the old KeyError the check refuses the version and names both addresses; with the diploma missing it passes
 DA6 wiring, and mutants, in memory
+DA7 no answer of a broken copy stays in memory for the next test of the same process
 Usage: python scripts/redteam_diplome_absent.py [--real]"""
 from __future__ import annotations
 
@@ -111,7 +112,7 @@ def copies(d: Path) -> dict:
         shutil.copy(DB, out[nom][0])
         with duckdb.connect(str(out[nom][0])) as con:
             n = con.execute(f"DELETE FROM core.carto_nouvelle {ou}").fetchone()[0]
-            con.execute("DELETE FROM meta.build WHERE key = 'corps_stamp'")      # or the same worker keeps « nothing stored » for the real one
+            con.execute("DELETE FROM meta.build WHERE key = 'corps_stamp'")      # no longer the stamped warehouse: the caches are kept by stamp
         assert n > 50, f"{nom}: {n} formations deleted, the failure is not redone"
     return out
 
@@ -346,10 +347,14 @@ def main(argv=None) -> int:
     a = argparse.ArgumentParser()
     a.add_argument("--real", action="store_true")
     a = a.parse_args(argv)
+    from suptracker import precomp as PC
+    PC._CORPS.clear()
     if a.real and not DB.is_file():
         print("SKIP --real: no warehouse")
         a.real = False
     res = run(a.real)
+    vides = [nom for (_st, nom), corps in PC._CORPS.items() if corps is None]
+    res.append({"check": "DA7 nothing of a broken copy stays for the next test of the same process", "ok": not vides, "detail": str(vides)})
     for r in res:
         print("PASS" if r["ok"] else "FAIL", r["check"], "|", r["detail"][:1800])
     print(f"{sum(r['ok'] for r in res)}/{len(res)} checks passed")

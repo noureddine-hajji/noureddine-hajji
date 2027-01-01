@@ -1014,3 +1014,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   (two of them lifted an alert in Clermont-Ferrand); two lycées of one vœu multiple are one vœu; the count says how many are entirely at a distance; without an académie, the académie is asked for first.
   After a third one (same day, 92/100, no blocking fault): beside the button, one sentence says how many of the formations to confirm count among the two, and why the others do not (19 of 48 in Clermont-Ferrand).
   After a fourth one (same day, 93/100): where fewer than two count within 50 km of the town (Auch: none of 2), the sentence says how many count in the académie (15 of 58 to confirm, 16 very open ones) and a button opens it.
+
+- **1 January 2027, four small texts accepted in one answer.** Owner, on four recommended points: « Oui applique a tout ces quatre recommandations ». 1) Job page (17.6): where the bac's
+  figure and the zone are is said once, under the lists. 2) Under the 3114: « Sourd ou malentendant : en cas d'urgence, contactez le 114 par SMS. » 3) The help page's last line:
+  « Sauf pour les numéros d'urgence, les horaires changent pendant l'année ». 4) A sentence, with the official link, on the housing aid that the 2027 finance law removes for some
+  students over 20 from 1 September 2027, its decree still to come (with the next data rebuild, which brings the official page's new text).
