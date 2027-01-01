@@ -11686,5 +11686,5 @@ Red team `scripts/redteam_urgence.py` (UR1-UR7, `--browser` for UR6), `tests/tes
 - **What it does not.** A pull request without a preview; an « Instant Rollback », a promotion or a redeployment made in Vercel; a version started by hand when its address is
   protected and the key is missing; an error that begins once the version is online (the monitor does not ask these addresses).
 
-Red team: `python scripts/redteam_diplome_absent.py --real` (DA1-DA6): the failure redone by SQL on two copies of the warehouse, the check replayed from the files the
+Red team: `python scripts/redteam_diplome_absent.py --real` (DA1-DA7): the failure redone by SQL on two copies of the warehouse, the check replayed from the files the
 workflow keeps, 24 seeded bugs all caught. Test: `tests/test_diplome_absent.py`.
