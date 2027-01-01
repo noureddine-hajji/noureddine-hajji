@@ -330,7 +330,7 @@ async function viewUnePage() {
     const offTd = `<td class="num" data-label="${TOUS_HEAD}">${tauxTousCell(v.status === "ok" ? off : null, d.session, v.taux_suivant)}</td>`;
     const figTd = `<td class="num" data-label="${esc(figHead)}">${fig}</td>`;
     // audit 8 fifth pass (lot G, D4 on paper too): outside terminale the published share comes first, the official rate second
-    return `<tr><td data-label="Formation">${name}</td>${reo ? "" : `<td data-label="Zone">${v.status === "nouvelle" ? `${arriveeBadge(v)}<div class="small muted">pas de zone</div>` : v.status === "ok" ? zoneBadgeOf(v, true) + filetTag(v, L, !prof.academie) + zoneShareLine(v, prof) : zoneBadge(v.zone, v.uncertain, v.large)}</td>`}
+    return `<tr><td data-label="Formation">${name}${reo ? listeAbsenceHtml(v) : ""}</td>${reo ? "" : `<td data-label="Zone">${v.status === "nouvelle" ? `${arriveeBadge(v)}<div class="small muted">pas de zone</div>` : v.status === "ok" ? zoneBadgeOf(v, true) + filetTag(v, L, !prof.academie) + zoneShareLine(v, prof) : zoneBadge(v.zone, v.uncertain, v.large)}</td>`}
       ${reo ? figTd + offTd : offTd + figTd}
       <td data-label="Le jury regarde surtout">${upJuryTop(v)}</td></tr>`;
   }).join("");
@@ -493,11 +493,11 @@ async function viewListe(rawCodes, rawProfile) {
       : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${titreHtml(v.filiere || v.formation || "")}${v.complement ? ` · ${esc(v.complement)}` : ""} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>`;
     const b = v.reorientation;
     // audit 8 (M. Dubois): the zone says what it was read on, and the profile's figure stands beside it (the one-page list's upFig)
-    const third = zoned ? `<td data-label="Zone pour ce profil">${v.status === "nouvelle" ? nouvelleHtml(v) : v.status === "ok" && (v.hors_carte || v.zone && ZONES[v.zone]) ? `${zoneBadgeOf(v, false, prof.serie)}${filetTag(v, d.lecture, true)}${zoneShareLine(v, prof)}${zoneAxisNote(v)}` : "—"}</td>`
+    const third = zoned ? `<td data-label="Zone pour ce profil">${v.status === "nouvelle" ? nouvelleHtml(v) : v.status === "ok" && !v.hors_carte && v.zone && ZONES[v.zone] ? `${zoneBadgeOf(v, false, prof.serie)}${filetTag(v, d.lecture, true)}${zoneShareLine(v, prof)}${zoneAxisNote(v)}` : "—"}</td>`
       : isReo(prof) ? `<td class="num" data-label="Propositions reçues hors terminale">${v.status === "ok" ? reoCell(b) : "—"}</td>` : "";
     const rate = v.status !== "ok" ? null : zoned ? (prof.serie === "bg" ? v.taux_acces_ens : v.taux_acces_all) : b && b.taux_acces_ens;
     const fig = zoned ? `<td class="num" data-label="${esc(listeFigHead)}">${upFig(v, prof, false)}</td>` : "";
-    return tiers(`<tr><td data-label="Formation">${name}</td>${third}<td class="num" data-label="${TOUS_HEAD}">${tauxTousCell(rate, d.session, v.taux_suivant)}</td>${fig}</tr>`);
+    return tiers(`<tr><td data-label="Formation">${name}${listeAbsenceHtml(v)}</td>${third}<td class="num" data-label="${TOUS_HEAD}">${tauxTousCell(rate, d.session, v.taux_suivant)}</td>${fig}</tr>`);
   }).join("");
   const mine = voeux.get(), fresh = ids.filter((c) => !mine.includes(c)), room = voeux.MAX - mine.length;
   $view.innerHTML = `${head}${zoned && d.lecture ? tiers(upZonesHtml(d.lecture, d.voeux, prof)) : ""}<div class="card print-flow"><h2>${fmt(d.voeux.length)} formation${d.voeux.length > 1 ? "s" : ""}</h2>
