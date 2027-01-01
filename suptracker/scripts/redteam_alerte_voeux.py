@@ -552,7 +552,7 @@ def av7(c: Ctx):
 
 
 MUTANTS = [
-    ("AV1", "a fourth sentence", "js", "Parlez-en aussi à votre professeur principal.\",", "Parlez-en aussi à votre professeur principal. Vérifiez chaque fiche.\","),
+    ("AV1", "a fourth sentence", "js", "plus sûre, et parlez-en à votre professeur principal.\",", "plus sûre, et parlez-en à votre professeur principal. Vérifiez chaque fiche. Comparez les zones.\","),
     ("AV1", "the fold open", "js", '<details class="vx-pourquoi"><summary>', '<details class="vx-pourquoi" open><summary>'),
     ("AV1", "nobody to talk to", "js", "nous pourrons en reconnaître plus. Parlez-en aussi à votre professeur principal.", "nous pourrons en reconnaître plus."),
     ("AV1", "the series never asked", "js", "return vxVoieNote() ? `<a", "return false ? `<a"),
