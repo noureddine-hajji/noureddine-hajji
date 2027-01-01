@@ -11643,8 +11643,9 @@ writes could be read, but their buttons did nothing. The floor is now **iOS 15.0
 - **Proof on an old engine**: WebKitGTK 2.34.0 (September 2021, the branch of Safari 15.0), with the names Safari 15.0 did not have taken away. Before: the error
   and the message. After: about thirty pages open with no error and no horizontal scroll, « Mon profil » saves, the map opens. **No real old iPhone was tried.**
 - **Left as it is, because the page stays usable**: on iOS 15.0-15.3 what only `:has()` or `:focus-visible` adds is missing (wider columns, some frames, the frame of the keyboard focus on links);
-  `text-wrap: balance`, `scrollbar-width` and smooth scrolling are ignored.
+  `text-wrap: balance`, `scrollbar-width`, smooth scrolling and, before iOS 15.4, `overflow-wrap: anywhere` are ignored (no page slides sideways without them).
 
 Red team `scripts/redteam_navigateurs.py` (NA1-NA7, `--real`), `tests/test_navigateurs.py`. The parser is acorn, the copy Node carries (`scripts/navigateurs_lire.js`): asked for
 ES2021, it refuses every later syntax; the lookbehind is looked for apart. The late names are MDN's compatibility data, kept in `scripts/navigateurs_ios15.json` (written again with
-`--table`). Limits: a method name that an older object also has is not seen (`filter` of an iterator), nor how a page looks.
+`--table`). Limits: not seen are a method name that an older object also has (`filter` of an iterator), a late window function called bare (`requestIdleCallback`), a late name taken apart
+(`const { hasOwn } = Object`), other late CSS selectors than `:has` and `:focus-visible`, and how a page looks.
