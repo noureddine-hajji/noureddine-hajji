@@ -212,7 +212,7 @@ console.log(JSON.stringify([tauxTousCell(67, 2025, {{session: 2026, taux: 26.7}}
 def lists(js: str) -> dict:
     """The text of each view that draws a list, by a mark only it carries (from its own top-level function)."""
     marks = {"viewVoeux": 'class="stack vx-table"', "viewUnePage": 'class="stack up-table"', "viewListe": 'id="liste-print"', "viewReorientation": 'id="reo-me"',
-             "viewVoeuxReo": "`voeux:reo:", "loadCompleter": "/api/voeux/completer?"}
+             "viewVoeuxReo": "`voeux:reo:", "loadCompleter": 'id="cp-aucune"'}
     starts = [m.start() for m in re.finditer(r"(?m)^(?:async )?function ", js)] + [len(js)]
     out = {}
     for name, mark in marks.items():

@@ -209,7 +209,7 @@ def ou3(c: FB.Ctx):
     if "majorite_ambitieuse" in [m["code"] for m in r["messages"]] or r["situes"] != 5:
         bad.append(("the marker is situated, never ambitious", r))
     # what the page does of it: the suggestions stay open and the site's own count says no solid sécurité
-    for bout in ("if (!L.securite_sure && d.voeux.length) {", 'track("liste", { sure: L.securite_sure > 0 });', "securite: verifSecurite(L) });",
+    for bout in ("if (!L.securite_sure && d.voeux.length) {", 'track("liste", { sure: L.securite_sure > 0 });', "securite: verifSecurite(L), tache: () => tacheAire(L, d.voeux, vxProfile(prof)) });",
                  'm.niveau === "warn" || m.code === "aucune_securite" || m.code === "filet_ouvert")'):
         if bout not in c.js:
             bad.append(("page", bout))

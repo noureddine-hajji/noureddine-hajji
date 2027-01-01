@@ -58,7 +58,7 @@ function guideCount(G) {
   const f = G.faites - (G.sans || 0);
   return `${fmt(f)} étape${f > 1 ? "s" : ""} faite${f > 1 ? "s" : ""}${G.sans ? `, ${fmt(G.sans)} sans objet` : ""}, sur 5.`;
 }
-const GUIDE_STATUT = { fait: "Fait", a_faire: "À faire", en_attente: "Plus tard", lecture: "Lecture…", indisponible: "Lecture impossible", sans_objet: "Sans objet" };
+const GUIDE_STATUT = { fait: "Fait", a_faire: "À faire", en_attente: "Plus tard", lecture: "Lecture…", indisponible: "Lecture impossible", sans_objet: "Sans objet", hors_site: "Hors du site" };
 // a profile the site can read: a situation outside terminale, or a bac, a mention (or an average) and, for bac général, two
 // different specialties (the same rules as "Mon profil")
 function profileReady(raw) {
@@ -69,17 +69,18 @@ function profileReady(raw) {
   return raw.serie !== "bg" || (typeof raw.spe1 === "string" && typeof raw.spe2 === "string" && !!raw.spe1 && !!raw.spe2 && raw.spe1 !== raw.spe2);
 }
 // the state of each step. lecture: the list's reading (voeux.read_list), null while it is read, undefined when it could not be
-function guideState(raw, ids, lecture, flags) {
+// tache (sprint 13.1; owner, 1 January 2027): where the student's area holds almost no solid sécurité, the step is two to confirm (tacheAire)
+function guideState(raw, ids, lecture, flags, tache) {
   const ready = profileReady(raw), reo = ready && isReo(raw), n = ids.length;
   const st = {
     profil: ready ? "fait" : "a_faire",
     explorer: flags.vu || n > 0 ? "fait" : "a_faire",
     voeux: n > 0 ? "fait" : "a_faire",
     securite: reo ? "sans_objet" : !ready || !n ? "en_attente" : lecture === null ? "lecture" : lecture === undefined ? "indisponible"
-      : lecture.securite_sure > 0 ? "fait" : "a_faire",
+      : tache && tache.faite ? "fait" : tache && tacheAireHors(tache) ? "hors_site" : lecture.securite_sure > 0 ? "fait" : "a_faire",
     partager: !n ? "en_attente" : flags.partage ? "fait" : "a_faire",
   };
-  const steps = GUIDE_STEPS.map((x) => ({ ...x, href: x.key === "securite" && reo ? "#/reorientation" : x.href, statut: st[x.key] }));
+  const steps = GUIDE_STEPS.map((x) => ({ ...x, href: x.key === "securite" && reo ? "#/reorientation" : x.href, statut: st[x.key], ...(x.key === "securite" && tache && !reo && tacheAireTitre(tache) ? { titre: tacheAireTitre(tache), ...(tacheAireProfil(tache) ? { href: "#/profil" } : {}) } : {}) }));
   const next = steps.find((x) => x.statut === "a_faire") || null;
   return { steps, next: next ? next.key : null, faites: steps.filter((x) => x.statut === "fait" || x.statut === "sans_objet").length,
     sans: steps.filter((x) => x.statut === "sans_objet").length };   // audit 8 sixth pass: a « Sans objet » step is said apart, never « faite »
@@ -87,7 +88,7 @@ function guideState(raw, ids, lecture, flags) {
 function guideFlags() { return { vu: store.get("guideVu", false) === true, partage: store.get("guidePartage", false) === true }; }
 function guideHtml(G, c) {
   const st = Object.fromEntries(G.steps.map((x) => [x.key, x.statut]));
-  const safety = { fait: `${fmt(c.sure)} vœu${c.sure > 1 ? "x" : ""} de sécurité solide${c.sure > 1 ? "s" : ""} dans votre liste : un repère, pas une promesse.`,
+  const safety = c.tache ? esc(tacheAireTxt(c.tache)) : { fait: `${fmt(c.sure)} vœu${c.sure > 1 ? "x" : ""} de sécurité solide${c.sure > 1 ? "s" : ""} dans votre liste : un repère, pas une promesse.`,
     a_faire: "Aucun vœu de sécurité solide dans votre liste pour l'instant.", lecture: "Lecture de votre liste…",
     indisponible: "Votre liste n'a pas pu être lue pour le moment.", en_attente: "Après votre profil et vos premiers vœux." }[st.securite] || "";
   const body = {
@@ -99,6 +100,8 @@ function guideHtml(G, c) {
       <p class="small">${c.n ? `${fmt(c.n)} formation${c.n > 1 ? "s" : ""} dans votre liste (les sous-vœux d'un même vœu multiple comptent pour un seul vœu).` : "Votre liste est vide pour l'instant."}</p><a class="btnlink" href="#/voeux">Voir mes vœux</a>`,
     securite: c.reo
       ? `<p>Hors terminale, aucune zone n'est publiée : les chiffres officiels ne donnent ni mention ni série pour ces candidats. Comparez plutôt l'accès estimé hors terminale des formations.</p><a class="btnlink" href="#/reorientation">Je me réoriente</a>`
+      : c.tache ? `<p>Une sécurité solide a une fiabilité forte. Une sécurité à confirmer a une fiabilité moyenne ou faible : elle est moins sûre.</p>
+      <p class="small">${safety}</p><div class="toolbar">${c.tache.etat === "academie" || c.tache.etat === "lieu" ? CP_ACAD : tacheAireHors(c.tache) ? TACHE_AIDE : ""}<a class="btnlink" href="#/voeux">Lire ma liste</a></div>`
       : `<p>${esc(solideDef(c.serie))} Si votre liste n'en a pas, « Compléter ma liste » (dans Mes vœux) en propose dans les mêmes filières.</p>
       <p class="small">${safety}</p><a class="btnlink" href="#/voeux">Lire ma liste</a>`,
     partager: `<p>Envoyez le lien de votre liste ${c.reo ? "à un proche ou au conseiller qui vous accompagne" : "à un parent ou à votre professeur principal"}, ou imprimez-la. Le lien contient seulement les numéros des formations, votre profil si vous cochez la case, et votre moyenne si vous le choisissez aussi.</p><a class="btnlink" href="#/voeux">Partager depuis Mes vœux</a>`,
@@ -110,6 +113,7 @@ function guideHtml(G, c) {
     <p class="small">${guideCount(G)}</p>
     ${next ? `<a class="btnlink primary" href="${esc(next.href)}">Continuer : ${esc(next.titre)}</a>`
       : G.faites === GUIDE_STEPS.length ? `<p class="small">Toutes les étapes sont faites. Relisez chaque fiche sur Parcoursup avant de formuler vos vœux.</p>`
+      : st.securite === "hors_site" ? `<p class="small">Il vous reste à parler de votre liste à votre professeur principal ou à un CIO. Cette étape se fait hors du site.</p>`
       : `<p class="small">${st.securite === "indisponible" ? "Votre liste n'a pas pu être lue pour le moment : rouvrez cette page un peu plus tard." : "Lecture de votre liste…"}</p>`}</div>
   <ol class="guide">${G.steps.map((x, i) => `<li class="card guide-step${x.key === G.next ? " next" : ""}">
     <div class="guide-head"><span class="guide-num" aria-hidden="true">${x.statut === "fait" ? ICONS.check : i + 1}</span><h2>${esc(x.titre)}</h2><span class="badge">${GUIDE_STATUT[x.statut]}</span></div>
@@ -123,8 +127,9 @@ async function viewGuide() {
   const gmk = `guide:${++guideSeq}`;                                   // Codex: one token per visit, never the list alone
   $view.dataset.rendered = gmk;                                      // before any await (navigation race)
   const draw = (lecture) => {
-    $view.innerHTML = guideHtml(guideState(raw, ids, lecture, flags),
-      { n: ids.length, reo, serie: prof ? prof.serie : null, profLine: prof ? profileLine(prof, prof.serie) : "", sure: lecture ? lecture.securite_sure : 0 });
+    const tache = lecture ? tacheAire(lecture, d.voeux, prof) : null;
+    $view.innerHTML = guideHtml(guideState(raw, ids, lecture, flags, tache),
+      { n: ids.length, reo, serie: prof ? prof.serie : null, profLine: prof ? profileLine(prof, prof.serie) : "", sure: lecture ? lecture.securite_sure : 0, tache });
   };
   draw(null);
   if (!ready || reo || !ids.length) return;                            // nothing to read: no request
@@ -134,6 +139,16 @@ async function viewGuide() {
   if (!d) { try { d = voeuxLocal(await (profileBar.key === k && profileBar.req ? profileBar.req : api(`/api/voeux?${k}`)), prof); } catch (_) { d = null; } }
   if ($view.dataset.rendered !== gmk) return;
   draw(d && d.lecture ? d.lecture : undefined);
+  if (!d || !d.lecture || d.lecture.securite_sure) return;
+  // sprint 13.1: how many solid ones there are around the student, counted once the page is there; the link they are on keeps the focus
+  const avant = JSON.stringify(tacheAire(d.lecture, d.voeux, prof));
+  try { await aireSolides(prof, d.voeux, k); } catch (_) { return; }
+  if ($view.dataset.rendered !== gmk || JSON.stringify(tacheAire(d.lecture, d.voeux, prof)) === avant) return;
+  const el = document.activeElement, la = el && $view.contains(el) && el.matches("a[href]") ? [el.getAttribute("href"), el.textContent] : null;
+  draw(d.lecture);
+  const liens = la ? [...$view.querySelectorAll("a[href]")].filter((x) => x.getAttribute("href") === la[0]) : [];      // a link may have come before it
+  if (liens.length) (liens.find((x) => x.textContent === la[1]) || liens[0]).focus({ preventScroll: true });
+  bandeauRelu();
 }
 // audit 7 round 7 (Léa): the home card said « À lire dans Mes vœux » for the sécurité step although the profile bar had just read the
 // list (« 1 solide »): it now takes the bar's OWN answer when it is the same query (no request of its own, as before)
@@ -144,6 +159,11 @@ function guideBarLecture(raw, ids) {
   const d = voeuxLocal(profileBar.data, prof);
   return d && d.lecture ? d.lecture : null;
 }
+// the task of the student's area, on the same answer (tacheAire: null when it is the usual one)
+function guideBarTache(raw, ids) {
+  const lu = guideBarLecture(raw, ids);
+  return lu ? tacheAire(lu, voeuxLocal(profileBar.data, vxProfile(raw)).voeux, vxProfile(raw)) : null;
+}
 function guideCardRefresh() {
   const el = typeof document !== "undefined" && document.querySelector ? document.querySelector(".guide-card") : null;
   if (el) el.outerHTML = guideCard();
@@ -152,7 +172,7 @@ function guideCardRefresh() {
 function guideCard() {
   // style B (owner, 2026-11-19): the five steps as a line of stops, each with its status read in this browser only
   const raw = store.get("profile", null), ids = voeux.get();
-  const G = guideState(raw, ids, guideBarLecture(raw, ids), guideFlags());
+  const G = guideState(raw, ids, guideBarLecture(raw, ids), guideFlags(), guideBarTache(raw, ids));
   const label = (x) => (x.statut === "lecture" ? "À lire dans Mes vœux" : GUIDE_STATUT[x.statut] || "");
   return `<section class="card guide-card" aria-labelledby="gc-h"><h2 id="gc-h">Construire ma liste en 5 étapes</h2>
     <ol class="trajet">${G.steps.map((x) => `<li class="tj-${x.statut}${x.key === G.next ? " tj-next" : ""}"><a href="${esc(x.href)}"${x.key === G.next ? ' aria-current="step"' : ""}><span class="tj-dot" aria-hidden="true"></span>

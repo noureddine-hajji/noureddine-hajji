@@ -1931,7 +1931,7 @@ label[data-attend]::after { content: "Chargement…"; content: "Chargement…" /
 .kit-adresses span { font-weight: 700; overflow-wrap: anywhere; }
 /* sprint 13.1: the alert of Mes vœux in a few words, one button, and « Pourquoi ? » closed under them */
 .vx-al { flex: 1; min-width: 0; }
-.vx-al > p, .vx-pourquoi > p, .cp-autour > p { margin: 0 0 8px; }
+.vx-al > p, .vx-garde > p, .vx-pourquoi > p, .cp-autour > p { margin: 0 0 8px; }
 .vx-al > .vx-agir { margin-bottom: 0; }
 .vx-pourquoi > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; width: fit-content; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .vx-pourquoi > summary::-webkit-details-marker { display: none; }
@@ -1940,6 +1940,7 @@ label[data-attend]::after { content: "Chargement…"; content: "Chargement…" /
 .vx-pourquoi > ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 4px; }
 .vx-pourquoi li { overflow-wrap: anywhere; }
 .cp-autour { margin: 12px 0; }
+.trajet .tj-dot { flex: none; }   /* a stop whose name takes two lines keeps its square */
 .cp-ou { display: flex; flex-wrap: wrap; gap: 10px; }
 .cp-ou > button { text-align: left; }
 .cp-ou + p { margin-top: 14px; }
