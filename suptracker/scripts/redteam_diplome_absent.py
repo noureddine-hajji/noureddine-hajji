@@ -111,6 +111,7 @@ def copies(d: Path) -> dict:
         shutil.copy(DB, out[nom][0])
         with duckdb.connect(str(out[nom][0])) as con:
             n = con.execute(f"DELETE FROM core.carto_nouvelle {ou}").fetchone()[0]
+            con.execute("DELETE FROM meta.build WHERE key = 'corps_stamp'")      # or the same worker keeps « nothing stored » for the real one
         assert n > 50, f"{nom}: {n} formations deleted, the failure is not redone"
     return out
 
