@@ -11650,4 +11650,5 @@ ES2021, it refuses every later syntax; the lookbehind is looked for apart. The l
 `--table`). Also seen: a late window name called bare or read on `window` (`requestIdleCallback`), a late name taken out (`const { hasOwn } = Object`, `Array.prototype.at.call`), a pattern given as
 text with the flags `v`, `d` or `(?i:`, in a plain list any selector MDN dates after iOS 15.0 (`:modal`, `::details-content`), and `rgb(from …)` without its fallback.
 Limits: not seen are a method name that an older object also has (`filter` of an iterator), a window name the site also gives to a variable, the window or the flags of a pattern under
-another name (`const w = window`), a name taken out of a function's argument, most late selectors written in the page script (`querySelector`), and how a page looks.
+another name (`const w = window`), a name taken out of a function's argument, a late name kept under its own
+name (`const { structuredClone } = window`), a late object kept in a variable and read without a test, most late selectors written in the page script (`querySelector`), and how a page looks.
