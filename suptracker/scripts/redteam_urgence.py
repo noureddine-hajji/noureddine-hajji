@@ -78,6 +78,8 @@ def ur1(c: Ctx):
     # the whole block, whatever its tags: nothing added before, between or after
     if lu(re.sub(r"(</(?:h2|p)>)", r"\1 ", c.bloc)) != " ".join((*TEXTE, SOURCE)):
         bad.append(f"something else to read: {lu(c.bloc)[:200]}")
+    if c.bloc.count("muted") != 1:
+        bad.append("another line than the source in small grey text")
     if lu(c.page).count("horaires changent") != 1 or HORAIRES not in lu(c.page):
         bad.append("the last line says that the emergency numbers' hours change, or says it twice")
     bad += [f"{len(s.split())} words" for p in parts for s in re.split(r"(?<=[.?!])\s", p) if len(s.split()) > 30]
@@ -150,6 +152,12 @@ def ur5(c: Ctx):
         bad.append("a colour outside the tokens: one of the two themes would not hold")
     if "background: var(--accent-soft)" not in tout:
         bad.append("the block does not stand out")
+    if not any("outline-offset: -8px" in b and all(f'a[href^="{k}:"]:focus-visible' in s for k in ("tel", "sms")) for s, b in rules) or re.search(r"outline: *(0|none)", tout):
+        bad.append("a number without its keyboard frame")
+    if re.search(r"font-size:(?! *var\(--fs-(md|lg)\))", tout):
+        bad.append("a text smaller than the page's")
+    if c.css.count('.aide-urgence a[href^="sms:"]') != 2:
+        bad.append("another rule on the 114")
     return not bad, f"{len(rules)} rules; {bad}"
 
 
@@ -168,6 +176,7 @@ const { chromium } = require("playwright");
     await p.goto(B + url); await p.locator("#aide-urgence").waitFor({ timeout: 60000 }); await p.waitForTimeout(400);
     const boite = async (s) => { const x = await p.locator(s).boundingBox(); return x && { x: x.x, y: x.y, w: x.width, h: x.height }; };
     const r = { larg: w, haut: w > 600 ? 800 : 844, tel: [] };
+    if (js) r.police = await p.evaluate(() => [...document.querySelectorAll("#aide-urgence p:not(.muted), #aide-urgence a[href^='sms:']")].map((e) => parseFloat(getComputedStyle(e).fontSize)));
     for (const n of ["tel:3114", "tel:15", "tel:112", "sms:114"]) r.tel.push(await boite(`#aide-urgence a[href="${n}"]`));
     r.fin = await boite("#aide-financer"); r.adultes = await boite("#aide-adultes"); r.service = await boite("section.aide-service >> nth=0"); r.bloc = await boite("#aide-urgence");
     if (js) {
@@ -234,6 +243,8 @@ def ur6(c: Ctx):
             bad.append((nom, "something stands before the block"))
         if nom in ("adulte", "320 px sombre") and x["adultes"]["y"] > x["fin"]["y"]:
             bad.append((nom, "the adults' block no longer moves up: the case proves nothing"))
+        if "police" in x and min(x["police"]) < 16:
+            bad.append((nom, "a text under 16 px", x["police"]))
         if "scrollY" in x and (x["scrollY"] or x["large"] > x["larg"]):
             bad.append((nom, "scrolled", x["scrollY"], x["large"]))
         if "contraste" in x and min(x["contraste"]) < 4.5:
@@ -266,6 +277,10 @@ MUTANTS = [
     ("UR5", "hidden on a small screen", "css", ".aide-urgence p { margin: 10px 0; }", ".aide-urgence p { margin: 10px 0; }\n  .aide-urgence { display: none; }"),
     ("UR5", "numbers a finger cannot press", "css", ".aide-urgence p { margin: 10px 0; }", ".aide-urgence p { margin: 10px 0; pointer-events: none; }"),
     ("UR5", "small numbers", "css", "min-width: 44px; min-height: 44px; font-weight: 700; }\n.aide-urgence-appel", "font-weight: 700; }\n.aide-urgence-appel"),
+    ("UR5", "the 114 without its keyboard frame", "css", ', .aide-urgence a[href^="sms:"]:focus-visible {', " {"),
+    ("UR5", "no keyboard frame at all", "css", "{ outline-offset: -8px; }   /* the frame", "{ outline: none; outline-offset: -8px; }   /* the frame"),
+    ("UR5", "the 114 in tiny letters", "css", ".aide-urgence p { margin: 10px 0; }", '.aide-urgence p { margin: 10px 0; }\n.aide-urgence a[href^="sms:"] { font-size: 6px; }'),
+    ("UR1", "the 114 in small grey text", "py", '<p>{_numeros(u["sourd"])}</p>', '<p class="muted small">{_numeros(u["sourd"])}</p>'),
     ("UR5", "a fixed colour", "css", ".aide-urgence { border: 2px solid var(--accent);", ".aide-urgence { border: 2px solid #c00;"),
 ]
 

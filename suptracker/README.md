@@ -11658,12 +11658,12 @@ in a variable and read without a test, most late selectors written in the page s
 **The fault (audit of 1 January).** « Se faire aider » named only Fil Santé Jeunes, 4.3 screens down on a phone; the 3114 was nowhere on the site.
 
 - **The block** (`aide.urgence_html`, `URGENCE`): right after the title of `/aide` and `#/info/aide`, before « Financer ses études », every service and the adults'
-  block (which moves up for a réorientation, `aideAdultesFirst`, but never above it). Three sentences: who it is for, the 3114, then the 15 and the 112. Each number is a `tel:` link
-  of at least 44 px, whose padding is taken back by its margin so the sentence keeps its spaces. Seen without scrolling at 320 and 390 px.
+  block (which moves up for a réorientation, `aideAdultesFirst`, but never above it). Four sentences: who it is for, the 3114, the 15 and the 112, then the 114. Each number is a link
+  of at least 44 px (`tel:`, `sms:` for the 114), whose padding is taken back by its margin so the sentence keeps its spaces. Seen without scrolling at 320 and 390 px.
 - **The source**: Service Public, « Prévention du suicide : 31 14 », read by the `suptracker-aides` robot on 1 January 2027
   (`data/aides/…F33954.txt`): free, 7 days a week, 24 hours a day, also for someone worried about a close one. « jour et nuit » is the one exception to « no opening
   hours on this page » (owner, 1 January 2027).
-- **The 114** (owner, 1 January 2027, after the block): « Sourd ou malentendant : en cas d'urgence, contactez le 114 par SMS. » Its link opens a message (`sms:`), never a call. The page's
+- **The 114** (owner, 1 January 2027, after the block): « Sourd ou malentendant : en cas d'urgence, contactez le 114 par SMS. » Its link opens a message, never a call. The page's
   last line now reads « Sauf pour les numéros d'urgence, les horaires changent pendant l'année ».
 - **The robot read its other pages again that day.** The texts of housing aid, the CPF, the VAE and the bilan de compétences changed after the 2027 finance law; no amount the
   site quotes did. They are left for the next data rebuild, and what the page should say of the housing aid is the owner's to decide.
