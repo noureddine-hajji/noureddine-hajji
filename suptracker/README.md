@@ -11663,7 +11663,8 @@ in a variable and read without a test, most late selectors written in the page s
 - **The source**: Service Public, « Prévention du suicide : 31 14 », read by the `suptracker-aides` robot on 1 January 2027
   (`data/aides/…F33954.txt`): free, 7 days a week, 24 hours a day, also for someone worried about a close one. « jour et nuit » is the one exception to « no opening
   hours on this page » (owner, 1 January 2027).
-- **Left for the owner**: a line on the 114, the emergency number for deaf and hard-of-hearing people (app, internet or SMS), was not in the accepted texts.
+- **The 114** (owner, 1 January 2027, after the block): « Sourd ou malentendant : en cas d'urgence, contactez le 114 par SMS. » Its link opens a message (`sms:`), never a call. The page's
+  last line now reads « Sauf pour les numéros d'urgence, les horaires changent pendant l'année ».
 - **The robot read its other pages again that day.** The texts of housing aid, the CPF, the VAE and the bilan de compétences changed after the 2027 finance law; no amount the
   site quotes did. They are left for the next data rebuild, and what the page should say of the housing aid is the owner's to decide.
 - **Its own list**: the block is not one of `SERVICES`, nor its host one of `OFFICIAL_HOSTS`; red team LA5 keeps its table as it was.

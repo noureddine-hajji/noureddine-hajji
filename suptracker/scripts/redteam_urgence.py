@@ -3,8 +3,8 @@
     python scripts/redteam_urgence.py [--db data/suptracker.duckdb] [--browser]
 
 UR1  the words: the owner's own sentences, letter for letter, at most 30 words each, and nothing else to read before dialling
-UR2  the official page the robot read (data/aides, F33954) says it: the number, free, 24 h a day, 7 days a week, for a close one too; 15 and 112
-UR3  the numbers: 3114, 15 and 112, each a tel: link that dials what it shows; no fourth number; one official https address
+UR2  the official page the robot read (data/aides, F33954) says it: the number, free, 24 h a day, 7 days a week, for a close one too; 15 and 112; the 114 by SMS for a deaf person
+UR3  the numbers: 3114, 15 and 112, each a tel: link that dials what it shows, and the 114, an sms: link; no fifth number; one official https address
 UR4  the place: once, right after the title, before « Financer ses études », every service and the adults' block
 UR5  the style: finger-sized numbers, tokens only, so light and dark both hold
 UR6  browser: 320 and 390 px, light and dark, without a profile and as an adult; /aide without JavaScript and #/info/aide
@@ -31,11 +31,13 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
 import nodefile  # noqa: E402
 
-# the red team's own copy: the sheet of PR 17.2, accepted by the owner on 1 January 2027, and Service Public's page read that day
+# the red team's own copy: the sheet of PR 17.2 and the line on the 114, accepted by the owner on 1 January 2027, and Service Public's page read that day
 TEXTE = ("Vous avez des idées noires, ou vous vous inquiétez pour un proche ?",
          "Appelez le 3114, le numéro national de prévention du suicide. L'appel est gratuit, jour et nuit.",
-         "En danger immédiat : appelez le 15 ou le 112.")
-NUMEROS = ["3114", "15", "112"]
+         "En danger immédiat : appelez le 15 ou le 112.",
+         "Sourd ou malentendant : en cas d'urgence, contactez le 114 par SMS.")
+NUMEROS = [("tel", "3114"), ("tel", "15"), ("tel", "112"), ("sms", "114")]
+HORAIRES = "Sauf pour les numéros d'urgence, les horaires changent pendant l'année : consultez le site de chaque service avant d'appeler."
 SOURCE = "Service Public : les numéros d'urgence et d'écoute, page lue le 1er janvier 2027."
 PAGE_OFFICIELLE = "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954"
 DEPOT = ROOT / "data" / "aides" / "www.service-public.gouv.fr_particuliers_vosdroits_F33954.txt"
@@ -72,10 +74,12 @@ def lu(h: str) -> str:
 @check("UR1 the owner's sentences, letter for letter, short, first thing to read")
 def ur1(c: Ctx):
     parts = [lu(x) for x in re.findall(r"<(?:h2|p)\b[^>]*>(.*?)</(?:h2|p)>", c.bloc, re.S)]
-    bad = [] if tuple(parts[:3]) == TEXTE else [f"read: {parts[:3]}"]
+    bad = [] if tuple(parts[:4]) == TEXTE else [f"read: {parts[:4]}"]
     # the whole block, whatever its tags: nothing added before, between or after
     if lu(re.sub(r"(</(?:h2|p)>)", r"\1 ", c.bloc)) != " ".join((*TEXTE, SOURCE)):
         bad.append(f"something else to read: {lu(c.bloc)[:200]}")
+    if lu(c.page).count("horaires changent") != 1 or HORAIRES not in lu(c.page):
+        bad.append("the last line says that the emergency numbers' hours change, or says it twice")
     bad += [f"{len(s.split())} words" for p in parts for s in re.split(r"(?<=[.?!])\s", p) if len(s.split()) > 30]
     return not bad, f"{len(parts)} lines; {bad}"
 
@@ -95,14 +99,17 @@ def ur2(c: Ctx):
     for need in ("Urgence médicale : le 15", "le 112 Europe", "numéro national de prévention du suicide"):
         if need not in t:
             bad.append(f"the official page does not say «{need}»")
+    i = t.find("Si vous êtes sourd ou malentendant")
+    sourd = re.sub(r"\s+", " ", t[i:i + 600]) if i >= 0 else ""
+    bad += [f"the official page does not say «{need}» of the 114" for need in ("contacter gratuitement le 114", "24 heures sur 24", "SMS") if need not in sourd]
     return not bad, f"{len(passage)} characters read; {bad}"
 
 
 @check("UR3 the numbers dial what they show; one official address")
 def ur3(c: Ctx):
-    liens = re.findall(r'<a href="tel:([^"]*)">([^<]*)</a>', c.bloc)
-    bad = [] if liens == [(n, n) for n in NUMEROS] else [f"links {liens}"]
-    # the title and the source line hold no number to read: every digit of the two sentences is inside a link
+    liens = re.findall(r'<a href="(tel|sms):([^"]*)">([^<]*)</a>', c.bloc)
+    bad = [] if liens == [(s, n, n) for s, n in NUMEROS] else [f"links {liens}"]
+    # the title and the source line hold no number to read: every digit of the three sentences is inside a link
     nus = re.sub(r"<a\b.*?</a>", "", c.bloc.split('<p class="muted')[0], flags=re.S)
     if re.search(r"\d", lu(nus)):
         bad.append("a number without its link")
@@ -135,7 +142,7 @@ def ur4(c: Ctx):
 def ur5(c: Ctx):
     rules = re.findall(r"^\s*(\.aide-urgence[^{]*)\{([^}]*)\}", c.css, re.M)
     tout = " ".join(b for _s, b in rules)
-    tel = next((b for s, b in rules if s.strip() == '.aide-urgence a[href^="tel:"]'), "")
+    tel = next((b for s, b in rules if s.strip() == '.aide-urgence a[href^="tel:"], .aide-urgence a[href^="sms:"]'), "")
     bad = [f"no «{n}» on the numbers" for n in ("min-height: 44px", "min-width: 44px", "inline-block", "padding: 10px 14px", "margin: -10px -14px", "position: relative") if n not in tel]
     if re.search(r"display: none|visibility|opacity|clip|pointer-events", tout):
         bad.append("the block is hidden by the sheet, or closed to a finger")
@@ -161,11 +168,11 @@ const { chromium } = require("playwright");
     await p.goto(B + url); await p.locator("#aide-urgence").waitFor({ timeout: 60000 }); await p.waitForTimeout(400);
     const boite = async (s) => { const x = await p.locator(s).boundingBox(); return x && { x: x.x, y: x.y, w: x.width, h: x.height }; };
     const r = { larg: w, haut: w > 600 ? 800 : 844, tel: [] };
-    for (const n of ["3114", "15", "112"]) r.tel.push(await boite(`#aide-urgence a[href="tel:${n}"]`));
+    for (const n of ["tel:3114", "tel:15", "tel:112", "sms:114"]) r.tel.push(await boite(`#aide-urgence a[href="${n}"]`));
     r.fin = await boite("#aide-financer"); r.adultes = await boite("#aide-adultes"); r.service = await boite("section.aide-service >> nth=0"); r.bloc = await boite("#aide-urgence");
     if (js) {
       // what a finger really reaches: every 2 px of each number's box, the link must answer, not the line beside it
-      r.doigt = await p.evaluate(() => [...document.querySelectorAll('#aide-urgence a[href^="tel:"]')].map((a) => {
+      r.doigt = await p.evaluate(() => [...document.querySelectorAll('#aide-urgence a[href^="tel:"], #aide-urgence a[href^="sms:"]')].map((a) => {
         const z = a.getBoundingClientRect(); let n = 0, ok = 0;
         for (let x = z.left + 1; x < z.right - 1; x += 2) for (let y = z.top + 1; y < z.bottom - 1; y += 2) { n++; ok += document.elementFromPoint(x, y) === a; }
         return ok / n;
@@ -236,7 +243,12 @@ def ur6(c: Ctx):
 
 MUTANTS = [
     ("UR3", "a wrong number", "py", '"appel": ("Appelez le ", "3114"', '"appel": ("Appelez le ", "3141"'),
-    ("UR3", "a number that dials another", "py", '<a href="tel:{p}">{p}</a>', '<a href="tel:15">{p}</a>'),
+    ("UR3", "a number that dials another", "py", ':{p}">{p}</a>', ':15">{p}</a>'),
+    ("UR3", "the 114 called, by someone who cannot hear", "py", '"sms" if p == "114" else "tel"', '"tel"'),
+    ("UR3", "every number written to, not called", "py", '"sms" if p == "114" else "tel"', '"sms"'),
+    ("UR1", "the line on the 114 lost", "py", '<p>{_numeros(u["sourd"])}</p>', ""),
+    ("UR1", "the emergency numbers' hours said to change", "py", "Sauf pour les numéros d'urgence, les horaires", "Les horaires"),
+    ("UR5", "the 114 too small for a finger", "css", '.aide-urgence a[href^="tel:"], .aide-urgence a[href^="sms:"] {', '.aide-urgence a[href^="tel:"] {'),
     ("UR3", "no link to dial", "py", "if p.isdigit() else esc(p)", "if False else esc(p)"),
     ("UR3", "the 112 forgotten", "py", '"15", " ou le ", "112", "."', '"15", "."'),
     ("UR3", "an address that is not official", "py", '"url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954"', '"url": "https://www.service-public.example/F33954"'),
