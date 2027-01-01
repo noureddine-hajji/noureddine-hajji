@@ -11699,3 +11699,19 @@ Red team `scripts/redteam_urgence.py` (UR1-UR7, `--browser` for UR6), `tests/tes
 
 Red team: `python scripts/redteam_diplome_absent.py --real` (DA1-DA6): the failure redone by SQL on two copies of the warehouse, the check replayed from the files the
 workflow keeps, 24 seeded bugs all caught. Test: `tests/test_diplome_absent.py`.
+
+## Employment after a bachelor and after further study (PR 17.3)
+
+A school bachelor shows the available InserSup figure for its level before any
+bac + 5 figure. Both are school aggregates. The latter describes graduates who
+obtained a bac + 5 qualification, across prior paths, and does not measure a
+transition from the bachelor. A named option appears only with a documented
+admissions route. The initial route is BSB's Programme Grande École through
+Passerelle 2 for the Bachelor in Management. Other schools with an identified
+bac + 5 aggregate can display it without an unverified programme suggestion.
+
+Céreq groups for the schools do not describe the bachelor level. The formation
+response no longer serves those groups for bachelors. The warehouse, the
+Robustesse 2035 calculation and the serving of other diplomas are unchanged.
+`python -m pytest -q tests/test_bachelor.py` tests the source boundaries and reads
+the current warehouse when available.

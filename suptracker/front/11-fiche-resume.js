@@ -261,6 +261,17 @@ function obsNote(e) {
   const who = OBS_PORTEE[e.portee] ? `${OBS_PORTEE[e.portee]}, ` : e.sortants ? `${OBS_ARRET.replace("la licence", obsApres(e))}, ` : "";
   return e.kind === "estime" ? `${esc(who)}${esc(obsOrigin(e))} ${estimTag("", false, true)}` : `${esc(who)}${esc(obsWhen(e))}, ${esc(obsOrigin(e).replace(/^(publié|calculé[^,]*), /, ""))}${e.stable ? ` ${estimTag("calculé à partir des taux publiés par InserSup", false, true)}` : ""}`;   // the card says « Publié » or « Calculé » (the phone's budget)
 }
+const bachelorTaux = (v) => nbspPct(`${fmt(v.taux, 2)} %`);
+function bachelorTile(b) {
+  const d = b.emploi_publie, e = b.emploi_observe;
+  if (!d && !e) return "";
+  const label = d ? "Emploi salarié en France" : obsLabel(e);
+  const value = d ? bachelorTaux(d) : obsValue(e);
+  const note = d ? `Sortants à bac + ${fmt(b.niveau)} de l'école, 30 mois après le diplôme`
+    : `Sortants de l'école · bac + 3 ou bac + 4 · ${obsWhen(e)}`;
+  return `<button type="button" class="sum-tile sum-obs" data-goto="emploi" data-goto-card="apres"><span class="sum-label">${esc(label)}</span><span class="sum-value">${value}</span><span class="sum-note">${esc(note)}</span></button>`;
+}
+
 function observeeTile(o) {
   if (!o || !o.emploi) return "";
   const e = o.emploi, m = e.master;
@@ -321,7 +332,7 @@ function summaryBand(r, d) {
   // « version observée » (owner 2026-12-15): « Emploi stable » takes the « Métiers visés » tile's place (the jobs stay first in
   // « Emploi et métiers » and in « Après la formation »); on a phone the zone sits beside the jobs and the places beside the
   // employment, so the tabs stay within 2.2 screens (MB5)
-  const obsT = observeeTile(d.observee);
+  const obsT = d.bachelor ? bachelorTile(d.bachelor) : observeeTile(d.observee);
   return `<section class="card summary" aria-label="L'essentiel en 30 secondes"><h2>L'essentiel</h2>
     <div class="sum-grid">
       ${accesTile(r, d, prof, pr)}

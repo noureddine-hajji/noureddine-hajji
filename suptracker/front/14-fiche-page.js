@@ -155,7 +155,7 @@ async function viewFormation(cod, session, refresh) {
     ["emploi", "Emploi et métiers", `
   ${lmJobsHint(d.licence_master)}
   ${metiersCard(d.metiers)}
-  ${apresCard(d.observee, d.robustesse)}
+  ${d.bachelor ? bachelorCard(d.bachelor) : apresCard(d.observee, d.robustesse)}
   ${insertionCard(d.insertion)}
   ${apprentiInsertionCard(d.apprenti)}
   ${salairesCard(d.salaires, d.cereq)}
