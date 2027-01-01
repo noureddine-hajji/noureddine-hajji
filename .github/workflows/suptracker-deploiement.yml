@@ -139,6 +139,7 @@ jobs:
           cp scripts/apercu.py "$RUNNER_TEMP/apercu.py"
           cp scripts/deploiement.py "$RUNNER_TEMP/deploiement.py"
           cp scripts/nodefile.py "$RUNNER_TEMP/nodefile.py"          # apercu.py imports it
+          cp scripts/chauffe.py "$RUNNER_TEMP/chauffe.py"            # apercu.py reads its addresses
           python scripts/bundle.py --elaguer
       # audit 10 PR 14: installed in a step of its own, which holds no secret
       - name: Install the deployment tools

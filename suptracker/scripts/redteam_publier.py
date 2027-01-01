@@ -177,8 +177,8 @@ def pu4(c: Ctx):
         A.monitor.checks = vrai
     A.monitor.EXTRA.clear()
     A.monitor.ONLY_SAME_ORIGIN = False
-    ok = code == 0 and len(res) == 1 and len(M.VECU) == 4
-    return ok, f"code {code}, {len(res)} check(s) kept of {1 + len(M.VECU)}"
+    ok = code == 0 and [n for n, _, _ in res] == ["contrôle du site : readyz", "réponses préchauffées"] and len(M.VECU) == 4
+    return ok, f"code {code}, {len(res)} check(s) kept of {2 + len(M.VECU)}"
 
 
 @check("PU9 the put-online call: this commit's production version, a refusal is red, the key never printed")

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import csv
 import json
+import logging
 import re
 from functools import lru_cache
 from urllib.parse import quote, urlencode
@@ -215,9 +216,13 @@ def _build(con) -> dict:
     cat = MT.catalogue(con)
     if not cat.get("rows") or not PA.ON._has(con, "parcours_metier"):
         return {"familles": [], "metiers": {}}
-    fam, frows, rows, notes = _lignes(con)
+    (fam, frows, rows, notes), forms = _lignes(con), _formations(con)
     for p in D._cat(con)["pages"].values():                # a diploma only the reviewed table links to a job
         frows.setdefault((p["diplome"], p["groupe"]), {"n_formations": p["n"]})
+    # the reviewed table may name a diploma the data no longer hold (30 December 2026: the newest map lost, the whole page answered 500)
+    for f in [f for f in fam if f not in frows and f not in forms]:
+        logging.getLogger("suptracker").error("jobs after a diploma: %s is not in the data, left out of the page", " / ".join(x for x in f if x))
+        del fam[f]
     rang = dict(con.execute("SELECT met_id, niveau_rang FROM core.onisep_metier").fetchall())
     used = {m for j in fam.values() for m in j}
     # a job that needs studies and that no diploma reaches here still answers to its name: « l'Onisep ne relie aucun diplôme »
@@ -231,13 +236,13 @@ def _build(con) -> dict:
         e = [[k, sorted(g[k], key=lambda m: (fold(rows[m][6]), m))] for k in sorted(g)]
         mots = {m: notes[(f, m)] for m in sorted(fam[f]) if (f, m) in notes}
         lignes.setdefault((f[0], json.dumps([e, mots])) if len(fam[f]) >= MEMES else f, []).append((f, e, mots))
-    familles, forms = [], _formations(con)
+    familles = []
     combien = lambda d, gs, defaut: len(set().union(*(forms.get((d, g), set()) for g in gs or [None]))) or defaut  # noqa: E731
     for fs in lignes.values():
         fs.sort(key=lambda x: (CA.sort_key(x[0][1] or ""), x[0][1] or ""))
         f, e, mots = fs[0]
         gs = [g[0][1] for g in fs if g[0][1]]
-        familles.append([f[0], gs, _lien(f[0], gs), combien(f[0], gs, sum(frows[g[0]]["n_formations"] for g in fs)), e, mots])
+        familles.append([f[0], gs, _lien(f[0], gs), combien(f[0], gs, sum(frows[g[0]]["n_formations"] for g in fs if g[0] in frows)), e, mots])
     familles += [[d, [g], _lien(d, [g]), combien(d, [g], n), [], {}] for (d, g), n in _vides(con, fam).items()]
     familles.sort(key=lambda f: (CA.sort_key(f[0]), CA.sort_key((f[1] or [""])[0]), f[1]))
     return {**EM.dates(), "cles": CLES, "etapes": [TITRES[k] for k in CLES], "niveaux": [NIVEAUX.get(k, 0) for k in CLES], "familles": familles, "metiers": metiers,

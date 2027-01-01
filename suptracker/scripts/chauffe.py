@@ -26,7 +26,6 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import vitesse_live as VL  # noqa: E402  the same address guard
 
 UA = "SupCompassMonitor/1.0 (+cache warm-up; bot)"
 # the heavy, parameter-less answers the pages load first (each a PUBLIC route of cache.py: red team EL1)
@@ -91,6 +90,7 @@ def report(res: list[tuple[str, bool, str]], url: str) -> str:
 
 
 def main(argv=None) -> int:
+    import vitesse_live as VL  # the same address guard; here and not above: apercu.py reads WARM where that script is not kept
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("url")
     ap.add_argument("--report", default=None)
