@@ -8,6 +8,8 @@ KC3 the school's lines say what the privacy page says, sentence by sentence; not
 KC4 Parcoursup's own simulator: one sentence, three pages, and the official calendar names the tool
 KC5 plain French: sentences of at most 30 words, vous, never a chance, no figure
 KC6 mutants: each seeded bug is caught
+KC8 (sprint 13.4) two addresses, each named with its use; the answer to « which list has a solid sécurité » once, in the teacher's part; the
+    sentence about the access rate in the plan, never on the pupil's sheet
 KC7 (--browser) the student sheet of each session prints on ONE A4 page, its name line written on paper and absent from the screen
 """
 from __future__ import annotations
@@ -113,8 +115,12 @@ def listes(js: str) -> list:
     return json.loads(re.sub(r",\s*\]", "]", m.group(1)))
 
 
+def reponse(js: str) -> str:
+    return re.search(r'^const KIT_REPONSE = "(.*)";$', js, flags=re.M).group(1)
+
+
 def lecture(js: str, client) -> list:
-    bad, series, solides = [], [], 0
+    bad, series, solides, moins = [], [], [], []
     if "KIT_LISTES.map(([t, h]) => `<a href=\"${esc(h)}\">" not in vue(js):
         bad.append("the kit does not link the lists")
     for nom, href in listes(js):
@@ -132,15 +138,23 @@ def lecture(js: str, client) -> list:
         z = [v.get("zone") for v in vx]
         if not {"securite", "cible", "ambitieux"} <= set(z):
             bad.append((nom, "zones", z))
-        solides += any(v.get("zone") == "securite" and v.get("fiabilite") == "forte" and not v.get("uncertain") for v in vx)
+        for v in vx:
+            if v.get("zone") == "securite":
+                (solides if v.get("fiabilite") == "forte" and not v.get("uncertain") else moins).append((p["s"], v))
         if p["s"] == "bp":
             voies = {x["code"]: x["label"] for x in client.get("/api/journey/vocab").json()["voies"]["bp"]}
             if p["v"] not in voies:
                 bad.append((nom, "unknown specialty"))
     if series != ["bg", "bp"]:
         bad.append(("series", series))
-    if not solides:                      # the kit asks which sécurité is solid: one of the two must be
-        bad.append("no solid sécurité in either list")
+    # the kit says that ONE of the two lists has a solid sécurité, and names it to the teacher: read again on the data
+    dit = reponse(js)
+    if [(s, v["filiere"], v["ville"], v["etablissement"]) for s, v in solides] != [("bp", "Electrotechnique", "Lens", "Lycée Auguste Behal")] \
+            or "BTS Électrotechnique du lycée Auguste Béhal, à Lens" not in dit or "liste du bac professionnel" not in dit:
+        bad.append(("the answer given to the teacher", [(s, v["filiere"], v["etablissement"]) for s, v in solides]))
+    if [(s, v["filiere"], v["ville"], v["fiabilite"], 80 <= v["rapport"]["taux"] < 85) for s, v in moins] != [("bg", "Economie", "Saint-Etienne", "moyenne", True)] \
+            or "licence Économie de Saint-Étienne" not in dit or "trop près de la limite" not in dit or "Sa fiabilité est moyenne" not in dit:
+        bad.append(("why the other list's sécurité is not solid", [(s, v["filiere"], v["fiabilite"]) for s, v in moins]))
     return bad
 
 
@@ -226,7 +240,7 @@ def kc4(c: Ctx):
 # ------------------------------------------------------------------------------------------------ KC5
 def langue(js: str) -> list:
     k, _ = lire(js)
-    textes = [x for n in LISTES for x in k[n]] + [x for _, x in k["KIT_LIRE"]] + [k["KIT_SIMULATEUR"]]
+    textes = [reponse(js)] + [x for n in LISTES for x in k[n]] + [x for _, x in k["KIT_LIRE"]] + [k["KIT_SIMULATEUR"]]
     bad = []
     for t in textes:
         for ph in re.split(r"(?<=[.!?])\s+", t):
@@ -249,6 +263,34 @@ def kc5(c: Ctx):
     return not bad, f"problems {bad[:4]}"
 
 
+# ------------------------------------------------------------------------------------------------ KC8
+def adresses(js: str) -> list:
+    k, body = lire(js)
+    v, bad = vue(js), []
+    i = v.index('kit-sheet"')
+    prof, eleve = v[:i], v[i:]
+    m = re.search(r"^const kitAdresses = (.*)$", js, flags=re.M).group(1)
+    if "Sur un téléphone :</strong> <span>${esc(site)}</span>${qr}<" not in m or "Sur un ordinateur de la salle :</strong> <span>${esc(site)}#/classe</span>" not in m:
+        bad.append("an address without its use")
+    if "${kitAdresses(site)}" not in prof or '${kitAdresses(site, " ou ce QR code")}' not in eleve or 'qrSvg(site, "QR code de l\'adresse de SupCompass")' not in v:
+        bad.append("the two addresses on both parts")
+    if not any("Pour les téléphones : l'adresse du site." in x and "suivie de « #/classe »" in x for x in k["KIT_AVANT"]):
+        bad.append("« Avant la séance » does not tell the two apart")
+    if v.count("${esc(KIT_REPONSE)}") != 1 or "${esc(KIT_REPONSE)}" not in prof or js.count("KIT_REPONSE") != 2 or "Béhal" in body or "une seule des deux listes a une sécurité solide" not in prof:
+        bad.append("the answer anywhere but in the teacher's part")
+    phrase = "xpliquez ce que mesure un taux d'accès"
+    plan = [c for c, s in k["KIT_SESSIONS"].items() if any(phrase in x for _, _, x in s["steps"])]
+    if phrase in eleve or plan != ["decouvrir", "voeux", "confirmer"] or any(phrase in x for s in k["KIT_SESSIONS"].values() for x in s["actions"] + s["check"]):
+        bad.append(("the teacher's sentence", plan))
+    return bad
+
+
+@check("KC8 two addresses with their use, the answer for the teacher only, the access rate explained in the plan")
+def kc8(c: Ctx):
+    bad = adresses(c.js)
+    return not bad, f"problems {bad}"
+
+
 # ------------------------------------------------------------------------------------------------ KC6
 MUTANTS = [
     ("source", "before dropped from the app", '${KIT_AVANT.map((x) => `<li>${esc(x)}</li>`).join("")}', ""),
@@ -268,6 +310,12 @@ MUTANTS = [
     ("simulateur", "the fiche no longer prevails", "En cas d'écart, la fiche Parcoursup fait foi.\";", "\";"),
     ("simulateur", "gone from the adults' page", "<p>${esc(KIT_SIMULATEUR)}</p></section>", "</section>"),
     ("langue", "a chance", "elle résume les résultats passés", "elle donne les chances d'admission, d'après les résultats passés"),
+    ("adresses", "the phones sent to the class link", "Sur un téléphone :</strong> <span>${esc(site)}</span>", "Sur un téléphone :</strong> <span>${esc(site)}#/classe</span>"),
+    ("adresses", "one address on the sheet", '    ${kitAdresses(site, " ou ce QR code")}\n', ""),
+    ("adresses", "the answer on the pupil's sheet", '<h3>Trois choses à faire</h3>', '<p>${esc(KIT_REPONSE)}</p><h3>Trois choses à faire</h3>'),
+    ("adresses", "both lists said to have one", "une seule des deux listes a une sécurité solide. Laquelle, et pourquoi ?", "cherchez une sécurité solide dans les deux listes."),
+    ("adresses", "the teacher's sentence back on the sheet", "le site n'affiche pas de zone. Vérifiez", "le site n'affiche pas de zone. Expliquez ce que mesure un taux d'accès. Vérifiez"),
+    ("adresses", "the sentence lost from a session", "Hors terminale, expliquez ce que mesure un taux d'accès. L'élève compare", "Hors terminale, l'élève compare"),
     ("langue", "the last resort denied", "Il ne sert à la zone que si aucun chiffre récent n'existe pour ce bac, ou s'il montre que l'accès a baissé depuis", "Il ne décide pas de la zone"),
 ]
 
@@ -275,14 +323,14 @@ MUTANTS = [
 @check("KC6 mutants: each seeded bug is caught")
 def kc6(c: Ctx):
     page, off, manque = propre(L.confidentialite()), CALENDRIER.read_text(encoding="utf-8"), []
-    juges = {"source": source, "confiance": lambda js: confiance(js, page), "simulateur": lambda js: simulateur(js, off, CH.page()), "langue": langue}
+    juges = {"source": source, "confiance": lambda js: confiance(js, page), "simulateur": lambda js: simulateur(js, off, CH.page()), "langue": langue, "adresses": adresses}
     lots = [(q, n, a, b) for q, n, a, b in MUTANTS]
     if c.real:
         from starlette.testclient import TestClient
         from suptracker import api
         cl = TestClient(api.app)
         juges["lecture"] = lambda js: lecture(js, cl)
-        lots += [("lecture", "no solid sécurité", "#/liste/7377,", "#/liste/6834,"), ("lecture", "a specialty nobody has", "v=metiers+de+l+electricite", "v=metiers+de+l+electricitee")]
+        lots += [("lecture", "no solid sécurité", "#/liste/7377,", "#/liste/6834,"), ("lecture", "another answer given", "du lycée Auguste Béhal, à Lens", "du lycée César Baggio, à Lille"), ("lecture", "a specialty nobody has", "v=metiers+de+l+electricite", "v=metiers+de+l+electricitee")]
     for quoi, nom, a, b in lots:
         if c.js.count(a) != 1:
             manque.append(f"{nom} (anchor {c.js.count(a)})")

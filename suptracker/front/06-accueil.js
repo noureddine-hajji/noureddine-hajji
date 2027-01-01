@@ -382,7 +382,7 @@ const hasStoredProfile = (raw) => !!raw && typeof raw === "object" && !Array.isA
 function homeCta() {
   const has = hasStoredProfile(store.get("profile", null));
   const [href, label, note] = has ? ["#/parcours", "Voir où je me situe", "Les formations lues pour votre profil, d'après les admis des années passées."]
-    : ["#/profil", "Créer mon profil", "1 minute : votre bac, vos spécialités et votre mention. Il reste dans ce navigateur."];
+    : ["#/profil", "Créer mon profil", `1 minute : votre bac, vos spécialités et votre mention. ${partageOn() ? "Il s'efface quand vous fermez l'onglet." : "Il reste dans ce navigateur."}`];
   return `<div class="hero-cta"><a class="btnlink primary" href="${href}">${label}</a><p class="small">Gratuit, indépendant, sans compte.</p><p class="small">${note} <a href="#/carte">Ou cherchez directement une formation</a></p></div>`;
 }
 // audit PR 6 (2026-11-24): the « Je me réoriente » door was below the first screen (841 px on a 768 px laptop, two screens on a
@@ -396,17 +396,20 @@ function homeReo() {
 function homeProfile() {
   const raw = store.get("profile", null);
   if (!hasStoredProfile(raw)) return "";
-  const p = vxProfile(raw);
-  return `<p class="home-profile small">Les résultats sont lus pour : <strong>${profileLine(p, p.serie)}</strong> · <a href="#/profil">Modifier mon profil</a></p>`;
+  const p = sansNote(vxProfile(raw));
+  return `<p class="home-profile small"><span>Les résultats sont lus pour : <strong>${profileLine(p, p.serie)}</strong> · <a href="#/profil">Modifier mon profil</a></span></p><div class="home-autre">${pasVousHtml("Un profil est déjà enregistré ici.")}</div>`;
 }
-function viewHome() {
+function viewHome(garde) {      // garde: redrawn by « Ce n'est pas vous ? »
+  if (garde !== true) autreEtape = "";
   const n = voeux.get().length;
   $view.innerHTML = `<section class="hero"><h1>Trouvez votre voie après le bac</h1>
     <p>Les chiffres officiels de Parcoursup ${yearsSpan()}${recentTxt()}. Des repères pour choisir, jamais des pronostics.</p>
     <p class="small hero-plus"><strong>En plus de Parcoursup :</strong> ${fmt(metaYears().length)} ans d'historique, votre liste entière lue pour votre profil, un plan B et ce que deviennent les diplômés.</p>
     ${homeCta()}${homeReo()}</section>
+  ${avantLigne() ? `<div class="info small" id="home-avant">${avantLigne()}</div>` : ""}
   <p class="cal-next small home-cal" data-cal-next hidden></p>
   ${homeProfile()}
+  ${autreEtape === "fini" ? pasVousHtml() : ""}
   ${guideCard()}
   <div class="doors">
     <a class="door" href="#/carte"><span class="door-ico" aria-hidden="true">${ICONS.search}</span><strong>Je cherche une formation</strong>
@@ -423,8 +426,9 @@ function viewHome() {
   <p class="home-more small liens-rang"><a href="#/premiere">En seconde ou en première ? Comparez les paires possibles de vos spécialités</a> · <a href="#/calendrier">Calendrier Parcoursup</a> · <a href="#/accompagner">Parents et professeurs</a></p>
   <div class="card"><h2>Idées de recherche</h2>
     <div class="toolbar">${HOME_EXAMPLES.map((e) => `<a class="badge" href="#/s/${encodeURIComponent(e)}">${esc(e)}</a>`).join("")}</div>
-    ${n ? `<p><a class="lien-seul" href="#/voeux">Vous avez ${n} formation${n > 1 ? "s" : ""} dans votre liste →</a></p>` : ""}</div>`;
+    ${n ? `<p><a class="lien-seul" href="#/voeux">Vous avez ${n} formation${n > 1 ? "s" : ""} dans votre liste →</a></p>${homeProfile() ? "" : `<div class="home-autre">${pasVousHtml()}</div>`}` : ""}</div>`;
   $view.dataset.rendered = "home";
+  bindPasVous(() => viewHome(true), () => { location.hash = "#/profil"; });
   calFill("home");                                                      // PR T8: the next official step, under the hero
 }
 

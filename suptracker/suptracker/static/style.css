@@ -1903,6 +1903,22 @@ label[data-attend]::after { content: "Chargement…"; content: "Chargement…" /
   .summary .sum-grid:has(#sum-zone-mini:not([hidden])) #sum-zone .sum-value { display: none; }   /* the pill stands in the access tile, right above */
   .tabpanel > .more-card { margin: 6px 0; }
 }
+/* sprint 13.4: the end of a shared session in one block, and the class kit's two addresses */
+.fin-pas { margin: 16px 0 4px; font-weight: 700; }
+.fin-seance .vx-fold { margin: 8px 0; box-shadow: none; }
+#vx-partage { margin-top: 12px; }
+.pas-vous > summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.pas-vous p { margin: 0 0 8px; }
+.home-autre { margin-bottom: 12px; }
+@media screen { .up-qr label { display: block; } }   /* one box a line; paper hides them (`.no-print`) */
+@media screen and (max-width: 720px) { .up-qr label:has(> input) { display: flex; } .up-qr label > input { flex: none; } }   /* still 44 px for a thumb, the box at its full size */
+.pas-vous button { min-height: 44px; }
+@media (min-width: 721px) { .pv-tel { display: none; } }   /* a wide screen says the profile on the line above */
+#vx-partage p, #home-avant p { margin: 0; }
+#home-avant { margin-bottom: 12px; }
+.kit-adresses { list-style: none; padding: 0; }
+.kit-adresses li { margin: 6px 0; }
+.kit-adresses span { font-weight: 700; overflow-wrap: anywhere; }
 /* audit 12, lot 3 [f] (28 December 2026): on a phone, a link or a box that stands alone is 44 px for a thumb. Links inside a sentence stay
    as they are (WCAG 2.5.8); the footer has its own rule, higher. « screen »: an A4 sheet is under 720 px wide, and paper has no thumb */
 @media screen and (max-width: 720px) {

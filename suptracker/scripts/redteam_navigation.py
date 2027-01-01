@@ -217,7 +217,7 @@ def u2(c: Ctx):
     routes = c.analytics.split("ROUTES = (", 1)[1].split(")", 1)[0]
     if [v for v in R.values() if f'"{v}"' not in routes]:
         bad.append(("route name outside the closed analytics routes", [v for v in R.values() if f'"{v}"' not in routes]))
-    if R.get("profil") != "profil" or 'if (a === "profil") return await viewProfil();' not in c.js:
+    if R.get("profil") != "profil" or 'if (a === "profil") return await viewProfil(b);' not in c.js:
         bad.append("profile page not routed")
     if '(!menu.contains(e.target) || e.target.closest("a"))' not in c.js:
         bad.append("a menu stays open after a click on a link to the current page")
@@ -254,7 +254,7 @@ process.stdout.write(JSON.stringify(out));
 def chip_run(js: str):
     helpers = "\n".join(ln for ln in js.splitlines() if ln.startswith(("const esc = ", "const ACAD_LABEL = ", "const acadLabel = ", "const acadDe = ", "const REO_LABEL = ", "const isReo = ", "const SPE_SHORT = ", "const speName = ")))
     r5 = "\n".join(top(js, n) for n in ("MENTION_CODES", "BANDS", "validMoyenne", "bandOf", "moyenneText"))   # R5: the average
-    prog = helpers + "\n" + r5 + "\n" + top(js, "vxProfile") + "\n" + top(js, "MENTION_SHORT") + "\n" + top(js, "chipLine") + "\n" + top(js, "profileChip") + CHIP_PROG
+    prog = helpers + "\n" + r5 + "\n" + top(js, "vxProfile") + "\n" + top(js, "MENTION_SHORT") + "\n" + top(js, "sansNote") + "\n" + top(js, "chipLine") + "\n" + top(js, "profileChip") + CHIP_PROG
     hostile = "<img src=x onerror=alert(1)>"
     cases = [["home", None], ["home", {"serie": "bg", "spe1": hostile, "spe2": "SES", "mention": "b"}],
              ["voeux", {"serie": "bt", "voie": "autre", "voie_label": hostile, "mention": "tb"}],
@@ -276,11 +276,11 @@ def chip_ok(r) -> tuple[bool, str]:
         bad.append(("no profile", none))
     if bg["label"] or '<span class="sr-only">Votre profil : </span>' not in bg["html"]:
         bad.append(("the chip's name does not contain its visible text", bg))
-    if "<img" in bg["html"] or "&lt;img" not in bg["html"] or "bac général" not in bg["html"] or "bien" not in bg["html"] or bg["empty"]:
+    if "<img" in bg["html"] or "&lt;img" not in bg["html"] or "bac général" not in bg["html"] or "bien" in bg["html"] or bg["empty"]:
         bad.append(("bac général", bg["html"]))
-    if "<img" in bt["html"] or "bac techno" not in bt["html"] or "très bien" not in bt["html"]:
+    if "<img" in bt["html"] or "bac techno" not in bt["html"] or "très bien" in bt["html"]:      # sprint 13.5: the header never says the mention nor the average
         bad.append(("bac techno", bt["html"]))
-    if "bac général" not in inval["html"] or "assez bien" not in inval["html"]:
+    if "bac général" not in inval["html"] or "bien" in inval["html"]:
         bad.append(("not validated", inval["html"]))
     if "Je ne suis plus en terminale" not in reo["html"] or "<img" in reo["html"] or "bac" in reo["html"]:
         bad.append(("reorientation", reo["html"]))
@@ -468,7 +468,7 @@ const base = process.argv[2];
   o.saved = await prof();
   await p.selectOption('#pf [name="mention"]', "b"); await p.waitForTimeout(300);
   o.changed = await prof();
-  o.chip1 = await p.textContent("#profile-chip");
+  o.chip1 = [await p.textContent("#profile-chip"), await p.textContent(".pf-page .info strong")];      // sprint 13.5: the mention on « Mon profil », not in the header
   // Codex: the first specialty set to the second one saves a distinct pair, and the form shows exactly the stored pair
   const pair = await p.inputValue('#pf [name="spe2"]');
   await p.selectOption('#pf [name="spe1"]', pair); await p.waitForTimeout(300);
@@ -567,7 +567,7 @@ def u6(c: Ctx):
     if not o["saved"] or o["saved"].get("mention") != "tb" or o["saved"].get("statut") != "terminale" \
             or (o["saved"].get("spe1"), o["saved"].get("spe2")) != ("MATHS", "SES"):
         bad.append(("first save", o["saved"]))
-    if not o["changed"] or o["changed"].get("mention") != "b" or "bien" not in o["chip1"]:
+    if not o["changed"] or o["changed"].get("mention") != "b" or "bien" in o["chip1"][0] or "SES" not in o["chip1"][0] or "mention bien" not in o["chip1"][1]:
         bad.append(("later change not saved at once", o["changed"], o["chip1"]))
     if not o["swap"] or o["swap"].get("spe1") == o["swap"].get("spe2") or o["swapShown"] != [o["swap"].get("spe1"), o["swap"].get("spe2")]:
         bad.append(("the form shows another pair than the stored one", o["swap"], o["swapShown"]))
@@ -636,7 +636,7 @@ def u7(c: Ctx):
     clear = vpf[vpf.index('if (lc) lc.onclick'):vpf.index("const er =")]
     if "if (has) document.getElementById(\"pf\").requestSubmit();" not in clear or "draft = " not in clear:
         bad.append("Retirer saves before Enregistrer")
-    sit = vpf[vpf.index("const setSituation"):vpf.index("draw();\n}")]
+    sit = vpf[vpf.index("const setSituation"):vpf.rindex("\n  draw();\n")]
     if not sit.lstrip().split("\n")[1].strip().startswith("if (!has) {") or "store.set(" in sit[:sit.index("} else if")]:
         bad.append("a situation switch stores before Enregistrer")
     if '"lycee", "boursier"' not in sit:
@@ -692,11 +692,12 @@ MUTANTS = [
     ("js", "map back under its own tab", 'carte: "home", compare', 'carte: "carte", compare', "u2"),
     ("js", "Où je me situe under no tab", 'parcours: "profil", profil', 'parcours: "parcours", profil', "u2"),
     ("js", "Plus marks the calendar", 'const MORE_TABS = [...COMP_TABS, "accompagner", "aide"];', 'const MORE_TABS = [...COMP_TABS, "calendrier", "accompagner", "aide"];', "u2"),
-    ("js", "profile page not routed", '    if (a === "profil") return await viewProfil();\n', "", "u2"),
+    ("js", "profile page not routed", '    if (a === "profil") return await viewProfil(b);\n', "", "u2"),
     ("js", "menus left open on navigation", "    if (menu) menu.hidden = true;\n  }\n}", "  }\n}", "u2"),
     ("js", "chip unescaped", '`${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}` : p.voie_label ? esc(p.voie_label) : "";',
      '`${p.spe1 || ""} + ${p.spe2 || ""}` : p.voie_label ? p.voie_label : "";', "u3"),
-    ("js", "chip reads the raw profile", "<span>${chipLine(vxProfile(raw))}</span>", "<span>${chipLine(raw)}</span>", "u3"),
+    ("js", "chip reads the raw profile", '<span>${chipLine(sansNote(vxProfile(raw)))}</span>', "<span>${chipLine(raw)}</span>", "u3"),
+    ("js", "the mention back in the header", "<span>${chipLine(sansNote(vxProfile(raw)))}</span>", "<span>${chipLine(sansNote(vxProfile(raw)))} · ${MENTION_SHORT[vxProfile(raw).mention]}</span>", "u3"),
     ("js", "chip on a shared list", '  if (tab === "stats" || tab === "liste") { el.hidden = true; return; }\n  el.hidden = false;\n  const has',
      '  el.hidden = false;\n  const has', "u3"),
     ("js", "reorientation chip shows the bac", "  if (isReo(p)) return REO_LABEL;\n  const ser = { bg: \"bac général\", bt: \"bac techno\"",

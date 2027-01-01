@@ -388,10 +388,10 @@ const profileBar = {
       this.key = ""; this.data = null;
       const has = voeux.get().length > 0;
       el.innerHTML = has ? `<span class="pb-who">Pas encore de profil : les zones de vos vœux ne peuvent pas être lues.</span><a class="pb-link" href="#/profil">Créer mon profil</a>`
-        : `<a class="pb-link" href="#/profil">Pas encore de profil : créer le mien (1 minute, il reste dans ce navigateur)</a>`;
+        : `<a class="pb-link" href="#/profil">Pas encore de profil : créer le mien (1 minute, il ${partageOn() ? "s'efface avec l'onglet" : "reste dans ce navigateur"})</a>`;
       return;
     }
-    const prof = vxProfile(raw);
+    const prof = vxProfile(raw), ici = sansNote(prof);
     const ids = voeux.get();
     let list, short = "";
     if (isReo(prof)) {                                                   // sprint 21: no zone for this group, no zone request
@@ -427,12 +427,12 @@ const profileBar = {
           + (alert ? `<span class="pb-bang">!<span class="sr-only"> aucun vœu de sécurité solide</span></span>` : "");
       }
     }
-    const full = `<a class="pb-who" href="#/profil"><span class="sr-only">Votre profil : </span>${profileLine(prof, prof.serie)}<span class="sr-only"> (le modifier dans Mon profil)</span></a><span class="pb-row">${list}</span>`;
+    const full = `<a class="pb-who" href="#/profil"><span class="sr-only">Votre profil : </span>${profileLine(ici, prof.serie)}<span class="sr-only"> (le modifier dans Mon profil)</span></a><span class="pb-row">${list}</span>`;
     // Codex: the toggle is redrawn below; a keyboard user who had it focused keeps the focus on the new one
     const hadFocus = typeof document !== "undefined" && el.contains && el.contains(document.activeElement)
       && !!document.activeElement.closest && !!document.activeElement.closest(".pb-toggle");
     if (el.classList) el.classList.toggle("pb-open", !!this.open);
-    el.innerHTML = `<button type="button" class="pb-toggle" aria-expanded="${this.open ? "true" : "false"}" aria-controls="pb-full"><span class="pb-short">${profileLine(prof, prof.serie)}</span>${short}<span class="pb-chev" aria-hidden="true"></span><span class="sr-only"> : détail du profil et de mes vœux</span></button><div class="pb-full" id="pb-full">${full}</div>`;
+    el.innerHTML = `<button type="button" class="pb-toggle" aria-expanded="${this.open ? "true" : "false"}" aria-controls="pb-full"><span class="pb-short">${profileLine(ici, prof.serie)}</span>${short}<span class="pb-chev" aria-hidden="true"></span><span class="sr-only"> : détail du profil et de mes vœux</span></button><div class="pb-full" id="pb-full">${full}</div>`;
     const tog = el.querySelector ? el.querySelector(".pb-toggle") : null;
     if (tog) {
       tog.addEventListener("click", () => { this.open = !this.open; this.render(); });
@@ -443,11 +443,14 @@ const profileBar = {
 // R1 (owner, 2026-11-11): the profile chip of the wide-screen header, read from the same stored profile as the bar (escaped,
 // validated by vxProfile); hidden where the profile bar is (stats, a shared list)
 const MENTION_SHORT = { rattrapage: "rattrapage", sansmention: "sans mention", ab: "assez bien", b: "bien", tb: "très bien", tbf: "très bien félicitations" };
+// sprint 13.5: the header and the phone bar stand on every page, and the home page is what anyone sees first on a computer left open: neither the
+// average nor the mention there (« bac au rattrapage »; a mention missing for these students alone would tell it just the same). « Mon profil » says them
+const sansNote = (p) => ({ ...p, moyenne: null, mention: "" });
 function chipLine(p) {
   if (isReo(p)) return REO_LABEL;
   const ser = { bg: "bac général", bt: "bac techno", bp: "bac pro" }[p.serie];
   const what = p.serie === "bg" ? `${esc(speName(p.spe1))} + ${esc(speName(p.spe2))}` : p.voie_label ? esc(p.voie_label) : "";
-  return [ser, what, p.moyenne !== null && p.moyenne !== undefined ? moyenneText(p.moyenne) : MENTION_SHORT[p.mention]].filter(Boolean).join(" · ");
+  return [ser, what].filter(Boolean).join(" · ");
 }
 function profileChip(tab, raw) {
   const el = document.getElementById("profile-chip");
@@ -457,7 +460,7 @@ function profileChip(tab, raw) {
   const has = !!raw && typeof raw === "object" && !Array.isArray(raw);
   el.classList.toggle("empty", !has);
   el.removeAttribute("aria-label");                               // WCAG 2.5.3: the name is the visible text + hidden words
-  el.innerHTML = has ? `<span class="sr-only">Votre profil : </span><span>${chipLine(vxProfile(raw))}</span><span class="sr-only"> (le modifier)</span>${ICONS.edit}`
+  el.innerHTML = has ? `<span class="sr-only">Votre profil : </span><span>${chipLine(sansNote(vxProfile(raw)))}</span><span class="sr-only"> (le modifier)</span>${ICONS.edit}`
     : `${ICONS.profile}<span>Créer mon profil</span>`;
 }
 

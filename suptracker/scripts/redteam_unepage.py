@@ -365,8 +365,20 @@ def page_problems(c: Ctx) -> list[str]:
     i_raw, i_api = v.find("if (!raw"), v.find("api(")
     if i_raw < 0 or i_api < 0 or i_raw > i_api or "store.get(\"profile\", null)" not in v or "MATHS" in v:
         bad.append("a request (or a default profile) without a stored profile")
-    if "who(false)" not in v or "mb.checked" not in v or 'id="up-moy"' not in v:
+    if "who(false)" not in v or "mb.checked" not in v or 'id="up-moy"' not in v or "...(withMoy ? prof : discret(prof)), academie: null" not in v:
         bad.append("the average is not hidden until ticked")
+    if shutil.which("node"):      # sprint 13.5: « bac au rattrapage » goes under the same box; the sheet then says « sans mention », never a silence that tells it
+        prog = "\n".join(top(js, n) for n in ("discret", "aCocher", "luAvec")) + """
+process.stdout.write(JSON.stringify([...["rattrapage", "sansmention", "ab"].map((mention) => discret({ mention, moyenne: 9.2 })), aCocher(true, false, "ma"), aCocher(true, true, "ma"), aCocher(false, true, "ma"),
+  // review of 31 December 2026: the zones are read with the hidden result, and the sheet says so; ONE sentence for every « sans mention » sheet
+  ...[["rattrapage", null], ["rattrapage", 9.2], ["sansmention", 11], ["ab", 12.5]].map(([mention, moyenne]) => luAvec({ mention, moyenne }))]));"""
+        r = nodefile.run([shutil.which("node"), "-e", prog], capture_output=True, text=True, timeout=60)
+        want = [{"mention": "sansmention", "moyenne": None}, {"mention": "sansmention", "moyenne": None}, {"mention": "ab", "moyenne": None}, "ma moyenne", "ma moyenne et « bac au rattrapage »", "« bac au rattrapage »",
+                *["zones lues avec un résultat plus précis (non affiché)"] * 3, "zones lues avec la moyenne (non affichée)"]
+        if r.returncode or json.loads(r.stdout) != want or "${moy || rat ? `<label" not in v or '> Montrer ${aCocher(moy, rat, "ma")} sur cette page</label>' not in v or "${rat ? RATTRAPAGE_NOTE" not in v \
+                or "(!withMoy && (moy || rat) ? ` · ${luAvec(prof)}` : \"\")" not in v or "sont lues avec un résultat plus précis, sans dire lequel" not in js \
+                or 'Joindre mon profil au QR code${rat ? ", avec « bac au rattrapage »" : ""}</label>' not in v:
+            bad.append(("« bac au rattrapage » on the sheet without the box", (r.stdout or r.stderr)[-200:]))
     if not re.search(r"shareLink\(ids, pb && pb\.checked \? prof : reo \? prof : null, withAvg\)", v):
         bad.append("the QR code carries the profile without the box")
     if "reo ? \"\" : `<td data-label=\"Zone\">" not in v.replace("\n", "") and 'reo ? "" : `<td data-label="Zone">' not in v:
@@ -388,6 +400,8 @@ def page_problems(c: Ctx) -> list[str]:
             bad.append("paper: the done / to-know lines are not hidden on this page only")
         if re.search(r"font-size:(?!\s*var\(--fs-)[^;]+;", b) or not re.search(r"\.up-page \{ --fs-xs: \d+px; --fs-sm: \d+px; --fs-md: \d+px; --fs-lg: \d+px;", b):
             bad.append("paper: a raw font size, or the tokens are not the ones scaled")
+    if "@media screen { .up-qr label { display: block; } }" not in c.css:
+        bad.append("the boxes beside the QR code share a line")
     if re.search(r"(?m)^\s*\.vf-list li:has\(\.vf-(ok|info)\)", c.css):
         bad.append("the check lines are hidden outside the one-page sheet")
     return bad
@@ -424,10 +438,16 @@ def mutants():
          "return `${pct1(v.taux_acces_ens)}${tag(\"publie\", \"rapport public\")}`;", "UP3"),
         ("default profile", "js", 'const ids = voeux.get(), raw = store.get("profile", null);', 'const ids = voeux.get(), raw = store.get("profile", { serie: "bg", spe1: "MATHS", spe2: "SES", mention: "ab" });', "UP4"),
         ("average printed at once", "js", "pour : <span id=\"up-who\">${who(false)}</span>", "pour : <span id=\"up-who\">${who(true)}</span>", "UP4"),
+        ("« bac au rattrapage » printed at once", "js", 'mention: p.mention === "rattrapage" ? "sansmention" : p.mention });', "mention: p.mention });", "UP4"),
+        ("the zones read with a result the sheet does not say", "js", "(!withMoy && (moy || rat) ?", "(!withMoy && moy ?", "UP4"),
+        ("a sentence that tells the rattrapage", "js", 'discret(p).mention === "sansmention" ? "zones lues', 'p.mention === "rattrapage" ? "zones lues', "UP4"),
+        ("the QR box silent on the rattrapage", "js", 'QR code${rat ? ", avec « bac au rattrapage »" : ""}', "QR code", "UP4"),
+        ("no box for the rattrapage alone", "js", "${moy || rat ? `<label", "${moy ? `<label", "UP4"),
         ("QR carries the profile", "js", "shareLink(ids, pb && pb.checked ? prof : reo ? prof : null, withAvg)", "shareLink(ids, prof, withAvg)", "UP4"),
         ("no analytics route", "analytics", ', "unepage"', "", "UP4"),
         ("check lines hidden everywhere", "css", "  .up-page .vf-list li:has(.vf-ok), .up-page .vf-list li:has(.vf-info) { display: none; }",
          "  .vf-list li:has(.vf-ok), .vf-list li:has(.vf-info) { display: none; }", "UP4"),
+        ("the boxes beside the QR code on one line", "css", ".up-qr label { display: block; }", ".up-qr label { }", "UP4"),
         ("the alert's text in two columns", "js", '<div class="warn vx-alert"><span>${vxPeuPublie(vx, prof || null) ?', '<div class="warn vx-alert">${vxPeuPublie(vx, prof || null) ?', "UP4"),
         ("« Compléter » on this page", "js", "loadVerifier(ids, marker, { noms, unePage: true,", "loadVerifier(ids, marker, { noms,", "UP4"),
     ]
@@ -477,6 +497,19 @@ const { chromium } = require('playwright');
       const o = out[name + ':' + cs] = {};
       o.hs = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
       o.qr = await page.evaluate(() => !!document.querySelector('#up-qrbox svg'));
+      const qui = () => page.evaluate(() => document.querySelector('#up-who').innerText);
+      // the boxes beside the QR code: one a line, on a phone and on a computer, none squeezed by a long label
+      o.lignes = []; for (const width of [390, 1366]) { await page.setViewportSize({ width, height: 900 });
+        o.lignes.push(await page.evaluate(() => { const l = [...document.querySelectorAll('.up-qr label')].map((x) => x.getBoundingClientRect()); const c = [...document.querySelectorAll('.up-qr label > input')].map((x) => x.getBoundingClientRect().width);
+          return l.every((r, i) => !i || (r.top >= l[i - 1].bottom && Math.abs(r.left - l[0].left) < 1)) && c.every((w) => w === c[0]) ? l.length : -1; })); }
+      await page.setViewportSize(vp);
+      if (prof.mention === 'sansmention') o.note = await qui();
+      if (prof.mention === 'rattrapage') {      // what paper says, then with the box ticked
+        o.qui = await qui(); o.qr2 = await page.evaluate(() => document.querySelector('#up-prof').closest('label').innerText.replace(/\u00a0/g, ' '));
+        const papier = async () => { await page.emulateMedia({ media: 'print' }); const [t, w] = await page.evaluate(() => ['.up-page', '#up-who'].map((q) => document.querySelector(q).innerText.replace(/\u00a0/g, ' '))); await page.emulateMedia({ media: 'screen' });
+          return [t.includes('rattrapage'), t.includes('9,2/20'), w.includes('sans mention'), w.includes('zones lues avec un résultat plus précis (non affiché)')]; };      // the « sécurité » warning says « Avec un bac sans mention » in every case
+        o.note = [await papier()]; await page.check('#up-moy'); o.note.push(await papier()); await page.uncheck('#up-moy'); o.note.push(await papier());
+      }
       if (cs === 'light') {
         await page.emulateMedia({ media: 'print' });
         const pdf = await page.pdf({ format: 'A4' });
@@ -525,6 +558,12 @@ def up6(c: Ctx):
     cases = [["bg", {"serie": "bg", "spe1": "MATHS", "spe2": "PC", "mention": "b", "academie": "Lyon", "statut": "terminale"}],
              ["bt", {"serie": "bt", "voie": "stmg_merc", "mention": "ab", "statut": "terminale"}],
              ["reo", {"statut": "reorientation", "academie": "Lille"}],
+             ["bg rattrapage", {"serie": "bg", "spe1": "MATHS", "spe2": "PC", "mention": "rattrapage", "moyenne": 9.2, "academie": "Lyon", "statut": "terminale"}, ids[:3]],      # its words only: ten vœux read
+             # the same without an average, then two « sans mention » profiles: the first header is that of a hidden average, never one of its own
+             ["bg rattrapage seul", {"serie": "bg", "spe1": "MATHS", "spe2": "PC", "mention": "rattrapage", "statut": "terminale"}, ids[:3]],
+             ["bg sans mention, 11", {"serie": "bg", "spe1": "MATHS", "spe2": "PC", "mention": "sansmention", "moyenne": 11, "statut": "terminale"}, ids[:3]],
+             ["bg sans mention", {"serie": "bg", "spe1": "MATHS", "spe2": "PC", "mention": "sansmention", "statut": "terminale"}, ids[:3]],
+             # with an average may take two pages, with or without this change (measured on b0468966): a subject of its own
              # audit 14 review: ten vœux with only an estimate took two pages (one more line each)
              ["bp estimés", {"serie": "bp", "voie": "metiers du commerce et de la vente option a animation et gestion d espace commercial", "mention": "ab", "academie": "Lyon", "statut": "terminale"},
               ["33449", "3835", "28422", "32134", "7084", "3888", "9919", "28214", "5916", "2474"]],
@@ -564,6 +603,16 @@ def up6(c: Ctx):
         if o.get("jury") is not None and (len(set(o["jury"])) != 1 or o["jury"][0] != o.get("grids")):
             bad.append((name, "jury counts", o["jury"], o.get("grids")))
         for cs in ("light", "dark"):
+            avec = name == "bg rattrapage"
+            if name.startswith("bg rattrapage") and m[f"{name}:{cs}"].get("note") != [[False, False, True, True], [True, avec, False, False], [False, False, True, True]]:
+                bad.append((name, cs, "« bac au rattrapage » or the average on paper without the box", m[f"{name}:{cs}"].get("note")))
+            if name.startswith("bg rattrapage") and (m[f"{name}:{cs}"].get("qui") != m[f"bg sans mention, 11:{cs}"].get("note") or "avec « bac au rattrapage »" not in m[f"{name}:{cs}"].get("qr2", "")):
+                bad.append((name, cs, "the header tells the rattrapage, or the QR box does not say that the link carries it", m[f"{name}:{cs}"].get("qui")))
+            if name == "bg sans mention" and "non affich" in (m[f"{name}:{cs}"].get("note") or "non affich"):
+                bad.append((name, cs, "a hidden result said when nothing is hidden"))
+            n = 0 if name == "reo" else 2 if name in ("bg rattrapage", "bg sans mention, 11") else 1
+            if m[f"{name}:{cs}"].get("lignes") != [n, n]:
+                bad.append((name, cs, "the boxes beside the QR code share a line", m[f"{name}:{cs}"].get("lignes")))
             if m[f"{name}:{cs}"]["hs"] or not m[f"{name}:{cs}"]["qr"]:
                 bad.append((name, cs, "scroll or no QR"))
     if m["errs"]:

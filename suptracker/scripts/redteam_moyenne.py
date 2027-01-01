@@ -503,7 +503,7 @@ def page_ok(js: str, mentions: list[dict]) -> tuple[bool, str]:
         bad.append(("the success rows of a band", o["rows"]))
     if any(not isinstance(t, str) or not t or "undefined" in t for t in o["rowLabels"]) or "rattrapage" not in " ".join(o["rowLabels"]):
         bad.append(("a success row the BUT / master cards read has no label (Codex: 'mention undefined')", o["rowLabels"]))
-    if "12,6/20" not in o["line"][0] or "rattrapage" not in o["line"][1]:
+    if "SES" not in o["line"][0] or "12,6" in o["line"][0] or "rattrapage" not in o["line"][1]:
         bad.append(("profile lines", o["line"]))
     card = o["card"]
     plain = re.sub(r"<[^>]+>", " ", card)

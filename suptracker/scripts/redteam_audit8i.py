@@ -337,7 +337,7 @@ def mutants(c: Ctx):
     yield "AI4", "unit rounding", {"js": m(js, "const T = (v) => zwNum(v, thrT, 1)", "const T = (v) => zwNum(v, thrT)")}
     yield "AI4", "tip without i", {"js": m(js, 'class="tip" aria-label="i : explication" aria-description="Méthodologie', 'class="tip" aria-label="explication" aria-description="Méthodologie')}
     yield "AI4", "search counts mixed", {"js": m(js, "nNoStat ? ` (", "false ? ` (")}
-    yield "AI4", "hidden average unsaid", {"js": m(js, " · zones lues avec la moyenne (non affichée)", "")}
+    yield "AI4", "hidden average unsaid", {"js": m(js, "zones lues avec la moyenne (non affichée)", "")}
     yield "AI5", "stale copy served", {"api": m(c.api, '        if (STATIC / f"{name}.br.sha256").read_text().strip() != sha:\n            return None\n', "")}
     yield "AI5", "br to anyone", {"api": m(c.api, "hit = _asset_br(name) if PC.accepts_br(request) else None", "hit = _asset_br(name)")}
     yield "AI5", "verifier blind", {"assets": m(c.assets, "        if sha != hashlib.sha256(raw).hexdigest() or brotli.decompress(br) != allege(name, raw):", "        if False:")}

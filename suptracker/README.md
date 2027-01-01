@@ -2487,7 +2487,7 @@ for the zone filter (R3), and navigation + profile first (this sprint).
 - On a phone, the bottom bar is **Explorer · Mon profil · Mes vœux · Calendrier · Plus**. "Plus" holds the comparator,
   Comprendre l'appel, Vraie sélectivité, Spécialités, Qualité des données, Glossaire, and "Parents et professeurs".
 - On a wide screen, the top menu has the same four entries, a **Comprendre ▾** menu (the same six reading aids) and
-  "Parents et professeurs". On the right, a **profile chip** shows "bac général · MATHS + SES · bien" (or "Créer mon profil")
+  "Parents et professeurs". On the right, a **profile chip** shows "bac général · MATHS + SES" (since 31 December 2026 without the mention nor the average; or "Créer mon profil")
   and opens the profile page. Both menus open on a click and close on Escape (focus back on their button) or on a click elsewhere.
 - **Explorer** is one place with three views of the same offer: **Liste** (search), **Carte** and **Métiers**. The switch sits
   at the top of the home, the search results, the map and the job catalogue. Every formation page counts as Explorer.
@@ -11489,3 +11489,63 @@ of the choice is read.
   not covered: a hidden control accepted for the focus, any pin accepted instead of the same formation's, another control left taken for the list left,
   the check of `retour` that its page is still the one shown. Nor is a pause longer than 350 ms. The « i » of a card in the list of results loses
   the focus when late figures draw that list again (before this change too). No real screen reader, Safari, Firefox nor Windows was tried.
+
+## The class link and the end of a session (31 December 2026)
+
+- **On a phone, `#/classe` asks first** (`telephone`: a finger as the pointer, and a screen whose short side is under 600 px): « Mon téléphone » or
+  « Un appareil du lycée ». Before the answer nothing is started, read or erased. « Mon téléphone » (`partageTelephone`) opens the normal mode with
+  everything kept; a phone already in the class mode gets out of it, and what its tab held joins the phone's own lists. When the mode had set data aside, they may be
+  someone else's: « Voici ce qui va revenir à l'écran : […]. Est-ce bien à vous ? » comes first, and says what they replace (« ce que vous venez de saisir : un
+  profil »), what the tab adds to them, and what a full list leaves out: « faute de place, une partie de cet onglet ne sera pas gardée : 4 vœux » (`partageSuite`, `PLACES`). A browser that refuses to store is told so there (`stockageRefuse`), never « Vous les retrouverez chez vous ».
+  A computer or a tablet is asked nothing: `classeOuvre` starts the session as before.
+- **Never in one tap.** « Les effacer de cet appareil » says what goes, one profile, one list, drafts (`partageQuoi`), and waits for « Oui, effacer ». The end
+  of a session does the same when a list, a draft or an earlier person's data would go; a profile alone goes at once. A question left open is closed at the next visit.
+- **« Mes vœux »** says « Mode « ordinateur partagé » : cette liste s'efface quand vous fermez l'onglet. », with the transfer and the end of the session
+  (`voeuxPartage`, in its three views). When data were already on the device, it says that they are still there and where to ask for them (`avantLigne`): an empty
+  list read as a list lost. Neither their content nor their kinds are said.
+- **One block « Fin de séance »** (`finSeanceCard`, `#/profil/fin`): 1. transfer or print, 2. erase, then « Tout est effacé. Fermez maintenant cet onglet. »,
+  which takes the focus and is a `role="status"`. The old sentence that asked to transfer the list, still there once all was gone, is removed.
+  It is said in the shared mode only: after « Tout effacer de ce navigateur » in the normal mode, a session begun at once starts blank, it is not over.
+- **A browser that refuses to store** (all site data blocked) throws as soon as a storage is named: `partageQuoi` takes a function and names it inside its own
+  `try`, so every page is still drawn (PT3, PT10). A browser that still reads but no longer writes (full, or closed to the site) cannot start a session: « Un appareil du
+  lycée », and the class link on a computer, say « La séance ne s'est pas ouverte […] » (`SEANCE_REFUS`) and stay there, instead of « Mon profil » and the earlier
+  person's data. These texts say « appareil »: a school lends phones too.
+- **On a phone only, « Mon profil » says « Vous êtes sur votre propre appareil ? » and « C'est mon appareil : quitter ce mode »** (`telephone`; the owner, 31
+  December 2026). A computer and a tablet keep « ordinateur » (PT10).
+- **The kit**: the phones get the site's address (and the QR code), the room's computers the class link (`kitAdresses`). One of the two example lists has a
+  « sécurité solide »; which one and why is for the teacher (`KIT_REPONSE`), never on the pupil's sheet. « Expliquez ce que mesure un taux d'accès » is in the
+  plan of the sessions, no longer in what the pupil reads.
+- Red teams: `redteam_partage.py` (PT3, PT9, PT10), `redteam_kit.py` (KC2 reads the kit's answer again on the data, KC8), `redteam_refus11.py`,
+  `redteam_transfert.py`, `redteam_focus_page.py`.
+
+## The average, and a device someone else has used (31 December 2026)
+
+- **The header and the phone's profile bar never tell the average, nor the mention, on any page** (`sansNote`), `#/classe` included; the home page's own line neither. They keep
+  the bac, the specialties or the voie; the bar and the line add the académie. The mention goes whole: « bac au rattrapage » hidden alone would be told by its absence. « Mon profil » says both, and
+  the pages whose own text says which profile the zones are read for still say it (formation page, « Où je me situe », « Mes vœux », « Construire ma liste »).
+  The search, the map and the comparator say « votre moyenne » or « votre mention » without repeating them.
+- **« Ce n'est pas vous ? »** (`pasVousHtml`): on the home page under that line, and at the top of « Mon profil ». A phone, whose profile stands in the bar, reads « Un
+  profil est déjà enregistré ici. Ce n'est pas vous ? » and answers on the home page too: « Mon profil » would show the average. A list without a profile has the question
+  beside « Vous avez n formations dans votre liste ». « Effacer » says what goes and waits for « Oui, effacer »; « Ouvrir une séance vide » starts the shared mode and erases
+  nothing. In the shared mode only the tab is erased; what the question said, « de cet onglet » or « de cet appareil », is what is erased, even when another tab turns the mode on
+  meanwhile. A blank session also clears the lists and the transfer the person before had read, kept in the page's memory (`listesLues`). That mode outlives the tab: the button says so, until someone leaves it in « Mon profil ».
+  A browser that no longer writes opens no session: the block says so (`SEANCE_REFUS`), beside « Effacer », and « Mon profil » stays shut.
+- **A list left aside is not a list lost.** Opened again in that mode, the home page (`#home-avant`) and « Mes vœux » say that data were already there, still are, and lead to
+  « Mon profil » (`avantLigne`). The home page and the profile bar no longer promise there that a profile « reste dans ce navigateur ».
+- **On paper, the average is printed only if the student ticks it.** `#/une-page` already did; the shared list (`#/liste/…`) printed the average joined to its link. It
+  now prints « zones lues avec la moyenne (non affichée) » (for « sans mention », the sentence below), until « Imprimer aussi la moyenne » is ticked. The screen does not change. « Bac au rattrapage » goes under the same box, on both sheets, with or without an average: unticked, the paper says
+  « sans mention » (`discret`), which is true, since a bac obtained at the rattrapage carries none, and which a silence would not hide. A line under the box says so to the student.
+  The zones are still read with the student's own result, so the paper says it (`luAvec`): « zones lues avec un résultat plus précis (non affiché) ». The sentence is the same for every « sans mention » sheet read with a
+  hidden result, an average of 11 or the rattrapage, so it points to nobody; a « sans mention » profile without an average has nothing hidden, and its sheet says nothing. The box that joins the profile to the QR code says « avec « bac au rattrapage » »: the link carries it. The boxes beside the QR code stand one a line.
+- **In the shared mode, data set aside come back only after « Est-ce bien à vous ? »**, on a computer as on a phone (`retourDemande`, `quitterDemande`, `viewClasse`). Only the tab where someone
+  ticked the box over their own data takes them back at once. The class tab no longer sends to a new tab, where « C'est mon ordinateur : quitter ce mode »
+  was one click from the previous student's profile, list and average. That button stays (« C'est mon appareil » on a phone), and now says what will come back and asks « Est-ce bien à vous ? ».
+- **The transfer address is cleaned as soon as it is read** (`viewTransfert`), so also after « Annuler », after leaving, and on « Précédent ». Its content stays in this
+  tab's storage until it is installed or the page is left (`transfertGarde`, key `transfertLu` of `SESSION_ONLY_KEYS`): a phone that loads the tab again on its own loses
+  nothing, when the school computer and its QR code are already erased. A transfer left without being installed stays in the page's memory (`listesLues`): « Précédent » shows it
+  again, average included, until the tab is closed, loaded again or erased, or a blank session is opened. The page says « Le contenu du lien n'est pas encore enregistré sur cet appareil. ». The browser's own
+  history may keep the address it opened first: a page cannot erase it. After « Installer », the focus goes to « […] maintenant sur cet appareil. » (`#tf-fait`).
+- **Leaving the mode is all or nothing** (`partageMove`, Codex on PR 445): everything is written first, and the tab is emptied only then. When the browser has no room left,
+  what was written is put back and the page says « Rien n'a changé : votre navigateur n'a plus de place pour enregistrer. Ce que vous avez saisi est toujours dans cet onglet.
+  Transférez votre liste avant de le fermer. » Before, the profile could have moved, the list not, and the next load erased both. PT10 fills the storage half way on the five ways out.
+- Red teams: `redteam_partage.py` PT11, `redteam_transfert.py` TF4 and TF7, `redteam_accompagnement.py` T6, `redteam_unepage.py` UP4 and UP6, `redteam_refus11.py` RE1, `redteam_navigation.py`.

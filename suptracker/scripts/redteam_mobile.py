@@ -397,7 +397,7 @@ def mb7(c: Ctx):
 SOURCE_MUTANTS = [
     ("js", "the hero without its main action", "    ${homeCta()}${homeReo()}</section>", "    ${homeReo()}</section>", "MB1"),
     ("js", "a second primary on the home", '<a class="btnlink" href="#/guide">', '<a class="btnlink primary" href="#/guide">', "MB1"),
-    ("js", "the profile card back as a button", '· <a href="#/profil">Modifier mon profil</a></p>`;', '<a class="btnlink" href="#/profil">Modifier mon profil</a></p>`;', "MB1"),
+    ("js", "the profile card back as a button", '· <a href="#/profil">Modifier mon profil</a></span></p>', '<a class="btnlink" href="#/profil">Modifier mon profil</a></span></p>', "MB1"),
     ("js", "no profile leads to the search", '["#/profil", "Créer mon profil"', '["#/s/", "Créer mon profil"', "MB1"),
     ("js", "the bar repeats the call", '    if (this.tab === "accueil" && !hasStoredProfile(raw)) { el.hidden = true; return; }  // Q5: the hero carries the one call\n', "", "MB2"),
     ("js", "the router never names the home", '!a && !pathRoute(location.pathname, location.hash) ? "accueil" : TAB_OF[a] || "home"', 'TAB_OF[a] || "home"', "MB2"),

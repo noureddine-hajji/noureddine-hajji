@@ -120,7 +120,22 @@ const AVANT_KEY = "ordiPartageAvant", MOI_KEY = "ordiPartageMoi", NEUF_KEY = "or
 const PERSO_KEYS = ["profile", "voeux", "voeuxApp", "wishlist", "basket", "villeDepart", "projet", "profilDraft", "pistes"];
 const plein = (v) => v !== null && !["", "null", "[]", "{}", '""'].includes(v);
 function partageAvant() { try { return partageOn() && localStorage.getItem(AVANT_KEY) === "1"; } catch (_) { return false; } }
-function partageMove(from, to) { SITE_KEYS.forEach((k) => { const v = from.getItem(k); if (v !== null) to.setItem(k, v); from.removeItem(k); }); }
+// everything is written first, the other side is emptied only then. A storage that filled up half way left the first keys on the computer's side alone, where
+// `partagePurge` erased them (Codex, PR 445, 1 January 2027). It fails as a whole: what had been written is put back, and `partageRate` says it
+let partageRate = false;
+function partageMove(from, to, valeur = (k, v) => v) {
+  const avant = SITE_KEYS.map((k) => [k, to.getItem(k)]);
+  partageRate = false;
+  try { SITE_KEYS.forEach((k) => { const v = from.getItem(k); if (v !== null) to.setItem(k, valeur(k, v)); }); } catch (e) {
+    partageRate = true;
+    const change = avant.filter(([k, v]) => to.getItem(k) !== v);      // all freed before any is put back: a longer value does not fit beside the new ones
+    change.forEach(([k]) => to.removeItem(k)); change.forEach(([k, v]) => { if (v !== null) to.setItem(k, v); });
+    throw e;
+  }
+  SITE_KEYS.forEach((k) => from.removeItem(k));
+}
+const partageRateHtml = () => { if (!partageRate) return ""; partageRate = false; return `<p class="info" id="pf-rate" role="status">Rien n'a changé : votre navigateur n'a plus de place pour enregistrer.${
+  partageQuoi(() => sessionStorage) ? " Ce que vous avez saisi est toujours dans cet onglet. Transférez votre liste avant de le fermer." : ""}</p>`; };
 const partageMoi = () => { try { return partageAvant() && sessionStorage.getItem(MOI_KEY) === "1"; } catch (_) { return false; } };
 function partageSet(on, moi) {      // moi: the box of « Mon profil », ticked by the person whose data the tab shows
   if (on === partageFlag() || (!on && partageAvant())) return;      // already so, or the earlier data's fate comes first
@@ -142,7 +157,7 @@ function partageReprendre() {      // « ce sont les miennes »: they move to th
 function partageQuitter() {
   if (!partageAvant()) return;
   try {
-    SITE_KEYS.forEach((k) => { const v = sessionStorage.getItem(k); if (v !== null && !plein(localStorage.getItem(k))) localStorage.setItem(k, v); sessionStorage.removeItem(k); });
+    partageMove(sessionStorage, localStorage, (k, v) => { const la = localStorage.getItem(k); return plein(la) ? la : v; });
     [AVANT_KEY, PARTAGE_KEY, SEANCE_KEY].forEach((k) => localStorage.removeItem(k)); [MOI_KEY, ONGLET_KEY].forEach((k) => sessionStorage.removeItem(k));
   } catch (_) { /* storage blocked */ }
 }
@@ -165,11 +180,53 @@ function partageClasse() {
     return true;
   } catch (_) { return false; }
 }
+// sprint 13.4 (audit of 30 December 2026): the class link is written on the board, so pupils open it on their own phone too, where the
+// mode loses their list. A phone is asked first (never a computer nor a tablet). « Mon téléphone »: the normal mode, and what this tab
+// had taken meanwhile joins the phone's own data, which come first
+const telephone = () => { try { return matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600; } catch (_) { return false; } };
+function partageJoindre(k, ici, la) {      // la: what the phone already kept; ici: what this tab holds
+  if (la === null || !plein(la)) return ici;
+  try {
+    const a = JSON.parse(la), b = JSON.parse(ici);
+    if (Array.isArray(a) && Array.isArray(b)) return JSON.stringify([...a, ...b.filter((x) => !a.includes(x))]);
+    if (k === "projet" || k === "basketNoms") return JSON.stringify({ ...b, ...a });
+  } catch (_) { /* a damaged value: the phone's own is kept */ }
+  return la;
+}
+function partageTelephone() {
+  if (!partageOn()) return;
+  try {
+    partageMove(sessionStorage, localStorage, (k, v) => partageJoindre(k, v, localStorage.getItem(k)));
+    [AVANT_KEY, PARTAGE_KEY, SEANCE_KEY].forEach((k) => localStorage.removeItem(k)); [CLASSE_KEY, MOI_KEY, ONGLET_KEY].forEach((k) => sessionStorage.removeItem(k));
+  } catch (_) { /* storage blocked */ }
+}
+// « Mon téléphone », over data already there: what they replace in what this tab holds, what joins them, and what a full list leaves out. Said before,
+// never dropped without a word. PLACES: how many each list keeps
+const PLACES = { voeux: [30, "vœu", "vœux"], voeuxApp: [10, "vœu en apprentissage", "vœux en apprentissage"], pistes: [10, "piste", "pistes"], basket: [6, "formation à comparer", "formations à comparer"] };
+function partageSuite() {
+  const pris = [], joint = [], trop = [];
+  try {
+    PARTAGE_NOMS.forEach(([k, nom]) => {
+      const la = localStorage.getItem(k), ici = sessionStorage.getItem(k);
+      if (!plein(ici) || ici === la) return;
+      let a = null, b = null;
+      try { a = JSON.parse(la); b = JSON.parse(ici); } catch (_) { /* a damaged value: the phone's own is kept */ }
+      const listes = Array.isArray(a) && Array.isArray(b), memes = k === "projet" && a && b && !Object.keys(b).some((c) => c in a && JSON.stringify(a[c]) !== JSON.stringify(b[c]));
+      const neufs = listes ? new Set(b.filter((x) => !a.includes(x))).size : 0, dehors = PLACES[k] ? Math.min(neufs, Math.max(0, a ? a.length + neufs - PLACES[k][0] : 0)) : 0;
+      if (dehors) trop.push(`${dehors} ${PLACES[k][dehors > 1 ? 2 : 1]}`);
+      if (plein(la) && !listes && !memes) pris.push(nom);
+      else if (!listes || neufs > dehors) joint.push(nom);
+    });
+  } catch (_) { /* storage blocked */ }
+  return [enMots(pris), enMots(joint), enMots(trop)];
+}
+const SEANCE_REFUS = "La séance ne s'est pas ouverte : votre navigateur empêche SupCompass d'enregistrer. Sortez de la navigation privée, ou essayez un autre navigateur.";
+const stockageRefuse = () => { try { localStorage.setItem("essai", "1"); localStorage.removeItem("essai"); return false; } catch (_) { return true; } };
 function partageEffacerAvant() {
   if (!partageAvant()) return;
   try { SITE_KEYS.forEach((k) => localStorage.removeItem(k)); localStorage.removeItem(AVANT_KEY); } catch (_) { /* storage blocked */ }
 }
-const SESSION_ONLY_KEYS = ["interetsSel", "metierQ", "metierInt", "metierNiv"];
+const SESSION_ONLY_KEYS = ["interetsSel", "metierQ", "metierInt", "metierNiv", "transfertLu"];      // transfertLu: a transfer read, not installed yet
 function hasSiteData() {
   try {
     return SITE_KEYS.some((k) => (!ongletSeul() && localStorage.getItem(k) !== null) || sessionStorage.getItem(k) !== null)
@@ -195,37 +252,160 @@ partagePurge();
 // said first on « Mon profil » (the mode's entry): never what the earlier data say, only that they exist
 const partageNeufHtml = () => { try { if (sessionStorage.getItem(NEUF_KEY) !== "1") return ""; sessionStorage.removeItem(NEUF_KEY); } catch (_) { return ""; }
   return '<div class="info" id="pf-neuf" role="status">Nouvelle séance : ce que la personne précédente avait saisi dans cet onglet est effacé.</div>'; };
-const partageAvantHtml = () => (partageAvant() ? `<div class="card warn" id="pf-avant" role="status"><h2>Des données étaient déjà sur cet ordinateur</h2>
+// sprint 13.4: what goes is said by its kinds, never by its content (the bac, the formations), and never in one tap
+let partageDemande = "", partageFini = false;      // the question on screen ("avant", "fin", "quitter"); « tout est effacé » is to be said
+const PARTAGE_NOMS = [["profile", "un profil"], ["profilDraft", "un profil"], ["voeux", "une liste de vœux"], ["wishlist", "une liste de vœux"], ["voeuxApp", "des vœux en apprentissage"],
+  ["pistes", "des pistes"], ["projet", "des projets motivés"], ["basket", "un comparateur"], ["villeDepart", "une ville"]];
+const enMots = (noms) => [...new Set(noms)].join(", ").replace(/, ([^,]*)$/, " et $1");
+// lieu: a FUNCTION that gives the storage. A browser that refuses to store throws as soon as it is named: read out of the try, « Mon profil » did not open
+const partageQuoi = (lieu) => { try { const l = lieu(); return enMots(PARTAGE_NOMS.filter(([k]) => plein(l.getItem(k))).map(([, n]) => n)); } catch (_) { return ""; } };
+const avantEffacer = (sec) => (partageDemande === "avant"
+  ? `<p class="small">Voici ce qui sera effacé de cet appareil : ${partageQuoi(() => localStorage)}. C'est définitif.</p>
+    <div class="toolbar"><button type="button" id="pf-avant-oui">Oui, effacer</button><button type="button" id="pf-avant-non">Annuler</button></div>`
+  : `<div class="toolbar">${sec ? '<button type="button" id="pf-avant-mine">Reprendre mes données dans cet onglet</button>' : ""}<button type="button"${sec ? ' class="btn-sec"' : ""} id="pf-avant-del">Les effacer de cet appareil</button></div>`);
+// sprint 13.5: on a school computer, leaving the mode put the previous student's profile, list and average on the screen in one click
+const quitterDemande = () => `${retourDemande()}
+    ${partageQuoi(() => sessionStorage) ? '<p class="small">Attention : un profil ou une liste déjà là remplace ce que vous avez saisi dans cet onglet.</p>' : ""}
+    <div class="toolbar"><button type="button" id="pf-quitter-oui">Oui, c'est à moi</button><button type="button" id="pf-quitter-non">Annuler</button></div>`;
+// owner, 2026-12-31: on a phone only, these two lines say « appareil »; a computer (and a tablet, never taken for a phone) keeps « ordinateur »
+const partageAvantHtml = () => partageRateHtml() + (partageAvant() ? `<div class="card warn" id="pf-avant" role="status"><h2>Des données étaient déjà sur cet appareil</h2>
     ${partageMoi() ? `<p class="small">Votre séance commence vide. Que faire de ce que vous aviez déjà enregistré ici ?</p>
-    <div class="toolbar"><button type="button" id="pf-avant-mine">Reprendre mes données dans cet onglet</button><button type="button" class="btn-sec" id="pf-avant-del">Les effacer de cet ordinateur</button></div>`
+    ${avantEffacer(true)}`
     : `<p class="small">Quelqu'un a déjà utilisé SupCompass ici. Ces données ne s'affichent pas, et votre séance commence vide.</p>
-    <div class="toolbar"><button type="button" id="pf-avant-del">Les effacer de cet ordinateur</button></div>
-    ${enClasse() ? '<p class="small muted">Sur votre propre ordinateur, ouvrez plutôt SupCompass dans un nouvel onglet : vous pourrez y quitter ce mode sans rien perdre.</p>' : `<details class="dip"><summary class="small">Vous êtes sur votre propre ordinateur ?</summary><p class="small">Ces données sont alors les vôtres : quittez le mode « ordinateur partagé » pour les retrouver. Dans un lycée, un CDI ou une bibliothèque, effacez-les plutôt.</p>
-    <p><button type="button" class="btn-sec" id="pf-avant-quitter">C'est mon ordinateur : quitter ce mode</button></p></details>`}`}</div>` : "");
+    ${avantEffacer(false)}
+    ${enClasse() ? '<p class="small muted">Si c\'est votre propre appareil, ne les effacez pas : elles y restent. Une fois cet onglet fermé, « Mon profil » vous proposera de les retrouver.</p>' : `<details class="dip"${partageDemande === "quitter" ? " open" : ""}><summary class="small">${telephone() ? "Vous êtes sur votre propre appareil\u00a0?" : "Vous êtes sur votre propre ordinateur ?"}</summary>${partageDemande === "quitter" ? quitterDemande() : `<p class="small">Ces données sont alors les vôtres : quittez le mode « ordinateur partagé » pour les retrouver. Dans un lycée, un CDI ou une bibliothèque, effacez-les plutôt.</p>
+    <p><button type="button" class="btn-sec" id="pf-avant-quitter">${telephone() ? "C'est mon appareil : quitter ce mode" : "C'est mon ordinateur : quitter ce mode"}</button></p>`}</details>`}`}</div>` : "");
 function partageCard() {
   const on = partageOn();
   return `<div class="card" id="pf-partage-card"><h2>Ordinateur partagé</h2>
     <p class="small">Au CDI, en salle informatique ou à la bibliothèque, cochez cette case : votre profil et votre liste ne sont gardés que dans cet onglet, et s'effacent quand vous le fermez.</p>
     <p class="small">L'historique du navigateur garde pourtant les pages ouvertes. Pour ne rien laisser, ouvrez SupCompass dans une fenêtre de navigation privée.</p>
     <p><label><input type="checkbox" id="pf-partage"${on ? " checked" : ""}${partageAvant() || ongletSeul() ? " disabled" : ""}> Je suis sur un ordinateur partagé</label></p>
-    ${ongletSeul() ? '<p class="small">Cet onglet a été ouvert pour une séance en classe : il reste dans ce mode jusqu\'à sa fermeture.</p>' : ""}
-    ${on ? `<p class="info small" role="status">Mode « ordinateur partagé » : fermez cet onglet en partant. Pour garder votre liste, utilisez « Transférer sur mon autre appareil » avant de le fermer.</p>${hasSiteData() ? `<p><button type="button" id="pf-partage-erase">Fin de séance : tout effacer maintenant</button></p>` : ""}` : ""}</div>`;
+    ${ongletSeul() ? '<p class="small">Cet onglet a été ouvert pour une séance en classe : il reste dans ce mode jusqu\'à sa fermeture.</p>' : ""}</div>`;
+}
+// sprint 13.4: ONE block for the end of a session, in the kit's order: carry the list away, then erase. A list is never erased in one
+// tap, and once done the page says so: the former message still asked to transfer a list already gone
+const finListe = () => voeux.get().length + voeuxApp.get().length;
+function finDemande() {
+  const n = finListe(), avant = partageAvant() ? partageQuoi(() => localStorage) : "", seul = !partageQuoi(() => sessionStorage);      // seul: nothing typed in this tab yet
+  const quoi = [n ? `Votre liste compte ${fmt(n)} formation${n > 1 ? "s" : ""}. Elle va disparaître de cet appareil.` : "", store.get("projet", null) && Object.keys(store.get("projet", null)).length ? "Vos brouillons de projets motivés aussi : le transfert ne les contient pas." : "",
+    avant ? `Ce ${partageMoi() ? "que vous aviez enregistré ici" : "qui était là avant vous"} sera effacé${seul ? "" : " aussi"} : ${avant}.` : ""].filter(Boolean).join(" ");
+  return `<p class="small">${quoi || "Tout effacer maintenant ?"}</p><p class="toolbar"><button type="button" id="pf-fin-oui">Oui, tout effacer</button><button type="button" id="pf-fin-non">Annuler</button></p>`;
+}
+function finSeanceCard() {
+  if (!partageOn()) { partageFini = false; return ""; }      // « Tout effacer de ce navigateur » in the normal mode, then the box ticked: a session starts, it is not over
+  const reste = hasSiteData(), tr = transferCard();
+  if (!reste) return `<section class="card fin-seance" id="pf-fin"><h2>Fin de séance</h2>${partageFini
+    ? '<p class="info" id="pf-fin-fait" role="status"><strong>Tout est effacé.</strong> Fermez maintenant cet onglet.</p>'
+    : '<p class="small">Rien n\'est enregistré pour l\'instant. Avant de partir, revenez ici : vous pourrez emporter votre liste, puis tout effacer.</p>'}</section>`;
+  const efface = partageDemande === "fin" ? finDemande() : '<p class="toolbar"><button type="button" id="pf-partage-erase">Fin de séance : tout effacer maintenant</button></p>';
+  return `<section class="card fin-seance" id="pf-fin"><h2>Fin de séance</h2>
+    ${tr ? `<p class="fin-pas">1. Emportez ${finListe() ? 'votre liste</p><p class="small">Au choix : la transférer sur votre téléphone, ou l\'imprimer.' : 'vos réponses</p><p class="small">Transférez-les sur votre téléphone.'}</p>${tr}${finListe() ? '<p class="small liens-rang"><a href="#/une-page">Imprimer ma liste</a></p>' : ""}
+    <p class="fin-pas">2. Effacez tout</p>` : ""}${efface}</section>`;
+}
+// review of 31 December 2026: only « Mon profil » said that data were already there; whoever came back to an empty list believed theirs lost.
+// The home page says it too: « Ouvrir une séance vide » is one tap away there, and the mode outlives the tab. Said by its existence alone, as `partageAvantHtml` does: neither its content nor its kinds
+const avantLigne = () => (partageAvant() ? '<p>Des données, comme un profil ou une liste, étaient déjà sur cet appareil avant cette séance. Elles y sont toujours, mais ne s\'affichent pas ici.</p><p><a class="lien-seul" href="#/profil">Que faire de ces données ?</a></p>' : "");
+// « Mes vœux » never said the mode: the list was found gone at home
+const voeuxPartage = () => (!partageOn() ? "" : `<div class="info small no-print" id="vx-partage"><p>Mode « ordinateur partagé » : cette liste s'efface quand vous fermez l'onglet.</p>${avantLigne()}
+    <p class="small liens-rang">${transferCard() ? '<a href="#/voeux" data-vx-transfert>Transférer ma liste</a> · ' : ""}<a href="#/profil/fin">Fin de séance</a></p></div>`);
+if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("click", (e) => {
+  const a = e.target && e.target.closest ? e.target.closest("[data-vx-transfert]") : null, d = a && document.getElementById("vx-transfer");
+  if (!a) return;
+  e.preventDefault();
+  if (!d) { location.hash = "#/profil/fin"; return; }      // the list is still being read: « Fin de séance » holds the same card
+  d.open = true; d.scrollIntoView({ block: "start" }); d.querySelector("summary").focus({ preventScroll: true });
+});
+// what was on the device comes back only after this question, whatever the way there (review of 31 December 2026)
+const retourDemande = () => `<p class="small">Voici ce qui va revenir à l'écran : ${partageQuoi(() => localStorage)}. Est-ce bien à vous ?</p>`;
+// the class link opened on a phone: whose phone is it? Nothing is started, read nor erased before the answer. Over data the mode had set
+// aside, « Mon téléphone » asks first: a phone may be lent, or used by someone else before
+function viewClasse(demande) {
+  const ici = partageOn() && partageQuoi(() => sessionStorage), la = partageOn() && partageQuoi(() => localStorage);
+  const tel = () => { partageTelephone(); if (partageRate) return gardeFocus(viewClasse(), ["#pf-rate"]); basket.render(); voeux.render(); location.replace("#/profil"); };
+  $view.dataset.rendered = "classe";
+  if (demande === true && la) {
+    const [pris, joint, trop] = partageSuite();
+    $view.innerHTML = `<div class="card"><h1>Séance en classe</h1>${retourDemande()}
+    ${pris ? `<p class="small">Attention : ce qui était déjà là remplacera ce que vous venez de saisir : ${pris}.</p>` : ""}
+    ${joint ? `<p class="small">Cet onglet y ajoutera : ${joint}.</p>` : ""}
+    ${trop ? `<p class="small">Attention : faute de place, une partie de cet onglet ne sera pas gardée : ${trop}.</p>` : ""}
+    <div class="toolbar"><button type="button" id="cl-oui">Oui, c'est à moi</button><button type="button" id="cl-non">Annuler</button></div></div>`;
+    document.getElementById("cl-oui").onclick = tel;
+    document.getElementById("cl-non").onclick = () => gardeFocus(viewClasse(), ["#cl-tel"]);
+    return;
+  }
+  // « Un appareil du lycée », or the class link on a computer, and the browser no longer writes: « Mon profil » would show the earlier person's data
+  const refus = demande === "refus" ? `<p class="info" id="cl-refus" role="status">${SEANCE_REFUS}</p>` : "";
+  if (refus && !telephone()) { $view.innerHTML = `<div class="card"><h1>Séance en classe</h1>${refus}</div>`; return; }
+  $view.innerHTML = `<div class="card"><h1>Séance en classe</h1>${refus}${partageRateHtml()}
+    <p><strong>Est-ce votre téléphone, ou un appareil du lycée ?</strong></p>
+    <p class="toolbar"><button type="button" class="btnlink primary" id="cl-tel">Mon téléphone</button><button type="button" id="cl-lycee">Un appareil du lycée</button></p>
+    <ul class="small"><li><strong>Mon téléphone :</strong> ${stockageRefuse() ? "votre navigateur empêche SupCompass d'enregistrer. Votre profil et votre liste ne seront pas gardés : sortez de la navigation privée, ou essayez un autre navigateur." : "votre profil et votre liste restent dans ce navigateur. Vous les retrouverez chez vous."}</li>
+    <li><strong>Un appareil du lycée :</strong> tout s'efface quand vous fermez l'onglet.${ici ? ` Cet onglet contient déjà ${ici}. Il sera vidé si vous choisissez cette réponse.` : ""}</li></ul></div>`;
+  document.getElementById("cl-tel").onclick = () => (la ? gardeFocus(viewClasse(true), ["#cl-non"]) : tel());
+  document.getElementById("cl-lycee").onclick = classeOuvre;
+}
+function classeOuvre() {
+  // never an entry of the history: « Back » from « Mon profil » must not start another session and erase this one
+  if (partageClasse()) { history.replaceState(null, "", "#/profil"); location.reload(); return; }
+  if (!partageOn()) return gardeFocus(viewClasse("refus"), ["#cl-refus"]);
+  basket.render(); voeux.render(); profileBar.render(); location.replace("#/profil");
 }
 function bindPartage(redraw, onErase) {
   const el = document.getElementById("pf-partage");
   // the focus goes to a heading, never to another control: a key pressed twice unticked the box after an erase (review of 28 December 2026)
-  const all = (...sels) => { if (onErase) onErase(); basket.render(); voeux.render(); profileBar.render();
+  const all = (...sels) => { if (partageRate) sels.unshift("#pf-rate"); if (onErase) onErase(); basket.render(); voeux.render(); profileBar.render();
     gardeFocus(redraw(), [...sels, "#pf-partage-card h2"]); };
   // the card of the data found on the computer is the first of the page: its buttons go to the title, « tout effacer » to its own card.
   // the box itself keeps it; it may come back disabled, over the data found on the computer: then their own card
   if (el) el.onchange = () => { partageSet(el.checked, true); all("#pf-partage", "#pf-avant h2"); };
   const mine = document.getElementById("pf-avant-mine"), del = document.getElementById("pf-avant-del");
   if (mine) mine.onclick = () => { partageReprendre(); all("h1"); };
-  if (del) del.onclick = () => { partageEffacerAvant(); all("h1"); };
+  // a question opens on « Annuler », like the others of this page
+  const demande = (q, ...sels) => { partageDemande = q; gardeFocus(redraw(), sels); };
+  if (del) del.onclick = () => demande("avant", "#pf-avant-non");
+  const oui = document.getElementById("pf-avant-oui"), non = document.getElementById("pf-avant-non");
+  if (oui) oui.onclick = () => { partageDemande = ""; partageEffacerAvant(); all("h1"); };
+  if (non) non.onclick = () => demande("", "#pf-avant-del");
   const quit = document.getElementById("pf-avant-quitter");
-  if (quit) quit.onclick = () => { partageQuitter(); all("h1"); };
+  if (quit) quit.onclick = () => demande("quitter", "#pf-quitter-non");
+  const qoui = document.getElementById("pf-quitter-oui"), qnon = document.getElementById("pf-quitter-non");
+  if (qoui) qoui.onclick = () => { partageDemande = ""; partageQuitter(); all("h1"); };
+  if (qnon) qnon.onclick = () => demande("", "#pf-avant details summary");
   const clr = document.getElementById("pf-partage-erase");
   const seul = ongletSeul();                         // what the page says when it is drawn
-  if (clr) clr.onclick = () => { eraseAllData(seul); all(); };
+  const finir = () => { partageDemande = ""; partageFini = true; eraseAllData(seul); all("#pf-fin-fait"); };
+  const foui = document.getElementById("pf-fin-oui"), fnon = document.getElementById("pf-fin-non");
+  // a profile alone goes in one tap: nothing the student built is lost
+  if (clr) clr.onclick = () => (finListe() || partageAvant() || store.get("pistes", []).length || Object.keys(store.get("projet", null) || {}).length ? demande("fin", "#pf-fin-non") : finir());
+  if (foui) foui.onclick = finir;
+  if (fnon) fnon.onclick = () => demande("", "#pf-partage-erase");
+}
+// sprint 13.5: « Ce n'est pas vous ? », beside the profile of the home page and at the top of « Mon profil ». Whoever opens the site after
+// someone else erases what is there (after a question that says what goes), or starts a blank shared session without erasing it
+let autreEtape = "";      // "": folded; "ouvert"; "efface": the question; "refus": the browser opens no session; "fini": said once
+function pasVousHtml(tel = "") {      // tel: said before it on a phone, whose home page has no profile line
+  if (autreEtape === "fini") return '<p class="info" id="pv-fait" role="status"><strong>C\'est effacé.</strong> Vous pouvez commencer.' + (partageOn() ? "" : " Sur un ordinateur du lycée ou du CDI, cochez d'abord « Je suis sur un ordinateur partagé » dans « Mon profil » : ce que vous saisirez s'effacera avec l'onglet.") + "</p>";
+  const la = partageQuoi(lsStore), ici = partageOn();
+  if (!la) return "";
+  return `<details class="pas-vous small" id="pas-vous"${autreEtape ? " open" : ""}><summary>${tel ? `<span><span class="pv-tel">${tel} </span>Ce n'est pas vous ?</span>` : "Ce n'est pas vous ?"}</summary>${autreEtape === "efface"
+    ? `<p>Voici ce qui sera effacé de cet ${ici ? "onglet" : "appareil"} : ${la}. C'est définitif.</p>
+    <div class="toolbar"><button type="button" id="pv-oui">Oui, effacer</button><button type="button" id="pv-non">Annuler</button></div>`
+    : `<p>Cet ${ici ? "onglet contient" : "appareil garde"} ${la}.${ici ? "" : " Une séance vide n'efface rien. Ce que vous y saisirez s'effacera avec l'onglet. Le site reste ensuite en mode « ordinateur partagé ». Pour en sortir, ouvrez « Mon profil »."}</p>${autreEtape === "refus" ? `
+    <p class="info" id="pv-refus" role="status">${SEANCE_REFUS}</p>` : ""}
+    <div class="toolbar"><button type="button" id="pv-efface">Effacer</button>${ici ? "" : '<button type="button" id="pv-partage">Ouvrir une séance vide</button>'}</div>`}</details>`;
+}
+function bindPasVous(redraw, partage) {      // partage: what follows « Ouvrir une séance vide »
+  const seul = partageOn();                          // what the question on screen says, « de cet onglet » or « de cet appareil »: another tab may turn the mode on meanwhile
+  const sur = (id, f) => { const el = document.getElementById(id); if (el) el.onclick = f; };
+  const etape = (e, ...sels) => { autreEtape = e; gardeFocus(redraw(), sels); };
+  sur("pv-efface", () => etape("efface", "#pv-non"));
+  sur("pv-non", () => etape("ouvert", "#pv-efface"));
+  sur("pv-oui", () => { eraseAllData(seul); basket.render(); voeux.render(); profileBar.render(); etape("fini", "#pv-fait"); });
+  // the lists and the transfer read by the person before are in the page's memory: « Précédent » would show them
+  sur("pv-partage", () => { autreEtape = ""; partageSet(true);
+    if (!partageOn()) { etape("refus", "#pv-refus"); return; }      // the browser no longer writes: the page after this one would show the earlier person's data
+    if (typeof viewListe === "function") listesLues.clear(); basket.render(); voeux.render(); profileBar.render(); partage(); });
 }
 

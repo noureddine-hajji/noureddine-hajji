@@ -726,7 +726,8 @@ function profilSansMention() {
   try { p = JSON.parse(lsStore().getItem("profile")); } catch (_) { return null; }
   return !profileOk(p) && p && typeof p === "object" && profileOk({ ...p, mention: "ab" }) ? { ...p, mention: "", moyenne: null } : null;
 }
-async function viewProfil() {
+async function viewProfil(vers) {      // vers: « fin », the end of a shared session (« Mes vœux » leads to it)
+  partageDemande = ""; partageFini = false; autreEtape = "";
   $view.dataset.rendered = "profil:loading";                           // marker before the first await (navigation races)
   JV = JV || await api("/api/journey/vocab");
   if ($view.dataset.rendered !== "profil:loading") return;
@@ -759,7 +760,7 @@ async function viewProfil() {
     <div class="card"><h1>Mon profil</h1>
       <p>SupCompass lit les chiffres officiels de Parcoursup pour vous : vos réponses servent à placer chaque formation par rapport aux admis des années passées. Ce sont des repères, jamais des chances d'admission.</p>
       ${has ? `<p class="info">Profil ${justSaved ? "enregistré" : "en place"} : <strong>${profileLine(p, serie)}</strong>. Chaque modification est enregistrée aussitôt.${retour && !justSaved ? ` ${retour}` : ""}</p>${justSaved ? pfSuite(p, retour) : ""}`
-        : `<p class="info">Pas encore de profil : les pages affichent des chiffres généraux. Remplissez les champs ci-dessous puis enregistrez.</p>`}</div>
+        : `<p class="info">Pas encore de profil : les pages affichent des chiffres généraux. Remplissez les champs ci-dessous puis enregistrez.</p>`}${pasVousHtml()}</div>
     ${profileForm(p, has)}
     ${has ? `<div class="card"><h2>Ce que votre profil change</h2><ul class="pf-uses">${uses}</ul>
       <p class="toolbar">${justSaved ? "" : isReo(p) ? '<a class="btnlink" href="#/reorientation">Voir les formations</a>' : '<a class="btnlink" href="#/parcours">Où je me situe</a><a class="btnlink" href="#/carte">Explorer les formations</a>'}<a class="btnlink" href="#/voeux">Mes vœux</a></p></div>` : ""}
@@ -776,15 +777,17 @@ async function viewProfil() {
         : `<p><button type="button" id="pf-erase">Effacer mon profil</button></p>`) : ""}
       ${has || hasSiteData() ? (confirmEraseAll ? `<p class="toolbar"><span class="small">Tout effacer de ${eraseSeul ? "cet onglet" : "ce navigateur"} (profil, vœux, brouillons, comparateur, ville, centres d'intérêt, pistes) ?</span><button type="button" id="pf-erase-all-yes">Oui, tout effacer</button><button type="button" id="pf-erase-all-no">Annuler</button></p>`
         : `<p><button type="button" id="pf-erase-all">Tout effacer de ${ongletSeul() ? "cet onglet" : "ce navigateur"}</button></p>`) : ""}</div>
-    ${partageCard()}
-    ${has ? transferCard() : ""}
+    ${finSeanceCard()}${partageCard()}
+    ${has && !partageOn() ? transferCard() : ""}
     </div>`;
     if (pli >= 0 && plis()[pli]) plis()[pli].open = true;
     $view.dataset.rendered = "profil";
     bind(p, serie, has, raw);
-    if (has) bindTransfer();
+    bindTransfer();
     bindVille(() => { draw(); retourA("#pf-ville"); });
-    bindPartage(() => draw(), () => { draft = null; justSaved = false; confirmErase = false; confirmEraseAll = false; pfOrigine = null; });
+    const oubli = () => { draft = null; justSaved = false; confirmErase = false; confirmEraseAll = false; pfOrigine = null; };
+    bindPartage(() => draw(), oubli);
+    bindPasVous(() => { if (autreEtape === "fini") oubli(); draw(); }, () => { oubli(); gardeFocus(draw(), ["#pf-avant h2", "h1"]); });
     const back = pfFind(document.getElementById("pf"), held);
     if (back) back.focus();
   };
@@ -913,7 +916,8 @@ async function viewProfil() {
     const ea = document.getElementById("pf-erase-all");
     if (ea) ea.onclick = () => { confirmEraseAll = true; eraseSeul = ongletSeul(); confirmErase = false; draw(); document.getElementById("pf-erase-all-no")?.focus(); };
     const eay = document.getElementById("pf-erase-all-yes");
-    if (eay) eay.onclick = () => { confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; pfOrigine = null; eraseAllData(eraseSeul); basket.render(); voeux.render(); profileBar.render(); draw(); retourA("h1"); };
+    if (eay) eay.onclick = () => { confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; pfOrigine = null; eraseAllData(eraseSeul); partageDemande = ""; partageFini = true; basket.render(); voeux.render(); profileBar.render(); draw();
+      if (partageFini) gardeFocus(null, ["#pf-fin-fait", "h1"]); else retourA("h1"); };      // `finSeanceCard`, just drawn, keeps it true in the shared mode only
     const ean = document.getElementById("pf-erase-all-no");
     if (ean) ean.onclick = () => { confirmEraseAll = false; draw(); retourA("#pf-erase-all"); };
   };
@@ -933,6 +937,8 @@ async function viewProfil() {
     justSaved = false; draw("statut");
   };
   draw();
+  const fin = vers === "fin" && document.getElementById("pf-fin");
+  if (fin) { const h = fin.querySelector("h2"); h.dataset.arrivee = "1"; h.scrollIntoView(); }      // the focus follows, in a11yAfterRoute
 }
 // one reading of the form for both the first save and later changes; a field the situation does not draw keeps its stored value.
 // Outside terminale only the académie is read and the STORED fields are kept as they are (raw): no bac field is ever invented.

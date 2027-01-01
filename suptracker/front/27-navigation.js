@@ -1,7 +1,7 @@
 // ---- lot 1 UI: the current tab is marked (aria-current) in both menus; "Plus" opens the other pages ----
 // R1 (owner, 2026-11-11): the tabs follow the student's journey. Explorer ("home") holds the list, the map, the jobs and every
 // formation page; "Mon profil" holds the profile, "Où je me situe", "Je me réoriente" and the seconde/première page.
-const TAB_OF = { info: "info", s: "home", recherche: "home", f: "home", evolution: "home", parcours: "profil", profil: "profil", metiers: "home", voeux: "voeux",
+const TAB_OF = { info: "info", s: "home", recherche: "home", f: "home", evolution: "home", parcours: "profil", profil: "profil", classe: "profil", metiers: "home", voeux: "voeux",
   carte: "home", compare: "compare", specialites: "chiffres", qualite: "chiffres", glossaire: "glossaire", stats: "stats",
   comprendre: "chiffres", selectivite: "chiffres", observatoire: "chiffres", reorientation: "profil", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "profil", liste: "liste", guide: "voeux", projet: "voeux",
@@ -468,6 +468,7 @@ async function route() {
   // audit 8 fourth pass: text pasted after a page's address (« #/parcours?x=1 ») is not part of it; the app's own links encode « ? »
   const [, a, b, c] = (pathRoute(location.pathname, location.hash) || location.hash.slice(1).split("?")[0] || "/").split("/").map(safeDecode);
   if (a === "f" && fusion(b) !== b) return location.replace(`#/f/${fusion(b)}`);          // the other number of a formation opens it, counted once
+  if (a !== "transfert") transfertGarde();      // the transfer page is left: its unread content leaves the tab's storage
   trackView(ROUTE_NAME[a] || "home", a === "f" ? b : null);
   // January 2027, sprint 2: « Mon profil » opened from a formation page offers the way back to it (this tab's memory only: never
   // stored, never sent, gone with a reload, so with the end of a shared session)
@@ -522,12 +523,8 @@ async function routeView(a, b, c) {
     if (a === "specialites") return await viewSpecialites(b, c);
     if (a === "qualite") return await viewQualite(b || "");
     if (a === "parcours") return await viewParcours();
-    if (a === "profil") return await viewProfil();
-    if (a === "classe") {
-      // never an entry of the history: « Back » from « Mon profil » must not start another session and erase this one
-      if (partageClasse()) { history.replaceState(null, "", "#/profil"); location.reload(); return; }
-      basket.render(); voeux.render(); profileBar.render(); location.replace("#/profil"); return;
-    }
+    if (a === "profil") return await viewProfil(b);
+    if (a === "classe") return telephone() ? viewClasse() : classeOuvre();
     if (a === "voeux") return await viewVoeux();
     if (a === "carte") return await viewCarte(b || "", c || "");
     if (a === "chiffres") return viewChiffres();
