@@ -988,3 +988,14 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   with a lookbehind stopped the whole page script on every iPhone before iOS 16.4: the app's pages showed « Cette page n'a pas pu se charger ». Four more faults hid
   behind it on iOS 15 (a merged number read with `Object.hasOwn`, « Mon profil » saved with `requestSubmit`, the coloured tiles unreadable in the dark theme, one page
   that slid sideways). All five are corrected with the same links, words and figures. Under iOS 15.0 (iPhone 6 and older) nothing is promised. Red team NA1-NA7 holds the floor.
+
+- **1 January 2027, twenty PRs accepted in one yes (core of sprints 17 to 26, `suptracker/docs/sprints_17_a_26.md`).** Question put: « Voulez-vous que je lance les
+  20 PR du noyau en autonomie, avec les choix recommandés, et que je fusionne chacune dès que tout est vert et que sa note atteint 85 ? » Owner:
+  « Oui ». It covers 17.1 to 17.7, 18.1, 18.3, 18.4, 18.7, 19.1 to 19.4 and 20.1 to 20.5, with the texts of their sheets; anything else is asked again.
+  Two auditors score each draft, the lower score counts. **It reverses one point of 13 November 2026** (no opening hours on the help page): the
+  3114 is said « gratuit, jour et nuit », because these hours never change; every other service keeps the old rule.
+
+- **1 January 2027, a bachelor's own figure first, then the case of a bac + 5 (PR 17.3).** Owner, on a sheet that removed the bac + 5 figures: « je souhaite garder l'emploi
+  en cas de poursuite en bac +5 sur la même école et les formations les plus adaptés au Bachelor. Et bien noté que ces chiffres sont en lien avec une poursuite
+  d'études et obtention du master. Si des chiffres dispo pour le Bachelor les mettre en avant puis commenter le cas de la poursuite d'études ». The owner reads
+  the captures before that merge.

@@ -264,5 +264,13 @@
   "sha256": "7d9cc082e9ccb1beec8d5b56a1f36593ae165a23fe3740225e8688483105794c",
   "fetched": "2026-12-29T19:34:05+00:00",
   "file": "www.etudiant.gouv.fr_fr_jusqu-7-bourses-successives-durant-vos-etudes-2974.txt"
+ },
+ {
+  "url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954",
+  "status": 200,
+  "final_url": "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954",
+  "sha256": "f0b2eb345465dc89ecbcc0ea6700f3dc5335558477d3b66eeb526cd4d2ad885c",
+  "fetched": "2027-01-01T08:20:04+00:00",
+  "file": "www.service-public.gouv.fr_particuliers_vosdroits_F33954.txt"
  }
 ]

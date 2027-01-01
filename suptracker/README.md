@@ -6636,7 +6636,7 @@ The fee rules are in red team V3/V4/V6 (`redteam_vie.py`), the travel ranges in 
   `aides.EN_ATTENTE` (« waiting » in the audit, card hidden). The copy stays out of the Vercel bundle (red team AI1, AI2, AI8).
 - **Outside terminale:**
   - the two aids tied to the lycée and the year's bac (mérite, mobilité Parcoursup) are folded, never removed;
-  - the help page opens on the adults' services;
+  - the help page opens on the adults' services, right after the 3114 (since 1 January 2027);
   - the share card names « un proche ou le conseiller qui vous accompagne ».
 
 **Red team** `scripts/redteam_adulte.py` (AD1-AD9), run by `tests/test_adulte.py`:
@@ -11652,3 +11652,20 @@ text with the flags `v`, `d` or `(?i:`, in a plain list any selector MDN dates a
 Limits: not seen are a method name that an older object also has (`filter` of an iterator), a window name the site also gives to a variable, the window or the flags of a pattern under
 another name (`const w = window`), a name taken out of a function's argument, a late object kept
 in a variable and read without a test, most late selectors written in the page script (`querySelector`), and how a page looks.
+
+## The 3114, first on the help page (PR 17.2, 1 January 2027)
+
+**The fault (audit of 1 January).** « Se faire aider » named only Fil Santé Jeunes, 4.3 screens down on a phone; the 3114 was nowhere on the site.
+
+- **The block** (`aide.urgence_html`, `URGENCE`): right after the title of `/aide` and `#/info/aide`, before « Financer ses études », every service and the adults'
+  block (which moves up for a réorientation, `aideAdultesFirst`, but never above it). Three sentences: who it is for, the 3114, then the 15 and the 112. Each number is a `tel:` link
+  of at least 44 px, whose padding is taken back by its margin so the sentence keeps its spaces. Seen without scrolling at 320 and 390 px.
+- **The source**: Service Public, « Prévention du suicide : 31 14 », read by the `suptracker-aides` robot on 1 January 2027
+  (`data/aides/…F33954.txt`): free, 7 days a week, 24 hours a day, also for someone worried about a close one. « jour et nuit » is the one exception to « no opening
+  hours on this page » (owner, 1 January 2027).
+- **Left for the owner**: a line on the 114, the emergency number for deaf and hard-of-hearing people (app, internet or SMS), was not in the accepted texts.
+- **The robot read its other pages again that day.** The texts of housing aid, the CPF, the VAE and the bilan de compétences changed after the 2027 finance law; no amount the
+  site quotes did. They are left for the next data rebuild, and what the page should say of the housing aid is the owner's to decide.
+- **Its own list**: the block is not one of `SERVICES`, nor its host one of `OFFICIAL_HOSTS`; red team LA5 keeps its table as it was.
+
+Red team `scripts/redteam_urgence.py` (UR1-UR7, `--browser` for UR6), `tests/test_urgence.py`. It holds its own copy of the sentences and of the numbers.
