@@ -802,7 +802,7 @@ const cpSolidePres = async () => { VUS++; return PRES; }, lit = () => aireLues(R
 
 def filet_dit(c: Ctx) -> list:
     """The box of the net and the fold of the task: what they say of a second one, of the very open licence, of the suggestions."""
-    T = {"sec": 0, "ouv": 1, "petits": 0, "secteur": 0, "inconnus": 0, "meme": False, "n": 1, "bg": True, "aire": 3, "loin": 0, "acad": 3, "acadLoin": 0, "etat": "deux", "ou": "Dans votre académie", "faite": False}
+    T = {"sec": 0, "ouv": 1, "petits": 0, "secteur": 0, "inconnus": 0, "meme": False, "n": 1, "gen": True, "aire": 3, "loin": 0, "acad": 3, "acadLoin": 0, "etat": "deux", "ou": "Dans votre académie", "faite": False}
     fait = {"etat": "faite", "faite": True, "n": 2, "ouv": 2}
     stubs = """let T = null, vxTache = null, P = { serie: "bg" }; const tacheAire = () => T, store = { get: (k, d) => (k === "profile" ? P : d) }, vxProfile = (p) => p, zoneWhyData = () => null, lpsListe = () => "", vxPeuPublie = () => 0;
 const ouvertPasFilet = () => "", placesPrioNote = () => "", vxSansMentionNote = () => "", vxVoieNote = () => "";
@@ -810,7 +810,7 @@ const ouvertPasFilet = () => "", placesPrioNote = () => "", vxSansMentionNote = 
     L = lecture(0, "filet_ouvert")
     o = [nu(x).replace("&#39;", "'") for x in node(c.js, BOX, f"""(() => {{ const out = [], L = {json.dumps(L)}, D = {{ ...L, filets: 0, filets_codes: [] }}, vx = [{json.dumps(voeu(1, None, "ouvert", False))}];
       for (const t of [null, {json.dumps(T)}, {json.dumps({**T, **fait})}, {json.dumps({**T, "etat": "peu"})}]) {{ T = t; vxTache = "the one before"; out.push(vxFilet(L, vx) + (vxTache === t ? "" : " TASK-NOT-KEPT")); }}
-      for (const [p, t] of [["bg", {{}}], ["bp", {{ bg: false }}], ["bp", {{ bg: false, aire: 0 }}]]) {{ P = {{ serie: p }}; T = {{ ...{json.dumps(T)}, ...t }}; vxTache = null; out.push(vxAlerte(D, vx, 0) + (vxTache === T ? "" : " TASK-NOT-KEPT")); }}
+      for (const [p, t] of [["bg", {{}}], ["bp", {{ gen: false }}], ["bp", {{ gen: false, aire: 0 }}]]) {{ P = {{ serie: p }}; T = {{ ...{json.dumps(T)}, ...t }}; vxTache = null; out.push(vxAlerte(D, vx, 0) + (vxTache === T ? "" : " TASK-NOT-KEPT")); }}
       return out; }})()""", prelude=PRE + stubs)]
     bad = [("the sentence beside the button knows no task", x[:60]) for x in o if "TASK-NOT-KEPT" in x]      # a bac général with one very open licence kept
     sec = o.pop(3)
@@ -847,14 +847,14 @@ const ouvertPasFilet = () => "", placesPrioNote = () => "", vxSansMentionNote = 
 
 def pli_dit(c: Ctx) -> list:
     """The first lines of « Pourquoi ? »: one, several or no solid one around; what does not count, and why; the entry is not the success."""
-    T = {"petits": 0, "secteur": 0, "inconnus": 0, "meme": False, "bg": False, "aire": 3, "loin": 0, "etat": "deux", "faite": False}
+    T = {"petits": 0, "secteur": 0, "inconnus": 0, "meme": False, "gen": False, "aire": 3, "loin": 0, "etat": "deux", "faite": False}
     LIMITE, AILLEURS, ENTREE, UN_VOEU = "limite la part des candidats d'un autre secteur", "limite la part des candidats d'autres académies, dont la vôtre", "Ce repère décrit l'entrée, pas la réussite en première année.", "comptent pour un seul vœu"
     # the task -> what must be read, what must not
     cas = [({}, ["il y a moins de 5 sécurités solides, toutes", "Si l'une d'elles vous intéresse, elle reste"], ["à distance", ENTREE, UN_VOEU, LIMITE]),
            ({"aire": 1}, ["il n'y a qu'une sécurité solide, toutes filières réunies. Si elle vous intéresse, elle reste un choix plus sûr."], ["l'une d'elles", "moins de 5"]),
            ({"aire": 0}, ["il n'y a aucune sécurité solide, toutes"], ["choix plus sûr", "qu'une", "moins de 5"]),
            ({"aire": 4, "loin": 4}, ["solides (toutes entièrement à distance),"], []), ({"aire": 4, "loin": 1}, ["solides (dont 1 entièrement à distance),"], []), ({"aire": 1, "loin": 1}, ["solide (entièrement à distance),"], []),
-           ({"bg": True}, [ENTREE], []), ({"bg": True, "etat": "faite", "faite": True}, [ENTREE], []), ({"bg": True, "etat": "peu"}, [], [ENTREE]),
+           ({"gen": True}, [ENTREE], []), ({"gen": True, "etat": "faite", "faite": True}, [ENTREE], []), ({"gen": True, "etat": "peu"}, [], [ENTREE]),
            ({"etat": "lieu", "aire": 0}, ["« Compléter ma liste », sur la page « Mes vœux », en cherche déjà"], ["Autour de vous", "n'en trouve aucune"]), ({"etat": "rien", "aire": 0}, [], ["Autour de vous"]),
            ({"etat": "faite", "faite": True, "petits": 1}, ["Un de vos vœux de sécurité ne compte pas ici : PETIT EFFECTIF. C'est trop peu d'élèves pour s'y fier."], [AILLEURS]),
            ({"etat": "faite", "faite": True, "secteur": 1}, ["Un de vos vœux de sécurité ne compte pas ici : sa fiche " + AILLEURS + "."], ["trop peu"]),
@@ -922,7 +922,7 @@ let ICI = null;
 
 def accueil_joue(c: Ctx) -> list:
     """The home card reads the task on the strip's own answer: the step's words and its state are the guide's."""
-    T = {"sec": 2, "ouv": 0, "petits": 0, "secteur": 0, "inconnus": 0, "meme": False, "n": 2, "bg": False, "aire": 0}
+    T = {"sec": 2, "ouv": 0, "petits": 0, "secteur": 0, "inconnus": 0, "meme": False, "n": 2, "gen": False, "aire": 0}
     o = joue(c.js, ["esc", "tacheAireQuoi", "tacheAireHors", "tacheAireProfil", "tacheAireTitre", "GUIDE_STEPS", "GUIDE_STATUT", "profileReady", "guideState", "guideFlags", "guideBarLecture", "guideBarTache", "guideCount", "guideCard"], f"""const store = {{ get: (k, d) => (k === "profile" ? P : d) }}, voeux = {{ get: () => ["1"] }}, isReo = () => false, vxProfile = (p) => p, vxQuery = () => "q", voeuxLocal = (d, p) => d;
 const P = {{ serie: "bp", voie: {json.dumps(COMMERCE)}, mention: "ab" }}, MENTION_CODES = ["ab"], BANDS = ["ab"], validMoyenne = () => false, isNum = Number.isFinite, fmt = String; let LU = null; const VU = [], tacheAire = (...a) => {{ VU.push(a); return LU; }};
 const profileBar = {{ key: "q", data: {{ lecture: {{ securite_sure: 0, moi: 1 }}, voeux: ["v"] }} }};
