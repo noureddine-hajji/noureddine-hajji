@@ -457,7 +457,7 @@ function tauxBacsLigne(d) {
     : ["bg", "bt", "bp"].some((s) => acc[s] && acc[s].source === "estimation" && isNum(acc[s].taux)) ? "Par bac : pas de taux publié, nos estimations sont à l'intérieur." : "";
 }
 if (typeof window !== "undefined" && window.addEventListener) {
-  window.addEventListener("beforeprint", () => document.querySelectorAll("details.pli:not([open]), details.pb-more:not([open])").forEach((x) => { x.dataset.papier = "1"; x.open = true; }));
+  window.addEventListener("beforeprint", () => document.querySelectorAll("details.pli:not([open]), details.pb-more:not([open]), details.vx-pourquoi:not([open])").forEach((x) => { x.dataset.papier = "1"; x.open = true; }));
   window.addEventListener("afterprint", () => document.querySelectorAll("details[data-papier]").forEach((x) => { delete x.dataset.papier; x.open = false; }));
 }
 // tabbed: one tab per non-empty group; the first is open; a tile with data-goto opens its tab

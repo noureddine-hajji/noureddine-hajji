@@ -37,6 +37,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 # run too when its run() cannot be restricted: they are the same as in CI, a failure there is still a failure.
 SUITE = {
     "a11y": ("A4", "A7"),
+    "alerte_voeux": ("AV7",),
     "insecables": ("IN3", "IN4", "IN5", "IN6", "IN7"),
     "lecteur": ("LE3", "LE4"),
     "petits": ("PT3", "PT4"),
@@ -123,7 +124,7 @@ SKIP_WORDS = ("skipped", "skip (", "not installed", "non installé")
 # seconds each red team took on a GitHub runner (the longer of two full suites of 2026-12-31): the shard plan only, never a budget. A
 # red team missing here counts SECONDS_DEFAULT. Out of date, they cost a run: methode_courte noted 320 s and taking 668, one runner of the
 # three carried 44 minutes and was cut at its 45. Copy the « PASS name (n s) » lines of the four jobs again when one passes 40 minutes
-SECONDS = {"a11y": 358, "academies": 12, "adulte": 93, "allege": 38, "apercu": 30, "apres": 29, "carte_clavier": 32, "carterecherche": 82, "cartes_courtes": 40,
+SECONDS = {"a11y": 358, "academies": 12, "adulte": 93, "alerte_voeux": 40, "allege": 38, "apercu": 30, "apres": 29, "carte_clavier": 32, "carterecherche": 82, "cartes_courtes": 40,
            "chiffres": 52, "clair": 31, "clavier_tel": 177, "coherence": 42, "comparer_moi": 14, "compris": 18, "conformite": 37, "coordonnees": 1,
            "criteres": 120, "debloques": 13, "design": 67, "diplomes": 10, "embauches": 70, "estimation": 58, "evolution": 24, "fiche_courte": 187,
            "fiche_telephone": 19, "filtres": 27, "focus_listes": 660, "focus_page": 350, "google11": 129, "guide": 32, "insecables": 112, "interets": 12, "jury": 108, "kit": 4,

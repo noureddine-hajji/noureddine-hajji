@@ -614,7 +614,8 @@ VIVANTS = (
     ("a vœu removed, the title pushed off the screen by a late card", 'tientPlace(window.scrollY); voeuAction(el.dataset.vxdel, viewVoeux, ["#vx-h", "h1"]); }; });\n  bindShare(ids, store.get("profile", null) ? prof : null);             // sprint 22: never a default profile (review)\n  bindTransfer();                                                       // PR 17: the same person, on another device\n  $view.querySelectorAll("[data-vxplanb]")',
      'voeuAction(el.dataset.vxdel, viewVoeux, ["#vx-h", "h1"]); }; });\n  $view.querySelectorAll("[data-vxplanb]")', "tenueClavier", "retirer, réponses tenues au clavier"),
     ("the row of the plan B pushed off the screen by a late card", "    if (gardeFocus.place) gardeFocus.place.suit(to); ", "", "tenueClavier", "plan B, réponses tenues au clavier"),
-    ("the row looked for before the student is back at their place", "    if (gardeFocus.place) gardeFocus.place.vise(); ", "", "tenueEtroit", "compléter, réponses tenues au clavier, étroit|plan B, réponses tenues au clavier, étroit"),      # which of the two shows it depends on the length of the page
+    ("the row looked for before the student is back at their place", "    if (gardeFocus.place) gardeFocus.place.vise(); ", "", "tenueClavier tenueEtroit",
+     "|".join(f"{g}, réponses tenues au clavier{l}" for g in ("compléter", "plan B") for l in ("", ", étroit"))),      # which gesture, and which width, shows it depends on the length of the page
     ("a double click that loses the place", "    if (e.key ? /^(Enter|Shift|Control|Alt|Meta)$/.test(e.key) && vide : vide) return;\n", "", "tenueGestes", "un double clic"),
     ("the control reached with Tab pushed off by a late card", '    if (e.key === "Tab") { ', "    if (0) { ", "tenueGestes", "Tab avant la fin"),
     ("a place held against the student who scrolls", TIENT, TIENT.replace("    fini();\n", "", 1).replace("fini(); } };", "0; } };"), "tenueGestes", "la molette avant la fin"),

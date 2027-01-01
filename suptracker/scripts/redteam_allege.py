@@ -251,11 +251,13 @@ def vx_cases(js: str):
 @check("AL4 Mes vœux: alerts never folded and first, 2+ remarks folded counted, each once; tiles open; places in the name block")
 def al4(c: Ctx):
     bad = missing(c.js, VX_ANCHORS)
-    pre = "const ZONE_RULES = new Proxy({}, { get: () => 10 });\n" + helper_lines(c.js, ("const esc = ", "const fmt = ", "const LPS_PHRASE = ", "const lpsPhrase = ", "const lpsListe = ")) + "\n" + top(c.js, "VX_MSG") + "\n" + top(c.js, "filetTxt") + "\n" + top(c.js, "ouvertPasFilet") + "\n" + "const vxSansMentionNote = () => '';  // audit 8: the no-mention note (redteam_audit8 AU9)\n" + "const vxVoieNote = () => '';  // audit 8 seventh pass: the series note (redteam_audit8g AG1)\n" + "const placesPrioNote = () => '';  // audit 8 sixth pass: reserved places (redteam_audit8f AF1)\n" + "const vxPeuPublie = () => 0;  // audit 10, PR 5: its own red team (redteam_solide80)\n" + top(c.js, "vxMessages")
+    pre = "const ZONE_RULES = new Proxy({}, { get: () => 10 });\n" + helper_lines(c.js, ("const esc = ", "const fmt = ", "const LPS_PHRASE = ", "const lpsPhrase = ", "const lpsListe = ")) + "\n" + top(c.js, "VX_MSG") + "\n" + top(c.js, "filetTxt") + "\n" + top(c.js, "ouvertPasFilet") + "\n" + "const vxSansMentionNote = () => '';  // audit 8: the no-mention note (redteam_audit8 AU9)\n" + "const vxVoieNote = () => '';  // audit 8 seventh pass: the series note (redteam_audit8g AG1)\n" + "const placesPrioNote = () => '';  // audit 8 sixth pass: reserved places (redteam_audit8f AF1)\n" + "const vxPeuPublie = () => 0;  // audit 10, PR 5: its own red team (redteam_solide80)\n" + "\n".join(top(c.js, n) for n in ("VX_VOIE_TXT", "vxPourquoi", "vxAgir", "vxAlerte", "vxMessages")) + "\nconst store = { get: () => null }, vxProfile = () => null, vxRaisons = () => [];"
+    # sprint 13.1: the alert's own « Pourquoi ? » is not a folded alert (redteam_alerte_voeux reads it): taken out, the alert must stand
+    sans = lambda h: re.sub(r'<details class="vx-pourquoi"><summary>Pourquoi&nbsp;\?</summary>.*?</details>', "", h)
     lists = vx_cases(c.js)
     got = node(VX_PROG % pre, [[L, p] for L in lists for p in (False, True)])
     for n, L in enumerate(lists):
-        wide, phone = got[2 * n], got[2 * n + 1]
+        wide, phone = sans(got[2 * n]), sans(got[2 * n + 1])
         divs = re.findall(r'<div class="(warn|info)[^"]*">', wide)
         if len(divs) != len(L["messages"]) or "<details" in wide:
             bad.append((n, "wide changed", wide[:160]))

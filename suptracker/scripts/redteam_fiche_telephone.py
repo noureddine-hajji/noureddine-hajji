@@ -15,7 +15,7 @@ The owner kept Robustesse 2035 visible in « L'essentiel » (2026-11-23): only t
   FT2 links land on their card (static): the summary's apprenticeship link and the Robustesse tile carry data-goto-card, their
       cards carry the id, bindTabs scrolls to the card under the sticky tab bar (the tab's start when the card is absent)
   FT3 Compléter ma liste (static): inserted right after the reading of the list (the « aucune sécurité » alert), not before
-      « Et maintenant ? »; the alert's text says « juste en dessous »
+      « Et maintenant ? »; the alert's button leads there (1 January 2027)
   FT4 browser on an emulated phone, real data: the apprenticeship link puts the card's top on screen; no Robustesse tile in
       L'essentiel, its card kept (2026-12-18); the Emploi tab's first card is the jobs card; every « i » button of the page answers a tap anywhere
       in a 44 x 44 px square around its centre; in Mes vœux with no sure safety, Compléter ma liste starts within one screen of
@@ -139,12 +139,12 @@ def completer_ok(js: str) -> tuple[bool, str]:
         bad.append("not right after the reading of the list")
     if 'querySelector(".next-steps").insertAdjacentHTML("beforebegin", \'<section class="card" id="vx-completer"' in js:
         bad.append("still at the bottom")
-    if "La carte « Compléter ma liste », juste en dessous, en cherche" not in js:
-        bad.append("the alert does not say where the card is")
+    if "data-vx-agir>Voir des vœux plus sûrs</button>" not in js or 'const c = document.getElementById("vx-completer"), la = c &&' not in js:
+        bad.append("the alert does not lead to the card")
     return not bad, f"problems {bad}"
 
 
-@check("FT3 Compléter ma liste right under the « aucune sécurité » alert, the alert says « juste en dessous »")
+@check("FT3 Compléter ma liste right under the « aucune sécurité » alert, whose button leads there")
 def ft3(c: Ctx):
     return completer_ok(c.js)
 
@@ -336,7 +336,7 @@ def ft5(c: Ctx):
         'class="linkish" data-goto="emploi">', landing_ok)
     mut("Compléter back at the bottom", '$view.querySelector("section.summary").insertAdjacentHTML("afterend", \'<section class="card" id="vx-completer"',
         '$view.querySelector(".next-steps").insertAdjacentHTML("beforebegin", \'<section class="card" id="vx-completer"', completer_ok)
-    mut("the alert says « ci-dessous »", "« Compléter ma liste », juste en dessous, en cherche", "« Compléter ma liste » ci-dessous en cherche", completer_ok)
+    mut("the alert leads nowhere", 'const c = document.getElementById("vx-completer"), la = c &&', 'const c = document.getElementById("vx-h"), la = c &&', completer_ok)
     for name, old, new in (("stacked cell clips again", "display: flow-root; overflow-wrap: anywhere; }", "overflow: hidden; }"),
                            ("wrapper clips again", ".scroll:has(> table.stack) { overflow-x: visible; }", ""),
                            ("tap zone removed", ".tip::before { content: \"\"; position: absolute; inset: -14px; }", ""),

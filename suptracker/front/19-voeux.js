@@ -118,7 +118,7 @@ function vxSansAcad(vx, p) {
   return n ? `<p class="small vx-acad">Pour ${n > 1 ? `${fmt(n)} licences` : "une licence"} de votre liste, la zone dépend aussi de votre académie. <a href="#/profil">Indiquez-la dans « Mon profil »</a>.</p>` : "";
 }
 const VX_MSG = {
-  aucune_securite: "Aucun vœu de sécurité solide dans votre liste : ajoutez au moins une formation où les admis ressemblent à votre profil et où le taux d'accès est élevé. La carte « Compléter ma liste », juste en dessous, en cherche dans les filières de vos vœux.",
+  aucune_securite: "Aucun vœu de sécurité solide dans votre liste. Ajoutez au moins une formation plus sûre, et parlez-en à votre professeur principal.",
   majorite_ambitieuse: "Plus de la moitié des vœux situés sont ambitieux ou hors-profil.",
   get hors_profil() { return `Au moins un vœu est hors-profil : moins de 2 % des admis ${yearsSpan()} avaient votre mention ou moins.`; },
   non_ouvert: "Au moins un vœu n'est pas ouvert à votre série (groupes d'appel, ou presque aucun admis de votre série) : vérifiez la fiche Parcoursup.",
@@ -249,6 +249,7 @@ async function viewVoeux() {
     const det = document.getElementById("vx-completer-plus");
     det.addEventListener("toggle", () => { if (det.open && !det.dataset.lu) { det.dataset.lu = "1"; loadCompleter(`${qs}&plus=true`, marker, rate, false, prof); } });
   }
+  bindVxAgir();
   vxLimitesFill(d.voeux);
   // its own reading of the calendar: the checklist below may fail while the calendar answers (Codex, PR 388)
   if (haut) calLoad().then((cal) => { if ($view.dataset.rendered === marker) plusHautClos(cal, localIso()); }, () => {});
@@ -493,13 +494,71 @@ function placesPrioNote(vx, given, court) {
   if (court) return `<span class="no-print"> Fiches Parcoursup : « ${esc(P.txt)} »</span>`;
   return ` Les fiches Parcoursup le disent : « ${esc(P.txt)} » Le pourcentage fixé pour chaque ${esc(P.fili)} est écrit sur sa fiche, par exemple <a href="${esc(v.fiche_url)}" target="_blank" rel="noopener">${esc(v.etablissement || "la fiche")} ↗</a>.`;
 }
-const vxPeuTxt = (n) => `Votre liste compte ${fmt(n)} vœu${n > 1 ? "x" : ""} de sécurité au taux élevé, mais nous n'avons pas assez de chiffres publiés pour votre bac pour ${n > 1 ? "les" : "le"} dire solide${n > 1 ? "s" : ""}. Votre liste n'est pas en cause. Par prudence, ajoutez-en ${n > 1 ? "d'autres" : "un autre"} : la carte « Compléter ma liste », juste en dessous, en cherche dans vos filières.`;
+const vxPeuTxt = (n) => `Votre liste compte ${fmt(n)} vœu${n > 1 ? "x" : ""} de sécurité au taux élevé, mais nous n'avons pas assez de chiffres publiés pour votre bac pour ${n > 1 ? "les" : "le"} dire solide${n > 1 ? "s" : ""}. Votre liste n'est pas en cause : par prudence, ajoutez-en ${n > 1 ? "d'autres" : "un autre"}. Parlez-en aussi à votre professeur principal.`;
+// sprint 13.1 (audit 12: a block of 160 to 230 words, the reasons of the student's own vœux lost in a list of seven): the box says the fact,
+// one action and who to talk to; the rest is under « Pourquoi ? », closed: first the reason of each vœu, the very one its row gives
+// (zoneWhyData), then the general list
+const VX_RAISON = {
+  proche: () => `le taux est sous ${fmt(ZONE_RULES.solide_access)} %`,
+  muet: () => `le taux est entre ${fmt(ZONE_RULES.solide_access)} et ${fmt(ZONE_RULES.mesure_access)} %, et nous n'avons pas la preuve que des taux comparables tiennent un an après`,
+  tenue: () => "des taux comparables ont peu tenu l'année suivante",
+  une: (s) => (s === "bg" ? `l'année d'avant, le taux du bac général était sous ${fmt(ZONE_RULES.securite_access)} %` : `l'année d'avant, le taux de votre bac n'atteignait pas ${fmt(ZONE_RULES.securite_access)} %, ou n'est pas connu`),
+  route: (s) => `le chiffre publié n'est pas celui de votre propre ${s === "bp" ? "spécialité" : "série"}`,
+  intervalle: () => "les chiffres hésitent entre deux zones, faute d'assez d'admis",
+  moyenne: () => "les chiffres hésitent entre deux zones, selon la façon de lire votre moyenne",
+  secteur: () => "la fiche Parcoursup limite les candidats d'un autre secteur ou d'une autre académie",
+  petit: () => SMALL_COHORT_TXT,
+  absente: () => "la formation est absente de la dernière carte Parcoursup",
+  autre: () => "nos chiffres ne suffisent pas pour le dire solide",
+};
+// pure: [the name of a vœu, its reasons], in the list's order; every sécurité that is not solid is there once, a solid one never
+function vxRaisons(vx, prof) {
+  const noms = vxNoms((vx || []).filter((v) => v && v.status !== "absente")), out = [];
+  for (const v of vx || []) {
+    if (!v || v.zone !== "securite" || !(v.uncertain || v.small_cohort || v.absente_carte)) continue;
+    const x = v.lec ? zoneWhyData(v, prof) : null, cles = [...new Set([x && x.unc, v.hors_secteur && v.plafond && "secteur", v.small_cohort && "petit", v.absente_carte && "absente"])].filter((k) => k && Object.prototype.hasOwnProperty.call(VX_RAISON, k));
+    out.push([String(noms[v.cod_aff_form] || v.etablissement || `Formation ${v.cod_aff_form}`).replace(/[\s·]+$/, ""), cles.length ? cles : ["autre"]]);
+  }
+  return out;
+}
+function vxPourquoi(L, vx, alerte) {
+  const R = ZONE_RULES, p = store.get("profile", null), prof = p && typeof p === "object" && !Array.isArray(p) ? vxProfile(p) : null, serie = prof ? prof.serie : "bg";
+  const raisons = prof ? vxRaisons(vx, prof) : [], sec = (L.zones.securite || 0) > 0;
+  const siens = !sec ? (alerte ? "<p>Aucune formation de votre liste n'est un vœu de sécurité pour votre profil. « Pourquoi cette zone ? », à côté de chaque formation, dit ce qui manque.</p>" : "")
+    : `<p>Vos vœux de sécurité ont une fiabilité moyenne ou faible : ils ne comptent donc pas comme solides.</p>${raisons.length ? `<ul>${raisons.map(([nom, ks]) => `<li><strong>${esc(nom)}</strong> : ${esc(ks.map((k, i) => VX_RAISON[k](serie).replace(/^./, (c) => (i ? c.toUpperCase() : c))).join(". "))}.</li>`).join("")}</ul>` : ""}`;
+  const general = sec ? `<p>En général, une sécurité n'est pas solide pour une de ces raisons :</p><ul><li>un taux sous ${fmt(R.solide_access)} % ;</li><li>entre ${fmt(R.solide_access)} et ${fmt(R.mesure_access)} %, nous n'avons pas la preuve que des taux comparables tiennent un an après ;</li><li>des chiffres qui hésitent ou des taux comparables qui ont peu tenu ;</li><li>peu d'admis de votre bac, ou une seule campagne ;</li><li>un chiffre qui n'est pas celui de votre propre série ;</li><li>une limite pour les candidats d'un autre secteur.</li></ul>` : "";
+  const notes = [siens, alerte ? "<p>Nous cherchons une formation où les admis ressemblent à votre profil et où le taux d'accès est élevé.</p>" : "",
+    ...(alerte ? [esc(ouvertPasFilet(L, vx)), placesPrioNote(vx), vxSansMentionNote(), vxVoieNote()].map((t) => (t.trim() ? `<p>${t.trim()}</p>` : "")) : []), general].join("");
+  return notes ? `<details class="vx-pourquoi"><summary>Pourquoi&nbsp;?</summary>${notes}</details>` : "";
+}
+// the one action of the alert: a bac techno or pro whose series is not said gives it first (without it, few sécurités can be read as
+// solid), everyone else goes to the suggestions just below
+function vxAgir() {
+  const p = store.get("profile", null);
+  return vxVoieNote() ? `<a class="btnlink" href="#/profil">Indiquer ma ${p.serie === "bp" ? "spécialité" : "série"}</a>` : '<button type="button" class="btn-sec" data-vx-agir>Voir des vœux plus sûrs</button>';
+}
+function vxAlerte(L, vx, peu) {
+  const txt = vxVoieNote() && !peu ? VX_VOIE_TXT(store.get("profile", null).serie) : peu ? vxPeuTxt(peu) : VX_MSG.aucune_securite;
+  return `<div class="warn vx-alert"><div class="vx-al"><p>${esc(txt).replace(/^Aucun[^.]*\./, "<strong>$&</strong>")}</p><p class="vx-agir no-print">${vxAgir()}</p>${vxPourquoi(L, vx, true)}</div></div>`;
+}
+const VX_VOIE_TXT = (serie) => `Aucun vœu de sécurité solide dans votre liste. Indiquez d'abord votre ${serie === "bp" ? "spécialité de bac pro" : "série"} : nous pourrons en reconnaître plus. Parlez-en aussi à votre professeur principal.`;
+// the suggestions just below; when they hold no solid one, the button that says what the search would open, or the places that hold some
+function bindVxAgir() {
+  const b = $view.querySelector("[data-vx-agir]");
+  if (!b) return;
+  b.onclick = () => {
+    const c = document.getElementById("vx-completer"), la = c && c.querySelector("#cp-aucune") && c.querySelector("#cp-autour button, #cp-autour a");
+    if (!c) return;
+    if (!la) c.tabIndex = -1;
+    (la || c).focus({ preventScroll: true }); (la || c).scrollIntoView({ block: la ? "center" : "start" });
+  };
+}
 function vxMessages(L, phone, vx) {
-  // audit 8 eighth pass (Inès M1): the alert is a flex box (its « ! » mark): its words sit in ONE span, so a quote's link never
+  // audit 8 eighth pass (Inès M1): the alert is a flex box (its « ! » mark): its words sit in ONE block, so a quote's link never
   // becomes a column of its own; its reason names the reliability the rows show (Inès M2), never only « moins de 10 admis »
   const peu = vxPeuPublie(vx);
-  const one = (m) => m.code === "aucune_securite" && peu ? `<div class="warn vx-alert"><span>${esc(vxPeuTxt(peu))}${esc(ouvertPasFilet(L, vx))}${placesPrioNote(vx)}</span></div>`
-    : `<div class="${m.niveau === "warn" ? "warn" : "info"}${m.code === "aucune_securite" ? " vx-alert" : ""}"><span>${esc(m.code === "filet_ouvert" ? filetTxt(L, vx) : VX_MSG[m.code] || "")}${m.code === "hors_carte" && lpsListe(vx) ? ` ${lpsListe(vx)}` : ""}${m.code === "aucune_securite" ? `${esc(ouvertPasFilet(L, vx))}${placesPrioNote(vx)}` : ""}${(m.code === "aucune_securite" || m.code === "filet_ouvert") && (L.zones.securite || 0) > 0 ? ` Vos vœux de sécurité ont une fiabilité moyenne ou faible : ils ne comptent donc pas comme solides. La raison peut être un taux sous ${fmt(ZONE_RULES.solide_access)} %, peu d'admis de votre bac, une seule campagne, des chiffres qui hésitent ou des taux comparables qui ont peu tenu. Ce peut être aussi un chiffre qui n'est pas celui de votre propre série, ou une limite pour les candidats d'un autre secteur. Ou encore, entre ${fmt(ZONE_RULES.solide_access)} et ${fmt(ZONE_RULES.mesure_access)} %, nous n'avons pas la preuve que des taux comparables tiennent un an après.` : ""}${m.code === "aucune_securite" ? vxSansMentionNote() + vxVoieNote() : ""}</span></div>`;
+  const one = (m) => (m.code === "aucune_securite" ? vxAlerte(L, vx, peu)
+    : `<div class="${m.niveau === "warn" ? "warn" : "info"}"><span>${esc(m.code === "filet_ouvert" ? filetTxt(L, vx) : VX_MSG[m.code] || "")}${m.code === "hors_carte" && lpsListe(vx) ? ` ${lpsListe(vx)}` : ""}</span>${m.code === "filet_ouvert" ? vxPourquoi(L, vx, false) : ""}</div>`);
   const open = L.messages.filter((m) => m.niveau === "warn" || m.code === "aucune_securite" || m.code === "filet_ouvert"), info = L.messages.filter((m) => !open.includes(m));
   if (!phone || info.length < 2) return L.messages.map(one).join("");
   return `${open.map(one).join("")}<details class="vx-infos"><summary class="small">${fmt(info.length)} remarques sur votre liste</summary>${info.map(one).join("")}</details>`;
@@ -682,10 +741,120 @@ function cpDedup(filieres) {
 // audit 8 lot B: the suggestions near the student's vœux (or in the académie), then the far ones, each in the order served
 const cpSplit = (fs) => ({ proches: fs.filter((f) => !f.loin), loin: fs.filter((f) => f.loin) });
 const carteAcadDe = (p) => (p && typeof p.academie === "string" && p.academie && p.academie !== "Etranger" ? p.academie : "");
-function cpAutour(filieres, home, acad) {
+// sprint 13.1 (audit 12: the button opened « 0 formation » for a bac général at the rattrapage, and never said how few were solid): what it
+// opens is counted before, on the search page's own answers (the layer, the zones), which that page then reads from the memory. « Accès
+// très ouvert » is ticked with the sécurités for a bac général, for whom it is a net (voeux.filet); nothing there = the places around, counted
+// the marker is read in the student's own académie: while a bac général has not given it, « unknown » is never printed « none »
+const ouvertMuet = (prof) => !!prof && prof.serie === "bg" && !prof.academie;
+const procheZones = (prof) => (prof && prof.serie === "bg" && prof.academie ? ["securite", "confirmer", "ouvert"] : ["securite", "confirmer"]);
+const CP_ACAD = '<a class="btnlink" href="#/profil">Indiquer mon académie</a>';
+const cpOuvertMuet = (prof) => (ouvertMuet(prof) ? `<p class="small">Certaines licences ont aussi un « accès très ouvert ». Ce repère dépend de votre académie, et vous ne l'avez pas indiquée : nous ne pouvons pas encore les compter.</p><div class="cp-ou">${CP_ACAD}</div>` : "");
+const aireOu = (home, acad) => (home && isNum(home.lat) && isNum(home.lon) ? `à moins de ${fmt(CARTE_KM_DEFAULT)} km de ma ville` : acad ? "de mon académie" : "");
+const cpAutourNom = (ou, ouvert, n) => (!ouvert || (n && !n.ouvert) ? `Voir les vœux de sécurité ${ou}`
+  : n && !n.securite && !n.confirmer ? `Voir ${n.ouvert > 1 ? `les ${fmt(n.ouvert)} accès très ouverts` : "l'accès très ouvert"} ${ou}` : `Voir les sécurités et les accès très ouverts ${ou}`);
+function cpAutour(filieres, home, acad, prof) {
   if (filieres.some((g) => cpSplit(g.formations).proches.length)) return "";
-  const ou = home && isNum(home.lat) && isNum(home.lon) ? `à moins de ${fmt(CARTE_KM_DEFAULT)} km de ma ville` : acad ? "de mon académie" : "";
-  return ou ? `<p class="cp-autour"><button type="button" class="btn-sec" data-cp-autour>Voir les vœux de sécurité ${ou}</button> <span class="small muted">Dans toutes les filières, les plus proches de vos vœux d'abord.</span></p>` : "";
+  const ou = aireOu(home, acad);
+  // neither a town nor an académie: nothing can be counted around the student, so the card asks for the académie (« Étranger » is an answer)
+  if (!ou) return prof && !prof.academie ? `<div class="cp-autour" id="cp-autour"><p class="small">Indiquez votre académie : nous pourrons alors chercher des vœux plus sûrs autour de vous, dans toutes les filières.</p><div class="cp-ou">${CP_ACAD}</div></div>` : "";
+  return `<div class="cp-autour" id="cp-autour"><button type="button" class="btn-sec" data-cp-autour aria-describedby="cp-compte">${cpAutourNom(ou, procheZones(prof).includes("ouvert"), null)}</button> <span class="small muted" id="cp-compte">Dans toutes les filières, les sécurités solides d'abord.</span>${cpOuvertMuet(prof)}</div>`;
+}
+const aireTotal = (n) => n.securite + n.confirmer + n.ouvert;
+// « 1 solide, 22 à confirmer »: the two are never added up without a word
+const aireTxt = (n, ouvert) => [n.securite ? `${fmt(n.securite)} solide${n.securite > 1 ? "s" : ""}` : "aucune solide", `${n.confirmer ? fmt(n.confirmer) : "aucune"} à confirmer`,
+  ...(ouvert && n.ouvert ? [`${fmt(n.ouvert)} accès très ouvert${n.ouvert > 1 ? "s" : ""}`] : [])].join(", ");
+// pure: the formations of the button's boxes, each in the box the search page puts it in (applyZones, then carteSorte)
+function aireLues(rows, Zr, prof) {
+  const Z = carteZonesLocal(Zr, prof), douteuses = new Set([Z.incertaines, Z.petites].flatMap((x) => x || [])), ouvertes = new Set(prof.serie === "bg" ? Z.ouvertes || [] : []), out = [];
+  for (const f of rows) {
+    if (f.stats === false) continue;
+    if (ouvertes.has(f.cod_aff_form) && f.academie && prof.academie && !ailleurs(f.academie, prof.academie)) out.push([f, "ouvert"]);
+    else if (Z.zones[f.cod_aff_form] === "securite") out.push([f, douteuses.has(f.cod_aff_form) || (f.plafond && ailleurs(f.academie, prof.academie)) ? "confirmer" : "securite"]);
+  }
+  return out;
+}
+// how many of them a place holds; `prive`: the fee-charging ones left out unless their box is ticked
+function aireCompte(lues, lieu, payant) {
+  const n = { securite: 0, confirmer: 0, ouvert: 0, prive: 0 };
+  for (const [f, k] of lues) if (carteCommon(f, { lieu: null, autour: null, ...lieu })) n[f.statut === "prive" && !payant ? "prive" : k]++;
+  return n;
+}
+// the places offered when the student's own holds none: the académie (around a town), the two nearest académies that hold some, then France
+function aireOffres(lues, rows, home, acad, payant) {
+  const ici = home || acadCentre(rows, acad), out = [], n = (lieu) => aireCompte(lues, lieu, payant), de = (a) => ({ lieu: { t: "acad", v: a }, n: n({ lieu: { t: "acad", v: a } }) });
+  if (home && acad) out.push(de(acad));
+  const km = (a) => { const c = acadCentre(rows, a); return ici && c ? haversineKm(ici.lat, ici.lon, c.lat, c.lon) : 1e9; };
+  const pres = [...new Set(lues.map(([f]) => f.academie))].filter((a) => a && a !== "Etranger" && a !== acad).map((a) => [km(a), a]).sort((x, y) => x[0] - y[0] || (x[1] < y[1] ? -1 : 1));
+  out.push(...pres.map(([, a]) => de(a)).filter((x) => aireTotal(x.n)).slice(0, 2));
+  const tout = { lieu: null, n: n({}) }, max = Math.max(0, ...out.map((x) => aireTotal(x.n)));
+  return [...out, ...(aireTotal(tout.n) > max ? [tout] : [])].filter((x) => aireTotal(x.n));
+}
+function acadCentre(rows, acad) {
+  let n = 0, lat = 0, lon = 0;
+  for (const f of rows) if (acad && f.academie === acad && f.lat != null) { n++; lat += f.lat; lon += f.lon; }
+  return n ? { lat: lat / n, lon: lon / n } : null;
+}
+// the layer and the zones of every formation, by the very requests and the very memory of the search page (viewCarte, loadZ)
+function zonesDeTous(prof) {
+  carteUI.cache = carteUI.cache || new Map();
+  const garde = (k, make) => { if (!carteUI.cache.has(k)) carteUI.cache.set(k, make().catch((e) => { carteUI.cache.delete(k); throw e; })); return carteUI.cache.get(k); };
+  const sq = prof.serie === "bg" ? `spe1=${encodeURIComponent(prof.spe1)}&spe2=${encodeURIComponent(prof.spe2)}` : `serie=${encodeURIComponent(prof.serie)}`;
+  const vq = voieParam(prof), avg = lectureOf(prof).g !== null, band = bandParam(prof);
+  return [garde("couche", () => api("/api/carte/couche").then(coucheDecode)),
+    garde(`z|${CARTE_TOUS}|${sq}${vq}|${band}|${avg}`, () => api(`/api/carte/zones?diplome=${encodeURIComponent(CARTE_TOUS)}&${sq}${vq}&mention_bac=${encodeURIComponent(band)}${avg ? "&lecture=colonnes" : ""}`).then(lecturesDe))];
+}
+const aireLire = (prof) => Promise.all(zonesDeTous(prof)).then(([C, Z]) => ({ rows: C.rows, lues: aireLues(C.rows, Z, prof) }));
+function ouvreProche(ou, payant) {
+  carteUI.pendingProche = true; carteUI.procheOu = ou; carteUI.prochePayant = !!payant;
+  store.set("carteSel", { d: [], m: {} }); carteUI.sel = null; location.hash = "#/carte";
+}
+// pure: what stands in the button's place when the student's own holds nothing: the other places, then the fee-charging schools near, apart
+function aireVide(home, prof, prive, offres, payant) {
+  const ouvert = procheZones(prof).includes("ouvert"), muet = ouvertMuet(prof);
+  const hors = !payant && (prive || !offres.length) ? ", hors établissements privés payants" : "";
+  const dit = `${home ? `À moins de ${fmt(CARTE_KM_DEFAULT)} km de votre ville` : "Dans votre académie"}${hors}, nous ne trouvons aucune sécurité${ouvert ? " ni accès très ouvert" : ""} pour votre profil`;
+  const ailleurs = offres.length ? `<p class="small">${dit}. Il y en a ailleurs :</p><div class="cp-ou">${offres.map((x, i) => `<button type="button" class="btn-sec" data-cp-ou="${i}">${x.lieu ? esc(acadLieu(x.lieu.v)) : "Toute la France"} : ${aireTxt(x.n, ouvert)}</button>`).join("")}</div>`
+    : `<p class="small">${dit}${muet ? "" : ", ni ailleurs en France"}. Votre professeur principal ou un CIO peut vous aider à élargir.</p>`;
+  const payants = prive ? `<p class="small">Il y en a aussi dans des établissements privés payants ${home ? "près de votre ville" : "de votre académie"} :</p><div class="cp-ou"><button type="button" class="btn-sec" data-cp-ou="prive">Voir ${prive > 1 ? `les ${fmt(prive)} formations privées payantes` : "la formation privée payante"}</button></div>` : "";
+  return { dit, html: ailleurs + payants + cpOuvertMuet(prof) };
+}
+// the button counts what it would open, once the page is drawn (`current`: still the same list); never an empty page
+function bindAutour(box, prof, payant, current) {
+  const zone = box.querySelector("#cp-autour"), b = zone && zone.querySelector("[data-cp-autour]");
+  if (!b) return;
+  const home = villeDepart(), acad = carteAcadDe(prof), ouvert = procheZones(prof).includes("ouvert"), ou = aireOu(home, acad);
+  const lieu = home ? { autour: { lat: home.lat, lon: home.lon, km: CARTE_KM_DEFAULT } } : { lieu: { t: "acad", v: acad } };
+  let demande = null;
+  const compte = () => (demande = demande || aireLire(prof).then(({ rows, lues }) => {
+    const n = aireCompte(lues, lieu, payant);
+    if (!current() || !zone.isConnected) return n;
+    if (aireTotal(n)) {
+      b.textContent = cpAutourNom(ou, ouvert, n);
+      zone.querySelector("#cp-compte").textContent = `${aireTxt(n, ouvert).replace(/^./, (c) => c.toUpperCase())}, dans toutes les filières.`;
+      return n;
+    }
+    const la = zone.contains(document.activeElement), offres = aireOffres(lues, rows, home, acad, payant);
+    const X = aireVide(!!home, prof, n.prive, offres, payant);
+    // not one in the whole of France: the advice above no longer sends to a search that would stay empty
+    const tri = box.querySelector("[data-cp-filtre]"), but = box.querySelector("[data-cp-but]");
+    if (!lues.length && !ouvertMuet(prof) && tri && but) { tri.remove(); but.textContent = "Regardez aussi d'autres filières."; }
+    zone.innerHTML = X.html;
+    zone.querySelectorAll("[data-cp-ou]").forEach((x) => { x.onclick = () => (x.dataset.cpOu === "prive" ? ouvreProche(null, true) : ouvreProche(offres[Number(x.dataset.cpOu)].lieu || "france", payant)); });
+    if (la) { zone.tabIndex = -1; zone.focus({ preventScroll: true }); dire(X.dit); }
+    return n;
+  }));
+  b.onclick = async () => {
+    const mots = b.textContent;
+    b.setAttribute("aria-disabled", "true"); b.textContent = "Recherche en cours…";
+    let n = null;
+    try { n = await compte(); } catch (_) { /* the search page says itself what could not be read */ }
+    if (!current() || !b.isConnected) return;
+    b.removeAttribute("aria-disabled");
+    if (b.textContent === "Recherche en cours…") b.textContent = mots;
+    if (!n || aireTotal(n)) ouvreProche(null, payant);
+  };
+  // 600 KB on a first visit, the ones of the page it opens: not on a line that asks to spare them
+  if (!(navigator.connection && navigator.connection.saveData)) compte().catch(() => { demande = null; });
 }
 // 26 December 2026: no solid sécurité near the student in a filière of the list (a BUT TC for a bac techno): the filières that lead to
 // the same jobs on Onisep's sheets (filieresProches, the search's « Proche de vos vœux ») are read, on request only: the layer and
@@ -713,13 +882,7 @@ function cpProches(rows, P, sans, mes, Z, prof, payant) {
 }
 // the reading of the chosen ones, by the route of Mes vœux: only a solid sécurité stays (another sector's limit, the 2027 map...)
 async function cpProchesLire(sans, prof, payant) {
-  carteUI.cache = carteUI.cache || new Map();
-  const garde = (k, make) => { if (!carteUI.cache.has(k)) carteUI.cache.set(k, make().catch((e) => { carteUI.cache.delete(k); throw e; })); return carteUI.cache.get(k); };
-  const sq = prof.serie === "bg" ? `spe1=${encodeURIComponent(prof.spe1)}&spe2=${encodeURIComponent(prof.spe2)}` : `serie=${encodeURIComponent(prof.serie)}`;
-  const vq = voieParam(prof), avg = lectureOf(prof).g !== null, band = bandParam(prof);
-  const [C, Zr, P] = await Promise.all([garde("couche", () => api("/api/carte/couche").then(coucheDecode)),
-    garde(`z|${CARTE_TOUS}|${sq}${vq}|${band}|${avg}`, () => api(`/api/carte/zones?diplome=${encodeURIComponent(CARTE_TOUS)}&${sq}${vq}&mention_bac=${encodeURIComponent(band)}${avg ? "&lecture=colonnes" : ""}`).then(lecturesDe)),
-    INTERETS || api("/api/interets")]);
+  const [C, Zr, P] = await Promise.all([...zonesDeTous(prof), INTERETS || api("/api/interets")]);
   INTERETS = P;
   const choix = cpProches(C.rows, P, sans, voeux.get(), carteZonesLocal(Zr, prof), prof, payant);
   if (!choix.length) return { fs: [], reussite: null };
@@ -727,6 +890,16 @@ async function cpProchesLire(sans, prof, payant) {
   const fs = choix.map((x) => ({ x, v: by.get(x.cod) })).filter(({ v }) => v && v.status === "ok" && !v.hors_carte && v.zone === "securite" && !v.uncertain && !v.small_cohort)
     .slice(0, CP_PROCHES_MAX).map(({ x, v }) => ({ ...v, km: x.km === null ? null : Math.round(x.km), loin: false }));
   return { fs, reussite: d.reussite_licence };
+}
+// why a filière of the list gave no solid sécurité. Audit 12: « trop sélectif » was said of a licence that had called everybody: where a
+// vœu of the filière, or a suggestion, is « Accès très ouvert », the share of admits is what is missing, not the access
+function cpAucunePourquoi(filieres, vx, serie) {
+  const parCode = new Map((vx || []).filter(Boolean).map((v) => [String(v.cod_aff_form), v]));
+  const ouvert = (g) => (g.pour || []).some((c) => (parCode.get(String(c)) || {}).zone === "ouvert") || (g.atteignables || []).some((f) => f.zone === "ouvert");
+  const n = filieres.filter(ouvert).length, peu = serie === "bg" ? "d'admis avaient votre profil" : `de ${SERIE_SHORT[serie]} y ont été admis`;
+  const sel = `Soit l'accès y est trop sélectif pour une sécurité, soit trop peu ${peu} pour une lecture solide.`;
+  const ouv = "Une licence à l'accès très ouvert n'est pas trop sélective : presque tous les candidats de votre bac pouvaient y recevoir une proposition. Mais trop peu d'admis y avaient votre niveau pour parler de sécurité.";
+  return `Ce n'est pas un jugement sur votre dossier. ${n === filieres.length ? ouv : `${sel}${n ? ` ${ouv}` : ""}`}`;
 }
 async function loadCompleter(qs, marker, rate, paid, prof) {
   const box = () => document.getElementById("vx-completer");
@@ -792,12 +965,13 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
   const sansFil = d.sans_filiere || [];
   const neuves = sansFil.length ? `<p class="info small" id="cp-neuves">${sansFil.length > 1 ? `${fmt(sansFil.length)} de vos vœux sont absents des chiffres du ministère : nous n'avons pas trouvé leur filière` : `« ${esc(sansFil[0].formation)} » est absente des chiffres du ministère : nous n'avons pas trouvé sa filière`} dans les chiffres des années passées. Aucune sécurité ne peut donc être cherchée à partir ${sansFil.length > 1 ? "d'elles" : "d'elle"}. Prévoyez aussi des vœux dans une filière déjà ouverte.</p>` : "";
   const none = d.filieres.length > 0 && d.filieres.every((g) => !g.formations.length);
-  const ailleurs = none ? `<div class="info" id="cp-aucune"><p>Dans ${d.filieres.length > 1 ? "les filières de vos vœux" : "la filière de vos vœux"}, aucune autre formation à vous suggérer n'est une sécurité solide pour votre profil${d.hidden_paid && !d.include_paid ? " parmi les établissements publics ou sous contrat" : ""}.${d.filieres.every((g) => g.lps) ? "" : ` Ce n'est pas un jugement sur votre dossier. Soit l'accès y est trop sélectif pour une sécurité, soit trop peu ${serie === "bg" ? "d'admis avaient votre profil" : `de ${SERIE_SHORT[serie]} y ont été admis`} pour une lecture solide.`}</p>
-    <p>Pour trouver une sécurité, regardez d'autres filières. <a href="#/parcours">« Où je me situe »</a> montre celles qui recrutent le plus votre bac. Dans la <a href="#/carte">recherche</a>, ouvrez « Filtrer », puis « Votre zone », et cochez « ${esc(carteLabel("securite"))} » pour ne garder que les sécurités. Votre professeur principal peut aussi vous aider à choisir.${placesPrioNote(vxLastRows)}</p></div>` : "";
+  const avecOuvert = procheZones(vxProfile(prof)).includes("ouvert");      // the box would stay empty without the académie
+  const ailleurs = none ? `<div class="info" id="cp-aucune"><p>Dans ${d.filieres.length > 1 ? "les filières de vos vœux" : "la filière de vos vœux"}, aucune autre formation à vous suggérer n'est une sécurité solide pour votre profil${d.hidden_paid && !d.include_paid ? " parmi les établissements publics ou sous contrat" : ""}.${d.filieres.every((g) => g.lps) ? "" : ` ${cpAucunePourquoi(d.filieres, vxLastRows, serie)}`}</p>
+    <p><span data-cp-but>Pour trouver une sécurité, regardez d'autres filières.</span> <a href="#/parcours">« Où je me situe »</a> montre celles qui recrutent le plus votre bac. <span data-cp-filtre>Dans la <a href="#/carte">recherche</a>, ouvrez « Filtrer », puis « Votre zone », et cochez « ${esc(carteLabel("securite"))} »${avecOuvert ? ` et « ${esc(carteLabel("ouvert"))} »` : ""} pour ne garder que ${avecOuvert ? "les plus accessibles" : "les sécurités"}. </span>Votre professeur principal peut aussi vous aider à choisir.${placesPrioNote(vxLastRows)}</p></div>` : "";
   const { head: cpHead, note: partielNote } = cpPartiel(d.filieres);
   // audit 10, PR 11 (produit M2): no suggestion near the student in ANY filière of the list = one button to the search, with the
   // two sécurité boxes ticked around the profile's town (else in the académie). It names no formation and no school
-  const autour = cpAutour(fsCp, villeDepart(), carteAcadDe(prof));
+  const autour = cpAutour(fsCp, villeDepart(), carteAcadDe(prof), vxProfile(prof));
   const ecartes = (d.hidden_paid || 0) + (d.hidden_paid_acces || 0);
   const paidBox = d.include_paid || ecartes ? `<label class="small"><input type="checkbox" id="vx-paid"${d.include_paid ? " checked" : ""}> Montrer aussi les établissements privés payants${d.include_paid ? "" : ` (${fmt(ecartes)} écartés)`}</label>` : "";
   box().innerHTML = `<h2>Compléter ma liste : ${cpHead}</h2>
@@ -829,8 +1003,7 @@ async function loadCompleter(qs, marker, rate, paid, prof) {
     zone.tabIndex = -1; zone.focus({ preventScroll: true });      // the button pressed is gone: the keyboard stays here
   };
   if (bp) bp.onclick = chercher;
-  const pr = box().querySelector("[data-cp-autour]");
-  if (pr) pr.onclick = () => { carteUI.pendingProche = true; carteUI.prochePayant = !!paid; store.set("carteSel", { d: [], m: {} }); carteUI.sel = null; location.hash = "#/carte"; };
+  bindAutour(box(), vxProfile(prof), !!paid, current);
   const cb = document.getElementById("vx-paid");
   if (cb) cb.onchange = () => gardeFocus(loadCompleter(qs, marker, rate, cb.checked, prof), auClavier("#vx-paid"));
 }

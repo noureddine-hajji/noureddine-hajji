@@ -468,7 +468,7 @@ def ou9(c: Ctx):
         return False, f"never computed: {bad}"
     app = c.page["app.js"]
     mutants = []
-    for start in (" Vos vœux de sécurité ont une fiabilité moyenne ou faible", " ou parce que les bacheliers généraux y représentent"):
+    for start in ("le taux est sous ", " ou parce que les bacheliers généraux y représentent"):
         i = app.find("`" + start)
         j = app.find("`", i + 1)
         mutants.append((start[:40], app[:i] + '"' + app[i + 1:j] + '"' + app[j + 1:] if i > 0 else app))

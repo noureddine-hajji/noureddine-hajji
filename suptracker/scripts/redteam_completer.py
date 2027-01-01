@@ -176,15 +176,20 @@ def cm3(c: Ctx):
 @check("CM4 the search opened from the card: list's filières, close ones, others; solid first; the order said; paid schools as on the card")
 def cm4(c: Ctx):
     js, bad = c.js, []
-    i = js.index('        : tri === "voeux" ? (a, b) =>')
-    cmp_ = js[i + len('        : tri === "voeux" ? '):js.index(" : () => 0;", i)]
+    debut = '        : tri === "voeux" || tri === "solides" ? '
+    i = js.index(debut + "(a, b) =>")
+    cmp_ = js[i + len(debut):js.index(" : () => 0;", i)]
     r = re.search(r"const rang = \(f\) => \{.*?\};", js).group(0)
     rows = [dict(id="autre", s=0, z="securite", k=1), dict(id="proche_loin", s=.3, z="securite", k=40), dict(id="proche_conf", s=.9, z="confirmer", k=2),
             dict(id="mien_conf", s=1, z="confirmer", k=30), dict(id="mien", s=1, z="securite", k=35), dict(id="proche_pres", s=.3, z="securite", k=3)]
-    o = TS.node("", [], f"""(() => {{ const voisin = (f) => f.s, carteSorte = (f) => f.z, kmOf = (f) => f.k; {r}
+    ordre = lambda tri: TS.node("", [], f"""(() => {{ const tri = {json.dumps(tri)}, voisin = (f) => f.s, carteSorte = (f) => f.z, kmOf = (f) => f.k; {r}
       return {json.dumps(rows)}.sort({cmp_}).map((f) => f.id); }})()""")
+    o, s = ordre("voeux"), ordre("solides")
     if o != ["mien", "mien_conf", "proche_pres", "proche_loin", "proche_conf", "autre"]:
         bad.append(("order", o))
+    # sprint 13.1: the button's own order, every solid one before the first to confirm
+    if s != ["mien", "proche_pres", "proche_loin", "autre", "mien_conf", "proche_conf"]:
+        bad.append(("solid first", s))
     t, seul = (TS.node(js, ["carteOrdreTxt"], 'carteOrdreTxt("voeux", {})', prelude=f"const INTERETS = {x};\n") for x in ("{}", "null"))
     if "mêmes métiers" in seul or "filières de vos vœux, puis les autres" not in seul or 'vœux${reliees ? ", ni dans une filière qui mène aux mêmes métiers" : ""}' not in js:
         bad.append(("the jobs said before they are read", seul))
@@ -192,11 +197,11 @@ def cm4(c: Ctx):
         bad.append(("sentence", t))
     if any(len(x.split()) > 30 for x in re.split(r"(?<=[.!?])\s+", t)):
         bad.append("a sentence over 30 words")
-    if 'if (!carteUI.prochePayant) F.statut = F.statut.filter((x) => x !== "prive");' not in js or "carteUI.prochePayant = !!paid;" not in js:
+    if 'if (!carteUI.prochePayant) F.statut = F.statut.filter((x) => x !== "prive");' not in js or "carteUI.prochePayant = !!payant;" not in js or "bindAutour(box(), vxProfile(prof), !!paid, current);" not in js:
         bad.append("the paid private schools come back")
     if "voisin && listed.length && !listed.some((f) => rang(f) > 0) ?" not in js:
         bad.append("nothing close is not said")
-    if '["voeux", "Proche de vos vœux"]' not in js or 'if (!miennes.size) tri = "pertinence";' not in js:
+    if '["voeux", "Proche de vos vœux"]' not in js or 'if (!miennes.size) { if (tri === "voeux") tri = "pertinence"; else voisin = () => 0; }' not in js:
         bad.append("the order is not offered, or stays with an empty list")
     if 'api("/api/interets").then((d) => { INTERETS = d;' not in js:
         bad.append("the list's codes must never go to the server for this order")

@@ -349,7 +349,7 @@ def up3(c: Ctx):
 def page_problems(c: Ctx) -> list[str]:
     js, bad = c.js, []
     # class test 2026-12-19: the « ! » alert is a flex row; bare text beside a quote became two columns of 1-3 words on a phone
-    raw = [m.start() for m in re.finditer(r'class="warn vx-alert">(?!<span>)', js)]
+    raw = [m.start() for m in re.finditer(r'class="warn vx-alert">(?!<span>|<div class="vx-al">)', js)]
     if raw:
         bad.append(f"a vx-alert whose text is not ONE block (<span>) beside its « ! »: {len(raw)}")
     need = ['"une-page": "voeux"', '"une-page": "unepage"', 'if (a === "une-page") return await viewUnePage();']

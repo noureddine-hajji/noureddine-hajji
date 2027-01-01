@@ -11585,3 +11585,42 @@ of the choice is read.
   what was written is put back and the page says « Rien n'a changé : votre navigateur n'a plus de place pour enregistrer. Ce que vous avez saisi est toujours dans cet onglet.
   Transférez votre liste avant de le fermer. » Before, the profile could have moved, the list not, and the next load erased both. PT10 fills the storage half way on the five ways out.
 - Red teams: `redteam_partage.py` PT11, `redteam_transfert.py` TF4 and TF7, `redteam_accompagnement.py` T6, `redteam_unepage.py` UP4 and UP6, `redteam_refus11.py` RE1, `redteam_navigation.py`.
+
+## The alert « Aucun vœu de sécurité solide »: short, with its own reason and a count (sprint 13.1, 31 December 2026)
+
+**The fault (audit 12).** The box of « Mes vœux » was one block of 86 to 212 words (421 to 1,026 px at 375 px). It listed seven general reasons and never said
+which one held the student's own vœux back. The button after « Compléter ma liste » opened « 0 formation » for every bac général at the rattrapage, and
+never said how few of the sécurités it opened were solid. The card called « trop sélective » a licence that had called every candidate.
+
+- **The box** (`vxAlerte`): two or three sentences (the fact, what to do, the professeur principal), one action, 27 to 48 words (28 words and 220 px
+  at 375 px in the usual case). On a phone the words run under the « ! », and the student's own list still starts within 2.5 screens (`redteam_payant` PC7). The action goes to « Compléter ma
+  liste », or straight to the button that counts when that card has nothing solid; a bac techno or pro whose series or speciality is not said goes to « Mon profil » first.
+- **« Pourquoi ? »** (`vxPourquoi`), closed on screen and open on paper: the student's own sécurités with their reason (`vxRaisons`, read from `zoneWhyData`,
+  the very reason of « Pourquoi cette zone ? »; one line a vœu, with the fiche's limit for another sector beside it when it concerns the student), then the notes and the general list the box held before. The message of the « Accès très ouvert » net
+  (`filet_ouvert`) keeps its reasons in the same fold. The shared list and the one-page list have their own short words and are unchanged.
+- **The button counts first** (`bindAutour`, `aireLues`, `aireCompte`): the layer and the zones the search page reads anyway, kept in the same memory, so the
+  page it opens asks for nothing more. « 1 solide, 22 à confirmer » stands beside it and again on the search page, where a new order, « Sécurités
+  solides d'abord », is set. Nothing is read in advance on a line that asks to spare data: the count then waits for the press.
+- **Bac général**: « Accès très ouvert » is ticked too and the button says so, because it is a net for that bac (`voeux.filet`, unchanged). It is read in the
+  student's own académie only, as everywhere. While a bac général has not given the académie (`ouvertMuet`), the marker is unknown, never « none »: its box is not
+  ticked, no sentence says « ni accès très ouvert » nor « ni ailleurs en France », and the card says why with the button « Indiquer mon académie ». With neither a town nor an
+  académie, whatever the bac, the card asks for the académie too.
+- **Nothing there**: no empty page. The académie (around a town), the two nearest académies that hold some, then the whole of France, each with its count
+  (`aireOffres`). Where the whole of France holds none (a bac techno at the rattrapage), the card stops advising a search that would stay empty. Fee-charging schools near the student are said and offered apart (`aireVide`), never called « ailleurs ».
+
+Counts in the académie on the 2025 warehouse, paid private schools left out (solid / to confirm / « accès très ouvert »):
+
+| Profile | Limoges | Lille |
+|---|---|---|
+| Bac général, maths + physics, « très bien » | 29 / 60 / 0 | 113 / 209 / 0 |
+| Bac général, maths + SES, « assez bien » | 21 / 53 / 0 | 66 / 182 / 0 |
+| Bac général, SES + HGGSP, no mention | 3 / 35 / 15 | 6 / 113 / 51 |
+| Bac général, SES + HGGSP, rattrapage | 0 / 0 / 21 | 0 / 0 / 58 |
+| STMG (mercatique), no mention | 7 / 28 | 20 / 113 |
+| Bac techno, series not said, « assez bien » | 10 / 49 | 32 / 176 |
+| Bac pro commerce, no mention | 1 / 15 | 5 / 45 |
+| Bac pro commerce, « assez bien » | 9 / 30 | 21 / 156 |
+
+Outside terminale (réorientation) there is no zone, so neither this alert nor this button.
+
+Red team `scripts/redteam_alerte_voeux.py` (AV1-AV8, `--real` and `--browser`), `tests/test_alerte_voeux.py`.

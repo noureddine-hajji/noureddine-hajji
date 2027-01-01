@@ -319,7 +319,8 @@ def ou6(c: FB.Ctx):
                {"L": L0, "v": vs, "s": voeu("cible", chez=False), "f": voeu("securite", chez=False, uncertain=True)})
     if "Pour votre bac" not in pas[0] or "ne comptent pas comme filet" not in pas[1] or "Pour ce bac" not in pas[2] or pas[3] or "Ne compte pas comme filet" not in pas[4] or pas[5] or "si l'élève vit dans ce secteur" not in pas[6] or pas[7] or "Peut servir de filet" not in pas[8] or pas[9] or pas[10] or "ne compte pourtant pas" not in pas[11]:
         bad.append(("no net, unsaid", pas))
-    for bout, k_ in (("ouvertPasFilet(L, vx", 3), ("filetTag(v, L)", 1), ("filetTag(v, L, !prof.academie)", 1), ("filetTag(v, d.lecture, true)", 1), ("ouvertSiSecteur(v) || filetSiSecteur(v)", 1), ("planbHors(d.target)", 1), ('id="sum-acad"', 1),
+    for bout, k_ in (("ouvertPasFilet(L, vx", 2),      # sprint 13.1: one fold for the two wordings of Mes vœux, one list to share
+                     ("filetTag(v, L)", 1), ("filetTag(v, L, !prof.academie)", 1), ("filetTag(v, d.lecture, true)", 1), ("ouvertSiSecteur(v) || filetSiSecteur(v)", 1), ("planbHors(d.target)", 1), ('id="sum-acad"', 1),
                      ("les mêmes zones que vous", 0), ("Pour votre bac, cela ne suffit pas comme filet", 1), ("ou de vos deux spécialités. Ce ne sont pas", 0)):
         if c.js.count(bout) - (bout == "ouvertPasFilet(L, vx" and 1) != k_:
             bad.append(("page", bout, c.js.count(bout)))

@@ -6,6 +6,7 @@
  "tests/test_adresse.py": 15,
  "tests/test_adulte.py": 27,
  "tests/test_aides.py": 80,
+ "tests/test_alerte_voeux.py": 6,
  "tests/test_allege.py": 2,
  "tests/test_annees.py": 25,
  "tests/test_apercu.py": 27,

@@ -255,8 +255,9 @@ def q4(c: Ctx):
 def q6(c: Ctx):
     bad, js = [], c.js
     m = re.search(r"const CARTE_TRIS = (\[.*?\]);", js)
-    if not m or [k for k, _ in __import__("json").loads(m.group(1))] != ["pertinence", "distance", "taux", "nom", "voeux"]:
-        bad.append("the five orders")
+    if not m or [k for k, _ in __import__("json").loads(m.group(1))] != ["pertinence", "distance", "taux", "nom", "voeux", "solides"] \
+            or 'CARTE_TRIS.filter(([k]) => k !== "solides" || carteUI.tri === k).map(' not in js:      # sprint 13.1: the sixth is the button's of Mes vœux, never offered cold
+        bad.append("the five orders, and the one Mes vœux sets")
     if 'tri: "pertinence" }' not in js:
         bad.append("the default is not « Pertinence »")
     o = node(js, ["carteOrdreTxt"], '{t: carteOrdreTxt("taux", {}), d: carteOrdreTxt("distance", {}), n: carteOrdreTxt("nom", {}), p: carteOrdreTxt("pertinence", {})}')

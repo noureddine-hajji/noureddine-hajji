@@ -976,3 +976,10 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   held by the share of admits is no longer lowered. No zone or rate changes; three sentences for a bac techno or pro name the figure read (the fiche's, else
   our estimate), because the page may show both on two sides of 70 %. Not done: capping the old estimates built on more proposals
   than candidates, because it would change printed figures (points of 2023 and 2024 on « Où je me situe », the estimate for candidates outside terminale on nine fiches of 2023 and 2024).
+
+- **31 December 2026, the alert « Aucun vœu de sécurité solide » made short and useful (sprint 13.1, corrections of audit 12, no rule of zone or threshold changed).**
+  The box said everything at once: 86 to 212 words, 421 to 1,026 px on a phone. It now says the fact, one action and who to talk to; the rest is under
+  « Pourquoi ? », closed, with the reason of the student's own vœux first. Nothing true was removed. Claude's own choices, for the owner to read: a bac
+  techno or pro whose series is not said is sent to « Mon profil » first; the button towards the search counts before it opens, says « 1 solide, 22 à
+  confirmer », puts the solid ones first and, for a bac général, also ticks « Accès très ouvert » (the net of 26 December 2026, unchanged); where the
+  student's place holds none, it offers the places around with their counts. « Trop sélectif » is no longer said of a licence that called everybody.

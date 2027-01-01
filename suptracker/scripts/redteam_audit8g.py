@@ -130,7 +130,7 @@ def ag1(c: Ctx):
     zw = top(c.js, "zoneWhyHtml")
     if 'x.unc === "route"' not in zw or "lue sur votre propre ${" not in zw or "indiquez votre" not in zw:
         bad.append("« Pourquoi cette zone ? » does not say why (or what to give)")
-    if "vxSansMentionNote() + vxVoieNote()" not in c.js:
+    if "vxSansMentionNote(), vxVoieNote()]" not in c.js or "vxVoieNote() ? `<a" not in c.js:
         bad.append("the alert does not ask for the series")
     try:
         o = node(c.js, ("vxVoieNote", "isReo"), "[vxVoieNote({serie:'bt',mention:'b'}), vxVoieNote({serie:'bt',voie:'sti2d'}), vxVoieNote({serie:'bg'}), vxVoieNote({serie:'bp'})]")
@@ -291,7 +291,7 @@ def mutants(c: Ctx):
     yield "AG1", "server only une", {"journey": m(c.journey, 'if (x["lec"]["une"] or x["lec"]["route"] or x["hors_secteur"]) and', 'if x["lec"]["une"] and')}
     yield "AG1", "page twin", {"js": m(js, '  if ((L.une || L.route || L.sect) && zone === "securite") uncertain = true;', '  if (L.une && zone === "securite") uncertain = true;')}
     yield "AG1", "why silent", {"js": m(js, '  if (!unc && L.route && c.zone === "securite") unc = "route";', "")}
-    yield "AG1", "no series hint", {"js": m(js, "vxSansMentionNote() + vxVoieNote()", "vxSansMentionNote()")}
+    yield "AG1", "no series hint", {"js": m(js, "vxSansMentionNote(), vxVoieNote()]", "vxSansMentionNote()]")}
     yield "AG1", "hint for everyone", {"js": m(js, 'if (!p || !["bt", "bp"].includes(p.serie) || p.voie) return "";', 'if (!p) return "";')}
     yield "AG2", "flag dropped", {"js": m(js, "carteZoneBadge(f.zone, CARTE_OTHER.label, f.uncertain, f.fiabilite)", "carteZoneBadge(f.zone, CARTE_OTHER.label)")}
     yield "AG3", "uncertain kept", {"js": m(js, 'return f.uncertain || f.small_cohort ? "confirmer" : "securite";', 'return "securite";')}
