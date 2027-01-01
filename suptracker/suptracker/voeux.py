@@ -25,7 +25,7 @@ from . import planb as PB
 MAX_VOEUX = 30                         # Parcoursup: 10 vœux + up to 20 sous-vœux (30 formations max)
 CODE = re.compile(r"^\d{1,9}$")
 SITUATED = ("securite", "ouvert", "cible", "ambitieux", "hors_profil")
-ROW_KEYS = ("cod_aff_form", "etablissement", "ville", "academie", "filiere", "complement", "zone", "uncertain", "large", "hesite", "fiabilite",
+ROW_KEYS = ("cod_aff_form", "etablissement", "ville", "academie", "filiere", "complement", "zone", "uncertain", "large", "hesite", "fiabilite", "pres_seuil",
             "taux_acces_ens", "taux_zone", "taux_zone_source", "taux_acces_all", "serie", "select_form", "rate_fragile", "rare_for_serie",
             "small_cohort", "zero_publie", "plafond", "hors_secteur", "home_academie", "internat", "apprentissage", "distance", "fiche_url",
             "lat", "lon",                      # owner, 2026-11-15: the distance from the profile's town, computed in the browser

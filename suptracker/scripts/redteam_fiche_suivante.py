@@ -229,7 +229,7 @@ def fs3(c: Ctx):
 
 
 READERS = ("journey.py", "voeux.py", "planb.py", "prevision.py", "calibration.py", "liste.py", "carte.py", "search.py")      # audit 11, PR 8: the indexable page quotes them (seo.py), no figure is made of them
-ZONE_FUNCS = ("zoneOf", "zoneRatePick", "profileRate", "profileRateAn", "voeuxFigures", "vxRender", "planbRender", "previsionCard", "lire")
+ZONE_FUNCS = ("zoneOf", "zoneRatePick", "profileRate", "profileRateAn", "voeuxFigures", "vxRender", "planbRender", "previsionCard", "lire", "presSeuilDe")
 
 
 @check("FS4 wiring: served, shown after the next-campaign report card, read by no zone / prévision / Plan B / Mes vœux code")

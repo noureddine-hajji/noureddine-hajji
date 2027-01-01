@@ -204,25 +204,22 @@ def hostile_reports(J) -> list:
     return [] if got == {"1": (25.0, "paire", 2025)} else [("hostile reports", got)]
 
 
-def une_of(serie: str, f: dict) -> bool:
-    """Audit 8 sixth pass (owner's decision 2), re-derived from the row's trend: a bac techno / pro sécurité needs the previous
-    campaign's route access >= 70 too."""
+def une_of(serie: str, f: dict, une) -> bool:
+    """Audit 8 sixth pass (owner's decision 2): a bac techno / pro sécurité needs the previous campaign's route access >= 70 too. `une` writes it again
+    from the raw figures (redteam_audit8f.une_de: since sprint 12 the rate the fiche published, our estimate without one)."""
     if serie == "bg":          # audit 10, PR 5: the bac général rate the fiche published before, under 70 (re-derived by redteam_lecture LE1)
         return bool(f["lec"]["une"])
-    tr = [t for t in (f.get("trend") or []) if t]
-    if serie == "bg" or not tr:
-        return serie != "bg"
-    # the campaign its rate is read on (owner, 2026-12-22: the next campaign first), else the latest of the ministry
-    last = (f.get("taux_zone_source") or {}).get("session") or max(t["session"] for t in tr)
-    return not any(t["session"] == last - 1 and t.get("taux_acces_ens") is not None and t["taux_acces_ens"] >= 70 for t in tr)
+    return une(f, serie)
 
 
 @check("ZP2 the zone: classify_zone on taux_zone (the official rate would give another zone on a counted share)")
 def zp2(c: Ctx):
     J = c.mod("journey")
     bad, changed, n = [], 0, 0
-    from redteam_tenue import bas_de
-    bas = bas_de(c.con)
+    from redteam_tenue import bas_de, muet_de
+    bas, muet = bas_de(c.con), muet_de(c.con)
+    from redteam_audit8f import une_de
+    une = une_de(c.con)
     for tk, dkey, serie, f in rows_of(c, J):
         if f["zone"] in ("non_ouvert", "indetermine"):
             continue
@@ -236,7 +233,7 @@ def zp2(c: Ctx):
             AND annee = ? AND bac = ? AND taux >= 90 AND candidats >= 20 AND concorde""", [f["cod_aff_form"], z["session"] - 1, serie]).fetchone()[0] == 1
         route = serie != "bg" and z.get("source") != "voie" and not deux
         # owner, 2026-12-24: nor a sécurité read on a rate under the « solide » level (80 %, redteam_solide80)
-        if want["zone"] == "securite" and (une_of(serie, f) or route or f["taux_zone"] < 80 or bas(f, serie)):     # owner, 28 December: nor in a group where under 70 in 100 held
+        if want["zone"] == "securite" and (une_of(serie, f, une) or route or f["taux_zone"] < 80 or bas(f, serie) or muet(f, serie)):     # owner, 28 December: nor in a group where under 70 in 100 held; 30 December: nor where it was never measured (80 to 90 %)
             want = {**want, "uncertain": True}
         off = JR.classify_zone(f["taux_acces_ens"], rd["cdf_zone"], *rd["ci_zone"])
         n += 1
@@ -351,8 +348,8 @@ def zp5(c: Ctx):
     # served: named pairs and the residual bucket each read their own rows
     cur = c.con.cursor()
     served_bad, n_served = [], 0
-    from redteam_tenue import bas_de
-    bas = bas_de(c.con)
+    from redteam_tenue import bas_de, muet_de
+    bas, muet = bas_de(c.con), muet_de(c.con)
     try:
         zp = {(z, u): r for z, u, n, r in cur.execute("SELECT zone, uncertain, n, rate FROM mart.zone_persistence").fetchall()}
         for tk in SL.sample_types(c)[:2]:
@@ -365,8 +362,8 @@ def zp5(c: Ctx):
                     prefix = f["taux_zone_source"]["source"] + ":"
                     key = (prefix + "securite_large", False) if f.get("large") else (prefix + f["zone"], bool(f["uncertain"]))
                     # owner, 2026-12-24: a net sécurité under the « solide » level has no measured stability of its own
-                    # (28 December: nor in a group where fewer than 70 comparable rates in 100 held)
-                    sous = f["zone"] == "securite" and (f["taux_zone"] < 80 or bas(f, "bg")) and not f["hesite"]
+                    # (28 December: nor in a group where fewer than 70 comparable rates in 100 held; 30 December: nor where they were not measured)
+                    sous = f["zone"] == "securite" and (f["taux_zone"] < 80 or bas(f, "bg") or muet(f, "bg")) and not f["hesite"]
                     if r["zone_confirmed"] != (None if sous else zp.get(key)):
                         served_bad.append((f["cod_aff_form"], key, r["zone_confirmed"], zp.get(key)))
     except Exception as e:  # noqa: BLE001

@@ -240,8 +240,11 @@ def zones_reference(con, diplome, dkey, mb, serie, moyenne):
                 hesitantes.append(f["cod_aff_form"])
             # owner, 2026-12-27: under 5 points from the threshold that holds the zone (its own numbers, not journey's)
             # 28 December: or a « cible » / « ambitieux » whose bac's published rate changed band in one year (redteam_saut's own derivation)
-            t = f["taux_zone"]
-            if (t is not None and ((f["zone"] == "ambitieux" and 25 < t < 30) or (f["zone"] == "cible" and (30 <= t < 35 or 65 < t < 70)))) \
+            # sprint 12: only where the rate decides: the share of admits, read again, must allow the zone on the other side of the limit
+            t, part = f["taux_zone"], f["spos"]["cdf_used"] if f.get("spos") else f.get("cdf")
+            haut = part is not None and (part >= 0.5 or f["lec"]["spe"])
+            if (t is not None and part is not None
+                    and ((f["zone"] == "ambitieux" and 25 < t < 30 and part >= 0.15) or (f["zone"] == "cible" and (30 <= t < 35 or (65 < t < 70 and haut))))) \
                     or (f["cod_aff_form"] in sauts and f["zone"] in ("cible", "ambitieux")):
                 proches.append(f["cod_aff_form"])
             # owner, 2026-12-24: no zone although the bac had enough candidates and admits = a figure the ministry does not publish

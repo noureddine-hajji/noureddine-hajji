@@ -20,6 +20,11 @@ TN8 owner, 28 December 2026: under 70 in 100 a sécurité is « moyenne », neve
     answer, the reason and the figure said together; every definition says it
 TN9 the rule never goes out by itself: a harvest that starts, two sources a year apart, a memory error; and no page gives another reason
     (« stabilité non mesurée », « pas assez de chiffres publiés », 80 % said to be enough) for a sécurité this measure holds back
+TN10 owner, 30 December 2026: from 80 to 90 %, a sécurité no band measures is « moyenne », but for the preparatory classes, the engineering and
+    the business schools. The rule and its ends; a measured band keeps its result; the reason said is « no proof », never « did not hold »;
+    the exception names whose rates are its proof: the bac général's (a bac pro has next to none, a bac techno a few).
+    --real: on eighteen profiles, every sécurité's word derived again from the raw tables, and the same as before outside this case; the proof of
+    the exception measured again on the report's « Autres » line (it fails under 70 in 100), beside what the other families do there
 TN7 a row of « Où je me situe » as the server sends it still says the figure (the type of formation is served)
 """
 from __future__ import annotations
@@ -44,7 +49,7 @@ PY = ROOT / "suptracker" / "tenue.py"
 APP = ROOT / "suptracker" / "static" / "app.js"
 JPY = ROOT / "suptracker" / "journey.py"
 NOMS = ("META", "isNum", "fmt", "esc", "ZONE_RULES", "FIAB_ZONES", "presSeuil", "sautDe", "fiabiliteOf", "TENUE_FAM", "TENUE_TAUX", "tenueOf", "tenueHtml")
-LIRE = ("isNum", "ZONE_RULES", "FIAB_ZONES", "MIN_BOUNDS_N", "BANDS", "BAND_SIGMA", "erf", "withinBand", "wilsonCI", "zoneOf", "classifyZone", "isLarge", "seriesPos", "lecAt", "lire")
+LIRE = ("isNum", "ZONE_RULES", "FIAB_ZONES", "MIN_BOUNDS_N", "BANDS", "BAND_SIGMA", "erf", "withinBand", "wilsonCI", "zoneOf", "classifyZone", "isLarge", "seriesPos", "lecAt", "lire", "presSeuilDe")
 LIGNE = ("zonePublie", "ZONE_BAC_NOM", "pct1", "ficheTxt", "avantTxt", "zonePublieTxt", "zoneOffNote", "routeSolide", "zoneStabTxt", "zoneAxisNote")
 NOTE = ROOT / "docs" / "methode-securite-solide.md"
 FAM = {"licence": {"Licence"}, "bts": {"BTS"}, "but": {"BUT"}, "cpge": {"CPGE"}, "ifsi": {"IFSI"}, "ingenieur": {"Ecole d'Ingénieur"},
@@ -85,6 +90,24 @@ def bas_de(con):
         b = next((x for x in lignes.get(f"{serie}|{src}|{fam}", []) if t is not None and x[0] <= t and (t < x[1] or x[1] == 100)), None)
         return b is not None and float(f"{100 * b[4] / b[3]:.0f}") < 70
     return bas
+
+
+GARDENT = {"CPGE", "Ecole d'Ingénieur", "Ecole de Commerce"}      # the owner's three exceptions, written again here
+
+
+def muet_de(con):
+    """(formation of stage 2, série) -> its rate is from 80 to 90 % and no group measures it, the owner's three exceptions apart (TN10)."""
+    ici = {r[0] for r in con.execute("SELECT table_name FROM information_schema.tables").fetchall()}
+    lignes = refait(con)["lignes"] if {"fiche_profil", "rapport_doublette"} <= ici else {}
+
+    def muet(f: dict, serie: str) -> bool:
+        t = f["taux_zone"]
+        if t is None or not 80 <= t < 90 or f["fili"] in GARDENT:
+            return False
+        src = {"fiche": "fiche", "paire": "ligne", "voie": "ligne"}.get((f.get("taux_zone_source") or {}).get("source"), "none")
+        fam = next((k for k, v in FAM.items() if f["fili"] in v), "none")
+        return not any(x[0] <= t < x[1] for x in lignes.get(f"{serie}|{src}|{fam}", []))
+    return muet
 
 
 def refait(con) -> dict:
@@ -294,12 +317,15 @@ PROFILS = (("bg", "MATHS+PC", "b", None), ("bg", "HGGSP+SES", "ab", None), ("bg"
 @check("TN8 under 70 in 100 a sécurité is « moyenne », never solid: the server, the page's twin, the map, the words")
 def tn8(c: Ctx):
     M, bad = c.mod(), []
-    g = META["tenue"]["lignes"] | {"bg|ligne|bts": [[80, 90, 60, 1000, 695]], "bg|ligne|licence": [[80, 90, 60, 1000, 694]]}
+    g = META["tenue"]["lignes"] | {"bg|ligne|bts": [[80, 90, 60, 1000, 695]], "bg|ligne|licence": [[80, 90, 60, 1000, 694]],
+                                         **{f"bg|ligne|{t}": [[80, 85, 60, 100, 69], [85, 90, 60, 100, 70]] for t in ("cpge", "ingenieur", "commerce")}}
     #       serie, type, source, rate -> low?   (60 of 86 prints 70: solid; 69.5 prints 70; 69.4 prints 69)
     for args, want in ((("bg", "Licence", "fiche", 80), False), (("bg", "IFSI", "paire", 80), True), (("bg", "IFSI", "paire", 89.99), True), (("bg", "IFSI", "paire", 90), False),
                        (("bg", "IFSI", "fiche", 82), False), (("bt", "BTS", "voie", 84), True), (("bt", "BTS", "voie", 86), False), (("bg", "BUT", "fiche", 82), True), (("bg", "BUT", "fiche", 100), False),
                        (("bg", "PASS", "fiche", 82), False), (("bg", "IFSI", "autres", 82), False), (("bg", "IFSI", None, 82), False), (("bg", "IFSI", "paire", None), False),
-                       (("bg", "BTS", "paire", 85), False), (("bg", "Licence", "paire", 85), True)):
+                       (("bg", "BTS", "paire", 85), False), (("bg", "Licence", "paire", 85), True),
+                       # the three types spared where nothing is measured (TN10) are not spared by a measure of their own (independent review, 31 December 2026)
+                       *((("bg", t, "paire", 82), True) for t in GARDENT), *((("bg", t, "paire", 87), False) for t in GARDENT)):
         if M.basse(g, *args) is not want:
             bad.append((args, "low expected" if want else "not low expected"))
     if BAS not in c.journey or c.journey.index(BAS) > c.journey.index('x["fiabilite"] = fiabilite('):
@@ -344,7 +370,7 @@ def tn8(c: Ctx):
                     part = None if b is None else float(f"{100 * b[4] / b[3]:.0f}")
                     if x["fiabilite"] == "forte":
                         vus[0] += 1
-                        if x["taux_zone"] < 80 or (part is not None and part < 70):
+                        if x["taux_zone"] < 80 or (part is not None and part < 70) or (part is None and x["taux_zone"] < 90 and x["fili"] not in GARDENT):
                             bad.append(("solid at", part, x["cod_aff_form"]))
                     elif part is not None and part < 70:
                         vus[1] += 1
@@ -355,6 +381,123 @@ def tn8(c: Ctx):
         if vus[0] < 2000 or vus[1] < 200:
             bad.append(("too few read", vus))
     return not bad, f"{vus[0]} solid sécurités read, {vus[1]} held back; {str(bad)[:800]}"
+
+
+MUET = '''        x["lec"]["muet"] = TE.muette(tenues, serie, x["fili"], (x["taux_zone_source"] or {}).get("source"), x["taux_zone"])
+        if x["lec"]["muet"] and x["zone"] == "securite":
+            x["uncertain"] = True
+'''
+PROFILS10 = (*PROFILS, ("bg", "MATHS+PC", "sansmention", None), ("bg", "HGGSP+SES", "sansmention", None), ("bg", "MATHS+SES", "ab", None), ("bg", "HGGSP+HLP", "b", None),
+             ("bg", "PC+SVT", "tb", None), ("bg", "LLCER+SVT", "ab", None), ("bg", "ART+SES", "ab", None), ("bg", "HLP+SI", "b", None), ("bt", None, "sansmention", "stmg_merc"),
+             ("bt", None, "ab", "st2s"), ("bt", None, "b", None), ("bp", None, "sansmention", None), ("bg", "MATHS+NSI", "ab", None))
+
+
+def exception(con) -> dict:
+    """{type: [rates of 80 to 90 % in 2025 on the report's « Autres » line of the bac général, still at 70 % or more a year later]}, from the raw
+    lines: the latest transition the reports publish, 20 candidates at both ends (the three figures the owner was told count every formation)."""
+    fili = {(c, s): f for c, s, f in con.execute("SELECT cod_aff_form, session, fili FROM core.formation_year").fetchall()}
+    t = defaultdict(dict)
+    for c, s, lib, n, k in con.execute("SELECT cod_aff_form, session, libelle, confirmes, en_position FROM core.rapport_doublette WHERE bac = 'bg' AND autres").fetchall():
+        if n is not None and n >= 20 and k is not None and k <= n:
+            t[c, lib][s] = 100.0 * k / n
+    par = defaultdict(set)
+    for (c, _), x in t.items():
+        for s in x:
+            if s + 1 in x:
+                par[s].add(c)
+    an = max((s for s, v in par.items() if 2 * len(v) >= max(map(len, par.values()))), default=None)
+    out = defaultdict(lambda: [0, 0])
+    for (c, _), x in t.items():
+        if an in x and an + 1 in x and 80 <= x[an] < 90:
+            out[fili.get((c, an))][0] += 1
+            out[fili.get((c, an))][1] += x[an + 1] >= 70
+    return dict(out)
+
+
+@check("TN10 from 80 to 90 % without a measure: « moyenne », three types apart; 90 % and a measured band unchanged; the reason honest")
+def tn10(c: Ctx):
+    M, bad, g = c.mod(), [], META["tenue"]["lignes"]
+    for args, want in ((("bg", "Licence", "autres", 80), True), (("bg", "Licence", "autres", 89.99), True), (("bg", "Licence", "autres", 90), False), (("bg", "Licence", "autres", 79.99), False),
+                       (("bg", "IFSI", "autres", 85), True), (("bg", "Licence", None, 85), True), (("bg", "BUT", "rapport_bac", 85), True), (("bg", "PASS", "paire", 85), True),
+                       (("bg", "Licence_Las", "fiche", 85), True), (("bg", "Autre formation", "fiche", 85), True), (("bg", None, "fiche", 85), True), (("bp", "BTS", "voie", 85), True),
+                       (("bt", "Licence", "voie", 88), True), (("bt", "Licence", "voie", 95), False), (("bg", "Licence", "fiche", None), False),
+                       # measured: whatever the band says, `basse` answers alone
+                       (("bg", "Licence", "fiche", 83), False), (("bg", "BUT", "fiche", 82), False), (("bg", "IFSI", "paire", 82), False), (("bt", "BTS", "fiche", 84), False),
+                       # the owner's three exceptions, every source and every bac
+                       *(((s, f, src, 85), False) for f in GARDENT for s, src in (("bg", "autres"), ("bg", None), ("bg", "fiche"), ("bt", "voie"), ("bp", "voie")))):
+        if M.muette(g, *args) is not want:
+            bad.append((args, "without a measure expected" if want else "not expected"))
+    if M.muette({}, "bg", "Licence", "fiche", 85) is not True or M.basse({}, "bg", "Licence", "fiche", 85):
+        bad.append("a warehouse without any measure")
+    if set(M.EPARGNEES) != GARDENT or J.ZONE_RULES.get("mesure_access") != 90 or "mesure_access: 90.0" not in top(c.js, "ZONE_RULES"):
+        bad.append(("the exceptions, or the level", M.EPARGNEES))
+    if MUET not in c.journey or not c.journey.index(BAS) < c.journey.index(MUET) < c.journey.index('x["fiabilite"] = fiabilite('):
+        bad.append("the server does not hold back such a sécurité before its reliability is read")
+    # the page: its twin with an average, the map's compact answer, no figure beside it
+    lec = {"n": 400, "kt": 380, "kb": 40, "s": None, "ferme": False, "rare": False, "une": False, "route": False, "spe": False, "sect": False, "ouv": False, "bac": False, "chez": False, "fragile": False, "bas": False}
+    lu = node(c.js, LIRE, "IN.map((L) => { const r = lire(L, 82, 'ab', 13, true); return [r.zone, r.uncertain, r.hesite]; })", [{**lec, "muet": False}, {**lec, "muet": True}])
+    if lu != [["securite", False, False], ["securite", True, False]]:
+        bad.append(("the page's twin", lu))
+    # a bac techno or pro with an average: the last argument of `lire` is false (independent review, 31 December 2026)
+    lu = node(c.js, LIRE, "IN.map((L) => { const r = lire(L, 82, 'ab', 13, false); return [r.zone, r.uncertain, r.hesite]; })", [{**lec, "muet": False}, {**lec, "muet": True}])
+    if lu != [["securite", False, False], ["securite", True, False]]:
+        bad.append(("the page's twin, bac techno or pro", lu))
+    from suptracker import carte as CA
+    i = CA.LEC_DRAPEAUX.index("muet")
+    col = {"col": {"c": [7, 1], "acces": [82, 82], "tz": [82, 82], "n": [9, 9], "kt": [9, 9], "kb": [1, 1], "s": [None, None], "o": [1 << i, 0]}, "petites": [], "sans_chiffres": [], "tous": {}, "zeros": {}}
+    dec = node(c.js, ("LEC_DRAPEAUX", "lecturesDe"), "Object.values(lecturesDe(IN).lectures || lecturesDe(IN)).map((x) => x.lec && [x.lec.muet, x.lec.saut])", col)
+    if [x for x in dec if x] != [[True, False], [False, False]]:
+        bad.append(("the map's compact answer", dec))
+    # the words: the site has no proof (not « no measure »: the method note measures the « Autres » line). Never « ont peu tenu », never a figure, never a chance; the rule, wherever a definition is given
+    zw, wd = top(c.js, "zoneWhyHtml"), top(c.js, "zoneWhyData")
+    ligne = next((x for x in zw.splitlines() if 'x.unc === "muet"' in x), "")
+    dit = node(c.js, ("ZONE_RULES",), f"IN.map((unc) => {{ const R = ZONE_RULES, fmt = String, more = [], x = {{ unc }}; {ligne} return more; }})", ["muet", "tenue"]) if ligne else []
+    if dit != [["Incertaine : ce taux est entre 80 et 90 %. Pour ce cas, nous n'avons pas la preuve que des taux comparables tiennent un an après. La fiabilité est donc au mieux moyenne."], []]:
+        bad.append(("« Pourquoi cette zone ? »", dit))
+    if 'if (!unc && L.muet && c.zone === "securite") unc = "muet";' not in wd or wd.index('unc = "tenue"') > wd.index('unc = "muet"'):
+        bad.append("the reason is not read")
+    exc = "Exception : les classes préparatoires et les écoles d'ingénieurs et de commerce, dont les taux ont mieux tenu pour le bac général."
+    preuve = "Entre 80 et 90 %, il nous faut aussi la preuve que des taux comparables tiennent un an après. Sinon, la sécurité n'est pas solide. "
+    defs = node(c.js, ("ZONE_RULES", "SMALL_COHORT", "solideDef"), "['bg', 'bt', 'bp'].map(solideDef)", None)
+    api = re.sub(r'"\n\s+"', "", apitext.API.read_text(encoding="utf-8"))
+    for nom, ok in (*((f"solideDef {s}", preuve + exc in d) for s, d in zip(("bg", "bt", "bp"), defs)),
+                    ("METHODOLOGY", preuve + exc in api),
+                    ("FIAB_HELP", "Entre 80 et 90 %, ce peut être aussi que nous n'avons pas la preuve que des taux comparables tiennent." in top(c.js, "FIAB_HELP")),
+                    ("the alert", "Ou encore, entre ${fmt(ZONE_RULES.solide_access)} et ${fmt(ZONE_RULES.mesure_access)} %, nous n'avons pas la preuve que des taux comparables tiennent un an après." in top(c.js, "vxMessages"))):
+        if not ok:
+            bad.append(("a definition without it", nom))
+    vus = {"moyenne": 0, "gardent": 0, "mesurees": 0, "90": 0}
+    if c.real:
+        from suptracker import tenue as TE
+        con = duckdb.connect(str(c.db), read_only=True)
+        try:
+            proof = exception(con)
+            for f in GARDENT:
+                n, k = proof.get(f, [0, 0])
+                if n < 15 or float(f"{100 * k / n:.0f}") < 70:
+                    bad.append(("the exception is no longer proven: ask the owner", f, n, k))
+            vus["preuve"] = {f: f"{100 * k / n:.0f} % of {n}" for f, (n, k) in sorted(proof.items(), key=lambda x: str(x[0]))}
+            muet, bas = muet_de(con), bas_de(con)
+            types_ = [r[0] for r in con.execute("SELECT DISTINCT spe_type_key FROM core.taxonomy_rule WHERE spe_type_key IS NOT NULL").fetchall()] + [J.SANS_TYPE]
+            cods = [r[0] for r in con.execute("SELECT cod_aff_form FROM core.formation_year WHERE session = (SELECT max(session) FROM core.formation_year)").fetchall()]
+            for serie, dkey, mention, voie in PROFILS10:
+                for x in J.stage2(con, dkey, mention, types_[0], None, serie=serie, only=cods, types=types_, limit=40000, villes=False, voie=voie)["formations"]:
+                    m, L, t = muet(x, serie), x["lec"], x["taux_zone"]
+                    if L["muet"] is not m:
+                        bad.append(("the mark", serie, dkey, x["cod_aff_form"], t, L["muet"]))
+                    if x["zone"] != "securite":
+                        continue
+                    avant = x["hesite"] or L["une"] or L["route"] or t < 80 or bas(x, serie)      # what held it back before 30 December
+                    mot = "faible" if x["hesite"] else "moyenne" if avant or m or x["small_cohort"] else "forte"
+                    if x["uncertain"] is not bool(avant or m) or x["fiabilite"] != mot:
+                        bad.append(("the word", serie, dkey, x["cod_aff_form"], t, x["fiabilite"], mot))
+                    if not avant and not x["small_cohort"]:
+                        vus["moyenne" if m else "90" if t >= 90 else "gardent" if TE.bande(TE.lignes(con), serie, x["fili"], (x["taux_zone_source"] or {}).get("source"), t) is None else "mesurees"] += 1
+        finally:
+            con.close()
+        if min(vus["moyenne"], vus["gardent"], vus["mesurees"], vus["90"]) < 100:
+            bad.append("too few read")
+    return not bad, f"{vus}; {str(bad)[:800]}"
 
 
 @check("TN9 the rule never goes out by itself: a campaign being harvested, two sources a year apart, a memory error; no false reason")
@@ -503,9 +646,30 @@ def mutants(c: Ctx):
     yield "TN2", "tn6: an L.AS counted as a licence", {"py": m_(py, '{"Licence": "licence", ', '{"Licence": "licence", "Licence_Las": "licence", ')}
     yield "TN3", "said beside a moyenne", {"js": m_(js, '  if (!bas && fiabiliteOf(f) !== "forte") return null;', "")}
     yield "TN8", "the raw figure, not the printed one", {"py": m_(py, "int(100 * b[4] / b[3] + 0.5)", "100 * b[4] / b[3]")}
+    yield "TN8", "the spared types spared by a low measure too", {"py": m_(py, "    return b is not None and int", "    return fili not in EPARGNEES and b is not None and int")}
     yield "TN8", "at 70 too", {"py": m_(py, '< J.ZONE_RULES["tenue_min"]', '<= J.ZONE_RULES["tenue_min"]')}
     yield "TN8", "a silent band counted as low", {"py": m_(py, "return b is not None and int", "return b is None or int")}
     yield "TN8", "the pooled line read", {"py": m_(py, '"voie": "ligne"}.get(source)', '"voie": "ligne", "autres": "ligne"}.get(source)')}
+    yield "TN10", "every missing measure gives « forte » again", {"py": m_(py, "            and bande(groupes, serie, fili, source, taux) is None)", "            and False)")}
+    yield "TN10", "a measured band held back too", {"py": m_(py, "            and bande(groupes, serie, fili, source, taux) is None)", "            )")}
+    yield "TN10", "the three types not spared", {"py": m_(py, " and fili not in EPARGNEES\n", "\n")}
+    yield "TN10", "the BUT spared too", {"py": m_(py, 'EPARGNEES = ("CPGE", ', 'EPARGNEES = ("BUT", "CPGE", ')}
+    yield "TN10", "the business schools forgotten", {"py": m_(py, ', "Ecole de Commerce")\nSOURCES', ")\nSOURCES")}
+    yield "TN10", "90 % held back", {"py": m_(py, '<= taux < z["mesure_access"]', '<= taux <= z["mesure_access"]')}
+    yield "TN10", "every level held back", {"py": m_(py, ' < z["mesure_access"]', "")}
+    yield "TN10", "80 % left out", {"py": m_(py, 'z["solide_access"] <= taux', 'z["solide_access"] < taux')}
+    yield "TN10", "the server ignores it", {"journey": m_(c.journey, MUET, "")}
+    yield "TN10", "marked, never applied", {"journey": m_(c.journey, 'if x["lec"]["muet"] and x["zone"] == "securite":', 'if False and x["zone"] == "securite":')}
+    yield "TN10", "the page's twin ignores it", {"js": m_(js, '  if (zone === "securite" && L.muet) uncertain = true;', "")}
+    yield "TN10", "the page's twin ignores it for a bac techno or pro", {"js": m_(js, '  if (zone === "securite" && L.muet) uncertain = true;', '  if (zone === "securite" && L.muet && bg) uncertain = true;')}
+    yield "TN10", "the map loses the mark", {"js": m_(js, "muet: !!(f & 1024)", "muet: !!(f & 2048)")}
+    yield "TN10", "the panel silent", {"js": m_(js, 'if (!unc && L.muet && c.zone === "securite") unc = "muet";', "")}
+    yield "TN10", "a missing measure told as a bad one", {"js": m_(js, "Pour ce cas, nous n'avons pas la preuve que des taux comparables tiennent un an après.", "Peu de taux comparables tiennent un an après.")}
+    yield "TN10", "the exception's proof claimed for every bac", {"js": js.replace("dont les taux ont mieux tenu pour le bac général.", "dont les taux ont mieux tenu.")}
+    yield "TN10", "the page says « not measured » where the project measured it", {"js": m_(js, "Pour ce cas, nous n'avons pas la preuve que des", "Nous n'avons pas mesuré si des")}
+    yield "TN10", "a definition without it", {"js": m_(js, " Entre 80 et 90 %, ce peut être aussi que nous n'avons pas la preuve que des taux comparables tiennent.", "")}
+    yield "TN10", "the alert without it", {"js": m_(js, " Ou encore, entre ${fmt(ZONE_RULES.solide_access)} et ${fmt(ZONE_RULES.mesure_access)} %, nous n'avons pas la preuve que des taux comparables tiennent un an après.", "")}
+    yield "TN10", "another level in the page", {"js": m_(js, "mesure_access: 90.0", "mesure_access: 95.0")}
     yield "TN8", "the server ignores it", {"journey": m_(c.journey, BAS, "")}
     yield "TN8", "the page's twin ignores it", {"js": m_(js, '  if (zone === "securite" && L.bas) uncertain = true;', "")}
     yield "TN8", "the map loses the mark", {"js": m_(js, "bas: !!(f & 256)", "bas: !!(f & 128)")}

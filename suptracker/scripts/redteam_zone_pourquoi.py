@@ -66,7 +66,7 @@ def top(js: str, name: str) -> str:
 
 NAMES = ("esc", "fmt", "isNum", "pct1", "POS_WIDE", "posWide", "ZONES", "ZONE_RULES", "MIN_BOUNDS_N", "BANDS", "BAND_SIGMA", "erf", "wilsonCI", "seriesPos", "lecAt",
          "zoneOf", "classifyZone", "withinBand", "tauxZone", "mentionWho", "SMALL_COHORT", "SMALL_COHORT_TXT", "ZONE_NOT_CHANCE",
-         "zwNum", "zoneSerie", "routeSolide", "ROUTE_SINON", "zoneWhyData", "ZW_NO_ZONE", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "FIAB_ZONES", "presSeuil", "sautDe", "fiabiliteOf", "isLarge", "lire", "mentionShareOf", "cartePosition", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt",
+         "zwNum", "zoneSerie", "routeSolide", "ROUTE_SINON", "zoneWhyData", "ZW_NO_ZONE", "zonePublie", "ZONE_BAC_NOM", "zonePublieTxt", "ficheTxt", "avantTxt", "FIAB_ZONES", "presSeuil", "sautDe", "fiabiliteOf", "isLarge", "lire", "presSeuilDe", "mentionShareOf", "cartePosition", "ZERO_RARE", "zeroCampsTxt", "zeroPublieTxt",
          "smallCohortTxt", "plafondTxt", "TENUE_FAM", "TENUE_TAUX", "tenueOf", "sautTxt", "zoneWhyHtml")
 
 
@@ -103,7 +103,7 @@ def num(s: str) -> float:
     return float(s.replace(" ", "").replace(" ", "").replace(",", "."))
 
 
-def verify(html: str, zone: str, taux: float, share: float, unc: bool, small: bool, avg: bool, saut: bool = False) -> list:
+def verify(html: str, zone: str, taux: float, share: float, unc: bool, small: bool, avg: bool, saut: bool = False, spe: bool = False) -> list:
     """The explanation's text against the TRUE values (an independent reading of ZONE_RULES)."""
     bad = []
     t = text(html)
@@ -127,7 +127,9 @@ def verify(html: str, zone: str, taux: float, share: float, unc: bool, small: bo
     # audit 8 ninth pass: the conclusion names the badge as printed since 2026-12-16 (category, then « fiabilité : … »), never the
     # retired « Sécurité incertaine »: a weak reading is « moyenne » or « faible », a plain one « forte »
     # owner, 2026-12-27: under 5 points from the threshold that holds a cible or an ambitieux, « moyenne » too, and the text says why
-    pres = 30 if (zone == "ambitieux" and 25 < taux < 30) or (zone == "cible" and 30 <= taux < 35) else 70 if zone == "cible" and 65 < taux < 70 else None
+    # sprint 12: only where the rate decides: never where the share of admits holds the zone on the other side of the limit too
+    pres = (30 if (zone == "ambitieux" and 25 < taux < 30 and share >= 0.15) or (zone == "cible" and 30 <= taux < 35)
+            else 70 if zone == "cible" and 65 < taux < 70 and (share >= 0.5 or spe) else None)
     said = re.search(r"Taux proche d'une limite de zone : il est à moins de 5 points du repère de (\d+) %", t)
     if (int(said[1]) if said else None) != (None if unc else pres):
         bad.append(("near a threshold", zone, taux, pres, said and said[0]))
@@ -175,11 +177,13 @@ def crafted():
     # the pair rate, its session hostile: escaped; the official rate is not the one the zone read
     rows.append((R("securite", 40, lec(4000, 2400), taux_zone=75, uncertain=True, taux_zone_source={"source": "paire", "taux": 75, "session": HOSTILE}),
                  None, "securite", ["taux de vos deux spécialités", "moins de 10 points du repère", "Sous 80 %, une sécurité n'est jamais comptée solide"]))   # owner, 2026-12-24
-    rows.append((R("cible", 69.6, lec(4000, 2400)), None, "cible", ["Entre 30 % et 70 %"]))      # never printed « 70 % »
+    rows.append((R("cible", 69.6, lec(4000, 2400), pres_seuil=True), None, "cible", ["Entre 30 % et 70 %"]))      # never printed « 70 % »
     for z, x, w in (("cible", 30, 30), ("cible", 34.9, 30), ("cible", 65.1, 70), ("ambitieux", 25.1, 30)):      # owner, 2026-12-27
-        rows.append((R(z, x, lec(4000, 2400)), None, z, [f"du repère de {w} %", "au mieux moyenne"]))
+        rows.append((R(z, x, lec(4000, 2400), pres_seuil=True), None, z, [f"du repère de {w} %", "au mieux moyenne"]))
     rows.append((R("cible", 65, lec(4000, 2400)), None, "cible", ["fiabilité : forte"]))
-    rows.append((R("cible", 69.96, lec(4000, 2400)), None, "cible", ["Entre 30 % et 70 %"]))     # one decimal: never « 70,0 % »
+    for z, x, k in (("cible", 68, 1600), ("ambitieux", 28, 400)):              # sprint 12: near a limit of the rate, held by the share of admits
+        rows.append((R(z, x, lec(4000, k), pres_seuil=False), None, z, ["fiabilité : forte"]))
+    rows.append((R("cible", 69.96, lec(4000, 2400), pres_seuil=True), None, "cible", ["Entre 30 % et 70 %"]))     # one decimal: never « 70,0 % »
     rows.append((R("securite", 70, lec(4000, 2400), uncertain=True), None, "securite", ["70 % ou plus"]))        # the threshold itself is in
     rows.append((R("securite", 80, lec(4000, 2400), serie="bt"), None, "securite", ["accès estimé de votre bac"]))
     return rows
@@ -269,13 +273,13 @@ def zw3(c: Ctx):
                     cases.append([f, {"band": band, "g": g} if g is not None else None])
                     sp = f.get("spos")
                     want.append((f["zone"], f.get("taux_zone"), sp["cdf_used"] if sp else f.get("cdf"), f["uncertain"],
-                                 bool(f.get("small_cohort")), g is not None, bool(f["lec"]["saut"])))
+                                 bool(f.get("small_cohort")), g is not None, bool(f["lec"]["saut"]), bool(f["lec"]["spe"])))
     con.close()
     if not cases:
         return False, "no rows sampled"
     out = node(c.js, RUN, cases)
     bad, n_read = [], 0
-    for (z, tz, share, unc, small, avg, saut), (d, html) in zip(want, out):
+    for (z, tz, share, unc, small, avg, saut, spe), (d, html) in zip(want, out):
         if not d or d["zone"] != z or not html:
             bad.append(("no or another explanation", z, d and d["zone"]))
             continue
@@ -283,7 +287,7 @@ def zw3(c: Ctx):
             n_read += 1
             if abs(d["taux"] - tz) > 1e-9 or abs(d["share"] - share) > 1e-9:
                 bad.append(("not the server's figures", z, tz, d["taux"], share, d["share"]))
-            bad += verify(html, z, tz, share, unc, small, avg, saut)
+            bad += verify(html, z, tz, share, unc, small, avg, saut, spe)
     return not bad, f"{len(cases)} rows ({n_read} situated) of {len(tks)} types; problems {bad[:4]}"
 
 

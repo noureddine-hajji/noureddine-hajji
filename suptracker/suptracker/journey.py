@@ -613,6 +613,8 @@ ZONE_RULES = {
     "pres_seuil": 5.0,
     # owner, 28 December 2026 (tenue.py): comparable rates in 100 that still held a year later; under it a sécurité is not solid
     "tenue_min": 70.0,
+    # owner, 30 December 2026 (tenue.muette): under it, a sécurité whose comparable rates were never measured is not solid either
+    "mesure_access": 90.0,
     # owner, 2026-11-19: « sécurité large », a nuance of a SURE sécurité (never a zone of its own): a very high access rate AND,
     # even at the LOWER end of the 95 % interval of the share, a clear majority of admits at or below the student's level.
     # Chosen on the 2024-2025 back-test before use (README): 60 % of the sure safeties, 90 % still « sécurité » the next campaign
@@ -858,9 +860,12 @@ def route_solide(lu: dict | None, avant: float | None) -> bool:
     return bool(lu) and lu["source"] == "fiche" and lu["taux"] >= z and avant is not None and avant >= z
 
 
-def _prev_route_ok(trend: list | None, latest: int) -> bool:
-    """Audit 8 sixth pass, owner's decision 2: the campaign before the latest one published an access for the student's route (the
-    route's estimate of the trend) at or above the sécurité threshold. False when that campaign is missing or below it."""
+def _prev_route_ok(trend: list | None, latest: int, publie: float | None = None) -> bool:
+    """Audit 8 sixth pass, owner's decision 2: the campaign before `latest` gave the student's route an access at or above the sécurité
+    threshold. The rate its fiche published first (`publie`, prev_route; sprint 12), the estimate of the trend only without one.
+    False when that campaign has neither, or one below the threshold."""
+    if publie is not None:
+        return publie >= ZONE_RULES["securite_access"]
     prev = next((t for t in (trend or []) if t and t.get("session") == latest - 1), None)
     v = prev.get("taux_acces_ens") if prev else None
     return v is not None and v >= ZONE_RULES["securite_access"]
@@ -880,23 +885,18 @@ def classify_zone(
     lo: float | None,
     hi: float | None,
     spe: bool = False,
-    taux_ci: tuple[float, float] | None = None,
 ) -> dict:
     """Zone from the point estimate; 'uncertain' when another value inside the 95 % Wilson
-    interval of the CDF (or of taux when taux_ci is given) would put the formation in a different zone."""
-    t_probes = [taux]
-    if taux_ci is not None and taux_ci[0] is not None and taux_ci[1] is not None:
-        t_probes.extend([float(taux_ci[0]), float(taux_ci[1])])
+    interval of the CDF would put the formation in a different zone."""
     if spe and taux is not None and taux >= ZONE_RULES["securite_access"]:
-        t_uncertain = any(tp < ZONE_RULES["securite_access"] for tp in t_probes)
-        return {"zone": "securite", "uncertain": t_uncertain}   # rule 3: no mention data needed (Codex, PR 256)
+        return {"zone": "securite", "uncertain": False}   # rule 3: no mention data needed (Codex, PR 256)
     if cdf is None or taux is None:
         return {"zone": "indetermine", "uncertain": True}
     zone = _zone(taux, cdf, spe)
     probes = [cdf] + [v for v in (lo, hi) if v is not None]
     probes += [c for c in (ZONE_RULES["hors_profil_cdf"], ZONE_RULES["ambitieux_cdf"], ZONE_RULES["securite_cdf"])
                if lo is not None and hi is not None and lo <= c <= hi]
-    uncertain = any(_zone(tp, v, spe) != zone for tp in t_probes for v in probes)
+    uncertain = any(_zone(taux, v, spe) != zone for v in probes)
     return {"zone": zone, "uncertain": uncertain}
 
 
@@ -1083,16 +1083,17 @@ def bac_ouvert(con, pub: dict, latest: int) -> dict:
     return out
 
 
-def pres_seuil(zone: str | None, taux: float | None) -> bool:
+def pres_seuil(zone: str | None, taux: float | None, part: float | None, spe: bool = False) -> bool:
     """Owner, 2026-12-27: is the rate this zone is read on under `pres_seuil` points from the access threshold that holds the zone?
-    Only on the side where the rate decides: an « ambitieux » from 30 % and a « cible » from 70 % hold to the admits' share, whatever
-    the rate does. A sécurité has its own rule (`solide_access`). Twin: app.js presSeuil."""
-    if taux is None:
+    Only where the rate decides: an « ambitieux » from 30 % and a « cible » from 70 % hold to the admits' share, whatever the rate does.
+    So does, under the threshold, a zone the rate would not leave by crossing it (sprint 12): `part`, the share the zone is read on, keeps
+    a « cible » under half the admits and an « ambitieux » under 15 %. A sécurité has its own rule (`solide_access`). Twin: app.js presSeuilDe."""
+    if taux is None or part is None:
         return False
     bas, haut, d = ZONE_RULES["ambitieux_access"], ZONE_RULES["securite_access"], ZONE_RULES["pres_seuil"]
     if zone == "ambitieux":
-        return bas - d < taux < bas
-    return zone == "cible" and (bas <= taux < bas + d or haut - d < taux < haut)
+        return bas - d < taux < bas and _zone(bas, part, spe) != zone
+    return zone == "cible" and (bas <= taux < bas + d or haut - d < taux < haut and _zone(haut, part, spe) != zone)
 
 
 def fiabilite(zone: str | None, hesite: bool, uncertain: bool, small_cohort: bool, hors_secteur: bool = False, pres: bool = False) -> str | None:
@@ -1287,9 +1288,10 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
                     "ferme": eligible is False, "rare": rare_bg,
                     # audit 8 sixth pass, owner's decision 2 (2026-12-15): a bac techno / pro sécurité is solid only when the
                     # previous campaign's access of the route also reached the sécurité threshold (two campaigns); else « incertaine »
+                    # sprint 12: that access is the rate its fiche published, our estimate only where it published none
                     # audit 10, PR 5: a bac général sécurité too, when the previous campaign's bac général rate is PUBLISHED under it
                     "une": (avant.get(x["cod_aff_form"], 100.0) < ZONE_RULES["securite_access"] if serie == "bg"
-                            else not _prev_route_ok(x.get("trend"), (pr or {}).get("session") or latest)),
+                            else not _prev_route_ok(x.get("trend"), (pr or {}).get("session") or latest, avant.get(x["cod_aff_form"]))),
                     # audit 8 seventh pass, owner's decision (2026-12-16): a bac techno / pro sécurité is solid only when it is read
                     # on the student's OWN series / specialty row (voie_rates); read on the whole route's rate it is « incertaine »,
                     # unless the fiche publishes 90 % or more for that route at two campaigns running (owner, 2026-12-26)
@@ -1332,14 +1334,19 @@ def stage2(con, dkey: str | None, mention: str, type_key_: str, academie: str | 
         x["lec"]["bas"] = TE.basse(tenues, serie, x["fili"], (x["taux_zone_source"] or {}).get("source"), x["taux_zone"])
         if x["lec"]["bas"] and x["zone"] == "securite":
             x["uncertain"] = True
+        # owner, 30 December 2026: from 80 to 90 % where the site has no measure of the comparable rates (tenue.muette)
+        x["lec"]["muet"] = TE.muette(tenues, serie, x["fili"], (x["taux_zone_source"] or {}).get("source"), x["taux_zone"])
+        if x["lec"]["muet"] and x["zone"] == "securite":
+            x["uncertain"] = True
         if x["rate_fragile"] and x["zone"] != "non_ouvert":
             # 2 techno candidates, 2 proposals = "100 %": a handful of candidates cannot set a zone
             x["zone"], x["uncertain"] = "indetermine", True
         if x["lec"]["ouv"] and x["lec"]["chez"] and x["zone"] in OUVERT_REMPLACE:
             x["zone"], x["uncertain"] = "ouvert", False      # read on the rate alone: no share of admits, nothing to hesitate on
         x["hesite"] = hesite and x["zone"] in RELIABILITY_ZONES
+        x["pres_seuil"] = pres_seuil(x["zone"], x["taux_zone"], cdf_zone, own_spe)      # served: the page's rows do not all carry the share
         x["fiabilite"] = fiabilite(x["zone"], x["hesite"], x["uncertain"], x["small_cohort"], x["hors_secteur"],
-                                   pres_seuil(x["zone"], x["taux_zone"]) or (x["lec"]["saut"] and x["zone"] in ("cible", "ambitieux")))
+                                   x["pres_seuil"] or (x["lec"]["saut"] and x["zone"] in ("cible", "ambitieux")))
         # « sécurité large » (owner, 2026-11-19): read under BOTH within-band hypotheses, like « incertain »; bac général only
         # (its thresholds were chosen on the bac général back-test; bac techno / pro read an ESTIMATED access rate)
         x["large"] = (serie == "bg" and is_large(x["zone"], x["uncertain"], x["taux_zone"], lo_zone)

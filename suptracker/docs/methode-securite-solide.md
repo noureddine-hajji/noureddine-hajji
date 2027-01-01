@@ -113,8 +113,22 @@ The rates the fiches publish, 2025 to 2026, 20 candidates or more both years: ho
 solid sécurité do not change. Only the side where the rate decides counts: an « ambitieux » from 30 % and a « cible » from 70 % hold to the
 admits' share, not to the rate. About one « forte » in five of these two categories becomes « moyenne ».
 
+**Corrected on 30 December 2026.** The rule read the rate only, so it also lowered zones the rate does not hold: a « cible » at 68 % with 40 %
+of the admits at the student's level or lower is still a « cible » at 72 %. It now asks whether crossing the threshold would change the zone, at the share
+the zone is read on. The same back-test (bac général, targets 2023 and 2024, readings without hesitation), how many kept their category:
+
+| Under 5 points from a threshold | cible | ambitieux |
+|---|---|---|
+| the rate decides (« moyenne ») | 63 % (5,865) | 46 % (2,830) |
+| the share of admits holds the zone (« forte » again) | 79 % (242) | 76 % (132) |
+| 5 points or more away | 83 % (23,515) | 84 % (10,339) |
+
+« Forte » again, bac général: 0 to 50 formations with a mention, 141 to 160 without one. Bac techno and pro: 0 to 2 with a mention, 44 (STMG) and 63
+(bac pro) without one. None is lowered.
+
 **Rejected.** Ten points instead of five: the 5-10 band holds 69 to 77 % of the time, close to the zones in general, and the word « forte »
-would become rare. The « Autres » line is not touched: its zones held as often as a named pair's (82 % and 80 % for a cible).
+would become rare. The « Autres » line is not touched here: its zones held as often as a named pair's (82 % and 80 % for a cible). For a
+sécurité from 80 to 90 % it is another matter: see 4 sexies.
 
 Re-measured by `scripts/redteam_fiabilite.py` (FB7).
 
@@ -165,8 +179,7 @@ chance; « Pourquoi cette zone ? » adds how many rates, of how many formations.
 figure the page prints) is no longer solid: it is « moyenne » at best, « Pourquoi cette zone ? » says why with the figure, and « Mes vœux », Plan B
 and « Compléter ma liste » no longer count it as a solid one. Measured on the warehouse of 28 December: 194 of 2,488 solid sécurités for a bac
 général with maths and physics and a mention bien, 58 of 1,455 (HGGSP and SES, assez bien), 14 of 198 (HGGSP and HLP, no mention), 42 of 451 for an
-STI2D. A silent band changes nothing: no measure is
-no evidence. The figure is one transition of one year; the next campaign moves the bands by itself.
+STI2D. The figure is one transition of one year; the next campaign moves the bands by itself.
 
 **What it leaves out.** « Autre formation » mixes too many diplomas. PASS has no transition published and the L.AS have too few (103 lines, 82 in
 100): both stay silent, never on the licences' figure. Our rule also asks the previous campaign at 70 % or more. The fiches of 2024 do not
@@ -176,6 +189,58 @@ exist, so this condition is not in the figure; nor is the 90 % asked at two camp
 Computed from the warehouse by `tenue.py`, so the next campaign replaces it by itself: each source reads its latest transition published by at
 least half as many formations as its largest, so a harvest that has just started neither replaces nor empties the measure; re-derived by `scripts/redteam_tenue.py`, which also
 checks these tables against the warehouse.
+
+## 4 sexies. From 80 to 90 % without a measure: « moyenne » (owner, 30 December 2026)
+Until then a silent band changed nothing: a sécurité that nobody had measured kept the best word. An audit of 30 December found the cost on the
+report's pooled « Autres » line, read when the student's pair has no line of its own. Rates of the bac général, 2025 to 2026, 20 candidates in
+both campaigns: how many of those from 80 to 90 % were still at 70 % or more (in brackets, the rates counted).
+
+| « Autres » line, 80 to 90 % in 2025 | held | | « Autres » line, 80 to 90 % in 2025 | held |
+|---|---|---|---|---|
+| Licences | 60 % (91) | | Preparatory classes | 81 % (53) |
+| BUT | 51 % (41) | | Engineering schools | 96 % (56) |
+| BTS | 31 % (29) | | Business schools | 86 % (21) |
+| Nursing (IFSI) | 11 % (35) | | **All** | **62 % (345)** |
+
+At 90 % and more the same line held 90 % of the time (916 rates).
+
+**The rule.** From 80 to 90 %, when no band is served for the rate the zone reads (4 quinquies), the reliability is « moyenne » at best, so
+the sécurité is no longer solid (`tenue.muette`, `lec.muet`, `ZONE_RULES.mesure_access`). It applies to every source and every bac: the « Autres »
+line, a type under 50 formations or never measured (PASS, L.AS, « Autre formation », EFTS), the report's total, the all-candidates rate of 2025.
+The zone and the rate do not move. A measured band keeps its result, from 90 % nothing changes, and the reason given is the true one: the
+site has no proof for this case. Not « not measured »: the table above measures the « Autres » line. Not that such rates held badly either: that is said
+only with a served band.
+
+**Three types are spared**: preparatory classes, engineering and business schools, at every source, because their rates held 70 times in 100 or
+more on that line. The proof is the bac général's: from 80 to 90 % the « Autres » line gives one such rate at both campaigns for a bac pro and seven for a bac techno, so the
+pages say « dont les taux ont mieux tenu pour le bac général ». They are named in `tenue.EPARGNEES` and not derived at serving time: 21 rates of business schools are under the floor of 50
+the site asks of its own measures. TN10 of `scripts/redteam_tenue.py` measures the three again on every warehouse and fails under 70 in 100: the owner
+then decides again. The proof is one transition of one line. On the all-candidates rate of 2025 the preparatory classes held 15 times in 30 only;
+no preparatory class is in that case today.
+
+**What it changes**, for the profiles measured on the warehouse of 31 December 2026 (solid sécurités lost, of those there were):
+
+| Profiles measured | lost | of |
+|---|---|---|
+| Bac général, two specialities, a mention (16 profiles) | 104 to 214 (7 to 11 %) | 1,394 to 2,326 |
+| Bac général, two specialities, no mention (9) | 16 to 28 | 181 to 194 |
+| Bac général without its two specialities, a mention (4) | 68 to 109 (68: assez bien) | 1,556 to 2,324 |
+| Bac général without its two specialities, no mention (1) | 14 | 199 |
+| Bac techno (5) | 0 to 13 | 256 to 536 |
+| Bac pro (2) | none | 15 and 182 |
+
+With two sécurités drawn at random in the profile's own ones, the lists that say « aucun vœu de sécurité solide » go from 31-44 % to 35-48 % with a mention.
+
+**Not extended**, as told to the owner: at 90 % and more, families that held less keep « forte » (« Autres » line: 31 of 45 for the BTS, 11 of 21 for the
+L.AS). It reverses the decision of 27 December (« Autres » line unchanged), which rested on the « cible » measure.
+
+## 4 septies. The campaign before, for a bac techno or pro: the published rate first (30 December 2026)
+Such a sécurité is solid only if the campaign before reached 70 % too (15 December). The test read our estimate of 2025, although the fiche
+publishes the rate of 2025. It now reads the published rate (20 candidates, counted like the ministry), our estimate only where there is none. It corrects
+both ways: 27820 (licence AES, Périgueux), 100 % on the fiche two campaigns running, was held back by an estimate of 59 %; 14565 loses « forte », its fiche
+published 66 % for 2025. Solid sécurités, on the warehouse of 30 December 2026: STI2D assez bien 407 to 419 (14 gained, 2 lost), STMG without a mention 256 to 262, ST2S assez bien 385
+to 394 (10 gained, 1 lost), bac techno without a series, bien 536 to 547, bac pro assez bien 182 to 183, bac pro without a mention 15, unchanged.
+« Pourquoi cette zone ? » names the figure read, because the page may also show our estimate on the other side of 70 % (10310: 46 % estimated, 78 % published).
 
 ## 5. Limits
 - One full transition only for the reports and the fiches, a year when rates fell by 3 to 5 points on average. In a calm year 80 % is careful.

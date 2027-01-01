@@ -63,7 +63,7 @@ GRID = (8.0, 9.2, 9.9, 10.0, 11.0, 11.9, 12.0, 12.6, 13.0, 13.9, 14.4, 15.3, 16.
 GRID_SHORT = (9.2, 11.0, 12.6, 13.9, 15.3, 17.2)
 TWINS = ("MENTION_CODES", "BANDS", "BAND_SIGMA", "validMoyenne", "bandOf", "erf", "withinBand", "bandParam", "localAverage",
          "vxProfile", "ZONE_RULES", "MIN_BOUNDS_N", "ZONE_RANK", "SAME_ZONE_ACCESS_GAIN", "VX_SITUATED", "wilsonCI", "zoneOf",
-         "isNum", "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "FIAB_ZONES", "relire", "presSeuil", "sautDe", "fiabiliteOf", "relireVue", "lectureOf", "stage2Local", "readList", "voeuxLocal",
+         "isNum", "classifyZone", "isLarge", "seriesPos", "lecAt", "tauxZone", "lire", "presSeuilDe", "FIAB_ZONES", "relire", "presSeuil", "sautDe", "fiabiliteOf", "relireVue", "lectureOf", "stage2Local", "readList", "voeuxLocal",
          "pbUsable", "whyBetter", "pbOrder", "capPerEtab", "LOIN_KM", "loinDe", "POOL_KEYS", "unpool", "OUVERT_DEJA", "PB_SANS_ZONE", "pbSansZone", "planBLocal", "completerLocal", "carteZonesLocal")
 DISPATCH = r"""
 const F = { capPerEtab, stage2Local, voeuxLocal, planBLocal, completerLocal, carteZonesLocal, readList, seriesPos,
@@ -231,8 +231,11 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
     cur = c.con.cursor()
     bad, n_rows = [], 0
     a_fiches = cur.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = 'fiche_profil'").fetchone()[0]
-    from redteam_tenue import bas_de
+    from redteam_tenue import bas_de, muet_de
     bas = bas_de(cur)            # owner, 28 December 2026: under 70 comparable rates in 100 held
+    muet = muet_de(cur)          # owner, 30 December 2026: from 80 to 90 %, no measure for this case
+    from redteam_audit8f import une_de
+    une = une_de(cur)            # sprint 12: a bac techno or pro reads the rate its fiche published for the campaign before, our estimate without one
     from redteam_saut import attendu
     sauts = {s: set(attendu(cur, s)) if a_fiches else set() for s in {s for s, _ in SERIES}}      # the rate in another band the campaign before
     for tk in sample_types(c, 3 if c.quick else 6):
@@ -288,9 +291,7 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
                     want = {"n": n, "kt": kt, "kb": kb, "s": s, "ferme": f["zone"] == "non_ouvert", "rare": rare,
                             "fragile": bool(f.get("rate_fragile")) or rare,
                             # audit 8 sixth pass (decision 2): the previous campaign's route access >= 70 for a bac techno / pro
-                            "une": bg_bas(f) if serie == "bg" else not any(t and t.get("session") == (lu(f) or max(x["session"] for x in f["trend"] if x)) - 1
-                                                             and t.get("taux_acces_ens") is not None and t["taux_acces_ens"] >= 70
-                                                             for t in (f.get("trend") or [])),
+                            "une": bg_bas(f) if serie == "bg" else une(f, serie),
                             # audit 8 seventh pass (owner, 2026-12-16): read off the student's own series / specialty row
                             # owner, 2026-12-26: nor when the fiche publishes 90 % or more for the route at that campaign and the one before
                             "route": serie != "bg" and (f.get("taux_zone_source") or {}).get("source") != "voie" and not route_90(f),
@@ -299,7 +300,7 @@ def lec_ok(c: Ctx, stage2=None) -> tuple[bool, str]:
                             # audit 11, PR 2: this check asks without an académie, so no candidate is « from another sector »
                             "sect": False,
                             # owner, 2026-12-26: an open licence, the PUBLISHED rate of the profile at 90 % or more over 20 candidates; no académie here
-                            "ouv": ouvert_lu(f), "chez": False, "bac": serie == "bg" and ouvert_lu(f) and tout_bac(cur, f), "bas": bas(f, serie),
+                            "ouv": ouvert_lu(f), "chez": False, "bac": serie == "bg" and ouvert_lu(f) and tout_bac(cur, f), "bas": bas(f, serie), "muet": muet(f, serie),
                             "saut": f["cod_aff_form"] in sauts[serie]}
                     if jsonable(L) != jsonable(want):
                         bad.append((tk, serie, band, f["cod_aff_form"], L, want))

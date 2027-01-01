@@ -254,7 +254,7 @@ def cs3(c: Ctx):
 
 
 READERS = ("journey.py", "voeux.py", "planb.py", "prevision.py", "calibration.py", "liste.py", "carte.py", "search.py")
-ZONE_FUNCS = ("zoneOf", "zoneRatePick", "profileRateAn", "voeuxFigures", "vxRender", "planbRender", "previsionCard", "lire")
+ZONE_FUNCS = ("zoneOf", "zoneRatePick", "profileRateAn", "voeuxFigures", "vxRender", "planbRender", "previsionCard", "lire", "presSeuilDe")
 
 
 @check("CS4 wiring: served, shown under the official card, read by no zone / prévision / Plan B / Mes vœux code, listed in LA2")

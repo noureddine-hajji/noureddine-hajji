@@ -1109,7 +1109,7 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
         if f.get("hesite"):        # owner, 2026-12-16: « fiabilité faible », the reading hesitates between two zones
             hesitantes.append(f["cod_aff_form"])
         # owner, 2026-12-27: never « fiabilité forte » near the zone's threshold; 28 December: nor when the bac's rate changed band in one year
-        if J.pres_seuil(f["zone"], f["taux_zone"]) or (f["lec"]["saut"] and f["zone"] in ("cible", "ambitieux")):
+        if f["pres_seuil"] or (f["lec"]["saut"] and f["zone"] in ("cible", "ambitieux")):
             proches.append(f["cod_aff_form"])
         # owner, 2026-12-24: the filter tells « rare pour votre bac » (too few candidates or admits of the bac: the usual reason of
         # an indéterminé) from a figure the ministry does not publish (no access rate, or the admits' mentions unknown): these few
@@ -1131,10 +1131,10 @@ def zones(con, diplome: str, mention: str | None, dkey: str | None, mention_bac:
 
 # audit 10, PR 9: with an average a phone received 3.7 MB of zones (441 KB on the line), nine tenths of it the same key names
 # written 12,185 times, and the zones came after 11 s for the first student of a pair. The same ingredients, one list per key:
-# LEC_NOMBRES and `s` as they are, the ten yes / no of `lec` as one number. The page reads every zone from them (carteZonesLocal),
+# LEC_NOMBRES and `s` as they are, the eleven yes / no of `lec` as one number. The page reads every zone from them (carteZonesLocal),
 # so the served zones and their lists, which it recomputes, are not sent. `lecturesDe` (app.js) gives the answer back, value for value.
 LEC_NOMBRES = ("n", "kt", "kb")
-LEC_DRAPEAUX = ("ferme", "rare", "une", "route", "spe", "fragile", "ouv", "bac", "bas", "saut")   # bit 1, 2, 4, 8, 16, 32, 64, 128, 256, 512
+LEC_DRAPEAUX = ("ferme", "rare", "une", "route", "spe", "fragile", "ouv", "bac", "bas", "saut", "muet")   # bit 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024
 
 
 def colonnes(d: dict) -> dict:
