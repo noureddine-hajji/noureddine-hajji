@@ -11635,6 +11635,9 @@ Red team `scripts/redteam_alerte_voeux.py` (AV1-AV8, `--real` and `--browser`), 
 - **The source**: Service Public, « Prévention du suicide : 31 14 », read by the `suptracker-aides` robot on 1 January 2027
   (`data/aides/…F33954.txt`): free, 7 days a week, 24 hours a day, also for someone worried about a close one. « jour et nuit » is the one exception to « no opening
   hours on this page » (owner, 1 January 2027).
+- **Left for the owner**: a line on the 114, the emergency number for deaf and hard-of-hearing people (app, internet or SMS), was not in the accepted texts.
+- **The robot read its other pages again that day.** The texts of housing aid, the CPF, the VAE and the bilan de compétences changed after the 2027 finance law; no amount the
+  site quotes did. They are left for the next data rebuild, and what the page should say of the housing aid is the owner's to decide.
 - **Its own list**: the block is not one of `SERVICES`, nor its host one of `OFFICIAL_HOSTS`; red team LA5 keeps its table as it was.
 
 Red team `scripts/redteam_urgence.py` (UR1-UR7, `--browser` for UR6), `tests/test_urgence.py`. It holds its own copy of the sentences and of the numbers.

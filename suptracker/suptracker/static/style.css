@@ -878,6 +878,7 @@ table.stack td[data-label] .zwhy { clear: both; }
 /* a 44 px finger area whose padding is taken back by its margin: the sentence keeps its spaces and its line height */
 .aide-urgence a[href^="tel:"] { display: inline-block; padding: 10px 14px; margin: -10px -14px; min-width: 44px; min-height: 44px; font-weight: 700; }
 .aide-urgence-appel a[href^="tel:"] { font-size: var(--fs-lg); }
+.aide-urgence a[href^="tel:"]:focus-visible { outline-offset: -8px; }   /* the frame around the number, not across its neighbours */
 .aide-service, .aide-adulte, .aide-asso, .aide-financer { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 12px; }
 .aide-adulte h3, .aide-asso h3 { font-size: var(--fs-md); margin: 4px 0; }
 .aide-service h2 { font-size: var(--fs-md); margin: 4px 0; }

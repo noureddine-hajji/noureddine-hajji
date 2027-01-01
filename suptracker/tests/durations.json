@@ -262,6 +262,7 @@
  "tests/test_types_liste.py": 71,
  "tests/test_unchiffre.py": 12,
  "tests/test_unepage.py": 6,
+ "tests/test_urgence.py": 2,
  "tests/test_ux.py": 5,
  "tests/test_vente.py": 41,
  "tests/test_vercel_ignore.py": 14,

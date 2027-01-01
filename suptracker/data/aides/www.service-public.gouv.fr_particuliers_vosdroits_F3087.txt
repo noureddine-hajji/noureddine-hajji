@@ -73,7 +73,7 @@ Vous serez alerté(e) par courriel dès que la page « Bilan de compétences d'u
 ACTIVER MON ESPACE PERSONNEL
 Le lien vers cette page a été envoyé avec succès aux destinataires.
 Bilan de compétences d'un salarié du secteur privé
-Vérifié le 01 janvier 2027 - Service Public / Direction de l'information légale et administrative (Premier ministre)
+Vérifié le 02 avril 2026 - Service Public / Direction de l'information légale et administrative (Premier ministre)
 L'objectif d'un bilan de compétences est d'analyser les compétences professionnelles et personnelles du salarié et de définir un projet professionnel et éventuellement de formation. Le financement du bilan de compétences passe notamment par le compte personnel de formation (CPF). Nous vous présentons les informations à connaître.
 Tout déplier
 Un salarié peut-il bénéficier d'un bilan de compétences ?
@@ -142,10 +142,6 @@ Cependant, ce prestataire doit conserver pendant 3 ans le document de synthèse.
 Quelle est la durée d'un bilan de compétences ?
 La durée du bilan de compétences est de 24 heures maximum .
 En pratique, un bilan de compétences ne s'étale pas sur une très longue période.
-En savoir plus sur la durée minimale d’un bilan de compétences
-La durée minimale d’un bilan de compétences est de 13 heures :
-Pour les contrats de formation conclus avec une personne qui entreprend le bilan à titre individuel et à ses frais à compter du 1 er janvier 2027
-Pour les prestations réalisées dans le cadre d’une convention de formation (exemple : dans le cadre du compte personnel de formation) à compter du 1 er avril 2027.
 Qui finance le coût du bilan de compétences ?
 Ce financement se fait dans le cadre du CPF ou du plan de formation.
 Répondez aux questions successives et les réponses s’afficheront automatiquement
@@ -185,7 +181,7 @@ de 08h30 à 12h15
 Mercredi :
 de 08h30 à 12h15-de 14h00 à 16h15
 Jeudi :
-de 08h30 à 17h30
+de 08h30 à 17h30 Horaires exceptionnels le jeudi 31 décembre de 08h30 à 15h15
 Vendredi :
 de 08h30 à 11h15-de 13h00 à 16h15 Fermeture exceptionnelle le vendredi 1 janvier
 Être rappelé(e)

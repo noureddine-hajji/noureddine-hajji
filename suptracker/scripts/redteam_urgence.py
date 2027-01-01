@@ -36,6 +36,7 @@ TEXTE = ("Vous avez des idées noires, ou vous vous inquiétez pour un proche ?"
          "Appelez le 3114, le numéro national de prévention du suicide. L'appel est gratuit, jour et nuit.",
          "En danger immédiat : appelez le 15 ou le 112.")
 NUMEROS = ["3114", "15", "112"]
+SOURCE = "Service Public : les numéros d'urgence et d'écoute, page lue le 1er janvier 2027."
 PAGE_OFFICIELLE = "https://www.service-public.gouv.fr/particuliers/vosdroits/F33954"
 DEPOT = ROOT / "data" / "aides" / "www.service-public.gouv.fr_particuliers_vosdroits_F33954.txt"
 CHECKS: list = []
@@ -72,8 +73,9 @@ def lu(h: str) -> str:
 def ur1(c: Ctx):
     parts = [lu(x) for x in re.findall(r"<(?:h2|p)\b[^>]*>(.*?)</(?:h2|p)>", c.bloc, re.S)]
     bad = [] if tuple(parts[:3]) == TEXTE else [f"read: {parts[:3]}"]
-    if len(parts) != 4 or not parts[3].startswith("Service Public") or not re.search(r"page lue le 1er janvier 2027\.$", parts[3]):
-        bad.append(f"the source line: {parts[3:]}")
+    # the whole block, whatever its tags: nothing added before, between or after
+    if lu(re.sub(r"(</(?:h2|p)>)", r"\1 ", c.bloc)) != " ".join((*TEXTE, SOURCE)):
+        bad.append(f"something else to read: {lu(c.bloc)[:200]}")
     bad += [f"{len(s.split())} words" for p in parts for s in re.split(r"(?<=[.?!])\s", p) if len(s.split()) > 30]
     return not bad, f"{len(parts)} lines; {bad}"
 
@@ -124,15 +126,19 @@ def ur4(c: Ctx):
         bad.append("Fil Santé Jeunes lost its place")
     if c.bloc and 'aria-labelledby="aide-urgence-t"' not in c.bloc or '<h2 id="aide-urgence-t">' not in c.bloc:
         bad.append("the block has no name for a screen reader")
+    if re.search(r'\saria-hidden|\shidden\b|\sinert\b|\srole="(?:none|presentation)"|\sstyle=|<details', c.bloc):
+        bad.append("the block, or a part of it, is hidden from someone")
     return not bad, f"{bad}"
 
 
 @check("UR5 finger-sized numbers, colours from the tokens")
 def ur5(c: Ctx):
-    rules = re.findall(r"^(\.aide-urgence[^{]*)\{([^}]*)\}", c.css, re.M)
+    rules = re.findall(r"^\s*(\.aide-urgence[^{]*)\{([^}]*)\}", c.css, re.M)
     tout = " ".join(b for _s, b in rules)
     tel = next((b for s, b in rules if s.strip() == '.aide-urgence a[href^="tel:"]'), "")
     bad = [f"no «{n}» on the numbers" for n in ("min-height: 44px", "min-width: 44px", "inline-block", "padding: 10px 14px", "margin: -10px -14px") if n not in tel]
+    if re.search(r"display: none|visibility|opacity|clip", tout):
+        bad.append("the block is hidden by the sheet")
     if re.search(r"#[0-9a-f]{3,8}\b|rgb|hsl", tout, re.I):
         bad.append("a colour outside the tokens: one of the two themes would not hold")
     if "background: var(--accent-soft)" not in tout:
@@ -234,6 +240,10 @@ MUTANTS = [
     ("UR1", "« gratuit » lost", "py", "L'appel est gratuit, jour et nuit.", "Jour et nuit."),
     ("UR1", "a word changed in the question", "py", "ou vous vous inquiétez pour un proche ?", "ou un proche va mal ?"),
     ("UR1", "the day it was read, lost", "py", ", page lue le {URGENCE_LUE}.", "."),
+    ("UR1", "words added before the number", "py", "</h2>'\n            f'<p class=\"aide-urgence-appel\">", "</h2><div>Respirez.</div>'\n            f'<p class=\"aide-urgence-appel\">"),
+    ("UR1", "another name for the official page", "py", "les numéros d'urgence et d'écoute", "des conseils pour choisir"),
+    ("UR4", "hidden from a screen reader", "py", '<section class="aide-urgence" id', '<section class="aide-urgence" aria-hidden="true" id'),
+    ("UR5", "hidden on a small screen", "css", ".aide-urgence p { margin: 10px 0; }", ".aide-urgence p { margin: 10px 0; }\n  .aide-urgence { display: none; }"),
     ("UR5", "small numbers", "css", "min-width: 44px; min-height: 44px; font-weight: 700; }\n.aide-urgence-appel", "font-weight: 700; }\n.aide-urgence-appel"),
     ("UR5", "a fixed colour", "css", ".aide-urgence { border: 2px solid var(--accent);", ".aide-urgence { border: 2px solid #c00;"),
 ]

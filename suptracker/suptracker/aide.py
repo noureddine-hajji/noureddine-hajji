@@ -7,7 +7,8 @@ Served like the trust pages (legal.py): `/aide` (indexable, readable without Jav
 Rules (scripts/redteam_langage.py):
   - only official services (public bodies), each with an https address on an official host (OFFICIAL_HOSTS);
   - phone numbers as published by the service, checked against the red team's own table; a `tel:` link dials the
-    number shown; opening hours are NOT printed (they change during the campaign): the page sends to the service's site;
+    number shown; opening hours are NOT printed (they change during the campaign): the page sends to the service's site.
+    One exception, URGENCE, open day and night (owner, 2027-01-01);
   - every fact was checked on the services' sites on CHECKED; SupCompass never claims to answer itself;
   - an association is never listed among the public services: ASSOCIATIONS (owner, 2026-12-13: Inspire's student
     volunteers) has its own block, says « association » and « pas un service public », only what its own site says,

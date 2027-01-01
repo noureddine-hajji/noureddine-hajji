@@ -73,22 +73,18 @@ Vous serez alerté(e) par courriel dès que la page « Un étudiant peut-il bén
 ACTIVER MON ESPACE PERSONNEL
 Le lien vers cette page a été envoyé avec succès aux destinataires.
 Un étudiant peut-il bénéficier d'une aide au logement (APL, ALS, ALF) pour payer son loyer ?
-Vérifié le 01 janvier 2027 - Service Public / Direction de l'information légale et administrative (Premier ministre)
-Nouvelles conditions d’attribution
-L’article 159 de la loi de finances pour 2027 prévoit de supprimer le versement des aides personnelles au logement (APL, ALF et ALS) pour certains étudiants de plus de 20 ans, en fonction de leur situation fiscale et des revenus de leurs parents, à partir du 1 er septembre 2027 .
-Un décret est prévu pour préciser les conditions d’application de cette mesure.
-Les informations contenues sur cette page restent d'actualité et seront modifiées après la publication du décret.
+Vérifié le 01 juillet 2026 - Service Public / Direction de l'information légale et administrative (Premier ministre)
 Oui, un étudiant peut bénéficier sous conditions d'une aide au logement pour l'aider à payer son loyer.
 Il existe 3 types d'aides au logement :
 Aide personnalisée au logement (APL)
 Allocation de logement familiale (ALF)
 Allocation de logement sociale (ALS) .
 Vous pouvez bénéficier de l'une de ces 3 aides si vous respectez les 4 conditions suivantes :
-Vous êtes français, ou étranger avec un document de séjour en cours de validité
+Vous êtes français, ou étranger avec un titre de séjour en cours de validité
 Vous louez un logement décent
 Vous n'avez pas de lien de parenté avec le propriétaire du logement
 Vous avez de faibles ressources.
-Depuis le 1 er juillet 2026 , si vous êtes étudiant ressortissant d'un pays hors Union européenne (UE) : titleContent , Espace économique européen (EEE) : titleContent ou Suisse, et possédez un document de séjour délivré pour les études, vous pouvez bénéficier d’une aide au logement uniquement dans l'un des 3 cas suivants :
+Depuis le 1 er juillet 2026 , si vous êtes étudiant ressortissant d'un pays hors Union européenne (UE) : titleContent , Espace économique européen (EEE) : titleContent ou Suisse et possédez un titre de séjour délivré pour les études, vous pouvez bénéficier d’une aide au logement uniquement dans l'un des 3 cas suivants :
 Vous percevez une bourse sur critères sociaux (du centre régional des œuvres universitaires et scolaires - Crous, ou une bourse régionale sanitaire et sociale alignée sur les critères sociaux)
 Vous exercez une activité professionnelle
 Vous êtes engagé dans un contrat d’apprentissage ou de professionnalisation .
