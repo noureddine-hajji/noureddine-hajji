@@ -10803,6 +10803,8 @@ beside or above the list), never on paper, never animated. It is not a switch: b
 
 Red team `scripts/redteam_vers_carte.py` (VC1 to VC4, on three phones, answers held back, with and without the browser's own scroll anchoring;
 thirty-two seeded bugs, twenty-eight of them in the browser, every night); `tests/test_vers_carte.py`.
+Every position is read inside the painted frame, after the page has put the map back in place: on the night of 1 January 2027 the fees came between a
+frame and the reading, which gave 50 px where the phone painted 8. The fees are held back with the other answers, so their two lines are always part of the proof.
 
 ## Short help bubbles, the whole method one step away (owner, 29 December 2026)
 
