@@ -222,8 +222,19 @@ The student-facing site: pages, wording, design, search, map, Mes vœux, speed, 
     under « Pourquoi ? » (closed, open on paper): each own sécurité held back with ITS reason (`vxRaisons` = `zoneWhyData`), then the general list. A new
     reason that holds a sécurité back goes in `VX_RAISON` and in that list. The button after « Compléter ma liste » counts before it opens
     (`bindAutour`, on the search page's own answers): « 1 solide, 22 à confirmer », never added up without a word; « Accès très ouvert » ticked and named
-    for a bac général only, once its académie is given (before: unknown, so never « ni accès très ouvert », and the card asks for it); nothing there = the places around with their counts, never an empty page. The shared and one-page lists keep their
-    own short words, unfolded. Red team `redteam_alerte_voeux.py` (AV1-AV8).
+    for a bac général only, once its académie is given (before: unknown, so never « ni accès très ouvert », and the card asks for it); nothing there = the
+    places around with their counts, never an empty page. The shared and one-page lists keep their own short words, unfolded. Red team
+    `redteam_alerte_voeux.py` (AV1-AV10).
+  - **Almost no solid sécurité around the student (`tacheAire`, owner, 1 January 2027)**: fewer than `AIRE_PEU` = 5 in the 50 km of the
+    town and the académie TOGETHER (`aireAutour`; every filière, fee-charging schools left out, said so) AND no solid suggestion near in « Compléter ma liste
+    » (`cpSolidePres`) = the alert, the guide's step, the strip and the checklist ask for what CAN be done (`T.etat`): two sécurités to confirm (bac
+    général: or a very open licence that is a net), done then; the académie first for a bac général without one; the solid one when the area holds fewer than two
+    to confirm; a talk with the professeur principal or a CIO, « Hors du site » in the guide, when it holds neither or France holds none. Never ask for two
+    where the area holds fewer. What does not count among the two, and the box says why: a sécurité with fewer than 5 admits of the bac; one whose fiche limits the
+    other secteurs, for a student of another one (académie not given: unknown, so not counted, and asked for). Two = two Parcoursup vœux (`vxCompte`), in the list and around.
+    Beside the button of « Compléter ma liste », one sentence says how many of the formations to confirm it counts can be one of the two, and why the others cannot (`aireReste`), only while two
+    are asked for and the two numbers differ. Fewer than two count within 50 km: the sentence says how many count in the académie, by the task's own count, and a button opens it, unless the card offers it already (`aireResteMene`). A count of solid ones says how many are entirely at a distance (`aireLoin`). Neither a town nor an académie: the box carries « Indiquer mon académie ». Those vœux are never
+    called « solide »; the server's messages do not move. The box drawn in the place of another is read out once. The browser keeps the counts (`aireSolides`: a hash, seven numbers, the day, the vœux read), never sent.
   - "Compléter ma liste" (owner, 2026-11-10): only on `aucune_securite`; Plan B's rules restricted to a SURE safety (same
     `fil_lib_voe_acc` as a listed vœu, `planb.usable`, not listed, no shared concours pool, paid only on request and flagged, 2 per
     establishment, 3 per filière, académie then distance to the nearest vœu of the filière; since PR T5 formations taught entirely at

@@ -184,6 +184,7 @@ async function viewCarte(dArg, mArg) {
     if (!carteUI.prochePayant) F.statut = F.statut.filter((x) => x !== "prive");
     carteUI.lieuAuto = ""; carteUI.tri = "solides"; carteUI.page = 0;
     if (procheOu && procheOu.t === "acad") { F.lieu = { t: "acad", v: procheOu.v }; F.lieuTxt = acadLieu(procheOu.v); carteUI.fit = true; }
+    if (procheOu && procheOu.solides) F.zones = ["securite"];      // « Voir les 3 vœux solides de mon académie »: these, and no other
     if (procheOu === "france") { carteUI.fit = false; carteUI.bounds = null; }
     store.set("carteFiltres2", F);
   }
@@ -538,7 +539,7 @@ async function viewCarte(dArg, mArg) {
       // or words are left for the fit block to move it, which kept it on the académie)
       carteUI.fit = false; if (carteUI.map) carteUI.map.fitBounds(CARTE_FRANCE, { animate: false }); save();
     }; });
-    const counts = {}; kept.forEach((f) => { const k = carteSorte(f); counts[k] = (counts[k] || 0) + 1; });
+    const counts = {}; kept.forEach((f) => { const k = carteSorte(f); counts[k] = (counts[k] || 0) + 1; if (k === "securite" && f.distance === "totale") counts.loin = (counts.loin || 0) + 1; });
     // sprint 13.1: « 1 solide, 22 à confirmer », as beside the button of Mes vœux
     const zc = document.querySelector("#cs-status [data-zones-n]");
     if (zc && zonesReady && kept.length) zc.textContent = ` : ${aireTxt({ securite: 0, confirmer: 0, ouvert: 0, ...counts }, (F.zones || []).includes("ouvert"))}`;

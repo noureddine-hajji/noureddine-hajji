@@ -419,7 +419,7 @@ const profileBar = {
         const solid = (k2) => (k2 === "securite" && typeof sure === "number" && sure < nsec ? ` (${fmt(sure)} solide${sure > 1 ? "s" : ""})` : "");
         const parts = PB_ZONES.filter((k2) => k2 !== "ouvert" || z[k2]).map((k2) => `<span class="pb-zone"><span style="color:${ZONES[k2].color}">${zoneMark(k2)}</span>${fmt(z[k2] || 0)} ${esc(ZONES[k2].label.replace(/^Vœu (de )?/, "").replace(/^A/, "a"))}${solid(k2)}</span>`);
         if (other) parts.push(`<span class="pb-zone">${fmt(other)} autre${other > 1 ? "s" : ""}</span>`);
-        const alert = d.lecture.messages.some((m) => m.code === "aucune_securite")
+        const garde = tacheAire(d.lecture, d.voeux, prof), alert = d.lecture.messages.some((m) => m.code === "aucune_securite") && !(garde && garde.faite)
           ? `<a class="pb-alert" href="#/voeux">Aucun vœu de sécurité solide</a>` : "";
         // WCAG 2.5.3 (axe, 2026-11-19): the accessible name CONTAINS the visible text; the explanation is hidden text, never an aria-label
         list = `<a class="pb-list" href="#/voeux">Mes vœux : ${parts.join('<span class="pb-sep"> · </span>')}<span class="sr-only"> (zones pour votre profil)</span></a>${alert}`;

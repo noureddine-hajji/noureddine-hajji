@@ -377,6 +377,7 @@ const store = { get: (k, d) => (k === "profile" ? profile : d) };
 const voeux = { get: () => ids };
 const calls = [];
 const api = (u) => { calls.push(u); return Promise.resolve(answer); };
+const tacheAire = () => null;        // sprint 13.1: redteam_alerte_voeux AV9, AV10
 const guideCardRefresh = () => {};   // audit 7 round 7: the home guide card, checked by redteam_tour7 TS6
 """ + zones + line + bar + """
 profileBar.render("home");

@@ -238,7 +238,7 @@ def mutants(js: str):
     yield "TS4", "always Mais", _mut(js, "(weak ? ` Mais", "(true ? ` Mais")
     yield "TS5", "legend dropped", _mut(js, '    ${zoned ? tiers(zoneLegend()) : ""}\n', "")
     yield "TS5", "legend always", _mut(js, '${zoned ? tiers(zoneLegend()) : ""}', "${tiers(zoneLegend())}")
-    yield "TS6", "card reads nothing", _mut(js, "guideState(raw, ids, guideBarLecture(raw, ids), guideFlags())", "guideState(raw, ids, null, guideFlags())")
+    yield "TS6", "card reads nothing", _mut(js, "guideState(raw, ids, guideBarLecture(raw, ids), guideFlags(), guideBarTache(raw, ids))", "guideState(raw, ids, null, guideFlags())")
     yield "TS6", "any query", _mut(js, "if (profileBar.key !== vxQuery(ids, prof).toString() || !profileBar.data", "if (!profileBar.data")
     yield "TS6", "no redraw", _mut(js, "this.data = d; this.render(); guideCardRefresh();", "this.data = d; this.render();")
     yield "TS6", "reo read", _mut(js, "if (!profileReady(raw) || isReo(raw) || !ids.length) return null;\n  const prof = vxProfile(raw);\n  if (profileBar.key",
