@@ -1019,3 +1019,8 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   figure and the zone are is said once, under the lists. 2) Under the 3114: « Sourd ou malentendant : en cas d'urgence, contactez le 114 par SMS. » 3) The help page's last line:
   « Sauf pour les numéros d'urgence, les horaires changent pendant l'année ». 4) A sentence, with the official link, on the housing aid that the 2027 finance law removes for some
   students over 20 from 1 September 2027, its decree still to come (with the next data rebuild, which brings the official page's new text).
+
+- **2 January 2027, the 20 core PRs delivered in a loop, Codex the only outside reviewer.** Owner: « Oui, fusionne #456, allège les règles et lance la boucle », then, on the
+  review step: « Pour l'etape 3 codex est utilisé dans la CI github. Considéré que juste cela serait possible. Assure toi d valider cela toi-même ». One PR at a time:
+  coded from its sheet, tested here, one push, Codex, checked and scored by the leading session, merged on a green `test` and 85 or more. **It reverses the two
+  auditors of 1 January 2027**; the score, the immediate refusals and the owner's look at the captures of 17.3 stay. The rule files are cut by subject, word for word.

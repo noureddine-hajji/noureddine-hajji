@@ -14,7 +14,8 @@ détaillées restent hors du dépôt ; ce fichier donne la liste, l'ordre et les
 
 ## La porte : 85 sur 100
 
-Deux relecteurs indépendants du codeur notent le brouillon ; la note la plus basse compte. Chaque critère doit atteindre 70 % de ses points, sans défaut majeur
+Codex relit le brouillon sur GitHub ; la session qui mène vérifie et note elle-même, sur le résultat réel (propriétaire, 2 janvier 2027 ; avant : deux
+relecteurs indépendants). Chaque critère doit atteindre 70 % de ses points, sans défaut majeur
 ouvert. Une note sous 85 revient au codeur, deux fois au plus, puis la question va au propriétaire.
 
 | Critère | Points |
