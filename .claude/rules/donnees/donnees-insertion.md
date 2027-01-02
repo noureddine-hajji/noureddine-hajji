@@ -8,6 +8,8 @@ paths:
   - "suptracker/suptracker/cereq.py"
   - "suptracker/scripts/redteam_salaires.py"
   - "suptracker/tests/test_salaires.py"
+  - "suptracker/suptracker/metiers.py"
+  - "suptracker/suptracker/poursuite.py"
 ---
 
 # Success, gateways, insertion, graduates' pay

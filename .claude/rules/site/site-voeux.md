@@ -20,6 +20,7 @@ paths:
   - "suptracker/tests/test_tour4.py"
   - "suptracker/scripts/redteam_unepage.py"
   - "suptracker/tests/test_unepage.py"
+  - "suptracker/suptracker/apprentissage.py"
 ---
 
 # Mes vœux, Plan B, Compléter, the guide, the one-page list

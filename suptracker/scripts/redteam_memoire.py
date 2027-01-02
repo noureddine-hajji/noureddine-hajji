@@ -8,7 +8,7 @@ when Claude Code reads or edits a file their `paths` frontmatter names. Red team
   MM3 every rule (a top-level « - ** » bullet) is written exactly once across the memory
   MM4 no red team or test reads CLAUDE.md directly: every reader goes through `memoire`
   MM5 `memoire.texte()` = CLAUDE.md then every rule file (independent re-read), and every package module a rule file names is in
-      its `paths` (the rule loads with the module it is about)
+      its `paths` (the rule loads with the module it is about); a module of an index comes with a subject file that names it
   MM6 mutation test: each seeded bug is caught
   MM7 the constitution (owner 2026-12-19): CLAUDE.md is short (< 15,000 characters), names the decisions journal and keeps the
       working rules every session needs (one subject per PR, at most two Codex rounds, a rule that matters is a test); the
@@ -140,7 +140,29 @@ def mm5(c: Ctx):
                 orphan.append((Path(name).name, m))
     # a module named by robustesse rules only as a neighbour (carte, parcours, poursuite) has its own domain file
     orphan = [o for o in orphan if not (o[0].startswith("robustesse") and o[1] in {"carte", "parcours", "poursuite"})]
+    orphan += non_charges(c)
     return c.texte == own and not orphan, f"texte equal to the files: {c.texte == own}; named modules outside paths {orphan[:5]}"
+
+
+def nomme(stem: str, body: str) -> bool:
+    """A rule names a module by its file (`voies.py`) or by something in it (`voies.ligne`), not as a piece of a path."""
+    return bool(re.search(rf"(?<![\w/.]){stem}\.(?!md\b)[a-zA-Z_]", body))
+
+
+def non_charges(c: Ctx) -> list:
+    """Codex, PR #459: a module of an index that subject files of its domain write about, and that none of them loads with."""
+    out = []
+    for idx, text in c.rules.items():
+        if index_of(idx):
+            continue
+        sujets = [(frontmatter(t)[0] or {}, frontmatter(t)[1]) for k, t in c.rules.items() if index_of(k) == idx]
+        for f in (frontmatter(text)[0] or {}).get("paths") or []:
+            if "*" in f or not f.endswith(".py") or "/redteam_" in f or "/tests/" in f:
+                continue
+            parlent = [fm.get("paths") or [] for fm, body in sujets if nomme(Path(f).stem, body)]
+            if parlent and not any(glob_match(g, f) for paths in parlent for g in paths):
+                out.append((Path(idx).name, Path(f).name))
+    return out
 
 
 @check("MM7 the constitution: CLAUDE.md short, names the journal, keeps the working rules; the journal exists and is read")
@@ -229,6 +251,12 @@ def mm6(c: Ctx):
         drop = f'  - "suptracker/suptracker/{named[0]}.py"\n'
         x.rules[k] = x.rules[k].replace(drop, "", 1)
     mutants.append(("a named module left out of its rule file's paths", m_orphan, "MM5"))
+
+    def m_sans_regle(x):
+        for k in x.rules:
+            if index_of(k):
+                x.rules[k] = x.rules[k].replace('  - "suptracker/suptracker/voies.py"\n', "", 1)
+    mutants.append(("a module whose own rule no longer loads with it", m_sans_regle, "MM5"))
 
     def m_long(x):
         x.core = x.core + "y" * SHORT

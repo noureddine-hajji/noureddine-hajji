@@ -15,6 +15,8 @@ paths:
   - "suptracker/tests/test_pages_publiques.py"
   - "suptracker/scripts/redteam_projet.py"
   - "suptracker/tests/test_projet.py"
+  - "suptracker/suptracker/config.py"
+  - "suptracker/scripts/calendrier_fetch.py"
 ---
 
 # Calendar, shared list, kit, projects, after 1 June
