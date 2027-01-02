@@ -71,6 +71,7 @@ def test_missing_table_keeps_a_published_observation(con):
 
 @pytest.mark.skipif(not DB.exists(), reason="real warehouse not present")
 def test_real_warehouse_preserves_eligible_published_figures():
+    observee.reset()            # what it keeps may come from the synthetic warehouse of an earlier test of this worker
     with duckdb.connect(str(DB), read_only=True) as db:
         rows = db.execute("""
             SELECT cod_aff_form, fili, fil_lib_voe_acc, form_lib_voe_acc
