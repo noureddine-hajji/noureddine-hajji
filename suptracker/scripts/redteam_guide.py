@@ -49,7 +49,7 @@ NAMES = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "MENTION_CODES", "BA
          "localAverage", "moyenneText", "MENTION_SHORT", "SPE_SHORT", "speName", "vxProfile", "REO_LABEL", "isReo", "vxQuery", "profileLine", "ICO",
          "ICONS", "erf", "withinBand", "ZONE_RULES", "MIN_BOUNDS_N", "VX_SITUATED", "wilsonCI", "zoneOf", "isNum", "classifyZone",
          "seriesPos", "lecAt", "isLarge", "lire", "presSeuilDe", "FIAB_ZONES", "tauxZone", "relireVue", "presSeuil", "sautDe", "fiabiliteOf", "lectureOf", "readList", "voeuxLocal",
-         "SMALL_COHORT", "solideDef", "RUPT_TAUX", "ruptureOf", "solideNote", "GUIDE_STEPS", "guideCount", "GUIDE_STATUT", "profileReady", "guideState", "guideFlags", "guideHtml", "viewGuide", "guideBarLecture", "guideCard")
+         "SMALL_COHORT", "solideDef", "RUPT_TAUX", "ruptureOf", "solideNote", "GUIDE_STEPS", "guideCount", "GUIDE_STATUT", "profileReady", "guideState", "guideFlags", "guideHtml", "viewGuide", "guideBarLecture", "guideBarTache", "guideCard")
 HARNESS = r"""
 let STORE = {}, CALLS = [], API = {}, $view = { innerHTML: "", dataset: {} }, IDS = [], JV = null;
 let guideSeq = 0;                                                       // app.js: the guide's per-visit counter
@@ -57,6 +57,7 @@ const store = { get: (k, d) => (k in STORE ? STORE[k] : d), set: (k, v) => { STO
 const VOEUX_PARCOURSUP_MAX = 10;
 const voeux = { MAX: 30, get: () => IDS.slice() };
 const profileBar = { key: "", data: null };
+const tacheAire = () => null, aireSolides = async () => null;      // sprint 13.1: their own checks, redteam_alerte_voeux.py AV9 and AV10
 async function api(u) { CALLS.push(u); const f = API.fn; if (!f) throw new Error("no api"); return f(u); }
 """
 

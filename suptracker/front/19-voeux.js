@@ -250,11 +250,12 @@ async function viewVoeux() {
     det.addEventListener("toggle", () => { if (det.open && !det.dataset.lu) { det.dataset.lu = "1"; loadCompleter(`${qs}&plus=true`, marker, rate, false, prof); } });
   }
   bindVxAgir();
+  if (L.messages.some((m) => m.code === "aucune_securite" || m.code === "filet_ouvert")) vxAireRelire(L, d.voeux, prof, marker, qs);
   vxLimitesFill(d.voeux);
   // its own reading of the calendar: the checklist below may fail while the calendar answers (Codex, PR 388)
   if (haut) calLoad().then((cal) => { if ($view.dataset.rendered === marker) plusHautClos(cal, localIso()); }, () => {});
   loadVerifier(ids, marker, { noms: vxNoms(d.voeux.filter((v) => v.status !== "absente")),
-    securite: verifSecurite(L) });
+    securite: verifSecurite(L), tache: () => tacheAire(L, d.voeux, vxProfile(prof)) });
   // PR 1.2b (owner, 2026-11-29): the site's success indicator, oui / non only, the server keeps the first of the day
   track("liste", { sure: L.securite_sure > 0 });
   loadJpoListe(ids, marker);
@@ -494,6 +495,7 @@ function placesPrioNote(vx, given, court) {
   if (court) return `<span class="no-print"> Fiches Parcoursup : « ${esc(P.txt)} »</span>`;
   return ` Les fiches Parcoursup le disent : « ${esc(P.txt)} » Le pourcentage fixé pour chaque ${esc(P.fili)} est écrit sur sa fiche, par exemple <a href="${esc(v.fiche_url)}" target="_blank" rel="noopener">${esc(v.etablissement || "la fiche")} ↗</a>.`;
 }
+const vxPeuCause = (n) => `Nous n'avons pas assez de chiffres publiés pour votre bac pour dire solide${n > 1 ? "s" : ""} ${n > 1 ? `${fmt(n)} de vos vœux` : "un de vos vœux"}. Votre liste n'est pas en cause.`;
 const vxPeuTxt = (n) => `Votre liste compte ${fmt(n)} vœu${n > 1 ? "x" : ""} de sécurité au taux élevé, mais nous n'avons pas assez de chiffres publiés pour votre bac pour ${n > 1 ? "les" : "le"} dire solide${n > 1 ? "s" : ""}. Votre liste n'est pas en cause : par prudence, ajoutez-en ${n > 1 ? "d'autres" : "un autre"}. Parlez-en aussi à votre professeur principal.`;
 // sprint 13.1 (audit 12: a block of 160 to 230 words, the reasons of the student's own vœux lost in a list of seven): the box says the fact,
 // one action and who to talk to; the rest is under « Pourquoi ? », closed: first the reason of each vœu, the very one its row gives
@@ -521,13 +523,13 @@ function vxRaisons(vx, prof) {
   }
   return out;
 }
-function vxPourquoi(L, vx, alerte) {
+function vxPourquoi(L, vx, alerte, plus) {
   const R = ZONE_RULES, p = store.get("profile", null), prof = p && typeof p === "object" && !Array.isArray(p) ? vxProfile(p) : null, serie = prof ? prof.serie : "bg";
   const raisons = prof ? vxRaisons(vx, prof) : [], sec = (L.zones.securite || 0) > 0;
   const siens = !sec ? (alerte ? "<p>Aucune formation de votre liste n'est un vœu de sécurité pour votre profil. « Pourquoi cette zone ? », à côté de chaque formation, dit ce qui manque.</p>" : "")
     : `<p>Vos vœux de sécurité ont une fiabilité moyenne ou faible : ils ne comptent donc pas comme solides.</p>${raisons.length ? `<ul>${raisons.map(([nom, ks]) => `<li><strong>${esc(nom)}</strong> : ${esc(ks.map((k, i) => VX_RAISON[k](serie).replace(/^./, (c) => (i ? c.toUpperCase() : c))).join(". "))}.</li>`).join("")}</ul>` : ""}`;
   const general = sec ? `<p>En général, une sécurité n'est pas solide pour une de ces raisons :</p><ul><li>un taux sous ${fmt(R.solide_access)} % ;</li><li>entre ${fmt(R.solide_access)} et ${fmt(R.mesure_access)} %, nous n'avons pas la preuve que des taux comparables tiennent un an après ;</li><li>des chiffres qui hésitent ou des taux comparables qui ont peu tenu ;</li><li>peu d'admis de votre bac, ou une seule campagne ;</li><li>un chiffre qui n'est pas celui de votre propre série ;</li><li>une limite pour les candidats d'un autre secteur.</li></ul>` : "";
-  const notes = [siens, alerte ? "<p>Nous cherchons une formation où les admis ressemblent à votre profil et où le taux d'accès est élevé.</p>" : "",
+  const notes = [siens, plus || "", alerte ? "<p>Nous cherchons une formation où les admis ressemblent à votre profil et où le taux d'accès est élevé.</p>" : "",
     ...(alerte ? [esc(ouvertPasFilet(L, vx)), placesPrioNote(vx), vxSansMentionNote(), vxVoieNote()].map((t) => (t.trim() ? `<p>${t.trim()}</p>` : "")) : []), general].join("");
   return notes ? `<details class="vx-pourquoi"><summary>Pourquoi&nbsp;?</summary>${notes}</details>` : "";
 }
@@ -537,13 +539,247 @@ function vxAgir() {
   const p = store.get("profile", null);
   return vxVoieNote() ? `<a class="btnlink" href="#/profil">Indiquer ma ${p.serie === "bp" ? "spécialité" : "série"}</a>` : '<button type="button" class="btn-sec" data-vx-agir>Voir des vœux plus sûrs</button>';
 }
+// sprint 13.1, second part (owner, 1 January 2027): where solid sécurités are almost absent around the student (fewer than AIRE_PEU in
+// the 50 km of their town AND their académie taken together, every filière, fee-charging schools left out) and « Compléter ma liste » has none near
+// them to offer, « ajoutez-en une » is a task many cannot do. It becomes « gardez au moins AIRE_GARDE vœux de sécurité à confirmer », and is
+// done then. One solid suggestion near = the usual alert stays. No zone, threshold or « solide » moves
+const AIRE_PEU = 5, AIRE_GARDE = 2;
+const aireLieu = (home, acad) => (home ? { autour: { lat: home.lat, lon: home.lon, km: CARTE_KM_DEFAULT } } : acad ? { lieu: { t: "acad", v: acad } } : null);
+// the layer does not carry the vœu multiple: in these families one speciality is one vœu for the whole country (multiples.py)
+const AIRE_MULTIPLE = /^(?:BTS|BUT|DCG|CPGE|Formations (?:d'art et de design|du travail social)$)/;
+const aireVoeu = (f) => (AIRE_MULTIPLE.test(f.diplome || "") ? { voeu_multiple: { session: "", nom: f.diplome, formation: f.diplome === "CPGE ECG" ? "" : f.groupe || "" } } : {});
+// pure: the académie counted with the 50 km: the student's own, else the one of the formation nearest to their town
+function aireAcad(rows, home, acad) {
+  let a = acad, pres = 1e9;
+  if (!a && home) for (const f of rows) { const km = f.lat != null && f.academie ? haversineKm(home.lat, home.lon, f.lat, f.lon) : 1e9; if (km < pres) { pres = km; a = f.academie; } }
+  return a;
+}
+// pure: what stands around: the 50 km and the académie together, one of both counted once. A town without an académie takes the one of the
+// nearest formation: 50 km alone said « un seul » in Saint-Malo, where the académie holds 114. n: solid; a: solid in the académie given; d, e: the
+// ones of n and of a taught entirely at a distance; c: to confirm; o: « accès très ouvert »; both counted in Parcoursup vœux, without the ones
+// the list does not count either (aireGardes); f: of any kind, in the whole of France
+function aireAutour(lues, rows, home, acad) {
+  const a = aireAcad(rows, home, acad), publics = lues.filter(([f]) => f.statut !== "prive"), dans = (f, x) => carteCommon(f, { lieu: null, autour: null, ...x });
+  const lieux = [home && aireLieu(home, ""), a && aireLieu(null, a)].filter(Boolean), pres = publics.filter(([f]) => lieux.some((x) => dans(f, x)));
+  const de = (k) => vxCompte(pres.filter(([, z, ecarte]) => z === k && !ecarte).map(([f]) => aireVoeu(f))), loin = (l) => l.filter(([f]) => f.distance === "totale").length;
+  const n = pres.filter(([, z]) => z === "securite"), ici = acad ? n.filter(([f]) => dans(f, aireLieu(null, acad))) : [];
+  return { n: n.length, a: ici.length, d: loin(n), e: loin(ici), c: de("confirmer"), o: de("ouvert"), f: publics.length };
+}
+// the profile and the place the count was made for, as a number: the browser keeps the count, never a second copy of the profile
+function aireCle(prof) {
+  const h = villeDepart(), t = JSON.stringify([prof.serie, prof.spe1, prof.spe2, prof.voie, prof.mention, prof.moyenne, prof.academie, h && [h.lat, h.lon]]);
+  let n = 5381;
+  for (let i = 0; i < t.length; i++) n = (n * 33 + t.charCodeAt(i)) >>> 0;
+  return n;
+}
+const aireCodes = (vx) => (vx || []).filter(Boolean).map((v) => String(v.cod_aff_form));
+// kept: k the profile's number, n a d e c o f the counts, j their day, l the vœux for which no solid suggestion stands near (a vœu removed adds none)
+function aireGardee(prof) {
+  const x = store.get("aireSolides", null);
+  return x && typeof x === "object" && ["n", "a", "d", "e", "c", "o", "f"].every((c) => Number.isInteger(x[c]) && x[c] >= 0) && Array.isArray(x.l) && x.k === aireCle(prof) ? x : null;
+}
+// one solid suggestion near the student in « Compléter ma liste », fee-charging schools left out: the card's own request, asked once
+async function cpSolidePres(qs, prof) {
+  const q = new URLSearchParams(qs), local = lectureOf(prof).g !== null;
+  q.set("paid", "0");
+  if (local) q.set("pool", "true");
+  const d0 = await apiKept(`/api/voeux/completer?${q}`), d = local ? completerLocal(d0, prof, prof.academie || null) : d0;
+  return !d.needed || d.filieres.some((g) => cpSplit(g.formations).proches.length);
+}
+// the suggestions first: the layer and the zones (600 KB) are read only when there is none near, once a day for a profile
+async function aireSolides(prof, vx, qs) {
+  const home = villeDepart(), acad = carteAcadDe(prof), k = aireCle(prof), j = localIso(), l = aireCodes(vx), x = aireGardee(prof), lu = x && x.j === j ? x : null;
+  if ((!home && !acad) || (navigator.connection && navigator.connection.saveData)) return;
+  if (lu && (lu.n >= AIRE_PEU || l.every((c) => lu.l.includes(c)))) return;
+  if (await cpSolidePres(qs, prof)) { store.set("aireSolides", { n: -1, ...lu, k, j, l: [] }); return; }
+  const N = lu || await aireLire(prof).then(({ rows, lues }) => aireAutour(lues, rows, home, acad));
+  store.set("aireSolides", { ...N, k, j, l });
+}
+// what the list already keeps: its sécurités to confirm and, for a bac général, the « accès très ouvert » that serve as a net (voeux.filet).
+// All in Parcoursup vœux (vxCompte): two BTS of one vœu multiple are one. What cannot lift an alert is set apart, each vœu once: petits, fewer
+// than five pupils of the bac went there in the end; secteur, the fiche limits the candidates of another secteur, and the student is one;
+// inconnus, the same limit while the student has not given an académie: nobody knows yet, so it is asked, never supposed
+function aireGardes(L, vx, acad) {
+  const nets = new Set((L.filets_codes || []).map(String)), la = (vx || []).filter((v) => v && !v.absente_carte), sec = la.filter((v) => v.zone === "securite" && (v.uncertain || v.small_cohort));
+  const motif = (v) => (v.small_cohort ? "petits" : v.plafond && v.hors_secteur ? "secteur" : v.plafond && !acad ? "inconnus" : ""), de = (m) => sec.filter((v) => motif(v) === m);
+  let lus = [...de(""), ...la.filter((v) => v.zone === "ouvert" && nets.has(String(v.cod_aff_form)))];
+  const n = vxCompte(lus), garde = vxCompte(de("")), g = { sec: garde, ouv: n - garde, meme: lus.length > n, n };
+  for (const m of ["petits", "secteur", "inconnus"]) { const k = vxCompte(lus); lus = [...lus, ...de(m)]; g[m] = vxCompte(lus) - k; }
+  return g;
+}
+// null = the usual task (a solid sécurité in the list, or near in the suggestions; an area that holds some; a count not made; a series still to say).
+// etat: what can really be done. « lieu »: neither a town nor an académie, so nothing can be counted; « faite »: two are kept; « academie »: not given,
+// and a bac général has no very open licence before, nor anyone a vœu whose fiche limits the other secteurs; « deux »: the area holds two;
+// « solide »: it holds fewer than two to confirm, but a solid one; « peu »: neither; « rien »: none in France
+function tacheAire(L, vx, prof) {
+  if (!L || L.securite_sure || isReo(prof) || (prof.serie !== "bg" && !prof.voie)) return null;
+  const bg = prof.serie === "bg", x = aireGardee(prof);
+  if (!prof.academie && !villeDepart()) return { ...aireGardes(L, vx, ""), gen: bg, aire: 0, acad: 0, etat: "lieu", faite: false };
+  if (!x || x.n >= AIRE_PEU) return null;
+  const g = aireGardes(L, vx, prof.academie), lus = (vx || []).filter((v) => v && x.l.includes(String(v.cod_aff_form)));
+  // a vœu just added, for which no suggestion was looked for yet: a step that was done stays done until the list is read again
+  if (lus.length < aireCodes(vx).length && aireGardes(L, lus, prof.academie).n < AIRE_GARDE) return null;
+  const acad = carteAcadDe(prof), km = `à moins de ${fmt(CARTE_KM_DEFAULT)} km de votre ville`;
+  const etat = g.n >= AIRE_GARDE ? "faite" : !prof.academie && (bg || g.inconnus) ? "academie" : !x.f ? "rien" : x.c + x.o >= AIRE_GARDE ? "deux" : x.n ? "solide" : "peu";
+  return { ...g, gen: bg, aire: x.n, loin: x.d, acad: x.a, acadLoin: x.e, etat, faite: etat === "faite", ou: !villeDepart() ? "Dans votre académie" : acad ? `Dans votre académie ou ${km}` : `À moins${km.slice(7)} ou dans l'académie la plus proche` };
+}
+// a count of solid ones says how many are taught entirely at a distance: for many students it is no choice near home
+const aireLoin = (n, loin, tous) => (!loin ? "" : ` (${n === 1 ? "" : loin >= n ? `${tous} ` : `dont ${fmt(loin)} `}entièrement à distance)`);
+const tacheAireDit = (T) => `${T.ou}, nous n'en trouvons ${T.aire > 1 ? `que ${fmt(T.aire)}` : T.aire ? "qu'un seul" : "aucun"} pour vous${aireLoin(T.aire, T.loin, "tous")}, hors établissements privés payants.`;
+const tacheAireGardes = (T) => [T.sec ? `${fmt(T.sec)} vœu${T.sec > 1 ? "x" : ""} de sécurité à confirmer` : "", T.ouv ? `${fmt(T.ouv)} accès très ouvert${T.ouv > 1 ? "s" : ""}` : ""].filter(Boolean).join(" et ");
+// the ones of the list that do not count among the two, and why
+const tacheAireEcartes = (T) => {
+  const k = T.petits + T.secteur, un = k === 1;
+  return `${un ? "Un de vos vœux de sécurité ne compte" : `${fmt(k)} de vos vœux de sécurité ne comptent`} pas ici : ${!T.secteur ? SMALL_COHORT_TXT : T.petits ? `${SMALL_COHORT_TXT}, ou leur fiche limite les candidats d'autres académies`
+    : `${un ? "sa fiche limite" : "leurs fiches limitent"} la part des candidats d'autres académies, dont la vôtre`}.`;
+};
+const tacheAireInconnus = (T) => `${T.inconnus > 1 ? `les fiches de ${fmt(T.inconnus)} de vos vœux limitent` : "la fiche d'un de vos vœux limite"} la part des candidats d'un autre secteur`;
+// two lycées of one vœu multiple and nothing else kept: the box itself says why one vœu is missing
+const tacheAireMeme = (T) => T.etat === "deux" && T.meme && !(T.petits + T.secteur);
+// for a bac général the « accès très ouvert » is a net (voeux.filet): at the rattrapage it is often the only one the académie holds
+const tacheAireQuoi = (T, dit) => `au moins deux vœux de sécurité à confirmer${dit ? " (fiabilité moyenne ou faible)" : ""}${T.gen ? " ou à l'accès très ouvert" : ""}`;
+const TACHE_PARLER = "Parlez-en à votre professeur principal ou à un CIO : ils peuvent vous aider à élargir votre liste.";
+// what is asked for, by what can be done; never two where the area holds fewer, never a search where France holds none
+const TACHE_DIT = {
+  faite: (T) => [tacheAireDit(T), "Parlez-en à votre professeur principal."],
+  lieu: () => ["Indiquez d'abord votre académie : nous pourrons alors chercher des vœux plus sûrs autour de vous.", "Parlez-en aussi à votre professeur principal."],
+  academie: (T) => [`Indiquez d'abord votre académie : ${T.inconnus ? tacheAireInconnus(T) : "certaines licences à l'accès très ouvert pourront compter parmi vos vœux plus sûrs"}.`, "Parlez-en aussi à votre professeur principal."],
+  deux: (T) => [T.petits + T.secteur ? tacheAireEcartes(T) : tacheAireMeme(T) ? "Vos formations de sécurité comptent pour un seul vœu : c'est la même spécialité, dans plusieurs établissements." : tacheAireDit(T), `Gardez ${tacheAireQuoi(T, true)}, et parlez-en à votre professeur principal.`],
+  solide: (T) => [tacheAireDit(T), `${T.aire > 1 ? "Si l'un d'eux vous intéresse" : "S'il vous intéresse"}, ajoutez-le, et parlez-en à votre professeur principal.`],
+  peu: (T) => [`${T.ou}, nous trouvons trop peu de vœux de sécurité pour vous, même à confirmer, hors établissements privés payants.`, TACHE_PARLER],
+  rien: () => ["Dans toute la France, nous ne trouvons aucune sécurité pour votre profil, même à confirmer, hors établissements privés payants.", TACHE_PARLER],
+};
+const tacheAireTxt = (T) => [T.faite ? `Votre liste garde ${tacheAireGardes(T)}, mais aucun vœu de sécurité solide.` : "Aucun vœu de sécurité solide dans votre liste.", ...TACHE_DIT[T.etat](T)].join(" ");
+// the guide's step: where nothing more can be added around the student, it is a talk, which the site cannot tick
+const tacheAireHors = (T) => T.etat === "peu" || T.etat === "rien";
+// the step starts where the student must go first: « Mon profil » while the académie is what is missing
+const tacheAireProfil = (T) => T.etat === "academie" || (T.etat === "lieu" && T.gen);
+const tacheAireTitre = (T) => (tacheAireHors(T) ? "Parler de ma liste à mon professeur principal ou à un CIO" : tacheAireProfil(T) ? "Indiquer mon académie pour trouver des vœux plus sûrs" : T.etat === "solide" || T.etat === "lieu" ? "" : `Garder ${tacheAireQuoi(T)}`);
+const TACHE_AIDE = '<a class="btnlink" href="#/info/aide">Trouver à qui en parler</a>';
+// the one action of the task; done: only the solid ones of the académie, when it holds some. The sentence above has said how many are at a distance:
+// the button says it again only when its own number is another one (a town whose 50 km hold solid ones of elsewhere)
+const tacheAireAgir = (T) => (T.etat === "academie" || T.etat === "lieu" ? CP_ACAD : T.etat === "rien" ? TACHE_AIDE
+  : T.acad && (T.faite || T.etat === "solide") ? `<button type="button" class="btn-sec" data-vx-solides>Voir ${T.acad > 1 ? `les ${fmt(T.acad)} vœux solides` : "le vœu solide"} de mon académie${T.acad === T.aire ? "" : aireLoin(T.acad, T.acadLoin, "tous")}</button>` : T.faite ? "" : vxAgir());
+// what the fold of the task says first: the place, the suggestions, the vœux that do not count, the very open licence
+function tacheAirePli(T, peu) {
+  const mien = T.aire > 1 ? "l'une d'elles vous intéresse, elle" : "elle vous intéresse, elle";
+  const autour = T.etat === "rien" ? "" : T.etat === "lieu" ? "« Compléter ma liste », sur la page « Mes vœux », en cherche déjà dans les filières de vos vœux."
+    : `Autour de vous, hors établissements privés payants, il ${T.aire > 1 ? `y a moins de ${fmt(AIRE_PEU)} sécurités solides` : T.aire ? "n'y a qu'une sécurité solide" : "n'y a aucune sécurité solide"}${aireLoin(T.aire, T.loin, "toutes")}, toutes filières réunies.${T.aire ? ` Si ${mien} reste un choix plus sûr.` : ""} Dans les filières de vos vœux, « Compléter ma liste » n'en trouve aucune près de vous.`;
+  const inconnus = T.inconnus && T.etat !== "academie" ? `Pour l'instant, ${tacheAireInconnus(T)}. Indiquez votre académie pour savoir si cette limite vous concerne.` : "";
+  // « ne compte pas ici » only under a box that counted them: two kept (the box that asks for two says it itself)
+  return [autour, T.petits + T.secteur && T.faite ? `${tacheAireEcartes(T)}${T.secteur ? "" : " C'est trop peu d'élèves pour s'y fier."}` : "", inconnus,
+    T.meme && (T.faite || T.etat === "deux") && !tacheAireMeme(T) ? "Plusieurs établissements d'un même BTS, d'un même BUT ou d'une même prépa comptent pour un seul vœu." : "",
+    T.gen && (T.faite || T.etat === "deux") ? "Une licence à l'accès très ouvert compte aussi parmi les deux quand elle sert de filet. « Pourquoi cette zone ? », à côté de chaque formation, le dit. Ce repère décrit l'entrée, pas la réussite en première année." : "",
+    peu ? vxPeuCause(peu) : ""].filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("");
+}
 function vxAlerte(L, vx, peu) {
+  const p = store.get("profile", null), T = p && typeof p === "object" && !Array.isArray(p) ? tacheAire(L, vx, vxProfile(p)) : null;
+  vxTache = T;
+  if (T) {
+    const agir = tacheAireAgir(T), geste = agir ? `<p class="vx-agir no-print">${agir}</p>` : "";
+    const pli = vxPourquoi(L, vx, true, tacheAirePli(T, peu));
+    return T.faite ? `<div class="info vx-garde"><p>${esc(tacheAireTxt(T))}</p>${geste}${pli}</div>`
+      : `<div class="warn vx-alert"><div class="vx-al"><p>${esc(tacheAireTxt(T)).replace(/^Aucun[^.]*\./, "<strong>$&</strong>")}</p>${geste}${pli}</div></div>`;
+  }
   const txt = vxVoieNote() && !peu ? VX_VOIE_TXT(store.get("profile", null).serie) : peu ? vxPeuTxt(peu) : VX_MSG.aucune_securite;
   return `<div class="warn vx-alert"><div class="vx-al"><p>${esc(txt).replace(/^Aucun[^.]*\./, "<strong>$&</strong>")}</p><p class="vx-agir no-print">${vxAgir()}</p>${vxPourquoi(L, vx, true)}</div></div>`;
 }
 const VX_VOIE_TXT = (serie) => `Aucun vœu de sécurité solide dans votre liste. Indiquez d'abord votre ${serie === "bp" ? "spécialité de bac pro" : "série"} : nous pourrons en reconnaître plus. Parlez-en aussi à votre professeur principal.`;
+// one net and nothing else kept: the guide asks for two, so does this box
+function vxFilet(L, vx) {
+  const p = store.get("profile", null), T = p && typeof p === "object" && !Array.isArray(p) ? tacheAire(L, vx, vxProfile(p)) : null;
+  vxTache = T;
+  return `<div class="info vx-filet"><span>${esc(filetTxt(L, vx))}${T && T.etat === "deux" ? `${T.petits + T.secteur ? ` ${esc(tacheAireEcartes(T))}` : ""} Gardez-en au moins un deuxième : un vœu de sécurité à confirmer ou un autre accès très ouvert.` : ""}</span>${vxPourquoi(L, vx, false)}</div>`;
+}
+// beside the button of « Compléter ma liste »: it counts the formations to confirm it opens, the task only the vœux that can be one of the two
+// (48 and 19 in Clermont-Ferrand). Said there, in one sentence, while the box asks for two and the two numbers differ
+let vxTache = null, cpReste = null;      // the task the box was last drawn for; what the button counts (aireReste)
+// pure: why some of them do not count
+const aireResteCause = (R, un) => {
+  const s = un ? "" : "nt", dit = [R.petits ? `${un ? "a" : "ont"} trop peu d'élèves de votre bac` : "", R.secteur ? `limite${s} les candidats d'autres académies` : "", R.meme ? `double${s} un autre vœu` : ""].filter(Boolean);
+  return dit.length > 1 ? `${dit.slice(0, -1).join(", ")} ou ${dit[dit.length - 1]}` : dit[0];
+};
+// pure: fewer than two count near the town, and the académie (R.ici) holds some: the sentence says how many, never a dead end
+const aireResteMene = (R) => !!(R && R.ici && R.ici.n + R.ici.o && (R.plusieurs || R.n + R.o < AIRE_GARDE));
+const aireResteOuverts = (o) => `${fmt(o)} accès très ouvert${o > 1 ? "s" : ""}`;
+// « 15 des 58 »: the page that opens shows them all. `seule`: no sentence before it, so the reasons stand here
+const aireResteIci = (R, seule) => {
+  const { m, n, o } = R.ici, ou = R.proche ? "l'académie la plus proche" : "votre académie", un = m - n === 1;
+  const sec = n ? `${fmt(n)} ${m > n ? `des ${fmt(m)} sécurités` : `sécurité${n > 1 ? "s" : ""}`} à confirmer` : "";
+  const dit = `${[sec, o ? aireResteOuverts(o) : ""].filter(Boolean).join(" et ")} compte${n + o > 1 ? "nt" : ""}`;
+  return seule ? `Pour les deux à garder, ${dit} dans ${ou}.${m > n ? ` ${un ? (n ? "L'autre" : "Celle à confirmer") : n ? "Les autres" : "Celles à confirmer"} ${aireResteCause(R.ici, un)}.` : ""}` : `Dans ${ou}, ${dit}.`;
+};
+// pure: R.plusieurs: the buttons of several places, each with its own number. The reasons of the student's own académie first, the ones found only elsewhere apart
+function aireResteLieux(R) {
+  const I = R.ici, ici = I ? I.m - I.n : 0, x = R.m - R.n, hors = "Hors de votre académie, ", ne = (un) => `ne compte${un ? "" : "nt"} pas parmi les deux à garder`;
+  if (x < 1) return "";
+  if (I && !ici) return `${hors}${x === 1 ? "l'une d'elles" : "certaines"} ${ne(x === 1)}. Elle${x === 1 ? "" : "s"} ${aireResteCause(R, x === 1)}.`;
+  const S = I || R, un = S.m - S.n === 1, E = I ? { petits: I.petits ? 0 : R.petits, secteur: I.secteur ? 0 : R.secteur, meme: I.meme ? 0 : R.meme } : {}, e = I ? E.petits + E.secteur + E.meme : 0;
+  return [`${un ? "L'une d'elles" : "Certaines"} ${ne(un)} : elle${un ? "" : "s"} ${aireResteCause(S, un)}.`, aireResteMene(R) ? aireResteIci(R) : "", e ? `${hors}${e === 1 ? "une autre" : "certaines"} ${aireResteCause(E, e === 1)}.` : ""].filter(Boolean).join(" ");
+}
+function aireResteTxt(R) {
+  const x = R ? R.m - R.n : 0, un = x === 1, mene = aireResteMene(R);
+  if (R && R.plusieurs) return aireResteLieux(R);
+  if (x < 1) return mene ? aireResteIci(R, true) : "";
+  const n = R.n ? `${fmt(R.n)} des ${fmt(R.m)} à confirmer compte${R.n > 1 ? "nt" : ""}` : R.m > 1 ? `aucune des ${fmt(R.m)} à confirmer ne compte` : "la sécurité à confirmer ne compte pas";
+  // none or one to confirm counts, but the very open ones make the two: said too, or the button would look useless
+  const suite = mene ? ` ${aireResteIci(R)}` : R.n < AIRE_GARDE && R.o ? ` ${R.n ? "" : "Mais "}${aireResteOuverts(R.o)} compte${R.o > 1 ? "nt" : ""}${R.n ? " aussi" : ""}.` : "";
+  return `Pour les deux à garder, ${n} : ${R.n ? (un ? "l'autre" : "les autres") : un ? "elle" : "elles"} ${aireResteCause(R, un)}.${suite}`;
+}
+function cpResteDire() {
+  const z = document.getElementById("cp-autour"), t = vxTache && vxTache.etat === "deux" && cpReste ? aireResteTxt(cpReste) : "";
+  if (!z) return;
+  let p = z.querySelector("#cp-reste"), a = z.querySelector("#cp-acad");
+  const b = z.querySelector("[data-cp-autour]"), ou = t && aireResteMene(cpReste) ? cpReste.ou : null;      // several places: the académie has its button already
+  if (b) b.setAttribute("aria-describedby", t ? "cp-compte cp-reste" : "cp-compte");
+  if (!ou && a) a.remove();
+  if (!t) { if (p) p.remove(); return; }
+  if (!p) { p = document.createElement("p"); p.id = "cp-reste"; p.className = "small"; z.append(p); }
+  if (p.textContent !== t) p.textContent = t;
+  if (!ou || a) return;
+  a = document.createElement("div"); a.id = "cp-acad";
+  a.innerHTML = `<button type="button" class="btn-sec" aria-describedby="cp-reste">${esc(ou.nom)}</button>`;
+  a.firstElementChild.onclick = () => ouvreProche(ou.lieu, ou.payant);
+  z.append(a);
+}
+// the box that took the place of another one is read out once, politely: the same words are never said again when the list is drawn again
+let vxDit = "";
+function vxBoiteDire(box) {
+  const p = box.querySelector("p, span"), t = p ? p.textContent.trim() : "";
+  if (t && t !== vxDit) { vxDit = t; dire(t); }
+}
+// the area is counted after the page is drawn: the alert, the checklist, the strip and the guide's card are then read again, the fold and the focus kept
+async function vxAireRelire(L, vx, prof, marker, qs) {
+  const p = vxProfile(prof), avant = tacheAire(L, vx, p);
+  try { await aireSolides(p, vx, qs); } catch (_) { return; }
+  const T = tacheAire(L, vx, p), box = $view.querySelector(".vx-read .vx-alert, .vx-read .vx-garde, .vx-read .vx-filet");
+  if ($view.dataset.rendered !== marker || JSON.stringify(avant) === JSON.stringify(T)) return;
+  if (box) {
+    const ouvert = box.querySelector("details[open]"), on = box.contains(document.activeElement), agir = on && document.activeElement.closest(".vx-agir");
+    const t = document.createElement("template"); t.innerHTML = L.filets ? vxFilet(L, vx) : vxAlerte(L, vx, vxPeuPublie(vx));
+    const neuf = t.content.firstElementChild, pli = neuf.querySelector("summary"); box.replaceWith(neuf);
+    if (ouvert && pli) pli.parentElement.open = true;
+    const la = on && ((agir && neuf.querySelector(".vx-agir > *")) || pli);
+    if (la) la.focus({ preventScroll: true });
+    bindVxAgir(); vxBoiteDire(neuf);
+  }
+  const li = $view.querySelector("[data-vf-securite]");
+  if (li && !L.filets) li.innerHTML = T ? vfAireTxt(T) : VF_AUCUNE;
+  cpResteDire(); bandeauRelu(); guideCardRefresh();
+}
+// the strip drawn again with its alert gone or back: the keyboard stays on the link it was on, or on the one before
+function bandeauRelu() {
+  const liens = () => [...document.querySelectorAll("#profile-bar a, #profile-bar button")], i = liens().indexOf(document.activeElement);
+  profileBar.render();
+  if (i >= 0) { const l = liens(); (l[i] || l[l.length - 1]).focus({ preventScroll: true }); }
+}
+const VF_AUCUNE = "Aucun vœu de votre liste n'est une sécurité solide pour votre profil. Voyez « Compléter ma liste » sur cette page.";
+const vfAireTxt = (T) => esc(T.faite ? `Votre liste garde ${tacheAireGardes(T)}, sans sécurité solide. Parlez-en à votre professeur principal.` : tacheAireTxt(T));
 // the suggestions just below; when they hold no solid one, the button that says what the search would open, or the places that hold some
 function bindVxAgir() {
+  // the solid ones of the académie alone: the page that opens holds the very number the button gave
+  const s = $view.querySelector("[data-vx-solides]");
+  if (s) s.onclick = () => ouvreProche({ t: "acad", v: carteAcadDe(vxProfile(store.get("profile", null) || {})), solides: true }, false);
   const b = $view.querySelector("[data-vx-agir]");
   if (!b) return;
   b.onclick = () => {
@@ -557,8 +793,9 @@ function vxMessages(L, phone, vx) {
   // audit 8 eighth pass (Inès M1): the alert is a flex box (its « ! » mark): its words sit in ONE block, so a quote's link never
   // becomes a column of its own; its reason names the reliability the rows show (Inès M2), never only « moins de 10 admis »
   const peu = vxPeuPublie(vx);
-  const one = (m) => (m.code === "aucune_securite" ? vxAlerte(L, vx, peu)
-    : `<div class="${m.niveau === "warn" ? "warn" : "info"}"><span>${esc(m.code === "filet_ouvert" ? filetTxt(L, vx) : VX_MSG[m.code] || "")}${m.code === "hors_carte" && lpsListe(vx) ? ` ${lpsListe(vx)}` : ""}</span>${m.code === "filet_ouvert" ? vxPourquoi(L, vx, false) : ""}</div>`);
+  vxTache = null;      // a list with a solid one draws no such box: nothing of the former list is left
+  const one = (m) => (m.code === "aucune_securite" ? vxAlerte(L, vx, peu) : m.code === "filet_ouvert" ? vxFilet(L, vx)
+    : `<div class="${m.niveau === "warn" ? "warn" : "info"}"><span>${esc(VX_MSG[m.code] || "")}${m.code === "hors_carte" && lpsListe(vx) ? ` ${lpsListe(vx)}` : ""}</span></div>`);
   const open = L.messages.filter((m) => m.niveau === "warn" || m.code === "aucune_securite" || m.code === "filet_ouvert"), info = L.messages.filter((m) => !open.includes(m));
   if (!phone || info.length < 2) return L.messages.map(one).join("");
   return `${open.map(one).join("")}<details class="vx-infos"><summary class="small">${fmt(info.length)} remarques sur votre liste</summary>${info.map(one).join("")}</details>`;
@@ -663,7 +900,8 @@ function verifierCard(ids, f, cal, opts) {
     if (opened) items.push(li(look, `Vos vœux figuraient dans la carte des formations Parcoursup ${esc(f.carte_session)}. Vérifiez-les sur la carte ${esc(nx.campagne)}, ouverte le ${esc(frDate(nx.debut))}.`));
     else items.push(li(ok, `Tous vos vœux figurent dans la carte des formations Parcoursup ${esc(f.carte_session)}.`));
   }
-  if (opts.securite === "aucune") items.push(li(look, `Aucun vœu de votre liste n'est une sécurité solide pour votre profil. ${opts.unePage ? 'La carte « Compléter ma liste » de <a href="#/voeux">Mes vœux</a> en cherche.' : "Voyez « Compléter ma liste » sur cette page."}`));
+  const TA = opts.securite === "aucune" && opts.tache ? opts.tache() : null;
+  if (opts.securite === "aucune") items.push(li(look, `<span data-vf-securite>${TA ? vfAireTxt(TA) : opts.unePage ? `Aucun vœu de votre liste n'est une sécurité solide pour votre profil. La carte « Compléter ma liste » de <a href="#/voeux">Mes vœux</a> en cherche.` : VF_AUCUNE}</span>`));
   else if (opts.securite === "filet") items.push(li(look, "Aucune sécurité solide dans votre liste, mais au moins une licence à l'accès très ouvert sert de filet. Cela décrit l'entrée, pas la réussite en première année."));
   else if (opts.securite === "ok") items.push(li(ok, "Votre liste contient au moins une sécurité solide pour votre profil : un repère tiré des admis passés, pas une promesse d'admission."));
   if (f.ifsi) ifsiRegles(f.ifsi.test, f.ifsi.max).forEach((x) => items.push(li(look, `Vœu en IFSI&nbsp;: ${x}`)));
@@ -761,23 +999,32 @@ function cpAutour(filieres, home, acad, prof) {
 }
 const aireTotal = (n) => n.securite + n.confirmer + n.ouvert;
 // « 1 solide, 22 à confirmer »: the two are never added up without a word
-const aireTxt = (n, ouvert) => [n.securite ? `${fmt(n.securite)} solide${n.securite > 1 ? "s" : ""}` : "aucune solide", `${n.confirmer ? fmt(n.confirmer) : "aucune"} à confirmer`,
+const aireTxt = (n, ouvert) => [n.securite ? `${fmt(n.securite)} solide${n.securite > 1 ? "s" : ""}${aireLoin(n.securite, n.loin, "toutes")}` : "aucune solide", `${n.confirmer ? fmt(n.confirmer) : "aucune"} à confirmer`,
   ...(ouvert && n.ouvert ? [`${fmt(n.ouvert)} accès très ouvert${n.ouvert > 1 ? "s" : ""}`] : [])].join(", ");
-// pure: the formations of the button's boxes, each in the box the search page puts it in (applyZones, then carteSorte)
+// pure: the formations of the button's boxes, each in the box the search page puts it in (applyZones, then carteSorte), and whether the list
+// would not count it among the two, and why (aireGardes): read on fewer than five admits of the bac, or a limit of the fiche that holds, or may hold
 function aireLues(rows, Zr, prof) {
-  const Z = carteZonesLocal(Zr, prof), douteuses = new Set([Z.incertaines, Z.petites].flatMap((x) => x || [])), ouvertes = new Set(prof.serie === "bg" ? Z.ouvertes || [] : []), out = [];
+  const Z = carteZonesLocal(Zr, prof), petites = new Set(Z.petites || []), douteuses = new Set((Z.incertaines || []).concat([...petites])), ouvertes = new Set(prof.serie === "bg" ? Z.ouvertes || [] : []), out = [];
+  const ecarte = (f) => (petites.has(f.cod_aff_form) ? "petits" : f.plafond && (!prof.academie || ailleurs(f.academie, prof.academie)) ? "secteur" : "");
   for (const f of rows) {
     if (f.stats === false) continue;
-    if (ouvertes.has(f.cod_aff_form) && f.academie && prof.academie && !ailleurs(f.academie, prof.academie)) out.push([f, "ouvert"]);
-    else if (Z.zones[f.cod_aff_form] === "securite") out.push([f, douteuses.has(f.cod_aff_form) || (f.plafond && ailleurs(f.academie, prof.academie)) ? "confirmer" : "securite"]);
+    if (ouvertes.has(f.cod_aff_form) && f.academie && prof.academie && !ailleurs(f.academie, prof.academie)) out.push([f, "ouvert", ecarte(f)]);
+    else if (Z.zones[f.cod_aff_form] === "securite") out.push([f, douteuses.has(f.cod_aff_form) || (f.plafond && ailleurs(f.academie, prof.academie)) ? "confirmer" : "securite", ecarte(f)]);
   }
   return out;
 }
-// how many of them a place holds; `prive`: the fee-charging ones left out unless their box is ticked
+// how many of them a place holds; `prive`: the fee-charging ones left out unless their box is ticked; `loin`: the solid ones entirely at a distance
 function aireCompte(lues, lieu, payant) {
-  const n = { securite: 0, confirmer: 0, ouvert: 0, prive: 0 };
-  for (const [f, k] of lues) if (carteCommon(f, { lieu: null, autour: null, ...lieu })) n[f.statut === "prive" && !payant ? "prive" : k]++;
+  const n = { securite: 0, confirmer: 0, ouvert: 0, prive: 0, loin: 0 };
+  for (const [f, sorte] of lues) if (carteCommon(f, { lieu: null, autour: null, ...lieu })) { const k = f.statut === "prive" && !payant ? "prive" : sorte; n[k]++; if (k === "securite" && f.distance === "totale") n.loin++; }
   return n;
+}
+// pure: m: the formations to confirm these places hold, as the button counts them; n: the vœux they make among the two to keep; why the others do
+// not; o: the « accès très ouvert » that count too. n and o: the task's own count (aireAutour: c, o), for these places
+function aireReste(lues, lieux, payant) {
+  const la = lues.filter(([f]) => (payant || f.statut !== "prive") && lieux.some((x) => carteCommon(f, { lieu: null, autour: null, ...x }))), vus = la.filter(([, sorte]) => sorte === "confirmer");
+  const de = (k) => vus.filter(([, , ecarte]) => ecarte === k), bons = de(""), compte = (l) => vxCompte(l.map(([f]) => aireVoeu(f))), n = compte(bons);
+  return { m: vus.length, n, o: compte(la.filter(([, sorte, ecarte]) => sorte === "ouvert" && !ecarte)), petits: de("petits").length, secteur: de("secteur").length, meme: bons.length - n, plusieurs: lieux.length > 1 };
 }
 // the places offered when the student's own holds none: the académie (around a town), the two nearest académies that hold some, then France
 function aireOffres(lues, rows, home, acad, payant) {
@@ -821,9 +1068,9 @@ function aireVide(home, prof, prive, offres, payant) {
 // the button counts what it would open, once the page is drawn (`current`: still the same list); never an empty page
 function bindAutour(box, prof, payant, current) {
   const zone = box.querySelector("#cp-autour"), b = zone && zone.querySelector("[data-cp-autour]");
+  cpReste = null;      // never the count of the card before
   if (!b) return;
-  const home = villeDepart(), acad = carteAcadDe(prof), ouvert = procheZones(prof).includes("ouvert"), ou = aireOu(home, acad);
-  const lieu = home ? { autour: { lat: home.lat, lon: home.lon, km: CARTE_KM_DEFAULT } } : { lieu: { t: "acad", v: acad } };
+  const home = villeDepart(), acad = carteAcadDe(prof), ouvert = procheZones(prof).includes("ouvert"), ou = aireOu(home, acad), lieu = aireLieu(home, acad);
   let demande = null;
   const compte = () => (demande = demande || aireLire(prof).then(({ rows, lues }) => {
     const n = aireCompte(lues, lieu, payant);
@@ -831,6 +1078,10 @@ function bindAutour(box, prof, payant, current) {
     if (aireTotal(n)) {
       b.textContent = cpAutourNom(ou, ouvert, n);
       zone.querySelector("#cp-compte").textContent = `${aireTxt(n, ouvert).replace(/^./, (c) => c.toUpperCase())}, dans toutes les filières.`;
+      // around a town: the académie's own count too, on the same answers, and the way to open it
+      const a = home ? aireAcad(rows, home, acad) : "", la = a && aireLieu(null, a), mon = acad ? "de mon académie" : "de l'académie la plus proche";
+      cpReste = { ...aireReste(lues, [lieu], payant), ...(la ? { ici: aireReste(lues, [la], payant), proche: !acad, ou: { lieu: la.lieu, payant, nom: cpAutourNom(mon, ouvert, aireCompte(lues, la, payant)) } } : {}) };
+      cpResteDire();
       return n;
     }
     const la = zone.contains(document.activeElement), offres = aireOffres(lues, rows, home, acad, payant);
@@ -839,6 +1090,7 @@ function bindAutour(box, prof, payant, current) {
     const tri = box.querySelector("[data-cp-filtre]"), but = box.querySelector("[data-cp-but]");
     if (!lues.length && !ouvertMuet(prof) && tri && but) { tri.remove(); but.textContent = "Regardez aussi d'autres filières."; }
     zone.innerHTML = X.html;
+    if (offres.length) { cpReste = { ...aireReste(lues, offres.map((x) => (x.lieu ? { lieu: x.lieu } : {})), payant), ...(offres[0].lieu && offres[0].lieu.v === acad ? { ici: aireReste(lues, [aireLieu(null, acad)], payant) } : {}) }; cpResteDire(); }
     zone.querySelectorAll("[data-cp-ou]").forEach((x) => { x.onclick = () => (x.dataset.cpOu === "prive" ? ouvreProche(null, true) : ouvreProche(offres[Number(x.dataset.cpOu)].lieu || "france", payant)); });
     if (la) { zone.tabIndex = -1; zone.focus({ preventScroll: true }); dire(X.dit); }
     return n;
