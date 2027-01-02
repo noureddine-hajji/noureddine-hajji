@@ -713,7 +713,7 @@ def po7(c: Ctx):
 def po8(c: Ctx):
     bad = []
     js = c.js
-    if 'if (a === "portes-ouvertes") return await viewPortesOuvertes();' not in js or '"portes-ouvertes": "calendrier"' not in js \
+    if 'if (a === "portes-ouvertes") return await viewPortesOuvertes();' not in js or '"portes-ouvertes": "portes-ouvertes"' not in js \
             or '"portes-ouvertes": "portesouvertes"' not in js:
         bad.append("route, tab or audience name")
     if '<a href="#/portes-ouvertes">Portes ouvertes et webinaires près de chez moi</a>' not in top(js, "viewCalendrier"):
