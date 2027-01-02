@@ -14322,8 +14322,8 @@ const TAB_OF = { info: "info", s: "home", recherche: "home", f: "home", evolutio
   carte: "home", compare: "compare", specialites: "chiffres", qualite: "chiffres", glossaire: "glossaire", stats: "stats",
   comprendre: "chiffres", selectivite: "chiffres", observatoire: "chiffres", reorientation: "profil", chiffres: "chiffres",
   calendrier: "calendrier", accompagner: "accompagner", premiere: "profil", liste: "liste", guide: "voeux", projet: "voeux",
-  "portes-ouvertes": "calendrier", transfert: "voeux", kit: "accompagner", "apres-juin": "calendrier", diplome: "home", lps: "home", diplomes: "home", academie: "home", academies: "home", "une-page": "voeux", "metiers-apres": "home", interets: "home" };
-const COMP_TABS = ["compare", "chiffres", "glossaire"];   // "Comprendre" on a wide screen (PR T7: the five pages behind « chiffres »)
+  "portes-ouvertes": "portes-ouvertes", transfert: "voeux", kit: "accompagner", "apres-juin": "calendrier", diplome: "home", lps: "home", diplomes: "home", academie: "home", academies: "home", "une-page": "voeux", "metiers-apres": "home", interets: "home" };
+const COMP_TABS = ["compare", "chiffres", "glossaire", "portes-ouvertes"];   // "Comprendre" on a wide screen (PR T7 + PR 18.7)
 const MORE_TABS = [...COMP_TABS, "accompagner", "aide"];                                                   // "Plus" on a phone
 function markTab(tab) {
   document.querySelectorAll("[data-tab]").forEach((el) => {

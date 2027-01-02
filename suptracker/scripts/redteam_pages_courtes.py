@@ -42,7 +42,7 @@ CHECKS = []
 STATIC = ROOT / "suptracker" / "static"
 # the oracle's own copy of the owner's decision (2026-12-02): which pages, in which order, behind which entry
 FIVE = ["#/comprendre", "#/selectivite", "#/observatoire", "#/specialites", "#/qualite"]
-COMP = ["#/compare", "#/chiffres", "#/glossaire"]
+COMP = ["#/compare", "#/chiffres", "#/glossaire", "#/portes-ouvertes"]   # PR T7 + PR 18.7 (owner, 2027-01-02)
 MORE = COMP + ["#/accompagner", "#/reorientation", "#/info/aide"]
 FOLDED = {"robVoeuxCard": ("vx-robustesse", "Admission et avenir des métiers, côte à côte", "jamais réunis en une seule note"),
           "shareCard": ("vx-share", "Partager ou imprimer ma liste", "n'est jamais envoyé au serveur"),

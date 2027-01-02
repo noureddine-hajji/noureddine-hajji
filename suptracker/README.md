@@ -11819,3 +11819,14 @@ says which one is the bachelor's: no rate is shown.
 Red team `scripts/redteam_bachelors.py` (BA1-BA4): every bachelor, its level read
 by another expression, the rates read again by a query written apart, the order
 and the words of the card, ten seeded bugs.
+
+## « Portes ouvertes » in both menus (PR 18.7)
+
+« Portes ouvertes » is now linked directly in both menus with the same label:
+under « Comprendre » on wide screens (`#comp-menu`) and under « Plus » on phones
+(`#more-menu`). `TAB_OF["portes-ouvertes"]` maps to `"portes-ouvertes"`, which
+is listed in `COMP_TABS` (and inherited by `MORE_TABS`), so the active button and
+link are marked correctly.
+
+Red team `scripts/redteam_menus.py` (MN1-MN3; `--real` for Playwright at
+320/390/1280 px, light and dark). Test: `tests/test_menus.py`.
