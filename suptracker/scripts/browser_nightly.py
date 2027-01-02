@@ -85,6 +85,7 @@ SUITE = {
     "pouce": ("PO2", "PO3", "PO4"),
     "vers_carte": ("VC2", "VC3", "VC4"),
     "liste_carte2027": ("LL2", "LL3"),
+    "veto_reorientation": ("VE6", "VE7"),
     "fiche_courte": ("FC2", "FC3", "FC5", "FC7"),
     "retour": ("RB1", "RB2", "RB3", "RB5", "RB7", "RB8", "RB9"),
     "pages_courtes": ("PG6",),
@@ -135,7 +136,7 @@ SECONDS = {"a11y": 358, "academies": 12, "adulte": 93, "alerte_voeux": 320, "all
            "moyenne": 28, "navigation": 35, "nouvelle": 52, "observee": 19, "ouisi": 26, "ouverts": 18, "pages_courtes": 8, "pages_publiques": 6, "partage": 4,
            "payant": 7, "petits": 187, "pistes": 17, "portes": 220, "portes_ui": 41, "pouce": 173, "prive": 8, "rayon": 28, "recherche": 39, "refus11": 10,
            "reperes": 8, "reprise": 16, "retour": 378, "saisie": 13, "securite": 43, "seo": 242, "situe_leger": 11, "situe_noms": 47, "sources": 15,
-           "tableaux": 61, "tauxprofil": 40, "transfert": 13, "trois_pas": 103, "unchiffre": 49, "unepage": 10, "urgence": 15, "ux": 90, "vers_carte": 445, "liste_carte2027": 25, "visuel": 37,
+           "tableaux": 61, "tauxprofil": 40, "transfert": 13, "trois_pas": 103, "unchiffre": 49, "unepage": 10, "urgence": 15, "ux": 90, "vers_carte": 445, "liste_carte2027": 25, "veto_reorientation": 90, "visuel": 37,
            "vite11": 136, "vitesse": 63, "vitesse_vecue": 8, "zone_pourquoi": 11}
 SECONDS_DEFAULT = 40
 DETAIL_MAX = 2000  # characters of a failure kept in the report (240 until 2026-11-30 cut MB5's reason off)

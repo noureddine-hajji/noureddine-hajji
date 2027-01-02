@@ -26,11 +26,35 @@ MIN_CANDIDATS = 20
 LIST_KEYS = ("candidats", "propositions", "acces_estime", "plafonne", "taux_acces_ens", "admis", "admis_autres",
              "part_admis_autres", "autres_majoritaires", "min_candidats", "taux_proposition_tous")
 FIELDS = ("nb_voe_pp", "nb_voe_pc", "prop_tot", "taux_acces_ens", "acc_tot", "acc_neobac", "acc_at",
-          "nb_voe_pp_at", "nb_voe_pc_at", "prop_tot_at")
+          "nb_voe_pp_at", "nb_voe_pc_at", "prop_tot_at", "form_lib_voe_acc", "contrat_etab")
+# PR 17.4 (2 January 2027): the four écoles nationales vétérinaires. Parcoursup's FAQ: « L'accès via Parcoursup est refusé à tous les
+# candidats ayant passé le baccalauréat antérieurement ». Known by two official SIES fields, never by a word of the name: the type
+# of formation and the public status (UniLaSalle Rouen has the same type, is private, and is not in that competition)
+VETO_TYPE, VETO_STATUT = "Formations des écoles vétérinaires", "Public"
+VETO_FAQ = "https://www.parcoursup.gouv.fr/faq/thematiques/fonctionnement-de-parcoursup/formuler-ses-voeux"
+# the owner's sentences; `ancre` = the words of the sentence that carry the link. The date is the fetch of data/aides (redteam_veto_reorientation)
+VETO = {"regle": "Si vous avez déjà passé le bac, Parcoursup refuse une candidature dans cette école.",
+        "autres": {"texte": "D'autres concours existent après des études supérieures : voir le site des concours agro-véto.",
+                   "ancre": "le site des concours agro-véto.", "url": "https://www.concours-agro-veto.net"},
+        "exception": {"texte": "Diplôme préparé à l'étranger, nationalité : lisez les conditions officielles.",
+                      "ancre": "les conditions officielles.", "url": VETO_FAQ},
+        "source": {"texte": "FAQ Parcoursup « Formuler ses vœux »", "url": VETO_FAQ, "lu_le": "29 décembre 2026"},
+        "concours": {"texte": "concours-veto-postbac.fr", "url": "https://concours-veto-postbac.fr"}}
+
+
+def est_veto(r: dict) -> bool:
+    return r.get("form_lib_voe_acc") == VETO_TYPE and r.get("contrat_etab") == VETO_STATUT
 
 
 def block(r: dict, session: int | None = None) -> dict:
-    """The formation's figures for a candidate outside terminale, from its published counts."""
+    """The formation's figures for a candidate outside terminale. A school Parcoursup refuses to them carries the official rule
+    (`ferme`) and no estimate; its published counts stay as they are (such candidates exist: never « nobody applies »)."""
+    b = _calcul(r, session)
+    return {**b, "acces_estime": None, "plafonne": False, "ferme": VETO} if est_veto(r) else b
+
+
+def _calcul(r: dict, session: int | None = None) -> dict:
+    """The figures from the published counts."""
     z = lambda k: r.get(k) or 0  # noqa: E731
     cand_all = z("nb_voe_pp") + z("nb_voe_pc")
     cand = z("nb_voe_pp_at") + z("nb_voe_pc_at")                       # published: the other candidates, both phases
@@ -54,16 +78,23 @@ def block(r: dict, session: int | None = None) -> dict:
             "part_admis_autres": part, "autres_majoritaires": ADM.autres_majoritaires(tot, neo, at), "min_candidats": MIN_CANDIDATS}
 
 
-def _rows(con, where: str, params: list) -> dict:
+def _rows(con, where: str, params: list, lire=block) -> dict:
     cols = ", ".join(FIELDS)
     out = {}
     for row in con.execute(f"SELECT cod_aff_form, session, {cols} FROM core.formation_year WHERE {where}", params).fetchall():
-        out[row[0]] = block(dict(zip(FIELDS, row[2:])), row[1])
+        out[row[0]] = lire(dict(zip(FIELDS, row[2:])), row[1])
     return out
 
 
 def for_formation(con, cod: str, session: int) -> dict | None:
-    return _rows(con, "cod_aff_form = ? AND session = ?", [cod, session]).get(cod)
+    """The page is the same answer for everybody (the situation never reaches the server): beside the rule, `en_terminale` keeps the
+    estimate the folded card shows to a student in terminale, for whom nothing changes."""
+    where = ("cod_aff_form = ? AND session = ?", [cod, session])
+    b = _rows(con, *where).get(cod)
+    if b and b.get("ferme"):
+        c = _rows(con, *where, lire=_calcul)[cod]
+        b["en_terminale"] = {k: c[k] for k in ("acces_estime", "plafonne")}
+    return b
 
 
 def for_codes(con, cods: list[str]) -> dict:
@@ -81,7 +112,11 @@ def latest(con) -> dict:
     """{code: the card's block} for every formation of the latest campaign (the map layer's `reo` detail: no profile needed,
     the figure is the same for every candidate outside terminale)."""
     blocks = _rows(con, "session IN (SELECT max(session) FROM core.formation_year)", [])
-    return {c: {k: b[k] for k in CARD_KEYS} for c, b in blocks.items()}
+    return {c: _reduit(b, CARD_KEYS) for c, b in blocks.items()}
+
+
+def _reduit(b: dict, keys: tuple) -> dict:
+    return {**{k: b[k] for k in keys}, **({"ferme": b["ferme"]} if b.get("ferme") else {})}
 
 
 def listing(con, diplome: str, mention: str | None = None) -> dict | None:
@@ -93,7 +128,7 @@ def listing(con, diplome: str, mention: str | None = None) -> dict | None:
     forms = [f for f in lay["formations"] if f.get("stats") is not False]
     blocks = for_codes(con, [f["cod_aff_form"] for f in forms])
     keep = ("cod_aff_form", "etablissement", "formation", "ville", "academie", "payant")
-    slim = lambda b: b and {k: b[k] for k in LIST_KEYS}  # noqa: E731 - only what the page reads (5 000 BTS rows)
+    slim = lambda b: b and _reduit(b, LIST_KEYS)  # noqa: E731 - only what the page reads (5 000 BTS rows)
     # audit 8 lot B (owner, 2026-12-14: Karim looked for apprenticeship here): the apprenticeship offers the cartographie attaches
     # to the formation (carte.offres_par_formation), code and establishment only, as the search card offers them
     app = lambda f: [{"cod_aff_form": o["cod_aff_form"], "etablissement": o["etablissement"]}  # noqa: E731

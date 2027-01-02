@@ -37,7 +37,23 @@ function reoListLine(ok, session) {
   return `<p>${low ? `Pour ${fmt(low)} de vos ${fmt(pub.length)} ${fo(pub.length)} dont la part est publiée, moins d'un candidat hors terminale sur 10 a reçu une proposition en ${esc(session)}.`
     : `Pour ${pub.length > 1 ? `vos ${fmt(pub.length)} formations` : "votre formation"} dont la part est publiée, au moins un candidat hors terminale sur 10 a reçu une proposition en ${esc(session)}.`} Parcoursup accepte ${fmt(VOEUX_PARCOURSUP_MAX)} vœux : <a href="#/reorientation">« Je me réoriente »</a> en propose d'autres dans votre académie.</p>`;
 }
+// PR 17.4: a school Parcoursup refuses to whoever already has the bac (the server's `ferme`: the four écoles nationales vétérinaires):
+// the official rule in place of every figure, its exception always with it. `court`: the search card, L'essentiel and the one-page list
+function reoFermeHtml(b, court) {
+  const f = b.ferme, ok = (x) => x && /^https:\/\//.test(String(x.url || ""));
+  const a = (x, t) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`;
+  const phrase = (x) => {
+    if (!x || !x.texte) return "";
+    const t = String(x.texte), i = x.ancre ? t.indexOf(x.ancre) : -1;
+    return `<div>${ok(x) && i >= 0 ? `${esc(t.slice(0, i))}${a(x, x.ancre)}${esc(t.slice(i + x.ancre.length))}` : esc(t)}</div>`;
+  };
+  const s = f.source, src = [ok(s) ? `Source : ${a(s, s.texte)}, page lue le ${esc(s.lu_le)}` : "", ok(f.concours) ? a(f.concours, f.concours.texte) : ""].filter(Boolean).join(" · ");
+  return `<div class="reo-ferme small"><strong>${esc(f.regle)}</strong>${court ? "" : phrase(f.autres)}${phrase(f.exception)}${court || !src ? "" : `<div class="muted">${src}</div>`}</div>`;
+}
+// in terminale nothing changes: the folded card keeps its published counts and its estimate
+const reoTerminale = (b) => (b && b.ferme ? { ...b, ...b.en_terminale, ferme: null } : b);
 function reoShare(b) {
+  if (b && b.ferme) return "—";                                        // no share, no « 1 candidat sur 10 » for a school that refuses them
   const ok = b && Number.isFinite(b.candidats) && Number.isFinite(b.propositions) && b.candidats >= (b.min_candidats || 20) && b.propositions <= b.candidats;
   return ok ? pct1(Math.round(1000 * b.propositions / b.candidats) / 10) : "—";
 }
@@ -53,6 +69,7 @@ const REO_FAR_TXT = "Lisez d'abord le chiffre publié. Cette estimation part du 
 function reoParts(b) {
   // audit 8, third pass (owner, 2026-12-14, D4): the published share first (proposals / candidates outside terminale, both
   // phases, counts as published), the estimate second, labelled; under min_candidats the share is not shown (too few people)
+  if (b && b.ferme) return { v: "", src: reoFermeHtml(b), ferme: true };
   if (reoShare(b) === "—") return { v: "—", src: `<div class="estim">${esc(reoWhy(b, ""))}</div>` };
   const est = b.acces_estime == null ? "" : reoFar(b)
     ? `<details class="reo-far small"><summary>Une estimation bien plus haute : laquelle lire ?</summary><p>${esc(REO_FAR_TXT)} Accès estimé : ${pct1(b.acces_estime)}${b.plafonne ? " (plafonné à 100 %)" : ""}.</p></details>`
@@ -128,6 +145,8 @@ function reoVaeCard() {
 }
 function reoCard(b) {
   if (!b) return "";
+  if (b.ferme && !isReo(store.get("profile", null))) b = reoTerminale(b);
+  if (b.ferme) return `<div class="card" id="reo-card"><h2>Candidats qui ne sont plus en terminale</h2>${reoFermeHtml(b)}</div>`;
   // audit 7 round 6 (Sarah): L'essentiel's tile opens THIS card (data-goto-card), the open days' cards come first in the tab
   return `<div class="card" id="reo-card"><h2>Candidats qui ne sont plus en terminale · ${esc(b.session)}</h2>
     <p class="small">Réorientation, reprise d'études ou autre parcours : le ministère les compte ensemble, comme « autres candidats ».</p>

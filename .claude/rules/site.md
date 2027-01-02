@@ -126,6 +126,7 @@ paths:
   - "suptracker/scripts/redteam_unchiffre.py"
   - "suptracker/scripts/redteam_unepage.py"
   - "suptracker/scripts/redteam_vente.py"
+  - "suptracker/scripts/redteam_veto_reorientation.py"
   - "suptracker/scripts/redteam_visuel.py"
   - "suptracker/scripts/redteam_vitesse.py"
   - "suptracker/scripts/redteam_vitesse_vecue.py"
@@ -307,6 +308,7 @@ The student-facing site: pages, wording, design, search, map, Mes vœux, speed, 
   no-store, no analytics), the profile bar makes no zone request. The list (latest campaign, SIES formations of a cartographie type,
   never apprenticeship offers) is sorted by the student's académie then name, never by a figure; the académie stays in the browser.
   Red team `redteam_reorientation.py` (E1-E8).
+  The four écoles nationales vétérinaires (type « Formations des écoles vétérinaires » AND status Public, never a word of the name) show Parcoursup's refusal, its exception and its link there, never an estimate nor a share (`reorientation.VETO`, PR 17.4, `redteam_veto_reorientation.py`); in terminale nothing changes.
 - **Accompaniment (sprint 22, owner 2026-11-11).**
   - Calendar: the OFFICIAL PDF only (parcoursup.gouv.fr, fetched by the `suptracker-calendrier` workflow into data/calendrier/, every
     version kept; `calendrier_fetch.py` refuses any other host). One fixed rule per step anchored on its wording; a date is served only

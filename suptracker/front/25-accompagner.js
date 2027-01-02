@@ -194,6 +194,7 @@ function upFig(v, prof, reo, papier) {
     const b = v.reorientation;
     // audit 8 third pass (owner, D4): the published share of proposals first, the estimate under it, labelled
     // short on paper (UP6: ten rows on ONE A4 page): the column names the published share; the estimate in one labelled line
+    if (b && b.ferme) return reoFermeHtml(b, true);                     // PR 17.4: the official rule, no figure
     if (reoShare(b) === "—") return `—<div class="muted small">${b && b.candidats != null && b.candidats < (b.min_candidats || 20) ? "peu de candidats : pas d'estimation" : "pas d'estimation"}</div>`;
     return `${reoShare(b)}${b.acces_estime != null && !reoFar(b) ? estimTag(`accès ${pct1(b.acces_estime)}`, true, true) : ""}`;
   }

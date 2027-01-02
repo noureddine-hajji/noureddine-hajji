@@ -208,10 +208,12 @@ function accesTile(r, d, prof, pr) {
   const reo = isReo(prof), duo = accesDuo(prof, pr);
   const avant = pr && pr.avant ? `<span class="sum-note">${nbspPct(pct1(pr.avant.taux))} en ${esc(pr.avant.session)}</span>` : "";
   const offLine = `${avant}<span class="sum-note sum-off">${sv ? `${nbspPct(tauxTousLigne(r.taux_acces_ens, r.session, sv))}${suivAttente(sv)}` : `Taux d'accès officiel ${esc(r.session)} : ${nbspPct(pct(r.taux_acces_ens))}, tous candidats`}</span>`;
-  const second = reo ? `<button type="button" class="sum-part" data-goto="admission" data-goto-card="reo-card"><span class="sum-label">Propositions reçues hors terminale</span><span class="sum-value">${reoShare(d.reorientation)}</span><span class="sum-note">${reoShare(d.reorientation) === "—" ? reoWhy(d.reorientation, "") : `publié, effectifs des deux phases${sv && sv.absente ? ` de ${esc(r.session)}` : ""}${d.reorientation.acces_estime != null && !reoFar(d.reorientation) ? ` · accès estimé ${nbspPct(pct1(d.reorientation.acces_estime))}${d.reorientation.plafonne ? ", plafonné à 100 %" : ""}` : ""}, pas une zone : son calcul dans l'onglet « Y entrer »`}</span></button>`
+  const ferme = reo && d.reorientation && d.reorientation.ferme ? reoFermeHtml(d.reorientation, true) : "";      // PR 17.4: the rule, its link, no figure
+  const second = ferme ? `<div class="sum-part"><span class="sum-label">Hors terminale</span>${ferme}</div>`
+    : reo ? `<button type="button" class="sum-part" data-goto="admission" data-goto-card="reo-card"><span class="sum-label">Propositions reçues hors terminale</span><span class="sum-value">${reoShare(d.reorientation)}</span><span class="sum-note">${reoShare(d.reorientation) === "—" ? reoWhy(d.reorientation, "") : `publié, effectifs des deux phases${sv && sv.absente ? ` de ${esc(r.session)}` : ""}${d.reorientation.acces_estime != null && !reoFar(d.reorientation) ? ` · accès estimé ${nbspPct(pct1(d.reorientation.acces_estime))}${d.reorientation.plafonne ? ", plafonné à 100 %" : ""}` : ""}, pas une zone : son calcul dans l'onglet « Y entrer »`}</span></button>`
     : estimLead(pr, duo) ? estimLeadTile(r, pr, sv)
     : profileRateTile(pr, duo && !(pr && pr.source === "officiel") ? offLine : "", duo);
-  const why = reo ? "Hors terminale : la part des candidats qui ne sont pas en terminale et qui ont reçu une proposition, puis une estimation."
+  const why = ferme ? "" : reo ? "Hors terminale : la part des candidats qui ne sont pas en terminale et qui ont reçu une proposition, puis une estimation."
     : "Pour votre profil : le même taux, pour les candidats qui ont votre bac ou vos deux spécialités. Ce n'est pas une chance d'admission.";
   // owner, 2026-12-04 (phone-light version): on a phone the sentence is folded under a question, never removed
   // audit 8 (second pass, Léa): with an average the tile is « Admis sous votre moyenne », and so is its explanation
@@ -219,7 +221,8 @@ function accesTile(r, d, prof, pr) {
   const explain = `<p class="sum-explain">${ACCES_EXPLAIN}${sv ? SUIV_EXPLAIN(sv.session) : ""} ${why}${duo ? ` ${posTxt}` : ""}</p>`;
   // a phone says « pas vos chances d'admission » once, in the folded block's title right under the two figures (red team MB5:
   // the fiche's tabs within 2.2 screens once the zone chip joined this tile); a wide screen keeps the sentence and the open text
-  return `<div class="sum-tile sum-acces${duo ? " sum-duo" : ""}">${duo ? `${second}${POS_HALF}${narrow() ? ZONE_MINI : `<p class="sum-nc">${CARTE_NOT_CHANCE}</p>`}` : reo ? `${second}${off}` : `${off}${second}`}${narrow() ? `<details class="sum-why"><summary class="small">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>`;   // « pas des chances » closes the summary (its own last line)
+  const tuile = `<div class="sum-tile sum-acces${duo ? " sum-duo" : ""}">${duo ? `${second}${POS_HALF}${narrow() ? ZONE_MINI : `<p class="sum-nc">${CARTE_NOT_CHANCE}</p>`}` : reo ? `${second}${off}` : `${off}${second}`}${narrow() ? `<details class="sum-why"><summary class="small">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>`;   // « pas des chances » closes the summary (its own last line)
+  return ferme ? tuile.replace("que veulent dire ces deux chiffres", "que veut dire ce chiffre") : tuile;      // one figure is left
 }
 // « version observée » (owner, 2026-12-15, pre-registration v48; observee.py): the employment of past leavers, PUBLISHED or ESTIMATED,
 // never a class, a score or a chance. A published figure is shown alone only when its group passed v48's stability test (licence,
@@ -482,7 +485,9 @@ function ficheAnswers(r, d) {
   const off = `taux d'accès officiel ${esc(r.session)} : <strong>${pct(r.taux_acces_ens)}</strong> des candidats de la phase principale classés assez haut pour recevoir une proposition`;
   const places = isNum(r.acc_tot) ? ` ${fmt(r.acc_tot)} admis${isNum(r.capa_fin) ? ` pour ${fmt(r.capa_fin)} places` : ""}.` : "";
   const A = {};
-  if (reo && d.reorientation && reoShare(d.reorientation) !== "—") {
+  if (reo && d.reorientation && d.reorientation.ferme) {
+    A.admission = `<strong>${esc(d.reorientation.ferme.regle)}</strong> Pour tous les candidats, ${off}.${places}`;
+  } else if (reo && d.reorientation && reoShare(d.reorientation) !== "—") {
     // audit 8 fourth pass: the published share leads here too (D4), the estimate only when it is not far above it (reoFar)
     const b = d.reorientation;
     A.admission = `Hors terminale, propositions reçues : <strong>${reoShare(b)}</strong> des candidats (publié)${isNum(b.acces_estime) && !reoFar(b) ? ` ; accès estimé ${pct1(b.acces_estime)} ${estimTag("", false, true)}` : ""} ; ${off}.${places}`;

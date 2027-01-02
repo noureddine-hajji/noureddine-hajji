@@ -436,6 +436,7 @@ table.cmp th:has(.tip:focus), table.cmp th:has(.tip:hover) { z-index: 5; }
   table.stack td.acts { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; }
   /* audit 7 round 5 (Léa): an explanation under a stacked figure reads as one left-aligned line, never a right-aligned ragged block */
   table.stack td[data-label] .estim, table.stack td[data-label] .zaxis { clear: both; text-align: left; }
+  table.stack td[data-label] .reo-ferme { clear: both; text-align: left; }
   table.stack tr.planb-row td { display: block; }
   .result .badge { margin-bottom: 2px; }
 }
@@ -1837,6 +1838,7 @@ label[data-attend]::after { content: "Chargement…"; content: "Chargement…" /
   .carte-rc .ctools > .cc-more[open] > summary { margin-bottom: 0; }
   .carte-rc .ctools > .cc-more[open]::details-content { flex: 1 0 100%; min-width: 0; }
 }
+.toolbar .reo-ferme a { display: inline; min-height: 0; padding: 0; }      /* a link inside a sentence, not a button of the row */
 .carte-rc .ctools .cc-more .tip { border-width: 2px; border-radius: 50%; box-shadow: none; background: none; }   /* an « i », not a button of the row */
 .carte-rc .cduo .cf-k { font-size: var(--fs-xs); line-height: 1.2; }
 .carte-rc .cduo .cf-big, .carte-rc .cduo .cpos-v { font-size: var(--fs-md); }
