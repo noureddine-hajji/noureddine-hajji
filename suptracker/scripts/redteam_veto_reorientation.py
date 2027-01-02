@@ -205,6 +205,8 @@ for (const [nom, b] of Object.entries(D.blocs)) {
   mem.profile = JSON.stringify(B);
   o.terminale = T.reoCard(b); o.terminale_essentiel = T.accesTile(r, d, B, null); o.terminale_reponse = T.ficheAnswers(r, d).admission || '';
 }
+// an ordinary card in terminale, no figure published for the profile: the newest campaign's rate stays its big figure (Codex, PR 463)
+out.ordinaire = { recherche: T.carteFigures({ cod_aff_form: '2', taux_acces_ens: 90, taux_suivant: { taux: 85.3, session: 2026 }, bacs: {} }, { ok: true, serie: 'bg', session: 2025, chiffres: new Map([['2', {}]]), lec: {} }) };
 console.log(JSON.stringify(out)); process.exit(0);
 """
 
@@ -262,6 +264,8 @@ def ve4(c: Ctx):
         bad.append("terminale: the folded card lost its figure")
     if any("refuse" in h for h in o["autre"].values() if h) or "estimation" not in texte(o["autre"]["cellule"]) or o["autre"]["part"] == "—":
         bad.append("another formation changed")
+    if not re.search(r'<strong class="cf-big">85,3\s?%</strong>', o["ordinaire"]["recherche"]) or "Taux d'accès 2026" not in texte(o["ordinaire"]["recherche"]):
+        bad.append(("an ordinary card lost its rate", texte(o["ordinaire"]["recherche"])[:200]))
     for ou, h in o["hostile"].items():
         if h and ("<img" in h or "javascript:" in h or 'href="http:' in h):
             bad.append(("hostile", ou))
@@ -275,6 +279,7 @@ def mutants():
     yield "the rule in terminale (first answer)", None, m_(js, "if (reo && d.reorientation && d.reorientation.ferme)", "if (d.reorientation && d.reorientation.ferme)"), False      # (the page keeps this answer for another profile)
     yield "the folded card loses its figure", None, m_(js, "{ ...b, ...b.en_terminale, ferme: null }", "{ ...b, ferme: null }"), False
     yield "the figure still on the search card", None, m_(js, "if (f.reo && f.reo.ferme) return", "if (false) return"), True
+    yield "an ordinary card loses its rate (Codex, PR 463)", None, m_(js, '${D.ferme ? "" : ` <strong', '${D.ferme || D.court ? "" : ` <strong'), False
     yield "the estimate still served", m_(py, '"acces_estime": None, "plafonne": False, "ferme": VETO}', '"ferme": VETO}'), None, False
     yield "the cards' layer without the rule", m_(py, '**({"ferme": b["ferme"]} if b.get("ferme") else {})', ""), None, False
     yield "the exception forgotten", None, m_(js, "${phrase(f.exception)}", ""), True
