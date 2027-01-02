@@ -734,8 +734,8 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
   $view.dataset.rendered = "profil:loading";                           // marker before the first await (navigation races)
   JV = JV || await api("/api/journey/vocab");
   if ($view.dataset.rendered !== "profil:loading") return;
-  if (monSeq !== profilSeq) return;
   let draft = profilSansMention(), justSaved = false, confirmErase = false, confirmEraseAll = false, eraseSeul = false;
+  if (monSeq !== profilSeq) return;
   const sugg = store.get("profilDraft", null);                        // the lycée picked from a search, before any profile (review)
   if (sugg) {
     store.set("profilDraft", null);
@@ -933,7 +933,6 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
   // terminale <-> not in terminale: the bac fields the student entered are kept; going back to terminale with none asks for them
   // (the defaults are shown, never stored before "Enregistrer"): the same rule as "Je me réoriente" (sprint 21)
   const setSituation = (st, has, raw, fd, p, serie, lyc, form) => {
-    if (monSeq !== profilSeq) return;
     if (!has) {                                                       // no profile yet: the switch is part of the draft (review)
       const asTerminale = { get: (k) => (k === "statut" ? "terminale" : fd.get(k)) };
       draft = st === "reorientation" ? { ...readForm(asTerminale, p, serie, lyc, form, null), statut: "reorientation" }

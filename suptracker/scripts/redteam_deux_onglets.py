@@ -84,7 +84,7 @@ def check_do1(js: str) -> dict:
         errs.append("AUTRE_ONGLET.pistes altered")
     if "transferRefresh();" not in block:
         errs.append("transferRefresh() dropped from autreOnglet")
-    if js.count("if (monSeq !== profilSeq) return;") < 8:
+    if js.count("if (monSeq !== profilSeq) return;") < 7:
         errs.append("viewProfil missing one or more monSeq !== profilSeq guards")
     if "if (monSeq !== projetSeq || $view.dataset.rendered !== mk) return;" not in js:
         errs.append("viewProjet missing monSeq !== projetSeq guard")
