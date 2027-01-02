@@ -92,12 +92,15 @@ const doigt = async (page, y, d) => {      // a finger: down, moved by d px in t
   await t('touchEnd');
 };
 // what the student sees is a painted screen: something may have grown just before the reading, and the page puts the map back in place
-// before that change is painted. Read in between, the way back was at 50 or 71 px instead of 8 (PR 413, a slow machine)
-const peint = (page) => page.evaluate(() => new Promise((k) => requestAnimationFrame(() => requestAnimationFrame(k))));
-const boite = async (page) => (await peint(page), page.evaluate(() => {
+// before that change is painted. Read in between, the way back was at 50 or 71 px instead of 8 (PR 413, a slow machine). Waiting for a
+// frame, then asking, still left a gap between the two: the fees that came in it gave 50 px (night of 1 January 2027, issue 453). So the
+// reading is made inside the frame, by an observer created after the page's own: it is served after it, once the map is back in place
+const auPeint = (page, lire) => page.evaluate(`new Promise((k) => requestAnimationFrame(() => requestAnimationFrame(() => {
+  new ResizeObserver((_, o) => { o.disconnect(); k((${lire})()); }).observe(document.body); })))`);
+const boite = (page) => auPeint(page, () => {
   const b = (q) => { const e = document.querySelector(q), x = e && e.getBoundingClientRect(); return x && x.height ? [x.top, x.bottom].map(Math.round) : null; }, a = document.activeElement;
   return { y: Math.round(scrollY), voir: b('#carte-voir'), liste: b('#carte-liste'), box: b('#carte-osm'), sel: b('#carte-sel .carte-rc'), carte1: b('#carte-items .carte-rc'), barre: b('.tabbar') ? b('.tabbar')[0] : innerHeight, foc: a.id || a.tagName };
-}));
+});
 // part 1: what the student does is never undone, and the link of « Où je me situe »; `m.tard` = the late answers that came
 async function gestes(page, prof, m) {
   const g = {}, pousse = async (n) => { await page.addStyleTag({ content: `#carte-items { padding-top: ${n}px; }` }); await page.waitForTimeout(300); };
@@ -157,9 +160,16 @@ async function gestes(page, prof, m) {
   return g;
 }
 async function lien(page, touche) {
+  // a real reload: a goto that only changes the hash keeps the page and its map already read, so nothing is late any more and the map
+  // takes the focus before the finger moves (PR 456)
   await page.evaluate(() => { localStorage.setItem('drill', JSON.stringify({ type: 'bts service', label: 'BTS services' })); location.hash = '#/parcours'; });
-  await page.reload();
-  await page.locator('a[href^="#/carte/t/"]').click({ timeout: 60000 });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  try {
+    await page.locator('a[href^="#/carte/t/"]').click({ timeout: 60000 });
+  } catch (error) {
+    const vue = await page.locator('main').innerText({ timeout: 2000 }).catch(() => '');
+    throw new Error(`The link to the map was unavailable. Page: ${vue.replace(/\s+/g, ' ').slice(0, 180)}`, { cause: error });
+  }
   if (touche) { await page.waitForTimeout(500); await doigt(page, 300, -60); }
   await page.waitForSelector('.carte-list .carte-rc', { timeout: 90000 });
 }
@@ -177,16 +187,18 @@ async function lien(page, touche) {
     await page.route('**/static/style.css*', (q) => q.fulfill({ contentType: 'text/css', body: fs.readFileSync(css, 'utf8') + (ancre ? '' : '\n* { overflow-anchor: none !important; }') }));
     for (const u of ['**/api/carte/zones*', '**/api/carte/couche?partie=details*', '**/api/carte/chiffres*', '**/api/reconnaissance*'])
       await page.route(u, async (q) => { await new Promise((k) => setTimeout(k, 2500)); await q.continue().catch(() => {}); if (!q.request().url().includes('lecture=prete')) tard++; });
+    // the fees too, two more lines in the cards above the map; not counted in `tard`, which waits for the answers of the zones
+    await page.route('**/api/frais*', async (q) => { await new Promise((k) => setTimeout(k, 2500)); await q.continue().catch(() => {}); });
     await page.goto(base + '/#/carte');
     await page.waitForSelector('.carte-list .carte-rc', { timeout: 90000 });
     await page.evaluate(() => document.fonts.ready);
     if (part) { r.gestes = await gestes(page, prof, m); r.errs = errs; out.push(r); await ctx.close(); continue; }
-    const lu = async () => (await peint(page), page.evaluate(() => {
+    const lu = () => auPeint(page, () => {
       const b = (q) => { const e = document.querySelector(q), x = e && e.getBoundingClientRect(); return x && x.width ? [x.top, x.bottom, x.height].map(Math.round) : null; };
       const a = document.activeElement, s = carteUI.map ? carteUI.map.getSize() : { x: 0, y: 0 }, o = document.getElementById('carte-osm');
       return { voir: b('#carte-voir'), liste: b('#carte-liste'), box: b('#carte-osm'), h2: b('#carte-h2'), n: document.querySelectorAll('.carte-list .carte-rc').length, compte: document.getElementById('carte-count').textContent.replace(/\u00a0/g, ' '),
         barre: Math.round(document.querySelector('.tabbar').getBoundingClientRect().top), foc: a.id || a.tagName, y: Math.round(scrollY), rayon: [Math.abs(s.x - o.clientWidth), Math.abs(s.y - o.clientHeight)],
-        large: document.documentElement.scrollWidth - innerWidth, liste0: b('.carte-results')[0] < b('.carte-mapcol')[0] }; }));
+        large: document.documentElement.scrollWidth - innerWidth, liste0: b('.carte-results')[0] < b('.carte-mapcol')[0] }; });
     r.avant = await lu();
     r.osmAvant = osm; r.tardAvant = tard;
     if (!r.avant.voir || !r.avant.liste) { out.push(r); await ctx.close(); continue; }      // nothing to press: said by the measures
@@ -224,7 +236,14 @@ async function lien(page, touche) {
     await page.waitForTimeout(300);
     r.clavier3 = await lu();
     // nothing found, then the words taken back
-    const cherche = async (t) => { await page.fill('#cs-q', t); await page.press('#cs-q', 'Enter'); await page.waitForTimeout(t ? 1500 : 2500); };
+    const cherche = async (t) => {
+      await page.fill('#cs-q', t);
+      await page.press('#cs-q', 'Enter');
+      await page.waitForFunction((vide) => {
+        const compteur = document.getElementById('carte-count');
+        return compteur && /^\s*\d/.test(compteur.textContent) && /^\s*0\s/.test(compteur.textContent) === vide;
+      }, !!t, { timeout: 30000 });
+    };
     await page.evaluate(() => { const L = document.getElementById('cs-lieu'); L.value = ''; });
     await cherche('zzqxwv');
     r.zero = await lu();
