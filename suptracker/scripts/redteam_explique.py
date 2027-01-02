@@ -273,7 +273,7 @@ MUTANTS = (
     ("js", "the reason of the correction lost", " C'est une des raisons de notre correction vers le bas.", "", "EX3"),
     ("js", "said to be the reason", "C'est une des raisons de notre correction", "C'est la raison de notre correction", "EX3"),
     ("js", "the reason said without a correction", ': e.niveau === "D" ? "Les enquêtes', ': e.niveau ? "Les enquêtes', "EX3"),
-    ("js", "the reason in the tile", "return `<button type=\"button\" class=\"sum-tile sum-obs\"", "return `${obsAbroad(e)}<button type=\"button\" class=\"sum-tile sum-obs\"", "EX3"),
+    ("js", "the reason in the tile", "return `<button type=\"button\" class=\"sum-tile sum-obs\" data-goto=\"emploi\" data-goto-card=\"apres\"><span class=\"sum-label\">${obsLabel(e)}", "return `${obsAbroad(e)}<button type=\"button\" class=\"sum-tile sum-obs\" data-goto=\"emploi\" data-goto-card=\"apres\"><span class=\"sum-label\">${obsLabel(e)}", "EX3"),
     ("js", "the prépas say nothing of who works abroad", ' || (e.niveau === "E" && e.voie)', "", "EX3"),
     ("js", "InserSup's rule said of a BPJEPS", '(e.niveau === "E" && e.voie)', 'e.niveau === "E"', "EX3"),
     ("js", "the masters' figure said published", 'masters de la discipline)` : ""} ${estimTag("calculé à partir des taux publiés par InserSup", false, true)}', 'masters de la discipline)` : ""}', "EX3"),

@@ -11793,3 +11793,25 @@ historical rate remains available and does not imply that the offer is open.
 Red team `scripts/redteam_liste_carte2027.py` (LL1-LL3, every night in a browser): the marked codes against the map file, the sentence once and
 under the name on the five lists, the PASS and L.AS their own, eight seeded bugs. `redteam_hors_carte.py` no longer asks for the warning in the
 « Zone » cell of a shared list: without a profile there is no such cell, which hid it.
+
+## Employment after a bachelor and after further study (PR 17.3)
+
+A school bachelor shows the available InserSup figure for its level before any
+bac + 5 figure. Both are school aggregates. The latter describes graduates who
+obtained a bac + 5 qualification, across prior paths, and does not measure a
+transition from the bachelor. A named option appears only with a documented
+admissions route. The initial route is BSB's Programme Grande École through
+Passerelle 2 for the Bachelor in Management. Other schools with an identified
+bac + 5 aggregate can display it without an unverified programme suggestion.
+
+Céreq groups for the schools do not describe the bachelor level. The formation
+response no longer serves those groups for bachelors. The warehouse, the
+Robustesse 2035 calculation and the serving of other diplomas are unchanged.
+`python -m pytest -q tests/test_bachelor.py` tests the source boundaries and reads
+the current warehouse when available.
+Where InserSup prints several lines for the same school, level and cohort, nothing
+says which one is the bachelor's: no rate is shown.
+
+Red team `scripts/redteam_bachelors.py` (BA1-BA4): every bachelor, its level read
+by another expression, the rates read again by a query written apart, the order
+and the words of the card, ten seeded bugs.
