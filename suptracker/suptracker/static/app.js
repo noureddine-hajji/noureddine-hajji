@@ -9207,7 +9207,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
       if (premier) { premier = false; setTimeout(() => { premier = true; }, 0); el.focus(); }
     }));
     let typedAt = 0, later = null, timer = 0, pointer = false;
-    const flush = () => { clearTimeout(timer); if (pointer) return; const f = later; later = null; if (f && form.isConnected) f(); };
+    const flush = () => { if (monSeq !== profilSeq) return; clearTimeout(timer); if (pointer) return; const f = later; later = null; if (f && form.isConnected) f(); };
     const arm = () => { clearTimeout(timer); timer = setTimeout(flush, PF_TYPING); };
     form.onkeydown = (e) => {
       typedAt = pfLetter(e, Date.now() - typedAt < PF_TYPING) ? Date.now() : 0;
@@ -9245,7 +9245,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
         // kept at once, drawn when the word is over; an average that is not one is said by the redraw (badMoyenne), never dropped here
         if (!has) draft = { ...(draft || {}), ...np };
         else if (!m || !m.value.trim() || validMoyenne(m.value) !== null) store.set("profile", np);
-        later = () => { if (monSeq === profilSeq) act(); }; arm();
+        later = act; arm();
       } else if (document.activeElement === e.target) act();
       else setTimeout(() => { if (form.isConnected) act(); }, 0);
     };

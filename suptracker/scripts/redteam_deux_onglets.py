@@ -88,7 +88,7 @@ def check_do1(js: str) -> dict:
         errs.append("transferRefresh() dropped from autreOnglet")
     if "AUTRE_ONGLET[k] || []" not in block:
         errs.append("missing empty-route fallback for AUTRE_ONGLET[k]")
-    if js.count("if (monSeq !== profilSeq) return;") < 7:
+    if js.count("if (monSeq !== profilSeq) return;") < 8:
         errs.append("viewProfil missing one or more monSeq !== profilSeq guards")
     if "if (monSeq !== projetSeq || $view.dataset.rendered !== mk) return;" not in js:
         errs.append("viewProjet missing monSeq !== projetSeq guard")
