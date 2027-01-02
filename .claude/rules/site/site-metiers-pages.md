@@ -16,6 +16,8 @@ paths:
   - "suptracker/tests/test_metier_recherche.py"
   - "suptracker/scripts/redteam_reperes.py"
   - "suptracker/tests/test_reperes.py"
+  - "suptracker/suptracker/onisep.py"
+  - "suptracker/suptracker/parcours.py"
 ---
 
 # Job pages and « Je ne sais pas quoi faire »

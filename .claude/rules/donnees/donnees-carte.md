@@ -12,6 +12,8 @@ paths:
   - "suptracker/tests/test_semblables.py"
   - "suptracker/scripts/redteam_types_liste.py"
   - "suptracker/tests/test_types_liste.py"
+  - "suptracker/suptracker/journey.py"
+  - "suptracker/suptracker/semblables.py"
 ---
 
 # Map data and similar formations

@@ -18,6 +18,9 @@ paths:
   - "suptracker/tests/test_vie.py"
   - "suptracker/scripts/redteam_voiepro.py"
   - "suptracker/tests/test_voiepro.py"
+  - "suptracker/suptracker/reconnaissance.py"
+  - "suptracker/scripts/fiche_parse.py"
+  - "suptracker/scripts/transports_fetch.py"
 ---
 
 # Grids, costs, aid, housing, travel, handicap read for a formation

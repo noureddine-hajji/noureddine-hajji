@@ -1024,3 +1024,7 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   review step: « Pour l'etape 3 codex est utilisé dans la CI github. Considéré que juste cela serait possible. Assure toi d valider cela toi-même ». One PR at a time:
   coded from its sheet, tested here, one push, Codex, checked and scored by the leading session, merged on a green `test` and 85 or more. **It reverses the two
   auditors of 1 January 2027**; the score, the immediate refusals and the owner's look at the captures of 17.3 stay. The rule files are cut by subject, word for word.
+
+- **2 January 2027, two sessions share the remaining core PRs.** Owner: « Oui, d'accord avec ce partage, relis et fusionne #460 et #461 », then « Assure-toi de bien collaborer avec lui ».
+  Claude Code: 17.4, 17.5, 17.6, 18.1, 18.3, 18.4, the data rebuilds, the review and the merge of every PR. Antigravity: 18.7, 19.1 to 19.4, up to the draft PR. Sprint 20
+  is shared out after sprint 19. Each looks at the open PRs before starting a sheet; one full suite at a time.
