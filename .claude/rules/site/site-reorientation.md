@@ -10,6 +10,9 @@ paths:
   - "suptracker/tests/test_veto_reorientation.py"
   - "suptracker/scripts/redteam_reprise.py"
   - "suptracker/tests/test_reprise.py"
+  - "suptracker/suptracker/aide.py"
+  - "suptracker/suptracker/aides.py"
+  - "suptracker/scripts/aides_fetch.py"
 ---
 
 # Outside terminale: reorientation, adults

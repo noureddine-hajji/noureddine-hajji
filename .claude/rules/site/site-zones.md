@@ -20,6 +20,8 @@ paths:
   - "suptracker/tests/test_zone_pourquoi.py"
   - "suptracker/scripts/redteam_zone_unique.py"
   - "suptracker/tests/test_zone_unique.py"
+  - "suptracker/suptracker/tables.py"
+  - "suptracker/suptracker/rapports.py"
 ---
 
 # Zones, reliability, average, « sécurité solide »

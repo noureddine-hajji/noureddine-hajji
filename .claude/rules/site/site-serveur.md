@@ -25,6 +25,8 @@ paths:
   - "suptracker/tests/test_tenir.py"
   - "suptracker/scripts/redteam_vitesse_vecue.py"
   - "suptracker/tests/test_vitesse_vecue.py"
+  - "suptracker/suptracker/analytics.py"
+  - "suptracker/scripts/fraicheur.py"
 ---
 
 # Server, security, peak, releases, script and browsers

@@ -151,3 +151,4 @@ rule found. A file opened with the shell loads nothing: open the subject's file 
 | `donnees-carte.md` | Map data and similar formations |
 | `donnees-jpo.md` | Open days data |
 | `donnees-construction.md` | Build, caches, campaigns, daily refresh, safety of the data |
+| `donnees-campagne.md` | The n+1 forecast, the switch to a new campaign and its rehearsal |

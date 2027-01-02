@@ -3,6 +3,7 @@ paths:
   - "suptracker/suptracker/jpo.py"
   - "suptracker/scripts/redteam_jpo.py"
   - "suptracker/tests/test_jpo.py"
+  - "suptracker/scripts/jpo_fetch.py"
 ---
 
 # Open days data

@@ -28,6 +28,7 @@ paths:
   - "suptracker/tests/test_seo.py"
   - "suptracker/scripts/redteam_titres.py"
   - "suptracker/tests/test_titres.py"
+  - "suptracker/suptracker/tension.py"
 ---
 
 # Public and explanatory pages, titles, legal

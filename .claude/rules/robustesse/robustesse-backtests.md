@@ -5,6 +5,7 @@ paths:
   - "suptracker/scripts/redteam_t1o.py"
   - "suptracker/scripts/redteam_t1p.py"
   - "suptracker/scripts/redteam_t1r.py"
+  - "suptracker/scripts/t1r_essai.py"
 ---
 
 # Backtests T1

@@ -42,6 +42,7 @@ paths:
   - "suptracker/tests/test_tour7.py"
   - "suptracker/scripts/redteam_unchiffre.py"
   - "suptracker/tests/test_unchiffre.py"
+  - "suptracker/suptracker/vie.py"
 ---
 
 # Formation page, comparator, one figure per question
