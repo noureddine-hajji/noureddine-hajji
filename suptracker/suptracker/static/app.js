@@ -1221,7 +1221,7 @@ function autreOnglet(k, v) {
     if (META) route();
     return;
   }
-  const pages = k === null ? AUTRE_ONGLET.profile : AUTRE_ONGLET[k];
+  const pages = k === null ? AUTRE_ONGLET.profile : (AUTRE_ONGLET[k] || []);
   if (META && pages.includes(page)) route();
 }
 if (typeof window !== "undefined") window.addEventListener("storage", (e) => { if (e.storageArea === localStorage && !partageOn()) autreOnglet(e.key, e.newValue); });
