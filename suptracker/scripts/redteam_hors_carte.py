@@ -134,8 +134,13 @@ console.log(JSON.stringify({{ plain: readList(D.voeux), avg: voeuxLocal(D, {{ g:
     if o["axis"] != "" or o["why"] is not None or o["other"] != "ZONE":
         bad.append(("HC3", "axis / why / other", o["axis"], o["why"], o["other"]))
     pages = {"Mes vœux": '<td data-label="Zone">${vxConnue(v) ? zoneBadgeOf(v) + filetTag(v, L) :', "one page": 'zoneBadgeOf(v, true) + filetTag(v, L, !prof.academie) + zoneShareLine(v, prof)',
-             "shared list": 'v.status === "ok" && (v.hors_carte || v.zone && ZONES[v.zone]) ? `${zoneBadgeOf(v, false, prof.serie)}'}
+             "shared list": 'v.status === "ok" && !v.hors_carte && v.zone && ZONES[v.zone] ? `${zoneBadgeOf(v, false, prof.serie)}'}
     bad += [("HC3", p, "does not draw the shared badge") for p, a in pages.items() if a not in js]
+    for anchor in ('${name}${listeAbsenceHtml(v)}</td>${third}', '${name}${reo ? listeAbsenceHtml(v) : ""}</td>',
+                   '${esc(arriveeTxt(v, lastYear()))}</div>` : ""}${listeAbsenceHtml(v)}`;'):
+        if anchor not in js:
+            bad.append(("HC3", "no map warning with the formation name", anchor))
+
     if js.count("+ (z.hors_carte || 0)") != 3 or not re.search(r'^  hors_carte: "[^"]+"', js, re.M):
         bad.append(("HC3", "« Autres » or the message misses these vœux"))
     return bad
@@ -153,7 +158,7 @@ JS = [("the average gives the zone back", "...(v.hors_carte ? { zone: null, unce
       ("badge back to the zone's", "if (f && f.hors_carte) return horsCarteHtml(f);", ""),
       ("axis note kept", "const s = f && !f.hors_carte && f.taux_zone_source;", "const s = f && f.taux_zone_source;"),
       ("session unescaped", "absente de la carte ${esc(v.hors_carte)}", "absente de la carte ${v.hors_carte}"),
-      ("shared list prints a dash", '(v.hors_carte || v.zone && ZONES[v.zone]) ? `', "v.zone && ZONES[v.zone] ? `")]
+      ("shared list loses the map warning", "${name}${listeAbsenceHtml(v)}</td>${third}", "${name}</td>${third}")]
 
 
 def run(db: Path, real: bool) -> list[dict]:

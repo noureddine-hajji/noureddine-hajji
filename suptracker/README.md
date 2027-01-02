@@ -8208,6 +8208,14 @@ dated decisions go at its end. `scripts/memoire.py` reads it after the rule file
 Red team `scripts/redteam_memoire.py` MM7 (with three mutants): the constitution stays under 15,000 characters, keeps its working
 rules and names the journal, and the journal is read.
 
+## Rules that load by subject (owner, 2 January 2027)
+
+Opening any page script loaded the whole `site.md` (116,000 characters); some modules brought all three rule files (201,000). Each of the
+184 blocks of rules now stands, word for word, in one of 27 subject files (`.claude/rules/site/`, `donnees/`, `robustesse/`), which loads only
+with the code it is about. `site.md`, `donnees.md` and `robustesse.md` are short indexes that load with the whole domain and say where each
+subject is. A page script now brings 5,000 to 26,000 characters. The red team's MM1 holds the indexes complete; MM8 holds what one file loads
+under 40,000 characters, its index always with it.
+
 ## Three test tiers (sprint A5, owner, 6 December 2026)
 
 A merged pull request used to cost about 970 runner-minutes, because every push ran the whole suite: 8 shards, the timed
@@ -10803,6 +10811,8 @@ beside or above the list), never on paper, never animated. It is not a switch: b
 
 Red team `scripts/redteam_vers_carte.py` (VC1 to VC4, on three phones, answers held back, with and without the browser's own scroll anchoring;
 thirty-two seeded bugs, twenty-eight of them in the browser, every night); `tests/test_vers_carte.py`.
+Every position is read inside the painted frame, after the page has put the map back in place: on the night of 1 January 2027 the fees came between a
+frame and the reading, which gave 50 px where the phone painted 8. The fees are held back with the other answers, so their two lines are always part of the proof.
 
 ## Short help bubbles, the whole method one step away (owner, 29 December 2026)
 
@@ -11771,6 +11781,18 @@ Red team `scripts/redteam_urgence.py` (UR1-UR7, `--browser` for UR6), `tests/tes
 
 Red team: `python scripts/redteam_diplome_absent.py --real` (DA1-DA7): the failure redone by SQL on two copies of the warehouse, the check replayed from the files the
 workflow keeps, 24 seeded bugs all caught. Test: `tests/test_diplome_absent.py`.
+
+## An offer missing from the current map on a shared list (PR 17.7)
+
+The same current-map rule applies when opening a shared list without a profile,
+with a school profile or in reorientation. The warning sits under the course
+name and continues to appear on the reorientation print sheet. The shared
+list shows a dash in place of its zone for a withdrawn offer. The official
+historical rate remains available and does not imply that the offer is open.
+
+Red team `scripts/redteam_liste_carte2027.py` (LL1-LL3, every night in a browser): the marked codes against the map file, the sentence once and
+under the name on the five lists, the PASS and L.AS their own, eight seeded bugs. `redteam_hors_carte.py` no longer asks for the warning in the
+« Zone » cell of a shared list: without a profile there is no such cell, which hid it.
 
 ## Employment after a bachelor and after further study (PR 17.3)
 

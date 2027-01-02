@@ -625,6 +625,11 @@ const absenteText = (session) => `Absente de la carte des formations Parcoursup 
 const PARTIE_TXT = (session) => `Absente de la carte des formations Parcoursup ${session}.`;
 const SANTE_SUITE = "Demandez à votre université comment entrer dans ces études.";
 const RETIREE_TXT = (session) => `Absente de la carte des formations Parcoursup ${session} : à vérifier. Elle a pu fermer, changer de nom ou être réorganisée. Demandez à l'établissement si elle est toujours proposée.`;
+function listeAbsenceHtml(v) {
+  if (!v.hors_carte) return "";
+  const msg = (v.lps ? PARTIE_TXT : RETIREE_TXT)(v.hors_carte);
+  return `<p class="small vx-hc">${esc(msg)}</p>`;
+}
 const PAS_ENCORE_TXT = (session) => `Pas encore sur la carte des formations Parcoursup ${session} : les CFA ajoutent leurs formations en apprentissage pendant la campagne. Vérifiez sur Parcoursup.`;
 // audit 10, PR 2 (24 December 2026): 836 of the 1,760 were already on the 2026 map and 700 publish a 2026 figure on their fiche or in
 // their report: the sentence says what is true of each of them (absent from the ministry's figures), never « aucun chiffre publié »

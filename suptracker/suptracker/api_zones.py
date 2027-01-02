@@ -495,6 +495,12 @@ def reorientation_voeux(ids: str = Query("", max_length=299)):
     session = rows("SELECT max(session) AS s FROM core.formation_year")[0]["s"]
     voeux = _with_groups([{"cod_aff_form": c, "status": "ok", **meta[c], "reorientation": blocks.get(c)} if c in meta
                           else NV.vue(_con().cursor(), c) or {"cod_aff_form": c, "status": "absente"} for c in cods])
+    carte = LST.absentes(_con().cursor())
+    if carte.get("retirees"):
+        absents = set(carte["codes"])
+        for v in voeux:
+            if v["status"] == "ok" and v["cod_aff_form"] in absents:
+                v["hors_carte"] = carte["carte_session"]
     VX.dater(_con().cursor(), voeux)                # audit 10, PR 4: the 2026 rate beside the official one, as on the search card
     return {"session": session, "min_candidats": RO.MIN_CANDIDATS, "voeux": voeux, "n_voeux": MU.compte(voeux)}
 
