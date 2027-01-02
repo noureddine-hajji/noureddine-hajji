@@ -727,10 +727,14 @@ function profilSansMention() {
   return !profileOk(p) && p && typeof p === "object" && profileOk({ ...p, mention: "ab" }) ? { ...p, mention: "", moyenne: null } : null;
 }
 async function viewProfil(vers) {      // vers: « fin », the end of a shared session (« Mes vœux » leads to it)
+  const monSeq = ++profilSeq, effaceInit = effaceOnglet === "profil";
+  if (effaceInit) effaceOnglet = "";
+  let effaceMsg = effaceInit ? EFFACE_ONGLET_MSG : "";
   partageDemande = ""; partageFini = false; autreEtape = "";
   $view.dataset.rendered = "profil:loading";                           // marker before the first await (navigation races)
   JV = JV || await api("/api/journey/vocab");
   if ($view.dataset.rendered !== "profil:loading") return;
+  if (monSeq !== profilSeq) return;
   let draft = profilSansMention(), justSaved = false, confirmErase = false, confirmEraseAll = false, eraseSeul = false;
   const sugg = store.get("profilDraft", null);                        // the lycée picked from a search, before any profile (review)
   if (sugg) {
@@ -758,6 +762,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
     const retour = pfOrigine ? `<a class="btnlink primary pf-retour" href="#/f/${esc(pfOrigine)}">Revenir à la formation que vous regardiez</a>` : "";
     $view.innerHTML = `<div class="pf-page">${partageNeufHtml()}${partageAvantHtml()}
     <div class="card"><h1>Mon profil</h1>
+      ${effaceMsg ? `<p class="warn" role="status" id="pf-efface-msg">${esc(effaceMsg)}</p>` : ""}
       <p>SupCompass lit les chiffres officiels de Parcoursup pour vous : vos réponses servent à placer chaque formation par rapport aux admis des années passées. Ce sont des repères, jamais des chances d'admission.</p>
       ${has ? `<p class="info">Profil ${justSaved ? "enregistré" : "en place"} : <strong>${profileLine(p, serie)}</strong>. Chaque modification est enregistrée aussitôt.${retour && !justSaved ? ` ${retour}` : ""}</p>${justSaved ? pfSuite(p, retour) : ""}`
         : `<p class="info">Pas encore de profil : les pages affichent des chiffres généraux. Remplissez les champs ci-dessous puis enregistrez.</p>`}${pasVousHtml()}</div>
@@ -840,13 +845,16 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
     };
     ["pointerdown", "pointerup", "pointercancel"].forEach((t) => document.addEventListener(t, press, true));
     form.onchange = (e) => {
+      if (monSeq !== profilSeq) return;
       const name = e.target.name || "";
       if (!name || name === "lyc-q") return;
       const act = () => {
+        if (monSeq !== profilSeq) return;
         if (name === "moyenne" && badMoyenne()) return;
         // Codex (PR 311): the STORED profile, never the copy of the last redraw: a word typed just before is already in it
         if (name === "statut") return setSituation(e.target.value, has, has ? store.get("profile", raw) : raw, new FormData(form), p, serie, lyc, form);
         if (has) { form.requestSubmit(); return; }
+        effaceMsg = "";
         draft = { ...(draft || {}), ...readForm(new FormData(form), p, serie, lyc, form, null) }; draw(name);   // no profile yet: nothing stored before "Enregistrer"
       };
       // audit PR 8: a change fired by the field LOSING focus (typed, then a tap elsewhere) is dispatched inside the browser's blur:
@@ -863,6 +871,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
     };
     form.onsubmit = (e) => {
       e.preventDefault();
+      if (monSeq !== profilSeq) return;
       if (badMoyenne()) return;
       const np = readForm(new FormData(e.target), p, serie, lyc, e.target, has ? raw : null);
       if (np.serie !== serie || np.spe1 !== p.spe1 || np.spe2 !== p.spe2) {
@@ -870,7 +879,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
         if (narrow()) { store.set("allFilieres", false); store.set("allPositions", false); }   // other lists: a phone opens them on five rows again
       }
       if (!np.academie) store.set("onlyHome", false);
-      justSaved = !has; draft = null;
+      justSaved = !has; draft = null; effaceMsg = "";
       const at = !e.submitter && pfHold(form, document.activeElement);
       if (!store.set("profile", np)) { justSaved = false; draft = np; }  // audit 10, PR 8: the browser refused: never « enregistré », what was typed stays
       draw(at ? at.name : null);
@@ -888,6 +897,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
         lres.innerHTML = hits.map((l) => `<button type="button" role="option" data-lyc="${esc(l.uai)}">${esc(l.nom)}<span class="muted small"> · ${esc(l.commune)}</span></button>`).join("");
         lres.querySelectorAll("[data-lyc]").forEach((b) => {
           b.onclick = () => {
+            if (monSeq !== profilSeq) return;
             const l = LYC.byUai[b.dataset.lyc];
             lyc = { uai: l.uai, nom: l.nom, commune: l.commune };
             const sel = document.querySelector('#pf [name="academie"]');
@@ -902,6 +912,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
     if (lq) lq.onkeydown = (e) => { if (e.key === "Enter") e.preventDefault(); };   // Enter picks nothing and saves nothing (review)
     const lc = document.getElementById("lyc-clear");
     if (lc) lc.onclick = () => {
+      if (monSeq !== profilSeq) return;
       lyc = null;
       if (has) document.getElementById("pf").requestSubmit();
       else { draft = { ...(draft || {}), ...readForm(new FormData(form), p, serie, null, form, null), lycee: null }; draw(); }   // no profile yet: still a draft (review)
@@ -910,13 +921,13 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
     const er = document.getElementById("pf-erase");
     if (er) er.onclick = () => { confirmErase = true; confirmEraseAll = false; draw(); document.getElementById("pf-erase-no")?.focus(); };
     const ey = document.getElementById("pf-erase-yes");
-    if (ey) ey.onclick = () => { confirmErase = false; justSaved = false; pfOrigine = null; store.set("profile", null); store.set("drill", null); store.set("villeDepart", null); draw(); retourA("h1"); };
+    if (ey) ey.onclick = () => { if (monSeq !== profilSeq) return; confirmErase = false; justSaved = false; pfOrigine = null; store.set("profile", null); store.set("drill", null); store.set("villeDepart", null); draw(); retourA("h1"); };
     const en = document.getElementById("pf-erase-no");
     if (en) en.onclick = () => { confirmErase = false; draw(); retourA("#pf-erase"); };
     const ea = document.getElementById("pf-erase-all");
     if (ea) ea.onclick = () => { confirmEraseAll = true; eraseSeul = ongletSeul(); confirmErase = false; draw(); document.getElementById("pf-erase-all-no")?.focus(); };
     const eay = document.getElementById("pf-erase-all-yes");
-    if (eay) eay.onclick = () => { confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; pfOrigine = null; eraseAllData(eraseSeul); partageDemande = ""; partageFini = true; basket.render(); voeux.render(); profileBar.render(); draw();
+    if (eay) eay.onclick = () => { if (monSeq !== profilSeq) return; confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; pfOrigine = null; eraseAllData(eraseSeul); partageDemande = ""; partageFini = true; basket.render(); voeux.render(); profileBar.render(); draw();
       if (partageFini) gardeFocus(null, ["#pf-fin-fait", "h1"]); else retourA("h1"); };      // `finSeanceCard`, just drawn, keeps it true in the shared mode only
     const ean = document.getElementById("pf-erase-all-no");
     if (ean) ean.onclick = () => { confirmEraseAll = false; draw(); retourA("#pf-erase-all"); };
@@ -924,6 +935,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
   // terminale <-> not in terminale: the bac fields the student entered are kept; going back to terminale with none asks for them
   // (the defaults are shown, never stored before "Enregistrer"): the same rule as "Je me réoriente" (sprint 21)
   const setSituation = (st, has, raw, fd, p, serie, lyc, form) => {
+    if (monSeq !== profilSeq) return;
     if (!has) {                                                       // no profile yet: the switch is part of the draft (review)
       const asTerminale = { get: (k) => (k === "statut" ? "terminale" : fd.get(k)) };
       draft = st === "reorientation" ? { ...readForm(asTerminale, p, serie, lyc, form, null), statut: "reorientation" }
