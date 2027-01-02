@@ -110,14 +110,28 @@ def mutants(js: str):
     yield "forgotten in Mes vœux, reorientation", m_(js, '</div>` : ""}${listeAbsenceHtml(v)}`;', '</div>` : ""}`;')
 
 
-def run(db: Path = DB, browser: bool = False, shots: str = "") -> list[dict]:
-    with duckdb.connect(str(db), read_only=True) as con:
-        absents = set(CODES) - set(REF.codes(con))
-    out = []
+CHECKS = []
 
-    def dit(nom, ok, detail):
-        out.append({"check": nom, "ok": bool(ok), "detail": detail})
-    os.environ["SUPTRACKER_DB"] = str(db)
+
+def check(name: str):
+    def deco(fn):
+        CHECKS.append((name, fn))
+        return fn
+    return deco
+
+
+class Ctx:
+    def __init__(self, db: Path, browser: bool, shots: str):
+        self.db, self.browser, self.shots = db, browser, shots
+        self.js = APP.read_text(encoding="utf-8")
+        with duckdb.connect(str(db), read_only=True) as con:
+            self.absents = set(CODES) - set(REF.codes(con))
+        self.base = ""
+
+
+@check("LL1 the route without a profile marks exactly the formations absent from the map")
+def ll1(c: Ctx):
+    os.environ["SUPTRACKER_DB"] = str(c.db)
     from suptracker import api  # noqa: F401 - first: the routes are declared in the order of its parts
     from suptracker import api_zones
     from suptracker.api_socle import _con
@@ -126,22 +140,40 @@ def run(db: Path = DB, browser: bool = False, shots: str = "") -> list[dict]:
         servis = {v["cod_aff_form"] for v in api_zones.reorientation_voeux(",".join(CODES))["voeux"] if v.get("hors_carte")}
     finally:
         _con.cache_clear()
-    dit("LL1 the route without a profile marks exactly the formations absent from the map", servis == absents and len(absents) == 5, [sorted(servis), sorted(absents)])
-    if not browser:
-        return out
-    js = APP.read_text(encoding="utf-8")
-    srv, base = server(db)
+    return servis == c.absents and len(c.absents) == 5, [sorted(servis), sorted(c.absents)]
+
+
+@check("LL2 browser: one right sentence under the name of each absent formation, on the five lists")
+def ll2(c: Ctx):
+    if not c.browser:
+        return True, "skipped (run with --browser)"
+    bad = fautes(CAS, lire(c.base, c.js, CAS, c.shots), c.absents)
+    return not bad, bad[:8]
+
+
+@check("LL3 browser: every seeded bug is caught by LL2")
+def ll3(c: Ctx):
+    if not c.browser:
+        return True, "skipped (run with --browser)"
+    rates, n = [], 0
+    for nom, mj in mutants(c.js):
+        n += 1
+        if not fautes(CAS, lire(c.base, mj, CAS), c.absents):
+            rates.append(nom)
+    return n > 0 and not rates, f"{n} mutants; survivors {rates}"
+
+
+def run(db: Path = DB, browser: bool = False, shots: str = "") -> list[dict]:
+    c, out, srv = Ctx(db, browser, shots), [], None
+    if browser:
+        srv, c.base = server(db)
     try:
-        bad = fautes(CAS, lire(base, js, CAS, shots), absents)
-        dit("LL2 (--browser) one right sentence under the name of each absent formation, on the five lists", not bad, bad[:8])
-        rates, n = [], 0
-        for nom, mj in mutants(js):
-            n += 1
-            if not fautes(CAS, lire(base, mj, CAS), absents):
-                rates.append(nom)
-        dit("LL3 (--browser) every seeded bug is caught", not rates and not bad, f"{n} mutants; survivors {rates}")
+        for nom, fn in CHECKS:
+            ok, detail = fn(c)
+            out.append({"check": nom, "ok": bool(ok), "detail": detail})
     finally:
-        getattr(srv, "terminate", getattr(srv, "shutdown", lambda: None))()
+        if srv is not None:
+            getattr(srv, "terminate", getattr(srv, "shutdown", lambda: None))()
     return out
 
 
