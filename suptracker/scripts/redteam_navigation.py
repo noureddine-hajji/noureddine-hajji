@@ -111,11 +111,11 @@ def tabs(html: str, opener: str) -> list[str]:
     if i < 0:
         return []
     j = html.find("</nav>", i) if "<nav" in opener else html.find("</div>", i)
-    return re.findall(r'data-tab="([a-z]+)"', html[i:j])
+    return re.findall(r'data-tab="([a-z-]+)"', html[i:j])
 
 
 MAIN = ["#/carte", "#/profil", "#/voeux", "#/calendrier"]   # audit 7 round 6: Explorer opens the search page (two testers: « ramène à l'accueil »)
-COMP = ["#/compare", "#/chiffres", "#/glossaire"]   # PR T7 (owner, 2026-12-02): the five analyst pages behind « Comprendre les chiffres »
+COMP = ["#/compare", "#/chiffres", "#/glossaire", "#/portes-ouvertes"]   # PR T7 + PR 18.7 (owner, 2027-01-02)
 
 
 @check("U1 menus: phone bar and wide-screen menu follow the journey, every page reachable from both, map and jobs via Explorer")
@@ -682,7 +682,7 @@ MUTANTS = [
     ("js", "the state overwritten (other keys lost)", "history.replaceState({ ...(history.state || {}), y:", "history.replaceState({ y:", "u9"),
     ("js", "position never saved", 'window.addEventListener("scroll", () => {', 'window.addEventListener("scrollend-never", () => {', "u9"),
     ("html", "Mon profil dropped from the phone bar", '<a href="#/profil" data-tab="profil"><svg', '<a href="#/parcours" data-tab="profil"><svg', "u1"),
-    ("html", "glossary missing from Comprendre", '        <a href="#/glossaire" data-tab="glossaire">Glossaire</a>\n      </div>', "      </div>", "u1"),
+    ("html", "glossary missing from Comprendre", '        <a href="#/glossaire" data-tab="glossaire">Glossaire</a>\n', "", "u1"),
     ("html", "adult page missing from Plus", '  <a href="#/accompagner" data-tab="accompagner">Parents et professeurs</a>\n  <a href="#/reorientation"', '  <a href="#/reorientation"', "u1"),
     ("js", "the chip's name replaces its visible text", 'el.removeAttribute("aria-label");', 'el.setAttribute("aria-label", "Votre profil, le modifier");', "u3"),
     ("js", "map unreachable from Explorer", 'carte: "#/carte", metiers', 'carte: "#/", metiers', "u1"),
