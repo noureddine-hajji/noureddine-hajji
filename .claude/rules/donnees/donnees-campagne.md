@@ -2,6 +2,8 @@
 paths:
   - "suptracker/suptracker/prevision.py"
   - "suptracker/suptracker/ingest.py"
+  - "suptracker/suptracker/config.py"
+  - "suptracker/suptracker/calibration.py"
   - "suptracker/scripts/fiches_grilles.py"
   - "suptracker/scripts/redteam_annees.py"
 ---
