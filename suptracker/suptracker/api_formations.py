@@ -20,6 +20,7 @@ from . import observee as OBSV
 from . import poursuite as PO
 from . import passerelles as PA
 from . import licence_master as LM
+from . import bachelor as BA
 from . import insertion as INS
 from . import salaires as SAL
 from . import garde as GD
@@ -144,6 +145,11 @@ def _formation(cod: str, session: int | None):
                  [rec["session"], rec["cod_aff_form"]])
     order = list(PEER_METRICS)
     peers.sort(key=lambda p: order.index(p["metric"]))
+    school_level = BA.niveau(rec.get("fili"), rec.get("fil_lib_voe_acc"))
+    observed = OBSV.for_formation(_con().cursor(), str(rec["cod_aff_form"]), rec.get("fili"),
+                                  rec.get("fil_lib_voe_acc"), rec.get("form_lib_voe_acc"))
+    bachelor = BA.for_formation(_con().cursor(), str(rec["cod_aff_form"]), rec.get("fili"), school_level,
+                                observed) if school_level else None
     return {"record": rec, "stages": _grouped(rec), "peers": peers, "admis": ADM.repartition(rec),
             "reorientation": RO.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"]),
             "history": _annees(rec["lineage_id"]), "warnings": _warnings(rec, peers),
@@ -156,7 +162,7 @@ def _formation(cod: str, session: int | None):
             # PR S1 (owner, 2026-12-01): what the graduates earned (InserSup, as published); the Céreq figure stays in "cereq"
             "salaires": SAL.for_formation(_con().cursor(), rec["cod_aff_form"], rec.get("fili"), rec.get("contrat_etab")),
             "prevision": PV.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"]),
-            "cereq": CQ.for_formation(_con().cursor(), rec["cod_aff_form"]),
+            "cereq": None if bachelor else CQ.for_formation(_con().cursor(), rec["cod_aff_form"]),
             "metiers": ON.for_formation(_con().cursor(), rec["cod_aff_form"]),
             # sprint "Doublettes": per route for this formation, per doublette for its group (national); the profile
             # picks the student's row in the browser, it is never sent
@@ -197,8 +203,8 @@ def _formation(cod: str, session: int | None):
             # robustesse 2035 per formation (owner, 2026-11-17): outlets, skills, insertion, an estimation of the model
             "robustesse": ROBF.for_formation(_con().cursor(), rec["cod_aff_form"]) or ROBF.absent(rec),
             # « version observée » (owner 2026-12-15, pre-registration v48): employment figure + share going to the end
-            "observee": OBSV.for_formation(_con().cursor(), str(rec["cod_aff_form"]), rec.get("fili"), rec.get("fil_lib_voe_acc"),
-                                           rec.get("form_lib_voe_acc")),
+            "observee": None if bachelor else observed,
+            **({"bachelor": bachelor} if bachelor else {}),
             "apprenti": APP.for_formation(_con().cursor(), rec["cod_aff_form"], rec["session"]),
             # the apprenticeship offers of the same establishment for the same diploma (cartographie, no statistics)
             "apprentissage": CA.for_formation(_con().cursor(), rec["cod_aff_form"]),

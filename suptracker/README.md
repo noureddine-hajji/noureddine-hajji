@@ -8208,6 +8208,14 @@ dated decisions go at its end. `scripts/memoire.py` reads it after the rule file
 Red team `scripts/redteam_memoire.py` MM7 (with three mutants): the constitution stays under 15,000 characters, keeps its working
 rules and names the journal, and the journal is read.
 
+## Rules that load by subject (owner, 2 January 2027)
+
+Opening any page script loaded the whole `site.md` (116,000 characters); some modules brought all three rule files (201,000). Each of the
+184 blocks of rules now stands, word for word, in one of 27 subject files (`.claude/rules/site/`, `donnees/`, `robustesse/`), which loads only
+with the code it is about. `site.md`, `donnees.md` and `robustesse.md` are short indexes that load with the whole domain and say where each
+subject is. A page script now brings 5,000 to 26,000 characters. The red team's MM1 holds the indexes complete; MM8 holds what one file loads
+under 40,000 characters, its index always with it.
+
 ## Three test tiers (sprint A5, owner, 6 December 2026)
 
 A merged pull request used to cost about 970 runner-minutes, because every push ran the whole suite: 8 shards, the timed
@@ -11785,6 +11793,28 @@ historical rate remains available and does not imply that the offer is open.
 Red team `scripts/redteam_liste_carte2027.py` (LL1-LL3, every night in a browser): the marked codes against the map file, the sentence once and
 under the name on the five lists, the PASS and L.AS their own, eight seeded bugs. `redteam_hors_carte.py` no longer asks for the warning in the
 « Zone » cell of a shared list: without a profile there is no such cell, which hid it.
+
+## Employment after a bachelor and after further study (PR 17.3)
+
+A school bachelor shows the available InserSup figure for its level before any
+bac + 5 figure. Both are school aggregates. The latter describes graduates who
+obtained a bac + 5 qualification, across prior paths, and does not measure a
+transition from the bachelor. A named option appears only with a documented
+admissions route. The initial route is BSB's Programme Grande École through
+Passerelle 2 for the Bachelor in Management. Other schools with an identified
+bac + 5 aggregate can display it without an unverified programme suggestion.
+
+Céreq groups for the schools do not describe the bachelor level. The formation
+response no longer serves those groups for bachelors. The warehouse, the
+Robustesse 2035 calculation and the serving of other diplomas are unchanged.
+`python -m pytest -q tests/test_bachelor.py` tests the source boundaries and reads
+the current warehouse when available.
+Where InserSup prints several lines for the same school, level and cohort, nothing
+says which one is the bachelor's: no rate is shown.
+
+Red team `scripts/redteam_bachelors.py` (BA1-BA4): every bachelor, its level read
+by another expression, the rates read again by a query written apart, the order
+and the words of the card, ten seeded bugs.
 
 ## The four écoles nationales vétérinaires, outside terminale (PR 17.4, 2 January 2027)
 

@@ -146,9 +146,10 @@ function reoVaeCard() {
 function reoCard(b) {
   if (!b) return "";
   if (b.ferme && !isReo(store.get("profile", null))) b = reoTerminale(b);
-  if (b.ferme) return `<div class="card" id="reo-card"><h2>Candidats qui ne sont plus en terminale</h2>${reoFermeHtml(b)}</div>`;
+  const tete = `<div class="card" id="reo-card"><h2>Candidats qui ne sont plus en terminale`;
+  if (b.ferme) return `${tete}</h2>${reoFermeHtml(b)}</div>`;
   // audit 7 round 6 (Sarah): L'essentiel's tile opens THIS card (data-goto-card), the open days' cards come first in the tab
-  return `<div class="card" id="reo-card"><h2>Candidats qui ne sont plus en terminale · ${esc(b.session)}</h2>
+  return `${tete} · ${esc(b.session)}</h2>
     <p class="small">Réorientation, reprise d'études ou autre parcours : le ministère les compte ensemble, comme « autres candidats ».</p>
     <div class="pr-lead"><span class="sum-label">Propositions reçues hors terminale</span><div class="pr-lead-v">${reoCell(b)}</div></div>
     <p class="muted small">${b.candidats != null ? `Calculé à partir des effectifs publiés : ${fmt(b.propositions)} propositions pour ${fmt(b.candidats)} candidats hors terminale (${pct1(b.taux_proposition)} d'entre eux ont reçu une proposition)${b.taux_proposition_tous != null ? `, contre ${pct1(b.taux_proposition_tous)} pour l'ensemble des candidats` : ""}.` : "Effectifs publiés incohérents : pas de lecture pour cette campagne."}</p>

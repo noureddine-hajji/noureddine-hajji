@@ -157,6 +157,7 @@ async function viewFormation(cod, session, refresh) {
   ${metiersCard(d.metiers)}
   ${apresCard(d.observee, d.robustesse)}
   ${insertionCard(d.insertion)}
+  ${d.bachelor ? bachelorCard(d.bachelor) : ""}
   ${apprentiInsertionCard(d.apprenti)}
   ${salairesCard(d.salaires, d.cereq)}
   ${cereqCard(d.cereq, ownInsertion(d), d.observee && d.observee.emploi)}
