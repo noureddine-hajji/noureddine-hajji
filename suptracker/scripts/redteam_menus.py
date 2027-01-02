@@ -3,23 +3,27 @@
 Checks (MN1-MN3):
   MN1  static invariants: exact same label & href in #comp-menu and #more-menu,
        TAB_OF["portes-ouvertes"] === "portes-ouvertes", included in COMP_TABS and MORE_TABS.
-  MN2  (--browser / --real) Playwright at 320, 390, and 1280 px, light and dark:
-       button visible, target >= 44 px tall, not clipped, single tab marked aria-current="page"
-       on #/portes-ouvertes, keyboard Escape closes menu & returns focus.
+  MN2  (--browser / --real) Node Playwright (matches CI `suptracker.yml` / `suptracker-browser.yml`)
+       at 320, 390, and 1280 px, light and dark: button visible, target >= 40 px tall, not clipped,
+       single tab marked aria-current="page" on #/portes-ouvertes, keyboard Escape closes menu.
   MN3  mutation test: 4 seeded bugs must each be caught by MN1.
 """
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import re
+import shutil
 import socket
+import subprocess
 import sys
-import threading
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT)]
+sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+import nodefile  # noqa: E402
 
 HTML_PATH = ROOT / "suptracker" / "static" / "index.html"
 APP_JS = ROOT / "suptracker" / "static" / "app.js"
@@ -59,88 +63,102 @@ def _check_mn1(html: str, js: str) -> tuple[bool, str]:
 
 
 @check("MN1 menu invariants")
-def mn1(html: str, js: str, browser: bool) -> tuple[bool, str]:
+def mn1(html: str, js: str, browser: bool, db: Path | None = None) -> tuple[bool, str]:
     return _check_mn1(html, js)
 
 
-@check("MN2 browser (320/390/1280, light/dark)")
-def mn2(html: str, js: str, browser: bool) -> tuple[bool, str]:
-    if not browser:
-        return True, "skipped (no --browser)"
-    import uvicorn
-    from playwright.sync_api import sync_playwright
-    from suptracker import api as API
+BROWSER_MN2 = r"""
+const { chromium } = require("playwright");
+(async () => {
+  const base = process.argv[1];
+  const errs = [];
+  const viewports = [
+    [320, 640, "#more-btn", "#more-menu"],
+    [390, 844, "#more-btn", "#more-menu"],
+    [1280, 800, "#comp-btn", "#comp-menu"],
+  ];
+  const br = await chromium.launch();
+  try {
+    for (const [width, height, btnSel, menuSel] of viewports) {
+      for (const scheme of ["light", "dark"]) {
+        const ctx = await br.newContext({ viewport: { width, height }, colorScheme: scheme });
+        const page = await ctx.newPage();
+        const jsErrs = [];
+        page.on("pageerror", (e) => jsErrs.push(String(e)));
+        await page.goto(base + "/#/portes-ouvertes");
+        await page.waitForSelector("h1", { timeout: 60000 });
+        await page.click(btnSel);
+        await page.waitForSelector(menuSel + ' a[href="#/portes-ouvertes"]', { state: "visible" });
+        const info = await page.evaluate(([bSel, mSel]) => {
+          const menu = document.querySelector(mSel);
+          const a = menu.querySelector('a[href="#/portes-ouvertes"]');
+          const r = a.getBoundingClientRect();
+          const mr = menu.getBoundingClientRect();
+          const btn = document.querySelector(bSel);
+          const cur = [...document.querySelectorAll('[data-tab][aria-current="page"]')].map((e) => e.dataset.tab);
+          const last = menu.lastElementChild.getBoundingClientRect();
+          return {
+            h: r.height,
+            w: r.width,
+            clippedX: document.documentElement.scrollWidth > window.innerWidth + 1,
+            lastVisible: last.bottom <= mr.bottom + 2 || menu.scrollHeight > menu.clientHeight,
+            btnCur: btn.classList.contains("current"),
+            aCur: a.getAttribute("aria-current"),
+            curSet: [...new Set(cur)],
+          };
+        }, [btnSel, menuSel]);
+        if (info.h < 40) errs.push(width + "/" + scheme + " height too small: " + info.h);
+        if (info.clippedX) errs.push(width + "/" + scheme + " horizontal overflow");
+        if (!info.lastVisible) errs.push(width + "/" + scheme + " last menu item clipped");
+        if (!info.btnCur || info.aCur !== "page" || JSON.stringify(info.curSet) !== JSON.stringify(["portes-ouvertes"])) {
+          errs.push(width + "/" + scheme + " bad active state: " + JSON.stringify(info));
+        }
+        await page.keyboard.press("Escape");
+        if (await page.isVisible(menuSel)) errs.push(width + "/" + scheme + " Escape did not close menu");
+        if (jsErrs.length) errs.push(width + "/" + scheme + " js errors: " + jsErrs.join("; "));
+        await ctx.close();
+      }
+    }
+  } finally {
+    await br.close();
+  }
+  console.log(JSON.stringify(errs));
+})().catch((e) => { console.error(e); process.exit(1); });
+"""
 
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    port = s.getsockname()[1]
-    s.close()
-    srv = uvicorn.Server(uvicorn.Config(API.app, host="127.0.0.1", port=port, log_level="error"))
-    th = threading.Thread(target=srv.run, daemon=True)
-    th.start()
-    for _ in range(100):
-        if srv.started:
-            break
-        time.sleep(0.05)
-    base = f"http://127.0.0.1:{port}"
-    errs = []
+
+@check("MN2 browser (320/390/1280, light/dark)")
+def mn2(html: str, js: str, browser: bool, db: Path | None = None) -> tuple[bool, str]:
+    node_ = shutil.which("node")
+    db_path = Path(db) if db else (ROOT / "data" / "suptracker.duckdb")
+    if not browser or not node_ or not db_path.is_file():
+        return True, "skipped (no --browser, node or warehouse)"
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    srv = subprocess.Popen(
+        [sys.executable, "-m", "uvicorn", "suptracker.api:app", "--port", str(port), "--log-level", "warning"],
+        cwd=str(ROOT), env={**os.environ, "SUPTRACKER_DB": str(db_path)},
+    )
     try:
-        with sync_playwright() as p:
-            br = p.chromium.launch()
-            for width, height, btn_sel, menu_sel in (
-                (320, 640, "#more-btn", "#more-menu"),
-                (390, 844, "#more-btn", "#more-menu"),
-                (1280, 800, "#comp-btn", "#comp-menu"),
-            ):
-                for scheme in ("light", "dark"):
-                    ctx = br.new_context(viewport={"width": width, "height": height}, color_scheme=scheme)
-                    page = ctx.new_page()
-                    js_errs = []
-                    page.on("pageerror", lambda e: js_errs.append(str(e)))
-                    page.goto(f"{base}/#/portes-ouvertes")
-                    page.wait_for_selector("h1")
-                    page.click(btn_sel)
-                    page.wait_for_selector(f'{menu_sel} a[href="#/portes-ouvertes"]', state="visible")
-                    info = page.evaluate("""([btnSel, menuSel]) => {
-                        const menu = document.querySelector(menuSel);
-                        const a = menu.querySelector('a[href="#/portes-ouvertes"]');
-                        const r = a.getBoundingClientRect();
-                        const mr = menu.getBoundingClientRect();
-                        const btn = document.querySelector(btnSel);
-                        const cur = [...document.querySelectorAll('[data-tab][aria-current="page"]')].map(e => e.dataset.tab);
-                        const last = menu.lastElementChild.getBoundingClientRect();
-                        return {
-                            h: r.height, w: r.width,
-                            clippedX: document.documentElement.scrollWidth > window.innerWidth + 1,
-                            lastVisible: last.bottom <= mr.bottom + 2 || menu.scrollHeight > menu.clientHeight,
-                            btnCur: btn.classList.contains("current"),
-                            aCur: a.getAttribute("aria-current"),
-                            curSet: [...new Set(cur)],
-                        };
-                    }""", [btn_sel, menu_sel])
-                    if info["h"] < 40:
-                        errs.append(f"{width}/{scheme} height too small: {info['h']}")
-                    if info["clippedX"]:
-                        errs.append(f"{width}/{scheme} horizontal overflow")
-                    if not info["lastVisible"]:
-                        errs.append(f"{width}/{scheme} last menu item clipped")
-                    if not info["btnCur"] or info["aCur"] != "page" or info["curSet"] != ["portes-ouvertes"]:
-                        errs.append(f"{width}/{scheme} bad active state: {info}")
-                    page.keyboard.press("Escape")
-                    if page.is_visible(menu_sel):
-                        errs.append(f"{width}/{scheme} Escape did not close menu")
-                    if js_errs:
-                        errs.append(f"{width}/{scheme} js errors: {js_errs}")
-                    ctx.close()
-            br.close()
+        for _ in range(120):
+            try:
+                socket.create_connection(("127.0.0.1", port), 0.5).close()
+                break
+            except OSError:
+                time.sleep(0.5)
+        r = nodefile.run([node_, "-e", BROWSER_MN2, f"http://127.0.0.1:{port}"], capture_output=True, text=True, timeout=180, cwd=str(ROOT))
     finally:
-        srv.should_exit = True
-        th.join(timeout=5)
+        srv.terminate()
+        srv.wait()
+    if r.returncode:
+        return False, r.stderr.strip()[-400:]
+    errs = json.loads(r.stdout.strip().splitlines()[-1])
     return not errs, "; ".join(errs) or "6/6 views ok"
 
 
 @check("MN3 mutation test")
-def mn3(html: str, js: str, browser: bool) -> tuple[bool, str]:
+def mn3(html: str, js: str, browser: bool, db: Path | None = None) -> tuple[bool, str]:
     mutants = [
         ("missing from #comp-menu", "html", '<div id="comp-menu" class="drop-menu" hidden>\n        <a href="#/compare" data-tab="compare">Comparateur <span id="basket-count" class="pill" data-count="basket">0</span></a>\n        <a href="#/chiffres" data-tab="chiffres">Comprendre les chiffres</a>\n        <a href="#/glossaire" data-tab="glossaire">Glossaire</a>\n        <a href="#/portes-ouvertes" data-tab="portes-ouvertes">Portes ouvertes</a>', '<div id="comp-menu" class="drop-menu" hidden>\n        <a href="#/compare" data-tab="compare">Comparateur <span id="basket-count" class="pill" data-count="basket">0</span></a>\n        <a href="#/chiffres" data-tab="chiffres">Comprendre les chiffres</a>\n        <a href="#/glossaire" data-tab="glossaire">Glossaire</a>'),
         ("missing from #more-menu", "html", '<nav id="more-menu" class="more-menu" aria-label="Plus de pages" hidden>\n  <a href="#/compare" data-tab="compare">Comparateur <span class="pill" data-count="basket">0</span></a>\n  <a href="#/chiffres" data-tab="chiffres">Comprendre les chiffres</a>\n  <a href="#/glossaire" data-tab="glossaire">Glossaire</a>\n  <a href="#/portes-ouvertes" data-tab="portes-ouvertes">Portes ouvertes</a>', '<nav id="more-menu" class="more-menu" aria-label="Plus de pages" hidden>\n  <a href="#/compare" data-tab="compare">Comparateur <span class="pill" data-count="basket">0</span></a>\n  <a href="#/chiffres" data-tab="chiffres">Comprendre les chiffres</a>\n  <a href="#/glossaire" data-tab="glossaire">Glossaire</a>'),
@@ -161,7 +179,7 @@ def mn3(html: str, js: str, browser: bool) -> tuple[bool, str]:
     return not missed, f"{len(mutants)-len(missed)}/{len(mutants)} caught; missed {missed}"
 
 
-def run(browser: bool = False, checks=None) -> list[dict]:
+def run(browser: bool = False, checks=None, db: Path | None = None) -> list[dict]:
     html = HTML_PATH.read_text(encoding="utf-8")
     js = APP_JS.read_text(encoding="utf-8")
     out = []
@@ -170,7 +188,7 @@ def run(browser: bool = False, checks=None) -> list[dict]:
         if checks and cid not in checks:
             continue
         t0 = time.monotonic()
-        ok, detail = fn(html, js, browser=browser or bool(checks and cid == "MN2"))
+        ok, detail = fn(html, js, browser=browser or bool(checks and cid == "MN2"), db=db)
         out.append({"check": name, "ok": ok, "detail": detail, "s": round(time.monotonic() - t0, 2)})
     return out
 
@@ -179,8 +197,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--real", action="store_true")
     ap.add_argument("--browser", action="store_true")
+    ap.add_argument("--db", type=Path, default=None)
     args = ap.parse_args()
-    rows = run(browser=args.real or args.browser)
+    rows = run(browser=args.real or args.browser, db=args.db)
     for r in rows:
         print(f"{'PASS' if r['ok'] else 'FAIL'} {r['check']} ({r['s']}s)\n       {r['detail']}")
     sys.exit(0 if all(r["ok"] for r in rows) else 1)
