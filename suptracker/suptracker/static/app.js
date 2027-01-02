@@ -1198,9 +1198,12 @@ function appVoeuBoutons() {
 // audit 10, PR 8: two tabs, one list. A change made in another tab was not seen here: the button said « Retirer » for a formation
 // already removed there, and the click put it back. The other tab's change is read at once: counters, buttons, and the pages that
 // draw the list or read the profile are drawn again. A page being typed in (profil, projet) is never drawn again.
+const EFFACE_ONGLET_MSG = "Vos données ont été effacées dans un autre onglet. Ce formulaire a donc été vidé.";
 const AUTRE_ONGLET = { pistes: ["interets", "une-page"], voeux: ["voeux", "une-page"], voeuxApp: ["voeux", "une-page"], basket: ["compare"], profile: ["voeux", "une-page", "f", "carte", "parcours", "compare"] };
-function autreOnglet(k) {
-  if (k !== null && !(k in AUTRE_ONGLET)) return;                       // null: everything was erased there
+let effaceOnglet = "", profilSeq = 0;
+function autreOnglet(k, v) {
+  const vide = k === null || ((k === "profile" || k === "projet") && (v === null || v === "null"));
+  if (k !== null && !(k in AUTRE_ONGLET) && !(k === "projet" && vide)) return;   // null: everything was erased there
   voeux.render(); basket.render(); appVoeuBoutons(); transferRefresh();   // the transfer link and its QR code carry the lists as they are now (Codex, PR 403)
   // the page's own buttons say it: the same words and the same limit, the click already bound is kept
   for (const [sel, bouton] of [["data-voeu", (c, n) => voeuButton(c, false, n)], ["data-cmp", compareButton]]) document.querySelectorAll(`[${sel}]`).forEach((x) => {
@@ -1208,10 +1211,20 @@ function autreOnglet(k) {
     x.innerHTML = neuf.innerHTML; x.disabled = neuf.disabled;
   });
   // the page as route() reads it: « /formation/123 » opened from a search engine has no hash (Codex, PR 318)
-  const page = (pathRoute(location.pathname, location.hash) || location.hash.slice(1)).split(/[/?]/)[1] || "", pages = k === null ? AUTRE_ONGLET.profile : AUTRE_ONGLET[k];
+  const page = (pathRoute(location.pathname, location.hash) || location.hash.slice(1)).split(/[/?]/)[1] || "";
+  const eraseProfil = vide && (k === null || k === "profile") && page === "profil";
+  const eraseProjet = vide && (k === null || k === "projet") && page === "projet";
+  if (eraseProfil || eraseProjet) {
+    if (eraseProfil) { profilSeq++; pfOrigine = null; }
+    else projetSeq++;
+    effaceOnglet = page;
+    if (META) route();
+    return;
+  }
+  const pages = k === null ? AUTRE_ONGLET.profile : (AUTRE_ONGLET[k] || []);
   if (META && pages.includes(page)) route();
 }
-if (typeof window !== "undefined") window.addEventListener("storage", (e) => { if (e.storageArea === localStorage && !partageOn()) autreOnglet(e.key); });
+if (typeof window !== "undefined") window.addEventListener("storage", (e) => { if (e.storageArea === localStorage && !partageOn()) autreOnglet(e.key, e.newValue); });
 function appVoeuButton(cod, nom) {
   const l = appVoeuLabel(cod);
   return `<button type="button" class="small" data-appvoeu="${esc(cod)}"${nom ? ` data-nom="${esc(nom)}"` : ""}${l.full ? ` disabled title="${voeuxApp.MAX} vœux en apprentissage au maximum dans cette liste"` : ""}>${l.text}${nom ? `<span class="sr-only"> : ${esc(nom)}</span>` : ""}</button>`;
@@ -2113,11 +2126,14 @@ function projetCard(d, saved, open) {
 }
 let projetSeq = 0;
 async function viewProjet(cod) {
-  const ids = voeux.get(), mk = `projet:${++projetSeq}`;
+  const ids = voeux.get(), monSeq = ++projetSeq, mk = `projet:${monSeq}`;
+  const effaceInit = effaceOnglet === "projet";
+  if (effaceInit) effaceOnglet = "";
+  const effaceHtml = effaceInit ? `<p class="warn" role="status" id="pj-efface-msg">${esc(EFFACE_ONGLET_MSG)}</p>` : "";
   $view.dataset.rendered = mk;                                        // before any await (navigation race)
   const sharedNote = typeof partageOn === "function" && partageOn()
     ? `<p class="warn small">Mode ordinateur partagé actif : vos brouillons seront effacés à la fermeture de l'onglet. Copiez-les ou téléchargez-les avant de partir.</p>` : "";
-  const head = `<h1>Préparer mes projets de formation motivés</h1>
+  const head = `<h1>Préparer mes projets de formation motivés</h1>${effaceHtml}
     <p>Pour chaque vœu, voici ce que la formation dit attendre et ce que son jury regarde. Appuyez-vous dessus pour écrire votre projet avec vos propres mots.</p>
     <p class="small">Le site n'écrit pas votre projet à votre place. Ce que vous cochez et écrivez ici reste dans ce navigateur : rien n'est envoyé.</p>${sharedNote}`;
   if (!ids.length) {
@@ -2156,6 +2172,7 @@ async function viewProjet(cod) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   const edited = (c) => {
+    if (monSeq !== projetSeq || $view.dataset.rendered !== mk) return;
     const msg = document.getElementById(`pj-msg-${c}`);
     if (msg) msg.textContent = "";
     setSaveErr(c, projetSave(c, entry(c)));
@@ -2163,6 +2180,7 @@ async function viewProjet(cod) {
   const byCode = Object.fromEntries(res.filter(Boolean).map((d) => [String(d.cod), d]));
   $view.querySelectorAll("textarea[data-pjt]").forEach((t) => {
     t.oninput = () => {
+      if (monSeq !== projetSeq || $view.dataset.rendered !== mk) return;
       const c = t.dataset.pjt, lim = Number(t.dataset.limite);
       edited(c);
       const n = projetCount(t.value), over = document.getElementById(`pj-over-${c}`);
@@ -2200,6 +2218,7 @@ async function viewProjet(cod) {
   });
   $view.querySelectorAll("button[data-pjdel]").forEach((b) => {
     b.onclick = () => {
+      if (monSeq !== projetSeq || $view.dataset.rendered !== mk) return;
       const c = b.dataset.pjdel, prev = entry(c);
       if (!prev.brouillon && !prev.coches.length) return;
       if (!projetSave(c, null)) {
@@ -2216,6 +2235,7 @@ async function viewProjet(cod) {
         msg.innerHTML = `Brouillon effacé. <button type="button" data-pjundo="${esc(c)}">Annuler</button>`;
         const u = msg.querySelector("[data-pjundo]");
         if (u) u.onclick = () => {
+          if (monSeq !== projetSeq || $view.dataset.rendered !== mk) return;
           const old = prev;
           const set = new Set(old.coches);
           card.querySelectorAll("input[data-pj]").forEach((x) => { x.checked = set.has(Number(x.dataset.i)); });
@@ -9089,11 +9109,15 @@ function profilSansMention() {
   return !profileOk(p) && p && typeof p === "object" && profileOk({ ...p, mention: "ab" }) ? { ...p, mention: "", moyenne: null } : null;
 }
 async function viewProfil(vers) {      // vers: « fin », the end of a shared session (« Mes vœux » leads to it)
+  const monSeq = ++profilSeq, effaceInit = effaceOnglet === "profil";
+  if (effaceInit) effaceOnglet = "";
+  let effaceMsg = effaceInit ? EFFACE_ONGLET_MSG : "";
   partageDemande = ""; partageFini = false; autreEtape = "";
   $view.dataset.rendered = "profil:loading";                           // marker before the first await (navigation races)
   JV = JV || await api("/api/journey/vocab");
   if ($view.dataset.rendered !== "profil:loading") return;
   let draft = profilSansMention(), justSaved = false, confirmErase = false, confirmEraseAll = false, eraseSeul = false;
+  if (monSeq !== profilSeq) return;
   const sugg = store.get("profilDraft", null);                        // the lycée picked from a search, before any profile (review)
   if (sugg) {
     store.set("profilDraft", null);
@@ -9120,6 +9144,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
     const retour = pfOrigine ? `<a class="btnlink primary pf-retour" href="#/f/${esc(pfOrigine)}">Revenir à la formation que vous regardiez</a>` : "";
     $view.innerHTML = `<div class="pf-page">${partageNeufHtml()}${partageAvantHtml()}
     <div class="card"><h1>Mon profil</h1>
+      ${effaceMsg ? `<p class="warn" role="status" id="pf-efface-msg">${esc(effaceMsg)}</p>` : ""}
       <p>SupCompass lit les chiffres officiels de Parcoursup pour vous : vos réponses servent à placer chaque formation par rapport aux admis des années passées. Ce sont des repères, jamais des chances d'admission.</p>
       ${has ? `<p class="info">Profil ${justSaved ? "enregistré" : "en place"} : <strong>${profileLine(p, serie)}</strong>. Chaque modification est enregistrée aussitôt.${retour && !justSaved ? ` ${retour}` : ""}</p>${justSaved ? pfSuite(p, retour) : ""}`
         : `<p class="info">Pas encore de profil : les pages affichent des chiffres généraux. Remplissez les champs ci-dessous puis enregistrez.</p>`}${pasVousHtml()}</div>
@@ -9182,7 +9207,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
       if (premier) { premier = false; setTimeout(() => { premier = true; }, 0); el.focus(); }
     }));
     let typedAt = 0, later = null, timer = 0, pointer = false;
-    const flush = () => { clearTimeout(timer); if (pointer) return; const f = later; later = null; if (f && form.isConnected) f(); };
+    const flush = () => { if (monSeq !== profilSeq) return; clearTimeout(timer); if (pointer) return; const f = later; later = null; if (f && form.isConnected) f(); };
     const arm = () => { clearTimeout(timer); timer = setTimeout(flush, PF_TYPING); };
     form.onkeydown = (e) => {
       typedAt = pfLetter(e, Date.now() - typedAt < PF_TYPING) ? Date.now() : 0;
@@ -9202,6 +9227,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
     };
     ["pointerdown", "pointerup", "pointercancel"].forEach((t) => document.addEventListener(t, press, true));
     form.onchange = (e) => {
+      if (monSeq !== profilSeq) return;
       const name = e.target.name || "";
       if (!name || name === "lyc-q") return;
       const act = () => {
@@ -9225,6 +9251,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
     };
     form.onsubmit = (e) => {
       e.preventDefault();
+      if (monSeq !== profilSeq) return;
       if (badMoyenne()) return;
       const np = readForm(new FormData(e.target), p, serie, lyc, e.target, has ? raw : null);
       if (np.serie !== serie || np.spe1 !== p.spe1 || np.spe2 !== p.spe2) {
@@ -9232,7 +9259,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
         if (narrow()) { store.set("allFilieres", false); store.set("allPositions", false); }   // other lists: a phone opens them on five rows again
       }
       if (!np.academie) store.set("onlyHome", false);
-      justSaved = !has; draft = null;
+      justSaved = !has; draft = null; effaceMsg = "";
       const at = !e.submitter && pfHold(form, document.activeElement);
       if (!store.set("profile", np)) { justSaved = false; draft = np; }  // audit 10, PR 8: the browser refused: never « enregistré », what was typed stays
       draw(at ? at.name : null);
@@ -9250,6 +9277,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
         lres.innerHTML = hits.map((l) => `<button type="button" role="option" data-lyc="${esc(l.uai)}">${esc(l.nom)}<span class="muted small"> · ${esc(l.commune)}</span></button>`).join("");
         lres.querySelectorAll("[data-lyc]").forEach((b) => {
           b.onclick = () => {
+            if (monSeq !== profilSeq) return;
             const l = LYC.byUai[b.dataset.lyc];
             lyc = { uai: l.uai, nom: l.nom, commune: l.commune };
             const sel = document.querySelector('#pf [name="academie"]');
@@ -9264,6 +9292,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
     if (lq) lq.onkeydown = (e) => { if (e.key === "Enter") e.preventDefault(); };   // Enter picks nothing and saves nothing (review)
     const lc = document.getElementById("lyc-clear");
     if (lc) lc.onclick = () => {
+      if (monSeq !== profilSeq) return;
       lyc = null;
       if (has) document.getElementById("pf").requestSubmit();
       else { draft = { ...(draft || {}), ...readForm(new FormData(form), p, serie, null, form, null), lycee: null }; draw(); }   // no profile yet: still a draft (review)
@@ -9272,13 +9301,13 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
     const er = document.getElementById("pf-erase");
     if (er) er.onclick = () => { confirmErase = true; confirmEraseAll = false; draw(); document.getElementById("pf-erase-no")?.focus(); };
     const ey = document.getElementById("pf-erase-yes");
-    if (ey) ey.onclick = () => { confirmErase = false; justSaved = false; pfOrigine = null; store.set("profile", null); store.set("drill", null); store.set("villeDepart", null); draw(); retourA("h1"); };
+    if (ey) ey.onclick = () => { if (monSeq !== profilSeq) return; confirmErase = false; justSaved = false; pfOrigine = null; store.set("profile", null); store.set("drill", null); store.set("villeDepart", null); draw(); retourA("h1"); };
     const en = document.getElementById("pf-erase-no");
     if (en) en.onclick = () => { confirmErase = false; draw(); retourA("#pf-erase"); };
     const ea = document.getElementById("pf-erase-all");
     if (ea) ea.onclick = () => { confirmEraseAll = true; eraseSeul = ongletSeul(); confirmErase = false; draw(); document.getElementById("pf-erase-all-no")?.focus(); };
     const eay = document.getElementById("pf-erase-all-yes");
-    if (eay) eay.onclick = () => { confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; pfOrigine = null; eraseAllData(eraseSeul); partageDemande = ""; partageFini = true; basket.render(); voeux.render(); profileBar.render(); draw();
+    if (eay) eay.onclick = () => { if (monSeq !== profilSeq) return; confirmEraseAll = false; confirmErase = false; justSaved = false; draft = null; pfOrigine = null; eraseAllData(eraseSeul); partageDemande = ""; partageFini = true; basket.render(); voeux.render(); profileBar.render(); draw();
       if (partageFini) gardeFocus(null, ["#pf-fin-fait", "h1"]); else retourA("h1"); };      // `finSeanceCard`, just drawn, keeps it true in the shared mode only
     const ean = document.getElementById("pf-erase-all-no");
     if (ean) ean.onclick = () => { confirmEraseAll = false; draw(); retourA("#pf-erase-all"); };

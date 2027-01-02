@@ -318,7 +318,7 @@ def pn6(js: str) -> list:
                       ("if (PERSO_KEYS.includes(k)) stockageKo();", "a refused profile is silent"),
                       ('if (!store.set("profile", np)) { justSaved = false; draft = np; }', "« Profil enregistré » though refused"),
                       ('return codesPropres(JSON.parse(lsStore().getItem("basket")), 6);', "the comparator list is trusted as stored"),
-                      ('if (e.storageArea === localStorage && !partageOn()) autreOnglet(e.key);', "another tab's change is not read")):
+                      ('if (e.storageArea === localStorage && !partageOn()) autreOnglet(e.key, e.newValue);', "another tab's change is not read")):
         if want not in js:
             bad.append(why)
     for k in ("voeux", "voeuxApp", "basket"):
@@ -366,9 +366,9 @@ MUTANTS = [
     ("PN6", "a refused profile said saved", '{ justSaved = false; draft = np; }', "{ draft = np; }"),
     ("PN6", "the damaged comparator list back", 'return codesPropres(JSON.parse(lsStore().getItem("basket")), 6);', 'return JSON.parse(lsStore().getItem("basket") || "[]");'),
     ("PN6", "the comparator under a name nobody knows", 'basket: ["compare"]', 'basket: ["comparer"]'),
-    ("PN6", "a page opened by its address forgotten", '(pathRoute(location.pathname, location.hash) || location.hash.slice(1)).split(/[/?]/)[1] || "", pages', 'location.hash.replace(/^#\\//, "").split(/[/?]/)[0], pages'),
+    ("PN6", "a page opened by its address forgotten", '(pathRoute(location.pathname, location.hash) || location.hash.slice(1)).split(/[/?]/)[1] || "";', 'location.hash.replace(/^#\\//, "").split(/[/?]/)[0];'),
     ("PN6", "the failure's note kept after the retry", '  el.querySelector(".sum-note").textContent = "selon votre profil, d\'après les admis passés";\n', ""),
-    ("PN6", "the second tab deaf", "autreOnglet(e.key);", ";"),
+    ("PN6", "the second tab deaf", "autreOnglet(e.key, e.newValue);", ";"),
     ("PN6", "the profile form drawn again", 'profile: ["voeux",', 'profile: ["profil", "voeux",'),
 ]
 

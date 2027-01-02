@@ -251,11 +251,14 @@ function projetCard(d, saved, open) {
 }
 let projetSeq = 0;
 async function viewProjet(cod) {
-  const ids = voeux.get(), mk = `projet:${++projetSeq}`;
+  const ids = voeux.get(), monSeq = ++projetSeq, mk = `projet:${monSeq}`;
+  const effaceInit = effaceOnglet === "projet";
+  if (effaceInit) effaceOnglet = "";
+  const effaceHtml = effaceInit ? `<p class="warn" role="status" id="pj-efface-msg">${esc(EFFACE_ONGLET_MSG)}</p>` : "";
   $view.dataset.rendered = mk;                                        // before any await (navigation race)
   const sharedNote = typeof partageOn === "function" && partageOn()
     ? `<p class="warn small">Mode ordinateur partagé actif : vos brouillons seront effacés à la fermeture de l'onglet. Copiez-les ou téléchargez-les avant de partir.</p>` : "";
-  const head = `<h1>Préparer mes projets de formation motivés</h1>
+  const head = `<h1>Préparer mes projets de formation motivés</h1>${effaceHtml}
     <p>Pour chaque vœu, voici ce que la formation dit attendre et ce que son jury regarde. Appuyez-vous dessus pour écrire votre projet avec vos propres mots.</p>
     <p class="small">Le site n'écrit pas votre projet à votre place. Ce que vous cochez et écrivez ici reste dans ce navigateur : rien n'est envoyé.</p>${sharedNote}`;
   if (!ids.length) {
@@ -294,6 +297,7 @@ async function viewProjet(cod) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
   const edited = (c) => {
+    if (monSeq !== projetSeq || $view.dataset.rendered !== mk) return;
     const msg = document.getElementById(`pj-msg-${c}`);
     if (msg) msg.textContent = "";
     setSaveErr(c, projetSave(c, entry(c)));
@@ -301,6 +305,7 @@ async function viewProjet(cod) {
   const byCode = Object.fromEntries(res.filter(Boolean).map((d) => [String(d.cod), d]));
   $view.querySelectorAll("textarea[data-pjt]").forEach((t) => {
     t.oninput = () => {
+      if (monSeq !== projetSeq || $view.dataset.rendered !== mk) return;
       const c = t.dataset.pjt, lim = Number(t.dataset.limite);
       edited(c);
       const n = projetCount(t.value), over = document.getElementById(`pj-over-${c}`);
@@ -338,6 +343,7 @@ async function viewProjet(cod) {
   });
   $view.querySelectorAll("button[data-pjdel]").forEach((b) => {
     b.onclick = () => {
+      if (monSeq !== projetSeq || $view.dataset.rendered !== mk) return;
       const c = b.dataset.pjdel, prev = entry(c);
       if (!prev.brouillon && !prev.coches.length) return;
       if (!projetSave(c, null)) {
@@ -354,6 +360,7 @@ async function viewProjet(cod) {
         msg.innerHTML = `Brouillon effacé. <button type="button" data-pjundo="${esc(c)}">Annuler</button>`;
         const u = msg.querySelector("[data-pjundo]");
         if (u) u.onclick = () => {
+          if (monSeq !== projetSeq || $view.dataset.rendered !== mk) return;
           const old = prev;
           const set = new Set(old.coches);
           card.querySelectorAll("input[data-pj]").forEach((x) => { x.checked = set.has(Number(x.dataset.i)); });

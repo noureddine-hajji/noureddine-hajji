@@ -238,9 +238,12 @@ function appVoeuBoutons() {
 // audit 10, PR 8: two tabs, one list. A change made in another tab was not seen here: the button said « Retirer » for a formation
 // already removed there, and the click put it back. The other tab's change is read at once: counters, buttons, and the pages that
 // draw the list or read the profile are drawn again. A page being typed in (profil, projet) is never drawn again.
+const EFFACE_ONGLET_MSG = "Vos données ont été effacées dans un autre onglet. Ce formulaire a donc été vidé.";
 const AUTRE_ONGLET = { pistes: ["interets", "une-page"], voeux: ["voeux", "une-page"], voeuxApp: ["voeux", "une-page"], basket: ["compare"], profile: ["voeux", "une-page", "f", "carte", "parcours", "compare"] };
-function autreOnglet(k) {
-  if (k !== null && !(k in AUTRE_ONGLET)) return;                       // null: everything was erased there
+let effaceOnglet = "", profilSeq = 0;
+function autreOnglet(k, v) {
+  const vide = k === null || ((k === "profile" || k === "projet") && (v === null || v === "null"));
+  if (k !== null && !(k in AUTRE_ONGLET) && !(k === "projet" && vide)) return;   // null: everything was erased there
   voeux.render(); basket.render(); appVoeuBoutons(); transferRefresh();   // the transfer link and its QR code carry the lists as they are now (Codex, PR 403)
   // the page's own buttons say it: the same words and the same limit, the click already bound is kept
   for (const [sel, bouton] of [["data-voeu", (c, n) => voeuButton(c, false, n)], ["data-cmp", compareButton]]) document.querySelectorAll(`[${sel}]`).forEach((x) => {
@@ -248,10 +251,20 @@ function autreOnglet(k) {
     x.innerHTML = neuf.innerHTML; x.disabled = neuf.disabled;
   });
   // the page as route() reads it: « /formation/123 » opened from a search engine has no hash (Codex, PR 318)
-  const page = (pathRoute(location.pathname, location.hash) || location.hash.slice(1)).split(/[/?]/)[1] || "", pages = k === null ? AUTRE_ONGLET.profile : AUTRE_ONGLET[k];
+  const page = (pathRoute(location.pathname, location.hash) || location.hash.slice(1)).split(/[/?]/)[1] || "";
+  const eraseProfil = vide && (k === null || k === "profile") && page === "profil";
+  const eraseProjet = vide && (k === null || k === "projet") && page === "projet";
+  if (eraseProfil || eraseProjet) {
+    if (eraseProfil) { profilSeq++; pfOrigine = null; }
+    else projetSeq++;
+    effaceOnglet = page;
+    if (META) route();
+    return;
+  }
+  const pages = k === null ? AUTRE_ONGLET.profile : (AUTRE_ONGLET[k] || []);
   if (META && pages.includes(page)) route();
 }
-if (typeof window !== "undefined") window.addEventListener("storage", (e) => { if (e.storageArea === localStorage && !partageOn()) autreOnglet(e.key); });
+if (typeof window !== "undefined") window.addEventListener("storage", (e) => { if (e.storageArea === localStorage && !partageOn()) autreOnglet(e.key, e.newValue); });
 function appVoeuButton(cod, nom) {
   const l = appVoeuLabel(cod);
   return `<button type="button" class="small" data-appvoeu="${esc(cod)}"${nom ? ` data-nom="${esc(nom)}"` : ""}${l.full ? ` disabled title="${voeuxApp.MAX} vœux en apprentissage au maximum dans cette liste"` : ""}>${l.text}${nom ? `<span class="sr-only"> : ${esc(nom)}</span>` : ""}</button>`;

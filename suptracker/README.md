@@ -11819,3 +11819,18 @@ says which one is the bachelor's: no rate is shown.
 Red team `scripts/redteam_bachelors.py` (BA1-BA4): every bachelor, its level read
 by another expression, the rates read again by a query written apart, the order
 and the words of the card, ten seeded bugs.
+
+## An old tab no longer restores erased data (PR 19.4)
+
+When a profile or the motivation-letter drafts are erased in another tab
+(`Tout effacer`, `Effacer mon profil`, or clearing storage), an already open
+`#/profil` or `#/projet` tab reads `e.newValue` from the `storage` event,
+invalidates its active form sequence synchronously (`profilSeq` / `projetSeq`),
+clears the form and shows:
+« Vos données ont été effacées dans un autre onglet. Ce formulaire a donc été vidé. »
+A non-erase change in another tab (for example deleting a single draft while
+another draft remains, or adding a vœu while typing) never redraws the form or
+touches the cursor.
+
+Red team `scripts/redteam_deux_onglets.py` (DO1-DO4; `--real` for two real
+Playwright tabs). Test: `tests/test_deux_onglets.py`.

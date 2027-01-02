@@ -54,7 +54,7 @@ def boutons(js: str) -> list:
                 bad.append((k, "pressed or raw", h[:160]))
         if "sr-only" in v0 + c0 + w0 or "data-nom" in v0 + c0 + w0:
             bad.append((k, "a name nobody gave", v0[:120]))
-    i = js.index("function autreOnglet(k) {")
+    i = js.index("function autreOnglet(k, v) {")
     for bout in ("bouton(x.getAttribute(sel), x.dataset.nom)", "x.innerHTML = neuf.innerHTML", "voeuButton(c, false, n)"):
         if bout not in js[i:i + 1600]:
             bad.append(("the other tab's change drops the name", bout))
