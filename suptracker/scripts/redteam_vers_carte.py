@@ -160,8 +160,10 @@ async function gestes(page, prof, m) {
   return g;
 }
 async function lien(page, touche) {
-  await page.evaluate(() => localStorage.setItem('drill', JSON.stringify({ type: 'bts service', label: 'BTS services' })));
-  await page.goto(page.url().split('#')[0] + '#/parcours', { waitUntil: 'domcontentloaded' });
+  // a real reload: a goto that only changes the hash keeps the page and its map already read, so nothing is late any more and the map
+  // takes the focus before the finger moves (PR 456)
+  await page.evaluate(() => { localStorage.setItem('drill', JSON.stringify({ type: 'bts service', label: 'BTS services' })); location.hash = '#/parcours'; });
+  await page.reload({ waitUntil: 'domcontentloaded' });
   try {
     await page.locator('a[href^="#/carte/t/"]').click({ timeout: 60000 });
   } catch (error) {
