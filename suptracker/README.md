@@ -11594,7 +11594,7 @@ of the choice is read.
 which one held the student's own vœux back. The button after « Compléter ma liste » opened « 0 formation » for every bac général at the rattrapage, and
 never said how few of the sécurités it opened were solid. The card called « trop sélective » a licence that had called every candidate.
 
-- **The box** (`vxAlerte`): two or three sentences (the fact, what to do, the professeur principal), one action, 27 to 48 words (28 words and 220 px
+- **The box** (`vxAlerte`): two or three sentences (the fact, what to do, the professeur principal), one action, 27 to 62 words (the longest with the task below; 28 words and 220 px
   at 375 px in the usual case). On a phone the words run under the « ! », and the student's own list still starts within 2.5 screens (`redteam_payant` PC7). The action goes to « Compléter ma
   liste », or straight to the button that counts when that card has nothing solid; a bac techno or pro whose series or speciality is not said goes to « Mon profil » first.
 - **« Pourquoi ? »** (`vxPourquoi`), closed on screen and open on paper: the student's own sécurités with their reason (`vxRaisons`, read from `zoneWhyData`,
@@ -11625,7 +11625,78 @@ Counts in the académie on the 2025 warehouse, paid private schools left out (so
 
 Outside terminale (réorientation) there is no zone, so neither this alert nor this button.
 
-Red team `scripts/redteam_alerte_voeux.py` (AV1-AV8, `--real` and `--browser`), `tests/test_alerte_voeux.py`.
+Red team `scripts/redteam_alerte_voeux.py` (AV1-AV10, `--real` and `--browser`), `tests/test_alerte_voeux.py`.
+
+### Almost no solid sécurité around the student: a task that can be done (owner, 1 January 2027)
+
+Two conditions together: the 50 km of the town AND the académie, taken together, hold **fewer than 5 solid sécurités**, and « Compléter ma liste » has **no solid
+suggestion near** (150 km of a vœu, or the académie). Then the alert, the guide's step, the strip and the checklist no longer ask for a solid one. They ask:
+« Gardez au moins deux vœux de sécurité à confirmer (fiabilité moyenne ou faible), et parlez-en à votre professeur principal. » With two in the list, the alert becomes an information and the
+step counts as done. Every filière counts, fee-charging schools do not, and the sentence says so.
+
+- `aireAutour` counts the two places together, a formation in both once. The 50 km alone called « un seul » what Saint-Malo finds in its académie (114). A town
+  given without an académie takes the one of the nearest formation.
+- `cpSolidePres` reads the card's own answer, asked once: one solid suggestion near keeps the usual alert, which sends to that card.
+- `tacheAire` decides, in the browser only; the server's messages, the zones, the 80 % threshold and « solide » do not move. A vœu off the newest map does not
+  count. For a bac général, « Accès très ouvert » counts too when it is a net (`voeux.filet`): at the rattrapage the académie holds nothing else. One net alone: the box
+  asks for a second one, as the guide does, and says which vœu does not count.
+- **Never two where the area holds fewer** (`T.etat`). The count also gives the sécurités to confirm, the very open licences and what the whole of France holds. A solid one and fewer than two
+  to confirm: the task is that solid one, with a button that opens the solid ones of the académie alone. Neither: the professeur principal or a CIO. None in France: the same, and no button
+  towards a search. In the guide the step is then « Parler de ma liste à mon professeur principal ou à un CIO », « Hors du site »: the strip and the box keep their alert. A bac général
+  without an académie is asked for it first, because no very open licence can count before: the guide's step and the home card then read « Indiquer mon académie pour trouver des vœux plus sûrs »
+  and open « Mon profil ».
+- **Neither a town nor an académie** (any bac): nothing can be counted, so the box asks for the académie and carries the button itself. The alert stays, whatever the list keeps.
+- A sécurité where **fewer than 5 pupils of the bac went in the end** does not count among the two, neither in the list nor around; the box says so when the list holds one. Nor does a licence
+  whose **fiche limits the candidates of another secteur**, for a student of another one: two of them (Nancy and Martinique) lifted the alert of a student of Clermont-Ferrand. When the académie is not
+  given nobody knows whether the limit holds: it does not count either, and the académie is asked for (`aireGardes`: `petits`, `secteur`, `inconnus`).
+- **Two means two Parcoursup vœux** (`vxCompte`): two lycées of one BTS are one vœu, in the list and around. The layer does not carry the vœu multiple: `aireVoeu` reads it from the type and the
+  speciality, for the families of `multiples.py`. Against the server's own groups, same answer in the 32 académies and the 1,750 towns. It changes one académie: Poitiers, bac pro commerce at the
+  rattrapage, three formations to confirm that are one vœu.
+- **Entirely at a distance** is said wherever the solid ones are counted (the box, the line beside the button of « Compléter ma liste », the search page), never hidden: a bac pro commerce of Lyon
+  finds 4 solid ones, all four at a distance. The box's own button says it again only when its number is not the sentence's (a town whose 50 km hold solid ones of another académie).
+- **What the button counts and what counts for the task** (`aireReste`, `aireResteTxt`): beside « 1 solide, 48 à confirmer », Clermont-Ferrand reads « Pour les deux à garder, 19 des 48 à confirmer
+  comptent : les autres ont trop peu d'élèves de votre bac. » The reason is the one that holds (few pupils, a limit for the candidates of other académies, one vœu counted twice). Said only while the box
+  asks for two and the two numbers differ.
+- **Never a dead end around a town** (`aireResteMene`): where fewer than two count within 50 km, the sentence goes on with the académie, by the task's own count (n and o of `aireReste` are c and o of
+  `aireAutour`) and on answers already read, and a button opens it. Auch, SES + HGGSP without a mention: « aucune des 2 à confirmer ne compte… Dans votre académie, 15 des 58 sécurités à confirmer et
+  16 accès très ouverts comptent. » [Voir les sécurités et les accès très ouverts de mon académie]. 115 towns of the 1,078 where that profile is asked for two; bac pro commerce without a mention, 224 of 1,586.
+  A bac techno or pro whose académie is not given is led to the nearest one. Where very open licences near the town make the two: « Mais 2 accès très ouverts comptent. » (« 2 accès très ouverts comptent aussi. » when one to confirm counts already)
+- Nothing at all within 50 km: the card already offers the académie among its places, so no second button. The reasons of the student's own académie come first, the ones found only elsewhere apart (« Hors
+  de votre académie, certaines limitent les candidats d'autres académies. »).
+- The button's accessible description holds the sentence while it is shown.
+- In « Pourquoi ? », « ne compte pas ici » stands only under a box that counted two. The box that takes the place of another one is read out once (`vxBoiteDire`), politely.
+- « Pourquoi ? » says that the marker of a very open licence describes the entry, not the success in the first year.
+- Nothing changes when a solid sécurité is in the list, when nobody counted (no académie nor town, a line that spares data), or while a bac techno
+  or pro has not said its series. A vœu just added does not undo a step that was done: the list is read again on Mes vœux or on the guide.
+- The browser keeps the count (`aireSolides`: a hash of the profile, seven counts, the day, the codes of the vœux it was read for), wiped with the rest on a
+  shared computer, never sent. The layer and the zones are read once a day at most for a profile, and not at all where a solid suggestion stands near.
+
+Towns of the layer, out of 1,750, where the task would change (first condition), and what each place alone would have said:
+
+| Profile | 50 km alone < 5 | académie alone < 5 | together < 5 (kept) | 50 km < 5 but académie ≥ 5 |
+|---|---|---|---|---|
+| Bac général, maths + physics, « très bien » | 243 | 10 | 10 | 233 |
+| Bac général, maths + SES, « assez bien » | 429 | 10 | 10 | 419 |
+| Bac général, SES + HGGSP, no mention | 1,433 | 1,109 | 1,079 | 337 |
+| Bac général, SES + HGGSP, rattrapage | 1,750 | 1,750 | 1,750 | 0 |
+| STMG, no mention | 977 | 534 | 286 | 671 |
+| STMG, « assez bien » | 700 | 343 | 84 | 615 |
+| Bac pro commerce, no mention | 1,729 | 1,622 | 1,608 | 107 |
+| Bac pro commerce, « assez bien » | 1,157 | 610 | 328 | 814 |
+
+Académies and territories out of 32 with fewer than 5 solid sécurités, fewer than two others that count, by what the student is then told:
+
+| Profile | fewer than two others | of which a solid one is there |
+|---|---|---|
+| Bac techno (STMG, ST2S, STI2D), rattrapage | 32 (none in France) | 0 |
+| Bac pro commerce, rattrapage | 22 | 6 |
+| Bac pro commerce, no mention | 3 (Corse, Nouvelle-Calédonie, Polynésie française) | 1 |
+| Bac techno (the three), no mention or « assez bien » | 2 (Mayotte, Nouvelle-Calédonie) | 1 |
+| Bac général SES + HGGSP, rattrapage | 2 (Mayotte, Nouvelle-Calédonie) | 0 |
+
+Académies out of 32 with fewer than 3, 5 and 10 solid sécurités (no town given): bac pro commerce without a mention 28, 30, 32 (« assez bien »: 9, 14, 26);
+STMG without a mention 5, 14, 21 (« assez bien »: 3, 8, 14); bac général SES + HGGSP without a mention 17, 23, 30, at 11/20 and at the rattrapage 32 each time; maths + SES
+« assez bien » 2, 2, 4; maths + physics « très bien » 1, 2, 3. Red team AV9 and AV10.
 
 ## Old iPhones: what iOS 15 can read (1 January 2027)
 

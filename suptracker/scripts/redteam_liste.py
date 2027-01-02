@@ -247,7 +247,7 @@ def top(js: str, name: str) -> str:
 
 
 NAMES = ("esc", "ACAD_LABEL", "acadLabel", "acadDe", "fmt", "fr1er", "frDate", "PROJET_MAX", "fusion", "projetLoad", "listeDate", "listeJours", "vmKey", "vxCompte", "SOUS_VOEUX", "SOUS_VOEUX_LIEN", "vxSous", "vxSousTxt", "vxParamedical", "vxParamedicalTxt", "vxCompteTxt",
-         "daysBetween", "calState", "calNext", "calJours", "calLine", "ABSENTE_POURQUOI", "verifierCard")   # PR T8: the card opens on the countdown
+         "daysBetween", "calState", "calNext", "calJours", "calLine", "ABSENTE_POURQUOI", "VF_AUCUNE", "verifierCard")   # PR T8: the card opens on the countdown
 
 
 def run_node(js: str, payload):

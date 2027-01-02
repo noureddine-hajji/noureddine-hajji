@@ -1000,6 +1000,21 @@ concrete click-by-click steps when Vercel or GitHub settings are involved.** Cod
   d'études et obtention du master. Si des chiffres dispo pour le Bachelor les mettre en avant puis commenter le cas de la poursuite d'études ». The owner reads
   the captures before that merge.
 
+- **1 January 2027, the owner (« Je suis d'accord pour publier cette seconde partie de l'alerte de « Mes vœux », une fois cette correction relue et les tests verts »): a task that can be done
+  where solid sécurités are almost absent (sprint 13.1, second part).** It changes
+  when the alert of 24 December 2026 is lifted. In the académie, a bac pro commerce without a mention finds fewer than 5 solid sécurités in 30 académies of
+  32, a bac général at the rattrapage none in any: « ajoutez-en une » could not be done. Where the 50 km of the town and the académie together hold fewer than
+  5 (every filière, fee-charging schools left out) and « Compléter ma liste » has no solid one near to offer, the task becomes « Gardez au moins deux vœux de
+  sécurité à confirmer, et parlez-en à votre professeur principal », and is done with two. The 80 % threshold, the rule of 30 December 2026 and the word «
+  solide » do not move. Claude's own choices: 5 (and not 3 or 10), the two places together (the 50 km alone lifted the alert in Saint-Malo, 114 solid ones in
+  the académie), and, for a bac général, the very open licence of the net counted among the two, because at the rattrapage the académie holds nothing else.
+  After an independent review (1 January 2027): two are never asked for where the area holds fewer than two (a bac techno at the rattrapage: none in France; a bac pro
+  commerce at the rattrapage: 22 académies of 32); the step is then a talk with the professeur principal or a CIO, done outside the site. A sécurité where fewer than 5 pupils of the bac
+  went in the end does not count among the two. After a second one (same day): nor does a licence whose fiche limits the other secteurs, for a student of another one or whose académie is not given
+  (two of them lifted an alert in Clermont-Ferrand); two lycées of one vœu multiple are one vœu; the count says how many are entirely at a distance; without an académie, the académie is asked for first.
+  After a third one (same day, 92/100, no blocking fault): beside the button, one sentence says how many of the formations to confirm count among the two, and why the others do not (19 of 48 in Clermont-Ferrand).
+  After a fourth one (same day, 93/100): where fewer than two count within 50 km of the town (Auch: none of 2), the sentence says how many count in the académie (15 of 58 to confirm, 16 very open ones) and a button opens it.
+
 - **1 January 2027, four small texts accepted in one answer.** Owner, on four recommended points: « Oui applique a tout ces quatre recommandations ». 1) Job page (17.6): where the bac's
   figure and the zone are is said once, under the lists. 2) Under the 3114: « Sourd ou malentendant : en cas d'urgence, contactez le 114 par SMS. » 3) The help page's last line:
   « Sauf pour les numéros d'urgence, les horaires changent pendant l'année ». 4) A sentence, with the official link, on the housing aid that the 2027 finance law removes for some

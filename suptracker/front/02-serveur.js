@@ -95,7 +95,7 @@ function apiKept(path) {
 const PARTAGE_KEY = "ordiPartage";
 const SITE_KEYS = ["profile", "voeux", "voeuxApp", "wishlist", "basket", "basketNoms", "villeDepart", "projet", "profilDraft", "carteSel", "drill", "pistes",
   "carteFiltres2", "gates", "guideVu", "guidePartage", "metierHome", "onlyHome", "premiere", "premiereAll", "reoAcademie", "reoSel", "allFilieres",
-  "allPositions"];
+  "allPositions", "aireSolides"];
 const CLASSE_KEY = "ordiPartageClasse";      // audit 11, PR 7: a tab opened by #/classe never offers the earlier person's data
 const enClasse = () => { try { return sessionStorage.getItem(CLASSE_KEY) === "1"; } catch (_) { return false; } };
 const partageFlag = () => { try { return localStorage.getItem(PARTAGE_KEY) === "1"; } catch (_) { return false; } };      // the computer's
