@@ -121,6 +121,7 @@ SUITE = {
     "visuel": ("VI8",),
     "vitesse": ("VT6",),
     "urgence": ("UR6",),
+    "deux_onglets": ("DO3",),
 }
 SKIP_WORDS = ("skipped", "skip (", "not installed", "non installé")
 # seconds each red team took on a GitHub runner (the longer of two full suites of 2026-12-31): the shard plan only, never a budget. A
@@ -129,7 +130,7 @@ SKIP_WORDS = ("skipped", "skip (", "not installed", "non installé")
 # (alerte_voeux: an estimate since AV10 joined it, 1 January 2027).
 SECONDS = {"a11y": 358, "academies": 12, "adulte": 93, "alerte_voeux": 320, "allege": 38, "apercu": 30, "apres": 29, "carte_clavier": 32, "carterecherche": 82, "cartes_courtes": 40,
            "chiffres": 52, "clair": 31, "clavier_tel": 177, "coherence": 42, "comparer_moi": 14, "compris": 18, "conformite": 37, "coordonnees": 1,
-           "criteres": 120, "debloques": 13, "design": 67, "diplomes": 10, "embauches": 70, "estimation": 58, "evolution": 24, "fiche_courte": 187,
+           "criteres": 120, "debloques": 13, "design": 67, "deux_onglets": 15, "diplomes": 10, "embauches": 70, "estimation": 58, "evolution": 24, "fiche_courte": 187,
            "fiche_telephone": 19, "filtres": 27, "focus_listes": 660, "focus_page": 350, "google11": 129, "guide": 32, "insecables": 112, "interets": 12, "jury": 108, "kit": 4,
            "langage": 250, "lecteur": 546, "lecture": 22, "libelles": 28, "masque": 39, "memes_chiffres": 15, "methode_courte": 668, "mobile": 13,
            "moyenne": 28, "navigation": 35, "nouvelle": 52, "observee": 19, "ouisi": 26, "ouverts": 18, "pages_courtes": 8, "pages_publiques": 6, "partage": 4,

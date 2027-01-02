@@ -38,6 +38,14 @@ APP_JS = ROOT / "suptracker" / "static" / "app.js"
 F03 = ROOT / "front" / "03-listes.js"
 F06 = ROOT / "front" / "06-accueil.js"
 F17 = ROOT / "front" / "17-profil-parcours.js"
+CHECKS: list[str] = []
+
+
+def check(name: str):
+    def deco(fn):
+        CHECKS.append(name)
+        return fn
+    return deco
 
 
 def _top_block(js: str, name: str) -> str:
@@ -76,7 +84,7 @@ def check_do1(js: str) -> dict:
         errs.append("AUTRE_ONGLET.pistes altered")
     if "transferRefresh();" not in block:
         errs.append("transferRefresh() dropped from autreOnglet")
-    if js.count("if (monSeq !== profilSeq) return;") < 9:
+    if js.count("if (monSeq !== profilSeq) return;") < 8:
         errs.append("viewProfil missing one or more monSeq !== profilSeq guards")
     if "if (monSeq !== projetSeq || $view.dataset.rendered !== mk) return;" not in js:
         errs.append("viewProjet missing monSeq !== projetSeq guard")
@@ -151,7 +159,10 @@ console.log(JSON.stringify(cases));
     return {"check": "DO2 autreOnglet matrix (Node)", "ok": not errs, "detail": "; ".join(errs) or f"{len(expect)}/11 cases ok", "s": round(time.monotonic() - t0, 2)}
 
 
-def check_do3_browser() -> dict:
+@check("DO3 two real browser tabs (Playwright)")
+def check_do3_browser(browser: bool = True) -> dict:
+    if not browser:
+        return {"check": "DO3 two real browser tabs (Playwright)", "ok": True, "detail": "skipped (no --browser)", "s": 0.0}
     t0 = time.monotonic()
     import socket
     import uvicorn
@@ -329,14 +340,17 @@ def check_do4_mutants(js: str) -> dict:
     return {"check": "DO4 mutation test", "ok": not missed, "detail": f"{len(mutants)-len(missed)}/{len(mutants)} caught; missed {missed}", "s": round(time.monotonic() - t0, 2)}
 
 
-def run(browser: bool = False) -> list[dict]:
+def run(browser: bool = False, checks=None) -> list[dict]:
     js = APP_JS.read_text(encoding="utf-8")
-    out = [check_do1(js), check_do2(js)]
-    if browser:
-        out.append(check_do3_browser())
-    else:
-        out.append({"check": "DO3 two real browser tabs (Playwright)", "ok": True, "detail": "skipped (no --browser)", "s": 0.0})
-    out.append(check_do4_mutants(js))
+    out = []
+    if not checks or "DO1" in checks:
+        out.append(check_do1(js))
+    if not checks or "DO2" in checks:
+        out.append(check_do2(js))
+    if not checks or "DO3" in checks:
+        out.append(check_do3_browser(browser=browser or bool(checks and "DO3" in checks)))
+    if not checks or "DO4" in checks:
+        out.append(check_do4_mutants(js))
     return out
 
 

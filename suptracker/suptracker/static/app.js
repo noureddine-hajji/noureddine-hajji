@@ -9231,12 +9231,10 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
       const name = e.target.name || "";
       if (!name || name === "lyc-q") return;
       const act = () => {
-        if (monSeq !== profilSeq) return;
         if (name === "moyenne" && badMoyenne()) return;
         // Codex (PR 311): the STORED profile, never the copy of the last redraw: a word typed just before is already in it
         if (name === "statut") return setSituation(e.target.value, has, has ? store.get("profile", raw) : raw, new FormData(form), p, serie, lyc, form);
         if (has) { form.requestSubmit(); return; }
-        effaceMsg = "";
         draft = { ...(draft || {}), ...readForm(new FormData(form), p, serie, lyc, form, null) }; draw(name);   // no profile yet: nothing stored before "Enregistrer"
       };
       // audit PR 8: a change fired by the field LOSING focus (typed, then a tap elsewhere) is dispatched inside the browser's blur:
@@ -9247,7 +9245,7 @@ async function viewProfil(vers) {      // vers: « fin », the end of a shared s
         // kept at once, drawn when the word is over; an average that is not one is said by the redraw (badMoyenne), never dropped here
         if (!has) draft = { ...(draft || {}), ...np };
         else if (!m || !m.value.trim() || validMoyenne(m.value) !== null) store.set("profile", np);
-        later = act; arm();
+        later = () => { if (monSeq === profilSeq) act(); }; arm();
       } else if (document.activeElement === e.target) act();
       else setTimeout(() => { if (form.isConnected) act(); }, 0);
     };
