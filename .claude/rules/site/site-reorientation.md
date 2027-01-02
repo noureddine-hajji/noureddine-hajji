@@ -6,6 +6,8 @@ paths:
   - "suptracker/tests/test_adulte.py"
   - "suptracker/scripts/redteam_reorientation.py"
   - "suptracker/tests/test_reorientation.py"
+  - "suptracker/scripts/redteam_veto_reorientation.py"
+  - "suptracker/tests/test_veto_reorientation.py"
   - "suptracker/scripts/redteam_reprise.py"
   - "suptracker/tests/test_reprise.py"
   - "suptracker/suptracker/aide.py"
@@ -42,3 +44,4 @@ paths:
   the owner's browser copy `data/aides/depot/*.html` is read instead (`aides_fetch.depot_answer`, only for its OWN canonical URL, logged `via`
   « depot »); no copy = the item waits in `aides.EN_ATTENTE` (said in the audit, card hidden). Outside terminale the lycée aids are folded, the help page opens on the adults, the share card names a relative or
   adviser. Red team `redteam_adulte.py` (AD1-AD9).
+- **Veterinary schools (17.4).** The four écoles nationales vétérinaires (type « Formations des écoles vétérinaires » AND status Public, never a word of the name) show Parcoursup's refusal, its exception and its link there, never an estimate nor a share (`reorientation.VETO`, PR 17.4, `redteam_veto_reorientation.py`); in terminale nothing changes.

@@ -121,7 +121,8 @@ def rp1(c: Ctx):
     n = 0
     for cod in cods:
         t, b = truth.get((cod, latest)), got.get(cod)
-        if b is None or not RR.same(b, t, keys) or b.get("min_candidats") != 20 or set(b) != set(RO_.CARD_KEYS):
+        if b is None or not RR.same(b, t, keys) or b.get("min_candidats") != 20 or set(b) != set(RO_.CARD_KEYS) | ({"ferme"} if t["ferme"] else set()) \
+                or bool(b.get("ferme")) != t["ferme"]:                     # PR 17.4: the official refusal on the four schools, nowhere else
             bad.append((cod, b, t and {k: t[k] for k in keys}))
             if len(bad) > 3:
                 break

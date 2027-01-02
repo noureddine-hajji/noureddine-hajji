@@ -79,14 +79,15 @@ class Ctx:
             rows = self.con.execute("""SELECT session, cod_aff_form,
                     nb_voe_pp_at IS NOT NULL AND prop_tot_at IS NOT NULL AND prop_tot IS NOT NULL AS present,
                     coalesce(nb_voe_pp, 0) + coalesce(nb_voe_pc, 0) AS ca, coalesce(nb_voe_pp_at, 0) + coalesce(nb_voe_pc_at, 0) AS co,
-                    coalesce(prop_tot, 0) AS pa, coalesce(prop_tot_at, 0) AS po, taux_acces_ens, acc_tot, acc_neobac, acc_at
+                    coalesce(prop_tot, 0) AS pa, coalesce(prop_tot_at, 0) AS po, taux_acces_ens, acc_tot, acc_neobac, acc_at,
+                    coalesce(starts_with(lib_comp_voe_ins, 'Concours des écoles nationales vétérinaires publiques'), false) AS refuse
                 FROM core.formation_year""").fetchall()
             out = {}
-            for s, cod, present, ca, co, pa, po, t, tot, neo, at in rows:
+            for s, cod, present, ca, co, pa, po, t, tot, neo, at, refuse in rows:
                 ok = bool(present) and 0 <= po <= co <= ca and po <= pa
-                raw = t * (po / co) / (pa / ca) if ok and co >= 20 and t is not None and pa > 0 else None
+                raw = t * (po / co) / (pa / ca) if ok and co >= 20 and t is not None and pa > 0 and not refuse else None      # PR 17.4: no estimate where Parcoursup refuses them
                 coh = tot is not None and neo is not None and at is not None and tot == neo + at
-                out[(cod, s)] = {"candidats": co if ok else None, "propositions": po if ok else None, "raw": raw,
+                out[(cod, s)] = {"candidats": co if ok else None, "propositions": po if ok else None, "raw": raw, "ferme": refuse,
                                  "acces_estime": None if raw is None else min(100.0, raw), "plafonne": raw is not None and raw > 100,
                                  "taux_acces_ens": t, "admis": tot, "part_admis_autres": 100 * at / tot if coh and tot else None,
                                  "admis_autres": at if coh and tot else None,
@@ -209,7 +210,7 @@ def e1(c: Ctx):
         b = R.block(dict(zip(R.FIELDS, row[2:])), row[1])
         t = T[(row[0], row[1])]
         if not same(b, t, None) or b.get("session") != row[1] or b.get("min_candidats") != 20 \
-                or b.get("taux_proposition") != t["taux_proposition"]:
+                or b.get("taux_proposition") != t["taux_proposition"] or bool(b.get("ferme")) != t["ferme"]:
             bad.append((row[0], row[1]))
         est += t["acces_estime"] is not None
         cap += t["plafonne"]

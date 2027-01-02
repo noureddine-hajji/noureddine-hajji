@@ -109,6 +109,8 @@ paths:
   - "suptracker/scripts/redteam_projet.py"
   - "suptracker/scripts/redteam_recherche.py"
   - "suptracker/scripts/redteam_reorientation.py"
+  - "suptracker/scripts/redteam_veto_reorientation.py"
+  - "suptracker/tests/test_veto_reorientation.py"
   - "suptracker/scripts/redteam_reperes.py"
   - "suptracker/scripts/redteam_reprise.py"
   - "suptracker/scripts/redteam_securite.py"

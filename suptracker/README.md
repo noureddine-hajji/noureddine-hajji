@@ -11819,3 +11819,20 @@ says which one is the bachelor's: no rate is shown.
 Red team `scripts/redteam_bachelors.py` (BA1-BA4): every bachelor, its level read
 by another expression, the rates read again by a query written apart, the order
 and the words of the card, ten seeded bugs.
+
+## The four écoles nationales vétérinaires, outside terminale (PR 17.4, 2 January 2027)
+
+**The fault.** A student who already has the bac read « accès estimé : 16,9 % » and 14,3 % (3 proposals for 21 candidates) on the school of Alfort (30876), while Parcoursup
+refuses that application. The rule was in `data/aides`, not on the page.
+
+- **The source**: Parcoursup's FAQ « Formuler ses vœux », read on 29 December 2026: « L'accès via Parcoursup est refusé à tous les candidats ayant passé le baccalauréat
+  antérieurement. » The sentences, the links and that date are in `reorientation.VETO`; the red team reads the rule and the date in the official file, never in our own text.
+- **The schools** are known by two official fields, the type of formation « Formations des écoles vétérinaires » and the status « Public » (`reorientation.est_veto`): four, in every
+  campaign. UniLaSalle Rouen (35946, 35947) has the same type, is private and recruits outside that competition: unchanged.
+- **Outside terminale** the rule takes the place of the share and of the estimate: L'essentiel, « Y entrer », the search card, « Je me réoriente », « Mes vœux », the shared list
+  and the one-page list. The exception (foreign diploma, nationality) always comes with it. The two sites and the source are on all but the short ones (L'essentiel, the card before
+  « Détail », the one-page list). The official rate of all candidates stays, named as such. Such candidates are counted by the ministry: the site never says that nobody applies.
+- **In terminale, or without a profile, nothing changes**: the formation page's folded card keeps its figures (`en_terminale`, sent with the formation page only).
+- **The search cards read an answer stored by the data build**: they change once the `suptracker-data` workflow has run on the branch (`redteam_vitesse.py` VT10 asks for it).
+
+Red team `scripts/redteam_veto_reorientation.py` (VE1-VE7, `--browser` for VE6 and VE7, every night), `tests/test_veto_reorientation.py`.

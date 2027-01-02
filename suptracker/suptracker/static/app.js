@@ -3829,6 +3829,7 @@ function carteProfil(f, ctx) {
   if (ctx.reo) {
     if (f.reo === undefined) return { k: "Propositions reçues hors terminale", v: '<span class="muted">…</span>', src: WAIT_SRC, wait: true };
     if (f.reo === false) return { k: "Propositions reçues hors terminale", v: "—", src: '<div class="estim">indisponible pour le moment : rechargez la page plus tard</div>' };
+    if (f.reo && f.reo.ferme) return { k: "Hors terminale", v: "", src: reoFermeHtml(f.reo), ferme: reoFermeHtml(f.reo, true) };      // PR 17.4
     const r = reoParts(f.reo && { ...f.reo, taux_acces_ens: f.taux_acces_ens });        // the same wording as every other reo figure
     // audit 8 (Karim): a search that asks for apprenticeship read this figure as the apprenticeship route's: it is the school route's
     // ctx.app() is read at each draw (Codex, PR 224): the reconnaissance codes and the search filters can arrive or change after the page opens
@@ -3968,7 +3969,7 @@ function carteFigures(f, ctx) {
   const pos = ctx.reo ? "" : cartePosLine(f, ctx);
   const D = P.kind === "estimation" ? carteTous(f, ctx, z) : P;
   return `<div class="crates cprofil${pos ? " cduo" : ""}">
-    <div class="cprof" data-cfig="${esc(f.cod_aff_form)}"><span class="cf-k">${esc(carteQui(D, ctx))}</span> <strong class="cf-big">${D.v}</strong><div class="cprof-src small">${D.wait || !D.kind || D.tous ? D.src : carteSrcCourt(D, ctx)}</div></div>${pos}</div>${carteZvue(carteZaxis(f, z, ctx))}${pos ? `<p class="small muted cnc">${nonSel ? `${nonSel.replace(/^ · n/, "N")}. ` : ""}<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : nonSel ? `<p class="small muted">${nonSel.replace(/^ · n/, "N")}.</p>` : ""}`;
+    <div class="cprof" data-cfig="${esc(f.cod_aff_form)}"><span class="cf-k">${esc(carteQui(D, ctx))}</span>${D.ferme ? "" : ` <strong class="cf-big">${D.v}</strong>`}<div class="cprof-src small">${D.ferme ? D.ferme : D.wait || !D.kind || D.tous ? D.src : carteSrcCourt(D, ctx)}</div></div>${pos}</div>${carteZvue(carteZaxis(f, z, ctx))}${pos ? `<p class="small muted cnc">${nonSel ? `${nonSel.replace(/^ · n/, "N")}. ` : ""}<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : nonSel ? `<p class="small muted">${nonSel.replace(/^ · n/, "N")}.</p>` : ""}`;
 }
 // audit 14: forty « Ajouter à mes vœux » in a row told a screen reader nothing: `nom` says which formation, for the ear only (kept in
 // data-nom, so that a button drawn again keeps it). The words change with the state, so no aria-pressed (« Retirer… », pressed)
@@ -5117,10 +5118,12 @@ function accesTile(r, d, prof, pr) {
   const reo = isReo(prof), duo = accesDuo(prof, pr);
   const avant = pr && pr.avant ? `<span class="sum-note">${nbspPct(pct1(pr.avant.taux))} en ${esc(pr.avant.session)}</span>` : "";
   const offLine = `${avant}<span class="sum-note sum-off">${sv ? `${nbspPct(tauxTousLigne(r.taux_acces_ens, r.session, sv))}${suivAttente(sv)}` : `Taux d'accès officiel ${esc(r.session)} : ${nbspPct(pct(r.taux_acces_ens))}, tous candidats`}</span>`;
-  const second = reo ? `<button type="button" class="sum-part" data-goto="admission" data-goto-card="reo-card"><span class="sum-label">Propositions reçues hors terminale</span><span class="sum-value">${reoShare(d.reorientation)}</span><span class="sum-note">${reoShare(d.reorientation) === "—" ? reoWhy(d.reorientation, "") : `publié, effectifs des deux phases${sv && sv.absente ? ` de ${esc(r.session)}` : ""}${d.reorientation.acces_estime != null && !reoFar(d.reorientation) ? ` · accès estimé ${nbspPct(pct1(d.reorientation.acces_estime))}${d.reorientation.plafonne ? ", plafonné à 100 %" : ""}` : ""}, pas une zone : son calcul dans l'onglet « Y entrer »`}</span></button>`
+  const ferme = reo && d.reorientation && d.reorientation.ferme ? reoFermeHtml(d.reorientation, true) : "";      // PR 17.4: the rule, its link, no figure
+  const second = ferme ? `<div class="sum-part"><span class="sum-label">Hors terminale</span>${ferme}</div>`
+    : reo ? `<button type="button" class="sum-part" data-goto="admission" data-goto-card="reo-card"><span class="sum-label">Propositions reçues hors terminale</span><span class="sum-value">${reoShare(d.reorientation)}</span><span class="sum-note">${reoShare(d.reorientation) === "—" ? reoWhy(d.reorientation, "") : `publié, effectifs des deux phases${sv && sv.absente ? ` de ${esc(r.session)}` : ""}${d.reorientation.acces_estime != null && !reoFar(d.reorientation) ? ` · accès estimé ${nbspPct(pct1(d.reorientation.acces_estime))}${d.reorientation.plafonne ? ", plafonné à 100 %" : ""}` : ""}, pas une zone : son calcul dans l'onglet « Y entrer »`}</span></button>`
     : estimLead(pr, duo) ? estimLeadTile(r, pr, sv)
     : profileRateTile(pr, duo && !(pr && pr.source === "officiel") ? offLine : "", duo);
-  const why = reo ? "Hors terminale : la part des candidats qui ne sont pas en terminale et qui ont reçu une proposition, puis une estimation."
+  const why = ferme ? "" : reo ? "Hors terminale : la part des candidats qui ne sont pas en terminale et qui ont reçu une proposition, puis une estimation."
     : "Pour votre profil : le même taux, pour les candidats qui ont votre bac ou vos deux spécialités. Ce n'est pas une chance d'admission.";
   // owner, 2026-12-04 (phone-light version): on a phone the sentence is folded under a question, never removed
   // audit 8 (second pass, Léa): with an average the tile is « Admis sous votre moyenne », and so is its explanation
@@ -5128,7 +5131,8 @@ function accesTile(r, d, prof, pr) {
   const explain = `<p class="sum-explain">${ACCES_EXPLAIN}${sv ? SUIV_EXPLAIN(sv.session) : ""} ${why}${duo ? ` ${posTxt}` : ""}</p>`;
   // a phone says « pas vos chances d'admission » once, in the folded block's title right under the two figures (red team MB5:
   // the fiche's tabs within 2.2 screens once the zone chip joined this tile); a wide screen keeps the sentence and the open text
-  return `<div class="sum-tile sum-acces${duo ? " sum-duo" : ""}">${duo ? `${second}${POS_HALF}${narrow() ? ZONE_MINI : `<p class="sum-nc">${CARTE_NOT_CHANCE}</p>`}` : reo ? `${second}${off}` : `${off}${second}`}${narrow() ? `<details class="sum-why"><summary class="small">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>`;   // « pas des chances » closes the summary (its own last line)
+  const tuile = `<div class="sum-tile sum-acces${duo ? " sum-duo" : ""}">${duo ? `${second}${POS_HALF}${narrow() ? ZONE_MINI : `<p class="sum-nc">${CARTE_NOT_CHANCE}</p>`}` : reo ? `${second}${off}` : `${off}${second}`}${narrow() ? `<details class="sum-why"><summary class="small">Pas vos chances d’admission : que veulent dire ces deux chiffres ?</summary>${explain}</details>` : explain}</div>`;   // « pas des chances » closes the summary (its own last line)
+  return ferme ? tuile.replace("que veulent dire ces deux chiffres", "que veut dire ce chiffre") : tuile;      // one figure is left
 }
 // « version observée » (owner, 2026-12-15, pre-registration v48; observee.py): the employment of past leavers, PUBLISHED or ESTIMATED,
 // never a class, a score or a chance. A published figure is shown alone only when its group passed v48's stability test (licence,
@@ -5402,7 +5406,9 @@ function ficheAnswers(r, d) {
   const off = `taux d'accès officiel ${esc(r.session)} : <strong>${pct(r.taux_acces_ens)}</strong> des candidats de la phase principale classés assez haut pour recevoir une proposition`;
   const places = isNum(r.acc_tot) ? ` ${fmt(r.acc_tot)} admis${isNum(r.capa_fin) ? ` pour ${fmt(r.capa_fin)} places` : ""}.` : "";
   const A = {};
-  if (reo && d.reorientation && reoShare(d.reorientation) !== "—") {
+  if (reo && d.reorientation && d.reorientation.ferme) {
+    A.admission = `<strong>${esc(d.reorientation.ferme.regle)}</strong> Pour tous les candidats, ${off}.${places}`;
+  } else if (reo && d.reorientation && reoShare(d.reorientation) !== "—") {
     // audit 8 fourth pass: the published share leads here too (D4), the estimate only when it is not far above it (reoFar)
     const b = d.reorientation;
     A.admission = `Hors terminale, propositions reçues : <strong>${reoShare(b)}</strong> des candidats (publié)${isNum(b.acces_estime) && !reoFar(b) ? ` ; accès estimé ${pct1(b.acces_estime)} ${estimTag("", false, true)}` : ""} ; ${off}.${places}`;
@@ -12154,7 +12160,23 @@ function reoListLine(ok, session) {
   return `<p>${low ? `Pour ${fmt(low)} de vos ${fmt(pub.length)} ${fo(pub.length)} dont la part est publiée, moins d'un candidat hors terminale sur 10 a reçu une proposition en ${esc(session)}.`
     : `Pour ${pub.length > 1 ? `vos ${fmt(pub.length)} formations` : "votre formation"} dont la part est publiée, au moins un candidat hors terminale sur 10 a reçu une proposition en ${esc(session)}.`} Parcoursup accepte ${fmt(VOEUX_PARCOURSUP_MAX)} vœux : <a href="#/reorientation">« Je me réoriente »</a> en propose d'autres dans votre académie.</p>`;
 }
+// PR 17.4: a school Parcoursup refuses to whoever already has the bac (the server's `ferme`: the four écoles nationales vétérinaires):
+// the official rule in place of every figure, its exception always with it. `court`: the search card, L'essentiel and the one-page list
+function reoFermeHtml(b, court) {
+  const f = b.ferme, ok = (x) => x && /^https:\/\//.test(String(x.url || ""));
+  const a = (x, t) => `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`;
+  const phrase = (x) => {
+    if (!x || !x.texte) return "";
+    const t = String(x.texte), i = x.ancre ? t.indexOf(x.ancre) : -1;
+    return `<div>${ok(x) && i >= 0 ? `${esc(t.slice(0, i))}${a(x, x.ancre)}${esc(t.slice(i + x.ancre.length))}` : esc(t)}</div>`;
+  };
+  const s = f.source, src = [ok(s) ? `Source : ${a(s, s.texte)}, page lue le ${esc(s.lu_le)}` : "", ok(f.concours) ? a(f.concours, f.concours.texte) : ""].filter(Boolean).join(" · ");
+  return `<div class="reo-ferme small"><strong>${esc(f.regle)}</strong>${court ? "" : phrase(f.autres)}${phrase(f.exception)}${court || !src ? "" : `<div class="muted">${src}</div>`}</div>`;
+}
+// in terminale nothing changes: the folded card keeps its published counts and its estimate
+const reoTerminale = (b) => (b && b.ferme ? { ...b, ...b.en_terminale, ferme: null } : b);
 function reoShare(b) {
+  if (b && b.ferme) return "—";                                        // no share, no « 1 candidat sur 10 » for a school that refuses them
   const ok = b && Number.isFinite(b.candidats) && Number.isFinite(b.propositions) && b.candidats >= (b.min_candidats || 20) && b.propositions <= b.candidats;
   return ok ? pct1(Math.round(1000 * b.propositions / b.candidats) / 10) : "—";
 }
@@ -12170,6 +12192,7 @@ const REO_FAR_TXT = "Lisez d'abord le chiffre publié. Cette estimation part du 
 function reoParts(b) {
   // audit 8, third pass (owner, 2026-12-14, D4): the published share first (proposals / candidates outside terminale, both
   // phases, counts as published), the estimate second, labelled; under min_candidats the share is not shown (too few people)
+  if (b && b.ferme) return { v: "", src: reoFermeHtml(b), ferme: true };
   if (reoShare(b) === "—") return { v: "—", src: `<div class="estim">${esc(reoWhy(b, ""))}</div>` };
   const est = b.acces_estime == null ? "" : reoFar(b)
     ? `<details class="reo-far small"><summary>Une estimation bien plus haute : laquelle lire ?</summary><p>${esc(REO_FAR_TXT)} Accès estimé : ${pct1(b.acces_estime)}${b.plafonne ? " (plafonné à 100 %)" : ""}.</p></details>`
@@ -12245,8 +12268,11 @@ function reoVaeCard() {
 }
 function reoCard(b) {
   if (!b) return "";
+  if (b.ferme && !isReo(store.get("profile", null))) b = reoTerminale(b);
+  const tete = `<div class="card" id="reo-card"><h2>Candidats qui ne sont plus en terminale`;
+  if (b.ferme) return `${tete}</h2>${reoFermeHtml(b)}</div>`;
   // audit 7 round 6 (Sarah): L'essentiel's tile opens THIS card (data-goto-card), the open days' cards come first in the tab
-  return `<div class="card" id="reo-card"><h2>Candidats qui ne sont plus en terminale · ${esc(b.session)}</h2>
+  return `${tete} · ${esc(b.session)}</h2>
     <p class="small">Réorientation, reprise d'études ou autre parcours : le ministère les compte ensemble, comme « autres candidats ».</p>
     <div class="pr-lead"><span class="sum-label">Propositions reçues hors terminale</span><div class="pr-lead-v">${reoCell(b)}</div></div>
     <p class="muted small">${b.candidats != null ? `Calculé à partir des effectifs publiés : ${fmt(b.propositions)} propositions pour ${fmt(b.candidats)} candidats hors terminale (${pct1(b.taux_proposition)} d'entre eux ont reçu une proposition)${b.taux_proposition_tous != null ? `, contre ${pct1(b.taux_proposition_tous)} pour l'ensemble des candidats` : ""}.` : "Effectifs publiés incohérents : pas de lecture pour cette campagne."}</p>
@@ -13356,6 +13382,7 @@ function upFig(v, prof, reo, papier) {
     const b = v.reorientation;
     // audit 8 third pass (owner, D4): the published share of proposals first, the estimate under it, labelled
     // short on paper (UP6: ten rows on ONE A4 page): the column names the published share; the estimate in one labelled line
+    if (b && b.ferme) return reoFermeHtml(b, true);                     // PR 17.4: the official rule, no figure
     if (reoShare(b) === "—") return `—<div class="muted small">${b && b.candidats != null && b.candidats < (b.min_candidats || 20) ? "peu de candidats : pas d'estimation" : "pas d'estimation"}</div>`;
     return `${reoShare(b)}${b.acces_estime != null && !reoFar(b) ? estimTag(`accès ${pct1(b.acces_estime)}`, true, true) : ""}`;
   }

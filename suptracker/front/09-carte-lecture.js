@@ -672,6 +672,7 @@ function carteProfil(f, ctx) {
   if (ctx.reo) {
     if (f.reo === undefined) return { k: "Propositions reçues hors terminale", v: '<span class="muted">…</span>', src: WAIT_SRC, wait: true };
     if (f.reo === false) return { k: "Propositions reçues hors terminale", v: "—", src: '<div class="estim">indisponible pour le moment : rechargez la page plus tard</div>' };
+    if (f.reo && f.reo.ferme) return { k: "Hors terminale", v: "", src: reoFermeHtml(f.reo), ferme: reoFermeHtml(f.reo, true) };      // PR 17.4
     const r = reoParts(f.reo && { ...f.reo, taux_acces_ens: f.taux_acces_ens });        // the same wording as every other reo figure
     // audit 8 (Karim): a search that asks for apprenticeship read this figure as the apprenticeship route's: it is the school route's
     // ctx.app() is read at each draw (Codex, PR 224): the reconnaissance codes and the search filters can arrive or change after the page opens
@@ -811,7 +812,7 @@ function carteFigures(f, ctx) {
   const pos = ctx.reo ? "" : cartePosLine(f, ctx);
   const D = P.kind === "estimation" ? carteTous(f, ctx, z) : P;
   return `<div class="crates cprofil${pos ? " cduo" : ""}">
-    <div class="cprof" data-cfig="${esc(f.cod_aff_form)}"><span class="cf-k">${esc(carteQui(D, ctx))}</span> <strong class="cf-big">${D.v}</strong><div class="cprof-src small">${D.wait || !D.kind || D.tous ? D.src : carteSrcCourt(D, ctx)}</div></div>${pos}</div>${carteZvue(carteZaxis(f, z, ctx))}${pos ? `<p class="small muted cnc">${nonSel ? `${nonSel.replace(/^ · n/, "N")}. ` : ""}<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : nonSel ? `<p class="small muted">${nonSel.replace(/^ · n/, "N")}.</p>` : ""}`;
+    <div class="cprof" data-cfig="${esc(f.cod_aff_form)}"><span class="cf-k">${esc(carteQui(D, ctx))}</span>${D.ferme ? "" : ` <strong class="cf-big">${D.v}</strong>`}<div class="cprof-src small">${D.ferme ? D.ferme : D.wait || !D.kind || D.tous ? D.src : carteSrcCourt(D, ctx)}</div></div>${pos}</div>${carteZvue(carteZaxis(f, z, ctx))}${pos ? `<p class="small muted cnc">${nonSel ? `${nonSel.replace(/^ · n/, "N")}. ` : ""}<span class="cnc-nc">${CARTE_NOT_CHANCE}</span></p>` : nonSel ? `<p class="small muted">${nonSel.replace(/^ · n/, "N")}.</p>` : ""}`;
 }
 // audit 14: forty « Ajouter à mes vœux » in a row told a screen reader nothing: `nom` says which formation, for the ear only (kept in
 // data-nom, so that a button drawn again keeps it). The words change with the state, so no aria-pressed (« Retirer… », pressed)
