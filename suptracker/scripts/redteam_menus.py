@@ -24,6 +24,14 @@ sys.path[:0] = [str(ROOT)]
 HTML_PATH = ROOT / "suptracker" / "static" / "index.html"
 APP_JS = ROOT / "suptracker" / "static" / "app.js"
 LINK_RE = re.compile(r'<a\s+href="#/portes-ouvertes"\s+data-tab="portes-ouvertes">Portes ouvertes</a>')
+CHECKS: list[tuple[str, object]] = []
+
+
+def check(name: str):
+    def deco(fn):
+        CHECKS.append((name, fn))
+        return fn
+    return deco
 
 
 def _menu_block(html: str, marker: str) -> str:
@@ -32,8 +40,7 @@ def _menu_block(html: str, marker: str) -> str:
     return html[start:html.index(end_tag, start)]
 
 
-def check_mn1(html: str, js: str) -> dict:
-    t0 = time.monotonic()
+def _check_mn1(html: str, js: str) -> tuple[bool, str]:
     errs = []
     comp = _menu_block(html, '<div id="comp-menu"')
     more = _menu_block(html, '<nav id="more-menu"')
@@ -48,11 +55,18 @@ def check_mn1(html: str, js: str) -> dict:
         errs.append('COMP_TABS missing "portes-ouvertes"')
     if 'const MORE_TABS = [...COMP_TABS, "accompagner", "aide"];' not in js:
         errs.append("MORE_TABS shape altered")
-    return {"check": "MN1 menu invariants", "ok": not errs, "detail": "; ".join(errs) or "ok", "s": round(time.monotonic() - t0, 2)}
+    return not errs, "; ".join(errs) or "ok"
 
 
-def check_mn2_browser() -> dict:
-    t0 = time.monotonic()
+@check("MN1 menu invariants")
+def mn1(html: str, js: str, browser: bool) -> tuple[bool, str]:
+    return _check_mn1(html, js)
+
+
+@check("MN2 browser (320/390/1280, light/dark)")
+def mn2(html: str, js: str, browser: bool) -> tuple[bool, str]:
+    if not browser:
+        return True, "skipped (no --browser)"
     import uvicorn
     from playwright.sync_api import sync_playwright
     from suptracker import api as API
@@ -122,11 +136,11 @@ def check_mn2_browser() -> dict:
     finally:
         srv.should_exit = True
         th.join(timeout=5)
-    return {"check": "MN2 browser (320/390/1280, light/dark)", "ok": not errs, "detail": "; ".join(errs) or "6/6 views ok", "s": round(time.monotonic() - t0, 2)}
+    return not errs, "; ".join(errs) or "6/6 views ok"
 
 
-def check_mn3_mutants(html: str, js: str) -> dict:
-    t0 = time.monotonic()
+@check("MN3 mutation test")
+def mn3(html: str, js: str, browser: bool) -> tuple[bool, str]:
     mutants = [
         ("missing from #comp-menu", "html", '<div id="comp-menu" class="drop-menu" hidden>\n        <a href="#/compare" data-tab="compare">Comparateur <span id="basket-count" class="pill" data-count="basket">0</span></a>\n        <a href="#/chiffres" data-tab="chiffres">Comprendre les chiffres</a>\n        <a href="#/glossaire" data-tab="glossaire">Glossaire</a>\n        <a href="#/portes-ouvertes" data-tab="portes-ouvertes">Portes ouvertes</a>', '<div id="comp-menu" class="drop-menu" hidden>\n        <a href="#/compare" data-tab="compare">Comparateur <span id="basket-count" class="pill" data-count="basket">0</span></a>\n        <a href="#/chiffres" data-tab="chiffres">Comprendre les chiffres</a>\n        <a href="#/glossaire" data-tab="glossaire">Glossaire</a>'),
         ("missing from #more-menu", "html", '<nav id="more-menu" class="more-menu" aria-label="Plus de pages" hidden>\n  <a href="#/compare" data-tab="compare">Comparateur <span class="pill" data-count="basket">0</span></a>\n  <a href="#/chiffres" data-tab="chiffres">Comprendre les chiffres</a>\n  <a href="#/glossaire" data-tab="glossaire">Glossaire</a>\n  <a href="#/portes-ouvertes" data-tab="portes-ouvertes">Portes ouvertes</a>', '<nav id="more-menu" class="more-menu" aria-label="Plus de pages" hidden>\n  <a href="#/compare" data-tab="compare">Comparateur <span class="pill" data-count="basket">0</span></a>\n  <a href="#/chiffres" data-tab="chiffres">Comprendre les chiffres</a>\n  <a href="#/glossaire" data-tab="glossaire">Glossaire</a>'),
@@ -142,17 +156,22 @@ def check_mn3_mutants(html: str, js: str) -> dict:
         else:
             assert old in j, f"anchor missing: {label}"
             j = j.replace(old, new, 1)
-        if check_mn1(h, j)["ok"]:
+        if _check_mn1(h, j)[0]:
             missed.append(label)
-    return {"check": "MN3 mutation test", "ok": not missed, "detail": f"{len(mutants)-len(missed)}/{len(mutants)} caught; missed {missed}", "s": round(time.monotonic() - t0, 2)}
+    return not missed, f"{len(mutants)-len(missed)}/{len(mutants)} caught; missed {missed}"
 
 
-def run(browser: bool = False) -> list[dict]:
+def run(browser: bool = False, checks=None) -> list[dict]:
     html = HTML_PATH.read_text(encoding="utf-8")
     js = APP_JS.read_text(encoding="utf-8")
-    out = [check_mn1(html, js)]
-    out.append(check_mn2_browser() if browser else {"check": "MN2 browser (320/390/1280, light/dark)", "ok": True, "detail": "skipped (no --browser)", "s": 0.0})
-    out.append(check_mn3_mutants(html, js))
+    out = []
+    for name, fn in CHECKS:
+        cid = name.split()[0]
+        if checks and cid not in checks:
+            continue
+        t0 = time.monotonic()
+        ok, detail = fn(html, js, browser=browser or bool(checks and cid == "MN2"))
+        out.append({"check": name, "ok": ok, "detail": detail, "s": round(time.monotonic() - t0, 2)})
     return out
 
 
