@@ -1,9 +1,9 @@
 {
  "status": "open",
- "checked_at": "20270102114303",
+ "checked_at": "20270102115510",
  "new_pdfs": 0,
- "relues": 1774,
- "a_relire": 1774,
+ "relues": 750,
+ "a_relire": 750,
  "total": 28102,
  "by_status": {
   "ok": 16104,
