@@ -6,6 +6,7 @@ paths:
   - "suptracker/tests/test_criteres.py"
   - "suptracker/scripts/redteam_jury.py"
   - "suptracker/tests/test_jury.py"
+  - "suptracker/scripts/browser_nightly.py"
 ---
 
 # What the jury looks at: grids and ranking criteria on the formation page

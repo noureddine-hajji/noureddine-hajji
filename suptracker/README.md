@@ -8211,10 +8211,14 @@ rules and names the journal, and the journal is read.
 ## Rules that load by subject (owner, 2 January 2027)
 
 Opening any page script loaded the whole `site.md` (116,000 characters); some modules brought all three rule files (201,000). Each of the
-184 blocks of rules now stands, word for word, in one of 27 subject files (`.claude/rules/site/`, `donnees/`, `robustesse/`), which loads only
+184 blocks of rules now stands, word for word, in one of 28 subject files (`.claude/rules/site/`, `donnees/`, `robustesse/`), which loads only
 with the code it is about. `site.md`, `donnees.md` and `robustesse.md` are short indexes that load with the whole domain and say where each
 subject is. A page script now brings 5,000 to 26,000 characters. The red team's MM1 holds the indexes complete; MM8 holds what one file loads
 under 40,000 characters, its index always with it.
+
+**A module comes with its own rule (Codex, PR #459).** 35 modules of the indexes loaded the index without the subject file that writes about them
+(`voies.py`, `doublettes.py`, `poursuite.py`...): each is now in the paths of the file that names it most, and MM5 asks for it. The n+1 forecast and the
+switch to a new campaign have their own file, `donnees-campagne.md`.
 
 ## Three test tiers (sprint A5, owner, 6 December 2026)
 

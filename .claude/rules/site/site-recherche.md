@@ -31,6 +31,7 @@ paths:
   - "suptracker/tests/test_vers_carte.py"
   - "suptracker/scripts/redteam_vitesse.py"
   - "suptracker/tests/test_vitesse.py"
+  - "suptracker/suptracker/harmonize.py"
 ---
 
 # Search page, map, filters, search words

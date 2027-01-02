@@ -17,6 +17,9 @@ paths:
   - "suptracker/tests/test_voies.py"
   - "suptracker/scripts/redteam_zone_profil.py"
   - "suptracker/tests/test_zone_profil.py"
+  - "suptracker/suptracker/doublettes.py"
+  - "suptracker/suptracker/voeux.py"
+  - "suptracker/suptracker/voies.py"
 ---
 
 # The rate for the student's own profile, doublettes, admits
