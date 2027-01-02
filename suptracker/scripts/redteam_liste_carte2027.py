@@ -34,11 +34,12 @@ CODES = ["24013", "23034", "9320", "26631", "26660", "8318"]      # three gone, 
 SANTE = {"26631", "26660"}
 LONGUE, COURTE = "à vérifier. Elle a pu fermer, changer de nom ou être réorganisée.", "Absente de la carte des formations Parcoursup 2027."
 REO = {"statut": "reorientation", "serie": "bg"}
+COLONNES = {"Zone pour ce profil": "zone", "Propositions reçues hors terminale": "reo"}      # shown if and only if the case has the profile
 CAS = [dict(nom="shared, no profile", hash="#/liste/" + ",".join(CODES), w=390, sombre=False),
        dict(nom="shared, a profile", hash="#/liste/" + ",".join(CODES) + "/s=bg&m=ab&a=MATHS&b=SES", w=320, sombre=True, zone=True),
-       dict(nom="shared, reorientation", hash="#/liste/" + ",".join(CODES) + "/r=reorientation", w=390, sombre=True),
-       dict(nom="Mes vœux, reorientation", hash="#/voeux", profil=REO, w=320, sombre=False),
-       dict(nom="one page, reorientation, on paper", hash="#/une-page", profil=REO, w=390, sombre=False, papier=True)]
+       dict(nom="shared, reorientation", hash="#/liste/" + ",".join(CODES) + "/t=r", w=390, sombre=True, reo=True),
+       dict(nom="Mes vœux, reorientation", hash="#/voeux", profil=REO, reo=True, w=320, sombre=False),
+       dict(nom="one page, reorientation, on paper", hash="#/une-page", profil=REO, reo=True, w=390, sombre=False, papier=True)]
 BROWSER = r"""
 const { chromium } = require('playwright'), fs = require('fs');
 (async () => {
@@ -58,7 +59,7 @@ const { chromium } = require('playwright'), fs = require('fs');
       return { hash: location.hash, large: document.documentElement.scrollWidth - innerWidth,
         rows: [...document.querySelectorAll('main tr')].filter((x) => x.querySelector('td a[href^="#/f/"]') && x.querySelector('td[data-label^="Taux d"]')).map((x) => {
           const a = x.querySelector('td a[href^="#/f/"]'), z = x.querySelector('td[data-label^="Zone"]');
-          return { code: a.getAttribute('href').split('/')[2], nom: t(a.closest('td')), ligne: t(x), zone: z && t(z), vu: [...x.querySelectorAll('.vx-hc')].every((e) => e.getClientRects().length) }; }) };
+          return { code: a.getAttribute('href').split('/')[2], nom: t(a.closest('td')), ligne: t(x), zone: z && t(z), cols: [...x.querySelectorAll('td')].map((e) => e.dataset.label || ''), vu: [...x.querySelectorAll('.vx-hc')].every((e) => e.getClientRects().length) }; }) };
     });
     if (shots) await page.screenshot({ path: shots + '/' + i + '.png', fullPage: true });
     out[i] = { ...r, errs }; await ctx.close();
@@ -89,6 +90,9 @@ def fautes(cas: list, pages: list, absents: set) -> list:
         if r["errs"] or (r["large"] > 0 and not m.get("papier")):
             bad.append((m["nom"], "script error or horizontal scroll", r["errs"], r["large"]))
         for x in r["rows"]:
+            for col, cle in COLONNES.items():                  # the profile of the case was read, else the page is another one (Codex, PR #458)
+                if (col in x["cols"]) != bool(m.get(cle)):
+                    bad.append((m["nom"], x["code"], "column", col, x["cols"]))
             n, attendu = x["ligne"].count("bsente de la carte"), int(x["code"] in absents)
             if x["nom"].count("bsente de la carte") != attendu or n != attendu or not x["vu"]:
                 bad.append((m["nom"], x["code"], "sentences", n, "expected", attendu))
@@ -102,6 +106,7 @@ def fautes(cas: list, pages: list, absents: set) -> list:
 def mutants(js: str):
     ligne = "${name}${listeAbsenceHtml(v)}</td>${third}"
     yield "only with a profile", m_(js, ligne, '${name}${zoned ? listeAbsenceHtml(v) : ""}</td>${third}')
+    yield "the reorientation profile of a link unread", m_(js, 'if (p.statut === "r") return', 'if (p.statut === "reorientation") return')
     yield "twice", m_(js, ligne, "${name}${listeAbsenceHtml(v)}${listeAbsenceHtml(v)}</td>${third}")
     yield "the wrong sentence for a PASS", m_(js, "(v.lps ? PARTIE_TXT : RETIREE_TXT)(v.hors_carte)", "RETIREE_TXT(v.hors_carte)")
     yield "on every formation", m_(js, '  if (!v.hors_carte) return "";\n  const msg', "  const msg")

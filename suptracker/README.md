@@ -11783,5 +11783,5 @@ list shows a dash in place of its zone for a withdrawn offer. The official
 historical rate remains available and does not imply that the offer is open.
 
 Red team `scripts/redteam_liste_carte2027.py` (LL1-LL3, every night in a browser): the marked codes against the map file, the sentence once and
-under the name on the five lists, the PASS and L.AS their own, seven seeded bugs. `redteam_hors_carte.py` no longer asks for the warning in the
+under the name on the five lists, the PASS and L.AS their own, eight seeded bugs. `redteam_hors_carte.py` no longer asks for the warning in the
 « Zone » cell of a shared list: without a profile there is no such cell, which hid it.

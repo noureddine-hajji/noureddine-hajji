@@ -56,4 +56,4 @@ def test_red_team():
     import redteam_liste_carte2027 as R
     failed = [r for r in R.run(DB) if not r["ok"]]
     assert not failed, failed
-    assert len(list(R.mutants(R.APP.read_text(encoding="utf-8")))) == 7      # every anchor of the browser part is still in the page
+    assert len(list(R.mutants(R.APP.read_text(encoding="utf-8")))) == 8      # every anchor of the browser part is still in the page
