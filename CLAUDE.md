@@ -47,7 +47,8 @@ When a principle and a detail seem to conflict, the principle wins and you tell 
   A rule that matters is a test, not only a sentence in these files.
 - **Look at it:** Playwright on light, dark and phone; 0 JS errors; no horizontal scroll; read the screenshots.
 - **Ship:** README section, commit (message ends with the Co-Authored-By / Claude-Session lines), push, draft PR, subscribe.
-  When « tests rapides » is green, ask « @codex review » on the draft. **At most two Codex rounds per PR:** after the second,
+  When « tests rapides » is green, ask « @codex review » on the draft: Codex is the only outside reviewer (owner, 2 January 2027), and the
+  session that leads checks the PR itself, on the real result, before the merge. **At most two Codex rounds per PR:** after the second,
   a valid remaining finding becomes a follow-up PR or a question to the owner. Then mark ready (full suite) and merge only on
   a green `test` check and the owner's yes.
 - Before pushing, `python scripts/blast.py --run --certain`. Run `python -m pytest -q -n auto --dist loadfile` for broad changes.
@@ -66,9 +67,10 @@ When a principle and a detail seem to conflict, the principle wins and you tell 
   async renders check their target is still on the page.
 
 ## 5. Where the rest lives
-- **Domain rules** in `.claude/rules/` load when a file of that domain is read or edited (`paths` frontmatter): `site.md`
-  (pages, wording, design, speed, security), `donnees.md` (pipeline, sources, what each figure means), `robustesse.md`
-  (Robustesse 2035 and the frozen pre-registrations). Read the right one before working in a domain.
+- **Domain rules** in `.claude/rules/`: three short indexes, `site.md` (pages, wording, design, speed, security), `donnees.md` (pipeline,
+  sources, what each figure means), `robustesse.md` (Robustesse 2035 and the frozen pre-registrations), and one file per subject in the
+  folder of the same name. They load with the code they are about when Claude reads or edits it, never through the shell: then open the
+  subject's file yourself. Before changing a function or a sentence, `grep -rn "<its name>" .claude/rules .claude/decisions.md`.
 - **Decisions journal** `.claude/decisions.md`: the former CLAUDE.md word for word, then every dated owner decision since
   (who, when, why, what it reversed). Not loaded at launch; read it before changing a behaviour the owner chose. A new
   dated decision goes at its end.

@@ -8208,6 +8208,14 @@ dated decisions go at its end. `scripts/memoire.py` reads it after the rule file
 Red team `scripts/redteam_memoire.py` MM7 (with three mutants): the constitution stays under 15,000 characters, keeps its working
 rules and names the journal, and the journal is read.
 
+## Rules that load by subject (owner, 2 January 2027)
+
+Opening any page script loaded the whole `site.md` (116,000 characters); some modules brought all three rule files (201,000). Each of the
+184 blocks of rules now stands, word for word, in one of 27 subject files (`.claude/rules/site/`, `donnees/`, `robustesse/`), which loads only
+with the code it is about. `site.md`, `donnees.md` and `robustesse.md` are short indexes that load with the whole domain and say where each
+subject is. A page script now brings 5,000 to 26,000 characters. The red team's MM1 holds the indexes complete; MM8 holds what one file loads
+under 40,000 characters, its index always with it.
+
 ## Three test tiers (sprint A5, owner, 6 December 2026)
 
 A merged pull request used to cost about 970 runner-minutes, because every push ran the whole suite: 8 shards, the timed

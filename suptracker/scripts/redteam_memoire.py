@@ -3,7 +3,7 @@
 CLAUDE.md (loaded at every launch) keeps what every session needs; `.claude/rules/*.md` keep each domain's rules and load only
 when Claude Code reads or edits a file their `paths` frontmatter names. Red teams read the whole memory through `memoire.texte()`.
 
-  MM1 the launch-loaded memory stays under 40,000 characters and names every rule file
+  MM1 the launch-loaded memory stays under 40,000 characters and names every domain index; each index names every file of its folder
   MM2 every rule file has a `paths` frontmatter that parses, and every pattern matches a tracked file
   MM3 every rule (a top-level « - ** » bullet) is written exactly once across the memory
   MM4 no red team or test reads CLAUDE.md directly: every reader goes through `memoire`
@@ -13,11 +13,13 @@ when Claude Code reads or edits a file their `paths` frontmatter names. Red team
   MM7 the constitution (owner 2026-12-19): CLAUDE.md is short (< 15,000 characters), names the decisions journal and keeps the
       working rules every session needs (one subject per PR, at most two Codex rounds, a rule that matters is a test); the
       journal exists and is read by `memoire`
+  MM8 what reading ONE file of the repository loads stays under 40,000 characters (owner 2 January 2027: it was 116,000 to 201,000),
+      the index of its domain always with it, and every subject file covers code its index covers too
 """
 from __future__ import annotations
 
 import argparse
-import fnmatch
+import functools
 import re
 import subprocess
 import sys
@@ -31,6 +33,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import memoire  # noqa: E402
 
 LIMIT = 40_000          # Claude Code warns at launch above this size (200K window)
+LOADED = 40_000         # the rules one file of the repository brings with it (owner, 2 January 2027)
 SHORT = 15_000          # the constitution's own budget (owner 2026-12-19: « Oui » to the lighter rules)
 CORE_RULES = ("One PR = one subject", "At most two Codex rounds per PR", "A rule that matters is a test",
               "Never a probability of admission", "Official figures are quoted, never recomputed", "`.claude/decisions.md`")
@@ -75,17 +78,23 @@ def frontmatter(text: str) -> tuple[dict | None, str]:
         return None, text
 
 
+@functools.lru_cache(maxsize=None)
 def glob_match(pattern: str, path: str) -> bool:
     """Claude Code's glob, relative to the repository root: « ** » crosses folders, « * » does not."""
     rx = re.escape(pattern).replace(r"\*\*/", "(?:.*/)?").replace(r"\*\*", ".*").replace(r"\*", "[^/]*").replace(r"\?", "[^/]")
     return re.fullmatch(rx, path) is not None
 
 
-@check("MM1 the launch-loaded memory stays under 40,000 characters and names every rule file")
+def index_of(name: str) -> str | None:
+    """The domain index of a subject file (.claude/rules/site/site-fiche.md -> .claude/rules/site.md); None for an index."""
+    p = Path(name)
+    return None if p.parent.name == "rules" else f"{p.parent.as_posix()}.md"
+
+
+@check("MM1 the launch-loaded memory stays under 40,000 characters and names every domain index; each index names its files")
 def mm1(c: Ctx):
-    names = [Path(k).name for k in c.rules]
-    missing = [n for n in names if f"`{n}`" not in c.core]
-    return len(c.core) < LIMIT and names and not missing, f"{len(c.core)} characters (limit {LIMIT}); rule files {names}; not named {missing}"
+    missing = [k for k in c.rules if f"`{Path(k).name}`" not in (c.core if index_of(k) is None else c.rules.get(index_of(k), ""))]
+    return len(c.core) < LIMIT and c.rules and not missing, f"{len(c.core)} characters (limit {LIMIT}); {len(c.rules)} rule files; not named {missing}"
 
 
 @check("MM2 every rule file has a `paths` frontmatter that parses, and every pattern matches a tracked file")
@@ -120,7 +129,7 @@ def mm4(c: Ctx):
 
 @check("MM5 memoire.texte() = CLAUDE.md then every rule file; every module a rule file names is in its paths")
 def mm5(c: Ctx):
-    own = "\n".join([c.core] + [c.rules[k] for k in sorted(c.rules)] + ([c.journal] if c.journal is not None else []))
+    own = "\n".join([c.core] + [c.rules[k] for k in sorted(c.rules, key=Path)] + ([c.journal] if c.journal is not None else []))
     orphan = []
     for name, text in c.rules.items():
         fm, body = frontmatter(text)
@@ -130,7 +139,7 @@ def mm5(c: Ctx):
             if not any(glob_match(p, f"suptracker/suptracker/{m}.py") for p in paths):
                 orphan.append((Path(name).name, m))
     # a module named by robustesse rules only as a neighbour (carte, parcours, poursuite) has its own domain file
-    orphan = [o for o in orphan if not (o[0] == "robustesse.md" and o[1] in {"carte", "parcours", "poursuite"})]
+    orphan = [o for o in orphan if not (o[0].startswith("robustesse") and o[1] in {"carte", "parcours", "poursuite"})]
     return c.texte == own and not orphan, f"texte equal to the files: {c.texte == own}; named modules outside paths {orphan[:5]}"
 
 
@@ -139,6 +148,20 @@ def mm7(c: Ctx):
     missing = [k for k in CORE_RULES if k not in c.core]
     read = c.journal is not None and c.journal in c.texte
     return len(c.core) < SHORT and not missing and read, f"{len(c.core)} characters (budget {SHORT}); missing {missing}; journal read {read}"
+
+
+@check("MM8 what one file loads stays under 40,000 characters, the index of its domain always with it")
+def mm8(c: Ctx):
+    rules = {k: ((frontmatter(t)[0] or {}).get("paths") or [], len(frontmatter(t)[1])) for k, t in c.rules.items()}
+    lourds, seuls = [], []
+    for f in c.tracked:
+        if not f.startswith("suptracker/"):
+            continue
+        lus = [k for k, (paths, _) in rules.items() if any(p == f or "*" in p and glob_match(p, f) for p in paths)]
+        if (n := sum(rules[k][1] for k in lus)) > LOADED:
+            lourds.append((f, n))
+        seuls += [(f, k) for k in lus if index_of(k) and index_of(k) not in lus]
+    return not lourds and not seuls, f"over {LOADED}: {lourds[:4]}; a subject without its index: {len(seuls)} {seuls[:4]}"
 
 
 def run_on(c: Ctx, fns) -> dict:
@@ -158,6 +181,21 @@ def mm6(c: Ctx):
         k = sorted(x.rules)[0]
         x.core = x.core.replace(f"`{Path(k).name}`", "`?`")
     mutants.append(("a rule file not named in CLAUDE.md", m_unnamed, "MM1"))
+
+    def m_unlisted(x):
+        k = next(k for k in sorted(x.rules) if index_of(k))
+        x.rules[index_of(k)] = x.rules[index_of(k)].replace(f"`{Path(k).name}`", "`?`")
+    mutants.append(("a subject file its index does not name", m_unlisted, "MM1"))
+
+    def m_lourd(x):
+        k = next(k for k in sorted(x.rules) if k.endswith("site-fiche.md"))
+        x.rules[k] = x.rules[k] + "z" * LOADED
+    mutants.append(("a subject file grown past what one file may load", m_lourd, "MM8"))
+
+    def m_seul(x):
+        k = next(k for k in sorted(x.rules) if k.endswith("rules/site.md"))
+        x.rules[k] = x.rules[k].replace('  - "suptracker/front/**"\n', "")
+    mutants.append(("the pages no longer bring the index", m_seul, "MM8"))
 
     def m_stale(x):
         k = sorted(x.rules)[0]
@@ -185,7 +223,7 @@ def mm6(c: Ctx):
     mutants.append(("memoire.texte() reading CLAUDE.md only", m_texte, "MM5"))
 
     def m_orphan(x):
-        k = next(k for k in sorted(x.rules) if k.endswith("donnees.md"))
+        k = next(k for k in sorted(x.rules) if k.endswith("donnees-jpo.md"))
         fm, body = frontmatter(x.rules[k])
         named = sorted(m for m in re.findall(r"\b([a-z_0-9]+)\.py\b", body) if m in x.modules)
         drop = f'  - "suptracker/suptracker/{named[0]}.py"\n'
@@ -204,7 +242,7 @@ def mm6(c: Ctx):
         x.texte = x.texte.replace(x.journal, "") if x.journal else x.texte
     mutants.append(("the journal not read by memoire", m_nojournal, "MM7"))
 
-    fns = [mm1, mm2, mm3, mm4, mm5, mm7]
+    fns = [mm1, mm2, mm3, mm4, mm5, mm7, mm8]
     base = run_on(c, fns)
     missed = []
     for name, fn, want in mutants:
