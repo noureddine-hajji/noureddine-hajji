@@ -3,6 +3,7 @@ from pathlib import Path
 import duckdb
 import pytest
 
+from suptracker import api  # noqa: F401 - first: it loads the parts in the order of PARTIES, which fixes the order of the routes
 from suptracker import api_zones
 from suptracker.api_socle import _con
 

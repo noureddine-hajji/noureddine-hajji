@@ -323,9 +323,9 @@ async function viewVoeuxReo(ids, prof, overTen = "") {
   const ok = d.voeux.filter((v) => v.status === "ok"), nEst = ok.filter((v) => v.reorientation && v.reorientation.acces_estime != null).length, noms = vxNoms(d.voeux.filter(vxConnue));
   const rows = d.voeux.map((v) => {
     const name = !vxConnue(v) ? `<span class="muted">Formation ${esc(v.cod_aff_form)} absente de la campagne ${esc(d.session)}</span>`
-      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${titreHtml(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>${v.reorientation ? autresBadge(v.reorientation) : ""}${v.status === "nouvelle" ? `<div class="small muted">${esc(arriveeTxt(v, lastYear()))}</div>` : ""}`;
+      : `<a href="#/f/${esc(v.cod_aff_form)}">${esc(noms[v.cod_aff_form] || v.etablissement)}</a><div class="muted small">${filiTxt(v)}${titreHtml(v.formation)} · ${esc(v.ville)}${v.academie ? ` (${esc(acadLabel(v.academie))})` : ""}${paidBadge(v, " · ")}</div>${v.reorientation ? autresBadge(v.reorientation) : ""}${v.status === "nouvelle" ? `<div class="small muted">${esc(arriveeTxt(v, lastYear()))}</div>` : ""}${listeAbsenceHtml(v)}`;
     const b = v.status === "ok" ? v.reorientation : null;
-    return `<tr><td data-label="Formation">${name}${vmRowTag(v, d.voeux)}${listeAbsenceHtml(v)}</td>
+    return `<tr><td data-label="Formation">${name}${vmRowTag(v, d.voeux)}</td>
       <td class="num" data-label="Propositions reçues hors terminale">${v.status === "ok" ? reoCell(b) : "—"}</td>
       <td class="num" data-label="${TOUS_HEAD}">${tauxTousCell(b && b.taux_acces_ens, d.session, v.taux_suivant)}</td>
       <td class="num" data-label="Admis hors nouveaux bacheliers">${reoAutres(b)}</td>

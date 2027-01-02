@@ -137,7 +137,7 @@ console.log(JSON.stringify({{ plain: readList(D.voeux), avg: voeuxLocal(D, {{ g:
              "shared list": 'v.status === "ok" && !v.hors_carte && v.zone && ZONES[v.zone] ? `${zoneBadgeOf(v, false, prof.serie)}'}
     bad += [("HC3", p, "does not draw the shared badge") for p, a in pages.items() if a not in js]
     for anchor in ('${name}${listeAbsenceHtml(v)}</td>${third}', '${name}${reo ? listeAbsenceHtml(v) : ""}</td>',
-                   '${vmRowTag(v, d.voeux)}${listeAbsenceHtml(v)}</td>'):
+                   '${esc(arriveeTxt(v, lastYear()))}</div>` : ""}${listeAbsenceHtml(v)}`;'):
         if anchor not in js:
             bad.append(("HC3", "no map warning with the formation name", anchor))
 
