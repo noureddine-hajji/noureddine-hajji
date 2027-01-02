@@ -11773,3 +11773,15 @@ Red team `scripts/redteam_urgence.py` (UR1-UR7, `--browser` for UR6), `tests/tes
 
 Red team: `python scripts/redteam_diplome_absent.py --real` (DA1-DA7): the failure redone by SQL on two copies of the warehouse, the check replayed from the files the
 workflow keeps, 24 seeded bugs all caught. Test: `tests/test_diplome_absent.py`.
+
+## An offer missing from the current map on a shared list (PR 17.7)
+
+The same current-map rule applies when opening a shared list without a profile,
+with a school profile or in reorientation. The warning sits under the course
+name and continues to appear on the reorientation print sheet. The shared
+list shows a dash in place of its zone for a withdrawn offer. The official
+historical rate remains available and does not imply that the offer is open.
+
+Red team `scripts/redteam_liste_carte2027.py` (LL1-LL3, every night in a browser): the marked codes against the map file, the sentence once and
+under the name on the five lists, the PASS and L.AS their own, eight seeded bugs. `redteam_hors_carte.py` no longer asks for the warning in the
+« Zone » cell of a shared list: without a profile there is no such cell, which hid it.
