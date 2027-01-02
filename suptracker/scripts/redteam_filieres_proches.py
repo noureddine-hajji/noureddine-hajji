@@ -168,7 +168,7 @@ MUTANTS = [
     ('(f.statut === "prive" && !payant)', "false"), ("miennes.has(cle) ? 0 : M.get(cle)", "M.get(cle)"), ("if (s < PROCHE_MIN) continue;\n    const kms", "const kms"),
     ("km <= LOIN_KM) && !(prof.academie", "true) && !(prof.academie"), ("f.academie === prof.academie)) continue;\n    out", "false)) continue;\n    out"),
     ("a.apres - b.apres || ", ""), ("(par[x.ou] || 0) + 1) <= 2", "0) + 1) <= 2"), ('prof.serie !== "bg" && /licence/i', "/licence/i"),
-    (' && !v.uncertain && !v.small_cohort)', ")"), ("!v.hors_carte && v.zone", "v.zone"), ("if (bp) bp.onclick = chercher;", "chercher();"),
+    (' && !v.uncertain && !v.small_cohort)', ")"), ('!v.hors_carte && v.zone === "securite"', 'v.zone === "securite"'), ("if (bp) bp.onclick = chercher;", "chercher();"),
     ('`/api/voeux?${vxQuery(choix', '`/api/voeux2?${(choix'), ("selon l'Onisep.</span>", ".</span>"), ("lic = licenceDe(r.fs) ? licencePhrase(r.reussite, serie)", "lic = false ? \"\""),
 ]
 
