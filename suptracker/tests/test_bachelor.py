@@ -95,3 +95,10 @@ def test_real_warehouse_preserves_eligible_published_figures():
         assert counts["published_before"] > 0
         bu = bachelor.for_formation(db, "25368", FILI, 3, None)
         assert bu["bac5"] and bu["poursuites"]
+
+
+@pytest.mark.skipif(not DB.exists(), reason="real warehouse not present")
+def test_red_team():
+    import redteam_bachelors as R
+    failed = [r for r in R.run(DB) if not r["ok"]]
+    assert not failed, failed

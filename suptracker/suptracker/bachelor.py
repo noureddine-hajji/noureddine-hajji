@@ -1,9 +1,9 @@
 """Employment evidence for school bachelors. Serve the published populations separately."""
 from __future__ import annotations
 
-import duckdb
+import re
 
-from . import robustesse_socle as SOCLE
+import duckdb
 
 DIRECT_TYPES = {
     3: "Diplôme visé niveau bac + 3",
@@ -20,10 +20,12 @@ BSB_MANAGEMENT_CODES = {"259", "25368"}
 BSB_SOURCE = "https://www.bsb-education.com/fr/formation/admissions"
 INSERSUP_SOURCE = "https://data.enseignementsup-recherche.gouv.fr/explore/dataset/fr-esr-insersup/"
 
+
 def niveau(fili: str | None, titre: str | None) -> int | None:
     if fili not in BAC5_TYPES:
         return None
-    n = SOCLE.bac_n(titre)
+    m = re.search(r"bac\s*\+\s*(\d)", titre or "", re.I)       # read here: never through the shadow model
+    n = int(m.group(1)) if m else None
     return n if n in DIRECT_TYPES else None
 
 

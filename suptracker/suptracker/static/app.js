@@ -7675,10 +7675,10 @@ const CQ_RULE = {
 // OWN insertion figures (Inserjeunes for this BTS here, InserSup for its university's masters or its BUT), the Céreq card is
 // FOLDED under its title (one tap opens it, nothing removed); otherwise it stays open, being then the only figure.
 function bachelorCard(b) {
-  const figure = (d, n) => `<p><strong>${bachelorTaux(d)}</strong> des diplômés à bac + ${fmt(n)} de ${esc(d.ecole)} qui ont arrêté leurs études occupaient un emploi salarié en France 30 mois après leur diplôme.</p>
-    <p class="small muted">Promotion ${esc(d.promotion)} · ${fmt(d.sortants)} sortants. Tous les diplômes de ce niveau dans l'école. <a href="${esc(d.source)}">Source InserSup</a>.</p>`;
+  const figure = (d, n) => `<p><strong>${bachelorTaux(d)}</strong> des diplômés à bac + ${fmt(n)} de l'école qui ont arrêté leurs études occupaient un emploi salarié en France 30 mois après leur diplôme.</p>
+    <p class="small muted">${esc(d.ecole)}, promotion ${esc(d.promotion)} · ${fmt(d.sortants)} sortants. Tous les diplômes de ce niveau dans l'école. <a href="${esc(d.source)}">Source InserSup</a>.</p>`;
   const d = b.emploi_publie, e = b.emploi_observe;
-  const direct = d ? figure(d, b.niveau) : e ? `<p><strong>${obsValue(e)}</strong> en emploi stable ${esc(obsWhen(e))}, pour les sortants de l'école des catégories bac + 3 ou bac + 4 publiées par InserSup. ${esc(obsOrigin(e))}.</p>`
+  const direct = d ? figure(d, b.niveau) : e ? `<p><strong>${obsValue(e)}</strong> en emploi stable ${esc(obsWhen(e))}, pour les sortants de l'école des catégories bac + 3 ou bac + 4 publiées par InserSup (${esc(obsOrigin(e))}).</p>`
     : '<p>Nous n’affichons pas d’estimation d’emploi pour ce bachelor : les enquêtes disponibles décrivent surtout des diplômés à bac + 5.</p><p>Demandez à l’école combien de ses diplômés travaillent, et combien continuent leurs études.</p>';
   const suites = b.poursuites.length ? `<ul>${b.poursuites.map((s) => `<li><a href="${esc(s.url)}">${esc(s.titre)}</a>. ${esc(s.condition)}</li>`).join("")}</ul>` : "";
   const long = b.bac5 ? `${figure(b.bac5, 5)}<p class="small">Ce chiffre porte sur les titulaires d'un diplôme à bac + 5, quelle que soit leur formation d'origine. Il ne mesure pas l'emploi des anciens élèves de ce bachelor.</p>` : "";

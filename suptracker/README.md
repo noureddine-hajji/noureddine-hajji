@@ -11787,3 +11787,9 @@ response no longer serves those groups for bachelors. The warehouse, the
 Robustesse 2035 calculation and the serving of other diplomas are unchanged.
 `python -m pytest -q tests/test_bachelor.py` tests the source boundaries and reads
 the current warehouse when available.
+Where InserSup prints several lines for the same school, level and cohort, nothing
+says which one is the bachelor's: no rate is shown.
+
+Red team `scripts/redteam_bachelors.py` (BA1-BA4): every bachelor, its level read
+by another expression, the rates read again by a query written apart, the order
+and the words of the card, ten seeded bugs.
