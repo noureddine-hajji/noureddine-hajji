@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import duckdb
@@ -7,6 +8,7 @@ from suptracker import api  # noqa: F401 - first: it loads the parts in the orde
 from suptracker import api_zones
 from suptracker.api_socle import _con
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 DB = Path(__file__).resolve().parents[1] / "data" / "suptracker.duckdb"
 
 
@@ -47,3 +49,11 @@ def test_no_warning_from_an_inactive_map(monkeypatch):
     monkeypatch.setattr(api_zones, "rows", lambda sql, params=None: [record.copy()] if params else [{"s": 2025}])
     monkeypatch.setattr(api_zones.LST, "absentes", lambda con: {"codes": ["24013"], "carte_session": 2025})
     assert "hors_carte" not in api_zones.reorientation_voeux("24013")["voeux"][0]
+
+
+@pytest.mark.skipif(not DB.exists(), reason="real warehouse not present")
+def test_red_team():
+    import redteam_liste_carte2027 as R
+    failed = [r for r in R.run(DB) if not r["ok"]]
+    assert not failed, failed
+    assert len(list(R.mutants(R.APP.read_text(encoding="utf-8")))) == 7      # every anchor of the browser part is still in the page
